@@ -45,7 +45,7 @@ import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.fadrec.ScreenRecordingState;
 import com.fadcam.fadrec.encoding.DualEncoderCapabilityChecker;
-import com.fadcam.fadrec.encoding.ScreenRecordingPipeline;
+import com.fadcam.fadrec.encoding.ScreenFilm;
 import com.fadcam.fadrec.encoding.WebcamEncoderPipeline;
 import com.fadcam.visualizer.LiveVisualizer;
 import com.fadcam.fadrec.ui.FloatingWebcamService;
@@ -75,7 +75,7 @@ public class ScreenRecordingService extends Service {
     private VirtualDisplay previewOnlyVirtualDisplay;
     
     // Recording pipeline (MediaCodec + FragmentedMp4)
-    private ScreenRecordingPipeline recordingPipeline;
+    private ScreenFilm recordingPipeline;
     private File outputFile;
     private com.fadcam.services.EmptyTake emptyTake = new com.fadcam.services.EmptyTake();   // one for each take
     private final com.fadcam.media.FilmWatch filmWatch = new com.fadcam.media.FilmWatch(new Handler(Looper.getMainLooper()));
@@ -562,18 +562,17 @@ public class ScreenRecordingService extends Service {
 
     /**
      * Starts the actual screen recording.
-     * Initializes ScreenRecordingPipeline using MediaCodec + FragmentedMp4Muxer for crash-safe fMP4 output.
+     * Makes the {@link ScreenFilm} and starts it.
      */
     private void startScreenRecording() throws IOException {
         finishing.set(false);
-        FLog.d(TAG, "startScreenRecording: Initializing ScreenRecordingPipeline");
+        FLog.d(TAG, "startScreenRecording: Initializing ScreenFilm");
         FLog.i(
             TAG,
             "Diagnostics: brand=" + Build.BRAND
                 + " manufacturer=" + Build.MANUFACTURER
                 + " model=" + Build.MODEL
                 + " sdk=" + Build.VERSION.SDK_INT
-                + " preferSoftwareAvc=" + ScreenRecordingPipeline.isPreferringSoftwareAvcEncoder()
         );
         
         // Validate MediaProjection
@@ -662,23 +661,19 @@ public class ScreenRecordingService extends Service {
 
         // Build recording pipeline
         try {
-            ScreenRecordingPipeline.Builder pipelineBuilder = new ScreenRecordingPipeline.Builder(this)
-                .setScreenDimensions(videoWidth, videoHeight, screenDensity)
-                .setFill(screenFill)
-                .setVideoConfig(fps, finalBitrate)
-                .setEnableAudio(enableAudio)
-                .setAudioSource(audioSource)
-                .setMediaProjection(mediaProjection)
-                .setDisplay(displayToGoOnWith)
-                .setWatermarkInfoProvider(createWatermarkInfoProvider());
+            ScreenFilm.Plan plan = new ScreenFilm.Plan(this, mediaProjection)
+                .picture(videoWidth, videoHeight, screenDensity, screenFill, fps, finalBitrate)
+                .sound(enableAudio ? audioSource : null)
+                .display(displayToGoOnWith)
+                .stamp(createWatermarkInfoProvider());
 
             // Use FileDescriptor for SAF mode, file path for internal storage
             if (safRecordingPfd != null) {
                 FLog.d(TAG, "Using SAF FileDescriptor for output");
-                pipelineBuilder.setOutputFileDescriptor(safRecordingPfd.getFileDescriptor());
+                plan.into(null, safRecordingPfd.getFileDescriptor());
             } else {
                 FLog.d(TAG, "Using internal storage file path for output");
-                pipelineBuilder.setOutputFile(outputFile.getAbsolutePath());
+                plan.into(outputFile.getAbsolutePath(), null);
             }
 
             insideFromNowOn = null;
@@ -700,7 +695,7 @@ public class ScreenRecordingService extends Service {
                                 + outputFile.getAbsolutePath());
                     }
 
-                    pipelineBuilder.setMaxFileSize(maxBytes, new ScreenRecordingPipeline.SegmentCallback() {
+                    plan.files(maxBytes, new ScreenFilm.Files() {
                         @Override
                         public void onSegmentRollover(int nextSegmentNumber) {
                             if (isSaf && insideFromNowOn == null) {
@@ -781,7 +776,7 @@ public class ScreenRecordingService extends Service {
                 FLog.w(TAG, "Failed to configure auto-splitting, continuing without it", e);
             }
 
-            recordingPipeline = pipelineBuilder.build();
+            recordingPipeline = ScreenFilm.make(plan);
             displayToGoOnWith = null;
             recordingPipeline.setAudioMuted(sharedPreferencesManager.isScreenRecordingMuted());
             armLiveVisualizerIfEnabled();
@@ -791,12 +786,12 @@ public class ScreenRecordingService extends Service {
                 currentPreviewSurfaceHeight
             );
             
-            FLog.d(TAG, "ScreenRecordingPipeline built successfully");
+            FLog.d(TAG, "ScreenFilm built successfully");
             
         } catch (IOException e) {
             FLog.e(
                 TAG,
-                "Failed to build ScreenRecordingPipeline"
+                "Failed to build ScreenFilm"
                     + " display=" + screenWidth + "x" + screenHeight
                     + " density=" + screenDensity
                     + " audio=" + enableAudio,
@@ -825,7 +820,7 @@ public class ScreenRecordingService extends Service {
             recordingStartTime = SystemClock.elapsedRealtime();
             roomWatch.start();
             phoneCare.start(this, this::handleStopRecording);
-            final ScreenRecordingPipeline watched = recordingPipeline;
+            final ScreenFilm watched = recordingPipeline;
             filmWatch.start(begunAgain ? com.fadcam.media.FilmWatch.AGAIN_S : com.fadcam.media.FilmWatch.FIRST_S,
                     watched::picturesWritten, () -> recordingState == ScreenRecordingState.IN_PROGRESS
                             && (watched.picturesWritten() == 0 || watched.drawsStillScreens()),
@@ -944,7 +939,7 @@ public class ScreenRecordingService extends Service {
     /** The take's next file inside the app, though it began in the chosen folder. */
     private void nextInside(int nextSegmentNumber) {
         File folder = RecordingStoragePaths.getInternalCategoryDir(this, RecordingStoragePaths.Category.SCREEN, true);
-        ScreenRecordingPipeline p = recordingPipeline;
+        ScreenFilm p = recordingPipeline;
         if (folder == null || p == null) return;
         File next = com.fadcam.ui.faditor.export.ExportNames.freeFile(folder, RecordingStoragePaths.recordingName(this, null,
                 RecordingStoragePaths.JoyKind.SCREEN, nextSegmentNumber, "." + Constants.RECORDING_FILE_EXTENSION));
@@ -970,7 +965,7 @@ public class ScreenRecordingService extends Service {
     private void stopForStorage(int messageRes) {
         if (recordingState == ScreenRecordingState.NONE || recordingState == ScreenRecordingState.STOPPING) return;
         long free = freeBytesWhereRecording();
-        final ScreenRecordingPipeline p = recordingPipeline;
+        final ScreenFilm p = recordingPipeline;
         // The file takes no more, though there is room (its card is out, or it is as big as the card allows): on in a new one.
         if (messageRes == R.string.record_stopped_write_problem && recordingState == ScreenRecordingState.IN_PROGRESS
                 && p != null && p.picturesWritten() >= 60
@@ -1012,7 +1007,7 @@ public class ScreenRecordingService extends Service {
     }
 
     /** The take has run for a while and no picture reached its file: says so and starts it again, once. */
-    private void noFilm(ScreenRecordingPipeline watched) {
+    private void noFilm(ScreenFilm watched) {
         if (recordingState != ScreenRecordingState.IN_PROGRESS || recordingPipeline != watched) return;
         boolean filmed = watched.picturesWritten() > 0;
         if (begunAgain && !filmed) {
@@ -1027,7 +1022,7 @@ public class ScreenRecordingService extends Service {
     }
 
     /** Puts this take away, with what it filmed, and goes on with another in its place. */
-    private void beginAgain(ScreenRecordingPipeline watched, boolean filmed) {
+    private void beginAgain(ScreenFilm watched, boolean filmed) {
         if (recordingState != ScreenRecordingState.IN_PROGRESS || recordingPipeline != watched) return;
         filmedBefore = filmed;
         begunAgain = true;
@@ -1185,7 +1180,7 @@ public class ScreenRecordingService extends Service {
     /**
      * Arms the live recording visualizer (spec Phase 4) when the FadRec waveform toggle is on.
      * Reuses the EXISTING WaveformStyleRenderer via {@link LiveVisualizer}: taps the screen mic
-     * PCM (already teed in {@code ScreenRecordingPipeline#queueAudioData}) and draws into the same
+     * PCM (already teed in {@code ScreenFilm#queueAudioData}) and draws into the same
      * GL pass as the watermark. Only cheap (tier-1) styles can ever be armed — the persisted style
      * id is resolved against the live-eligible built-ins. Any failure downgrades to no visualizer.
      */

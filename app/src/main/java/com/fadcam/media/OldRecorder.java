@@ -27,6 +27,9 @@ public final class OldRecorder {
     /** A take of the cameras is made by the old code: {@link com.fadcam.opengl.CameraFilm}. */
     public static boolean camera() { return old; }
 
+    /** A take of the screen is made by the old code: {@link com.fadcam.fadrec.encoding.ScreenFilm}. */
+    public static boolean screen() { return old; }
+
     /** A recorder wakes up. */
     public static void read(@NonNull Context c) {
         old = on(c);

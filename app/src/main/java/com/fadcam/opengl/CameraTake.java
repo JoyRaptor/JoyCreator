@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.media.AudioDeviceInfo;
 import android.os.Handler;
-import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Surface;
@@ -34,9 +33,6 @@ import com.fadcam.streaming.RemoteStreamManager;
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
@@ -47,7 +43,7 @@ import java.util.function.Consumer;
 public final class CameraTake implements CameraFilm {
     private static final String TAG = "CameraTake";
     private static final int CHANNELS = 2, STREAM_BITS = 5_000_000;
-    private static final long WORDS_MS = 1000, PAGE_MS = 200, THREAD_MS = 300, THREAD_LATE_MS = 2500, SLOW_MS = 80, SAY_SLOW_MS = 3000;
+    private static final long WORDS_MS = 1000, PAGE_MS = 200;
 
     private final Plan plan;
     private final Context context;
@@ -55,16 +51,13 @@ public final class CameraTake implements CameraFilm {
     private final TakeClock take = new TakeClock();
     private final TakeZero.Shared zero = new TakeZero.Shared();
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final AtomicBoolean asked = new AtomicBoolean();
     private final CaptureGadgets gadgets;
 
     private volatile boolean filming, showing, over;
     /** A test says that no picture reaches the film. */
     private volatile boolean filmless;
 
-    @Nullable private HandlerThread thread;
-    @Nullable private volatile Handler gl;
-    @Nullable private volatile FilmPainter painter;
+    @Nullable private volatile DrawingThread drawing;
     @Nullable private volatile Surface camera, camera2, page;
     @Nullable private PictureMaker pictures;
     @Nullable private volatile TakeFilm film;
@@ -77,7 +70,7 @@ public final class CameraTake implements CameraFilm {
 
     @Nullable private String nextPath;
     @Nullable private FileDescriptor nextFd;
-    private long lastGiven = Long.MIN_VALUE, lastAt = -1, slowSaid;
+    private long lastGiven = Long.MIN_VALUE, lastAt = -1;
 
     CameraTake(@NonNull Plan plan) {
         this.plan = plan;
@@ -91,13 +84,13 @@ public final class CameraTake implements CameraFilm {
     // ---- getting ready
 
     @Override public synchronized void prepareSurfaces() {
-        if (over || painter != null) return;
+        if (over || drawing != null) return;
         try {
             boolean upright = "portrait".equalsIgnoreCase(plan.orientation), turned = upright != plan.h > plan.w;
             int w = turned ? plan.h : plan.w, h = turned ? plan.w : plan.h;
             RemoteStreamManager browsers = RemoteStreamManager.getInstance();
             boolean watched = browsers.isStreamingEnabled();
-            pictures = new PictureMaker(context, plan.codec.getMimeType(), w, h, plan.fps, bits(watched), watched);
+            pictures = PictureMaker.camera(context, plan.codec.getMimeType(), w, h, plan.fps, bits(watched), watched);
             if (plan.path != null || plan.fd != null) {
                 TakeFilm f = new TakeFilm(prefs.isRecordAudioEnabled(), plan.files == null ? 0 : plan.most, plan.number,
                         plan.latitude == null || plan.longitude == null ? null : new float[]{plan.latitude, plan.longitude},
@@ -106,10 +99,7 @@ public final class CameraTake implements CameraFilm {
                 f.onLost(this::lost);
                 film = f;
             }
-            thread = new HandlerThread("CameraTake");
-            thread.start();
-            gl = new Handler(thread.getLooper());
-            painter = comeUp(w, h);
+            comeUp(w, h);
             words();
         } catch (IOException | RuntimeException e) {
             FLog.e(TAG, "The cameras have nothing to draw into", e);
@@ -125,8 +115,7 @@ public final class CameraTake implements CameraFilm {
         return set > 0 ? set : STREAM_BITS;
     }
 
-    /** The part that draws, on its own thread. It may come up too late for whoever waits: then it lets go of itself again. */
-    private FilmPainter comeUp(int w, int h) {
+    private void comeUp(int w, int h) {
         FilmPainter p = FilmPainter.make(context, pictures.surface(), plan.orientation, plan.sensorTurn, plan.w, plan.h, false);
         hold = new PhoneHold(context);
         p.setHold(hold);
@@ -136,45 +125,16 @@ public final class CameraTake implements CameraFilm {
         p.setEncoderDimensions(w, h);
         p.setOnFrameAvailableListener(this::pictureCame);
 
-        CountDownLatch up = new CountDownLatch(1);
-        AtomicBoolean decided = new AtomicBoolean();
-        Throwable[] trouble = new Throwable[1];
-        Handler g = gl;
-        g.post(() -> {
-            try {
-                if (EngineWait.lateForTestMs > 0) SystemClock.sleep(EngineWait.lateForTestMs);
-                p.initializeEGL();
-                if (plan.both != null) p.initializePiP(plan.both);
-                Surface shown = page;
-                if (shown != null && shown.isValid()) p.setPreviewSurface(shown);
-            } catch (RuntimeException | Error e) {
-                trouble[0] = e;
-            }
-            if (!decided.compareAndSet(false, true)) p.release();
-            up.countDown();
+        DrawingThread d = new DrawingThread("CameraTake");
+        drawing = d;
+        d.comeUp(p, x -> {
+            if (plan.both != null) x.initializePiP(plan.both);
+            Surface shown = page;
+            if (shown != null && shown.isValid()) x.setPreviewSurface(shown);
         });
-        long wait = Looper.myLooper() == Looper.getMainLooper() ? Math.min(EngineWait.ON_MAIN_MS, EngineWait.ms) : EngineWait.ms;
-        boolean ready = false, broken = false;
-        for (long until = SystemClock.elapsedRealtime() + wait; !ready && !over && SystemClock.elapsedRealtime() < until; ) {
-            try {
-                ready = up.await(50, TimeUnit.MILLISECONDS);
-            } catch (InterruptedException e) {
-                broken = true;
-            }
-        }
-        if (broken) Thread.currentThread().interrupt();
-        if (!ready && decided.compareAndSet(false, true)) throw new IllegalStateException("The drawing part did not come up in " + wait + " ms");
-        if (trouble[0] != null) {
-            p.release();
-            throw new IllegalStateException("The drawing part did not come up", trouble[0]);
-        }
         camera = p.getCameraInputSurface();
         camera2 = plan.both == null ? null : p.getSecondaryCameraInputSurface();
-        if (camera == null || !camera.isValid()) {
-            p.release();
-            throw new IllegalStateException("Nothing for the camera to draw into");
-        }
-        return p;
+        if (camera == null || !camera.isValid()) throw new IllegalStateException("Nothing for the camera to draw into");
     }
 
     @Override @Nullable public Surface getCameraInputSurface() { return camera; }
@@ -185,43 +145,17 @@ public final class CameraTake implements CameraFilm {
 
     /** On the drawing thread, or a camera's. */
     private void pictureCame() {
-        if ((filming || showing) && asked.compareAndSet(false, true) && !onGl(this::draw)) asked.set(false);
-    }
-
-    private boolean onGl(Runnable r) {
-        Handler g = gl;
-        return g != null && g.post(r);
-    }
-
-    private void withPainter(Consumer<FilmPainter> does) {
-        onGl(() -> {
-            FilmPainter p = painter;
-            if (p == null || over) return;
-            try {
-                does.accept(p);
-            } catch (RuntimeException e) {
-                FLog.w(TAG, "drawing", e);
-            }
+        DrawingThread d = drawing;
+        if (d == null || !filming && !showing) return;
+        d.draw(p -> {
+            if (filming) p.renderFrame(plan.both != null);     // two cameras: whichever came, both are drawn
+            else if (showing) p.renderPreviewOnlyFrame();
         });
     }
 
-    private void draw() {
-        asked.set(false);
-        FilmPainter p = painter;
-        if (p == null || over) return;
-        long since = SystemClock.elapsedRealtime();
-        try {
-            if (filming) p.renderFrame(plan.both != null);     // two cameras: whichever came, both are drawn
-            else if (showing) p.renderPreviewOnlyFrame();
-        } catch (RuntimeException e) {
-            FLog.e(TAG, "A picture could not be drawn", e);
-        }
-        if (EngineWait.slowForTestMs > 0) SystemClock.sleep(EngineWait.slowForTestMs);
-        long now = SystemClock.elapsedRealtime();
-        if (now - since > SLOW_MS && now - slowSaid > SAY_SLOW_MS) {
-            slowSaid = now;
-            FLog.w(TAG, "a picture took " + (now - since) + " ms");
-        }
+    private void withPainter(Consumer<FilmPainter> does) {
+        DrawingThread d = drawing;
+        if (d != null) d.with(does);
     }
 
     /** The time a picture gets in the film; below 0 it is from a pause. On the drawing thread. */
@@ -245,9 +179,10 @@ public final class CameraTake implements CameraFilm {
 
     @Override public void capturePhotoFrame(@Nullable Photo to) {
         if (to == null) return;
-        boolean can = painter != null && (filming || showing) && onGl(() -> {
+        DrawingThread d = drawing;
+        boolean can = d != null && (filming || showing) && d.post(() -> {
             Bitmap seen = null;
-            FilmPainter p = painter;
+            FilmPainter p = d.painter();
             try {
                 if (p != null && !over) seen = p.photo();
                 if (seen != null && GLRecordingPipeline.isClearlyBlankFrame(seen)) {
@@ -293,14 +228,15 @@ public final class CameraTake implements CameraFilm {
     @Override public synchronized void startRecording() {
         if (filming || over) return;
         try {
-            if (painter == null) prepareSurfaces();
+            if (drawing == null) prepareSurfaces();
             TakeFilm f = film;
             if (f == null || pictures == null) throw new IllegalStateException("There is no file to film into");
             if (hold != null) hold.keep();
             filmless = FilmWatch.filmless();
+            TakeSound s = prefs.isRecordAudioEnabled() ? microphone(f) : null;
             take.start(System.nanoTime());
-            pictures.start(f, () -> !filmless);
-            if (prefs.isRecordAudioEnabled()) listen(f);
+            pictures.start(f, at -> filmless ? -1 : at);
+            if (s != null) s.start(f);
             gadgets.start(true);
             filming = true;
             keepWords();
@@ -310,7 +246,8 @@ public final class CameraTake implements CameraFilm {
         }
     }
 
-    private void listen(TakeFilm f) {
+    /** Ready to listen; null when this phone cannot, and then the film is without. */
+    @Nullable private TakeSound microphone(TakeFilm f) {
         AudioDeviceInfo chosen = Microphone.chosen(context);
         int rate = prefs.getAudioSamplingRate();
         TakeSound s = new TakeSound(context, rate, CHANNELS, prefs.getAudioBitrate(),
@@ -318,20 +255,21 @@ public final class CameraTake implements CameraFilm {
                 RecorderSays.microphone(context), this::heard, take);
         s.listenInPause(ear != null);
         try {
-            s.start(f);
-            sound = s;
+            s.open();
         } catch (IOException e) {
             FLog.e(TAG, "This take has no sound", e);
             s.finish();
             f.withoutSound();
             RecorderSays.warn(context, R.string.mic_gives_nothing);
-            return;
+            return null;
         }
-        route = new SoundRoute(context, Microphone.bluetooth(chosen));
+        sound = s;
+        route = new SoundRoute(context, Microphone.bluetooth(chosen), true);
         route.take();
+        return s;
     }
 
-    private void heard(byte[] pcm, int n, boolean inPause) {
+    private void heard(byte[] pcm, int n, boolean inPause, long heardAt) {
         Ear e = ear;
         if (e != null) e.onSound(pcm, n);
         if (!inPause && gadgets.wantsPcm()) gadgets.onPcm(pcm, n);
@@ -432,7 +370,9 @@ public final class CameraTake implements CameraFilm {
         long now = System.nanoTime();
         boolean was = filming;
         if (over) return;
-        over = true;            // whoever waits for the drawing part to come up waits no longer
+        over = true;
+        DrawingThread early = drawing;
+        if (early != null) early.enough();      // whoever waits for the drawing part to come up waits no longer
         synchronized (this) {
             // The clock rests from now on, so what was heard later is left out, and what was heard before is not.
             take.pause(now);
@@ -444,50 +384,19 @@ public final class CameraTake implements CameraFilm {
             gadgets.stop();
             if (hold != null) hold.disable();
 
-            FilmPainter p = painter;
-            HandlerThread t = thread;
-            stopDrawing(p, t);
+            DrawingThread d = drawing;
+            if (d != null) d.stop();
             TakeFilm f = film;
-            if (pictures != null) pictures.finish(p != null && lastAt >= 0);
+            if (pictures != null) pictures.finish(lastAt >= 0);
             if (s != null) s.finish();
             if (route != null) route.giveBack();
             if (f != null) f.end();
 
-            if (t != null && !gone(t, THREAD_LATE_MS)) FLog.w(TAG, "The drawing thread is still busy");
-            painter = null;
-            gl = null;
-            if (p != null) p.release();
-            if (pictures != null) pictures.release();
+            if (d != null) d.free(pictures);
+            else if (pictures != null) pictures.release();
+            drawing = null;
             camera = camera2 = page = null;
         }
-    }
-
-    /** The picture in hand is still drawn; after it nothing is. */
-    private void stopDrawing(@Nullable FilmPainter p, @Nullable HandlerThread t) {
-        if (t == null) return;
-        Handler g = gl;
-        if (p != null && g != null) {
-            g.removeCallbacksAndMessages(null);
-            g.post(() -> {
-                try {
-                    p.releasePreviewEGL();      // the page may be closing
-                    p.letGoOfThread();
-                } catch (RuntimeException e) {
-                    FLog.w(TAG, "The drawing thread would not let go", e);
-                }
-            });
-        }
-        t.quitSafely();
-        gone(t, THREAD_MS);
-    }
-
-    private static boolean gone(HandlerThread t, long ms) {
-        try {
-            t.join(ms);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        return !t.isAlive();
     }
 
     // ---- the page
@@ -511,14 +420,14 @@ public final class CameraTake implements CameraFilm {
     }
 
     @Override public void releasePreviewResources() {
-        FilmPainter p = painter;
-        if (p != null) p.releasePreviewEGL();
+        now(FilmPainter::releasePreviewEGL);
     }
 
     // ---- how it is drawn
 
     private void now(Consumer<FilmPainter> does) {
-        FilmPainter p = painter;
+        DrawingThread d = drawing;
+        FilmPainter p = d == null ? null : d.painter();
         if (p != null) does.accept(p);
     }
 

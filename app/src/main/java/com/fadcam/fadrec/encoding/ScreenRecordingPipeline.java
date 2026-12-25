@@ -41,16 +41,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Architecture: MediaProjection → VirtualDisplay → FilmPainter
  *               → MediaCodec encoder (watermarked recording) + preview TextureView
  *
- * Supports auto-splitting via SegmentCallback — when maxFileSizeBytes is set, the pipeline
+ * Supports auto-splitting via Files — when maxFileSizeBytes is set, the pipeline
  * will roll over to a new output file when the size limit is reached, recreating the muxer
  * and re-adding cached tracks without stopping the encoders.
  */
-public class ScreenRecordingPipeline {
-
-    /** Callback for segment rollover — provides the next output file/descriptor. */
-    public interface SegmentCallback {
-        void onSegmentRollover(int nextSegmentNumber);
-    }
+class ScreenRecordingPipeline implements ScreenFilm {
 
     private static final String TAG = "ScreenRecPipeline";
     private static final String VIDEO_MIME_TYPE = "video/avc";
@@ -83,13 +78,11 @@ public class ScreenRecordingPipeline {
     private final boolean enableAudio;
     private final String audioSource;
     private boolean isBtSco = false;
-    private final String outputFilePath;
-    private final FileDescriptor outputFd;
 
     // Auto-splitting (segment rollover) fields
     private long maxFileSizeBytes = Long.MAX_VALUE;
     private int segmentNumber = 1;
-    private SegmentCallback segmentCallback;
+    private Files segmentCallback;
     private long segmentBytesWritten = 0L;
     private long lastVideoSegmentBytes = 0L;
     private long lastAudioSegmentBytes = 0L;
@@ -136,7 +129,7 @@ public class ScreenRecordingPipeline {
      * work-loss audit F5). It is carried to every muxer this pipeline makes, including the next
      * segment's. The file keeps everything up to its last whole piece.
      */
-    public void setWriteFailureListener(Runnable listener) {
+    @Override public void setWriteFailureListener(Runnable listener) {
         this.writeFailureListener = listener;
         FilmFile m = mediaMuxer;
         if (m != null) m.setWriteFailureListener(listener);
@@ -254,10 +247,6 @@ public class ScreenRecordingPipeline {
     // Optional PCM tap (Decision 4 audio duplication): the raw mic buffer is
     // handed to this listener AFTER it is queued to the screen audio encoder, so
     // the webcam pipeline can encode the same audio into its own file.
-    public interface AudioTap {
-        /** @param pcm buffer positioned/limited to the readable PCM; @param size bytes; @param heardAt when its first sample was heard ({@code System.nanoTime}) */
-        void onPcm(ByteBuffer pcm, int size, long heardAt);
-    }
     private volatile AudioTap audioTap;
 
     // Second, independent PCM tap for the live recording visualizer (spec Phase 4). Kept separate
@@ -265,167 +254,30 @@ public class ScreenRecordingPipeline {
     // buffer is read through a duplicate on the sampler side, so tap order is irrelevant.
     private volatile LookTap visualizerAudioTap;
 
-    /** The sound for a look drawn while recording: when it was heard does not matter to it. */
-    public interface LookTap { void onPcm(ByteBuffer pcm, int size); }
-
-    /**
-     * Builder for ScreenRecordingPipeline
-     */
-    public static class Builder {
-        private Context context;
-        private WatermarkInfoProvider watermarkInfoProvider;
-        private int screenWidth;
-        private int screenHeight;
-        private int screenDensity;
-        private boolean fill;
-        private int videoFramerate = Constants.DEFAULT_SCREEN_RECORDING_FPS;
-        private int videoBitrate;
-        private boolean enableAudio = false;
-        private String audioSource = Constants.AUDIO_SOURCE_MIC;
-        private String outputFilePath;
-        private FileDescriptor outputFd;
-        private MediaProjection mediaProjection;
-        private long maxFileSizeBytes = Long.MAX_VALUE;
-        private SegmentCallback segmentCallback;
-        private RecordingClock recordingClock;
-        @Nullable private VirtualDisplay display;
-
-        /** The screen as an earlier pipeline had it: Android lets a permission make only one. */
-        public Builder setDisplay(@Nullable VirtualDisplay display) {
-            this.display = display;
-            return this;
-        }
-
-        public Builder(Context context) {
-            this.context = context.getApplicationContext();
-        }
-        
-        public Builder setWatermarkInfoProvider(WatermarkInfoProvider provider) {
-            this.watermarkInfoProvider = provider;
-            return this;
-        }
-        
-        public Builder setScreenDimensions(int width, int height, int density) {
-            this.screenWidth = width;
-            this.screenHeight = height;
-            this.screenDensity = density;
-            return this;
-        }
-        
-        /** Fill a film of another shape than the screen, cutting off what does not fit; else all of the screen, black around it. */
-        public Builder setFill(boolean fill) {
-            this.fill = fill;
-            return this;
-        }
-
-        public Builder setVideoConfig(int framerate, int bitrate) {
-            this.videoFramerate = framerate;
-            this.videoBitrate = bitrate;
-            return this;
-        }
-        
-        public Builder setEnableAudio(boolean enable) {
-            this.enableAudio = enable;
-            return this;
-        }
-        
-        /**
-         * Set the audio source type for recording.
-         * @param source One of Constants.AUDIO_SOURCE_MIC, AUDIO_SOURCE_INTERNAL, or AUDIO_SOURCE_NONE
-         */
-        public Builder setAudioSource(String source) {
-            this.audioSource = source;
-            return this;
-        }
-        
-        public Builder setOutputFile(String filePath) {
-            this.outputFilePath = filePath;
-            return this;
-        }
-        
-        public Builder setOutputFileDescriptor(FileDescriptor fd) {
-            this.outputFd = fd;
-            return this;
-        }
-        
-        public Builder setMediaProjection(MediaProjection projection) {
-            this.mediaProjection = projection;
-            return this;
-        }
-
-        /**
-         * Enable auto-splitting when file size reaches this limit.
-         * @param maxBytes Maximum bytes per segment. Set to 0 or negative to disable.
-         * @param callback Called to provide the next output file when rollover is needed.
-         */
-        public Builder setMaxFileSize(long maxBytes, SegmentCallback callback) {
-            this.maxFileSizeBytes = maxBytes;
-            this.segmentCallback = callback;
-            return this;
-        }
-
-        /**
-         * Injects the shared {@link RecordingClock} (dual-stream). When omitted the
-         * pipeline creates its own private clock and behaves exactly as before.
-         */
-        public Builder setRecordingClock(RecordingClock clock) {
-            this.recordingClock = clock;
-            return this;
-        }
-
-        public ScreenRecordingPipeline build() throws IOException {
-            if (screenWidth <= 0 || screenHeight <= 0) {
-                throw new IllegalArgumentException("Screen dimensions must be positive");
-            }
-            if (mediaProjection == null) {
-                throw new IllegalArgumentException("MediaProjection is required");
-            }
-            if (outputFilePath == null && outputFd == null) {
-                throw new IllegalArgumentException("Output file path or descriptor required");
-            }
-            
-            return new ScreenRecordingPipeline(this);
-        }
-    }
-    
-    private ScreenRecordingPipeline(Builder builder) throws IOException {
-        this.context = builder.context;
-        this.watermarkInfoProvider = builder.watermarkInfoProvider;
-        
-        // Store original screen dimensions for VirtualDisplay (to avoid black bars)
-        this.displayWidth = builder.screenWidth;
-        this.displayHeight = builder.screenHeight;
-        
-        // Start with a same-as-screen-aspect encoder size; actual size may be adjusted
-        // during encoder initialization based on codec capabilities.
+    ScreenRecordingPipeline(Plan plan) throws IOException {
+        context = plan.context;
+        watermarkInfoProvider = plan.words;
+        displayWidth = plan.w;
+        displayHeight = plan.h;
         int[] initialEncoder = computeScaledSizeMaintainingAspect(displayWidth, displayHeight, 1.0f);
-        this.screenWidth = initialEncoder[0];
-        this.screenHeight = initialEncoder[1];
-        
-        // FLog.d(TAG, "Display dimensions: " + this.displayWidth + "x" + this.displayHeight);
-        // FLog.d(TAG, "Encoder dimensions: " + this.screenWidth + "x" + this.screenHeight);
-        
-        this.screenDensity = builder.screenDensity;
-        this.fill = builder.fill;
-        this.videoFramerate = builder.videoFramerate;
-        this.videoBitrate = builder.videoBitrate;
-        this.enableAudio = builder.enableAudio;
-        this.audioSource = builder.audioSource;
-        this.outputFilePath = builder.outputFilePath;
-        this.outputFd = builder.outputFd;
-        this.mediaProjection = builder.mediaProjection;
-        this.maxFileSizeBytes = builder.maxFileSizeBytes;
-        this.segmentCallback = builder.segmentCallback;
-        this.currentOutputFilePath = builder.outputFilePath;
-        this.currentOutputFd = builder.outputFd;
-        this.virtualDisplay = builder.display;
-        this.recordingClock = builder.recordingClock != null
-                ? builder.recordingClock
-                : new RecordingClock();
-
+        screenWidth = initialEncoder[0];
+        screenHeight = initialEncoder[1];
+        screenDensity = plan.density;
+        fill = plan.fill;
+        videoFramerate = plan.fps;
+        videoBitrate = plan.bits;
+        enableAudio = plan.sound != null;
+        audioSource = plan.sound;
+        mediaProjection = plan.screen;
+        maxFileSizeBytes = plan.files == null ? Long.MAX_VALUE : plan.most;
+        segmentCallback = plan.files;
+        currentOutputFilePath = plan.path;
+        currentOutputFd = plan.fd;
+        virtualDisplay = plan.display;
+        recordingClock = new RecordingClock();
         initialize();
     }
-    
+
     /**
      * Round dimension to nearest multiple of 16 (required for H.264 encoding)
      */
@@ -872,12 +724,12 @@ public class ScreenRecordingPipeline {
     }
 
     /** How many pictures have been handed to this recording's file. */
-    public long picturesWritten() {
+    @Override public long picturesWritten() {
         return picturesWritten;
     }
 
     /** Hands over the screen, so that a take begun again after this one stops can go on showing it. */
-    @Nullable public VirtualDisplay giveUpDisplay() {
+    @Override @Nullable public VirtualDisplay giveUpDisplay() {
         VirtualDisplay d = virtualDisplay;
         virtualDisplay = null;
         if (d != null) d.setSurface(null);
@@ -887,7 +739,7 @@ public class ScreenRecordingPipeline {
     /**
      * Start recording
      */
-    public void startRecording() throws IOException {
+    @Override public void startRecording() throws IOException {
         if (isRecording) {
             FLog.w(TAG, "Already recording");
             return;
@@ -1108,7 +960,7 @@ public class ScreenRecordingPipeline {
      * @param width   surface width (informational)
      * @param height  surface height (informational)
      */
-    public synchronized void setPreviewSurface(@Nullable Surface surface, int width, int height) {
+    @Override public synchronized void setPreviewSurface(@Nullable Surface surface, int width, int height) {
         previewSurface = surface;
         previewSurfaceWidth = width;
         previewSurfaceHeight = height;
@@ -1356,7 +1208,7 @@ public class ScreenRecordingPipeline {
     }
 
     /** Registers a PCM tap for audio duplication (Decision 4). Null clears it. */
-    public void setAudioTap(@Nullable AudioTap tap) {
+    @Override public void setAudioTap(@Nullable AudioTap tap) {
         this.audioTap = tap;
     }
 
@@ -1365,7 +1217,7 @@ public class ScreenRecordingPipeline {
      * frame source to the GL compositor so the visualizer is drawn in the same pass as the
      * watermark. Pass {@code source == null} to disarm. The GL call is posted to the render thread.
      */
-    public void setLiveVisualizer(@Nullable FilmPainter.OverlayFrameSource source,
+    @Override public void setLiveVisualizer(@Nullable FilmPainter.OverlayFrameSource source,
                                   @Nullable LookTap pcmTap) {
         this.visualizerAudioTap = pcmTap;
         final FilmPainter.OverlayFrameSource src = source;
@@ -1381,7 +1233,7 @@ public class ScreenRecordingPipeline {
     }
 
     /** @return the clock this pipeline drives, for sharing with the webcam pipeline. */
-    public RecordingClock getRecordingClock() {
+    @Override public RecordingClock getRecordingClock() {
         return recordingClock;
     }
     
@@ -1469,7 +1321,7 @@ public class ScreenRecordingPipeline {
      * Call this from the segment callback to update the output destination before
      * the new muxer is created.
      */
-    public void setNextOutputPath(String filePath, FileDescriptor fd) {
+    @Override public void setNextOutputPath(String filePath, FileDescriptor fd) {
         this.currentOutputFilePath = filePath;
         this.currentOutputFd = fd;
     }
@@ -1511,7 +1363,7 @@ public class ScreenRecordingPipeline {
     }
 
     /** True when a screen on which nothing moves still gives pictures: then none at all is a fault. */
-    public boolean drawsStillScreens() {
+    @Override public boolean drawsStillScreens() {
         return glInitialized;
     }
 
@@ -1601,7 +1453,7 @@ public class ScreenRecordingPipeline {
     /**
      * Pause recording
      */
-    public void pauseRecording() {
+    @Override public void pauseRecording() {
         if (!isRecording || recordingClock.isPaused()) {
             return;
         }
@@ -1613,7 +1465,7 @@ public class ScreenRecordingPipeline {
     /**
      * Resume recording
      */
-    public void resumeRecording() {
+    @Override public void resumeRecording() {
         if (!isRecording || !recordingClock.isPaused()) {
             return;
         }
@@ -1635,7 +1487,7 @@ public class ScreenRecordingPipeline {
      * Runtime mute toggle for screen-recording audio.
      * Keeps encoder timestamps continuous by feeding silent PCM while muted.
      */
-    public void setAudioMuted(boolean muted) {
+    @Override public void setAudioMuted(boolean muted) {
         this.audioMuted = muted;
         com.fadcam.media.MicReader m = mic;
         if (m != null) m.muted = muted;
@@ -1644,7 +1496,7 @@ public class ScreenRecordingPipeline {
     /**
      * Stop recording and release resources
      */
-    public synchronized void stopRecording() {
+    @Override public synchronized void stopRecording() {
         if (isStopped) {
             return;
         }
@@ -1703,7 +1555,7 @@ public class ScreenRecordingPipeline {
     /**
      * Release all resources
      */
-    public synchronized void release() {
+    @Override public synchronized void release() {
         stopFollowingTurns();
         // Release GL renderer first — this stops frame callbacks and clears the GL thread.
         // Must happen before releasing the encoder surface (FilmPainter holds a

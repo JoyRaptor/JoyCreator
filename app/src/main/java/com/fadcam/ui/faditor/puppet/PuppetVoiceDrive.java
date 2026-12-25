@@ -23,7 +23,8 @@ public final class PuppetVoiceDrive {
 
     /** One sound layer as it sits on the timeline, with its analysed loudness. */
     public static final class Sound {
-        public final long timelineStartMs, timelineEndMs, sourceInMs, bucketMs, firstBucketMs;
+        public final long timelineStartMs, timelineEndMs, sourceInMs, firstBucketMs;
+        public final double bucketMs;
         public final float[] amplitudes;
         /** The layer's own speed (STU-8p): source ms per timeline ms. */
         public final float speed;
@@ -34,18 +35,18 @@ public final class PuppetVoiceDrive {
          * @param firstBucketMs the file time of the first bucket
          */
         public Sound(long timelineStartMs, long timelineEndMs, long sourceInMs, float[] amplitudes,
-                     long bucketMs, long firstBucketMs) {
+                     double bucketMs, long firstBucketMs) {
             this(timelineStartMs, timelineEndMs, sourceInMs, amplitudes, bucketMs, firstBucketMs, 1f);
         }
 
         public Sound(long timelineStartMs, long timelineEndMs, long sourceInMs, float[] amplitudes,
-                     long bucketMs, long firstBucketMs, float speed) {
+                     double bucketMs, long firstBucketMs, float speed) {
             this.speed = speed > 0f ? speed : 1f;
             this.timelineStartMs = timelineStartMs;
             this.timelineEndMs = timelineEndMs;
             this.sourceInMs = sourceInMs;
             this.amplitudes = amplitudes;
-            this.bucketMs = Math.max(1L, bucketMs);
+            this.bucketMs = bucketMs > 0 ? bucketMs : 1;
             this.firstBucketMs = firstBucketMs;
         }
     }
@@ -176,8 +177,8 @@ public final class PuppetVoiceDrive {
         float[] peak = new float[n];
         for (int i = 0; i < n; i++) {
             long source = s.sourceInMs + SpeedSpan.mediaRound(s.speed, fromMs + i * STEP_MS - s.timelineStartMs);
-            long a = Math.floorDiv(source - s.firstBucketMs, s.bucketMs);
-            long b = Math.floorDiv(source + STEP_MS - 1 - s.firstBucketMs, s.bucketMs);
+            long a = (long) Math.floor((source - s.firstBucketMs) / s.bucketMs);
+            long b = (long) Math.floor((source + STEP_MS - 1 - s.firstBucketMs) / s.bucketMs);
             for (long k = Math.max(0, a); k <= b && k < s.amplitudes.length; k++) {
                 peak[i] = Math.max(peak[i], s.amplitudes[(int) k]);
             }

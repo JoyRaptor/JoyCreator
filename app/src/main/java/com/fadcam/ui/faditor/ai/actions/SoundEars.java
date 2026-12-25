@@ -118,7 +118,7 @@ final class SoundEars {
                 int[] out = new int[(int) Math.max(1, (to - from) * STEPS_PER_SEC / 1000)];
                 for (int i = 0; max > 0 && i < out.length; i++) {
                     long at = from + i * 1000L / STEPS_PER_SEC - w.startOffsetMs;
-                    int b = (int) (at / Math.max(1, w.bucketMs));
+                    int b = (int) (at / w.bucketMs);
                     if (at >= 0 && b < w.amplitudes.length) out[i] = Math.round(w.amplitudes[b] / max * 1000f);
                 }
                 return out;

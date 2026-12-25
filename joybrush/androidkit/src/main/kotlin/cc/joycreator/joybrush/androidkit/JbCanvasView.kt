@@ -2399,10 +2399,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private var quietHistory = false   // GL thread
     /** The stroke being started is a held shape's quick line ([ShapeDraft]): the plain round [brush], never a line item. */
     private var draftStroke = false
-    /** Bench only: the next strokes' chances (grain, belly), so the same stroke can be painted twice. */
-    var benchLuck: Long? = null
 
-    private val shapeHold = cc.joycreator.joybrush.androidkit.input.ShapeHold(object : cc.joycreator.joybrush.androidkit.input.ShapeHold.Page {
+    private val shapePage = object : cc.joycreator.joybrush.androidkit.input.ShapeHold.Page {
         override fun later(ms: Long, run: Runnable) { postDelayed(run, ms) }
         override fun callOff(run: Runnable) { removeCallbacks(run) }
         override fun asOne(work: () -> Unit) = glTogether(work)
@@ -2417,7 +2415,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         override val heavy get() = !editingMask && cc.joycreator.joybrush.androidkit.input.ShapeDraft.heavy(preset)
         override fun drawDraft(samples: List<PenSample>, drawn: () -> Unit) {
             val own = brush
-            val plain = preset?.let(cc.joycreator.joybrush.androidkit.input.ShapeDraft::of) ?: return draw(samples, drawn)
+            val plain = preset?.let { cc.joycreator.joybrush.androidkit.input.ShapeDraft.of(it, samples) } ?: return draw(samples, drawn)
             brush = plain; draftStroke = true
             try { draw(samples, drawn) } finally { brush = own; draftStroke = false }
         }
@@ -2449,7 +2447,22 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             }
             onStrokeEnded?.invoke()
         }
-    })
+    }
+    private val shapeHold = cc.joycreator.joybrush.androidkit.input.ShapeHold(shapePage)
+
+    /**
+     * Bench (JB-2.11c): a shape kept after it went through [moves], drawn on the way as [quick] says, with [seed] for its
+     * chances: the page then holds the same stroke however it got there, or the quick line changed what stays.
+     */
+    fun benchShape(moves: List<List<PenSample>>, last: List<PenSample>, quick: Boolean, seed: Long, done: () -> Unit) {
+        val had = luck
+        luck = StrokeLuck(seed, null).apply { mediaAt = 1_000_000L }
+        fun step(i: Int) {
+            if (i < moves.size) { if (quick) shapePage.drawDraft(moves[i]) { step(i + 1) } else shapePage.draw(moves[i]) { step(i + 1) } }
+            else shapePage.draw(last) { shapePage.keepShape(); luck = had; onGl { post(done) } }
+        }
+        step(0)
+    }
 
     private fun asShape(work: () -> Unit) {
         val was = redrawn; val exact = exactStroke; val clip = clipDownDoc
@@ -3158,7 +3171,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             val first = out[0]
             val argb = colorArgb ?: brush.argb
             val again = redrawn
-            val now = again?.mediaAt ?: benchLuck ?: SystemClock.uptimeMillis()
+            val now = again?.mediaAt ?: SystemClock.uptimeMillis()
             if (again != null) lastMediaArgb = again.mediaLast else luck?.let { it.mediaAt = now; it.mediaLast = lastMediaArgb }
             val belly = p.media?.let { m ->
                 MediaBelly.colorFor(m.belly, rgbOf(argb), now.toInt(), last = lastMediaArgb?.let(::rgbOf))?.let(::argbOf)
@@ -3330,7 +3343,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             drawing = false; onRefused?.invoke(e.message ?: "The stabilizer settings are unavailable"); return
         }
         // The resolver's dual bake and the dabber/record must share this one contact seed.
-        val contactSeed = watercolourPreviewSeed ?: redrawn?.seed ?: benchLuck ?: SystemClock.uptimeMillis()
+        val contactSeed = watercolourPreviewSeed ?: redrawn?.seed ?: SystemClock.uptimeMillis()
         if (redrawn == null) luck = StrokeLuck(contactSeed, clipDownDoc)
         val contactPngs = try {
             p?.takeIf { cc.joycreator.joybrush.core.brush.BrushAssetPaths.required(it).isNotEmpty() }?.let { brushPngs?.invoke(it) }

@@ -1,0 +1,20 @@
+package cc.joycreator.joybrush.core.layers
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** A copy of a layer others are clipped to must not take them over. */
+class DuplicateClipBaseTest {
+    private val stack = LayerStack(listOf(LayerState("shape", "Shape"), LayerState("shade", "Shade", clip = true)), "shape")
+
+    @Test fun duplicatingAClippingBaseLeavesTheClippedLayersOnIt() {
+        val after = stack.duplicate("shape", "copy")!!
+        assertEquals("shape", after.clipBaseOf("shade")!!.id)
+        assertEquals(listOf("shape", "shade", "copy"), after.layers.map { it.id })
+    }
+
+    @Test fun duplicatingAClippedLayerKeepsBothOnTheBase() {
+        val after = stack.duplicate("shade", "copy")!!
+        assertEquals("shape", after.clipBaseOf("copy")!!.id)
+    }
+}

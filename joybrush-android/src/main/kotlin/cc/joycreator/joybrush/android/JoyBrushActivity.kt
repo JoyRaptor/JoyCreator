@@ -1831,6 +1831,10 @@ open class JoyBrushActivity : Activity() {
         } else {
             controller?.cancelSelection()
             tools = tools.pick(picked); applyTool()
+            if (!settings && cc.joycreator.joybrush.core.chrome.BrushShelf.tooDarkToHighlight(picked, canvas.strokeColor))
+                selectUi.say("This colour is dark for a highlighter.", "Use yellow") {
+                    ColorRecents.push(this, cc.joycreator.joybrush.core.chrome.BrushShelf.HIGHLIGHTER_YELLOW); refreshColour()
+                }
             if (settings) brushes.firstOrNull { it.id == picked.id }?.let { openSettings(it) }
             else popovers.close()
         }

@@ -67,14 +67,17 @@ public final class StudioMessyExportTest {
     @Test public void soundAfterTenTimes() throws Exception { ownClicks(10f, 1400); }
 
     private static void ownClicks(float speed, long... want) throws Exception {
-        android.content.Context app = MotionEmu.ins().getTargetContext();
         java.io.File one = clicking("two", 1000, 3000), two = clicking("one", 1000);
         FaditorProject p = new FaditorProject("TEST-own-clicks-" + speed);
         com.fadcam.ui.faditor.model.Clip c = filmed(one);
         c.setSpeedMultiplier(speed);
         p.getTimeline().addClip(c);
         p.getTimeline().addClip(filmed(two));
-        java.io.File out = KeyframesFilmTest.export(app, p);
+        heard("own sound", speed, p, want);
+    }
+
+    private static void heard(String what, float speed, FaditorProject p, long... want) throws Exception {
+        java.io.File out = KeyframesFilmTest.export(MotionEmu.ins().getTargetContext(), p);
         java.util.List<Long> heard = SoundSpeedExportTest.clicksIn(out);
         long is = length(out), should = p.getTimeline().getTotalDurationMs();
         boolean ok = Math.abs(is - should) <= 150;
@@ -83,7 +86,7 @@ public final class StudioMessyExportTest {
             for (long h : heard) there |= Math.abs(h - w) <= 80;
             ok &= there;
         }
-        MotionEmu.log((ok ? "OK    " : "FAIL  ") + "own sound at " + speed + "x: clicks at " + heard + ", should have " + java.util.Arrays.toString(want)
+        MotionEmu.log((ok ? "OK    " : "FAIL  ") + what + " at " + speed + "x: clicks at " + heard + ", should have " + java.util.Arrays.toString(want)
                 + "; the film " + is + " ms, the timeline " + should);
         out.delete();
         assertTrue("at " + speed + ": " + heard + ", film " + is + " of " + should, ok);
@@ -104,6 +107,38 @@ public final class StudioMessyExportTest {
         java.nio.file.Files.copy(out.toPath(), kept.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         out.delete();
         return kept;
+    }
+
+    /** The film's end frozen for 3 s, at twice and at half the speed: the still lasts 3 s, and what follows is in its place. */
+    @Test public void frozenEndFast() throws Exception { frozen(2f, 500, 1500, 6000); }
+    @Test public void frozenEndSlow() throws Exception { frozen(0.5f, 2000, 6000, 12_000); }
+
+    private static void frozen(float speed, long... want) throws Exception {
+        java.io.File one = clicking("two", 1000, 3000), two = clicking("one", 1000);
+        FaditorProject p = new FaditorProject("TEST-frozen-" + speed);
+        com.fadcam.ui.faditor.model.Clip c = filmed(one);
+        c.setSpeedMultiplier(speed);
+        c.setLoopMode(com.fadcam.ui.faditor.model.Clip.LOOP_MODE_STILL);
+        c.setLoopAfterMs(3000);
+        p.getTimeline().addClip(c);
+        p.getTimeline().addClip(filmed(two));
+        heard("a frozen end", speed, p, want);
+    }
+
+    /** The longest time between two pictures of the film, ms. */
+    private static long longestGap(java.io.File f) throws Exception {
+        android.media.MediaExtractor x = new android.media.MediaExtractor();
+        java.util.TreeSet<Long> at = new java.util.TreeSet<>();
+        try {
+            x.setDataSource(f.getAbsolutePath());
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                if (x.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME).startsWith("video/")) x.selectTrack(i);
+            }
+            while (x.getSampleTime() >= 0) { at.add(x.getSampleTime()); x.advance(); }
+        } finally { x.release(); }
+        long most = 0, last = 0;
+        for (long t : at) { most = Math.max(most, t - last); last = t; }
+        return most / 1000;
     }
 
     private static long length(java.io.File f) throws Exception {
@@ -163,10 +198,14 @@ public final class StudioMessyExportTest {
             // Clips side by side: the film is shorter by each blend, so what comes after one is that much earlier in it. The fast
             // clip is nearly all blend there, and has no moment of its own to compare.
             long second = tl.getClipStartMs(1), third = tl.getClipStartMs(2), fourth = tl.getClipStartMs(3);
+            // A slowed clip has few pictures of its own; what moves over it (blend, fade, title) needs its steps all the same.
+            long gap = longestGap(out);
+            MotionEmu.log((gap > 50 ? "FAIL  " : "OK    ") + "speeds " + overlap + ": the longest a picture stands is " + gap + " ms");
+            if (gap > 50) bad.add("a picture stands " + gap + " ms");
             long[] at = overlap ? new long[]{900, 3000, second + 100, second + 300, third + 700, third + 2500, fourth + 600}
                     : new long[]{900, 3000, third + 700, third + 2500, fourth + 600};
             for (long ms : at) {
-                long earlier = overlap || ms < second ? 0 : total - is - (ms < fourth ? 400 : 0);
+                long earlier = overlap || ms < second ? 0 : ms < fourth ? 400 : 800;
                 android.graphics.Bitmap f = r.getFrameAtTime((ms - earlier) * 1000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
                 if (f == null) { bad.add("no frame at " + ms); continue; }
                 f = MotionOrderParityTest.small(f);

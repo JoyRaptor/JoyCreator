@@ -178,6 +178,24 @@ class HurriedEditingTest {
         for (id in listOf("a", "b")) same(before.getValue(planeP).single { it.id == id }, d.line(id), 0.05f, "x50 then x0.02")
     }
 
+    @Test fun joinedLinesAreOneLineOneUndoAndStaySelected() {
+        val d = Drawing(page())
+        val before = d.planes
+        d.select("b", "c")
+        assertTrue(d.tool.joinSelection()); d.settle()
+        assertEquals(listOf("a", "b", "d"), d.planes.getValue(planeP).map { it.id })
+        assertEquals("the joined line is in the hand", setOf("b"), d.names())
+        assertEquals(before.getValue(planeP).filter { it.id in setOf("b", "c") }.sumOf { it.samples.size }, d.line("b").samples.size)
+        assertEquals("one step", 1, d.undo.size)
+        d.undo()
+        assertEquals(before, d.planes)
+        d.select("a", "o")
+        assertFalse("not across layers", d.tool.joinSelection())
+        d.tool.end(); d.select("a")
+        assertFalse("not one alone", d.tool.joinSelection())
+        assertEquals(before, d.planes)
+    }
+
     /** A weight chosen while the lines are small is a choice of its own: growing them scales from it. */
     @Test fun aWeightChosenWhileSmallIsKept() {
         val d = Drawing(page())

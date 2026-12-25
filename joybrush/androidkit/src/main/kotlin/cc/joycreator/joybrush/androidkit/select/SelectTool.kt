@@ -568,6 +568,21 @@ class SelectTool(
 
     fun lockSelection(locked: Boolean): Boolean = editRecords { it.copy(locked = locked) }
 
+    /** The selected lines as one line ([cc.joycreator.joybrush.core.vector.LineJoin]), ONE step, selected afterwards. */
+    fun joinSelection(): Boolean {
+        if (state.current !is SelectionState.Lines) return false
+        cancelWeight()
+        val picked = selectedRecords()
+        val records = picked.map { it.record }
+        val no = cc.joycreator.joybrush.core.vector.LineJoin.refusal(records)
+            ?: "These lines are on different layers or frames, so they cannot be joined.".takeIf { picked.distinctBy { it.address.layerId to it.address.celId }.size > 1 }
+        if (no != null) { host.toast(no); return false }
+        val one = cc.joycreator.joybrush.core.vector.LineJoin.join(records)
+        val at = picked.first { it.address.recordId == one.id }.address
+        if (!host.eraseParts(listOf(AddressedStroke(at, one)), picked.map { it.address } - at)) return false
+        return selectAddresses(listOf(at))
+    }
+
     /** The selected lines into the new group [groupId] (groups they are in stay, inside it); null = out of their outermost group. */
     fun groupSelection(groupId: String?): Boolean {
         if (groupId != null && groupId.isBlank()) return false

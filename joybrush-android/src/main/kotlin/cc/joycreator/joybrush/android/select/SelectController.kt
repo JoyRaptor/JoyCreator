@@ -611,6 +611,7 @@ class SelectController(
             item(JbIcon.LOCK, if (locked) "Unlock" else "Lock", if (locked) "Let these lines be selected and edited" else "Keep these lines from being selected") {
                 tool.lockSelection(!locked); refresh()
             }
+            if (selected.size > 1) item(null, "Join", "Make these lines one line, from nearest end to nearest end") { tool.joinSelection(); refresh() }
             val oneGroup = selected.map { cc.joycreator.joybrush.core.select.LineGroups.outer(it.record.groupId) }.distinct().singleOrNull() != null
             item(null, if (oneGroup) "Ungroup" else "Group", if (oneGroup) "Let these lines move separately" else "Move and select these lines together") {
                 val id = if (oneGroup) null else CanvasSelectionHost.randomId("group")

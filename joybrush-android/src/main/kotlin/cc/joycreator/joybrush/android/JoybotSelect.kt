@@ -97,6 +97,7 @@ object JoybotSelect {
             "lock" -> { need(tool, "lock them"); if (!tool.lockSelection(true)) refused("lock them"); return "Locked them." }
             "unlock" -> { need(tool, "unlock them"); if (!tool.lockSelection(false)) refused("unlock them"); return "Unlocked them." }
             "group" -> { need(tool, "group them"); if (!tool.groupSelection(newId())) refused("group them"); return "Grouped them." }
+            "join" -> { need(tool, "join them"); if (!tool.joinSelection()) refused("join them"); return "Joined them into one line." }
             "ungroup" -> { need(tool, "ungroup them"); if (!tool.groupSelection(null)) refused("ungroup them"); return "Ungrouped them." }
             "thicker", "thinner", "weight" -> {
                 need(tool, "change their weight")
@@ -129,7 +130,7 @@ object JoybotSelect {
                 return "Turned ${fmt(deg)}° about their middle."
             }
             else -> throw HandsException("Select lines I know: all, none, invert, same colour|brush, last <n>, inside x,y w,h, recolour #RRGGBB,"
-                + " brush <name>, flip [vertical], duplicate, delete, lock, unlock, group, ungroup, thicker|thinner [factor],"
+                + " brush <name>, flip [vertical], duplicate, delete, lock, unlock, group, ungroup, join, thicker|thinner [factor],"
                 + " move dx,dy, scale f[,f], rotate deg. Not “$line”.")
         }
     }

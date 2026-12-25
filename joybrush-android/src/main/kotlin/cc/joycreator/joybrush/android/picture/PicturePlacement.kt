@@ -43,12 +43,13 @@ object PicturePlacement {
      * The part of the page the person can see: the box around the screen's [corners] (in document px, the view may be
      * turned), cut to the page. The whole page when the view shows none of it, or too little to hold a picture.
      */
-    fun visibleArea(corners: List<Pair<Float, Float>>, pageW: Int, pageH: Int): RectPx {
-        val page = RectPx(0, 0, pageW, pageH)
+    fun visibleArea(corners: List<Pair<Float, Float>>, pageW: Int, pageH: Int): RectPx = visibleArea(corners, RectPx(0, 0, pageW, pageH))
+
+    fun visibleArea(corners: List<Pair<Float, Float>>, page: RectPx): RectPx {
         if (corners.isEmpty()) return page
-        val x0 = max(0, corners.minOf { it.first }.toInt()); val y0 = max(0, corners.minOf { it.second }.toInt())
-        val x1 = min(pageW, ceil(corners.maxOf { it.first }.toDouble()).toInt())
-        val y1 = min(pageH, ceil(corners.maxOf { it.second }.toDouble()).toInt())
+        val x0 = max(page.x, corners.minOf { it.first }.toInt()); val y0 = max(page.y, corners.minOf { it.second }.toInt())
+        val x1 = min(page.x + page.w, ceil(corners.maxOf { it.first }.toDouble()).toInt())
+        val y1 = min(page.y + page.h, ceil(corners.maxOf { it.second }.toDouble()).toInt())
         if (x1 - x0 < MIN_VISIBLE || y1 - y0 < MIN_VISIBLE) return page
         return RectPx(x0, y0, x1 - x0, y1 - y0)
     }

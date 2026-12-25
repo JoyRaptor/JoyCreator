@@ -739,7 +739,7 @@ class SelectController(
     private fun pasteMove(b: cc.joycreator.joybrush.core.doc.RectPx, step: Int, fromPage: Boolean): cc.joycreator.joybrush.core.select.Homography =
         cc.joycreator.joybrush.android.select.PastePlace.move(b, nudged(step), canvas.view, canvas.width, canvas.height, page().takeIf { fromPage })
 
-    private fun page() = cc.joycreator.joybrush.core.doc.RectPx(0, 0, canvas.pageWidth, canvas.pageHeight)
+    private fun page() = canvas.pageRect
 
     /** G9: the copied paint onto the active layer ([pasteMove]), ONE step; it is then the selection. A text layer's words go on their own. */
     fun pastePaint() {

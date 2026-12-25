@@ -1468,10 +1468,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="faditor_undo">Rückgängig</string>
     <string name="faditor_version_info">Studio · Phase 1 · Trimmen + Export</string>
     <string name="faditor_video_count">%1$d Video(s)</string>
-    <string name="faditor_volume_mute">Audio stummschalten</string>
-    <string name="faditor_volume_title">Lautstärke</string>
-    <string name="faditor_volume_unmute">Audio einschalten</string>
-    <string name="faditor_volume_warning">Über 100%% kann die Audioqualität beeinträchtigen</string>
     <string name="faditor_your_recordings">Deine Aufnahmen</string>
     <string name="fadrec_preview_enable_hint">Halten, um Vorschau anzuzeigen</string>
     <string name="fadrec_preview_not_available">Live-Bildschirmvorschau ist in Joy Creator noch nicht integriert</string>

@@ -1590,10 +1590,6 @@
 <string name="faditor_tool_sound">Ses</string>
 <string name="faditor_speed_title">Oynatma Hızı</string>
 <string name="faditor_speed_reset">1x\'e Sıfırla</string>
-<string name="faditor_volume_title">Ses Seviyesi</string>
-<string name="faditor_volume_warning">%%100\'ün üzeri ses kalitesini düşürebilir</string>
-<string name="faditor_volume_mute">Sesi Kapat</string>
-<string name="faditor_volume_unmute">Sesi Aç</string>
 <string name="faditor_tool_volume">Ses Seviyesi</string>
 <string name="faditor_tool_rotate">Döndür</string>
 <string name="faditor_tool_flip">Çevir</string>

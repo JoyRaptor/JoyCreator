@@ -12,9 +12,11 @@ import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewTreeObserver;
 import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -133,7 +135,7 @@ public final class LivePage extends LinearLayout {
     private final LinearLayout halves, list;
     private final List<Shown> all = new ArrayList<>();
     @Nullable private Choice open;
-    private boolean held, snug;
+    private boolean held, snug, bringing;
     /** Studio's film doodles, on the empty canvas around the picture. */
     private final RoomWallpaper print;
 
@@ -506,6 +508,31 @@ public final class LivePage extends LinearLayout {
                         new android.graphics.Rect(0, 0, s.body.box.getWidth(), s.body.box.getHeight() + dp(12)), false));
             }
         }
+    }
+
+    /**
+     * Brings one row into sight and lights it for a moment. The picture above takes its size a little later and would push the row out
+     * again, so it is held there until a finger comes down, or for three seconds.
+     */
+    public void bring(int row) {
+        View v = findViewById(row);
+        if (v == null) return;
+        bringing = true;
+        ViewTreeObserver.OnGlobalLayoutListener keep = () -> {
+            if (bringing && v.getHeight() > 0) v.requestRectangleOnScreen(new Rect(0, 0, v.getWidth(), v.getHeight() + dp(12)), true);
+        };
+        getViewTreeObserver().addOnGlobalLayoutListener(keep);
+        postDelayed(() -> v.setPressed(true), 400);
+        postDelayed(() -> v.setPressed(false), 1300);
+        postDelayed(() -> {
+            bringing = false;
+            getViewTreeObserver().removeOnGlobalLayoutListener(keep);
+        }, 3000);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        bringing = false;
+        return super.dispatchTouchEvent(e);
     }
 
     // ── showing how things stand ───────────────────────────────────────────

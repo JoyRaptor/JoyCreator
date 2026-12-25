@@ -4,13 +4,10 @@ package com.fadcam.ui.settingshub;
 import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Rect;
 import android.net.Uri;
-import android.view.View;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -22,6 +19,7 @@ import com.fadcam.ui.DebugLogBottomSheetFragment;
 import com.fadcam.ui.DigitalForensicsSettingsFragment;
 import com.fadcam.ui.MotionLabSettingsFragment;
 import com.fadcam.ui.OverlayNavUtil;
+import com.fadcam.ui.livepage.LivePage;
 
 /**
  * WHERE EACH ROW GOES. Every classic row opens exactly what the classic Settings tab opened (the
@@ -118,13 +116,7 @@ final class SettingsDestinations {
             @Override public void onFragmentStarted(@NonNull FragmentManager fm, @NonNull Fragment f) {
                 if (f != screen) return;
                 fm.unregisterFragmentLifecycleCallbacks(this);
-                View v = f.requireView().findViewById(row);
-                if (v == null) return;
-                OneShotPreDrawListener.add(v, () -> v.post(() -> {
-                    v.requestRectangleOnScreen(new Rect(0, 0, v.getWidth(), v.getHeight()));
-                    v.setPressed(true);
-                    v.postDelayed(() -> v.setPressed(false), 700);
-                }));
+                if (f.getView() instanceof LivePage) ((LivePage) f.getView()).bring(row);
             }
         }, false);
         over(a, screen);

@@ -376,7 +376,7 @@ public class MusicScapeImpatientTest extends EdgeChecks {
             check(source(now) == 2, "7: turned and turned back, the song plays on (" + source(now) + ")");
             Emu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
             Emu.sleep(4000);
-            int task = ui(a::getTaskId);
+            int task = ui(now::getTaskId);
             Emu.ins().getUiAutomation().adoptShellPermissionIdentity();      // (as its icon does; an app may not bring itself up)
             try {
                 app.getSystemService(android.app.ActivityManager.class).moveTaskToFront(task, 0);

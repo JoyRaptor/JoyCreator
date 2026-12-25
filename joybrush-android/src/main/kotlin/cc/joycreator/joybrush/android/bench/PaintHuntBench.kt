@@ -241,11 +241,17 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
     /**
      * The same fault in the stroke's LAST piece: the graphics thread is held until the pen is up, so the whole stroke is painted
      * by its end (a flick on a slow phone). One press of Undo, the picture back, words for the artist, and the next stroke paints.
+     * Then again after a fault in the middle of a stroke: the atlas is small from there on and the look goes out tile by tile,
+     * so part of the stroke is kept and its step must hold all of it.
      */
     private fun lift(b: BrushPreset) {
         fresh(b)
         val before = picture()
-        for (n in listOf(1, 3)) {
+        for ((i, n) in listOf(1, 3, 1, 3, 6).withIndex()) {
+            if (i == 2) {
+                onUi { canvas.benchFailLayerTile(0) }; stroke(b, 0, long = true); fence(); onUi { canvas.benchFailLayerTile(-1) }; fence()
+                back(baseDepth); same("lift: undone after the fault in the middle", before, picture())
+            }
             val d = depth()
             canvas.benchErrors.clear(); refused.clear()
             onUi { canvas.benchFailLayerTile(n) }; fence()
@@ -260,7 +266,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
             onUi { canvas.benchFailLayerTile(-1) }; fence()
             val errors = canvas.benchErrors.toList()
             val atLift = errors.any { "media end" in it.toString() || "queued command" in it.toString() }
-            notes.put("lift$n", "${if (atLift) "failed at the lift" else "NOT at the lift"}, depth +${depth() - d}, said ${refused.toList()}, errors ${errors.take(2)}")
+            notes.put("lift$i at $n", "${if (atLift) "failed at the lift" else "NOT at the lift"}, depth +${depth() - d}, said ${refused.toList()}, errors ${errors.take(2)}")
             if (!atLift) { problems += "lift: the fault at tile $n did not come at the lift, so nothing was asked"; continue }
             if (refused.isEmpty()) problems += "lift: the fault at tile $n was not told to the artist"
             if (depth() > d) presses("lift", 1, back(d))

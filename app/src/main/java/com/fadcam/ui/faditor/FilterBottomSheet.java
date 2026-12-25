@@ -30,6 +30,8 @@ import com.google.android.material.slider.Slider;
 
 import java.util.List;
 import com.fadcam.ui.dialogkit.DialogKind;
+import com.fadcam.ui.dialogkit.JoyBanner;
+import com.fadcam.ui.dialogkit.JoyToast;
 
 /**
  * Color &amp; filter editor for the selected clip's {@link EffectStack}. Edits the stack in place and
@@ -473,10 +475,8 @@ public class FilterBottomSheet extends BottomSheetDialogFragment {
         GradePresetStore.load(requireContext(), name, stack);
         refreshSlidersFromStack();
         if (callback != null) callback.onEffectsChanged();
-        com.google.android.material.snackbar.Snackbar.make(
-                requireView(),
-                getString(R.string.faditor_filter_preset_applied, name),
-                com.google.android.material.snackbar.Snackbar.LENGTH_SHORT).show();
+        JoyToast.done(requireContext(), getString(R.string.faditor_filter_preset_applied, name), JoyToast.LENGTH_SHORT)
+                .kind(JoyBanner.Kind.COLOUR).show();
     }
 
     private void confirmDeletePreset(@NonNull String name, float dp) {

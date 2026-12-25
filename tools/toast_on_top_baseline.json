@@ -34,7 +34,6 @@
   "why": "A bar with Undo that belongs to its list or sheet and stays up to 8 seconds: a Snackbar, drawn in that screen, so a sheet opened meanwhile covers it.",
   "files": {
    "app/src/main/java/com/fadcam/ui/FaditorMiniFragment.java": 1,
-   "app/src/main/java/com/fadcam/ui/faditor/FilterBottomSheet.java": 1,
    "app/src/main/java/com/fadcam/ui/library/LibraryFragment.java": 1,
    "app/src/main/java/com/fadcam/ui/library/StoryBoardActivity.java": 2
   }

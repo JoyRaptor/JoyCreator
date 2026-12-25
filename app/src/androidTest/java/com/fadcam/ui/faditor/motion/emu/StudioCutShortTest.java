@@ -165,7 +165,7 @@ public final class StudioCutShortTest {
 
     /** @param legs where the finger goes, dp from where it landed; {@code must}: this has to change the film, in one step */
     private void go(ActivityScenario<FaditorEditorActivity> sc, int how, String what, float[] at, float[][] legs, long still,
-                    Runnable held, Runnable lifted, boolean must) throws Exception {
+                    Runnable whileHeld, Runnable lifted, boolean must) throws Exception {
         onMain(() -> invoke(a, "saveProjectNow", new Class<?>[0]));
         Thread.sleep(700);
         Map<String, String> was = StudioMessyFilmTest.state(a);
@@ -185,8 +185,8 @@ public final class StudioCutShortTest {
         }
         Thread.sleep(300);
         shot(what.replace(' ', '-').replace(",", ""));
-        if (held != null) {
-            onMain(held);
+        if (whileHeld != null) {
+            onMain(whileHeld);
             Thread.sleep(2500);       // longer than Studio waits before it saves by itself
             List<String> half = StudioMessyFilmTest.differ(was, StudioMessyFilmTest.saved(p.getId()));
             check(what + ": killed now, the film would open as it was", half.isEmpty(), StudioMessyFilmTest.few(half));
@@ -249,7 +249,7 @@ public final class StudioCutShortTest {
         onMain(() -> {
             for (java.lang.reflect.Field f : EditorTimelineView.class.getDeclaredFields()) {
                 String n = f.getName().toLowerCase(java.util.Locale.US);
-                if (f.getType() != boolean.class || !(n.startsWith("dragging") || n.contains("isdragging") || n.endsWith("dragging") || n.endsWith("dragactive"))) continue;
+                if (f.getType() != boolean.class || !(n.startsWith("dragging") || n.contains("isdragging") || n.endsWith("dragging") || n.endsWith("dragactive") || n.equals("carryactive"))) continue;
                 f.setAccessible(true);
                 try { if (f.getBoolean(t)) b.append(f.getName()).append(' '); } catch (IllegalAccessException e) { throw new AssertionError(e); }
             }

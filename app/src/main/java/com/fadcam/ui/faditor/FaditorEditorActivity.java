@@ -15656,12 +15656,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (playerManager != null) playerManager.pause();
         playerView.setVisibility(View.INVISIBLE);
         if (imagePreview != null) imagePreview.setVisibility(View.GONE);
-        if (!clip.getId().equals(loadedSlideClipId)) {
+        if (!clip.getId().equals(loadedSlideClipId) || slidePreview.isMissing()) {   // its page may be another by now
             java.io.File html = slideHtmlFile(gs.htmlUri);
-            if (html != null && html.exists()) {
-                slidePreview.loadSlide(html);
-                loadedSlideClipId = clip.getId();
-            }
+            slidePreview.loadSlide(html != null ? html : new java.io.File(""));   // a file that isn't there: the card says so
+            loadedSlideClipId = clip.getId();
         }
         if (slidePreview.getVisibility() != View.VISIBLE) {
             slidePreview.setVisibility(View.VISIBLE);

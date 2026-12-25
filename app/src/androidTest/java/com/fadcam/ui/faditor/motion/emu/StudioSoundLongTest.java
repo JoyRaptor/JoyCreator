@@ -366,9 +366,11 @@ public final class StudioSoundLongTest {
         List<Long> took = Collections.synchronizedList(new ArrayList<>());
         int[] parts = {FrameMetrics.INPUT_HANDLING_DURATION, FrameMetrics.ANIMATION_DURATION, FrameMetrics.LAYOUT_MEASURE_DURATION,
                 FrameMetrics.DRAW_DURATION, FrameMetrics.SYNC_DURATION, FrameMetrics.COMMAND_ISSUE_DURATION};
+        List<Long> began = Collections.synchronizedList(new ArrayList<>());
         long[] spent = new long[parts.length];   // touched on the main thread only
         Window.OnFrameMetricsAvailableListener l = (win, m, lost) -> {
             took.add(m.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000);
+            began.add(m.getMetric(FrameMetrics.VSYNC_TIMESTAMP));
             for (int i = 0; i < parts.length; i++) spent[i] += m.getMetric(parts[i]);
         };
         onMain(() -> a.getWindow().addOnFrameMetricsAvailableListener(l, new Handler(Looper.getMainLooper())));
@@ -381,6 +383,19 @@ public final class StudioSoundLongTest {
         long n = Math.max(1, took.size()) * 1000L;
         MotionEmu.log("P014 long " + what + ", us a frame: touch " + spent[0] / n + ", animation " + spent[1] / n + ", layout " + spent[2] / n
                 + ", draw " + spent[3] / n + ", sync " + spent[4] / n + ", issue " + spent[5] / n);
+        // A frame's length holds its wait for the screen too: 24 ms can still be 60 a second. What the eye sees is a screen beat with no new frame.
+        long beat = Math.round(1e9 / a.getWindowManager().getDefaultDisplay().getRefreshRate()), moving = 0, missed = 0, longest = 0;
+        List<Long> b = new ArrayList<>(began);
+        Collections.sort(b);
+        for (int i = 1; i < b.size(); i++) {
+            long gap = b.get(i) - b.get(i - 1);
+            if (gap > 140_000_000L) continue;   // the finger was up between two swipes
+            moving += gap;
+            missed += Math.max(0, Math.round((double) gap / beat) - 1);
+            longest = Math.max(longest, gap);
+        }
+        MotionEmu.log("P014 long " + what + ", beats of the screen: " + Math.round((double) moving / beat) + ", without a new frame " + missed
+                + ", longest stand " + longest / 1_000_000 + " ms");
         List<Long> s = new ArrayList<>(took);
         Collections.sort(s);
         int late = 0;

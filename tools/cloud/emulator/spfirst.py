@@ -41,10 +41,10 @@ def to_picker(p):
     """The lobby's Sprite Lab, the way someone who reads the names along the top goes in, until a picture can be picked."""
     p.goal("lobby to picking a picture")
     n = ui()
-    for _ in range(4):
+    for _ in range(12):
         if find("SPRITE LAB", n, True):
             break
-        swipe(900, 260, 200, 260, 250)
+        f.swipe_names(n)
         p.count("swipe the names")
         time.sleep(2)
         n = ui()

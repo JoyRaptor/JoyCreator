@@ -161,7 +161,7 @@ public class VideoSourceBottomSheet extends BottomSheetDialogFragment {
         // Subtitle / helper text — in relink mode this names the missing file.
         TextView subtitle = SheetKit.subtitle(requireContext(), relinkMode
                 ? getString(R.string.faditor_relink_sheet_sub, lookingForName)
-                : getString(R.string.faditor_source_chooser_desc));
+                : getString(addTitle != null ? R.string.faditor_source_chooser_desc : R.string.studio_start_from));
         if (relinkMode) subtitle.setTextColor(Studio.CAREFUL);
         root.addView(subtitle);
 
@@ -250,7 +250,8 @@ public class VideoSourceBottomSheet extends BottomSheetDialogFragment {
     private View createBrowseRow(@Nullable Typeface iconFont, float dp) {
         LinearLayout row = SheetKit.detailRow(requireContext(), "folder_open", Studio.VIDEO,
                 getString(R.string.faditor_browse_device),
-                getString(R.string.faditor_browse_device_desc),
+                getString(lookingForName != null || addTitle != null
+                        ? R.string.faditor_browse_device_desc : R.string.studio_start_browse),
                 SheetKit.chevron(requireContext()), true);
         row.setOnClickListener(v -> {
             dismiss();

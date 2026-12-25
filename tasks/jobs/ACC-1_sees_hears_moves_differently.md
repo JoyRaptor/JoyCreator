@@ -87,3 +87,18 @@ Joybot's voice are all written on the screen too.
   reached at last: all named, a finger moves them; their numbers stood as "0.7" over "5" and are whole now (`MusicScapeBigTextTest`).
 
 **Not covered:** real TalkBack, a real phone (ACC-1f, needs the owner's yes).
+
+## The smallest phone at the biggest text (12-24)
+
+Text at 2.0 and the largest display size together: 320 x 569 dp. Every room's main screen and its most used cards, by
+`tools/cloud/emulator/scripts/small_*.sh`; read with `python tools/cloud/emulator/access_faults.py <folder> cut reach`.
+
+- **Was off the edge, now on it:** Capture's Joybot and Audio, the sound recorder's Record and Undo, the close button of Studio's
+  drawers (their tabs take a second line when even a short name would not fit), Edit and Joybot in MusicScape and TitleScreen, "More
+  colours" and Import in JoyBrush, Library's Choose several, the lobby's bottom row with Setup. Studio's small floating picture steps
+  below an open drawer.
+- **Could not be reached at all:** "Start creating" on the welcome page (it did not scroll), and every room but Studio by swiping the
+  lobby's names (the strip sprang back unless half a name, as wide as the screen, went by).
+- **Words that broke or ran together:** Avatar's first cards, tabs, menu and name; Story Board's title; Settings' row names.
+- **How:** `WordFit` (`bigWhileKeeping`, `wholeWords`, `capAt`), `LobbyTight`. With the usual text nothing changes.
+- **Found on the way:** opening a project closed the app when the phone refused the effects engine (`EffectsEngineRefusedTest`).

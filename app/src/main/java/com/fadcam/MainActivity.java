@@ -463,7 +463,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             // Check if onboarding was actually completed (user went through it)
             if (!completedOnboarding) {
                 // User has NOT completed onboarding yet - show full onboarding first
-                Intent intent = new Intent(this, com.fadcam.ui.OnboardingActivity.class);
+                Intent intent = new Intent(this, cc.joycreator.intro.IntroScreen.class);
                 startActivity(intent);
             } else {
                 // User HAS completed onboarding - show What's New screen instead
@@ -1614,6 +1614,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         roomChat.onResume();
         // Choosing the Joy Creator folder comes first, so all work lives in one place from day one.
         com.fadcam.joyfolder.studio.JoyFolderSetupActivity.requireChoice(this);
+        cc.joycreator.updates.UpdateDaily.opened(this, () -> currentFragmentPosition == TAB_LOBBY);
         // Folder copies that were still owed when the app last closed (once per run; see StudioMirror).
         com.fadcam.joyfolder.studio.StudioMirror.catchUpOwed(this);
         // FadCam's old shared folders moved to their Joy Creator names, side-load build only (once per run; SHELL-44).
@@ -2357,7 +2358,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 newFragment = new com.fadcam.forensics.ui.ForensicIntelligenceFragment();
                 break;
             default:
-                newFragment = new com.fadcam.ui.HomeFragment();
+                newFragment = new com.fadcam.ui.capture.CaptureFragment();
         }
         
         FLog.d("FragmentNav", "createFragmentForPosition: Created new fragment for position " + position + ": " + newFragment.getClass().getSimpleName());

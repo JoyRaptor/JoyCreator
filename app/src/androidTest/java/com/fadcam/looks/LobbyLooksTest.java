@@ -396,7 +396,8 @@ public class LobbyLooksTest {
 
     /** Three pen strokes (a pen draws in every finger mode); fails when the screen did not change. */
     private void paint(Activity room, float top, String what) throws Exception {
-        android.graphics.Rect r = Look.placeNow((View) Look.get(room, "canvas"));
+        View canvas = (View) Look.get(room, "canvas");
+        android.graphics.Rect r = Look.placeNow(canvas);
         int x0 = r.left + (int) (r.width() * 0.3f), x1 = r.left + (int) (r.width() * 0.72f);
         int y = r.top + (int) (r.height() * top);
         int step = r.height() / 30;
@@ -404,14 +405,17 @@ public class LobbyLooksTest {
         look.shot("before-" + what.replace(' ', '-'));
         Bitmap before = Look.ins().getUiAutomation().takeScreenshot();
         for (int i = 0; i < 3; i++) {
-            pen(x0, y + i * step, x1, y + i * step + step);
+            pen(canvas, x0, y + i * step, x1, y + i * step + step);
             Look.sleep(500);
         }
         Look.sleep(1500);
         look.shot("after-" + what.replace(' ', '-'));
         look.tree("after-" + what.replace(' ', '-'));
         Bitmap after = Look.ins().getUiAutomation().takeScreenshot();
-        if (differing(after, before, x0, y - step, x1, y + 4 * step) < 20) {
+        boolean[] undo = new boolean[1];    // the hint leaving also changes pixels: a stroke that landed can be undone
+        View undoButton = look.wantPart("Undo (or tap", 5000);
+        Look.main(() -> undo[0] = undoButton.isEnabled());
+        if (!undo[0] || differing(after, before, x0, y - step, x1, y + 4 * step) < 20) {
             throw new AssertionError(what + " did not show (is the tool in hand a brush?)");
         }
     }
@@ -434,27 +438,33 @@ public class LobbyLooksTest {
         return n;
     }
 
-    private static void pen(float x0, float y0, float x1, float y1) {
+    /**
+     * A pen line handed to the canvas itself, as JoyBrush's StrokeReplay does: an injected stylus never reaches the screen
+     * on the Note 9, and the shell's swipes count as a finger, which selects by design once a pen has been used.
+     */
+    private static void pen(View canvas, float x0, float y0, float x1, float y1) {
+        int[] at = new int[2];
+        Look.main(() -> canvas.getLocationOnScreen(at));
         long t = SystemClock.uptimeMillis();
-        penEvent(t, MotionEvent.ACTION_DOWN, x0, y0);
+        penEvent(canvas, t, MotionEvent.ACTION_DOWN, x0 - at[0], y0 - at[1]);
         for (int i = 1; i <= 30; i++) {
             Look.sleep(12);
-            penEvent(t, MotionEvent.ACTION_MOVE, x0 + (x1 - x0) * i / 30, y0 + (y1 - y0) * i / 30);
+            penEvent(canvas, t, MotionEvent.ACTION_MOVE, x0 - at[0] + (x1 - x0) * i / 30, y0 - at[1] + (y1 - y0) * i / 30);
         }
-        penEvent(t, MotionEvent.ACTION_UP, x1, y1);
+        penEvent(canvas, t, MotionEvent.ACTION_UP, x1 - at[0], y1 - at[1]);
     }
 
-    private static void penEvent(long downAt, int action, float x, float y) {
+    private static void penEvent(View canvas, long downAt, int action, float x, float y) {
         MotionEvent.PointerProperties[] p = {new MotionEvent.PointerProperties()};
         p[0].toolType = MotionEvent.TOOL_TYPE_STYLUS;
         MotionEvent.PointerCoords[] c = {new MotionEvent.PointerCoords()};
         c[0].x = x;
         c[0].y = y;
         c[0].pressure = 0.8f;
-        c[0].size = 1;
+        c[0].size = 0.01f;    // a large contact would read as a palm
         MotionEvent e = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, 1, p, c, 0, 0, 1, 1, 0, 0,
-                InputDevice.SOURCE_STYLUS, 0);
-        Look.ins().getUiAutomation().injectInputEvent(e, true);
+                InputDevice.SOURCE_STYLUS | InputDevice.SOURCE_TOUCHSCREEN, 0);
+        Look.main(() -> canvas.dispatchTouchEvent(e));
         e.recycle();
     }
 

@@ -113,8 +113,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private boolean previewAsked;
     private long previewAskedAt;
     private long aliveCheckedAt;   // when a take on screen was last checked against the recorder
-    /** The torch look last painted (null: not yet). */
-    @Nullable private Boolean torchPainted;
+    /** What the torch's place last showed (null: not yet): the torch, or in a take of the screen its sound. */
+    @Nullable private String torchPainted;
     private boolean wasLive;
     /** The take that is running started "on motion" or "on sound" (D2 applies when a take starts). */
     private boolean triggeredTake;
@@ -212,6 +212,11 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         dress(c);
         buildModes(c);
         CaptureJoybot.add(this, v.findViewById(R.id.capture_top));   // BOT2-d: his orb after the toggle
+        View orb = v.findViewWithTag(com.fadcam.ui.lobby.arrival.JoybotOpen.BUTTON_TAG)   /* marked as his button, which is its tag */;
+        // The biggest text on a small phone cut "Audio" and pushed Joybot off the screen.
+        for (TextView b : modeButtons) com.fadcam.ui.WordFit.bigWhileKeeping(b, orb, 12f);
+        TextView room = v.findViewById(R.id.capture_title);
+        com.fadcam.ui.WordFit.hideWhenCut(room, null);   // no room for the name: left out, not one letter of it
         info = new CaptureInfo(v.findViewById(R.id.capture_info));
         whenSlot = v.findViewById(R.id.capture_when);
         when = new CaptureWhen(v.findViewById(R.id.capture_when));
@@ -228,7 +233,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         record.setOnClickListener(b -> onRecordTapped());
         pause.setOnClickListener(b -> onPauseTapped());
         torch.setOnClickListener(b -> {
-            camera.torch(requireContext());
+            if (mode == Mode.SCREEN) screen.mute(requireContext(), !screen.muted(requireContext()));
+            else camera.torch(requireContext());
             full.poke();
         });
         flip.setOnClickListener(b -> {
@@ -1059,12 +1065,16 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             lensRow.setEnabled(!live);
             lensRow.setActive(dualChosen() ? LensRow.BOTH : Lenses.activeId(c, lenses));      // a physical sub-camera lights its own icon
         }
-        boolean torchLit = camera.torchOn;
-        if (torchPainted == null || torchPainted != torchLit) {        // ON: solid cyan, the icon cut out
-            torchPainted = torchLit;
-            torch.setBackground(oval(torchLit ? Studio.ARMED : chip()));
-            torch.setTextColor(ContextCompat.getColor(c, torchLit ? R.color.s_on_go : R.color.s_ink));
-            torch.setText(torchLit ? "flashlight_on" : "flashlight_off");
+        boolean sound = scr && live && screen.hears(c);
+        torch.setVisibility(cam || sound ? View.VISIBLE : View.GONE);
+        boolean lit = scr ? screen.muted(c) : camera.torchOn;
+        String shows = scr ? lit ? "mic_off" : "mic" : lit ? "flashlight_on" : "flashlight_off";
+        if (!shows.equals(torchPainted)) {        // ON: solid cyan, the icon cut out
+            torchPainted = shows;
+            torch.setBackground(oval(lit ? Studio.ARMED : chip()));
+            torch.setTextColor(ContextCompat.getColor(c, lit ? R.color.s_on_go : R.color.s_ink));
+            torch.setText(shows);
+            SheetKit.label(torch, getString(!scr ? R.string.capture_ui_torch : lit ? R.string.capture_ui_unmute : R.string.capture_ui_mute));
         }
 
         paintBoth();

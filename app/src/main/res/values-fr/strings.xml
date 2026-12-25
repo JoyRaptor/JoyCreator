@@ -290,7 +290,7 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
     <string name="note_onboarding">Activez pour voir la présentation de l\'application et le guide des permissions la prochaine fois que vous ouvrirez Joy Creator.</string>
     <!-- Auto Update Settings -->
     <string name="setting_auto_update_check_title">Mise à jour auto</string>
-    <string name="note_auto_update_check">Si activé, Joy Creator vérifiera les mises à jour à chaque ouverture de l\'application. Désactivez pour désactiver les vérifications automatiques des mises à jour au lancement.\n(Par défaut: Activé)</string>
+    <string name="note_auto_update_check">Si activé, Joy Creator vérifiera les mises à jour à chaque ouverture de l\'application. Désactivez pour désactiver les vérifications automatiques des mises à jour au lancement.</string>
     <!-- Storage Location Settings -->
     <string name="storage_location_title">Emplacement de Stockage</string>
     <string name="storage_location_description">Choisissez où enregistrer les vidéos.</string>
@@ -304,17 +304,7 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
     <!-- Camera Messages -->
     <string name="camera_resources_cooldown">Veuillez patienter un moment avant de démarrer un nouvel enregistrement</string>
     <!-- Onboarding Strings -->
-    <string name="onboarding_swipe_instruction">Glissez à droite pour continuer</string>
-    <string name="onboarding_select_language">Sélectionnez la langue de votre choix.</string>
-    <string name="onboarding_camera">Caméra</string>
-    <string name="onboarding_microphone">Microphone</string>
-    <string name="onboarding_storage">Stockage</string>
-    <string name="onboarding_or">OU</string>
-    <string name="onboarding_and">ET</string>
-    <string name="onboarding_open_settings">Ouvrir les paramètres</string>
     <string name="onboarding_intro_line1">Open source,</string>
-    <string name="onboarding_intro_line2">sans publicités,</string>
-    <string name="onboarding_intro_line3">et créé pour vous — pas pour les annonceurs.</string>
     <string name="language_change_later_note">Vous pourrez changer cela plus tard dans les Paramètres.</string>
     <string name="permissions_required">Permissions Requises</string>
     <string name="permissions_description">Joy Creator a besoin d\'accéder à votre caméra, microphone, et stockage pour enregistrer et sauvegarder des vidéos.</string>
@@ -324,9 +314,6 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
     <string name="open_settings">Ouvrir les Paramètres</string>
     <string name="disable_battery_optimization">Désactiver l\'Optimisation de la Batterie</string>
     <string name="onboarding_human_title">Vérifier si vous êtes humain</string>
-    <string name="onboarding_human_desc">Hmmmm… d\'accord. Ces règles sont non-négociables. Si vous ne pouvez pas accepter, veuillez désinstaller Joy Creator maintenant.</string>
-    <string name="onboarding_human_checkbox1">Je n\'utiliserai pas Joy Creator pour enfreindre des lois, envahir la vie privée de quiconque, ou avoir un comportement déplacé. Le développeur n\'est pas responsable si je fais une erreur. (C\'est ma responsabilité.)</string>
-    <string name="onboarding_human_checkbox2">J\'aime déjà Joy Creator avant même de l\'utiliser. (Non optionnel)</string>
     <string name="onboarding_human_button">Laissez-moi entrer !</string>
     <!-- Records Options and Empty State Strings -->
     <string name="sort_by">Trier par</string>
@@ -1415,41 +1402,27 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="project_list_empty_description">Create a new project to get started</string>
 
-<string name="prefs_backup_title">Preferences Backup</string>
 
-<string name="prefs_export_label">Export Preferences</string>
 
-<string name="prefs_export_subtitle">Save all settings to JSON</string>
 
-<string name="prefs_import_label">Import Preferences</string>
 
-<string name="prefs_import_subtitle">Load settings from JSON</string>
 
 <string name="prefs_reset_label">Reset All Preferences</string>
 
 <string name="prefs_reset_subtitle">Factory defaults (type DELETE)</string>
 
-<string name="prefs_export_success">Export completed</string>
 
-<string name="prefs_export_failed">Export failed</string>
 
-<string name="prefs_import_success">Import completed</string>
 
-<string name="prefs_import_failed">Import failed</string>
 
-<string name="prefs_reset_done">All preferences reset</string>
 
-<string name="prefs_reset_failed">Reset failed</string>
 
 <string name="prefs_reset_type_delete">Type DELETE (all caps) to confirm reset</string>
 
 <string name="prefs_reset_not_matched">Input did not match DELETE</string>
 
-<string name="prefs_preview_label">Preview JSON</string>
 
-<string name="prefs_preview_subtitle">Open &amp; view a preferences file</string>
 
-<string name="prefs_preview_none">No JSON loaded yet</string>
 
 <string name="universal_confirm">Confirm</string>
 
@@ -2334,7 +2307,6 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="choose_language">Choose Language</string>
 
-<string name="onboarding_human_checkbox3">I agree to the Privacy Policy</string>
 
 <string name="applock_set_pin_enable">Définir le code PIN &amp; activer</string>
 
@@ -2787,7 +2759,6 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="app_icon_minimal" translatable="false">Minimal</string>
 
-<string name="onboarding_intro_line4">open-source. ad-free. yours.</string>
 
 <string name="records_sort_helper">Choose how recordings are ordered in the list.</string>
 
@@ -4282,8 +4253,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="lobby_a11y_hero">%1$s : %2$s. %3$s.</string>
     <string name="lobby_a11y_hero_empty">%1$s, rien dedans pour l\'instant</string>
     <string name="lobby_a11y_library">Ouvrir la Library</string>
-    <string name="onboarding_a11y_checked">%1$s. Coché.</string>
-    <string name="onboarding_a11y_unchecked">%1$s. Non coché.</string>
     <string name="lobby_a11y_recent">%1$s, %2$s, %3$s</string>
     <string name="faditor_tools_more">%1$d de plus</string>
     <string name="faditor_tools_more_desc">Afficher tous les outils</string>

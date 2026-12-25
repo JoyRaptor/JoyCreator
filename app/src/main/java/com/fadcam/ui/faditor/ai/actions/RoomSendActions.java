@@ -37,14 +37,14 @@ final class RoomSendActions {
 
         r.add(ActionSpec.of("add_textlab_title", "Bring a TitleScreen title into this project")
                 .help("Adds a NEW title wearing a TitleScreen look (textlab_looks lists them) with the words given, centred, on"
-                        + " its own lane on top, for five seconds from \"at\" (or \"seconds\"). Change its words with"
+                        + " its own lane on top, for five seconds from \"at\" (longer for a look that writes the words slowly; or \"seconds\"). Change its words with"
                         + " set_text_words and its look with set_title_look.")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
                 .where("TitleScreen › Send to Studio")
                 .text("look", true, "The TitleScreen look, by name")
                 .text("words", true, "What the title says")
                 .time("at", false, "Where it starts on the timeline, in milliseconds", 0.0, null)
-                .number("seconds", false, "How long it stays, 0.5 to 60 (default 5)", 0.5, 60.0)
+                .number("seconds", false, "How long it stays, 0.5 to 60 (default 5, or as long as the look takes to write the words)", 0.5, 60.0)
                 .build(), RoomSendActions::addTitle);
     }
 
@@ -87,8 +87,10 @@ final class RoomSendActions {
             Double sv = a.num("seconds");
             if (sv != null) len = Math.round(sv * 1000);
         }
-        TextOverlayItem item = RoomLanding.addTitle(ctx.project,
-                cc.joycreator.textlab.TitleLook.of(found.key, found.name, found.look.toString()), words, at, len);
+        cc.joycreator.textlab.TitleLook look = cc.joycreator.textlab.TitleLook.of(found.key, found.name, found.look.toString());
+        if (!a.has("seconds")) len = RoomLanding.titleMs(ctx.project.getTimeline(), look, words, at);
+        TextOverlayItem item = RoomLanding.addTitle(ctx.project, look, words, at, len,
+                com.fadcam.ui.faditor.roomsend.RoomSend.titleSize(ctx.app, ctx.project, look, words));
         return ActionResult.changed("Brought “" + shorten(words) + "” in as a new title wearing the TitleScreen look "
                 + found.name + ", from " + StudioCtx.clock(at) + " to " + StudioCtx.clock(at + len) + ", on its own lane on top.",
                 java.util.Collections.singletonList(item.getId()));

@@ -323,24 +323,10 @@
     <string name="dialog_del_title">Удалить навсегда?</string>
     <string name="dialog_del_notice">Вы уверены, что хотите удалить это видео?</string>
     <!-- Preferences Backup -->
-    <string name="prefs_backup_title">Резервное копирование настроек</string>
-    <string name="prefs_export_label">Экспорт настроек</string>
-    <string name="prefs_export_subtitle">Сохранить все настройки в JSON</string>
-    <string name="prefs_import_label">Импорт настроек</string>
-    <string name="prefs_import_subtitle">Загрузить настройки из JSON</string>
     <string name="prefs_reset_label">Сбросить все настройки</string>
     <string name="prefs_reset_subtitle">Заводские настройки (введите DELETE)</string>
-    <string name="prefs_export_success">Экспорт завершён</string>
-    <string name="prefs_export_failed">Экспорт не удался</string>
-    <string name="prefs_import_success">Импорт завершён</string>
-    <string name="prefs_import_failed">Импорт не удался</string>
-    <string name="prefs_reset_done">Все настройки сброшены</string>
-    <string name="prefs_reset_failed">Сброс не удался</string>
     <string name="prefs_reset_type_delete">Введите DELETE (заглавными буквами) для подтверждения сброса</string>
     <string name="prefs_reset_not_matched">Ввод не соответствует DELETE</string>
-    <string name="prefs_preview_label">Предпросмотр JSON</string>
-    <string name="prefs_preview_subtitle">Открыть и просмотреть файл настроек</string>
-    <string name="prefs_preview_none">JSON ещё не загружен</string>
     <string name="universal_confirm">Подтвердить</string>
     <string name="universal_close">Закрыть</string>
     <string name="dialog_del_confirm">Удалить</string>
@@ -848,10 +834,6 @@
     <string name="disable_battery_optimization">Отключить оптимизацию батареи</string>
 
     <string name="onboarding_human_title">Подтвердите, что вы человек</string>
-    <string name="onboarding_human_desc">Хммм... ладно. Эти правила не подлежат обсуждению. Если вы не можете согласиться, пожалуйста, удалите Joy Creator прямо сейчас.</string>
-    <string name="onboarding_human_checkbox1">Я не буду использовать Joy Creator для нарушения законов, вторжения в чью-либо приватность или быть creep\'ом. Разработчик вне картины, если я напортачу. (Это на мне.)</string>
-    <string name="onboarding_human_checkbox2">Я уже люблю Joy Creator ещё до использования. (Не опционально)</string>
-    <string name="onboarding_human_checkbox3">Я согласен с Политикой конфиденциальности</string>
     <string name="onboarding_human_button">Впустите меня!</string>
 
 
@@ -938,7 +920,7 @@
 
     <!-- Fix Start: Add auto update check toggle strings -->
     <string name="setting_auto_update_check_title">Автоматическая проверка обновлений</string>
-    <string name="note_auto_update_check">Если включено, Joy Creator будет проверять обновления каждый раз при открытии приложения. Отключите, чтобы отключить автоматические проверки обновлений при запуске.\n(По умолчанию: Включено)</string>
+    <string name="note_auto_update_check">Если включено, Joy Creator будет проверять обновления каждый раз при открытии приложения. Отключите, чтобы отключить автоматические проверки обновлений при запуске.</string>
     <!-- Fix End: Add auto update check toggle strings -->
 
     <!-- Storage Location Settings -->
@@ -983,17 +965,7 @@
     <string name="app_icon_minimal" translatable="false">Minimal</string>
 
     <!-- Onboarding Strings -->
-    <string name="onboarding_swipe_instruction">Проведите вправо для продолжения</string>
-    <string name="onboarding_select_language">Выберите предпочитаемый язык приложения.</string>
-    <string name="onboarding_camera">Камера</string>
-    <string name="onboarding_microphone">Микрофон</string>
-    <string name="onboarding_storage">Хранилище</string>
-    <string name="onboarding_or">ИЛИ</string>
-    <string name="onboarding_and">И</string>
-    <string name="onboarding_open_settings">Открыть настройки</string>
     <string name="onboarding_intro_line1">Открытый исходный код,</string>
-    <string name="onboarding_intro_line2">без рекламы,</string>
-    <string name="onboarding_intro_line3">и создан для вас — не для рекламодателей.</string>
 
     <!-- Records Options and Empty State Strings -->
     <string name="sort_by">Сортировать по</string>
@@ -2724,7 +2696,6 @@ Joy Creator использует фрагментированный формат
     <string name="motion_lab_footer">Настройте элементы управления выше, только если вам нужно особое поведение. Для большинства конфигураций настройки по умолчанию — самый безопасный и надёжный выбор.</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_intro_line4">с открытым исходным кодом. без рекламы. ваш.</string>
 
     <!-- Patterns -->
     <string name="pattern_steady_desc">Постоянный ровный свет для обычного использования фонарика</string>
@@ -3330,8 +3301,6 @@ Joy Creator использует фрагментированный формат
     <string name="lobby_a11y_hero">%1$s: %2$s. %3$s.</string>
     <string name="lobby_a11y_hero_empty">%1$s, пока пусто</string>
     <string name="lobby_a11y_library">Открыть Library</string>
-    <string name="onboarding_a11y_checked">%1$s. Отмечено.</string>
-    <string name="onboarding_a11y_unchecked">%1$s. Не отмечено.</string>
     <string name="lobby_a11y_recent">%1$s, %2$s, %3$s</string>
     <string name="faditor_tools_more">ещё %1$d</string>
     <string name="faditor_tools_more_desc">Показать все инструменты</string>

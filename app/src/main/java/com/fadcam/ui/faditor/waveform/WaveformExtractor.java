@@ -18,8 +18,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -188,9 +186,7 @@ public class WaveformExtractor {
             extractor.selectTrack(track);
             MediaFormat fmt = extractor.getTrackFormat(track);
             String mime = fmt.getString(MediaFormat.KEY_MIME);
-            int sampleRate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-            int channels = fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)
-                    ? fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT) : 1;
+            DecodedSound sound = new DecodedSound(fmt);
             long durationUs = fmt.containsKey(MediaFormat.KEY_DURATION)
                     ? fmt.getLong(MediaFormat.KEY_DURATION) : 0;
             if (startUs > 0) {
@@ -201,8 +197,8 @@ public class WaveformExtractor {
             codec.configure(fmt, null, null, 0);
             codec.start();
 
-            int bucketSamples = Math.max(1, Math.round(sampleRate / (float) bucketsPerSec));
-            long bucketMs = Math.max(1, bucketSamples * 1000L / Math.max(1, sampleRate));
+            int bucketSamples = Math.max(1, Math.round(sound.rate / (float) bucketsPerSec));
+            long bucketMs = Math.max(1, bucketSamples * 1000L / Math.max(1, sound.rate));
             List<Float> ampList = new ArrayList<>();
             List<float[]> specList = new ArrayList<>();
             float[] bucketBuf = new float[bucketSamples];
@@ -246,13 +242,11 @@ public class WaveformExtractor {
                     }
                     ByteBuffer ob = codec.getOutputBuffer(outIdx);
                     if (ob != null && info.size > 0) {
-                        ob.order(ByteOrder.LITTLE_ENDIAN);
-                        ShortBuffer sb = ob.asShortBuffer();
-                        int shorts = info.size / 2;
-                        int ch = Math.max(1, channels);
+                        int shorts = sound.read(ob, info), ch = sound.channels;
+                        short[] pcm = sound.pcm;
                         for (int i = 0; i + ch <= shorts; i += ch) {
                             float s = 0f;
-                            for (int c = 0; c < ch; c++) s += sb.get(i + c);
+                            for (int c = 0; c < ch; c++) s += pcm[i + c];
                             float v = (s / ch) / 32768f;
                             bucketBuf[bucketFill++] = v;
                             float av = Math.abs(v);
@@ -273,9 +267,10 @@ public class WaveformExtractor {
                     // irrelevant — stop early (this is the whole point of span extraction).
                     if (endUs != FULL_END && info.presentationTimeUs > endUs) outputDone = true;
                 } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    MediaFormat of = codec.getOutputFormat();
-                    if (of.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
-                        channels = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                    if (sound.changed(codec.getOutputFormat()) && ampList.isEmpty() && bucketFill == 0) {
+                        bucketSamples = Math.max(1, Math.round(sound.rate / (float) bucketsPerSec));
+                        bucketMs = Math.max(1, bucketSamples * 1000L / Math.max(1, sound.rate));
+                        bucketBuf = new float[bucketSamples];
                     }
                 } else if (inputDone) {
                     // Input EOS queued but the decoder isn't flagging output EOS (some codecs/files

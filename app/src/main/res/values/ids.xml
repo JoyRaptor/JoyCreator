@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The part of the upright lobby that scrolls when it is taller than the screen (LobbyTight). -->
+    <item name="lobby_middle" type="id"/>
     <item name="shimmer_animator_tag" type="id"/>
     <item name="part_thumb_key" type="id"/>
     <item name="skeleton_tag" type="id"/>

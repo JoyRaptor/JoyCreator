@@ -779,6 +779,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         topName.setTextSize(TypedValue.COMPLEX_UNIT_SP, RoomLook.TOP_NAME_SP);
         topName.setSingleLine(true);
         topName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        com.fadcam.ui.WordFit.bigWhenItFits(topName, 10f);
         com.fadcam.ui.type.Type.display(topName, com.fadcam.ui.type.Type.BOLD);
         // the whole name where the bar has room for it: the words come down to 11 sp before they end in dots ("New scene 1 · Topps"
         // in a phone's 126 dp, look ruling 12-11). The box takes the width the bar leaves, so the size can fit it.
@@ -1218,6 +1219,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             TooltipCompat.setTooltipText(t, getString(STAGE_HOVER[i]));
             t.setContentDescription(getString(STAGE_HOVER[i]));
             t.setOnClickListener(v -> selectStage(idx));
+            if (getResources().getConfiguration().fontScale > 1.1f) t.setPadding(px(3), 0, px(3), 0);
+            com.fadcam.ui.WordFit.bigWhenItFits(t, 11f);   // "Arrange" and "Motion" ran into each other
             stageTabs[i] = t;
             row.addView(t, new LinearLayout.LayoutParams(0, px(36), 1f));
         }
@@ -2816,6 +2819,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         TextView t = new TextView(this);
         t.setTextColor(Studio.INK);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        com.fadcam.ui.WordFit.capAt(t, 1.3f);                        // it stands on the picture: twice as large it hid the character
         t.setLineSpacing(0, 1.12f);                                  // (line-height 1.35 against the face's own ~1.2)
         com.fadcam.ui.type.Type.body(t, com.fadcam.ui.type.Type.MEDIUM);
         t.setPadding(px(10), px(6), px(10), px(6));
@@ -4358,13 +4362,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     /** The top bar's Undo or Redo, pressed once; what it took back ("" when it has no name), or null when there was nothing. */
-    String joybotUndo(boolean again) {
-        if (sceneHistory()) {
+    String joybotUndo(boolean again, com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate) {
+        if (sceneHistory()) {                                   // (Joybot changes nothing in a scene: its steps are the person's)
             String what = again ? sceneRoom.redoLabel() : sceneRoom.undoLabel();
-            if (what != null) sceneRoom.undo(again);
+            if (what == null || !gate.may(sceneRoom.topStep(again), false, what)) return null;
+            sceneRoom.undo(again);
             return what;
         }
-        if (edit == null) return null;
+        Object top = edit == null ? null : edit.top(again);
+        if (top == null || !gate.may(top, edit.byJoybot(again), again ? edit.redoName() : edit.undoName())) return null;
         String what = again ? edit.redoName() : edit.undoName();
         if (!(again ? edit.redo() : edit.undo())) return null;
         rebindCards();
@@ -4419,11 +4425,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (n.hidden != shown) return (n.name.isEmpty() ? n.id : n.name) + " is already " + (shown ? "shown." : "hidden.");
         final String id = n.id;
         final String label = n.name.isEmpty() ? n.id : n.name;
-        edit.apply(getString(shown ? R.string.avatar_step_joybot_show : R.string.avatar_step_joybot_hide, label), doc -> {
+        edit.asJoybot(() -> edit.apply(getString(shown ? R.string.avatar_step_joybot_show : R.string.avatar_step_joybot_hide, label), doc -> {
             org.json.JSONObject j = doc.find(id).json;
             if (shown) j.remove("hidden");
             else j.put("hidden", true);
-        });
+        }));
         return (shown ? "Showing " : "Hid ") + label + ".";
     }
 
@@ -4436,7 +4442,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 : h.contains("back") ? -1 : h.contains("forward") || h.contains("front") ? 1 : 0;
         if (by == 0) return "";
         String nm = n.name.isEmpty() ? n.id : n.name;
-        return stackAsButtons(n, by) ? "Moved " + nm + " " + h + "." : nm + " is already as far " + (by < 0 ? "back" : "forward") + " as it goes.";
+        final boolean[] moved = {false};
+        edit.asJoybot(() -> moved[0] = stackAsButtons(n, by));
+        return moved[0] ? "Moved " + nm + " " + h + "." : nm + " is already as far " + (by < 0 ? "back" : "forward") + " as it goes.";
     }
 
     /** Saves into the Joy Creator folder now (the same as Menu, Save). */

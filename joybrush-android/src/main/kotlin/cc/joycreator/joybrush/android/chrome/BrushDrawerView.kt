@@ -75,6 +75,10 @@ class BrushDrawerView(
     private val onFinding: (Boolean) -> Unit = {},
     /** BRA-1: open on [startKind] whatever it is (brushes just came in); false lets the tall panel open on Mine. */
     openOnStart: Boolean = false,
+    /** BIM-h: a set brought in, moved to Trash (its name, its brushes); null leaves the button out. */
+    private val onRemoveSet: ((String, List<BrushPreset>) -> Unit)? = null,
+    /** Whether a set is the person's own to remove (one from an installed pack is the pack's). */
+    private val canRemoveSet: (List<BrushPreset>) -> Boolean = { true },
 ) : LinearLayout(kit.context) {
 
     /** What the swap list draws with: the selected lines' [ink], the drawing's [paper], the brushes they [use] now. */
@@ -124,6 +128,8 @@ class BrushDrawerView(
         setCompoundDrawablesRelativeWithIntrinsicBounds(null, ShelfIcon(kit, art, glyph, variant), null, null)
         compoundDrawablePadding = kit.dpi(2f)
     }
+    /** Every brush with its words ready, made when the Find field is first typed in. */
+    private val finder by lazy { BrushFinder.Index(shelves.firstOrNull { it.first == BrushShelf.Kind.ALL }?.second.orEmpty()) }
     private var mineView: TextView? = null
     private var mineShowing = false
     private val kinds = LinearLayout(context).apply { orientation = VERTICAL }
@@ -154,8 +160,24 @@ class BrushDrawerView(
     private class Place(val preset: BrushPreset, val shell: FrameLayout) { var slot: Slot? = null }
 
     private val places = ArrayList<Place>()
+    private var fillFirst = FILL_AT_ONCE
     private val slots = ArrayList<Slot>()
     private val asks = ArrayList<PreviewCancel>()
+    private val clock = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pendingFind: Runnable? = null
+    private val standIns = ArrayDeque<Slot>()
+    private val drawStandIn = object : Runnable {
+        override fun run() {
+            while (standIns.isNotEmpty()) {
+                val slot = standIns.removeFirst()
+                // Its own picture is there already, or its row is gone: nothing to stand in for.
+                if (slot.shelf != shelfShowing || slot.img.tag == ENGINE_PICTURE || slot.img.width <= 0) continue
+                slot.img.setImageBitmap(sample(slot.preset, slot.img.width, slot.img.height))
+                break
+            }
+            if (standIns.isNotEmpty()) postOnAnimation(this)
+        }
+    }
     private var shelfShowing = 0
 
     init {
@@ -203,7 +225,7 @@ class BrushDrawerView(
         val most = (resources.displayMetrics.heightPixels * 0.45f).roundToInt()
         val room = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) most
             else minOf(most, MeasureSpec.getSize(heightMeasureSpec))
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST))
+        timed("measuring") { super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST)) }
     }
 
     /** The field that finds a brush by its name, its shelf or the set it came with, and Import… beside it. */
@@ -227,7 +249,7 @@ class BrushDrawerView(
                 override fun onTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun afterTextChanged(t: Editable?) {
                     clear.visibility = if (t.isNullOrEmpty()) GONE else VISIBLE
-                    showFound(t?.toString().orEmpty())
+                    findSoon(t?.toString().orEmpty())
                 }
             })
             // The list is already the answer: the keyboard's own Search only puts the keyboard away.
@@ -250,6 +272,7 @@ class BrushDrawerView(
         row.addView(box, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         if (onImport != null) row.addView(TextView(context).apply {
             text = "Import…"
+            if (kit.tight) text = ""   // its picture alone: the finder read "F"
             textSize = 13f
             gravity = Gravity.CENTER
             setSingleLine()
@@ -272,17 +295,30 @@ class BrushDrawerView(
             ?.hideSoftInputFromWindow(windowToken, 0)
     }
 
+    /**
+     * BIM-h: with hundreds of brushes the list is made once the typing rests, not at every letter. A letter that finds 900
+     * held the screen so long that its key counted twice (emulator, 12-24).
+     */
+    private fun findSoon(query: String) {
+        pendingFind?.let { clock.removeCallbacks(it) }
+        if (query.isBlank() || byId.size <= FIND_AT_ONCE) { showFound(query); return }
+        pendingFind = Runnable { timed("find") { showFound(query) } }.also { clock.postDelayed(it, FIND_AFTER_MS) }
+    }
+
     /** What the field finds, best first; an empty field gives the shelf back. */
     private fun showFound(query: String) {
         if (query.isBlank()) { if (mineShowing) showMine() else showShelf(shown); return }
-        startList()
-        val found = BrushFinder.find(shelves.firstOrNull { it.first == BrushShelf.Kind.ALL }?.second.orEmpty(), query)
+        val found = finder.find(query)
+        startList(found.size)
         if (found.isEmpty()) quiet("No brush called \u201C${query.trim()}\u201D. A kind works too, like pencil, or the name of a set you brought in.")
         else for (p in found) addRow(p)
     }
 
-    /** Clears the list for another one. */
-    private fun startList() {
+    /** Clears the list for another one, of [size] rows: a long one is filled a screen at first, the rest as it is seen. */
+    private fun startList(size: Int = 0) {
+        pendingFind?.let { clock.removeCallbacks(it) }
+        pendingFind = null
+        fillFirst = if (size > FILL_AT_ONCE) FILL_OF_LONG else FILL_AT_ONCE
         callOffAsks()
         shelfShowing++
         strokes.removeAllViews()
@@ -305,7 +341,7 @@ class BrushDrawerView(
         val place = Place(p, FrameLayout(context))
         places += place
         strokes.addView(place.shell, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(ROW_DP)).apply { bottomMargin = kit.dpi(2f) })
-        if (places.size <= FILL_AT_ONCE) fill(place)
+        if (places.size <= fillFirst) fill(place)
     }
 
     private fun fill(place: Place) {
@@ -338,8 +374,9 @@ class BrushDrawerView(
         mineShowing = false
         markShelf(mineView, false)
         for ((k, v) in kindViews) markShelf(v, k == kind)
-        startList()
-        val list = shelves.firstOrNull { it.first == kind }?.second ?: return
+        val list = shelves.firstOrNull { it.first == kind }?.second
+        startList(list?.size ?: 0)
+        if (list == null) return
         if (kind == BrushShelf.Kind.IMPORTED && swap == null) { showSets(list); return }
         var familyHeading = false
         for (p in list) {
@@ -378,7 +415,9 @@ class BrushDrawerView(
         for (set in sets) {
             val isOpen = set.name in open
             val name = set.name.ifEmpty { "Other brushes" }
-            strokes.addView(TextView(context).apply {
+            val heading = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            strokes.addView(heading, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(36f)))
+            heading.addView(TextView(context).apply {
                 text = "${if (isOpen) "\u25BE" else "\u25B8"}  $name  (${set.brushes.size})"
                 textSize = 13f
                 gravity = Gravity.CENTER_VERTICAL
@@ -393,13 +432,33 @@ class BrushDrawerView(
                     showShelf(BrushShelf.Kind.IMPORTED)
                     strokeScroll.post { strokeScroll.scrollTo(0, at) }
                 }
-            }, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(36f)))
+            }, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+            // Only on a set standing open, so what goes is in sight; it goes to Trash and one tap brings it back.
+            if (isOpen && set.name.isNotEmpty() && onRemoveSet != null && canRemoveSet(set.brushes)) heading.addView(ImageView(context).apply {
+                val icon = JbArt.icon(context, "av_ic_trash", "\u2715").mutate()
+                icon.setTint(kit.p.drawerDim)
+                setImageDrawable(icon)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setPadding(kit.dpi(15f), kit.dpi(9f), kit.dpi(15f), kit.dpi(9f))
+                kit.label(this, "Remove $name: its ${if (set.brushes.size == 1) "brush goes" else "${set.brushes.size} brushes go"} to Trash")
+                setOnClickListener { isEnabled = false; alpha = 0.4f; onRemoveSet.invoke(set.name, set.brushes) }
+            }, LayoutParams(kit.dpi(48f), LayoutParams.MATCH_PARENT))
             if (isOpen) for (p in set.brushes) addRow(p)
         }
     }
 
     /** The pictures of the rows that are on screen (and one row beyond), asked for from the top. */
-    private fun askVisible() {
+    private fun askVisible() = timed("rows") { askForVisible() }
+
+    /** Says in the log when a step of the drawer held the screen for long, with how many brushes. */
+    private inline fun timed(what: String, step: () -> Unit) {
+        val t = android.os.SystemClock.uptimeMillis()
+        step()
+        val ms = android.os.SystemClock.uptimeMillis() - t
+        if (ms >= HELD_MS) android.util.Log.i("JoyBrushDrawer", "$what held the screen $ms ms, ${places.size} of ${byId.size} brushes")
+    }
+
+    private fun askForVisible() {
         val viewport = strokeScroll.height
         if (viewport <= 0) return
         val reach = kit.dpi(ROW_DP)
@@ -424,7 +483,7 @@ class BrushDrawerView(
             val p = slot.preset
             if (p.engine == "stamp" && p.extensions["unibrush.family"] in setOf("builtin", "user"))
                 slot.img.setImageDrawable(null) // Waiting/refused modern previews never claim disc parity.
-            else slot.img.setImageBitmap(sample(p, slot.img.width, slot.img.height))
+            else standInSoon(slot)
             if (source == null) continue
             // A picture that cannot be asked for leaves its row as it is; a drawer row never closes the app.
             asks += try {
@@ -442,13 +501,25 @@ class BrushDrawerView(
         }
     }
 
+    /**
+     * BIM-h: one stand-in a frame. A screen of them at once, soft dab by soft dab, held the drawer still each time a list
+     * was shown, long enough for a typed letter to count twice (emulator, 12-24).
+     */
+    private fun standInSoon(slot: Slot) {
+        standIns += slot
+        if (standIns.size == 1) postOnAnimation(drawStandIn)
+    }
+
     private fun callOffAsks() {
+        standIns.clear()
+        removeCallbacks(drawStandIn)
         for (ask in asks) ask.cancel()
         asks.clear()
         slots.clear()
     }
 
     override fun onDetachedFromWindow() {
+        pendingFind?.let { clock.removeCallbacks(it) }
         callOffAsks()
         super.onDetachedFromWindow()
     }
@@ -524,7 +595,10 @@ class BrushDrawerView(
      * so a wash brush does not darken where its dabs overlap. Grain, paper, smudging and media are not drawn. Shown only until
      * the engine's own picture arrives.
      */
-    private fun sample(p: BrushPreset, w: Int, h: Int): Bitmap {
+    private fun sample(p: BrushPreset, fullW: Int, fullH: Int): Bitmap {
+        // A third of the size, stretched by the row: it is a soft picture for a moment, and a blur costs by its area.
+        val w = maxOf(1, fullW / STAND_IN)
+        val h = maxOf(1, fullH / STAND_IN)
         val layer = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val lc = Canvas(layer)
         // The stand-in is soft discs only, so a picture tip (an imported Photoshop or Krita brush) is drawn as its disc
@@ -562,10 +636,17 @@ class BrushDrawerView(
         /** On a row's picture once it is the engine's own, not the stand-in. */
         private const val ENGINE_PICTURE = "engine"
 
+        private const val STAND_IN = 3
         /** The Find and Import… row above the strokes. */
         const val FIND_DP = 36f
         /** A list no longer than this is filled whole; a longer one only near the screen. */
         const val FILL_AT_ONCE = 60
+        /** Of a longer one, so many before it is laid out: about a screen. */
+        private const val FILL_OF_LONG = 12
+        /** With no more brushes than this the list follows every letter; with more, a rest in the typing. */
+        private const val FIND_AT_ONCE = 200
+        private const val FIND_AFTER_MS = 220L
+        private const val HELD_MS = 100L
 
         /** The name's band above the stroke. */
         const val LABEL_DP = 15f

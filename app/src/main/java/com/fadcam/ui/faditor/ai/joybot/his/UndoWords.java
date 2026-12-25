@@ -50,7 +50,7 @@ public final class UndoWords {
         private String words() {
             if (count > 1) return String.format(Locale.US, "%,d", count) + " " + many(noun);
             if (name.isEmpty()) return noun;
-            String to = noun.equals("delete") ? " of" : noun.equals("new name") ? " for" : touches(noun) ? " on" : "";
+            String to = noun.equals("delete") || noun.equals("lining up") || noun.endsWith(" clean-up") ? " of" : noun.startsWith("removed ") ? " from" : noun.endsWith(" effect") ? " on" : noun.equals("new name") ? " for" : touches(noun) ? " on" : "";
             return noun + to + " “" + name + "”";
         }
     }

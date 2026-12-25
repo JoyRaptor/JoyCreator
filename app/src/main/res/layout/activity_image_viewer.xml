@@ -54,6 +54,21 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
+        <TextView
+            android:id="@+id/imageViewerFilm"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/detect_play_from_here"
+            android:focusable="true"
+            android:fontFamily="@font/materialicons"
+            android:gravity="center"
+            android:text="play_circle"
+            android:textColor="@android:color/white"
+            android:textSize="24sp"
+            android:visibility="gone" />
+
         <ImageView
             android:id="@+id/imageViewerMore"
             android:layout_width="44dp"
@@ -87,6 +102,13 @@
             android:layout_height="wrap_content"
             android:textColor="@color/s_ink"
             android:textSize="12sp" />
+
+        <com.fadcam.forensics.ui.view.MomentStrip
+            android:id="@+id/imageViewerMoment"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="9dp"
+            android:visibility="gone" />
     </LinearLayout>
 
 </FrameLayout>

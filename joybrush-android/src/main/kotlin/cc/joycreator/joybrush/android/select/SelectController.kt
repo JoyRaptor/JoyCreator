@@ -768,7 +768,9 @@ class SelectController(
     /** Paste from the "Lines copied" note's own button (11-27: Paste lived only in Settings and More, where nobody looked). */
     fun pasteCopiedLines() { if (LineSelectionClipboard.hasLines) pasteLines() }
 
-    private fun pasteLines() {
+    private fun pasteLines() = canvas.whenLayerFiled(::pasteLinesNow)
+
+    private fun pasteLinesNow() {
         val destination = try {
             if (host is CanvasSelectionHost) host.prepareWithBrushStaging { preparePastedLines() }
             else preparePastedLines()
@@ -776,7 +778,12 @@ class SelectController(
         catch (_: OutOfMemoryError) { host.toast(LineSelectionClipboard.MEMORY_REFUSAL); null }
             ?: return
         // Publication is outside the preparation catch: an error after submission cannot be reported as no edit.
-        if (!tool.addAndSelect(destination)) host.toast("Those lines could not be pasted.") else refresh()
+        if (!tool.addAndSelect(destination)) { host.toast("Those lines could not be pasted."); return }
+        refresh()
+        val tile = canvas.tiledRect ?: return
+        // Paint goes round a tile's edge; a line is one shape in one place, so what is over the edge is simply not in the pattern.
+        if (destination.any { a -> a.record.samples.any { it.x < tile.x || it.y < tile.y || it.x > tile.x + tile.w || it.y > tile.y + tile.h } })
+            host.toast("This board is tiled: a line ends at the tile's edge. Move it inside, or paint over the edge.")
     }
 
     /**
@@ -871,8 +878,16 @@ class SelectController(
         var dx = 0f; var dy = 0f
         var plane: cc.joycreator.joybrush.androidkit.lines.LinePlane? = null
         for (step in 0..standing.size) {
-            val move = pasteMove(box, step, LineSelectionClipboard.fromPage)
-            dx = move.m[2].toFloat(); dy = move.m[5].toFloat()
+            val tile = canvas.tiledRect
+            if (tile == null) { val move = pasteMove(box, step, LineSelectionClipboard.fromPage); dx = move.m[2].toFloat(); dy = move.m[5].toFloat() }
+            else {
+                // The same place in the pattern, in the tile itself; only when the tile is out of sight, the middle of what shows.
+                val by = nudged(step)
+                val (rx, ry) = PastePlace.intoTile(box.x + box.w / 2f + by.m[2].toFloat(), box.y + box.h / 2f + by.m[5].toFloat(), tile)
+                val into = box.copy(x = box.x + by.m[2].toInt() + rx.toInt(), y = box.y + by.m[5].toInt() + ry.toInt())
+                val move = PastePlace.move(into, nudged(0), canvas.view, canvas.width, canvas.height, tile)
+                dx = into.x - box.x + move.m[2].toFloat(); dy = into.y - box.y + move.m[5].toFloat()
+            }
             val p = host.linePlaneAt((x0 + x1) / 2f + dx, (y0 + y1) / 2f + dy)
                 ?: run { host.toast("Choose an editable layer before pasting lines."); return null }
             plane = p

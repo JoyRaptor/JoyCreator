@@ -21,8 +21,6 @@
     <string name="lobby_a11y_library">Open the library</string>
     <!-- The three consent rows. Their tick is an ImageView, which reports no state,
          so the state is part of the sentence instead. -->
-    <string name="onboarding_a11y_checked">%1$s. Ticked.</string>
-    <string name="onboarding_a11y_unchecked">%1$s. Not ticked.</string>
     <string name="lobby_a11y_recent">%1$s, %2$s, %3$s</string>
     <!-- The tool row scrolls and gave no sign of it; Studio Final rated that MAJOR.
          %1$d is how many tools are past the right edge right now. -->
@@ -749,24 +747,10 @@
     <string name="dialog_del_title">Delete Forever?</string>
     <string name="dialog_del_notice">Are you sure you want to delete this video?</string>
     <!-- Preferences Backup -->
-    <string name="prefs_backup_title">Preferences backup</string>
-    <string name="prefs_export_label">Export preferences</string>
-    <string name="prefs_export_subtitle">Save all settings to a file</string>
-    <string name="prefs_import_label">Import preferences</string>
-    <string name="prefs_import_subtitle">Load settings from a file</string>
     <string name="prefs_reset_label">Reset all preferences</string>
     <string name="prefs_reset_subtitle">Factory defaults (type DELETE)</string>
-    <string name="prefs_export_success">Export completed</string>
-    <string name="prefs_export_failed">Couldn\'t export your preferences.</string>
-    <string name="prefs_import_success">Import completed</string>
-    <string name="prefs_import_failed">Couldn\'t import your preferences.</string>
-    <string name="prefs_reset_done">All preferences reset</string>
-    <string name="prefs_reset_failed">Couldn\'t reset your preferences.</string>
     <string name="prefs_reset_type_delete">Type DELETE (all caps) to confirm reset</string>
     <string name="prefs_reset_not_matched">Input did not match DELETE</string>
-    <string name="prefs_preview_label">Preview file</string>
-    <string name="prefs_preview_subtitle">Open &amp; view a preferences file</string>
-    <string name="prefs_preview_none">No file loaded yet</string>
     <string name="universal_confirm">Confirm</string>
     <string name="universal_close">Close</string>
     <string name="dialog_del_confirm">Delete</string>
@@ -1649,6 +1633,8 @@
     <string name="faditor_fadcam_source">Joy Creator</string>
     <string name="faditor_fadrec_source">Screen</string>
     <string name="faditor_browse_device_desc">Select any video from your device</string>
+    <string name="studio_start_browse">Photos and videos on this phone</string>
+    <string name="studio_start_from">Start with photos, videos, a sound or a template</string>
     <string name="faditor_scanning">Scanning recordings…</string>
     <string name="faditor_source_chooser_desc">Choose a video from your gallery or pick one from your Joy Creator recordings</string>
     <string name="faditor_recordings_helper">Videos recorded with Joy Creator from your active storage location</string>
@@ -1863,10 +1849,6 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="battery_optimization_off">Battery optimization is off</string>
 
     <string name="onboarding_human_title">Before we start</string>
-    <string name="onboarding_human_desc">Three quick things, and then the app is yours.</string>
-    <string name="onboarding_human_checkbox1">I\'ll use Joy Creator for my own work and respect other people\'s privacy.</string>
-    <string name="onboarding_human_checkbox2">I already love Joy Creator and haven\'t even opened it yet. (Not optional)</string>
-    <string name="onboarding_human_checkbox3">I\'ve read the Privacy Policy — short version: your files stay on your phone.</string>
     <string name="onboarding_human_button">Let me in</string>
 
 
@@ -1974,7 +1956,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
 
     <!-- Fix Start: Add auto update check toggle strings -->
     <string name="setting_auto_update_check_title">Auto Update Check</string>
-    <string name="note_auto_update_check">If enabled, Joy Creator will check for updates every time you open the app. Turn off to disable automatic update checks on launch.\n(Default: On)</string>
+    <string name="note_auto_update_check">If on, Joy Creator asks GitHub once a day, when you open the app, whether there is a new version. Nothing about you is sent.\n(Default: Off)</string>
     <!-- Fix End: Add auto update check toggle strings -->
 
     <!-- Storage Location Settings -->
@@ -2179,18 +2161,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="app_icon_minimal" translatable="false">Minimal</string>
 
     <!-- Onboarding Strings -->
-    <string name="onboarding_swipe_instruction">Swipe right to continue</string>
-    <string name="onboarding_select_language">Select your preferred app language.</string>
-    <string name="onboarding_camera">Camera</string>
-    <string name="onboarding_microphone">Microphone</string>
-    <string name="onboarding_storage">Storage</string>
-    <string name="onboarding_or">OR</string>
-    <string name="onboarding_and">AND</string>
-    <string name="onboarding_open_settings">Open Settings</string>
     <string name="onboarding_intro_line1">a creative studio in your pocket —</string>
-    <string name="onboarding_intro_line2">screen capture with your face on it, editing,</string>
-    <string name="onboarding_intro_line3">layers, masks, keyframes, animation,</string>
-    <string name="onboarding_intro_line4">transcription that never leaves your phone.</string>
 
     <!-- Records Options and Empty State Strings -->
     <string name="sort_by">Sort By</string>

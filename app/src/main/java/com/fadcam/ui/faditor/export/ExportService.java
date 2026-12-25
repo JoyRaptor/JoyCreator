@@ -183,6 +183,8 @@ public class ExportService extends Service {
         final boolean debugLaneCompositor;
         final boolean debugProjectLaneOrder;
         @Nullable final long[] debugLaneSampleUs;
+        /** The MusicScape looks its project copy brought. */
+        @NonNull java.util.Map<String, String> looks = java.util.Collections.emptyMap();
         /** The project copy it was read from: its name on the {@link ExportCarryOn} list. */
         @Nullable final String snapshotPath;
 
@@ -578,6 +580,7 @@ public class ExportService extends Service {
         // STU-8j: what happened to the snapshot is kept, so a failure can say which case it was.
         File snapshotFile = null;
         boolean snapshotThere = false;
+        java.util.Map<String, String> looks = java.util.Collections.emptyMap();
         String readErrClass = null, readErrMessage = null;
         if (snapshotPath != null) {
             snapshotFile = new File(snapshotPath);
@@ -594,7 +597,9 @@ public class ExportService extends Service {
                 }
                 com.fadcam.ui.faditor.project.ProjectStorage storage =
                         new com.fadcam.ui.faditor.project.ProjectStorage(this);
-                project = storage.fromJson(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+                String copy = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+                project = storage.fromJson(copy);
+                looks = com.fadcam.vislab.studio.LooksCarried.from(copy);
             } catch (Exception e) {
                 FLog.e(TAG, "Failed to read export snapshot " + snapshotPath, e);
                 readErrClass = e.getClass().getName();
@@ -653,6 +658,7 @@ public class ExportService extends Service {
 
         var request = new QueuedExport(project, audioOnly, loudnessTargetName, frameTimeMs,
                 frameJpeg, range, debugLaneCompositor, debugProjectLaneOrder, debugLaneSampleUs, snapshotPath);
+        request.looks = looks;
         if (isExporting) {
             // Was: "already in progress" and the request (its snapshot already deleted above)
             // silently vanished. Now it waits its turn.
@@ -669,6 +675,7 @@ public class ExportService extends Service {
     /** Start {@code project} now (nothing else is running). */
     private void startExportForProject(@NonNull QueuedExport request) {
         FaditorProject project = request.project;
+        com.fadcam.vislab.room.VisLabSession.get(this).carry(request.looks);
         boolean audioOnly = request.audioOnly;
         String loudnessTargetName = request.loudnessTargetName;
         Long frameTimeMs = request.frameTimeMs;

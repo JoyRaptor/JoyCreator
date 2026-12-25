@@ -4540,7 +4540,6 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         vibrator = (Vibrator) requireActivity().getSystemService(
             Context.VIBRATOR_SERVICE
         );
-        TorchService.setHomeFragment(this);
 
         // Add this debug code
         try {
@@ -8973,7 +8972,6 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         }
         
         super.onDestroyView();
-        TorchService.setHomeFragment(null);
 
         // Safely unregister the torch receiver
         if (torchReceiver != null) {

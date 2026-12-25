@@ -85,7 +85,8 @@ def fresh():
 
 def to_lobby(p, look=False):
     p.goal("open the app to the lobby")
-    for i in range(20):         # (the biggest text and Android 13's folder page make it up to 14 steps)
+    up = False
+    for i in range(45):         # (the biggest text and Android 13's folder page make it up to 14 steps)
         if "com.fadcam.MainActivity" in front():
             break
         nodes = seen("intro %d" % (i + 1)) if look else ui()
@@ -95,18 +96,39 @@ def to_lobby(p, look=False):
         for w in inside + ("=ALLOW", "Let me in", "Start creating", 'ALLOW ACCESS TO "JOYCREATORTEST"', "JoyCreatorTest", "=Documents",
                   "Make my Joy Creator folder", "Continue", "Not now", "Skip", "Got it"):
             n = find(w.strip("="), nodes, w[0] == "=")
+            if n and w == "Make my Joy Creator folder" and n.cy > j.size()[1] * .92:
+                n = None        # half under the edge: a person draws it up first
             if n:
                 p.count(w.strip("="))
                 tap_xy(n.cx, n.cy)
                 time.sleep(4)
+                up = False
                 break
         else:
-            swipe(900, 1200, 150, 1200, 300)
+            up = not up         # a page taller than the screen has its button below: up first, then on to the next page
+            w, h = j.size()     # (a room walked at half size has a screen of 540 x 960)
+            swipe(*[int(v) for v in ((w * .5, h * .7, w * .5, h * .25, 400) if up else (w * .85, h * .6, w * .15, h * .6, 300))])
             p.count("swipe")
             time.sleep(3)
+            if i == 0:          # (its button is what a person looks for there)
+                swipe(int(w * .5), int(h * .7), int(w * .5), int(h * .25), 400)
+                time.sleep(3)
+                shot("the foot of the first page")
     time.sleep(3)
     if not check("com.fadcam.MainActivity" in front(), "%s: the lobby is reached (front: %s)" % (p.who, front())):
+        p.done()                # what was pressed on the way, the last picture and its words
+        shot("not in the lobby")
+        say("INFO", "on the screen: " + " | ".join(str(n.text or n.desc) for n in ui() if n.text or n.desc)[:900])
         j.finish()
+
+
+def swipe_names(n):
+    """The lobby's room names, a little along: at the height they stand (bigger text puts them lower)."""
+    w, h = j.size()
+    at = find("STUDIO", n, True)
+    y = at.cy if at and at.cy < h * .4 else getattr(swipe_names, "y", int(h * .117))
+    swipe_names.y = y
+    swipe(int(w * .85), y, int(w * .35), y, 250)
 
 
 def to_page(p, look=False):

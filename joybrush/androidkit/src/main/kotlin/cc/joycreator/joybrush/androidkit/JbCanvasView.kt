@@ -877,6 +877,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             post { tileBoardId=actual; onTileBoardChanged?.invoke(actual); ready(actual) }
         }
     }
+    /** The rectangle that repeats while a board is tiled; null when none is. */
+    val tiledRect: RectPx? get() = tileBoardId?.let { id -> retainedContents?.doc?.boards?.firstOrNull { it.id == id }?.rect }
+
     /**
      * Live resize of the armed tile board: [rect] is shown as the repeating tile until null clears it. Queued on
      * the GL thread behind any edit already queued, so clearing right after a commit lands after it and the
@@ -1125,6 +1128,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val shared = meta.sharedCelId ?: meta.cels.singleOrNull()?.id ?: return emptyList()
         val frames = try { RegionDocumentOps.paintPlans(doc, emptyMap())[layerId]?.frames.orEmpty() } catch (e: Exception) { emptyList() }
         return listOf(LinePlane(layerId, shared)) + frames.map { LinePlane(layerId, it.celId) }
+    }
+
+    /**
+     * [then] when the drawing's record holds the layer in hand: at once, or for a layer made this moment as soon as the GL
+     * thread has filed it. A paste in between found no place for lines and was refused. Main thread; dropped if another
+     * drawing was opened meanwhile.
+     */
+    fun whenLayerFiled(then: () -> Unit) {
+        val doc = boardDocument
+        if (doc == null || doc.layers.any { it.id == activeLayer }) { then(); return }
+        val epoch = lineEditEpoch
+        onGl(allowLost = true) { post { if (epoch == lineEditEpoch) then() } }
     }
 
     private var pendingLineCopy: cc.joycreator.joybrush.androidkit.lines.LineCopyReply? = null // UI thread only
@@ -3050,7 +3065,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val info = android.app.ActivityManager.MemoryInfo()
         am.getMemoryInfo(info)
         val heldMediaBytes = mediaCanvas.heldBytes
-        if (!LayerBudget.windowFits(info.availMem, info.threshold, wet, haveBytes = heldMediaBytes)) {
+        if (!cc.joycreator.joybrush.androidkit.gl.media.PaintRoom.find {
+                am.getMemoryInfo(info); LayerBudget.windowFits(info.availMem, info.threshold, wet, haveBytes = heldMediaBytes) }) {
             android.util.Log.w("JoyBrushMediaMemory",
                 "refused stage=ui wet=$wet available=${info.availMem} threshold=${info.threshold} held=$heldMediaBytes")
             drawing = false
@@ -3306,7 +3322,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
         // Editable lines (NATIVE_LINES_V1, v1.2): a layer that holds items (lines or pixel slabs) keeps every stroke it can
         // replay as a line; any other stroke is still painted, and the engine keeps it as a pixel slab in time order with
-        // the lines. Only realistic media (and a tiled board) stay refused in words. With the switch on, a replayable
+        // the lines. Only realistic media (and smudge round a tiled board) stay refused in words. With the switch on, a replayable
         // stroke starts a line.
         // R51, any brush works on any layer (owner, 2026-10-21: his daughter and his wife found the pen did nothing with a brush
         // picked): a realistic brush on a layer that holds editable lines first turns them into paint (Freeze: the picture
@@ -5337,6 +5353,19 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
         onGl {
             val report = try { cc.joycreator.joybrush.androidkit.gl.MergeLookProbe.run().toString() }
+                catch (e: Throwable) { org.json.JSONObject().put("passed", false).put("error", e.toString()).toString() }
+            post { ready(report) }
+        }
+    }
+
+    /** Lines copied, pasted, changed and painted over on a tiled board (a throwaway engine). */
+    fun runTiledLinesProbe(ready: (String) -> Unit) {
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {
+            ready("{\"passed\":false,\"error\":\"Tiled lines probe is debug only\"}")
+            return
+        }
+        onGl {
+            val report = try { cc.joycreator.joybrush.androidkit.gl.TiledLinesProbe.run().toString() }
                 catch (e: Throwable) { org.json.JSONObject().put("passed", false).put("error", e.toString()).toString() }
             post { ready(report) }
         }

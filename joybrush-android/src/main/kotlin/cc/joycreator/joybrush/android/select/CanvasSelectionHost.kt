@@ -48,9 +48,10 @@ interface HostCanvas {
     val lineEditEpoch: Int get() = 0
     /**
      * Unibrush U7: a picture or dual-tip line's tips, from the drawing's own frozen pictures (its stroke's seed bakes the
-     * dual mask). Null = not available here: such a line is then not a line to Select, as before.
+     * dual mask). [pictures]: the brush's own, from the drawing or on their way into it with a paste or a re-brush.
+     * Null = not available here: such a line is then not a line to Select, as before.
      */
-    fun lineTips(record: StrokeRecord, brush: BrushPreset): StampTipResources? = null
+    fun lineTips(record: StrokeRecord, brush: BrushPreset, pictures: FrozenBrushPngs?): StampTipResources? = null
     /** The pictures a library brush draws from (re-brushing a line to it freezes them into the drawing). */
     fun brushPngs(preset: BrushPreset): FrozenBrushPngs? = null
     /**
@@ -109,9 +110,9 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
 
     /** One tip resolver per brush: it keeps that brush's decoded pictures and bakes each stroke's dual mask (UI thread). */
     private val tipResolvers = HashMap<String, cc.joycreator.joybrush.androidkit.gl.StampTipResolver>()
-    override fun lineTips(record: StrokeRecord, brush: BrushPreset): StampTipResources =
+    override fun lineTips(record: StrokeRecord, brush: BrushPreset, pictures: FrozenBrushPngs?): StampTipResources =
         tipResolvers.getOrPut(brush.id) { cc.joycreator.joybrush.androidkit.gl.StampTipResolver() }
-            .resolve(brush, canvas.lineSnapshot.brushAssets[record.brushId], record.seed)
+            .resolve(brush, pictures, record.seed)
     override fun brushPngs(preset: BrushPreset): FrozenBrushPngs? = canvas.brushPngs?.invoke(preset)
     override fun liftPaint(mask: SelectionMask, keepSource: Boolean, picked: ((from: String, to: String) -> Unit)?,
                            refused: (String) -> Unit) = canvas.liftPaint(mask, keepSource, picked, refused)
@@ -243,7 +244,7 @@ class CanvasSelectionHost(
     /** `InkEditSession.lines` on this one record: the picker's own geometry. Null = it is not a line (logged). */
     private fun replay(record: StrokeRecord, brush: BrushPreset?): InkLine? {
         // A picture or dual-tip line replays with its own frozen pictures, exactly as the engine redraws it (Unibrush U7).
-        val tips = if (brush != null && BrushAssetPaths.required(brush).isNotEmpty()) try { canvas.lineTips(record, brush) }
+        val tips = if (brush != null && BrushAssetPaths.required(brush).isNotEmpty()) try { canvas.lineTips(record, brush, canvas.lineSnapshot.brushAssets[record.brushId] ?: stagedAssets[record.brushId]) }
             catch (e: Exception) { ui.log("Select skips line ${record.id}: ${e.message}"); return null } else null
         val refusal = InkReplay.refusal(record, brush, tips?.sampled, tips?.dual)
         if (refusal != null) {

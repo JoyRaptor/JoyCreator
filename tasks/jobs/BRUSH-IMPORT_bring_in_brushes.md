@@ -195,3 +195,30 @@ before today keeps the old reading: import it again.
 
 Proof: suites green on the landed code, PC shader check of 36 cases, emulator walk 51605808091 7/7 with a set we made;
 [before and after](../screens/second-tips-20261224/before_after.jpg). Not compared with Photoshop itself side by side.
+
+## 12-24: the hunt (BIM-h)
+
+Every fault below had a test that failed on the code as it was (eight failed on the old code).
+
+| What a person does | Before | Now |
+|---|---|---|
+| Brings in a set whose ending is wrong ("Leaves.abr" that is a Krita bundle, a set saved as .zip or .bin) | refused | read by what is inside it |
+| Brings in a zip of more than 64 files | the rest left out without a word | up to 1,024 files; if there is more, it says so |
+| Brings in an empty file, a .rar or a .7z | "damaged or half downloaded", or "not a brush file" | says it is empty, or to unpack it first |
+| Runs out of room half way | an error, "Nothing was added" while some were | stops at once: "Added 11 brushes. Your phone is full: 189 did not fit." The rest come when it is imported again |
+| Has some of the set already | "Added 6 brushes. 2 were already there" (4 came) | counts what came in |
+| Has the app killed half way | an unfinished file stayed in the folder | importing again completes the set, nothing doubled, nothing unfinished left |
+| Imports a set again whose brushes all share one name (past the 40th), or have very long names | came in twice | known |
+| Wants a set gone later | only file by file in the Library | a bin beside the name of an open set: the set goes to Trash, with Undo; its stars and the set come back whole. Not offered on brushes of a Joy pack or ones without a set |
+| Has the drawer open while brushes are taken back | the drawer still offered them | shows what is there now |
+| Types in Find with 900 brushes | the drawer stood still 2 to 3 s (emulator) at the first letter, long enough for the key to count twice | the list is made when the typing rests and the letter counts once; making a list of 950 still takes 0.6 s on the emulator (the Note 9 is being measured) |
+| Stops one import and starts another | the stopped one could go on | each has its own Stop |
+
+**Held, nothing to fix:** 5,000 damaged copies of our four sets (bytes changed, pieces missing or doubled, lengths that lie): every one is refused
+or brings in legal brushes, none crashes, runs out of memory or takes long (`DamagedBrushesTest`). Find and stars with 500 to 2,000 brushes.
+
+**Limits:** the Undo button goes with its banner after a few seconds; after that the set is in the Library's Trash. A set of
+hundreds takes a while to leave (300 in 19 s on the emulator); the banner counts down.
+
+Proof: `ArrivingSetsTest`, `SuppliesBrushesTest`, `BrushDrawerFindTest`, `DamagedBrushesTest`; emulator walk `jb_arrive_hunt`;
+[pictures](../screens/brush-hunt-20261224/hunt.jpg). Not run on the Note 9 yet.

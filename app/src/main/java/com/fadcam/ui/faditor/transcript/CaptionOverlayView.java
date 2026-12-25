@@ -51,6 +51,11 @@ public class CaptionOverlayView extends View {
     private long lastTapUpMs;
 
     @Nullable private Transcript transcript;
+    /** The whole transcript {@link #transcript} was cut from (itself when nothing was cut), and the cut. */
+    @Nullable private Transcript source;
+    private long windowInMs = Long.MIN_VALUE, windowOutMs = Long.MAX_VALUE;
+    /** The words were looked over by the playhead tick and not drawn yet: the draw need not do it again. */
+    private boolean lookedOver;
     @NonNull private CaptionStyle style = CaptionStyle.presets().get(0);
     @Nullable private Callback callback;
 
@@ -77,7 +82,7 @@ public class CaptionOverlayView extends View {
     /** This frame's fade multiplier; recomputed at the top of {@link #onDraw}. */
     private float frameFade = 1f;
 
-    private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint textPaint = CaptionPaint.text();
     private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     // Preview-only bounding-box chrome (SPEC_20260831_CAPTION_SLIDES). Never exported.
     private final Paint boxStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -198,7 +203,22 @@ public class CaptionOverlayView extends View {
      * place (a struck word can shorten the list).</p>
      */
     public void setData(@Nullable Transcript t, @NonNull CaptionStyle s, @NonNull Callback cb) {
-        boolean sameTranscript = t != null && t == this.transcript;
+        setData(t, Long.MIN_VALUE, Long.MAX_VALUE, s, cb);
+    }
+
+    /**
+     * As {@link #setData(Transcript, CaptionStyle, Callback)}, showing the words of {@code full} inside a clip's trim, as
+     * the film does ({@link Transcript#windowed}). The view keeps {@code full} and cuts again when its words change: an
+     * edit that replaces a word, a split, a move, an Undo and Joybot all change the words underneath the captions, and a
+     * cut made once kept showing the old ones until something else re-bound it (12-24).
+     */
+    public void setData(@Nullable Transcript full, long inMs, long outMs, @NonNull CaptionStyle s, @NonNull Callback cb) {
+        boolean sameTranscript = full != null && full == this.source && transcript != null;
+        this.source = full;
+        this.windowInMs = inMs;
+        this.windowOutMs = outMs;
+        this.lookedOver = false;
+        Transcript t = cut();
         this.transcript = t;
         // SPEC_20260831_CAPTION_SLIDES_UX: hold a SNAPSHOT of the style, never the caller's
         // live object — the style store mutates drafts in place, and a shared reference made
@@ -211,8 +231,8 @@ public class CaptionOverlayView extends View {
                 : CaptionPhrases.of(t, this.style.maxWords);
         cachedUniformSize = -1f;
         cachedCueSize = -1f;
-        groupedSignature = t != null ? t.contentSignature() : Integer.MIN_VALUE;
-        if (sameTranscript) {
+        groupedSignature = full != null ? full.contentSignature() : Integer.MIN_VALUE;
+        if (sameTranscript && !sourceMsKnown) {
             activeWordIdx = Math.min(activeWordIdx, grouping.wordPhrase.length - 1);
         } else if (t != null && sourceMsKnown) {
             // A DIFFERENT Transcript instance is still the same moment in time. Blanking the
@@ -220,7 +240,7 @@ public class CaptionOverlayView extends View {
             // (a re-window after a transcript edit, a multi-binding rebuild from the drawer)
             // and stay blank until the next playhead tick happened to arrive — which, with the
             // player paused, is never. Re-resolve from the playhead we already know instead.
-            activeWordIdx = t.indexAtOrBeforeTime(sourceMs);
+            activeWordIdx = grouping.wordAt(sourceMs);
         } else {
             activeWordIdx = -1;
         }
@@ -236,24 +256,48 @@ public class CaptionOverlayView extends View {
      * pre-edit phrasing and the pre-edit uniform size until something unrelated re-bound it.</p>
      */
     private void ensureFreshContent() {
-        if (transcript == null) return;
-        int sig = transcript.contentSignature();
+        if (source == null) return;
+        int sig = source.contentSignature();
         if (sig == groupedSignature) return;
         groupedSignature = sig;
+        regroup();
+    }
+
+    /** The words of {@link #source} inside the trim. */
+    @Nullable
+    private Transcript cut() {
+        if (source == null || (windowInMs == Long.MIN_VALUE && windowOutMs == Long.MAX_VALUE)) return source;
+        return source.windowed(windowInMs, windowOutMs);
+    }
+
+    /** The clip's trim moved. */
+    public void setWindow(long inMs, long outMs) {
+        if (inMs == windowInMs && outMs == windowOutMs) return;
+        windowInMs = inMs;
+        windowOutMs = outMs;
+        if (source != null) regroup();
+        invalidate();
+    }
+
+    private void regroup() {
+        transcript = cut();
         grouping = style.slideGroup
                 ? CaptionPhrases.ofSlides(transcript)
                 : CaptionPhrases.of(transcript, style.maxWords);
         cachedUniformSize = -1f;
         cachedCueSize = -1f;
-        if (activeWordIdx >= grouping.wordPhrase.length) {
-            activeWordIdx = grouping.wordPhrase.length - 1;
-        }
-        if (activeWordIdx < 0 && sourceMsKnown) {
-            activeWordIdx = transcript.indexAtOrBeforeTime(sourceMs);
-        }
+        // Words moved, split or cut: another one may be spoken now.
+        activeWordIdx = sourceMsKnown ? grouping.wordAt(sourceMs) : Math.min(activeWordIdx, grouping.wordPhrase.length - 1);
+        emphasisValue = emphasisNow();
+    }
+
+    private float emphasisNow() {
+        return transcript != null && activeWordIdx >= 0 && activeWordIdx < transcript.words.size()
+                ? CaptionAnimator.emphasis(style, sourceMs, transcript.words.get(activeWordIdx).startMs) : 1f;
     }
 
     public void setStyle(@NonNull CaptionStyle s) {
+        if (s.drawsAs(style)) return;   // style keyframes send it on every tick
         // The word limit travels with the style, so a style change - or a turn of the dial -
         // has to re-group. Without this the caption keeps the previous style's phrasing and the
         // control looks dead until something else happens to rebuild it. Slide grouping changes
@@ -278,10 +322,11 @@ public class CaptionOverlayView extends View {
             grouping = this.style.slideGroup
                     ? CaptionPhrases.ofSlides(transcript)
                     : CaptionPhrases.of(transcript, this.style.maxWords);
-            groupedSignature = transcript != null ? transcript.contentSignature() : Integer.MIN_VALUE;
+            groupedSignature = source != null ? source.contentSignature() : Integer.MIN_VALUE;
         }
         if (regroup || fitChanged) cachedUniformSize = -1f;
         cachedCueSize = -1f;
+        emphasisValue = emphasisNow();   // the style decides how the spoken word moves
         invalidate();
     }
 
@@ -551,11 +596,9 @@ public class CaptionOverlayView extends View {
         this.sourceMsKnown = true;
         if (transcript == null) return;
         ensureFreshContent();
-        int idx = transcript.indexAtOrBeforeTime(sourceMs);
-        activeWordIdx = idx;
-        emphasisValue = idx >= 0 && idx < transcript.words.size()
-                ? CaptionAnimator.emphasis(style, sourceMs, transcript.words.get(idx).startMs)
-                : 1f;
+        lookedOver = true;
+        activeWordIdx = grouping.wordAt(sourceMs);
+        emphasisValue = emphasisNow();
         invalidate();
     }
 
@@ -567,7 +610,8 @@ public class CaptionOverlayView extends View {
         // this frame stops swallowing taps aimed at whatever is underneath it.
         blockRect.setEmpty();
         if (transcript == null || callback == null) return;
-        ensureFreshContent();
+        if (!lookedOver) ensureFreshContent();
+        lookedOver = false;
         // FADE_KNOBS §2.5 — evaluated ONCE per frame, before either draw path, so the karaoke and
         // slide paths cannot fade differently from each other or from the export.
         frameFade = fadeFactorAt(spanLocalMs) * transitionFade;
@@ -750,7 +794,7 @@ public class CaptionOverlayView extends View {
     /** The style's face on the paint, and the bold face ready when any word is bold. */
     private void setFaces() {
         baseFace = style.typeface();
-        rich = CaptionRich.any(transcript);
+        rich = grouping.anyBold;
         boldFace = rich ? CaptionRich.boldOf(baseFace) : null;
         textPaint.setTypeface(baseFace);
     }
@@ -1175,6 +1219,11 @@ public class CaptionOverlayView extends View {
                 && y >= blockRect.top - hitSlop && y <= blockRect.bottom + hitSlop;
     }
 
+    /** Only a tap means anything here: no dragging, resizing or holding (another sound's captions, OtherSoundCaptions). */
+    public void setTapOnly(boolean on) { tapOnly = on; }
+
+    private boolean tapOnly;
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         switch (e.getActionMasked()) {
@@ -1204,7 +1253,7 @@ public class CaptionOverlayView extends View {
                 startCx = centerX;
                 startCy = centerY;
                 // Edge band → resize the box, not move the caption.
-                float edge = RESIZE_EDGE_DP * density;
+                float edge = tapOnly ? -1e6f : RESIZE_EDGE_DP * density;
                 if (blockRect.width() > 0 && e.getX() >= blockRect.right - edge) {
                     resizeSide = 1;
                 } else if (blockRect.width() > 0 && e.getX() <= blockRect.left + edge) {
@@ -1217,7 +1266,7 @@ public class CaptionOverlayView extends View {
                     longPressHandler.removeCallbacks(longPressRunnable);
                     return true; // no long-press / tap semantics during a resize
                 }
-                longPressHandler.postDelayed(longPressRunnable,
+                if (!tapOnly) longPressHandler.postDelayed(longPressRunnable,
                         android.view.ViewConfiguration.getLongPressTimeout());
                 return true;
             case MotionEvent.ACTION_MOVE: {
@@ -1239,7 +1288,7 @@ public class CaptionOverlayView extends View {
                     movedBeyondSlop = true;
                     longPressHandler.removeCallbacks(longPressRunnable); // it's a drag, not a hold
                 }
-                if (!movedBeyondSlop) return true; // tiny jitter — wait for tap/long-press
+                if (!movedBeyondSlop || tapOnly) return true; // tiny jitter — wait for tap/long-press
                 RectF r = callback.getVideoContentRect();
                 if (r.width() <= 0) return true;
                 setCenter(startCx + dx / r.width(), startCy + dy / r.height());

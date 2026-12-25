@@ -284,7 +284,7 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="note_onboarding">Faal ka che pa raatluky karazan ke da Joy Creator da app pezhandana aw ejazat larshowuna wuwiny.</string>
     <!-- Auto Update Settings -->
     <string name="setting_auto_update_check_title">Pa Sho Ke Automatic Update Check</string>
-    <string name="note_auto_update_check">Ke faal wi, Joy Creator ba har kala che ta app kholé update check kawi. Da automatic update check band kolo lapara dé ghair faal ka.\n(Default: On)</string>
+    <string name="note_auto_update_check">Ke faal wi, Joy Creator ba har kala che ta app kholé update check kawi. Da automatic update check band kolo lapara dé ghair faal ka.</string>
     <!-- Storage Location Settings -->
     <string name="storage_location_title">Da Zakhira Zai</string>
     <string name="storage_location_description">Ka zakhira kawal chi videos cherta sakli.</string>
@@ -298,17 +298,7 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <!-- Camera Messages -->
     <string name="camera_resources_cooldown">Meharbaani wka da naway recording shoroo kolo na wrandy yaw lahza sabr wka</string>
     <!-- Onboarding Strings -->
-    <string name="onboarding_swipe_instruction">د دوام لپاره ښي خواته وښويئ</string>
-    <string name="onboarding_select_language">خپله خوښه د ایپ ژبه غوره کړئ.</string>
-    <string name="onboarding_camera">کامره</string>
-    <string name="onboarding_microphone">مایکروفون</string>
-    <string name="onboarding_storage">زېرمتون</string>
-    <string name="onboarding_or">یا</string>
-    <string name="onboarding_and">او</string>
-    <string name="onboarding_open_settings">تنظیمات خلاص کړئ</string>
     <string name="onboarding_intro_line1">خلاص کوډ،</string>
-    <string name="onboarding_intro_line2">له اعلاناتو پرته،</string>
-    <string name="onboarding_intro_line3">او ستاسو لپاره جوړ شوی - نه د اعلان ورکوونکو لپاره.</string>
     <string name="language_change_later_note">تاسو کولای شئ دا وروسته په تنظیماتو کې بدل کړئ.</string>
     <string name="permissions_required">اجازې ته اړتیا ده</string>
     <string name="permissions_description">Joy Creator د ویډیو ثبتولو او ساتلو لپاره ستاسو کامرې، مایکروفون، او زېرمتون ته لاسرسي ته اړتیا لري.</string>
@@ -318,9 +308,6 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="open_settings">تنظیمات خلاص کړئ</string>
     <string name="disable_battery_optimization">د بیټرۍ آپټیمایزيشن غیر فعاله کړئ</string>
     <string name="onboarding_human_title">تصدیق کړئ که تاسو انسان یاست</string>
-    <string name="onboarding_human_desc">هممم... سمه ده. دا قواعد غیر قابل مذاکره دي. که تاسو نشئ منلی، مهرباني وکړئ Joy Creator همدا اوس له منځه یوسئ.</string>
-    <string name="onboarding_human_checkbox1">زه به Joy Creator د کوم قانون ماتولو، د چا محرمیت ته تېری کولو، یا د عجیبه کارونو لپاره نه کاروم. که چېرې زه غلطي وکړم، د پروګرام جوړوونکی مسؤل نه دی. (دا زما مسؤلیت دی).</string>
-    <string name="onboarding_human_checkbox2">زه لا له کارولو مخکې له Joy Creator سره مینه لرم. (اختیاري نه دی)</string>
     <string name="onboarding_human_button">اجازه راکړئ ننوځم!</string>
     <!-- Records Options and Empty State Strings -->
     <string name="sort_by">Tartib ka</string>
@@ -1309,8 +1296,6 @@ Fun fact: 10/Jul/2024 04:47 PM wakht ke Joy Creator v1.0 first shipped.</string>
     <string name="notification_style_row_title">Da Notification Style</string>
     <string name="number_input_default_helper">Yo numra dakhil ka aw save kolo dapara OK dab ka.</string>
     <string name="number_input_ok_helper">Sa day — OK dab ka to save.</string>
-    <string name="onboarding_human_checkbox3">Za da Privacy Policy sara mutafiq yam</string>
-    <string name="onboarding_intro_line4">open-source. ad-free. yours.</string>
     <string name="pattern_morse_desc">Morse code pattern for advanced signaling</string>
     <string name="pattern_sos_desc">SOS Morse code pattern: 3 lag + 3 loong + 3 lag flashes</string>
     <string name="pattern_steady_desc">Continuous steady light for normal flashlight use</string>
@@ -1334,22 +1319,8 @@ The built-in video player has some Android system limitations. You may notice th
 For the smoothest playback experience, you can use an external player like VLC. That said, the integrated player works well for everyday use!
     ]]></string>
     <string name="player_info_title">Maloomat the Video Player</string>
-    <string name="prefs_backup_title">Da Preferences Backup</string>
-    <string name="prefs_export_failed">Export fail sho</string>
-    <string name="prefs_export_label">Preferences Export Ka</string>
-    <string name="prefs_export_subtitle">Sabt Ka Ka Ka all settings to JSON</string>
-    <string name="prefs_export_success">Export mukammal sho</string>
     <string name="prefs_import_export_subtitle">Backup, restore, reset</string>
     <string name="prefs_import_export_title">Import ka / Export ka</string>
-    <string name="prefs_import_failed">Import fail sho</string>
-    <string name="prefs_import_label">Preferences Import Ka</string>
-    <string name="prefs_import_subtitle">Load ka settings from JSON</string>
-    <string name="prefs_import_success">Import mukammal sho</string>
-    <string name="prefs_preview_label">JSON Ogora</string>
-    <string name="prefs_preview_none">Tarto JSON load na shwa</string>
-    <string name="prefs_preview_subtitle">Khola &amp; view a preferences file</string>
-    <string name="prefs_reset_done">All preferences reset</string>
-    <string name="prefs_reset_failed">Reset failed</string>
     <string name="prefs_reset_label">Tol Preferences Reset Ka</string>
     <string name="prefs_reset_not_matched">Dakhil kari shay DELETE sara yaw na shwa</string>
     <string name="prefs_reset_subtitle">Factory defaults (type DELETE)</string>
@@ -2647,8 +2618,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="lobby_a11y_hero">%1$s: %2$s. %3$s.</string>
     <string name="lobby_a11y_hero_empty">%1$s، تر اوسه هیڅ نشته</string>
     <string name="lobby_a11y_library">Library خلاص کړئ</string>
-    <string name="onboarding_a11y_checked">%1$s. نښه شوی.</string>
-    <string name="onboarding_a11y_unchecked">%1$s. نه دی نښه شوی.</string>
     <string name="lobby_a11y_recent">%1$s، %2$s، %3$s</string>
     <string name="faditor_tools_more">نور %1$d</string>
     <string name="faditor_tools_more_desc">ټول وسیلې وښایه</string>

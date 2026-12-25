@@ -264,7 +264,7 @@
     <string name="note_onboarding">开启后，下次打开 Joy Creator 时会再次显示应用介绍和权限指南。</string>
     <!-- Auto Update Settings -->
     <string name="setting_auto_update_check_title">启动时自动检查更新</string>
-    <string name="note_auto_update_check">开启后，每次打开应用时 Joy Creator 都会检查更新。关闭则不再在启动时自动检查。\n（默认：开）</string>
+    <string name="note_auto_update_check">开启后，每次打开应用时 Joy Creator 都会检查更新。关闭则不再在启动时自动检查。</string>
     <!-- Storage Location Settings -->
     <string name="storage_location_title">存储位置</string>
     <string name="storage_location_description">选择保存录像的位置。</string>
@@ -280,17 +280,7 @@
     <!-- Update Bottom Sheet Strings -->
     <!-- Update variations -->
     <!-- Onboarding Strings -->
-    <string name="onboarding_swipe_instruction">右滑继续</string>
-    <string name="onboarding_select_language">选择您偏好的应用语言。</string>
-    <string name="onboarding_camera">相机</string>
-    <string name="onboarding_microphone">麦克风</string>
-    <string name="onboarding_storage">存储</string>
-    <string name="onboarding_or">或者</string>
-    <string name="onboarding_and">以及</string>
-    <string name="onboarding_open_settings">打开设置</string>
     <string name="onboarding_intro_line1">开源软件，</string>
-    <string name="onboarding_intro_line2">无广告，</string>
-    <string name="onboarding_intro_line3">为您而设计，而非广告商。</string>
     <string name="language_change_later_note">您可以稍后在设置中更改此项。</string>
     <string name="permissions_required">需要权限</string>
     <string name="permissions_description">Joy Creator 需要使用你的相机、麦克风和存储空间，才能录制和保存视频。</string>
@@ -300,9 +290,6 @@
     <string name="open_settings">打开设置</string>
     <string name="disable_battery_optimization">禁用电池优化</string>
     <string name="onboarding_human_title">验证您是否为人类</string>
-    <string name="onboarding_human_desc">三件小事，然后这款应用就是你的了。</string>
-    <string name="onboarding_human_checkbox1">我会用 Joy Creator 做自己的作品，并尊重他人的隐私。</string>
-    <string name="onboarding_human_checkbox2">我已经爱上 Joy Creator 了，虽然还没打开过。（必选）</string>
     <string name="onboarding_human_button">让我进入！</string>
     <!-- Records Options and Empty State Strings -->
     <string name="sort_by">排序方式</string>
@@ -485,24 +472,10 @@
     <string name="quick_speed_option_custom">自定义</string>
     <string name="rename_video_hint">输入新名称</string>
     <string name="toast_rename_with_copy">重命名为 %1$s（重复名称）</string>
-    <string name="prefs_backup_title">首选项备份</string>
-    <string name="prefs_export_label">导出首选项</string>
-    <string name="prefs_export_subtitle">将所有设置保存为JSON</string>
-    <string name="prefs_import_label">导入首选项</string>
-    <string name="prefs_import_subtitle">从JSON加载设置</string>
     <string name="prefs_reset_label">重置所有首选项</string>
     <string name="prefs_reset_subtitle">重置为出厂设置（请输入 DELETE）</string>
-    <string name="prefs_export_success">导出已完成</string>
-    <string name="prefs_export_failed">导出失败</string>
-    <string name="prefs_import_success">导入已完成</string>
-    <string name="prefs_import_failed">导入失败</string>
-    <string name="prefs_reset_done">所有首选项重置</string>
-    <string name="prefs_reset_failed">重置失败</string>
     <string name="prefs_reset_type_delete">输入 DELETE（全大写）以确认重置</string>
     <string name="prefs_reset_not_matched">输入内容与 DELETE 不匹配</string>
-    <string name="prefs_preview_label">预览 JSON</string>
-    <string name="prefs_preview_subtitle">打开并查看首选项文件</string>
-    <string name="prefs_preview_none">尚未载入任何 JSON</string>
     <string name="universal_confirm">确认</string>
     <string name="universal_close">关闭</string>
     <string name="settings_video_title">视频录制设置</string>
@@ -723,7 +696,6 @@
     <string name="grant_permission_button">授予权限</string>
     <string name="trash_auto_delete_picker_helper">选择何时自动删除垃圾箱中的项目。</string>
     <string name="choose_language">选择语言</string>
-    <string name="onboarding_human_checkbox3">我同意隐私政策</string>
     <string name="applock_set_pin_enable">设置PIN码并启用</string>
     <string name="applock_helper_create">使用4位数字PIN码、密码或指纹为“录制”标签页创建保护。当应用进入后台时，该标签页将自动锁定。</string>
     <string name="applock_helper_manage_disabled">标签页锁定PIN码已设置。开启切换开关，即可在返回应用时要求输入PIN码。</string>
@@ -2903,7 +2875,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     </string-array>
 
 <!-- onboarding_intro_line4 -->
-<string name="onboarding_intro_line4">开源。无广告。属于你。</string>
 
 <!-- pattern_morse_desc -->
 <string name="pattern_morse_desc">用于高级信号传输的摩斯电码模式</string>
@@ -4482,8 +4453,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     <string name="lobby_a11y_hero">%1$s：%2$s。%3$s。</string>
     <string name="lobby_a11y_hero_empty">%1$s，里面还什么都没有</string>
     <string name="lobby_a11y_library">打开 Library</string>
-    <string name="onboarding_a11y_checked">%1$s。已勾选。</string>
-    <string name="onboarding_a11y_unchecked">%1$s。未勾选。</string>
     <string name="lobby_a11y_recent">%1$s，%2$s，%3$s</string>
     <string name="faditor_tools_more">更多 %1$d 个</string>
     <string name="faditor_tools_more_desc">显示所有工具</string>

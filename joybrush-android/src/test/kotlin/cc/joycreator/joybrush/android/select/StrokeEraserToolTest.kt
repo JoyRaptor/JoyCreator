@@ -194,6 +194,9 @@ class StrokeEraserToolTest {
             mapOf("lb-1" to frozenInk, "lb-p" to picture))
         val mask = cc.joycreator.joybrush.core.brush.ImageMask.fromR8(2, 2, byteArrayOf(-1, -1, -1, -1))
         rig.canvas.tips = cc.joycreator.joybrush.core.brush.StampTipResources(cc.joycreator.joybrush.core.brush.SampledTipSet(names, listOf(mask)))
+        val png = cc.joycreator.joybrush.androidkit.io.PngWriter.encode(2, 2, ByteArray(16) { -1 })
+        rig.canvas.snapshot = rig.canvas.snapshot.let { cc.joycreator.joybrush.androidkit.lines.LineSnapshot(it.revision + 1, it.planes, it.brushes,
+            brushAssets = mapOf("lb-p" to cc.joycreator.joybrush.core.brush.FrozenBrushPngs.snapshot(mapOf(names[0] to png)))) }
         assertEquals("Select sees both lines", listOf("a", "p"), rig.host.activeLines().map { it.id })
         return rig
     }

@@ -662,24 +662,10 @@
     <string name="dialog_del_title">Hapus Selamanya?</string>
     <string name="dialog_del_notice">Apakah Anda yakin ingin menghapus video ini?</string>
     <!-- Preferences Backup -->
-    <string name="prefs_backup_title">Cadangan Preferensi</string>
-    <string name="prefs_export_label">Ekspor Preferensi</string>
-    <string name="prefs_export_subtitle">Simpan semua pengaturan ke JSON</string>
-    <string name="prefs_import_label">Impor Preferensi</string>
-    <string name="prefs_import_subtitle">Muat pengaturan dari JSON</string>
     <string name="prefs_reset_label">Reset Semua Preferensi</string>
     <string name="prefs_reset_subtitle">Default pabrik (ketik DELETE)</string>
-    <string name="prefs_export_success">Ekspor selesai</string>
-    <string name="prefs_export_failed">Ekspor gagal</string>
-    <string name="prefs_import_success">Impor selesai</string>
-    <string name="prefs_import_failed">Impor gagal</string>
-    <string name="prefs_reset_done">Semua preferensi direset</string>
-    <string name="prefs_reset_failed">Reset gagal</string>
     <string name="prefs_reset_type_delete">Ketik DELETE (huruf kapital semua) untuk mengonfirmasi reset</string>
     <string name="prefs_reset_not_matched">Masukan tidak sesuai dengan DELETE</string>
-    <string name="prefs_preview_label">Pratinjau JSON</string>
-    <string name="prefs_preview_subtitle">Buka &amp; lihat file preferensi</string>
-    <string name="prefs_preview_none">Belum ada JSON yang dimuat</string>
     <string name="universal_confirm">Konfirmasi</string>
     <string name="universal_close">Tutup</string>
     <string name="dialog_del_confirm">Hapus</string>
@@ -1369,10 +1355,6 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="disable_battery_optimization">Nonaktifkan Optimisasi Baterai</string>
 
     <string name="onboarding_human_title">Verifikasi jika Anda manusia</string>
-    <string name="onboarding_human_desc">Hmmmm... baiklah. Aturan ini tidak bisa ditawar. Jika Anda tidak bisa menyetujui, silakan copot Joy Creator sekarang.</string>
-    <string name="onboarding_human_checkbox1">Saya tidak akan menggunakan Joy Creator untuk melanggar hukum, menginvasi privasi siapapun, atau menjadi orang mencurigakan. Pengembang tidak bertanggung jawab jika saya melakukan kesalahan. (Itu tanggung jawab saya.)</string>
-    <string name="onboarding_human_checkbox2">Saya sudah mencintai Joy Creator bahkan sebelum menggunakannya. (Tidak opsional)</string>
-    <string name="onboarding_human_checkbox3">Saya menyetujui Kebijakan Privasi</string>
     <string name="onboarding_human_button">Biarkan saya masuk!</string>
 
 
@@ -1478,7 +1460,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
 
     <!-- Fix Start: Add auto update check toggle strings -->
     <string name="setting_auto_update_check_title">Periksa Pembaruan Otomatis saat Startup</string>
-    <string name="note_auto_update_check">Jika diaktifkan, Joy Creator akan memeriksa pembaruan setiap kali Anda membuka aplikasi. Matikan untuk menonaktifkan pemeriksaan pembaruan otomatis saat peluncuran.\n(Default: Aktif)</string>
+    <string name="note_auto_update_check">Jika diaktifkan, Joy Creator akan memeriksa pembaruan setiap kali Anda membuka aplikasi. Matikan untuk menonaktifkan pemeriksaan pembaruan otomatis saat peluncuran.</string>
     <!-- Fix End: Add auto update check toggle strings -->
 
     <!-- Storage Location Settings -->
@@ -1683,18 +1665,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="app_icon_minimal" translatable="false">Minimal</string>
 
     <!-- Onboarding Strings -->
-    <string name="onboarding_swipe_instruction">Geser ke kanan untuk melanjutkan</string>
-    <string name="onboarding_select_language">Pilih bahasa aplikasi yang Anda inginkan.</string>
-    <string name="onboarding_camera">Kamera</string>
-    <string name="onboarding_microphone">Mikrofon</string>
-    <string name="onboarding_storage">Penyimpanan</string>
-    <string name="onboarding_or">ATAU</string>
-    <string name="onboarding_and">DAN</string>
-    <string name="onboarding_open_settings">Buka Pengaturan</string>
     <string name="onboarding_intro_line1">perekam multimedia—</string>
-    <string name="onboarding_intro_line2">video latar belakang, layar &amp; stream langsung,</string>
-    <string name="onboarding_intro_line3">kontrol kamera jarak jauh,</string>
-    <string name="onboarding_intro_line4">sumber terbuka. bebas iklan. milik Anda.</string>
 
     <!-- Records Options and Empty State Strings -->
     <string name="sort_by">Urutkan Berdasarkan</string>
@@ -2853,8 +2824,6 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="lobby_a11y_hero">%1$s: %2$s. %3$s.</string>
     <string name="lobby_a11y_hero_empty">%1$s, belum ada isinya</string>
     <string name="lobby_a11y_library">Buka Library</string>
-    <string name="onboarding_a11y_checked">%1$s. Tercentang.</string>
-    <string name="onboarding_a11y_unchecked">%1$s. Belum dicentang.</string>
     <string name="lobby_a11y_recent">%1$s, %2$s, %3$s</string>
     <string name="faditor_tools_more">%1$d lagi</string>
     <string name="faditor_tools_more_desc">Tampilkan semua alat</string>

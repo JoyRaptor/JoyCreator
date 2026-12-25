@@ -48,7 +48,7 @@ public final class TextLabRoom {
         TextLabActivity a = TextLabActivity.current();
         if (a != null) {
             try {
-                return onUi(null, r -> r.lookNames());
+                return onUi(null, null, r -> r.lookNames());
             } catch (Refused ignored) { }
         }
         List<String> out = new ArrayList<>();
@@ -61,13 +61,13 @@ public final class TextLabRoom {
     /** The look on screen in words: its name, words, pieces, slider groups and changed sliders. */
     @NonNull
     public static String describe() throws Refused {
-        return onUi(null, TextLabActivity::describe);
+        return onUi(null, null, TextLabActivity::describe);
     }
 
     /** One slider group's sliders: label (name), range, value now. */
     @NonNull
     public static String slot(@NonNull String slot) throws Refused {
-        return onUi(null, r -> {
+        return onUi(null, null, r -> {
             TlParts parts = r.parts();
             String match = null;
             for (String s : parts.slots) if (s.equalsIgnoreCase(slot.trim())) match = s;
@@ -88,7 +88,7 @@ public final class TextLabRoom {
     /** The pieces a look can be built from, and which this look has. */
     @NonNull
     public static String pieces() throws Refused {
-        return onUi(null, r -> {
+        return onUi(null, null, r -> {
             StringBuilder b = new StringBuilder("Pieces (★ = this look has it): ");
             java.util.Set<String> has = TlParts.features(r.look());
             for (TlParts.Piece p : r.parts().pieces) b.append(has.contains(p.feature) ? "★" : "").append(p.slot).append(", ");
@@ -106,10 +106,10 @@ public final class TextLabRoom {
     @NonNull
     public static Pick pick(@NonNull String look, @Nullable String group, boolean discard) throws Refused {
         // looked at first, outside the request: a refused pick must leave no undo step behind
-        Pick can = onUi(null, r -> !r.hasLook(look) ? Pick.NO_SUCH_LOOK
+        Pick can = onUi(null, null, r -> !r.hasLook(look) ? Pick.NO_SUCH_LOOK
                 : TlJoybotStep.pickWouldLose(r.unsaved(), r.titleLook(), discard) ? Pick.WOULD_LOSE_CHANGES : Pick.SHOWN);
         if (can != Pick.SHOWN) return can;
-        return onUi(group, r -> {
+        return onUi(group, null, r -> {
             r.chooseByName(look);
             if (!r.titleLook()) STEPS.lookReplaced();   // a title's pick is a step among its others
             return Pick.SHOWN;
@@ -118,11 +118,11 @@ public final class TextLabRoom {
 
     /**
      * Apply lines: "<slider label or name> = <number or #colour>", "piece <name> on|off", "words = …",
-     * "font = <name>", "background = <name>". Returns one line per change, in words.
+     * "font = <name>", "background = <name>". Returns one line per change, in words. {@code what} names the request's undo step.
      */
     @NonNull
-    public static List<String> change(@NonNull List<String> lines, @Nullable String group) throws Refused {
-        return onUi(group, r -> {
+    public static List<String> change(@NonNull List<String> lines, @Nullable String group, @Nullable String what) throws Refused {
+        return onUi(group, what, r -> {
             List<String> done = new ArrayList<>();
             for (String raw : lines) {
                 String line = raw.trim();
@@ -162,19 +162,19 @@ public final class TextLabRoom {
 
     /** One press of the room's Undo or Redo: what it took back, or null when there was nothing. */
     @Nullable
-    public static String undo(boolean again) throws Refused {
-        return onUi(null, r -> r.undoFromJoybot(again));
+    public static String undo(boolean again, @NonNull com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate) throws Refused {
+        return onUi(null, null, r -> r.undoFromJoybot(again, gate));
     }
 
     /** Save the look on screen (over itself, or as a new look named {@code asNew}). */
     @NonNull
     public static String save(@Nullable String asNew) throws Refused {
-        return onUi(null, r -> r.saveFromJoybot(asNew));
+        return onUi(null, null, r -> r.saveFromJoybot(asNew));
     }
 
     // ---- main thread --------------------------------------------------------------------------------
 
-    private static <T> T onUi(@Nullable String group, @NonNull Function<TextLabActivity, T> job) throws Refused {
+    private static <T> T onUi(@Nullable String group, @Nullable String what, @NonNull Function<TextLabActivity, T> job) throws Refused {
         TextLabActivity a = TextLabActivity.current();
         if (a == null || a.isFinishing()) {
             throw new Refused("The TitleScreen room isn't open (open_room textlab opens it).");
@@ -194,7 +194,7 @@ public final class TextLabRoom {
                     return;
                 }
                 // one request, one undo step: the first change of a request remembers how the look was
-                a.joybotStep(STEPS.first(group), group != null);
+                a.joybotStep(STEPS.first(group), group != null, what);
                 out.set(job.apply(a));
             } catch (RuntimeException e) {
                 err.set(e);

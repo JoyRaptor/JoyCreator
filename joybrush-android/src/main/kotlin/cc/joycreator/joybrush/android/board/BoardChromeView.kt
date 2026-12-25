@@ -38,6 +38,8 @@ class BoardChromeView(context: Context) : ViewGroup(context) {
         /** The live adapter may reserve a stylus gesture for painting even over a cell target. */
         fun acceptsPointer(id: String, event: MotionEvent): Boolean = true
         fun cancel(id: String) {}
+        /** Two fingers are a page gesture wherever they land: [event] (this view's coordinates) goes on to the page. */
+        fun passToPage(event: MotionEvent): Boolean = false
         fun drag(id: String, from: Chrome.Point, to: Chrome.Point, finished: Boolean) {}
         fun frame(frame: Int) {}
         fun stripScrollBy(pixels: Int) {}
@@ -526,26 +528,60 @@ class BoardChromeView(context: Context) : ViewGroup(context) {
     /** Core chooses among overlapping >=40dp targets. No child z order steals a neighbour. */
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         // Identity and geometry must belong to the same displayed scene, not a queued next frame.
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) { onPage = false; penPointer = -1 }
+        if (onPage) {                                   // the page has this gesture now, to its end
+            host.passToPage(event)
+            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) onPage = false
+            return true
+        }
         if (identityAwaitingLayout) return false
         if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && activeTarget != null) {
+            if (penPointer >= 0) return true            // a palm landing: the pen's gesture goes on
             stopInteractions()
+            if (event.pointerCount >= 2) {              // a pinch, a pan or a two-finger Undo: the page's
+                val down = only(event, 0, MotionEvent.ACTION_DOWN)
+                onPage = host.passToPage(down)
+                down.recycle()
+                if (onPage) host.passToPage(event)
+            }
             return true
         }
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             val id = capture.down(layout, Chrome.Point(event.x, event.y))
             activeTarget = id?.takeIf { host.acceptsPointer(it, event) }?.let { targets[it] }
             if (activeTarget == null) capture.cancel()
+            else if (event.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS || event.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER)
+                penPointer = event.getPointerId(0)
         }
         val target = activeTarget ?: return false
-        val local = MotionEvent.obtain(event)
+        var action = event.actionMasked
+        val local = if (event.pointerCount > 1 && penPointer >= 0) {   // only the pen is the control's
+            val pen = event.findPointerIndex(penPointer)
+            if (pen < 0) return true
+            if (action == MotionEvent.ACTION_POINTER_UP)
+                action = if (event.actionIndex == pen) MotionEvent.ACTION_UP else MotionEvent.ACTION_MOVE
+            only(event, pen, action)
+        } else MotionEvent.obtain(event)
         local.offsetLocation(-target.left.toFloat(), -target.top.toFloat())
         val handled = target.dispatchTouchEvent(local)
         local.recycle()
-        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             capture.release()
             activeTarget = null
+            penPointer = -1
         }
         return handled
+    }
+
+    private var penPointer = -1
+    private var onPage = false
+
+    /** [event] with its pointer at [index] alone. */
+    private fun only(event: MotionEvent, index: Int, action: Int): MotionEvent {
+        val props = MotionEvent.PointerProperties().also { event.getPointerProperties(index, it) }
+        val coords = MotionEvent.PointerCoords().also { event.getPointerCoords(index, it) }
+        return MotionEvent.obtain(event.downTime, event.eventTime, action, 1, arrayOf(props), arrayOf(coords), event.metaState,
+            event.buttonState, event.xPrecision, event.yPrecision, event.deviceId, event.edgeFlags, event.source, event.flags)
     }
 
     override fun dispatchHoverEvent(event: MotionEvent): Boolean {

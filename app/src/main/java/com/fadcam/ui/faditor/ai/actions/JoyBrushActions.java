@@ -24,6 +24,23 @@ final class JoyBrushActions {
 
     private static final String FAMILY = "joybrush";
 
+    /** Which of the drawing's steps is surely his ("undo that" asks about any other). */
+    private static final JoyBrushMine MINE = new JoyBrushMine(new JoyBrushMine.Drawing() {
+        @Override public String revision() { return JoybotHands.revision(); }
+
+        @Override public String words() {
+            try { return JoybotHands.describe(); } catch (HandsException e) { return null; }
+        }
+    });
+
+    /** Whether select lines change the drawing, not only what is picked. */
+    private static boolean changes(@NonNull List<String> lines) {
+        for (String l : lines) {
+            if (l.trim().toLowerCase(java.util.Locale.US).matches("(move|scale|rotate|flip|recolou?r|brush|thicker|thinner|duplicate|group|ungroup|lock|unlock|delete|remove)\\b.*")) return true;
+        }
+        return false;
+    }
+
     static void register(@NonNull ActionRegistry<AppCtx> r) {
         r.add(ActionSpec.of("joybrush_drawings", "List the drawings")
                 .help("Lists the person's JoyBrush drawings (newest first) and says which is open now.")
@@ -135,7 +152,8 @@ final class JoyBrushActions {
                 .help("Presses JoyBrush's own Undo (or Redo, with redo=true) steps times, 1-20 (default 1), as the top bar's"
                         + " buttons do: guide changes count as steps too. What one request painted or changed in the layers is one step;"
                         + " brush, colour, size and what is shown or selected are not steps."
-                        + " Says when there was nothing more to undo. Use it for \"undo that\", \"take back the last three\".")
+                        + " When the last step isn't surely Joybot's it asks the person first: pass its question on, and call it again only"
+                        + " once they say yes. Says when there was nothing more to undo. Use it for \"undo that\", \"take back the last three\".")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("JoyBrush › the top bar's Undo / Redo")
                 .number("steps", false, "How many presses, 1-20 (default 1)", 1.0, 20.0)
@@ -299,7 +317,7 @@ final class JoyBrushActions {
             VisLabLookFiles.askedFirst(a, "jb-layers:" + String.join("|", deletes), names, "Delete " + names
                     + "? Undo brings it back.");
         }
-        return run(() -> JoybotHands.layers(lines, token()));
+        return run(() -> MINE.layers(() -> JoybotHands.layers(lines, token())));
     }
 
     @NonNull
@@ -312,7 +330,7 @@ final class JoyBrushActions {
             VisLabLookFiles.askedFirst(a, "jb-frames:" + String.join("|", deletes), what, "Delete " + what
                     + "? Undo brings it back.");
         }
-        return run(() -> JoybotHands.frames(lines, token()));
+        return run(() -> MINE.layers(() -> JoybotHands.frames(lines, token())));
     }
 
     @NonNull
@@ -374,13 +392,22 @@ final class JoyBrushActions {
         List<String> shapes = a.list("shapes");
         if (shapes.isEmpty()) throw new ActionError("Give shapes like \"circle 50,50 20\".");
         boolean lines = Boolean.TRUE.equals(a.bool("lines"));
-        return run(() -> JoybotHands.draw(shapes, a.str("layer"), lines, token()));
+        return run(() -> MINE.paint(() -> JoybotHands.draw(shapes, a.str("layer"), lines, token())));
     }
 
     @NonNull
     private static ActionResult undo(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
         Double steps = a.num("steps");
         boolean redo = Boolean.TRUE.equals(a.bool("redo"));
+        // The drawing's Undo has no names and no maker: whatever is not surely Joybot's newest change is asked about first.
+        if (!redo && MINE.any() && !(MINE.newest() && (steps == null || steps < 1.5))) {
+            return VisLabActions.undone(false, gate -> {
+                if (!gate.may(MINE.now(), false, null)) return null;
+                try { JoybotHands.history(true, steps == null ? 1 : (int) Math.round(steps)); }
+                catch (HandsException e) { throw new ActionError(e.getMessage()); }
+                return "";
+            });
+        }
         try {
             String said = JoybotHands.history(!redo, steps == null ? 1 : (int) Math.round(steps));
             return said.startsWith("Nothing") ? ActionResult.unchanged(said) : ActionResult.changed(said, new ArrayList<>());
@@ -393,7 +420,7 @@ final class JoyBrushActions {
     private static ActionResult guides(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
         List<String> lines = a.list("lines");
         if (lines.isEmpty()) throw new ActionError("Give lines like \"symmetry\" or \"radial 8\".");
-        return run(() -> JoybotHands.guides(lines));
+        return run(() -> MINE.setup(() -> JoybotHands.guides(lines)));
     }
 
     @NonNull
@@ -406,7 +433,7 @@ final class JoyBrushActions {
                 throw new ActionError(e.getMessage());
             }
         }
-        return run(() -> JoybotHands.paper(lines, token()));
+        return run(() -> MINE.setup(() -> JoybotHands.paper(lines, token())));
     }
 
     @NonNull
@@ -419,13 +446,13 @@ final class JoyBrushActions {
             VisLabLookFiles.askedFirst(a, "jb-select-delete:" + String.join("|", lines), "the selected lines",
                     "Delete the selected lines? Undo brings them back.");
         }
-        return run(() -> JoybotHands.select(lines, token()));
+        return run(() -> changes(lines) ? MINE.paint(() -> JoybotHands.select(lines, token())) : JoybotHands.select(lines, token()));
     }
 
     @NonNull
     private static ActionResult trace(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
         boolean keep = Boolean.TRUE.equals(a.bool("keep_paint"));
-        return run(() -> JoybotHands.trace(a.str("region"), keep));
+        return run(() -> MINE.paint(() -> JoybotHands.trace(a.str("region"), keep)));
     }
 
     @NonNull
@@ -459,7 +486,7 @@ final class JoyBrushActions {
         String asked = a.str("layer_name");
         String name = asked != null && !asked.trim().isEmpty() ? asked.trim() : found.base();
         try {
-            return ActionResult.changed(JoybotHands.placePicture(found.bitmap, name, a.str("place"), token()), new ArrayList<>());
+            return ActionResult.changed(MINE.paint(() -> JoybotHands.placePicture(found.bitmap, name, a.str("place"), token())), new ArrayList<>());
         } catch (HandsException e) {
             throw new ActionError(e.getMessage());
         } finally {

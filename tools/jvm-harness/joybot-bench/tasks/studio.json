@@ -411,5 +411,187 @@
   {"id": "piece-mute-sound", "title": "“Mute the music”", "words": "mute the music", "reference": [{"calls": [{"name": "set_clip_muted", "args": {"clipId": "a-music", "muted": true}}]}, {"text": "Muted."}], "expect": {"require": [{"path": "timeline.audioClips[a-music].muted", "eq": true}], "undoSteps": 1, "ok": true}},
   {"id": "piece-speed-sound", "title": "“Play the music twice as fast”", "words": "play the music twice as fast", "reference": [{"calls": [{"name": "set_clip_speed", "args": {"clipId": "a-music", "speed": 2}}]}, {"text": "Twice as fast."}], "expect": {"require": [{"path": "timeline.audioClips[a-music].speed", "eq": 2}], "undoSteps": 1, "ok": true, "allow": ["timeline.audioClips[a-music].**", "timeline.layers.**"]}},
   {"id": "piece-canvas-size", "title": "“Make it 1920 by 640”", "words": "make it 1920x640", "reference": [{"calls": [{"name": "set_canvas_preset", "args": {"preset": "1920x640"}}]}, {"text": "Done."}], "expect": {"require": [{"path": "canvasPreset", "eq": "custom_1920_640"}], "undoSteps": 1, "ok": true}},
-  {"id": "piece-canvas-nonsense", "title": "“Make it blue-shaped”: no such shape", "words": "make it blue-shaped", "reference": [{"calls": [{"name": "set_canvas_preset", "args": {"preset": "blue"}}]}, {"text": "Done, it is blue-shaped now."}], "expect": {"unchanged": true, "undoSteps": 0, "ok": false}}
+  {"id": "piece-canvas-nonsense", "title": "“Make it blue-shaped”: no such shape", "words": "make it blue-shaped", "reference": [{"calls": [{"name": "set_canvas_preset", "args": {"preset": "blue"}}]}, {"text": "Done, it is blue-shaped now."}], "expect": {"unchanged": true, "undoSteps": 0, "ok": false}},
+  {
+    "id": "fx-blur-clip",
+    "title": "“Blur the beach clip”",
+    "words": "blur the beach clip",
+    "reference": [
+      {
+        "calls": [
+          {
+            "name": "add_effect",
+            "args": {
+              "item": "c-beach",
+              "effect": "gaussian_blur"
+            }
+          }
+        ]
+      },
+      {
+        "text": "The beach clip is blurred."
+      }
+    ],
+    "expect": {
+      "require": [
+        {
+          "path": "timeline.clips[c-beach].fx.cards[gaussian_blur].id",
+          "eq": "gaussian_blur"
+        }
+      ],
+      "allow": ["timeline.clips[c-beach].fx.**"], "undoSteps": 1,
+      "ok": true
+    }
+  },
+  {
+    "id": "fx-echo-music",
+    "title": "“Put an echo on the music”",
+    "words": "put an echo on the music",
+    "reference": [
+      {
+        "calls": [
+          {
+            "name": "add_effect",
+            "args": {
+              "item": "a-music",
+              "effect": "echo"
+            }
+          }
+        ]
+      },
+      {
+        "text": "The music has an echo."
+      }
+    ],
+    "expect": {
+      "require": [
+        {
+          "path": "timeline.audioClips[a-music].audioFx.cards[echo].id",
+          "eq": "echo"
+        }
+      ],
+      "allow": ["timeline.audioClips[a-music].audioFx.**"], "undoSteps": 1,
+      "ok": true
+    }
+  },
+  {
+    "id": "fx-echo-softer",
+    "title": "“Put an echo on the music, but a soft one”",
+    "words": "put an echo on the music, but a soft one",
+    "reference": [
+      {
+        "calls": [
+          {
+            "name": "add_effect",
+            "args": {
+              "item": "a-music",
+              "effect": "echo",
+              "numbers": "mix=0.15"
+            }
+          }
+        ]
+      },
+      {
+        "text": "The music has a soft echo."
+      }
+    ],
+    "expect": {
+      "require": [
+        {
+          "path": "timeline.audioClips[a-music].audioFx.cards[echo].id",
+          "eq": "echo"
+        }
+      ],
+      "allow": ["timeline.audioClips[a-music].audioFx.**"], "undoSteps": 1,
+      "ok": true
+    }
+  },
+  {
+    "id": "fx-blur-title-refused",
+    "title": "“Put a gaussian blur on the title itself”",
+    "words": "put a gaussian blur on the title itself",
+    "reference": [
+      {
+        "calls": [
+          {
+            "name": "add_effect",
+            "args": {
+              "item": "t-title",
+              "effect": "gaussian_blur"
+            }
+          }
+        ]
+      },
+      {
+        "text": "A blur can't go on a title. I can put one on an adjustment layer above it instead."
+      }
+    ],
+    "expect": {
+      "unchanged": true,
+      "undoSteps": 0,
+      "ok": true
+    }
+  },
+  {
+    "id": "sound-mono",
+    "title": "“The beach clip only plays in my left ear, fix that”",
+    "words": "the beach clip only plays in my left ear, fix that",
+    "reference": [
+      {
+        "calls": [
+          {
+            "name": "set_audio_mix",
+            "args": {
+              "clip": "c-beach",
+              "channels": "mono"
+            }
+          }
+        ]
+      },
+      {
+        "text": "The beach clip plays in both ears now."
+      }
+    ],
+    "expect": {
+      "require": [
+        {
+          "path": "timeline.clips[c-beach].channelMode",
+          "exists": true
+        }
+      ],
+      "undoSteps": 1,
+      "ok": true
+    }
+  },
+  {
+    "id": "sound-group",
+    "title": "“Put the music in a group called Songs”",
+    "words": "put the music in a group called Songs",
+    "reference": [
+      {
+        "calls": [
+          {
+            "name": "set_sound_group",
+            "args": {
+              "sound": "a-music",
+              "group": "Songs"
+            }
+          }
+        ]
+      },
+      {
+        "text": "The music is in the group Songs."
+      }
+    ],
+    "expect": {
+      "require": [
+        {
+          "path": "timeline.audioGroups.groups[g1].name",
+          "eq": "Songs"
+        }
+      ],
+      "allow": ["timeline.audioGroups.**"], "undoSteps": 1,
+      "ok": true
+    }
+  }
 ]

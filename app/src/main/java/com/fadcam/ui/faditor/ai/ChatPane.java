@@ -1446,6 +1446,11 @@ public final class ChatPane extends android.content.ContextWrapper {
             startPictureFlow(pic);
             return;
         }
+        // "Yes" to "it's yours, take it back?" presses that card, with no AI needed.
+        if (undoAskCard != null && norm(text).matches(VOICE_YES)) {
+            View lead = undoAskCard.root.findViewWithTag(VOICE_LEAD);
+            if (lead != null) { lead.performClick(); return; }
+        }
         // "Undo that" means Joybot's newest change, online or off.
         if (norm(text).matches("(please )?(undo|undo that|undo it|take (that|it) back|put it back|revert( that)?)( please)?")) {
             undoByWords();
@@ -2851,8 +2856,47 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (f.budgetHit) addKeepGoingCard(f);
         if (f.plan != null) addPlanCard(f.plan);
         if (f.ok && !f.calls.isEmpty()) addSaveRecipeCard(f);
+        addUndoAsk(roomUndo());
         long fingers = com.fadcam.ui.faditor.ai.joybot.FingerTalk.takeChanged();   // the AI changed what fingers do: its Undo, unless changed again since
         if (fingers != 0 && room == IdeaEngine.Room.JOYBRUSH && fingers == cc.joycreator.joybrush.android.JoybotHands.fingersUndoId()) addFingerUndoRow(fingers);
+    }
+
+    /** The room's Undo he would press if the person says yes, on the card that asks; null when none waits. */
+    @Nullable private JoybotChatViews.Card undoAskCard;
+
+    /** "The last change here is yours, not mine: “Height”. Take it back?" with its two buttons; false when he asked nothing. */
+    private boolean addUndoAsk(@Nullable String tool) {
+        String ask = com.fadcam.ui.faditor.ai.joybot.his.UndoAsk.takeWaiting();
+        if (ask == null || tool == null) return false;
+        if (undoAskCard != null) undoAskCard.retire("Left as it is.");
+        final JoybotChatViews.Card card = JoybotChatViews.resultCard(this, ask, null);
+        undoAskCard = card;
+        card.buttons.addView(primaryCardButton("Take it back", "Undo my own last change", v -> {
+            if (!idleOrSay()) return;
+            undoAskCard = null;
+            card.retire("Taking it back.");
+            com.fadcam.ui.faditor.ai.joybot.his.UndoAsk.agree();
+            runAppAction(tool, new org.json.JSONObject());
+        }));
+        card.buttons.addView(JoybotChatViews.cardButton(this, "Leave it", "Nothing changes", v -> {
+            undoAskCard = null;
+            card.retire("Left as it is.");
+            com.fadcam.ui.faditor.ai.joybot.his.UndoAsk.forget();
+        }));
+        messagesContainer.addView(card.root);
+        messageViews.add(card.root);
+        addTickerTick(false);
+        scrollToBottom();
+        return true;
+    }
+
+    /** The Undo of the room the chat is open in, for rooms that keep their own list with his changes in it; null = it has none. */
+    @Nullable
+    private String roomUndo() {
+        return room == IdeaEngine.Room.PLAYER ? "player_undo" : room == IdeaEngine.Room.STORYBOARD ? "storyboard_undo"
+                : room == IdeaEngine.Room.JOYBRUSH && drawingHere() ? "joybrush_undo"
+                : room == IdeaEngine.Room.VISLAB ? "vislab_undo" : room == IdeaEngine.Room.TEXTLAB ? "textlab_undo"
+                : room == IdeaEngine.Room.AVATAR ? "avatar_undo" : null;
     }
 
     private void addFingerUndoRow(long id) {
@@ -3633,10 +3677,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (live != null && (step == null || live.turn > step.turn)) { live.undo.run(); return; }
         if (step == null) {
             // These rooms keep their own list, his changes in it, and lend him its Undo.
-            String own = room == IdeaEngine.Room.PLAYER ? "player_undo" : room == IdeaEngine.Room.STORYBOARD ? "storyboard_undo"
-                    : room == IdeaEngine.Room.JOYBRUSH && drawingHere() ? "joybrush_undo"
-                    : room == IdeaEngine.Room.VISLAB ? "vislab_undo" : room == IdeaEngine.Room.TEXTLAB ? "textlab_undo"
-                    : room == IdeaEngine.Room.AVATAR ? "avatar_undo" : null;
+            String own = roomUndo();
             if (own != null) {
                 if (idleOrSay()) runAppAction(own, new org.json.JSONObject());
                 return;
@@ -4857,7 +4898,9 @@ public final class ChatPane extends android.content.ContextWrapper {
                     return;
                 }
                 final Runnable change = com.fadcam.ui.player.PlayerHands.newest();
-                if (tool.startsWith("player_") && !"player_undo".equals(tool) && change != null && change != undoBefore) {
+                if (addUndoAsk(tool)) {
+                    // he asks on a card with a yes and a no: the last change was the person's own
+                } else if (tool.startsWith("player_") && !"player_undo".equals(tool) && change != null && change != undoBefore) {
                     addPlayerChange(result.split("\n")[0], change);
                 } else {
                     addBotMessageIn(result.split("\n")[0], "studio");
@@ -5952,7 +5995,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                     java.io.File snapshot = new java.io.File(dir,
                             "export_snapshot_" + System.currentTimeMillis() + ".json");
                     try (java.io.FileOutputStream fos = new java.io.FileOutputStream(snapshot)) {
-                        fos.write(storage.toJson(proj).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        fos.write(com.fadcam.vislab.studio.LooksCarried.into(this, proj.getTimeline(), storage.toJson(proj)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     }
                     android.content.Intent svc = new android.content.Intent(this,
                             com.fadcam.ui.faditor.export.ExportService.class);

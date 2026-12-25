@@ -445,9 +445,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="disable_battery_optimization">Akku-Optimierung deaktivieren</string>
     <string name="onboarding_human_title">Bestätige, dass du ein Mensch bist</string>
-    <string name="onboarding_human_desc">Hmmmm... also gut. Diese Regeln sind nicht verhandelbar. Wenn du nicht zustimmen kannst, deinstalliere Joy Creator bitte sofort.</string>
-    <string name="onboarding_human_checkbox1">Ich werde Joy Creator nicht benutzen, um Gesetze zu brechen, die Privatsphäre von irgendjemandem zu verletzen oder ein Spinner zu sein. Der Entwickler ist raus, wenn ich Mist baue. (Das geht auf meine Kappe.)</string>
-    <string name="onboarding_human_checkbox2">Ich liebe Joy Creator schon, bevor ich es überhaupt benutzt habe. (Nicht optional)</string>
     <string name="onboarding_human_button">Lass mich rein!</string>
     <string name="trash_select_all">Alle auswählen</string>
     <!-- Fix Start: Update location permission message -->
@@ -513,7 +510,7 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="changelog_label">Was ist neu</string>
     <!-- Fix Start: Add auto update check toggle strings -->
     <string name="setting_auto_update_check_title">Automatische Update-Prüfung beim Start</string>
-    <string name="note_auto_update_check">Wenn aktiviert, prüft Joy Creator bei jedem Öffnen der App auf Updates. Deaktiviere dies, um automatische Update-Prüfungen beim Start zu deaktivieren.\n(Standard: An)</string>
+    <string name="note_auto_update_check">Wenn aktiviert, prüft Joy Creator bei jedem Öffnen der App auf Updates. Deaktiviere dies, um automatische Update-Prüfungen beim Start zu deaktivieren.</string>
     <!-- Fix End: Add auto update check toggle strings -->
 
     <!-- Storage Location Settings -->
@@ -528,17 +525,7 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="location_embedding_icon_description">Symbol für Standorteinbettung</string>
     <string name="app_icon_minimal" translatable="false">Minimalistisch</string>
     <!-- Onboarding Strings -->
-    <string name="onboarding_swipe_instruction">Wische nach rechts, um fortzufahren</string>
-    <string name="onboarding_select_language">Wähle deine bevorzugte App-Sprache.</string>
-    <string name="onboarding_camera">Kamera</string>
-    <string name="onboarding_microphone">Mikrofon</string>
-    <string name="onboarding_storage">Speicher</string>
-    <string name="onboarding_or">ODER</string>
-    <string name="onboarding_and">UND</string>
-    <string name="onboarding_open_settings">Einstellungen öffnen</string>
     <string name="onboarding_intro_line1">Open Source,</string>
-    <string name="onboarding_intro_line2">werbefrei,</string>
-    <string name="onboarding_intro_line3">und für dich gemacht – nicht für Werbetreibende.</string>
     <!-- Records Options and Empty State Strings -->
     <string name="sort_by">Sortieren nach</string>
     <string name="sort_latest_first">Neueste zuerst</string>
@@ -1082,24 +1069,10 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="project_description_placeholder">Keine Beschreibung hinzugefügt</string>
     <string name="project_list_empty_title">(Noch keine gespeicherten Projekte)</string>
     <string name="project_list_empty_description">Erstelle ein neues Projekt, um zu beginnen</string>
-    <string name="prefs_backup_title">Einstellungen-Backup</string>
-    <string name="prefs_export_label">Einstellungen exportieren</string>
-    <string name="prefs_export_subtitle">Alle Einstellungen als JSON speichern</string>
-    <string name="prefs_import_label">Einstellungen importieren</string>
-    <string name="prefs_import_subtitle">Einstellungen aus JSON laden</string>
     <string name="prefs_reset_label">Alle Einstellungen zurücksetzen</string>
     <string name="prefs_reset_subtitle">Werkseinstellungen (DELETE eingeben)</string>
-    <string name="prefs_export_success">Export abgeschlossen</string>
-    <string name="prefs_export_failed">Export fehlgeschlagen</string>
-    <string name="prefs_import_success">Import abgeschlossen</string>
-    <string name="prefs_import_failed">Import fehlgeschlagen</string>
-    <string name="prefs_reset_done">Alle Einstellungen zurückgesetzt</string>
-    <string name="prefs_reset_failed">Zurücksetzen fehlgeschlagen</string>
     <string name="prefs_reset_type_delete">DELETE (Großschreibung) eingeben, um Zurücksetzen zu bestätigen</string>
     <string name="prefs_reset_not_matched">Eingabe entsprach nicht DELETE</string>
-    <string name="prefs_preview_label">JSON-Vorschau</string>
-    <string name="prefs_preview_subtitle">Einstellungsdatei öffnen &amp; ansehen</string>
-    <string name="prefs_preview_none">Noch kein JSON geladen</string>
     <string name="universal_confirm">Bestätigen</string>
     <string name="universal_close">Schließen</string>
     <string name="camera_permission_denied">Kamera-Berechtigung verweigert.</string>
@@ -1769,8 +1742,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="notification_stop_button_row_title">Stopp-Taste</string>
     <string name="notification_stop_button_visible">Sichtbar</string>
     <string name="notification_style_row_title">Benachrichtigungsstil</string>
-    <string name="onboarding_human_checkbox3">Ich stimme der Datenschutzrichtlinie zu</string>
-    <string name="onboarding_intro_line4">Open Source. Werbefrei. Deins.</string>
     <string name="pattern_morse_desc">Morsecode-Muster für fortgeschrittene Signalgebung</string>
     <string name="pattern_sos_desc">SOS-Morsecode-Muster: 3 kurze + 3 lange + 3 kurze Blitze</string>
     <string name="pattern_steady_desc">Dauerhaftes, gleichmäßiges Licht für normalen Taschenlampen-Gebrauch</string>
@@ -2584,8 +2555,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="lobby_a11y_hero">%1$s: %2$s. %3$s.</string>
     <string name="lobby_a11y_hero_empty">%1$s, noch nichts drin</string>
     <string name="lobby_a11y_library">Library öffnen</string>
-    <string name="onboarding_a11y_checked">%1$s. Angehakt.</string>
-    <string name="onboarding_a11y_unchecked">%1$s. Nicht angehakt.</string>
     <string name="lobby_a11y_recent">%1$s, %2$s, %3$s</string>
     <string name="faditor_tools_more">%1$d weitere</string>
     <string name="faditor_tools_more_desc">Alle Werkzeuge zeigen</string>

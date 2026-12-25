@@ -57,7 +57,7 @@ object PsdWriter {
         try {
             repeat(4) { spools.add(File.createTempFile("psd-", ".channel", spoolDir)) }
             /** Packs one picture into the spools; answers each channel's row lengths. */
-            fun pack(sinks: List<OutputStream>, source: (Int, Int) -> ByteArray): Array<IntArray> {
+            fun pack(sinks: List<OutputStream>, onWhite: Boolean = false, source: (Int, Int) -> ByteArray): Array<IntArray> {
                 val counts = Array(4) { IntArray(h) }
                 val row = ByteArray(w)
                 var y = 0
@@ -67,7 +67,11 @@ object PsdWriter {
                     require(px.size == w * n * 4) { "a band of the picture is the wrong size" }
                     for (c in 0 until 4) for (r in 0 until n) {
                         val base = r * w * 4 + c
-                        for (x in 0 until w) row[x] = px[base + x * 4]
+                        if (!onWhite || c == 3) for (x in 0 until w) row[x] = px[base + x * 4]
+                        else for (x in 0 until w) {
+                            val a = px[r * w * 4 + x * 4 + 3].toInt() and 0xFF
+                            row[x] = (((px[base + x * 4].toInt() and 0xFF) * a + 255 * (255 - a) + 127) / 255).toByte()
+                        }
                         val packed = packBits(row)
                         counts[c][y + r] = packed.size
                         sinks[c].write(packed)
@@ -80,8 +84,10 @@ object PsdWriter {
             val layerCounts: List<Array<IntArray>>
             val mergedCounts: Array<IntArray>
             try {
-                layerCounts = layers.map { pack(sinks, it.rows) }
-                mergedCounts = pack(sinks, merged)
+                layerCounts = layers.map { pack(sinks, source = it.rows) }
+                // Photoshop keeps the flat picture laid on white with its see-through part as a channel, and readers take the
+                // white out again. Written plain, a line's soft edge came back wrong and a preview without the channel was black.
+                mergedCounts = pack(sinks, onWhite = true, source = merged)
             } finally { for (s in sinks) s.close() }
 
             // ---- layer records (small), then the sizes the header needs

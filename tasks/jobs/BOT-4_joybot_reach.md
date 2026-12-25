@@ -162,3 +162,21 @@ SpriteLab: grid, names, animations, sequences.
 - **12-22 BOT4-a closed on the cloud emulator** (run 51044718360, `bot4a_recipes_row`): with one recipe file in place, the Studio's Joybot shows the My recipes chip; the card lists "Emu tidy, 1 step, works offline" with Run / For new recordings / Delete; For new recordings turns solid cyan and the file gets `"offerForNewRecordings": true`.
 - W1-P072: the before/after strip shows only for a change to the clips' run (`BeforeAfter.plan`); the 12-17 live fade got no
   strip by design. A live trim is queued (1112).
+
+## 12-24: Studio's effect cards and sound tools (R-ST1, R-ST2), and "undo that" asks first
+- [x] R-ST1 `EffectActions` (`list_effects`, `add_effect`, `change_effect`, `remove_effect`), found by `FxThing`.
+- [x] R-ST2 `SoundToolActions` (`fix_audio`, `set_sound_group`, `crossfade_sounds`, `mark_beats`, `align_sounds`, `remove_silence`
+  on a sound) and channels in `set_audio_mix`. `SoundEars` listens outside the save: the action then runs again on the
+  project as it is by then, so what the person did meanwhile stays.
+- [x] His Undo: a request of two or more steps no longer counts as "the person worked on it", and work the person did
+  while one of his steps ran is no longer taken along.
+- [x] "Undo that" over the person's own change names it and asks (`UndoAsk`, `WhoseStep`), in Studio, MusicScape, TitleScreen,
+  Avatar Studio, Story Board and the player. The player's jump lands on the moment he names.
+- Tests: `run-joybot-bench.sh --effects`, `run-joybot-undoask.sh`; on the emulator `JoybotUndoRoomsTest`, `JoybotPlayerTest`,
+  `JoybotSoundToolsTest`. Not heard by a person, and not tried with a live AI. The clean-up itself runs only on a phone's processor: queued for the Note 9 (`1507-jb-ears-note9`).
+- **Points, a proposal for the project lead** (nothing is in the ship countdown): 95 were found, these two were 10, **85 are
+  left**; room by room in [REACH_PER_ROOM](../joybot/REACH_PER_ROOM_20261224.md).
+- Seen on the way, not touched: the Studio's own cross-fade pill is drawn but not heard; its Beats marks are not saved with
+  the project; its Align button seems to move the sound the wrong way (`offsetMs` is added, the aligner's own tests say
+  subtract); keys on a film clip's sound effect look written on the timeline's clock while the player reads the clip's own, so
+  they are off for clips that don't begin at 0; the Story Board has no redo.

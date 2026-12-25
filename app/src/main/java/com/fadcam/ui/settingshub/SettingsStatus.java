@@ -156,7 +156,7 @@ final class SettingsStatus {
         out.put(SettingsKey.SMART_DETECTION, onOff(c, p.isDigitalForensicsEnabled()));
         out.put(SettingsKey.SHOW_INTRO, onOff(c, p.isShowOnboarding()));
         // The classic row's key and default, exactly (SettingsHomeFragment.refreshAppInlineValues).
-        out.put(SettingsKey.UPDATE_CHECK, onOff(c, p.sharedPreferences.getBoolean(SettingsSwitchSheets.KEY_AUTO_UPDATE, true)));
+        out.put(SettingsKey.UPDATE_CHECK, onOff(c, p.sharedPreferences.getBoolean(SettingsSwitchSheets.KEY_AUTO_UPDATE, false)));
         out.put(SettingsKey.HANDOFF, onOff(c, cc.joycreator.handoff.Handoff.enabled(c)));
         out.put(SettingsKey.JOYBOT_LANGUAGE, line(SettingsSwitchSheets.joybotLanguageName(c,
                 com.fadcam.ui.faditor.ai.joybot.JoybotLanguage.choice(c))));

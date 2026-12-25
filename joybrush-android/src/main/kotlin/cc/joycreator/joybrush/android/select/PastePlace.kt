@@ -8,6 +8,10 @@ import cc.joycreator.joybrush.core.view.ViewTransform
 object PastePlace {
     fun overlap(a: RectPx, b: RectPx): Boolean = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 
+    /** On a tiled board: the whole repeats of [tile] that bring a box whose middle is ([x], [y]) into it, where the pattern shows it anyway. */
+    fun intoTile(x: Float, y: Float, tile: RectPx): Pair<Float, Float> =
+        -kotlin.math.floor((x - tile.x) / tile.w) * tile.w to -kotlin.math.floor((y - tile.y) / tile.h) * tile.h
+
     /**
      * The move for paint whose box is [b]: [nudge] when any of it then shows on a [width] x [height] px screen, and on
      * [page] unless that is null; else to the middle of what shows of the page, or of the screen, and [nudge] from there.

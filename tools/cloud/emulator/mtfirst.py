@@ -64,11 +64,10 @@ def into_room(p, name, here):
     """The lobby, by the room's name along the top."""
     p.goal("lobby to " + name)
     n = ui()
-    for _ in range(5):
+    for _ in range(12):
         if find(name, n, True):
             break
-        w, h = j.size_now
-        swipe(int(w * .83), int(h * .117), int(w * .19), int(h * .117), 250)
+        f.swipe_names(n)
         p.count("swipe the names")
         time.sleep(2)
         n = ui()

@@ -383,7 +383,7 @@ final class TlGlyphs {
     /** Where every letter sits, em, in a field with room round the words. margin = left, top, right, bottom. */
     @NonNull
     TlText.Layout layout(@NonNull String text, @NonNull TlText.Font font, @NonNull double[] margin) {
-        if ("tube".equals(font.family) && tubefont != null) {
+        if ("tube".equals(font.family) && tubefont != null && !TlTubes.strange(tubefont, text)) {
             return TlTubes.layout(glw, tubefont, tubeCache, text, font, margin);
         }
         int px = GLYPH_EM * SS;

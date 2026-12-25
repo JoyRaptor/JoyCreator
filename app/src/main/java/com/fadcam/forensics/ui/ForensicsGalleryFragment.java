@@ -53,8 +53,6 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -62,11 +60,13 @@ import java.util.LinkedHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class ForensicsGalleryFragment extends Fragment {
+public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wall {
     /** Far more than anyone keeps; 3000 hid the older moments. */
     private static final int MAX_ROWS = 50_000;
     private static final String ARG_EMBEDDED = "arg_embedded";
-    private static final String SORT_PICKER_RESULT = "forensics_gallery_sort_picker";
+    private static final String SHEET_TAG = "detect_sheet";
+    private static final String PREF_ORDER = "detect_gallery_order";
+    private static final String PREF_ONE_CARD = "detect_gallery_one_card";
     private static final String GRID_PICKER_RESULT = "forensics_gallery_grid_picker";
     private static final String BATCH_PICKER_RESULT = "forensics_gallery_batch_picker";
     private static final String INFO_PICKER_RESULT = "forensics_gallery_info_picker";
@@ -98,8 +98,10 @@ public class ForensicsGalleryFragment extends Fragment {
     private Chip chipObject;
 
     private int currentGridSpan = 2;
-    private String selectedSort = "newest";
-    private String selectedType = null;
+    private final MomentSieve sieve = new MomentSieve();
+    private SeenMoments seen;
+    @Nullable
+    private ImageView sortButton;
     private String clipStyle = ForensicsGalleryAdapter.CLIP_STYLE_BLACK;
     private String tapeStyle = ForensicsGalleryAdapter.TAPE_STYLE_TORN;
     private boolean embeddedMode;
@@ -290,6 +292,14 @@ public class ForensicsGalleryFragment extends Fragment {
             }
         });
 
+        seen = new SeenMoments(requireContext());
+        adapter.setSeen(seen);
+        android.content.SharedPreferences kept = SharedPreferencesManager.getInstance(requireContext()).sharedPreferences;
+        sieve.oneCardPerMoment = kept.getBoolean(PREF_ONE_CARD, false);
+        for (MomentSieve.Order o : MomentSieve.Order.values()) {
+            if (o.name().equals(kept.getString(PREF_ORDER, ""))) sieve.order = o;
+        }
+
         adapter.setListener(new ForensicsGalleryAdapter.Listener() {
             @Override
             public void onSelectionChanged(int selectedCount) {
@@ -317,15 +327,17 @@ public class ForensicsGalleryFragment extends Fragment {
                 return false;
             });
         }
-        chipAll.setOnClickListener(v -> { selectedType = null; applyFiltersAndRender(); });
-        chipPerson.setOnClickListener(v -> { selectedType = "PERSON"; applyFiltersAndRender(); });
-        chipVehicle.setOnClickListener(v -> { selectedType = "VEHICLE"; applyFiltersAndRender(); });
-        chipPet.setOnClickListener(v -> { selectedType = "PET"; applyFiltersAndRender(); });
-        chipObject.setOnClickListener(v -> { selectedType = "OBJECT"; applyFiltersAndRender(); });
+        chipAll.setOnClickListener(v -> chooseType(null));
+        chipPerson.setOnClickListener(v -> chooseType("PERSON"));
+        chipVehicle.setOnClickListener(v -> chooseType("VEHICLE"));
+        chipPet.setOnClickListener(v -> chooseType("PET"));
+        chipObject.setOnClickListener(v -> chooseType("OBJECT"));
 
-        ImageView sortButton = view.findViewById(R.id.button_gallery_sort);
+        sortButton = view.findViewById(R.id.button_gallery_sort);
         if (sortButton != null) com.fadcam.ui.TouchDelegates.growChildren((android.view.ViewGroup) sortButton.getParent());   // 28 dp drawings, bigger to hit
-        if (sortButton != null) sortButton.setOnClickListener(this::showSortMenu);
+        if (sortButton != null) sortButton.setOnClickListener(v -> {
+            if (getChildFragmentManager().findFragmentByTag(SHEET_TAG) == null) new MomentSheet().show(getChildFragmentManager(), SHEET_TAG);
+        });
         ImageView gridButton = view.findViewById(R.id.button_gallery_grid);
         if (gridButton != null) gridButton.setOnClickListener(this::showGridMenu);
         View boardButton = view.findViewById(R.id.button_gallery_storyboard);
@@ -855,14 +867,20 @@ public class ForensicsGalleryFragment extends Fragment {
     }
 
     private void applyFiltersAndRender() {
+        List<MomentSieve.Card> cards = sieve.cards(allRows);
         List<ForensicsSnapshotWithMedia> filtered = new ArrayList<>();
-        for (ForensicsSnapshotWithMedia row : allRows) {
-            if (selectedType == null || selectedType.equalsIgnoreCase(row.eventType)) {
-                filtered.add(row);
-            }
+        for (MomentSieve.Card card : cards) filtered.addAll(card.pictures);
+        adapter.submit(cards, sieve.byMonth());
+        if (sortButton != null) {                        // lit while the sheet holds pictures back
+            boolean lit = sieve.holdsBack();
+            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            pill.setCornerRadius(dpToPx(14));
+            pill.setColor(lit ? com.fadcam.ui.faditor.Studio.ARMED : Color.TRANSPARENT);
+            sortButton.setBackground(pill);
+            sortButton.setImageTintList(android.content.res.ColorStateList.valueOf(
+                    lit ? com.fadcam.ui.faditor.Studio.GROUND : com.fadcam.ui.faditor.Studio.INK_DIM));
+            sortButton.setSelected(lit);
         }
-        sortRows(filtered);
-        adapter.submit(filtered);
         // Don't flash empty state while still loading initial data
         if (isLoading && filtered.isEmpty()) {
             if (emptyState != null) emptyState.setVisibility(View.GONE);
@@ -942,6 +960,44 @@ public class ForensicsGalleryFragment extends Fragment {
         });
     }
 
+    private void chooseType(@Nullable String type) {
+        sieve.type = type;
+        sieve.kinds.clear();                             // the kinds in the sheet are those of the type
+        applyFiltersAndRender();
+    }
+
+    // ---- what the sheet asks of the wall
+    @NonNull
+    @Override
+    public MomentSieve sieve() { return sieve; }
+
+    @NonNull
+    @Override
+    public Map<String, Integer> kinds() { return sieve.kindsIn(allRows); }
+
+    @Override
+    public int newMoments() {
+        java.util.Set<String> fresh = new java.util.HashSet<>();
+        for (ForensicsSnapshotWithMedia row : allRows) if (seen.isNew(row)) fresh.add(row.eventUid);
+        return fresh.size();
+    }
+
+    @Override
+    public void sieveChanged() {
+        SharedPreferencesManager.getInstance(requireContext()).sharedPreferences.edit()
+                .putString(PREF_ORDER, sieve.order.name())
+                .putBoolean(PREF_ONE_CARD, sieve.oneCardPerMoment)
+                .apply();                                // what is held back is not kept: a wall that hides things after a restart looks like a loss
+        applyFiltersAndRender();
+        if (recycler != null) recycler.scrollToPosition(0);
+    }
+
+    @Override
+    public void allSeen() {
+        seen.allSeen();
+        adapter.refreshSeen();
+    }
+
     private void openViewer(@NonNull ForensicsSnapshotWithMedia row, boolean mediaMissing) {
         if (row.imageUri == null || row.imageUri.isEmpty()) {
             JoyToast.error(requireContext(), R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
@@ -950,6 +1006,7 @@ public class ForensicsGalleryFragment extends Fragment {
         Intent intent = new Intent(requireContext(), ImageViewerActivity.class);
         intent.setData(Uri.parse(row.imageUri));
         intent.putExtra(ImageViewerActivity.EXTRA_OPEN_AT_MS, Math.max(0L, row.timelineMs));
+        intent.putExtra(ImageViewerActivity.EXTRA_MOMENT, ForensicsGalleryAdapter.safe(row.eventUid));
         intent.putExtra(ImageViewerActivity.EXTRA_EVENT_TYPE, ForensicsGalleryAdapter.safe(row.eventType));
         intent.putExtra(ImageViewerActivity.EXTRA_CLASS_NAME, ForensicsGalleryAdapter.safe(row.className));
         intent.putExtra(ImageViewerActivity.EXTRA_CONFIDENCE, row.confidence);
@@ -960,6 +1017,10 @@ public class ForensicsGalleryFragment extends Fragment {
         }
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(intent);
+        if (seen.isNew(row)) {
+            seen.seen(row.eventUid);
+            adapter.refreshSeen();
+        }
     }
 
     private void deleteSelectedEvidence() {
@@ -994,34 +1055,6 @@ public class ForensicsGalleryFragment extends Fragment {
                 JoyToast.done(requireContext(), getString(R.string.forensics_gallery_deleted_toast, done, done), Toast.LENGTH_SHORT).show();
             });
         }, "DetectDelete").start();
-    }
-
-    private void showSortMenu(View anchor) {
-        ArrayList<OptionItem> items = new ArrayList<>();
-        items.add(new OptionItem("sort_newest", getString(R.string.forensics_sort_newest), null, null, R.drawable.ic_arrow_downward));
-        items.add(new OptionItem("sort_oldest", getString(R.string.sort_oldest_first), null, null, R.drawable.ic_arrow_up));
-        items.add(new OptionItem("sort_confidence", getString(R.string.forensics_sort_confidence), null, null, R.drawable.ic_focus_target));
-        String selectedId = "sort_newest";
-        if ("oldest".equals(selectedSort)) selectedId = "sort_oldest";
-        if ("confidence".equals(selectedSort)) selectedId = "sort_confidence";
-        PickerBottomSheetFragment sheet = PickerBottomSheetFragment.newInstanceGradient(
-                getString(R.string.sort_by),
-                items,
-                selectedId,
-                SORT_PICKER_RESULT,
-                getString(R.string.forensics_events_subtitle),
-                true
-        );
-        getParentFragmentManager().setFragmentResultListener(SORT_PICKER_RESULT, getViewLifecycleOwner(), (key, bundle) -> {
-            String picked = bundle.getString(PickerBottomSheetFragment.BUNDLE_SELECTED_ID, "");
-            switch (picked) {
-                case "sort_oldest": selectedSort = "oldest"; break;
-                case "sort_confidence": selectedSort = "confidence"; break;
-                default: selectedSort = "newest"; break;
-            }
-            applyFiltersAndRender();
-        });
-        sheet.show(getParentFragmentManager(), SORT_PICKER_RESULT + "_sheet");
     }
 
     private void showGridMenu(View anchor) {
@@ -1068,21 +1101,6 @@ public class ForensicsGalleryFragment extends Fragment {
         });
         adapter.setGridSpan(currentGridSpan);
         grid.requestLayout();
-    }
-
-    private void sortRows(@NonNull List<ForensicsSnapshotWithMedia> rows) {
-        if (rows.size() < 2) return;
-        switch (selectedSort) {
-            case "confidence":
-                Collections.sort(rows, (a, b) -> Float.compare(b.confidence, a.confidence));
-                break;
-            case "oldest":
-                Collections.sort(rows, Comparator.comparingLong(a -> a.capturedEpochMs));
-                break;
-            default:
-                Collections.sort(rows, (a, b) -> Long.compare(b.capturedEpochMs, a.capturedEpochMs));
-                break;
-        }
     }
 
     /** Which films are still there: looked up once a film, written only when that changed. */

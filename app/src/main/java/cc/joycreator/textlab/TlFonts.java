@@ -113,22 +113,31 @@ final class TlFonts {
 
     /**
      * A font file from the Joy Creator folder (GL thread, once per font): copied to the app's cache, where Android
-     * can open it as a typeface. A file that cannot be read draws in Archivo.
+     * can open it as a typeface. A file that cannot be read any more (deleted, or the folder out of reach) is drawn from
+     * the copy, so a title stays as it was made (12-24); one never read here draws in Archivo.
      */
     @Nullable
     private Face folderFace(@NonNull String family) {
         try {
-            com.fadcam.joyfolder.JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
-            if (jf == null) throw new java.io.IOException("folder out of reach");
-            byte[] data = jf.readAll(family.substring(FILE.length()));
             java.io.File dir = new java.io.File(app.getCacheDir(), "textlab/fonts");
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
-            java.io.File f = new java.io.File(dir, Integer.toHexString(family.hashCode()) + "-" + data.length + ".ttf");
-            if (!f.exists() || f.length() != data.length) {
-                try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
-                    os.write(data);
+            String stem = Integer.toHexString(family.hashCode()) + "-";
+            java.io.File f;
+            try {
+                com.fadcam.joyfolder.JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
+                if (jf == null) throw new java.io.IOException("folder out of reach");
+                byte[] data = jf.readAll(family.substring(FILE.length()));
+                f = new java.io.File(dir, stem + data.length + ".ttf");
+                if (!f.exists() || f.length() != data.length) {
+                    try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
+                        os.write(data);
+                    }
                 }
+            } catch (Exception e) {
+                f = newest(dir.listFiles((d, n) -> n.startsWith(stem)));
+                if (f == null) throw e;
+                Log.i(TAG, "folder font not read, drawn from its copy: " + family);
             }
             Face face = new Face(family, 0, null, 400, 400, 0, 0);
             face.typeface = Typeface.createFromFile(f);
@@ -139,6 +148,13 @@ final class TlFonts {
             missing.add(family);
             return null;
         }
+    }
+
+    @Nullable
+    private static java.io.File newest(@Nullable java.io.File[] files) {
+        java.io.File best = null;
+        if (files != null) for (java.io.File f : files) if (best == null || f.lastModified() > best.lastModified()) best = f;
+        return best;
     }
 
     /** The CSS width keyword the look book asks for, as the percent the browser then applies. */

@@ -39,12 +39,13 @@ public final class ToolRouter {
         f.put("transcript", "what's said: transcribe, words, ums and fillers, silences, chapters, fix words");
         f.put("text", "text layers: add, words, font, colour, outline, shadow, glow, text animation");
         f.put("captions", "captions / subtitles: on, off, style, look");
-        f.put("audio", "sound: volume, fades, music under the voice (ducking), fix audio, visualizers");
+        f.put("audio", "sound: volume, fades, cross-fades, pan, channels, groups, music under the voice (ducking), clean-up, beats, lining up recordings, visualizers");
         f.put("transitions", "transitions between clips");
         f.put("slides", "AI title slides: make, read, rewrite");
         f.put("media", "pictures and video to add: B-roll, the Library's media, relinking missing files");
         f.put("motion", "movement over time: keyframes for position, size, rotation, opacity");
         f.put("looks", "how things look: colour grade, LUTs, blend modes, green screen, position and size of layers");
+        f.put("effects", "effect cards on pictures and sounds: blur, glow, vignette, VHS, shake, echo, reverb, equaliser, tones and noise; add, skip, order, strength, keys");
         f.put("organise", "layers: order, duplicate, hide, lock, link, markers");
         f.put("sprites", "sprite sheets: grid, cell names and tags, pivot, background key, mouth shapes, animations, sequences, placing a sprite on the video");
         f.put("avatar", "avatar puppet rigs");
@@ -65,7 +66,11 @@ public final class ToolRouter {
         w("text", "text|title|font|typeface|bold|italic|outline|shadow|glow|letters?|headline|label|wording");
         w("captions", "captions?|subtitles?|cc");
         w("audio", "audio|sound|music|song|volume|loud\\w*|quiet\\w*|duck\\w*|fades?|fading|voice|noise|"
-                + "visuali[sz]er|bass|mix|echo");
+                + "visuali[sz]er|bass|mix|echo\\w*|nois\\w*|hiss|hum|clean\\w*|mic(rophone)?|pan\\w*|channels?|mono|stereo|(one|left|right) ear|beats?|"
+                + "tempo|bpm|claps?|line .*up|align\\w*|sync\\w*|cross-?fad\\w*|group\\w*");
+        w("effects", "effects?|fx|blur\\w*|glow\\w*|vignettes?|vhs|crt|shak\\w*|pixel\\w*|glitch\\w*|glitter|halftone|kaleidoscope|mirror|ripple|swirl|"
+                + "scan ?lines|posteri[sz]e|duotone|invert\\w*|echo\\w*|reverb\\w*|equali[sz]er|eq|treble|bass|tone|beep|bleep|buzz\\w*|hiss|"
+                + "(white|pink) noise|strength|clean-?up");
         w("transitions", "transitions?|dissolve|wipe|crossfade|between( the)? clips");
         w("slides", "slides?|title card|intro|outro|credits|end card|opening");
         w("media", "b-?roll|pictures?|photos?|images?|stock|media|footage|relink|missing|library|recordings?");
@@ -174,7 +179,7 @@ public final class ToolRouter {
         String[][] spec = {
                 {"audio", "audio"}, {"visualizer", "audio"}, {"captions", "captions"}, {"care", "project"},
                 {"export", "project"}, {"inspect", CORE}, {"library", CORE}, {"navigate", CORE},
-                {"looks", "looks"}, {"transform", "looks"}, {"motion", "motion"}, {"organise", "organise"},
+                {"looks", "looks"}, {"effects", "effects"}, {"transform", "looks"}, {"motion", "motion"}, {"organise", "organise"},
                 {"slides", "slides"}, {"sources", "media"}, {"transitions", "transitions"},
                 {"text_look", "text"}, {"clip_shape", "clips"}, {"sprite_video", "sprites"}, {"director", CORE}, {"vislab", "vislab"},
                 {"joybrush", "joybrush"}, {"capture", "capture"}, {"joybot", "joybot"}, {"pictures", "pictures"},
@@ -190,7 +195,7 @@ public final class ToolRouter {
                 "apply_edit_script");
         legacy("text", "add_text_overlay", "remove_text_overlay", "resize_overlay", "add_opacity_keyframe");
         legacy("captions", "toggle_captions", "set_caption_style");
-        legacy("audio", "set_audio_volume", "set_audio_fade", "fix_audio", "set_fades", "add_visualizer");
+        legacy("audio", "set_audio_volume", "set_audio_fade", "set_fades", "add_visualizer");
         legacy("transitions", "add_transition", "remove_transitions");
         legacy("slides", "generate_slide");
         legacy("media", "list_broll", "add_broll_overlay", "tag_broll_assets", "tag_library_media", "find_library_media", "rename_asset");

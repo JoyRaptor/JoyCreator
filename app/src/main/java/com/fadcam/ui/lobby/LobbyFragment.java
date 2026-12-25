@@ -220,7 +220,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         super.onViewCreated(v, savedInstanceState);
         // TAB-1 §K: two columns on a wide window (the same views, moved). Phones unchanged.
         wideLobby = LobbyWide.wanted(requireContext());
-        if (wideLobby) LobbyWide.apply(v);
+        if (wideLobby) LobbyWide.apply(v); else LobbyTight.watch(v);
 
         iconFont = ResourcesCompat.getFont(requireContext(), R.font.materialicons);
         projectStorage = new ProjectStorage(requireContext());
@@ -305,6 +305,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // saturated control per screen still holds, and the question now answers itself
         // without anyone scrolling to find out.
         View heroNew = v.findViewById(R.id.lobby_hero_new);
+        // The biggest text left the project's name one letter beside the two buttons.
+        com.fadcam.ui.WordFit.capAt(heroNew, 1.2f);
+        com.fadcam.ui.WordFit.capAt(heroAction, 1.2f);
+        com.fadcam.ui.WordFit.bigWhenItFits(heroName, 14f);
+        com.fadcam.ui.WordFit.bigWhenItFits(heroSub, 9f);          // "Or try the demo project" is a door
         Type.display((TextView) heroNew, Type.SEMIBOLD);
         heroNew.setBackground(strokePill(Studio.alpha(Studio.INK, 0x33), dp(999)));
         Motion.press(heroNew);
@@ -701,6 +706,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private static final int MARQUEE_COPIES = 3;
     /** Settle delay after the last scroll event before the carousel snaps. */
     private static final long MARQUEE_SETTLE_MS = 90L;
+    /** With bigger text: how far a push along the names goes before it turns to the next room. */
+    private static final int TURN_AT_DP = 40;
     /**
      * The hero's share of the window, from The Marquee §01: 244 of 812 points.
      *
@@ -1087,6 +1094,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             View c = marquee.getChildAt(i);
             int d = Math.abs(scrollTargetFor(c) - x);
             if (d < bestD) { bestD = d; best = c; }
+        }
+        // At the biggest text a name is as wide as the screen: a push had to pass half of it or the strip sprang back, and
+        // Studio could hardly be left. A clear push away from the room that is open then turns to the next one.
+        if (best != null && getResources().getConfiguration().fontScale > 1.3f && Integer.valueOf(active).equals(best.getTag(R.id.lobby_marquee))) {
+            int pushed = x - scrollTargetFor(best);
+            View next = Math.abs(pushed) > dp(TURN_AT_DP) ? marquee.getChildAt(marquee.indexOfChild(best) + (pushed > 0 ? 1 : -1)) : null;
+            if (next != null) best = next;
         }
         if (best != null) scrollToWord(best, true);
     }
@@ -2724,7 +2738,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                               String label, String hover, Runnable onTap) {
         if (key != null && com.fadcam.launch.LaunchGate.hidden(requireContext(), key)) return;
         LinearLayout cell = new LinearLayout(requireContext());
-        cell.setOrientation(LinearLayout.HORIZONTAL);
+        // Bigger text: the word goes under its icon and has the whole cell ("De...", "Re..." beside it).
+        final boolean under = !wideLobby && getResources().getConfiguration().fontScale > 1.3f;
+        cell.setOrientation(under ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         cell.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -2739,13 +2755,14 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         ic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         ic.setTextColor(DIMMEST);
         ic.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        ic.setPadding(0, 0, dp(5), 0);
+        com.fadcam.ui.WordFit.capAt(ic, 1.3f);
+        ic.setPadding(0, 0, under ? 0 : dp(5), 0);
         if (art != 0) {
             // The art is centred over the whole view, so the gap to the word moves from padding to a margin.
             ic.setPadding(0, 0, 0, 0);
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            ilp.setMarginEnd(dp(5));
+            ilp.setMarginEnd(under ? 0 : dp(5));
             ic.setLayoutParams(ilp);
             com.fadcam.ui.faditor.util.GlyphArt.show(ic, art, glyph);
         }
@@ -2762,6 +2779,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         tv.setMaxLines(1);
         tv.setSingleLine(true);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        com.fadcam.ui.WordFit.capAt(tv, 1.3f);         // the five the same size
         com.fadcam.ui.WordFit.shrinkWhenCut(tv, 6f);   // the biggest text size read "Det..." and "Re..."
         cell.addView(tv);
 

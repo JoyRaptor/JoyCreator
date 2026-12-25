@@ -268,6 +268,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var wordsBench: WordsBench? = null
     private var movePlacesBench: MovePlacesBench? = null
     private var handBench: HandBench? = null
+    private var exportsBench: ExportsBench? = null
+    private var lineCopiesBench: LineCopiesBench? = null
     private var restBench: RestBench? = null
     private var shapeHoldBench: ShapeHoldBench? = null
     private var penButtonBench: PenButtonBench? = null
@@ -282,7 +284,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
         val fillStopped = fillBench?.abort() == true
-        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort(); movePlacesBench?.abort(); handBench?.abort(); restBench?.abort(); shapeHoldBench?.abort(); penButtonBench?.abort(); paintingBench?.abort()
+        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort(); movePlacesBench?.abort(); handBench?.abort(); exportsBench?.abort(); lineCopiesBench?.abort(); restBench?.abort(); shapeHoldBench?.abort(); penButtonBench?.abort(); paintingBench?.abort()
         if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
@@ -380,6 +382,18 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             }
             runProof(); return
         }
+        if ("tiledLines" in spec.cases) {
+            fun look() {
+                if (!canvas.surfaceReady || canvas.width == 0) { ui.postDelayed({ look() }, 200); return }
+                canvas.runTiledLinesProbe { result ->
+                    val report = org.json.JSONObject(result)
+                    Log.i(TAG, "tiledLines TOTAL ran=${report.optInt("ran")} failed=${report.optInt("failed")} passed=${report.optBoolean("passed")} ${report.optString("error")}")
+                    Log.i(TAG, "done")
+                    onDone()
+                }
+            }
+            look(); return
+        }
         if ("mergeLook" in spec.cases) {
             fun look() {
                 if (!canvas.surfaceReady || canvas.width == 0) { ui.postDelayed({ look() }, 200); return }
@@ -438,6 +452,18 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         }
         if ("painting" in spec.cases) { paintingBench = PaintingBench(canvas, spec.holdMs, onDone).also { it.start() }; return }
         if ("rest" in spec.cases) { restBench = RestBench(canvas, onDone).also { it.start() }; return }
+        if ("lineCopies" in spec.cases) {
+            val screen = wordsScreen
+            if (screen == null) { Log.i(TAG, "copies TOTAL failed=no screen"); onDone(); return }
+            lineCopiesBench = LineCopiesBench(canvas, screen, onDone).also { it.start() }
+            return
+        }
+        if ("exports" in spec.cases) {
+            val screen = wordsScreen
+            if (screen == null) { Log.i(TAG, "exports TOTAL failed=no screen"); onDone(); return }
+            exportsBench = ExportsBench(canvas, screen, onDone).also { it.start() }
+            return
+        }
         if ("hand" in spec.cases || "manyLines" in spec.cases) {
             val screen = wordsScreen
             if (screen == null) { Log.i(TAG, "hand TOTAL failed=no screen"); onDone(); return }

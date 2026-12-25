@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.transcript.CaptionFit;
+import com.fadcam.ui.faditor.transcript.CaptionPaint;
 import com.fadcam.ui.faditor.transcript.CaptionStyle;
 import com.fadcam.ui.faditor.transcript.Transcript;
 
@@ -72,7 +73,7 @@ public class CaptionExportRenderer {
     /** This frame's fade multiplier, from {@link #fadeFactorAt}. 1 when no fade is authored. */
     private float frameFade = 1f;
 
-    private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint textPaint = CaptionPaint.text();
     private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     /** Phrase grouping — the SAME class the preview uses, so both agree where a phrase begins. */
@@ -265,7 +266,7 @@ public class CaptionExportRenderer {
 
     @NonNull
     public Bitmap render(long sourceMs, long spanLocalMs) {
-        int active = transcript.indexAtOrBeforeTime(sourceMs);
+        int active = grouping.wordAt(sourceMs);
         float fade = fadeFactorAt(spanLocalMs) * transitionFade;
         boolean hasPhrase = active >= 0 && grouping.phraseOf(active) >= 0;
         float emphasis = hasPhrase ? emphasisFor(active, sourceMs) : 0f;
@@ -506,8 +507,8 @@ public class CaptionExportRenderer {
         if (style.pill) {
             float widest = widestLine(lines, space, ellipsisWordIdx);
             float padH = fontPx * 0.4f, padV = fontPx * 0.25f;
-            RectF pill = new RectF(cx - widest / 2f - padH, top - padV,
-                    cx + widest / 2f + padH, top + totalH + padV);
+            float left = blockLeft(cx, boxW, widest);
+            RectF pill = new RectF(left - padH, top - padV, left + widest + padH, top + totalH + padV);
             pillPaint.setColor(com.fadcam.ui.faditor.transcript.CaptionAnimator
                     .applyAlpha(style.pillColor, frameFade));
             includeBounds(pill.left, pill.top, pill.right, pill.bottom);
@@ -652,8 +653,8 @@ public class CaptionExportRenderer {
         }
         if (style.pill) {
             float padH = fontPx * 0.4f, padV = fontPx * 0.25f;
-            RectF pill = new RectF(cx - widest / 2f - padH, top - padV,
-                    cx + widest / 2f + padH, top + totalH + padV);
+            float left = blockLeft(cx, boxW, widest);
+            RectF pill = new RectF(left - padH, top - padV, left + widest + padH, top + totalH + padV);
             pillPaint.setColor(com.fadcam.ui.faditor.transcript.CaptionAnimator
                     .applyAlpha(style.pillColor, frameFade));
             includeBounds(pill.left, pill.top, pill.right, pill.bottom);
@@ -693,6 +694,16 @@ public class CaptionExportRenderer {
         }
     }
 
+    /**
+     * Where the block starts: {@code CaptionOverlayView#blockLeftFor}. The backing stayed centred here while the words
+     * went to the side, so left- and right-aligned captions left their box behind in the film (12-24).
+     */
+    private float blockLeft(float cx, float boxW, float widest) {
+        if (justify == 1) return cx - boxW / 2f;
+        if (justify == 2) return cx + boxW / 2f - widest;
+        return cx - widest / 2f;
+    }
+
     private float widestLine(@NonNull List<List<Integer>> lines, float space, int ellipsisWordIdx) {
         float widest = 0;
         for (List<Integer> ln : lines) {
@@ -713,7 +724,7 @@ public class CaptionExportRenderer {
     /** The style's face on the paint, and the bold face ready when any word is bold. */
     private void setFaces() {
         baseFace = style.typeface();
-        rich = com.fadcam.ui.faditor.transcript.CaptionRich.any(transcript);
+        rich = grouping.anyBold;
         boldFace = rich ? com.fadcam.ui.faditor.transcript.CaptionRich.boldOf(baseFace) : null;
         textPaint.setTypeface(baseFace);
     }

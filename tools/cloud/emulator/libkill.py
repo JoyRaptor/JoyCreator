@@ -17,16 +17,16 @@ LOOKS = 150
 MAIN = "am start -W -n %s/com.fadcam.MainActivity" % j.PKG
 
 
-def kill_when(test):
+def kill_when(test, press=""):
     """On the phone itself, so nothing is waited for: closes the app the moment the test holds. False when it never did."""
-    return "closed" in sh("i=0; while ! %s && [ $i -lt 4000 ]; do i=$((i+1)); done; %s && am force-stop %s && echo closed" % (test, test, j.PKG), 200)
+    return "closed" in sh((press + " & " if press else "") + "i=0; while ! %s && [ $i -lt 3000 ]; do i=$((i+1)); sleep 0.02; done; %s && am force-stop %s && echo closed" % (test, test, j.PKG), 200)
 
 
 def used_by():
     """The place each look has for its picture."""
     out = {}
     for l in sh("cd %s/Supplies/Looks && grep -o '\"photo\": *\"[^\"]*\"' *.text.json" % F, 60).splitlines():
-        if ":" in l:
+        if '"photo"' in l:       # (a look being written this moment is not there: grep says so)
             n, rest = l.split(":", 1)
             out[n] = json.loads("{" + rest + "}")["photo"]
     return out
@@ -66,7 +66,7 @@ def after(what, new):
     wrong = {v for v in now.values() if v != new}
     check(len(now) == LOOKS and not wrong, "%s: at the next start all %d looks find the picture (%d do; others at %s)" % (
         what, LOOKS, sum(1 for v in now.values() if v == new), sorted(wrong)))
-    e = sorted(x for x in h.files(F, True) if "Pic" in x and "Versions" not in x)
+    e = sorted(x for x in h.files(F, True) if ("Pic" in x or "Fox" in x) and "Versions" not in x)
     check(e == sorted([new, "Other/Pic twin.jpg"]), "%s: the picture is there once, its twin untouched (%s)" % (what, e))
     bad = [x for x in h.files(F, True) if x.endswith((".joytmp", ".joyold"))]
     check(not bad, "%s: no half file is left (%s)" % (what, bad))
@@ -83,14 +83,39 @@ def walk_rename():
         say("INFO", "the sheet: " + h.words()[:200])
     m.row("Rename")
     time.sleep(2)
-    sh("input keyevent 123; for i in $(seq 1 30); do echo 67; done | xargs input keyevent; input text Fox")
+    shot("the name field")
+    sh("input keyevent 123; for i in $(seq 1 6); do echo 67; done | xargs input keyevent")
+    shot("the name rubbed out")
+    sh("input text Fox")
+    time.sleep(1)
     shot("about to rename")
-    sh("input keyevent 66 & true")
-    ok = kill_when("[ -f %s/Clips/Fox.jpg ]" % F)
+    n = find("Rename", None, True)
+    check(bool(n) and n.b[3] < 1575, "rename: the field and its button stay above the keyboard while typing (button %s)" % (n.b if n else None,))
+    ok = kill_when("[ -f %s/Clips/Fox.jpg ]" % F, "input keyevent 66")     # one shell: a press left behind in its own dies with it
     if not check(ok, "rename: the file got its new name and the app was closed that moment"):
         say("INFO", "folder: %s; says %s" % (sorted(x for x in h.files(F) if "ook" not in x), h.words()[:300]))
         return
     after("rename", "Clips/Fox.jpg")
+
+
+def walk_field():
+    """Rename opened twelve times: the name has to be seen while it is typed, however the keyboard and the sheet race each other."""
+    m.start("the name field")
+    looks()             # the app is busy with them while the sheet and the keyboard move: that is when it was hidden
+    hidden = []
+    for i in range(12):
+        m.shut()
+        m.door("Pic", sheet=True)
+        m.row("Rename")
+        time.sleep((0, .5, 1, 2)[i % 4])
+        sh("input keyevent 123; for i in $(seq 1 %d); do echo 67; done | xargs input keyevent; input text Fox" % (30 if i % 2 else 6))
+        time.sleep(1.5)
+        n = find("Rename", None, True)
+        if not n or n.b[3] >= 1575:
+            hidden.append((i + 1, n.b if n else None))
+            shot("hidden %d" % (i + 1))
+    shot("the last one")
+    check(not hidden, "field: seen above the keyboard all twelve times (hidden: %s)" % hidden)
 
 
 def walk_move():
@@ -105,8 +130,7 @@ def walk_move():
     n = find("Trip")
     if not check(bool(n), "move: the folder is offered"):
         return
-    sh("input tap %d %d & true" % (n.cx, n.cy))
-    ok = kill_when("[ -f %s/Trip/Pic.jpg ]" % F)
+    ok = kill_when("[ -f %s/Trip/Pic.jpg ]" % F, "input tap %d %d" % (n.cx, n.cy))
     if not check(ok, "move: the file was in its new folder and the app was closed that moment"):
         say("INFO", "folder: %s; says %s" % (sorted(x for x in h.files(F) if "ook" not in x), h.words()[:300]))
         return
@@ -144,7 +168,7 @@ def walk_share():
     h.sees(r"[Ss]aved in|Couldn't save", 200)
     shot("shared again")
     e = h.files(F)
-    check(sorted(e.values()) == sorted(sizes), "share: shared again, all 30 are there, once each (%d)" % len(e))
+    check(sorted(e.values()) == sorted(sizes), "share: shared again, all 30 are there, once each (%d%s)" % (len(e), "" if len(e) == 30 else ": %s" % sorted(e.items())))
     m.shut()
     sh(MAIN)
     time.sleep(6)

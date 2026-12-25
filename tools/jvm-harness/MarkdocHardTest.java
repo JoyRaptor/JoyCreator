@@ -226,6 +226,52 @@ public class MarkdocHardTest {
         }
     }
 
+    /** Every link of a line: words>address. */
+    static String links(String text) {
+        StringBuilder b = new StringBuilder();
+        for (Span x : Inline.parse(text)) if (x.link != null) b.append(b.length() > 0 ? " " : "").append(x.text).append('>').append(x.link);
+        return b.toString();
+    }
+
+    static void link(String text, String want) {
+        String got = links(text);
+        check(got.equals(want), "addresses in: " + text + " -> " + got);
+    }
+
+    /** A web address typed as it is. */
+    static void addresses() {
+        link("See https://joy.example/a?b=1&c=2#d now", "https://joy.example/a?b=1&c=2#d>https://joy.example/a?b=1&c=2#d");
+        link("www.joy.example/x and HTTP://Joy.example", "www.joy.example/x>www.joy.example/x HTTP://Joy.example>HTTP://Joy.example");
+        for (String end : new String[]{".", ",", "!", "?", ";", ":", "...", "\"", "'", ")", ").", "\u201d", "\u2026", "*", "**", "]"})
+            link("at https://joy.example/a" + end, "https://joy.example/a>https://joy.example/a");
+        link("(https://joy.example/a_(b))", "https://joy.example/a_(b)>https://joy.example/a_(b)");
+        link("(see https://en.wikipedia.org/wiki/Mercury_(planet).)", "https://en.wikipedia.org/wiki/Mercury_(planet)>https://en.wikipedia.org/wiki/Mercury_(planet)");
+        link("https://joy.example/snake_case_name/*x*~~y", "https://joy.example/snake_case_name/*x*~~y>https://joy.example/snake_case_name/*x*~~y");
+        link("<https://joy.example/a b> <https://joy.example/a>", "https://joy.example/a>https://joy.example/a https://joy.example/a>https://joy.example/a");
+        check(Inline.text(Inline.parse("a <https://joy.example/a>, b")).equals("a https://joy.example/a, b"), "the < > round an address are not shown");
+        link("**https://joy.example** and *www.joy.example*", "https://joy.example>https://joy.example www.joy.example>www.joy.example");
+        link("==https://joy.example/a== ~~https://joy.example/b~~", "https://joy.example/a>https://joy.example/a https://joy.example/b>https://joy.example/b");
+        link("`https://joy.example` ``www.joy.example``", "");
+        link("[https://joy.example/words](https://joy.example/there)", "https://joy.example/words>https://joy.example/there");
+        link("[the site www.joy.example](note.md)", "the site www.joy.example>note.md");
+        link("https:// http://. www. www.x https://? awww.joy.example xhttps://joy.example www..com www.-", "");
+        link("\\https://joy.example", "https://joy.example>https://joy.example");
+        link("file:///sdcard/a javascript:alert(1) content://a/b ftp://joy.example", "");
+        String he = "\u05e9\u05dc\u05d5\u05dd";
+        link(he + " https://joy.example/" + he + ", " + he, "https://joy.example/" + he + ">https://joy.example/" + he);
+        link("\u898b\u3066https://joy.example/a\u3002\u305d\u3057\u3066", "https://joy.example/a>https://joy.example/a");
+        link("https://joy.example/a|https://joy.example/b", "https://joy.example/a|https://joy.example/b>https://joy.example/a|https://joy.example/b");
+        List<Block> b = MdParser.parse("```\nhttps://joy.example\n```\n\n- https://joy.example/a\n\n| at |\n|---|\n| www.joy.example |\n\n# https://joy.example/h");
+        int n = 0;
+        DocLayout l = DocLayout.of(b, 300, style(), FAKE);
+        java.util.Set<String> to = new java.util.TreeSet<>();
+        for (DocLayout.Line x : l.lines) for (DocLayout.Run r : x.runs) if (r.span.link != null) to.add(r.span.link);
+        check(to.toString().equals("[https://joy.example/a, https://joy.example/h, www.joy.example]"), "in a list, a table and a title, not in code: " + to);
+        StringBuilder many = new StringBuilder();
+        for (int k = 0; k < 40000; k++) many.append("https://a.b/((((").append(k % 3 == 0 ? " " : "").append("www.");
+        quick("a wall of addresses", many.toString());
+    }
+
     static void pictures() {
         String t = Inline.text(Inline.parse("Look ![](pics/cat.png) here"));
         check(t.equals("Look pics/cat.png here"), "a picture in a line with no words shows its name: " + t);
@@ -250,6 +296,7 @@ public class MarkdocHardTest {
         quotes();
         cells();
         smallStack();
+        addresses();
         pictures();
         System.out.println(fail == 0 ? "MarkdocHardTest: all " + pass + " passed" : "MarkdocHardTest: " + fail + " FAILED of " + (pass + fail));
         System.exit(fail == 0 ? 0 : 1);

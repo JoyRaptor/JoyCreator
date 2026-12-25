@@ -35,6 +35,7 @@ final class ScreenLookView extends View {
     @Nullable private Bitmap shot;
     private int filmW = 1080, filmH = 1920, screenW = 1080, screenH = 1920;
     @NonNull private String stamp = "";
+    @Nullable private Bitmap wave;
     private final float edgeDp;
     private boolean fill;
 
@@ -86,6 +87,13 @@ final class ScreenLookView extends View {
         invalidate();
     }
 
+    /** The sound's own picture along the film's foot, as high as the recorder draws it (GLWatermarkRenderer). */
+    void wave(@Nullable Bitmap b) {
+        if (wave == b) return;
+        wave = b;
+        invalidate();
+    }
+
     /** The film is filled, and its shape is another than the screen's. */
     private boolean cuts() {
         return fill && Math.abs(filmW * (float) screenH / (filmH * (float) screenW) - 1f) >= 0.02f;
@@ -129,6 +137,10 @@ final class ScreenLookView extends View {
         c.clipPath(round);
         fill(c, film, Color.BLACK);
         screen(c, true);
+        if (wave != null) {
+            still.set(film.left, film.bottom - film.height() * 0.18f, film.right, film.bottom);
+            c.drawBitmap(wave, null, still, picture);
+        }
         c.restore();
         // Black film on a dark canvas: a hairline says where it ends.
         rim.setStyle(Paint.Style.STROKE);

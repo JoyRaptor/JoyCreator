@@ -21,6 +21,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerEditIdeas.java \
   app/src/main/java/com/fadcam/ui/player/PlayerHands.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/his/UndoNoun.java \
+  app/src/main/java/com/fadcam/ui/faditor/ai/joybot/his/WhoseStep.java \
   app/src/main/java/com/fadcam/ui/library/VideoKeep.java \
   app/src/main/java/com/fadcam/ui/player/edit/QuickEdit.java \
   app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java \

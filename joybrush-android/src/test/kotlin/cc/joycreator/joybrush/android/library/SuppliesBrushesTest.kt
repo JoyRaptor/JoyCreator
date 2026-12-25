@@ -198,4 +198,111 @@ class SuppliesBrushesTest {
         assertEquals((7 downTo 1).toList(), left)
         assertEquals(0, SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).size)
     }
+
+    // ---- BIM-h: the same set again, whatever its brushes are called; a full phone; a kill half way ----------------------
+
+    private fun sized(name: String, px: Float) = BrushFileImport.Brush(
+        BrushPreset(id = "imported.x", name = name, size = Param(px), sourceFormat = "abr"), FrozenBrushPngs.empty(), emptyList())
+
+    /** Free Photoshop sets are full of brushes all called the same: past the 40th each came in again. */
+    @Test fun aSetWhoseBrushesAllShareOneNameIsStillKnownTheSecondTime() {
+        val set = (1..60).map { sized("Sampled Brush", it.toFloat()) }
+        assertEquals(60, SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), set).written.size)
+        // One of them is gone since: the ones after it are still known.
+        assertTrue(java.io.File(tmp.root, "Supplies/Brushes/Sampled Brush 5.brush.json").delete())
+        val again = SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), set)
+        assertEquals(listOf("Supplies/Brushes/Sampled Brush 5.brush.json"), again.written)
+        assertEquals(59, again.alreadyHad)
+    }
+
+    @Test fun aBrushWithAVeryLongNameIsKnownTheSecondTime() {
+        val set = listOf(sized("Watercolour texture with a very long name ".repeat(9), 9f), sized("水彩".repeat(90), 9f), sized("...", 9f), sized(" / ", 8f))
+        val first = SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), set)
+        assertEquals(4, first.written.size)
+        assertEquals(4, SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).size)
+        assertEquals(4, SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), set).alreadyHad)
+    }
+
+    /** The app was killed while a brush was being written: its unfinished file does not stay, and the set comes in whole. */
+    @Test fun aSetCutOffHalfWayIsCompletedByBringingItInAgain() {
+        val set = (1..9).map { imported("Set $it") }
+        val dir = java.io.File(tmp.root, "Supplies/Brushes")
+        SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), set.take(4))
+        // Killed before the folder's list was saved, so opening the folder does not know to look in here.
+        java.io.File(tmp.root, ".joycreator/index.json").delete()
+        java.io.File(dir, "Set 5.brush.json.joytmp").writeText("{ half")
+        java.io.File(dir, "Gone.brush.json.joytmp").writeText("{ half")
+        val rest = SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), set)
+        assertEquals(5, rest.written.size)
+        assertEquals(4, rest.alreadyHad)
+        assertEquals((1..9).map { "Set $it.brush.json" }, dir.list()!!.sorted())
+    }
+
+    /** Has room for [room] more files, then answers as a full phone does. */
+    private class FullFs(val real: FileJoyFs, var room: Int) : com.fadcam.joyfolder.JoyFs by real {
+        var tried = 0
+        override fun writeNew(rel: String, data: ByteArray): com.fadcam.joyfolder.JoyFs.Entry {
+            tried++
+            if (room-- <= 0) throw java.io.IOException("write failed: ENOSPC (No space left on device)")
+            return real.writeNew(rel, data)
+        }
+        override fun create(rel: String): java.io.OutputStream {
+            if (room <= 0) throw java.io.IOException("write failed: ENOSPC (No space left on device)")
+            return real.create(rel)
+        }
+    }
+
+    @Test fun aFullPhoneStopsAtOnceKeepsWhatCameAndDoesNotThrow() {
+        val fs = FullFs(FileJoyFs(tmp.root), 100)
+        val jf = JoyFolder.open(fs)
+        fs.room = 3
+        val added = SuppliesBrushes.addCounted(jf, (1..50).map { imported("New $it") })
+        assertEquals(3, added.written.size)
+        assertTrue("tried ${fs.tried} times on a full phone", fs.tried <= 5)
+        assertEquals(3, SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).size)
+    }
+
+    @Test fun whatTheSentenceCountsIsWhatCameIn() {
+        val six = (1..6).map { imported("New $it") }
+        val outcome = BrushFileImport.Outcome(six, emptyList(), emptyList(), "Added 6 brushes from \"Inks\".", "Inks")
+        fun said(a: SuppliesBrushes.Added) = outcome.sentenceFor(a.came.map { six[it] }) + SuppliesBrushes.alreadySentence(a.alreadyHad) + SuppliesBrushes.missedSentence(a)
+        val fs = FullFs(FileJoyFs(tmp.root), 100)
+        val jf = JoyFolder.open(fs)
+        fs.room = 2
+        assertEquals("Added 2 brushes from \"Inks\". Your phone is full: 4 did not fit. Free some space, then import it again.",
+            said(SuppliesBrushes.addCounted(jf, six)))
+        assertEquals("Added 4 brushes from \"Inks\". 2 were already in your brushes.", said(SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), six)))
+        tmp.root.resolve("Supplies/Brushes").deleteRecursively()
+        assertEquals("Added 6 brushes from \"Inks\".", said(SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), six)))
+    }
+
+    /** A set goes to Trash whole, the others stay, and Undo brings every one back as the same brush, so its star holds. */
+    @Test fun aSetTakenOutGoesToTrashAndComesBackAsTheSameBrushes() {
+        fun folder() = JoyFolder.open(FileJoyFs(tmp.root))
+        SuppliesBrushes.add(folder(), listOf(imported("Mine")))
+        val set = SuppliesBrushes.add(folder(), (1..120).map { imported("Ink") })
+        val before = SuppliesBrushes.load(folder()).map { it.preset.id }.toSet()
+        val told = ArrayList<Int>()
+        val out = SuppliesBrushes.removeSet(folder(), set, 1000L) { told += it }
+        assertEquals(120, out.inTrash.size)
+        assertEquals(0, out.stayed)
+        assertEquals(listOf(120, 20), told)
+        assertEquals(listOf("Mine"), SuppliesBrushes.load(folder()).map { it.preset.name })
+        assertEquals(120, folder().trashItems().size)
+        assertEquals("\"Inks\" is out of your brushes. Its 120 brushes are in Trash.", SuppliesBrushes.removedSentence("Inks", out))
+        val back = SuppliesBrushes.putBack(folder(), out)
+        assertEquals(120, back)
+        assertEquals(before, SuppliesBrushes.load(folder()).map { it.preset.id }.toSet())
+        assertEquals("\"Inks\" is back in your brushes.", SuppliesBrushes.putBackSentence("Inks", 120, back))
+    }
+
+    @Test fun aSetTakenOutAndImportedAgainKeepsItsStars() {
+        fun folder() = JoyFolder.open(FileJoyFs(tmp.root))
+        val set = listOf(imported("Ink"), imported("Ink"), imported("Rake"))
+        val rels = SuppliesBrushes.add(folder(), set)
+        val ids = SuppliesBrushes.load(folder()).map { it.preset.id }
+        SuppliesBrushes.removeSet(folder(), rels, 1000L)
+        SuppliesBrushes.add(folder(), set)
+        assertEquals(ids, SuppliesBrushes.load(folder()).map { it.preset.id })
+    }
 }

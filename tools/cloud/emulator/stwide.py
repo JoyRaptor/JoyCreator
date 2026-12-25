@@ -307,7 +307,7 @@ def drawers(side):
         else:
             at = film_y()
             if at and name == "sound":
-                at = (at[0], at[1] + 80 * j.DENSITY)
+                at = (at[0], at[1] + (60 if at[0] < 200 * j.DENSITY else 80) * j.DENSITY)   # a small phone's lanes are lower
         if not at:
             say("FAIL", "%s: not found on the timeline" % name)
             shot(name + "_missing")

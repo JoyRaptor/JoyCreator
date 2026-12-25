@@ -1,6 +1,7 @@
 """BRA-1: someone arrives in JoyBrush with their brushes from Photoshop, Procreate and Krita.
 
-  python3 jbarrive.py <walk> [<walk> ...]    walks: sets, twice, broken, find, big, second
+  python3 jbarrive.py <walk> [<walk> ...]    walks: sets, twice, broken, find, big, second,
+                                             wrong, remove, kill, fullphone, many
 
 The files are ours (tools/make_arrival_brushes.py), read from the checkout's test resources. They go in through the debug
 door the picker's answer takes, so no system picker is touched. Pictures of the Imported shelf are the evidence: each row is
@@ -19,8 +20,8 @@ FILES = os.path.abspath(HERE + "/../../../joybrush/core/src/jvmTest/resources/ar
 BRUSH = "tap again for the brushes"
 
 
-def said():
-    return [x.split("import said:", 1)[1].strip() for x in sh("logcat -d -s JoyBrushImport", 60).split("\n") if "import said:" in x]
+def raw_said():
+    return [x for x in sh("logcat -d -s JoyBrushImport", 60).split("\n") if "import said:" in x]
 
 
 def bring(name, local=None, limit=240):
@@ -28,15 +29,16 @@ def bring(name, local=None, limit=240):
     j.push(local or FILES + "/" + name, name)
     sh("am force-stop " + j.PKG)
     time.sleep(1)
-    sh("logcat -c")
+    old = set(raw_said())           # clearing the log does not always take: an old answer is not this file's
     sh("am start -n %s --es jb_test_brush_import '%s'" % (j.JB, name))
     end = time.time() + limit
     while time.time() < end:
-        s = said()
+        s = [x for x in raw_said() if x not in old]
         if s:
             time.sleep(1)
-            say("INFO", "%s: %s" % (name, s[-1]))
-            return s[-1]
+            s = s[-1].split("import said:", 1)[1].strip()
+            say("INFO", "%s: %s" % (name, s))
+            return s
         time.sleep(1)
     check(False, "%s: the import said nothing in %d s" % (name, limit))
     return ""
@@ -210,6 +212,185 @@ def walk_second():
     n = ui()
     for w in ("Tip", "Second tip"):
         check(find(w, n, exact=True), "the brush's settings show its " + w.lower())
+    check(j.in_jb(), "JoyBrush is still in front")
+
+
+# ---- BIM-h: the brush import hunt ------------------------------------------------------------------------------------
+
+SHELF = "/sdcard/Documents/JoyCreatorTest/Supplies/Brushes"
+
+
+def on_disk():
+    return [x for x in sh("ls -1 '%s' 2>/dev/null" % SHELF).split("\n") if x.strip()]
+
+
+def big(name, n, tip=64):
+    out = "/tmp/" + name
+    subprocess.run([sys.executable, HERE + "/../../make_test_abr.py", out, str(n), str(tip)], check=True)
+    return out
+
+
+def flow(words, limit=180):
+    """Waits for a line of the brush log that holds `words`, and gives it."""
+    end = time.time() + limit
+    while time.time() < end:
+        for x in reversed(sh("logcat -d -s JoyBrushImport", 60).split("\n")):
+            if words in x:
+                return x.split("):", 1)[-1].strip()
+        time.sleep(1)
+    return ""
+
+
+def walk_wrong():
+    """Files with the wrong ending, nothing in them, or packed another way."""
+    sh("rm -f '%s'/*.brush.json" % SHELF)      # on a shelf of its own, whatever walks ran before
+    j.new_drawing()
+    for real, name in (("Photoshop old.abr", "Old inks.brushset"), ("Procreate set.brushset", "Pencils.zip"), ("Krita set.bundle", "Leaves.abr")):
+        s = bring(name, FILES + "/" + real)
+        check(s.startswith("Added"), "%s, named %s, comes in: %s" % (real, name, s))
+    n0 = len(on_disk())
+    for name, data in (("Nothing.abr", b""), ("Page.abr", b"<!DOCTYPE html><html>sign in</html>"), ("Packed.rar", b"Rar!\x1a\x07\x00" + bytes(64))):
+        with open("/tmp/" + name, "wb") as f:
+            f.write(data)
+        s = bring(name, "/tmp/" + name)
+        check(bool(s) and not s.startswith("Added") and "xception" not in s, "%s: %s" % (name, s))
+        shot("refused " + name)
+    check(len(on_disk()) == n0, "none of them left a file behind")
+
+
+def walk_remove():
+    """A set taken out from the shelf, and back with Undo; the drawer follows."""
+    j.new_drawing()
+    if not on_disk():
+        bring("Photoshop old.abr")
+    s = bring("Photoshop set.abr")
+    check(s.startswith("Added 10"), "a set of ten: " + s)
+    all_before = on_disk()
+    if not find("Find a brush", ui()):
+        shelf()
+    n = step("set with its button", look=True)
+    if not check(bool(find("Remove Photoshop set", n)), "the open set has a Remove button"):
+        return
+    sh("logcat -c")
+    tap("Remove Photoshop set", n, wait=0)
+    said_it = flow("set removed:", 60)
+    n = ui()                             # the banner stays some seconds, and reading the screen takes most of them here
+    check(tap("Undo", n, True, wait=0), "Undo is offered")
+    check("10 brushes are in Trash" in said_it, said_it)
+    check(bool(find("Find a brush", n)) and not find("Photoshop set  (", n), "the drawer shows the shelf without it")
+    said_it = flow("set put back:", 60)
+    shot("put back")
+    check("is back" in said_it, said_it)
+    check(on_disk() == all_before, "the same files are back")
+    check(bool(find("Photoshop set  (10)", ui())), "and the set is on the shelf again")
+    step("after undo", look=True)
+
+
+def walk_kill():
+    """The app is killed while a set of 200 comes in; it is brought in again."""
+    j.new_drawing()
+    out = big("Kill set.abr", 200)
+    n0 = len(on_disk())
+    j.push(out, "Kill set.abr")
+    sh("am force-stop " + j.PKG)
+    time.sleep(1)
+    sh("logcat -c")
+    sh("am start -n %s --es jb_test_brush_import '%s'" % (j.JB, "Kill set.abr"))
+    end = time.time() + 240
+    while time.time() < end and len(on_disk()) - n0 < 60:
+        time.sleep(.3)
+    sh("am force-stop " + j.PKG)
+    some = len([x for x in on_disk() if "joytmp" not in x]) - n0
+    check(0 < some < 200, "killed with %d of 200 in the folder" % some)
+    s = bring("Kill set.abr", out, limit=600)
+    files = [x for x in on_disk() if "bench brush" in x]
+    check(len(files) == 200, "after bringing it in again there are %d of 200" % len(files))
+    check(not [x for x in files if "joytmp" in x], "no unfinished file is left")
+    check("were already in your brushes" in s and s.startswith("Added %d " % (200 - some)), "the sentence counts right: " + s)
+    n = ui()
+    if not find("Find a brush", n):
+        shelf()
+    check(bool(find("Kill set  (200)", ui())), "the shelf shows one set of 200")
+    step("whole after the kill", look=True)
+
+
+def walk_fullphone():
+    """The phone fills up while a set comes in."""
+    j.new_drawing()
+    out = big("Full set.abr", 200, 200)
+    j.push(out, "Full set.abr")
+    n0 = len(on_disk())
+    sh("am force-stop " + j.PKG)
+    time.sleep(1)
+    sh("logcat -c")
+    sh("am start -n %s --es jb_test_brush_import '%s'" % (j.JB, "Full set.abr"))
+    end = time.time() + 240
+    while time.time() < end and len(on_disk()) - n0 < 10:
+        time.sleep(.3)
+    left = int(sh("df -k /data | tail -1").split()[3])
+    sh("fallocate -l %d /data/local/tmp/jbfull.bin; dd if=/dev/zero of=/data/local/tmp/jbfull2.bin bs=4096 count=100000 2>/dev/null" % ((left - 200) * 1024), 600)
+    say("INFO", "free now: %s" % sh("df -k /data | tail -1").strip())
+    s = flow("import said:", 300)
+    time.sleep(1)
+    step("full phone", look=True)
+    came = len([x for x in on_disk() if "joytmp" not in x]) - n0
+    check(0 < came < 200, "%d of 200 came in before it was full" % came)
+    check("phone is full" in s and "Added %d " % came in s, "it says so, and how many came: " + s)
+    sh("rm -f /data/local/tmp/jbfull.bin /data/local/tmp/jbfull2.bin")
+    time.sleep(2)
+    s = bring("Full set.abr", out, limit=600)
+    n = len(on_disk()) - n0
+    check(n == 200 and s.startswith("Added %d " % (200 - came)), "with room again the rest comes: %d of 200, %s" % (n, s))
+
+
+def walk_many():
+    """Finding and starring among hundreds."""
+    j.new_drawing()
+    s = bring("Many.abr", big("Many.abr", 500, 48), limit=1200)
+    check(s.startswith("Added 500"), s)
+    if not find("Find a brush", ui()):
+        shelf()
+    n = ui()
+    f = find("Find a brush", n)
+    time.sleep(8)
+    sh("logcat -c")
+    sh("dumpsys gfxinfo %s reset" % j.PKG)
+    tap_xy(f.cx, f.cy)
+    time.sleep(2)
+    sh("input text bench")
+    time.sleep(2)
+    sh("input text %s4")
+    sh("input text 87")
+    time.sleep(5)
+    n = step("found one of 500", look=True)
+    rows = [x for x in n if "Hold for its settings" in x.desc]
+    slow = [int(x.split("duration=")[1].split("ms")[0]) for x in sh("logcat -d -s OpenGLRenderer").split("\n") if "Davey" in x and "duration=" in x]
+    say("INFO", "the screen stood still longest, while typing: %s ms" % sorted(slow)[-3:])
+    for x in sh("logcat -d -s JoyBrushDrawer").split("\n")[-12:]:
+        say("INFO", "drawer: " + x[-90:])
+    check(len(rows) == 1 and "487" in rows[0].desc, "typing its number finds the one: %s" % [x.desc[:30] for x in rows][:5])
+    say("INFO", " / ".join(x.strip() for x in sh("dumpsys gfxinfo " + j.PKG).split("\n") if "percentile" in x or "Janky" in x)[:300])
+    check(tap("Star TEST bench brush 487", n), "it can be starred there")
+    tap("Clear: back to the shelf")
+    time.sleep(2)
+    tap("Your starred brushes")
+    time.sleep(3)
+    n = step("mine", look=True)
+    check(bool(find("TEST bench brush 487. Hold", n)), "and stands in Mine")
+    shelf()
+    n = ui()
+    sh("logcat -c")
+    t = time.time()
+    if check(tap("Remove Many", n, wait=0), "the set of 500 can be removed"):
+        s = flow("set removed:", 600)
+        say("INFO", "removed in %.0f s" % (time.time() - t))
+        check("500 brushes are in Trash" in s, s)
+        t = time.time()
+        if check(tap("Undo", exact=True, wait=0), "Undo is offered"):
+            check("is back" in flow("set put back:", 600), "back in %.0f s" % (time.time() - t))
+            shelf_star = tap("Your starred brushes")
+            time.sleep(3)
+            check(shelf_star and bool(find("TEST bench brush 487. Hold", ui())), "the star is still on it")
     check(j.in_jb(), "JoyBrush is still in front")
 
 

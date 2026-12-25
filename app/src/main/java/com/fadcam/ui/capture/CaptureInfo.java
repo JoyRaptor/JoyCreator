@@ -51,7 +51,7 @@ final class CaptureInfo {
             TextView ic = new TextView(c);
             ic.setTypeface(icon);
             ic.setText(glyphs[i]);
-            ic.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+            ic.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);   // a picture: the room is the words
             ic.setTextColor(dim);
             ic.setImportantForAccessibility(TextView.IMPORTANT_FOR_ACCESSIBILITY_NO);
             card.addView(ic, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -62,12 +62,13 @@ final class CaptureInfo {
             w.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             w.setTextColor(ink);
             // Narrow phones cut "Back · FHD 30" and "1h 34m left" to "Back ·…" (phone sweep 260): the words shrink to
-            // 10 sp and may take a second line before anything is cut.
+            // 10 dp and may take a second line before anything is cut (10 sp at the biggest text still read "Ba c...").
             w.setMaxLines(2);
             w.setEllipsize(TextUtils.TruncateAt.END);
             w.setGravity(Gravity.CENTER_VERTICAL);
-            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(w, 10, 13, 1,
-                    TypedValue.COMPLEX_UNIT_SP);
+            int most = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13, c.getResources().getDisplayMetrics()));
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(w, Math.min(dp(c, 10), most - 1), most, 1,
+                    TypedValue.COMPLEX_UNIT_PX);
             LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
             wl.setMarginStart(dp(c, 8));
             card.addView(w, wl);

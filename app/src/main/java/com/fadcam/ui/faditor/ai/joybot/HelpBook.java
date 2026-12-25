@@ -396,7 +396,7 @@ public final class HelpBook {
             new Topic("undo", "undo|go back|mistake|redo|history|undo a mistake|undo+mistake|go back a step|made a mistake",
                     "In the Studio, the Undo arrow is just left of the Play button; Redo is on its right. Hold Undo "
                             + "to see the history and jump back several steps. My steps have my face on them; yours don't. "
-                            + "You can also tell me “undo that”.", "studio", null),
+                            + "You can also tell me “undo that”; if the last change is yours, I say what it is and ask first.", "studio", null),
             new Topic("sprites", "sprite|spritelab|sprite sheet|walk cycle|character animation",
                     "Sprite Lab cuts a sprite sheet into named cells and animations. Open it from the lobby, or "
                             + "tap Sprites in the Studio's tool strip to place one on your video.", "spritelab", null, "sprites"),
@@ -2019,9 +2019,9 @@ public final class HelpBook {
                             + "again in it. My own language is separate: Settings › Studio › Joybot's language.",
                     "setup", null),
             new Topic("new_project", "start a new video|start+video|new video|new project|start+project|make a video|make a movie|"
-                    + "edit a video|start editing|edit my video",
-                    "In the lobby, tap Project in the New row. Start new project asks where your video comes from: "
-                            + "Browse device, Your recordings, Sound or Start from a template. Pick one and the Studio opens. "
+                    + "edit a video|start editing|edit my video|video from photos|video from a photo|video+from pictures|movie+photos",
+                    "In the lobby, tap Project in the New row. Start new project asks what you start from: "
+                            + "Browse device (photos or videos), Your recordings, Sound or Start from a template. Pick one and the Studio opens. "
                             + "Sound is for a podcast, a voiceover or music with no film. Already have the video in the Library? Hold it and tap Open in Studio.",
                     "studio", null),
             new Topic("send_video", "share+movie|share+film|video+someone|video+to someone else|clip+whatsapp|video+whatsapp|"

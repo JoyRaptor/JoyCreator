@@ -26,11 +26,11 @@ adb logcat -c
 
 launch_app; settle 9
 page intro_1
-is_front OnboardingActivity && say "PASS the first launch opens the intro" || say "FAIL the first launch did not open the intro ($(front))"
+is_front IntroScreen && say "PASS the first launch opens the intro" || say "FAIL the first launch did not open the intro ($(front))"
 
 n=1
 for i in 1 2 3 4 5 6; do
-    is_front OnboardingActivity || break
+    is_front IntroScreen || break
     moved=0
     for label in "Start creating" "Continue" "Next" "Let me in" "Get started" "Got it"; do
         if tap_text "$label" >/dev/null 2>&1; then echo "intro: tapped $label"; moved=1; break; fi
@@ -87,7 +87,7 @@ bad=$(adb logcat -d | grep -cE "FATAL EXCEPTION|ANR in $PKG|UnsatisfiedLinkError
 
 adb shell pm clear "$PKG" >/dev/null 2>&1; settle 2; launch_app; settle 9
 page control_wiped
-is_front OnboardingActivity && say "PASS control: with its data wiped the app shows the intro again" || say "FAIL control: wiped, but no intro ($(front)), so the second-launch check proves nothing"
+is_front IntroScreen && say "PASS control: with its data wiped the app shows the intro again" || say "FAIL control: wiped, but no intro ($(front)), so the second-launch check proves nothing"
 
 say "INFO passed: $(grep -c '^PASS' "$RES")  failed: $(grep -c '^FAIL' "$RES")"
 ! grep -q '^FAIL' "$RES"

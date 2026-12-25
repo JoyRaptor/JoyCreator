@@ -220,11 +220,11 @@ abstract class RoomPicks extends EdgeChecks {
             java.io.File wav = new java.io.File(out, "TEST song.wav");
             MusicScapeFilmTest.song(wav, 2, new int[]{500});
             java.lang.reflect.Method film = Class.forName("com.fadcam.vislab.room.ShareVideo").getDeclaredMethod("film", Context.class,
-                    com.fadcam.ui.faditor.model.AudioClip.class, String.class, String.class, String.class);
+                    com.fadcam.ui.faditor.model.AudioClip.class, String.class, String.class, String.class, int.class);
             film.setAccessible(true);
             for (String shape : new String[]{"9_16", "1_1", "16_9"}) {
                 com.fadcam.ui.faditor.model.Timeline t = ((com.fadcam.ui.faditor.model.FaditorProject) film.invoke(null, app,
-                        new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(wav), 2000), "look", "Look", shape)).getTimeline();
+                        new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(wav), 2000), "look", "Look", shape, 0xFF000000)).getTimeline();
                 check(t.getClipCount() == 1 && t.getTotalDurationMs() == 2000, "film " + shape + ": something lies under the look, as long as the song ("
                         + t.getClipCount() + ", " + t.getTotalDurationMs() + " ms)");
                 android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeFile(t.getClip(0).getSourceUri().getPath());

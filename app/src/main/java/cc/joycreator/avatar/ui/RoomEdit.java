@@ -34,8 +34,11 @@ public final class RoomEdit {
 
     private static final class Step {
         final String name, before, after;
+        /** Joybot made it: his "undo that" may take it back without asking. */
+        final boolean joybot;
 
-        Step(String name, String before, String after) {
+        Step(String name, String before, String after, boolean joybot) {
+            this.joybot = joybot;
             this.name = name;
             this.before = before;
             this.after = after;
@@ -81,7 +84,7 @@ public final class RoomEdit {
         }
         String after = tree();
         if (after.equals(before)) return true;                      // nothing changed: no step, so Undo never needs an extra press
-        undo.add(new Step(name, before, after));
+        undo.add(new Step(name, before, after, joybot));
         if (undo.size() > KEEP) {
             Step gone = undo.remove(0);
             openReachable = false;
@@ -121,6 +124,30 @@ public final class RoomEdit {
     /** True when Undo and Redo have brought the stage back to the saved point: nothing is left to keep. */
     public boolean atSaved() {
         return savedReachable && (undo.isEmpty() ? saved == null : undo.get(undo.size() - 1) == saved);
+    }
+
+    private boolean joybot;
+
+    /** Runs {@code change}: the steps it makes are Joybot's. */
+    public void asJoybot(Runnable change) {
+        joybot = true;
+        try {
+            change.run();
+        } finally {
+            joybot = false;
+        }
+    }
+
+    /** The step Undo (or Redo) would take now, to tell it from another; null when there is none. */
+    public Object top(boolean again) {
+        List<Step> from = again ? redo : undo;
+        return from.isEmpty() ? null : from.get(from.size() - 1);
+    }
+
+    /** Whether Joybot made that step. */
+    public boolean byJoybot(boolean again) {
+        Object top = top(again);
+        return top != null && ((Step) top).joybot;
     }
 
     public String undoName() {

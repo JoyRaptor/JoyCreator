@@ -17,8 +17,6 @@ import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.MappedByteBuffer;
-import java.nio.ShortBuffer;
 import java.nio.channels.FileChannel;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -76,13 +74,6 @@ public final class PcmSidecar {
     /** magic (4) + version (4). Frame count is derived from the file length, so it needs no field. */
     private static final int HEADER_BYTES = 8;
 
-    /**
-     * Refuse to memory-map anything larger than this. A 32-bit process (armeabi-v7a) has a
-     * ~2–3&nbsp;GB address space that is already fragmented by the time an editor is running,
-     * and a failed map must not be allowed to look like a crash. 256&nbsp;MB is ~96 minutes.
-     */
-    private static final long MAX_MAP_BYTES = 256L * 1024 * 1024;
-
     private static final ExecutorService BAKE_POOL = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "pcm-sidecar-bake");
         t.setPriority(Thread.MIN_PRIORITY);   // never compete with playback or the UI
@@ -97,12 +88,10 @@ public final class PcmSidecar {
      * An open, memory-mapped bake. Reads are pointer arithmetic — no I/O call per sample, and
      * the pages are evictable under memory pressure rather than counting against the heap.
      *
-     * <p>Not thread-safe for concurrent {@link #frameAt} from multiple threads: the underlying
-     * {@link ShortBuffer} carries a position. One handle serves one reader — in practice the
-     * one {@code ScrubEngine} feeder thread.</p>
+     * <p>Any length: {@link MappedShorts} maps a piece at a time.</p>
      */
     public static final class Handle implements OnsetDetector.Samples {
-        private final ShortBuffer samples;
+        private final MappedShorts samples;
         /** Total mono frames in the bake. */
         public final int frames;
 
@@ -112,9 +101,9 @@ public final class PcmSidecar {
         @Override public int count() { return frames; }
         @Override public float at(int index) { return frameAt(index); }
 
-        private Handle(@NonNull ShortBuffer samples, int frames) {
+        private Handle(@NonNull MappedShorts samples) {
             this.samples = samples;
-            this.frames = frames;
+            this.frames = samples.count;
         }
 
         /** Duration of the baked audio in ms. */
@@ -206,18 +195,14 @@ public final class PcmSidecar {
     }
 
     /**
-     * Memory-map an existing bake. Returns {@code null} if it is missing, truncated, foreign,
-     * from an older format version, or too large to map — every one of which means "no scrub
-     * audio", not an error the caller has to handle.
+     * Memory-map an existing bake. Returns {@code null} if it is missing, truncated, foreign
+     * or from an older format version: each means "no scrub audio", not an error the caller has
+     * to handle.
      */
     @Nullable
     public static Handle open(@NonNull Context context, @NonNull Uri uri) {
         File f = cacheFile(context, uri);
         if (!f.isFile() || f.length() <= HEADER_BYTES) return null;
-        if (f.length() > MAX_MAP_BYTES) {
-            FLog.w(TAG, "sidecar too large to map (" + f.length() + " B): " + f.getName());
-            return null;
-        }
         try (RandomAccessFile raf = new RandomAccessFile(f, "r");
              FileChannel ch = raf.getChannel()) {
             ByteBuffer head = ByteBuffer.allocate(HEADER_BYTES).order(ByteOrder.BIG_ENDIAN);
@@ -227,10 +212,7 @@ public final class PcmSidecar {
                 FLog.w(TAG, "stale or foreign sidecar, ignoring: " + f.getName());
                 return null;
             }
-            long dataBytes = f.length() - HEADER_BYTES;
-            MappedByteBuffer map = ch.map(FileChannel.MapMode.READ_ONLY, HEADER_BYTES, dataBytes);
-            map.order(ByteOrder.LITTLE_ENDIAN);
-            return new Handle(map.asShortBuffer(), (int) (dataBytes / 2));
+            return new Handle(new MappedShorts(f, HEADER_BYTES));
         } catch (Exception e) {
             FLog.e(TAG, "could not map sidecar " + f.getName(), e);
             return null;
@@ -263,9 +245,7 @@ public final class PcmSidecar {
             MediaFormat fmt = extractor.getTrackFormat(track);
             String mime = fmt.getString(MediaFormat.KEY_MIME);
             if (mime == null) throw new IllegalStateException("no mime");
-            int srcRate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-            int channels = fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)
-                    ? Math.max(1, fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)) : 1;
+            DecodedSound sound = new DecodedSound(fmt);
             long durationUs = fmt.containsKey(MediaFormat.KEY_DURATION)
                     ? fmt.getLong(MediaFormat.KEY_DURATION) : 0L;
 
@@ -283,8 +263,9 @@ public final class PcmSidecar {
 
             // Box-filter resample state. `inPerOut` input samples are averaged into each
             // output sample; `phase` carries the fractional remainder so the rate stays exact
-            // over a long file instead of drifting a sample every few seconds.
-            final double inPerOut = srcRate / (double) RATE;
+            // over a long file instead of drifting a sample every few seconds. A source slower
+            // than RATE has fewer than one: its samples are repeated.
+            double inPerOut = sound.rate / (double) RATE;
             double phase = 0;
             double acc = 0;
             int accN = 0;
@@ -316,26 +297,26 @@ public final class PcmSidecar {
                     if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) outputDone = true;
                     ByteBuffer ob = codec.getOutputBuffer(outIdx);
                     if (ob != null && info.size > 0) {
-                        ob.order(ByteOrder.LITTLE_ENDIAN);
-                        ShortBuffer sb = ob.asShortBuffer();
-                        int shorts = info.size / 2;
+                        int shorts = sound.read(ob, info), channels = sound.channels;
+                        short[] pcm = sound.pcm;
                         for (int i = 0; i + channels <= shorts; i += channels) {
                             int mixed = 0;
-                            for (int c = 0; c < channels; c++) mixed += sb.get(i + c);
+                            for (int c = 0; c < channels; c++) mixed += pcm[i + c];
                             acc += mixed / (double) channels;
                             accN++;
                             phase += 1.0;
-                            if (phase >= inPerOut) {
+                            if (phase < inPerOut) continue;
+                            int v = (int) Math.round(acc / accN);
+                            if (v > Short.MAX_VALUE) v = Short.MAX_VALUE;
+                            if (v < Short.MIN_VALUE) v = Short.MIN_VALUE;
+                            while (phase >= inPerOut) {
                                 phase -= inPerOut;
-                                int v = (int) Math.round(acc / accN);
-                                if (v > Short.MAX_VALUE) v = Short.MAX_VALUE;
-                                if (v < Short.MIN_VALUE) v = Short.MIN_VALUE;
                                 outBuf[outFill++] = (byte) v;
                                 outBuf[outFill++] = (byte) (v >> 8);
                                 if (outFill == outBuf.length) { os.write(outBuf, 0, outFill); outFill = 0; }
-                                acc = 0;
-                                accN = 0;
                             }
+                            acc = 0;
+                            accN = 0;
                         }
                     }
                     codec.releaseOutputBuffer(outIdx, false);
@@ -346,10 +327,9 @@ public final class PcmSidecar {
                 } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     // Some decoders only report the true channel count here, and reading a
                     // stereo buffer as mono halves the pitch — an obvious, confusing artefact.
-                    MediaFormat of = codec.getOutputFormat();
-                    if (of.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
-                        channels = Math.max(1, of.getInteger(MediaFormat.KEY_CHANNEL_COUNT));
-                    }
+                    // The true rate and kind of sample come here too.
+                    sound.changed(codec.getOutputFormat());
+                    inPerOut = sound.rate / (double) RATE;
                 }
             }
             if (outFill > 0) os.write(outBuf, 0, outFill);

@@ -17,7 +17,32 @@ import jbout as j
 F, sh, say, check, find, tap_xy = m.F, m.sh, m.say, m.check, m.find, m.tap_xy
 VARIANT = sys.argv[1]
 SMALL, SIDE, TEXT = "tiny" in VARIANT, "side" in VARIANT, "2.0" if "tiny" in VARIANT else "1.0"
-shots = a.shot
+plain = a.shot
+
+
+def face():
+    """Sideways again if the app's fresh start put the screen upright (the emulator does; a hand does not)."""
+    if SIDE and j.size()[0] < j.size()[1]:
+        sh("settings put system user_rotation 0")
+        time.sleep(1.5)
+        j.turn(1)
+    j.size_now = j.size()       # a card over another app keeps that app's way up
+
+
+def behind():
+    """Something that turns with the phone, behind a card: over the launcher, which stays upright, a card is never seen sideways."""
+    if SIDE:
+        sh("am start -a android.settings.SETTINGS")
+        time.sleep(3)
+        face()
+
+
+def shots(name):
+    face()
+    return plain(name)
+
+
+a.shot = shots
 
 
 def room():
@@ -47,8 +72,10 @@ def on_screen(n):
 
 def reach(what, *words):
     """The button with one of these words: on the screen, or there after scrolling as a person would. Its node, or None (a FAIL)."""
+    face()
     w, hh = j.size_now
     for i in range(9):
+        w, hh = j.size_now = j.size()
         ns = m.ui()
         for x in words:
             n = find(x.strip("="), ns, x[0] == "=")
@@ -56,7 +83,7 @@ def reach(what, *words):
                 check(True, "%s: '%s' can be reached%s" % (what, x.strip("="), " (%d scrolls)" % i if i else ""))
                 return n
         if i < 8:
-            j.swipe(w // 2, int(hh * .72), w // 2, int(hh * .32), 500)
+            j.swipe(w // 2, int(hh * (.6 if SIDE else .72)), w // 2, int(hh * (.25 if SIDE else .32)), 500)
             time.sleep(1)
     shots(what + " not reached")
     check(False, "%s: none of %s can be reached; on the screen: %s" % (what, words, h.words()[:260]))
@@ -76,7 +103,7 @@ def library():
     for i in range(1, 7):
         h.photo("/tmp/small/Clips/Beach %d.jpg" % i, i)
     h.photo("/tmp/small/Clips/A very long name for a holiday film that nobody would ever type.jpg", 9)
-    sh("mkdir -p %s/Trip" % F)
+    sh("mkdir -p %s/Trip; echo x > %s/Trip/there.txt" % (F, F))
     j.adb("push", "/tmp/small/.", F + "/", timeout=120)
     m.door("")
     time.sleep(2)
@@ -132,6 +159,7 @@ def share():
     for i in range(12):
         h.photo("/tmp/smallshare/A holiday picture with a long name %02d.jpg" % i, i + 20)
     h.push("/tmp/smallshare")
+    behind()
     h.share(13, "Gone from the app.jpg")
     h.sees(r"[Ss]aved in|Couldn't save", 60)
     shots("shared in")
@@ -143,6 +171,7 @@ def share():
 def rest():
     for name, act in (("space", "SpaceActivity"), ("backup", "BackupActivity"), ("folder", "JoyFolderSetupActivity")):
         m.shut()
+        behind()
         sh("am start -n %s/com.fadcam.joyfolder.studio.%s" % (j.PKG, act))
         time.sleep(6)
         a.pages(name, 3)
@@ -156,6 +185,7 @@ def first_run():
     act = sh("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER " + j.PKG).strip().split("\n")[-1]
     sh("am start -W -n " + act)
     time.sleep(9)
+    face()
     last = None
     for step in range(1, 12):
         if "MainActivity" in j.front() or j.PKG not in j.front():
@@ -185,6 +215,7 @@ if __name__ == "__main__":
         sh("am force-stop %s; am start -n %s/com.fadcam.MainActivity" % (j.PKG, j.PKG))
         time.sleep(9)
         a.pages("lobby", 2)
+        check(bool(find("Start one")) or not find("Start new project"), "lobby: scrolling on it opens nothing")
         reach("lobby", "Open the library")
         for part in (library, share, rest, first_run):
             try:

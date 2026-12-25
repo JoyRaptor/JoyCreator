@@ -37,7 +37,7 @@ object LineAdmission {
 
     /** The reasons of the moment (the board, the layer, the setting), the same for every brush that can be a line. */
     private fun momentRefusal(smoothing: Float, zoom: Float, tiledBoard: Boolean, holdsRealisticPaint: Boolean): String? = when {
-        tiledBoard -> "lines don't work on a tiled board yet"
+        tiledBoard -> "a line can't repeat round a tiled board, so it is kept as paint"
         holdsRealisticPaint -> "it already holds realistic paint"
         !smoothing.isFinite() || smoothing !in 0f..1f || !zoom.isFinite() || zoom <= 0f -> "the smoothing setting is out of range"
         else -> null
@@ -46,13 +46,14 @@ object LineAdmission {
     /**
      * Why a stroke that is NOT a line cannot be painted on a layer that holds items (lines or pixel slabs), as the end of a
      * sentence; null = it is painted, and the engine keeps it as a pixel slab in time order with the lines. Realistic
-     * pencil, watercolour and oil keep their own state beside the pixels, so they stay refused; so does a tiled board.
+     * pencil, watercolour and oil keep their own state beside the pixels, so they stay refused; so does smudge round a tiled board.
      */
     fun slabRefusal(p: BrushPreset?, tiledBoard: Boolean): String? = when {
         p?.engine == ENGINE_MEDIA -> "realistic pencil, watercolour and oil can't share a layer with lines yet"
         // EVD-h: the warp would move the paint but not the lines over it. Layers, Freeze turns them into paint.
         p?.engine == cc.joycreator.joybrush.core.brush.ENGINE_PUSH -> "liquify can't warp editable lines yet (Layers, Freeze turns them into paint)"
-        tiledBoard -> "lines don't work on a tiled board yet"
+        // Any other stroke round a tile is kept as a slab clipped to the tile; a smudge drags the lines it crosses, and they don't repeat.
+        tiledBoard && p?.engine == ENGINE_SMUDGE -> "smudge can't drag lines round a tiled board"
         else -> null
     }
 

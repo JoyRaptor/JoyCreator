@@ -428,6 +428,12 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         wordsNudge.setSingleLine(true);
         wordsNudge.setPadding(0, 0, dp(14), 0);
         wordsNudge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        // Never on top of the words themselves (the biggest text wrote it over TITAN).
+        wordsNudge.getViewTreeObserver().addOnPreDrawListener(() -> {
+            float words = wordsBox.getPaint().measureText(wordsBox.getText().toString()) + wordsBox.getPaddingLeft();
+            wordsNudge.setAlpha(words + dp(8) > wordsNudge.getLeft() ? 0f : 1f);
+            return true;
+        });
         wordsHold.addView(wordsNudge, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.END));
         wordsRow.addView(wordsHold, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView replay = iconButton("replay", "Play the arrival again", v -> {
@@ -867,9 +873,9 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     /** Joybot's request in progress: its changes share one undo step (TextLabRoom). */
     private boolean jbGrouped;
 
-    void joybotStep(boolean remember, boolean grouped) {
+    void joybotStep(boolean remember, boolean grouped, @Nullable String what) {
         jbGrouped = grouped;
-        if (remember && look != null) undo.before(look.toString(), words, getString(R.string.textlab_undo_joybot));
+        if (remember && look != null) undo.before(look.toString(), words, what != null ? what : getString(R.string.textlab_undo_joybot), true);
     }
 
     /**
@@ -972,9 +978,12 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     /** Joybot's "undo that": the room's own Undo (or Redo) once; what it took back, or null when there was nothing. */
     @Nullable
-    String undoFromJoybot(boolean again) {
-        if (look == null || !(again ? undo.canRedo() : undo.canUndo())) return null;
-        String what = again ? undo.redoWhat() : undo.undoWhat();
+    String undoFromJoybot(boolean again, @NonNull com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate) {
+        if (look == null) return null;
+        if (!again) undo.settledAt(look.toString(), words);   // a request of his that changed nothing is no step to take back
+        TlUndo.Step top = undo.top(again);
+        if (top == null || !gate.may(top, top.joybot, top.what)) return null;
+        String what = top.what;
         if (again) doRedo();
         else doUndo();
         return what == null ? "" : what;

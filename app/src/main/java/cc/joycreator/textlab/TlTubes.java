@@ -124,6 +124,20 @@ final class TlTubes {
         return new TlText.Points(e, fill.toArray(), java.util.Arrays.copyOf(e, Math.min(64, e.length)));
     }
 
+    /**
+     * Most of these words are letters the tube font does not have (Hebrew, emoji): the look then draws them in the plain
+     * font, as it would another look's. It drew nothing at all, in the room and in a film (12-24).
+     */
+    static boolean strange(@NonNull JSONObject font, @NonNull String text) {
+        JSONObject glyphs = font.optJSONObject("glyphs");
+        int has = 0, not = 0;
+        for (String ch : TlGlyphs.chars(text.toUpperCase(java.util.Locale.ROOT))) {
+            if (glyphs != null && glyphs.has(ch)) has++;
+            else if (!ch.equals("\n") && !TlRuns.blank(ch)) not++;
+        }
+        return not > has;
+    }
+
     /** Lay a line of tube letters out. The same shape as {@link TlGlyphs#layout}. */
     @NonNull
     static TlText.Layout layout(@NonNull TlGl glw, @NonNull JSONObject font, @NonNull Map<String, TlText.Piece> cache,

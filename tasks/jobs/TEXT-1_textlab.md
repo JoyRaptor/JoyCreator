@@ -806,3 +806,14 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
 - Fine already: Android makes the screen again half way, Stop, another one at once.
 - The one FAIL on that run was the check's own (it looked for words in the middle of a sentence); the picture shows them. The
   corrected check has not run on a phone again. On the emulator MusicScape stops answering before the end, so this runs on a phone only.
+
+**MusicScape and TitleScreen in a hurry (12-24, cloud emulator, old code beside new):**
+- Fixed: two-hour songs were read as 44 minutes and the look went deaf; 8 and 16 kHz songs were cut short and played high; a film
+  wore a look as the export process had first read it, and stood on black whatever the look's backdrop; long titles ran off the picture
+  (1591 of 360 across); Hebrew and emoji were invisible in Handwritten, Neon Sign and Neon Bar; a slow look was gone before it was
+  written; a deleted font changed the title; a word longer than sixteen heights was cut off in MusicScape.
+- Fine already: three-second songs, silence, a broken or gone song, twelve looks in a second and a half, turning the phone, twenty
+  titles in one film, leaving in the middle of a video.
+- Every look from Studio and back (`EveryLookTest`, `EveryMusicRoomTest`): 43 title looks come back as they went, under their own name; 43 MusicScape looks open as asked and are left as they were.
+- Left as notes: brand colours do not travel with Use in Studio; the room's own 3, 5 and 10 second videos cut a slow look short;
+  the web look book does not have the Hebrew fallback; sound copies made wrong before are not made again.

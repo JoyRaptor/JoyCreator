@@ -43,6 +43,10 @@ public final class CaptionPhrases {
     public final boolean slideMode;
 
     private final Transcript transcript;
+    /** For each word, the earliest start from it to the end: rising, so {@link #wordAt} can halve its way to a moment. */
+    private final long[] startsFrom;
+    /** Whether any shown word is bold (asked once per grouping, not once per frame). */
+    public final boolean anyBold;
 
     private CaptionPhrases(Transcript t, @NonNull int[] wordPhrase, @NonNull List<int[]> phrases) {
         this(t, wordPhrase, phrases, false);
@@ -54,6 +58,30 @@ public final class CaptionPhrases {
         this.wordPhrase = wordPhrase;
         this.phrases = phrases;
         this.slideMode = slideMode;
+        int n = t == null ? 0 : t.words.size();
+        boolean bold = false;
+        this.startsFrom = new long[n];
+        long least = Long.MAX_VALUE;
+        for (int i = n - 1; i >= 0; i--) {
+            TranscriptWord w = t.words.get(i);
+            startsFrom[i] = least = Math.min(least, w.startMs);
+            bold |= w.bold && !w.struck;
+        }
+        this.anyBold = bold;
+    }
+
+    /**
+     * {@link Transcript#indexAtOrBeforeTime} (the last word that has started, or -1) for the words this grouping was made
+     * of, without reading all of them: a three-hour talk has 27,000, and this is asked for every frame.
+     */
+    public int wordAt(long sourceMs) {
+        int lo = 0, hi = startsFrom.length;   // the first place whose words all start later
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (startsFrom[mid] <= sourceMs) lo = mid + 1;
+            else hi = mid;
+        }
+        return lo - 1;
     }
 
     /**

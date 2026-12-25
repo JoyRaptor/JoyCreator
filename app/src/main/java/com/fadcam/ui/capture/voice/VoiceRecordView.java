@@ -92,11 +92,14 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
         undo.setOnClickListener(v -> engine.undo());
         int small = VoiceUi.dp(c, 44);
         top.addView(undo, new LayoutParams(small, small));
+        for (TextView p : new TextView[]{lookPill, playPill, newPill}) com.fadcam.ui.WordFit.bigWhileKeeping(p, undo, 11f);
         addView(top, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // the big elapsed time and the whole take under it
         clock = new TextView(c);
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 56);
+        // Large as drawn: twice as large it took two lines, and Record went off the bottom of a small phone.
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 56);
+        clock.setSingleLine(true);
         clock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         clock.setFontFeatureSettings("tnum");
         clock.setGravity(Gravity.CENTER);

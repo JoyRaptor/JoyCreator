@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="intro_bar" type="id" />
+    <string name="intro_back">Back to the first page</string>
+    <string name="intro_next">Next page</string>
+
+    <!-- One promise on the intro's second page. Its words start where the AI card's words start. -->
+    <style name="IntroPromise">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:fontFamily">@font/joy_body</item>
+        <item name="android:textColor">@color/s_ink</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+</resources>

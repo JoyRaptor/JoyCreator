@@ -12,6 +12,7 @@ import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.webkit.MimeTypeMap;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.Toast;
@@ -27,6 +28,7 @@ import androidx.fragment.app.FragmentManager;
 
 import com.fadcam.FLog;
 import com.fadcam.R;
+import com.fadcam.joyfolder.studio.SharedStart;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.VideoSourceBottomSheet;
 import com.fadcam.ui.faditor.model.Clip;
@@ -35,11 +37,16 @@ import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import com.fadcam.ui.dialogkit.DialogKind;
@@ -49,14 +56,16 @@ import com.fadcam.ui.dialogkit.DialogKind;
  * Projects view, so the two can never drift apart.
  *
  * <ol>
- *   <li>The source sheet ({@link VideoSourceBottomSheet}): a video from the phone, a blank audio
+ *   <li>The source sheet ({@link VideoSourceBottomSheet}): photos and videos from the phone, a blank audio
  *       project, a ready-made template (P095, {@code templates/TemplateGallerySheet}), or one of
  *       your recordings.</li>
  *   <li>One video opens straight in the editor as a new project. Several ask for a name, are
- *       measured and saved as one project in the order they were picked, then open.</li>
+ *       measured and saved as one project in the order they were picked, then open. A photo is copied into
+ *       the project and held on the main strip, as when one is added in the editor; one photo alone is made
+ *       the same way, with no name asked.</li>
  * </ol>
  *
- * Moved whole out of FaditorMiniFragment; what it does is unchanged. Build it in the host's
+ * Moved whole out of FaditorMiniFragment. Build it in the host's
  * {@code onCreate}: it registers for the picker's answer there, as the platform requires.
  */
 public final class NewProjectFlow {
@@ -66,6 +75,8 @@ public final class NewProjectFlow {
     private static final String SHEET_TAG = "video_source";
     /** The default name offered for a multi-clip project: "Oct 16, 6:40 AM". */
     private static final String NAME_PATTERN = "MMM d, h:mm a";
+    /** How long a photo is held at first, and at most: as when one is added in the editor. */
+    private static final long PHOTO_MS = 5000L, PHOTO_MAX_MS = 60 * 60 * 1000L;
     /** Measuring and saving a multi-clip project: off the main thread, one at a time. */
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "new-project");
@@ -163,19 +174,20 @@ public final class NewProjectFlow {
     private void openPicker() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("video/*");
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"video/*", "image/*"});
         // Several clips at once make one project, in the order they were picked.
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try {
             picker.launch(intent);
         } catch (Exception e) {
-            FLog.e(TAG, "Failed to open video picker", e);
+            FLog.e(TAG, "Failed to open the file list", e);
             JoyToast.error(host.requireContext(), R.string.faditor_error_picker, Toast.LENGTH_SHORT).show();
         }
     }
 
-    /** One or many picked videos, in the order they were picked. */
+    /** One or many picked photos and videos, in the order they were picked. */
     private void onPicked(@NonNull ActivityResult result) {
         Intent data = result.getData();
         if (result.getResultCode() != Activity.RESULT_OK || data == null || !host.isAdded()) return;
@@ -198,8 +210,13 @@ public final class NewProjectFlow {
                 FLog.w(TAG, "Could not take persistable URI permission", e);
             }
         }
-        if (uris.size() == 1) openEditor(uris.get(0), null);
-        else askNameThenBuild(uris);
+        if (uris.size() > 1) askNameThenBuild(uris);
+        else if (isPhoto(host.requireContext(), uris.get(0))) build(null, uris);
+        else openEditor(uris.get(0), null);
+    }
+
+    private static boolean isPhoto(@NonNull Context c, @NonNull Uri u) {
+        return SharedStart.kindOf(c.getContentResolver().getType(u), u.getLastPathSegment()) == SharedStart.Kind.PICTURE;
     }
 
     private void askNameThenBuild(@NonNull List<Uri> uris) {
@@ -225,27 +242,39 @@ public final class NewProjectFlow {
                 .show();
     }
 
-    /** Measure each video and save one project off the main thread, then open it. */
-    private void build(@NonNull String name, @NonNull List<Uri> uris) {
+    /** Measure each video, copy each photo and save one project off the main thread, then open it. */
+    private void build(@Nullable String asked, @NonNull List<Uri> uris) {
         final Context app = host.requireContext().getApplicationContext();
         JoyToast.makeText(app, R.string.faditor_creating_project, Toast.LENGTH_SHORT).show();
         WORK.execute(() -> {
-            FaditorProject project = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.newProject(app, name);
+            ProjectStorage storage = new ProjectStorage(app);
+            FaditorProject project = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.newProject(app,
+                    asked != null ? asked : storage.uniqueName(app.getString(R.string.projects_untitled)));
             Timeline timeline = project.getTimeline();
             int added = 0;
             for (Uri uri : uris) {
-                long durationMs = probeDurationMs(app, uri);
-                if (durationMs <= 0) {
-                    FLog.w(TAG, "Skipping clip with unknown duration: " + uri);
-                    continue;
+                Clip clip;
+                if (isPhoto(app, uri)) {
+                    Uri kept = keepPhoto(app, uri, new File(storage.projectDir(project.getId()), "assets"));
+                    if (kept == null) continue;
+                    clip = new Clip(kept, PHOTO_MS);
+                    clip.setSourceDurationMs(PHOTO_MAX_MS);
+                    clip.setImageClip(true);
+                    clip.setAudioMuted(true);
+                } else {
+                    long durationMs = probeDurationMs(app, uri);
+                    if (durationMs <= 0) {
+                        FLog.w(TAG, "Skipping clip with unknown duration: " + uri);
+                        continue;
+                    }
+                    clip = new Clip(uri, durationMs);
                 }
-                Clip clip = new Clip(uri, durationMs);
                 String shown = SourceName.of(app, uri.toString());
                 clip.setDisplayName(shown != null ? shown : app.getString(R.string.projects_untitled));
                 timeline.addClip(clip);
                 added++;
             }
-            final boolean saved = added > 0 && new ProjectStorage(app).save(project);
+            final boolean saved = added > 0 && storage.save(project);
             MAIN.post(() -> {
                 if (!host.isAdded()) return;
                 if (!saved) {
@@ -256,6 +285,26 @@ public final class NewProjectFlow {
                 openEditor(uris.get(0), project.getId());
             });
         });
+    }
+
+    /** The project's own copy of a photo, so the film keeps it if the photo is deleted; null if it can't be read. */
+    @Nullable
+    private static Uri keepPhoto(@NonNull Context c, @NonNull Uri uri, @NonNull File assets) {
+        String ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(c.getContentResolver().getType(uri));
+        if (ext == null) ext = MimeTypeMap.getFileExtensionFromUrl(uri.toString());
+        File kept = new File(assets, UUID.randomUUID() + "." + (ext == null || ext.isEmpty() ? "jpg" : ext));
+        try (InputStream in = c.getContentResolver().openInputStream(uri)) {
+            if (in == null || !(assets.isDirectory() || assets.mkdirs())) return null;
+            try (OutputStream out = new FileOutputStream(kept)) {
+                byte[] some = new byte[64 * 1024];
+                for (int n; (n = in.read(some)) > 0; ) out.write(some, 0, n);
+            }
+            return Uri.fromFile(kept);
+        } catch (Exception e) {
+            FLog.w(TAG, "Skipping a photo that can't be copied: " + uri, e);
+            kept.delete();
+            return null;
+        }
     }
 
     /** A video's length in milliseconds, or 0 if it can't be read. */

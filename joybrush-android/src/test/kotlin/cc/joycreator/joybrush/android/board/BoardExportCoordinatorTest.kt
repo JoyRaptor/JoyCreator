@@ -145,6 +145,21 @@ class BoardExportCoordinatorTest {
             assertFalse("the empty file the save screen made is still there",output.exists())
         } finally { cache.deleteRecursively(); activity.finish() }
     }
+    /** 12-24: the save screen lets a person write over a file they already have. A refused export must not take that one. */
+    @Test fun aRefusedBoardExportLeavesTheFileThatWasThereBefore() {
+        val activity=Robolectric.buildActivity(Activity::class.java).setup().get()
+        val doc=base(); val board=doc.boards.single()
+        val request=BoardExportRequest.capture(doc,Export.Choice(board.id,Export.Scope.BOARD,Export.Format.PNG,
+            board.id,board.id,board.id),false)
+        val cache=java.nio.file.Files.createTempDirectory("refused-over-a-file").toFile()
+        try {
+            val output=java.io.File(cache,"Art.png").apply { writeText("last week's picture") }
+            try { BoardExportCoordinator.write(activity.contentResolver,android.net.Uri.fromFile(output),
+                JbContents(doc.copy(id="another-drawing"),emptyMap(),emptyMap()),request,cache); fail("it must be refused")
+            } catch(e: cc.joycreator.joybrush.androidkit.io.JbArchiveException) { }
+            assertEquals("last week's picture",if(output.exists()) output.readText() else "gone")
+        } finally { cache.deleteRecursively(); activity.finish() }
+    }
     @Test fun aBoardExportThatIsMadeKeepsItsFile() {
         val activity=Robolectric.buildActivity(Activity::class.java).setup().get()
         val doc=base(); val board=doc.boards.single()

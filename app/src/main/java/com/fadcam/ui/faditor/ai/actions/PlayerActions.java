@@ -152,12 +152,11 @@ final class PlayerActions {
                 });
 
         r.add(ActionSpec.of("player_undo", "Undo the last player change")
-                .help("Takes back the last change made to the open video: Joybot's, or the person's own on the player's edit strip.")
+                .help("Takes back the last change made to the open video. When that is the person's own, on the player's edit strip, it asks"
+                        + " them first: pass its question on, and call it again only once they say yes.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Undo")
                 .build(), (c, a) -> {
-                    String said = onMain(() -> { video(); return PlayerHands.undo(); });
-                    return said == null ? ActionResult.unchanged("There's nothing to undo here.")
-                            : ActionResult.changed(said, new ArrayList<>());
+                    return VisLabActions.undone(false, gate -> onMain(() -> { video(); return PlayerHands.undo(gate); }));
                 });
     }
 

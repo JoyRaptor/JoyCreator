@@ -134,6 +134,16 @@ public class CaptionStyle {
         return c;
     }
 
+    /** Whether the two draw a caption alike (all but the name). */
+    public boolean drawsAs(@NonNull CaptionStyle o) {
+        return id.equals(o.id) && baseColor == o.baseColor && activeColor == o.activeColor && pill == o.pill
+                && pillColor == o.pillColor && bold == o.bold && anim == o.anim
+                && java.util.Objects.equals(fontKey, o.fontKey) && maxWords == o.maxWords && slideGroup == o.slideGroup
+                && fitMode == o.fitMode && fitMinScale == o.fitMinScale && fitMaxLines == o.fitMaxLines
+                && fitTruncate == o.fitTruncate && outline == o.outline && outlineColor == o.outlineColor
+                && shadow == o.shadow && pillCornerScale == o.pillCornerScale;
+    }
+
     /** True for user-saved (or working-draft) styles, false for built-ins. */
     public boolean isCustom() {
         return id.startsWith("custom");

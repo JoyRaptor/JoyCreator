@@ -599,10 +599,11 @@ public class ScreenRecordingService extends Service {
         // Internal audio only requires RECORD_AUDIO permission too (for AudioRecord)
         boolean enableAudio = prefersAudio && !forceNoAudioForThisStart && hasMicPermission;
         enableAudioForSession = enableAudio;
-        boolean initialMuted = sharedPreferencesManager.isScreenRecordingMuted();
+        // Muted is for the take it was pressed in. Kept from one to the next, every later film came out silent.
+        sharedPreferencesManager.setScreenRecordingMuted(false);
         if (prefersAudio && !hasMicPermission) {
             FLog.w(TAG, "Audio permission missing - forcing muted screen recording (source: " + audioSource + ")");
-            if (!forceNoAudioForThisStart && !initialMuted) com.fadcam.media.RecorderSays.warn(this, R.string.mic_not_allowed);
+            if (!forceNoAudioForThisStart) com.fadcam.media.RecorderSays.warn(this, R.string.mic_not_allowed);
             sharedPreferencesManager.setScreenRecordingMuted(true);
         }
         if (forceNoAudioForThisStart) {
@@ -781,7 +782,7 @@ public class ScreenRecordingService extends Service {
 
             recordingPipeline = pipelineBuilder.build();
             displayToGoOnWith = null;
-            recordingPipeline.setAudioMuted(initialMuted);
+            recordingPipeline.setAudioMuted(sharedPreferencesManager.isScreenRecordingMuted());
             armLiveVisualizerIfEnabled();
             recordingPipeline.setPreviewSurface(
                 currentPreviewSurface,

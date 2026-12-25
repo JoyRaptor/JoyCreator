@@ -42,6 +42,56 @@ class BoardChromeViewTest {
         return try { view.dispatchTouchEvent(event) } finally { event.recycle() }
     }
 
+    private fun fingers(view: BoardChromeView, action: Int, tool: Int, vararg at: Pair<Float, Float>): Boolean {
+        val props = Array(at.size) { MotionEvent.PointerProperties().apply { id = it; toolType = if (it == 0) tool else MotionEvent.TOOL_TYPE_FINGER } }
+        val coords = Array(at.size) { MotionEvent.PointerCoords().apply { x = at[it].first; y = at[it].second; pressure = 1f; size = 1f } }
+        val event = MotionEvent.obtain(0, 10, action, at.size, props, coords, 0, 0, 1f, 1f, 0, 0,
+            android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)
+        return try { view.dispatchTouchEvent(event) } finally { event.recycle() }
+    }
+
+    private class Heard : BoardChromeView.Host {
+        val page = mutableListOf<Pair<Int, Int>>(); val pressed = mutableListOf<String>()
+        val drags = mutableListOf<Boolean>(); var cancels = 0
+        override fun action(id: String, held: Boolean) { pressed += id }
+        override fun drag(id: String, from: Chrome.Point, to: Chrome.Point, finished: Boolean) { drags += finished }
+        override fun cancel(id: String) { cancels++ }
+        override fun passToPage(event: MotionEvent): Boolean { page += event.actionMasked to event.pointerCount; return true }
+    }
+
+    private fun shown(state: Chrome.Input, heard: Heard): BoardChromeView = view().also { it.host = heard; it.show(state); frame() }
+
+    /** A pinch or a two-finger Undo that starts on a board's button moves the page, and presses nothing. */
+    @Test fun aSecondFingerHandsTheGestureToThePageAndPressesNothing() {
+        val state = input().copy(selected = true, locked = false); val heard = Heard(); val view = shown(state, heard)
+        val at = Chrome.layout(state).controls.first { it.id == "export" }.visual.let { it.cx to it.cy }
+        val finger = MotionEvent.TOOL_TYPE_FINGER
+        fingers(view, MotionEvent.ACTION_DOWN, finger, at)
+        fingers(view, MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), finger, at, 300f to 600f)
+        fingers(view, MotionEvent.ACTION_MOVE, finger, at.first - 20f to at.second, 340f to 640f)
+        fingers(view, MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), finger, at, 300f to 600f)
+        fingers(view, MotionEvent.ACTION_UP, finger, at)
+        assertEquals(listOf(MotionEvent.ACTION_DOWN to 1, MotionEvent.ACTION_POINTER_DOWN to 2, MotionEvent.ACTION_MOVE to 2,
+            MotionEvent.ACTION_POINTER_UP to 2, MotionEvent.ACTION_UP to 1), heard.page)
+        assertEquals(emptyList<String>(), heard.pressed)
+    }
+
+    /** A palm landing while the pen drags a board's handle is not a second finger: the pen's drag goes on. */
+    @Test fun aPalmLandingDoesNotCancelThePensHandleDrag() {
+        val state = input().copy(selected = true, locked = false); val heard = Heard(); val view = shown(state, heard)
+        val at = Chrome.layout(state).controls.first { it.id == "handle-4" }.visual.let { it.cx to it.cy }
+        val pen = MotionEvent.TOOL_TYPE_STYLUS
+        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        fingers(view, MotionEvent.ACTION_DOWN, pen, at)
+        fingers(view, MotionEvent.ACTION_MOVE, pen, at.first + 30f to at.second + 30f)
+        fingers(view, MotionEvent.ACTION_POINTER_DOWN or second, pen, at.first + 30f to at.second + 30f, 300f to 900f)
+        fingers(view, MotionEvent.ACTION_MOVE, pen, at.first + 60f to at.second + 60f, 300f to 900f)
+        fingers(view, MotionEvent.ACTION_POINTER_UP, pen, at.first + 60f to at.second + 60f, 300f to 900f)
+        assertEquals(0, heard.cancels)
+        assertEquals(true, heard.drags.last())
+        assertEquals(emptyList<Pair<Int, Int>>(), heard.page)
+    }
+
     @Test fun penRateOffersBuildOneLatestLayoutAndUnchangedSceneDoesNothing() {
         val view = view()
         for (n in 0..500) view.show(input().copy(name = "Board $n"))

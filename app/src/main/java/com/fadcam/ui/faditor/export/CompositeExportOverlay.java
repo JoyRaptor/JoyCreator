@@ -318,22 +318,27 @@ public class CompositeExportOverlay extends BitmapOverlay {
         @NonNull final Clip.CaptionBinding binding;
         @Nullable CaptionExportRenderer renderer;
         @Nullable String rendererStyleId;
-        ClipCaptionSlot(@NonNull Transcript transcript, @NonNull Clip.CaptionBinding binding) {
+        /** The clip's first track, the one its style changes belong to (as in the preview). */
+        final boolean firstTrack;
+        ClipCaptionSlot(@NonNull Transcript transcript, @NonNull Clip.CaptionBinding binding, boolean firstTrack) {
             this.transcript = transcript;
             this.binding = binding;
+            this.firstTrack = firstTrack;
         }
     }
 
     private static List<ClipCaptionSlot> buildClipCaptionSlots(@NonNull Clip clip, int outW, int outH) {
         List<ClipCaptionSlot> out = new ArrayList<>();
-        for (Clip.CaptionBinding b : clip.getCaptionBindings()) {
+        List<Clip.CaptionBinding> tracks = clip.getCaptionBindings();
+        for (int i = 0; i < tracks.size(); i++) {
+            Clip.CaptionBinding b = tracks.get(i);
             if (!b.enabled) continue;
-            if ("hidden".equals(b.styleId)) continue;
+            if ("hidden".equals(b.styleId) && !(i == 0 && clip.hasCaptionStyleKeyframes())) continue;
             com.fadcam.ui.faditor.transcript.NamedTranscript nt = clip.transcriptForBinding(b);
             if (nt == null || nt.transcript == null || nt.transcript.isEmpty()) continue;
             Transcript win = nt.transcript.windowed(clip.getInPointMs(), clip.getOutPointMs());
             if (win.words.isEmpty()) continue;
-            out.add(new ClipCaptionSlot(win, b));
+            out.add(new ClipCaptionSlot(win, b, i == 0));
         }
         // Legacy fallback: if no bindings but old single caption fields would have produced one, keep legacy path via binding synthesis already done in storage.
         return out;
@@ -349,6 +354,8 @@ public class CompositeExportOverlay extends BitmapOverlay {
         final long inPointMs;
         /** The sound clip's own speed (STU-8p): source ms per timeline ms. */
         float speed = 1f;
+        /** Where the sound ends on the timeline: its last words go with it. */
+        long endMs = Long.MAX_VALUE;
         AudioCaptionSlot(@NonNull CaptionExportRenderer renderer, long offsetMs, long inPointMs) {
             this.renderer = renderer;
             this.offsetMs = offsetMs;
@@ -454,7 +461,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
                     // (the video path has always applied this; see the clip-caption slots).
                     r.setCaptionAnimation(ac.getCaptionAnimPreset(), ac.getCaptionAnimGranularity(),
                             ac.getCaptionAnimInPct(), ac.getCaptionAnimOutPct());
-                    { AudioCaptionSlot sl = new AudioCaptionSlot(r, ac.getOffsetMs(), ac.getInPointMs()); sl.speed = ac.getSpeed(); slots.add(sl); }
+                    { AudioCaptionSlot sl = new AudioCaptionSlot(r, ac.getOffsetMs(), ac.getInPointMs()); sl.speed = ac.getSpeed(); sl.endMs = ac.getEndOnTimelineMs(); slots.add(sl); }
                 }
             } else {
                 for (AudioClip.CaptionBinding b : bs) {
@@ -479,7 +486,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
                     // exactly what the preview does.
                     r.setCaptionAnimation(ac.getCaptionAnimPreset(), ac.getCaptionAnimGranularity(),
                             ac.getCaptionAnimInPct(), ac.getCaptionAnimOutPct());
-                    { AudioCaptionSlot sl = new AudioCaptionSlot(r, ac.getOffsetMs(), ac.getInPointMs()); sl.speed = ac.getSpeed(); slots.add(sl); }
+                    { AudioCaptionSlot sl = new AudioCaptionSlot(r, ac.getOffsetMs(), ac.getInPointMs()); sl.speed = ac.getSpeed(); sl.endMs = ac.getEndOnTimelineMs(); slots.add(sl); }
                 }
             }
         }
@@ -912,15 +919,13 @@ public class CompositeExportOverlay extends BitmapOverlay {
             // STU-5g: editor time (the clock text overlays and audio captions use), not the piece-local clock
             float transitionFade = com.fadcam.ui.faditor.model.TransitionCaptionFade.alpha(captionFadeTransitionMs,
                     captionFadeClipEndMs, clipTimelineStartMs + clipLocalMs + editorTimeOffsetMs, captionFadeEndAtCut);
-            boolean isFirstBinding = true;
             for (ClipCaptionSlot slot : clipCaptionSlots) {
                 String styleId;
-                if (isFirstBinding && clip.hasCaptionStyleKeyframes()) {
+                if (slot.firstTrack && clip.hasCaptionStyleKeyframes()) {
                     styleId = clip.captionStyleAtClipMs(clipSourceLocalMs);
                 } else {
                     styleId = slot.binding.styleId;
                 }
-                isFirstBinding = false;
                 if (styleId == null || "hidden".equals(styleId)) continue;
                 if (slot.renderer != null && !styleId.equals(slot.rendererStyleId)) {
                     // Caption style KEYFRAME transition. Swap the style in place rather than
@@ -968,6 +973,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             // the one text overlays use; composition time alone restarts in every export part.
             long audioCaptionTimelineMs = clipTimelineStartMs + clipLocalMs + editorTimeOffsetMs;
             for (AudioCaptionSlot slot : audioCaptionSlots) {
+                if (audioCaptionTimelineMs < slot.offsetMs || audioCaptionTimelineMs >= slot.endMs) continue;
                 long audioSourceMs = slot.inPointMs + PreviewClock.mediaSpanRound(slot.speed, audioCaptionTimelineMs - slot.offsetMs);   // STU-8p
                 // Local time within the AUDIO clip's own span — the clock the binding's fade is
                 // measured against (its span on the timeline starts at the clip's offset).

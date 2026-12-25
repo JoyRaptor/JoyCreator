@@ -10,7 +10,7 @@
 #   jb-gl          JoyBrush shader checks   joybrush/tools/gl_checks.js in the runner's Chrome (runs jb-core's fixtures first if they are missing)
 #   studio         Studio JVM harness       tools/jvm-harness/run-studio-all.sh (one line per harness suite)
 #   joyfolder      Joy Creator folder       tools/joyfolder-tests/run.sh (needs the gson jar in the Gradle cache: run a Gradle suite first)
-#   joybot         Joybot harness + bench   run-joybot-flight/body/play/idles/cues/showoff.sh, run-ideas.sh, run-twolistens.sh, run-spriteframes.sh, run-picturerefs.sh, run-joybot-bench.sh (fake model only), --bridge, --talk, --markerundo, --doit, --trouble, --longday, --hunt, --history, run-talk.sh, run-bridge.sh
+#   joybot         Joybot harness + bench   run-joybot-flight/body/play/idles/cues/showoff.sh, run-ideas.sh, run-twolistens.sh, run-spriteframes.sh, run-picturerefs.sh, run-joybot-bench.sh (fake model only), --bridge, --talk, --markerundo, --doit, --trouble, --longday, --hunt, --history, --effects, run-talk.sh, run-bridge.sh
 #
 # The logs are public: nothing here prints a secret, and no live model is ever called (no key exists here).
 # Exit code: the number of suites that failed.
@@ -109,6 +109,7 @@ for s in $SUITES; do
             harness joybot-play "checks, .* failed" bash tools/jvm-harness/run-joybot-play.sh
             harness joybot-idles "checks, .* failed" bash tools/jvm-harness/run-joybot-idles.sh
             harness joybot-cues "checks, .* failed" bash tools/jvm-harness/run-joybot-cues.sh
+            [ -f tools/jvm-harness/run-joybot-undoask.sh ] && harness joybot-undoask "passed, .* failed" bash tools/jvm-harness/run-joybot-undoask.sh
             harness joybot-showoff "checks, .* failed" bash tools/jvm-harness/run-joybot-showoff.sh
             harness joybot-firsts "checks, .* failed" bash tools/jvm-harness/run-joybot-firsts.sh
             harness joybot-ideas "passed, .* failed" bash tools/jvm-harness/run-ideas.sh
@@ -133,6 +134,7 @@ for s in $SUITES; do
             harness joybot-longday "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --longday
             harness joybot-hunt "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --hunt
             harness joybot-history "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --history
+            harness joybot-effects "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --effects
             harness joybot-landings "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --landings ;;
         *) record "$s" 0 0 "unknown suite (known: jb-core jb-gl jb-androidkit jb-android studio joyfolder joybot)" ;;
     esac

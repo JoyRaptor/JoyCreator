@@ -362,7 +362,7 @@
     <string name="note_onboarding">Joy Creator\'i bir sonraki açışınızda uygulama tanıtımını ve izin kılavuzunu görmek için etkinleştirin.</string>
     <!-- Auto Update Settings -->
     <string name="setting_auto_update_check_title">Başlangıçta Otomatik Güncelleme Kontrolü</string>
-    <string name="note_auto_update_check">Etkinleştirilirse, Joy Creator uygulamayı her açtığınızda güncellemeleri kontrol eder. Başlangıçta otomatik güncelleme kontrollerini devre dışı bırakmak için kapatın.\n(Varsayılan: Açık)</string>
+    <string name="note_auto_update_check">Etkinleştirilirse, Joy Creator uygulamayı her açtığınızda güncellemeleri kontrol eder. Başlangıçta otomatik güncelleme kontrollerini devre dışı bırakmak için kapatın.</string>
     <!-- Storage Location Settings -->
     <string name="storage_location_title">Depolama Konumu</string>
     <string name="storage_location_description">Kayıtların nereye kaydedileceğini seçin.</string>
@@ -376,17 +376,7 @@
     <!-- Camera Messages -->
     <string name="camera_resources_cooldown">Yeni bir kayıt başlatmadan önce lütfen bir süre bekleyin</string>
     <!-- Onboarding Strings -->
-    <string name="onboarding_swipe_instruction">Devam etmek için sağa kaydırın</string>
-    <string name="onboarding_select_language">Tercih ettiğiniz uygulama dilini seçin.</string>
-    <string name="onboarding_camera">Kamera</string>
-    <string name="onboarding_microphone">Mikrofon</string>
-    <string name="onboarding_storage">Depolama</string>
-    <string name="onboarding_or">VEYA</string>
-    <string name="onboarding_and">VE</string>
-    <string name="onboarding_open_settings">Ayarları Aç</string>
     <string name="onboarding_intro_line1">Açık kaynak,</string>
-    <string name="onboarding_intro_line2">reklamsız,</string>
-    <string name="onboarding_intro_line3">ve reklamcılar için değil, sizin için oluşturuldu.</string>
     <string name="language_change_later_note">Bunu daha sonra Ayarlar\'dan değiştirebilirsiniz.</string>
     <string name="permissions_required">İzinler Gerekli</string>
     <string name="permissions_description">Joy Creator, video kaydetmek ve kaydetmek için kameranıza, mikrofonunuza ve depolamanıza erişim gerektirir.</string>
@@ -396,9 +386,6 @@
     <string name="open_settings">Ayarları Aç</string>
     <string name="disable_battery_optimization">Pil Optimizasyonunu Devre Dışı Bırak</string>
     <string name="onboarding_human_title">İnsan olduğunuzu doğrulayın</string>
-    <string name="onboarding_human_desc">Hmmmm... tamam. Bu kurallar pazarlık edilemez. Kabul edemiyorsanız, lütfen Joy Creator\'i hemen kaldırın.</string>
-    <string name="onboarding_human_checkbox1">Joy Creator\'i herhangi bir yasayı çiğnemek, birinin mahremiyetine saldırmak veya ürkütücü olmak için kullanmayacağım. Eğer hata yaparsam, geliştirici sorumlu değildir. (Bu benim sorumluluğum.)</string>
-    <string name="onboarding_human_checkbox2">Joy Creator\'i kullanmadan önce bile seviyorum. (İsteğe bağlı değil)</string>
     <string name="onboarding_human_button">İçeri girmeme izin ver!</string>
     <!-- Records Options and Empty State Strings -->
     <string name="sort_by">Sıralama Kriteri</string>
@@ -1475,24 +1462,10 @@
 <string name="project_description_placeholder">Açıklama eklenmedi</string>
 <string name="project_list_empty_title">(Henüz kaydedilmiş proje yok)</string>
 <string name="project_list_empty_description">Başlamak için yeni bir proje oluşturun</string>
-<string name="prefs_backup_title">Tercihler Yedekleme</string>
-<string name="prefs_export_label">Tercihleri Dışa Aktar</string>
-<string name="prefs_export_subtitle">Tüm ayarları JSON\'a kaydet</string>
-<string name="prefs_import_label">Tercihleri İçe Aktar</string>
-<string name="prefs_import_subtitle">JSON\'dan ayarları yükle</string>
 <string name="prefs_reset_label">Tüm Tercihleri Sıfırla</string>
 <string name="prefs_reset_subtitle">Fabrika varsayılanları (DELETE yazın)</string>
-<string name="prefs_export_success">Dışa aktarma tamamlandı</string>
-<string name="prefs_export_failed">Dışa aktarma başarısız</string>
-<string name="prefs_import_success">İçe aktarma tamamlandı</string>
-<string name="prefs_import_failed">İçe aktarma başarısız</string>
-<string name="prefs_reset_done">Tüm tercihler sıfırlandı</string>
-<string name="prefs_reset_failed">Sıfırlama başarısız</string>
 <string name="prefs_reset_type_delete">Sıfırlamayı onaylamak için DELETE (büyük harf) yazın</string>
 <string name="prefs_reset_not_matched">Giriş DELETE ile eşleşmedi</string>
-<string name="prefs_preview_label">JSON Önizleme</string>
-<string name="prefs_preview_subtitle">Bir tercih dosyasını aç &amp; görüntüle</string>
-<string name="prefs_preview_none">Henüz JSON yüklenmedi</string>
 <string name="universal_close">Kapat</string>
 <string name="location_permission_denied">Konum izni reddedildi. Konum özellikleri devre dışı bırakılacak.</string>
 <string name="camera_permission_denied">Kamera izni reddedildi.</string>
@@ -1762,7 +1735,6 @@
 <string name="grant_permission_button">İzin Ver</string>
 <string name="trash_auto_delete_picker_helper">Çöp\'teki öğelerin ne zaman otomatik silineceğini seçin.</string>
 <string name="choose_language">Dil Seç</string>
-<string name="onboarding_human_checkbox3">Gizlilik Politikası\'nı kabul ediyorum</string>
 <string name="applock_set_pin_enable">PIN Belirle &amp; Etkinleştir</string>
 <string name="applock_helper_create">Kayıtlar sekmesi için 4 haneli PIN, şifre veya parmak izi kullanarak koruma oluşturun. Uygulama arka plana geçtiğinde otomatik kilitlenir.</string>
 <string name="applock_helper_manage_disabled">Sekme Kilidi PIN\'i ayarlandı. Uygulamaya dönerken PIN\'i gerektirmek için açın.</string>
@@ -1954,7 +1926,6 @@
     <string name="storage_helper_current_custom_prefix">Mevcut özel klasör:</string>
     <string name="storage_helper_current_custom_uri_prefix">URI:</string>
     <string name="app_icon_minimal" translatable="false">Minimal</string>
-    <string name="onboarding_intro_line4">açık kaynak. reklamsız. senin.</string>
     <string name="records_sort_helper">Kayıtların listede nasıl sıralanacağını seçin.</string>
     <string name="records_sort_order_title">Sıralama düzeni</string>
     <string name="records_view_mode_title">Görüntüleme modu</string>
@@ -2539,8 +2510,6 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="lobby_a11y_hero">%1$s: %2$s. %3$s.</string>
     <string name="lobby_a11y_hero_empty">%1$s, henüz içinde bir şey yok</string>
     <string name="lobby_a11y_library">Library\'yi aç</string>
-    <string name="onboarding_a11y_checked">%1$s. İşaretli.</string>
-    <string name="onboarding_a11y_unchecked">%1$s. İşaretsiz.</string>
     <string name="lobby_a11y_recent">%1$s, %2$s, %3$s</string>
     <string name="faditor_tools_more">%1$d tane daha</string>
     <string name="faditor_tools_more_desc">Tüm araçları göster</string>

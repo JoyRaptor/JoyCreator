@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 303 points**
+**Total open: 299 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 31 |
-| JoyBrush | 62 |
+| Studio | 30 |
+| JoyBrush | 65 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 80 |
+| FadCam freedom | 75 |
 | Library/files/safety | 12 |
-| App-wide UI | 16 |
+| App-wide UI | 15 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **303** |
+| **Total** | **299** |
 
-**Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 137.
+**Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 131.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (31)
+## Studio (30)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -74,14 +74,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (3) Four lanes that change within two seconds, each deep inside a long MP3, were up to 2.7 s late: **cured 12-24** (`OpeningTime`: each file is opened as much earlier as it needs there); left: the 15 minutes on the Note 9 again | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-1tp | Lyric looks in the paused preview: right on the emulator (12-24, two faults fixed). Left: seen once on the Note 9 with a full-size film (queued as 1449d) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
-| STU-1tq | An export still to see on the Note 9: 15 minutes with another app in front (queued as 1492). The full hour is done: 16 min 24 s, whole. A real phone with its screen off is the owner's one try: export something long, press the side button, come back later | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-shortanim | A JoyBrush animation sent to Studio arrives as a sliver: four frames make a third of a second and the film reads 00:00, so a new user sees nothing to play; judge whether it should arrive looped or held longer | 1 | studio-bugs |
 
-## JoyBrush (62)
+## JoyBrush (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23). **12-24:** five tries on the Note 9 (queues 1402-1466e): the walk's drawn pen never landed a stroke there, so nothing is proven yet; jb-checks is on other work, so it needs someone to take it (orchestrator to assign) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| JB-sel2 | After a photo is put down with the tick, Select stays in hand (during placing that is on purpose), so the first stroke paints nothing; choosing a board shows nothing until something is dragged | 2 | jb-tools | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ~~ATL-g~~ | Wet-sheet small fixes, ledger section C: **closed 12-19**. C3 the ground averages a wide cell's footprint, C4 a wet wash on a blend/mask/clip layer shows as it will print (Note 9: wet and dried now match on a Difference layer; before, blue wet, orange dried), C10 measured and declined (the copy found is the odd-step tail, load-bearing). C5 not built (owner ruling 11-11). Done earlier: C2, C7, C8 measured, C9 | 0 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | done |
@@ -120,7 +120,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | PP | Device workload portfolio, what is left of PP: (a) a Note 9 re-baseline, **owner**: he has to lift "no new benchmark admission" (a run on 12-22 is measured, not adopted); (e) a Note 20 pass (**owner** phone); (f) a second GPU family (tablet or Fold not attached). Done 12-22: hardware identity in every probe log, big-canvas and brush-import workloads, a sustained-load run, the [index](joybrush/BENCH_PORTFOLIO_INDEX.md) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
-| BRD-col | On a narrow phone an animation board whose left edge is near the tool strip has its side column (frame, lock, export) partly under the strip; panning frees it. Seen on the cloud phone 12-24 (walk `reorder`) | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
 | GOTO-a | Owner try: gradient fill (hold the paint bucket, Linear or Radial, drag across a photo or a shape). Built and emulator-proven 12-17 (jb_gradient run 50190234930) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
@@ -128,6 +127,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | GOTO-c | Owner try: Distort corners (select a picture, More > Distort corners, drag one corner). Built and emulator-proven 12-17 (jb_adjust_distort run 50205376500) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-d | Owner try: editable words (T button, Plain + a font or a TextLab look, "Keep the words editable"; T again on that layer changes them; layer menu > Flatten text). Built and emulator-proven 12-17 (jb_text_edit run 50210690637) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-e | Owner try: clone, heal and spot heal on a photo (the stamp button; long-press the source, brush; hold the button for Heal / Spot heal). Built and emulator-proven 12-17 (jb_clone run 50203528241) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
+| FRM-out | A line dragged out of its animation frame disappears (it is still there and selected; Undo or dragging it back shows it). It should come out onto the page, or say why it can't be seen. Seen in an emulator picture 12-24 | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 
 ## VisLab (5)
 
@@ -190,7 +190,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR2-b | Lobby redesign / room reels built and phone-verified | 8 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-c | Device rest: VisLab look card with a real folder. **Emulator done 12-11** (`dr2c_vislab_look_card`, real Joy Creator folder: VISLAB LOOK card with a picture; the tap opened Sound City for minutes on a fresh folder, fixed by reading the tapped file ahead, 6/0, old build FAIL at 20 s). **Phone done 12-11** (Note 9, queue dr2c-vislab-look-card-fix, portable): the TEST look's card (VISLAB LOOK) in the lobby, its tap opened VisLab with the look's name in the top bar | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-d | Device rest: Fold grey hero box seen gone on the Fold itself (a picture-only project in the lobby). **Cover width done 12-11:** the wordmark reserve never took effect (set mid-layout, dropped); fixed (posted), emulator `dr2d_cover_width` at 904x2316/352 (411dp) 5/0, fail-first 4 FAIL with no reserve; the cover cannot be checked on the test Fold (never folded) **Done 12-24:** at the opened Fold's own size (1812x2176, cloud emulator `dr2d_fold_open` 51567423934) a picture-only project fills the hero with its picture and the stat line stays right of the name; an emulator at that size, not the Fold itself | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
-| DR2-e | Nav spec rest: AI and transcribe live-strip pills seen running; palette and fan on a real phone (touch, hover labels, Frost); wide (tablet) lobby. **12-11 Frost half proven on the API 33 emulator (`phone33`, Frost turned ON; default is OFF):** the lobby behind the fan goes from sharp to blurred (Laplacian variance 298 -> 0.7) and behind the palette likewise (run 48757382090 vs 48755586675; shots in tasks/screens/dr2e-frost-20261211). **Wide lobby seen 12-11 on the tablet emulator (new `tablet33` profile, 2560x1800, API 33; runs 48758715084 Frost ON, 48758736547 OFF, 48758757976 API 29):** the fan opens and arcs correctly at width and Frost blurs the whole lobby behind it; the palette ran edge to edge across the full 2560 px; centred 640 dp column since 12-11 (TAB-e). **12-22 Note 9:** the AI pill shows and ends, a swipe opens the palette, holding Bits fans out and a slide opens Torch. Left: "Reading the words" caught on a phone (the test clip was read in 2 s; its "Finished" was seen), and the owner's S Pen hover look **12-24:** typing in the palette seen on the Note 9 too (1402) (`find_way` 51547934201). "Reading the words" needs a real phone (the emulator runs no speech model): a clip of a few minutes, with Owed phone checks; the hover look stays the owner's | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
+| DR2-e | Palette and "Reading the words": both seen on the Note 9 (queues 1402, 1466b). **Left: the owner's S Pen hover look** | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | owner |
 | FIRST10-a | The first ten seconds on the Note 9: old against new in one run (queued: `1453-startclock-both`, `1459-startclock-both2`), and each room and back; fix what is slow there **Done 12-24:** old against new on the Note 9 (`1453-startclock-both`, debug builds, 956 projects): the lobby answers 3.55 s after a closed app is opened instead of 5.3, 3.68 instead of 5.27 after a restart, and about half of what is left passes before our code runs. Fixed on the way: opening the app started the recorder (and GPS, if places are saved); the biggest rooms' code is now read while the lobby is quiet (Studio's first opening 1.55 -> 1.08 s, middle of five on the cloud emulator, 51597362640 / 51597353430; Note 9, two rounds each (`1462-front-rooms-ab`): Studio's first opening 2.00 -> 1.67 s; JoyBrush and Avatar within the noise). | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | front door |
 | FIND-a | Owner picks whether projects get a colour to be sorted and found by (there is none today; nothing built) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | owner |
 | LF-a | Owner picks what the front page shows before anything is made: an example in every room, six big doors, or Joybot asking ([three pictures](screens/lobby-first-five-20261223/empty_lobby_options.png); none is built) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | owner |
@@ -202,22 +202,21 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (80)
+## FadCam freedom (75)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
 | FR1-engine | FadCam lines in the recording engine: camera, screen and two-camera recorders, the drawing pipeline, the file writer (20,800 lines, `RecordingService` 6,600 of them). Rebuilt part by part behind the take tests; the old one stays selectable until ours has run on real phones. Never lose a take | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-home | The old camera Home and what hangs on it: `HomeFragment` (12,500 lines), the old screen-recorder home, the full-screen preview, `MainActivity`'s old tabs (20,200 lines). Capture does its work already; left: what still leans on it, then take it out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-home | The old camera Home and what hangs on it (20,200 FadCam lines). Nothing in Capture leans on it any more since 12-24 (list on the card). Left: take it out **after the owner's yes**, and see on a real phone that the sound button, long takes and the sound on the film do their work | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-d2 | Detect: The writer (recorder and index): cutting the picture out, its stamp, noting the film, and what is seen between the cut and the next file having a name | 3 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d3 | Detect: Motion: watching and deciding (frame difference, start/stop rules, the detector's wrapper), old and new on the same recorded frames; a real phone before it lands | 4 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d4 | Detect: The gallery: photo wall, filters, selecting, saving, deleting; needs the owner's picks | 6 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d5 | Detect: The moment's info sheet, side menu and gallery help | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d6 | Detect: Insights | 3 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d7 | Detect: Export: old and new output compared | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
-| FR1-d9 | Detect: The events list nothing opens: what it can do that the gallery can't goes into the gallery; the old code stays for now | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-classic | The classic Records, players, Trash and Gallery, and the file jobs under them (24,900 lines). The Library and our player do their work; left: move the file jobs over, then take the screens out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-pages | Settings pages still FadCam's: backup, watermark extras, intro; shortcuts and appearance are ours since 12-24 (13,900 lines, the old recorder pages kept as "old page" among them). Films and space waits for the owner's pick of three designs | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-pages | Settings pages: all are ours since 12-24 but films and space, which waits for the owner's pick of three designs. Then the kept "old pages" (12,700 lines) go **after the owner's yes** | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-rest | The rest: the settings store, the film index and scanner, small tools (torch, QR), widgets, the picture viewer, the watch app, bits left in Studio (about 34,000 lines) | 8 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | REC-rest | Safe takes, what is left: the battery cost of Stay ready, measured on a phone (needs hours off the charger) | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
@@ -261,7 +260,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (16)
+## App-wide UI (15)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -283,7 +282,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): DONE 12-11. Pixel gates (Note 9 79/80) and the real-view frame time (DocViewFrameProbe, frame metrics on a hardware view, queues 1022-1031): strips are painted and handed to the GPU on a worker, so a scroll never paints or uploads inside a frame (one 24-27 ms in-frame strip knocked every later frame to a full refresh). Note 9 1031: painted ahead 2.66-4.03 ms median, 3-8 slow frames of 452 in 4 of 6 runs (in-frame painting: 56-123 every run); the phone itself sometimes slips into that slow state (the no-drawer baseline did once) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
-| DOC-1w | A Note 9 look at documents: a Hebrew page on Read and on the ticker, and the untidy ones (queue 1506 waits for the phone). Built and landed 12-24: Hebrew bullets and quote bars on the right, links from the JoyBrush board and Studio, links named for the screen reader | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | ACC-1f | Not tried yet: real TalkBack on a real phone (needs the owner's yes; the emulator half is done) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 
@@ -306,7 +304,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-c | Contact email into the app (ReplyReport, About), the policy and the site; approved policy over PRIVACY.md, site rebuilt; owner turns on GitHub Pages | 2 | [checklist A3-A4](launch/store/release-checklist.md) | worker |
 | SH2-e | Play Console forms filled: app created, listing, app content, data safety, content rating, target audience, photo/video and foreground-service declarations | 3 | [checklist D](launch/store/release-checklist.md) | owner |
 | SH2-f | Foreground-service demo videos (camera, microphone, screen, playback, export, specialUse), uploaded unlisted | 3 | [permissions 2b](launch/store/permissions.md) | worker |
-| SH2-g | Store pictures: icon 512 and feature graphic 1024x500 (art lane; fastlane's is FadCam's); **12-24:** seven phone pictures and five tablet screens made anew with today's app, drafts for the owner to choose from: [store-drafts](show/store-drafts/README.md). Left: his choice, the icon and the graphic | 1 | [listing](launch/store/store-listing.md) | worker |
+| SH2-g | Store pictures: icon 512 and feature graphic 1024x500 (art lane; fastlane's is FadCam's); **12-24:** seven phone pictures and five tablet screens made anew with today's app, drafts for the owner to choose from: [store-drafts](show/store-drafts/README.md). The banner (three drafts) and the icon (two, from the app's own) are there too. Left: his choice | 1 | [listing](launch/store/store-listing.md) | owner |
 | SH2-h | Sign the playRelease bundle (password for the tool), upload to internal then closed testing, Play App Signing accepted | 2 | [checklist B5, C](launch/store/release-checklist.md) | worker |
 | SH2-i | Owner backs up the upload key (PLAY_UPLOAD_KEY.md) | 1 | [key steps](launch/PLAY_UPLOAD_KEY.md) | owner |
 | SH2-j | 14-day closed test with 12 testers runs; production-access answers drafted and sent | 2 | [checklist F](launch/store/release-checklist.md) | owner |
@@ -1192,3 +1190,26 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 Studio's messy film, transitions and gap mode landed (7ed7f45988; Studio suite 443 passed; six messy films 0 wrong). Found and fixed on the way: a slowed clip without its own sound stopped the export for good, a sped-up one made later sound late. No rows were open for these: 0
 - 2026-12-24 FR1-detect (3) split by piece into FR1-d1 to FR1-d9, 22 points: +19. No new work: it was there and counted too low (piece 8, the settings pages, was done already)
 - 2026-12-24 FR1-d1 closed: Detect's store is never emptied (another version's, a damaged or missing one is carried over, the old one kept), films renamed early keep their moments; emulator `detect_store`: -3
+- 2026-12-24 DR2-e: "Reading the words" seen on the Note 9 (1466b); only the owner's hover look is left: 0
+- 2026-12-24 Studio captions under hard use: ten ways the preview and the film disagreed, found and fixed the same day, no points moved (the wrong language, a second voice, saved place and motion, a first track switched off, edits shown late, the film's box and last words). A three-hour talk keeps up. Emulator `captions` 6/6, 29 of its 30 editor pictures apart before; Studio suite 445/0
+- 2026-12-24 store banner and icon, small phone (no points: SH2-g's last one is now the owner's choice): three banner and two icon drafts, pictures 2 and 3 and tablet 2 made better. Every room walked at the biggest text and largest display size on a 320 x 569 dp phone: buttons pushed off the edge are back in Capture, the sound recorder, Studio's drawers, MusicScape, TitleScreen, JoyBrush, the lobby, Library, Story Board and Avatar; Start creating on the welcome page, Setup, and rooms other than Studio by swiping could not be reached and can. Found on the way: opening a project closed the app when the phone refused the effects engine (`EffectsEngineRefusedTest`, fails before); the app icon was cut in half on Android 7 (`AppIconTest`): 0
+- 2026-12-24 jb-checks: BRD-col closed (-1): the side column moves to the board's right, or just past the tool strip, without moving the page. Also fixed, test first: two fingers starting on a board button now move the page, and a palm no longer cancels the pen's drag
+- 2026-12-24 JB-sel1 and JB-sel2 found walking the journeys and the Note 9 looks: +4
+- 2026-12-24 JB-sel1 withdrawn: my test fault, not the app (its pen never arrived; the finger fallback selects by design): -2
+- 2026-12-24 Music looks in Studio after a jump: bar, beat and travel now come from the whole sound, so the preview stands where the film does (Disco Ocean's floor, Record Hop's disc). Found and fixed the same day, no points moved. Emulator `manylooks` 3/3 (12 of 20 looks filmed; the rest are too slow for the emulator), Studio suite 445/0
+- 2026-12-24 STU-1tq closed: 15 minutes of 1080p exported on the Note 9 with Home in front, screen on: 214 s, 27,000 frames, whole (1492). Not tried: a phone with its screen off (the owner's one try, noted in STATE): -1
+- 2026-12-24 STU-1tp: three of its four checks pass on the Note 9 (1449d), the fourth never started there; queued again (1449e): 0
+- 2026-12-24 jb-checks: found and fixed, test first: with the phone on its side or in split screen the tool strip ran off the screen (size, colour, opacity out of reach); it now folds into two columns. No row was open for it
+- 2026-12-24 FR1-d9 closed: what only the old events list could do is in Detect's gallery; emulator `detect_gallery`: -1
+- 2026-12-24 STU-1tp closed: lyric looks on the Note 9, all four checks pass and were looked at (1449d, 1449e): the same words and stars in preview and film. The glow is wider in the preview: it is so many pixels, fix on claude/vis-size. Paused picture and marks stepper right on the Note 9 too (1505): -1
+- 2026-12-24 jb-lines: lines work on tiled boards and every export was compared with the canvas (EXP-H in the JoyBrush roadmap); five faults fixed on the spot, none on this list. New row FRM-out +2
+- 2026-12-24 FadCam freedom -4: the intro and the settings backup are ours (FR1-pages 2 to 1); Capture stands without the old camera Home (FR1-home 5 to 2). Found on the way and fixed: muted once, every later screen film was silent. FadCam's share 19.0% (134,100 of 707,000 lines)
+- 2026-12-24 STU-newpic found walking photo to Studio: +1
+- 2026-12-24 FR1-intro-tap found on a fresh install: +1
+- 2026-12-24 STU-newpic closed: Start new project takes photos, alone or mixed with videos, each copied into the project. StudioNewFromPictureTest fails on the old code and passes on the cloud emulator, screens looked at; Studio suite 445/0. A JoyBrush drawing counts once it is saved as a picture file: -1
+- 2026-12-24 jb-checks: boards hunt on the cloud phone, 28 pass 0 fail (six boards, duplicate, remove, Undo, turned wide, cut short, ended mid-resize). There is no way to bring a board in from another drawing, so that was not tried
+- 2026-12-24 jb-tools DOC-1w closed: documents, Hebrew and the ticker seen right on the Note 9 (queue 1506): -1. No points: a web address typed as it is is a link; the brush import hunt (wrong endings, empty, packed and huge files, full phone, kill half way, remove a set with Undo, Find among 900) fixed what it found (emulator jb_arrive_hunt)
+- 2026-12-24 MusicScape and TitleScreen used in a hurry on the cloud emulator, and every look opened from Studio and back: nine finds fixed on the spot (long and low-rate songs, films in the look asked for on its own backdrop, long titles, slow looks, Hebrew and emoji in pen and neon looks, a deleted font). Points unchanged: found and closed the same day
+- 2026-12-24 Looks are one picture at any size: glow, scanlines, floor lines, stars and trail blur no longer count target pixels, so a small preview has the film's glow. Outrun 5.19% to 0.03% apart, Phosphor 4.61% to 0.61%; the 720-line pictures of twenty looks are as before. Never a row: 0
+- 2026-12-24 FR1-intro-tap closed: fresh install on 1752cceb40 got past "Start creating" to the lobby (emulator 51717964444): -1
+- 2026-12-24 STU-shortanim found walking a drawing into Studio: +1

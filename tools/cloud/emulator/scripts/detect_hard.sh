@@ -34,6 +34,9 @@ adb logcat -b crash -c
 echo "--- a night, two files, films alike"
 step 600 night
 step 60 split
+step 60 cut
+step 60 picture
+for p in portrait landscape "landscape, half as wide" narrow; do adb pull "/sdcard/Android/data/$PKG/files/TEST $p.jpg" "$OUT/made ${p//,/}.png" >/dev/null 2>&1; done
 step 90 twins
 fresh_detect
 shot night_gallery

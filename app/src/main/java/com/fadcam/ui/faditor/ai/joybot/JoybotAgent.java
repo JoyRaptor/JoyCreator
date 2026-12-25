@@ -1216,11 +1216,13 @@ public final class JoybotAgent {
             AIChatState.liveWriteRequest = token;
             String pid = ask.projectId;
             boolean live = JoybotStorage.isLive(pid);
-            String before = (!live && !stepPushed && pid != null) ? snapshot(app, pid) : null;
+            String plain = !live && pid != null ? fileSnapshot(app, pid) : null;
+            String before = plain != null && !stepPushed ? withMarks(app, pid, plain) : null;
             // The person worked on it between two of his steps: putting the state before the first back would take that along,
             // so his Undo goes the careful way (HisBack), as it does when they work on it afterwards.
             if (!live && stepPushed && pid != null && out.step != null && out.step.after != null
-                    && !out.step.after.equals(fingerprint(snapshot(app, pid)))) handsIn = true;
+                    && !out.step.after.equals(fingerprint(plain))) handsIn = true;
+            JoybotStorage.watch();
             // Director runs keep every change for the Review card: the project just before it
             // (Undo from here) and what it touched (Show me). Reads don't change anything.
             // The project before this request's first change, kept beside the job file: the phone may close the app.
@@ -1256,6 +1258,9 @@ public final class JoybotAgent {
             // went through it (JoybotStorage) as its own undo step. Recording one here put a false
             // "Changed:" card with an Undo in the chat after a read-only describe (Note 9, 10-15).
             final boolean wrote = JoybotStorage.writes() != writesBefore;
+            // ... or while this one worked (listening to a long recording takes a while): his change went on top of theirs.
+            String under = JoybotStorage.under();
+            if (plain != null && under != null && !fingerprint(under).equals(fingerprint(plain))) handsIn = true;
             if (before != null && wrote && !JoybotStorage.isLive(pid)) {
                 String after = snapshot(app, pid);
                 if (after != null && !after.equals(before)) {
@@ -2362,11 +2367,23 @@ public final class JoybotAgent {
     /** The project as the undo snapshot format; null when unreadable. */
     @Nullable
     private static String snapshot(@NonNull Context app, @NonNull String projectId) {
+        // With its markers, so a marker-only request is a step and the chat's Undo takes it back (BOT1-d).
+        String json = fileSnapshot(app, projectId);
+        return json == null ? null : withMarks(app, projectId, json);
+    }
+
+    @NonNull
+    private static String withMarks(@NonNull Context app, @NonNull String projectId, @NonNull String json) {
+        return String.valueOf(ChatMarks.with(new com.fadcam.ui.faditor.project.ProjectStorage(app).projectDir(projectId), json));
+    }
+
+    /** The project's file as it reads back, without its markers: what a step's {@code after} is compared with. */
+    @Nullable
+    private static String fileSnapshot(@NonNull Context app, @NonNull String projectId) {
         try {
             com.fadcam.ui.faditor.project.ProjectStorage st = new com.fadcam.ui.faditor.project.ProjectStorage(app);
             com.fadcam.ui.faditor.model.FaditorProject p = st.load(projectId);
-            // With its markers, so a marker-only request is a step and the chat's Undo takes it back (BOT1-d).
-            return p == null ? null : ChatMarks.with(st.projectDir(projectId), st.toJson(p));
+            return p == null ? null : st.toJson(p);
         } catch (Exception e) {
             return null;
         }

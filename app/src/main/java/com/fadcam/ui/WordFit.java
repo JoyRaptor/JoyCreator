@@ -18,10 +18,18 @@ public final class WordFit {
 
     private WordFit() {}
 
+    /** Words on a button that must leave room for something longer: they grow with the phone's text, up to {@code times}. */
+    public static void capAt(@NonNull View label, float times) {
+        if (!(label instanceof TextView)) return;
+        float scale = label.getResources().getConfiguration().fontScale;
+        if (scale > times) ((TextView) label).setTextSize(TypedValue.COMPLEX_UNIT_PX, ((TextView) label).getTextSize() * times / scale);
+    }
+
     /** Leave a side note (a count, a status) out when it cannot be read whole; {@code with}, its icon, goes with it. */
     public static void hideWhenCut(@NonNull TextView tv, @Nullable View with) {
         watch(tv, () -> {
-            float alpha = isCut(tv) ? 0f : 1f;
+            boolean broken = tv.getMaxLines() == 1 && tv.getLayout() != null && tv.getLayout().getLineCount() > 1;   // the rest is below, unseen
+            float alpha = broken || isCut(tv) ? 0f : 1f;
             if (tv.getAlpha() != alpha) tv.setAlpha(alpha);
             if (with != null && with.getAlpha() != alpha) with.setAlpha(alpha);
         });
@@ -42,8 +50,32 @@ public final class WordFit {
         shrinkWhenCut(tv, floorDp / Math.max(1f, tv.getResources().getConfiguration().fontScale));
     }
 
+    /** {@link #shrinkToKeep}, its smallest size given as drawn ({@code floorDp}): with the usual text nothing changes. */
+    public static void bigWhileKeeping(@NonNull TextView title, @Nullable View last, float floorDp) {
+        shrinkToKeep(title, last, floorDp / Math.max(1f, title.getResources().getConfiguration().fontScale));
+    }
+
+    /**
+     * Words that may take several lines: they step down until none is broken in the middle ("Bri ng pict") and all of them
+     * are there, never below {@code floorDp} (the size they are drawn at with the usual text).
+     */
+    public static void wholeWords(@NonNull TextView tv, float floorDp) {
+        final float minSp = floorDp / Math.max(1f, tv.getResources().getConfiguration().fontScale);
+        watch(tv, () -> { if (breaks(tv)) stepDown(tv, minSp); });
+    }
+
+    private static boolean breaks(@NonNull TextView tv) {
+        Layout lay = tv.getLayout();
+        int room = tv.getWidth() - tv.getPaddingLeft() - tv.getPaddingRight();
+        if (lay == null || lay.getLineCount() == 0 || room <= 0) return false;
+        for (String w : tv.getText().toString().split("\\s+")) if (tv.getPaint().measureText(w) > room + 1) return true;
+        return tv.getMaxLines() > 0 && lay.getLineCount() > tv.getMaxLines()
+                || lay.getHeight() > tv.getHeight() - tv.getPaddingTop() - tv.getPaddingBottom() + 1;
+    }
+
     /** Step a row's title down until {@code last}, the row's fixed-size last button, is wholly inside the row. */
-    public static void shrinkToKeep(@NonNull TextView title, @NonNull View last, float minSp) {
+    public static void shrinkToKeep(@NonNull TextView title, @Nullable View last, float minSp) {
+        if (last == null) return;
         watch(title, () -> {
             if (!(last.getParent() instanceof ViewGroup) || last.getVisibility() == View.GONE) return;
             ViewGroup row = (ViewGroup) last.getParent();

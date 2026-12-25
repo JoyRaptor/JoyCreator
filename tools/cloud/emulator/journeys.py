@@ -76,8 +76,14 @@ def down(p, words, tries=4):
 
 def record(p, shape):
     p.goal("record the screen, %s" % shape)
-    if not find("Start recording"):
+    if not find("Start recording") and not find("Record the screen"):
+        first_of(p, ["New"], exact=True)          # the lobby's way into the full Capture page
+        seen("after New in Capture")
+        prompts(p)                                # Capture asks for the camera and microphone on the way in
+        seen("the Capture page")
+    if not p.tap("Screen", exact=True, wait=4):    # Capture opens on the camera; the screen is the middle tab
         first_of(p, ["Record the screen"])
+    prompts(p)
     seen("screen recording page, before %s" % shape)
     if down(p, [shape], 3):
         p.tap(shape, wait=3)
@@ -175,6 +181,11 @@ def walk_film():
     record(p, "Fit")
     p.goal("find the takes in the Library")
     open_app()
+    for _ in range(3):                             # back to the lobby from wherever recording left us
+        if "com.fadcam.MainActivity" in front() and find("LIBRARY"):
+            break
+        back()
+    open_app()
     for _ in range(3):
         if find("LIBRARY"):
             break
@@ -188,13 +199,13 @@ def walk_film():
     p.at(cards[0].cx, cards[0].cy, "open the newest card", wait=7)
     seen("the newest take opened")
     if s.EDITOR not in front():
-        if not first_of(p, ["Edit", "Studio"]):
+        if not p.tap("Open in Studio", wait=6):
             back()
             p.count("hold the card")
             swipe(cards[0].cx, cards[0].cy, cards[0].cx, cards[0].cy, 1000)
             time.sleep(4)
             seen("the card held")
-            first_of(p, ["Edit", "Studio"])
+            first_of(p, ["Open in Studio"])
     if not check(s.wait_editor(), "the take opens in Studio"):
         shot("no editor")
         j.finish()
@@ -204,6 +215,22 @@ def walk_film():
     s.title(p, "My first film")
     captions(p, row)
     voiceover(p)
+    if s.export(p):
+        s.share(p)
+    p.done()
+
+
+def walk_studio():
+    """The Studio half on clips from the phone: the emulator cannot open a screen take (no ffmpeg build for its chip)."""
+    p = Person("new user")
+    fresh()
+    s.media()
+    to_lobby(p)
+    s.new_film(p, ["beach"])
+    s.coach(p)
+    s.title(p, "My first film")               # before anything sweeps the tool row to its far end
+    voiceover(p)
+    captions(p, tools_row(p))
     if s.export(p):
         s.share(p)
     p.done()
@@ -240,19 +267,24 @@ def walk_photo():
             back()
     time.sleep(4)
     seen("the photo on the page")
-    p.goal("paint on the photo")
+    p.goal("put the photo down, paint on it")
+    p.at(783, 2157, "the tick that puts it down", wait=3)
+    seen("photo put down")
     p.draw(.2, .35, .8, .55)
     p.draw(.3, .6, .7, .45)
     seen("painted on the photo")
+    p.tap("Brush — tap again", wait=2)            # as a person would, when the stroke did not paint
+    p.draw(.2, .35, .8, .55)
+    seen("painted with the brush picked again")
     p.goal("make it move")
     if p.tap("boards, rulers and guides", wait=3):
         seen("boards and guides")
-        if not find("Animation"):
-            swipe(540, 1800, 540, 900, 500)
-            time.sleep(2)
-        first_of(p, ["Animation board", "Animation"])
-        seen("after Animation")
-        first_of(p, ["Create", "Make", "Done", "Place"], wait=3)
+        first_of(p, ["Animation board"], wait=4)
+        seen("after Animation board, before anything is dragged")
+        p.draw(.25, .3, .75, .65, ms=900)          # a board is dragged out where it goes
+        time.sleep(3)
+        seen("the board dragged out")
+        first_of(p, ["Apply"], wait=4)
         seen("an animation board")
     for k in range(3):
         p.draw(.3 + .1 * k, .4, .4 + .1 * k, .55)
@@ -265,12 +297,22 @@ def walk_photo():
     first_of(p, ["Pause", "Stop"], wait=2)
     p.goal("send it to Studio")
     seen("the animation, looking for a way out")
-    if not (p.tap("Studio", wait=6) or first_of(p, ["Export", "Send", "Share"])):
-        p.tap("boards, rulers and guides", wait=3)
+    j.files_menu()                              # a new user's way out: Joybot, Files, Export
+    seen("Joybot, Files")
+    j.menu_row("Export…")
+    time.sleep(2)
     seen("the way out of JoyBrush")
-    if first_of(p, ["Studio", "Animation", "GIF", "video"], wait=8):
-        prompts(p, 3)
+    if not find("Send to Studio") and j.menu_row("Choose a format  ›"):
+        time.sleep(3)
+        seen("Choose a format")
+    if j.menu_row("Send to Studio  ›") or p.tap("Send to Studio", wait=3):
+        p.count("Send to Studio")
+        seen("Send to Studio chosen")
+        p.at(540, 2068, "Export, the sheet's own button", wait=8)   # the screen reader dump does not list this sheet
         time.sleep(15)
+        prompts(p, 3)
+    else:
+        p.doubt("the Export menu has no Send to Studio")
     seen("after sending it on")
     if s.EDITOR not in front():
         open_app()
@@ -302,5 +344,5 @@ def walk_photo():
 
 
 if __name__ == "__main__":
-    {"film": walk_film, "photo": walk_photo}[sys.argv[1]]()
+    {"film": walk_film, "photo": walk_photo, "studio": walk_studio}[sys.argv[1]]()
     j.finish()

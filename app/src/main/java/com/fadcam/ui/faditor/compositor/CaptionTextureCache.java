@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.transcript.CaptionFit;
+import com.fadcam.ui.faditor.transcript.CaptionPaint;
 import com.fadcam.ui.faditor.transcript.CaptionPhrases;
 import com.fadcam.ui.faditor.transcript.CaptionStyle;
 
@@ -129,12 +130,12 @@ public final class CaptionTextureCache {
         // wrap by word inside the box.
         // The grouping of a whole transcript is rebuilt only when the words change (R3-STU-01): a transcript is edited in
         // place, so the key is its content signature, not its identity.
-        final com.fadcam.ui.faditor.transcript.Transcript words =
-                wordsInTrim(nt.transcript, clip.getInPointMs(), clip.getOutPointMs());
+        final Trimmed trimmed = wordsInTrim(nt.transcript, clip.getInPointMs(), clip.getOutPointMs());
+        final com.fadcam.ui.faditor.transcript.Transcript words = trimmed.words;
         if (words.isEmpty()) return null;
-        final int sig = words.contentSignature();
+        final int sig = trimmed.signature;   // of all the words: what they were when these were taken
         CaptionPhrases grouping = groupingFor(words, sig, style);
-        int activeIdx = words.indexAtOrBeforeTime(sourceMs);
+        int activeIdx = grouping.wordAt(sourceMs);
         if (activeIdx < 0) return null;
         int phraseIdx = grouping.phraseOf(activeIdx);
         if (phraseIdx < 0) return null;
@@ -175,7 +176,7 @@ public final class CaptionTextureCache {
         }
 
         // W1-P016: which layout pieces are bold changes the pixels, so the mask is part of the key.
-        List<Boolean> boldList = com.fadcam.ui.faditor.transcript.CaptionRich.any(words)
+        List<Boolean> boldList = grouping.anyBold
                 ? com.fadcam.ui.faditor.transcript.CaptionRich.layoutBold(grouping, words, phraseIdx) : null;
         String key = keyFor(clip.getId(), bindingIdx, renderedPhrase, activeIdx, style, fittedPx, binding.boxWidthFraction, videoW, videoH)
                 + boldMask(boldList) + "|at" + visible.indexOf(activeIdx);   // a trim renumbers the words: which one is lit
@@ -211,16 +212,16 @@ public final class CaptionTextureCache {
      * comes back while nothing changed, because the groupings and fitted sizes are kept by it.
      */
     @NonNull
-    private com.fadcam.ui.faditor.transcript.Transcript wordsInTrim(
+    private Trimmed wordsInTrim(
             @NonNull com.fadcam.ui.faditor.transcript.Transcript full, long inMs, long outMs) {
         int signature = full.contentSignature();
         for (Trimmed t : trims) {
-            if (t.from == full && t.signature == signature && t.inMs == inMs && t.outMs == outMs) return t.words;
+            if (t.from == full && t.signature == signature && t.inMs == inMs && t.outMs == outMs) return t;
         }
         Trimmed t = new Trimmed(full, signature, inMs, outMs);
         trims.addFirst(t);
         if (trims.size() > 8) trims.removeLast();
-        return t.words;
+        return t;
     }
 
     private static final class Grouped {
@@ -284,7 +285,7 @@ public final class CaptionTextureCache {
                                       float boxW, float boxH, @NonNull String renderedPhrase,
                                       @NonNull List<String> layoutWords) {
         // Build measurer from a temp TextPaint like CaptionOverlayView
-        TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        TextPaint tp = CaptionPaint.text();
         // ONE typeface resolution for the whole fit, not one per measured word. The fitter calls
         // widthOf on the order of 10^5 times for a long transcript in UNIFORM mode, and
         // style.typeface() is a family switch plus a substring + map lookup + Typeface.create on
@@ -323,7 +324,7 @@ public final class CaptionTextureCache {
                                            float fittedPx, int videoW, int videoH) {
         boolean slide = grouping.slideMode;
         float fontPxSup = Math.max(1f, fittedPx * SUPERSAMPLE);
-        TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        TextPaint tp = CaptionPaint.text();
         final android.graphics.Typeface baseFace = style.typeface();
         final android.graphics.Typeface boldFace = boldList != null
                 ? com.fadcam.ui.faditor.transcript.CaptionRich.boldOf(baseFace) : baseFace;

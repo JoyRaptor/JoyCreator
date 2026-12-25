@@ -267,7 +267,7 @@ def walk_first():
     rooms("empty", stacks=True)
     h.fresh()
     sh("d=%s; mkdir -p $d/files; chown $(stat -c %%u:%%g $d) $d/files" % h.DATA)
-    cold("just installed", "OnboardingActivity", stacks=True, filmed=True)
+    cold("just installed", "IntroScreen", stacks=True, filmed=True)
 
 
 def walk_many():
@@ -291,7 +291,7 @@ def walk_short():
     cold("lobby closed 3")
     h.fresh()
     sh("d=%s; mkdir -p $d/files; chown $(stat -c %%u:%%g $d) $d/files" % h.DATA)
-    cold("just installed", "OnboardingActivity", stacks=True, filmed=True)
+    cold("just installed", "IntroScreen", stacks=True, filmed=True)
 
 
 if __name__ == "__main__":

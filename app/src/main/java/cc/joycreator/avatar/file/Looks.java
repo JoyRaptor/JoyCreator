@@ -51,7 +51,7 @@ public final class Looks {
         }
     }
 
-    private static boolean named(JSONObject doc, String name) {
+    public static boolean named(JSONObject doc, String name) {
         JSONArray a = list(doc);
         for (int i = 0; i < a.length(); i++) {
             JSONObject l = a.optJSONObject(i);

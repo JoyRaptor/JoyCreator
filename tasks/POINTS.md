@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 288 points**
+**Total open: 290 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 68 |
+| FadCam freedom | 70 |
 | Library/files/safety | 9 |
 | App-wide UI | 14 |
 | Play build | 3 |
 | Store and legal | 21 |
 | Wave 1 | 12 |
-| **Total** | **288** |
+| **Total** | **290** |
 
 **Owner (needs the owner): 169 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 119.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 121.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -204,7 +204,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (68)
+## FadCam freedom (70)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -217,7 +217,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-d6 | Detect: Insights | 3 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d7 | Detect: Export: old and new output compared | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-classic | The classic Records, players, Trash and Gallery, and the file jobs under them (24,900 lines). The Library and our player do their work; left: move the file jobs over, then take the screens out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-pages | Settings pages: all are ours since 12-24 but films and space, which waits for the owner's pick of three designs. Then the kept "old pages" (12,700 lines) go **after the owner's yes** | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-pages | Settings pages. Films and space is ours since 12-25. Left to build: Location in video files, the two-camera "More", and our own choice and number sheets in place of FadCam's, which our pages still open. Then twelve old pages (8,600 lines; list with proof on the card) go **after the owner's yes** | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-tools | Small tools: what is left is the tool grid. The stamp on films and photos (sensors, place, noise, weather), the torch and the QR scanner are ours since 12-25; owed on a real phone: read one code with the camera, light the torch, scan while filming | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-watch | The watch app (2,300 lines) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-studio | What is left of the fork's first editor in Studio (6,900 lines, 21 files): each held against Studio as it is, no change a person can see | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
@@ -1245,3 +1245,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 an hour of film and drawers in a hurry (no row; card KEYS-1), b1348e5651: 300 clips on 20 lanes open in 6 s instead of 16 on the Note 9 and most waits are a fifth or less; Undo takes back what any drawer did, half-made changes too; opacity without keyframes is saved: 0
 - 2026-12-25 Phone-look rows matched against the queue's results, pictures opened: TAB-b closed (-1), BAK-b closed (-1); CAP-OVL and REM-overlay cut to what is left. Totals re-added from the rows by script.
 - 2026-12-25 front door + files: Films and space is one page (design 3, "All in one"; the other two stay as drawings), and the Library keeps up with 5,000 things; both found and built the same day: 0
+- 2026-12-25 FR1-pages: each kept old settings page listed with who still opens it. One sheet has no door, twelve pages wait for the owner's yes, and three things thought finished are not (Location, the two-camera "More", the choice sheets our own pages use): 1 to 3, +2, not counted before

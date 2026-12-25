@@ -712,3 +712,46 @@ Designs 1 and 2 stay as drawings (`tasks/screens/settings-pages-20261224/films-a
 those. The old page is one touch away at the foot. Before and after: `tasks/screens/settings-pages-20261224/films-and-space-built.jpg`.
 **Code:** `cc/joycreator/space/`, `SpaceParts`, `TrashRoom`. **Proof:** `space_page`, `owed_space_trash` on the emulator (51765118742).
 **Left:** a look on a real phone.
+
+## 12-25 The kept old settings pages: who still opens each (remote-freedom; a list, nothing removed)
+Read from the code at 3be35bba3e: every place that names the class, comments left out. Lines are FadCam's, by `tools/fadcam_share.py`.
+"The old page" is the row at the foot of our own page. "Gear tab" is the classic Settings tab in the bottom bar.
+
+**A. No door at all in the app people get**
+| Piece | Lines | Proof |
+|---|---:|---|
+| `TextInputBottomSheetFragment` | 155 | only `DialogBenchActivity` makes one, and that is in the test build only; two other files merely mention it |
+
+**B. Only an old door left: these can go together, after the owner's yes**
+| Old page | Lines | Its doors | Ours |
+|---|---:|---|---|
+| `VideoSettingsFragment` | 1,833 | The old page | `CameraPageFragment` |
+| `VideoPlayerSettingsFragment` | 1,469 | The old page | `PlayPageFragment` |
+| `WatermarkSettingsFragment` | 994 | The old page | `StampPageFragment` |
+| `ShortcutsSettingsFragment` | 962 | The old page, gear tab | `HomePageFragment` |
+| `SettingsHomeFragment` | 629 | the gear tab itself (`MainActivity`, place 4) | `SettingsHubFragment` |
+| `ScreenRecordingSettingsFragment` | 582 | The old page | `ScreenPageFragment` |
+| `AppearanceSettingsFragment` | 541 | The old page, gear tab, and `MainActivity` after a theme change; two of our files borrow its `themeLabel` | `LookPageFragment` |
+| `MotionLabSettingsFragment` | 462 | The old page, gear tab | `MotionPageFragment` |
+| `AudioSettingsFragment` | 399 | The old page | `SoundPageFragment` |
+| `StorageSettingsFragment` | 325 | gear tab only | `FilmsSpaceActivity` |
+| `NotificationSettingsFragment` | 226 | The old page | `NoticePageFragment` |
+| `DigitalForensicsSettingsFragment` | 217 | The old page, gear tab | `DetectPageFragment` |
+
+8,639 lines. If the gear tab goes, the bottom bar's gear must open our Settings instead.
+Some tests open old pages to photograph them beside ours (`LivePagesTest`, `SettingsPagesTest`, `LookPageTest`, `HomePageTest`); `HoverMenuTest` reads
+`ScreenRecordingSettingsFragment`, so the recorder lane is asked first about that one.
+
+**C. Still the live one: not "old", and must be replaced before it can go**
+| Piece | Lines | Who needs it |
+|---|---:|---|
+| `DualCameraSettingsFragment` | 501 | "More" in Capture's two-camera controls, and "Edges" on our Camera page |
+| `LocationPrivacySettingsFragment` | 102 | Settings, "Location in video files": there is no page of ours |
+| `SecuritySettingsFragment` | 369 | an old door on the phone (`LockPageFragment` is ours), but the watch app opens it |
+| `WatchSettingsFragment` | 66 | the watch app |
+| `PickerBottomSheetFragment`, `OptionItem` | 1,877 | our Settings' switch sheets, the full-screen camera, the player, the classic screens, the Trash |
+| `NumberInputBottomSheetFragment` | 216 | seven of our own pages and the player |
+| `InputActionBottomSheetFragment` | 376 | the Trash and the classic Records |
+| `ShortcutsManager`, `ShortcutsPreferences` | 355 | our Home-screen page, the app icon, the shortcuts |
+
+So "all are ours but films and space" was not quite true: Location is not, nor the two-camera "More", nor the choice sheets our pages open.

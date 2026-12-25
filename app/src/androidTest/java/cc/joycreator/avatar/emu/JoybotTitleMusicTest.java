@@ -39,8 +39,11 @@ public class JoybotTitleMusicTest extends JoybotRoomChecks {
     private final Set<String> before = new HashSet<>();
     private ProjectStorage storage;
 
+    private final java.util.List<AppUndo.Change> part = new java.util.ArrayList<>();
+
     @After
     public void noProjects() {
+        for (AppUndo.Change c : part) c.undo();
         if (storage == null) return;
         for (ProjectStorage.ProjectSummary p : storage.listProjects()) if (!before.contains(p.id)) storage.delete(p.id);
     }
@@ -166,7 +169,7 @@ public class JoybotTitleMusicTest extends JoybotRoomChecks {
                 check(!he("vislab_pick_look", with("look", "Meltdown")).startsWith("Error"), "a look with a picture layer");
                 there("VISLAB", "vislab_save_part", "part “TEST part”", () -> he("vislab_parts", with()).contains("TEST part"), "layer", "1", "name", "TEST part");
                 he("vislab_save_part", with("layer", "1", "name", "TEST part"));
-                AppUndo.takeWaiting();
+                part.addAll(AppUndo.takeWaiting());                   // taken back at the end: the next step still needs it
             });
             step("layers", () -> {
                 String was = he("vislab_describe", with());

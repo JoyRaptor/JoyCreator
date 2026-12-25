@@ -131,6 +131,7 @@ public class AvatarSendToStudioTest {
     /** The app's own folder step and the system picker: the folder JoyTest the workflow made at the top of storage. */
     static void chooseFolder(Context app, File out, StringBuilder log) throws Exception {
         if (JoyFolderHome.isReachable(app)) { log.append("folder already chosen\n"); return; }
+        assertTrue("a real phone: its folder is its owner's to choose, nothing is tapped", cc.joycreator.ScreenSize.emulator());
         try (ActivityScenario<JoyFolderSetupActivity> s = ActivityScenario.launch(JoyFolderSetupActivity.class)) {
             Emu.sleep(1500);
             Emu.tapText("I already have one", 8000);

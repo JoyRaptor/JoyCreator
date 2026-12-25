@@ -5,6 +5,7 @@ import com.fadcam.joyfolder.JoyFolder
 import com.fadcam.joyfolder.Versions
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -68,6 +69,12 @@ class TwoPhonesTest {
     private fun others() = folder.listFiles()!!.filter { it.name.endsWith(".joybrush") && it.name != "Dino.joybrush" }
     private val inFolder get() = File(folder, "Dino.joybrush")
 
+    /**
+     * The other phone's version comes in by File.renameTo onto the drawing. Android and Linux replace the file; Windows
+     * refuses, so on a Windows PC the test stops here and is counted as skipped.
+     */
+    private fun aRenameHereReplaces() = assumeFalse("Windows does not rename onto a file that is there", File.separatorChar == '\\')
+
     @Test fun bothPainted_bothAreKept() {
         put(inFolder, drawing("the other phone's evening"))
         put(File(dir, file), drawing("this phone's evening"))
@@ -80,6 +87,7 @@ class TwoPhonesTest {
     }
 
     @Test fun onlyTheOtherPainted_itsVersionComesInAndOursIsAnEarlierOne() {
+        aRenameHereReplaces()
         put(inFolder, drawing("the other phone's evening"))
         look()
         assertEquals("the other phone's evening", paintIn(File(dir, file)))
@@ -128,6 +136,7 @@ class TwoPhonesTest {
         look()
         assertTrue("noted, nothing copied", JSONObject(index.readText()).getJSONObject("drawings").getJSONObject(file).has("folderSaw"))
         assertTrue(others().isEmpty())
+        aRenameHereReplaces()
         put(inFolder, drawing("the other phone's evening"))
         look()
         assertEquals("the other phone's evening", paintIn(File(dir, file)))

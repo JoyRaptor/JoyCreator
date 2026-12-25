@@ -56,6 +56,8 @@ public final class ReturningUserLooksTest {
     private final List<String> exports = new ArrayList<>();
     private final List<File> files = new ArrayList<>();
 
+    private String ourUntitled;   // the film Open in Studio made of ours: its id, as the walk then edits it
+
     @Test
     public void returningUser() throws Exception {
         AudioManager am = (AudioManager) Look.app().getSystemService(Context.AUDIO_SERVICE);
@@ -84,21 +86,39 @@ public final class ReturningUserLooksTest {
             look.step("6-slow-a-clip", this::slow);
             look.step("7-export", () -> export(stamp + " b"));
             look.step("8-share-sheet", this::share);
+            look.step("9-library-shares-the-export", this::libraryShare);
+            look.step("10-library-renames-it", this::libraryRename);
+            look.step("11-library-moves-it-to-trash", this::libraryTrash);
         } finally {
             Look.app().unregisterReceiver(done);
             binTestFilms();
             for (String id : ids(storage)) {
-                if (before.contains(id)) continue;
                 FaditorProject p = storage.load(id);
-                String name = p == null ? "" : String.valueOf(p.getName());
-                // only a project this run made: new since it began AND carrying our name
-                if (name.startsWith("TEST ")) look.info("removed TEST project: " + storage.delete(id));
-                else look.info("a new project without our name was left alone");
+                if (p == null) continue;
+                String name = String.valueOf(p.getName());
+                // only ours: new since this run began with our name; or the "Untitled N" that Open in Studio makes of
+                // one of our TEST films (this run's or an earlier one's), still holding nothing but it
+                if (!before.contains(id) && name.startsWith("TEST ")
+                        || id.equals(ourUntitled)
+                        || name.startsWith("Untitled") && onlyHolds(p, "TEST returning ")) {
+                    look.info("removed TEST project: " + storage.delete(id));
+                } else if (!before.contains(id)) {
+                    look.info("a new project without our name was left alone");
+                }
             }
             for (File f : files) f.delete();
             ui.edit().putBoolean("coachmark_item_gestures_shown", coached).commit();
             am.setStreamVolume(AudioManager.STREAM_MUSIC, volume, 0);
         }
+    }
+
+    /** A film made of one of our TEST films and nothing else. */
+    private static boolean onlyHolds(FaditorProject p, String ours) {
+        if (p == null || p.getTimeline().getClipCount() == 0) return false;
+        for (int i = 0; i < p.getTimeline().getClipCount(); i++) {
+            if (!Uri.decode(String.valueOf(p.getTimeline().getClip(i).getSourceUri())).contains(ours)) return false;
+        }
+        return p.getTimeline().getAudioClips().isEmpty() && p.getTimeline().getTextOverlays().isEmpty();
     }
 
     private static List<String> ids(ProjectStorage storage) {
@@ -158,7 +178,8 @@ public final class ReturningUserLooksTest {
         // every edit goes through here: a project that is not this run's own is never touched
         Object project = Look.get(open, "project");
         String name = project == null ? "" : String.valueOf(((FaditorProject) project).getName());
-        if (!name.startsWith(stamp)) {
+        if (project != null && onlyHolds((FaditorProject) project, stamp)) ourUntitled = ((FaditorProject) project).getId();
+        if (!name.startsWith(stamp) && (project == null || !((FaditorProject) project).getId().equals(ourUntitled))) {
             open.finish();
             throw new AssertionError("Studio holds a project that is not ours; left alone");
         }
@@ -188,6 +209,14 @@ public final class ReturningUserLooksTest {
     }
 
     private void fromLibrary() throws Exception {
+        longPressInLibrary(stamp);
+        look.tap(look.want("Open in Studio", 8000));
+        studio();
+        look.shot("studio-from-library");
+    }
+
+    /** The Library from the lobby, searched for these words, and the export's card held. */
+    private void longPressInLibrary(String words) throws Exception {
         Look.app().startActivity(new Intent(Look.app(), MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         Look.sleep(5000);
@@ -201,11 +230,11 @@ public final class ReturningUserLooksTest {
         look.tap(look.waitFor("the Library's search", v -> v.isShown() && Look.says(v, "Search", false), 10_000));
         Look.sleep(1500);
         View box = look.waitFor("the search box", v -> v instanceof EditText && v.isShown(), 8000);
-        Look.main(() -> ((EditText) box).setText(stamp));     // typed keys did not reach it on the phone
+        Look.main(() -> ((EditText) box).setText(words));     // typed keys did not reach it on the phone
         Look.sleep(3000);
         look.shot("library-searched");
         // the film, not the project of the same name that stands beside it
-        View card = look.waitFor("our film's card", v -> v.isShown() && Look.says(v, stamp, false) && inList(v)
+        View card = look.waitFor("our film's card", v -> v.isShown() && Look.says(v, words, false) && inList(v)
                 && v.getParent() instanceof View
                 && Look.firstIn((View) v.getParent(), w -> w instanceof TextView
                         && ((TextView) w).getText().toString().toUpperCase(java.util.Locale.ROOT).startsWith("PROJECT")) == null,
@@ -213,9 +242,45 @@ public final class ReturningUserLooksTest {
         look.hold(card, 900, null);       // a tap plays it; the long press offers what can be done with it
         Look.sleep(2500);
         look.shot("library-card-actions");
-        look.tap(look.want("Open in Studio", 8000));
-        studio();
-        look.shot("studio-from-library");
+    }
+
+    private void libraryShare() throws Exception {
+        longPressInLibrary(stamp + " b");
+        look.tap(look.want("Share", 8000));
+        Look.sleep(4000);
+        look.shot("library-share-sheet");     // may show contacts: stays with the phone results, never tapped
+        Look.back();
+        Look.sleep(1500);
+    }
+
+    private void libraryRename() throws Exception {
+        longPressInLibrary(stamp + " b");
+        look.tap(look.want("Rename", 8000));
+        View field = look.waitFor("the name box", v -> v instanceof EditText && v.isShown()
+                && ((EditText) v).getText().toString().contains(stamp), 8000);
+        Look.main(() -> ((EditText) field).setText(stamp + " renamed"));
+        Look.sleep(1500);
+        look.shot("library-rename");
+        // the sheet's title says Rename too: the button is the one under the box
+        int[] under = new int[2];
+        Look.main(() -> field.getLocationOnScreen(under));
+        look.tap(look.waitFor("the Rename button", v -> {
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            return v.isShown() && at[1] > under[1] && v instanceof TextView && ((TextView) v).getText().toString().equals("Rename");
+        }, 8000));
+        Look.sleep(4000);
+        look.shot("library-renamed");
+    }
+
+    private void libraryTrash() throws Exception {
+        longPressInLibrary(stamp + " renamed");
+        look.tap(look.want("Move to Trash", 8000));
+        Look.sleep(5000);
+        look.shot("library-after-trash");
+        View[] card = new View[1];
+        Look.main(() -> card[0] = Look.first(v -> v.isShown() && inList(v) && Look.says(v, stamp + " renamed", false)));
+        if (card[0] != null) throw new AssertionError("the card is still in the Library");
     }
 
     /** In the Library's list, not a message floating over it. */

@@ -50,6 +50,15 @@ public final class StudioSpeedTest {
     private String name;
     private final List<String> wrong = new ArrayList<>();
 
+    private final List<String> made = new ArrayList<>();
+
+    /** The TEST films go to the app's Trash: this runs on a real phone too. */
+    @org.junit.After public void removeFilms() {
+        com.fadcam.ui.faditor.project.ProjectStorage storage =
+                new com.fadcam.ui.faditor.project.ProjectStorage(MotionEmu.ins().getTargetContext());
+        for (String id : made) storage.delete(id);
+    }
+
     @Test public void veryFast() throws Exception { film("10x", false, new float[]{0.6f, 1f, 2.5f, 4.4f, 7f, 10f}); }
     @Test public void verySlow() throws Exception { film("quarter", false, new float[]{2f, 6f, 1f, 0.5f, 0.3f, 0.25f}); }
     @Test public void clipsOverlapping() throws Exception { film("overlap", true, new float[]{1f, 3.35f}); }
@@ -57,6 +66,7 @@ public final class StudioSpeedTest {
     private void film(String called, boolean overlap, float[] passes) throws Exception {
         name = called;
         FaditorProject p = StudioMessyFilmTest.film(overlap, false);
+        made.add(p.getId());
         Timeline tl = p.getTimeline();
         long s = tl.getClipStartMs(SLOWED);
         TextOverlayItem six = new TextOverlayItem("SIX", 0xFFFFFFFF, 0.5f, 0.5f, 0.07f, 0f);
@@ -162,6 +172,7 @@ public final class StudioSpeedTest {
     @Test public void whatMeetsGetsALane() throws Exception {
         name = "meet";
         FaditorProject p = StudioMessyFilmTest.film(false, false);
+        made.add(p.getId());
         Timeline tl = p.getTimeline();
         long cut = tl.getClipStartMs(SLOWED + 1);
         for (int i = 0; i < 2; i++) {
@@ -197,6 +208,7 @@ public final class StudioSpeedTest {
     @Test public void aLinkedPair() throws Exception {
         name = "pair";
         FaditorProject p = StudioMessyFilmTest.film(false, false);
+        made.add(p.getId());
         Clip screen = p.getTimeline().getClip(SLOWED), cam = new Clip(screen.getSourceUri(), 6000);
         cam.setInPointMs(screen.getInPointMs());
         cam.setOutPointMs(screen.getOutPointMs());

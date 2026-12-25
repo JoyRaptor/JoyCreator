@@ -620,7 +620,6 @@
     <string name="timer_custom_description">Dakika sayısını girin. Örnekler: 5 = 5 dakika (300 saniye). Zamanlayıcı, bu dakika kadar sonra oynatmayı durduracak.</string>
     <string name="timer_custom_placeholder">rn. 5 (dakika)</string>
     <string name="timer_custom_helper_static">Dakika girin (tam sayı). Saat/dakikayı görmek için aşağıdaki hesaplayıcıyı kullanın.</string>
-    <string name="timer_custom_calc_format">%1$s (%2$.2f saat) sonra oynatma duracak</string>
     <string name="shortcuts_customize_title">Özelleştir</string>
     <string name="shortcuts_customize_subtitle">İsim ve simge</string>
     <string name="shortcuts_customize_dialog_title">Kısayolu yeniden adlandır</string>
@@ -1547,8 +1546,6 @@
 <string name="background_playback_timer_title">Arka plan oynatma zamanlayıcısı</string>
 <string name="background_playback_timer_title_short">Oynatma zamanlayıcısı</string>
 <string name="background_playback_timer_helper">Oynatmanın otomatik olarak durmadan önce arka planda ne kadar devam edeceğini seçin. Devre dışı bırakmak için Kapalı\'yı seçin.</string>
-<string name="number_input_default_helper">Bir sayı girin ve kaydetmek için Tamam\'a basın.</string>
-<string name="number_input_ok_helper">İyi görünüyor — kaydetmek için Tamam\'a basın.</string>
 <string name="timer_disabled_hint">Arka plan oynatma devre dışı — zamanlayıcıyı kullanmak için "Arka planda oynat"ı etkinleştirin.</string>
 <string name="shortcuts_choose_icon_title">Kısayol simgesini değiştir</string>
 <string name="shortcuts_choose_icon_desc">Bu kısayol için bir simge seçin. Uygulamanın simge setinden veya galerinizden bir görsel seçebilirsiniz.</string>

@@ -1777,9 +1777,7 @@
 
     <string name="timer_custom_title">مؤقت الخلفية المخصص</string>
 
-    <string name="number_input_default_helper">أدخل رقمًا واضغط حسنًا للحفظ.</string>
 
-    <string name="number_input_ok_helper">يبدو جيدًا — اضغط حسنًا للحفظ.</string>
 
     <string name="timer_custom_low_hint">المؤقتات القصيرة جدًا قد توقف التشغيل أسرع من المتوقع.</string>
 
@@ -1791,7 +1789,6 @@
 
     <string name="timer_custom_helper_static">أدخل الدقائق (رقم صحيح). استخدم الآلة الحاسبة أدناه لرؤية الساعات/الدقائق.</string>
 
-    <string name="timer_custom_calc_format">سيوقف التشغيل بعد %1$s (%2$.2f ساعات)</string>
 
     <string name="timer_disabled_hint">التشغيل في الخلفية معطّل — فعّل \"التشغيل في الخلفية\" لاستخدام المؤقت.</string>
 

@@ -957,14 +957,11 @@
     <string name="timer_hours_short">%1$dh</string>
     <string name="timer_custom_label">Custom…</string>
     <string name="timer_custom_title">Custom background timer</string>
-    <string name="number_input_default_helper">Enter a number and press OK to save.</string>
-    <string name="number_input_ok_helper">Looks good — press OK to save.</string>
     <string name="timer_custom_low_hint">Very short timers may stop playback sooner than expected.</string>
     <string name="timer_custom_high_hint">Very long timers may remain active for a long time. Max 24 hours.</string>
     <string name="timer_custom_description">Enter number of minutes. Examples: 5 = 5 minutes (300 seconds). The timer will stop playback after this many minutes.</string>
     <string name="timer_custom_placeholder">e.g. 5 (minutes)</string>
     <string name="timer_custom_helper_static">Enter minutes (whole number). Use the calculator below to see hours/minutes.</string>
-    <string name="timer_custom_calc_format">Will stop playback after %1$s (%2$.2f hours)</string>
     <string name="timer_disabled_hint">Background playback is disabled — enable "Play in background" to use the timer.</string>
     <!-- Shortcuts customization UI -->
     <string name="shortcuts_customize_title">Customise</string>

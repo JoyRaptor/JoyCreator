@@ -1,218 +1,216 @@
 package com.fadcam.ui.picker;
 
+import android.app.Dialog;
+import android.content.Context;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.R;
+import com.fadcam.ui.dialogkit.DialogKind;
+import com.fadcam.ui.dialogkit.KitSheet;
+import com.fadcam.ui.faditor.SheetKit;
+import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.type.Type;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
+import java.text.NumberFormat;
+
 /**
- * NumberInputBottomSheetFragment
- * Lightweight numeric input sheet with min/max validation and helper messaging.
+ * Asks for a whole number between two others. The keyboard is up and the old number marked, so the new one is typed at once and the
+ * keyboard's own tick answers; what cannot be saved says why in place of the limits. The answer
+ * goes to whoever listens for the key.
  */
 public class NumberInputBottomSheetFragment extends BottomSheetDialogFragment {
-
-    public static final String ARG_TITLE = "title";
-    public static final String ARG_MIN = "min";
-    public static final String ARG_MAX = "max";
-    public static final String ARG_VALUE = "value";
-    public static final String ARG_RESULT_KEY = "result_key";
-    public static final String ARG_HINT = "hint";
-    public static final String ARG_LOW_MSG = "low_msg";
-    public static final String ARG_HIGH_MSG = "high_msg";
-    public static final String ARG_LOW_THRESHOLD = "low_threshold";
-    public static final String ARG_HIGH_THRESHOLD = "high_threshold";
-    public static final String ARG_DESCRIPTION = "description"; // static helper/description shown above dynamic hints
-    public static final String ARG_DEFAULT_VALUE = "default_value"; // value to reset to
-    public static final String ARG_SHOW_RESET = "show_reset"; // boolean
-    public static final String ARG_ENABLE_TIMER_CALC = "enable_timer_calc"; // boolean, when true shows minutes→hours calc UI for timer sheet only
     public static final String RESULT_NUMBER = "number_value";
+    /** A few words above the box. */
+    public static final String ARG_DESCRIPTION = "description";
+    /** With {@link #ARG_SHOW_RESET}: a button that puts this number in the box. */
+    public static final String ARG_DEFAULT_VALUE = "default_value";
+    public static final String ARG_SHOW_RESET = "show_reset";
+    /** The number is minutes: say how many hours that is. */
+    public static final String ARG_ENABLE_TIMER_CALC = "enable_timer_calc";
 
-    public static NumberInputBottomSheetFragment newInstance(String title, int min, int max, int value, String hint,
-                                                             int lowThreshold, int highThreshold, String lowMsg, String highMsg, String resultKey){
-        NumberInputBottomSheetFragment f = new NumberInputBottomSheetFragment();
+    private Bundle asked;
+    private EditText box;
+    private TextView says, ok;
+
+    /** @param unit stands beside the box ("Mbps"); {@code low}/{@code high}: below or above these the words are said, 0 for never */
+    public static NumberInputBottomSheetFragment newInstance(String title, int min, int max, int now, String unit, int low, int high,
+            String lowWords, String highWords, String key) {
         Bundle b = new Bundle();
-        b.putString(ARG_TITLE, title);
-        b.putInt(ARG_MIN, min);
-        b.putInt(ARG_MAX, max);
-        b.putInt(ARG_VALUE, value);
-        b.putString(ARG_HINT, hint);
-        b.putInt(ARG_LOW_THRESHOLD, lowThreshold);
-        b.putInt(ARG_HIGH_THRESHOLD, highThreshold);
-        b.putString(ARG_LOW_MSG, lowMsg);
-        b.putString(ARG_HIGH_MSG, highMsg);
-        b.putString(ARG_RESULT_KEY, resultKey);
-        // Defaults: no description/ reset by default unless caller adds via builder variant (future)
+        b.putString("title", title);
+        b.putInt("min", min);
+        b.putInt("max", max);
+        b.putInt("now", now);
+        b.putString("unit", unit);
+        b.putInt("low", low);
+        b.putInt("high", high);
+        b.putString("lowWords", lowWords);
+        b.putString("highWords", highWords);
+        b.putString("key", key);
+        NumberInputBottomSheetFragment f = new NumberInputBottomSheetFragment();
         f.setArguments(b);
         return f;
     }
 
-    private int min, max, value, lowTh, highTh, defaultValue; private String title, hint, lowMsg, highMsg, resultKey; private EditText field; private TextView helper; private Button ok; private TextView descriptionView; private String descriptionText; private Button resetButton; private boolean showReset;
-    private TextView calcView; private boolean enableTimerCalc;
-    private Integer previousActivityNavBarColor; private Boolean previousActivityNavContrastEnforced;
-
-    @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.number_input_bottom_sheet, container, false);
-    }
-
-    @Override public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
-        Bundle a = getArguments();
-        if(a!=null){
-            title = a.getString(ARG_TITLE, "");
-            min = a.getInt(ARG_MIN, 0);
-            max = a.getInt(ARG_MAX, Integer.MAX_VALUE);
-            value = a.getInt(ARG_VALUE, min);
-            hint = a.getString(ARG_HINT, "");
-            lowTh = a.getInt(ARG_LOW_THRESHOLD, -1);
-            highTh = a.getInt(ARG_HIGH_THRESHOLD, -1);
-            lowMsg = a.getString(ARG_LOW_MSG, "");
-            highMsg = a.getString(ARG_HIGH_MSG, "");
-            resultKey = a.getString(ARG_RESULT_KEY, "number_input_result");
-            defaultValue = a.getInt(ARG_DEFAULT_VALUE, value);
-            showReset = a.getBoolean(ARG_SHOW_RESET, false);
-            enableTimerCalc = a.getBoolean(ARG_ENABLE_TIMER_CALC, false);
-            descriptionText = a.getString(ARG_DESCRIPTION, null);
-        }
-        TextView titleView = view.findViewById(R.id.number_input_title);
-        field = view.findViewById(R.id.number_input_field);
-        helper = view.findViewById(R.id.number_input_helper);
-        descriptionView = view.findViewById(R.id.number_input_description);
-        ok = view.findViewById(R.id.number_input_ok);
-        Button cancel = view.findViewById(R.id.number_input_cancel);
-        resetButton = view.findViewById(R.id.number_input_reset);
-        if(titleView!=null) titleView.setText(title);
-        if(field!=null){ field.setHint(hint); field.setText(String.valueOf(value)); field.setSelection(field.getText().length()); }
-            if(descriptionView!=null){ 
-                if(descriptionText!=null && !descriptionText.isEmpty()){ 
-                    descriptionView.setText(descriptionText); 
-                    descriptionView.setVisibility(View.VISIBLE);
-                } else { 
-                    descriptionView.setVisibility(View.GONE); 
-                } 
-            }
-        if(resetButton!=null){
-            if(showReset){
-                resetButton.setVisibility(View.VISIBLE);
-                resetButton.setOnClickListener(v-> { field.setText(String.valueOf(defaultValue)); });
-            } else { resetButton.setVisibility(View.GONE); }
-        }
-            // Set an initial helper; keep the description in its own view to avoid duplication
-            if(helper!=null){ helper.setText(getString(R.string.number_input_default_helper)); }
-            calcView = view.findViewById(R.id.number_input_calc);
-            // Optional: timer calculator (minutes → hours). Only enable when requested by caller.
-            if(calcView!=null){
-                if(enableTimerCalc && field!=null){
-                    field.addTextChangedListener(new android.text.TextWatcher(){ public void beforeTextChanged(CharSequence s,int a,int b,int c){} public void onTextChanged(CharSequence s,int a,int b,int c){
-                            try{
-                                String txt = s.toString().trim();
-                                if(txt.isEmpty()){ calcView.setVisibility(View.GONE); return; }
-                                int minutes = Integer.parseInt(txt);
-                                double hours = minutes / 60.0;
-                                String human = String.format(getResources().getString(R.string.timer_custom_calc_format), minutes+" min", hours);
-                                calcView.setText(human);
-                                calcView.setVisibility(View.VISIBLE);
-                            }catch(Exception e){ calcView.setVisibility(View.GONE); }
-                    } public void afterTextChanged(android.text.Editable e){} });
-                } else {
-                    calcView.setVisibility(View.GONE);
-                }
-            }
-        cancel.setOnClickListener(v-> dismiss());
-        ok.setOnClickListener(v->{
-            Integer parsed = parseField();
-            if(parsed!=null){ Bundle result = new Bundle(); result.putInt(RESULT_NUMBER, parsed); getParentFragmentManager().setFragmentResult(resultKey, result); dismiss(); }
-        });
-        field.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int a,int b,int c){} public void onTextChanged(CharSequence s,int a,int b,int c){ validate(); } public void afterTextChanged(Editable e){} });
-        validate();
-    }
-
-    private Integer parseField(){ try{ return Integer.parseInt(field.getText().toString().trim()); }catch(Exception e){ return null; } }
-
-    private void validate(){
-        Integer val = parseField();
-    if(val==null){ helper.setText(getString(R.string.universal_enter_number)); helper.setTextColor(getResources().getColor(android.R.color.holo_orange_light, requireContext().getTheme())); ok.setEnabled(false); return; }
-    if(val<min){ helper.setText(getString(R.string.universal_min_value, min)); helper.setTextColor(getResources().getColor(android.R.color.holo_red_light, requireContext().getTheme())); ok.setEnabled(false); return; }
-    if(val>max){ helper.setText(getString(R.string.universal_max_value, max)); helper.setTextColor(getResources().getColor(android.R.color.holo_red_light, requireContext().getTheme())); ok.setEnabled(false); return; }
-    // Threshold hints
-    if(lowTh>0 && val<lowTh && !lowMsg.isEmpty()){ helper.setText(lowMsg); helper.setTextColor(getResources().getColor(android.R.color.holo_orange_light, requireContext().getTheme())); }
-    else if(highTh>0 && val>highTh && !highMsg.isEmpty()){ helper.setText(highMsg); helper.setTextColor(getResources().getColor(android.R.color.holo_red_light, requireContext().getTheme())); }
-    else { helper.setText(getString(R.string.number_input_ok_helper)); helper.setTextColor(getResources().getColor(android.R.color.holo_green_light, requireContext().getTheme())); }
-        ok.setEnabled(true);
-    }
-
-    @Override
-    public int getTheme() {
+    @Override public int getTheme() {
         return R.style.CustomBottomSheetDialogTheme;
     }
 
-    @Override
-    public android.app.Dialog onCreateDialog(Bundle savedInstanceState) {
-        android.app.Dialog dialog = super.onCreateDialog(savedInstanceState);
-        dialog.setOnShowListener(d -> {
-            View bottomSheet = ((com.google.android.material.bottomsheet.BottomSheetDialog) dialog)
-                .findViewById(com.google.android.material.R.id.design_bottom_sheet);
-            if (bottomSheet != null) {
-                com.fadcam.ui.dialogkit.KitSheet.skin(bottomSheet);
-                com.fadcam.ui.dialogkit.KitSheet.perch(bottomSheet, com.fadcam.ui.dialogkit.DialogKind.NUMBER);
+    @NonNull @Override public Dialog onCreateDialog(@Nullable Bundle state) {
+        Dialog d = super.onCreateDialog(state);
+        if (d.getWindow() != null) {
+            d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+        d.setOnShowListener(x -> KitSheet.perch(d.findViewById(com.google.android.material.R.id.design_bottom_sheet), DialogKind.NUMBER));
+        return d;
+    }
+
+    @Nullable @Override public View onCreateView(@NonNull LayoutInflater from, @Nullable ViewGroup parent, @Nullable Bundle state) {
+        Context c = requireContext();
+        asked = getArguments() == null ? new Bundle() : getArguments();
+        LinearLayout root = new LinearLayout(c);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(0, 0, 0, SheetKit.dp(c, 16));
+        root.addView(SheetKit.header(c, asked.getString("title", ""), null).view);
+        String about = asked.getString(ARG_DESCRIPTION);
+        if (about != null && !about.isEmpty()) root.addView(SheetKit.subtitle(c, about));
+
+        LinearLayout line = new LinearLayout(c);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setBackground(SheetKit.pillBackground(c, Studio.RAISED));
+        line.setPadding(SheetKit.dp(c, 18), SheetKit.dp(c, 4), SheetKit.dp(c, 18), SheetKit.dp(c, 4));
+        box = new EditText(c);
+        box.setId(R.id.ask_number_box);
+        box.setInputType(InputType.TYPE_CLASS_NUMBER);
+        box.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        box.setBackground(null);
+        box.setTextColor(Studio.INK);
+        box.setTextSize(26f);
+        Type.display(box, Type.EXTRA);
+        box.setSelectAllOnFocus(true);
+        SheetKit.label(box, asked.getString("title", ""));
+        line.addView(box, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        String unit = asked.getString("unit", "");
+        // Many askers put the limits here ("1 - 50"); the line below the box says those.
+        if (!unit.isEmpty() && !Character.isDigit(unit.charAt(0))) line.addView(words(c, unit, 14f));
+        root.addView(line, wide(c, 4));
+
+        says = words(c, "", 12.5f);
+        root.addView(says, wide(c, 10));
+
+        LinearLayout answers = new LinearLayout(c);
+        ok = SheetKit.pillButton(c, getString(android.R.string.ok), true, v -> answer());
+        ok.setId(R.id.ask_number_ok);
+        answers.addView(ok);
+        answers.addView(SheetKit.pillButton(c, getString(android.R.string.cancel), false, v -> dismiss()), after(c));
+        if (asked.getBoolean(ARG_SHOW_RESET)) {
+            int usual = asked.getInt(ARG_DEFAULT_VALUE, asked.getInt("now"));
+            answers.addView(SheetKit.pillButton(c, getString(R.string.ask_number_usual, usual), false, v -> put(usual)), after(c));
+        }
+        root.addView(answers, wide(c, 14));
+
+        box.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int n) { }
+
+            @Override public void onTextChanged(CharSequence s, int a, int b, int n) { }
+
+            @Override public void afterTextChanged(Editable s) {
+                look();
             }
         });
-        if (dialog.getWindow() != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-            dialog.getWindow().setNavigationBarColor(android.graphics.Color.BLACK);
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                dialog.getWindow().setNavigationBarContrastEnforced(false);
-            }
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                int flags = dialog.getWindow().getDecorView().getSystemUiVisibility();
-                dialog.getWindow().getDecorView().setSystemUiVisibility(
-                    flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-                );
-            }
-        }
-        return dialog;
+        box.setOnEditorActionListener((v, what, key) -> {
+            answer();
+            return true;            // the keyboard stays while the number will not do
+        });
+        if (state == null) put(asked.getInt("now"));
+        look();
+        box.requestFocus();
+        return SheetKit.fitNavBar(root);
     }
 
-    @Override
-    public void onStart() {
-        super.onStart();
-        if (getActivity() != null && getActivity().getWindow() != null
-                && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-            android.view.Window window = getActivity().getWindow();
-            previousActivityNavBarColor = window.getNavigationBarColor();
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                previousActivityNavContrastEnforced = window.isNavigationBarContrastEnforced();
-                window.setNavigationBarContrastEnforced(false);
-            }
-            window.setNavigationBarColor(android.graphics.Color.BLACK);
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                int flags = window.getDecorView().getSystemUiVisibility();
-                window.getDecorView().setSystemUiVisibility(flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-            }
+    private void put(int n) {
+        box.setText(String.valueOf(n));
+        box.selectAll();
+    }
+
+    /** What is in the box, or null when it is no number or too long to be one. */
+    @Nullable private Integer typed() {
+        try {
+            return Integer.valueOf(box.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 
-    @Override
-    public void onDismiss(@NonNull android.content.DialogInterface dialog) {
-        if (getActivity() != null && getActivity().getWindow() != null
-                && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP
-                && previousActivityNavBarColor != null) {
-            android.view.Window window = getActivity().getWindow();
-            window.setNavigationBarColor(previousActivityNavBarColor);
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
-                    && previousActivityNavContrastEnforced != null) {
-                window.setNavigationBarContrastEnforced(previousActivityNavContrastEnforced);
-            }
+    private boolean fits(@Nullable Integer n) {
+        return n != null && n >= asked.getInt("min") && n <= asked.getInt("max", Integer.MAX_VALUE);
+    }
+
+    private void look() {
+        Integer n = typed();
+        int min = asked.getInt("min"), max = asked.getInt("max", Integer.MAX_VALUE), low = asked.getInt("low"), high = asked.getInt("high");
+        boolean none = box.getText().toString().trim().isEmpty(), fits = fits(n);
+        String say = getString(R.string.ask_number_between, min, max), warn = null;
+        if (!none && !fits) {
+            warn = n != null && n < min ? getString(R.string.ask_number_low, min) : getString(R.string.ask_number_high, max);
+        } else if (fits && low > 0 && n < low) {
+            warn = asked.getString("lowWords", "");
+        } else if (fits && high > 0 && n > high) {
+            warn = asked.getString("highWords", "");
+        } else if (fits && n >= 60 && asked.getBoolean(ARG_ENABLE_TIMER_CALC)) {
+            NumberFormat f = NumberFormat.getInstance();
+            f.setMaximumFractionDigits(1);
+            say = getResources().getString(R.string.ask_number_minutes, n, f.format(n / 60.0));
         }
-        super.onDismiss(dialog);
+        boolean careful = warn != null && !warn.isEmpty();
+        says.setText(careful ? warn : say);
+        says.setTextColor(careful ? Studio.CAREFUL : Studio.INK_DIM);
+        ok.setEnabled(fits);
+        ok.setAlpha(fits ? 1f : 0.45f);
+    }
+
+    private void answer() {
+        Integer n = typed();
+        if (!fits(n) || !isAdded() || getParentFragmentManager().isStateSaved()) return;
+        Bundle b = new Bundle();
+        b.putInt(RESULT_NUMBER, n);
+        getParentFragmentManager().setFragmentResult(asked.getString("key", ""), b);
+        dismiss();
+    }
+
+    private static TextView words(Context c, CharSequence s, float sp) {
+        TextView t = new TextView(c);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(Studio.INK_DIM);
+        Type.body(t, Type.REGULAR);
+        return t;
+    }
+
+    private static LinearLayout.LayoutParams wide(Context c, float top) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(SheetKit.dp(c, 13), SheetKit.dp(c, top), SheetKit.dp(c, 13), 0);
+        return lp;
+    }
+
+    private static LinearLayout.LayoutParams after(Context c) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(SheetKit.dp(c, 8));
+        return lp;
     }
 }

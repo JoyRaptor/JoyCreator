@@ -875,14 +875,11 @@
     <string name="timer_hours_short">%1$dh</string>
     <string name="timer_custom_label">Personalizado...</string>
     <string name="timer_custom_title">Temporizador personalizado en segundo plano</string>
-    <string name="number_input_default_helper">Ingresa un número y presiona Aceptar para guardar.</string>
-    <string name="number_input_ok_helper">Parece bien — presiona Aceptar para guardar.</string>
     <string name="timer_custom_low_hint">Temporizadores muy cortos pueden detener la reproducción antes de lo esperado.</string>
     <string name="timer_custom_high_hint">Temporizadores muy largos pueden permanecer activos por mucho tiempo. Máximo 24 horas.</string>
     <string name="timer_custom_description">Ingresa número de minutos. Ejemplos: 5 = 5 minutos (300 segundos). El temporizador detendrá la reproducción después de esta cantidad de minutos.</string>
     <string name="timer_custom_placeholder">ej. 5 (minutos)</string>
     <string name="timer_custom_helper_static">Ingresa minutos (número entero). Usa la calculadora abajo para ver horas/minutos.</string>
-    <string name="timer_custom_calc_format">Detendrá la reproducción después de %1$s (%2$.2f horas)</string>
     <string name="timer_disabled_hint">La reproducción en segundo plano está desactivada — habilita \"Reproducir en segundo plano\" para usar el temporizador.</string>
     <!-- Shortcuts customization UI -->
     <string name="shortcuts_customize_title">Personalizar</string>

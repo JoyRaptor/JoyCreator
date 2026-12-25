@@ -1735,9 +1735,7 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="timer_custom_title">Custom background timer</string>
 
-<string name="number_input_default_helper">Enter a number and press OK to save.</string>
 
-<string name="number_input_ok_helper">Looks good — press OK to save.</string>
 
 <string name="timer_custom_low_hint">Very short timers may stop playback sooner than expected.</string>
 
@@ -1749,7 +1747,6 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="timer_custom_helper_static">Enter minutes (whole number). Use the calculator below to see hours/minutes.</string>
 
-<string name="timer_custom_calc_format">Will stop playback after %1$s (%2$.2f hours)</string>
 
 <string name="timer_disabled_hint">Background playback is disabled — enable "Play in background" to use the timer.</string>
 

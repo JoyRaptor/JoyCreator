@@ -209,10 +209,6 @@ public final class DialogBenchActivity extends AppCompatActivity {
                         .title("This drawing didn't open").message("Your saved copy is safe. Try again, or open the saved drawing.")
                         .negative("Close", null).neutral("New drawing", null).positive("Try again", null).show();
                 break;
-            case "sheet_name":
-                com.fadcam.ui.picker.TextInputBottomSheetFragment.newInstance("Name this recording", "Beach walk",
-                        "Name", "Letters and numbers.", "bench_name").show(getSupportFragmentManager(), "bench_name");
-                break;
             case "sheet_picker": {
                 java.util.ArrayList<com.fadcam.ui.picker.OptionItem> rows = new java.util.ArrayList<>();
                 rows.add(new com.fadcam.ui.picker.OptionItem("720", "720p", "Smaller files"));

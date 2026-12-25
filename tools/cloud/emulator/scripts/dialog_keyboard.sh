@@ -33,7 +33,7 @@ typing() {   # $1 = name of the shot
 
 for side in 0 1; do
     name=$([ $side = 0 ] && echo up || echo side)
-    for k in name form sheet_name sheet_number sheet_rename sheet_confirm sheet_studio; do
+    for k in name form sheet_number sheet_rename sheet_confirm sheet_studio; do
         adb shell am force-stop "$PKG"
         adb shell am start -n "$PKG/com.fadcam.ui.dialogkit.DialogBenchActivity" --es kind "$k" --es side "$side" >/dev/null
         settle 7

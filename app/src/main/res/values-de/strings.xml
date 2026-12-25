@@ -1223,8 +1223,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="timer_hours_short">%1$dh</string>
     <string name="timer_custom_label">Benutzerdefiniert …</string>
     <string name="timer_custom_title">Benutzerdefinierter Hintergrund-Timer</string>
-    <string name="number_input_default_helper">Gib eine Zahl ein und drücke OK zum Speichern.</string>
-    <string name="number_input_ok_helper">Sieht gut aus – drücke OK zum Speichern.</string>
     <string name="timer_custom_low_hint">Sehr kurze Timer können die Wiedergabe früher als erwartet stoppen.</string>
     <string name="timer_custom_high_hint">Sehr lange Timer können für sehr lange Zeit aktiv bleiben. Maximal 24 Stunden.</string>
     <string name="timer_custom_description">Gib die Anzahl der Minuten ein. Beispiele: 5 = 5 Minuten (300 Sekunden). Der Timer stoppt die Wiedergabe nach dieser Anzahl Minuten.</string>
@@ -1982,7 +1980,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
         <item>Pookie Pink</item>
         <item>Snow Veil</item>
     </string-array>
-    <string name="timer_custom_calc_format">Wiedergabe stoppt nach %1$s (%2$.2f Stunden)</string>
     <string name="timer_custom_helper_static">Gib Minuten ein (ganze Zahl). Verwende den Rechner unten, um Stunden/Minuten zu sehen.</string>
     <string name="timer_disabled_hint">Hintergrundwiedergabe ist deaktiviert – aktiviere „Im Hintergrund abspielen", um den Timer zu nutzen.</string>
     <string name="torch_brightness">Helligkeit</string>

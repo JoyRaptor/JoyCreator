@@ -117,6 +117,8 @@ public class ChromaKeyTextureView extends TextureView
     @Nullable private SurfaceListener surfaceListener;
     @Nullable private HandlerThread glThread;
     @Nullable private Handler glHandler;
+    /** A GL thread that was still busy when its surface went; the next one starts after it. Main thread. */
+    @Nullable private Thread stopping;
     private final Handler main = new Handler(android.os.Looper.getMainLooper());
 
     // GL state — touched ONLY on glHandler.
@@ -256,7 +258,13 @@ public class ChromaKeyTextureView extends TextureView
         t.start();
         glThread = t;
         glHandler = new Handler(t.getLooper());
-        glHandler.post(() -> setupGl(st));
+        final Thread last = stopping;
+        stopping = null;
+        glHandler.post(() -> {
+            // The one before may still be starting up or letting go, and both work on the same fields.
+            if (last != null) try { last.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            setupGl(st);
+        });
     }
 
     @Override
@@ -286,6 +294,7 @@ public class ChromaKeyTextureView extends TextureView
                 t.join(500);
                 if (t.isAlive()) {
                     com.fadcam.FLog.w(TAG, "GL thread did not stop; keeping the SurfaceTexture");
+                    stopping = t;
                     return false;
                 }
             } catch (InterruptedException ie) {
@@ -354,7 +363,9 @@ public class ChromaKeyTextureView extends TextureView
             inputSurface = new Surface(inputTexture);
 
             final Surface ready = inputSurface;
+            final Thread mine = Thread.currentThread();
             main.post(() -> {
+                if (glThread != mine) return;           // taken away while this was starting: it is dead already
                 SurfaceListener l = surfaceListener;
                 if (l != null) l.onKeyedInputSurfaceReady(ready);
             });

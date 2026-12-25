@@ -170,8 +170,6 @@ public final class VisRenderer {
     private boolean echoFresh = true;
     private int w, h, outW, outH, outFbo;
     private float pxScene;
-    /** How many of a 720-line picture's pixels go in one of this one's, turned over: 1 at 720 lines ({@code uLookPx}). */
-    private float lookScale = 1f;
 
     // ---- per look ----
     private VisScene scene;
@@ -674,7 +672,6 @@ public final class VisRenderer {
         // same tick runs nothing, so a paused redraw no longer piles trails up.
         if (gpu != null) gpu.begin(0);
         pxScene = 2f / Math.min(w, h);
-        lookScale = Math.min(w, h) / 720f;
         KnobSet e = compiled.echo;
         int echoWindow = 0;
         if (e != null) {
@@ -1380,7 +1377,6 @@ public final class VisRenderer {
         if ((l = p.u("uP")) >= 0) GLES30.glUniform4fv(l, 12, params, 0);
         if ((l = p.u("uPal[0]")) >= 0) GLES30.glUniform3fv(l, 5, pal, 0);
         if ((l = p.u("uPx")) >= 0) GLES30.glUniform1f(l, px);
-        if ((l = p.u("uLookPx")) >= 0) GLES30.glUniform1f(l, px * lookScale);
         if ((l = p.u("uSeed")) >= 0) GLES30.glUniform1f(l, seed);
         if ((l = p.u("uAdd")) >= 0) GLES30.glUniform1f(l, add);
         if ((l = p.u("uOpacity")) >= 0) GLES30.glUniform1f(l, opacity);

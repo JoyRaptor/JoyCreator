@@ -102,12 +102,9 @@ void main() {
     a *= mix(1.0, clamp(s * 0.6, 0.0, 1.0), DEPTHFADE);
     if (TWINKLE > 0.0) a *= 1.0 - TWINKLE * (0.5 + 0.5 * sin(TIME * (6.0 + h * 14.0) + h * 40.0));
     if (LOOK > 5.5 && LOOK < 6.5) a *= 0.65 + 0.35 * sin(TIME * (17.0 + h * 9.0) + h * 50.0);
-    // Never smaller than ~1.5 px: shrink the energy instead, so tiny sparks don't shimmer. Look pixels first, so
-    // they are as large in any picture; where those are finer than the picture's own, wider and as much fainter.
-    float minS = uLookPx * 1.5;
+    // Never smaller than ~1.5 px: shrink the energy instead, so tiny sparks don't shimmer.
+    float minS = uPx * 1.5;
     if (size < minS) { a *= (size * size) / (minS * minS); size = minS; }
-    float lookS = size;
-    size = max(size, uPx * 1.5);
 
     float speed = length(s1.xyz);
     float ct = CMODE < 0.5 ? lf : CMODE < 1.5 ? clamp(speed / (abs(SPEED) * 2.0 + 0.05), 0.0, 1.0)
@@ -128,7 +125,6 @@ void main() {
         if (len > 1e-6) { d /= len; off = vec2(off.x * d.x - off.y * d.y, off.x * d.y + off.y * d.x); }
     }
     pos = sp + off;
-    a *= (lookS * lookS) / (size * size);
     float life = max(0.05, LIFE * (1.0 + LIFEVAR * (hash11(float(id) * 0.1371 + uSeed) * 2.0 - 1.0)));   // particles_sim lifeOf
     int fi = int(sprFrame(uSprA.z, uSprA.x, uSprA.y, lf * life, life, h, uSprA.w > 0.5) + 0.5);
     float slot = uSprOrder[fi >> 2][fi & 3];
@@ -153,10 +149,8 @@ void main() {
         float half_ = len * 0.5 + size;
         pos = mid + dir * c.x * half_ + nrm * c.y * size;
         // Energy spreads along the streak: long streaks are dimmer per pixel.
-        a *= clamp(lookS * 2.0 / (len + lookS * 2.0) * 2.0, 0.15, 1.0);
-        a *= lookS * (len + lookS * 2.0) / (size * (len + size * 2.0));
+        a *= clamp(size * 2.0 / (len + size * 2.0) * 2.0, 0.15, 1.0);
     } else {
-        a *= (lookS * lookS) / (size * size);
         pos = sp + c * size;
     }
     vQ = c;

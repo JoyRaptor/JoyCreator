@@ -153,8 +153,7 @@ void main() {
         col *= 1.0 - VHS * 0.15 * step(0.985, fract(vPos.y * 1.5 - TIME * 0.6));
     }
     if (SCANLINES > 0.0) {
-        // Four look pixels each; in a picture too small to show them, their even shade.
-        float line = 0.5 + 0.5 * sin((vPos.y + EXT.y) / uLookPx * PI * 0.5) * smoothstep(2.0, 3.5, 4.0 * uLookPx / uPx);
+        float line = 0.5 + 0.5 * sin(gl_FragCoord.y * PI * 0.5);
         col *= 1.0 - SCANLINES * 0.45 * line;
     }
     if (GRAIN > 0.0) {

@@ -188,3 +188,8 @@ SpriteLab: grid, names, animations, sequences.
   - Tests: `run-align.sh`, `run-xfade.sh`, `run-audioid.sh`, the bench's `--effects`, `tools/joyfolder-tests`; on the emulator
     `StudioSoundHeardTest` (two tones under a pill, measured in the preview and in the exported sound; the Align and Find beats
     buttons) and `JoybotUndoRoomsTest`. Not heard by a person yet.
+- [x] **JoyBrush's steps have names in "undo that"** (`StepWords`, `JbCanvasView.nextStepWords`, `JoybotHands.nextStep`): "painting on Sky",
+  "new layer Hair", "a change to the guides". His own go at once, the person's are named and asked about. Once he has set guides or
+  traced paint, which the drawing's history does not mark as his, an older step is named with "I can't be sure it's mine".
+  Several presses at once are asked about without a name. Tests: `StepWordsTest`, `run-joybot-undoask.sh`, `JoybotUndoRoomsTest`
+  (`joyBrush`, emulator). Not tried on a phone or by a person.

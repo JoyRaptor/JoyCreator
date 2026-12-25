@@ -32,6 +32,15 @@ class ChromeCoreTest {
 
     /** JBO-11 (12-22, emulator): with the eraser in hand the Brush button showed the eraser's picture; it holds its own brush. */
     @Test
+    fun aHighlighterStandsWithTheMarkersAndSaysWhenItsColourWouldHideTheWords() {
+        val h = brush(BrushShelf.HIGHLIGHTER, "Highlighter", blend = "multiply")
+        assertEquals(BrushShelf.Kind.MARKERS, BrushShelf.kindOf(h))
+        for (dark in listOf(0xFF000000, 0xFF26262B, 0xFF1A2A80)) assertTrue(BrushShelf.tooDarkToHighlight(h, dark.toInt()))
+        for (light in listOf(0xFFFFE600, 0xFF7CFF6B, 0xFFFF8AC4)) assertFalse(BrushShelf.tooDarkToHighlight(h, light.toInt()))
+        assertFalse(BrushShelf.tooDarkToHighlight(marker, 0xFF000000.toInt()))
+    }
+
+    @Test
     fun theBrushButtonKeepsItsOwnBrushWhateverIsInTheHand() {
         val library = listOf(brush("joybrush.ink", "Ink"), smudge)
         val memory = ToolMemory.defaults(library).activate(ToolSlot.SMUDGE)

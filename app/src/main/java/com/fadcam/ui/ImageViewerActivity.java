@@ -234,7 +234,6 @@ public class ImageViewerActivity extends AppCompatActivity implements PictureVie
     }
 
     private void playFilm() {
-        startActivity(new Intent(this, VideoPlayerActivity.class).setData(film).putExtra(EXTRA_OPEN_AT_MS, atInFilm)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+        startActivity(com.fadcam.ui.player.PlayerChoice.film(this, film).putExtra(EXTRA_OPEN_AT_MS, atInFilm));
     }
 }

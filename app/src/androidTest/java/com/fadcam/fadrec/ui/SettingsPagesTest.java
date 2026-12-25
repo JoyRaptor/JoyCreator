@@ -315,8 +315,13 @@ public class SettingsPagesTest extends CameraRoomCase {
         sleep(9000);
         tap(byId(R.id.capture_record));
         until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
-        sleep(4000);
-        assertEquals("one film", 1, fresh().size());
+        until("one film, written to its end", 40_000, () -> {     // a slow machine is still writing for seconds after the stop
+            if (fresh().size() != 1) return false;
+            File f = fresh().iterator().next();
+            long size = f.length();
+            sleep(4000);
+            return size > 0 && f.length() == size;
+        });
         File film = PageTouch.aside(fresh().iterator().next());
         AtomicReference<PlayerActivity> seen = new AtomicReference<>();
         try {

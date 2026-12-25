@@ -37,8 +37,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Wave 1 | 12 |
 | **Total** | **303** |
 
-**Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 136.
+**Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 135.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -306,7 +306,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-c | Contact email into the app (ReplyReport, About), the policy and the site; approved policy over PRIVACY.md, site rebuilt; owner turns on GitHub Pages | 2 | [checklist A3-A4](launch/store/release-checklist.md) | worker |
 | SH2-e | Play Console forms filled: app created, listing, app content, data safety, content rating, target audience, photo/video and foreground-service declarations | 3 | [checklist D](launch/store/release-checklist.md) | owner |
 | SH2-f | Foreground-service demo videos (camera, microphone, screen, playback, export, specialUse), uploaded unlisted | 3 | [permissions 2b](launch/store/permissions.md) | worker |
-| SH2-g | Store pictures: icon 512 and feature graphic 1024x500 (art lane; fastlane's is FadCam's); **12-24:** seven phone pictures and five tablet screens made anew with today's app, drafts for the owner to choose from: [store-drafts](show/store-drafts/README.md). Left: his choice, the icon and the graphic | 1 | [listing](launch/store/store-listing.md) | worker |
+| SH2-g | Store pictures: icon 512 and feature graphic 1024x500 (art lane; fastlane's is FadCam's); **12-24:** seven phone pictures and five tablet screens made anew with today's app, drafts for the owner to choose from: [store-drafts](show/store-drafts/README.md). The banner (three drafts) and the icon (two, from the app's own) are there too. Left: his choice | 1 | [listing](launch/store/store-listing.md) | owner |
 | SH2-h | Sign the playRelease bundle (password for the tool), upload to internal then closed testing, Play App Signing accepted | 2 | [checklist B5, C](launch/store/release-checklist.md) | worker |
 | SH2-i | Owner backs up the upload key (PLAY_UPLOAD_KEY.md) | 1 | [key steps](launch/PLAY_UPLOAD_KEY.md) | owner |
 | SH2-j | 14-day closed test with 12 testers runs; production-access answers drafted and sent | 2 | [checklist F](launch/store/release-checklist.md) | owner |
@@ -1194,3 +1194,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 FR1-d1 closed: Detect's store is never emptied (another version's, a damaged or missing one is carried over, the old one kept), films renamed early keep their moments; emulator `detect_store`: -3
 - 2026-12-24 DR2-e: "Reading the words" seen on the Note 9 (1466b); only the owner's hover look is left: 0
 - 2026-12-24 Studio captions under hard use: ten ways the preview and the film disagreed, found and fixed the same day, no points moved (the wrong language, a second voice, saved place and motion, a first track switched off, edits shown late, the film's box and last words). A three-hour talk keeps up. Emulator `captions` 6/6, 29 of its 30 editor pictures apart before; Studio suite 445/0
+- 2026-12-24 store banner and icon, small phone (no points: SH2-g's last one is now the owner's choice): three banner and two icon drafts, pictures 2 and 3 and tablet 2 made better. Every room walked at the biggest text and largest display size on a 320 x 569 dp phone: buttons pushed off the edge are back in Capture, the sound recorder, Studio's drawers, MusicScape, TitleScreen, JoyBrush, the lobby, Library, Story Board and Avatar; Start creating on the welcome page, Setup, and rooms other than Studio by swiping could not be reached and can. Found on the way: opening a project closed the app when the phone refused the effects engine (`EffectsEngineRefusedTest`, fails before); the app icon was cut in half on Android 7 (`AppIconTest`): 0

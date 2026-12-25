@@ -114,7 +114,7 @@ public class StemsTest {
         check(act.contains("R.string.export_stems"), "export dialog has the Stems tick box");
         check(act.contains("TooltipCompat.setTooltipText(stemsBox"), "Stems tick box has a hover label");
         String start = body(act, "private void doStartStemExports(");
-        check(start.contains("StemPlan.create("), "stem jobs come from the plan");
+        check(start.contains("StemLanes.plan(") && read("app/src/main/java/com/fadcam/ui/faditor/export/StemLanes.java").contains("StemPlan.create("), "stem jobs come from the plan");
         check(start.contains("EXTRA_STEM_KEY") && start.contains("EXTRA_STEM_LENGTH_MS"), "each job carries its stem");
         check(start.contains("EXTRA_AUDIO_ONLY, true"), "stems are audio-only");
 

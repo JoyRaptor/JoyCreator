@@ -1,6 +1,5 @@
 package com.fadcam.ui.faditor.motion.emu;
 
-import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.activity;
 import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.field;
 import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.onMain;
 
@@ -17,7 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-import androidx.test.core.app.ActivityScenario;
+import cc.joycreator.avatar.emu.OnScreen;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
@@ -164,15 +163,15 @@ public final class JoybotReachTest {
             String pid = project(), was = json(pid);
             if (!he(pid, c)) continue;
             check(c.tool + ": it is done", c.look.at(storage.load(pid).getTimeline()) && !json(pid).equals(was), "");
-            try (ActivityScenario<ChatAssistantActivity> s = ActivityScenario.launch(new Intent(app, ChatAssistantActivity.class)
+            try (OnScreen<ChatAssistantActivity> s = OnScreen.open(ChatAssistantActivity.class, new Intent(app, ChatAssistantActivity.class)
                     .putExtra(ChatAssistantActivity.EXTRA_ROOM, "STUDIO").putExtra(ChatAssistantActivity.EXTRA_PROJECT_ID, pid))) {
                 TextView[] b = {null};
                 StringBuilder there = new StringBuilder();
                 for (int i = 0; i < 16 && b[0] == null; i++) {
                     Thread.sleep(500);
                     there.setLength(0);
-                    s.onActivity(a -> {
-                        for (TextView t : texts(a.findViewById(R.id.chat_messages), new ArrayList<>())) {
+                    s.main(() -> {
+                        for (TextView t : texts(s.it.findViewById(R.id.chat_messages), new ArrayList<>())) {
                             there.append(t.getText()).append('|');
                             if (t.isClickable() && t.isEnabled() && t.getText().toString().equals(c.undo)) b[0] = t;
                         }
@@ -181,9 +180,9 @@ public final class JoybotReachTest {
                 check(c.tool + ": a button “" + c.undo + "”", b[0] != null, there.toString());
                 if (b[0] == null) { shot("no-" + c.tool); continue; }
                 Thread.sleep(700);
-                s.onActivity(a -> b[0].requestRectangleOnScreen(new Rect(0, 0, b[0].getWidth(), b[0].getHeight()), true));
+                s.main(() -> b[0].requestRectangleOnScreen(new Rect(0, 0, b[0].getWidth(), b[0].getHeight()), true));
                 Thread.sleep(500);
-                finger(b[0], s);
+                finger(b[0]);
                 for (int i = 0; i < 12 && !json(pid).equals(was); i++) Thread.sleep(500);
                 check(c.tool + ": a finger on it puts everything back", json(pid).equals(was), apart(was, json(pid)));
                 if (c.tool.equals("strike_words")) shot("undone");
@@ -195,10 +194,10 @@ public final class JoybotReachTest {
 
     @Test public void withTheStudioOpen() throws Exception {
         String pid = project();
-        try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(new Intent(app, FaditorEditorActivity.class)
+        try (OnScreen<FaditorEditorActivity> sc = OnScreen.open(FaditorEditorActivity.class, new Intent(app, FaditorEditorActivity.class)
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, pid))) {
             Thread.sleep(6000);
-            FaditorEditorActivity a = activity(sc);
+            FaditorEditorActivity a = sc.it;
             for (int i = 0; i < 3 && !a.hasWindowFocus(); i++) {   // the list of missing films (these have none) lies over it
                 MotionEmu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
                 Thread.sleep(1500);
@@ -216,7 +215,7 @@ public final class JoybotReachTest {
                 check(c.tool + ", Studio open: the step has its name", ("Undo " + step).equals(c.undo), step);
                 View b = a.findViewById(R.id.btn_undo);
                 if (!b.isShown()) { check("the Studio's Undo is on screen", false, ""); return; }
-                finger(b, null);
+                finger(b);
                 for (int i = 0; i < 8 && !live(a).equals(was); i++) Thread.sleep(500);
                 check(c.tool + ", Studio open: the Studio's Undo puts everything back", live(a).equals(was), apart(was, live(a)));
             }
@@ -268,7 +267,7 @@ public final class JoybotReachTest {
     }
 
     /** A real touch in its middle. */
-    private static void finger(View b, ActivityScenario<?> s) throws Exception {
+    private static void finger(View b) throws Exception {
         int[] at = new int[2];
         onMain(() -> b.getLocationOnScreen(at));
         long t = SystemClock.uptimeMillis();

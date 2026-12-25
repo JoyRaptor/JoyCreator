@@ -2,6 +2,8 @@
 # computer bridge, the way a connected AI calls it. The family is drawn (nobody real): assets/person/drawn_family.jpg, three
 # people in a park; the same picture lying on its side with a camera's "turn me" note must come out the same.
 # The made pictures are pulled beside the answers.
+# The body model's library is ARM only: on the cloud's x86 emulator the answer is "doesn't work on this phone", nothing is
+# made, and the finding itself is proven on a phone (PeopleFinderPhoneTest).
 . "$HERE_LIB/lib_app.sh"
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
 # the system file picker must be awake before the folder step, or it opens blank (as folder_trash.sh / pack_brush.sh)
@@ -65,6 +67,15 @@ names = [t["name"] for t in rpc("tools/list").get("result", {}).get("tools", [])
 results.append(("PASS" if "cut_out_person" in names else "FAIL") + " listed cut_out_person")
 call("list_library", {"query": "drawn_family"}, expect="drawn_family", name="library_find")
 # nobody named: it says who stands where and makes nothing
+arm = "arm" in subprocess.run(["adb", "shell", "getprop", "ro.product.cpu.abilist"], capture_output=True, text=True, timeout=40).stdout
+print("this device can run the body model: %s" % arm)
+if not arm:
+    call("cut_out_person", {"item": "drawn_family", "who": "middle"}, expect="work on this phone", name="no_model")
+    call("list_library", {"query": "drawn_family person"}, name="nothing_made")
+    call("joybrush_place_picture", {"item": "drawn_family", "place": "all"}, expect="new layer", name="place_photo")
+    with open(f"{out}/result.txt", "w") as f: f.write("\n".join(results) + "\n")
+    print("SUMMARY: %d PASS, %d FAIL; the cut-out itself was not run here" % (sum(x.startswith("PASS") for x in results), sum(x.startswith("FAIL") for x in results)))
+    sys.exit(0)
 call("cut_out_person", {"item": "drawn_family"}, expect=["3 people", "1 at the left", "2 in the middle", "3 at the right", "Nothing is cut yet"], name="who")
 call("cut_out_person", {"item": "drawn_family", "who": "my mom"}, expect="say which one", name="mom_unclear")
 call("cut_out_person", {"item": "drawn_family", "who": "middle", "around": "hearts and stars"},

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The picture viewer (FREE-1). -->
+<resources>
+    <string name="look_cannot_open">دا انځور نشي خلاصېدلی.</string>
+    <!-- %1$d: per cent, for a picture Detect found -->
+    <string name="look_sure">%1$d%% ډاډه</string>
+    <!-- Detect found something but does not say what -->
+    <string name="look_found">وموندل شو</string>
+</resources>

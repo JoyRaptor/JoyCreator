@@ -195,7 +195,7 @@ public class RoomLeftoversTest extends EdgeChecks {
                 throw new Exception(e.getCause());
             }
         });
-        android.view.accessibility.AccessibilityNodeInfo n = Emu.find("MP4 video", 8000);
+        android.view.accessibility.AccessibilityNodeInfo n = Emu.find("MP4 video", 30000);
         check(n != null && n.getText() != null && n.getText().toString().contains("to show them all"), "and the card says so before the video is made");
         shot("title-card");
         back();

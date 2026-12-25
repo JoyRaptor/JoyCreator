@@ -31,7 +31,7 @@ def pick(words):
         time.sleep(1.2)
     if not n:
         return False
-    j.tap_xy(n.cx, n.cy - 60)
+    j.tap_xy(n.cx, n.cy)
     time.sleep(6)
     return True
 

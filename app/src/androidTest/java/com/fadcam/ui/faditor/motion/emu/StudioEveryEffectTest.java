@@ -1,0 +1,592 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Shader;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.view.View;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.R;
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.fx.FxEffectDef;
+import com.fadcam.ui.faditor.fx.FxInstance;
+import com.fadcam.ui.faditor.fx.FxParam;
+import com.fadcam.ui.faditor.fx.FxRegistry;
+import com.fadcam.ui.faditor.fx.FxStack;
+import com.fadcam.ui.faditor.keyframe.Easing;
+import com.fadcam.ui.faditor.keyframe.KeyframeSet;
+import com.fadcam.ui.faditor.model.AdjustmentLayer;
+import com.fadcam.ui.faditor.model.BlendModes;
+import com.fadcam.ui.faditor.model.ChromaKey;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.CompositingSpec;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.model.Transition;
+import com.fadcam.ui.faditor.project.ProjectStorage;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * Every effect, blend, mask, transition and key Studio has: the paused preview against the film's own frame.
+ *
+ * <p>Cases are taken from the app's own lists, so a new effect is looked at without anyone remembering to add it.
+ * Each case has one second of a project of {@link #BATCH} cases on the same kind of object; the editor is opened
+ * once and paused in each. Two pictures are "apart" on the share of a quarter-size picture that differs by more
+ * than 24 levels, and "off" by the mean difference in levels, which also sees a faint tint. A case that changes
+ * nothing in the film is logged as NOTHING. Sheets: columns are cases; rows are untouched film, film, preview.</p>
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StudioEveryEffectTest {
+    private static final int BATCH = 6, CW = 320, CH = 180;
+    private static final long SLOT = 1000, AT = 500;
+    private static final double APART = 0.02, OFF = 4;
+
+    enum On { CLIP, STILL, PIP, PICTURE, TITLE, LAYER }
+
+    /** What a case does to its object: its effects, its mask or key, its blend. */
+    interface Change { void to(FxStack fx, CompositingSpec cs, String[] blend); }
+
+    private static final class Case {
+        final String name;
+        final Change change;
+        Case(String name, Change change) { this.name = name; this.change = change; }
+    }
+
+    private final Context app = MotionEmu.ins().getTargetContext();
+    private final List<String> wrong = new ArrayList<>();
+    private int looked;
+
+    // ── Alone ───────────────────────────────────────────────────────────────
+
+    @Test public void effectsOnAClip() throws Exception { sweep("fx", On.CLIP, effects()); }
+    @Test public void effectsOnAStill() throws Exception { sweep("fx", On.STILL, effects()); }
+    @Test public void effectsOnAPip() throws Exception { sweep("fx", On.PIP, effects()); }
+    @Test public void effectsOnAPicture() throws Exception { sweep("fx", On.PICTURE, effects()); }
+    @Test public void effectsOnATitle() throws Exception { sweep("fx", On.TITLE, effects()); }
+    @Test public void effectsOnALayer() throws Exception { sweep("fx", On.LAYER, effects()); }
+
+    /** Blends of a video, a picture and a title over the film. */
+    @Test public void blendsOfObjects() throws Exception {
+        for (On on : new On[]{On.PIP, On.PICTURE, On.TITLE}) run("blend", on, blends());
+        verdict();
+    }
+
+    /** Blends of a whole effect layer, and of one card inside it. */
+    @Test public void blendsOfLayers() throws Exception {
+        run("blend", On.LAYER, blends());
+        run("card", On.LAYER, cardBlends());
+        verdict();
+    }
+
+    @Test public void masksAndKeys() throws Exception {
+        for (On on : On.values()) {
+            List<Case> all = masks();
+            all.addAll(keys(on));
+            run("cut", on, all);
+        }
+        verdict();
+    }
+
+    @Test public void transitionsFilmToPicture() throws Exception { seams("film-picture", true, false); }
+    @Test public void transitionsPictureToPicture() throws Exception { seams("picture-picture", false, false); }
+    @Test public void transitionsFilmToFilm() throws Exception { seams("film-film", true, true); }
+
+    // ── In pairs ────────────────────────────────────────────────────────────
+
+    /** Each effect with two others under it and over it, so that every kind of pass meets every other. */
+    @Test public void effectPairsOnAClip() throws Exception { sweep("fx2", On.CLIP, effectPairs()); }
+    @Test public void effectPairsOnAPip() throws Exception { sweep("fx2", On.PIP, effectPairs()); }
+    @Test public void effectPairsOnAPicture() throws Exception { sweep("fx2", On.PICTURE, effectPairs()); }
+    @Test public void effectPairsOnATitle() throws Exception { sweep("fx2", On.TITLE, effectPairs()); }
+    @Test public void effectPairsOnALayer() throws Exception { sweep("fx2", On.LAYER, effectPairs()); }
+
+    /** An effect, a mask, a key and a blend, two at a time. */
+    @Test public void mixedPairs() throws Exception {
+        for (On on : On.values()) run("mix", on, mixed(on));
+        verdict();
+    }
+
+    // ── The cases ───────────────────────────────────────────────────────────
+
+    private static List<Case> effects() {
+        List<Case> out = new ArrayList<>();
+        for (FxEffectDef d : FxRegistry.all()) out.add(new Case(d.id, (fx, cs, blend) -> card(fx, d.id)));
+        return out;
+    }
+
+    private static List<Case> effectPairs() {
+        List<FxEffectDef> all = FxRegistry.all();
+        List<Case> out = new ArrayList<>();
+        int n = all.size();
+        for (int step : new int[]{7, 19}) {
+            for (int i = 0; i < n; i++) {
+                String a = all.get(i).id, b = all.get((i + step) % n).id;
+                out.add(new Case(a + "+" + b, (fx, cs, blend) -> { card(fx, a); card(fx, b); }));
+            }
+        }
+        return out;
+    }
+
+    /** The effect with every value that would leave the picture alone moved off its rest. */
+    private static void card(FxStack fx, String id) {
+        FxInstance c = fx.add(id);
+        for (FxParam p : FxRegistry.require(id).params) {
+            if (p.kind != FxParam.Kind.FLOAT) continue;
+            float d = p.defaultScalar();
+            if (d == p.max) c.set(p, d - 0.3f * (p.max - p.min));
+            else if (d == 0f || d == 1f || d == p.min) c.set(p, d + 0.4f * (p.max - d));
+        }
+    }
+
+    private static List<Case> blends() {
+        List<Case> out = new ArrayList<>();
+        for (String mode : BlendModes.ALL) out.add(new Case(mode, (fx, cs, blend) -> blend[0] = mode));
+        return out;
+    }
+
+    private static List<Case> cardBlends() {
+        List<Case> out = new ArrayList<>();
+        for (String mode : BlendModes.ALL) {
+            out.add(new Case(mode, (fx, cs, blend) -> {
+                FxInstance c = fx.add("gradient_fill");
+                c.blendMode = mode;
+                c.opacity = 0.8f;
+            }));
+        }
+        return out;
+    }
+
+    private static CompositingSpec.MaskShape shape(CompositingSpec cs, float x, float y, float w, float h, int mode) {
+        CompositingSpec.MaskShape m = cs.addShape();
+        m.cx = x;
+        m.cy = y;
+        m.w = w;
+        m.h = h;
+        m.mode = mode;
+        return m;
+    }
+
+    private static List<Case> masks() {
+        List<Case> out = new ArrayList<>();
+        out.add(new Case("hole", (fx, cs, b) -> shape(cs, 0.45f, 0.45f, 0.3f, 0.3f, CompositingSpec.MODE_ADD)));
+        out.add(new Case("window", (fx, cs, b) -> {
+            shape(cs, 0.45f, 0.45f, 0.4f, 0.4f, CompositingSpec.MODE_ADD);
+            cs.invertMasks = true;
+        }));
+        out.add(new Case("notch", (fx, cs, b) -> {
+            shape(cs, 0.45f, 0.45f, 0.4f, 0.4f, CompositingSpec.MODE_ADD);
+            shape(cs, 0.5f, 0.5f, 0.15f, 0.2f, CompositingSpec.MODE_SUBTRACT);
+        }));
+        out.add(new Case("both", (fx, cs, b) -> {
+            shape(cs, 0.4f, 0.45f, 0.3f, 0.4f, CompositingSpec.MODE_ADD);
+            shape(cs, 0.5f, 0.5f, 0.3f, 0.3f, CompositingSpec.MODE_INTERSECT);
+        }));
+        out.add(new Case("turned-round", (fx, cs, b) -> {
+            CompositingSpec.MaskShape m = shape(cs, 0.48f, 0.5f, 0.4f, 0.25f, CompositingSpec.MODE_ADD);
+            m.rotationDeg = 30f;
+            m.corner = 1f;
+        }));
+        out.add(new Case("soft", (fx, cs, b) -> {
+            shape(cs, 0.45f, 0.45f, 0.35f, 0.4f, CompositingSpec.MODE_ADD);
+            cs.maskFeather = 0.5f;
+        }));
+        out.add(new Case("soft-window", (fx, cs, b) -> {
+            shape(cs, 0.45f, 0.45f, 0.4f, 0.4f, CompositingSpec.MODE_ADD);
+            cs.maskFeather = 0.5f;
+            cs.invertMasks = true;
+        }));
+        out.add(new Case("one-soft-one-hard", (fx, cs, b) -> {
+            shape(cs, 0.35f, 0.45f, 0.2f, 0.4f, CompositingSpec.MODE_ADD).feather = 0.6f;
+            shape(cs, 0.6f, 0.5f, 0.2f, 0.3f, CompositingSpec.MODE_ADD).feather = 0f;
+        }));
+        return out;
+    }
+
+    private static List<Case> keys(On on) {
+        // The film's block is cream, the art's middle green, the title white: each loses its own colour.
+        int colour = on == On.PICTURE || on == On.STILL ? 0x20C040 : on == On.TITLE ? 0xFFFFFF : 0xF2DA91;
+        List<Case> out = new ArrayList<>();
+        out.add(new Case("key-colour", (fx, cs, b) -> key(cs, ChromaKey.MODE_COLOR, colour, 0.18f, 0.1f, 0f)));
+        out.add(new Case("key-colour-wide", (fx, cs, b) -> key(cs, ChromaKey.MODE_COLOR, colour, 0.4f, 0.4f, 0.15f)));
+        out.add(new Case("key-dark", (fx, cs, b) -> key(cs, ChromaKey.MODE_LUMA_DARK, colour, 0.3f, 0.2f, 0f)));
+        out.add(new Case("key-bright", (fx, cs, b) -> key(cs, ChromaKey.MODE_LUMA_BRIGHT, colour, 0.3f, 0.2f, 0f)));
+        return out;
+    }
+
+    private static void key(CompositingSpec cs, int mode, int colour, float tolerance, float soft, float offset) {
+        cs.keyEnabled = true;
+        cs.keyMode = mode;
+        cs.keyColor = colour;
+        cs.keyTolerance = tolerance;
+        cs.keyFuzziness = soft;
+        cs.keyOffset = offset;
+    }
+
+    private static List<Case> mixed(On on) {
+        String[] some = {"gaussian_blur", "duotone", "kaleidoscope", "halftone", "glow"};
+        String[] modes = {BlendModes.MULTIPLY, BlendModes.SCREEN, BlendModes.DIFFERENCE, BlendModes.LUMINOSITY};
+        List<Case> soft = masks(), keyed = keys(on), out = new ArrayList<>();
+        Case mask = soft.get(5), window = soft.get(1), k = keyed.get(0);
+        for (String id : some) {
+            out.add(new Case(id + "+mask", (fx, cs, b) -> { card(fx, id); mask.change.to(fx, cs, b); }));
+            out.add(new Case(id + "+key", (fx, cs, b) -> { card(fx, id); k.change.to(fx, cs, b); }));
+            for (String mode : modes) out.add(new Case(id + "+" + mode, (fx, cs, b) -> { card(fx, id); b[0] = mode; }));
+        }
+        for (String mode : modes) {
+            out.add(new Case("window+" + mode, (fx, cs, b) -> { window.change.to(fx, cs, b); b[0] = mode; }));
+            out.add(new Case("key+" + mode, (fx, cs, b) -> { k.change.to(fx, cs, b); b[0] = mode; }));
+        }
+        out.add(new Case("mask+key", (fx, cs, b) -> { mask.change.to(fx, cs, b); k.change.to(fx, cs, b); }));
+        return out;
+    }
+
+    // ── Looking ─────────────────────────────────────────────────────────────
+
+    private void sweep(String kind, On on, List<Case> cases) throws Exception {
+        run(kind, on, cases);
+        verdict();
+    }
+
+    private void verdict() {
+        MotionEmu.log("EVERY looked at " + looked + ", wrong " + wrong.size());
+        assertTrue(wrong.size() + " of " + looked + " differ between preview and film:\n" + String.join("\n", wrong),
+                looked > 0 && wrong.isEmpty());
+    }
+
+    private void run(String kind, On on, List<Case> cases) throws Exception {
+        for (int from = 0; from < cases.size(); from += BATCH) {
+            List<Case> some = cases.subList(from, Math.min(cases.size(), from + BATCH));
+            List<String> names = new ArrayList<>();
+            for (Case c : some) names.add(c.name);
+            long[] times = new long[some.size()];
+            for (int i = 0; i < times.length; i++) times[i] = i * SLOT + AT;
+            look(kind + "-" + on.name().toLowerCase(java.util.Locale.ROOT) + "-" + from / BATCH, names,
+                    objects(on, some, true), objects(on, some, false), times);
+        }
+    }
+
+    private void look(String sheet, List<String> names, FaditorProject p, FaditorProject bare, long[] times) throws Exception {
+        int n = times.length;
+        Bitmap[] film = filmed(sheet, p, times), plain = filmed(sheet + " untouched", bare, times), seen = paused(p, times);
+        Bitmap all = Bitmap.createBitmap(n * CW, 3 * CH, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(all);
+        for (int i = 0; i < n; i++) {
+            Bitmap[] rows = {plain[i], film[i], seen[i]};
+            for (int r = 0; r < 3; r++) if (rows[r] != null) c.drawBitmap(rows[r], i * CW, r * CH, null);
+            looked++;
+            String name = sheet + " " + names.get(i);
+            if (film[i] == null || plain[i] == null) {
+                MotionEmu.log("EVERY " + name + ": NOT FILMED");
+                wrong.add(name + ": not filmed");
+                continue;
+            }
+            double apart = MotionFootageTransitionTest.differs(quarter(seen[i]), quarter(film[i])), off = off(seen[i], film[i]);
+            double does = off(film[i], plain[i]), shows = off(seen[i], plain[i]);
+            boolean bad = apart > APART || off > OFF;
+            String line = name + ": apart " + two(apart * 100) + "%, off " + two(off) + "; film changed by " + two(does)
+                    + ", preview by " + two(shows) + (does < 0.5 ? " NOTHING" : "") + (bad ? " WRONG" : "");
+            MotionEmu.log("EVERY " + line);
+            if (bad) wrong.add(line);
+        }
+        MotionEmu.save(all, new File(MotionEmu.dir("every"), sheet + ".png"));
+    }
+
+    private static double two(double v) { return Math.round(v * 100) / 100.0; }
+
+    private static Bitmap quarter(Bitmap b) {
+        return Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, CW / 2, CH / 2, true), CW / 4, CH / 4, true);
+    }
+
+    /** Mean difference of the quarter-size pictures, in levels, over the three colours. */
+    private static double off(Bitmap a, Bitmap b) {
+        Bitmap x = quarter(a), y = quarter(b);
+        int w = x.getWidth(), h = x.getHeight(), n = w * h;
+        int[] p = new int[n], q = new int[n];
+        x.getPixels(p, 0, w, 0, 0, w, h);
+        y.getPixels(q, 0, w, 0, 0, w, h);
+        long sum = 0;
+        for (int i = 0; i < n; i++) {
+            for (int s = 0; s < 24; s += 8) sum += Math.abs(((p[i] >> s) & 255) - ((q[i] >> s) & 255));
+        }
+        return sum / (3.0 * n);
+    }
+
+    /** The film's frames at {@code times}; when the emulator cannot write the whole film, one frame at a time. */
+    private Bitmap[] filmed(String what, FaditorProject p, long[] times) {
+        Bitmap[] out = new Bitmap[times.length];
+        try {
+            File f = KeyframesFilmTest.export(app, p);
+            MediaMetadataRetriever r = new MediaMetadataRetriever();
+            try {
+                r.setDataSource(f.getAbsolutePath());
+                for (int i = 0; i < out.length; i++) {
+                    Bitmap b = r.getFrameAtTime(times[i] * 1000L, MediaMetadataRetriever.OPTION_CLOSEST);
+                    if (b != null) out[i] = MotionOrderParityTest.halved(b);
+                }
+            } finally {
+                r.release();
+            }
+            if (!f.delete()) MotionEmu.log("EVERY could not delete " + f.getName());
+        } catch (Exception | AssertionError e) {
+            MotionEmu.log("EVERY " + what + ": no whole film, " + e);
+        }
+        for (int i = 0; i < out.length; i++) {
+            if (out[i] != null) continue;
+            try {
+                out[i] = MotionOrderParityTest.halved(MotionFootageTransitionTest.render(app, p, times[i]));
+            } catch (Exception | AssertionError e) {
+                MotionEmu.log("EVERY " + what + " at " + times[i] + " ms: no frame, " + e);
+            }
+        }
+        return out;
+    }
+
+    private Bitmap[] paused(FaditorProject p, long[] times) throws Exception {
+        assertTrue("the project saves", new ProjectStorage(app).save(p));
+        Bitmap[] out = new Bitmap[times.length];
+        try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(
+                new Intent(app, FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()))) {
+            AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
+            sc.onActivity(ed::set);
+            Thread.sleep(4000);
+            for (int i = 0; i < times.length; i++) {
+                final long ms = times[i];
+                MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), ms));
+                Thread.sleep(1000);
+                Bitmap last = null;
+                for (int k = 0; k < 10 && out[i] == null; k++) {
+                    Thread.sleep(700);
+                    Bitmap now = MotionOrderParityTest.halved(onScreen(ed.get()));
+                    if (last != null && k > 1 && MotionFootageTransitionTest.differs(now, last) < 0.002) out[i] = now;
+                    last = now;
+                }
+                if (out[i] == null) out[i] = last;
+            }
+        }
+        return out;
+    }
+
+    /** The picture on the screen, whichever view draws it: the live preview's box, or the still picture's. */
+    private static Bitmap onScreen(FaditorEditorActivity a) {
+        int[] at = new int[2], size = new int[2];
+        MotionEmu.ins().runOnMainSync(() -> {
+            View v = a.findViewById(R.id.fx_preview_view);
+            if (v.getWidth() <= 16 || !v.isShown()) {
+                View still = a.findViewById(R.id.image_preview);
+                v = still.getWidth() > 16 && still.isShown() ? still : (View) still.getParent();
+            }
+            v.getLocationOnScreen(at);
+            size[0] = v.getWidth();
+            size[1] = v.getHeight();
+        });
+        int w = size[0], h = size[1];
+        assertTrue("the preview is on screen (" + w + "x" + h + ")", w > 16 && h > 16);
+        if (w * CH > h * CW) w = Math.round(h * CW / (float) CH);
+        else h = Math.round(w * CH / (float) CW);
+        Bitmap screen = MotionEmu.ins().getUiAutomation().takeScreenshot();
+        return Bitmap.createBitmap(screen, at[0] + (size[0] - w) / 2, at[1] + (size[1] - h) / 2, w, h);
+    }
+
+    // ── The projects ────────────────────────────────────────────────────────
+
+    /** One second per case, each on its own object; {@code with} false leaves the same objects untouched. */
+    private FaditorProject objects(On on, List<Case> cases, boolean with) throws Exception {
+        FaditorProject p = new FaditorProject("TEST every " + on + (with ? "" : " untouched"));
+        Timeline tl = p.getTimeline();
+        long all = cases.size() * SLOT;
+        for (int i = 0; i < cases.size(); i++) tl.addClip(on == On.STILL ? still(art(0), SLOT) : film(0, 0, SLOT));
+        if (on == On.LAYER) {   // a layer changes what is under it: the film, a picture and a title
+            tl.addTextOverlay(picture("under", 0, all, 0.45f, 0.3f));
+            tl.addTextOverlay(title("under-words", 0, all, 0.8f));
+            tl.getOrCreateTrackFlags("under").zIndex = 1;
+            tl.getOrCreateTrackFlags("under-words").zIndex = 2;
+        }
+        for (int i = 0; i < cases.size(); i++) {
+            long from = i * SLOT;
+            FxStack fx = new FxStack();
+            CompositingSpec cs = new CompositingSpec();
+            String[] blend = {BlendModes.NORMAL};
+            if (with) cases.get(i).change.to(fx, cs, blend);
+            boolean cut = !cs.isEmpty();
+            switch (on) {
+                case CLIP:
+                case STILL: {
+                    Clip c = tl.getClip(i);
+                    c.setFx(fx);
+                    if (cut) c.setCompositing(cs);
+                    break;
+                }
+                case PIP: {
+                    Clip c = film(0, 0, SLOT);
+                    c.setLayerId("it");
+                    c.setOverlayStartMs(from);
+                    KeyframeSet at = new KeyframeSet();
+                    at.getOrCreate(KeyframeSet.X).put(0, 0.5f, Easing.LINEAR);
+                    at.getOrCreate(KeyframeSet.Y).put(0, 0.5f, Easing.LINEAR);
+                    at.getOrCreate(KeyframeSet.SCALE).put(0, 0.7f, Easing.LINEAR);
+                    c.setOverlayTransform(at);
+                    c.setFx(fx);
+                    if (cut) c.setCompositing(cs);
+                    c.setOverlayBlendMode(blend[0]);
+                    tl.addOverlayClip(c);
+                    break;
+                }
+                case PICTURE:
+                case TITLE: {
+                    TextOverlayItem t = on == On.PICTURE ? picture("it", from, from + SLOT, 0.5f, 0.7f)
+                            : title("it", from, from + SLOT, 0.5f);
+                    t.setFx(fx);
+                    if (cut) t.setCompositing(cs);
+                    t.setOverlayBlendMode(blend[0]);
+                    tl.addTextOverlay(t);
+                    break;
+                }
+                default: {
+                    AdjustmentLayer l = new AdjustmentLayer();
+                    l.setLayerId("it");
+                    l.setStartMs(from);
+                    l.setDurationMs(SLOT);
+                    // A mask or a blend of a layer shows only through what the layer does.
+                    if (with && fx.isEmpty()) fx.add("duotone");
+                    l.setFx(fx);
+                    l.setCompositing(cs);
+                    l.setBlendMode(blend[0]);
+                    tl.addAdjustmentLayer(l);
+                }
+            }
+        }
+        tl.getOrCreateTrackFlags("it").zIndex = 5;
+        p.setTrueLayerOrder(true);
+        return p;
+    }
+
+    /** Every transition once, at a third of its way, on seams of clips of 1400 ms that share 600 ms with the next. */
+    private void seams(String kind, boolean film, boolean onlyFilm) throws Exception {
+        List<Transition> all = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (Transition.Type t : Transition.Type.values()) {
+            if (t == Transition.Type.GL_SHADER) continue;
+            Transition one = new Transition(t, 600, 0);
+            all.add(one);
+            names.add(t.name());
+            if (!one.hasSqueezeChoice()) continue;
+            Transition squeezed = one.copy();
+            squeezed.squeeze = true;
+            all.add(squeezed);
+            names.add(t.name() + "-squeeze");
+        }
+        for (String f : app.getAssets().list("gl_transitions")) {
+            if (!f.endsWith(".glsl")) continue;
+            Transition t = new Transition(Transition.Type.GL_SHADER, 600, 0);
+            t.glTransitionId = f.substring(0, f.length() - 5);
+            all.add(t);
+            names.add(t.glTransitionId);
+        }
+        for (int from = 0; from < all.size(); from += BATCH) {
+            int n = Math.min(all.size() - from, BATCH);
+            long[] times = new long[n];
+            for (int i = 0; i < n; i++) times[i] = 800L * (i + 1) + 200;
+            look("seam-" + kind + "-" + from / BATCH, names.subList(from, from + n),
+                    seam(all.subList(from, from + n), film, onlyFilm, n), seam(null, film, onlyFilm, n), times);
+        }
+        verdict();
+    }
+
+    /** {@code n} seams; without {@code ts} the same clips cut hard where each blend would have ended. */
+    private FaditorProject seam(List<Transition> ts, boolean film, boolean onlyFilm, int n) throws Exception {
+        FaditorProject p = new FaditorProject("TEST seams" + (ts == null ? " cut" : ""));
+        for (int i = 0; i <= n; i++) {
+            long from = ts == null && i > 0 ? 600 : 0, len = 1400 - from;
+            boolean isFilm = film && (onlyFilm || i % 2 == 0);
+            p.getTimeline().addClip(isFilm ? film(i % 2, from, len) : still(art(i % 2), len));
+        }
+        if (ts != null) {
+            for (int i = 0; i < n; i++) {
+                Transition t = ts.get(i).copy();
+                t.clipIndex = i;
+                p.getTimeline().addTransition(t);
+            }
+        }
+        p.setTrueLayerOrder(true);
+        return p;
+    }
+
+    private Clip film(int which, long in, long ms) throws Exception {
+        File f = new File(app.getCacheDir(), "every-film-" + which + ".mp4");
+        if (!f.exists()) MotionFootageTransitionTest.film(f, 640, 360, 60, which == 0);
+        Clip c = new Clip(Uri.fromFile(f), 2000);
+        c.setInPointMs(in);
+        c.setOutPointMs(in + ms);
+        c.setAudioMuted(true);
+        return c;
+    }
+
+    private static Clip still(File art, long ms) {
+        Clip c = new Clip(Uri.fromFile(art), ms);
+        c.setSourceDurationMs(60_000L);
+        c.setImageClip(true);
+        c.setAudioMuted(true);
+        c.setOutPointMs(ms);
+        return c;
+    }
+
+    private TextOverlayItem picture(String lane, long from, long to, float x, float size) throws Exception {
+        TextOverlayItem t = TextOverlayItem.createImage(Uri.fromFile(art(1)).toString(), x, 0.5f, size);
+        t.setLayerId(lane);
+        t.setTimeRange(from, to);
+        t.setCenter(x, 0.5f);
+        return t;
+    }
+
+    private static TextOverlayItem title(String lane, long from, long to, float y) {
+        TextOverlayItem t = new TextOverlayItem("STUDIO", Color.WHITE, 0.5f, y, y == 0.5f ? 0.3f : 0.15f, 0f);
+        t.setLayerId(lane);
+        t.setTimeRange(from, to);
+        return t;
+    }
+
+    /** Drawn art with every kind of thing an effect works on: a ramp, hard edges, strong colours, black and white. */
+    private File art(int which) throws Exception {
+        File f = new File(app.getCacheDir(), "every-art-" + which + ".png");
+        if (f.exists()) return f;
+        Bitmap b = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        q.setShader(new LinearGradient(0, 0, 640, 360, which == 0 ? Color.rgb(20, 30, 90) : Color.rgb(120, 20, 60),
+                which == 0 ? Color.rgb(250, 190, 120) : Color.rgb(120, 220, 250), Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, 640, 360, q);
+        q.setShader(null);
+        q.setColor(Color.rgb(32, 192, 64));
+        c.drawCircle(320, 180, 90, q);
+        q.setColor(Color.rgb(230, 40, 40));
+        c.drawRect(60, 60, 200, 150, q);
+        q.setColor(Color.WHITE);
+        c.drawRect(440, 210, 590, 320, q);
+        q.setColor(Color.BLACK);
+        c.drawRect(480, 240, 550, 290, q);
+        try (FileOutputStream s = new FileOutputStream(f)) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, s);
+        }
+        return f;
+    }
+}

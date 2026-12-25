@@ -82,6 +82,12 @@ class SelectTool(
     var shape: cc.joycreator.joybrush.core.select.SelectShape = cc.joycreator.joybrush.core.select.SelectShape.LASSO
     /** P6 A: the ＋ chip. */
     var addArmed = false
+        set(value) { field = value; if (value) cutArmed = false }
+    /** DAY-5: the − chip: loops cut out of the paint selected. */
+    var cutArmed = false
+        set(value) { field = value; if (value) addArmed = false }
+    /** Loops change the paint selected instead of starting a new one, inside its box too. */
+    val reshaping: Boolean get() = (addArmed || cutArmed) && state.current is SelectionState.Pixels
     /** JB-FINGERS: what a stroke with the pen's button down does: selects (null), pushes lines (true), nothing (false). */
     var penButtonNudges: Boolean? = null
     /** A finger held still has a job of the person's own (their last tool), so it lifts no crosshair. */
@@ -133,6 +139,20 @@ class SelectTool(
         }
         return out
     }
+
+    /** DAY-5: how many points of [loopScreen] each of its pieces has, with the one that closes it; the steps between are not drawn. */
+    fun loopPieces(): List<IntRange> {
+        val s = state.current as? SelectionState.Pixels ?: return emptyList()
+        if (piecesOf !== s.loop) {
+            piecesOf = s.loop
+            var at = 0
+            pieces = cc.joycreator.joybrush.core.select.LoopShapes.contours(s.loop).mapIndexed { i, c ->
+                (at until at + c.size).also { at += c.size + if (i == 0) 1 else 2 } }
+        }
+        return pieces
+    }
+    private var piecesOf: List<Pt>? = null
+    private var pieces: List<IntRange> = emptyList()
 
     /** A paint selection's loop in screen px, following the box while it moves (the marching ants); null otherwise. */
     fun loopScreen(): FloatArray? {
@@ -227,7 +247,7 @@ class SelectTool(
         override val fingerHoldSelects get() = this@SelectTool.fingerHoldSelects
         override val penButtonNudges get() = this@SelectTool.penButtonNudges
         override val crosshair get() = this@SelectTool.crosshair && !this@SelectTool.fingerHoldTaken && (this@SelectTool.selectToolInHand || this@SelectTool.fingerHoldSelects)
-        override val addArmed get() = this@SelectTool.addArmed
+        override val addArmed get() = this@SelectTool.addArmed || this@SelectTool.cutArmed
         override fun onTip(x: Float, y: Float) = tipAt(x, y) != null
     }
 
@@ -238,7 +258,7 @@ class SelectTool(
      * A tap the box took on its BODY and never moved (the box owns body contacts so a drag can move the selection): it
      * picks exactly as a tap anywhere else does, so tapping a selected line again gives the one under it (D3).
      */
-    fun tapFromBox(x: Float, y: Float) = intents.tap(x, y, addArmed)
+    fun tapFromBox(x: Float, y: Float) = intents.tap(x, y, addArmed || cutArmed)
 
     // ── CanvasTool ──
 
@@ -706,6 +726,18 @@ class SelectTool(
 
     /** Replace the current selection with the active layer's pickable lines not already selected. */
     fun invertSelection(): Boolean {
+        (state.current as? SelectionState.Pixels)?.let { s ->
+            // DAY-5: the rest of the page's paint on this layer.
+            val page = host.pageBox() ?: return false
+            val edge = listOf(Pt(page.x.toDouble(), page.y.toDouble()), Pt((page.x + page.w).toDouble(), page.y.toDouble()),
+                Pt((page.x + page.w).toDouble(), (page.y + page.h).toDouble()), Pt(page.x.toDouble(), (page.y + page.h).toDouble()))
+            if (refusePixelMask(edge)) return false
+            val rest = cc.joycreator.joybrush.core.select.LoopShapes.rest(s.loop, page)
+            if (rest.size < 3) { host.toast("All of the page is selected."); return false }
+            state.adoptPixels(rest, s.reading)
+            onSelectionChanged()
+            return state.current is SelectionState.Pixels
+        }
         val selected = (state.current as? SelectionState.Lines)?.ids.orEmpty()
         val remaining = activeLines().filter { (state.pickLocked || !it.locked) && it.address !in selected }
             .map { it.address }
@@ -910,7 +942,7 @@ class SelectTool(
             val points = shape.loop(drag)
             lassoScreen = null
             glowIds = emptyList()
-            if (state.loop(toDoc(points), geometries(activeLines()), geometries(lines), SelectionState.Reading(), adding)) onSelectionChanged()
+            if (state.loop(toDoc(points), geometries(activeLines()), geometries(lines), SelectionState.Reading(), adding, cutArmed)) onSelectionChanged()
             else listener?.overlayChanged()
         }
 
@@ -1004,6 +1036,7 @@ class SelectTool(
     private fun onSelectionChanged(pick: CountPick? = null, order: List<LineAddress> = emptyList(), session: CountSession? = null,
                                    keepDeletedForUndo: Boolean = false) {
         if (!keepDeletedForUndo) deletedForUndo = null
+        if (state.current !is SelectionState.Pixels) cutArmed = false
         wholePicture = nextIsWhole && state.current is SelectionState.Pixels; nextIsWhole = false
         selectedEpoch = host.selectionEpoch
         beforeNudge = emptyList()

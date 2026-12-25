@@ -63,6 +63,8 @@ enum class JbIcon(val path: String, private val evenOdd: Boolean = false) {
     WEIGHT("M4 5H20V6.2H4ZM4 10.4H20V12.8H4ZM4 16.4H20V20H4Z"),
     /** JB-5.20e: Add. */
     PLUS("M10.8 4.5H13.2V10.8H19.5V13.2H13.2V19.5H10.8V13.2H4.5V10.8H10.8Z"),
+    /** DAY-5: Cut from what is selected. */
+    MINUS("M4.5 10.8H19.5V13.2H4.5Z"),
     /** JB-5.20e: Back to the box. */
     BOX("M6 5.4H18V6.6H6ZM6 17.4H18V18.6H6ZM5.4 6H6.6V18H5.4ZM17.4 6H18.6V18H17.4ZM3.6 6A2.4 2.4 0 1 0 8.4 6A2.4 2.4 0 1 0 3.6 6ZM15.6 6A2.4 2.4 0 1 0 20.4 6A2.4 2.4 0 1 0 15.6 6ZM15.6 18A2.4 2.4 0 1 0 20.4 18A2.4 2.4 0 1 0 15.6 18ZM3.6 18A2.4 2.4 0 1 0 8.4 18A2.4 2.4 0 1 0 3.6 18Z"),
     /** JB-5.20e: Only lines inside the loop: a loop around a whole line. */

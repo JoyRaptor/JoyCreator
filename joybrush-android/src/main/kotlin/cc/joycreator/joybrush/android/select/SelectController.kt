@@ -286,6 +286,8 @@ class SelectController(
         }
         // A finger that nudges pushes the line itself, not the box round it.
         if (!pen && tool.fingerNudges && !tool.selectToolInHand && hit == SelectRouter.BoxHit.BODY && tool.selection is SelectionState.Lines) return false
+        // DAY-5: adding to the paint selected or cutting from it, a drag inside the box draws the loop.
+        if (tool.reshaping && hit == SelectRouter.BoxHit.BODY && tool.selectToolInHand) return false
         val takes = SelectRouter.boxTakes(hit, if (pen) SelectRouter.Kind.PEN else SelectRouter.Kind.FINGER, button, tool.selectToolInHand)
         // A body contact the box takes may be a TAP: the box host hands an unmoved one back to the picker (D3 cycling).
         if (takes && hit == SelectRouter.BoxHit.BODY && (pen || tool.fingerSelects)) {
@@ -366,6 +368,7 @@ class SelectController(
             allLayers = reading?.allLayers == true,
             keepWeights = tool.keepWeights,
             addArmed = tool.addArmed,
+            cutArmed = tool.cutArmed,
             offerAdd = picks.plusChip,
             nudging = tool.nudging,
             ringDp = tool.nudgeRadiusDp,
@@ -594,6 +597,7 @@ class SelectController(
             item(JbIcon.TEXT, kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_menu),
                 kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_menu_label)) { dressPaint() }
         }
+        if (s is SelectionState.Pixels) item(null, "Select the rest", "Everything on this layer but what is selected now") { tool.invertSelection(); refresh() }
         if (s is SelectionState.Pixels) item(JbIcon.BRUSH, "Make editable lines",
             "Trace the selected paint into editable lines on this layer (they replace the paint; one Undo brings it back)") { makeEditableLines(s) }
         if (s is SelectionState.Lines) {
@@ -1015,6 +1019,7 @@ class SelectController(
         override fun allLayers(all: Boolean) { tool.reread(reading().copy(take = SelectionState.Take.LINES, allLayers = all)) }
         override fun keepWeights(keep: Boolean) { tool.keepWeights = keep; refresh() }
         override fun add(on: Boolean) { tool.addArmed = on; refresh() }
+        override fun cut(on: Boolean) { tool.cutArmed = on; refresh() }
         override fun ringSize(dp: Float) { tool.nudgeRadiusDp = dp; overlay.invalidate() }
         override fun backToBox() { tool.nudging = false; refresh() }
         override fun done() { tool.end() }

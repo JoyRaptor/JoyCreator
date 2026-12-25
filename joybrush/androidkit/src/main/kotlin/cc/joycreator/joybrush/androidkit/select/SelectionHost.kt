@@ -118,6 +118,9 @@ interface SelectionHost {
     /** Whether [hit] is on the layer in the hand, or is the page itself: a tap to let go of a picture does not pick those. */
     fun isBackdrop(hit: cc.joycreator.joybrush.core.select.PaintHit): Boolean = false
 
+    /** DAY-5: the page, for selecting everything but what is selected; null = this host has none. */
+    fun pageBox(): cc.joycreator.joybrush.core.doc.RectPx? = null
+
     /** H4: a brush stroke that starts inside paints only inside, weighted by coverage. Null = no clip. */
     var paintClip: SelectionMask?
 

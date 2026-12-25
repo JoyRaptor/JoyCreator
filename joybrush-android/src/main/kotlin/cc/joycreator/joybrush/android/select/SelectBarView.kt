@@ -27,6 +27,7 @@ class SelectBarView(private val kit: ChromeKit, private val chips: Chips) : Line
         fun allLayers(all: Boolean)
         fun keepWeights(keep: Boolean)
         fun add(on: Boolean)
+        fun cut(on: Boolean) {}
         fun ringSize(dp: Float)
         fun backToBox()
         /** Done: end the selection. Tapping empty paper does the same, but nobody finds that alone. */
@@ -43,6 +44,8 @@ class SelectBarView(private val kit: ChromeKit, private val chips: Chips) : Line
         val allLayers: Boolean,
         val keepWeights: Boolean,
         val addArmed: Boolean,
+        /** DAY-5: the − chip, for paint. */
+        val cutArmed: Boolean = false,
         /** P6 A: the ＋ chip is offered. */
         val offerAdd: Boolean,
         val nudging: Boolean,
@@ -108,6 +111,10 @@ class SelectBarView(private val kit: ChromeKit, private val chips: Chips) : Line
             chip(if (m.keepWeights) JbIcon.KEEP_WEIGHTS else JbIcon.SCALE_WEIGHTS, null, m.keepWeights,
                 "Keep line thickness when you resize, or let it grow and shrink with the box") { chips.keepWeights(!m.keepWeights) }
             if (m.offerAdd) chip(JbIcon.PLUS, null, m.addArmed, "Add: taps, loops, the crosshair, fan and count add lines, or remove ones already selected") { chips.add(!m.addArmed) }
+        }
+        if (!m.lines && m.offerAdd) {
+            chip(JbIcon.PLUS, null, m.addArmed, "Add: another loop joins the paint selected") { chips.add(!m.addArmed) }
+            chip(JbIcon.MINUS, null, m.cutArmed, "Cut: a loop takes its piece out of the paint selected") { chips.cut(!m.cutArmed) }
         }
         chip(JbIcon.DONE, null, false, "Done: let go of the selection (tapping empty paper does too)") { chips.done() }
         repaint()

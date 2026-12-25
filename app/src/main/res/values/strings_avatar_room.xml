@@ -844,6 +844,8 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_not_saved_folder">“%1$s” is not saved yet. Choose your Joy Creator folder first.</string>
     <!-- a permission said no to -->
     <string name="avatar_no_camera">Joy Creator may not use the camera, so your face cannot move the character.</string>
+    <string name="avatar_call_kept">A call has the microphone. Your recording is kept up to here.</string>
+    <string name="avatar_call_mic">A call has the microphone, so Mic is off.</string>
     <string name="avatar_no_mic">Joy Creator may not use the microphone, so your voice cannot move the mouth.</string>
     <string name="avatar_perm_settings">Open settings</string>
 </resources>

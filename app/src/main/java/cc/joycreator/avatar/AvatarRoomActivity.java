@@ -130,6 +130,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private float[] voiceOpen;
     private String[] voiceVis;
     private long voiceStart;
+    private int voiceAsk;                                                 // counts what was asked of the voice file: an answer to an older question is dropped
+    private com.fadcam.ui.faditor.waveform.PcmSidecar.Handle voicePcm;    // its sound, for the take's voice when a pass is recorded over it
+    private int voiceFed = -1;                                            // how far a pass has it (-1: no pass yet)
     private double testMouth;                                          // Try: talk, on Set up
     private boolean lidsShown;                                         // Show the lids on the eye card (Set up): the invisible lids drawn as shapes
     private final double[] testLid = new double[3];                    // Try: relaxed, angry / sad, cheery on the eye card (Set up)
@@ -1751,6 +1754,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return posingShape != null && inHand != null && stageIndex == 0 ? posingShape : null;
     }
 
+    private boolean hasShape(String nodeId, String shapeId) {
+        CharacterDoc.Node n = nodeId == null || character == null ? null : character.find(nodeId);
+        org.json.JSONArray all = n == null ? null : n.json.optJSONArray("shapes");
+        for (int i = 0; all != null && i < all.length(); i++) if (all.optJSONObject(i) != null && shapeId.equals(all.optJSONObject(i).optString("id"))) return true;
+        return false;
+    }
+
     @Override
     public void poseShape(String shapeId) {
         posingShape = shapeId;
@@ -3046,6 +3056,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stage.setSelected(inHand);
         layers.show(d, inHand);
         showRail(d);
+        if (posingShape != null && !hasShape(inHand, posingShape)) {   // the shape being posed went with an Undo: its pins go too
+            posingShape = null;
+            pushShapes();
+            refreshPins();
+        }
         parts.show(d, inHand, stageIndex);
         paintUndo();
         if (landmarks != null) landmarks.refresh(d);
@@ -3109,6 +3124,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void toggleMic() {
         if (inputs.micOn()) {
+            stopVoice();                                        // (a voice file drives the same mouth)
             micOff();
             return;
         }
@@ -3121,6 +3137,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private void micOn() {
+        voiceAsk++;                                             // a voice file still being read does not start over the microphone
         if (mic == null) mic = new com.fadcam.ui.faditor.avatar.MicVisemeSource();
         mic.setPcmTap((s, n, r) -> voiceCap.block(s, n, r, System.nanoTime()));          // what it hears in a pass becomes the take's voice
         cc.joycreator.avatar.perform.LipProfile lips = cc.joycreator.avatar.perform.LipProfileStore.load(this);   // P048: the person's own sounds, if they made them
@@ -3184,6 +3201,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void startVoice(final Uri uri) {
         stopVoice();
         micOff();
+        final int ask = voiceAsk;
         JoyFolderHome.io().execute(() -> {
             long ms = 0;
             try {
@@ -3197,12 +3215,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
             final int n = (int) Math.min(Take.FPS * 600L, Math.ceil(ms / 1000.0 * Take.FPS) + 1);
             main.post(() -> {
+                if (ask != voiceAsk) return;                     // (left the room, or another sound was asked for meanwhile)
                 if (isFinishing() || n < 2) {
                     JoyToast.error(this, R.string.avatar_voice_none, Toast.LENGTH_LONG).show();
                     return;
                 }
                 cc.joycreator.avatar.studio.SoundLips.read(this, uri, t -> t, n, res -> {
-                    if (isFinishing()) return;
+                    if (isFinishing() || ask != voiceAsk) return;
                     if (res == null) {
                         JoyToast.error(this, R.string.avatar_voice_none, Toast.LENGTH_LONG).show();
                         return;
@@ -3214,6 +3233,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                         voiceOpen = (float[]) res[0];
                         voiceVis = (String[]) res[1];
                         voicePlayer = mp;
+                        voicePcm = com.fadcam.ui.faditor.waveform.PcmSidecar.open(this, uri);
+                        voiceFed = -1;
                         inputs.mic(true);
                         voiceStart = android.os.SystemClock.uptimeMillis();
                         mp.start();
@@ -3227,6 +3248,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private void stopVoice() {
+        voiceAsk++;
+        voiceHushed = false;
+        voicePcm = null;
         if (voicePlayer == null) return;
         try {
             voicePlayer.release();
@@ -3237,6 +3261,85 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         voiceOpen = null;
         voiceVis = null;
         inputs.mic(false);
+    }
+
+    /** A pass recorded while a voice file talks keeps the file's sound as the take's voice, as it keeps the microphone's. */
+    private void feedVoice() {
+        if (voicePcm == null || !inputs.recorder.recording()) {
+            voiceFed = -1;
+            return;
+        }
+        final int rate = com.fadcam.ui.faditor.waveform.PcmSidecar.RATE;
+        int to = Math.min(voicePcm.frames, (int) ((android.os.SystemClock.uptimeMillis() - voiceStart) * rate / 1000L));
+        if (voiceFed < 0) voiceFed = to;
+        if (to <= voiceFed) return;
+        short[] s = new short[to - voiceFed];
+        for (int i = 0; i < s.length; i++) s[i] = (short) Math.max(-32768, Math.min(32767, Math.round(voicePcm.frameAt(voiceFed + i) * 32767f)));
+        voiceFed = to;
+        voiceCap.block(s, s.length, rate, System.nanoTime());
+    }
+
+    // ── the phone's sound: a call, an alarm, another player ─────────────────────────────────────────
+
+    private com.fadcam.vislab.audio.SoundTurn soundTurn;
+    /** A call stopped the voice file, or the take (each goes on after it). */
+    private boolean voiceHushed, takeHushed;
+    private int callTick;
+
+    /** Every frame: the room holds the phone's sound while it has something to say, and lets go of the microphone when a call has it. */
+    private void soundTurnFrame() {
+        boolean takeTalks = inputs.recorder.playing() && !inputs.recorder.recording() && takeVoicePlayer.sounding();
+        boolean talks = voicePlayer != null || takeTalks || (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.sounding());
+        if (soundTurn == null && talks) soundTurn = new com.fadcam.vislab.audio.SoundTurn(this, new com.fadcam.vislab.audio.SoundTurn.Listener() {
+            @Override
+            public void hush(boolean on) {
+                hushVoices(on);
+            }
+
+            @Override
+            public void lost() {
+                hushVoices(true);
+                stopVoice();
+                takeHushed = false;
+                performPanel.tick();
+            }
+        });
+        if (talks) soundTurn.take();
+        else if (soundTurn != null && !soundTurn.hushed() && !inputs.recorder.playing()) soundTurn.give();   // (playing: between two rounds of the loop it is still ours)
+        if (inputs.micOn() && voicePlayer == null && callTick++ % 20 == 0) {
+            int mode = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).getMode();
+            if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) callHasMic();
+        }
+    }
+
+    private void hushVoices(boolean on) {
+        if (on) {
+            takeHushed = inputs.recorder.playing() && !inputs.recorder.recording();
+            if (takeHushed) inputs.recorder.stop();
+            if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.sounding()) sceneRoom.stopAll();
+            if (voicePlayer != null && !voiceHushed) {
+                voicePlayer.pause();
+                voiceHushed = true;
+                if (inputs.recorder.recording()) endRecord();       // (a pass over a sound that stopped: kept up to here)
+            }
+        } else {
+            if (takeHushed && !inputs.recorder.playing() && !inputs.recorder.recording()) inputs.recorder.play();
+            takeHushed = false;
+            if (voiceHushed && voicePlayer != null) {
+                voiceStart = android.os.SystemClock.uptimeMillis() - voicePlayer.getCurrentPosition();
+                voicePlayer.start();
+            }
+            voiceHushed = false;
+        }
+        performPanel.tick();
+    }
+
+    /** Android gives a call the microphone and everyone else silence: the pass is kept up to here instead of going on without a voice. */
+    private void callHasMic() {
+        boolean pass = inputs.recorder.recording();
+        if (pass) endRecord();
+        micOff();
+        JoyToast.makeText(this, pass ? R.string.avatar_call_kept : R.string.avatar_call_mic, Toast.LENGTH_LONG).show();
     }
 
     @Override
@@ -4011,6 +4114,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             double dt = lastFrameNs == 0 ? 1 / 60.0 : Math.min(0.1, (ns - lastFrameNs) / 1e9);
             lastFrameNs = ns;
             frame(dt);
+            soundTurnFrame();
             android.view.Choreographer.getInstance().postFrameCallback(this);
         }
     };
@@ -4138,8 +4242,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (voicePlayer != null) {                                       // a sound is playing: the mouth is its mouth
             int fi = (int) ((android.os.SystemClock.uptimeMillis() - voiceStart) * Take.FPS / 1000L);
-            if (voiceOpen == null || fi >= voiceOpen.length || !voicePlayer.isPlaying()) stopVoice();
-            else inputs.micHeard(voiceOpen[fi], voiceVis[fi]);
+            if (voiceHushed) inputs.micHeard(0, "Neutral");           // waiting for a call to end
+            else if (voiceOpen == null || fi >= voiceOpen.length || !voicePlayer.isPlaying()) stopVoice();
+            else {
+                inputs.micHeard(voiceOpen[fi], voiceVis[fi]);
+                feedVoice();
+            }
         } else if (inputs.micOn() && mic != null) {
             float db = mic.currentAudioDb();
             int cls = mic.currentVisemeClassIndex();
@@ -4935,6 +5043,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stopVoice();                                            // and a sound stops
         takeVoicePlayer.release();                              // the take's voice too
         if (sceneRoom != null) sceneRoom.releaseVoices();       // and the other characters' in a scene
+        takeHushed = false;
+        if (soundTurn != null) soundTurn.give();                // others may have the phone's sound
         faceOff();                                              // and so does the camera's
         if (inputs.recorder.recording()) endRecord();          // leaving the room ends a pass; nothing keeps listening
         main.removeCallbacks(autosave);

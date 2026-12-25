@@ -127,6 +127,7 @@ public class ToastOnTopTest extends EdgeChecks {
         ui(() -> { JoyToast.done(d.getContext(), "Said as it closed", JoyToast.LENGTH_LONG).show(); d.dismiss(); return null; });
         Emu.sleep(900);
         check(up("Said as it closed") != null, "(4) the message outlives its sheet");
+        check(inScreen(), "(4) and with nothing left open it is part of the screen again");
         shot("4-sheet-closed");
         gone("(4)");
     }

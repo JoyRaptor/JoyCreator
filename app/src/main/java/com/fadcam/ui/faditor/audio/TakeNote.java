@@ -22,22 +22,22 @@ public final class TakeNote {
     private static final String END = ".take", FIRST = "joy take 1";
 
     @NonNull public final File wav;
-    /** Where on the timeline it begins, and how much of its start comes before that. */
-    public final long offsetMs, inMs;
+    /** Where the playhead was, and how much later than the voice the film began ({@link TakeClock}). */
+    public final long startMs, apartMs;
 
-    private TakeNote(File wav, long offsetMs, long inMs) {
+    private TakeNote(File wav, long startMs, long apartMs) {
         this.wav = wav;
-        this.offsetMs = offsetMs;
-        this.inMs = inMs;
+        this.startMs = startMs;
+        this.apartMs = apartMs;
     }
 
     private static File of(File wav) { return new File(wav.getPath() + END); }
 
-    public static void write(@NonNull File wav, @NonNull String projectId, long offsetMs, long inMs) throws IOException {
+    public static void write(@NonNull File wav, @NonNull String projectId, long startMs, long apartMs) throws IOException {
         File to = of(wav), fresh = new File(to.getPath() + ".new");   // the old note stays until the new one is whole: the phone may be full
         try {
             try (FileOutputStream o = new FileOutputStream(fresh)) {
-                o.write((FIRST + "\n" + projectId + "\n" + offsetMs + "\n" + inMs + "\n").getBytes(StandardCharsets.UTF_8));
+                o.write((FIRST + "\n" + projectId + "\n" + startMs + "\n" + apartMs + "\n").getBytes(StandardCharsets.UTF_8));
                 o.getFD().sync();
             }
             if (!fresh.renameTo(to) && !(to.delete() && fresh.renameTo(to))) throw new IOException("no note beside " + wav.getName());
@@ -73,7 +73,7 @@ public final class TakeNote {
         try (InputStream in = new FileInputStream(note)) {
             String[] l = new String(b, 0, Math.max(0, in.read(b)), StandardCharsets.UTF_8).split("\n");
             if (l.length < 4 || !FIRST.equals(l[0]) || !projectId.equals(l[1])) return null;
-            return new TakeNote(wav, Math.max(0, Long.parseLong(l[2])), Math.max(0, Long.parseLong(l[3])));
+            return new TakeNote(wav, Math.max(0, Long.parseLong(l[2])), Long.parseLong(l[3]));
         } catch (IOException | NumberFormatException e) {
             return null;
         }

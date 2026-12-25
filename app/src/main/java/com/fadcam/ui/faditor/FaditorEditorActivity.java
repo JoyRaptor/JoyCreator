@@ -58928,7 +58928,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.error(this, getString(R.string.voice_take_no_room), android.widget.Toast.LENGTH_LONG).show();
             return;
         }
-        if (!projectStorage.exists(project.getId())) saveProjectNow();   // a take the app is killed in is found again through its project
+        if (!projectStorage.exists(project.getId())) saveProjectNow();   // as it is, nothing to undo: a take the app is killed in is found again through its project
         // W1-P014: into an empty project there is nothing to mute, and nothing to say about it.
         final boolean somethingPlays = !project.getTimeline().hasNothing();
         com.fadcam.ui.faditor.audio.VoiceTake take = new com.fadcam.ui.faditor.audio.VoiceTake(this, new com.fadcam.ui.faditor.audio.VoiceTake.Host() {
@@ -59039,7 +59039,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** Saves at once; the note that would bring the take back goes when the project on the disk has it. */
     private void saveVoiceTake(@NonNull java.io.File wav) {
-        saveProjectNow();
+        saveProjectNow();   // the undo step is addVoiceTake's
         final ProjectStorage storage = projectStorage;
         com.fadcam.ui.faditor.audio.VoiceTake.saved(wav, new java.io.File(storage.projectDir(project.getId()), ProjectStorage.PROJECT_FILE), storage::flushPendingWrites);
     }

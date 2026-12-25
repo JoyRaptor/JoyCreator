@@ -35,23 +35,21 @@ exports a film and compares it with the paused preview at four moments: top row 
 - A move is `setTimeRange` / `moveOverlayTo` / `setStartMs`; a trim is `placeTimeRange` / `trimStartMs`. Never use one for the other.
 - `CompositeExportOverlay` redraws a title only when `TextOverlayItem.momentStamp` changes: a new property with keys must be in it.
 
-## After the restart (12-24, 11:50): messy film, then transitions
+## The messy film, transitions and slowed clips (12-24, landed 7ed7f45988)
 
-Branch `claude/messy-lanes`, code at 58082b42d5 (base joy-creator 9f202624e0). **Nothing of this is landed.**
-
-- **Done, on the branch:** `StudioMessyFilmTest` (`messy`: six long random edits, each undone, redone, saved and reopened) and
-  `StudioCutShortTest` (`cutshort`: a call, a turn, leaving, during ten drags; 3 of 3 in run 51606808047, but "putting a clip
-  elsewhere" only scrolled there, so that one is unproven). Red without the fixes: run 51606706070, 6 of 6 fail.
-  Fixes to 83238e75b9: Studio suite 437/0 (51614960764); `messy` still 4 of 6 failing (51614882390).
-- **Half done:** 58082b42d5 fixes what that run found: lanes come back with Undo, the black tail is measured last, cut halves
-  rejoin their group on Redo, no layer lands on another. Not proven yet.
-- **Cloud runs to read:** 51626189298 and 51626190412 (`messy` and the Studio suite on 58082b42d5; the log's name says which);
-  51615138400 (`messy` on 12e4541328: older fixes, but the first with the exported film against the paused preview: grep `FILM`).
-- **Next:** 1. Owner's answer 12-24, ahead of the hunt: a tap selects a transition, a double-tap opens its card and closes it
-  again, by the shared `DoubleTapDrawer` path (agree with studio-bugs, whose timing fix lands first); hold as for other objects if
-  it makes sense; easy to hit zoomed out without stealing the clips' taps; reader actions and hover labels match; test first;
-  before/after picture in the shared notes. Not started. 2. Read the runs, fix the rest, rebase, `defaultDebug`, land, records.
-  3. `StudioReaderTest.trimsTransitionsAndSwitches` hangs on closing in the avatar-emulator workflow (51600749138, reported by the
-  ACC-1h session): something may redraw for ever after "Change the kind"; `TransitionPreviewCardView` is the first to look at, not
-  yet looked into. ACC-1h renames `TimelineAccess.Stop.key` to `Stop.id`.
-- **For the owner, not built:** deleting a clip in gap mode leaves its linked partner, while ripple mode asks about both.
+- **Messy film** (`StudioMessyFilmTest`, motion-emu `messy`): six long random edits, every act undone, redone, saved and reopened. All
+  six 0 wrong (run 51669682860); the two exported ones match the paused preview at 16 of 16 moments. It found and fixed: Undo of a removed effect
+  layer closed Studio; lanes, lengths, the black tail, groups and riders did not come back exactly; a copy was lost on Redo; a cut could
+  land in the wrong clip where clips overlap; what rode a clip deleted in gap mode was left behind.
+- **Cut short** (`StudioCutShortTest`, `cutshort`): a call, a turn or leaving halfway through a drag. "Putting a clip elsewhere" only
+  scrolled there: that one is unproven.
+- **Export** (`StudioMessyExportTest`, `messyexport`): a film clip at another speed whose own sound is not used (muted, or filmed
+  without any) got silence as long as its source. Slowed, the export never ended (error after 5 minutes); sped up, all later film sound was
+  late (2 s after a 4 s clip at 2x). `ExportManager.paceSilence` puts the speed on the silence.
+- **Transitions** (`StudioTransitionTapTest`, `transitions`): a tap selects, a double-tap opens its card and the next closes it, an open drawer
+  follows, a kind tapped there changes that one, a length reads "0.6 s" (was 00:00). `TransitionTouch` finds it zoomed out and leaves each
+  clip two thirds of itself. A hold does nothing: it belongs to its two clips. [Before and after](../screens/transition-tap-20261224/before-after.png).
+- **Gap mode** asks about a linked partner as ripple mode does; one Undo brings back both and the link.
+- **At rest:** 45 hidden cards of the transitions bar moved all the time, so Studio never counted as idle (a reader test hung on it). They
+  drew nothing: 66 ms of processor in 5 s, now 2. No large battery cost was there.
+- Studio suite 443/0; `twotaps` 51675762375, `reader` 51677741929. Not run on a phone.

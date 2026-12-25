@@ -34,6 +34,15 @@ public class LargeFileNoteTest {
         root.later.run();
         JoyBanner.press.run();
         check("no Joybot on the screen: nothing happens", bot.taps == 1);
+        for (int how = 0; how < 2; how++) {
+            Activity left = new Activity();
+            JoyBanner.press = null;
+            LargeFileNote.show(left, root, "x", () -> bot);
+            left.finishing = how == 0;
+            left.destroyed = how == 1;
+            root.later.run();
+            check("Studio " + (how == 0 ? "left" : "gone") + " before it is due: no banner", JoyBanner.press == null);
+        }
         System.out.println(fails == 0 ? "LargeFileNoteTest: all passed" : "LargeFileNoteTest: " + fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

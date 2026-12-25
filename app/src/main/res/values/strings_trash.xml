@@ -88,7 +88,8 @@
         <item quantity="one">Restored %d item.</item>
         <item quantity="other">Restored %d items.</item>
     </plurals>
-    <string name="trash_done_restored_part">Restored %1$d of %2$d. The rest couldn\'t be restored.</string>
+    <!-- store-legal: new English 12-25 ("still in the Trash"); the other languages still have the shorter words -->
+    <string name="trash_done_restored_part">Restored %1$d of %2$d. The rest couldn\'t be restored and is still in the Trash.</string>
     <!-- LIB-HUNT: put back, but under another name, or not in its own folder. %2$s is the new name -->
     <plurals name="trash_back_renamed">
         <item quantity="one">Its old name was taken, so it is called “%2$s” now.</item>
@@ -98,6 +99,7 @@
         <item quantity="one">Its folder couldn\'t be made again, so it is at the top of your Joy Creator folder.</item>
         <item quantity="other">%1$d are at the top of your Joy Creator folder, because their own folder couldn\'t be made again.</item>
     </plurals>
+    <!-- store-legal: new 12-25, English only so far -->
     <plurals name="trash_back_top_outside">
         <item quantity="one">Its old folder can\'t be reached, so it is at the top of your recordings folder.</item>
         <item quantity="other">%1$d are at the top of your recordings folder, because their old folder can\'t be reached.</item>

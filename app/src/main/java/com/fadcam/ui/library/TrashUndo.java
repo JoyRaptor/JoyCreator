@@ -30,14 +30,22 @@ public final class TrashUndo {
     /**
      * The same, but only what went in from the moment the move began ({@code from}) to when it ended ({@code to}). Another move can
      * be waiting behind this one and be done before the Trash is read again; and a Trash that did not answer before the move would
-     * make everything in it look new (12-25). {@code late}: what may still come after the end (a project's copy follows it).
+     * make everything in it look new (12-25). {@code late}: where the move's own things lay in the folder that come into the Trash
+     * after its end (a project's copy). One that cannot be told from another stays in the Trash: no Undo is better than a wrong one.
      */
     @NonNull
     public static List<TrashItem> added(@Nullable Collection<TrashItem> before, @Nullable Collection<TrashItem> after,
-                                        long from, long to, @NonNull Predicate<TrashItem> late) {
-        List<TrashItem> out = added(before, after);
-        out.removeIf(t -> t.getDateTrashed() < from || t.getDateTrashed() > to && !late.test(t));
+                                        long from, long to, @NonNull Collection<String> late) {
+        List<TrashItem> fresh = added(before, after), out = new ArrayList<>(fresh);
+        out.removeIf(t -> t.getDateTrashed() < from || t.getDateTrashed() > to 
+                && !(late.contains(t.getOriginalUriString()) && onlyOne(fresh, t, to)));
         return out;
+    }
+
+    private static boolean onlyOne(List<TrashItem> all, TrashItem late, long to) {
+        int n = 0;
+        for (TrashItem t : all) if (t.getDateTrashed() > to && late.getOriginalUriString().equals(t.getOriginalUriString())) n++;
+        return n == 1;
     }
 
     /** Folder items, then recordings that came from a chosen folder (SAF), then the app's own recordings. */

@@ -437,22 +437,32 @@ public final class TrashStore {
         };
     }
 
-    /** The whole of {@code from} at {@code rel}, or nothing there and the reason thrown. */
+    /** The whole of {@code from} at {@code rel}, or nothing of it there and the reason thrown. */
     private static void write(JoyFs fs, File from, String rel) throws IOException {
+        OutputStream made = fs.create(rel);                             // when this fails, what lies there is not ours to delete
         boolean whole = false;
         try {
-            try (InputStream in = new FileInputStream(from); OutputStream out = fs.create(rel)) {
+            try (OutputStream out = made; InputStream in = new FileInputStream(from)) {
                 byte[] buf = new byte[256 * 1024];
                 for (int len; (len = in.read(buf)) > 0; ) out.write(buf, 0, len);
             }
             JoyFs.Entry e = fs.stat(rel);
-            whole = e != null && (e.size <= 0 || e.size == from.length());  // 0: some folders do not say
+            // Not every folder says how big a file is, or says it at once: then it is read back. The Trash copy goes after this.
+            whole = e != null && (e.size == from.length() || bytesOf(fs, rel) == from.length());
             if (!whole) throw new IOException("Not all of it was written: " + rel);
         } finally {
             if (!whole) drop(fs, rel);
         }
     }
 
+    private static long bytesOf(JoyFs fs, String rel) throws IOException {
+        long n = 0;
+        try (InputStream in = fs.open(rel)) {
+            byte[] buf = new byte[256 * 1024];
+            for (int len; (len = in.read(buf)) > 0; ) n += len;
+        }
+        return n;
+    }
     private static void drop(JoyFs fs, String rel) {
         try {
             fs.delete(rel);

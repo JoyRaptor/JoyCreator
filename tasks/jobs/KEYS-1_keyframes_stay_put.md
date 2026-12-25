@@ -66,3 +66,19 @@ exports a film and compares it with the paused preview at four moments: top row 
 - **Messy film** again, all six 0 wrong (runs 51735655497 and 51753707593). A question with Joybot moving on it never lets the screen fall idle, so
   the test waits five seconds at most now.
 - Not run on a phone. Joybot stops at 4x where the slider goes to 10x. There is no plain "reverse" for a clip, only the ping-pong loop.
+
+## An hour of film, and drawers in a hurry (12-25, landed b1348e5651)
+
+- **An hour of film, 300 clips, 20 lanes** (`StudioFullFilmTest`; Note 9 entry `stu-full-film-note9`), Note 9, the main line before (b4a04b3c9)
+  against 09e57e74d, longest wait in ms: opening 16300 -> 6400; jump 898 -> 90; scrolling 1366 -> 88; choosing a clip 1821 -> 257; moving one
+  1939 -> 260; split 2108 -> 335; delete 3540 -> 599; trim 4610 -> 364, its Undo 4049 -> 478; Undo of a drag 4319 -> 488; saving 488 -> 252; playing
+  1571 -> 85. Dragging a title is the slow one left: 810 -> 675. The landed version has not been measured again yet.
+- **How:** starts, overlaps and "which clip is here" come from one pass (`Timeline`, `TimeMap`, `CutJumps`, `MovedStarts`); `LayerRowRenderer`
+  draws only what is in sight. `run-fullfilmcost.sh` guards the cost.
+- **Drawers in a hurry** (`StudioInAHurryTest`, `hurry1` to `hurry6`): open, half change, leave, Undo. Undo now takes back masks, key, blend,
+  opacity, a title's look and words, a new or deleted title, a caption's colour, and a slider still held. `CompositingSession` holds the
+  "before" of the open drawer; a closing drawer ends only its own.
+- **Opacity without keyframes** used to fade only the preview and was lost; it is saved and exported now.
+- A title late in a film full of transitions was tied to the wrong clip; fixed.
+- Left: a caption colour changed and then cancelled leaves one empty Undo step.
+- Studio suite green (51772780344), `hurry6` 51784273353. The cloud emulator, except the numbers above.

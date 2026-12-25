@@ -57,7 +57,7 @@ public final class JoybotCues {
             {"inspecting-files", "list_library", "rename_library_item", "move_library_items", "trash_library_items", "pin_library_items", "save_to_gallery", "tag_project", "sort_library", "earlier_copies", "save_file", "web_copies", "read_file", "share_item", "open_ai_app", "open_library_item", "new_project_from", "list_media", "add_media",
                     "find_library_media", "joybrush_drawings", "joybrush_layers", "more_tools",
                     "describe_sprite_sheet", "set_sprite_grid", "slice_sprite_sheet", "export_sprite_frames", "align_sprite_cells", "vislab_save_as", "vislab_parts", "vislab_save_part", "vislab_to_studio", "textlab_rename", "textlab_export", "textlab_to_studio",
-                    "textlab_save", "avatar_save", "avatar_open", "avatar_scene_open", "avatar_to_studio", "player_share", "player_edit_in_studio", "player_rename", "player_move", "player_show_in_library", "storyboard_send", "player_save_new"},
+                    "textlab_save", "avatar_save", "avatar_open", "avatar_scene_open", "avatar_from_drawing", "avatar_to_studio", "player_share", "player_edit_in_studio", "player_rename", "player_move", "player_show_in_library", "storyboard_send", "player_save_new"},
             {"inspecting-video", "look", "looking", "describe_clip", "recording", "capture_describe", "take_photo", "set_camera", "set_camera_film", "set_stamp", "teleprompter", "camera_bubble", "set_clip_speed",
                     "player_now", "player_info", "player_save_frame", "player_save_sound", "player_screen_off", "player_sleep_timer",
                     "player_speed", "player_undo", "player_play", "textlab_play"},

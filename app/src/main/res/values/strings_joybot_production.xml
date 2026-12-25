@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P109: the strip that goes along from room to room while Joybot makes a whole production. -->
+<resources>
+    <item name="joybot_production_strip" type="id"/>
+    <string name="joybot_production_stop">Stop</string>
+    <string name="joybot_production_stop_tip">Stop here; what is made stays</string>
+</resources>

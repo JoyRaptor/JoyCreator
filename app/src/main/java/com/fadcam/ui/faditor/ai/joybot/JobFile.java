@@ -245,7 +245,7 @@ public final class JobFile {
      * AtomicFile: the old file stays readable until the new one is complete, so a kill at any
      * moment leaves one whole file (the delete-then-rename it replaced had a gap with none, audit J10).
      */
-    private static void write(@NonNull File f, @NonNull String s) throws Exception {
+    static void write(@NonNull File f, @NonNull String s) throws Exception {
         File dir = f.getParentFile();
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new Exception("no folder " + dir);
         android.util.AtomicFile af = new android.util.AtomicFile(f);

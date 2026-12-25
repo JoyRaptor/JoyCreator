@@ -140,13 +140,16 @@ public final class AudioDrawerTabs {
         // RIGHT channel meter below it, and pan stands upright beside them (up = left,
         // down = right), so turning either control shows at once how loud this slice is.
         LinearLayout levelBlock = new LinearLayout(ctx);
-        levelBlock.setOrientation(LinearLayout.HORIZONTAL);
-        levelBlock.setGravity(Gravity.CENTER_VERTICAL);
+        // A phone narrower than most (or one set to the largest display size) had no width left for the Level slider: only
+        // its knob was drawn. There pan stands under it and each fade has its own line.
+        boolean narrow = ctx.getResources().getConfiguration().screenWidthDp < 360;
+        levelBlock.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        levelBlock.setGravity(narrow ? Gravity.END : Gravity.CENTER_VERTICAL);
         root.addView(levelBlock);
         LinearLayout levelCol = new LinearLayout(ctx);
         levelCol.setOrientation(LinearLayout.VERTICAL);
-        levelBlock.addView(levelCol, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        levelBlock.addView(levelCol, new LinearLayout.LayoutParams(narrow ? LinearLayout.LayoutParams.MATCH_PARENT : 0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, narrow ? 0f : 1f));
         com.fadcam.ui.faditor.tools.sound.LevelMeterView meterL =
                 new com.fadcam.ui.faditor.tools.sound.LevelMeterView(ctx);
         com.fadcam.ui.faditor.tools.sound.LevelMeterView meterR =
@@ -173,15 +176,15 @@ public final class AudioDrawerTabs {
         if (clip.getTrimmedDurationMs() > 0) {
             // Both fades share ONE line (JoyRaptor 2026-08-23) — see fadeRow's `half`.
             LinearLayout fades = new LinearLayout(ctx);
-            fades.setOrientation(LinearLayout.HORIZONTAL);
+            fades.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
             fades.setGravity(Gravity.CENTER_VERTICAL);
             root.addView(fades);
             // The short "In" / "Out" words fit the half-width label column; each slider
             // still says its full name ("Fade in") to TalkBack.
             rows.add(fadeRow(ctx, fades,
-                    ctx.getString(R.string.lane_b_audio_fade_in_short), true, clip, host, true, rows::all));
+                    ctx.getString(R.string.lane_b_audio_fade_in_short), true, clip, host, !narrow, rows::all));
             rows.add(fadeRow(ctx, fades,
-                    ctx.getString(R.string.lane_b_audio_fade_out_short), false, clip, host, true, rows::all));
+                    ctx.getString(R.string.lane_b_audio_fade_out_short), false, clip, host, !narrow, rows::all));
         }
         // One pass NOW. The rows are built empty and only fill in on refresh, so without this
         // a drawer opened on a paused playhead showed blank value pills and every slider at

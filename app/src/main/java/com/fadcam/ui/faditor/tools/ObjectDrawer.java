@@ -316,6 +316,7 @@ public final class ObjectDrawer extends LinearLayout {
                 + (tabs.size() > 1 ? wide(tabRow) : 0) > width;
         // A sound has eight buttons up here: the name was squeezed to three letters and the close button pushed off the edge.
         int own2 = two && width - fixed < dp(64) ? placeToggles.size() + (frostSource != null ? 1 : 0) : 0;
+        while (two && own2 < toggles.size() && width - fixed + dp(32) * own2 < dp(48)) own2++;     // the ✕ whole, always
         fixed -= dp(32) * own2;
         placeIcons(own2);
         if (width > 0) titleView.setMaxWidth(Math.max(dp(48), Math.min(titleCap, width - fixed)));

@@ -302,8 +302,8 @@ public final class VisRenderer {
         f.copyTo(heard);
         Features h = heard;
         if (Float.isNaN(lastBassAcc) || f.bassAcc < lastBassAcc || f.levelAcc < lastLevelAcc) {
-            heardBassAcc = f.bassAcc;   // a fresh start or a jump back: no step to scale
-            heardLevelAcc = f.levelAcc;
+            heardBassAcc = f.bassAcc * r;   // a fresh start or a jump back: as if it had heard so all along
+            heardLevelAcc = f.levelAcc * r;
         } else {
             heardBassAcc += (f.bassAcc - lastBassAcc) * r;
             heardLevelAcc += (f.levelAcc - lastLevelAcc) * r;

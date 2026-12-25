@@ -81,11 +81,11 @@ public final class StudioManyLooksTest {
             MotionEmu.save(seen[i], new File(dir, i + "-" + LOOKS[i] + "-preview.png"));
             MotionEmu.save(film, new File(dir, i + "-" + LOOKS[i] + "-film.png"));
             double inFilm = MotionFootageTransitionTest.differs(film, none), inSeen = MotionFootageTransitionTest.differs(seen[i], none);
-            double apart = MotionFootageTransitionTest.differs(MotionOrderParityTest.quarter(seen[i]), MotionOrderParityTest.quarter(film));
+            double apart = MotionFootageTransitionTest.differs(filmsOwn(seen[i], false), filmsOwn(film, false));
             String line = LOOKS[i] + ": covers " + pct(inFilm) + "% of the film, " + pct(inSeen) + "% of the preview; "
                     + pct(apart) + "% apart at quarter size";
             MotionEmu.log("LOOKS " + line);
-            if (inFilm < 0.005 || Math.abs(inSeen - inFilm) > Math.max(0.03, 0.35 * inFilm)) wrong.add(line);
+            if (inFilm < 0.005 || apart > 0.03 || Math.abs(inSeen - inFilm) > Math.max(0.03, 0.35 * inFilm)) wrong.add(line);
         }
         MotionEmu.log("LOOKS native memory over twenty looks: " + heap0 / 1048576 + " -> " + heap1 / 1048576 + " MB");
         assertTrue(wrong.toString(), wrong.isEmpty());

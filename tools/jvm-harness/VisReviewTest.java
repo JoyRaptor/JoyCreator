@@ -222,6 +222,34 @@ public class VisReviewTest {
             if (h.kicksAt(t) != again.kicksAt(t) || h.beatsAt(t) != again.beatsAt(t)) same = false;
         }
         check("V4 index: any moment gives one answer, every time", same);
+        // Where the music has carried a look (12-24): the totals of the whole sound, smooth between two steps.
+        com.fadcam.vislab.audio.SpectrumAnalyzer sp = new com.fadcam.vislab.audio.SpectrumAnalyzer(fft);
+        com.fadcam.vislab.audio.FeatureExtractor ex = new com.fadcam.vislab.audio.FeatureExtractor(rate, fft);
+        com.fadcam.vislab.audio.Features at = new com.fadcam.vislab.audio.Features();
+        float[] in = new float[fft], wave = new float[fft];
+        double worst = 0, leap = 0;
+        float barWas = 0;
+        boolean onward = true;
+        double bassWas = 0;
+        for (int n = 1; n < seconds / step - 1; n++) {
+            int from = (int) Math.round(n * step * rate) - fft;
+            for (int i = 0; i < fft; i++) wave[i] = in[i] = from + i >= 0 && from + i < frames ? pcm[from + i] : 0f;
+            com.fadcam.vislab.audio.Features f = ex.update(sp.analyze(in), wave, null, step);
+            h.place(at, n * step);
+            double bar = Math.abs(at.barPhase - f.barPhase);
+            worst = Math.max(worst, Math.max(Math.abs(at.bassAcc - f.bassAcc), Math.max(Math.abs(at.levelAcc - f.levelAcc), Math.min(bar, 1 - bar))));
+            for (double k = 0; k < 1; k += 0.25) {
+                h.place(at, (n + k) * step);
+                double moved = Math.abs(at.barPhase - barWas);
+                leap = Math.max(leap, Math.min(moved, 1 - moved));
+                if (at.bassAcc < bassWas - 1e-4) onward = false;
+                barWas = at.barPhase;
+                bassWas = at.bassAcc;
+            }
+        }
+        check("travel: any moment has the totals heard from the start (worst " + worst + ")", worst < 0.002);
+        check("travel: the bar turns smoothly between two steps (largest move " + leap + " of a bar)", leap < 0.05);
+        check("travel: the floor never slides back", onward);
         check("V4 index: stops when told", HitCounts.scan(i -> 0f, frames, rate, fft, step, () -> true) == null);
     }
 

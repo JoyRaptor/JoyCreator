@@ -70,12 +70,17 @@
     <string name="fleet_type_hint">Or type the number it shows</string>
     <string name="fleet_type_bad">That is not a number a phone shows, like 192.168.1.20</string>
     <string name="fleet_asking">Asking the other phone</string>
+    <string name="fleet_same_title">Is it the same number on both phones?</string>
+    <string name="fleet_same">This phone shows %1$s. Look at %2$s: if it shows another number, say no.</string>
+    <string name="fleet_same_yes">Yes</string>
     <string name="fleet_number">Say yes on %1$s if it shows</string>
     <string name="fleet_joined">%1$s joined</string>
     <string name="fleet_not_closed">Open Join as a camera on that phone first.</string>
     <string name="fleet_not_no">The other phone said no.</string>
     <string name="fleet_not_busy">That phone is busy with another one. Try again in a moment.</string>
     <string name="fleet_not_late">Nobody answered on the other phone.</string>
+    <string name="fleet_not_slow">Time ran out. Ask that phone again.</string>
+    <string name="fleet_not_changed">That phone is not the one you said yes to. Ask it again.</string>
     <string name="fleet_not_full">Four phones is the most. Remove one first.</string>
     <string name="fleet_not_away">That phone did not answer. Are both on the same Wi-Fi?</string>
 </resources>

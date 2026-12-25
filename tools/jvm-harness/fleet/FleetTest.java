@@ -76,7 +76,11 @@ public class FleetTest {
         now = late + 20_000;
 
         String key = meet(cam, BASE, "Studio phone", true, now);
-        check(key != null && cam.known().size() == 1, "the owner said Yes: known");
+        check(key != null && cam.known().isEmpty() && cam.waitsForOther(), "the owner said Yes: it may come, and is not kept yet");
+        check(cam.check(BASE, 1, FleetKey.sign("00", cam.run, GO, 1), GO) == Answer.STRANGER && cam.known().isEmpty(), "a wrong signature does not bring it in");
+        check(cam.check(BASE, 7, FleetKey.sign(key, cam.run, GO, 7), GO) == Answer.OK && cam.known().size() == 1, "its first signed request: known");
+        check(cam.takeFresh() && !cam.takeFresh(), "and it is stored once");
+        cam.setKnown(cam.known());
         check(cam.known().get(0).secret.equals(key), "both hold the same secret");
         String s1 = FleetKey.sign(key, cam.run, GO, 1);
         check(cam.check(BASE, 1, s1, GO) == Answer.OK, "a signed request acts");

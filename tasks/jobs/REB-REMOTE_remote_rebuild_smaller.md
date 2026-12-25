@@ -238,7 +238,8 @@ These need Wi-Fi, and for the second and third a second phone. Where a step goes
 1. Both phones on the same Wi-Fi, both with this version. On the second phone: **Remote**, **Join as a camera**. Leave that screen open.
 2. On the first phone: **Remote**, **Add a phone**. The second phone should appear by name. Tap **Let it join**.
    If it does not appear, type the number the second phone shows.
-3. Both phones show a number. If they match, tap **Let it in** on the second phone. Its live picture should appear on the first.
+3. Both phones show a number and ask about it. If they match, tap **Yes** on the first phone and **Let it in** on the second, in
+   either order, within a minute. Its live picture should appear on the first.
 4. Tick both phones and tap the one record button. Film about a minute. **Clap once, loudly, near the start**, where both can hear and see it.
 5. Tap stop. The second phone says it is putting the take away, and its recording comes over to the first.
 

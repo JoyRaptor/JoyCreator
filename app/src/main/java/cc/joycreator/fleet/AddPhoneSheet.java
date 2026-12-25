@@ -12,11 +12,15 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 
 import com.fadcam.R;
+import com.fadcam.ui.dialogkit.DialogKind;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.StudioDialog;
 import com.fadcam.ui.library.LibraryViews;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
@@ -26,7 +30,8 @@ import java.util.regex.Pattern;
 
 /**
  * Adding a phone (pick A3): the ones nearby by name, and a place to type the number a phone shows when the Wi-Fi does
- * not let phones find each other. Then the four figures both phones show, until the other owner answers.
+ * not let phones find each other. Then the four figures both phones show: this owner is asked whether they are the same,
+ * as the other one is, and the sheet waits for the other answer.
  */
 public final class AddPhoneSheet implements FleetJoin.Told {
 
@@ -41,6 +46,7 @@ public final class AddPhoneSheet implements FleetJoin.Told {
     private final Handler main = new Handler(Looper.getMainLooper());
     private String shown = "\n";
     private boolean busy;
+    @Nullable private AlertDialog question;
 
     public static void show(@NonNull Context c) {
         new AddPhoneSheet(c).open();
@@ -110,6 +116,7 @@ public final class AddPhoneSheet implements FleetJoin.Told {
         SheetKit.install(sheet, null);
         sheet.setOnDismissListener(d -> {
             main.removeCallbacksAndMessages(null);
+            closeQuestion();
             base.stopJoining();
         });
     }
@@ -164,7 +171,13 @@ public final class AddPhoneSheet implements FleetJoin.Told {
         base.join(host, port, this);
     }
 
+    private void closeQuestion() {
+        if (question != null) question.dismiss();
+        question = null;
+    }
+
     private void back() {
+        closeQuestion();
         base.stopJoining();
         busy = false;
         asking.setVisibility(View.GONE);
@@ -173,6 +186,19 @@ public final class AddPhoneSheet implements FleetJoin.Told {
 
     @Override
     public void onNumber(@NonNull FleetJoin join) {
+        question = StudioDialog.builder(c).kind(DialogKind.PERMISSION)
+                .setTitle(R.string.fleet_same_title)
+                .setMessage(c.getString(R.string.fleet_same, join.number(), join.name()))
+                .setPositiveButton(R.string.fleet_same_yes, (d, w) -> same(join))
+                .setNegativeButton(R.string.fleet_ask_no, (d, w) -> back())
+                .setOnCancelListener(d -> back())
+                .show();
+    }
+
+    /** Yes, about exactly the number that was asked about. The figures stay in sight until the other phone answers. */
+    private void same(FleetJoin join) {
+        question = null;
+        if (!join.yes()) return;                              // too late: the word about that is on its way
         askingWords.setText(c.getString(R.string.fleet_number, join.name()));
         number.setText(join.number());
     }
@@ -190,6 +216,8 @@ public final class AddPhoneSheet implements FleetJoin.Told {
             case "no": w = R.string.fleet_not_no; break;
             case "busy": w = R.string.fleet_not_busy; break;
             case "late": w = R.string.fleet_not_late; break;
+            case "slow": w = R.string.fleet_not_slow; break;
+            case "changed": w = R.string.fleet_not_changed; break;
             case "full": w = R.string.fleet_not_full; break;
             case "closed": w = R.string.fleet_not_closed; break;
             default: w = R.string.fleet_not_away; break;

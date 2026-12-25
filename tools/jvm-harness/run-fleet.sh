@@ -28,7 +28,7 @@ fault "signature not checked" FleetGuard.java 's/if (!FleetKey.same(sign, .*retu
 fault "a request counts twice" FleetGuard.java 's/ || s.recent.contains(count)//'
 fault "old requests count" FleetGuard.java 's/count <= s.high - WINDOW || //'
 fault "No lets it in" FleetGuard.java 's/if (!yes) {/if (false) {/'
-fault "Yes goes to whoever asks now" FleetGuard.java 's/shown == null || ask != shown || !open/shown == null || ask == null/;s/shown.id, shown.name, shown.secret/ask0.id, ask0.name, ask0.secret/;s/^        ask = null;\r*$/        Ask ask0 = ask; ask = null;/'
+fault "Yes goes to whoever asks now" FleetGuard.java 's/shown == null || ask != shown || !open/shown == null || ask == null/;s/letIn = shown;/letIn = ask0;/;s/^        ask = null;\r*$/        Ask ask0 = ask; ask = null;/'
 fault "fingerprint not checked" FleetGuard.java 's/if (!FleetKey.commitHolds(ask.commit, half, nonce)) {/if (false) {/'
 fault "a second ask replaces the first" FleetGuard.java 's/ || (ask != null \&\& nowMs - ask.at < ASK_MS \&\& !ask.id.equals(id))//'
 fault "nagging" FleetGuard.java 's/nowMs < restUntil || //'
@@ -45,6 +45,23 @@ fault "sure of anything" SoundMatch.java 's/best >= SURE \&\& best > next \* 1.2
 fault "loudness instead of rises" SoundMatch.java 's/Math.max(0f, (float) (Math.log(loud\[i\] + 1e-3) - Math.log(loud\[i - 1\] + 1e-3)))/loud[i] * 0f/'
 fault "offset the wrong way" SoundMatch.java 's/Math.round(at \* 1000.0/-Math.round(at * 1000.0/'
 fault "two phones, one name" AngleNames.java 's/taken.contains(n)/n.isEmpty()/'
+# Both owners confirm the number (12-25).
+fault "the other phone's yes is enough" FleetJoin.java 's/if (yes \&\& line.answered()) break;/if (line.answered()) break;/'
+fault "a double tap is two" FleetJoin.java 's/over || yes || met == null/over || met == null/'
+fault "a yes after the time" FleetJoin.java 's/ || clock.now() >= until) return false/) return false/'
+fault "No goes on" FleetJoin.java '/public void stop/,/}/s/over = true;//'
+fault "No is not passed on" FleetJoin.java 's/line.refuse();//'
+fault "the hint is signed" FleetLine.java 's/myId + " 1 -"/myId + " 1 " + FleetKey.sign(secret, run, "GET \/fleet\/about", 1)/'
+fault "the hint is taken for a yes" FleetJoin.java 's/nameIn.apply(line.get("\/fleet\/about"))/m.name/'
+fault "another name than the one shown" FleetJoin.java 's/!m.name.equals(FleetGuard.cleanName(now))/false/'
+fault "the camera keeps it at its own yes" FleetGuard.java 's/^        letIn = shown;/        known.put(shown.id, new Known(shown.id, shown.name, shown.secret));/'
+fault "the camera's yes never lapses" FleetGuard.java 's/if (letIn != null \&\& nowMs - letIn.at >= ASK_MS) letIn = null;//'
+fault "the camera's yes after the time" FleetGuard.java 's/if (nowMs - shown.at >= ASK_MS) return null;//'
+fault "the camera's yes outlives its try" FleetGuard.java '/!letIn.id.equals(id)) return Answer.BUSY;/{n;d}'
+fault "another phone pushes in after the yes" FleetGuard.java 's/if (letIn != null \&\& !letIn.id.equals(id)) return Answer.BUSY;//'
+fault "leaving keeps the camera's yes" FleetGuard.java 's/ask = letIn = null;/ask = null;/'
+fault "an old No ends the new try" FleetGuard.java 's/ \&\& ask.commit.equals(commit)//'
+fault "an old No undoes the new yes" FleetGuard.java 's/ \&\& letIn.commit.equals(commit)//'
 # The phone's own name is often a person's: nothing in the fleet may read it (12-23).
 if grep -rnE "device_name|DEVICE_NAME|bluetooth_name" $S; then echo "FAIL the phone's own name is read"; bad=1; fi
 exit $(( REAL != 0 || bad != 0 ))

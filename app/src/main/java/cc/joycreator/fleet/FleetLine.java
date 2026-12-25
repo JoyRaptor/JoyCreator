@@ -42,7 +42,7 @@ public final class FleetLine {
     public final String host;
     public final int port;
     private final String myId;
-    private volatile String secret, run = "";
+    private volatile String secret, run = "", asked;
     private long count;
 
     public FleetLine(String host, int port, String myId, String secret) {
@@ -54,7 +54,7 @@ public final class FleetLine {
 
     /** What came of asking a camera phone to join. */
     public static final class Meeting {
-        /** The camera phone's id and name, the number both screens show, and the secret once its owner says Yes. */
+        /** The camera phone's id and name, the number both screens show, and the secret once both owners said Yes. */
         public final String id, name, number, secret;
 
         Meeting(String id, String name, String number, String secret) {
@@ -69,8 +69,9 @@ public final class FleetLine {
     public Meeting meet(String myName) throws IOException {
         try {
             FleetKey mine = new FleetKey();
-            String[] a = new String(send("POST", "/fleet/ask?id=" + myId + "&name=" + enc(myName) + "&commit="
-                    + FleetKey.commit(mine.half, mine.nonce), null), StandardCharsets.UTF_8).split("\n", 3);
+            asked = FleetKey.commit(mine.half, mine.nonce);
+            String[] a = new String(send("POST", "/fleet/ask?id=" + myId + "&name=" + enc(myName) + "&commit=" + asked, null),
+                    StandardCharsets.UTF_8).split("\n", 3);
             if (a.length != 3 || !FleetGuard.isId(a[0])) throw new IOException("not a Joy Creator phone");
             String made = mine.secret(a[1], mine.half, a[1]);
             send("POST", "/fleet/show?id=" + myId + "&half=" + mine.half + "&nonce=" + mine.nonce, null);
@@ -78,6 +79,30 @@ public final class FleetLine {
             return new Meeting(a[0], FleetGuard.cleanName(a[2]), FleetKey.number(mine.half, mine.nonce, a[1]), made);
         } catch (GeneralSecurityException | IllegalArgumentException e) {
             throw new IOException("keys", e);
+        }
+    }
+
+    /**
+     * Whether the other phone's owner seems to have answered. Nothing of the secret is in the question, so the answer is
+     * only a hint about when to ask properly, and never says which answer it was.
+     */
+    boolean answered() throws IOException {
+        try {
+            send("GET", "/fleet/about", myId + " 1 -");
+            return true;
+        } catch (Refused r) {
+            if (r.waiting()) return false;
+            if (r.stranger()) return true;
+            throw r;
+        }
+    }
+
+    /** This phone's owner said No, or left: the other phone need not ask any longer. An earlier version ignores it. */
+    void refuse() {
+        try {
+            send("POST", "/fleet/no?id=" + myId + "&commit=" + asked, null);
+        } catch (IOException e) {
+            // it gives up by itself when the minute is over
         }
     }
 

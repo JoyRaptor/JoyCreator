@@ -10,8 +10,9 @@ import java.util.TreeSet;
  * The camera phone's side of the door (REM-fleet): who may use this phone as a camera, and when.
  *
  * <p>The rules: nothing answers unless its owner has the "Join as a camera" screen open; a phone it has not met has to
- * ask, and only the owner's Yes on THIS phone lets it in; every request after that is signed and counts once. Leaving
- * the screen shuts the door again, for known phones too. Plain Java for the JVM harness.
+ * ask, and only the owner's Yes on THIS phone lets it in; every request after that is signed and counts once. The Yes
+ * holds for that one ask and its minute: the phone is kept once its first signed request comes, which it sends when its
+ * own owner has said Yes too. Leaving the screen shuts the door again, for known phones too. Plain Java for the JVM harness.
  */
 public final class FleetGuard {
 
@@ -64,6 +65,9 @@ public final class FleetGuard {
     private final Map<String, Seen> seen = new HashMap<>();
     private boolean open;
     private Ask ask;
+    /** Its Yes was said here; it is kept once it comes back with the secret. */
+    private Ask letIn;
+    private boolean fresh;
     private long restUntil;
 
     public synchronized void setKnown(Iterable<Known> all) {
@@ -78,11 +82,28 @@ public final class FleetGuard {
     /** The owner opened or left the "Join as a camera" screen. */
     public synchronized void setOpen(boolean open) {
         this.open = open;
-        if (!open) ask = null;
+        if (!open) ask = letIn = null;
     }
 
     public synchronized boolean isOpen() {
         return open;
+    }
+
+    /** Time moves on: a Yes whose phone did not come back within its minute is forgotten. */
+    public synchronized void tidy(long nowMs) {
+        if (letIn != null && nowMs - letIn.at >= ASK_MS) letIn = null;
+    }
+
+    /** The owner said Yes here, and the other phone's Yes is still to come. */
+    public synchronized boolean waitsForOther() {
+        return letIn != null;
+    }
+
+    /** Whether a phone was kept since this was last asked: the caller stores {@link #known}. */
+    public synchronized boolean takeFresh() {
+        boolean was = fresh;
+        fresh = false;
+        return was;
     }
 
     /** A phone asks to be let in; {@link #pending} is then set. */
@@ -90,6 +111,9 @@ public final class FleetGuard {
         if (!open) return Answer.CLOSED;
         if (!isId(id) || commit == null || commit.length() != 64) return Answer.BAD;
         if (nowMs < restUntil || (ask != null && nowMs - ask.at < ASK_MS && !ask.id.equals(id))) return Answer.BUSY;
+        tidy(nowMs);
+        if (letIn != null && !letIn.id.equals(id)) return Answer.BUSY;
+        letIn = null;
         ask = new Ask(id, cleanName(name), commit, new FleetKey(), nowMs);
         return Answer.OK;
     }
@@ -117,12 +141,21 @@ public final class FleetGuard {
         return Answer.OK;
     }
 
+    /** The asking phone's owner said No, or left. It names its ask by the commit, and undoes that one, nothing older or kept. */
+    public synchronized Answer refuse(String id, String commit) {
+        if (!open) return Answer.CLOSED;
+        if (ask != null && ask.id.equals(id) && ask.commit.equals(commit)) ask = null;
+        else if (letIn != null && letIn.id.equals(id) && letIn.commit.equals(commit)) letIn = null;
+        else return Answer.BAD;
+        return Answer.OK;
+    }
+
     /** The ask to put to the owner, or null. Only once its number is known. */
     public synchronized Ask pending() {
         return ask != null && ask.number != null ? ask : null;
     }
 
-    /** The owner answered, about exactly the ask they were shown. Returns the phone now let in, or null. */
+    /** The owner answered, about exactly the ask they were shown. Returns the phone that may come in now, or null. */
     public synchronized Known answer(Ask shown, boolean yes, long nowMs) {
         if (shown == null || ask != shown || !open) return null;
         ask = null;
@@ -130,13 +163,13 @@ public final class FleetGuard {
             restUntil = nowMs + REST_MS;
             return null;
         }
-        Known k = new Known(shown.id, shown.name, shown.secret);
-        known.put(k.id, k);
-        seen.remove(k.id);
-        return k;
+        if (nowMs - shown.at >= ASK_MS) return null;
+        letIn = shown;
+        return new Known(shown.id, shown.name, shown.secret);
     }
 
     public synchronized void forget(String id) {
+        if (letIn != null && letIn.id.equals(id)) letIn = null;
         known.remove(id);
         seen.remove(id);
     }
@@ -145,6 +178,12 @@ public final class FleetGuard {
     public synchronized Answer check(String id, long count, String sign, String what) {
         if (!open) return Answer.CLOSED;
         if (ask != null && ask.id.equals(id)) return Answer.WAITING;
+        if (letIn != null && letIn.id.equals(id) && FleetKey.same(sign, FleetKey.sign(letIn.secret, run, what, count))) {
+            known.put(id, new Known(id, letIn.name, letIn.secret));
+            seen.remove(id);
+            letIn = null;
+            fresh = true;
+        }
         Known k = id == null ? null : known.get(id);
         if (k == null) return Answer.STRANGER;
         if (!FleetKey.same(sign, FleetKey.sign(k.secret, run, what, count))) return Answer.STRANGER;

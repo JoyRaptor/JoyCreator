@@ -784,6 +784,8 @@ public class IdeaEngineTest {
                     {"capture looks stretched on my tablet", "capture_tablet"},
                     {"how do I add eyelids to my avatar", "avatar_eyelids"},
                     {"how do I use a mouth sheet", "avatar_mouth_sheet"},
+                    {"how do I make a sprite sheet from a video", "sprite_from_video"},
+                    {"can I turn a video into a sprite", "sprite_from_video"},
                     {"how do I change which mouth is wrong", "avatar_mouth_sheet"},
                     {"can pins 1 and 2 follow my shoulders", "avatar_rig_talk"},
                     {"how do I make the pins sway", "avatar_rig_talk"},

@@ -35,7 +35,7 @@ public final class VideoSheetBuilder {
     private VideoSheetBuilder() {}
 
     @Nullable
-    public static Result build(@NonNull Context ctx, @NonNull Uri video, int wantFrames, boolean key, @NonNull File assetsDir) {
+    public static Result build(@NonNull Context ctx, @NonNull Uri video, @NonNull VideoPick pick, boolean key, @NonNull File assetsDir) {
         MediaMetadataRetriever mmr = new MediaMetadataRetriever();
         Bitmap sheet = null;
         try {
@@ -43,7 +43,7 @@ public final class VideoSheetBuilder {
             String d = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
             long durMs = d == null ? 0 : Long.parseLong(d);
             if (durMs <= 0) return null;
-            long[] at = VideoFramePlan.timesUs(durMs, wantFrames);
+            long[] at = pick.timesUs(durMs);
             int n = at.length;
             int[] g = VideoFramePlan.grid(n);
             int cols = g[0], rows = g[1];
@@ -54,7 +54,7 @@ public final class VideoSheetBuilder {
             int cw = 0, ch = 0, got = 0, keyRgb = 0;
             for (int i = 0; i < n; i++) {
                 Bitmap f = mmr.getFrameAtTime(at[i], MediaMetadataRetriever.OPTION_CLOSEST);
-                if (f == null) continue;   // that moment would not decode: its cell stays empty, the others keep their places
+                if (f == null) continue;   // that moment would not decode: the next one takes its place (an empty cell blinked in the clip)
                 if (canvas == null) {
                     int[] c = VideoFramePlan.cell(f.getWidth(), f.getHeight(), cols, rows);
                     cw = c[0]; ch = c[1];
@@ -66,7 +66,7 @@ public final class VideoSheetBuilder {
                         keyRgb = CornerKey.pick(px, f.getWidth(), f.getHeight());
                     }
                 }
-                int x = (i % cols) * cw, y = (i / cols) * ch;
+                int x = (got % cols) * cw, y = (got / cols) * ch;
                 canvas.drawBitmap(f, null, new Rect(x, y, x + cw, y + ch), paint);
                 f.recycle();
                 got++;
@@ -74,7 +74,7 @@ public final class VideoSheetBuilder {
             if (got == 0 || sheet == null) return null;
             File dest = new File(assetsDir, "video-" + UUID.randomUUID() + ".png");
             if (!SheetPng.write(sheet, dest)) return null;
-            return new Result(dest, cols, rows, n, VideoFramePlan.fps(n, durMs), keyRgb);
+            return new Result(dest, cols, rows, got, pick.fps(durMs), keyRgb);
         } catch (Exception | OutOfMemoryError e) {
             return null;
         } finally {

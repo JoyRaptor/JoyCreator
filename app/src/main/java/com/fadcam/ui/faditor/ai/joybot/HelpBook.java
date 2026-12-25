@@ -2364,6 +2364,12 @@ public final class HelpBook {
                             + "and To (up to 15 seconds) and tap Do it. From a drawing: a JoyBrush Animation board's export "
                             + "icon has GIF. From a sprite: in Sprite Lab's Clips tab, tap a clip, then Send as GIF.",
                     "spritelab", null),
+            new Topic("sprite_from_video", "sprite sheet from a video|sheet from a video|video into a sprite|video+into+sprite|sprite+from+video|frames from a video|"
+                    + "frames+from+video|turn+video+sprite",
+                    "Start a new sprite sheet and pick a video instead of a picture. Drag the ends of the strip to the part "
+                            + "you want, choose how many frames, and tap a frame to leave it out. The box below it takes a "
+                            + "plain background away. Import makes the sheet, with a clip that plays it.",
+                    "spritelab", null),
             new Topic("sprite_studio", "sprite in studio|sprite into studio|use in studio|sprite in a video|animation into my video",
                     "In Sprite Lab, open the Out tab (last icon at the top) and tap Use in Studio: what the strip plays "
                             + "becomes a layer of this project and Studio opens on it. For a saved clip, tap it in the Clips "

@@ -15,4 +15,4 @@ javac -nowarn -encoding UTF-8 -cp "$GSON" -d "$OUT" \
   $S/SpriteSheet.java $S/SequenceTiming.java $S/ClipPlayback.java $S/OnionAnchor.java $S/UndoStore.java \
   tools/jvm-harness/SpriteLabPostTest.java || exit 1
 [ -f "$OUT/SpriteLabPostTest.class" ] || { echo "no class file - the compile did not run"; exit 1; }
-java -cp "$OUT$SEP$GSON" SpriteLabPostTest
+MSYS2_ARG_CONV_EXCL="*" java -cp "$OUT$SEP$GSON" SpriteLabPostTest   # (Git Bash rewrites a list with a drive letter in it)

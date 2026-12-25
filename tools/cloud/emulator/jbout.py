@@ -1206,7 +1206,8 @@ def walk_boards():
             for n in ui():
                 if n.text and n.text not in seen:
                     seen.append(n.text)
-            swipe(w // 2, int(h * .72), w // 2, int(h * .35), 500)
+            cw, ch = pixels()[:2]               # the window may be turned or cut short
+            swipe(cw // 2, int(ch * .66), cw // 2, int(ch * .40), 500)
             time.sleep(1)
         key("KEYCODE_BACK")
         time.sleep(1.5)

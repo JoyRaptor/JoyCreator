@@ -38,6 +38,9 @@ final class SlideOfflineClient extends WebViewClient {
     private volatile boolean usesWeb;
     /** The app's own piece of page, before the card's. */
     @NonNull volatile String first = "";
+    /** Told on the main thread that Android took this page away; the WebView can't be used again. */
+    interface Lost { void lost(boolean crashed); }
+    @Nullable volatile Lost lost;
     private final List<String> bringing = Collections.synchronizedList(new ArrayList<>());
     private final Set<String> without = ConcurrentHashMap.newKeySet();
 
@@ -73,6 +76,16 @@ final class SlideOfflineClient extends WebViewClient {
     /** The film starts now: what isn't here yet won't be in it. */
     void waitIsOver() {
         synchronized (bringing) { without.addAll(bringing); }
+    }
+
+    /** All web pages of the app share one process. Android ends the app when it is lost, unless every page answers true. */
+    @androidx.annotation.RequiresApi(26)
+    @Override
+    public boolean onRenderProcessGone(@NonNull WebView view, @NonNull android.webkit.RenderProcessGoneDetail detail) {
+        com.fadcam.FLog.w("SlideOfflineClient", "a card's page was lost, " + (detail.didCrash() ? "crashed" : "the phone took it back"));
+        Lost l = lost;
+        if (l != null) l.lost(detail.didCrash());
+        return true;
     }
 
     @Override

@@ -2918,6 +2918,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
             );
         }
+        cc.joycreator.playing.PlayOn.backOnScreen();
         // Re-attach shared player to the view when coming to foreground
         if (playerView != null) {
             com.fadcam.playback.PlayerHolder holder =
@@ -3323,49 +3324,10 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 isPlaying = player.isPlaying();
             } catch (Exception ignored) {}
             if (bg && isPlaying && hasPostNotificationsPermission()) {
-                // Only handoff to background service if currently playing
-                try {
-                    android.content.Intent svc = new android.content.Intent(
-                        this,
-                        com.fadcam.services.PlaybackService.class
-                    )
-                        .setAction(
-                            com.fadcam.services.PlaybackService.ACTION_START
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_URI,
-                            getIntent().getData()
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_SPEED,
-                            player.getPlaybackParameters().speed
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_MUTED,
-                            player.getVolume() == 0f
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_POSITION_MS,
-                            player.getCurrentPosition()
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_PLAY_WHEN_READY,
-                            true
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_FORCE_SHOW_NOTIFICATION,
-                            true
-                        );
-                    androidx.core.content.ContextCompat.startForegroundService(
-                        this,
-                        svc
-                    );
-                } catch (Exception e) {
-                    FLog.w(
-                        TAG,
-                        "Failed to start background playback service",
-                        e
-                    );
+                Uri film = getIntent().getData();
+                if (film != null) {
+                    String name = getFileName(film);
+                    cc.joycreator.playing.PlayOn.start(this, film, name == null ? getString(R.string.app_name) : name, name, 0L);
                 }
             } else {
                 // Not playing or background playback disabled: ensure playback is paused and
@@ -3373,15 +3335,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 try {
                     if (isPlaying) player.pause();
                 } catch (Exception ignored) {}
-                try {
-                    android.content.Intent stop = new android.content.Intent(
-                        this,
-                        com.fadcam.services.PlaybackService.class
-                    ).setAction(
-                        com.fadcam.services.PlaybackService.ACTION_STOP
-                    );
-                    startService(stop);
-                } catch (Exception ignored) {}
+                cc.joycreator.playing.PlayOn.stop();
                 FLog.d(
                     TAG,
                     "Background service stopped (no background playback or paused)."
@@ -3421,13 +3375,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
         player = null;
         // Stop background playback service when activity is destroyed (if pref
         // disabled)
-        try {
-            android.content.Intent stop = new android.content.Intent(
-                this,
-                com.fadcam.services.PlaybackService.class
-            ).setAction(com.fadcam.services.PlaybackService.ACTION_STOP);
-            startService(stop);
-        } catch (Exception ignored) {}
+        cc.joycreator.playing.PlayOn.stop();
         // Unregister SharedPreferences listener if it was registered
         try {
             if (spm != null && prefsListener != null) {

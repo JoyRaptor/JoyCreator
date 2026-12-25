@@ -2,7 +2,6 @@ package com.fadcam.ui.player;
 
 import android.Manifest;
 import android.content.ContentValues;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -23,7 +22,6 @@ import androidx.media3.exoplayer.ExoPlayer;
 import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.services.PlaybackService;
 import com.fadcam.ui.library.LibraryVideoActions;
 
 import java.io.OutputStream;
@@ -291,44 +289,27 @@ final class PlayerVideo implements PlayerHands.Video {
         a.edits().tidy(c, then);
     }
 
-    // ── screen off (the classic player's hand-off to PlaybackService) ─────────
+    // ── screen off (cc.joycreator.playing.PlayOn) ─────────
 
     /** On leaving the screen: true when the video carries on with the screen off (a notification shows it). */
     boolean handOffToScreenOff() {
         ExoPlayer p = a.player();
         if (p == null || !p.isPlaying() || !prefs.isBackgroundPlaybackEnabled() || !mayNotify()) return false;
-        // The service's own timer counts from the hand-off: give it what is left of ours.
-        if (sleepAtMs > 0L) prefs.setBackgroundPlaybackTimerSeconds(
-                (int) Math.max(1L, (sleepAtMs - System.currentTimeMillis()) / 1000L));
-        try {
-            Intent svc = new Intent(a, PlaybackService.class).setAction(PlaybackService.ACTION_START)
-                    .putExtra(PlaybackService.EXTRA_URI, a.uri)
-                    .putExtra(PlaybackService.EXTRA_SPEED, p.getPlaybackParameters().speed)
-                    .putExtra(PlaybackService.EXTRA_MUTED, p.getVolume() == 0f)
-                    .putExtra(PlaybackService.EXTRA_POSITION_MS, p.getCurrentPosition())
-                    .putExtra(PlaybackService.EXTRA_PLAY_WHEN_READY, true)
-                    .putExtra(PlaybackService.EXTRA_FORCE_SHOW_NOTIFICATION, true);
-            ContextCompat.startForegroundService(a, svc);
-            handedOff = true;
-            return true;
-        } catch (Exception e) {
-            FLog.w(TAG, "screen-off play not started", e);
-            return false;
-        }
+        handedOff = cc.joycreator.playing.PlayOn.start(a, a.uri, a.item.name, a.item.fileName, sleepAtMs);
+        return handedOff;
     }
 
-    /** Back on screen: the picture takes the shared player again (the service keeps playing, as before). */
+    /** Back on screen: the picture takes the shared player again and the film goes on; its notice goes. */
     void backFromScreenOff() {
         handedOff = false;
+        cc.joycreator.playing.PlayOn.backOnScreen();
         inFrontAgain();
     }
 
-    /** The player is going: the screen-off service stops with it, as the classic player's did. */
+    /** The player is going: what plays on behind it stops with it. */
     void closing() {
         main.removeCallbacks(sleep);
-        try {
-            a.startService(new Intent(a, PlaybackService.class).setAction(PlaybackService.ACTION_STOP));
-        } catch (Exception ignored) {}
+        if (a.isFinishing()) cc.joycreator.playing.PlayOn.stop();      // closed by Android to save memory, it plays on
     }
 
     private boolean mayNotify() {

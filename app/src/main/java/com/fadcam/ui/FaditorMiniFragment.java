@@ -1228,11 +1228,7 @@ public class FaditorMiniFragment extends BaseFragment {
             // FileUriExposedException on N+ even within our own process.
             Uri uri = androidx.core.content.FileProvider.getUriForFile(
                     requireContext(), requireContext().getPackageName() + ".provider", f);
-            Intent intent = new Intent(getActivity(), VideoPlayerActivity.class);
-            intent.setData(uri);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            intent.putExtra("item_display_name", f.getName());
-            startActivity(intent);
+            startActivity(com.fadcam.ui.player.PlayerChoice.film(requireContext(), uri).putExtra("item_display_name", f.getName()));
         } catch (Exception e) {
             FLog.e(TAG, "Failed to play export " + lastExportPath, e);
             JoyToast.error(getContext(), getString(R.string.records_error_opening_media),

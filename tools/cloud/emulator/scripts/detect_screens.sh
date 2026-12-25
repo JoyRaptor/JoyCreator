@@ -56,6 +56,12 @@ if tap_text "Pinboard look"; then
 fi
 tap_text "Activity Summary"; settle 4
 shot detect_activity
+dump detect_activity
+if tap_text "Everything"; then
+    settle 3; shot detect_activity_all
+    adb shell input swipe 200 700 900 700 1500; settle 2; shot detect_activity_slid; dump detect_activity_slid
+    tap_text "=Pet (1)"; settle 2; swipe 540 1900 540 900; settle 2; shot detect_activity_pet
+fi
 key 4; settle 2
 tap_text "button_lab_menu"; settle 2
 tap_text "Export pictures" || tap_text "Export Center"; settle 3

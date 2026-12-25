@@ -837,6 +837,7 @@ class SelectController(
         val x0 = b.x.toDouble(); val y0 = b.y.toDouble(); val x1 = (b.x + b.w).toDouble(); val y1 = (b.y + b.h).toDouble()
         val loop = listOf(cc.joycreator.joybrush.core.shape.Pt(x0, y0), cc.joycreator.joybrush.core.shape.Pt(x1, y0),
             cc.joycreator.joybrush.core.shape.Pt(x1, y1), cc.joycreator.joybrush.core.shape.Pt(x0, y1))
+            .let { box -> clip.laid?.let { box.map(it::apply) } ?: box }
         tool.updateView(canvas.view)
         val lift = h.pastePaint(cc.joycreator.joybrush.core.select.Homography.IDENTITY, clip) ?: return false
         tool.adoptPastedPaint(loop, lift, whole = clip.words == null)

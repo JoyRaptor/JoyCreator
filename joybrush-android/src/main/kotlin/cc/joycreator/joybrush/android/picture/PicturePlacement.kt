@@ -70,6 +70,19 @@ object PicturePlacement {
 
     private const val MIN_VISIBLE = 64
 
+    /**
+     * DAY-6: the longest side to read a picture at so that it can be enlarged on the page and stay sharp: up to [SHARP] times
+     * what fills [cell], as far as [free] bytes of memory allow. Never less than [decodeSide].
+     */
+    fun sharpSide(cell: RectPx, cap: Int, free: Long, bytesPerTile: Long): Int {
+        val plain = decodeSide(cell, cap)
+        // half of what is free, for a square picture: a longer one needs less
+        val fits = kotlin.math.sqrt((free / 2).coerceAtLeast(0L).toDouble() / bytesPerTile).toInt() * 256 - 256
+        return min(min((max(cell.w, cell.h) * SHARP).toInt(), cap), min(SHARP_MOST, fits)).coerceAtLeast(plain)
+    }
+    private const val SHARP = 2.0
+    private const val SHARP_MOST = 3072
+
     /** The longest side a picture needs to be decoded at to fill [cell] (never more than [cap]). */
     fun decodeSide(cell: RectPx, cap: Int): Int = min(cap, max(cell.w, cell.h))
 }

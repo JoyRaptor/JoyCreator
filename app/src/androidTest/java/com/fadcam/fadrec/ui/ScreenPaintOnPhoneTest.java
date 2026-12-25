@@ -46,7 +46,7 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class ScreenPaintOnPhoneTest {
     private static final String TAG = "ScreenPaint";
-    private static final int RED = 0xFFFF0000;
+    private static final int RED = 0xFFF44336;
     private HoverRig rig;
     private SharedPreferencesManager state;
     private Boolean fanWas;

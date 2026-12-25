@@ -28,7 +28,7 @@ final class JoyScreenCanvas extends AnnotationView {
     private View joy;
     private Bitmap picture;
     private boolean wanted, closing, mine, rubber;
-    private int colour = 0xFFFF0000, wide = 8;
+    private int colour = 0xFFF44336, wide = 8;
     /** How long JoyBrush took to be ready after drawing was switched on; -1 = not yet. */
     volatile long readyAfterMs = -1;
     volatile String problem;

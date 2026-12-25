@@ -6128,6 +6128,34 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * a stroke under way. Main thread.
      */
     /** EVD-c: the active layer's painted tiles as one rectangle (document px), answered on the UI thread; null = none. */
+    /** DAY-1: the picture seen at a point of the page: its layer, and the edges of all its paint. UI thread. */
+    fun paintAt(docX: Float, docY: Float, done: (cc.joycreator.joybrush.core.select.PaintHit?) -> Unit) {
+        if (editingMask || paintLiftRefusal() != null || !docX.isFinite() || !docY.isFinite()) { done(null); return }
+        val stack = stackUi
+        val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
+        val px = kotlin.math.floor(docX).toInt(); val py = kotlin.math.floor(docY).toInt()
+        val key = cc.joycreator.joybrush.core.paint.Tiles.key(Math.floorDiv(px, s), Math.floorDiv(py, s))
+        val at = (Math.floorMod(py, s) * s + Math.floorMod(px, s)) * 4
+        onGl {
+            val hit = try {
+                cc.joycreator.joybrush.core.select.PaintExtent.tappable(stack).firstOrNull { id ->
+                    val t = engine.readPaintTile(id, key)
+                    t != null && (t[at + 3].toInt() and 255) > cc.joycreator.joybrush.core.select.PaintExtent.SEEN &&
+                        (stack[id]?.hasMask != true || engine.readTile(maskStoreId(id), key)?.let { it[at].toInt() != 0 } != false)
+                }?.let { id -> cc.joycreator.joybrush.core.select.PaintExtent.of(engine.tileKeys(id)) { engine.readPaintTile(id, it) }
+                    ?.let { cc.joycreator.joybrush.core.select.PaintHit(id, it) } }
+            } catch (e: Exception) { android.util.Log.w("JoyBrushSelect", "paint under a tap: ${e.message}"); null } catch (e: OutOfMemoryError) { null }
+            post { done(hit) }
+        }
+    }
+
+    /** EVD-m, DAY-1: [to] into the hand because its paint was picked; the screen keeps the selection through it. */
+    fun pickPaintLayer(to: String) {
+        if (to == activeLayer || stackUi[to] == null) return
+        pickingPaintLayer = true
+        try { selectLayer(to) } finally { pickingPaintLayer = false }
+    }
+
     fun activePaintBounds(done: (RectPx?) -> Unit) {
         val layer = activeLayer
         onGl {
@@ -6153,8 +6181,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         return cc.joycreator.joybrush.androidkit.select.PaintLift.lift(paintLiftGl, layers, mask, keepSource, { to ->
             val from = activeLayer
             if (to != from && stackUi[to] != null) {
-                pickingPaintLayer = true
-                try { selectLayer(to) } finally { pickingPaintLayer = false }
+                pickPaintLayer(to)
                 picked?.invoke(from, to)
             }
         }, refused)

@@ -1,6 +1,6 @@
 """The selection's action row never lies under the layer column (12-25).
 
-Three lines are selected, then the layer column is opened over them: every button of the row must stay clear of what the
+Three lines are looped, then the layer column is opened over them: every button of the row must stay clear of what the
 column brought, and the flips the short row folds away must work from More. Closing the column brings the whole row back.
 """
 import sys
@@ -22,8 +22,8 @@ def main():
     j.new_drawing()
     m.three_lines()
     m.select()
-    m.loop(.1, .05, .95, .5)
-    before = step("two lines selected", look=True)
+    m.loop(-.05, .05, 1.02, .75)
+    before = step("lines selected", look=True)
     if not check(bool(find("More actions for the selected lines", before)), "the row of actions for lines is up"):
         return
     whole = len(row(before))

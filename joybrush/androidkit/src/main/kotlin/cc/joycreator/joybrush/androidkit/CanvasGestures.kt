@@ -442,6 +442,9 @@ class CanvasGestures(
         checkWander(ev)
         val isTap = !spent && if (maxPointers >= 3) !pageHas && slowTap(ev.eventTime)
             else !wandered && ev.eventTime - downTimeMs <= TAP_MS
+        if (quickPinch()) {   // from where the pinch began, so the way back leads there
+            view.panX = panX0; view.panY = panY0; view.zoom = zoom0; view.rotation = turn0
+            reset(); run(FingerJob.WHOLE_PAGE); return }
         if (navigated && maxPointers >= 2 && settings.turn) {
             val c = centroid(ev, -1)
             view.snapRotation(c.first, c.second)
@@ -450,6 +453,10 @@ class CanvasGestures(
         if (isTap) tap(maxPointers)
         reset()
     }
+
+    /** Two fingers snapped together and gone: "show me all of it", not a zoom to just there. */
+    private fun quickPinch(): Boolean = settings.quickPinch && settings.zoom && navigated && !spent && maxPointers == 2 &&
+        liftedMs >= 0 && liftedMs - landedMs <= QUICK_PINCH_MS && view.zoom <= zoom0 * QUICK_PINCH
 
     /** The pinch: the centroid moves the page, the spread zooms, the angle turns. */
     private fun pinch(ev: MotionEvent) {
@@ -589,6 +596,9 @@ class CanvasGestures(
         const val SETTLE_MS = 120L
         /** Up again this soon and gone no further than this: a tap that slid. */
         const val BRIEF_MS = 200L
+        /** A quick pinch: this soon over, and the page at least this much smaller. */
+        const val QUICK_PINCH_MS = 260L
+        const val QUICK_PINCH = 0.7f
         const val BRIEF_DP = 24f
 
         /** Below this separation the two-finger angle is noise, so a move only translates, screen px. */

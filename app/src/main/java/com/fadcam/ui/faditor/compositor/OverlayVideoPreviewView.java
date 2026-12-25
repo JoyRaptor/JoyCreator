@@ -909,7 +909,29 @@ public class OverlayVideoPreviewView extends FrameLayout {
         routeFor(top);
         applyHostVisibility(true);
         applyTransform(top);
+        redrawForMask(top);
         syncPlayerTo(player, top);
+    }
+
+    /** The mask the last {@link #drawChild} was asked for; empty: none. */
+    @NonNull private String maskAsked = "";
+
+    /**
+     * The mask is cut in {@link #drawChild}, which runs only when this view is redrawn, and neither a new clip of the
+     * same size and place nor a mask's own keys redraw it: the next video on top wore the mask of the one before it
+     * until something else touched the view (12-25).
+     */
+    private void redrawForMask(@NonNull Clip clip) {
+        com.fadcam.ui.faditor.model.CompositingSpec cs = clip.getCompositing();
+        String now = "";
+        if (cs != null && cs.hasMasks() && callback != null) {
+            RectF r = callback.getVideoContentRect();
+            now = com.fadcam.ui.faditor.model.MaskFold.signature(com.fadcam.ui.faditor.model.MaskAnimator.resolve(
+                    cs, clip.getOverlayTransform(), currentTimeMs, r.width(), r.height()));
+        }
+        if (now.equals(maskAsked)) return;
+        maskAsked = now;
+        invalidate();
     }
 
     /**

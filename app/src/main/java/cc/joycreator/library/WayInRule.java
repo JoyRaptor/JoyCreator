@@ -36,4 +36,15 @@ public final class WayInRule {
         if (free) until = now + stay;
         return open;
     }
+
+    /**
+     * How large the letters are in the room there is, or 0 when they could no longer be read.
+     *
+     * @param longest how wide the longest word is in the size the person chose
+     */
+    public static float letters(float chosen, float longest, float room, float least) {
+        if (longest <= room) return chosen;
+        float fits = (float) Math.floor(chosen * room / longest);
+        return fits >= least ? fits : 0;
+    }
 }

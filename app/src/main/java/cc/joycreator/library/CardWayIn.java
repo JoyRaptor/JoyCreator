@@ -6,6 +6,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
 import android.os.SystemClock;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -13,7 +16,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -41,7 +43,7 @@ public final class CardWayIn {
     private final ViewGroup stage;
     private final Supplier<? extends View> handles, note;
     private final Runnable open;
-    private final TextView words;
+    private final Words words;
     private final Runnable look = this::look;
     private boolean up;
 
@@ -107,7 +109,7 @@ public final class CardWayIn {
 
     /** Whatever changed in the preview: whether the words show now, and where. */
     private void look() {
-        rule.free(card.isShown() && !seen(handles.get()), now(), stay());
+        rule.free(card.isShown() && !seen(handles.get()) && words.fit(card.getWidth(), card.getHeight()), now(), stay());
         boolean show = rule.showing(now());
         words.removeCallbacks(look);
         if (show) {
@@ -150,7 +152,6 @@ public final class CardWayIn {
             setText(R.string.card_way_in);
             setContentDescription(c.getString(R.string.card_way_in_tip));
             setTextColor(Studio.INK);
-            setTextSize(13);
             Type.body(this, Type.MEDIUM);
             setGravity(Gravity.CENTER);
             int finger = SheetKit.dp(c, 48), out = SheetKit.dp(c, 6);
@@ -165,6 +166,23 @@ public final class CardWayIn {
             setElevation(UP_DP * getResources().getDisplayMetrics().density);
             setOutlineProvider(null);
             setVisibility(INVISIBLE);
+        }
+
+        /** Sideways the preview can be a small window: the letters shrink to it. False when the words can't be whole there. */
+        boolean fit(int width, int height) {
+            float dp = getResources().getDisplayMetrics().density;
+            int room = width - getPaddingLeft() - getPaddingRight();
+            TextPaint p = new TextPaint(getPaint());
+            p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13, getResources().getDisplayMetrics()));
+            float longest = 0;
+            for (String one : getText().toString().split(" ")) longest = Math.max(longest, p.measureText(one));
+            float size = WayInRule.letters(p.getTextSize(), longest, room - 1, 11 * dp);
+            if (size == 0) return false;
+            p.setTextSize(size);
+            int tall = StaticLayout.Builder.obtain(getText(), 0, getText().length(), p, room).build().getHeight();
+            if (Math.max(getMinimumHeight(), tall + getPaddingTop() + getPaddingBottom()) > height) return false;
+            if (getTextSize() != size) setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
+            return true;
         }
 
         @SuppressLint("ClickableViewAccessibility")

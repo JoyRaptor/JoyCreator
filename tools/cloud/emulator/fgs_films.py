@@ -71,10 +71,11 @@ class Film:
         """The shade comes down with the app's notification in it, and Android agrees about the service."""
         self.say(words)
         running(self.name, kind)
-        j.swipe(W // 2, 6, W // 2, 1500, 500)
-        time.sleep(1)
+        if kind != "dataSync":                               # an export keeps the emulator so busy that a finger left the shade half open
+            j.swipe(W // 2, 6, W // 2, 1500, 500)
+            time.sleep(1)
         j.sh("cmd statusbar expand-notifications")
-        time.sleep(3.5)
+        time.sleep(10 if kind == "dataSync" else 3.5)
         j.shot(self.name + "_notification")
         # asked of Android, not read off the screen: with a clock or a bar moving in the shade that reading took most of a minute
         front = j.sh("dumpsys window | grep mCurrentFocus")

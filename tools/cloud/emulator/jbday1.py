@@ -29,11 +29,8 @@ def where(colour, p=None, near=90):
     return (xs // n, ys // n, n) if n else (0, 0, 0)
 
 
-def pick(colour, what):
-    x, y, n = where(colour)
-    if not check(n > 50, what + " is on the page"):
-        return []
-    tap_xy(x, y)
+def pick(at):
+    tap_xy(at[0], at[1])
     time.sleep(3)
     return ui()
 
@@ -80,10 +77,11 @@ def main():
     n = ui()
     if find("Select all lines", n):
         j.back()
-    n = pick(ORANGE, "the orange photo")
+    check(a[2] > 50 and b[2] > 50, "both photos are on the page")
+    n = pick(a)
     step("tapped the orange photo", look=True)
     check(bool(find("Distort: move each corner", n)), "a tap picks up the photo under it")
-    n = pick(BLUE, "the blue photo")
+    n = pick(b)
     step("tapped the blue photo", look=True)
     check(bool(find("Distort: move each corner", n)), "a tap on the next photo picks that one")
     tap("Delete", n, exact=True)
@@ -98,6 +96,8 @@ def main():
 
     w, h = j.size_now
     whole = where(ORANGE)
+    if not check(f.fingers_ready(), "the touch screen can be driven with two fingers"):
+        return
     # apart slowly, then together quickly
     def spread(d0, d1, steps):
         f.fingers([{0: (w * .5 - (d0 + (d1 - d0) * i / steps) / 2, h * .5, .5), 1: (w * .5 + (d0 + (d1 - d0) * i / steps) / 2, h * .5, .5)}

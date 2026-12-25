@@ -67,6 +67,12 @@ public final class FileRenamed {
     public static int follow(@NonNull Context c, @NonNull JoyFolder jf, @NonNull String fromRel, @NonNull String toRel,
                              @Nullable String oldRef) {
         Context app = c.getApplicationContext();
+        String low = fromRel.toLowerCase(Locale.ROOT);
+        if (low.endsWith(".scene.json") || low.endsWith(".character.json") || low.endsWith(".text.json")) {
+            cc.joycreator.avatar.file.RenamedFiles.moved(app, fromRel, toRel);
+        } else if (low.endsWith(".vis.json")) {
+            com.fadcam.vislab.room.VisLabSession.fileMoved(fromRel, toRel);
+        }
         String newRef = linkOf(jf, toRel);
         int n = StudioMirror.followRename(app, fromRel, toRel, oldRef, newRef);
         // PTK-r: the player toolkit's edits (a recipe on the file) and its saved-versions trail follow it too

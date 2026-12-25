@@ -118,6 +118,8 @@ public final class VisLabSession {
     private static final long RETRY_FIRST_MS = 2000, RETRY_MAX_MS = 60_000;
     private long retryMs = RETRY_FIRST_MS;
     private boolean toldFailure;
+    /** The damaged look files the person has been told of: path|fingerprint. */
+    private static final String PREF_UNREAD = "unread_told";
     private static final int MAX_UNDO = 60;
     private static volatile VisLabSession instance;
 
@@ -456,7 +458,7 @@ public final class VisLabSession {
                 FLog.w(TAG, "Couldn't save the part " + name + " (try " + (attempt + 1) + ")", e);
                 if (attempt == 0) {
                     main.post(() -> android.widget.Toast.makeText(app,
-                            app.getString(com.fadcam.R.string.vl_save_failed),
+                            app.getString(com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e) ? com.fadcam.R.string.vl_save_failed_full : com.fadcam.R.string.vl_save_failed),
                             android.widget.Toast.LENGTH_LONG).show());
                 }
                 if (attempt < PART_RETRIES) {
@@ -888,6 +890,7 @@ public final class VisLabSession {
         if (h == null) return;
         SharedPreferences.Editor ed = prefs().edit();
         List<Job> failed = new ArrayList<>();
+        boolean[] full = {false};
         Map<String, String> failedGone = new HashMap<>();   // id -> file still to trash
         for (String id : gone) {
             String rel = files.remove(id);
@@ -928,6 +931,7 @@ public final class VisLabSession {
                 else ed.remove(PREF_FACTORY + j.id);
             } catch (IOException | RuntimeException e) {
                 FLog.w(TAG, "Couldn't keep look " + j.id, e);
+                full[0] |= com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e);
                 failed.add(j);
             }
         }
@@ -962,7 +966,7 @@ public final class VisLabSession {
             }
             if (!toldFailure) {
                 toldFailure = true;
-                JoyToast.error(app, app.getString(com.fadcam.R.string.vl_save_failed),
+                JoyToast.error(app, app.getString(full[0] ? com.fadcam.R.string.vl_save_failed_full : com.fadcam.R.string.vl_save_failed),
                         android.widget.Toast.LENGTH_LONG).show();
             }
             main.removeCallbacks(syncSoon);
@@ -1000,6 +1004,7 @@ public final class VisLabSession {
             Map<String, String> text = new HashMap<>();            // id -> that file's text
             Map<String, String> rels = new HashMap<>();            // id -> that file
             java.util.Set<String> builtIn = new java.util.HashSet<>();   // files that are nobody's own work
+            java.util.Set<String> unread = new java.util.HashSet<>();     // damaged files: named to the person, once each
             for (LookFiles.Found f : LookFiles.readAll(h)) {
                 try {
                     JsonObject o = JsonParser.parseString(f.text).getAsJsonObject();
@@ -1025,6 +1030,7 @@ public final class VisLabSession {
                     BuiltInFiles.note(builtIn, f.rel, f.text, factoryCopy.get(id));
                 } catch (RuntimeException e) {
                     FLog.w(TAG, "Skipped " + f.rel + ": not a readable look (" + e.getMessage() + ")");
+                    unread.add(f.rel + "|" + fingerprint(f.text));
                 }
             }
             for (Map.Entry<String, String> e : factoryCopy.entrySet()) {
@@ -1053,6 +1059,7 @@ public final class VisLabSession {
             }
             if (writes) {
                 BuiltInFiles.write(ed, builtIn);
+                sayUnread(unread, p, ed);
                 ed.apply();
                 LookFiles.saveIndex(h);
             }
@@ -1073,6 +1080,33 @@ public final class VisLabSession {
                 takeIn(mine, text, rels, packs);
             });
         });
+    }
+
+    /** A look whose file is damaged (only part of it arrived, say) was left out without a word: it is named, once per file. The file stays. */
+    private void sayUnread(@NonNull Set<String> unread, @NonNull SharedPreferences p, @NonNull SharedPreferences.Editor ed) {
+        Set<String> told = p.getStringSet(PREF_UNREAD, Collections.emptySet());
+        String name = null;
+        int more = 0;
+        for (String u : unread) {
+            if (told.contains(u)) continue;
+            String file = u.substring(u.lastIndexOf('/') + 1, u.lastIndexOf('|'));
+            if (name == null) name = file.substring(0, Math.max(0, file.length() - LookFiles.ENDING.length()));
+            else more++;
+        }
+        ed.putStringSet(PREF_UNREAD, new HashSet<>(unread));
+        if (name == null) return;
+        String say = more == 0 ? app.getString(com.fadcam.R.string.vl_look_unread, name) : app.getString(com.fadcam.R.string.vl_looks_unread, name, more);
+        main.post(() -> JoyToast.error(app, say, android.widget.Toast.LENGTH_LONG).show());
+    }
+
+    /**
+     * Folder thread: a look's file was renamed or moved in the Library. The next change is written there; before (12-25)
+     * it went to the old name, so the person had two looks, and the one with the new name stayed as it was.
+     */
+    public static void fileMoved(@NonNull String from, @NonNull String to) {
+        VisLabSession s = instance;
+        if (s == null) return;   // read from where they are when MusicScape first opens
+        for (Map.Entry<String, String> e : s.files.entrySet()) if (e.getValue().equalsIgnoreCase(from)) s.files.put(e.getKey(), to);
     }
 
     /** A look file that is only the app's own copy of a built-in look, never changed by the person. */

@@ -328,6 +328,12 @@
     <string name="textlab_not_saved">Not saved: %1$s</string>
     <string name="textlab_not_renamed">Not renamed: %1$s</string>
     <string name="textlab_not_deleted">Not deleted: %1$s</string>
+    <string name="textlab_not_saved_full">Your phone is full, so this look is not saved. It is still on the screen. Make some room, then tap Save again.</string>
+    <string name="textlab_not_renamed_full">Your phone is full, so the look keeps its old name. Make some room, then rename it again.</string>
+    <string name="textlab_not_deleted_full">Your phone is full, so the look is not deleted. Make some room, then try again.</string>
+    <string name="textlab_did_not_work">That did not work. Your look is still on the screen. Try again.</string>
+    <string name="textlab_draft_full">Your phone is full, so your unsaved changes could not be kept. Make some room, then save them before you close TitleScreen.</string>
+    <string name="textlab_draft_failed">Your unsaved changes could not be kept. Save them before you close TitleScreen.</string>
 
     <string name="textlab_only_rename">Only your own looks can be renamed.</string>
     <string name="textlab_only_delete">Only your own looks can be deleted.</string>

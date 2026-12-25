@@ -27,6 +27,13 @@ public class LookPicturesTest {
         return f;
     }
 
+    static int files(File dir) {
+        int n = 0;
+        File[] kids = dir.listFiles();
+        if (kids != null) for (File k : kids) n += k.isDirectory() ? files(k) : 1;
+        return n;
+    }
+
     static String link(File f) { return "file://" + f.getAbsoluteFile().toURI().getRawPath(); }
 
     public static void main(String[] a) throws Exception {
@@ -122,6 +129,44 @@ public class LookPicturesTest {
         LookPictures.restore(fs, looks, evil, newPhone);
         check(es.get("sheetUri").getAsString().equals(link(new File(tmp, "gone.png"))), "a path with .. is refused");
         check(LookPictures.carry(fs, looks, "X", "not json").equals("not json"), "a broken look is left as it is");
+
+        // 12-25: a full phone. The look is kept as it was and no half picture stays in the folder or in the app
+        File small = Files.createTempDirectory("lookpic-full").toFile();
+        final String noRoom = "write failed: ENOSPC (No space left on device)";
+        com.fadcam.joyfolder.JoyFs fullOut = new FileJoyFs(small) {
+            @Override public java.io.OutputStream create(String rel) throws java.io.IOException {
+                final java.io.OutputStream o = super.create(rel);
+                return new java.io.OutputStream() {
+                    @Override public void write(int b) throws java.io.IOException { throw new java.io.IOException(noRoom); }
+                    @Override public void write(byte[] b, int off, int len) throws java.io.IOException { o.write(b, off, len / 2); throw new java.io.IOException(noRoom); }
+                    @Override public void close() throws java.io.IOException { o.close(); }
+                };
+            }
+        };
+        File there = write(new File(oldPhone, "3f2a9c.png"), sheetBytes);
+        String plain = "{\"name\":\"Full\",\"layers\":[{\"sheet\":{\"sheetUri\":\"" + link(there) + "\"}}]}";
+        String same = LookPictures.carry(fullOut, looks, "Full", plain);
+        check(JsonParser.parseString(same).equals(JsonParser.parseString(plain)), "a full phone: the look stays as it was");
+        check(files(small) == 0, "and no half picture stays in the folder (" + files(small) + ")");
+        com.fadcam.joyfolder.JoyFs cutIn = new FileJoyFs(folder) {
+            @Override public java.io.InputStream open(String rel) throws java.io.IOException {
+                final java.io.InputStream i = super.open(rel);
+                return new java.io.InputStream() {
+                    boolean gave;
+                    @Override public int read() throws java.io.IOException { throw new java.io.IOException(noRoom); }
+                    @Override public int read(byte[] b, int off, int len) throws java.io.IOException {
+                        if (gave) throw new java.io.IOException(noRoom);
+                        gave = true;
+                        return i.read(b, off, 1);
+                    }
+                    @Override public void close() throws java.io.IOException { i.close(); }
+                };
+            }
+        };
+        for (File f : oldPhone.listFiles()) f.delete();
+        File newer = Files.createTempDirectory("lookpic-newer").toFile();
+        LookPictures.restore(cutIn, looks, JsonParser.parseString(kept).getAsJsonObject(), newer);
+        check(files(newer) == 0, "nor in the app when it is brought back (" + files(newer) + ")");
 
         System.out.println();
         System.out.println(pass + " passed, " + fail + " failed");

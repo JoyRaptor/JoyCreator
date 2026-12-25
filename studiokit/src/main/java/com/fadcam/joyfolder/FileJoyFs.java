@@ -79,6 +79,12 @@ public class FileJoyFs implements JoyFs {
         return !to.exists() && from.renameTo(to);
     }
 
+    /** The file {@code rel} takes the place of {@code newName} beside it, in one step: at no moment is neither there. */
+    public boolean renameOver(String rel, String newName) {
+        File from = f(rel), to = new File(from.getParentFile(), newName);
+        return from.renameTo(to) || (to.delete() && from.renameTo(to));   // (a PC does not rename over a file)
+    }
+
     @Override
     public boolean move(String rel, String newParentRel) throws IOException {
         File from = f(rel);

@@ -1,4 +1,5 @@
 import cc.joycreator.avatar.file.CharacterDoc;
+import cc.joycreator.avatar.file.CharacterFile;
 import cc.joycreator.avatar.file.CharacterShare;
 import cc.joycreator.avatar.file.FormatCheck;
 import cc.joycreator.avatar.perform.B64;
@@ -142,15 +143,15 @@ public class CharacterShareTest {
 
         // 5d. what came does not open: why (p1 is packed as today's version)
         String today = CharacterDoc.parse(p1.text).json.toString();
-        ok(CharacterShare.whyNot(today.replace("joycreator.character/2", "joycreator.character/3").replace("joycreator.character\\/2", "joycreator.character/3")) == CharacterShare.Why.NEWER, "from a newer app: said", today.substring(0, 80));
+        ok(CharacterShare.whyNot(today.replace("joycreator.character/2", "joycreator.character/3").replace("joycreator.character\\/2", "joycreator.character/3")) == CharacterFile.Why.NEWER, "from a newer app: said", today.substring(0, 80));
         int cut = 0, all = 0;
         for (int i = p1.text.indexOf("joycreator.character/") + 30; i < p1.text.lastIndexOf('}'); i += 97) {
             all++;
-            if (CharacterShare.whyNot(p1.text.substring(0, i)) == CharacterShare.Why.CUT) cut++;
+            if (CharacterShare.whyNot(p1.text.substring(0, i)) == CharacterFile.Why.CUT) cut++;
         }
         ok(all > 3 && cut == all, "only part of it: said", cut + " of " + all);
-        ok(CharacterShare.whyNot("a letter") == CharacterShare.Why.OTHER && CharacterShare.whyNot("{\"format\":\"joycreator.scene/1\"}") == CharacterShare.Why.OTHER
-                && CharacterShare.whyNot("") == CharacterShare.Why.OTHER, "something else: the old sentence", "");
+        ok(CharacterShare.whyNot("a letter") == CharacterFile.Why.OTHER && CharacterShare.whyNot("{\"format\":\"joycreator.scene/1\"}") == CharacterFile.Why.OTHER
+                && CharacterShare.whyNot("") == CharacterFile.Why.OTHER, "something else: the old sentence", "");
         ok(load().getString("format").equals("joycreator.character/1") && CharacterDoc.parse(load().toString()).json.optString("format").equals("joycreator.character/2"), "an older version's file opens as today's", load().getString("format"));
 
         // 6. file names

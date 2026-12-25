@@ -19,6 +19,7 @@ public final class TextLabAuditTest {
         typingForgetsRedo();
         aDraftKeepsEverything();
         badDraftsAreRefused();
+        aFullPhoneKeepsWhatFits();
         stopEndsTheCopy();
         aChangeOfNothingCostsNoPress();
         aRoomTakesAwayOnlyItsOwnDraft();
@@ -164,6 +165,55 @@ public final class TextLabAuditTest {
         check("a later version", TlDraft.parse("{\"version\":2,\"look\":\"{}\"}") == null);
         check("a look that does not read", TlDraft.parse("{\"version\":1,\"look\":\"not a look\"}") == null);
         check("a good one", TlDraft.parse("{\"version\":1,\"look\":\"{}\",\"words\":\"HI\"}") != null);
+    }
+
+    /** Room for {@code left} bytes in one file, then the phone is full. */
+    private static com.fadcam.joyfolder.WholeFile.Opener room(int left) {
+        return f -> {
+            final java.io.OutputStream o = new java.io.FileOutputStream(f);
+            return new java.io.OutputStream() {
+                int n = left;
+                @Override public void write(int b) throws java.io.IOException { write(new byte[]{(byte) b}, 0, 1); }
+                @Override public void write(byte[] b, int off, int len) throws java.io.IOException {
+                    o.write(b, off, Math.min(n, len));
+                    n -= len;
+                    if (n < 0) throw new java.io.IOException("write failed: ENOSPC (No space left on device)");
+                }
+                @Override public void close() throws java.io.IOException { o.close(); }
+            };
+        };
+    }
+
+    // ---- 12-25: a full phone ----------------------------------------------------------------------
+
+    static void aFullPhoneKeepsWhatFits() throws Exception {
+        File dir = new File(Files.createTempDirectory("tldraft4").toFile(), "textlab"), f = new File(dir, "draft.json");
+        String before = TlDraft.keep(f, new TlDraft("{\"s\":1}", "BEFORE", "{}", "", null, "Dust", new TlUndo().save()).toJson(), null);
+        TlUndo u = new TlUndo();
+        for (int i = 0; i < 60; i++) u.before("{\"s\":" + i + ",\"long\":\"" + "x".repeat(400) + "\"}", "W" + i, "Shine");
+        String now = new TlDraft("{\"s\":2}", "NOW", "{}", "", "folder:a", "Dust", u.save()).toJson();
+        String kept = null;
+        try { kept = TlDraft.keep(f, now, before, room(4000)); } catch (java.io.IOException e) { /* nothing was kept */ }
+        TlDraft back = TlDraft.read(f);
+        check("no room for the Undo steps: the look and the words are kept", back != null && "NOW".equals(back.words) && "{\"s\":2}".equals(back.look) && "folder:a".equals(back.key));
+        TlUndo w = new TlUndo();
+        if (back != null) w.load(back.undo);
+        check("and Undo is only empty, not broken", back != null && !w.canUndo());
+        check("the room knows what it wrote, so it can take it away again", kept != null && back != null && kept.equals(back.source));
+        boolean said = false;
+        try { TlDraft.keep(f, now, null, room(20)); } catch (java.io.IOException e) { said = com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e); }
+        check("no room at all: said as that", said);
+        check("the draft that was there stays", TlDraft.read(f) != null);
+        check("and no half file is left", dir.list().length == 1);
+        TlDraft.keep(f, now, kept);
+        back = TlDraft.read(f);
+        w = new TlUndo();
+        if (back != null) w.load(back.undo);
+        check("room again: the Undo steps are kept too", w.canUndo());
+        // a draft cut off halfway is no draft, wherever it is cut
+        int opened = 0;
+        for (int i = 0; i < now.length(); i += 97) if (TlDraft.parse(now.substring(0, i)) != null) opened++;
+        check("a draft cut off anywhere is never taken for whole (" + opened + ")", opened == 0);
     }
 
     // ---- LAB-04 -----------------------------------------------------------------------------------

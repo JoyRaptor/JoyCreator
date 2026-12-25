@@ -38,6 +38,9 @@
     <string name="vl_room_sliders_unavailable">This look\'s sliders can\'t be shown on this phone</string>
     <string name="vl_room_sliders_title">Sliders · %1$s</string>
     <string name="vl_save_failed">Couldn\'t save a look to your Joy Creator folder yet. Trying again.</string>
+    <string name="vl_save_failed_full">Your phone is full, so your last changes to a look are not saved yet. Make some room and they are saved by themselves while Joy Creator is open.</string>
+    <string name="vl_look_unread">“%1$s” could not be read, so it is not among your looks. Its file is damaged or only part of it arrived. It is still in Supplies/Looks.</string>
+    <string name="vl_looks_unread">“%1$s” and %2$d more could not be read, so they are not among your looks. Their files are damaged or only part of them arrived. They are still in Supplies/Looks.</string>
 
     <!-- Sheets (LookSheets) -->
     <string name="vl_sheet_look_name">Look name</string>

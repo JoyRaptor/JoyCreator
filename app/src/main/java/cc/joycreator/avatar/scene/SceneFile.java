@@ -39,6 +39,8 @@ public final class SceneFile {
         public final Map<String, String> pictures = new LinkedHashMap<>();
         /** What is wrong, in plain sentences (empty = it follows every rule). */
         public final List<String> problems = new ArrayList<>();
+        /** Why it does not open, when it does not (null while it does). */
+        public CharacterFile.Why why;
         public final List<String> upgraded = new ArrayList<>();
         /** Carried characters that do not follow the format: they stay in the file untouched and are not drawn. */
         public final List<String> unreadable = new ArrayList<>();
@@ -50,6 +52,12 @@ public final class SceneFile {
 
     /** Read a scene file's text. Never throws for a damaged file: {@code problems} says what is wrong and {@code scene} is null. */
     public static Parsed read(String text) {
+        Parsed p = parse(text);
+        if (!p.ok()) p.why = CharacterFile.whyNot(text, CharacterFile.SCENE);
+        return p;
+    }
+
+    private static Parsed parse(String text) {
         Parsed p = new Parsed();
         try {
             JSONObject doc = new JSONObject(text);

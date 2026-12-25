@@ -258,20 +258,58 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     /** Out of sight: keep the unsaved work, or take away this room's draft when it is no longer needed. */
     private void keepDraft() {
         if (titleMode || look == null || draftOffered) return;   // a draft being offered is not touched
+        keepDraft(false);
+    }
+
+    /**
+     * {@code soon}: while the room is in front, a few seconds after a change (12-25). An app that crashes or is updated
+     * gives no other moment, and everything since the room was opened went with it. The writing is done off the screen's
+     * thread then; {@link #draftTurn} keeps an older one from landing after a newer.
+     */
+    private void keepDraft(boolean soon) {
+        if (titleMode || look == null || draftOffered) return;
+        main.removeCallbacks(draftSoon);
         java.io.File f = TlDraft.file(getFilesDir());
-        if (!dirty) {
-            TlDraft.drop(f, draftWritten);
-            draftWritten = null;
-            return;
+        final int turn;
+        synchronized (TlDraft.class) {
+            turn = ++draftTurn;
+            if (!dirty) {
+                TlDraft.drop(f, draftWritten);
+                draftWritten = null;
+                return;
+            }
         }
         try {
-            String j = new TlDraft(look.toString(), words, savedLook, savedWords,
-                    editing != null ? editing.key : pendingKey, nameOf(), undo.save()).toJson();
-            draftWritten = TlDraft.keep(f, j, draftWritten);
+            TlDraft d = new TlDraft(look.toString(), words, savedLook, savedWords,
+                    editing != null ? editing.key : pendingKey, nameOf(), undo.save());
+            if (soon) JoyFolderHome.io().execute(() -> writeDraft(f, d, turn));
+            else writeDraft(f, d, turn);
         } catch (Exception e) {
             Log.w(TAG, "unsaved work not kept", e);
         }
     }
+
+    private void writeDraft(@NonNull java.io.File f, @NonNull TlDraft d, int turn) {
+        try {
+            String j = d.toJson();
+            synchronized (TlDraft.class) {
+                if (turn != draftTurn) return;
+                draftWritten = TlDraft.keep(f, j, draftWritten);
+            }
+            toldNotKept = false;
+        } catch (Exception e) {
+            Log.w(TAG, "unsaved work not kept", e);
+            if (toldNotKept) return;
+            toldNotKept = true;
+            boolean full = com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e);
+            main.post(() -> JoyToast.error(this, full ? R.string.textlab_draft_full : R.string.textlab_draft_failed, Toast.LENGTH_LONG).show());
+        }
+    }
+
+    private static final long DRAFT_SOON_MS = 4000;
+    private final Runnable draftSoon = () -> keepDraft(true);
+    private int draftTurn;                       // (guarded by TlDraft.class)
+    private volatile boolean toldNotKept;
 
     // ---- the screen ---------------------------------------------------------------------------------
 
@@ -693,7 +731,11 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
      * (and nothing is changed yet), show their copy; after a save it is already what is on screen.
      */
     private void loadFolder(@Nullable String openRel, boolean showTheirs) {
+        final String waited = pendingKey;
         JoyFolderHome.io().execute(() -> {
+            // a draft names its look by its file, which may have been renamed in the Library since
+            final String nowAt = waited == null || !waited.startsWith("folder:") ? waited
+                    : "folder:" + cc.joycreator.avatar.file.RenamedFiles.now(this, waited.substring(7));
             List<TextLookShelf.Item> more = TextLookShelf.inFolder(this);
             List<TextLookShelf.Item> builtIn = TextLookShelf.builtIn(this);
             List<TextLookShelf.Item> all = TlLookFiles.merged(builtIn, more);
@@ -705,7 +747,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 showChips();
                 if (pendingKey != null) {
                     // a taken-back draft's look, or a renamed look: edit it on (the screen and its undo steps stay)
-                    int i = indexOf(pendingKey);
+                    int i = indexOf(pendingKey.equals(waited) ? nowAt : pendingKey);
                     pendingKey = null;
                     if (i >= 0) {
                         editing = shelf.get(i);
@@ -920,6 +962,8 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     /** Whether there is anything to save: the look or words differ from how they were opened or saved. */
     private void changed() {
         dirty = look != null && !(look.toString().equals(savedLook) && words.equals(savedWords));
+        main.removeCallbacks(draftSoon);
+        if (!away && (dirty || draftWritten != null)) main.postDelayed(draftSoon, DRAFT_SOON_MS);
         showNudge();
         showName();
         showUndo();

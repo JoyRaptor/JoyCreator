@@ -50,8 +50,9 @@ final class WebPageGate {
             this.problem = problem;
             url = g == null ? null : g.url;
             type = g == null ? null : g.type;
-            charset = g == null ? null : g.charset;
-            html = g == null ? null : clean(g.bytes);
+            byte[] plain = g == null ? null : plain(g.bytes, g.charset);
+            charset = plain != null ? StandardCharsets.UTF_8 : g == null ? null : g.charset;
+            html = g == null ? null : clean(plain != null ? plain : g.bytes);
         }
     }
 
@@ -186,7 +187,7 @@ final class WebPageGate {
     /**
      * The page without what reaches ahead or leads away: every {@code <link>} but plain style sheets, and every
      * {@code <meta http-equiv>} (a refresh, a cookie) but the one that says the letters used. Works on bytes, whatever the
-     * letters are. {@link #RULES} and the WebView's closed network must hold even where this misses one.
+     * letters are (UTF-16 through {@link #plain} first). {@link #RULES} and the WebView's closed network must hold even where this misses one.
      */
     static byte[] clean(byte[] html) {
         String s = new String(html, StandardCharsets.ISO_8859_1);
@@ -207,6 +208,17 @@ final class WebPageGate {
             at = end;                                                        // a long tag is not looked through twice
         }
         return out.append(s, from, s.length()).toString().getBytes(StandardCharsets.ISO_8859_1);
+    }
+
+    /** A page in UTF-16, where {@link #clean} would see no tag, in UTF-8 instead; null for every other: their tags are plain bytes. */
+    static byte[] plain(byte[] html, Charset said) {
+        int a = html.length < 2 ? 0 : html[0] & 0xff, b = html.length < 2 ? 0 : html[1] & 0xff;
+        boolean little = a == 0xff && b == 0xfe, big = a == 0xfe && b == 0xff;    // this mark counts for more than what the site says
+        String name = said == null ? "" : said.name();
+        if (!little && !big && !name.startsWith("UTF-16") && !name.startsWith("X-UTF-16") && !name.startsWith("x-UTF-16")) return null;
+        int skip = little || big ? 2 : 0;
+        return new String(html, skip, html.length - skip, big || !little && name.endsWith("BE") ? StandardCharsets.UTF_16BE : StandardCharsets.UTF_16LE)
+                .getBytes(StandardCharsets.UTF_8);
     }
 
     /** One rel, and it says only "stylesheet". */

@@ -209,7 +209,8 @@ final class WebPageRender {
         s.setLoadWithOverviewMode(false);
         s.setSupportZoom(false);
         s.setTextZoom(100);
-        // It would ask its maker about the address. This view has no network of its own to be kept from.
+        // For this one view only: Safe Browsing can ask its maker about the address, a request round SafeFetch and a word
+        // about the person. Here it guards nothing: no script runs, no network is open, and only a picture comes out.
         if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(false);
     }
 

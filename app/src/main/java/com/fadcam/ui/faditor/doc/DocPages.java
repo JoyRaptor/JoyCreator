@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
 import com.fadcam.FLog;
+import com.fadcam.R;
 import com.fadcam.doc.AndroidTextMeasurer;
 import com.fadcam.doc.DocLookShelf;
 import com.fadcam.doc.DocPage;
@@ -21,6 +22,9 @@ import com.fadcam.ui.faditor.model.DocObject;
 
 import cc.joycreator.textlab.DocHeadingLooks;
 import cc.joycreator.textlab.TitleLook;
+import cc.joycreator.webpage.WebPageFile;
+import cc.joycreator.webpage.WebPageStrips;
+import cc.joycreator.webpage.WebPageText;
 
 import java.util.HashMap;
 import java.util.List;
@@ -132,6 +136,7 @@ public final class DocPages {
     @WorkerThread
     @Nullable
     public synchronized DocPage load(@NonNull DocObject d) {
+        if (d.web) return webPage(d);
         Words w = read(d.rel);
         if (w == null) return null;
         String key = pageKey(d);
@@ -150,6 +155,43 @@ public final class DocPages {
         p = DocPage.of(w.blocks, DocWindow.layoutWidth(d.textSize), DocWindow.REF_WIDTH, look, new AndroidTextMeasurer(), w.pictures);
         pages.put(key, p);
         return prepareHeadings(d, key, p);
+    }
+
+    /**
+     * P120: a saved web page, from its file in the project. When that cannot be read the preview's page says so; an export
+     * gets null and leaves it out, as it does a document that is gone.
+     */
+    @Nullable
+    private DocPage webPage(@NonNull DocObject d) {
+        DocPage p = pages.get(pageKey(d));
+        if (p != null) return p;
+        DocLook look = DocLookShelf.look(app, DocObject.DEFAULT_LOOK, dark);
+        try {
+            if (d.webFile() == null) throw new java.io.FileNotFoundException();
+            WebPageFile f = new WebPageFile(d.webFile());
+            java.util.List<WebPageText.Passage> heads = new java.util.ArrayList<>();
+            for (WebPageText.Passage h : f.passages) if (h.level > 0) heads.add(h);
+            int[] levels = new int[heads.size()];
+            String[] titles = new String[heads.size()];
+            float[] ys = new float[heads.size()];
+            for (int i = 0; i < titles.length; i++) {
+                levels[i] = heads.get(i).level;
+                titles[i] = heads.get(i).text;
+                ys[i] = heads.get(i).top();
+            }
+            look = look.copy(look.id + "+white", look.name);
+            look.background = 0xFFFFFFFF;   // under a strip that is damaged
+            p = DocPage.ofStrips(com.fadcam.markdoc.DocLayout.ofStrips(WebPageFile.WIDTH, f.height, WebPageFile.STRIP, levels, titles, ys),
+                    new WebPageStrips(f), look, new AndroidTextMeasurer());
+        } catch (java.io.IOException e) {
+            if (export) return null;
+            boolean newer = e instanceof WebPageFile.Unreadable && ((WebPageFile.Unreadable) e).why == WebPageFile.Why.NEWER;
+            boolean gone = d.webFile() == null || !d.webFile().isFile();
+            p = DocPage.of(app.getString(newer ? R.string.web_page_newer : gone ? R.string.web_page_gone : R.string.web_page_damaged),
+                    DocWindow.REF_WIDTH, look, new AndroidTextMeasurer());
+        }
+        pages.put(pageKey(d), p);
+        return p;
     }
 
     /** The export draws a page's looked headings once, before its first frame. */

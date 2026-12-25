@@ -348,6 +348,12 @@ public final class DocDrawer {
                 c.drawRect(line.x, cy - t / 2f, line.right, cy + t / 2f, fill);
                 continue;
             }
+            if (line.kind == DocLayout.LineKind.STRIP) {
+                Bitmap b = page.strips == null ? null : page.strips.strip(line.block);
+                r.set(line.x, line.y, line.x + line.w, line.y + line.h);
+                if (b != null) c.drawBitmap(b, null, r, new Paint(Paint.FILTER_BITMAP_FLAG));
+                continue;
+            }
             if (line.kind == DocLayout.LineKind.PICTURE) {
                 drawPhoto(c, page.pictures.bitmap(line.src), line, em);
                 continue;

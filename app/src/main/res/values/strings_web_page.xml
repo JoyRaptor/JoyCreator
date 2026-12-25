@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P120: a web page saved into a Studio project (paste a link, pick a sentence, its drawer). -->
+<resources>
+    <item name="web_page_link_field" type="id" />
+    <string name="web_page_title">Show a web page</string>
+    <string name="web_page_link">Link to the page</string>
+    <string name="web_page_link_hint">example.org/story</string>
+    <string name="web_page_paste">Paste</string>
+    <string name="web_page_save">Save page</string>
+    <string name="web_page_about">The page is saved into this project as a picture, with its words. After that it needs no internet. Anyone you give the project to gets the page and its full link.</string>
+    <string name="web_page_saving">Saving the page: %1$d%%</string>
+    <string name="web_page_stop">Stop</string>
+    <string name="web_page_no_internet">There is no internet connection. Connect, then try again.</string>
+    <string name="web_page_not_address">This is not a web link. Web links start with http or https.</string>
+    <string name="web_page_at_home">This link leads to this phone or your home network, so it cannot be saved.</string>
+    <string name="web_page_unprotected">This site sends the page without protection, so it cannot be saved.</string>
+    <string name="web_page_sign_in">This page asks you to sign in. Only pages that anyone can see can be saved.</string>
+    <string name="web_page_too_big">This page is too big to save.</string>
+    <string name="web_page_too_slow">The site took too long to answer. Try again later.</string>
+    <string name="web_page_site_error">The site did not give this page. Check the link, or try again later.</string>
+    <string name="web_page_busy">The site is busy and asks to wait. Try again in a few minutes.</string>
+    <string name="web_page_not_a_page">This link leads to a file, not to a web page.</string>
+    <string name="web_page_nothing">No words were found on this page. Some pages need their own programs to show words, and those are never run here.</string>
+    <string name="web_page_crashed">This page could not be drawn. Try again, or use another page.</string>
+    <string name="web_page_no_room">There is not enough room on this phone to save the page.</string>
+    <string name="web_page_cut">This page is very long, so only its first part was saved.</string>
+    <string name="web_page_pick">Tap the sentence to glide to</string>
+    <string name="web_page_pick_done">Glide to it</string>
+    <string name="web_page_pick_none">No sentence</string>
+    <string name="web_page_cancel">Cancel</string>
+    <string name="web_page_gone">The saved web page is missing from this project. Add the page again.</string>
+    <string name="web_page_damaged">The saved web page is damaged. Add the page again.</string>
+    <string name="web_page_newer">This web page was saved by a newer version of the app. Update the app to see it.</string>
+    <string name="web_page_from">%1$s, saved %2$s</string>
+    <string name="web_page_copy_credit">Copy credit</string>
+    <string name="web_page_copy_credit_tip">Copy the title and the site, without the full link</string>
+    <string name="web_page_copy_link">Copy link</string>
+    <string name="web_page_copy_link_tip">Copy the full link. A link can hold private parts</string>
+    <string name="web_page_copied">Copied</string>
+    <string name="web_page_choose">Choose a sentence</string>
+    <string name="web_page_choose_tip">The page glides to the sentence, arrives at the playhead and highlights it</string>
+    <string name="web_page_marks">Highlighted sentences</string>
+    <string name="web_page_mark_go_tip">Go to the highlight: %1$s</string>
+    <string name="web_page_mark_off">Remove</string>
+    <string name="web_page_mark_off_tip">Remove the highlight: %1$s</string>
+    <string name="web_page_no_headings">This page has no headings. Choose a sentence on the Document tab instead.</string>
+    <string name="web_page_undo_glide">Glide to sentence</string>
+    <string name="web_page_undo_mark_off">Remove highlight</string>
+</resources>

@@ -7,11 +7,13 @@ import android.util.LruCache;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.doc.DocPage;
+
 /**
  * A saved page's picture, a strip at a time: unpacked when it is about to show, and only a few kept, so the tallest page
  * takes no more memory than a short one. Any thread.
  */
-public final class WebPageStrips {
+public final class WebPageStrips implements DocPage.Strips {
 
     /** Enough for a window two strips tall and the next one. 1080 x 1024 at 4 bytes: 4.2 MB each. */
     private static final int KEPT = 4;
@@ -24,6 +26,7 @@ public final class WebPageStrips {
     }
 
     /** Strip {@code i}, or null when it is damaged. Its size is asked for before any room is made for it. */
+    @Override
     @Nullable
     public synchronized Bitmap strip(int i) {
         if (i < 0 || i >= file.strips()) return null;

@@ -169,10 +169,10 @@ public class WebPageRenderTest {
         String w = world.at(""), s = site.at("");
         site.answers.put("/moved", new Object[]{"302 Found\r\nLocation: " + w + "/moved", "text/plain", new byte[0]});
         site.put("/ok.png", "image/png", png(0xFF2266CC));
-        site.put("/style.css", "text/css", "@import url(more.css); @import url(" + w + "/import.css); @font-face{font-family:A;src:url(" + w
+        site.put("/style.css", "text/css; charset=utf-8", "@import url(more.css); @import url(" + w + "/import.css); @font-face{font-family:A;src:url(" + w
                 + "/a.woff2)} @font-face{font-family:B;src:url(" + s + "/moved)} body{font-family:A,B,serif;background:url(" + w + "/back.png)}"
                 + " h1{color:#114488;list-style-image:url(" + w + "/list.png)} h1::before{content:url(" + s + "/moved)}");
-        site.put("/more.css", "text/css", "h1{border-bottom:6px solid #cc2222} p{cursor:url(" + w + "/cursor.png),auto}");
+        site.put("/more.css", "text/css; charset=utf-8", "h1{border-bottom:6px solid #cc2222} p{cursor:url(" + w + "/cursor.png),auto}");
         site.put("/drawing.svg", "image/svg+xml", "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='80' height='80'>"
                 + "<image xlink:href='" + w + "/insvg.png' width='80' height='80'/><style>@import url(" + w + "/insvg.css);</style><script href='" + w + "/insvg.js'/>"
                 + "<circle cx='40' cy='40' r='30' fill='green'/></svg>");
@@ -197,6 +197,7 @@ public class WebPageRenderTest {
     }
 
     private void savesWithoutReachingOut(String what, String type, Charset letters) throws Exception {
+        clearCookies();                                                      // another test's: a cookie knows no port
         CookieManager.getInstance().setCookie(site.at("/"), "mine=1");
         site.put("/page", type, traps().getBytes(letters));
         File to = new File(dir, "trap.joypage");
@@ -215,7 +216,9 @@ public class WebPageRenderTest {
             }
         }
         assertEquals("the app's own cookies are as they were", "mine=1", CookieManager.getInstance().getCookie(site.at("/")));
-        try (WebPageFile f = new WebPageFile(to)) {
+        assertEquals("nothing of the page is left where WebViews keep things", "[]", holding("nobody in particular").toString());
+        {
+            WebPageFile f = new WebPageFile(to);
             assertEquals("no script ran", "Trap page", f.title);
             picture("webpage_traps_" + letters.name(), new WebPageStrips(f).strip(0));
         }
@@ -225,9 +228,33 @@ public class WebPageRenderTest {
         savesWithoutReachingOut("cleaned", "text/html; charset=utf-8", StandardCharsets.UTF_8);
     }
 
-    /** In letters the cleaning cannot read, so only the WebView's closed doors are left. */
-    @Test public void theClosedDoorsHoldWithoutTheCleaning() throws Exception {
-        savesWithoutReachingOut("not cleaned", "text/html; charset=utf-16le", StandardCharsets.UTF_16LE);
+    private static void clearCookies() throws Exception {
+        CountDownLatch gone = new CountDownLatch(1);
+        onMain(() -> CookieManager.getInstance().removeAllCookies(any -> gone.countDown()));
+        assertTrue(gone.await(10, TimeUnit.SECONDS));
+    }
+
+    /** The files of the app's WebViews (their data and their cache) that hold {@code words}. */
+    private List<String> holding(String words) throws Exception {
+        List<String> out = new ArrayList<>();
+        look(new File(app.getApplicationInfo().dataDir, "app_webview"), words, out);
+        look(new File(app.getCacheDir(), "WebView"), words, out);
+        look(new File(app.getCacheDir(), "org.chromium.android_webview"), words, out);
+        return out;
+    }
+
+    private static void look(File f, String words, List<String> out) throws Exception {
+        File[] all = f.listFiles();
+        if (all != null) { for (File k : all) look(k, words, out); return; }
+        if (f.isFile() && f.length() < 20_000_000 && new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.ISO_8859_1).contains(words)) out.add(f.getPath());
+    }
+
+    /**
+     * In UTF-16, whose tags are not plain bytes. Run 51755273873 (08d08cacc3) had this page go to the WebView uncleaned, with
+     * its links and its refresh: the closed doors alone let no connection out.
+     */
+    @Test public void aPageInOtherLettersReachesNothingEither() throws Exception {
+        savesWithoutReachingOut("utf-16", "text/html; charset=utf-16le", StandardCharsets.UTF_16LE);
     }
 
     /** The traps are real: an ordinary WebView walks into them. */
@@ -237,12 +264,14 @@ public class WebPageRenderTest {
         WebView[] v = new WebView[1];
         onMain(() -> {
             v[0] = new WebView(stage);
+            if (Build.VERSION.SDK_INT >= 26) assertTrue("Safe Browsing is off in the hidden view alone", v[0].getSettings().getSafeBrowsingEnabled());
             v[0].getSettings().setJavaScriptEnabled(true);
             stage.stage.addView(v[0], 1080, 1500);
             v[0].loadUrl(site.at("/page"));
         });
         Thread.sleep(6000);
         onMain(v[0]::destroy);
+        Log.i(TAG, "an ordinary WebView leaves the page in " + holding("nobody in particular"));
         Log.i(TAG, "ordinary WebView: " + world.connected.get() + " connections, " + world.paths());
         Log.i(TAG, "names seen before [" + names + "] after [" + askedNames() + "] (the same: this phone cannot show them)");
         assertTrue("connections: " + world.connected.get(), world.connected.get() > 10);
@@ -284,7 +313,8 @@ public class WebPageRenderTest {
         site.put("/article", "text/html; charset=utf-8", article(90));
         File to = new File(dir, "long.joypage");
         assertEquals("saved", save(site.at("/article"), to, null));
-        try (WebPageFile f = new WebPageFile(to)) {
+        {
+            WebPageFile f = new WebPageFile(to);
             Log.i(TAG, "long page: " + f.height + " px, " + f.strips() + " strips, " + to.length() / 1024 + " KB, " + f.passages.size() + " passages");
             assertTrue("many strips: " + f.strips(), f.strips() > 6);
             assertEquals("On the sea", f.title);
@@ -310,17 +340,20 @@ public class WebPageRenderTest {
             }
             assertTrue("its picture is in", count(strips.strip(0), new int[]{0, 0, 1080, 1024}, 0xFF2266CC) > 100_000);
             int[] box = quote.boxes.get(0);
-            int i = box[1] / WebPageFile.STRIP;
-            Bitmap b = strips.strip(i);
-            int[] at = {box[0], box[1] - i * WebPageFile.STRIP, box[2], Math.min(box[3], b.getHeight() - (box[1] - i * WebPageFile.STRIP))};
-            assertTrue("dark letters in the box: " + count(b, at, 0xFF111111), count(b, at, 0xFF111111) > 200);
-            Bitmap shown = b.copy(Bitmap.Config.ARGB_8888, true);
+            int from = Math.max(0, box[1] - 300);                            // across the strips' edge, where the quote happens to lie
+            Bitmap shown = Bitmap.createBitmap(WebPageFile.WIDTH, 700, Bitmap.Config.ARGB_8888);
+            for (int i = from / WebPageFile.STRIP; i <= (from + 700) / WebPageFile.STRIP; i++) {
+                new android.graphics.Canvas(shown).drawBitmap(strips.strip(i), 0, i * WebPageFile.STRIP - from, null);
+            }
+            int dark = count(shown, new int[]{box[0], box[1] - from, box[2], box[3]}, 0xFF111111);
+            Log.i(TAG, "the quote's first box " + java.util.Arrays.toString(box) + ", dark letters " + dark);
             android.graphics.Paint paint = new android.graphics.Paint();
             paint.setColor(WebPageMark.COLOUR);
             android.graphics.Canvas c = new android.graphics.Canvas(shown);
-            c.translate(0, -i * WebPageFile.STRIP);
+            c.translate(0, -from);
             for (float[] r : WebPageMark.at(quote.boxes, in.rtl(), 0, 5000)) c.drawRect(r[0], r[1], r[2], r[3], paint);
             picture("webpage_quote", shown);
+            assertTrue("dark letters in the box: " + dark, dark > 200);
         }
     }
 
@@ -340,7 +373,8 @@ public class WebPageRenderTest {
         site.put("/endless", "text/html; charset=utf-8", article(900));
         File to = new File(dir, "endless.joypage");
         assertEquals("saved", save(site.at("/endless"), to, null));
-        try (WebPageFile f = new WebPageFile(to)) {
+        {
+            WebPageFile f = new WebPageFile(to);
             assertTrue(f.cut);
             assertEquals(WebPageFile.MOST_STRIPS, f.strips());
             picture("webpage_endless_last", new WebPageStrips(f).strip(f.strips() - 1));

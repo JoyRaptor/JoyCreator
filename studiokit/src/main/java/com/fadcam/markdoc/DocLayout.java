@@ -13,7 +13,9 @@ import java.util.List;
  */
 public final class DocLayout {
 
-    public enum LineKind { TEXT, CODE, RULE, TABLE_ROW, PICTURE }
+    public enum LineKind { TEXT, CODE, RULE, TABLE_ROW, PICTURE,
+        /** A strip of a page that is a picture already (a saved web page): {@link Line#block} says which. */
+        STRIP }
 
     /** How big a picture is, in its own px ({width, height}); null when it is not there (its words show instead). */
     public interface Pictures {
@@ -109,6 +111,25 @@ public final class DocLayout {
         this.lines = Collections.unmodifiableList(lines);
         this.headings = Collections.unmodifiableList(headings);
         this.height = height;
+    }
+
+    /**
+     * A page that is a picture already, cut into strips {@code strip} tall: scrolled, glided and drawn as any other. Its
+     * headings, top to bottom: {@code levels}, {@code titles} and where each stands ({@code ys}).
+     */
+    public static DocLayout ofStrips(float width, float height, float strip, int[] levels, String[] titles, float[] ys) {
+        List<Line> lines = new ArrayList<>();
+        for (int i = 0; i * strip < height; i++) {
+            Line l = new Line(LineKind.STRIP, i);
+            l.y = i * strip;
+            l.h = Math.min(strip, height - l.y);
+            l.w = l.right = l.end = width;
+            l.first = true;
+            lines.add(l);
+        }
+        List<Heading> heads = new ArrayList<>();
+        for (int i = 0; i < titles.length; i++) heads.add(new Heading(lines.size() + i, levels[i], titles[i], ys[i]));
+        return new DocLayout(width, lines, heads, height);
     }
 
     public static DocLayout of(List<Block> blocks, float width, DocStyle st, TextMeasurer m) {

@@ -71,7 +71,8 @@ public final class WebPageTest {
     }
 
     static String why(File f) {
-        try (WebPageFile p = new WebPageFile(f)) {
+        try {
+            WebPageFile p = new WebPageFile(f);
             for (int i = 0; i < p.strips(); i++) p.strip(i);
             return "read";
         } catch (WebPageFile.Unreadable e) {
@@ -102,7 +103,11 @@ public final class WebPageTest {
             w.finish(1500, true, 77L, t.title, secret, t.passages);
         }
         check("nothing else left", 1, dir.list().length);
-        try (WebPageFile p = new WebPageFile(f)) {
+        {
+            WebPageFile p = new WebPageFile(f);
+            check("sentences counted from the top", "She came back.", p.words(2));
+            check("how many", 3, p.sentences());
+            check("no such sentence", null, p.sentence(3));
             check("strips", 2, p.strips());
             check("last strip's height", 476, p.stripHeight(1));
             check("strip bytes", "[1, 2, 3]", Arrays.toString(p.strip(0)));
@@ -287,6 +292,16 @@ public final class WebPageTest {
         String many = String.join("", Collections.nCopies(400_000, "<link "));
         long from = System.nanoTime();
         WebPageGate.clean(many.getBytes(StandardCharsets.ISO_8859_1));
+        String trap = "<link rel=dns-prefetch href=//x.example.com><p>\u00e9";
+        check("plain letters are left alone", null, WebPageGate.plain(trap.getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8));
+        check("nothing said, no mark", null, WebPageGate.plain(trap.getBytes(StandardCharsets.UTF_8), null));
+        check("next to nothing", null, WebPageGate.plain(new byte[]{(byte) 0xff}, null));
+        for (java.nio.charset.Charset c : new java.nio.charset.Charset[]{StandardCharsets.UTF_16LE, StandardCharsets.UTF_16BE}) {
+            for (boolean mark : new boolean[]{false, true}) {
+                byte[] b = WebPageGate.plain(((mark ? "\ufeff" : "") + trap).getBytes(c), mark ? StandardCharsets.UTF_8 : c);
+                check(c + ", its mark " + mark + ": cleaned", "<p>\u00e9", b == null ? null : new String(WebPageGate.clean(b), StandardCharsets.UTF_8));
+            }
+        }
         check("a page made to be slow is read at once", true, System.nanoTime() - from < 2_000_000_000L);
         check("no scripts", true, WebPageGate.headers(true).get("Content-Security-Policy").contains("script-src 'none'"));
     }

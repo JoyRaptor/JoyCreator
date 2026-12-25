@@ -215,6 +215,10 @@ public final class VisualizerTransformHost implements TransformOverlayView.Host 
     @Override
     public void rebaseGesture() { captureStart(); }
 
+    /** Every write of a drag goes straight into the object. */
+    @Override
+    public boolean keepsCutShort() { return true; }
+
     @Override
     public void commitGesture(@NonNull String what) { bridge.commitGesture(what); }
 

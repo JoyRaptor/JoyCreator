@@ -297,6 +297,10 @@ public final class AffineTransformHost implements TransformOverlayView.Host {
         }
     }
 
+    /** Every write of a drag goes straight into the object. */
+    @Override
+    public boolean keepsCutShort() { return true; }
+
     @Override
     public void commitGesture(@NonNull String what) { target.commit(what); }
 

@@ -92,6 +92,7 @@ import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.model.MovePlan;
 import com.fadcam.ui.faditor.move.MoveSubject;
 import com.fadcam.ui.faditor.tools.MoveTab;
+import com.fadcam.ui.faditor.undo.ClipSpeedEdit;
 import com.fadcam.ui.faditor.undo.EditActions;
 import com.fadcam.ui.faditor.undo.UndoManager;
 import com.fadcam.ui.faditor.util.SilenceDetector;
@@ -3913,6 +3914,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         hideTransitionPreview();
         // M-COMP-2: park the overlay decoder while backgrounded.
         if (overlayVideoLayer != null) overlayVideoLayer.pausePlayback();
+        if (speedSheetStep != null) speedSheetStep.run();
         // A touch cut off by leaving may never deliver its lift: end it here, before the save below, so a trim or a
         // drag in progress is either finished as one Undo step or put back, never saved half done.
         if (editorTouchDown) {
@@ -4827,6 +4829,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }
                 }
             }
+
+            @Override public void onNextMoveJoins() { undoManager.mergeNextIntoTop(); }
 
             @Override
             public void onSegmentReordered(int fromIndex, int toIndex) {
@@ -9325,7 +9329,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             r = answer != null ? answer.result : new Timeline.AnchorShiftResult();
             android.util.Log.i("RippleAnswer", "close[" + where + "] change=" + check.changeMs + " after=" + check.layers
                     + " differ=" + (answer == null ? -1 : answer.layersThatDiffer()));
-            if (answer != null && !check.nothingToAsk() && answer.layersThatDiffer() > 0) {
+            // A new speed moves the layers over the clip itself too, not only those after it.
+            boolean ask = !check.nothingToAsk() || ("speed".equals(where) && check.changeMs != 0);
+            if (answer != null && ask && answer.layersThatDiffer() > 0) {
                 com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), answer, check.changeMs);
             }
         } else {
@@ -11769,26 +11775,32 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
-        float oldSpeed = clip.getSpeedMultiplier();
-        boolean oldPitch = clip.isPitchCompensationEnabled();
-        final com.fadcam.ui.faditor.model.ClipKeys keysBefore = com.fadcam.ui.faditor.model.ClipKeys.of(clip);
+        final Timeline tl = project.getTimeline();
+        final float firstSpeed = clip.getSpeedMultiplier();
+        final ClipSpeedEdit[] edit = {new ClipSpeedEdit(tl, clip)};
+        // One visit to the sheet is one step, as for a sound: the slider passes dozens of speeds on its way. Leaving Studio
+        // with the sheet still open (a call) ends the step before the save; going on afterwards is a step of its own.
+        final Runnable done = () -> {
+            if (project == null || project.getTimeline() != tl || !edit[0].changed()) return;
+            float speed = clip.getSpeedMultiplier();
+            undoManager.recordAction(edit[0].step());
+            speedEdit(edit[0], tl, speed, "speed");
+            enforceLaneInvariantUndoably();   // slowed, a picture-in-picture reaches the next one; sped, two titles meet
+            edit[0] = new ClipSpeedEdit(tl, clip);
+            syncTimelineOverlays();
+            if (clip.isOverlayClip()) refreshOverlayPreview();
+        };
+        speedSheetStep = done;
         SpeedSliderBottomSheet sheet = SpeedSliderBottomSheet.newInstance(
                 clip.getSpeedMultiplier(), clip.isPitchCompensationEnabled());
         sheet.setCallback(new SpeedSliderBottomSheet.Callback() {
             @Override
             public void onSpeedChanged(float speed) {
-                if (oldSpeed != speed) {
-                    undoManager.recordAction(new EditActions.SpeedAction(
-                            clip, oldSpeed, speed, keysBefore));
-                }
                 // A speed change IS a length change — getTrimmedDurationMs is raw/speed — so it
                 // moves every later clip's start, and until this bracket every object after the
                 // clip stayed put while its footage slid. A PiP's speed does not touch the spine,
                 // so there the bracket sees no delta and does nothing.
-                java.util.Map<String, Long> speedBefore = beginStructuralEdit();
-                clip.setSpeedMultiplier(speed);
-                keysBefore.follow(clip);   // every keyframe stays on the footage it was put on
-                endStructuralEdit(speedBefore, "speed");
+                speedEdit(edit[0], tl, speed, "speedLive");
                 // §3.5: for a selected PiP the model IS the target — the master player rate must
                 // NOT follow (adversarial review #2: it played the master at the PiP's speed).
                 if (clip.isOverlayClip()) {
@@ -11816,12 +11828,32 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Only re-bake if the speed ACTUALLY changed: a rebuild is a visible hitch,
                 // and merely peeking at the sheet during playback used to cost one. The gapless
                 // bake is the MASTER clip's concern — a PiP's speed rides the model/compositor.
-                if (clip.getSpeedMultiplier() != oldSpeed && !clip.isOverlayClip()) {
-                    commitClipSpeedToGaplessEngine(clip);
-                }
+                boolean changed = clip.getSpeedMultiplier() != firstSpeed;
+                done.run();
+                if (speedSheetStep == done) speedSheetStep = null;
+                if (changed && !clip.isOverlayClip()) commitClipSpeedToGaplessEngine(clip);
+                scheduleAutoSave();
             }
         });
         sheet.show(getSupportFragmentManager(), "speed_slider");
+    }
+
+    /** Ends the open speed sheet's step (leaving Studio saves what is there); null while none is open. */
+    @Nullable private Runnable speedSheetStep;
+
+    /** The clip at {@code speed}, from how it was when the sheet opened: its keys and the layers over it on their moments. */
+    private void speedEdit(@NonNull ClipSpeedEdit edit, @NonNull Timeline tl, float speed, @NonNull String where) {
+        edit.back();
+        java.util.Map<String, Long> before = beginStructuralEdit();
+        edit.set(speed);
+        endStructuralEdit(before, where);
+        if (edit.ofLayer()) {
+            syncTimelineOverlays();
+            return;
+        }
+        editorTimeline.setTimeline(tl, selectedClipIndex);
+        editorTimeline.invalidate();
+        refreshTotalTimeDisplay();
     }
 
     /**

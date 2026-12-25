@@ -15,7 +15,7 @@ internet address and the time.
 
 1. **The face, body and object library reported its use to Google; since `7797cf7ea4` it has nothing to send with.** The code library
    `com.google.mediapipe:tasks-vision:0.10.26.1` (`app/build.gradle.kts`) carries a reporter with no off switch. Its carrier is now taken out of the
-   app. Shown on an emulator by calling the library's own reporter. **The check on a real phone, with a real face finder, is still owed.** Until it is
+   app. Shown on an emulator by calling the library's own reporter. **Checked on a real phone with the real face finder too (Note 9, 12-25): nothing kept, nothing sent.** Until it is
    done, "no analytics" is what the code and the emulator show, not what a phone has shown. Builds made before the fix still report. Details in section 3.
 2. **Joybot can go through the whole Library.** Asked to tag it, Joybot sends a small picture and the file name of each photo and video,
    a batch at a time (`ai/AIToolExecutor.java:1546-1583`). The drafts speak only of pictures the person attaches or asks Joybot to look at.
@@ -90,7 +90,9 @@ internet address and the time.
   carrier and keeps and sends nothing; old kept reports are deleted (`cc/joycreator/quiet/OldReports.java`).
 - **Shown on an emulator (Android 11), the test calling the library's own reporter:** without the fix 2 reports kept, 1 job, 1 request, answered with 200;
   with the fix 0, 0 and 0. The run with the fix did not record that the network was up.
-- **Still owed:** the same on a real phone with a real face finder. The body and object finders have not been tried either.
+- **Done on a real phone, 12-25 about 1 pm** (Note 9, queue `000-usage-reports3-note9`, joy-creator of that noon, phone online): the real face finder saw a face in every look and blurred it;
+  reports kept 0, jobs 0, requests 0, bytes sent by the app 0. `NoUsageReportsTest`, `ReportCarrierTest` and `OldReportsOnPhoneTest` green. Wherever this page says that check is owed, it is now done.
+- **Not tried:** the body and object finders. They hand their reports to the same carrier, which can no longer send.
 
 **ONNX Runtime (voice clean-up).** Holds an address of Microsoft's for usage reports. Its starter is taken out of the app
 (`app/src/main/AndroidManifest.xml:106-108`), and no other starter was found.
@@ -112,7 +114,7 @@ The `strings` files named here are the English ones, in `app/src/main/res/values
 | "Why the internet permission is required?" "For auto update checking." | `strings.xml:667,687` | Far too narrow: section 2. And the Play build never checks for updates |
 | "Is any data stored on external servers?" "No, all data is stored on your device." | `strings.xml:668,688` | What an AI, map or weather service keeps is not known to the app |
 | "No, Joy Creator does not share or collect any data, not even crash logs." | `strings.xml:670,690` | As above. Crash reports exist now, sent only by the person |
-| "No account, no ads, no tracking. Nothing about you is sold or shared." | `strings_onboarding_shell.xml:8` | "No tracking" was untrue until `7797cf7ea4`. True by the code since then; the check on a real phone is still owed |
+| "No account, no ads, no tracking. Nothing about you is sold or shared." | `strings_onboarding_shell.xml:8` | "No tracking" was untrue until `7797cf7ea4`. True by the code since then; checked on a real phone 12-25 |
 | "Something leaves your phone only when you use a feature that needs the internet..." | `strings_onboarding_shell.xml:9` | The town name in Library details goes out by itself, for a feature that doesn't say it needs the internet. (The face tools reported too until `7797cf7ea4`) |
 
 The questions and answers (`strings.xml:662-690`) show in the classic About (`com/fadcam/ui/AboutFragment.java:128`) **and** in the new one (`com/fadcam/ui/about/AboutPrivacy.java:107-108`). Other
@@ -134,7 +136,7 @@ languages hold their own copies in `app/src/main/res/values-*/strings.xml`; thos
 - `osmdroid`, named in `tasks/launch/store/data-safety.md:100`.
 
 **No longer true, or never was**
-- PRIVACY.md: "contains no code from any": the face library still holds its reporter, though it can no longer send. "No analytics..." was untrue until `7797cf7ea4`; it holds by the code since then, with the check on a real phone still owed. The same in `tasks/launch/store/privacy-policy.md:27,99`,
+- PRIVACY.md: "contains no code from any": the face library still holds its reporter, though it can no longer send. "No analytics..." was untrue until `7797cf7ea4`; it holds by the code since then, checked on a real phone 12-25. The same in `tasks/launch/store/privacy-policy.md:27,99`,
   `tasks/launch/store/store-listing.md:68` and `docs/privacy.html:42,50`.
 - `privacy-policy.md:49-50`: face tracking "run[s] entirely on your phone". The pictures do stay. The library's report about the use did not, until `7797cf7ea4`.
 - Untrue until `7797cf7ea4`, true by the code since then: `data-safety.md:100`: "None is used as an analytics ... service", and DATA_SAFETY_DRAFT.md, line 73: "None was found to call out to a server".

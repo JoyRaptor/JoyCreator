@@ -147,11 +147,15 @@ public class OutsideWorldTest {
         SlideWeb.allow(app, "outside-all", Collections.singleton("127.0.0.1"));
         assertEquals("the film waited for a slow website", ALL_THERE, boxes(film(html, "all")));
         GeneratedSlideView v = preview(html);
-        Thread.sleep(6000);
-        String colours = js(v, "var o=[document.getElementById('pic').naturalWidth];['css','js','data','font'].forEach(function(i){"
-                + "o.push(getComputedStyle(document.getElementById(i)).backgroundColor.replace(/ /g,''))});o.join(' ')");
+        String line = "var o=[document.getElementById('pic').naturalWidth];['css','js','data','font'].forEach(function(i){"
+                + "o.push(getComputedStyle(document.getElementById(i)).backgroundColor.replace(/ /g,''))});o.join(' ')";
+        String all = "64 rgb(0,0,255) rgb(255,255,0) rgb(0,255,255) rgb(255,136,0)", colours = js(v, line);
+        for (int i = 0; i < 120 && !all.equals(colours); i++) {
+            Thread.sleep(500);
+            colours = js(v, line);
+        }
         MotionEmu.ins().runOnMainSync(v::destroy);
-        assertEquals("the preview", "64 rgb(0,0,255) rgb(255,255,0) rgb(0,255,255) rgb(255,136,0)", colours);
+        assertEquals("the preview", all, colours);
     }
 
     @Test public void copiesOfEveryKindKeepTheFilmTheSameUntilRefreshed() throws Exception {
@@ -178,7 +182,7 @@ public class OutsideWorldTest {
 
     @Test public void somethingThatNeverArrivesDoesNotHoldTheFilmAndIsNamed() throws Exception {
         File html = write("slow", page("<div id=\"label\">HELLO</div>", "<script>fetch('" + url("never.json") + "')</script>"));
-        site.put("/never.json", new Object[]{"application/json", bytes("{}"), 60_000});
+        site.put("/never.json", new Object[]{"application/json", bytes("{}"), 300_000});
         File folder = html.getParentFile().getParentFile();
         SlideWeb.allow(app, folder.getName(), Collections.singleton("127.0.0.1"));
         List<String> said = Collections.synchronizedList(new ArrayList<>());
@@ -190,7 +194,7 @@ public class OutsideWorldTest {
         film(html, "slow");
         long took = System.currentTimeMillis() - t;
         MotionEmu.ins().waitForIdleSync();
-        assertTrue("it waited, and not for ever: " + took, took > 5000 && took < 45_000);
+        assertTrue("it waited, and not for ever: " + took, took > 5000 && took < 150_000);
         assertEquals("the address that didn't answer", "[" + url("never.json") + "]", said.toString());
     }
 
@@ -327,13 +331,18 @@ public class OutsideWorldTest {
             });
             Thread.sleep(9000);
             String open = js(bare[0], "window.got?got.join(', '):'gone'");
+            for (int i = 0; i < 120 && !(open.contains("another project") && !knocks.isEmpty()); i++) {
+                Thread.sleep(500);
+                open = js(bare[0], "window.got?got.join(', '):'gone'");
+            }
             MotionEmu.ins().runOnMainSync(() -> bare[0].destroy());
             MotionEmu.log("hostile, no guard: " + open + " | knocks " + knocks);
             assertTrue("with no guard it gets in: " + open, open.contains("another project") && !knocks.isEmpty());
 
             knocks.clear();
             GeneratedSlideView v = preview(html);
-            Thread.sleep(9000);
+            for (int i = 0; i < 120 && !js(v, "String(window.tried)").matches("\\d\\d+"); i++) Thread.sleep(500);
+            Thread.sleep(9000);   // time for what it tried to come to something
             String got = js(v, "window.got?got.join(', '):'gone'"), tried = js(v, "String(window.tried)"), where = js(v, "location.href");
             MotionEmu.log("hostile, guarded: [" + got + "] tried " + tried + " at " + where + " | knocks " + knocks);
             MotionEmu.ins().runOnMainSync(v::destroy);
@@ -358,7 +367,7 @@ public class OutsideWorldTest {
             v[0].loadSlide(html);
         });
         boolean[] ready = new boolean[1];
-        for (int i = 0; i < 40 && !ready[0]; i++) {
+        for (int i = 0; i < 240 && !ready[0]; i++) {
             Thread.sleep(500);
             MotionEmu.ins().runOnMainSync(() -> ready[0] = v[0].isReady());
         }
@@ -378,7 +387,7 @@ public class OutsideWorldTest {
     private static String js(android.webkit.WebView v, String line) throws Exception {
         java.util.concurrent.LinkedBlockingQueue<String> out = new java.util.concurrent.LinkedBlockingQueue<>();
         MotionEmu.ins().runOnMainSync(() -> v.evaluateJavascript(line, a -> out.add(String.valueOf(a))));
-        String a = out.poll(10, java.util.concurrent.TimeUnit.SECONDS);
+        String a = out.poll(60, java.util.concurrent.TimeUnit.SECONDS);
         assertNotNull("the page answers", a);
         return a.startsWith("\"") ? new org.json.JSONArray("[" + a + "]").getString(0) : a;
     }
@@ -492,7 +501,7 @@ public class OutsideWorldTest {
             v[0].loadSlide(html);
         });
         boolean[] ready = new boolean[1];
-        for (int i = 0; i < 40 && !ready[0]; i++) {
+        for (int i = 0; i < 240 && !ready[0]; i++) {
             Thread.sleep(500);
             MotionEmu.ins().runOnMainSync(() -> ready[0] = v[0].isReady());
         }

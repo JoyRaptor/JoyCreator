@@ -452,7 +452,8 @@ public final class StudioVoiceTakeTest {
     private static long head(FaditorEditorActivity a) { return ((EditorTimelineView) peek(a, "editorTimeline")).getPlayheadPositionMs(); }
 
     private static long recordedMs(FaditorEditorActivity a) {
-        return ((com.fadcam.ui.faditor.audio.VoiceoverRecorder) peek(a, "voiceoverRecorder")).getDurationMs();
+        Object r = peek(a, "voiceoverRecorder");   // older code
+        return ((com.fadcam.ui.faditor.audio.VoiceoverRecorder) (r != null ? r : peek(peek(a, "voiceTake"), "recorder"))).getDurationMs();
     }
 
     private static AudioClip newest(FaditorEditorActivity a) {

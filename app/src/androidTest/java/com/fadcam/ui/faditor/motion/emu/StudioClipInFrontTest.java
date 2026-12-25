@@ -147,6 +147,13 @@ public final class StudioClipInFrontTest {
         stays("Undo", then, before);
         undo("performRedo");
         stays("Redo", then, after);
+        int[] held = {0, 0};
+        onMain(() -> {
+            androidx.media3.common.Player at = ((androidx.media3.ui.PlayerView) field(a, "playerView")).getPlayer();
+            held[0] = at == null ? 0 : at.getMediaItemCount();
+            held[1] = p(a).getTimeline().getClipCount();
+        });
+        check("Redo: one player has the whole film again", held[0] == held[1], held[0] + " of " + held[1] + " clips");
         shot("redone");
         onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, 0));
         Thread.sleep(900);
@@ -191,7 +198,15 @@ public final class StudioClipInFrontTest {
         long[] at = {0};
         onMain(() -> at[0] = t.getPlayheadPositionMs());
         check(when + ": the playhead stays", Math.abs(at[0] - head) <= 40, at[0] + " ms, not " + head);
+        // Black is a picture still being decoded, which takes a slow emulator seconds; another clip's picture is wrong at once.
         String seen = seen();
+        long since = android.os.SystemClock.uptimeMillis(), late = 0;
+        while (seen.startsWith("black") && late < 6000) {
+            Thread.sleep(250);
+            seen = seen();
+            late = android.os.SystemClock.uptimeMillis() - since;
+        }
+        if (late > 0) MotionEmu.log("INFO  " + when + ": the picture came " + late + " ms late");
         check(when + ": the preview is " + colour, seen.startsWith(colour), seen);
     }
 

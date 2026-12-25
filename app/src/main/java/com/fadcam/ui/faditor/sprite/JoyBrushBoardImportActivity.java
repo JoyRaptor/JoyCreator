@@ -172,6 +172,7 @@ public final class JoyBrushBoardImportActivity extends Activity {
                     shownUri=Uri.fromFile(picture); otherUri=Uri.fromFile(second);
                 }
                 Clip clip=new Clip(Uri.fromFile(picture),STILL_MS);
+                clip.setSourceDurationMs(BoardAttachPlan.STILL_MAX_MS);
                 clip.setImageClip(true); clip.setAudioMuted(true); clip.setDisplayName(name);
                 project.getTimeline().addClip(clip);
                 project.setCanvasPreset(CanvasPickerBottomSheet.customPresetKey(bounds.outWidth,bounds.outHeight));
@@ -309,21 +310,25 @@ public final class JoyBrushBoardImportActivity extends Activity {
             } else if(studio) {
                 SpriteOverlayItem item=SpriteOverlayItem.create(sheet.getId());
                 item.setLayerId(Timeline.spriteLayerIdFor(item)); item.setCenter(.5f,.5f); item.setSizeFraction(1f);
-                long ticks=1;
+                long animMs=Math.max(1,Math.round(1000.0/sheet.getFps()));
+                String type="once";
                 if(!sheet.getPresets().isEmpty()) {
                     SpriteSheet.Preset preset=sheet.getPresets().get(0);
                     item.getFrameTrack().put(FrameTrack.Key.ofPreset(0,preset.id));
-                    ticks=preset.weights.isEmpty() ? preset.frames.size() : preset.weights.stream().mapToLong(Integer::longValue).sum();
+                    animMs=SheetToStudio.passMs(sheet,preset);
+                    type=preset.type;
                 } else item.getFrameTrack().put(FrameTrack.Key.ofCell(0,0));
-                final long animMs=Math.max(1,Math.round(ticks*1000.0/sheet.getFps()));
-                if(existing != null) {
+                if(existing != null && (project.getTimeline().getClipCount() > 0 || project.getTimeline().getTotalDurationMs() > 0)) {
                     // One more layer over what is already there: the whole project long, looping, half the canvas.
                     BoardAttachPlan.Placement at=BoardAttachPlan.onExisting(project.getTimeline().getTotalDurationMs(),animMs);
                     item.setTimeRange(at.startMs,at.endMs);
                     item.setEndBehavior(at.endBehavior);
                     item.setSizeFraction(at.sizeFraction);
                 } else {
-                    item.setTimeRange(0,animMs);
+                    // The whole film: long enough to see it move (four drawings are a third of a second).
+                    BoardAttachPlan.Placement at=BoardAttachPlan.onEmpty(animMs,type);
+                    item.setTimeRange(at.startMs,at.endMs);
+                    item.setEndBehavior(at.endBehavior);
                     // Studio's existing image timeline supplies playback and video-export timing.
                     // A durable blank canvas makes this a complete animation project on arrival.
                     File canvasFile=new File(assets,"Canvas.png");
@@ -334,6 +339,7 @@ public final class JoyBrushBoardImportActivity extends Activity {
                         out.getFD().sync();
                     } finally { canvas.recycle(); }
                     Clip canvasClip=new Clip(Uri.fromFile(canvasFile),item.getEndMs());
+                    canvasClip.setSourceDurationMs(Math.max(item.getEndMs(),BoardAttachPlan.STILL_MAX_MS));
                     canvasClip.setImageClip(true); canvasClip.setAudioMuted(true); canvasClip.setDisplayName("Canvas");
                     project.getTimeline().addClip(canvasClip);
                     project.setCanvasPreset(CanvasPickerBottomSheet.customPresetKey(bounds.outWidth/sheet.getCols(),bounds.outHeight/sheet.getRows()));

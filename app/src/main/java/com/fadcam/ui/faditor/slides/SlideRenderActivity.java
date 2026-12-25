@@ -98,11 +98,6 @@ public class SlideRenderActivity extends Activity {
     private boolean started;
     private boolean finishedReported;
     private boolean awaitingPaint;
-    private static final int SHEETS = 2;
-    /** Free sheets to draw on; full ones are with {@link #saver}. */
-    private final java.util.ArrayDeque<Bitmap> sheets = new java.util.ArrayDeque<>();
-    private final java.util.concurrent.ExecutorService saver = java.util.concurrent.Executors.newSingleThreadExecutor();
-    private FrameTurns turns;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -311,15 +306,15 @@ public class SlideRenderActivity extends Activity {
 
     private void beginCapture() {
         currentFrame = 0;
-        turns = new FrameTurns(frameCount, SHEETS);
         forceLayout();
         captureNextFrame();
     }
 
     private void captureNextFrame() {
-        int turn = turns.next();
-        if (turn < 0) return;   // the last frames are being saved, or every sheet is: frameSaved goes on from there
-        currentFrame = turn;
+        if (currentFrame >= frameCount) {
+            successAndFinish();
+            return;
+        }
         long ms = Math.round((currentFrame * 1000.0) / fps);
         if (ms > totalMs) ms = totalMs;
         // Stretch/freeze mapping (JoyRaptor 2026-07-16): hold the first authored
@@ -347,9 +342,8 @@ public class SlideRenderActivity extends Activity {
             handler.post(() -> {
                 webView.invalidate();
                 awaitingPaint = true;
-                final int mine = currentFrame;   // the 250 ms one of an earlier frame must not hurry this one
                 Runnable advance = () -> {
-                    if (!awaitingPaint || mine != currentFrame) return;
+                    if (!awaitingPaint) return;
                     awaitingPaint = false;
                     captureCurrentFrameAndAdvance();
                 };
@@ -370,47 +364,25 @@ public class SlideRenderActivity extends Activity {
     }
 
     private void captureCurrentFrameAndAdvance() {
-        if (webView == null || finishedReported) return;
-        final int frame = currentFrame;
-        final Bitmap bmp;
         try {
-            Bitmap free = sheets.poll();
-            bmp = free != null ? free : Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             bmp.eraseColor(Color.TRANSPARENT);
             Canvas canvas = new Canvas(bmp);
             webView.draw(canvas);
+
+            File out = new File(outDir, String.format(java.util.Locale.US,
+                    "frame%04d.png", currentFrame));
+            try (FileOutputStream fos = new FileOutputStream(out)) {
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+            }
+            bmp.recycle();
         } catch (Throwable t) {
-            FLog.e(TAG, "Frame capture failed at " + frame, t);
+            FLog.e(TAG, "Frame capture failed at " + currentFrame, t);
             failAndFinish("Frame capture failed: " + t.getMessage());
             return;
         }
-        // Packing a full-size picture takes far longer than drawing it: not here, or the editor stands still.
-        saver.execute(() -> {
-            File out = new File(outDir, String.format(java.util.Locale.US, "frame%04d.png", frame));
-            String wrong = null;
-            try (FileOutputStream fos = new FileOutputStream(out)) {
-                if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, fos)) wrong = "not packed";
-            } catch (Throwable t) {
-                FLog.e(TAG, "Frame not saved: " + frame, t);
-                wrong = String.valueOf(t.getMessage());
-            }
-            final String failed = wrong;
-            handler.post(() -> frameSaved(bmp, failed));
-        });
-        turns.drew();
+        currentFrame++;
         captureNextFrame();
-    }
-
-    private void frameSaved(@NonNull Bitmap sheet, @Nullable String failed) {
-        if (finishedReported) return;
-        if (failed != null) {
-            failAndFinish("Frame capture failed: " + failed);
-            return;
-        }
-        sheets.add(sheet);
-        boolean waited = turns.savedOne();
-        if (turns.done()) successAndFinish();
-        else if (waited) captureNextFrame();
     }
 
     private void successAndFinish() {
@@ -446,7 +418,6 @@ public class SlideRenderActivity extends Activity {
     }
 
     private void cleanupAndFinish() {
-        saver.shutdownNow();
         handler.removeCallbacksAndMessages(null);
         if (webView != null) {
             try {
@@ -463,7 +434,6 @@ public class SlideRenderActivity extends Activity {
         if (!finishedReported && requestId != null) {
             SlideCaptureEngine.publishResult(requestId, false, "Activity destroyed", currentFrame);
             finishedReported = true;
-            saver.shutdownNow();
         }
         super.onDestroy();
     }

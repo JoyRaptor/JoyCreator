@@ -252,7 +252,7 @@ public final class SoundCutsTest {
                     n == 1 ? "piece" : touching ? "touching pieces" : "pieces from all over",
                     wrong == 0 && got.length == at ? "" : String.format(java.util.Locale.US, " (%d of %d wrong, the sound %.0f ms too long)", wrong, at, (got.length - at) / 48.0)));
         }
-        // a 44.1 kHz recording in a 48 kHz project: resampled, so judged by a steady ramp, whose value says which sample it is
+        // a 44.1 kHz recording in a 48 kHz project: resampled, so judged by a steady ramp, whose value says which sample it is (but where the ramp falls back: a filter rings there)
         for (int n : new int[]{1, 25, 200}) {
             long[][] pieces = cut(n, false);
             ramp = true;
@@ -262,7 +262,7 @@ public final class SoundCutsTest {
             for (long[] x : pieces) {
                 for (long i = 0; i < (x[1] - x[0]) * 48; i++) {
                     double w = (x[0] * 44.1 + i * 44_100.0 / SR) % 30_000;
-                    if (w > 2 && w < 29_990 && (at + i >= got.length || Math.abs(got[(int) (at + i)] - w) > 2)) wrong++;
+                    if (w > 40 && w < 29_960 && (at + i >= got.length || Math.abs(got[(int) (at + i)] - w) > 2)) wrong++;
                 }
                 at += (x[1] - x[0]) * 48;
             }

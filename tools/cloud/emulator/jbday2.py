@@ -1,0 +1,83 @@
+"""DAY-2, 3 and 4: a photo by holding the layer column's +, a highlighter over written lines, and the page cropped.
+
+  The + held offers photos, the camera, a paste and files; "From your photos" leaves for the phone's photo picker. The
+  Highlighter in black offers yellow; over an ink line the line stays dark and beside it the page is yellow. Cropping: the
+  page's edges can be dragged, the whole page is then the smaller one, one Undo brings the old size back.
+"""
+import re
+import sys
+import time
+
+import jbmess as m
+import jbout as j
+from jbout import back, check, find, front, hold, pixels, say, sh, step, swipe, tap, ui
+
+
+def at(x, y):
+    w, h, d = pixels()
+    o = (int(h * y) * w + int(w * x)) * 4
+    return tuple(d[o:o + 3])
+
+
+def main():
+    j.new_drawing()
+    tap("Layers", exact=True)
+    check(hold("Add a layer above"), "the + is held")
+    n = step("the + held", look=True)
+    check(all(find(k, n) for k in ("From your photos", "Take a photo", "Paste a picture", "From files")), "four ways a picture comes in")
+    tap("From your photos", n, wait=5)
+    who = front()
+    step("the phone's photo picker", look=True)
+    say("INFO", "asked for photos: %s" % who)
+    check(not j.in_jb() and "documentsui" not in who.lower(), "photos come from the photo picker, not the file browser")
+    for _ in range(3):
+        if j.in_jb():
+            break
+        back()
+    check(j.in_jb(), "and back again with nothing picked")
+
+    j.new_drawing()
+    m.three_lines()
+    dark = at(.5, .4)
+    check(j.pick_brush("Highlighter"), "there is a Highlighter")
+    time.sleep(1)
+    n = step("the highlighter in black", look=True)
+    check(tap("Use yellow", n), "black offers yellow")
+    m.stroke(.3, .4, .8, .4)
+    time.sleep(3)
+    step("highlighted", look=True)
+    over, beside = at(.5, .4), at(.5, .407)
+    say("INFO", "line %s, highlighted %s, beside it %s" % (dark, over, beside))
+    check(sum(over) < 200, "the words under it stay dark")
+    check(beside[0] > 200 and beside[1] > 180 and beside[2] < 190, "beside them the page is yellow")
+
+    tap("ask it to add layers")
+    n = ui()
+    if not find("Crop or resize", n):
+        tap("Files", n)
+    check(tap("Crop or resize", wait=3), "Files has Crop or resize the page")
+    n = step("ready to crop", look=True)
+    hs = [x for x in n if x.desc.startswith("Drag to resize")]
+    say("INFO", "handles: %s" % [(x.cx, x.cy) for x in hs])
+    size = lambda ns: next((re.search(r"(\d{2,5}) ?[\u00d7x] ?(\d{2,5})", x.text + " " + x.desc).groups() for x in ns
+                            if re.search(r"(\d{2,5}) ?[\u00d7x] ?(\d{2,5})", x.text + " " + x.desc)), None)
+    was = size(n)
+    if check(len(hs) >= 4, "the page's edges can be dragged"):
+        low = max(hs, key=lambda x: (x.cy, -abs(x.cx - j.size_now[0] / 2)))
+        swipe(low.cx, low.cy, low.cx, low.cy - j.size_now[1] // 4, 900)
+        time.sleep(3)
+        n = step("cropped", look=True)
+        now = size(n)
+        say("INFO", "page %s, then %s" % (was, now))
+        check(was and now and int(now[1]) < int(was[1]), "the page is shorter")
+        tap("Undo (or tap", n)
+        time.sleep(3)
+        check(size(ui()) == was, "one Undo brings the old size back")
+    check(j.in_jb(), "JoyBrush is still in front")
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sh("logcat -G 8M")
+    main()
+    j.finish()

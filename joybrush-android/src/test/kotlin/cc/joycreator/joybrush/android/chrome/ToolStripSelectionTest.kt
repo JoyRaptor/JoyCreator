@@ -46,6 +46,29 @@ class ToolStripSelectionTest {
         return field.get(strip) as? ValueAnimator
     }
 
+    /** A phone on its side or split screen is shorter than the strip: size, colour and opacity were cut off. */
+    @Test fun aShortWindowFoldsTheStripSoEveryToolStaysInReach() {
+        val strip = strip()
+        val tools = descendants(strip).filter { it !is ViewGroup && it.contentDescription != null }
+        val column = tools.first().parent as ViewGroup
+        for (i in 0 until column.childCount) column.getChildAt(i).visibility = View.VISIBLE
+        fun lay(room: Int): List<android.graphics.Rect> {
+            strip.room = room
+            val any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            strip.measure(any, any); strip.layout(0, 0, strip.measuredWidth, strip.measuredHeight)
+            return (0 until column.childCount).map { column.getChildAt(it) }.map { android.graphics.Rect(it.left, it.top, it.right, it.bottom) }
+        }
+        val tall = lay(0)
+        val full = tall.maxOf { it.bottom }
+        val room = full * 2 / 3
+        val folded = lay(room)
+        assertTrue("every tool within $room: ${folded.map { it.bottom }}", folded.all { it.bottom <= room && !it.isEmpty })
+        for (i in folded.indices) for (j in i + 1 until folded.size)
+            assertFalse("tools $i and $j overlap", android.graphics.Rect.intersects(folded[i], folded[j]))
+        assertTrue(column.measuredWidth >= folded.maxOf { it.right })
+        assertEquals("a tall window again gives one column", tall, lay(0))
+    }
+
     @Test fun eachToolSaysWhetherItsBrushMakesLinesOrPixels() {
         val strip = strip()
         strip.showTools(setOf(ToolSlot.BRUSH, ToolSlot.SMUDGE, ToolSlot.ERASER), ToolSlot.BRUSH)

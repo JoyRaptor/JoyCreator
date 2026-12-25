@@ -26,6 +26,11 @@ import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.tools.ObjectDrawer;
 import com.fadcam.ui.faditor.tools.PipDrawerTabs;
 
+import cc.joycreator.webpage.WebPageFile;
+import cc.joycreator.webpage.WebPageGlide;
+import cc.joycreator.webpage.WebPagePicker;
+import cc.joycreator.webpage.WebPageStrips;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -83,6 +88,7 @@ public final class DocDrawerTabs {
 
     @NonNull
     private View buildDocument() {
+        if (doc.web) return buildWebPage();
         LinearLayout v = column();
 
         // the file, and the two things to do with it
@@ -174,7 +180,12 @@ public final class DocDrawerTabs {
                 x -> Math.round(x * 100f) + "%", ms -> doc.textSize,
                 (x, ms) -> { doc.setTextSize(x); host.changed(); }), rowHost));
 
-        // the keyed window
+        windowRows(v);
+        return v;
+    }
+
+    /** The keyed window: Scroll, Zoom and Aspect; the tab's last rows. */
+    private void windowRows(@NonNull LinearLayout v) {
         v.addView(ObjectDrawer.Kit.sectionLabel(c, c.getString(R.string.doc_studio_window)));
         refresh.add(PipDrawerTabs.addPropRow(c, v, keyedProp(DocObject.PROGRESS, c.getString(R.string.doc_studio_progress),
                 x -> Math.round(x * 100f) + "%"), rowHost));
@@ -186,7 +197,101 @@ public final class DocDrawerTabs {
 
         v.setTag(R.id.faditor_tag_row_refresh, (Runnable) this::refreshAll);
         refreshAll();
+    }
+
+    // ------------------------------------------------------------------ a saved web page (P120)
+
+    /** Where it is from and its credit, the sentences marked, and the keyed window. The page's look is the site's own. */
+    @NonNull
+    private View buildWebPage() {
+        LinearLayout v = column();
+        LinearLayout top = new LinearLayout(c), marks = new LinearLayout(c);
+        top.setOrientation(LinearLayout.VERTICAL);
+        marks.setOrientation(LinearLayout.VERTICAL);
+        v.addView(top);
+        v.addView(marks);
+        host.pages().loadAsync(doc, page -> {
+            if (page == null || !(page.strips instanceof WebPageStrips)) {      // the page on the film says why
+                top.addView(ObjectDrawer.Kit.note(c, c.getString(R.string.web_page_damaged)));
+                return;
+            }
+            WebPageFile f = ((WebPageStrips) page.strips).file;
+            top.addView(ObjectDrawer.Kit.sectionLabel(c, f.title));
+            top.addView(ObjectDrawer.Kit.note(c, c.getString(R.string.web_page_from, f.site(),
+                    android.text.format.DateFormat.getMediumDateFormat(c).format(new java.util.Date(f.savedAt)))));
+            if (f.cut) top.addView(ObjectDrawer.Kit.note(c, c.getString(R.string.web_page_cut)));
+            LinearLayout row = ObjectDrawer.Kit.row(c);
+            row.addView(webChip(R.string.web_page_choose, c.getString(R.string.web_page_choose_tip), () -> WebPagePicker.show(c, f, lastMark(), n -> {
+                DocObject before = doc.copy();
+                long ph = inItem();
+                WebPageGlide.to(doc, page.layout, f, n, local(ph));
+                commit(c.getString(R.string.web_page_undo_glide), before);
+            })), ObjectDrawer.Kit.chipLp(c));
+            row.addView(webChip(R.string.web_page_copy_credit, c.getString(R.string.web_page_copy_credit_tip), () -> copy(f.title + "\n" + f.site())), ObjectDrawer.Kit.chipLp(c));
+            row.addView(webChip(R.string.web_page_copy_link, c.getString(R.string.web_page_copy_link_tip), () -> copy(f.link)), ObjectDrawer.Kit.chipLp(c));
+            HorizontalScrollView wide = new HorizontalScrollView(c);
+            wide.setHorizontalScrollBarEnabled(false);
+            wide.addView(row);
+            top.addView(wide);
+            Runnable list = () -> fillMarks(marks, f);
+            refresh.add(list);
+            list.run();
+        });
+        windowRows(v);
         return v;
+    }
+
+    @NonNull
+    private TextView webChip(int words, @NonNull String tip, @NonNull Runnable tap) {
+        TextView t = ObjectDrawer.Kit.chip(c, c.getString(words));
+        ObjectDrawer.Kit.describe(t, tip);
+        t.setOnClickListener(x -> tap.run());
+        return t;
+    }
+
+    private void copy(@NonNull String words) {
+        c.getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("", words));
+        com.fadcam.ui.dialogkit.JoyToast.done(c, R.string.web_page_copied, com.fadcam.ui.dialogkit.JoyToast.LENGTH_SHORT).show();
+    }
+
+    /** The sentence marked last before the playhead, or -1. */
+    private int lastMark() {
+        Keyframe k = owner(doc.keys().get(DocObject.MARK), local(host.playheadMs()));
+        return k == null ? -1 : Math.round(k.value);
+    }
+
+    private void fillMarks(@NonNull LinearLayout rows, @NonNull WebPageFile f) {
+        rows.removeAllViews();
+        KeyframeTrack tr = doc.keys().get(DocObject.MARK);
+        if (tr == null || tr.isEmpty()) return;
+        rows.addView(ObjectDrawer.Kit.sectionLabel(c, c.getString(R.string.web_page_marks)));
+        for (Keyframe k : new ArrayList<>(tr.keyframes)) {
+            int n = Math.round(k.value);
+            if (f.sentence(n) == null) continue;
+            String words = f.words(n);
+            LinearLayout row = ObjectDrawer.Kit.row(c);
+            TextView go = ObjectDrawer.Kit.chip(c, words);
+            go.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            ObjectDrawer.Kit.describe(go, c.getString(R.string.web_page_mark_go_tip, words));
+            go.setOnClickListener(x -> host.seek(item.getStartMs() + k.timeMs));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMarginEnd(Math.round(6 * c.getResources().getDisplayMetrics().density));
+            row.addView(go, lp);
+            row.addView(webChip(R.string.web_page_mark_off, c.getString(R.string.web_page_mark_off_tip, words), () -> {
+                DocObject before = doc.copy();
+                WebPageGlide.unmark(doc, n);
+                commit(c.getString(R.string.web_page_undo_mark_off), before);
+            }), ObjectDrawer.Kit.chipLp(c));
+            rows.addView(row);
+        }
+    }
+
+    /** The playhead, brought to the object's start when it is outside the object. */
+    private long inItem() {
+        long ph = host.playheadMs();
+        if (KeyableSpan.contains(item.getStartMs(), item.getEndMs(), ph)) return ph;
+        host.seek(item.getStartMs());
+        return item.getStartMs();
     }
 
     private void fillLooks(@NonNull LinearLayout chips, @NonNull List<DocLookShelf.Item> looks) {
@@ -296,7 +401,7 @@ public final class DocDrawerTabs {
         float viewH = DocWindow.viewHeight(page.layout, doc.at(DocObject.ZOOM, local(ph)), doc.at(DocObject.ASPECT, local(ph)));
         List<DocScroll.OutlineEntry> outline = DocScroll.outline(page.layout, viewH);
         if (outline.isEmpty()) {
-            rows.addView(ObjectDrawer.Kit.note(c, c.getString(R.string.doc_studio_outline_none)));
+            rows.addView(ObjectDrawer.Kit.note(c, c.getString(doc.web ? R.string.web_page_no_headings : R.string.doc_studio_outline_none)));
             fillLinks(rows, page, outline);
             return;
         }
@@ -366,11 +471,7 @@ public final class DocDrawerTabs {
 
     /** The Outline's tap: a Progress key at the playhead that brings this heading to the window's top (one undo step). */
     private void jumpTo(@NonNull DocPage page, float progress) {
-        long ph = host.playheadMs();
-        if (!KeyableSpan.contains(item.getStartMs(), item.getEndMs(), ph)) {
-            host.seek(item.getStartMs());
-            ph = item.getStartMs();
-        }
+        long ph = inItem();
         DocObject before = doc.copy();
         doc.placeOn(page.layout);
         doc.glideTo(local(ph), progress);

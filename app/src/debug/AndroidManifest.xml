@@ -316,6 +316,13 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Light.NoTitleBar" />
+        <!-- P120: paste a link, save the page, pick a sentence. Here until Studio's Add menu opens it; then src/main -->
+        <activity
+            android:name="cc.joycreator.webpage.WebPageActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode"
+            android:theme="@style/Theme.FadCam.FaditorEditor"
+            android:windowSoftInputMode="adjustResize" />
         <!-- Doors only scripts use (closed in every release, 12-23: any app on the phone could open them there).
              The emulator scripts and phone-queue entries open the title screen, its check bench, the waveform and
              web-card benches, and apply edits headless (tools/cloud/emulator/scripts/apply_edits_adb.sh). A new one

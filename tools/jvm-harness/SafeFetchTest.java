@@ -97,6 +97,10 @@ public final class SafeFetchTest {
         return SafeFetch.refuse(from == null ? null : HttpUrl.parse(from), HttpUrl.parse(at), a);
     }
 
+    static Got refused(String from, String at, String... hosts) {
+        return SafeFetch.refused(HttpUrl.parse(from), HttpUrl.parse(at), new Ask(at).hosts(hosts));
+    }
+
     public static void main(String[] x) throws Exception {
         addresses();
         fetching();
@@ -257,6 +261,35 @@ public final class SafeFetchTest {
         SafeFetch f = new SafeFetch(() -> true, n -> { looked.add(n); throw new UnknownHostException(n); }, s.socket.getLocalPort());
         check("sent on to a site not listed", "NOT_LISTED", String.valueOf(f.get(new Ask(to + "https%3A%2F%2Fother.example%2F%3Ftoken%3D1").hosts("127.0.0.1")).refused));
         check("and it was not even looked up", 0, looked.size());
+
+        // A library that moved to its www. twin can be offered to the person: the host is told, and never asked
+        s.asked.clear();
+        String port = "%3A" + op;
+        for (String[] a : new String[][]{
+                {"its www. twin", "https%3A%2F%2FWWW.Example.org" + port + "%2Fbooks%3Ftoken%3Dhunter2", "www.example.org"},
+                {"a stranger's www.", "https%3A%2F%2Fwww.evil.example%2F", "www.evil.example"},
+                {"letters that are not plain", "https%3A%2F%2Fwww.b%C3%BCcher.example%2F", "www.xn--bcher-kva.example"},
+                {"the phone, by name", "http%3A%2F%2Flocalhost" + port + "%2F", "null"},
+                {"the phone, by number", "http%3A%2F%2F127.0.0.2" + port + "%2F", "null"},
+                {"the phone, in one number", "http%3A%2F%2F0x7f000001" + port + "%2F", "null"},
+                {"the home network", "http%3A%2F%2F192.168.1.5%2F", "null"},
+                {"the home network, a dot after it", "http%3A%2F%2F192.168.1.5.%2F", "null"},
+                {"the home network, IPv6", "http%3A%2F%2F%5Bfd00%3A%3A5%5D%2F", "null"},
+                {"a name only a home has", "http%3A%2F%2Frouter%2F", "null"},
+                {"a name and password", "https%3A%2F%2Fme%3Apw%40www.example.org%2F", "null"},
+                {"a file", "file%3A%2F%2F%2Fdata%2Fx", "null"}}) {
+            g = f.get(new Ask(to + a[1]).hosts("127.0.0.1", "example.org"));
+            check("sent on to " + a[0], "REFUSED_ADDRESS " + a[2], g.answer + " " + g.sentToHost);
+            check("toString does not show it: " + a[0], "Got REFUSED_ADDRESS " + g.refused, g.toString());
+        }
+        check("none of them looked up", 0, looked.size());
+        check("only the first site was asked, once each", 12, s.asked.size());
+        check("none of them reached", 0, other.asked.size());
+        g = f.get(new Ask("https://www.example.org/").hosts("example.org"));
+        check("the first address not listed: no host told", "NOT_LISTED null", g.refused + " " + g.sentToHost);
+        g = refused("https://my.site.org/a", "http://my.site.org/b", "my.site.org");
+        check("https down to http: no host told", "UNPROTECTED null", g.refused + " " + g.sentToHost);
+        check("a page that came: no host told", "null", String.valueOf(get(new Ask(s.at("/page")), s).sentToHost));
 
         long t = System.nanoTime();
         g = get(new Ask(s.at("/endless")).atMost(100_000), s);

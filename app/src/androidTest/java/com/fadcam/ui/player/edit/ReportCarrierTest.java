@@ -1,8 +1,6 @@
 package com.fadcam.ui.player.edit;
 
 import android.content.Context;
-import android.net.TrafficStats;
-import android.os.Process;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -22,10 +20,11 @@ import org.junit.runner.RunWith;
 public class ReportCarrierTest {
     @Test public void aReportGoesNowhere() throws Exception {
         Context app = InstrumentationRegistry.getInstrumentation().getTargetContext().getApplicationContext();
-        long sentBefore = TrafficStats.getUidTxBytes(Process.myUid());
+        ReportWatch watch = new ReportWatch();
         TasksStatsLogger reporter = TasksStatsLoggerFactory.create(app, "FaceLandmarker", "VIDEO");
         reporter.logSessionStart();
         reporter.logSessionEnd();
-        new ReportWatch().nothingIsSent(sentBefore);
+        watch.watch();
+        watch.nothingIsSent();
     }
 }

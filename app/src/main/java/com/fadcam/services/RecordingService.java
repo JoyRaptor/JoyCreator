@@ -56,8 +56,6 @@ import com.fadcam.RecordingState;
 import com.fadcam.SharedPreferencesManager; // Use your manager
 import com.fadcam.Utils;
 import com.fadcam.VideoCodec;
-import com.fadcam.ui.LocationHelper;
-import com.fadcam.ui.GeotagHelper;
 import com.fadcam.utils.PhotoStorageHelper;
 import com.fadcam.utils.RecordingStoragePaths;
 import com.fadcam.utils.RuntimeCompat;
@@ -90,7 +88,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import android.media.MediaRecorder.OnInfoListener;
 
-import org.osmdroid.util.GeoPoint;
 
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -159,21 +156,9 @@ public class RecordingService extends Service {
     private Surface previewSurface; // Surface from UI if preview enabled
     private boolean previewSurfaceAdded = false; // Flag to track if preview surface was added to session
 
-    private LocationHelper locationHelper;
-    private LocationGeocoder locationGeocoder;
-    private GeotagHelper geotagHelper;
-    private com.fadcam.sensors.SensorDataProvider sensorDataProvider;
-    private com.fadcam.audio.NoiseMonitor noiseMonitor;
-    private com.fadcam.network.WeatherService weatherService;
+    /** What is written on the film, and where it was taken. */
+    private cc.joycreator.stamp.Stamp stamp;
 
-    // Location watermark update tracking - separate from main watermark update
-    private long lastLocationWatermarkUpdateMs = 0;
-    private String cachedLocationWatermarkText = "";
-
-    // Cached GPS provider state — refreshed every 5s to avoid unnecessary system calls
-    private boolean cachedGpsProviderEnabled = false;
-    private long lastGpsProviderCheckMs = 0;
-    private static final long GPS_PROVIDER_CHECK_INTERVAL_MS = 5000;
 
     private RecordingState recordingState = RecordingState.NONE;
     private boolean previewOnlyActive = false;
@@ -285,36 +270,8 @@ public class RecordingService extends Service {
         // Initialize essential components first
         sharedPreferencesManager = SharedPreferencesManager.getInstance(getApplicationContext());
 
-        // Only initialize LocationHelper if location is explicitly enabled
-        if (sharedPreferencesManager != null && stampNeedsPlace()) {
-            locationHelper = new LocationHelper(this); // For watermark text
-            // Also initialize geocoder for reverse geocoding (non-blocking, cached)
-            // Uses Nominatim (free, open-source) - no API keys needed
-            locationGeocoder = new LocationGeocoder();
-        } else {
-            // location feature disabled
-        }
-
-        // Initialize GeotagHelper only if location embedding is enabled
-        if (sharedPreferencesManager != null && sharedPreferencesManager.isLocationEmbeddingEnabled()) {
-            try {
-                geotagHelper = new GeotagHelper(this); // For metadata embedding
-                boolean started = geotagHelper.startUpdates();
-            } catch (Exception e) {
-                FLog.e(TAG, "Error initializing GeotagHelper", e);
-            }
-        } else {
-            // location embedding disabled
-        }
-
-        // Sensor providers (NoiseMonitor, SensorDataProvider, WeatherService)
-        // are now initialized lazily in the START_RECORDING intent handler
-        // — NOT here in onCreate — to prevent mic/sensor memory leaks
-        // during preview-only mode and while the service is idle.
-        //
-        // Kill any zombie NoiseMonitor from a previous session that may have
-        // been leaked before this fix was applied.
-        com.fadcam.audio.NoiseMonitor.resetInstance();
+        stamp = new cc.joycreator.stamp.Stamp(this);
+        stamp.seek();
 
         createNotificationChannel(); // Setup notifications early
 
@@ -1102,7 +1059,7 @@ public class RecordingService extends Service {
             pendingStartRecording = false;
             recordingState = RecordingState.NONE;
             sensesForPicture = intent.getBooleanExtra(EXTRA_STAMP_SENSES, false);
-            if (sensesForPicture) startStampSenses();
+            if (sensesForPicture) stamp.wake();
             allForPicture = intent.getBooleanExtra(EXTRA_SHOW_ALL, false);
             ensurePreviewOnlyGlPipeline();
             openCamera();
@@ -1133,17 +1090,7 @@ public class RecordingService extends Service {
                 broadcastOnPreviewOnlyStopped();
             }
 
-            // Initialize extended sensor providers only when recording actually starts
-            // (NOT during preview-only mode — prevents mic/sensor memory leaks)
-            FLog.d(TAG, "Initializing extended sensor providers for recording");
-
-            // Shared watermark manager (DRY — used by both single and dual camera)
-            if (watermarkManager == null) {
-                watermarkManager = new com.fadcam.watermark.WatermarkManager(this, sharedPreferencesManager);
-            }
-            watermarkManager.initialize(locationHelper);
-
-            startStampSenses();
+            stamp.wake();           // only now: the picture before a take needs no microphone
 
             // STREAM ENFORCEMENT GATE: Validate and gate streaming mode
             boolean streamingEnabled = com.fadcam.streaming.RemoteStreamManager.getInstance().isStreamingEnabled();
@@ -1579,7 +1526,7 @@ public class RecordingService extends Service {
                     }
                 }
                 // Build extra watermark data from live sensors/location
-                String extraWatermark = buildPhotoWatermarkExtras();
+                String extraWatermark = stamp.extras();
                 Uri savedUri = PhotoStorageHelper.saveJpegBitmap(
                         getApplicationContext(),
                         bitmapForSave,
@@ -1714,33 +1661,7 @@ public class RecordingService extends Service {
         // Make sure dummy surface is released
         releaseDummyBackgroundSurface();
 
-        // Ensure all location services are properly stopped
-        if (geotagHelper != null) {
-            try {
-                geotagHelper.stopUpdates();
-                FLog.d(TAG, "GeotagHelper: Stopped location updates");
-            } catch (Exception e) {
-                FLog.e(TAG, "Error stopping GeotagHelper updates", e);
-            }
-        }
-
-        if (locationHelper != null) {
-            try {
-                locationHelper.stopLocationUpdates();
-                FLog.d(TAG, "LocationHelper: Stopped location updates for watermarking");
-            } catch (Exception e) {
-                FLog.e(TAG, "Error stopping LocationHelper updates", e);
-            }
-        }
-
-        if (locationGeocoder != null) {
-            try {
-                locationGeocoder.shutdown();
-                FLog.d(TAG, "LocationGeocoder: Shutdown geocoding service");
-            } catch (Exception e) {
-                FLog.e(TAG, "Error shutting down LocationGeocoder", e);
-            }
-        }
+        stamp.stop();
 
         // Force recording to stop if somehow it's still active
         if (recordingState != RecordingState.NONE) {
@@ -1791,7 +1712,6 @@ public class RecordingService extends Service {
         }
 
         FLog.d(TAG, "Service destroyed.");
-        // Clean up GeotagHelper when service is destroyed
         super.onDestroy();
     }
     // --- End Lifecycle Methods ---
@@ -2007,14 +1927,7 @@ public class RecordingService extends Service {
                     }
                 }
 
-                stopStampSenses();
-                FLog.d(TAG, "All extended sensor providers cleaned up");
-
-                // Also destroy shared WatermarkManager
-                if (watermarkManager != null) {
-                    watermarkManager.destroy();
-                    watermarkManager = null;
-                }
+                stamp.rest();
 
                 // Final cleanup on the main thread
                 mainHandler.post(() -> {
@@ -2121,16 +2034,7 @@ public class RecordingService extends Service {
             closeCameraResourcesForSwitch();
         }
 
-        // Pause noise monitor and sensors — no audio recorded, no watermark data needed
-        if (noiseMonitor != null && noiseMonitor.isRunning()) {
-            noiseMonitor.stop();
-            FLog.d(TAG, "NoiseMonitor paused with recording");
-        }
-        if (sensorDataProvider != null) {
-            sensorDataProvider.stop();
-            FLog.d(TAG, "SensorDataProvider paused with recording");
-        }
-        if (watermarkManager != null) watermarkManager.pauseSensors();
+        stamp.rest();
         
         setupRecordingResumeNotification();
         showRecordingInPausedToast();
@@ -2160,23 +2064,7 @@ public class RecordingService extends Service {
         // Notify RemoteStreamManager so status JSON reflects resumed (recording) state
         com.fadcam.streaming.RemoteStreamManager.getInstance().resumeRecording();
         
-        // Resume noise monitor and sensors if they were enabled
-        if (sharedPreferencesManager != null && sharedPreferencesManager.isNoiseEnabled() && noiseMonitor != null) {
-            noiseMonitor.start(this);
-            FLog.d(TAG, "NoiseMonitor resumed with recording");
-        }
-        if (sensorDataProvider != null) {
-            org.osmdroid.util.GeoPoint currentLoc = locationHelper != null ? locationHelper.getCurrentLocation() : null;
-            android.location.Location androidLoc = null;
-            if (currentLoc != null) {
-                androidLoc = new android.location.Location("manual");
-                androidLoc.setLatitude(currentLoc.getLatitude());
-                androidLoc.setLongitude(currentLoc.getLongitude());
-            }
-            sensorDataProvider.start(androidLoc);
-            FLog.d(TAG, "SensorDataProvider resumed with recording");
-        }
-        if (watermarkManager != null) watermarkManager.resumeSensors(locationHelper);
+        stamp.wake();
         
         setupRecordingInProgressNotification();
         showRecordingResumedToast();
@@ -3086,7 +2974,7 @@ public class RecordingService extends Service {
             return null;
         }
 
-        String watermarkText = buildBaseWatermarkText();
+        String watermarkText = stamp.getWatermarkText();
         if (watermarkText == null) {
             watermarkText = "";
         }
@@ -3128,40 +3016,6 @@ public class RecordingService extends Service {
         return out.length() == 0 ? null : out.toString();
     }
 
-    private String buildBaseWatermarkText() {
-        if (sharedPreferencesManager == null) {
-            return "";
-        }
-        String watermarkOption = sharedPreferencesManager.getWatermarkOption();
-        String locationText = sharedPreferencesManager.isLocalisationEnabled() ? getLocationData() : "";
-        String customText = sharedPreferencesManager.getWatermarkCustomText();
-        String customTextLine = (customText != null && !customText.isEmpty()) ? "\n" + customText : "";
-        String finalText;
-        switch (watermarkOption) {
-            case "timestamp_fadcam":
-                finalText = RecordingService.this.getString(R.string.watermark_captured_by) + " - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
-                break;
-            case "badge_fadcam":
-                finalText = RecordingService.this.getString(R.string.watermark_captured_by) + customTextLine;
-                break;
-            case "timestamp":
-                finalText = getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
-                break;
-            case "no_watermark":
-                finalText = "";
-                break;
-            default:
-                finalText = RecordingService.this.getString(R.string.watermark_captured_by) + " - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
-        }
-        if (!finalText.isEmpty()) {
-            finalText += getExtendedSensorData();
-            FLog.d(TAG, "🎬 Watermark text generated: [" + finalText.replace("\n", " | ") + "]");
-        } else {
-            finalText += getExtendedSensorData();
-        }
-        return finalText;
-    }
-
     /** An idle picture asked for with this shows the whole stamp, its speed, compass, noise and weather too. */
     public static final String EXTRA_STAMP_SENSES = "STAMP_SENSES";
     /** The picture before a take shows all the camera sees, with the film in the middle of it. */
@@ -3169,96 +3023,11 @@ public class RecordingService extends Service {
     private boolean allForPicture;
     private boolean sensesForPicture;
 
-    private boolean stampNeedsPlace() {
-        SharedPreferencesManager p = sharedPreferencesManager;
-        return p.isLocalisationEnabled() || p.isSpeedEnabled() || p.isAltitudeEnabled() || p.isAccuracyEnabled() || p.isWeatherEnabled();
-    }
-
-    /** Everything the stamp reads besides the clock. */
-    private void startStampSenses() {
-        if (sharedPreferencesManager != null && (sharedPreferencesManager.isSpeedEnabled()
-                || sharedPreferencesManager.isAltitudeEnabled()
-                || sharedPreferencesManager.isAccuracyEnabled()
-                || sharedPreferencesManager.isCompassEnabled())) {
-            if (sensorDataProvider == null) {
-                sensorDataProvider = com.fadcam.sensors.SensorDataProvider.getInstance(getApplicationContext());
-            }
-            org.osmdroid.util.GeoPoint currentLoc = locationHelper != null ? locationHelper.getCurrentLocation() : null;
-            android.location.Location androidLoc = null;
-            if (currentLoc != null) {
-                androidLoc = new android.location.Location("manual");
-                androidLoc.setLatitude(currentLoc.getLatitude());
-                androidLoc.setLongitude(currentLoc.getLongitude());
-            }
-            sensorDataProvider.start(androidLoc);
-            FLog.d(TAG, "SensorDataProvider initialized for recording");
-        }
-
-        if (sharedPreferencesManager != null && sharedPreferencesManager.isNoiseEnabled()) {
-            if (noiseMonitor == null) {
-                noiseMonitor = com.fadcam.audio.NoiseMonitor.getInstance();
-            }
-            noiseMonitor.start(this);
-            FLog.d(TAG, "NoiseMonitor initialized for recording");
-        }
-
-        if (sharedPreferencesManager != null && sharedPreferencesManager.isWeatherEnabled()) {
-            if (weatherService == null) {
-                weatherService = com.fadcam.network.WeatherService.getInstance(getApplicationContext());
-            }
-            FLog.d(TAG, "WeatherService initialized for recording");
-        }
-    }
-
-    private void stopStampSenses() {
-        // Stop and reset NoiseMonitor singleton
-        if (noiseMonitor != null) {
-            com.fadcam.audio.NoiseMonitor.resetInstance();
-            noiseMonitor = null;
-        }
-
-        // Reset sensor data provider singleton so next recording starts fresh
-        com.fadcam.sensors.SensorDataProvider.resetInstance();
-        sensorDataProvider = null;
-        weatherService = null;
-    }
-
     private void ensureWatermarkInfoProvider() {
         if (watermarkInfoProvider != null) return;
-        watermarkInfoProvider = new WatermarkInfoProvider() {
-            @Override
-            public String getWatermarkText() {
-                String dfOverlayPayload = buildForensicsOverlayPayload();
-                if (dfOverlayPayload != null) {
-                    return dfOverlayPayload;
-                }
-                String watermarkOption = sharedPreferencesManager.getWatermarkOption();
-                String locationText = sharedPreferencesManager.isLocalisationEnabled() ? getLocationData() : "";
-                String customText = sharedPreferencesManager.getWatermarkCustomText();
-                String customTextLine = (customText != null && !customText.isEmpty()) ? "\n" + customText : "";
-                String finalText;
-                switch (watermarkOption) {
-                    case "timestamp_fadcam":
-                        finalText = RecordingService.this.getString(R.string.watermark_captured_by) + " - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
-                        break;
-                    case "badge_fadcam":
-                        finalText = RecordingService.this.getString(R.string.watermark_captured_by) + customTextLine;
-                        break;
-                    case "timestamp":
-                        finalText = getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
-                        break;
-                    case "no_watermark":
-                        finalText = "";
-                        break;
-                    default:
-                        finalText = RecordingService.this.getString(R.string.watermark_captured_by) + " - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
-                }
-                if (!finalText.isEmpty()) {
-                    // Watermark text built; logging omitted (fires every second during recording)
-                }
-                finalText += getExtendedSensorData();
-                return finalText;
-            }
+        watermarkInfoProvider = () -> {
+            String found = buildForensicsOverlayPayload();
+            return found != null ? found : stamp.getWatermarkText();
         };
     }
 
@@ -4693,264 +4462,6 @@ public class RecordingService extends Service {
         return fontSize;
     }
 
-    private String getCurrentTimestamp() {
-        SimpleDateFormat sdf = new SimpleDateFormat("dd/MMM/yyyy hh:mm:ss a", Locale.ENGLISH); // 12-hour format with
-                                                                                               // AM/PM
-        return convertArabicNumeralsToEnglish(sdf.format(new Date()));
-    }
-
-    private String getTimezoneSuffix() {
-        if (!sharedPreferencesManager.isTimezoneEnabled()) return "";
-        java.util.TimeZone tz = java.util.TimeZone.getDefault();
-        int offsetMs = tz.getOffset(System.currentTimeMillis());
-        int totalMinutes = offsetMs / 60000;
-        int hours = totalMinutes / 60;
-        int minutes = Math.abs(totalMinutes % 60);
-        String sign = offsetMs >= 0 ? "+" : "";
-        String gmt;
-        if (minutes == 0) {
-            gmt = "GMT" + sign + hours;
-        } else {
-            gmt = "GMT" + sign + hours + ":" + String.format(Locale.US, "%02d", minutes);
-        }
-        if ("gmt_name".equals(sharedPreferencesManager.getTimezoneFormat())) {
-            gmt += " (" + tz.getID() + ")";
-        }
-        return " " + gmt;
-    }
-
-    private String convertArabicNumeralsToEnglish(String text) {
-        if (text == null)
-            return null;
-        return text.replaceAll("٠", "0")
-                .replaceAll("١", "1")
-                .replaceAll("٢", "2")
-                .replaceAll("٣", "3")
-                .replaceAll("٤", "4")
-                .replaceAll("٥", "5")
-                .replaceAll("٦", "6")
-                .replaceAll("٧", "7")
-                .replaceAll("٨", "8")
-                .replaceAll("٩", "9");
-    }
-
-    private String getLocationData() {
-        if (locationHelper == null) {
-            FLog.w(TAG, "❌ LocationHelper not initialized - location watermark DISABLED");
-            return ""; // Return empty, not "Not available" to avoid user confusion
-        }
-        
-        long currentTimeMs = System.currentTimeMillis();
-        long locationUpdateIntervalMs = sharedPreferencesManager.getWatermarkUpdateInterval();
-        long timeSinceLastUpdateMs = currentTimeMs - lastLocationWatermarkUpdateMs;
-        
-        FLog.d(TAG, "📍 Location update check: interval=" + locationUpdateIntervalMs + "ms, elapsed=" + timeSinceLastUpdateMs + "ms");
-        
-        // Only refresh location data if enough time has passed
-        if (timeSinceLastUpdateMs >= locationUpdateIntervalMs) {
-            FLog.d(TAG, "📍 Fetching fresh location data (interval elapsed)");
-            
-            String locData = locationHelper.getLocationData();
-            // Avoid logging precise coordinates; getLocationData() already logs a redacted version
-            FLog.d(TAG, "📍 Raw location from helper: " + (locData != null && locData.contains("Lat:") ? "[coords present]" : "[no coords]"));
-            
-            // Avoid adding "Location not available" to watermark, just add lat/lon if present
-            if (locData == null || !locData.contains("Lat:")) {
-                FLog.w(TAG, "❌ Location data invalid or missing GPS coordinates");
-                cachedLocationWatermarkText = "";
-            } else {
-                // Apply format preference
-                String format = sharedPreferencesManager.getWatermarkLocationFormat();
-                FLog.d(TAG, "📍 Location format preference: " + format);
-                
-                if ("address".equals(format)) {
-                    if (locationGeocoder != null) {
-                        // Get coordinates from LocationHelper's current location
-                        org.osmdroid.util.GeoPoint geoPoint = locationHelper.getCurrentLocation();
-                        if (geoPoint != null) {
-                            // Log redacted coords (~1km precision) for privacy
-                            FLog.d(TAG, "📍 Coordinates: ~" + String.format(java.util.Locale.US, "%.2f", geoPoint.getLatitude()) + ", ~" + String.format(java.util.Locale.US, "%.2f", geoPoint.getLongitude()));
-                            
-                            // Trigger async geocoding if not already cached
-                            locationGeocoder.geocodeAsync(geoPoint.getLatitude(), geoPoint.getLongitude(), result -> {
-                                FLog.d(TAG, "🌐 Geocode callback: result ready=" + !result.isEmpty());
-                            });
-                            
-                            // Try to get cached result if available
-                            LocationGeocoder.GeocodeResult result = locationGeocoder.getCurrentResult();
-                            if (!result.isEmpty()) {
-                                cachedLocationWatermarkText = "\nLat: " + geoPoint.getLatitude() + ", Long: " + geoPoint.getLongitude()
-                                     + "\n" + result.formatted;
-                                FLog.d(TAG, "📍 address format applied");
-                            } else {
-                                cachedLocationWatermarkText = locData;
-                                FLog.d(TAG, "📍 Geocoding result not ready, using coordinates only");
-                            }
-                        } else {
-                            cachedLocationWatermarkText = locData;
-                            FLog.w(TAG, "❌ GeoPoint is null, using coordinates only");
-                        }
-                    } else {
-                        cachedLocationWatermarkText = locData;
-                        FLog.w(TAG, "❌ LocationGeocoder not initialized, using coordinates only");
-                    }
-                } else {
-                    // Default: coordinates only
-                    cachedLocationWatermarkText = locData;
-                    FLog.d(TAG, "📍 Using coordinates-only format");
-                }
-            }
-            
-            // Append UTM coordinates if enabled and location is available
-            if (sharedPreferencesManager.isUtmEnabled() && locationHelper != null) {
-                org.osmdroid.util.GeoPoint utmPt = locationHelper.getCurrentLocation();
-                if (utmPt != null) {
-                    String utm = com.fadcam.utils.UTMConverter.latLonToUTM(utmPt.getLatitude(), utmPt.getLongitude());
-                    if (utm != null && !utm.isEmpty()) {
-                        cachedLocationWatermarkText += "\n" + utm;
-                    }
-                }
-            }
-            
-            lastLocationWatermarkUpdateMs = currentTimeMs;
-            FLog.d(TAG, "📍 Location watermark cache updated");
-        } else {
-            FLog.d(TAG, "📍 Using cached location data (too soon to update)");
-        }
-        
-        // Show GPS-off message if provider is disabled — covers location + UTM independently
-        if (!cachedGpsProviderEnabled) {
-            StringBuilder gpsOffMsg = new StringBuilder("\nLocation: GPS is off");
-            if (sharedPreferencesManager.isUtmEnabled()) {
-                gpsOffMsg.append("\nUTM: GPS is off");
-            }
-            return gpsOffMsg.toString();
-        }
-
-        // GPS just turned on but cache is stale — force immediate refresh
-        if (cachedLocationWatermarkText.isEmpty()) {
-            lastLocationWatermarkUpdateMs = 0;
-        }
-
-        return cachedLocationWatermarkText;
-    }
-
-    private String buildPhotoWatermarkExtras() {
-        StringBuilder sb = new StringBuilder();
-
-        // Location data (same format as video watermark)
-        if (sharedPreferencesManager != null && sharedPreferencesManager.isLocalisationEnabled()) {
-            String loc = getLocationData();
-            if (loc != null && !loc.isEmpty()) {
-                sb.append(loc.trim());
-            }
-        }
-
-        // Extended sensor data (same format as video watermark)
-        String sensors = getExtendedSensorData();
-        if (sensors != null && !sensors.isEmpty()) {
-            if (sb.length() > 0) sb.append("\n");
-            sb.append(sensors.trim());
-        }
-
-        return sb.toString();
-    }
-
-    private String getExtendedSensorData() {
-        if (sharedPreferencesManager == null) {
-            return "";
-        }
-
-        // Throttled GPS provider check — same API as HomeFragment banner, cached for 5s
-        long now = System.currentTimeMillis();
-        if (now - lastGpsProviderCheckMs >= GPS_PROVIDER_CHECK_INTERVAL_MS) {
-            android.location.LocationManager lm = (android.location.LocationManager)
-                    getSystemService(Context.LOCATION_SERVICE);
-            cachedGpsProviderEnabled = lm != null
-                    && lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER);
-            lastGpsProviderCheckMs = now;
-        }
-
-        if (locationHelper != null && sensorDataProvider != null) {
-            android.location.Location rawLoc = locationHelper.getRawLocation();
-            if (rawLoc != null) {
-                sensorDataProvider.updateLocation(rawLoc);
-            }
-        }
-
-        StringBuilder sb = new StringBuilder();
-
-        if (sharedPreferencesManager.isSpeedEnabled() && sensorDataProvider != null) {
-            if (!cachedGpsProviderEnabled) {
-                FLog.d(TAG, "Extended: speed=GPS is off");
-                sb.append("\nSpeed: GPS is off");
-            } else {
-                float speed = sensorDataProvider.getSpeedKmh();
-                FLog.d(TAG, "Extended: speed=" + speed + " km/h");
-                sb.append("\nSpeed: ").append(String.format("%.0f", speed)).append(" km/h");
-            }
-        }
-
-        if (sharedPreferencesManager.isAltitudeEnabled() && sensorDataProvider != null) {
-            if (!cachedGpsProviderEnabled) {
-                FLog.d(TAG, "Extended: altitude=GPS is off");
-                sb.append("\nAlt: GPS is off");
-            } else {
-                double alt = sensorDataProvider.getAltitude();
-                FLog.d(TAG, "Extended: altitude=" + alt + " m");
-                sb.append("\nAlt: ").append(String.format("%.0f", alt)).append("m");
-            }
-        }
-
-        // Accuracy — gated behind its own toggle like other GPS features
-        if (sharedPreferencesManager.isAccuracyEnabled() && sensorDataProvider != null) {
-            if (!cachedGpsProviderEnabled) {
-                FLog.d(TAG, "Extended: accuracy=GPS is off");
-                sb.append("\nAccuracy: GPS is off");
-            } else {
-                float acc = sensorDataProvider.getAccuracy();
-                FLog.d(TAG, "Extended: accuracy=" + acc + " m");
-                sb.append("\nAccuracy: ").append(String.format("%.0f", acc)).append("m");
-            }
-        }
-
-        if (sharedPreferencesManager.isCompassEnabled() && sensorDataProvider != null) {
-            String compass = sensorDataProvider.getCompassDirection();
-            FLog.d(TAG, "Extended: compass=" + compass);
-            sb.append("\nCompass: ").append(compass);
-        }
-
-        if (sharedPreferencesManager.isNoiseEnabled() && noiseMonitor != null && noiseMonitor.isRunning()) {
-            double db = noiseMonitor.getCurrentDb();
-            FLog.d(TAG, "Extended: noise=" + db + " dB");
-            sb.append("\nNoise: ").append(noiseMonitor.getReadableDb());
-        }
-
-        if (sharedPreferencesManager.isWeatherEnabled() && weatherService != null && locationHelper != null) {
-            org.osmdroid.util.GeoPoint geoPoint = locationHelper.getCurrentLocation();
-            if (geoPoint != null) {
-                weatherService.fetchWeather(geoPoint, (weather, wind) -> {
-                    FLog.d(TAG, "Weather callback: " + weather + ", " + wind);
-                });
-                String weather = weatherService.getCurrentWeather();
-                String wind = weatherService.getCurrentWind();
-                if (weather != null && !weather.isEmpty()) {
-                    sb.append("\n").append(weather);
-                }
-                if (wind != null && !wind.isEmpty()) {
-                    sb.append("\nWind: ").append(wind);
-                }
-                FLog.d(TAG, "Extended: weather=" + weather + ", wind=" + wind);
-            }
-        }
-
-        String result = sb.toString();
-        if (!result.isEmpty()) {
-            FLog.d(TAG, "Extended sensor data: " + result.replace("\n", " | "));
-        }
-        return result;
-    }
-
     private String escapeFFmpegString(String text) {
         if (text == null)
             return "";
@@ -5747,110 +5258,13 @@ public class RecordingService extends Service {
 
     /**
      * Reinitializes location helpers based on current preference settings
-     * Called when location settings are changed while the service is running
-     */
-    private void reinitializeLocationHelpers() {
-        reinitializeLocationHelpers(false);
-    }
-
-    /**
-     * Reinitializes location helpers based on current preference settings
      * 
      * @param forceInit Force reinitialization even if settings haven't changed
      */
-    private void reinitializeLocationHelpers(boolean forceInit) {
-        FLog.d(TAG, "==== Reinitializing Location Helpers ====");
-        FLog.d(TAG, "Current preferences: location=" + sharedPreferencesManager.isLocalisationEnabled() +
-                ", embedding=" + sharedPreferencesManager.isLocationEmbeddingEnabled());
-
-        // Handle LocationHelper for watermark
-        boolean locationEnabled = stampNeedsPlace();
-        if (locationEnabled) {
-            if (locationHelper == null || forceInit) {
-                try {
-                    // Clean up existing helper if needed
-                    if (locationHelper != null) {
-                        locationHelper.stopLocationUpdates();
-                    }
-
-                    locationHelper = new LocationHelper(this);
-                    // Also initialize geocoder for reverse geocoding
-                    // Uses Nominatim (free, open-source) - no API keys needed
-                    if (locationGeocoder != null) {
-                        locationGeocoder.shutdown();
-                    }
-                    locationGeocoder = new LocationGeocoder();
-                    FLog.d(TAG, "Created new LocationHelper and LocationGeocoder for watermark");
-                } catch (Exception e) {
-                    FLog.e(TAG, "Error initializing LocationHelper/Geocoder", e);
-                }
-            } else {
-                FLog.d(TAG, "LocationHelper already exists, no need to recreate");
-            }
-        } else {
-            if (locationHelper != null) {
-                try {
-                    locationHelper.stopLocationUpdates();
-                    FLog.d(TAG, "Stopped existing LocationHelper");
-                    locationHelper = null;
-                } catch (Exception e) {
-                    FLog.e(TAG, "Error stopping LocationHelper", e);
-                }
-            }
-            if (locationGeocoder != null) {
-                try {
-                    locationGeocoder.shutdown();
-                    locationGeocoder = null;
-                    FLog.d(TAG, "Shutdown LocationGeocoder");
-                } catch (Exception e) {
-                    FLog.e(TAG, "Error shutting down LocationGeocoder", e);
-                }
-            }
-        }
-
-        // Handle GeotagHelper for metadata embedding
-        boolean embeddingEnabled = sharedPreferencesManager.isLocationEmbeddingEnabled();
-        if (embeddingEnabled) {
-            boolean needsNewHelper = geotagHelper == null || forceInit;
-
-            if (needsNewHelper) {
-                try {
-                    // Clean up existing helper if needed
-                    if (geotagHelper != null) {
-                        geotagHelper.stopUpdates();
-                    }
-
-                    // Create new helper
-                    geotagHelper = new GeotagHelper(this);
-                    boolean started = geotagHelper.startUpdates();
-                    FLog.d(TAG, "Created new GeotagHelper for metadata embedding. Updates started: " + started);
-                } catch (Exception e) {
-                    FLog.e(TAG, "Error initializing GeotagHelper", e);
-                }
-            } else {
-                FLog.d(TAG, "GeotagHelper already exists, ensuring updates are started");
-                // Make sure updates are started even if helper exists
-                try {
-                    boolean started = geotagHelper.startUpdates();
-                    FLog.d(TAG, "Ensured GeotagHelper updates are active: " + started);
-                } catch (Exception e) {
-                    FLog.e(TAG, "Error starting GeotagHelper updates", e);
-                }
-            }
-
-        } else {
-            if (geotagHelper != null) {
-                try {
-                    geotagHelper.stopUpdates();
-                    FLog.d(TAG, "Stopped existing GeotagHelper");
-                    geotagHelper = null;
-                } catch (Exception e) {
-                    FLog.e(TAG, "Error stopping GeotagHelper", e);
-                }
-            }
-        }
-
-        FLog.d(TAG, "==== Location Helpers Reinitialization Complete ====");
+    /** The settings about places were changed while the service runs. */
+    private void reinitializeLocationHelpers(boolean afresh) {
+        if (afresh) stamp.place.stop();
+        stamp.seek();
     }
 
     /**
@@ -6533,7 +5947,7 @@ public class RecordingService extends Service {
             return;
         }
         previewOnlyActive = false;
-        if (sensesForPicture) stopStampSenses();
+        if (sensesForPicture) stamp.rest();
         sensesForPicture = false;
         releasePreviewOnlyGlPipeline();
         try {
@@ -6639,7 +6053,6 @@ public class RecordingService extends Service {
     // Add these fields to RecordingService class
     private GLRecordingPipeline glRecordingPipeline;
     private WatermarkInfoProvider watermarkInfoProvider;
-    private com.fadcam.watermark.WatermarkManager watermarkManager;
     
     // Track current segment file for streaming
     private File currentSegmentFile;
@@ -6981,18 +6394,7 @@ public class RecordingService extends Service {
 
         createNotificationChannel();
 
-        if (sharedPreferencesManager.isLocationEmbeddingEnabled()) {
-            new Thread(() -> {
-                try {
-                    if (geotagHelper == null)
-                        geotagHelper = new GeotagHelper(this);
-                    geotagHelper.startUpdates();
-                    Thread.sleep(800);
-                } catch (Exception e) {
-                    FLog.e(TAG, "Error initializing GeotagHelper", e);
-                }
-            }).start();
-        }
+        stamp.seek();
 
         try {
             if (ActivityCompat.checkSelfPermission(this,
@@ -7135,8 +6537,8 @@ public class RecordingService extends Service {
                 // Get location data for metadata embedding
                 Float latitude = null;
                 Float longitude = null;
-                if (geotagHelper != null && geotagHelper.hasLocation()) {
-                    android.location.Location location = geotagHelper.getCurrentLocation();
+                if (sharedPreferencesManager.isLocationEmbeddingEnabled()) {
+                    android.location.Location location = stamp.place.here();
                     if (location != null) {
                         latitude = (float) location.getLatitude();
                         longitude = (float) location.getLongitude();
@@ -7153,8 +6555,8 @@ public class RecordingService extends Service {
                 // Get location data for metadata embedding
                 Float latitude = null;
                 Float longitude = null;
-                if (geotagHelper != null && geotagHelper.hasLocation()) {
-                    android.location.Location location = geotagHelper.getCurrentLocation();
+                if (sharedPreferencesManager.isLocationEmbeddingEnabled()) {
+                    android.location.Location location = stamp.place.here();
                     if (location != null) {
                         latitude = (float) location.getLatitude();
                         longitude = (float) location.getLongitude();

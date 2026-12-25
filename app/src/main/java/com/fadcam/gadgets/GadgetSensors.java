@@ -14,7 +14,7 @@ import androidx.annotation.NonNull;
  * and only while the camera picture is being drawn ({@link CaptureGadgets} calls {@link #stop()}
  * when the preview or recording ends). Readings land on the gadgets' own thread.
  *
- * <p>This is a separate listener from the watermark's {@code SensorDataProvider} on purpose: that
+ * <p>This is a separate listener from the stamp's {@code Heading} on purpose: that
  * one is started and reset by the recording service for the watermark text, and sharing it would
  * let one switch the other off.</p>
  */

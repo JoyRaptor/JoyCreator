@@ -234,8 +234,6 @@ dependencies {
     // TensorFlow Lite and its Task Vision library were removed 2026-11-13: Smart Detection now runs through
     // MediaPipe's ObjectDetector (below), because libtask_vision_jni.so is not 16 KB aligned.
     implementation(libs.opencv.android)
-    implementation(libs.osmdroid.android)
-    implementation(libs.osmdroid.wms)
     implementation(libs.swiperefreshlayout)
     implementation(libs.viewpager2)
     implementation(libs.lifecycle.process)

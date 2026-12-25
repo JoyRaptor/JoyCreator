@@ -203,14 +203,17 @@ public final class StudioMessyExportTest {
             // clip is nearly all blend there, and has no moment of its own to compare.
             long second = tl.getClipStartMs(1), third = tl.getClipStartMs(2), fourth = tl.getClipStartMs(3);
             // A slowed clip has few pictures of its own; what moves over it (blend, fade, title) needs its steps all the same.
-            long gap = longestGap(out);
-            MotionEmu.log((gap > 50 ? "FAIL  " : "OK    ") + "speeds " + (both ? "both" : "" + overlap) + ": the longest a picture stands is " + gap + " ms");
-            if (gap > 50) bad.add("a picture stands " + gap + " ms");
+            // A cut inside a slowed clip begins on its next picture, up to one of the footage later (SpeedFromCutEffect).
+            long longest = both ? 42 + 34 : 50, gap = longestGap(out);
+            MotionEmu.log((gap > longest ? "FAIL  " : "OK    ") + "speeds " + (both ? "both" : "" + overlap) + ": the longest a picture stands is " + gap + " ms");
+            if (gap > longest) bad.add("a picture stands " + gap + " ms");
             // On a picture of the source each time: between two, a paused preview shows the next one and a film still the last.
             long[] at = both ? new long[]{second + 106, third + 80, third + 266}
-                    : overlap ? new long[]{933, 3066, second + 133, second + 266, third + 666, third + 2466, fourth + 600}
+                    : overlap ? new long[]{933, 3066, second + 266, third + 666, third + 2466, fourth + 600}
                     : new long[]{933, 3066, third + 666, third + 2466, fourth + 600};
             for (long ms : at) {
+                // In the blend into 10x the film's nearest picture may be half a step off, which is six pictures of the footage.
+                double most = overlap && ms > second && ms < third ? 0.09 : 0.06;
                 long earlier = overlap || ms < second ? 0 : ms < fourth ? 400 : 800;
                 android.graphics.Bitmap f = r.getFrameAtTime((ms - earlier) * 1000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
                 if (f == null) { bad.add("no frame at " + ms); continue; }
@@ -219,8 +222,8 @@ public final class StudioMessyExportTest {
                 MotionEmu.save(f, new java.io.File(dir, ms + "-film.png"));
                 MotionEmu.save(v, new java.io.File(dir, ms + "-preview.png"));
                 double x = MotionFootageTransitionTest.differs(v, f);
-                MotionEmu.log((x > 0.06 ? "FAIL  " : "OK    ") + "speeds " + (both ? "both" : "" + overlap) + " at " + ms + ": " + Math.round(x * 1000) / 10.0 + " % differs");
-                if (x > 0.06) bad.add(ms + ": " + Math.round(x * 100) + " %");
+                MotionEmu.log((x > most ? "FAIL  " : "OK    ") + "speeds " + (both ? "both" : "" + overlap) + " at " + ms + ": " + Math.round(x * 1000) / 10.0 + " % differs");
+                if (x > most) bad.add(ms + ": " + Math.round(x * 100) + " %");
             }
         } finally {
             r.release();

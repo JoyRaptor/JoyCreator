@@ -146,7 +146,6 @@ Joy Creator est une application d\'enregistrement vidéo open-source sans public
     <string name="toast_rename_bad_video">Position non valide ou liste vidéo nulle</string>
     <string name="dialog_del_title">Toujours supprimer ?</string>
     <string name="dialog_del_notice">Êtes-vous sûr de vouloir supprimer cette vidéo ?</string>
-    <string name="dialog_del_confirm">Supprimer</string>
     <string name="dialog_multi_video_del_title">Éradiquer vidéo(s)? 💣💣</string>
     <string name="dialog_multi_video_del_note">Êtes-vous absolument, positivement sûr que vous voulez tuer ces vidéos hors de l\'existence ? 🚀💥</string>
     <string name="dialog_multi_video_del_yes">Oui, Tuez-les ! 🌋</string>
@@ -1167,11 +1166,8 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="records_batch_save_custom_location_desc">Pick one folder for all selected videos in this run.</string>
 
-<string name="records_batch_custom_export_started">Exporting %1$d videos to selected folder…</string>
 
-<string name="records_batch_custom_export_invalid_folder">Selected folder is not writable.</string>
 
-<string name="records_batch_custom_export_done">Export finished. Success: %1$d • Failed: %2$d</string>
 
     <string name="records_batch_faditor_sheet_title">Actions Studio en lot</string>
 
@@ -2566,32 +2562,18 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="forensics_gallery_selected_count">%1$d selected</string>
 
-<string name="forensics_gallery_deleted_toast">%1$d moved to trash • %2$d removed</string>
 
-<plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="one">%1$d selected</item>
-        <item quantity="other">%1$d selected</item>
-    </plurals>
 
-<string name="forensics_delete_selected_title">Delete %1$d selected evidence item(s)?</string>
 
-<string name="forensics_delete_selected_helper">Selected evidence will be moved to Trash and can be restored from Recently Deleted.</string>
 
 <string name="forensics_filter_with_count">%1$s (%2$d)</string>
 
-<string name="forensics_grid_option">Grid Layout</string>
 
-<string name="forensics_grid_helper">Pick how many columns to show in gallery.</string>
 
-<string name="forensics_grid_2">2 columns</string>
 
-<string name="forensics_grid_3">3 columns</string>
 
-<string name="forensics_grid_4">4 columns</string>
 
-<string name="forensics_grid_1">1 column</string>
 
-<string name="forensics_grid_5">5 columns</string>
 
 <string name="forensics_serial_strip">evidence</string>
 
@@ -2608,9 +2590,7 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="forensics_gallery_empty_title">Evidence Board Is Clear</string>
 
-<string name="forensics_gallery_empty_subtitle_no_data">AI-detected frames from your recordings will appear here</string>
 
-<string name="forensics_gallery_empty_subtitle_filtered">No evidence matches this filter</string>
 
 
 
@@ -2628,7 +2608,6 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 
 
-<string name="forensics_detected_label">Detected: %1$s</string>
 
 
 
@@ -2647,9 +2626,7 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 <string name="forensics_unknown_time">Unknown time</string>
 
 
-<string name="forensics_video_linked">Video linked</string>
 
-<string name="forensics_snapshot_only">Snapshot only</string>
 
 
 

@@ -133,7 +133,6 @@
     <string name="toast_rename_bad_video">无效路径或者视频列表为null</string>
     <string name="dialog_del_title">确认删除？</string>
     <string name="dialog_del_notice">你的确要删除这个视频吗？</string>
-    <string name="dialog_del_confirm">删除</string>
     <string name="dialog_multi_video_del_title">删这么多？💣💣</string>
     <string name="dialog_multi_video_del_note">你确认要将这么多视频移出手机外？🚀💥</string>
     <string name="dialog_multi_video_del_yes">是的，发动魔法卡！🌋</string>
@@ -1874,13 +1873,10 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <!-- forensics_copy_done -->
 
 <!-- forensics_delete_selected_helper -->
-<string name="forensics_delete_selected_helper">选中的证据将移至垃圾桶，可从最近删除中恢复。</string>
 
 <!-- forensics_delete_selected_title -->
-<string name="forensics_delete_selected_title">删除 %1$d 个选中的证据项？</string>
 
 <!-- forensics_detected_label -->
-<string name="forensics_detected_label">检测到：%1$s</string>
 
 <!-- forensics_event_proof_frame -->
 <string name="forensics_event_proof_frame">事件证明帧</string>
@@ -1949,16 +1945,13 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_frames_hint_fallback">回退预览（关键帧可能有所不同）</string>
 
 <!-- forensics_gallery_deleted_toast -->
-<string name="forensics_gallery_deleted_toast">%1$d 已移到垃圾桶 • %2$d 已移除</string>
 
 <!-- forensics_gallery_empty -->
 <string name="forensics_gallery_empty">当前筛选条件下无证据快照。</string>
 
 <!-- forensics_gallery_empty_subtitle_filtered -->
-<string name="forensics_gallery_empty_subtitle_filtered">没有证据匹配此筛选条件</string>
 
 <!-- forensics_gallery_empty_subtitle_no_data -->
-<string name="forensics_gallery_empty_subtitle_no_data">从您的录制中AI检测到的帧将出现在这里</string>
 
 <!-- forensics_gallery_empty_title -->
 <string name="forensics_gallery_empty_title">证据板为空</string>
@@ -1967,10 +1960,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_gallery_selected_count">已选 %1$d 项</string>
 
 <!-- forensics_gallery_selected_count_plural -->
-<plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="one">已选 %1$d 项</item>
-        <item quantity="other">已选 %1$d 项</item>
-    </plurals>
 
 <!-- forensics_gallery_sort_event_type -->
 <string name="forensics_gallery_sort_event_type">事件类型</string>
@@ -1985,25 +1974,18 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_gallery_title">证据库</string>
 
 <!-- forensics_grid_1 -->
-<string name="forensics_grid_1">1列</string>
 
 <!-- forensics_grid_2 -->
-<string name="forensics_grid_2">2列</string>
 
 <!-- forensics_grid_3 -->
-<string name="forensics_grid_3">3列</string>
 
 <!-- forensics_grid_4 -->
-<string name="forensics_grid_4">4列</string>
 
 <!-- forensics_grid_5 -->
-<string name="forensics_grid_5">5列</string>
 
 <!-- forensics_grid_helper -->
-<string name="forensics_grid_helper">选择图库中显示的列数。</string>
 
 <!-- forensics_grid_option -->
-<string name="forensics_grid_option">网格布局</string>
 
 <!-- forensics_heatmap_cd -->
 <string name="forensics_heatmap_cd">活动热力图</string>
@@ -2052,7 +2034,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_serial_strip">证据</string>
 
 <!-- forensics_snapshot_only -->
-<string name="forensics_snapshot_only">仅快照</string>
 
 <!-- forensics_sort_confidence -->
 <string name="forensics_sort_confidence">最高置信度</string>
@@ -2087,7 +2068,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_unknown_time">未知时间</string>
 
 <!-- forensics_video_linked -->
-<string name="forensics_video_linked">视频已关联</string>
 
 <!-- front_video_mirror_disable -->
 <string name="front_video_mirror_disable">禁用前置视频翻转</string>
@@ -2924,13 +2904,10 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="records_batch_completed">批量操作已完成。</string>
 
 <!-- records_batch_custom_export_done -->
-<string name="records_batch_custom_export_done">导出完成。成功：%1$d • 失败：%2$d</string>
 
 <!-- records_batch_custom_export_invalid_folder -->
-<string name="records_batch_custom_export_invalid_folder">所选文件夹不可写入。</string>
 
 <!-- records_batch_custom_export_started -->
-<string name="records_batch_custom_export_started">正在导出%1$d个视频到所选文件夹…</string>
 
 <!-- records_batch_delete -->
 <string name="records_batch_delete">删除</string>

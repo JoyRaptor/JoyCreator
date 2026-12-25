@@ -13,6 +13,7 @@ import com.fadcam.joyfolder.JoyFs
 import com.fadcam.joyfolder.PackShelf
 import com.fadcam.joyfolder.Placement
 import com.fadcam.joyfolder.ReadableNames
+import com.fadcam.joyfolder.SpaceErrors
 import java.util.Locale
 
 /**
@@ -95,7 +96,76 @@ object SuppliesBrushes {
      * What [addCounted] did: the files written, and how many brushes were already in the folder exactly as they are.
      * [stamps]: each written file's size and time as written, so [takeBack] can tell a file changed since.
      */
-    class Added(val written: List<String>, val alreadyHad: Int, val stamps: Map<String, Pair<Long, Long>> = emptyMap(), val stopped: Boolean = false)
+    class Added(val written: List<String>, val alreadyHad: Int, val stamps: Map<String, Pair<Long, Long>> = emptyMap(), val stopped: Boolean = false,
+                /** BIM-h: which of the brushes asked for were written (their places), how many were not, and whether the phone is full. */
+                val came: List<Int> = emptyList(), val missed: Int = 0, val full: Boolean = false)
+
+    /** BIM-h: what the person reads for the [Added.missed] brushes that could not be written, or "". */
+    fun missedSentence(a: Added): String {
+        if (a.missed <= 0) return ""
+        val who = if (a.missed == 1) "1 brush" else "${a.missed} brushes"
+        return if (a.full) " Your phone is full, so $who could not come in. Free some space, then import the file again for the rest."
+            else " $who could not be saved in your folder."
+    }
+
+    // ---- BIM-h: a whole set out of the brushes, and back ------------------------------------------------------------
+
+    /** What [removeSet] did: the names in Trash, to put back, and how many stayed. */
+    class SetRemoved(val inTrash: List<String>, val stayed: Int)
+
+    /**
+     * Moves the brush files [rels] to the folder's Trash, from where they can be put back for as long as Trash keeps them.
+     * [left] is told how many are still to go, about every hundred.
+     */
+    fun removeSet(jf: JoyFolder, rels: List<String>, now: Long, left: (Int) -> Unit = {}): SetRemoved {
+        val done = ArrayList<String>()
+        var gone = 0
+        try {
+            for (part in rels.chunked(TRASH_AT_ONCE)) {
+                left(rels.size - done.size - gone)
+                val m = jf.trashMany(part, now)
+                done += m.done.values
+                gone += m.gone.size
+                m.failed.forEach { (rel, why) -> Log.w(TAG, "brush $rel not moved to Trash", why) }
+            }
+        } catch (t: Exception) {
+            Log.w(TAG, "a set stopped on its way to Trash", t)
+        }
+        if (done.isNotEmpty()) keepList(jf)
+        return SetRemoved(done, rels.size - done.size - gone)
+    }
+
+    /** The set back from Trash where it was; how many came. */
+    fun putBack(jf: JoyFolder, removed: SetRemoved): Int {
+        val n = jf.restoreMany(removed.inTrash).also { m ->
+            m.failed.forEach { (name, why) -> Log.w(TAG, "brush $name not put back", why) }
+        }.done.size
+        if (n > 0) keepList(jf)
+        return n
+    }
+
+    fun removedSentence(set: String, r: SetRemoved): String {
+        val n = r.inTrash.size
+        val head = when (n) {
+            0 -> return "\"$set\" could not be moved to Trash. Its brushes are still here."
+            1 -> "\"$set\" is out of your brushes. Its brush is in Trash."
+            else -> "\"$set\" is out of your brushes. Its $n brushes are in Trash."
+        }
+        return head + when (r.stayed) { 0 -> ""; 1 -> " 1 could not be moved."; else -> " ${r.stayed} could not be moved." }
+    }
+
+    fun putBackSentence(set: String, wanted: Int, back: Int): String = when {
+        back <= 0 -> "\"$set\" could not be put back. Look for it in Trash."
+        back < wanted -> "$back of the $wanted brushes of \"$set\" are back. The rest are in Trash."
+        else -> "\"$set\" is back in your brushes."
+    }
+
+    private const val TRASH_AT_ONCE = 100
+
+    /** The folder's own list of files: read again from the folder when it could not be saved (a full phone). */
+    private fun keepList(jf: JoyFolder) {
+        try { jf.saveIndex() } catch (t: Exception) { Log.w(TAG, "the folder's list was not saved", t) }
+    }
 
     /** What [takeBack] did: files removed, and files left because they changed after the import. */
     class TakenBack(val removed: Int, val keptChanged: Int)
@@ -121,7 +191,7 @@ object SuppliesBrushes {
                 Log.w(TAG, "brush $rel not taken back", t)
             }
         }
-        if (removed > 0) jf.saveIndex()
+        if (removed > 0) keepList(jf)
         return TakenBack(removed, kept)
     }
 
@@ -160,51 +230,95 @@ object SuppliesBrushes {
      * <p>BR-slow (12-22): the folder is listed once and names are kept in memory. Asking the folder about each name cost
      * Android a listing of the whole folder every time (363 look-ups for 60 brushes; minutes for 500).</p>
      *
+     * BIM-h: a full phone ends it at once with what came ([Added.full]); [noRoom] is asked when a refusal does not say why.
+     *
      * [progress] is told how many brushes are dealt with, before each one; answering false stops there ([Added.stopped]).
      */
-    fun addCounted(jf: JoyFolder, brushes: List<BrushFileImport.Brush>, progress: (done: Int, total: Int) -> Boolean = { _, _ -> true }): Added {
+    fun addCounted(jf: JoyFolder, brushes: List<BrushFileImport.Brush>, noRoom: () -> Boolean = { false },
+                   progress: (done: Int, total: Int) -> Boolean = { _, _ -> true }): Added {
         val dir = dir(jf)
         val taken = HashSet<String>()
-        jf.fs.list(dir).forEach { taken += it.name.lowercase(Locale.ROOT) }
+        val there = ArrayList<String>()
+        for (e in jf.fs.list(dir)) {
+            if (e.name.lowercase(Locale.ROOT).endsWith(BrushFile.ENDING + UNFINISHED)) {
+                // The app was stopped in the middle of writing it: it never became a brush.
+                try { jf.fs.delete(Placement.join(dir, e.name)) } catch (t: Exception) { Log.w(TAG, "unfinished ${e.name} stays", t) }
+                continue
+            }
+            taken += e.name.lowercase(Locale.ROOT)
+            if (!e.dir) there += e.name
+        }
+        val had = Had(jf, dir, there)
         val written = ArrayList<String>()
-        val justWritten = HashSet<String>()
+        val came = ArrayList<Int>()
         val stamps = HashMap<String, Pair<Long, Long>>()
         var already = 0
+        var missed = 0
+        var full = false
         var stopped = false
         for ((i, b) in brushes.withIndex()) {
             if (!progress(i, brushes.size)) { stopped = true; break }
             try {
-                val base = ReadableNames.sanitize(b.preset.name).trim().ifEmpty { "Brush" }
-                if (isRepeat(jf, dir, base, b, taken, justWritten)) { already++; continue }
-                val name = ReadableNames.unique(taken, base + BrushFile.ENDING)
+                val wanted = ReadableNames.unique(emptySet(), (b.preset.name.trim().ifEmpty { "Brush" }) + BrushFile.ENDING)
+                if (had.holds(wanted, b)) { already++; continue }
+                val name = ReadableNames.unique(taken, wanted)
                 val rel = Placement.join(dir, name)
                 val data = BrushFile.write(named(b.preset, name), b.images).encodeToByteArray()
                 val st = jf.writeNew(rel, data)
                 taken += name.lowercase(Locale.ROOT)
-                justWritten += rel
-                jf.index.put(rel, st.size, st.modified, Fingerprint.of(data.inputStream(), data.size.toLong()), null)
                 stamps[rel] = st.size to st.modified
                 written += rel
+                came += i
+                jf.index.put(rel, st.size, st.modified, Fingerprint.of(data.inputStream(), data.size.toLong()), null)
             } catch (t: Throwable) {
                 Log.w(TAG, "brush ${b.preset.name} not written", t)
+                missed++
+                // A full phone, or a folder out of reach, refuses the next hundreds as well: no use asking for each.
+                full = SpaceErrors.isOutOfSpace(t) || noRoom()
+                if (full || SpaceErrors.isRefusedRead(t)) { missed += brushes.size - i - 1; break }
             }
         }
-        if (written.isNotEmpty()) jf.saveIndex()
-        return Added(written, already, stamps, stopped)
+        if (written.isNotEmpty()) keepList(jf)
+        return Added(written, already, stamps, stopped, came, missed, full)
     }
 
-    /** True when "base", "base 2", "base 3"... (a few) already holds exactly this brush, from before this import. */
-    private fun isRepeat(jf: JoyFolder, dir: String, base: String, b: BrushFileImport.Brush, taken: Set<String>, justWritten: Set<String>): Boolean {
-        for (n in 1..40) {
-            val cand = (if (n == 1) base else "$base $n") + BrushFile.ENDING
-            val rel = Placement.join(dir, cand)
-            if (cand.lowercase(Locale.ROOT) !in taken) return false
-            if (rel in justWritten) continue
-            // BRA-1: when it came in, and under which set's name, does not make it another brush ("Inks.abr", "Inks (1).abr").
-            val had = try { BrushFile.read(jf.readAll(rel).decodeToString()) } catch (t: Throwable) { continue }
-            if (BrushFile.write(ImportNotes.bare(had.preset), had.images) == BrushFile.write(ImportNotes.bare(named(b.preset, cand)), b.images)) return true
+    private const val UNFINISHED = ".joytmp"
+
+    /**
+     * The brushes that were in the folder before an import, asked "do you hold exactly this one already?". Only files of the
+     * same name, or that name with a number, are read, and each once: free sets are full of brushes all called the same.
+     */
+    private class Had(private val jf: JoyFolder, private val dir: String, names: List<String>) {
+        private val brushes = names.filter { it.lowercase(Locale.ROOT).endsWith(BrushFile.ENDING) }
+        private val exact = brushes.groupBy { base(it) }
+        private val numbered = brushes.groupBy { base(it).replace(NUMBER, "") }
+        private val read = HashMap<String, String>()
+        private val held = HashMap<String, Set<String>>()
+
+        fun holds(wanted: String, b: BrushFileImport.Brush): Boolean {
+            val key = base(wanted)
+            val files = exact[key].orEmpty() + numbered[key].orEmpty()
+            if (files.isEmpty()) return false
+            val likes = held.getOrPut(key) {
+                files.mapTo(HashSet()) { name ->
+                    read.getOrPut(name) {
+                        try { BrushFile.read(jf.readAll(Placement.join(dir, name)).decodeToString()).let { likeness(it.preset, it.images) } }
+                        catch (t: Exception) { "" }
+                    }
+                }
+            }
+            return likeness(b.preset, b.images) in likes
         }
-        return false
+
+        private fun base(name: String) = name.dropLast(BrushFile.ENDING.length).lowercase(Locale.ROOT)
+
+        /** BRA-1: its number, when it came in and under which set's name do not make it another brush ("Inks.abr", "Inks (1).abr"). */
+        private fun likeness(p: BrushPreset, images: FrozenBrushPngs): String {
+            val text = BrushFile.write(ImportNotes.bare(p.copy(id = "x", name = "x")), images).encodeToByteArray()
+            return java.security.MessageDigest.getInstance("SHA-256").digest(text).joinToString("") { "%02x".format(it) }
+        }
+
+        private companion object { val NUMBER = Regex(" \\d+$") }
     }
 
     /** The brush as its file names it: "Kyle Ink 2.brush.json" is "Kyle Ink 2", id "supplies.kyle-ink-2". */

@@ -75,6 +75,10 @@ class BrushDrawerView(
     private val onFinding: (Boolean) -> Unit = {},
     /** BRA-1: open on [startKind] whatever it is (brushes just came in); false lets the tall panel open on Mine. */
     openOnStart: Boolean = false,
+    /** BIM-h: a set brought in, moved to Trash (its name, its brushes); null leaves the button out. */
+    private val onRemoveSet: ((String, List<BrushPreset>) -> Unit)? = null,
+    /** Whether a set is the person's own to remove (one from an installed pack is the pack's). */
+    private val canRemoveSet: (List<BrushPreset>) -> Boolean = { true },
 ) : LinearLayout(kit.context) {
 
     /** What the swap list draws with: the selected lines' [ink], the drawing's [paper], the brushes they [use] now. */
@@ -124,6 +128,8 @@ class BrushDrawerView(
         setCompoundDrawablesRelativeWithIntrinsicBounds(null, ShelfIcon(kit, art, glyph, variant), null, null)
         compoundDrawablePadding = kit.dpi(2f)
     }
+    /** Every brush with its words ready, made when the Find field is first typed in. */
+    private val finder by lazy { BrushFinder.Index(shelves.firstOrNull { it.first == BrushShelf.Kind.ALL }?.second.orEmpty()) }
     private var mineView: TextView? = null
     private var mineShowing = false
     private val kinds = LinearLayout(context).apply { orientation = VERTICAL }
@@ -277,7 +283,7 @@ class BrushDrawerView(
     private fun showFound(query: String) {
         if (query.isBlank()) { if (mineShowing) showMine() else showShelf(shown); return }
         startList()
-        val found = BrushFinder.find(shelves.firstOrNull { it.first == BrushShelf.Kind.ALL }?.second.orEmpty(), query)
+        val found = finder.find(query)
         if (found.isEmpty()) quiet("No brush called \u201C${query.trim()}\u201D. A kind works too, like pencil, or the name of a set you brought in.")
         else for (p in found) addRow(p)
     }
@@ -379,7 +385,9 @@ class BrushDrawerView(
         for (set in sets) {
             val isOpen = set.name in open
             val name = set.name.ifEmpty { "Other brushes" }
-            strokes.addView(TextView(context).apply {
+            val heading = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            strokes.addView(heading, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(36f)))
+            heading.addView(TextView(context).apply {
                 text = "${if (isOpen) "\u25BE" else "\u25B8"}  $name  (${set.brushes.size})"
                 textSize = 13f
                 gravity = Gravity.CENTER_VERTICAL
@@ -394,7 +402,17 @@ class BrushDrawerView(
                     showShelf(BrushShelf.Kind.IMPORTED)
                     strokeScroll.post { strokeScroll.scrollTo(0, at) }
                 }
-            }, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(36f)))
+            }, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+            // Only on a set standing open, so what goes is in sight; it goes to Trash and one tap brings it back.
+            if (isOpen && set.name.isNotEmpty() && onRemoveSet != null && canRemoveSet(set.brushes)) heading.addView(ImageView(context).apply {
+                val icon = JbArt.icon(context, "av_ic_trash", "\u2715").mutate()
+                icon.setTint(kit.p.drawerDim)
+                setImageDrawable(icon)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setPadding(kit.dpi(15f), kit.dpi(9f), kit.dpi(15f), kit.dpi(9f))
+                kit.label(this, "Remove $name: its ${if (set.brushes.size == 1) "brush goes" else "${set.brushes.size} brushes go"} to Trash")
+                setOnClickListener { isEnabled = false; alpha = 0.4f; onRemoveSet.invoke(set.name, set.brushes) }
+            }, LayoutParams(kit.dpi(48f), LayoutParams.MATCH_PARENT))
             if (isOpen) for (p in set.brushes) addRow(p)
         }
     }

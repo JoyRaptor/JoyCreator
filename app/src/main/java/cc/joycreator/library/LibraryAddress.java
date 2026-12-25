@@ -1,6 +1,7 @@
 package cc.joycreator.library;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.net.IDN;
 import java.nio.charset.StandardCharsets;
@@ -130,6 +131,18 @@ public final class LibraryAddress {
     /** The website's name: all that is ever shown. */
     @NonNull
     public String place() { return host; }
+
+    /**
+     * This address on {@code other}, when that is the same name with or without "www." and nothing else; null for every
+     * other website. Only for the person to say yes to: the address goes along whole, its token too.
+     */
+    @Nullable
+    public LibraryAddress twin(@Nullable String other) {
+        if (other == null || !port.isEmpty() || host.matches("[0-9.]+")) return null;
+        String o = other.toLowerCase(Locale.ROOT);
+        boolean twins = host.startsWith("www.") ? o.equals(host.substring(4)) && o.indexOf('.') > 0 : o.equals("www." + host);
+        return twins ? new LibraryAddress(scheme, o, port, folder, list, query, typedHttp) : null;
+    }
 
     /** To be kept by {@link LibraryMemory}, and nowhere else. */
     @NonNull

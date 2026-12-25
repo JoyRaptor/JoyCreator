@@ -1,6 +1,7 @@
 package cc.joycreator.library;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 /** Why something from the online library didn't come. It names the kind of trouble only: never the address, which may hold a token. */
 public final class LibraryTrouble extends Exception {
@@ -37,8 +38,14 @@ public final class LibraryTrouble extends Exception {
 
     @NonNull public final Kind kind;
 
-    public LibraryTrouble(@NonNull Kind kind) {
+    /** With {@link Kind#SENT_ELSEWHERE}: the other website's name, when it is known. It was never asked. */
+    @Nullable public final String sentTo;
+
+    public LibraryTrouble(@NonNull Kind kind) { this(kind, null); }
+
+    public LibraryTrouble(@NonNull Kind kind, @Nullable String sentTo) {
         super(kind.name());
         this.kind = kind;
+        this.sentTo = sentTo;
     }
 }

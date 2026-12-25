@@ -105,7 +105,7 @@ def main():
     check("undone" in w or "for good" in w, "trash: it asks before anything is gone (%s)" % w[:160])
     in_trash = [x for x in h.files(F, True) if "Trash" in x and x.endswith(".mp4")]
     check(len(in_trash) == 1, "trash: nothing is gone before the answer (%s)" % in_trash)
-    for x in ("Empty Trash", "Empty the Trash", "Empty"):
+    for x in ("Empty trash",):
         n = [q for q in m.ui() if (q.text or "").strip() == x]
         if n:
             q = max(n, key=lambda z: z.cy)
@@ -144,13 +144,16 @@ def main():
     j.size_now = j.size()
     press("Films no project uses", True, 3)
     shot("tiny, films no project uses")
+    check(bool(find("Tick all", None, True)), "tiny: both buttons are there")
     a.font("1.0")
     sh("wm size 1080x2220; wm density 315")
     time.sleep(4)
     j.size_now = (1080, 2220)
-    j.turn(1)
     page()
+    j.turn(1)
+    time.sleep(4)
     shot("sideways")
+    check(j.size()[0] > j.size()[1], "sideways: the screen is on its side")
     j.turn(0)
     m.alive("films and space")
 

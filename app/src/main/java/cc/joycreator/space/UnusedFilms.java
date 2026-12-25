@@ -134,6 +134,7 @@ final class UnusedFilms {
         boxes.add(box);
         r.addView(box, new LinearLayout.LayoutParams(SheetKit.dp(c, 28), SheetKit.dp(c, 28)));
         r.setClickable(true);
+        SheetKit.label(r, f.name + ", " + size);
         r.setFocusable(true);
         r.setOnClickListener(v -> {
             if (!ticked.remove(f.path)) ticked.add(f.path);

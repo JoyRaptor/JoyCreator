@@ -155,7 +155,8 @@ public final class LivePage extends LinearLayout {
         TextView name = text(c, title, 19f, Studio.INK);
         Type.display(name, Type.EXTRA);
         name.setLetterSpacing(-0.02f);
-        name.setMaxLines(1);
+        name.setSingleLine(true);   // so a cut title is seen as cut and steps down, instead of losing its last word
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         com.fadcam.ui.WordFit.bigWhenItFits(name, 13f);
         LayoutParams np = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
         np.setMarginStart(dp(4));

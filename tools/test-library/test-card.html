@@ -1,0 +1,9 @@
+<!doctype html><!-- faditor-slide-contract v1 --><html><head><meta charset="utf-8"><style>
+html,body{margin:0;color:#fff}
+#stage{width:1080px;height:1920px;position:relative;overflow:hidden;background:#222}
+#label{position:absolute;left:100px;top:800px;font-size:150px}
+</style></head><body><div id="stage"><div id="label">Hello there</div></div>
+<script src="gsap.min.js"></script><script src="faditor_runtime.js"></script>
+<script>const tl = gsap.timeline({ paused: true });
+tl.to('#label', { x: 200, duration: 4 });
+Faditor.register(tl, 4000);</script></body></html>

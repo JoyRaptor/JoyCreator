@@ -47,12 +47,12 @@ final class SpaceLook extends ScrollView {
         col.setPadding(dp(16), dp(16), dp(16), dp(14));
         addView(col, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-        number = words(c, 30f, Studio.INK);
+        number = words(c, 34f, Studio.INK);
         number.setId(R.id.space_page_number);
         Type.display(number, Type.EXTRA);
         number.setLetterSpacing(-0.02f);
         number.setMaxLines(1);
-        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(number, 16, 30, 1, TypedValue.COMPLEX_UNIT_SP);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(number, 16, 34, 1, TypedValue.COMPLEX_UNIT_SP);
         col.addView(number, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, number.getLineHeight() + dp(4)));
         about = words(c, 13f, Studio.INK_DIM);
         Type.body(about, Type.REGULAR);
@@ -60,7 +60,7 @@ final class SpaceLook extends ScrollView {
 
         bar = new Bar(c);
         bar.setId(R.id.space_page_bar);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(30));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38));
         bp.topMargin = dp(12);
         col.addView(bar, bp);
 
@@ -69,7 +69,7 @@ final class SpaceLook extends ScrollView {
         names.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         np.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-        np.topMargin = dp(8);
+        np.topMargin = dp(10);
         col.addView(names, np);
 
         promise = words(c, 12.5f, Studio.ARMED);
@@ -78,7 +78,7 @@ final class SpaceLook extends ScrollView {
         promise.setLineSpacing(0, 1.1f);
         Type.body(promise, Type.SEMIBOLD);
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pp.topMargin = dp(10);
+        pp.topMargin = dp(18);
         col.addView(promise, pp);
     }
 
@@ -132,7 +132,7 @@ final class SpaceLook extends ScrollView {
     private View cell(Context c, Part p, String size) {
         LinearLayout l = new LinearLayout(c);
         l.setGravity(Gravity.CENTER_VERTICAL);
-        l.setPadding(0, dp(4), 0, dp(4));
+        l.setPadding(0, dp(6), 0, dp(6));
         View dot = new View(c);
         GradientDrawable round = new GradientDrawable();
         round.setShape(GradientDrawable.OVAL);
@@ -177,6 +177,19 @@ final class SpaceLook extends ScrollView {
             case FREE: return Studio.PRESSED;
             default: return Studio.INK_OFF;
         }
+    }
+
+    /** Two buttons beside each other; under each other where big text leaves no room for two. */
+    static View pair(Context c, View one, View two) {
+        LinearLayout l = new LinearLayout(c);
+        boolean under = c.getResources().getConfiguration().fontScale >= 1.4f;
+        l.setOrientation(under ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        l.addView(one);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (under) lp.topMargin = SheetKit.dp(c, 8);
+        else lp.setMarginStart(SheetKit.dp(c, 8));
+        l.addView(two, lp);
+        return l;
     }
 
     private static TextView words(Context c, float sp, int colour) {

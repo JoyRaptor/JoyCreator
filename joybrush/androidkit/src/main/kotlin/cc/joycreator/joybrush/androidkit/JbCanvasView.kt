@@ -1328,10 +1328,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     fun setLineLiftTransform(rowMajor: DoubleArray?) { val m = rowMajor?.copyOf(); onGl { engine.setLiftTransform(m) } }
     /** Re-draw the lifted lines from [records] (a live recolour or weight scrub), no history. UI thread. */
     fun previewLineLift(records: List<cc.joycreator.joybrush.core.stroke.AddressedStroke>) {
-        onGl { try { engine.previewLift(records) } catch (e: Exception) { android.util.Log.w("JoyBrushLines", "lift preview: ${e.message}") } }
+        val looks = liftLooks
+        if (looks.offer(records)) onGl { looks.take()?.let { try { engine.previewLift(it) } catch (e: Exception) { android.util.Log.w("JoyBrushLines", "lift preview: ${e.message}") } } }
     }
+    /** The looks of this lift still to be drawn; the next lift has its own, so none is ever drawn on other lines. */
+    private var liftLooks = NewestOnly<List<cc.joycreator.joybrush.core.stroke.AddressedStroke>>()
     /** Put the lifted lines back where they were (no history). UI thread. */
-    fun endLineLift() { onGl { engine.endLift() } }
+    fun endLineLift() { liftLooks.drop(); liftLooks = NewestOnly(); onGl { engine.endLift() } }
 
     /** GL thread: hands the UI a fresh copy of the engine's lines when they changed. */
     private fun publishLines() {

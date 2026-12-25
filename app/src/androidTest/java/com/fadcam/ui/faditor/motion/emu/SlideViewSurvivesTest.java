@@ -2,7 +2,6 @@ package com.fadcam.ui.faditor.motion.emu;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -10,12 +9,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.net.Uri;
+import android.os.SystemClock;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -27,6 +31,7 @@ import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.slides.GeneratedSlideView;
 
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -40,16 +45,20 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * All of an app's web pages share one process, and Android ends the app when that process is lost and one of the pages
  * does not say it can go on. Here a card is on show in the real editor when another page of the app crashes it. The app
- * must live, and the card must come back as it was. (The film of a card: {@link SlideFilmSurvivesTest}.)
+ * must live, and the card must come back as it was, once; after that it says so and waits for the person. (The film of a card: {@link SlideFilmSurvivesTest}.)
  */
 @RunWith(AndroidJUnit4.class)
 public final class SlideViewSurvivesTest {
 
-    static final int GREEN = 0xFF118844, RED = 0xFFDD2222;
+    public static final int GREEN = 0xFF118844, RED = 0xFFDD2222;
 
-    @Test public void aCardComesBackAfterAnotherPageCrashes() throws Exception {
-        Context app = MotionEmu.ins().getTargetContext();
-        FaditorProject p = new FaditorProject("TEST card survives");
+    private Context app;
+    private Activity editor;
+
+    /** The real editor with a card over a film. The card's view is looked for anew each time: the editor may make another. */
+    private void open(String name) throws Exception {
+        app = MotionEmu.ins().getTargetContext();
+        FaditorProject p = new FaditorProject(name);
         File film = new File(app.getCacheDir(), "TEST_survives.mp4");
         MotionFootageTransitionTest.film(film, 640, 360, 90);
         Clip c = new Clip(Uri.fromFile(film), 3000);
@@ -58,48 +67,101 @@ public final class SlideViewSurvivesTest {
         p.setCanvasPreset("9_16");
         p.getTimeline().addTextOverlay(card(new ProjectStorage(app).projectDir(p.getId()), 3000));
         assertTrue(new ProjectStorage(app).save(p));
+        start(p.getId());
+    }
+
+    private void start(String id) throws Exception {
         app.startActivity(new Intent(app, FaditorEditorActivity.class)
-                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        AtomicReference<GeneratedSlideView> card = new AtomicReference<>();
-        for (int i = 0; i < 160 && (card.get() == null || !isReady(card.get())); i++) {
-            Thread.sleep(250);
-            onMain(() -> { for (Activity a : resumed()) look(a.getWindow().getDecorView(), card); });
-        }
-        assertNotNull("a card is on show", card.get());
-        assertTrue("and ready", isReady(card.get()));
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        assertTrue("a card is on show and ready", until(40, () -> cardNow() != null && isReady(cardNow())));
         Thread.sleep(12_000);                                                // the editor draws the card for the film meanwhile
-        Activity editor = onMain(() -> resumed().iterator().next());
-        try {
-            GeneratedSlideView v = card.get();
-            onMain(() -> v.seekTo(700));
-            Thread.sleep(700);
-            String place = js(page(v), "getComputedStyle(document.getElementById('label')).transform");
-            assertTrue("it moves with the time: " + place, place.contains("28"));
-            Bitmap before = shot("1-before");
-            assertTrue("it is seen: " + count(before, GREEN) + " " + count(before, RED), count(before, GREEN) > 20_000 && count(before, RED) > 5_000);
-            for (int round = 1; round <= 2; round++) {
-                WebView old = page(v);
-                crash(app);
-                MotionEmu.log("the app lives after crash " + round);
-                for (int i = 0; i < 60 && (page(v) == old || !isReady(v)); i++) Thread.sleep(250);
-                assertNotSame("a new page in the dead one's place", old, page(v));
-                assertTrue("ready again", isReady(v));
-                Thread.sleep(1500);
-                assertEquals("at the moment it was showing", place, js(page(v), "getComputedStyle(document.getElementById('label')).transform"));
-                Bitmap after = shot("2-after-" + round);
-                assertTrue("the same picture: " + away(before, after), away(before, after) < 0.01f);
-                assertTrue("the editor is still up", !editor.isFinishing() && !editor.isDestroyed());
-            }
-        } finally {
-            onMain(editor::finish);
-            Thread.sleep(1500);
+        editor = onMain(() -> resumed().iterator().next());
+        assertTrue("the editor is up", editor instanceof FaditorEditorActivity);
+    }
+
+    @After public void close() throws Exception {
+        if (editor != null) onMain(editor::finish);
+        Thread.sleep(1500);
+    }
+
+    private static final String PLACE = "getComputedStyle(document.getElementById('label')).transform";
+
+    @Test public void aCardComesBackOnceThenWaitsForThePerson() throws Exception {
+        open("TEST card survives");
+        GeneratedSlideView v = cardNow();
+        onMain(() -> v.seekTo(700));
+        Thread.sleep(700);
+        String place = js(page(v), PLACE);
+        assertTrue("it moves with the time: " + place, place.contains("28"));
+        Bitmap before = shot("1-before");
+        assertTrue("it is seen: " + count(before, GREEN) + " " + count(before, RED), count(before, GREEN) > 20_000 && count(before, RED) > 5_000);
+
+        WebView old = page(v);
+        crash(app, "chrome://crash");
+        MotionEmu.log("the app lives after a crash");
+        assertTrue("a new page in the dead one's place, ready", until(15, () -> page(v) != null && page(v) != old && isReady(v)));
+        Thread.sleep(1500);
+        assertEquals("at the moment it was showing", place, js(page(v), PLACE));
+        Bitmap after = shot("2-back");
+        assertTrue("the same picture: " + away(before, after), away(before, after) < 0.01f);
+
+        crash(app, "chrome://crash");
+        assertTrue("a second crash: it says so", until(5, () -> calm(v)));
+        for (int i = 0; i < 24; i++) {
+            Thread.sleep(250);
+            assertTrue("and stays so, no page is made over and over", calm(v) && page(v) == null);
         }
+        Bitmap said = shot("3-says-so");
+        assertTrue("the card is gone, the film under it is in sight: " + count(said, RED), count(said, RED) < 2_000);
+
+        tap(button(v));
+        assertTrue("Try again brings it back", until(15, () -> !calm(v) && isReady(v)));
+        Thread.sleep(1500);
+        assertEquals("at the same moment", place, js(page(v), PLACE));
+        Bitmap again = shot("4-tried-again");
+        assertTrue("the same picture again: " + away(before, again), away(before, again) < 0.01f);
+
+        crash(app, "chrome://crash");
+        assertTrue("a third crash: at once the same words", until(5, () -> calm(v)));
+        tap(button(v));
+        assertTrue("and never a dead end", until(15, () -> !calm(v) && isReady(v)));
+        assertTrue("the editor is still up", !editor.isFinishing() && !editor.isDestroyed());
+    }
+
+    @Test public void aPhoneShortOfMemoryIsNotTheCardsFault() throws Exception {
+        open("TEST card and memory");
+        GeneratedSlideView v = cardNow();
+        for (int round = 1; round <= 3; round++) {
+            WebView old = page(v);
+            boolean crashed = crash(app, "chrome://kill");
+            MotionEmu.log("kill " + round + ": Android says crashed = " + crashed);
+            assertTrue("the emulator gives a real loss that is no crash", !crashed);
+            assertTrue("back quietly, time " + round, until(15, () -> page(v) != null && page(v) != old && isReady(v)));
+        }
+        crash(app, "chrome://kill");
+        assertTrue("not for ever: then it says so", until(5, () -> calm(v)));
+        shot("5-memory-says-so");
+        tap(button(v));
+        assertTrue("Try again brings it back", until(15, () -> !calm(v) && isReady(v)));
+    }
+
+    @Test public void theEditorIsLeftAndOpenedAgain() throws Exception {
+        open("TEST card reopened");
+        String id = editor.getIntent().getStringExtra(FaditorEditorActivity.EXTRA_PROJECT_ID);
+        crash(app, "chrome://crash");
+        onMain(editor::finish);
+        Thread.sleep(3000);
+        start(id);
+        GeneratedSlideView v = cardNow();
+        assertTrue("the card is there", isReady(v) && !calm(v));
+        Bitmap b = shot("6-reopened");
+        assertTrue("and seen: " + count(b, GREEN), count(b, GREEN) > 20_000);
     }
 
     // ---- the pieces, also for SlideFilmSurvivesTest
 
     /** A card that fills the picture: green, a red box, and a word that moves with the time. */
-    static TextOverlayItem card(File project, long ms) throws Exception {
+    public static TextOverlayItem card(File project, long ms) throws Exception {
         File d = new File(project, "slides");
         d.mkdirs();
         File f = new File(d, "survives.html");
@@ -116,8 +178,12 @@ public final class SlideViewSurvivesTest {
         return card;
     }
 
-    /** Android's own way to crash a page, in a page of its own that can take it. Comes back once the process is gone. */
-    static void crash(Context app) throws Exception {
+    /**
+     * Android's own ways to lose a page, in a page of its own that can take it: chrome://crash and chrome://kill. Comes
+     * back once the process is gone, with what Android called it: crashed or not.
+     */
+    public static boolean crash(Context app, String how) throws Exception {
+        boolean[] crashed = new boolean[1];
         CountDownLatch gone = new CountDownLatch(1);
         AtomicReference<WebView> bad = new AtomicReference<>();
         onMain(() -> {
@@ -126,15 +192,17 @@ public final class SlideViewSurvivesTest {
             w.setWebViewClient(new WebViewClient() {
                 @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail d) {
                     MotionEmu.log("page process gone, crashed " + d.didCrash());
+                    crashed[0] = d.didCrash();
                     gone.countDown();
                     return true;
                 }
             });
-            w.loadUrl("chrome://crash");
+            w.loadUrl(how);
         });
         assertTrue("the page process was lost", gone.await(20, TimeUnit.SECONDS));
         onMain(() -> bad.get().destroy());
-        Thread.sleep(1500);                                                  // the app's other pages have heard of it too
+        Thread.sleep(300);                                                   // the app's other pages have heard of it too
+        return crashed[0];
     }
 
     static void onMain(Runnable r) { MotionEmu.ins().runOnMainSync(r); }
@@ -148,6 +216,46 @@ public final class SlideViewSurvivesTest {
     private static java.util.Collection<Activity> resumed() {
         return androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
                 .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED);
+    }
+
+    private static boolean until(int seconds, java.util.function.BooleanSupplier s) throws Exception {
+        for (int i = 0; i < seconds * 5; i++) {
+            if (s.getAsBoolean()) return true;
+            Thread.sleep(200);
+        }
+        return s.getAsBoolean();
+    }
+
+    private static GeneratedSlideView cardNow() {
+        AtomicReference<GeneratedSlideView> r = new AtomicReference<>();
+        onMain(() -> { for (Activity a : resumed()) look(a.getWindow().getDecorView(), r); });
+        return r.get();
+    }
+
+    private static boolean calm(GeneratedSlideView v) { return onMain(v::isCalm); }
+
+    private static Button button(View v) {
+        if (v instanceof Button) return (Button) v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            Button b = button(((ViewGroup) v).getChildAt(i));
+            if (b != null) return b;
+        }
+        return null;
+    }
+
+    /** A finger on the middle of it, through everything that lies above. */
+    private static void tap(Button b) throws Exception {
+        assertNotNull("there is a button", b);
+        Rect r = new Rect();
+        onMain(() -> { b.getGlobalVisibleRect(r); });
+        MotionEmu.log("a finger on " + b.getText() + " at " + r);
+        long at = SystemClock.uptimeMillis();
+        for (int k = 0; k < 2; k++) {
+            MotionEvent e = MotionEvent.obtain(at, at + k * 60, k == 0 ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP, r.exactCenterX(), r.exactCenterY(), 0);
+            e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            assertTrue("the finger lands", MotionEmu.ins().getUiAutomation().injectInputEvent(e, true));
+            e.recycle();
+        }
     }
 
     private static boolean isReady(GeneratedSlideView v) { return onMain(v::isReady); }
@@ -184,7 +292,7 @@ public final class SlideViewSurvivesTest {
         return Math.abs(Color.red(a) - Color.red(b)) < 24 && Math.abs(Color.green(a) - Color.green(b)) < 24 && Math.abs(Color.blue(a) - Color.blue(b)) < 24;
     }
 
-    static int count(Bitmap b, int colour) {
+    public static int count(Bitmap b, int colour) {
         int n = 0;
         int[] p = new int[b.getWidth() * b.getHeight()];
         b.getPixels(p, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());

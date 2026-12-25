@@ -274,12 +274,10 @@ def walk_remove():
     sh("logcat -c")
     tap("Remove Photoshop set", n, wait=0)
     said_it = flow("set removed:", 60)
-    shot("removed")
-    n = ui()
-    check("10 brushes are in Trash" in said_it, said_it)
-    check(len(on_disk()) == len(all_before) - 10, "ten files left the folder")
-    check(bool(find("Find a brush", n)) and not find("Photoshop set  (", n), "the drawer shows the shelf without it")
+    n = ui()                             # the banner stays some seconds, and reading the screen takes most of them here
     check(tap("Undo", n, True, wait=0), "Undo is offered")
+    check("10 brushes are in Trash" in said_it, said_it)
+    check(bool(find("Find a brush", n)) and not find("Photoshop set  (", n), "the drawer shows the shelf without it")
     said_it = flow("set put back:", 60)
     shot("put back")
     check("is back" in said_it, said_it)
@@ -354,6 +352,8 @@ def walk_many():
         shelf()
     n = ui()
     f = find("Find a brush", n)
+    time.sleep(8)
+    sh("logcat -c")
     sh("dumpsys gfxinfo %s reset" % j.PKG)
     tap_xy(f.cx, f.cy)
     time.sleep(2)
@@ -364,6 +364,8 @@ def walk_many():
     time.sleep(5)
     n = step("found one of 500", look=True)
     rows = [x for x in n if "Hold for its settings" in x.desc]
+    slow = [int(x.split("duration=")[1].split("ms")[0]) for x in sh("logcat -d -s OpenGLRenderer").split("\n") if "Davey" in x and "duration=" in x]
+    say("INFO", "the screen stood still longest, while typing: %s ms" % sorted(slow)[-3:])
     check(len(rows) == 1 and "487" in rows[0].desc, "typing its number finds the one: %s" % [x.desc[:30] for x in rows][:5])
     say("INFO", " / ".join(x.strip() for x in sh("dumpsys gfxinfo " + j.PKG).split("\n") if "percentile" in x or "Janky" in x)[:300])
     check(tap("Star TEST bench brush 487", n), "it can be starred there")

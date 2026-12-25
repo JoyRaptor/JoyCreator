@@ -160,6 +160,7 @@ class BrushDrawerView(
     private class Place(val preset: BrushPreset, val shell: FrameLayout) { var slot: Slot? = null }
 
     private val places = ArrayList<Place>()
+    private var fillFirst = FILL_AT_ONCE
     private val slots = ArrayList<Slot>()
     private val asks = ArrayList<PreviewCancel>()
     private var shelfShowing = 0
@@ -233,7 +234,7 @@ class BrushDrawerView(
                 override fun onTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun afterTextChanged(t: Editable?) {
                     clear.visibility = if (t.isNullOrEmpty()) GONE else VISIBLE
-                    showFound(t?.toString().orEmpty())
+                    findSoon(t?.toString().orEmpty())
                 }
             })
             // The list is already the answer: the keyboard's own Search only puts the keyboard away.
@@ -279,17 +280,33 @@ class BrushDrawerView(
             ?.hideSoftInputFromWindow(windowToken, 0)
     }
 
+    private val clock = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pendingFind: Runnable? = null
+
+    /**
+     * BIM-h: with hundreds of brushes the list is made once the typing rests, not at every letter. A letter that finds 900
+     * held the screen so long that its key counted twice (emulator, 12-24).
+     */
+    private fun findSoon(query: String) {
+        pendingFind?.let { clock.removeCallbacks(it) }
+        if (query.isBlank() || byId.size <= FIND_AT_ONCE) { showFound(query); return }
+        pendingFind = Runnable { showFound(query) }.also { clock.postDelayed(it, FIND_AFTER_MS) }
+    }
+
     /** What the field finds, best first; an empty field gives the shelf back. */
     private fun showFound(query: String) {
         if (query.isBlank()) { if (mineShowing) showMine() else showShelf(shown); return }
-        startList()
         val found = finder.find(query)
+        startList(found.size)
         if (found.isEmpty()) quiet("No brush called \u201C${query.trim()}\u201D. A kind works too, like pencil, or the name of a set you brought in.")
         else for (p in found) addRow(p)
     }
 
-    /** Clears the list for another one. */
-    private fun startList() {
+    /** Clears the list for another one, of [size] rows: a long one is filled a screen at first, the rest as it is seen. */
+    private fun startList(size: Int = 0) {
+        pendingFind?.let { clock.removeCallbacks(it) }
+        pendingFind = null
+        fillFirst = if (size > FILL_AT_ONCE) FILL_OF_LONG else FILL_AT_ONCE
         callOffAsks()
         shelfShowing++
         strokes.removeAllViews()
@@ -312,7 +329,7 @@ class BrushDrawerView(
         val place = Place(p, FrameLayout(context))
         places += place
         strokes.addView(place.shell, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(ROW_DP)).apply { bottomMargin = kit.dpi(2f) })
-        if (places.size <= FILL_AT_ONCE) fill(place)
+        if (places.size <= fillFirst) fill(place)
     }
 
     private fun fill(place: Place) {
@@ -345,8 +362,9 @@ class BrushDrawerView(
         mineShowing = false
         markShelf(mineView, false)
         for ((k, v) in kindViews) markShelf(v, k == kind)
-        startList()
-        val list = shelves.firstOrNull { it.first == kind }?.second ?: return
+        val list = shelves.firstOrNull { it.first == kind }?.second
+        startList(list?.size ?: 0)
+        if (list == null) return
         if (kind == BrushShelf.Kind.IMPORTED && swap == null) { showSets(list); return }
         var familyHeading = false
         for (p in list) {
@@ -468,6 +486,7 @@ class BrushDrawerView(
     }
 
     override fun onDetachedFromWindow() {
+        pendingFind?.let { clock.removeCallbacks(it) }
         callOffAsks()
         super.onDetachedFromWindow()
     }
@@ -585,6 +604,11 @@ class BrushDrawerView(
         const val FIND_DP = 36f
         /** A list no longer than this is filled whole; a longer one only near the screen. */
         const val FILL_AT_ONCE = 60
+        /** Of a longer one, so many before it is laid out: about a screen. */
+        private const val FILL_OF_LONG = 12
+        /** With no more brushes than this the list follows every letter; with more, a rest in the typing. */
+        private const val FIND_AT_ONCE = 200
+        private const val FIND_AFTER_MS = 220L
 
         /** The name's band above the stroke. */
         const val LABEL_DP = 15f

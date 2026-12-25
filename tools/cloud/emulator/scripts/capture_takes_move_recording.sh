@@ -1,6 +1,7 @@
 # FR2-d: while a real recording runs nothing moves; once it has stopped, it does. (capture_*: the emulated camera is on.)
 # VERDICT lines: waits, page, goes.
 . "$HERE_LIB/lib_owed.sh"
+start_clean
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 for p in CAMERA RECORD_AUDIO POST_NOTIFICATIONS WRITE_EXTERNAL_STORAGE READ_EXTERNAL_STORAGE; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
 FILES="/sdcard/Android/data/$PKG/files"; D=/sdcard/Documents/JoyCreatorTest; FILM="$FILES/FadCam/Camera/Back/TEST fr2d a.mp4"

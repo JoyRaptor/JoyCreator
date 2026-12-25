@@ -3,6 +3,7 @@
 # After every step each film's bytes must exist and each project must name a file that has the right ones.
 # VERDICT lines: held, plan, killed copying, killed linking, moved, dates, edit, library, day, trash, room, back, screens, crash.
 . "$HERE_LIB/lib_owed.sh"
+start_clean
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 FILES="/sdcard/Android/data/$PKG/files"
 REAL="/storage/emulated/0/Android/data/$PKG/files"

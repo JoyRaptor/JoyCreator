@@ -19,6 +19,7 @@ through_intro() {
 start_clean() {
     local p
     adb shell pm clear "$PKG" >/dev/null; settle 2
+    adb shell "rm -rf /sdcard/Documents/JoyCreatorTest; mkdir -p /sdcard/Documents/JoyCreatorTest"
     for p in $(adb shell dumpsys package "$PKG" | tr -d '\r' | sed -n '/requested permissions:/,/install permissions:/p' | grep -o 'android\.permission\.[A-Z_]*'); do
         adb shell pm grant "$PKG" "$p" >/dev/null 2>&1
     done

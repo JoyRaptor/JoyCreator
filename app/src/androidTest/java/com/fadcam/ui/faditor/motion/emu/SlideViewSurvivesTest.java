@@ -260,6 +260,48 @@ public final class SlideViewSurvivesTest {
         assertTrue("and seen", count(shot("13-full-page-back", b -> count(b, GREEN) > 20_000), GREEN) > 20_000);
     }
 
+    /** The words on the plate in the small preview of a phone held sideways, at ordinary and at the largest letters: whole, and not tiny. */
+    @Test public void theWordsInASmallPreviewAtTheLargestLetters() throws Exception {
+        app = MotionEmu.ins().getTargetContext();
+        for (float letters : new float[]{1f, 2f}) for (int[] dp : new int[][]{{84, 150}, {266, 150}}) {
+            android.content.res.Configuration big = new android.content.res.Configuration(app.getResources().getConfiguration());
+            big.fontScale = letters;
+            Context c = new android.view.ContextThemeWrapper(app.createConfigurationContext(big), app.getApplicationInfo().theme);
+            float d = c.getResources().getDisplayMetrics().density;
+            int w = Math.round(dp[0] * d), h = Math.round(dp[1] * d);
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            float[] size = new float[1];
+            onMain(() -> {
+                GeneratedSlideView v = new GeneratedSlideView(c);
+                v.loadSlide(new File(app.getCacheDir(), "TEST_not_there.html"));
+                v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+                v.layout(0, 0, w, h);
+                android.graphics.Canvas on = new android.graphics.Canvas(b);
+                on.drawColor(0xFF445566);
+                v.draw(on);
+                wordsAreWhole(v);
+                android.widget.TextView t = words(v);
+                size[0] = t.getTextSize() * ((View) t.getParent()).getScaleX() / d;
+                v.destroy();
+            });
+            String name = "14-letters-" + letters + "-" + dp[0] + "x" + dp[1];
+            File to = new File(app.getFilesDir(), "avatar-emu/card-survives");
+            to.mkdirs();
+            MotionEmu.save(b, new File(to, name + ".png"));
+            MotionEmu.log(name + ": the words stand " + size[0] + " dp high");
+            assertTrue(name + " can be read: " + size[0], size[0] >= 8);
+        }
+    }
+
+    private static android.widget.TextView words(View v) {
+        if (v instanceof android.widget.TextView) return (android.widget.TextView) v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            android.widget.TextView t = words(((ViewGroup) v).getChildAt(i));
+            if (t != null) return t;
+        }
+        return null;
+    }
+
     // ---- the pieces, also for SlideFilmSurvivesTest
 
     /** A full-screen card of three seconds. Its film is there already: drawing one ends in ffmpeg, which this emulator can't run. */

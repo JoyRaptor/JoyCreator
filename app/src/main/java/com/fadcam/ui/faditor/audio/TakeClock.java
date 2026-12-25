@@ -9,8 +9,8 @@ import java.util.Arrays;
  * and says how far apart they are. Plain Java: {@code VoiceTakeTest} on the PC.
  */
 public final class TakeClock {
-    /** The film has settled by then; before it, its clock still jumps. */
-    private static final long SETTLED_MS = 400, MOST_MS = 3000;
+    /** The film has settled by then; before it, its clock still jumps. A slow phone can take seconds to start from the middle. */
+    private static final long SETTLED_MS = 400, MOST_MS = 8000;
 
     private final long startMs;
     private final long[] apart = new long[15];

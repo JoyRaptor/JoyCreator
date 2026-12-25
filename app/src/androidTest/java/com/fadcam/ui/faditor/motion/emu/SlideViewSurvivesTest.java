@@ -76,9 +76,14 @@ public final class SlideViewSurvivesTest {
         app.startActivity(new Intent(app, FaditorEditorActivity.class)
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         assertTrue("a card is on show and ready", until(40, () -> cardNow() != null && isReady(cardNow())));
-        Thread.sleep(12_000);                                                // the editor draws the card for the film meanwhile
+        // The editor draws the card for the film meanwhile, in a screen of its own over it: until the editor is in front for good.
+        int inFront = 0;
+        for (int i = 0; i < 300 && inFront < 25; i++) {
+            Thread.sleep(200);
+            inFront = onMain(() -> !resumed().isEmpty() && resumed().iterator().next() instanceof FaditorEditorActivity) ? inFront + 1 : 0;
+        }
+        assertTrue("the editor is up", inFront >= 25);
         editor = onMain(() -> resumed().iterator().next());
-        assertTrue("the editor is up", editor instanceof FaditorEditorActivity);
     }
 
     @After public void close() throws Exception {

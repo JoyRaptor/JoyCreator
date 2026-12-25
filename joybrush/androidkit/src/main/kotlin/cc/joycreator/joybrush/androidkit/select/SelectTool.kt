@@ -728,7 +728,7 @@ class SelectTool(
         lines = visibleLines()
         val scope = geometries(lines)
         val available = scope.mapTo(HashSet()) { it.address }
-        val kept = ids.filter { it in available }.distinct()
+        val kept = host.whereNow(ids.toSet()).filter { it in available }
         state.selectLines(kept, scope, expandGroups = false)
         onSelectionChanged()
         return kept.isNotEmpty()
@@ -740,10 +740,11 @@ class SelectTool(
         val selected = state.current as? SelectionState.Lines ?: return false
         val previous = selectedRecords()
         val fresh = visibleLines()
-        val latest = fresh.filter { it.address in selected.ids }.map { AddressedStroke(it.address, it.record) }
+        val wanted = host.whereNow(selected.ids)
+        val latest = fresh.filter { it.address in wanted }.map { AddressedStroke(it.address, it.record) }
         lines = fresh
         val available = lines.mapTo(HashSet()) { it.address }
-        val kept = selected.ids.filter { it in available }
+        val kept = wanted.filter { it in available }
         if (kept.isEmpty()) { end(); return false }
         // A delayed reply about our own completed edit must not interrupt the next drag.
         if (kept.toSet() == selected.ids && latest == previous) return true
@@ -1082,6 +1083,10 @@ class SelectTool(
         val l = liftedLines
         val ok = if (l != null) l.commit(after) else host.replaceLines(after)
         lines = visibleLines()
+        if (ok) (state.current as? SelectionState.Lines)?.let { s ->
+            val now = host.whereNow(s.ids)
+            if (now != s.ids) state.readdress(now)
+        }
         host.invalidate()
         return ok
     }

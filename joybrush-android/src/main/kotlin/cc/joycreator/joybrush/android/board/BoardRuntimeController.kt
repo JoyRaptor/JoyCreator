@@ -1131,7 +1131,22 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                     if (rect != null && active && placement == placementEpoch) creationForm(kind, rect, tile)
                 }
             }
-            override fun onDraw(canvas: Canvas) { val a = start ?: return; val b = end ?: a
+            // JB-sel2: until the finger lands the page says what it waits for; a passing note left nothing to see.
+            private val words = "Drag out the new board. Tap to cancel."
+            init { contentDescription = words }
+            private fun drawWaiting(canvas: Canvas) {
+                val dp = resources.displayMetrics.density
+                canvas.drawColor(0x40000000)
+                val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1; textAlign = Paint.Align.CENTER; textSize = 16 * dp * resources.configuration.fontScale }
+                val room = width - 48 * dp
+                if (text.measureText(words) > room && room > 0) text.textSize *= room / text.measureText(words)
+                val x = width / 2f; val y = height / 2f; val w = text.measureText(words) / 2 + 16 * dp; val h = text.textSize / 2 + 12 * dp
+                val pill = android.graphics.RectF(x - w, y - h, x + w, y + h)
+                canvas.drawRoundRect(pill, h, h, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE6101014.toInt() })
+                canvas.drawRoundRect(pill, h, h, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xff42c8ed.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * dp })
+                canvas.drawText(words, x, y - (text.ascent() + text.descent()) / 2, text)
+            }
+            override fun onDraw(canvas: Canvas) { val a = start ?: return drawWaiting(canvas); val b = end ?: a
                 val t = host.transform(); val p = t.screenToDoc(a.first,a.second); val q = t.screenToDoc(b.first,b.second)
                 val path = Path(); listOf(p.first to p.second,q.first to p.second,q.first to q.second,p.first to q.second).forEachIndexed { n, point ->
                     val s = t.docToScreen(point.first,point.second); if (n == 0) path.moveTo(s.first,s.second) else path.lineTo(s.first,s.second)
@@ -1141,12 +1156,14 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 if (finished) return true
                 if (!active || placement != placementEpoch) { finish(); return true }
                 when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { start = event.x to event.y; end = start }
+                    MotionEvent.ACTION_DOWN -> { start = event.x to event.y; end = start; invalidate() }
                     MotionEvent.ACTION_MOVE -> { end = event.x to event.y; invalidate() }
                     MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> finish()
                     MotionEvent.ACTION_UP -> {
                         val a = start
-                        if (a == null) { finish(); return true }
+                        // A tap is no board: it used to make one a single pixel big.
+                        val least = 8 * resources.displayMetrics.density
+                        if (a == null || abs(event.x - a.first) < least && abs(event.y - a.second) < least) { finish(); return true }
                         val t = host.transform(); val p = t.screenToDoc(a.first,a.second); val q = t.screenToDoc(event.x,event.y)
                         val rect = RectPx(floor(min(p.first,q.first)).toInt(),floor(min(p.second,q.second)).toInt(),abs(q.first-p.first).roundToInt().coerceAtLeast(1),abs(q.second-p.second).roundToInt().coerceAtLeast(1))
                         finish(rect)
@@ -1155,7 +1172,6 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             }
         }
         capture = overlay; parent.addView(overlay, FrameLayout.LayoutParams(-1,-1))
-        host.refusal("Drag a rectangle for the new board")
     }
     private fun creationForm(kind: BoardKind, rect: RectPx, tile: Boolean=false) {
         if (kind == BoardKind.DOCUMENT) { chooseDocument("New document board") { rel, text -> createDocumentBoard(rect, rel, text) }; return }

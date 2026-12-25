@@ -36,6 +36,8 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
         val text: TextTool
         val outFolder: File
         fun export(contents: JbContents, svg: Boolean, paper: Boolean): ByteArray
+        /** A new Image board chosen, waiting to be dragged out. */
+        fun startBoard() {}
     }
 
     private class Case(val name: String, val words: String, val font: String, val px: Double, val wrapEm: Double?, val scale: Double = 1.3)

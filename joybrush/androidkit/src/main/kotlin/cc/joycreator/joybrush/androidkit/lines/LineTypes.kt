@@ -54,7 +54,7 @@ class LineSnapshot(
 sealed class LineEdit {
     /** Every line this edit names. */
     fun addresses(): Collection<LineAddress> = when (this) {
-        is Replace -> after.map { it.address }
+        is Replace -> after.map { it.address } + left + arrived.map { it.address }
         is Add -> records.map { it.address }
         is Delete -> ids
         is Bake -> ids
@@ -70,7 +70,9 @@ sealed class LineEdit {
      */
     data class Replace(val after: List<AddressedStroke>, val brushes: Map<String, BrushPreset> = emptyMap(),
                        /** Unibrush U7: the tip pictures of [brushes] that draw from pictures, by brush id. */
-                       val assets: Map<String, cc.joycreator.joybrush.core.brush.FrozenBrushPngs> = emptyMap()) : LineEdit()
+                       val assets: Map<String, cc.joycreator.joybrush.core.brush.FrozenBrushPngs> = emptyMap(),
+                       /** FRM-out: lines moved off the cel that held them, and the ones they are now, on top where they arrived. */
+                       val left: Set<LineAddress> = emptySet(), val arrived: List<AddressedStroke> = emptyList()) : LineEdit()
     /**
      * New lines on top, at vacant addresses (duplicate, paste); the engine assigns their seqs. [erase] (Make editable
      * lines, cloud job 03): the paint under this selection on the lines' layer is erased first, in the SAME step, so the

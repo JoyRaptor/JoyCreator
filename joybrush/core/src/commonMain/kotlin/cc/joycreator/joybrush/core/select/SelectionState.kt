@@ -89,6 +89,9 @@ class SelectionState(
         }
     }
 
+    /** The selected lines are the same lines under other addresses (a frame's line moved onto the page). */
+    fun readdress(ids: Set<LineAddress>) { (current as? Lines)?.let { if (ids.isNotEmpty()) current = it.copy(ids = ids) } }
+
     /**
      * A tap at ([x], [y]). [insideBox] says whether the point is inside the live box (D6). [adding] is the owner's
      * add-mode (P6: the ＋ chip or a resting thumb, or "tap adds"). Returns true when the selection changed.

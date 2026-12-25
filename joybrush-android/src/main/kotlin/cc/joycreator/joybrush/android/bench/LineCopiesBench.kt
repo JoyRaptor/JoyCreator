@@ -52,7 +52,9 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
             "from a clipped layer" to ::fromClipped, "from a frame" to ::fromFrame,
             "picture brush to another drawing" to { n -> between(picture, null, n) }, "ordinary brush beside a picture brush" to { n -> between(nib, picture, n) },
             "nib turned right round" to ::turned, "words in another drawing" to ::words,
-            "clipped to a hidden layer" to ::clippedToHidden, "pasted on a hidden layer" to ::onHidden))
+            "clipped to a hidden layer" to ::clippedToHidden, "pasted on a hidden layer" to ::onHidden,
+            "half out of its frame" to { n -> outOfFrame(.2f, 2, n) }, "right out of its frame" to { n -> outOfFrame(.4f, 1, n) },
+            "a photo put down" to ::photoDown, "a new board waiting" to ::boardWaiting))
         fun next() {
             if (!active) return
             val (name, run) = steps.removeFirstOrNull() ?: run {
@@ -113,6 +115,39 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
         canvas.editBoards { d -> BoardDocumentOps.createAnimation(d, "Clip", RectPx(canvas.pageWidth / 8, canvas.pageHeight / 5, canvas.pageWidth * 3 / 4, canvas.pageHeight / 4)) { "lc-${++n}" } }
         later { line(.32f, BLUE, nib) { copy { pasteOnNewLayer(1) { down(.06f) { next() } } } } }
     }
+
+    /** FRM-out: a frame's line let go over the board's edge or right outside it: all of it is seen, and one Undo takes it back. */
+    private fun outOfFrame(by: Float, sides: Int, next: () -> Unit) {
+        var n = 0
+        canvas.editBoards { d -> BoardDocumentOps.createAnimation(d, "Clip", RectPx(canvas.pageWidth / 8, canvas.pageHeight / 5, canvas.pageWidth * 3 / 4, canvas.pageHeight / 4)) { "of-${++n}" } }
+        later { line(.35f, BLUE, nib) { tool.selectAllLines(); page { was -> down(by) { page { p ->
+            check(count() == sides) { "${count()} lines, not $sides: ${said()}" }
+            check(abs(p.ink() - was.ink()) <= was.ink() / 50) { "${p.ink() * 100 / maxOf(1, was.ink())} of 100 parts of the line are seen" }
+            check(p.undo == was.undo + 1) { "${p.undo - was.undo} steps" }
+            check(tool.selection != null) { "nothing in the hand" }
+            canvas.undo(); later(1800) { page { back ->
+                check(back.worst(was) <= 1) { "Undo left another picture (off by ${back.worst(was)})" }
+                canvas.redo(); later(1800, next)
+            } }
+        } } } } }
+    }
+    private fun BenchPage.ink(): Long = tiles.values.sumOf { t -> var s = 0L; for (i in 3 until t.size step 4) s += t[i].toInt() and 255; s }
+
+    /** JB-sel2: a photo is put down with the tick, then the pen paints: the brush is back in the hand. */
+    private fun photoDown(next: () -> Unit) {
+        val bring = SelectPaintBench.bringIn ?: run { problems.add("no way to bring one in"); next(); return }
+        select.selectToolInHand = false
+        bring(listOf(android.graphics.Bitmap.createBitmap(800, 600, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(GREEN) }))
+        once({ tool.selection != null }) {
+            check(tool.selection != null && tool.selectToolInHand) { "the photo is not in the hand" }
+            shot("a photo in the hand") {
+                tool.end()   // what the tick does
+                later { check(!tool.selectToolInHand) { "Select is still in the hand" }; next() }
+            }
+        }
+    }
+
+    private fun boardWaiting(next: () -> Unit) { screen.startBoard(); later(next) }
 
     /** What is in the hand carried down the page by [by] of its height, so the picture shows both. */
     private fun down(by: Float, then: () -> Unit) {

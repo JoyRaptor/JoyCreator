@@ -557,7 +557,7 @@ open class JoyBrushActivity : Activity() {
     /** Puts [h] in the hand, if [canTakeUp]; its name. */
     private fun takeUp(h: cc.joycreator.joybrush.core.chrome.LastTool.Hand): String =
         when (h.kind) {
-            cc.joycreator.joybrush.core.chrome.LastTool.Kind.SELECT -> { takeSelectInHand(); "Select" }
+            cc.joycreator.joybrush.core.chrome.LastTool.Kind.SELECT -> { takeSelectInHand(); placing.forget(); "Select" }
             cc.joycreator.joybrush.core.chrome.LastTool.Kind.FILL -> { takeFill(); "Paint bucket" }
             cc.joycreator.joybrush.core.chrome.LastTool.Kind.CLONE -> { takeClone(); loadCloneSettings(); "Clone" }
             cc.joycreator.joybrush.core.chrome.LastTool.Kind.BRUSH -> {
@@ -5370,9 +5370,9 @@ open class JoyBrushActivity : Activity() {
         if (uri == null) { toast("There is no picture to paste. Copy a picture in another app first."); return }
         val ours = uri.authority == "$packageName.provider" && uri.path?.contains("jb-clipboard") == true
         if (ours && cc.joycreator.joybrush.android.select.SystemPaintClipboard.isLines(uri)) {
-            if (cc.joycreator.joybrush.android.select.LineSelectionClipboard.hasLines) selection?.let { s -> takeSelectInHand(); s.pasteCopiedLines(); return }
+            if (cc.joycreator.joybrush.android.select.LineSelectionClipboard.hasLines) selection?.let { s -> takeSelectToPlace(); s.pasteCopiedLines(); return }
         } else if (ours && cc.joycreator.joybrush.android.select.PaintClipboard.clip != null) {
-            selection?.let { s -> takeSelectInHand(); s.pastePaint(); return }
+            selection?.let { s -> takeSelectToPlace(); s.pastePaint(); return }
         }
         importPictures(listOf(uri))
     }
@@ -5412,6 +5412,7 @@ open class JoyBrushActivity : Activity() {
         override val text by lazy { textTool() }
         override val outFolder get() = File(cacheDir, "words-bench")
         override fun export(contents: JbContents, svg: Boolean, paper: Boolean) = exportBytes(contents, PngTarget(contents.doc.id, null, null, paper, svg = svg))
+        override fun startBoard() { boardController?.startPlacing(cc.joycreator.joybrush.core.doc.BoardKind.CANVAS) }
     }
 
     /** PenButtonBench (W1-P030, W1-P031): in bench mode the finger and pen settings are never written; brushes and colours are put back. */
@@ -5450,7 +5451,7 @@ open class JoyBrushActivity : Activity() {
             return
         }
         endSelection()
-        takeSelectInHand()
+        takeSelectToPlace()
         canvas.beginUndoGroup()
         var placed = 0
         try {
@@ -5465,6 +5466,7 @@ open class JoyBrushActivity : Activity() {
         } finally { canvas.endUndoGroup("import-pictures-${System.nanoTime()}") }
         val missed = made.size - placed + (asked - made.size)
         android.util.Log.i(tag, "placed $placed of $asked pictures")
+        if (placed == 0) handBackAfterPlacing(nothingPlaced = true)
         // Saved now, not at the next quiet autosave: ending the app in between lost them.
         if (placed > 0) {
             android.util.Log.i(tag, "save asked: busy ${saves.busy}, waiting ${saves.pending}, stroke ${canvas.strokeInProgress}")
@@ -5487,6 +5489,29 @@ open class JoyBrushActivity : Activity() {
             sel.selectToolInHand = true
             strip.showSelect(shown = true, chosen = true)
             applyTool()
+        }
+    }
+
+    // ── JB-sel2: Select only while something is being placed ──
+
+    private val placing = cc.joycreator.joybrush.core.chrome.PlacingHand()
+
+    /** Select in the hand to put something in place; what was in the hand comes back once it is down. */
+    private fun takeSelectToPlace() {
+        placing.begin(handNow())
+        takeSelectInHand()
+    }
+
+    /** After the touch or tap that ended the selection is over: a second photo, or paint picked up again, is a selection still. */
+    private fun handBackAfterPlacing(nothingPlaced: Boolean = false) {
+        ui.post {
+            if (destroyed || !selectInHand || selection?.tool?.selection != null) return@post
+            val h = placing.back(nothingPlaced) ?: return@post
+            when (h.kind) {
+                cc.joycreator.joybrush.core.chrome.LastTool.Kind.FILL -> takeFill()
+                cc.joycreator.joybrush.core.chrome.LastTool.Kind.CLONE -> { takeClone(); loadCloneSettings() }
+                else -> { leaveSelect(); applyTool() }
+            }
         }
     }
 
@@ -5829,8 +5854,8 @@ open class JoyBrushActivity : Activity() {
     /** GOTO-d: the Text tool, with the ways it puts words down (old: onto this layer; editable: a text layer of its own). */
     private fun textTool() = cc.joycreator.joybrush.android.text.TextTool(this, kit, canvas, place@{ clip ->
             val sel = selection ?: return@place false
-            takeSelectInHand()
-            sel.placePaint(clip)
+            takeSelectToPlace()
+            sel.placePaint(clip).also { if (!it) handBackAfterPlacing(nothingPlaced = true) }
         }, ::placeWordsLayer, { endSelection() }, { words ->
             // The app's banner: Select's own note only shows with a selection on screen, and a look that could not be
             // drawn left no word at all (P037, owed-checks run 48602538765).
@@ -5841,7 +5866,7 @@ open class JoyBrushActivity : Activity() {
     private fun placeWordsLayer(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, name: String, recipe: cc.joycreator.joybrush.core.text.TextRecipe): Boolean {
         val sel = selection ?: return false
         endSelection()
-        takeSelectInHand()
+        takeSelectToPlace()
         canvas.beginUndoGroup()
         var placed = false
         try {
@@ -5854,6 +5879,7 @@ open class JoyBrushActivity : Activity() {
                 if (!placed) canvas.setLayerText(id, null)
             } else toast("No room for another layer, so the words weren't placed.")
         } finally { canvas.endUndoGroup("text-place-${System.nanoTime()}") }
+        if (!placed) handBackAfterPlacing(nothingPlaced = true)
         return placed
     }
 
@@ -5903,6 +5929,8 @@ open class JoyBrushActivity : Activity() {
         }
 
         override fun newLineId(): String = host.newLineId()
+
+        override fun selectionIs(there: Boolean) = if (there) placing.holding() else handBackAfterPlacing()
 
         override fun copySelection(selection: SelectionState.Selection) = copyLines(selection, cut = false)
 
@@ -5992,6 +6020,7 @@ open class JoyBrushActivity : Activity() {
     private fun linesSelected(): Boolean = selection?.tool?.selection is SelectionState.Lines
 
     private fun leaveSelect() {
+        placing.forget()
         selectInHand = false
         selection?.selectToolInHand = false
         strip.showSelect(shown = true, chosen = false)

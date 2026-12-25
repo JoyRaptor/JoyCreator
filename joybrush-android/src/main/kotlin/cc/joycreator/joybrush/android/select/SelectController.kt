@@ -58,6 +58,8 @@ class SelectController(
         fun placeWords(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): Boolean = false
         /** A fresh line id (Duplicate). */
         fun newLineId(): String
+        /** The selection changed: whether there is one now (JB-sel2: once a photo is down, the brush comes back). */
+        fun selectionIs(there: Boolean) {}
         /** Copy selected lines and their frozen brushes into the in-app session clipboard. */
         fun copySelection(selection: SelectionState.Selection)
         /**
@@ -152,7 +154,7 @@ class SelectController(
         root.addView(count, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, kit.dpi(44f)))
         row.visibility = View.GONE; bar.visibility = View.GONE; count.visibility = View.GONE
         tool.listener = object : SelectTool.Listener {
-            override fun selectionChanged() = refresh()
+            override fun selectionChanged() { refresh(); app.selectionIs(tool.selection != null) }
             override fun overlayChanged() { overlay.invalidate() }
         }
         canvas.tool = tool

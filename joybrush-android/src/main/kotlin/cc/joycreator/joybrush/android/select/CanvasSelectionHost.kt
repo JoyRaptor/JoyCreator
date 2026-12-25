@@ -36,6 +36,8 @@ interface HostCanvas {
     fun activeLinePlanes(): List<LinePlane>
     fun linePlaneAt(docX: Float, docY: Float): LinePlane? = activeLinePlanes().firstOrNull()
     fun visibleLinePlanes(): List<LinePlane>
+    /** FRM-out: which part of the page each layer's cels show now; empty = one cel shows everywhere. */
+    fun paintPlans(): Map<String, RegionPaintPlan> = emptyMap()
     /** Runs [edit] as ONE undo step on the GL thread; [done] comes back on the UI thread (it may also come back at once). */
     fun submitLineEdit(edit: LineEdit, done: (LineEditResult) -> Unit)
     fun redraw()
@@ -101,6 +103,10 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
         return pastePlaneAt(plan ?: return null, allowed, docX, docY)
     }
     override fun visibleLinePlanes(): List<LinePlane> = canvas.visibleLinePlanes()
+    override fun paintPlans(): Map<String, RegionPaintPlan> {
+        val doc = canvas.boardDocument ?: return emptyMap()
+        return try { RegionDocumentOps.paintPlans(doc, emptyMap()) } catch (_: Exception) { emptyMap() }
+    }
     override fun submitLineEdit(edit: LineEdit, done: (LineEditResult) -> Unit) = canvas.submitLineEdit(edit, done)
     override fun redraw() = canvas.invalidate()
     override fun beginLineLift(ids: Set<LineAddress>): Boolean = canvas.beginLineLift(ids)
@@ -283,6 +289,7 @@ class CanvasSelectionHost(
     private fun dropPendingIfReloaded() {
         if (pendingEpoch == canvas.lineEditEpoch) return
         pendingEpoch = canvas.lineEditEpoch
+        homes.clear()
         if (pending.isNotEmpty()) { pending.clear(); editsVersion++ }
     }
 
@@ -295,13 +302,10 @@ class CanvasSelectionHost(
             is LineEdit.Replace -> {
                 val after = edit.after.filter { planeOf(it.address) == plane }.associateBy { it.address.recordId }
                 if (after.isNotEmpty()) for (i in list.indices) after[list[i].id]?.let { list[i] = it.record.copy(seq = list[i].seq) }
+                if (edit.left.isNotEmpty()) list.removeAll { plane.address(it.id) in edit.left }
+                list.putOnTop(edit.arrived, plane)
             }
-            // The engine puts a new line on top: one past the highest seq in its plane.
-            is LineEdit.Add -> {
-                val taken = list.mapTo(HashSet()) { it.id }
-                var top = list.maxOfOrNull { it.seq } ?: 0L
-                for (a in edit.records) if (planeOf(a.address) == plane && taken.add(a.address.recordId)) list += a.record.copy(seq = ++top)
-            }
+            is LineEdit.Add -> list.putOnTop(edit.records, plane)
             // A baked line leaves the lines (it stays as pixels), exactly like a delete as far as Select can see.
             is LineEdit.Split -> {
                 for (a in edit.after) if (planeOf(a.address) == plane) {
@@ -331,6 +335,69 @@ class CanvasSelectionHost(
         }
         return list
     }
+
+    /** The engine puts a new line on top: one past the highest seq in its plane. */
+    private fun MutableList<StrokeRecord>.putOnTop(records: List<AddressedStroke>, plane: LinePlane) {
+        if (records.none { planeOf(it.address) == plane }) return
+        val taken = mapTo(HashSet()) { it.id }
+        var top = maxOfOrNull { it.seq } ?: 0L
+        for (a in records) if (planeOf(a.address) == plane && taken.add(a.address.recordId)) this += a.record.copy(seq = ++top)
+    }
+
+    // ── FRM-out: a line lives on every side of a frame's edge where it shows ──
+
+    /** Each line that ever changed sides: all the addresses it has had. Undo brings an earlier one back. */
+    private val homes = HashMap<LineAddress, Set<LineAddress>>()
+
+    override fun whereNow(ids: Set<LineAddress>): Set<LineAddress> {
+        dropPendingIfReloaded()
+        if (homes.isEmpty() || ids.none { it in homes }) return ids
+        val now = visibleLines().associate { it.address to it.record }
+        val out = LinkedHashSet<LineAddress>()
+        for (id in ids) {
+            val here = now[id]
+            val others = homes[id].orEmpty().filter { it != id && it in now }
+            if (here != null || others.isEmpty()) out += id
+            // Its other half; or, when it is gone from here, wherever it went.
+            out += if (here == null) others else others.filter { o -> here.groupId != null && now[o]?.copy(id = here.id, seq = here.seq) == here }
+        }
+        return out
+    }
+
+    private fun remember(moved: Map<LineAddress, List<LineAddress>>) {
+        for ((from, to) in moved) {
+            if (to == listOf(from)) continue
+            val all = LinkedHashSet<LineAddress>()
+            for (a in to + from) all += homes[a] ?: setOf(a)
+            for (a in all) homes[a] = all
+        }
+    }
+
+    /** [records] on the sides that show them; null = this drawing has no frames, or none of them changes sides. */
+    private fun settled(records: List<AddressedStroke>, asNew: Boolean): cc.joycreator.joybrush.core.select.LineHomes.Settled? {
+        val plans = canvas.paintPlans()
+        if (records.none { plans[it.address.layerId]?.frames.orEmpty().isNotEmpty() }) return null
+        val allowed = (canvas.activeLinePlanes() + canvas.visibleLinePlanes()).toSet()
+        val before = if (asNew) emptyMap() else find(records.map { it.address })
+        val handed = records.mapTo(HashSet()) { it.address }
+        // Every group with a line that is not handed in, read once.
+        val others by lazy { allowed.flatMapTo(HashSet<String>()) { p -> effective(p).mapNotNull { r -> r.groupId.takeIf { p.address(r.id) !in handed } } } }
+        val s = cc.joycreator.joybrush.core.select.LineHomes.settle(records, asNew = asNew,
+            cels = cels@{ a ->
+                val plan = plans[a.address.layerId]?.takeIf { it.frames.isNotEmpty() } ?: return@cels null
+                // A new colour or lock leaves a line where it is, on whichever side.
+                if (before[a.address]?.let { sameShape(it, a.record) } == true) return@cels null
+                val ink = geometryFor(GeometryKey(a.record, brushFor(a.record.brushId))) ?: return@cels null
+                cc.joycreator.joybrush.core.select.LineHomes.celsOf(ink, plan).filter { LinePlane(a.address.layerId, it) in allowed }
+            },
+            there = { layer, cel -> effective(LinePlane(layer, cel)).mapTo(HashSet()) { it.id } },
+            companions = { it in others },
+            newId = ::newLineId)
+        return s.takeIf { it.left.isNotEmpty() || it.arrived.isNotEmpty() }
+    }
+
+    private fun sameShape(a: StrokeRecord, b: StrokeRecord) = a.brushId == b.brushId && a.widthScale == b.widthScale &&
+        a.washFrame == b.washFrame && a.laneFrame == b.laneFrame && a.samples == b.samples
 
     /**
      * The lines at [addresses] as they are now; one that is gone is not in the answer. Each plane is read ONCE: reading it
@@ -433,7 +500,11 @@ class CanvasSelectionHost(
         if (after.map { it.address }.toSet().size != after.size) return refuse("Those lines can't be changed together.")
         if (!allHere(after.map { it.address })) return refuse(GONE)
         checkDrawable(after)?.let { return refuse(it) }
-        return submit(LineEdit.Replace(after, brushesFor(after.map { it.record }), assetsFor(after.map { it.record })))
+        val s = settled(after, asNew = false)
+        val ok = submit(LineEdit.Replace(s?.stay ?: after, brushesFor(after.map { it.record }), assetsFor(after.map { it.record }),
+            s?.left.orEmpty(), s?.arrived.orEmpty()))
+        if (ok && s != null) remember(s.homes)
+        return ok
     }
 
     override fun addLines(records: List<AddressedStroke>): Boolean = addLines(records, null)
@@ -448,7 +519,12 @@ class CanvasSelectionHost(
         if (records.map { planeOf(it.address) }.distinct().any { it !in planes }) return refuse("That layer can't take lines right now.")
         if (find(records.map { it.address }).isNotEmpty()) return refuse("A line with that name is already there.")
         checkDrawable(records)?.let { return refuse(it) }
-        return submit(LineEdit.Add(records, brushesFor(records.map { it.record }), assetsFor(records.map { it.record }), erase))
+        // A copy put beside a line at a frame's edge is seen too.
+        val s = settled(records, asNew = true)
+        val ok = submit(LineEdit.Add(if (s == null) records else s.stay + s.arrived, brushesFor(records.map { it.record }),
+            assetsFor(records.map { it.record }), erase))
+        if (ok && s != null) remember(s.homes)
+        return ok
     }
 
     override fun eraseParts(shortened: List<AddressedStroke>, removed: Set<LineAddress>,
@@ -550,7 +626,7 @@ class CanvasSelectionHost(
             // A lift that could not be taken again only costs the live preview: the next change still goes in, and tries again.
             if (live) canvas.endLineLift()
             val ok = replaceLines(after)
-            ids = after.map { it.address }.toSet()
+            ids = whereNow(after.map { it.address }.toSet())
             live = canvas.beginLineLift(ids)
             if (live) activeLift = this else if (activeLift === this) activeLift = null
             return ok

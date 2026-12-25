@@ -965,6 +965,19 @@ class BoardRuntimeControllerTest {
         assertEquals(document(),host.document)
         controller.stop()
     }
+    @Test fun aTapCancelsPlacingInsteadOfMakingABoardOnePixelBig() {
+        val host = Host(document()); val (controller,parent) = setup(host)
+        val overlay = beginPlacementThroughMenu(controller,parent)
+        assertEquals("Drag out the new board. Tap to cancel.",overlay.contentDescription)
+        val menu = ShadowDialog.getLatestDialog()
+        penTouch(parent,MotionEvent.ACTION_DOWN,320f,320f)
+        penTouch(parent,MotionEvent.ACTION_UP,321f,320f)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
+        assertNull(overlay.parent)
+        assertSame(menu,ShadowDialog.getLatestDialog())
+        assertEquals(document(),host.document)
+        controller.stop()
+    }
     @Test fun stoppingBeforeDeferredPlacementCompletionSuppressesItsForm() {
         val host = Host(document()); val (controller,parent) = setup(host)
         val overlay = beginPlacementThroughMenu(controller,parent)

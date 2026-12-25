@@ -4170,7 +4170,7 @@ class GlPaintEngine(
         // picture each written line needs, the same bytes under ids it knows, inside the saved-drawing budget: refused before
         // anything changes, as a new line's pictures are (lineAssetRefusal).
         val assets = when (edit) { is LineEdit.Replace -> edit.assets; is LineEdit.Add -> edit.assets; else -> emptyMap() }
-        val written = when (edit) { is LineEdit.Replace -> edit.after.map { it.record }; is LineEdit.Add -> edit.records.map { it.record }; is LineEdit.Split -> edit.after.map { it.record } + edit.cuts.flatMap { it.pieces }; else -> emptyList() }
+        val written = when (edit) { is LineEdit.Replace -> (edit.after + edit.arrived).map { it.record }; is LineEdit.Add -> edit.records.map { it.record }; is LineEdit.Split -> edit.after.map { it.record } + edit.cuts.flatMap { it.pieces }; else -> emptyList() }
         for ((id, pngs) in assets) {
             require(id in brushes || nativeLines.brush(id) != null) { "Brush pictures name no brush" }
             require(nativeLines.asset(id)?.sameBytes(pngs) != false) { "These brush pictures differ from the ones this drawing keeps" }
@@ -4279,9 +4279,8 @@ class GlPaintEngine(
             require(!layer.isMask) { "Masks hold no lines" }
             return LinePlane(a.layerId, a.celId ?: layer.sharedCel)
         }
-        when (edit) {
-            is LineEdit.Replace -> cc.joycreator.joybrush.androidkit.lines.LineListEdit.replace(edit.after) { list(planeOf(it)) }
-            is LineEdit.Add -> for (a in edit.records) {
+        fun add(records: List<cc.joycreator.joybrush.core.stroke.AddressedStroke>) {
+            for (a in records) {
                 val p = planeOf(a.address); val l = list(p)
                 require(taken.getOrPut(p) { l.mapTo(HashSet()) { it.id } }.add(a.address.recordId)) { "A line with that name is already there" }
                 // One past every item of the plane (a slab holds a seq too), and past the lines this edit already added.
@@ -4289,6 +4288,14 @@ class GlPaintEngine(
                 nextSeq[p] = seq + 1L
                 l += a.record.copy(seq = seq)
             }
+        }
+        when (edit) {
+            is LineEdit.Replace -> {
+                cc.joycreator.joybrush.androidkit.lines.LineListEdit.replace(edit.after) { list(planeOf(it)) }
+                cc.joycreator.joybrush.androidkit.lines.LineListEdit.remove(edit.left) { list(planeOf(it)) }
+                add(edit.arrived)
+            }
+            is LineEdit.Add -> add(edit.records)
             is LineEdit.Delete -> cc.joycreator.joybrush.androidkit.lines.LineListEdit.remove(edit.ids) { list(planeOf(it)) }
             is LineEdit.Bake -> error("Rasterize Down is handled above")
             // 11-27 (orchestrator-approved, the one change here): shortened lines in place, erased lines out, one step.

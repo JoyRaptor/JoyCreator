@@ -77,6 +77,8 @@ internal class FakeCanvas : HostCanvas {
     override val lineEditEpoch: Int get() = epoch
     override fun activeLinePlanes(): List<LinePlane> = active
     override fun visibleLinePlanes(): List<LinePlane> = visible
+    var plans: Map<String, cc.joycreator.joybrush.core.doc.RegionPaintPlan> = emptyMap()
+    override fun paintPlans() = plans
     override fun submitLineEdit(edit: LineEdit, done: (LineEditResult) -> Unit) {
         submitted += edit to done
         answerAtOnce?.let(done)

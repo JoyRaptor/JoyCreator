@@ -98,6 +98,12 @@ interface SelectionHost {
     /** Rasterize Down: the lines become pixels at their own seqs (JB-5.20 D12), ONE step. */
     fun bakeLines(ids: Set<LineAddress>): Boolean
 
+    /**
+     * FRM-out: where lines this host moved across a frame's edge are now, also after Undo or Redo; a line kept on both
+     * sides is both. Lines it never moved are as named, whether they are still there or not.
+     */
+    fun whereNow(ids: Set<LineAddress>): Set<LineAddress> = ids
+
     // ── paint (H4, H5) ──
 
     /** [mask] lifted off the active layer's cel (kept in place when [keepSource], for Duplicate); null = refused. */

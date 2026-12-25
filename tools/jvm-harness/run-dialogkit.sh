@@ -26,4 +26,8 @@ java -cp "$OUT" DialogKitJoybotClearTest . || exit 1
 # What the banner says aloud: the message, then its buttons.
 javac -nowarn -encoding UTF-8 -d "$OUT" -sourcepath "tools/jvm-harness/stubs" \
   app/src/main/java/com/fadcam/ui/dialogkit/BannerSpeech.java tools/jvm-harness/DialogKitBannerSpeechTest.java || exit 1
-java -cp "$OUT" com.fadcam.ui.dialogkit.DialogKitBannerSpeechTest
+java -cp "$OUT" com.fadcam.ui.dialogkit.DialogKitBannerSpeechTest || exit 1
+# How long it stays: by its length, its buttons and what the person has set in Android.
+javac -nowarn -encoding UTF-8 -d "$OUT" \
+  app/src/main/java/com/fadcam/ui/dialogkit/BannerTime.java tools/jvm-harness/DialogKitBannerTimeTest.java || exit 1
+java -cp "$OUT" com.fadcam.ui.dialogkit.DialogKitBannerTimeTest

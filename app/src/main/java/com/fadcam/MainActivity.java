@@ -1270,11 +1270,12 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
     }
 
     public void applyLanguage(String languageCode) {
+        if (com.fadcam.ui.AppLanguage.set(this, languageCode)) return;   // the whole app's; this screen is made again
         // Get current app language
         String currentLanguage = getResources().getConfiguration().locale.getLanguage();
 
         // Only apply language change if it's different from the current language
-        if (!languageCode.equals(currentLanguage)) {
+        if (!new Locale(languageCode).getLanguage().equals(currentLanguage)) {   // "in" and "id" are one language
             FLog.d("MainActivity", "Applying language: " + languageCode);
             Locale locale = new Locale(languageCode);
             Locale.setDefault(locale);

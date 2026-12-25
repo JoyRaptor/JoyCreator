@@ -14,6 +14,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
     public void onCreate() {
         super.onCreate();
         com.fadcam.perf.StartClock.begin(this);                  // how long a person waits, for the timing script (debug builds, off unless asked)
+        com.fadcam.ui.AppLanguage.onAppStart(this);              // the language picked in the app, for every screen
         cc.joycreator.crash.CrashCatcher.install(this);           // CRASH-1: keep a crash as a scrubbed report
         cc.joycreator.crash.CrashOffer.install(this);             // ...offered on the next launch: opt-in, every time
         com.fadcam.ui.faditor.audio.VoiceCleanService.install(this); // VOX-1g: a voice clean-up keeps the app in the foreground

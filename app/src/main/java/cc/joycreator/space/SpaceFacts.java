@@ -21,6 +21,7 @@ import com.fadcam.joyfolder.SpaceParts.Part;
 import com.fadcam.joyfolder.TrashBatch;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.SafJoyFs;
+import com.fadcam.joyfolder.studio.RecordingsMoveRun;
 import com.fadcam.joyfolder.studio.StudioMirror;
 import com.fadcam.model.TrashItem;
 import com.fadcam.ui.trash.TrashRoom;
@@ -126,6 +127,8 @@ final class SpaceFacts {
     private void app(Context c) {
         parts.add(Part.PREVIEWS, Previews.size(c));
         List<File> takes = InsideTakes.list(RecordingStoragePaths.getInternalBaseDirs(c));
+        Set<String> copied = RecordingsMoveRun.hidden(c);            // safe in the folder already; these only wait for their day (FR2-d)
+        takes.removeIf(f -> copied.contains(f.getPath()));
         inside = takes.size();
         insideBytes = InsideTakes.bytes(takes);
         parts.add(Part.FILMS, insideBytes);

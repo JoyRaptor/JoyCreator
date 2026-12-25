@@ -5,4 +5,31 @@
         <item quantity="one">%1$d recording (%2$s) is kept only inside the app. Uninstalling Joy Creator, or clearing its storage, would delete it. To keep a copy: in the Library, hold it and choose Save to gallery.</item>
         <item quantity="other">%1$d recordings (%2$s) are kept only inside the app. Uninstalling Joy Creator, or clearing its storage, would delete them. To keep a copy: in the Library, hold one and choose Save to gallery.</item>
     </plurals>
+    <plurals name="space_only_inside_move">
+        <item quantity="one">%1$d recording (%2$s) is kept only inside the app. Uninstalling Joy Creator, or clearing its storage, would delete it. In your Joy Creator folder it is safe.</item>
+        <item quantity="other">%1$d recordings (%2$s) are kept only inside the app. Uninstalling Joy Creator, or clearing its storage, would delete them. In your Joy Creator folder they are safe.</item>
+    </plurals>
+    <!-- %1$s the room the recordings need, %2$s the room there is -->
+    <string name="space_move_room">Moving them needs %1$s. You have %2$s free, and 500 MB of it is always left.</string>
+    <string name="space_move_goes">They don\'t all fit at once, so it takes %1$d goes. Each waits until the ones before have left Trash.</string>
+    <string name="space_move_trash">Trash holds %1$s. Emptying it makes room.</string>
+    <string name="space_move_too_big">%1$s (%2$s) is too big for the room there is, so it stays inside the app.</string>
+    <plurals name="space_move_go">
+        <item quantity="one">Move %1$d to your folder</item>
+        <item quantity="other">Move %1$d to your folder</item>
+    </plurals>
+    <string name="space_move_begins">Looking at your recordings…</string>
+    <!-- %1$d of %2$d: name, how far -->
+    <string name="space_moving">Moving %1$d of %2$d: %3$s, %4$d%%</string>
+    <string name="space_move_stop">Stop</string>
+    <!-- "name: why" -->
+    <string name="space_move_kept">Stays inside the app: %1$s</string>
+    <plurals name="space_move_waiting">
+        <item quantity="one">%1$d recording is in your folder now. The one inside the app goes to Trash the first time you open Joy Creator after %2$s.</item>
+        <item quantity="other">%1$d recordings are in your folder now. The ones inside the app go to Trash the first time you open Joy Creator after %2$s.</item>
+    </plurals>
+    <string name="space_move_close_project">Close the project you have open first, then try again.</string>
+    <string name="space_move_export_running">An export is running. Try again once it\'s done.</string>
+    <string name="space_move_recording">You\'re recording. Try again once it\'s done.</string>
+    <string name="space_move_back">Put them back</string>
 </resources>

@@ -328,6 +328,8 @@ public class VideoSourceBottomSheet extends BottomSheetDialogFragment {
                             new File(base, Constants.RECORDING_SUBDIR_STREAM),
                             getString(R.string.faditor_fadrec_source)));
                     }
+                    java.util.Set<String> copied = com.fadcam.joyfolder.studio.RecordingsMoveRun.hidden(ctx);
+                    if (!copied.isEmpty()) items.removeIf(i -> i.uri != null && "file".equals(i.uri.getScheme()) && copied.contains(i.uri.getPath()));
                     FLog.d(TAG, "Scanned internal storage: " + items.size() + " videos");
                 }
             } catch (Exception e) {

@@ -57,6 +57,7 @@ class SelectSettingsView(
         if (canPasteLines) action("Paste", "Paste the copied editable lines onto this layer", onPasteLines)
         if (canPastePaint) action("Paste paint", "Paste the copied paint onto this layer", onPastePaint)
         pictures?.let { p ->
+            toggle("A tap selects by colour", p.tapPicksColour) { p.tapPicksColour = it; onPictures() }
             toggle("A tap picks up a picture", p.tapPicksPictures) { p.tapPicksPictures = it; onPictures() }
             toggle("Colour, distort and bend on a picture's row", p.pictureRow) { p.pictureRow = it; onPictures() }
             toggle("A picture's copy gets its own layer", p.copyOnNewLayer) { p.copyOnNewLayer = it; onPictures() }

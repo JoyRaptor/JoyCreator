@@ -270,4 +270,15 @@
         <item name="colorAccent">#CC2222</item>
     </style>
 
+    <!-- The photo viewer's round buttons, as on the video player. -->
+    <style name="PhotoButton">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_marginStart">10dp</item>
+        <item name="android:background">@drawable/player_round</item>
+        <item name="android:fontFamily">@font/materialicons</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/s_ink</item>
+        <item name="android:textSize">22sp</item>
+    </style>
 </resources>

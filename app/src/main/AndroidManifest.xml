@@ -462,7 +462,10 @@
             android:theme="@style/Base.Theme.FadCam"
             android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize" />
-        <activity android:name=".ui.ImageViewerActivity" android:theme="@style/Base.Theme.FadCam" />
+        <activity
+            android:name=".ui.ImageViewerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:theme="@style/Base.Theme.FadCam" />
         <activity
             android:name=".ui.FullscreenPreviewActivity"
             android:theme="@style/Theme.FadCam.JoyCreator"

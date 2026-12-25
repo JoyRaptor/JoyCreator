@@ -67,11 +67,7 @@ public final class TimeMap {
             cursor += timeline.getClip(i).getVisualDurationMs();
         }
         starts[n] = cursor;
-        long[] seams = new long[Math.max(0, n - 1)];
-        for (int s = 0; s < seams.length; s++) {
-            Transition t = transitionAtSeam(timeline, s);
-            seams[s] = t == null ? 0L : effectiveTransitionMs(timeline, t, s);
-        }
+        long[] seams = seamLengths(timeline);
         // Choice A: the editor already overlaps the clips, so its starts ARE the file's and nothing is taken away.
         boolean overlap = timeline.isClipsOverlapAtTransitions();
         if (overlap) {
@@ -211,6 +207,29 @@ public final class TimeMap {
     }
 
     /**
+     * {@link #effectiveTransitionMs} on every seam (0 = no transition there), in one go through the transitions: a film
+     * full of them asked seam by seam goes through all of them for every seam, and does it on every tick.
+     */
+    @NonNull
+    static long[] seamLengths(@NonNull Timeline timeline) {
+        int seams = Math.max(0, timeline.getClipCount() - 1);
+        long[] out = new long[seams];
+        if (timeline.getTransitions().isEmpty()) return out;
+        Transition[] at = new Transition[seams + 2];                // by seam + 1, with nothing at both ends
+        for (Transition t : timeline.getTransitions()) {
+            if (t.clipIndex >= 0 && t.clipIndex < seams && at[t.clipIndex + 1] == null) at[t.clipIndex + 1] = t;
+        }
+        // A transition left on the last clip still claims its share of it, as transitionAtSeam finds it.
+        at[seams + 1] = transitionAtSeam(timeline, seams);
+        for (int s = 0; s < seams; s++) {
+            if (at[s + 1] == null) continue;
+            out[s] = Math.min(Math.max(0L, at[s + 1].durationMs),
+                    Math.min(budgetOnClip(timeline, at[s + 1], s, at[s]), budgetOnClip(timeline, at[s + 1], s + 1, at[s + 2])));
+        }
+        return out;
+    }
+
+    /**
      * Effective TIMELINE-ms length of the transition at {@code seam}, clamped so it can never
      * take more than either clip it straddles can give it.
      */
@@ -234,8 +253,14 @@ public final class TimeMap {
      */
     static long transitionBudgetOnClip(@NonNull Timeline timeline, @NonNull Transition trans,
                                        int clipIndex, boolean clipIsOutgoing) {
+        return budgetOnClip(timeline, trans, clipIndex,
+                transitionAtSeam(timeline, clipIsOutgoing ? clipIndex - 1 : clipIndex));
+    }
+
+    /** {@code other} = the transition on the clip's other seam, or null. */
+    private static long budgetOnClip(@NonNull Timeline timeline, @NonNull Transition trans, int clipIndex,
+                                     @Nullable Transition other) {
         long clipLen = Math.max(0L, timeline.getClip(clipIndex).getTrimmedDurationMs());
-        Transition other = transitionAtSeam(timeline, clipIsOutgoing ? clipIndex - 1 : clipIndex);
         if (other == null) return clipLen;
         long mine = Math.max(0L, trans.durationMs);
         long theirs = Math.max(0L, other.durationMs);

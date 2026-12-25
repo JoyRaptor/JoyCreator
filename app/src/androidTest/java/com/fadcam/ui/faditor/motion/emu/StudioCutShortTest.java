@@ -43,7 +43,7 @@ import java.util.function.Function;
  */
 @RunWith(AndroidJUnit4.class)
 public final class StudioCutShortTest {
-    private static final int CALL = 0, TURN = 1, LEAVE = 2;
+    private static final int CALL = 0, TURN = 1, LEAVE = 2, NOTHING = 3;
 
     @Test public void aCallComesIn() throws Exception { walk("call", CALL); }
     @Test public void thePhoneTurns() throws Exception { walk("turn", TURN); }
@@ -79,7 +79,11 @@ public final class StudioCutShortTest {
             hold(sc, how, "moving a title to another lane", title, 8200, 20, -46);
             hold(sc, how, "moving a layer", layer, 12_500, -60, 0);
             hold(sc, how, "lifting a clip out", film, (start + end) / 2, 0, -90);
-            hold(sc, how, "putting a clip elsewhere", film, (start + end) / 2, 120, 0);
+            hold(sc, how, "sliding a held clip sideways", film, (start + end) / 2, 120, 0);
+            carry(sc, NOTHING, "putting a clip elsewhere, to the end", film, (start + end) / 2);
+            carry(sc, how, "putting a clip elsewhere", film, (start + end) / 2);
+            window(sc, NOTHING, "the Reorder window, to the end", 2);
+            window(sc, how, "a drag in the Reorder window", 2);
             hold(sc, how, "moving a sound", voice, 9000, 50, 0);
         }
         MotionEmu.log("INFO  " + name + ": " + wrong.size() + " wrong");
@@ -102,18 +106,91 @@ public final class StudioCutShortTest {
         go(sc, how, what, onScreen(Math.max(b.left + 20 * d, Math.min(b.right - 20 * d, x)), b.centerY()), dx, dy, 900);
     }
 
+    /** Lifted off the film, carried over its neighbours and brought down between two others. */
+    private void carry(ActivityScenario<FaditorEditorActivity> sc, int how, String what, String id, long headMs) throws Exception {
+        onMain(this::clear);
+        seek(headMs);
+        RectF b = bar(id);
+        float x = (Float) field(t, "scrollOffsetPx") + t.getWidth() / 2f;
+        float from = Math.max(b.left + 20 * d, Math.min(b.right - 20 * d, x)) - (Float) field(t, "scrollOffsetPx");
+        float[] to = {-1};
+        int[] seam = {-1};
+        int seg = index(id);
+        onMain(() -> {
+            for (float at = t.getWidth() - 50 * d; at > 50 * d; at -= 8 * d) {
+                int s = seam(at);
+                if (s != seg && s != seg + 1) { to[0] = at; seam[0] = s; break; }
+            }
+        });
+        if (seam[0] < 0) { check(what + ": there is another place on the screen", false, "clip " + seg); return; }
+        float across = (to[0] - from) / d;
+        go(sc, how, what, onScreen(from + (Float) field(t, "scrollOffsetPx"), b.centerY()), new float[][]{{0, -60}, {across, -60}, {across, 0}}, 900, () -> {
+            check(what + ": the clip is held over its new place", (Boolean) field(t, "carryActive") && (Integer) field(t, "carryDropSeam") == seam[0],
+                    "held " + field(t, "carryActive") + " over " + field(t, "carryDropSeam") + ", should be " + seam[0]);
+        }, null, how == NOTHING);
+        if (how == NOTHING) check(what + ": it is where it was", index(id) == seg, "clip " + index(id));
+    }
+
+    /** The Reorder window: a block dragged three places on; with nothing in the way, Done. */
+    private void window(ActivityScenario<FaditorEditorActivity> sc, int how, String what, int seg) throws Exception {
+        onMain(() -> { clear(); t.openReorderWindow(seg); });
+        Thread.sleep(1200);
+        float step = ((Float) field(t, "reorderBlockSize") + (Float) field(t, "reorderGapPx"));
+        float x = (Float) field(t, "reorderRowStartX") + seg * step + step / 3 - (Float) field(t, "reorderScrollPx"), y = (Float) field(t, "reorderRowCenterY");
+        int[] at = new int[2];
+        t.getLocationOnScreen(at);
+        float far = Math.min(3.3f * step, t.getWidth() - 40 * d - x) / d;
+        go(sc, how, what, new float[]{at[0] + x, at[1] + y}, new float[][]{{far, 0}}, 200, () ->
+                check(what + ": a clip is held", (Integer) field(t, "reorderDragIdx") == seg, "" + field(t, "reorderDragIdx")),
+                () -> {
+                    check(what + ": no clip is held", (Integer) field(t, "reorderDragIdx") < 0, "" + field(t, "reorderDragIdx"));
+                    if (t.isReorderMode()) try {
+                        Method m = EditorTimelineView.class.getDeclaredMethod("exitReorderMode", boolean.class);
+                        m.setAccessible(true);
+                        m.invoke(t, how == NOTHING);
+                    } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+                }, how == NOTHING);
+    }
+
+    private int index(String id) {
+        for (int i = 0; i < timeline(a).getClipCount(); i++) if (timeline(a).getClip(i).getId().equals(id)) return i;
+        return -1;
+    }
+
+    private int seam(float x) { return t.getInsertIndexAtX(x); }
+
     private void go(ActivityScenario<FaditorEditorActivity> sc, int how, String what, float[] at, float dx, float dy, long still) throws Exception {
+        go(sc, how, what, at, new float[][]{{dx, dy}}, still, null, null, false);
+    }
+
+    /** @param legs where the finger goes, dp from where it landed; {@code must}: this has to change the film, in one step */
+    private void go(ActivityScenario<FaditorEditorActivity> sc, int how, String what, float[] at, float[][] legs, long still,
+                    Runnable held, Runnable lifted, boolean must) throws Exception {
+        onMain(() -> invoke(a, "saveProjectNow", new Class<?>[0]));
+        Thread.sleep(700);
         Map<String, String> was = StudioMessyFilmTest.state(a);
+        float dx = legs[legs.length - 1][0], dy = legs[legs.length - 1][1];
         int steps = undos();
         long down = SystemClock.uptimeMillis();
         put(down, MotionEvent.ACTION_DOWN, at[0], at[1]);
         Thread.sleep(still);
-        for (int i = 1; i <= 12; i++) {
-            put(down, MotionEvent.ACTION_MOVE, at[0] + dx * d * i / 12, at[1] + dy * d * i / 12);
-            Thread.sleep(25);
+        float fx = 0, fy = 0;
+        for (float[] leg : legs) {
+            for (int i = 1; i <= 12; i++) {
+                put(down, MotionEvent.ACTION_MOVE, at[0] + (fx + (leg[0] - fx) * i / 12) * d, at[1] + (fy + (leg[1] - fy) * i / 12) * d);
+                Thread.sleep(25);
+            }
+            fx = leg[0];
+            fy = leg[1];
         }
         Thread.sleep(300);
-        shot(what.replace(' ', '-'));
+        shot(what.replace(' ', '-').replace(",", ""));
+        if (held != null) {
+            onMain(held);
+            Thread.sleep(2500);       // longer than Studio waits before it saves by itself
+            List<String> half = StudioMessyFilmTest.differ(was, StudioMessyFilmTest.saved(p.getId()));
+            check(what + ": killed now, the film would open as it was", half.isEmpty(), StudioMessyFilmTest.few(half));
+        }
         if (how == TURN) {
             sideways = !sideways;
             onMain(() -> a.setRequestedOrientation(sideways ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
@@ -121,14 +198,15 @@ public final class StudioCutShortTest {
             // Another app's screen over this one, as a call has.
             MotionEmu.ins().getTargetContext().startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } else {
+        } else if (how == LEAVE) {
             MotionEmu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
         }
-        Thread.sleep(2500);
-        put(down, MotionEvent.ACTION_MOVE, at[0] + (dx + 30) * d, at[1] + dy * d);
-        put(down, MotionEvent.ACTION_UP, at[0] + (dx + 30) * d, at[1] + dy * d);
+        float on = how == NOTHING ? dx : dx + 30;
+        if (how != NOTHING) Thread.sleep(2500);
+        put(down, MotionEvent.ACTION_MOVE, at[0] + on * d, at[1] + dy * d);
+        put(down, MotionEvent.ACTION_UP, at[0] + on * d, at[1] + dy * d);
         Thread.sleep(700);
-        if (how != TURN) {
+        if (how == CALL || how == LEAVE) {
             Map<String, String> disk = StudioMessyFilmTest.saved(p.getId()), live = StudioMessyFilmTest.state(a);
             List<String> off = StudioMessyFilmTest.differ(live, disk);
             check(what + ": what is saved is what there is", off.isEmpty(), StudioMessyFilmTest.few(off));
@@ -139,10 +217,15 @@ public final class StudioCutShortTest {
             FaditorEditorActivity now = activity(sc);
             if (now != a) { MotionEmu.log("INFO  " + name + ": a new Studio screen"); a = now; t = (EditorTimelineView) field(a, "editorTimeline"); }
         }
+        if (lifted != null) {
+            onMain(lifted);
+            Thread.sleep(900);
+        }
         Map<String, String> after = StudioMessyFilmTest.state(a);
         int made = undos() - steps;
         List<String> changed = StudioMessyFilmTest.differ(was, after);
         MotionEmu.log("ACT   " + name + " " + what + ": " + made + " steps, " + changed.size() + " values");
+        if (must) check(what + ": it moved", changed.stream().anyMatch(c -> c.contains("/clips/ORDER")), StudioMessyFilmTest.few(changed));
         check(what + ": done as one step or not at all", made == (changed.isEmpty() ? 0 : 1), made + " steps, " + StudioMessyFilmTest.few(changed));
         String held = held();
         check(what + ": nothing is held any more", held.isEmpty(), held);

@@ -57,6 +57,118 @@ public final class StudioMessyExportTest {
         assertTrue("at " + speed + ": " + heard + " not " + want, is);
     }
 
+    /** Filmed with its own clicks at 1 s and 3 s, played at a quarter and at four times the speed; then a clip at 1x that clicks. */
+    @Test public void ownSoundVerySlow() throws Exception { ownClicks(0.25f, 4000, 12_000, 17_000); }
+    @Test public void ownSoundFast() throws Exception { ownClicks(4f, 250, 750, 2000); }
+    /** At 10x a click is 4 ms long, too short to count on: only the clip after it. */
+    @Test public void soundAfterTenTimes() throws Exception { ownClicks(10f, 1400); }
+
+    private static void ownClicks(float speed, long... want) throws Exception {
+        android.content.Context app = MotionEmu.ins().getTargetContext();
+        java.io.File one = clicking("two", 1000, 3000), two = clicking("one", 1000);
+        FaditorProject p = new FaditorProject("TEST-own-clicks-" + speed);
+        com.fadcam.ui.faditor.model.Clip c = filmed(one);
+        c.setSpeedMultiplier(speed);
+        p.getTimeline().addClip(c);
+        p.getTimeline().addClip(filmed(two));
+        java.io.File out = KeyframesFilmTest.export(app, p);
+        java.util.List<Long> heard = SoundSpeedExportTest.clicksIn(out);
+        long is = length(out), should = p.getTimeline().getTotalDurationMs();
+        boolean ok = Math.abs(is - should) <= 150;
+        for (long w : want) {
+            boolean there = false;
+            for (long h : heard) there |= Math.abs(h - w) <= 80;
+            ok &= there;
+        }
+        MotionEmu.log((ok ? "OK    " : "FAIL  ") + "own sound at " + speed + "x: clicks at " + heard + ", should have " + java.util.Arrays.toString(want)
+                + "; the film " + is + " ms, the timeline " + should);
+        out.delete();
+        assertTrue("at " + speed + ": " + heard + ", film " + is + " of " + should, ok);
+    }
+
+    private static java.io.File clicking(String name, long... at) throws Exception {
+        android.content.Context app = MotionEmu.ins().getTargetContext();
+        java.io.File film = new java.io.File(app.getCacheDir(), "TEST_click_film.mp4"), wav = new java.io.File(app.getCacheDir(), "TEST_click_" + name + ".wav");
+        if (!film.isFile()) MotionFootageTransitionTest.film(film, 640, 360, 120, true);
+        SoundSpeedExportTest.writeClicks(wav, 4000, at);
+        FaditorProject made = new FaditorProject("TEST-clicks-" + name);
+        made.getTimeline().addClip(filmed(film));
+        com.fadcam.ui.faditor.model.AudioClip a = new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(wav), 4000);
+        a.setInPointMs(0);
+        a.setOutPointMs(4000);
+        made.getTimeline().addAudioClip(a);
+        java.io.File out = KeyframesFilmTest.export(app, made), kept = new java.io.File(app.getCacheDir(), "TEST_clicking_" + name + ".mp4");
+        java.nio.file.Files.copy(out.toPath(), kept.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        out.delete();
+        return kept;
+    }
+
+    private static long length(java.io.File f) throws Exception {
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            r.setDataSource(f.getAbsolutePath());
+            return Long.parseLong(r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+        } finally { r.release(); }
+    }
+
+    /**
+     * Something moving, very slow, then very fast, then slow again, blending from one into the next (the fast clip is shorter
+     * than the blend asks for), keys and a title over them: the film shows what the paused preview shows.
+     */
+    @Test public void pictureAtEverySpeed() throws Exception { pictures(false); }
+    @Test public void pictureAtEverySpeedOverlapping() throws Exception { pictures(true); }
+
+    private static void pictures(boolean overlap) throws Exception {
+        android.content.Context app = MotionEmu.ins().getTargetContext();
+        java.io.File film = new java.io.File(app.getCacheDir(), "TEST_moving.mp4");
+        if (!film.isFile()) MotionFootageTransitionTest.film(film, 640, 360, 120);
+        FaditorProject p = new FaditorProject("TEST-speeds-" + overlap);
+        Timeline tl = p.getTimeline();
+        float[] speeds = {0.25f, 10f, 0.5f, 4f};
+        for (float s : speeds) {
+            com.fadcam.ui.faditor.model.Clip c = filmed(film);
+            if (s == 0.25f) c.setOutPointMs(1000);
+            if (s == 0.5f) c.setOutPointMs(2000);
+            c.setSpeedMultiplier(s);
+            c.setAudioMuted(true);
+            tl.addClip(c);
+        }
+        tl.getClip(2).addOrUpdateOpacityKeyframe(0, 0.2f);
+        tl.getClip(2).addOrUpdateOpacityKeyframe(3000, 1f);
+        tl.setClipsOverlapAtTransitions(overlap);
+        tl.addTransition(new com.fadcam.ui.faditor.model.Transition(com.fadcam.ui.faditor.model.Transition.Type.CROSS_DISSOLVE, 600, 0));
+        tl.addTransition(new com.fadcam.ui.faditor.model.Transition(com.fadcam.ui.faditor.model.Transition.Type.CROSS_DISSOLVE, 400, 2));
+        com.fadcam.ui.faditor.model.TextOverlayItem o = new com.fadcam.ui.faditor.model.TextOverlayItem("FAST", 0xFFFFFFFF, 0.5f, 0.8f, 0.1f, 0f);
+        o.setTimeRange(tl.getClipStartMs(1), tl.getClipStartMs(2) + 1000);
+        o.setLayerId("words");
+        tl.addTextOverlay(o);
+        java.io.File dir = MotionEmu.dir("speeds-" + overlap), out = KeyframesFilmTest.export(app, p);
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        java.util.List<String> bad = new ArrayList<>();
+        try {
+            r.setDataSource(out.getAbsolutePath());
+            long is = length(out), total = tl.getTotalDurationMs();
+            MotionEmu.log("INFO  speeds " + overlap + ": film " + is + " ms, timeline " + total);
+            if (overlap && Math.abs(is - total) > 150) bad.add("film " + is + " ms, timeline " + total);
+            long[] at = {900, 3000, tl.getClipStartMs(1) + 100, tl.getClipStartMs(1) + 300, tl.getClipStartMs(2) + 700, tl.getClipStartMs(2) + 2500, tl.getClipStartMs(3) + 600};
+            for (long ms : at) {
+                android.graphics.Bitmap f = r.getFrameAtTime((ms + (overlap ? 0 : is - total)) * 1000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
+                if (f == null) { bad.add("no frame at " + ms); continue; }
+                f = MotionOrderParityTest.small(f);
+                android.graphics.Bitmap v = MotionOrderParityTest.pausedPreview(app, p, ms);
+                MotionEmu.save(f, new java.io.File(dir, ms + "-film.png"));
+                MotionEmu.save(v, new java.io.File(dir, ms + "-preview.png"));
+                double x = MotionFootageTransitionTest.differs(v, f);
+                MotionEmu.log((x > 0.06 ? "FAIL  " : "OK    ") + "speeds " + overlap + " at " + ms + ": " + Math.round(x * 1000) / 10.0 + " % differs");
+                if (x > 0.06) bad.add(ms + ": " + Math.round(x * 100) + " %");
+            }
+        } finally {
+            r.release();
+            out.delete();
+        }
+        assertTrue("speeds " + overlap + ": " + bad, bad.isEmpty());
+    }
+
     private static com.fadcam.ui.faditor.model.Clip filmed(java.io.File f) {
         com.fadcam.ui.faditor.model.Clip c = new com.fadcam.ui.faditor.model.Clip(android.net.Uri.fromFile(f), 4000);
         c.setInPointMs(0);

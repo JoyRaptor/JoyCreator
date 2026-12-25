@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -141,7 +142,7 @@ public class DigitalForensicsEventRecorder {
         if (mediaUri == null || mediaUri.isEmpty() || detections == null || detections.isEmpty()) {
             return;
         }
-        final long filmMs = filmClock.at(mediaUri, Math.max(0L, timelineMs));
+        final MomentRules.Spot spot = filmClock.at(mediaUri, Math.max(0L, timelineMs));
         String captureScope = prefs.getDfCaptureScope();
         float frameBestPerson = 0f;
         for (EfficientDetLite1Detector.DetectionResult detection : detections) {
@@ -186,8 +187,8 @@ public class DigitalForensicsEventRecorder {
             return;
         }
         ioExecutor.submit(() -> handleDetections(
-                mediaUri,
-                filmMs,
+                spot.film,
+                spot.ms,
                 stable,
                 snapshotJpeg,
                 frontCamera,
@@ -199,10 +200,48 @@ public class DigitalForensicsEventRecorder {
 
     /**
      * The take goes on in a next file, begun at {@code timelineMs} of the take. Without this call the file is taken to begin where
-     * something was last seen before it.
+     * something was last seen before it. The file has its name only a moment after the cut; what was seen in between was put down
+     * for the file before, and is moved now.
      */
     public void onNextFile(@Nullable String mediaUri, long timelineMs) {
-        if (mediaUri != null && !mediaUri.isEmpty()) filmClock.nextFile(mediaUri, timelineMs);
+        if (mediaUri == null || mediaUri.isEmpty()) return;
+        MomentRules.Spot cut = filmClock.nextFile(mediaUri, timelineMs);
+        if (cut == null) return;
+        ioExecutor.submit(() -> {
+            try {
+                afterTheCut(cut, mediaUri);
+            } catch (RuntimeException e) {          // a full phone: they stay where they are
+                FLog.w(TAG, "What was seen after the cut could not be moved to its file", e);
+            }
+        });
+    }
+
+    private void afterTheCut(MomentRules.Spot cut, String nextUri) {
+        MediaAssetEntity was = mediaAssetDao.findByCurrentUri(cut.film);
+        if (was == null) return;
+        CutMoments cuts = new CutMoments(appContext, was.mediaUid, cut.ms);
+        if (!cuts.any()) return;
+        String next = ensureMediaAsset(nextUri);
+        if (next == null) return;
+        films.add(next);
+        Map<String, CutMoments.Moved> moved = cuts.moveTo(next, nextUri, FOLLOWED);
+        for (java.util.Iterator<ActiveEvent> it = activeEvents.iterator(); it.hasNext(); ) {
+            ActiveEvent e = it.next();
+            CutMoments.Moved m = moved.get(e.eventUid);
+            if (m == null) continue;
+            if (!e.eventUid.equals(m.event.eventUid)) {         // it lies across the cut: its first part is written and over
+                FOLLOWED.remove(e.eventUid);
+                e.eventUid = m.event.eventUid;
+                e.firstSeenEpochMs = m.event.firstSeenEpochMs;
+                e.sampleCount = m.event.sampleCount;
+                e.snapshotCount = m.pictures;
+            }
+            e.mediaUid = next;
+            e.mediaUri = nextUri;
+            e.startMs = m.event.startMs;
+            e.lastSeenMs -= cut.ms;
+            e.lastSnapshotMs -= cut.ms;
+        }
     }
 
     public void onMotionStop(long timelineMs) {

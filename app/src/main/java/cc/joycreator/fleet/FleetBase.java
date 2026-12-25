@@ -99,16 +99,6 @@ public final class FleetBase implements FleetFinder.Listener {
         }
     }
 
-    public interface Joining {
-        /** Both phones show this number now; the other phone's owner decides. */
-        void onNumber(@NonNull String name, @NonNull String number);
-
-        void onJoined(@NonNull String name);
-
-        /** @param why closed, no, busy, late, full or away */
-        void onNot(@NonNull String why);
-    }
-
     private static FleetBase one;
 
     private final Context app;
@@ -123,7 +113,8 @@ public final class FleetBase implements FleetFinder.Listener {
     @Nullable private Listener listener;
     @Nullable private PhoneCamera mine;
     private boolean open, fetching;
-    private int beat, joinNumber;
+    private int beat;
+    @Nullable private FleetJoin joining;
 
     private FleetBase(Context c) {
         app = c.getApplicationContext();
@@ -212,49 +203,35 @@ public final class FleetBase implements FleetFinder.Listener {
     }
 
     /** Ask the phone at this number to join; its owner sees the same four figures and decides. */
-    public void join(@NonNull String host, int port, @NonNull Joining j) {
-        int me = ++joinNumber;
-        FleetLine line = new FleetLine(host, port, store.myId(), null);
-        talk.execute(() -> {
-            try {
-                FleetLine.Meeting m = line.meet(store.myName());
-                main.post(() -> {
-                    if (me == joinNumber) j.onNumber(m.name, m.number);
-                });
-                long until = SystemClock.elapsedRealtime() + 60_000L;
-                while (me == joinNumber && SystemClock.elapsedRealtime() < until) {
-                    SystemClock.sleep(700L);
-                    try {
-                        line.get("/fleet/about");
-                        main.post(() -> {
-                            if (me != joinNumber) return;
-                            j.onNumber(m.name, m.number);
-                            if (add(new FleetStore.Cam(m.id, m.name, m.secret, host, port))) j.onJoined(m.name);
-                            else j.onNot("full");
-                        });
-                        return;
-                    } catch (FleetLine.Refused r) {
-                        if (!r.waiting()) throw r;
-                    }
-                }
-                main.post(() -> {
-                    if (me == joinNumber) j.onNot("late");
-                });
-            } catch (FleetLine.Refused r) {
-                main.post(() -> {
-                    if (me == joinNumber) j.onNot(r.code == 409 ? "busy" : r.stranger() ? "no" : "closed");
-                });
-            } catch (IOException e) {
-                FLog.w(TAG, "join: " + e.getMessage());
-                main.post(() -> {
-                    if (me == joinNumber) j.onNot("away");
-                });
+    public void join(@NonNull String host, int port, @NonNull FleetJoin.Told told) {
+        stopJoining();
+        joining = new FleetJoin(new FleetLine(host, port, store.myId(), null), store.myName(), new FleetJoin.Clock() {
+            @Override
+            public long now() {
+                return SystemClock.elapsedRealtime();
             }
-        });
+
+            @Override
+            public void sleep(long ms) {
+                SystemClock.sleep(ms);
+            }
+        }, talk, main::post, FleetBase::nameIn,
+                (id, name, secret, h, p) -> add(new FleetStore.Cam(id, name, secret, h, p)), told);
+        joining.start();
     }
 
     public void stopJoining() {
-        joinNumber++;
+        if (joining != null) joining.stop();
+        joining = null;
+    }
+
+    @Nullable
+    private static String nameIn(byte[] about) {
+        try {
+            return new JSONObject(new String(about, StandardCharsets.UTF_8)).optString("name");
+        } catch (JSONException e) {
+            return null;
+        }
     }
 
     private boolean add(FleetStore.Cam c) {

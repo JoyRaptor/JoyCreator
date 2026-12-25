@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.." || exit 1
 S=app/src/main/java/cc/joycreator/fleet
 OUT=tools/jvm-harness/out-fleet.$$
 trap 'rm -rf "tools/jvm-harness/out-fleet.$$"' EXIT
-FILES="FleetKey.java FleetGuard.java FleetHost.java FleetLine.java SoundMatch.java AngleNames.java"
+FILES="FleetKey.java FleetGuard.java FleetHost.java FleetLine.java FleetJoin.java SoundMatch.java AngleNames.java"
 run() { # $1 = source dir
   rm -rf "$OUT/cls"; mkdir -p "$OUT/cls"
   javac -nowarn -encoding UTF-8 -d "$OUT/cls" $(for f in $FILES; do echo "$1/$f"; done) tools/jvm-harness/fleet/*.java 2>&1 | grep -v '^Note'

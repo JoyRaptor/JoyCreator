@@ -28,13 +28,10 @@ import com.google.gson.JsonSerializer;
 
 import java.io.File;
 import java.io.FileReader;
-import java.io.FilenameFilter;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -42,28 +39,19 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Handles JSON persistence for Faditor projects.
- *
- * <p>Projects are stored in app-internal storage at:
- * {@code files/faditor/projects/{projectId}/project.json}</p>
- *
- * <p>Uses Gson for serialization with custom adapters for {@link Uri},
- * {@link Clip}, and {@link FaditorProject} types.</p>
+ * Studio's projects as files, each a folder of its own under {@link #PROJECTS_DIR} in the app's own storage: the project
+ * itself ({@link #PROJECT_FILE}, with the save before it beside it), its undo steps, and the media it made.
  */
 public class ProjectStorage {
 
     private static final String TAG = "ProjectStorage";
     public static final String PROJECTS_DIR = "faditor/projects";
     public static final String PROJECT_FILE = "project.json";
+    private static final String UNNAMED = "Untitled";
 
-    @NonNull
-    private final File projectsRoot;
-
-    @NonNull
-    private final Gson gson;
-    
-    @NonNull
-    private final Context context;
+    @NonNull private final Context context;
+    @NonNull private final File projectsRoot;
+    @NonNull private final Gson gson = createGson();
 
     // Serial executor for disk writes. The JSON is serialized on the caller's
     // thread (so it reads a consistent project snapshot with no concurrent-
@@ -127,28 +115,13 @@ public class ProjectStorage {
         }
     }
 
-    /**
-     * Create a ProjectStorage instance.
-     *
-     * @param context application or activity context
-     */
     public ProjectStorage(@NonNull Context context) {
         this.context = context.getApplicationContext();
-        this.projectsRoot = new File(context.getFilesDir(), PROJECTS_DIR);
-        if (!projectsRoot.exists()) {
-            projectsRoot.mkdirs();
-        }
-        this.gson = createGson();
+        projectsRoot = new File(context.getFilesDir(), PROJECTS_DIR);
+        projectsRoot.mkdirs();
     }
 
-    // ── Public API ───────────────────────────────────────────────────
-
-    /**
-     * Save a project to disk. Creates or overwrites the project file.
-     *
-     * @param project the project to save
-     * @return true if successful, false otherwise
-     */
+    /** Writes the project now, on this thread. @return false when it is not on disk: refused, or the disk would not take it */
     public boolean save(@NonNull FaditorProject project) {
         // Downgrade guard (PLAN §4.1(2)): never overwrite a project written by a newer
         // build — doing so would silently drop the data we couldn't parse. Refuse & log.
@@ -425,12 +398,7 @@ public class ProjectStorage {
         return true;
     }
 
-    /**
-     * Load a project from disk by ID.
-     *
-     * @param projectId the project ID
-     * @return the loaded project, or null if not found or corrupt
-     */
+    /** The project, from its newest save that can be read; null when there is none. */
     @Nullable
     public FaditorProject load(@NonNull String projectId) {
         return loadFromDisk(projectId, true);
@@ -929,18 +897,12 @@ public class ProjectStorage {
         return base;
     }
 
-    /**
-     * List all saved projects, sorted by last modified (newest first).
-     *
-     * @return list of project summaries (lightweight — only metadata, no full load)
-     */
+    /** Every project there is, the one worked on last first: what a list shows, without opening them. */
     @NonNull
     public List<ProjectSummary> listProjects() {
         List<ProjectSummary> result = new ArrayList<>();
-
         File[] dirs = projectsRoot.listFiles(File::isDirectory);
         if (dirs == null) return result;
-
         for (File dir : dirs) {
             File file = new File(dir, PROJECT_FILE), bak = new File(dir, PROJECT_FILE + ".bak");
             if (!file.exists()) {
@@ -955,15 +917,14 @@ public class ProjectStorage {
             if (s != null) result.add(s);
         }
 
-        // Sort by lastModified descending
-        Collections.sort(result, (a, b) -> Long.compare(b.lastModified, a.lastModified));
+        result.sort((a, b) -> Long.compare(b.lastModified, a.lastModified));
         return result;
     }
 
     /** What can still be read of a damaged save: its name, when the cut came after it. */
     @NonNull
     private static ProjectSummary damagedSummary(@NonNull File dir, @NonNull File file) {
-        String name = "Untitled";
+        String name = UNNAMED;
         try (FileReader reader = new FileReader(file)) {
             char[] head = new char[4096];
             int n = Math.max(0, reader.read(head));
@@ -983,17 +944,10 @@ public class ProjectStorage {
             try (FileReader reader = new FileReader(file)) {
                 JsonObject json = gson.fromJson(reader, JsonObject.class);
                 if (json == null) return null;
-
                 String id = json.has("id") ? json.get("id").getAsString() : dir.getName();
-                String name = hasValue(json, "name") ? json.get("name").getAsString() : "Untitled";
-                long lastModified = hasValue(json, "lastModified")
-                        ? json.get("lastModified").getAsLong()
-                        : file.lastModified();
-                long createdAt = json.has("createdAt")
-                        ? json.get("createdAt").getAsLong()
-                        : lastModified;
-
-                // Get video URI from first clip (for thumbnail in future)
+                String name = hasValue(json, "name") ? json.get("name").getAsString() : UNNAMED;
+                long changed = hasValue(json, "lastModified") ? json.get("lastModified").getAsLong() : file.lastModified();
+                long made = json.has("createdAt") ? json.get("createdAt").getAsLong() : changed;
                 String videoUri = null;
                 // DR2-d (12-09): the cover is the first clip that is not the generated black spacer, else the
                 // first picture layer (ProjectCover), so a blank audio project with a picture shows the picture.
@@ -1022,7 +976,7 @@ public class ProjectStorage {
                     }
                 }
 
-                return new ProjectSummary(id, name, createdAt, lastModified, videoUri,
+                return new ProjectSummary(id, name, made, changed, videoUri,
                         ProjectCover.pick(clipUris, pictureUris));
             } catch (Exception e) {
                 FLog.w(TAG, "Damaged save: " + dir.getName() + "/" + file.getName(), e);
@@ -1031,13 +985,12 @@ public class ProjectStorage {
     }
 
     /**
-     * Delete a saved project.
-     * Also cleans up any cached remuxed files for clips in this project.
+     * Takes a project away: into the Joy Creator folder's Trash, where it can be fetched back from for 30 days, when
+     * there is such a folder. The seekable copies of its recordings ({@code faditor/remuxed}) stay: another project may
+     * play the same recording, and they go by themselves when nobody has used them for a while.
      *
-     * @param projectId the project ID to delete
-     * @return true if deleted, false otherwise (with a Joy Creator folder: also when the project and
-     *         every picture, clip and sound that lives only inside the app could not first be copied
-     *         there, because then it could not be put back from Trash)
+     * @return false when it is still there; with a Joy Creator folder also when the project and every picture, clip and
+     *         sound that lives only inside the app could not first be copied there, because it could not be put back then
      */
     public boolean delete(@NonNull String projectId) {
         if (!getProjectDir(projectId).exists()) return false;
@@ -1052,73 +1005,15 @@ public class ProjectStorage {
             return false;
         }
 
-        // Try to load the project to get clip info for cache cleanup
-        FaditorProject project = null;
-        try {
-            project = load(projectId);
-        } catch (Exception e) {
-            FLog.w(TAG, "Could not load project for cache cleanup: " + projectId, e);
-        }
-        
-        // Clean up cache files for all clips in this project
-        if (project != null && project.getTimeline() != null) {
-            Timeline timeline = project.getTimeline();
-            
-            // Clean cache for video clips
-            for (int i = 0; i < timeline.getClipCount(); i++) {
-                Clip clip = timeline.getClip(i);
-                if (clip != null) {
-                    android.net.Uri sourceUri = clip.getSourceUri();
-                    if (sourceUri != null) {
-                        // Extract filename from URI to use as cache prefix
-                        String filename = extractFilename(sourceUri.toString());
-                        if (filename != null) {
-                            String baseName = filename.substring(0, Math.max(filename.lastIndexOf('.'), filename.length()));
-                            com.fadcam.playback.FragmentedMp4Remuxer remuxer =
-                                    new com.fadcam.playback.FragmentedMp4Remuxer(context);
-                            int deleted = remuxer.deleteCacheForPrefix(baseName);
-                            if (deleted > 0) {
-                                FLog.d(TAG, "Cleared " + deleted + " cache files for clip: " + filename);
-                            }
-                        }
-                    }
-                }
-            }
-            
-            // Clean cache for audio clips
-            List<AudioClip> audioClips = timeline.getAudioClips();
-            if (audioClips != null) {
-                for (AudioClip audioClip : audioClips) {
-                    if (audioClip != null && audioClip.getSourceUri() != null) {
-                        String filename = extractFilename(audioClip.getSourceUri().toString());
-                        if (filename != null) {
-                            String baseName = filename.substring(0, Math.max(filename.lastIndexOf('.'), filename.length()));
-                            com.fadcam.playback.FragmentedMp4Remuxer remuxer =
-                                    new com.fadcam.playback.FragmentedMp4Remuxer(context);
-                            int deleted = remuxer.deleteCacheForPrefix(baseName);
-                            if (deleted > 0) {
-                                FLog.d(TAG, "Cleared " + deleted + " cache files for audio: " + filename);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        
-        // Now delete the project directory
         File dir = getProjectDir(projectId);
-        if (!dir.exists()) return false;
-
         // The copy in the user's Joy Creator folder goes to its Trash, restorable for 30 days.
         com.fadcam.joyfolder.studio.StudioMirror.onProjectDeleted(context, projectId);
 
         // Delete everything in the directory, subfolders included (assets/, media/, backups/…).
         // Deleting only the top-level files left every subfolder, and the media in it, on disk forever.
-        boolean deleted = deleteTree(dir);
-        if (deleted) {
-            FLog.i(TAG, "Project deleted: " + projectId);
-        }
-        return deleted;
+        boolean gone = deleteTree(dir);
+        if (gone) FLog.i(TAG, "Project deleted: " + projectId);
+        return gone;
     }
 
     private static boolean deleteTree(@NonNull File file) {
@@ -1126,41 +1021,7 @@ public class ProjectStorage {
         if (kids != null) for (File k : kids) deleteTree(k);
         return file.delete();
     }
-    
-    /**
-     * Extract filename from a URI (file path or content URI).
-     *
-     * @param uri the URI string
-     * @return the filename, or null if extraction failed
-     */
-    @Nullable
-    private String extractFilename(@NonNull String uri) {
-        try {
-            if (uri.startsWith("file://")) {
-                uri = uri.substring(7);  // Remove "file://" prefix
-            } else if (uri.startsWith("content://")) {
-                // For content URIs, try to extract the last path segment
-                int lastSlash = uri.lastIndexOf('/');
-                if (lastSlash >= 0) {
-                    return uri.substring(lastSlash + 1);
-                }
-                return null;
-            }
-            
-            int lastSlash = uri.lastIndexOf('/');
-            if (lastSlash >= 0) {
-                return uri.substring(lastSlash + 1);
-            }
-            return uri;
-        } catch (Exception e) {
-            FLog.w(TAG, "Could not extract filename from URI: " + uri, e);
-            return null;
-        }
-    }
 
-    /**
-     * Check if a project exists on disk.
-     */
     public boolean exists(@NonNull String projectId) {
         File dir = getProjectDir(projectId);
         return new File(dir, PROJECT_FILE).exists() || new File(dir, PROJECT_FILE + ".bak").exists();   // load opens either
@@ -1172,27 +1033,11 @@ public class ProjectStorage {
         return new File(dir, PROJECT_FILE).exists() || new File(dir, PROJECT_FILE + ".bak").exists();
     }
 
-    // ── Serialization helpers (for snapshot capture) ─────────────────
+    // ── a project as text: what an undo step keeps ──
 
-    /**
-     * Serialize a project to a JSON string.
-     * Used by UndoManager's SnapshotRestorer to capture project state.
-     *
-     * @param project the project to serialize
-     * @return JSON string representation
-     */
-    @NonNull
-    public String toJson(@NonNull FaditorProject project) {
-        return gson.toJson(project);
-    }
+    @NonNull public String toJson(@NonNull FaditorProject project) { return gson.toJson(project); }
 
-    /**
-     * Deserialize a project from a JSON string.
-     * Used by UndoManager's SnapshotRestorer to restore project state.
-     *
-     * @param json the JSON string to parse
-     * @return the deserialized project, or null if parsing fails
-     */
+    /** The project a step kept, or null when it cannot be read. */
     @Nullable
     public FaditorProject fromJson(@NonNull String json) {
         try {
@@ -1234,21 +1079,12 @@ public class ProjectStorage {
         }
     }
 
-    // ── Undo history persistence ─────────────────────────────────────
+    // ── the undo steps, saved with the project ──
 
     private static final String UNDO_HISTORY_FILE = "undo_history.json";
 
-    /**
-     * Save undo history alongside the project.
-     * Each entry stores a description and a project JSON snapshot.
-     *
-     * @param projectId the project ID
-     * @param descriptions list of action descriptions (oldest first)
-     * @param snapshots    list of project JSON snapshots (oldest first)
-     * @return true if saved successfully
-     */
-    public boolean saveUndoHistory(@NonNull String projectId,
-                                   @NonNull List<String> descriptions,
+    /** What each step was called, and the project as it was before it; the oldest first in both. */
+    public boolean saveUndoHistory(@NonNull String projectId, @NonNull List<String> descriptions,
                                    @NonNull List<String> snapshots) {
         return saveUndoHistory(projectId, descriptions, snapshots, Collections.emptyList());
     }
@@ -1297,14 +1133,8 @@ public class ProjectStorage {
     private final java.util.concurrent.atomic.AtomicReference<Runnable> pendingUndoHistoryWrite =
             new java.util.concurrent.atomic.AtomicReference<>();
 
-    /**
-     * Async variant of {@link #saveUndoHistory}: the disk write runs on the
-     * background serial executor. Only the list references are copied on the
-     * caller thread (snapshot strings are immutable), so the caller pays
-     * near-zero cost.
-     */
-    public void saveUndoHistoryAsync(@NonNull String projectId,
-                                     @NonNull List<String> descriptions,
+    /** The same, written later on the writer's thread; the lists may be changed as soon as this returns. */
+    public void saveUndoHistoryAsync(@NonNull String projectId, @NonNull List<String> descriptions,
                                      @NonNull List<String> snapshots) {
         saveUndoHistoryAsync(projectId, descriptions, snapshots, Collections.emptyList());
     }
@@ -1368,9 +1198,7 @@ public class ProjectStorage {
                         out, java.nio.charset.StandardCharsets.UTF_8), 64 * 1024))) {
             writer.beginArray();
             for (int i = 0; i < count; i++) {
-                writer.beginObject();
-                writer.name("description").value(descriptions.get(i));
-                writer.name("snapshot").value(snapshots.get(i));
+                writer.beginObject().name("description").value(descriptions.get(i)).name("snapshot").value(snapshots.get(i));
                 // Written only when true: absent means user-authored, which is exactly what
                 // every pre-existing sidecar contains.
                 if (i < aiFlags.size() && Boolean.TRUE.equals(aiFlags.get(i))) {
@@ -1407,16 +1235,8 @@ public class ProjectStorage {
         return true;
     }
 
-    /**
-     * Load undo history for a project.
-     *
-     * @param projectId the project ID
-     * @param outDescriptions output list populated with descriptions (oldest first)
-     * @param outSnapshots    output list populated with snapshots (oldest first)
-     * @return true if loaded successfully, false if no history or error
-     */
-    public boolean loadUndoHistory(@NonNull String projectId,
-                                   @NonNull List<String> outDescriptions,
+    /** Fills the lists, as {@link #saveUndoHistory} was given them. @return whether there was any step */
+    public boolean loadUndoHistory(@NonNull String projectId, @NonNull List<String> outDescriptions,
                                    @NonNull List<String> outSnapshots) {
         return loadUndoHistory(projectId, outDescriptions, outSnapshots, new ArrayList<>());
     }
@@ -1436,21 +1256,14 @@ public class ProjectStorage {
                                    @NonNull List<Boolean> outAiFlags,
                                    @NonNull List<RedoStep> outRedo) {
         File file = new File(getProjectDir(projectId), UNDO_HISTORY_FILE);
-        if (!file.exists()) {
-            FLog.d(TAG, "No undo history found for: " + projectId);
-            return false;
-        }
-
+        if (!file.exists()) return false;
         try (FileReader reader = new FileReader(file)) {
-            JsonArray historyArray = gson.fromJson(reader, JsonArray.class);
-            if (historyArray == null) return false;
-
-            for (int i = 0; i < historyArray.size(); i++) {
-                JsonObject entry = historyArray.get(i).getAsJsonObject();
-                String desc = hasValue(entry, "description")
-                        ? entry.get("description").getAsString() : "Unknown";
-                String snap = hasValue(entry, "snapshot")
-                        ? entry.get("snapshot").getAsString() : null;
+            JsonArray steps = gson.fromJson(reader, JsonArray.class);
+            if (steps == null) return false;
+            for (JsonElement step : steps) {
+                JsonObject entry = step.getAsJsonObject();
+                String desc = hasValue(entry, "description") ? entry.get("description").getAsString() : "Unknown";
+                String snap = hasValue(entry, "snapshot") ? entry.get("snapshot").getAsString() : null;
                 boolean ai = hasValue(entry, "ai") && entry.get("ai").getAsBoolean();
                 if (snap != null) {
                     outDescriptions.add(desc);
@@ -1470,12 +1283,7 @@ public class ProjectStorage {
         }
     }
 
-    // ── Internal ─────────────────────────────────────────────────────
-
-    @NonNull
-    private File getProjectDir(@NonNull String projectId) {
-        return new File(projectsRoot, projectId);
-    }
+    @NonNull private File getProjectDir(@NonNull String projectId) { return new File(projectsRoot, projectId); }
 
     /** A project's own folder (P070: Joybot's kept chat sits there, so it goes wherever the project goes). */
     @NonNull
@@ -1505,7 +1313,7 @@ public class ProjectStorage {
      * so the project bundle is portable; everything else is stored verbatim.
      */
     @Nullable
-    private String toStorageUri(@NonNull File projectDir, @Nullable String uriStr) {
+    static String toStorageUri(@NonNull File projectDir, @Nullable String uriStr) {
         if (uriStr == null) return null;
         if (uriStr.startsWith("file://")) {
             String path = Uri.parse(uriStr).getPath();
@@ -1526,7 +1334,7 @@ public class ProjectStorage {
      * everything else is parsed verbatim.
      */
     @NonNull
-    private Uri fromStorageUri(@NonNull File projectDir, @NonNull String stored) {
+    static Uri fromStorageUri(@NonNull File projectDir, @NonNull String stored) {
         if (stored.startsWith(PROJECT_URI_PREFIX)) {
             String rel = stored.substring(PROJECT_URI_PREFIX.length());
             return Uri.fromFile(new File(projectDir, rel));
@@ -1536,38 +1344,24 @@ public class ProjectStorage {
 
     @NonNull
     private Gson createGson() {
-        return new GsonBuilder()
-                .registerTypeAdapter(Uri.class, new UriAdapter())
+        return new GsonBuilder().registerTypeAdapter(Uri.class, new UriAdapter())
                 .registerTypeAdapter(FaditorProject.class, new ProjectSerializer())
                 .registerTypeAdapter(FaditorProject.class, new ProjectDeserializer())
-                .setPrettyPrinting()
-                .create();
+                .setPrettyPrinting().create();
     }
 
-    // ── Gson adapters ────────────────────────────────────────────────
-
-    /**
-     * Serializes/deserializes Android Uri as a plain string.
-     */
-    private static class UriAdapter
-            implements JsonSerializer<Uri>, JsonDeserializer<Uri> {
-
-        @Override
-        public JsonElement serialize(Uri src, Type typeOfSrc,
-                                     JsonSerializationContext context) {
-            return context.serialize(src.toString());
+    private static class UriAdapter implements JsonSerializer<Uri>, JsonDeserializer<Uri> {
+        @Override public JsonElement serialize(Uri uri, Type type, JsonSerializationContext context) {
+            return context.serialize(uri.toString());
         }
-
-        @Override
-        public Uri deserialize(JsonElement json, Type typeOfT,
-                               JsonDeserializationContext context) throws JsonParseException {
+        @Override public Uri deserialize(JsonElement json, Type type, JsonDeserializationContext context) {
             return Uri.parse(json.getAsString());
         }
     }
 
     /** Parse a JSON words array (keys t/s/e/x) into a Transcript. */
     @NonNull
-    private static com.fadcam.ui.faditor.transcript.Transcript parseWordsArray(
+    static com.fadcam.ui.faditor.transcript.Transcript parseWordsArray(
             @NonNull JsonArray wordsArr) {
         com.fadcam.ui.faditor.transcript.Transcript tr =
                 new com.fadcam.ui.faditor.transcript.Transcript();
@@ -2161,7 +1955,7 @@ public class ProjectStorage {
     }
 
     /** AUD-1 (E1) / AUD-1b: the channel choice and pan keys of a sound clip or a clip's sound; omitted when Both / flat. */
-    private static void writePanShape(@NonNull JsonObject json, @NonNull com.fadcam.ui.faditor.model.AudioParams a) {
+    static void writePanShape(@NonNull JsonObject json, @NonNull com.fadcam.ui.faditor.model.AudioParams a) {
         if (a.getChannelMode() != com.fadcam.ui.faditor.model.PanShape.BOTH) json.addProperty("channelMode", a.getChannelMode());
         if (!a.hasPanKeys()) return;
         JsonArray pk = new JsonArray();
@@ -2175,7 +1969,7 @@ public class ProjectStorage {
     }
 
     /** Reads what {@link #writePanShape} wrote; unreadable keys leave the pan flat. */
-    private static void readPanShape(@NonNull JsonObject json, @NonNull com.fadcam.ui.faditor.model.AudioParams a) {
+    static void readPanShape(@NonNull JsonObject json, @NonNull com.fadcam.ui.faditor.model.AudioParams a) {
         if (hasValue(json, "channelMode")) a.setChannelMode(json.get("channelMode").getAsInt());
         if (!hasValue(json, "panKeys")) return;
         try {
@@ -2216,7 +2010,7 @@ public class ProjectStorage {
      * Preferred over an {@code optString/optFloat} family precisely because it does not
      * restructure working code — the diff stays reviewable line by line.
      */
-    private static boolean hasValue(@NonNull JsonObject o, @NonNull String key) {
+    static boolean hasValue(@NonNull JsonObject o, @NonNull String key) {
         return o.has(key) && !o.get(key).isJsonNull();
     }
 
@@ -2842,9 +2636,6 @@ public class ProjectStorage {
     }
 
     /**
-     * Custom serializer for FaditorProject (flattens nested objects).
-     */
-    /**
      * Whether pooling transcripts would actually save anything for {@code src}: true when some
      * {@link com.fadcam.ui.faditor.transcript.NamedTranscript} INSTANCE is carried by more than
      * one owner (clip, overlay clip or audio clip). That is precisely the duplication the pool
@@ -2883,6 +2674,7 @@ public class ProjectStorage {
         return false;
     }
 
+    /** The project as its file has it. What the timeline holds is written type by type; a sound by {@link SavedSound}. */
     private class ProjectSerializer implements JsonSerializer<FaditorProject> {
         @Override
         public JsonElement serialize(FaditorProject src, Type typeOfSrc,
@@ -3016,150 +2808,11 @@ public class ProjectStorage {
                 timelineJson.add("pathItems", pathArray);
             }
 
-            // Serialize audio clips
-            JsonArray audioArray = new JsonArray();
-            for (AudioClip ac : src.getTimeline().getAudioClips()) {
-                JsonObject acJson = new JsonObject();
-                acJson.addProperty("id", ac.getId());
-                acJson.addProperty("sourceUri", toStorageUri(projectDir, ac.getSourceUri().toString()));
-                acJson.addProperty("sourceDurationMs", ac.getSourceDurationMs());
-                acJson.addProperty("inPointMs", ac.getInPointMs());
-                acJson.addProperty("outPointMs", ac.getOutPointMs());
-                acJson.addProperty("offsetMs", ac.getOffsetMs());
-                // M10 track-membership: which audio layer track this clip belongs to.
-                // Omitted (→ null on load) for the default/auto-migrated "audio" track,
-                // so an old-shaped or pre-M10 project's clips are indistinguishable from
-                // one explicitly on the default track (Timeline#getAudioTracks()).
-                if (ac.getLayerId() != null) acJson.addProperty("layerId", ac.getLayerId());
-                acJson.addProperty("volumeLevel", ac.getVolumeLevel());
-                // A5 stereo pan. This was MISSING: pan was a live, working control that was
-                // never written to disk, so every pan the user set was silently discarded on
-                // save. ProjectStorage hand-serializes every field -- nothing here is derived
-                // by reflection -- so a new model field that is not added HERE simply does not
-                // exist tomorrow. Found by diffing AudioClip's fields against this file's keys.
-                acJson.addProperty("pan", ac.getPan());
-                acJson.addProperty("muted", ac.isMuted());
-                // Per-clip speed. Omit-at-default: absent => 1.0, so every project saved
-                // before it stays byte-identical and loads unchanged.
-                if (ac.getSpeed() != 1.0f) {
-                    acJson.addProperty("speed", ac.getSpeed());
-                }
-                // Per-clip voice-chain opt-in. Omit-at-default: absent => false, so every
-                // project saved before it stays byte-identical. (A5's lesson above applies:
-                // a model field that is not added HERE simply does not exist tomorrow.)
-                if (ac.isVoiceFxEnabled()) {
-                    acJson.addProperty("voiceFx", true);
-                }
-                // Audio effect cards. Omit-when-empty: projects without them stay byte-identical.
-                if (ac.getAudioFx() != null && !ac.getAudioFx().isEmpty()) {
-                    acJson.add("audioFx", ac.getAudioFx().toJson());
-                }
-                acJson.addProperty("label", ac.getLabel());
-                // Serialize waveform as int array
-                int[] waveform = ac.getWaveform();
-                if (waveform != null) {
-                    JsonArray wfArray = new JsonArray();
-                    for (int val : waveform) {
-                        wfArray.add(val);
-                    }
-                    acJson.add("waveform", wfArray);
-                }
-                // Serialize volume automation keyframes (the blue envelope)
-                if (ac.hasVolumeKeyframes()) {
-                    JsonArray kfArr = new JsonArray();
-                    for (AudioClip.VolumeKeyframe kf : ac.getVolumeKeyframes()) {
-                        JsonObject kfJson = new JsonObject();
-                        kfJson.addProperty("t", kf.timeMs);
-                        kfJson.addProperty("v", kf.volume);
-                        kfArr.add(kfJson);
-                    }
-                    acJson.add("volumeKeyframes", kfArr);
-                    // B1.Q: absent = legacy ABSOLUTE gains (pre-multiplier projects);
-                    // present = multipliers over volumeLevel, no migration on load.
-                    if (ac.isEnvelopeMultiplier()) {
-                        acJson.addProperty("envMul", true);
-                    }
-                }
-                // C2.U baked-source bookkeeping — omit-at-null, tolerant on read.
-                if (ac.getBakedFromUri() != null) {
-                    acJson.addProperty("bakedFromUri", ac.getBakedFromUri());
-                    acJson.addProperty("bakedFromFile", ac.getBakedFromFile());
-                }
-                // AUD-1 (E1): channel choice and pan keys; omitted when Both / flat.
-                writePanShape(acJson, ac);
-                // AUD-1 clean-up card: a parked (switched Off) processed file and its name; omit-at-null.
-                if (ac.getParkedBakeFile() != null) acJson.addProperty("parkedBakeFile", ac.getParkedBakeFile());
-                if (ac.getBakeKind() != null) acJson.addProperty("bakeKind", ac.getBakeKind());
-                // Serialize transcripts + caption settings
-                if (ac.hasTranscript()) {
-                    JsonArray versionsArr = new JsonArray();
-                    for (com.fadcam.ui.faditor.transcript.NamedTranscript nt : ac.getTranscripts()) {
-                        if (transcriptPool != null) {
-                            versionsArr.add(transcriptPool.intern(nt));
-                        } else {
-                            versionsArr.add(
-                                    com.fadcam.ui.faditor.transcript.TranscriptPoolCodec
-                                            .serializeVersion(nt));
-                        }
-                    }
-                    acJson.add(transcriptPool != null
-                                    ? com.fadcam.ui.faditor.transcript.TranscriptPoolCodec.REFS_KEY
-                                    : com.fadcam.ui.faditor.transcript.TranscriptPoolCodec.INLINE_KEY,
-                            versionsArr);
-                    acJson.addProperty("activeTranscript", ac.getActiveTranscriptIndex());
-                }
-                acJson.addProperty("captionsEnabled", ac.isCaptionsEnabled());
-                acJson.addProperty("captionStyleId", ac.getCaptionStyleId());
-                acJson.addProperty("captionCenterX", ac.getCaptionCenterX());
-                acJson.addProperty("captionCenterY", ac.getCaptionCenterY());
-                // Audit 2.2: the clip serializer has written this since captions landed;
-                // the audio one never did, so an audio caption's size survived into the
-                // EXPORT (which reads the model) but reverted to 0.060 on the next load.
-                acJson.addProperty("captionSizeFraction", ac.getCaptionSizeFraction());
-                // Caption text animation on an AUDIO clip (SPEC_TEXT_ANIMATION). Same four
-                // keys the clip serializer writes; absent in older projects, which read back
-                // as the "NONE" default and render exactly as they did.
-                acJson.addProperty("captionAnimPreset", ac.getCaptionAnimPreset());
-                acJson.addProperty("captionAnimGranularity", ac.getCaptionAnimGranularity());
-                acJson.addProperty("captionAnimInPct", ac.getCaptionAnimInPct());
-                acJson.addProperty("captionAnimOutPct", ac.getCaptionAnimOutPct());
-                if (!ac.getCaptionBindings().isEmpty()) {
-                    JsonArray bindingsArr = new JsonArray();
-                    for (AudioClip.CaptionBinding b : ac.getCaptionBindings()) {
-                        JsonObject bj = new JsonObject();
-                        bj.addProperty("transcriptId", b.transcriptId);
-                        bj.addProperty("styleId", b.styleId);
-                        bj.addProperty("enabled", b.enabled);
-                        bj.addProperty("centerX", b.centerX);
-                        bj.addProperty("centerY", b.centerY);
-                        bj.addProperty("sizeFraction", b.sizeFraction);
-                        bj.addProperty("label", b.label);
-                        if (b.fadeInMs != 0) bj.addProperty("fadeInMs", b.fadeInMs);
-                        if (b.fadeOutMs != 0) bj.addProperty("fadeOutMs", b.fadeOutMs);
-                        if (b.boxWidthFraction != 0.9f) bj.addProperty("boxW", b.boxWidthFraction);
-                if (b.anchor != 0) bj.addProperty("anchor", b.anchor);
-                if (b.justify != 0) bj.addProperty("justify", b.justify);
-                        bindingsArr.add(bj);
-                    }
-                    acJson.add("captionBindings", bindingsArr);
-                }
-                // §4.5 per-object lock (write-if-true; audio's eye = its existing mute).
-                if (ac.isLocked()) acJson.addProperty("objLocked", true);
-                if (ac.isFreeOfFilm()) acJson.addProperty("freeOfFilm", true);
-                // D10: struck-word cuts — HAND-serialized, not gson. Omit-at-default.
-                if (!ac.getRemovedSpans().isEmpty()) {
-                    JsonArray spans = new JsonArray();
-                    for (long[] s : ac.getRemovedSpans()) {
-                        JsonArray pair = new JsonArray();
-                        pair.add(s[0]);
-                        pair.add(s[1]);
-                        spans.add(pair);
-                    }
-                    acJson.add("removedSpans", spans);
-                }
-                audioArray.add(acJson);
+            JsonArray sounds = new JsonArray();
+            for (AudioClip sound : src.getTimeline().getAudioClips()) {
+                sounds.add(SavedSound.write(sound, projectDir, transcriptPool));
             }
-            timelineJson.add("audioClips", audioArray);
+            timelineJson.add("audioClips", sounds);
 
             // B2 cross-fades. HAND-serialized like everything else in this file — adding the
             // field to the model persists nothing (the lesson AudioClip.removedSpans cost us).
@@ -3858,35 +3511,49 @@ public class ProjectStorage {
                 json.add("avatarRigs", rigsArr);
             }
 
-            // Serialize canvas preset
             json.addProperty("canvasPreset", src.getCanvasPreset());
-
-            // Serialize pinned asset directory (schema v3+)
-            if (src.getPinnedAssetDir() != null) {
-                json.addProperty("pinnedAssetDir", src.getPinnedAssetDir());
-            }
+            if (src.getPinnedAssetDir() != null) json.addProperty("pinnedAssetDir", src.getPinnedAssetDir());
             if (!src.getAssetDirHistory().isEmpty()) {
-                JsonArray histArr = new JsonArray();
-                for (String s : src.getAssetDirHistory()) histArr.add(s);
-                json.add("assetDirHistory", histArr);
+                JsonArray folders = new JsonArray();
+                for (String folder : src.getAssetDirHistory()) folders.add(folder);
+                json.add("assetDirHistory", folders);
             }
-
-            // Serialize export settings
-            JsonObject exportJson = new JsonObject();
-            if (src.getExportSettings().isSurround51()) exportJson.addProperty("surround51", true);   // W1-P019
-            exportJson.addProperty("resolution", src.getExportSettings().getResolution().name());
-            exportJson.addProperty("quality", src.getExportSettings().getQuality().name());
-            exportJson.addProperty("format", src.getExportSettings().getFormat().name());
-            exportJson.addProperty("cleanAudio", src.getExportSettings().isCleanAudio());
-            json.add("exportSettings", exportJson);
-
+            json.add("exportSettings", writeExport(src.getExportSettings()));
             return json;
         }
     }
 
-    /**
-     * Custom deserializer for FaditorProject (rebuilds from flat JSON).
-     */
+    @NonNull
+    private static JsonObject writeExport(@NonNull ExportSettings e) {
+        JsonObject o = new JsonObject();
+        if (e.isSurround51()) o.addProperty("surround51", true);   // W1-P019
+        o.addProperty("resolution", e.getResolution().name());
+        o.addProperty("quality", e.getQuality().name());
+        o.addProperty("format", e.getFormat().name());
+        o.addProperty("cleanAudio", e.isCleanAudio());
+        return o;
+    }
+
+    private static void readExport(@NonNull JsonObject o, @NonNull ExportSettings e) {
+        if (hasValue(o, "surround51")) e.setSurround51(o.get("surround51").getAsBoolean());
+        e.setResolution(choice(o, "resolution", e.getResolution()));
+        e.setQuality(choice(o, "quality", e.getQuality()));
+        e.setFormat(choice(o, "format", e.getFormat()));
+        if (hasValue(o, "cleanAudio")) e.setCleanAudio(o.get("cleanAudio").getAsBoolean());
+    }
+
+    /** The choice saved under {@code key}; what it is already when there is none, or one this build does not know. */
+    @NonNull
+    private static <E extends Enum<E>> E choice(@NonNull JsonObject o, @NonNull String key, @NonNull E now) {
+        if (!hasValue(o, key)) return now;
+        try {
+            return Enum.valueOf(now.getDeclaringClass(), o.get(key).getAsString());
+        } catch (IllegalArgumentException unknown) {
+            return now;
+        }
+    }
+
+    /** A project from its file. A piece that cannot be read is left out and named to the person; the rest opens. */
     private class ProjectDeserializer implements JsonDeserializer<FaditorProject> {
         @Override
         public FaditorProject deserialize(JsonElement json, Type typeOfT,
@@ -3906,20 +3573,14 @@ public class ProjectStorage {
             File projectDir = projectIdForPaths != null
                     ? getProjectDir(projectIdForPaths) : projectsRoot;
 
-            // Restore schema version (defaults to 0 for very old projects)
-            int schemaVersion = hasValue(obj, "schemaVersion")
-                    ? obj.get("schemaVersion").getAsInt() : 0;
-
-            String name = hasValue(obj, "name") ? obj.get("name").getAsString() : "Untitled";
-
-            // Restore project with original ID and timestamps
+            // A very old file names no version at all.
+            int schemaVersion = hasValue(obj, "schemaVersion") ? obj.get("schemaVersion").getAsInt() : 0;
+            String name = hasValue(obj, "name") ? obj.get("name").getAsString() : UNNAMED;
             FaditorProject project;
             if (obj.has("id") && obj.has("createdAt")) {
-                String id = obj.get("id").getAsString();
-                long createdAt = obj.get("createdAt").getAsLong();
-                long lastModified = hasValue(obj, "lastModified")
-                        ? obj.get("lastModified").getAsLong() : createdAt;
-                project = new FaditorProject(id, name, createdAt, lastModified);
+                long made = obj.get("createdAt").getAsLong();
+                project = new FaditorProject(obj.get("id").getAsString(), name, made,
+                        hasValue(obj, "lastModified") ? obj.get("lastModified").getAsLong() : made);
             } else {
                 project = new FaditorProject(name);
             }
@@ -4081,220 +3742,15 @@ public class ProjectStorage {
                     }
                 }
                 if (hasValue(tl, "audioClips")) {
-                    JsonArray audioArr = tl.getAsJsonArray("audioClips");
-                    for (int i = 0; i < audioArr.size(); i++) {
-                      // Per-item fault tolerance (load-failure SHAPE fix).
-                      try {
-                        JsonObject acObj = audioArr.get(i).getAsJsonObject();
-                        Uri acUri = fromStorageUri(projectDir, acObj.get("sourceUri").getAsString());
-                        long acDuration = acObj.get("sourceDurationMs").getAsLong();
-                        // Keep the saved id (it was written but never read, so every load
-                        // re-minted all audio ids). A file with no id, or one repeating an id
-                        // already loaded, gets a fresh one: two clips must never share an id.
-                        String acId = hasValue(acObj, "id") ? acObj.get("id").getAsString() : null;
-                        if (acId != null) {
-                            for (AudioClip prior : project.getTimeline().getAudioClips()) {
-                                if (acId.equals(prior.getId())) { acId = null; break; }
-                            }
+                    JsonArray sounds = tl.getAsJsonArray("audioClips");
+                    Timeline into = project.getTimeline();
+                    for (int i = 0; i < sounds.size(); i++) {
+                        try {   // one that cannot be read is left out and named, never the whole project
+                            into.addAudioClip(SavedSound.read(sounds.get(i).getAsJsonObject(), projectDir, into.getAudioClips()), false);
+                        } catch (Exception ex) {
+                            FLog.e(TAG, "Skipping malformed audio clip #" + i, ex);
+                            project.addLoadSkip("Audio track #" + (i + 1));
                         }
-                        AudioClip ac = acId != null
-                                ? new AudioClip(acId, acUri, acDuration)
-                                : new AudioClip(acUri, acDuration);
-                        ac.setInPointMs(acObj.get("inPointMs").getAsLong());
-                        ac.setOutPointMs(acObj.get("outPointMs").getAsLong());
-                        if (hasValue(acObj, "offsetMs")) {
-                            ac.setOffsetMs(acObj.get("offsetMs").getAsLong());
-                        }
-                        if (hasValue(acObj, "layerId") && !acObj.get("layerId").isJsonNull()) {
-                            ac.setLayerId(acObj.get("layerId").getAsString()); // audit 1.3
-                        }
-                        if (hasValue(acObj, "volumeLevel")) {
-                            ac.setVolumeLevel(acObj.get("volumeLevel").getAsFloat());
-                        }
-                        // A5 pan. Absent in every project saved before this fix, and the
-                        // guard leaves those centred -- which is what they sounded like.
-                        if (hasValue(acObj, "pan")) {
-                            ac.setPan(acObj.get("pan").getAsFloat());
-                        }
-                        if (hasValue(acObj, "muted")) {
-                            ac.setMuted(acObj.get("muted").getAsBoolean());
-                        }
-                        // Per-clip speed — tolerant absence = 1.0 (every older project).
-                        if (hasValue(acObj, "speed")) {
-                            ac.setSpeed(acObj.get("speed").getAsFloat());
-                        }
-                        // Per-clip voice-chain opt-in — tolerant absence = false.
-                        if (hasValue(acObj, "voiceFx")) {
-                            ac.setVoiceFxEnabled(acObj.get("voiceFx").getAsBoolean());
-                        }
-                        if (hasValue(acObj, "audioFx") && acObj.get("audioFx").isJsonObject()) {
-                            com.fadcam.ui.faditor.audio.fx.AudioFxStack afx =
-                                    com.fadcam.ui.faditor.audio.fx.AudioFxStack.fromJson(
-                                            acObj.getAsJsonObject("audioFx"));
-                            if (!afx.isEmpty()) ac.setAudioFx(afx);
-                        }
-                        if (hasValue(acObj, "label")) {
-                            ac.setLabel(acObj.get("label").getAsString());
-                        }
-                        if (hasValue(acObj, "volumeKeyframes")) {
-                            JsonArray kfArr = acObj.getAsJsonArray("volumeKeyframes");
-                            List<AudioClip.VolumeKeyframe> kfs = new ArrayList<>();
-                            for (int j = 0; j < kfArr.size(); j++) {
-                                JsonObject kfObj = kfArr.get(j).getAsJsonObject();
-                                kfs.add(new AudioClip.VolumeKeyframe(
-                                        kfObj.get("t").getAsLong(),
-                                        kfObj.get("v").getAsFloat()));
-                            }
-                            ac.setVolumeKeyframes(kfs);
-                            // B1.Q migration: keys saved before the multiplier ruling are
-                            // ABSOLUTE — divide by this clip's level once, on load, so a
-                            // project saved yesterday does not come back quieter today.
-                            // (volumeLevel was read above, so the base is final here.)
-                            if (!acObj.has("envMul") || acObj.get("envMul").isJsonNull()
-                                    || !acObj.get("envMul").getAsBoolean()) {
-                                ac.setEnvelopeMultiplier(false);
-                                ac.migrateLegacyAbsoluteEnvelope();
-                            }
-                        }
-                        // C2.U baked-source bookkeeping — tolerant absence = original source.
-                        if (hasValue(acObj, "bakedFromUri")) {
-                            ac.setBakedFrom(acObj.get("bakedFromUri").getAsString(),
-                                    hasValue(acObj, "bakedFromFile")
-                                            ? acObj.get("bakedFromFile").getAsString() : null);
-                        }
-                        if (hasValue(acObj, "parkedBakeFile")) ac.setParkedBakeFile(acObj.get("parkedBakeFile").getAsString());
-                        readPanShape(acObj, ac);
-                        if (hasValue(acObj, "bakeKind")) ac.setBakeKind(acObj.get("bakeKind").getAsString());
-                        if (hasValue(acObj, "waveform")) {
-                            JsonArray wfArr = acObj.getAsJsonArray("waveform");
-                            int[] waveform = new int[wfArr.size()];
-                            for (int j = 0; j < wfArr.size(); j++) {
-                                waveform[j] = wfArr.get(j).getAsInt();
-                            }
-                            ac.setWaveform(waveform);
-                        }
-                        // Restore transcripts + caption settings
-                        if (hasValue(acObj, "transcripts")) {
-                            JsonArray versionsArr = acObj.getAsJsonArray("transcripts");
-                            for (int v = 0; v < versionsArr.size(); v++) {
-                                JsonObject vj = versionsArr.get(v).getAsJsonObject();
-                                com.fadcam.ui.faditor.transcript.Transcript tr =
-                                        parseWordsArray(vj.getAsJsonArray("words"));
-                                if (hasValue(vj, "chapters") && vj.get("chapters").isJsonObject()) {
-                                    com.google.gson.JsonObject ch = vj.getAsJsonObject("chapters");
-                                    for (java.util.Map.Entry<String, com.google.gson.JsonElement> e : ch.entrySet()) {
-                                        try { int k = Integer.parseInt(e.getKey()); if (e.getValue().isJsonPrimitive()) tr.chapterTitles.put(k, e.getValue().getAsString()); } catch (Exception ignored) {}
-                                    }
-                                }
-                                if (hasValue(vj, "speakers") && vj.get("speakers").isJsonObject()) {
-                                    com.google.gson.JsonObject sp = vj.getAsJsonObject("speakers");
-                                    for (java.util.Map.Entry<String, com.google.gson.JsonElement> e : sp.entrySet()) {
-                                        try { int k = Integer.parseInt(e.getKey()); if (e.getValue().isJsonPrimitive()) tr.paragraphSpeakers.put(k, e.getValue().getAsString()); } catch (Exception ignored) {}
-                                    }
-                                }
-                                String id = vj.has("id") ? vj.get("id").getAsString()
-                                        : java.util.UUID.randomUUID().toString();
-                                String label = hasValue(vj, "label") ? vj.get("label").getAsString()
-                                        : "Transcript";
-                                String engine = hasValue(vj, "engine") ? vj.get("engine").getAsString()
-                                        : "vosk";
-                                ac.addTranscript(
-                                        new com.fadcam.ui.faditor.transcript.NamedTranscript(
-                                                id, label, engine, tr));
-                            }
-                            if (hasValue(acObj, "activeTranscript")) {
-                                ac.setActiveTranscriptIndex(
-                                        acObj.get("activeTranscript").getAsInt());
-                            }
-                        }
-                        if (hasValue(acObj, "captionsEnabled")) {
-                            ac.setCaptionsEnabled(
-                                    acObj.get("captionsEnabled").getAsBoolean());
-                        }
-                        if (hasValue(acObj, "captionStyleId")) {
-                            ac.setCaptionStyleId(
-                                    acObj.get("captionStyleId").getAsString());
-                        }
-                        if (hasValue(acObj, "captionCenterX") && hasValue(acObj, "captionCenterY")) {
-                            ac.setCaptionCenter(
-                                    acObj.get("captionCenterX").getAsFloat(),
-                                    acObj.get("captionCenterY").getAsFloat());
-                        }
-                        // Audit 2.2. Tolerant like every other read: absent (every project
-                        // written before this) keeps AudioClip's 0.060f default, which is
-                        // exactly the value those projects were being reset to anyway.
-                        if (hasValue(acObj, "captionAnimPreset")) {
-                            ac.setCaptionAnimPreset(acObj.get("captionAnimPreset").getAsString());
-                        }
-                        if (hasValue(acObj, "captionAnimGranularity")) {
-                            ac.setCaptionAnimGranularity(acObj.get("captionAnimGranularity").getAsString());
-                        }
-                        if (hasValue(acObj, "captionAnimInPct") || hasValue(acObj, "captionAnimOutPct")) {
-                            ac.setCaptionAnimZones(
-                                    hasValue(acObj, "captionAnimInPct")
-                                            ? acObj.get("captionAnimInPct").getAsFloat() : 0f,
-                                    hasValue(acObj, "captionAnimOutPct")
-                                            ? acObj.get("captionAnimOutPct").getAsFloat() : 0f);
-                        }
-                        if (hasValue(acObj, "captionSizeFraction")) {
-                            ac.setCaptionSizeFraction(
-                                    acObj.get("captionSizeFraction").getAsFloat());
-                        }
-                        if (hasValue(acObj, "captionBindings")) {
-                            JsonArray arr = acObj.getAsJsonArray("captionBindings");
-                            java.util.List<AudioClip.CaptionBinding> bindings = new java.util.ArrayList<>();
-                            for (int ci = 0; ci < arr.size() && bindings.size() < AudioClip.MAX_CAPTION_BINDINGS; ci++) {
-                                JsonObject bj = arr.get(ci).getAsJsonObject();
-                                AudioClip.CaptionBinding b = new AudioClip.CaptionBinding();
-                                if (hasValue(bj, "transcriptId")) b.transcriptId = bj.get("transcriptId").getAsString();
-                                if (hasValue(bj, "styleId")) b.styleId = bj.get("styleId").getAsString();
-                                if (hasValue(bj, "enabled")) b.enabled = bj.get("enabled").getAsBoolean();
-                                if (hasValue(bj, "centerX")) b.centerX = bj.get("centerX").getAsFloat();
-                                if (hasValue(bj, "centerY")) b.centerY = bj.get("centerY").getAsFloat();
-                                if (hasValue(bj, "sizeFraction")) b.sizeFraction = bj.get("sizeFraction").getAsFloat();
-                                if (hasValue(bj, "label")) b.label = bj.get("label").getAsString();
-                                if (hasValue(bj, "fadeInMs")) b.fadeInMs = bj.get("fadeInMs").getAsLong();
-                                if (hasValue(bj, "fadeOutMs")) b.fadeOutMs = bj.get("fadeOutMs").getAsLong();
-                                if (hasValue(bj, "boxW")) b.boxWidthFraction = bj.get("boxW").getAsFloat();
-                                if (hasValue(bj, "anchor")) b.anchor = bj.get("anchor").getAsInt();
-                                if (hasValue(bj, "justify")) b.justify = bj.get("justify").getAsInt();
-                                bindings.add(b);
-                            }
-                            ac.setCaptionBindings(bindings);
-                        } else {
-                            int ai = ac.getActiveTranscriptIndex();
-                            java.util.List<com.fadcam.ui.faditor.transcript.NamedTranscript> tlist = ac.getTranscripts();
-                            if (ai >= 0 && ai < tlist.size()) {
-                                String tid = tlist.get(ai).id;
-                                String sid = hasValue(acObj, "captionStyleId") ? acObj.get("captionStyleId").getAsString() : "pop";
-                                boolean en = hasValue(acObj, "captionsEnabled") && acObj.get("captionsEnabled").getAsBoolean();
-                                float cx = hasValue(acObj, "captionCenterX") ? acObj.get("captionCenterX").getAsFloat() : 0.5f;
-                                float cy = hasValue(acObj, "captionCenterY") ? acObj.get("captionCenterY").getAsFloat() : 0.82f;
-                                float sz = hasValue(acObj, "captionSizeFraction") ? acObj.get("captionSizeFraction").getAsFloat() : 0.06f;
-                                AudioClip.CaptionBinding synth = new AudioClip.CaptionBinding(tid, sid, en, cx, cy, sz, "Captions");
-                                java.util.List<AudioClip.CaptionBinding> one = new java.util.ArrayList<>();
-                                one.add(synth);
-                                ac.setCaptionBindings(one);
-                            }
-                        }
-                        // §4.5 per-object lock (tolerant: absent = false).
-                        if (hasValue(acObj, "objLocked")) ac.setLocked(acObj.get("objLocked").getAsBoolean());
-                        if (hasValue(acObj, "freeOfFilm")) ac.setFreeOfFilm(acObj.get("freeOfFilm").getAsBoolean());
-                        // D10: tolerant absence — every existing project predates this field.
-                        if (hasValue(acObj, "removedSpans")) {
-                            JsonArray spans = acObj.getAsJsonArray("removedSpans");
-                            java.util.List<long[]> list = new java.util.ArrayList<>();
-                            for (int s = 0; s < spans.size(); s++) {
-                                JsonArray pair = spans.get(s).getAsJsonArray();
-                                list.add(new long[]{pair.get(0).getAsLong(), pair.get(1).getAsLong()});
-                            }
-                            ac.setRemovedSpans(list);
-                        }
-                        project.getTimeline().addAudioClip(ac, false);
-                      } catch (Exception ex) {
-                        FLog.e(TAG, "Skipping malformed audio clip #" + i, ex);
-                        project.addLoadSkip("Audio track #" + (i + 1));
-                      }
                     }
                 }
             }
@@ -5088,56 +4544,15 @@ public class ProjectStorage {
             // lifetime, matching ProjectStorage#mergeTrackFlagsIfStale's needs.
             project.getTimeline().snapshotBaselineTrackFlags();
 
-            // Restore canvas preset
-            if (hasValue(obj, "canvasPreset")) {
-                project.setCanvasPreset(obj.get("canvasPreset").getAsString());
-            }
-
-            // Restore pinned asset directory (schema v3+, safe defaults for older)
-            if (hasValue(obj, "pinnedAssetDir")) {
-                project.setPinnedAssetDir(obj.get("pinnedAssetDir").getAsString());
-            }
+            if (hasValue(obj, "canvasPreset")) project.setCanvasPreset(obj.get("canvasPreset").getAsString());
+            if (hasValue(obj, "pinnedAssetDir")) project.setPinnedAssetDir(obj.get("pinnedAssetDir").getAsString());
             if (hasValue(obj, "assetDirHistory")) {
+                List<String> folders = project.getAssetDirHistory();
                 for (JsonElement e : obj.getAsJsonArray("assetDirHistory")) {
-                    String s = e.getAsString();
-                    if (!project.getAssetDirHistory().contains(s)) {
-                        project.getAssetDirHistory().add(s);
-                    }
+                    if (!folders.contains(e.getAsString())) folders.add(e.getAsString());
                 }
             }
-
-            // Restore export settings
-            if (hasValue(obj, "exportSettings")) {
-                JsonObject expObj = obj.getAsJsonObject("exportSettings");
-                ExportSettings settings = project.getExportSettings();
-                if (hasValue(expObj, "surround51")) {   // W1-P019 5.1 surround export
-                    settings.setSurround51(expObj.get("surround51").getAsBoolean());
-                }
-                if (hasValue(expObj, "resolution")) {
-                    try {
-                        settings.setResolution(
-                                ExportSettings.Resolution.valueOf(
-                                        expObj.get("resolution").getAsString()));
-                    } catch (IllegalArgumentException ignored) { }
-                }
-                if (hasValue(expObj, "quality")) {
-                    try {
-                        settings.setQuality(
-                                ExportSettings.Quality.valueOf(
-                                        expObj.get("quality").getAsString()));
-                    } catch (IllegalArgumentException ignored) { }
-                }
-                if (hasValue(expObj, "format")) {
-                    try {
-                        settings.setFormat(
-                                ExportSettings.Format.valueOf(
-                                        expObj.get("format").getAsString()));
-                    } catch (IllegalArgumentException ignored) { }
-                }
-                if (hasValue(expObj, "cleanAudio")) {
-                    settings.setCleanAudio(expObj.get("cleanAudio").getAsBoolean());
-                }
-            }
+            if (hasValue(obj, "exportSettings")) readExport(obj.getAsJsonObject("exportSettings"), project.getExportSettings());
 
             // STU-7 step 3: the blur each object takes from an effect layer above it.
             com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
@@ -5158,43 +4573,24 @@ public class ProjectStorage {
         }
     }
 
-    // ── Project summary (lightweight) ────────────────────────────────
-
-    /**
-     * Lightweight summary of a saved project for list display.
-     * Avoids loading full project data.
-     */
+    /** What a list shows of a project, read without opening it. */
     public static class ProjectSummary {
-
-        @NonNull
-        public final String id;
-
-        @NonNull
-        public final String name;
-
-        public final long createdAt;
-
-        public final long lastModified;
-
-        /** First clip's video URI string (can be null). */
-        @Nullable
-        public final String videoUri;
-
+        @NonNull public final String id, name;
+        public final long createdAt, lastModified;
+        /** The film's first clip. */
+        @Nullable public final String videoUri;
         /**
          * The picture that stands for the project on the lobby and in the Library (can be null): the first clip
          * that is not the generated black spacer, else the first picture layer ({@link ProjectCover}).
          */
-        @Nullable
-        public final String coverUri;
+        @Nullable public final String coverUri;
 
-        public ProjectSummary(@NonNull String id, @NonNull String name,
-                              long createdAt, long lastModified,
+        public ProjectSummary(@NonNull String id, @NonNull String name, long createdAt, long lastModified,
                               @Nullable String videoUri) {
             this(id, name, createdAt, lastModified, videoUri, videoUri);
         }
 
-        public ProjectSummary(@NonNull String id, @NonNull String name,
-                              long createdAt, long lastModified,
+        public ProjectSummary(@NonNull String id, @NonNull String name, long createdAt, long lastModified,
                               @Nullable String videoUri, @Nullable String coverUri) {
             this.id = id;
             this.name = name;

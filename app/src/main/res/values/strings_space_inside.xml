@@ -32,4 +32,7 @@
     <string name="space_move_export_running">An export is running. Try again once it\'s done.</string>
     <string name="space_move_recording">You\'re recording. Try again once it\'s done.</string>
     <string name="space_move_back">Put them back</string>
+    <!-- beside "Bring films into your folder" -->
+    <string name="space_move_now">Moving…</string>
+    <string name="space_move_done">In your folder</string>
 </resources>

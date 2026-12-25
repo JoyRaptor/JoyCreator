@@ -92,6 +92,13 @@ public final class RawFilm {
         }
     }
 
+    /** Changes when the film does, where that can be seen. */
+    @NonNull
+    public static String version(@NonNull Uri film) {
+        File file = SafPaths.fileOf(film);
+        return film + (file == null ? "" : PieceShelf.version(file));
+    }
+
     private static boolean inPieces(FileChannel film) throws IOException {
         Boxes boxes = new Boxes(film, 32);
         for (Boxes.Box b = boxes.at(0, boxes.length); b != null && b.at < OPENING; b = boxes.at(b.end, boxes.length)) {

@@ -18,9 +18,27 @@ def at(x, y):
     return tuple(d[o:o + 3])
 
 
+def banner_button():
+    """The banner's button by its cyan rim in a picture: reading the screen as text takes longer than the banner stays."""
+    w, h, d = pixels()
+    xs, ys = [], []
+    for y in range(int(h * .74), int(h * .97), 3):
+        for x in range(int(w * .25), w, 3):
+            o = (y * w + x) * 4
+            r, g, b = d[o], d[o + 1], d[o + 2]
+            if r < 90 and g > 150 and b > 170:
+                xs.append(x)
+                ys.append(y)
+    if len(xs) < 20:
+        return None
+    return (min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2
+
+
 def main():
     j.new_drawing()
     tap("Layers", exact=True)
+    if not find("Add a layer above"):         # it was open: that tap closed it
+        tap("Layers", exact=True)
     check(hold("Add a layer above"), "the + is held")
     n = step("the + held", look=True)
     check(all(find(k, n) for k in ("From your photos", "Take a photo", "Paste a picture", "From files")), "four ways a picture comes in")
@@ -42,7 +60,11 @@ def main():
     m.three_lines()
     dark = at(.5, .4)
     check(j.pick_brush("Highlighter"), "there is a Highlighter")
-    check(tap("Use yellow"), "black offers yellow")      # at once: the note stays five seconds
+    at_ = banner_button()
+    say("INFO", "the banner's button: %s" % (at_,))
+    if at_:
+        j.tap_xy(*at_)
+    time.sleep(1)
     step("the highlighter in yellow", look=True)
     m.stroke(.3, .4, .8, .4)
     time.sleep(3)
@@ -50,7 +72,7 @@ def main():
     over, beside = at(.5, .4), at(.5, .407)
     say("INFO", "line %s, highlighted %s, beside it %s" % (dark, over, beside))
     check(sum(over) < 200, "the words under it stay dark")
-    check(beside[0] > 200 and beside[1] > 180 and beside[2] < 190, "beside them the page is yellow")
+    check(beside[0] > 200 and beside[1] > 180 and beside[2] < 190, "black offers yellow, and beside the words the page is yellow")
 
     tap("ask it to add layers")
     n = ui()

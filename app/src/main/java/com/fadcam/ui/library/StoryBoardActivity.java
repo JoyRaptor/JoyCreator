@@ -500,7 +500,10 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         com.fadcam.joyfolder.StoryBoardSteps.Step step = steps.next(redo, this::find);
         StoryBoard to = step == null ? null : steps.press(redo, this::find);
         if (to == null) {
-            if (step != null) say(full());   // no room for what comes back beside what was pinned since: the step is kept
+            if (step != null) {   // no room beside what was pinned since: the step is kept
+                com.fadcam.ui.dialogkit.JoyToast.makeText(this, getString(R.string.storyboard_undo_full, StoryBoard.MAX_CARDS),
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
             return false;
         }
         for (int i = 0; i < boards.size(); i++) {

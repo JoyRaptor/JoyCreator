@@ -23,6 +23,8 @@ public final class NextClipClock {
     /** Under a blend that lasts, this far off is put right once more. */
     private static final long PUT_RIGHT_MS = 90L;
     private static final long LONGEST_LEAD_MS = 400L;
+    /** This long after it began to play a player's own word for its place is right. */
+    public static final long SETTLED_MS = 1200L;
 
     private NextClipClock() { }
 
@@ -56,8 +58,18 @@ public final class NextClipClock {
     /** Worth a jump under the blend: far enough off, with time to settle before it takes over. */
     public static boolean putRight(long off, long leftMs) { return Math.abs(off) > PUT_RIGHT_MS && leftMs >= 500L; }
 
-    /** The lead for the next time: half way to what would have been right. */
-    public static long learn(long lead, long off) {
-        return Math.max(0L, Math.min(LONGEST_LEAD_MS, lead - Math.round(off / 2.0)));
+    /**
+     * How long it took from "play" until the clip was heard, wall ms: what it has played is missing that much. Only right
+     * {@link #SETTLED_MS} after the start: at first a player does not know how long its sound is on the way, and says it is
+     * 70 ms further than it is (Note 9, 12-25: each clip was heard 100 to 143 ms late, and the film fell behind by as much).
+     */
+    public static long took(long sinceMs, long playedMs, float speed) {
+        return sinceMs - SpeedSpan.editorRound(speed, playedMs);
+    }
+
+    /** The lead for the next time: what it took, the first time; then half way to it. A start that hung teaches nothing. */
+    public static long learn(long lead, long took, boolean first) {
+        if (took < 0L || took > LONGEST_LEAD_MS) return lead;
+        return first ? took : Math.round((lead + took) / 2.0);
     }
 }

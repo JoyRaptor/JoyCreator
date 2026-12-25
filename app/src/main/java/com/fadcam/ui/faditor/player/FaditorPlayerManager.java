@@ -624,6 +624,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         if (!gapless() && mayStart("next clip")) next.roll(dueMs);
     }
 
+    /** Each tick while the film plays: it learns how long a clip takes to be heard. */
+    public void heedStart() {
+        next.heed();
+    }
+
     public void followNext(long dueMs, long leftMs) {
         next.follow(dueMs, leftMs);
     }

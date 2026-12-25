@@ -29,7 +29,6 @@ final class NextClipPlayer {
     private static final String TIMING = "PreviewTiming";
     /** Two films are held for a few seconds: each reads ahead this much at most. */
     private static final int MOST_BYTES = 48 * 1024 * 1024;
-    private static final long SETTLED_MS = 200L;
 
     /** Puts a clip's media into a player, at a place in its file, and prepares it. */
     interface Loading {
@@ -50,9 +49,14 @@ final class NextClipPlayer {
     private long rollingSinceMs;
     private boolean jumped;
     private boolean judged;
-    /** How long a player takes to get going, from a standstill and after a jump; learnt as the film plays. */
-    private long lead = 60L;
-    private long jumpLead = 160L;
+    /** How long it takes until a player is heard, from a standstill and after a jump; learnt as films play, for all of them. */
+    private static long lead = 130L, jumpLead = 160L;
+    private static boolean leadKnown, jumpLeadKnown;
+    /** The start being timed: whose, when, from which place, how; goes on when the player has become the film's. */
+    @Nullable private ExoPlayer timed;
+    private long timedAtMs, timedFrom;
+    private float timedSpeed;
+    private boolean timedJump;
 
     private final Player.Listener errors = new Player.Listener() {
         @Override
@@ -135,26 +139,58 @@ final class NextClipPlayer {
         rolling = true;
         rollingSinceMs = SystemClock.uptimeMillis();
         if (NextClipClock.off(0L, due, speed) < -60L) jump(p, due);   // play was pressed inside the blend, or it was not ready in time
+        else time(p, inPointMs, false);
         p.play();
+    }
+
+    private void time(@NonNull ExoPlayer p, long from, boolean jump) {
+        timed = p;
+        timedAtMs = SystemClock.uptimeMillis();
+        timedFrom = from;
+        timedSpeed = speed;
+        timedJump = jump;
+    }
+
+    /** Each tick while the film plays: once the last start has settled, learn how long it took to be heard. */
+    void heed() {
+        ExoPlayer p = timed;
+        if (p == null) return;
+        int state = p.getPlaybackState();
+        if (!p.getPlayWhenReady() || state == Player.STATE_IDLE || state == Player.STATE_ENDED) {
+            timed = null;   // paused, or over: it can not be told any more
+            return;
+        }
+        long since = SystemClock.uptimeMillis() - timedAtMs;
+        if (since < NextClipClock.SETTLED_MS) return;
+        timed = null;
+        long took = NextClipClock.took(since, p.getCurrentPosition() - timedFrom, timedSpeed);
+        if (timedJump) {
+            jumpLead = NextClipClock.learn(jumpLead, took, !jumpLeadKnown);
+            jumpLeadKnown = true;
+        } else {
+            lead = NextClipClock.learn(lead, took, !leadKnown);
+            leadKnown = true;
+        }
+        FLog.i(TIMING, "next-clip was heard after " + took + " ms" + (timedJump ? ", jumped" : "") + "; lead=" + lead + "/" + jumpLead);
     }
 
     private void jump(@NonNull ExoPlayer p, long due) {
         jumped = true;
         judged = false;
         rollingSinceMs = SystemClock.uptimeMillis();
-        p.seekTo(inPointMs + due + SpeedSpan.mediaRound(speed, jumpLead));
+        long to = inPointMs + due + SpeedSpan.mediaRound(speed, jumpLead);
+        time(p, to, true);
+        p.seekTo(to);
     }
 
-    /** While it runs: learn how long it took to start, and put it right once if it is far off. */
+    /** While it runs under a long blend: put it right once if it is far off. */
     void follow(long due, long leftMs) {
         ExoPlayer p = player;
         if (p == null || !rolling || judged || !p.isPlaying()
-                || SystemClock.uptimeMillis() - rollingSinceMs < SETTLED_MS + (jumped ? jumpLead : lead)) return;
+                || SystemClock.uptimeMillis() - rollingSinceMs < NextClipClock.SETTLED_MS) return;
         long off = NextClipClock.off(p.getCurrentPosition() - inPointMs, due, speed);
         judged = true;
-        if (jumped) jumpLead = NextClipClock.learn(jumpLead, off);
-        else lead = NextClipClock.learn(lead, off);
-        FLog.i(TIMING, "next-clip offMs=" + off + " jumped=" + jumped + " lead=" + lead + "/" + jumpLead);
+        FLog.i(TIMING, "next-clip offMs=" + off + " jumped=" + jumped);
         if (!jumped && NextClipClock.putRight(off, leftMs)) jump(p, due);
     }
 
@@ -188,6 +224,7 @@ final class NextClipPlayer {
 
     /** The player that had the film until now, without its listeners and its surface. */
     void keep(@NonNull ExoPlayer old) {
+        if (timed == old) timed = null;
         old.stop();
         old.clearMediaItems();
         if (spare != null) old.release();
@@ -203,6 +240,7 @@ final class NextClipPlayer {
     void drop() {
         ExoPlayer p = player;
         if (p == null) return;
+        if (timed == p) timed = null;
         forget();
         p.removeListener(errors);
         p.setPlayWhenReady(false);
@@ -213,6 +251,7 @@ final class NextClipPlayer {
 
     void release() {
         drop();
+        timed = null;
         if (spare != null) spare.release();
         spare = null;
         failed = null;

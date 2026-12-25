@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
@@ -138,6 +139,50 @@ public final class StudioSaveAndCopyTest {
             shot("after-undo");
         }
         done();
+    }
+
+    /** Another page for a card: its copy keeps the old one, and what was done to the card by hand stays. */
+    @Test public void aCardAndItsCopy() throws Exception {
+        try (ActivityScenario<FaditorEditorActivity> sc = film("card")) {
+            onMain(() -> { invoke(a, "selectSegment", new Class<?>[]{int.class}, 2); StudioClipInFrontTest.card(a); });
+            Thread.sleep(3000);
+            int at = -1;
+            for (int i = 0; i < timeline(a).getClipCount(); i++) if (timeline(a).getClip(i).isGeneratedSlide()) at = i;
+            assertTrue("a card was added", at >= 0);
+            final int seg = at;
+            Clip card = timeline(a).getClip(seg);
+            onMain(() -> {
+                card.setOutPointMs(700);
+                card.addOrUpdateOpacityKeyframe(0, 0.3f);
+                card.addOrUpdateOpacityKeyframe(400, 1f);
+                card.getOrCreateFx().add("invert");
+                card.setSpeedMultiplier(0.5f);
+                invoke(a, "selectSegment", new Class<?>[]{int.class}, seg);
+                invoke(a, "duplicateSelectedSegment", new Class<?>[0]);
+            });
+            Thread.sleep(1200);
+            Clip copy = timeline(a).getClip(seg + 1);
+            String page = page(card);
+            check("the copy shows the same page", copy.isGeneratedSlide() && page(copy).equals(page), page(copy).length() + " characters");
+            Map<String, String> was = StudioMessyFilmTest.state(a);
+            int steps = undos();
+            onMain(() -> invoke(a, "applySlideCodeEdit", new Class<?>[]{Clip.class, String.class, String.class, boolean.class},
+                    card, page, page.replace("HELLO", "CHANGED"), false));
+            Thread.sleep(2000);
+            shot("other-page");
+            Clip now = timeline(a).getClip(seg);
+            check("the card has the new page", page(now).contains("CHANGED"), "the old one");
+            check("the copy has the old one", page(timeline(a).getClip(seg + 1)).contains("HELLO"), "the new one");
+            check("what was done to it stays", now.getOpacityKeyframes().size() == 2 && now.getOutPointMs() == 700 && now.getSpeedMultiplier() == 0.5f
+                    && now.getFx() != null && !now.getFx().isEmpty(), now.getOpacityKeyframes().size() + " keyframes, " + now.getOutPointMs() + " ms, speed " + now.getSpeedMultiplier());
+            back("another page", was, steps);
+            check("after Undo the card has its old page", page(timeline(a).getClip(seg)).equals(page), "another");
+        }
+        done();
+    }
+
+    private static String page(Clip c) throws Exception {
+        return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(android.net.Uri.parse(c.getGeneratedSource().htmlUri).getPath())), "UTF-8");
     }
 
     private void copy(String what, String id) throws Exception {

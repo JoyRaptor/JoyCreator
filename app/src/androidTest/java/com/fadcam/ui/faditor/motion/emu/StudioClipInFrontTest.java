@@ -336,17 +336,19 @@ public final class StudioClipInFrontTest {
         } catch (Exception e) { throw new AssertionError(e); }
     }
 
-    private void card() {
+    private void card() { card(a); }
+
+    static void card(FaditorEditorActivity a) {
         String html = "<!doctype html><!-- faditor-slide-contract v1 --><html><head><meta charset=\"utf-8\"><style>html,body{margin:0;background:#1ec81e;color:#fff}"
                 + "#stage{width:1920px;height:1080px;position:relative;overflow:hidden;background:#1ec81e}#label{font-size:60px}</style></head><body><div id=\"stage\">"
                 + "<div id=\"label\">HELLO</div></div><script src=\"gsap.min.js\"></script><script src=\"faditor_runtime.js\"></script><script>"
                 + "const tl = gsap.timeline({ paused: true });tl.to('#label', { x: 40, duration: 1 });Faditor.register(tl, 1000);</script></body></html>";
-        if (!Build.SUPPORTED_ABIS[0].startsWith("arm")) noFilms();
+        if (!Build.SUPPORTED_ABIS[0].startsWith("arm")) noFilms(a);
         invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, html, "test", false);
     }
 
     /** A card's own film is made on a real phone only: FFmpeg's ARM code crashes this kind of emulator. */
-    private void noFilms() {
+    private static void noFilms(FaditorEditorActivity a) {
         try {
             java.lang.reflect.Field f = FaditorEditorActivity.class.getDeclaredField("slideRenderExecutor");
             f.setAccessible(true);

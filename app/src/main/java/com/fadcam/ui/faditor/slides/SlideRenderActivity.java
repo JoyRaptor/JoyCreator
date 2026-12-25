@@ -228,6 +228,7 @@ public class SlideRenderActivity extends Activity {
     @SuppressWarnings({"SetJavaScriptEnabled"})
     private void setupWebView(@Nullable String html, @Nullable File htmlFile) {
         webView = new WebView(this);
+        drawing++;   // cleanupAndFinish takes it off again whenever there is a webView
         // Hardware-accelerated WebViews don't reliably hand pixels to draw().
         webView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         webView.setBackgroundColor(Color.TRANSPARENT);
@@ -253,7 +254,6 @@ public class SlideRenderActivity extends Activity {
             SlideCaptureEngine.publishLost(requestId, crashed, getString(com.fadcam.R.string.slide_draw_stopped), currentFrame);
             cleanupAndFinish();
         };
-        drawing++;
         page = htmlFile;
         webView.setWebChromeClient(new SlideChrome() {
             @Override

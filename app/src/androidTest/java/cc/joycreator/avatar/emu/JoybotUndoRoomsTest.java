@@ -77,7 +77,7 @@ public class JoybotUndoRoomsTest extends EdgeChecks {
         check(state.of().equals(start), room + ": his own change goes at once (" + r + ")");
         check(r.contains("Joybot") && r.contains(his), room + ": and he names it as his: " + his + " (" + r + ")");
         r = say("redo", "", undo, new JSONObject().put("redo", true));
-        check(state.of().equals(mine), room + ": redo puts it back (" + r + ")");
+        check(state.of().equals(mine), room + ": redo puts it back (" + r + ")" + (state.of().equals(mine) ? "" : " was " + mine + " now " + state.of()));
 
         try { person.run(); } catch (Throwable t) { throw new Exception(t); }
         String both = state.of();
@@ -304,7 +304,7 @@ public class JoybotUndoRoomsTest extends EdgeChecks {
 
     /** The open drawing in words, without what is no step: the brush in hand, the layer picked, whether there is an Undo. */
     private static String hands() throws Exception {
-        return cc.joycreator.joybrush.android.JoybotHands.describe().replaceAll("(?m)^(In hand|Undo ).*$", "").replaceAll("[★\\s]+", " ");
+        return cc.joycreator.joybrush.android.JoybotHands.describe().replaceAll("(?m)^(In hand|Undo ).*$", "").replaceAll("[★•\\s]+", " ");
     }
 
     @Test

@@ -8,7 +8,7 @@ Nothing the app ships was changed: this half is the plan and a test.
 - **What we ship** is FFmpeg 6.0 inside FFmpegKit 6.0. The kit's makers retired it; its source is archived and its official downloads are gone. Our copy is a community rebuild. It works and it passes Google Play's 16 KB page rule, so **nothing forces a change this week**. The reason to change is that nobody will fix it: its FFmpeg has had no fixes since it was built.
 - **Recommended:** build our own copy of **FFmpegKitNext 9.0.2**, the same author's official successor, and put it in the old one's place. It keeps the same class and method names, so few of our files change. Then, one at a time and with no hurry, move the plain copies and length checks to Android's own tools.
 - **Way back:** the old file stays in place until a release with the new one has gone well. Going back is one line in `app/build.gradle.kts` and one small check in `BakedAudioCache`.
-- **Do not take FFmpeg 9.1 yet.** Its rewritten AAC sound encoder hung forever on one of our own test sounds (section 6). FFmpegKitNext 9.0.2 carries FFmpeg 9.0.2, from before that rewrite.
+- **Do not take FFmpeg 9.1 yet.** Its AAC sound encoder never finished two of our own test sounds, one of them with the older method too (section 6). FFmpegKitNext 9.0.2 carries FFmpeg 9.0.2, from before the rewrite in 9.1; we have not tried it on these sounds.
 - **The licence is the owner's decision.** The shipped file is GPL 3 or later, not LGPL as some of our notes said. The facts are in section 1.
 - **Proof:** on the cloud emulator, Android's own tools did the four hardest kinds of call that need no ffmpeg filter: the ordinary copy, the long-export join, the reverse and the loudness reading. Every frame was there and in order. **What it did not do:** set them beside today's library, which crashes on the emulator. The comparison is with ffmpeg 9.1 on a PC; the one with 6.0 needs a phone (section 7). FFmpegKitNext itself was not built or tested.
 
@@ -211,7 +211,7 @@ Debug and test only: `app/src/debug/.../FieldTakeProbe.java:210`, `app/src/debug
 
 ### Faults seen on the way, not fixed here
 
-- `RecordsAdapter.java:3358` puts file paths into the command without quotes. From reading it, a name with a space would break "Fix Video". Not run.
+- `RecordsAdapter.java:3358` puts file paths into the command without quotes. From reading it, a name with a space would break "Fix Video". Not run. Nobody can meet it now: its menu line is commented out (`RecordsAdapter.java:1330`).
 - `BakedAudioCache.java:748` looks for text that starts with `saf:`. The new toolkit writes `ffkitsaf:`. Unchanged, a second pass would reuse a one-time handle and fail. **This is the one line that must change with the swap.**
 
 ---
@@ -235,7 +235,7 @@ A test can run each line. "Now" is what covers it today.
 | 11 | Stopping a job stops it, and only it | **needs a phone** |
 | 12 | Named pipes work both ways (face blur, titles) | **needs a phone** |
 | 13 | The phone's encoders accept our settings (Note 9: nv12 and a key frame each second) and the files play in the phone's own gallery | **needs a phone** |
-| 14 | AAC at 192k ends on the hanging sound of section 6 | keep that sound as a test |
+| 14 | AAC at 192k ends on **both** hanging sounds of section 6 | keep both recipes as a test |
 | 15 | All ARM libraries pass 16 KB alignment and RELRO | script on the built file |
 | 16 | The app starts and loads the library on Android 7 or 8 | **needs a phone or an ARM image** |
 
@@ -359,19 +359,30 @@ What the numbers say:
 
 **Today's library on the emulator.** It loads, and says FFmpeg n6.0, kit 6.0. Its first command then kills the app inside the emulator's ARM translation (SIGILL in `libndk_translation.so`). No encoder list, no x264 run and no output files came out of it. The four `Toolkit...` classes now skip themselves there and are ready for a phone.
 
-### FFmpeg 9.1 hangs on one of our sounds
+### FFmpeg 9.1 hangs on two of our sounds
 
-Found while running our own suites against the PC's FFmpeg 9.1. `run-quickedit.sh ffmpeg` never finished. The cause, narrowed down one setting at a time:
+Found while running our own suites against the PC's FFmpeg 9.1: `run-quickedit.sh ffmpeg` never finished, and neither did `run-cleanalign.sh`. Each was narrowed down to one sound going into `-c:a aac`. The sounds, so that they can be made again:
 
-- An 8-second, 44.1 kHz, one-channel sound (a 440 Hz tone with silences: the suite's own test film from 4 s to its end), encoded with `-c:a aac -b:a 192k`, **never ends**. Stopped after 60 seconds; other rates take one or two.
-- At 96k and 256k it finishes. With the older method (`-aac_coder twoloop`) it finishes in 0.6 s.
-- FFmpeg's change list for 9.1 (20 November 2026) says "extensively improved AAC encoder", and its default method is a new one.
+- **Sound 1**, from `run-quickedit.sh`: 44.1 kHz, one channel, 8 seconds. A 440 Hz tone with silences: the suite's own test film from 4 s to its end.
+- **Sound 2**, from `run-cleanalign.sh`: 48 kHz, one channel, 14 seconds. The source is `writeSource(f, 48000, 16)` in `CleanAudioAlignTest.java`; the filters are the app's own noise removal on the clip from 8 to 14 s, so 8 seconds of silence and then 6 of sound. As one ffmpeg filter line: `atrim=start=8:duration=6,asetpts=PTS-STARTPTS,apad=whole_dur=6,aresample=48000,apad=pad_len=1200,afftdn=nf=-25,atrim=start_sample=1200,asetpts=PTS-STARTPTS,aresample=48000,adelay=delays=8000:all=1,asetpts=N/SR/TB`. Made again this way it was the same, sample for sample. The filters alone take under a second.
 
-Our app encodes AAC at 192k in most of its sound work, so FFmpeg 9.1 could freeze a clean-up or an edit. Stay on 9.0.x, or add `-aac_coder twoloop`, until this is fixed. We found no public report of it. It was not reported by us: that is a public post, for the owner to allow. We have **not** tested 9.0.2 itself on this sound; check 14 does that.
+What each method did. "Hangs" means stopped by us after 9 seconds; the ones that finish take under 2.
 
+| Sound and rate | Default method | `-aac_coder twoloop` | `-aac_coder fast` |
+|---|---|---|---|
+| Sound 1, 192k | **hangs** (also after 60 s) | finishes | finishes |
+| Sound 2, 128k | finishes | **hangs** | finishes |
+| Sound 2, 192k | **hangs** | **hangs** | finishes |
+| Sound 2, 256k | finishes | finishes | finishes |
+
+- One run of sound 2 at 192k with `twoloop` had used 277 seconds of processor time and written nothing.
+- Turning off `-aac_pns` or `-aac_tns` with `twoloop` did not help on sound 2.
+- FFmpeg's change list for 9.1 (20 November 2026) says "extensively improved AAC encoder", and its default method is a new one. But the older `twoloop` hangs as well, so the new method is not the whole story. **The cause inside FFmpeg is not known.**
+
+Our app encodes AAC at 192k in most of its sound work, so FFmpeg 9.1 could freeze a clean-up or an edit. **Stay on 9.0.x, and test 9.0.2 on both sounds before trusting it** (check 14); we have not. `fast` finished every time we tried it, but on two sounds only, and we did not judge how it sounds: it is a help for test runs on a PC, not a choice for the app. We found no public report of the hang. It was not reported by us: that is a public post, for the owner to allow.
 ### Our command lines on a newer FFmpeg
 
-Our existing suites send the app's real commands to the PC's ffmpeg. Run here one at a time against 9.1, with `-aac_coder twoloop` added to get past the hang:
+Our existing suites send the app's real commands to the PC's ffmpeg. Run here one at a time against 9.1, with `-aac_coder twoloop` added, which gets past the hang on sound 1 (it does not on sound 2):
 
 | Suite | Result |
 |---|---|
@@ -426,7 +437,7 @@ The first four record **today's** library and can be done now, before any decisi
 | 1 | Run `ToolkitStartsTest`: `adb shell am instrument -w -r -e class cc.joycreator.ffmpegplan.ToolkitStartsTest <the app's test runner>` | the version, licence, encoder and filter lists it writes to the app's `files/avatar-emu/ffmpeg-plan` |
 | 2 | The same with `ToolkitX264Test`, `ToolkitCopiesTest`, `ToolkitReverseTest` | the files, `report.txt`, the times |
 | 3 | The same with `AndroidRouteTest` | the same, to set beside 2 |
-| 4 | In the app, once each: reverse a clip; "Fix Video" on a file with a space in its name; clean a voice picked from the file picker; face blur; a title; a music look; a see-through title; "send just the sound" as MP3; a long export | the finished files and how long each took |
+| 4 | In the app, once each: reverse a clip; clean a voice picked from the file picker; face blur; a title; a music look; a see-through title; "send just the sound" as MP3; a long export | the finished files and how long each took |
 | 5 | After the swap: 1, 2 and 4 again with the new library | compare with the files kept |
 | 6 | Watch the reversed clip and one player edit in the Samsung gallery, not only in our app, and jump about in them (issue 51) | what was seen |
 | 7 | Stop a clean-up and an export half way | that only that job stopped |
@@ -445,7 +456,7 @@ The first four record **today's** library and can be done now, before any decisi
 - Whether that file loads on Android 7 to 8.1.
 - FFmpegKitNext built by us: its size, page check and behaviour. Nothing was built.
 - The 16 KB claims of the ready-made files in option 2.
-- FFmpeg 9.0.2 on the hanging sound.
+- FFmpeg 9.0.2 on the two hanging sounds.
 - Today's 6.0 output for the calls in the proof. The comparison is with 9.1 on a PC.
 - Anything new on a real phone. No phone was used for this half; the phone facts here are from older records.
 - `run-bakedparse.sh` against 9.1.

@@ -2337,6 +2337,7 @@ public class FxPreviewTextureView extends TextureView
             if (livePipInputs < wantPipInputs) ensurePipInputs();
             inputTexture.updateTexImage();
             inputTexture.getTransformMatrix(texMatrix);
+            android.util.Log.i("DIAGST", "draw ts=" + inputTexture.getTimestamp() + " m=" + texMatrix[0] + "," + texMatrix[5] + "," + texMatrix[12] + "," + texMatrix[13] + " v=" + videoW + "x" + videoH + " opacity plan=" + (plan == null ? "null" : plan.rungs.size() + "/" + plan.layers.size()));
             motionFrame = motionClockActive ? motionClock.latch(inputTexture.getTimestamp()) : null;
 
             int vw = videoW > 0 ? videoW : surfaceW;

@@ -92,6 +92,7 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
     public void onVideoFrameAboutToBeRendered(long presentationTimeUs, long releaseTimeNs, @NonNull Format format,
                                               @Nullable android.media.MediaFormat mediaFormat) {
         lastUs = presentationTimeUs;
+        android.util.Log.i("DIAGST", "frame out pts=" + presentationTimeUs);
         drawn = true;
         VideoFrameMetadataListener follower = next;
         if (follower != null) {

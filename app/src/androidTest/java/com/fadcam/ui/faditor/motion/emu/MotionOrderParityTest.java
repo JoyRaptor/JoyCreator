@@ -1023,6 +1023,45 @@ public final class MotionOrderParityTest {
         return Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), CW, CH, true);
     }
 
+    @Test public void zDiagStillLoop() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("diag-still");
+        int[] modes = {Clip.LOOP_MODE_STILL, Clip.LOOP_MODE_STILL, Clip.LOOP_MODE_STILL, Clip.LOOP_MODE_OFF, Clip.LOOP_MODE_STILL};
+        long[] first = {2900, 2900, 1850, 1866, 2900};
+        boolean[] twice = {true, false, true, true, true};
+        for (int k = 0; k < modes.length; k++) {
+            FaditorProject p = loopProject(film, green, magenta, true, modes[k]);
+            if (k == 4) MotionFootageTransitionTest.render(app, p, 2900);
+            assertTrue(new ProjectStorage(app).save(p));
+            MotionEmu.log("DIAGST case " + k + " mode " + modes[k] + " to " + first[k] + (twice[k] ? " twice" : " once"));
+            try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(new Intent(app, FaditorEditorActivity.class)
+                    .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()))) {
+                AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
+                sc.onActivity(ed::set);
+                Thread.sleep(4000);
+                final long ms = first[k];
+                MotionEmu.ins().runOnMainSync(() -> seek(ed.get(), ms));
+                Thread.sleep(3000);
+                if (twice[k]) MotionEmu.ins().runOnMainSync(() -> seek(ed.get(), ms));
+                for (int i = 0; i < 4; i++) {
+                    Thread.sleep(4000);
+                    if (i == 3) {
+                        MotionEmu.ins().runOnMainSync(() -> seek(ed.get(), 1000));
+                        Thread.sleep(4000);
+                    }
+                    Bitmap b = small(previewOnScreen(ed.get()));
+                    MotionEmu.save(b, new File(dir, k + "-" + i + ".png"));
+                    MotionEmu.log("DIAGST case " + k + " look " + i + ": left " + Integer.toHexString(b.getPixel(6, 90))
+                            + " bottom " + Integer.toHexString(b.getPixel(160, 162)) + " green " + Integer.toHexString(b.getPixel(80, 90)));
+                }
+            }
+        }
+    }
+
     private static double pct(double share) { return Math.round(share * 10000) / 100.0; }
 
     /**

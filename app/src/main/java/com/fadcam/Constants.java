@@ -38,7 +38,6 @@ public abstract class Constants {
     public static final String PREF_CAMERA_SELECTION = "camera_selection";
     public static final String PREF_FRONT_VIDEO_MIRROR_ENABLED =
         "pref_front_video_mirror_enabled";
-    public static final String PREF_IS_PREVIEW_ENABLED = "isPreviewEnabled";
     public static final String PREF_RECORDING_START_TIME = "recording_start_time"; // Stores recording start timestamp for orientation changes
     public static final String PREF_RECORDING_PAUSE_STARTED_AT = "recording_pause_started_at";
     public static final String PREF_RECORDING_ACCUMULATED_PAUSED_DURATION = "recording_accumulated_paused_duration";
@@ -85,13 +84,9 @@ public abstract class Constants {
     public static final String PREF_APP_THEME = "app_theme";
     
     // Remote Authentication Constants
-    public static final String PREF_REMOTE_AUTH_ENABLED = "remote_auth_enabled";
     public static final String PREF_REMOTE_AUTH_PASSWORD_HASH = "remote_auth_password_hash";
-    public static final String PREF_REMOTE_AUTH_AUTO_LOCK_TIMEOUT = "remote_auth_auto_lock_timeout"; // in minutes, 0 = never
     public static final String PREF_REMOTE_AUTH_SESSIONS = "remote_auth_sessions"; // JSON string of active sessions
     public static final long REMOTE_AUTH_TOKEN_EXPIRY_MS = 30L * 24 * 60 * 60 * 1000; // 30 days: the browser stays signed in until "New code"
-    public static final int REMOTE_AUTH_MIN_PASSWORD_LENGTH = 4;
-    public static final int REMOTE_AUTH_MAX_PASSWORD_LENGTH = 32;
     
     /**
      * Default theme used throughout the app.
@@ -169,8 +164,6 @@ public abstract class Constants {
         "ON_CAMERA_SWITCH_FAILED";
     public static final String BROADCAST_ON_TORCH_STATE_CHANGED =
         "com.fadcam.ON_TORCH_STATE_CHANGED";
-    public static final String BROADCAST_ON_TORCH_STATE_REQUEST =
-        "ON_TORCH_STATE_REQUEST";
     /** Sent via LocalBroadcastManager when mirror state changes (from web or RecordingService). */
     public static final String BROADCAST_ON_MIRROR_CHANGED =
         "com.fadcam.ON_MIRROR_CHANGED";
@@ -219,7 +212,6 @@ public abstract class Constants {
         "motion_debug_max_delta";
     public static final String EXTRA_MOTION_DEBUG_GLOBAL_SUPPRESSED =
         "motion_debug_global_suppressed";
-    public static final String BROADCAST_CAMERA_ERROR = "CAMERA_ACCESS_ERROR";
 
     public static final String INTENT_ACTION_STOP_RECORDING =
         "ACTION_STOP_RECORDING";
@@ -272,7 +264,6 @@ public abstract class Constants {
 
     // -------------- FadRec (Screen Recording) Constants Start --------------
     // Directory and file naming
-    public static final String RECORDING_DIRECTORY_FADREC = "FadRec";
     public static final String RECORDING_FILE_PREFIX_FADREC = "FadRec_";
 
     // Screen recording intent actions
@@ -370,8 +361,6 @@ public abstract class Constants {
         "pref_screen_recording_audio_source"; // mic/none
     public static final String PREF_SCREEN_RECORDING_MUTED =
         "pref_screen_recording_muted"; // boolean
-    public static final String PREF_SCREEN_RECORDING_WATERMARK_ENABLED =
-        "pref_screen_recording_watermark_enabled"; // boolean
     public static final String PREF_IS_SCREEN_RECORDING_IN_PROGRESS =
         "pref_is_screen_recording_in_progress"; // boolean
     public static final String PREF_SCREEN_RECORDING_STATE =
@@ -426,8 +415,6 @@ public abstract class Constants {
     public static final String INTENT_EXTRA_RECORDING_ACCUMULATED_PAUSED_DURATION =
         "RECORDING_ACCUMULATED_PAUSED_DURATION";
     public static final String INTENT_EXTRA_TORCH_STATE = "torch_state";
-    public static final String INTENT_EXTRA_TORCH_STATE_CHANGED =
-        "TORCH_STATE_CHANGED";
     public static final String INTENT_EXTRA_INITIAL_TORCH_STATE =
         "com.fadcam.EXTRA_INITIAL_TORCH_STATE";
     /**
@@ -458,7 +445,6 @@ public abstract class Constants {
 
     public static final String RECORDING_SUBDIR_MINIAPPS = "MiniApps";
     public static final String RECORDING_SUBDIR_MINIAPPS_QR = "QRScanner";
-    public static final String RECORDING_SUBDIR_MINIAPPS_QRGEN = "QRGenerator";
     public static final String RECORDING_FILE_EXTENSION = "mp4";
     public static final String RECORDING_IMAGE_EXTENSION = "jpg";
     public static final String RECORDING_FILE_PREFIX_FADSHOT = "FadShot_";
@@ -466,7 +452,6 @@ public abstract class Constants {
         "Faditor_Std_";
     public static final String RECORDING_FILE_PREFIX_FADITOR_MERGE =
         "Faditor_Merge_";
-    public static final double RECORDING_COMPRESSION_FACTOR = 0.33;
 
     public static final CameraType DEFAULT_CAMERA_TYPE = CameraType.BACK;
     public static final Size DEFAULT_VIDEO_RESOLUTION = new Size(1920, 1080);
@@ -477,13 +462,11 @@ public abstract class Constants {
     // No watermark unless the person asks for one (owner's launch promise: no forced watermark). The old
     // default burned "Captured by" + the FadCam logo into every recording, screen recording and photo.
     public static final String DEFAULT_WATERMARK_OPTION = "no_watermark";
-    public static final boolean DEFAULT_PREVIEW_ENABLED = true;
     public static final boolean DEFAULT_RECORD_AUDIO = true;
     public static final int DEFAULT_AUDIO_BITRATE = 192000; // 192 kbps stereo AAC
     public static final int DEFAULT_AUDIO_SAMPLING_RATE = 48000; // 48 kHz
     // class(Constants_video_bitrate_defaults)-----------
     public static final String PREF_VIDEO_BITRATE = "video_bitrate"; // stored in raw bps
-    public static final int DEFAULT_VIDEO_BITRATE = 8_000_000; // 8 Mbps default
     // class(Constants_video_bitrate_defaults)-----------
 
     public static final String INTENT_ACTION_TOGGLE_RECORDING_TORCH =
@@ -571,9 +554,6 @@ public abstract class Constants {
     public static final String TRASH_SUBDIR_FORENSICS_EVIDENCE = "ForensicsEvidence";
     public static final String TRASH_SUBDIR_MINIAPPS = "MiniApps";
 
-    // Request codes
-    public static final int REQUEST_CODE_OPEN_DOCUMENT_TREE_FOR_SAF = 1001; // Added request code
-
     public static final String EXTRA_ORIGINAL_TEMP_SAF_URI_STRING =
         "com.fadcam.EXTRA_ORIGINAL_TEMP_SAF_URI_STRING"; // For
     // SAF
@@ -591,12 +571,6 @@ public abstract class Constants {
     // Add the location reinitialize intent action
     public static final String INTENT_ACTION_REINITIALIZE_LOCATION =
         "com.fadcam.INTENT_ACTION_REINITIALIZE_LOCATION";
-
-    // Camera interruption broadcasts
-    public static final String BROADCAST_ON_CAMERA_INTERRUPTED =
-        "com.fadcam.ON_CAMERA_INTERRUPTED";
-    public static final String BROADCAST_ON_CAMERA_RECONNECTED =
-        "com.fadcam.ON_CAMERA_RECONNECTED";
 
     // ----- App Icon Preference -----
     public static final String PREF_APP_ICON = "app_icon";
@@ -692,7 +666,6 @@ public abstract class Constants {
     public static final String PREF_MOTION_DEBOUNCE_MS = "pref_motion_debounce_ms";
     public static final String PREF_MOTION_POST_ROLL_MS = "pref_motion_post_roll_ms";
     public static final String PREF_MOTION_PRE_ROLL_SECONDS = "pref_motion_pre_roll_seconds";
-    public static final String PREF_MOTION_ZONES_JSON = "pref_motion_zones_json";
     public static final String PREF_MOTION_AUTO_TORCH_ENABLED = "pref_motion_auto_torch_enabled";
     public static final String PREF_MOTION_DEBUG_UI_ACTIVE = "pref_motion_debug_ui_active";
     // Digital Forensics (advanced) preferences

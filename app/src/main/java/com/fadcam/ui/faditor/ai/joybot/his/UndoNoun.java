@@ -9,6 +9,6 @@ public final class UndoNoun {
 
     /** "My speed change is gone."; "My captions are gone."; "My switch to Kids is gone." (the mode's name is not what went). */
     public static String gone(String noun) {
-        return "My " + noun + (noun.endsWith("s") && !noun.startsWith("switch to ") ? " are gone." : " is gone.");
+        return "My " + noun + (noun.endsWith("s") && !noun.startsWith("switch to ") && !noun.contains(" of ") ? " are gone." : " is gone.");
     }
 }

@@ -54,7 +54,7 @@ public final class JoybotCues {
             {"reading-transcript", "get_transcript", "find_words", "strike_words", "set_speaker", "style_words", "transcript_version", "add_transcript", "merge_transcripts", "ai_merge_transcript",
                     "analyze_narrative_structure", "describe_sequence", "get_project_state", "list_rows", "get_item", "list_items", "list_links",
                     "get_slide", "help_topic", "joybrush_describe", "textlab_describe", "vislab_describe", "avatar_describe", "avatar_characters", "storyboard_now", "storyboard_explain"},
-            {"inspecting-files", "list_library", "save_file", "web_copies", "read_file", "share_item", "open_ai_app", "open_library_item", "new_project_from", "list_media", "add_media",
+            {"inspecting-files", "list_library", "rename_library_item", "move_library_items", "trash_library_items", "pin_library_items", "save_to_gallery", "tag_project", "sort_library", "earlier_copies", "save_file", "web_copies", "read_file", "share_item", "open_ai_app", "open_library_item", "new_project_from", "list_media", "add_media",
                     "find_library_media", "joybrush_drawings", "joybrush_layers", "more_tools",
                     "describe_sprite_sheet", "set_sprite_grid", "align_sprite_cells", "vislab_save_as",
                     "textlab_save", "avatar_save", "avatar_open", "player_share", "player_edit_in_studio", "player_rename", "player_move", "player_show_in_library", "storyboard_send", "player_save_new"},

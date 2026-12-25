@@ -2836,6 +2836,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             if (f.step != null && projectId != null && AIChatState.peekStep(projectId) == f.step) addUndoRow(f.step);
             renderFinishedExtras(f);
         }
+        addAppUndos();
         java.util.List<JoybotJobs.Done> away = JoybotJobs.takeWaiting(projectId);
         if (away.isEmpty()) return;
         addBotMessage(away.size() == 1 ? "While you were away I finished this:" : "While you were away I finished these:");
@@ -2857,6 +2858,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (f.plan != null) addPlanCard(f.plan);
         if (f.ok && !f.calls.isEmpty()) addSaveRecipeCard(f);
         addUndoAsk(roomUndo());
+        addAppUndos();
         long fingers = com.fadcam.ui.faditor.ai.joybot.FingerTalk.takeChanged();   // the AI changed what fingers do: its Undo, unless changed again since
         if (fingers != 0 && room == IdeaEngine.Room.JOYBRUSH && fingers == cc.joycreator.joybrush.android.JoybotHands.fingersUndoId()) addFingerUndoRow(fingers);
     }
@@ -2888,6 +2890,32 @@ public final class ChatPane extends android.content.ContextWrapper {
         addTickerTick(false);
         scrollToBottom();
         return true;
+    }
+
+    /** What he changed outside a project (the Library, Capture): one card each, with the Undo that names it. */
+    private void addAppUndos() {
+        for (com.fadcam.ui.faditor.ai.joybot.his.AppUndo.Change c : com.fadcam.ui.faditor.ai.joybot.his.AppUndo.takeWaiting()) {
+            final JoybotChatViews.Card card = JoybotChatViews.resultCard(this, "Changed: " + c.noun, null);
+            final Runnable undo = () -> {
+                if (!idleOrSay()) return;
+                setBusy(true);
+                aiExecutor.execute(() -> {
+                    com.fadcam.ui.faditor.ai.joybot.his.AppUndo.Said said = c.undo();
+                    runOnUiThread(() -> {
+                        setBusy(false);
+                        if (gone()) return;
+                        liveGone(card);
+                        card.retire(said.back ? com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.gone(c.noun) + " " + said.words : said.words);
+                        if (said.back) rememberUndone(c.noun);
+                    });
+                });
+            };
+            liveDid(card, undo);
+            card.buttons.addView(JoybotChatViews.undoButton(this, com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.brief(c.noun), v -> undo.run()));
+            messagesContainer.addView(card.root);
+            messageViews.add(card.root);
+            scrollToBottom();
+        }
     }
 
     /** The Undo of the room the chat is open in, for rooms that keep their own list with his changes in it; null = it has none. */
@@ -4905,6 +4933,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                 } else {
                     addBotMessageIn(result.split("\n")[0], "studio");
                 }
+                addAppUndos();
                 String where = com.fadcam.ui.faditor.ai.actions.AppActions.takePendingRoute();
                 if (where != null) messagesContainer.postDelayed(() -> { if (!gone()) route(where); }, 900L);
                 playPendingTrick();

@@ -37,6 +37,7 @@ final class LibraryActions {
     private static final List<String> KINDS = kindNames();
 
     static void register(@NonNull ActionRegistry<AppCtx> r) {
+        LibraryThingActions.register(r);
         r.add(ActionSpec.of("list_library", "List what is in the Library")
                 .help("Lists what is in the Library, newest first: projects, drawings, sprite sheets, avatars,"
                         + " recordings, photos, exports, clips, images, audio, documents, fonts and supplies."

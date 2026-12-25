@@ -66,6 +66,7 @@ public final class PeopleFinder {
                 model.close();
             }
         } catch (RuntimeException | LinkageError e) {   // SH1-b: a phone without the MediaPipe library must not crash
+            com.fadcam.FLog.w("PeopleFinder", "the body model did not run", e);
             throw new Problem(e);
         }
         return PersonCut.fromTheLeft(out);

@@ -98,6 +98,7 @@ public class MusicScapeImpatientTest extends EdgeChecks {
         int rate = 44100;
         MediaFormat fmt = MediaFormat.createAudioFormat("audio/mp4a-latm", rate, 1);
         fmt.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectHE);
+        fmt.setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectHE);        // (the emulator's encoder hears only this one)
         fmt.setInteger(MediaFormat.KEY_BIT_RATE, 48000);
         MediaCodec c = MediaCodec.createEncoderByType("audio/mp4a-latm");
         MediaMuxer m = new MediaMuxer(f.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
@@ -122,7 +123,10 @@ public class MusicScapeImpatientTest extends EdgeChecks {
                 }
                 int o = c.dequeueOutputBuffer(info, 5000);
                 if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    track = m.addTrack(c.getOutputFormat());
+                    MediaFormat made = c.getOutputFormat();
+                    int kind = (made.getByteBuffer("csd-0").get(0) & 0xff) >> 3;
+                    if (kind != 5 && kind != 29 && made.getInteger(MediaFormat.KEY_SAMPLE_RATE) > 24000) throw new AssertionError("this encoder made no HE-AAC (" + made + ")");
+                    track = m.addTrack(made);
                     m.start();
                 } else if (o >= 0) {
                     if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0) m.writeSampleData(track, c.getOutputBuffer(o), info);

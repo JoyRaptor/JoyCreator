@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The QR and barcode scanner (FREE-1). -->
+<resources>
+    <string name="scan_open_link">Ava link</string>
+    <string name="scan_no_camera">Kaamera ei avane. Pilti saad ikka skannida.</string>
+    <string name="scan_no_browser">Ükski rakendus ei saa seda linki avada</string>
+</resources>

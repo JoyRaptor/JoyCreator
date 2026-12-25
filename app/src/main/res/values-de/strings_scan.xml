@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The QR and barcode scanner (FREE-1). -->
+<resources>
+    <string name="scan_open_link">Link öffnen</string>
+    <string name="scan_no_camera">Die Kamera lässt sich nicht öffnen. Ein Bild kannst du trotzdem scannen.</string>
+    <string name="scan_no_browser">Keine App kann diesen Link öffnen</string>
+</resources>

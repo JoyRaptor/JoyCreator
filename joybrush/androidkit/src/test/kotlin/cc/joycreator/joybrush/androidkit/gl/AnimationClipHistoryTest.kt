@@ -67,6 +67,17 @@ class AnimationClipHistoryTest {
         assertTrue(e.undoStep()); assertEquals(d,e.boardDocument)
         assertTrue(e.redoStep()); assertEquals(next,e.boardDocument)
     }
+    /** Merged into a text layer, the frame is paint: kept words would erase it at the next word edit. */
+    @Test fun mergingAFrameIntoATextLayerForgetsItsWordsInTheSameUndoStep() {
+        val d=scene(); val a=d.boards.first { it.name=="A" }
+        val words=cc.joycreator.joybrush.core.text.TextRecipe(words="hello", letterPx=12.0, w=8, h=8)
+        val before=stack(d).withText("lower", words)
+        val e=engine(d).apply { setStack(before) }
+        e.mergeDownStep("upper","lower",MergeDownPlan.Way.MOVE_ITEMS,"normal",false,before,before,a.id)
+        assertNull(e.stack("lower")["lower"]!!.text)
+        assertEquals(1,e.undo.undoDepth)
+        assertTrue(e.undoStep()); assertEquals(words,e.stack("lower")["lower"]!!.text)
+    }
     @Test fun flattenPreservesSharedLinesOnKeptStillLayerAndRetiresOnlyOldHeldFrameItems() {
         val source=scene()
         val clips=source.boards.filter { it.kind==BoardKind.ANIMATION }

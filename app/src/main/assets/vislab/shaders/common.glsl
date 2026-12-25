@@ -53,6 +53,9 @@ const float TAU = 6.28318530718;
 uniform vec4  uP[12];     // layer parameters, already modulated; see types.json for slots
 uniform vec3  uPal[5];    // palette, 5 stops, linear
 uniform float uPx;        // scene units per target pixel (antialias width)
+// The same for a picture 720 pixels on its short side, the size looks are made at: what a look
+// shows (glow, scanlines, trail blur) is measured in these, so it is the same at any size.
+#define LOOK_PX (2.0 / 720.0)
 uniform float uSeed;      // per-layer random seed
 uniform float uAdd;       // 0 = paint (hides), 1 = light (adds)
 uniform float uOpacity;   // layer opacity

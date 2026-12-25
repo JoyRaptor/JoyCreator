@@ -244,7 +244,7 @@
       this.half = this._target(Math.max(1, w >> 1), Math.max(1, h >> 1), this.hdrFormat);
       this.bloom = [];
       let bw = Math.max(1, w >> 1), bh = Math.max(1, h >> 1);
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 8; i++) {
         this.bloom.push(this._target(bw, bh, this.hdrFormat));
         bw = Math.max(1, bw >> 1); bh = Math.max(1, bh >> 1);
       }
@@ -476,8 +476,19 @@
 
     _bloom(src, v) {
       const gl = this.gl;
-      const levels = 3 + Math.round(clamp(v.bloomRadius, 0, 1) * 3);
-      this._bloomLevels = levels;
+      const wide = 3 + Math.round(clamp(v.bloomRadius, 0, 1) * 3);
+      this._bloomLevels = wide;
+      // Shared out by the picture's size, as Bloom.weights in the app: the glow is as wide at any size.
+      const share = new Array(this.bloom.length).fill(0), shift = Math.log2(Math.min(src.w, src.h) / 720);
+      let levels = 2;
+      for (let i = 0; i < wide; i++) {
+        const at = clamp(i + shift, 0, share.length - 1), k = Math.floor(at);
+        let over = at - k;
+        if (over < 0.001 || k + 1 >= share.length) over = 0;
+        share[k] += 1 - over;
+        if (over > 0) share[k + 1] += over;
+        levels = Math.max(levels, over > 0 ? k + 2 : k + 1);
+      }
       gl.disable(gl.BLEND);
       let from = src;
       for (let i = 0; i < levels; i++) {
@@ -491,12 +502,13 @@
         from = dst;
       }
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.blendFunc(gl.ONE, gl.CONSTANT_ALPHA);
       for (let i = levels - 1; i > 0; i--) {
+        gl.blendColor(0, 0, 0, share[i - 1]);
         const s = this.bloom[i], d = this.bloom[i - 1];
         this._bindTarget(d);
         this._use(this.program('fullscreen.vert', 'bloom_up.frag'), {
-          tex: { uSrc: s.tex }, px: 0, uniforms: { uHalf: [0.5 / s.w, 0.5 / s.h], uWeight: 1.0 }
+          tex: { uSrc: s.tex }, px: 0, uniforms: { uHalf: [0.5 / s.w, 0.5 / s.h], uWeight: i === levels - 1 ? share[i] : 1.0 }
         });
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }

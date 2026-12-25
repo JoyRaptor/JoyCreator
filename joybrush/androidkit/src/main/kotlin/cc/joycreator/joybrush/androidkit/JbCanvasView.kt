@@ -819,6 +819,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     fun benchStamp(skip: Boolean, check: Boolean) = onGl {
         engine.benchStampSkip(skip); engine.stampCheck = check; engine.stampChecked = 0; engine.stampWrong = 0
     }
+    /** Bench (L6-c): a line is checked at the pen's lift the old way, by laying its dabs once more. */
+    fun benchLiftOld(on: Boolean) = onGl { engine.benchWholeLiftCheck = on }
     fun benchWcFinishCheck(on: Boolean) = onGl { engine.wcFinishCheck = on; engine.wcFinishChecked = 0; engine.wcFinishWrong = 0; engine.wcLiftChecked = 0; engine.wcLiftWrong = 0 }
     fun benchWcFinishReport(ready: (String) -> Unit) = onGl {
         val line = "${engine.wcFinishChecked} tile finishes checked against a whole-tile finish, ${engine.wcFinishWrong} differ; " +

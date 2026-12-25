@@ -412,7 +412,10 @@ public class LobbyLooksTest {
         look.shot("after-" + what.replace(' ', '-'));
         look.tree("after-" + what.replace(' ', '-'));
         Bitmap after = Look.ins().getUiAutomation().takeScreenshot();
-        if (differing(after, before, x0, y - step, x1, y + 4 * step) < 20) {
+        boolean[] undo = new boolean[1];    // the hint leaving also changes pixels: a stroke that landed can be undone
+        View undoButton = look.wantPart("Undo (or tap", 5000);
+        Look.main(() -> undo[0] = undoButton.isEnabled());
+        if (!undo[0] || differing(after, before, x0, y - step, x1, y + 4 * step) < 20) {
             throw new AssertionError(what + " did not show (is the tool in hand a brush?)");
         }
     }
@@ -458,7 +461,7 @@ public class LobbyLooksTest {
         c[0].x = x;
         c[0].y = y;
         c[0].pressure = 0.8f;
-        c[0].size = 1;
+        c[0].size = 0.01f;    // a large contact would read as a palm
         MotionEvent e = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, 1, p, c, 0, 0, 1, 1, 0, 0,
                 InputDevice.SOURCE_STYLUS | InputDevice.SOURCE_TOUCHSCREEN, 0);
         Look.main(() -> canvas.dispatchTouchEvent(e));

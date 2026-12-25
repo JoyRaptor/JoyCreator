@@ -1,7 +1,7 @@
 # FR2-d: recordings move from inside the app to the Joy Creator folder, are killed half-way, updated over, and put back.
 # Made-up TEST films in files/FadCam and files/Joy Creator, forty projects (with their .bak) and a player edit that use them.
 # After every step each film's bytes must exist and each project must name a file that has the right ones.
-# VERDICT lines: held, plan, killed copying, killed linking, moved, dates, edit, library, day, trash, room, back, screens, crash.
+# VERDICT lines: held, plan, killed copying, killed linking, moved, dates, edit, library, day, trash, room, back, films page, screens, crash.
 . "$HERE_LIB/lib_owed.sh"
 start_clean
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
@@ -27,6 +27,14 @@ takes() {
     adb shell am start -n "$DOOR" -e room takes --es do "$what" "$@" >/dev/null
     for i in $(seq 1 90); do adb logcat -d -s RoomDoor | grep -q "takes: done" && break; sleep 1; done
     adb logcat -d -s RoomDoor | grep -o "takes: .*" | tr -d '\r'
+}
+# films_page <when> <button>: "Films and space" itself offers the move, or the way back (the row is low on the page)
+films_page() {
+    local i
+    adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/cc.joycreator.space.FilmsSpaceActivity" >/dev/null; settle 12
+    for i in 1 2 3 4 5; do tap_text "Bring films into your folder" >/dev/null 2>&1 && break; adb shell input swipe 540 1500 540 900 400; settle 2; done
+    settle 2; adb shell input swipe 540 1500 540 1100 500; settle 2; shot "films_$1"; listing "films_$1" 60 > "$OUT/films_$1.txt"
+    grep -q "$2" "$OUT/films_$1.txt" && say "VERDICT PASS films page, $1: $2" || say "VERDICT FAIL films page, $1: no '$2'"
 }
 sums() { adb shell "find $FILES/FadCam $FILES/Joy\ Creator $FILES/Trash $D/ -type f -not -name '*.json' -exec sha256sum {} +" 2>/dev/null | tr -d '\r'; }
 # whole <when>: every film's bytes are on the phone outside the Trash, and every project names one that is there
@@ -103,6 +111,7 @@ got=$(takes plan); echo "$got"
 [ "$(echo "$got" | grep -c '^takes: held')" = 2 ] && [ "$(echo "$got" | grep -c 'would move')" = 4 ] \
     && say "VERDICT PASS held: only TEST films would move" || say "VERDICT FAIL held"
 adb shell am start -n "$PKG/com.fadcam.joyfolder.studio.SpaceActivity" >/dev/null; settle 10; shot space_before; listing space_before 40
+films_page before "Move 4 to your folder"
 
 # A recorder that died left "recording in progress" on for good (Note 9, 12-23): that alone must not stop the move
 adb shell am force-stop "$PKG"
@@ -145,6 +154,7 @@ adb shell am start -n "$DOOR" -e room library --ez all true -e q "TEST" >/dev/nu
 got=$(adb logcat -d -s LibraryDoor:I | grep -o "shown [0-9]*:.*" | tail -1); echo "INFO library: $got"
 case "$got" in "shown 5:"*) say "VERDICT PASS library: each film shows once" ;; *) say "VERDICT FAIL library: $got" ;; esac
 adb shell am start -n "$PKG/com.fadcam.joyfolder.studio.SpaceActivity" >/dev/null; settle 10; shot space_waiting; listing space_waiting 40
+films_page waiting "Put them back"
 
 # the day
 echo "INFO recorder services: $(adb shell "dumpsys activity services $PKG" | grep -E "ServiceRecord|isForeground" | tr -d '\r' | tr '\n' ' ')"

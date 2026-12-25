@@ -302,6 +302,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         @Nullable String cleanSound;    // AUD-1c: the clean copy it was bound with
         @Nullable Surface surface;      // the composite input this player is attached to
         int videoW, videoH;             // its decoded size, once the decoder reports one
+        boolean drawn;                  // its first frame of this clip has reached the composite input
         float volume = -1f;             // last pushed, so a tick is not an audio-renderer message
         @Nullable com.fadcam.ui.faditor.audio.fx.AudioFxCardChain cards; // the clip's audio effect cards
         @Nullable AudioCardRenderersFactory audio; // voice clean-up + cards, pointed at the clip
@@ -343,6 +344,21 @@ public class OverlayVideoPreviewView extends FrameLayout {
         }
         host.onPausedFxPipReady();
     };
+
+    /**
+     * A lower PiP's pixels (its still, or its own decoder's first frame) came while paused: the host builds the
+     * composite again. No playhead tick does it then, and a frame that could not be drawn in true layer order for
+     * want of them stayed in the old order for good.
+     */
+    private final Runnable notifyLowerPipLanded = () -> {
+        Callback host = callback;
+        if (host != null && fxSurface != null && !masterPlaying) host.onPausedFxPipReady();
+    };
+
+    private void lowerPipLanded() {
+        removeCallbacks(notifyLowerPipLanded);
+        post(notifyLowerPipLanded);
+    }
 
     void setRefreshPausedFxFrame(boolean enabled) {
         boolean changed = refreshPausedFxFrame != enabled;
@@ -446,12 +462,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
             if (!fxRouted || videoW <= 0 || videoH <= 0) return null;
             return pipFor(clip, videoW, videoH, null, 0);
         }
-        // A clip in the tier below the top-most: its own decoder, on its own composite input.
+        // A clip in the tier below the top-most: its own decoder, on its own composite input. Its still stands in
+        // until that decoder has drawn.
         ExtraLive el = extraFor(clip);
-        if (el != null) {
-            if (el.videoW <= 0 || el.videoH <= 0) return null;   // absent until the size lands
-            return pipFor(clip, el.videoW, el.videoH, null, el.slot);
-        }
+        if (showsLive(el)) return pipFor(clip, el.videoW, el.videoH, null, el.slot);
         StillFrame sf = stills.get(clip.getId());
         android.graphics.Bitmap b = sf == null ? null : sf.bitmap;
         if (b == null || b.isRecycled()) {
@@ -849,6 +863,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
     /** Release the overlay decoder entirely (activity onDestroy / export start). */
     public void releasePlayer() {
         removeCallbacks(notifyPausedFxPipReady);
+        removeCallbacks(notifyLowerPipLanded);
         // The tier below goes with it: every caller here (export start, onDestroy, a decoder
         // error) is a reason to be holding no overlay codecs at all.
         releaseExtraLive();
@@ -1029,6 +1044,12 @@ public class OverlayVideoPreviewView extends FrameLayout {
                         }
                     }
 
+                    @Override public void onRenderedFirstFrame() {
+                        if (el.clip == null || el.videoW <= 0 || el.drawn) return;
+                        el.drawn = true;
+                        lowerPipLanded();
+                    }
+
                     @Override public void onPlayerError(@NonNull PlaybackException error) {
                         // This is what running out of hardware decoders looks like. Stand the
                         // whole tier down and let every clip below the top-most go back to its
@@ -1061,6 +1082,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
             if (el.audio != null) el.audio.bind(clip);
             el.videoW = 0;
             el.videoH = 0;
+            el.drawn = false;
             // AUD-1c: the picture from the file, the sound from the clip's clean copy when it has one
             p.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.create(getContext()).createMediaSource(
                     com.fadcam.ui.faditor.audio.CleanSoundSource.mark(MediaItem.fromUri(callback.resolveSeekable(clip)), clip)));
@@ -1092,6 +1114,11 @@ public class OverlayVideoPreviewView extends FrameLayout {
             if (el != null && el.clip == clip && el.player != null) return el;
         }
         return null;
+    }
+
+    /** True once {@code el} has drawn its clip, so its still can go. */
+    private static boolean showsLive(@Nullable ExtraLive el) {
+        return el != null && el.drawn && el.videoW > 0 && el.videoH > 0;
     }
 
     /** Pause every pooled decoder and unbind its clip, keeping the players for the next stack. */
@@ -1126,9 +1153,9 @@ public class OverlayVideoPreviewView extends FrameLayout {
         boolean changed = false;
         java.util.Set<String> visibleIds = new java.util.HashSet<>();
         for (Clip c : clips) {
-            // A clip with its own live decoder needs no still — and must not keep one, or the
+            // A clip whose own live decoder has drawn needs no still — and must not keep one, or the
             // MMR worker would decode frames nothing draws.
-            if (c == top || extraFor(c) != null) continue;
+            if (c == top || showsLive(extraFor(c))) continue;
             long start = c.getOverlayStartMs();
             long end = start + Math.max(0, c.getTrimmedDurationMs());
             if (currentTimeMs < start || currentTimeMs > end) continue;
@@ -1188,6 +1215,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
                 }
                 if (sf.pendingBucketMs == bucketMs) sf.pendingBucketMs = Long.MIN_VALUE;
                 invalidate();
+                if (result != null) lowerPipLanded();
             });
         };
         try {

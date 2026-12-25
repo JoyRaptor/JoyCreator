@@ -8818,8 +8818,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      *
      * <p>Idempotent, so calling it on every drop costs nothing when the drop was already legal.</p>
      */
-    private void enforceLaneInvariantUndoably() {
-        if (project == null || undoManager == null) return;
+    private boolean enforceLaneInvariantUndoably() {
+        if (project == null || undoManager == null) return false;
         final Timeline tl = project.getTimeline();
         final java.util.Map<String, String> before = new java.util.HashMap<>();
         for (Clip oc : tl.getOverlayClips()) before.put(oc.getId(), oc.getLayerId());
@@ -8838,7 +8838,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         int moved = tl.enforceNoOverlapVideoLanes() + tl.enforceNoOverlapTextLanes()
                 + tl.enforceNoOverlapAdjustmentLanes() + tl.enforceNoOverlapAudioLanes();
-        if (moved <= 0) return;
+        if (moved <= 0) return false;
         final java.util.Map<String, String> after = new java.util.HashMap<>();
         for (Clip oc : tl.getOverlayClips()) after.put(oc.getId(), oc.getLayerId());
         for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
@@ -8851,6 +8851,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         FLog.i(TAG, "lane invariant: separated " + moved + " overlapping object(s)");
         undoManager.amendOrRecord(new EditActions.LambdaAction(getString(R.string.studio_label_separate_overlapping_objects),
                 () -> applyLaneMap(after), () -> applyLaneMap(before)));
+        return true;
     }
 
     private void applyLaneMap(@NonNull java.util.Map<String, String> map) {
@@ -9336,6 +9337,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
         } else {
             r = tl.endStructural(before);
+        }
+        if (outermost && !r.isEmpty() && com.fadcam.ui.faditor.model.RippleCheck.asksAfter(where)) {
+            // A layer that went with its clip may lie on a longer one that stayed: it gets a lane of its own. Once the
+            // edit has recorded its step, in this same turn, so it is part of that one (as RippleAnswerLine's offer).
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                if (!isFinishing() && project != null && project.getTimeline() == tl && enforceLaneInvariantUndoably()) {
+                    syncTimelineOverlays();
+                    scheduleAutoSave();
+                }
+            });
         }
         if (!r.isEmpty()) {
             FLog.d(TAG, "ANCHOR[" + where + "] moved=" + r.movedOverlayIds.size()

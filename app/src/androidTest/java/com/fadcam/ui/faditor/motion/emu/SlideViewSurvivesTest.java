@@ -104,7 +104,9 @@ public final class SlideViewSurvivesTest {
         until(60, () -> moved(v).contains("28"));
         String place = moved(v);
         assertTrue("it moves with the time: " + place, place.contains("28"));
-        Bitmap before = shot("1-before", b -> count(b, GREEN) > 20_000 && count(b, RED) > 5_000);
+        // The page has moved its word before the screen shows it: until the word stands there, 28 of the card's own points in.
+        Bitmap before = shot("1-before", b -> count(b, RED) > 5_000 && word(b) > 25);
+        assertTrue("the word is seen where it moved to: " + word(before), word(before) > 25);
         assertTrue("it is seen: " + count(before, GREEN) + " " + count(before, RED), count(before, GREEN) > 20_000 && count(before, RED) > 5_000);
 
         WebView old = page(v);
@@ -113,7 +115,8 @@ public final class SlideViewSurvivesTest {
         assertTrue("a new page in the dead one's place, ready", until(60, () -> page(v) != null && page(v) != old && isReady(v)));
         until(60, () -> place.equals(moved(v)));
         assertEquals("at the moment it was showing", place, moved(v));
-        Bitmap after = shot("2-back", b -> away(before, b) < 0.01f);
+        Bitmap after = shot("2-back", b -> away(before, b) < 0.01f && word(b) == word(before));
+        assertEquals("the word too", word(before), word(after));
         assertTrue("the same picture: " + away(before, after), away(before, after) < 0.01f);
 
         crash(app, "chrome://crash");
@@ -130,7 +133,8 @@ public final class SlideViewSurvivesTest {
         assertTrue("Try again brings it back", until(60, () -> !calm(v) && isReady(v)));
         until(60, () -> place.equals(moved(v)));
         assertEquals("at the same moment", place, moved(v));
-        Bitmap again = shot("4-tried-again", b -> away(before, b) < 0.01f);
+        Bitmap again = shot("4-tried-again", b -> away(before, b) < 0.01f && word(b) == word(before));
+        assertEquals("the word too", word(before), word(again));
         assertTrue("the same picture again: " + away(before, again), away(before, again) < 0.01f);
 
         crash(app, "chrome://crash");
@@ -375,6 +379,24 @@ public final class SlideViewSurvivesTest {
         b.getPixels(p, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
         for (int c : p) if (near(c, colour)) n++;
         return n;
+    }
+
+    /** How far in the card's word begins, in the card's own points (it is 540 wide); -1 without one. */
+    private static int word(Bitmap b) {
+        int left = b.getWidth(), right = -1, top = b.getHeight();
+        for (int y = 0; y < b.getHeight(); y += 2) for (int x = 0; x < b.getWidth(); x++) {
+            if (!near(b.getPixel(x, y), GREEN)) continue;
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+            top = Math.min(top, y);
+        }
+        if (right < 0) return -1;
+        float point = (right - left + 1) / 540f;
+        for (int x = left; x < right; x++) for (int y = top; y < Math.min(b.getHeight(), top + 80 * point); y++) {
+            int c = b.getPixel(x, y);
+            if (Color.red(c) > 200 && Color.green(c) > 200 && Color.blue(c) > 200) return Math.round((x - left) / point);
+        }
+        return -1;
     }
 
     /** The part of the card's own points that are not the same. */

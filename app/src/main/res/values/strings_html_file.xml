@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An HTML file from the phone, in the "Slide code" sheet and as a new card. -->
+<resources>
+    <string name="html_file_open">Open an HTML file</string>
+    <string name="html_file_undo">Bring back the text from before</string>
+    <string name="html_file_empty">This file is empty.</string>
+    <string name="html_file_not_text">This is not an HTML file. Pick one that ends in .html or .htm.</string>
+    <string name="html_file_too_big_for_box">This file is too big for this box. Add it as a new card with Import .html file.</string>
+    <string name="html_file_too_big">This file is too big for a card. Pick one under 32 MB.</string>
+    <string name="html_file_card_gone">Studio was closed in between. Double-tap the card and open the file again.</string>
+    <string name="html_file_no_chooser">This device has no file chooser.</string>
+</resources>

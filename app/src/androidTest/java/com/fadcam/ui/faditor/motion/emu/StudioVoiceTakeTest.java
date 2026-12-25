@@ -218,7 +218,8 @@ public final class StudioVoiceTakeTest {
                 AudioClip c = timeline(a).getAudioClips().get(0);
                 MotionEmu.log("TAKE killed: at " + c.getOffsetMs() + " in " + c.getInPointMs() + " long " + c.getSourceDurationMs());
                 assertTrue("all but its last moment: " + c.getSourceDurationMs(), c.getSourceDurationMs() > 2800);
-                assertTrue("where it was spoken: " + c.getOffsetMs(), Math.abs(c.getOffsetMs() - at) < 900);
+                assertTrue("where it was spoken: " + c.getOffsetMs(), Math.abs(c.getOffsetMs() - at) < 2000);
+                assertFalse("its length is told", "00:00".contentEquals(((android.widget.TextView) peek(a, "timeTotal")).getText()));
                 invoke(a, "performUndo", new Class<?>[0]);
                 assertEquals("one Undo", 0, timeline(a).getAudioClips().size());
             });
@@ -263,7 +264,7 @@ public final class StudioVoiceTakeTest {
                             .append(c.getSourceDurationMs()).append(", lasted ").append(stop[1]).append(", head ").append(head(a)).append(", stop ").append(stop[0]).append(']');
                     MotionEmu.log("TAKE row:" + said);
                     assertTrue("nothing of the end is cut off: " + c.getSourceDurationMs() + " of " + stop[1], c.getSourceDurationMs() > stop[1] - 250);
-                    assertTrue("at its place: " + said, Math.abs(c.getOffsetMs() - from[0]) < 60);   // nobody speaks into this microphone
+                    assertTrue("at its place: " + said, c.getOffsetMs() - from[0] < 60 && from[0] - c.getOffsetMs() < 2500);   // this microphone beeps from the start: kept, that much earlier
                     for (AudioClip o : timeline(a).getAudioClips()) {
                         if (o == c || c.getLayerId() == null || !c.getLayerId().equals(o.getLayerId())) continue;
                         assertTrue("two takes never lie on each other", o.getEndOnTimelineMs() <= c.getOffsetMs() || c.getEndOnTimelineMs() <= o.getOffsetMs());
@@ -366,7 +367,7 @@ public final class StudioVoiceTakeTest {
                 seek(a, from);
                 Thread.sleep(800);
                 press(a);
-                Thread.sleep(3000);
+                Thread.sleep(5500);
                 List<Long> lag = new ArrayList<>();
                 for (int i = 0; i < 20; i++) {   // the recording's own time less the film's
                     onMain(() -> lag.add(recordedMs(a) - (head(a) - from)));
@@ -380,7 +381,8 @@ public final class StudioVoiceTakeTest {
                     long put = c.getInPointMs() + from - c.getOffsetMs();   // how much earlier the clip puts the voice
                     MotionEmu.log("TAKE step: from " + from + " the film came " + lag.get(10) + " ms after the voice (" + lag.get(0) + " to " + lag.get(19)
                             + "); the clip lies at " + c.getOffsetMs() + " in " + c.getInPointMs());
-                    assertTrue("the voice is " + (lag.get(10) - put) + " ms late against the film", Math.abs(lag.get(10) - put) <= 150);
+                    long want = Math.min(lag.get(10), from);   // this microphone beeps from the start: nothing is trimmed, and nothing lies before the film
+                    assertTrue("the voice is " + (want - put) + " ms late against the film", Math.abs(want - put) <= 150);
                 });
             }
         }

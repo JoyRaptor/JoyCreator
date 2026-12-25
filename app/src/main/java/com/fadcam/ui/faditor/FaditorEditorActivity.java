@@ -58882,6 +58882,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
         undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
         prepareAudioPlayer();
+        refreshTotalTimeDisplay();   // a project of sounds alone is as long as they are
         return ac;
     }
 

@@ -11,6 +11,7 @@ Runs the label and word checks that already exist, one after another, and fails 
   - part previews stay where they were done                                (check_part_previews)
   - every promise of the hover widget keeps its test                       (check_hover_contract)
   - every lobby demo clip has the right shape, length and size             (check_lobby_demos)
+  - every test script runs on GitHub by itself                             (check_test_lists, test_check_test_lists)
 Each check keeps its own baseline file, so an old gap never fails the gate; only a NEW one does.
 
 Usage: python -B tools/check_ui_gate.py            (from anywhere in the repo; exit 0 = all clear)
@@ -37,6 +38,8 @@ CHECKS = [
     ("debug-only hooks stay out of release", "check_debug_only_hooks.py"),
     ("the hover widget's promises have tests", "check_hover_contract.py"),
     ("the lobby's demo clips fit", "check_lobby_demos.py"),
+    ("every test script is on a list", "check_test_lists.py"),
+    ("the list check itself", "test_check_test_lists.py"),
 ]
 
 

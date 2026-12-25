@@ -4508,7 +4508,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         edit.asJoybot(() -> got[0] = wearMouths(sheet, angle, getString(R.string.avatar_step_joybot_mouth_sheet)));
         cc.joycreator.avatar.file.MouthFit.Done d = got[0];
         if (d == null) throw new AvatarRoom.No("The mouths could not be put on; nothing was changed.");
-        if ("head".equals(d.why)) throw new AvatarRoom.No("Nothing on " + characterName() + " is called the head yet, so there is nowhere to put a mouth. Ask which layer is the head, set it with avatar_rig_part, then try again.");
+        if ("head".equals(d.why)) throw new AvatarRoom.No("Nothing on " + characterName() + " is called the head yet, so there is nowhere to put a mouth. Its card on Set up has What is this?: the person picks the head there, then try again.");
         if ("angle".equals(d.why)) throw new AvatarRoom.No("The head has no angle called " + angle + ". Its angles: " + String.join(", ", angleNames()) + ".");
         StringBuilder b = new StringBuilder(characterName()).append(d.on.size() == 1 ? " has them on the head" : " has them at " + d.on.size() + " head angles (" + String.join(", ", d.on) + ")");
         b.append(d.guessed ? ", placed where a mouth would be: there was none before." : ", in the old mouth's place and size.");

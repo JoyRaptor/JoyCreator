@@ -6,4 +6,27 @@
     <string name="scan_no_browser">Nessuna app può aprire questo link</string>
     <string name="scan_camera_filming">La fotocamera sta filmando. Scansiona da un\'immagine o dopo la ripresa.</string>
     <string name="scan_not_kept">Non è stato possibile conservare questa scansione nella Libreria</string>
+    <string name="scan_kind_link">Link</string>
+    <string name="scan_kind_wifi">Rete Wi-Fi</string>
+    <string name="scan_kind_phone">Numero di telefono</string>
+    <string name="scan_kind_message">SMS</string>
+    <string name="scan_kind_email">Email</string>
+    <string name="scan_kind_place">Luogo</string>
+    <string name="scan_kind_person">Contatto</string>
+    <string name="scan_kind_event">Evento</string>
+    <string name="scan_kind_product">Prodotto</string>
+    <string name="scan_kind_book">Libro</string>
+    <string name="scan_do_join">Connetti alla rete</string>
+    <string name="scan_do_wifi_page">Apri Wi-Fi</string>
+    <string name="scan_do_call">Chiama</string>
+    <string name="scan_do_message">Scrivi messaggio</string>
+    <string name="scan_do_email">Scrivi email</string>
+    <string name="scan_do_map">Mostra sulla mappa</string>
+    <string name="scan_do_person">Aggiungi contatto</string>
+    <string name="scan_do_event">Aggiungi al calendario</string>
+    <string name="scan_do_look">Cerca</string>
+    <string name="scan_copy_password">Copia password</string>
+    <string name="scan_wifi_pick">Password copiata. Scegli \"%1$s\" e incollala.</string>
+    <string name="scan_no_app">Nessuna app su questo telefono può farlo</string>
+    <string name="scan_needs_camera">Lo scanner ha bisogno della fotocamera. Tocca qui per consentirla o scansiona un\'immagine.</string>
 </resources>

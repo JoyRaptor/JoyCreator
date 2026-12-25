@@ -6,4 +6,27 @@
     <string name="scan_no_browser">Aucune application ne peut ouvrir ce lien</string>
     <string name="scan_camera_filming">La caméra filme. Scannez une image, ou attendez la fin de la prise.</string>
     <string name="scan_not_kept">Ce scan n\'a pas pu être gardé dans la Bibliothèque</string>
+    <string name="scan_kind_link">Lien</string>
+    <string name="scan_kind_wifi">Réseau Wi-Fi</string>
+    <string name="scan_kind_phone">Numéro de téléphone</string>
+    <string name="scan_kind_message">SMS</string>
+    <string name="scan_kind_email">E-mail</string>
+    <string name="scan_kind_place">Lieu</string>
+    <string name="scan_kind_person">Contact</string>
+    <string name="scan_kind_event">Événement</string>
+    <string name="scan_kind_product">Produit</string>
+    <string name="scan_kind_book">Livre</string>
+    <string name="scan_do_join">Rejoindre le réseau</string>
+    <string name="scan_do_wifi_page">Ouvrir le Wi-Fi</string>
+    <string name="scan_do_call">Appeler</string>
+    <string name="scan_do_message">Écrire un message</string>
+    <string name="scan_do_email">Écrire un e-mail</string>
+    <string name="scan_do_map">Voir sur la carte</string>
+    <string name="scan_do_person">Ajouter le contact</string>
+    <string name="scan_do_event">Ajouter à l\'agenda</string>
+    <string name="scan_do_look">Rechercher</string>
+    <string name="scan_copy_password">Copier le mot de passe</string>
+    <string name="scan_wifi_pick">Mot de passe copié. Choisissez \"%1$s\" et collez-le.</string>
+    <string name="scan_no_app">Aucune application de ce téléphone ne peut le faire</string>
+    <string name="scan_needs_camera">Le scanner a besoin de la caméra. Touchez ici pour l\'autoriser, ou scannez une image.</string>
 </resources>

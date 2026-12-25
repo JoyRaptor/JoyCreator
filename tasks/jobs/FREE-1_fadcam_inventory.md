@@ -561,3 +561,47 @@ its two faults above failed there (run 51729454950, 3 of 4). On ours 4 of 4 with
 51731486841), and all 26 recorder tests that check a take's place, trouble and rescue (run 51731562291). 189 lines of the record were changed
 on purpose, all of them the last two rows of the table.
 **Not done:** a real phone with a real folder on a card.
+
+
+## 12-25 Small tools: the picture viewer, the torch, the QR scanner (FR1-rest, branch `surface/fr1-small-tools`)
+Written before any code changed. FadCam share before: **133,994 of 710,251 lines (18.9%)**, "The rest" 23,374 in 96 files.
+
+### Who opens them
+| Tool | Doors (class names and extras stay as they are) |
+|---|---|
+| Picture viewer, `com.fadcam.ui.ImageViewerActivity` | Library and lobby cards (`LibraryOpener`), other apps' "Open with" (`OpenWithActivity`), Detect's gallery (`ForensicsGalleryFragment`, every `EXTRA_*`), classic Records, both Recently deleted pages; `detect_gallery.sh` reads `imageViewerMeta` |
+| Torch switch, `com.fadcam.TorchToggleActivity` | the phone's app shortcut (`res/xml/shortcuts.xml`, `MainActivity`), our home button (`HomeShortcut.LIGHT`), classic Shortcuts page |
+| Torch service, `com.fadcam.services.TorchService` | old camera Home, the remote (`RemoteControls`), the torch switch, `TorchToggleReceiver` (`com.fadcam.TOGGLE_TORCH`, no sender left in the app) |
+| Torch page, `ui.miniapps.TorchToolFragment` | Settings hub, classic settings page, old Home's side sheet; `KeyboardSheetsTest` |
+| QR scanner, `ui.miniapps.QRScannerActivity` | Settings hub, classic settings page, old Home's side sheet; `hyg5b_rows.sh` |
+
+Settings and marks they share with others, kept as they are: `PREF_TORCH_STATE`, `PREF_SELECTED_TORCH_SOURCE`, `PREF_BOTH_TORCHES_ENABLED`,
+`BROADCAST_ON_TORCH_STATE_CHANGED`, `torch_tool_pattern`, `torch_prefs/screen_light_brightness`, notifications 1002 and 9001, a scan's folder
+(`MiniApps/QRScanner/<time>/metadata.json` and its JPEG), `ACTION_RECORDING_COMPLETE`.
+
+### What each does today
+**Picture viewer:** shows a picture whole on black, moving GIFs move; pinch 1 to 5 times about the fingers; drag while zoomed, never past an edge;
+a double tap goes back to whole; fits again when the phone turns; one tap hides or shows the bars; close, name, details (a scan's own sheet for scans, Detect's
+sheet for everything else); for a Detect picture: what, how sure, when, the moment's other pictures in a row, "Play the video from here"; says so when a picture will not open.
+Faults: the words are "Couldn't take the photo"; an ordinary photo's details are Detect's empty lines; a double tap on a whole picture does nothing.
+
+**Torch:** the switch works without a page: lamp on or off, through the recorder while filming or streaming, a word when it fails; both lamps or the
+chosen one; a notification that turns it off; the lamp goes off with the service. The page: big switch with glow and words, Steady / Strobe / SOS (kept, and explained),
+Screen light (white screen, brightness kept, screen stays awake), auto-off 30 s to 1 h or your own time with a countdown, a notification, follows a change made elsewhere;
+close leaves the lamp on, Back turns it off. Faults: the page ignores the lamp chosen in Shortcuts; "on" is written down even when the lamp refused;
+both lamps stay lit when the service ends; after close the lamp burns with no notification and no timer; the service's words are English only.
+
+**QR scanner:** asks for the camera (refused: says so, closes); back camera with a dimmed frame and drifting dots; reads QR, EAN-8/13, UPC-A/E, Code 39/93/128,
+Data Matrix, Aztec, PDF417 at any turn; a find: buzz, beep, torch off, a card with the kind and the words, Copy, Share, Scan again; reads one from a picture;
+torch button; close; every find is kept in the Library. Faults: the camera goes on scanning after a find from a picture; a link cannot be opened.
+
+### The files
+1. **Viewer:** `ui/ImageViewerActivity.java` (written anew), new `cc/joycreator/look/` (`PictureFit`, `PictureView`, `PictureCaption`), new `layout/activity_picture.xml`,
+   new `strings_look.xml` in each language; out: `ui/ZoomableImageView.java`, `layout/activity_image_viewer.xml`. Tests: `tools/jvm-harness/run-picturelook.sh`,
+   `PictureLookTest.java`, `androidTest/.../PictureViewerTest.java`.
+2. **Torch:** `TorchToggleActivity`, `receivers/TorchToggleReceiver`, `services/TorchService`, `ui/miniapps/TorchToolFragment` (anew), new `cc/joycreator/torch/`,
+   new `strings_torch.xml` in each language, the manifest's torch rows; out: `ui/miniapps/TorchManager`, `TorchNotificationReceiver`, `fragment_torch_tool.xml`,
+   `overlay_torch_screen_light.xml`. Tests: `run-torchbeat.sh`, `TorchBeatTest.java`, `androidTest/.../TorchPageTest.java`, `KeyboardSheetsTest` (its torch half).
+3. **QR scanner:** `ui/miniapps/QRScannerActivity` (anew), new `cc/joycreator/scan/`, new `strings_scan.xml` in each language; out: `ScanOverlayView`,
+   `ScanParticleView`, `activity_qr_scanner.xml` and the drawables only it used. Tests: `run-scanread.sh`, `ScanReadTest.java`, `androidTest/.../ScanPageTest.java`.
+4. `tools/jvm-harness/run-studio-all.sh` (one line for each suite), this card, `tasks/STATE.md`.

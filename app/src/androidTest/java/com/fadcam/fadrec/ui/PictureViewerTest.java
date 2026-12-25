@@ -31,6 +31,8 @@ import android.widget.TextView;
 
 import androidx.exifinterface.media.ExifInterface;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 
 import com.fadcam.R;
 import com.fadcam.ui.ImageViewerActivity;
@@ -90,8 +92,19 @@ public class PictureViewerTest {
 
     private void show(Intent i) {
         open = (ImageViewerActivity) HoverRig.ins().startActivitySync(i);
-        until("the viewer", 15_000, () -> open.hasWindowFocus());
+        until("the viewer", 15_000, this::inFront);
         sleep(1500);
+        until("the viewer, still", 15_000, this::inFront);
+    }
+
+    /** The one that stands now: a screen that turns while it opens makes it anew. */
+    private boolean inFront() {
+        return main(() -> {
+            for (android.app.Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) {
+                if (a instanceof ImageViewerActivity) open = (ImageViewerActivity) a;
+            }
+            return !open.isDestroyed() && open.hasWindowFocus();
+        });
     }
 
     // ---- what it always did
@@ -250,9 +263,9 @@ public class PictureViewerTest {
             if (letters != 1f) HoverRig.shell("settings put system font_scale " + letters);
             if (sideways) HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_90);
             sleep(3000);
+            show(of(photo));
             rig = new HoverRig();
             assertEquals("the screen lies as asked", sideways, rig.w > rig.h);
-            show(of(photo));
             assertEquals("the letters", letters, open.getResources().getConfiguration().fontScale, 0.01f);
             tap(details());
             until("its size in dots", 8000, () -> holding("1200") != null);
@@ -260,6 +273,20 @@ public class PictureViewerTest {
             rig.shot("copy_" + how);
             View copy = said(rig.app.getString(R.string.details_copy));
             assertNotNull("Copy all", copy);
+            StringBuilder facts = new StringBuilder();
+            View pixels = first(v -> v instanceof TextView && ((TextView) v).getText().toString().matches("1200\\D{1,3}900"));
+            assertNotNull("the pixels", pixels);
+            main(() -> {
+                ViewGroup three = (ViewGroup) pixels.getParent().getParent();
+                assertEquals("three facts", 3, three.getChildCount());
+                cut(three, facts);
+                View picture = ((ViewGroup) three.getParent()).getChildAt(0);
+                assertEquals("the picture is square", picture.getWidth(), picture.getHeight());
+                if (letters == 1f) assertEquals("no taller than the picture", picture.getHeight(), three.getHeight(), 2f);
+                cut(copy, facts);
+                return null;
+            });
+            assertEquals("words cut off", "", facts.toString());
             int slides = 0;
             while (!whole(copy) && slides < 8) {
                 HoverRig.quickDrag(rig.w / 2f, rig.h * 0.8f, rig.w / 2f, rig.h * 0.35f);
@@ -304,7 +331,7 @@ public class PictureViewerTest {
         });
     }
 
-    /** Words in the sheet that do not fit their place: told in the log, not judged here. */
+    /** Every word in the sheet that does not fit its place, for the log; the three facts and the button are judged above. */
     private String cut() {
         return main(() -> {
             StringBuilder b = new StringBuilder();
@@ -318,7 +345,11 @@ public class PictureViewerTest {
             TextView t = (TextView) v;
             android.text.Layout l = t.getLayout();
             boolean dots = l.getLineCount() > 0 && l.getEllipsisCount(l.getLineCount() - 1) > 0;
-            if (dots || l.getHeight() > t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom() + 1) b.append('[').append(t.getText()).append(']');
+            boolean wide = false;
+            for (int i = 0; i < l.getLineCount(); i++) wide |= l.getLineMax(i) > t.getWidth() - t.getCompoundPaddingLeft() - t.getCompoundPaddingRight() + 1;
+            boolean low = l.getHeight() > t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom() + 1;
+            boolean out = t.getTop() < 0 || t.getParent() instanceof ViewGroup && t.getBottom() > ((ViewGroup) t.getParent()).getHeight();
+            if (dots || wide || low || out) b.append('[').append(t.getText()).append(']');
         }
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) cut(((ViewGroup) v).getChildAt(i), b);
     }

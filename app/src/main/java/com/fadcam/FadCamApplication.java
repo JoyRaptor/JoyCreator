@@ -45,10 +45,15 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         cc.joycreator.textlab.JoyBrushTextLooks.install();       // JoyBrush's Text tool draws with TextLab's looks
         com.fadcam.fadrec.ui.JoyBrushScreenRecorder.install();   // EVD-i: JoyBrush's record row uses Capture's screen recorder
         com.fadcam.fadrec.ui.annotation.ScreenDrawingReader.install();   // FLD-f: JoyBrush opens copies of screen drawings
+        if (com.fadcam.utils.AppProcess.isMain(this)) onceAtStart();
+        ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
+    }
+
+    /** Chores of the app itself. An export's own process ran them too, over the same files at the same moment. */
+    private void onceAtStart() {
         com.fadcam.services.EmptyTake.onAppStart(this);          // a take the app died in before any film was written
         com.fadcam.ui.trash.TrashSweep.onAppStart(this);         // the Trash rule runs even if nobody opens the Trash
         com.fadcam.joyfolder.android.PresetMirror.onAppStart(this); // P084: presets meet the folder's; missing settings come back
-        ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
     }
 
     @Override

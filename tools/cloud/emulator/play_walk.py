@@ -163,6 +163,8 @@ def refusals():
         go("com.fadcam.MainActivity", "--ei navigate_to_tab 0")
         refuse("capture_open" + t)
         step("capture_open" + t)
+        tap("Record with the camera", wait=3)          # Capture opens on what was used last
+        refuse("capture_camera_open" + t)
         tap("Start recording", wait=4)
         refuse("camera" + t)
         step("camera" + t, NEED)
@@ -198,8 +200,10 @@ def refusals():
         for b in ("Microphone", "Mic", "Listen"):
             if tap(b, False, 4, 1):
                 break
-        refuse("musicscape_mic" + t)
-        step("musicscape" + t)
+        asked_now = refuse("musicscape_mic" + t)
+        step("musicscape" + t, ("needs the microphone",))
+        if not asked_now:
+            j.check(bool(j.find("Open settings")), "musicscape%s: Android did not ask, so the way to its settings is offered" % t)
         go("cc.joycreator.joybrush.android.JoyBrushActivity", wait=14)
         refuse("joybrush" + t)
         j.swipe(250, 900, 800, 1200, 600)
@@ -245,6 +249,37 @@ def files():
     return {l.split(None, 1)[1]: l.split()[0] for l in keep if len(l.split(None, 1)) == 2}
 
 
+def clip_project():
+    """The made-up speech clip becomes a Studio project, the way a person shares one in."""
+    vid = re.search(r"_id=(\d+)", j.sh("content query --uri content://media/external/video/media --projection _id:_display_name | grep TEST_speech"))
+    if not vid:
+        return j.say("FAIL", "the made-up speech clip is not on the phone")
+    j.sh("am force-stop " + j.PKG)
+    j.sh("am start -a android.intent.action.SEND -t video/mp4 --grant-read-uri-permission --eu android.intent.extra.STREAM "
+         "content://media/external/video/media/%s -n %s/com.fadcam.joyfolder.studio.ShareInActivity" % (vid.group(1), j.PKG))
+    time.sleep(7)
+    tap("Start a project with it", False, 14)
+    quiet()
+    return True
+
+
+def tool(rid):
+    """A tool of Studio's row, which is slid left until it shows."""
+    for _ in range(7):
+        nodes = j.ui()
+        n = next((m for m in nodes if m.rid.endswith(rid)), None)
+        if n and n.cx < 1040:
+            j.tap_xy(n.cx, n.cy)
+            time.sleep(4)
+            return True
+        row = next((m for m in nodes if m.rid.endswith("tool_split") or m.rid.endswith("tool_crop") or m.text in ("Crop", "Duplicate")), None)
+        if not row:
+            return False
+        j.swipe(920, row.cy, 160, row.cy, 400)
+        time.sleep(2)
+    return False
+
+
 def update():
     if not glob.glob("apk-old/*.apk"):
         return j.say("FAIL", "no older version to start from (apk-old/)")
@@ -256,12 +291,11 @@ def update():
     first_run()
     # work in the older version: a Studio project and a drawing
     lobby()
-    tap("Start one") or tap("New")
-    tap("Record, or bring in a sound", False, 14)
+    made = clip_project()
     step("old_studio")
-    j.check("FaditorEditorActivity" in top(), "a Studio project is made in the older version")
+    j.check(made and "FaditorEditorActivity" in top(), "a Studio project is made in the older version")
     j.key("KEYCODE_BACK")
-    time.sleep(4)
+    time.sleep(6)
     go("cc.joycreator.joybrush.android.JoyBrushActivity", wait=14)
     j.swipe(250, 800, 800, 1200, 700)
     j.swipe(800, 800, 250, 1200, 700)
@@ -291,8 +325,10 @@ def update():
     go("com.fadcam.MainActivity", "--es open_overlay library", 12)
     step("new_library")
     now_listed = words()
-    lost = [w for w in listed if re.search(r"project|drawing|untitled", w, re.I) and w not in now_listed]
-    j.check(not lost, "what the Library listed is still listed %s" % lost[:5])
+    # by name: the ages move on, and since 12-24 the app's own looks are not listed as the person's
+    j.check("My drawing" in listed and "TEST_speech" in listed, "the older version listed the drawing and the clip")
+    j.check(all(w in now_listed for w in ("My drawing", "TEST_speech")) and any("PROJECT" in w for w in now_listed),
+            "the drawing, the clip and the project are still listed: %s" % now_listed[:30])
     go("cc.joycreator.joybrush.android.JoyBrushActivity", wait=16)
     step("new_drawing")
     after = j.pixels()
@@ -301,7 +337,7 @@ def update():
             % j.changed(before, after, (int(w * .2), int(h * .3), int(w * .78), int(h * .62))))
     lobby()
     # the Studio project opens from the lobby's own row
-    tap("Audio project", False, 12) or tap("Untitled", False, 12) or tap("project", False, 12)
+    tap("Carry on", True, 14)
     step("new_studio")
     j.check("FaditorEditorActivity" in top(), "the older version's Studio project opens: " + top()[-90:])
     j.key("KEYCODE_BACK")
@@ -341,20 +377,12 @@ def offline():
     tap("Turn Remote on", False, 7)
     step("offline_remote_on", OFF)
     # captions need the speech model, which is fetched the first time
-    vid = re.search(r"_id=(\d+)", j.sh("content query --uri content://media/external/video/media --projection _id:_display_name | grep TEST_speech"))
-    if vid:
-        j.sh("am force-stop " + j.PKG)
-        j.sh("am start -a android.intent.action.SEND -t video/mp4 --grant-read-uri-permission --eu android.intent.extra.STREAM "
-             "content://media/external/video/media/%s -n %s/com.fadcam.joyfolder.studio.ShareInActivity" % (vid.group(1), j.PKG))
-        time.sleep(7)
-        tap("Start a project with it", False, 14)
-        quiet()
-        tap("Transcript", False, 5)
+    if clip_project():
+        j.check(tool("tool_transcript"), "Studio's Transcript is there")
+        tap("OK", True, 4, 1)                              # the first time: Add a transcript source?
         step("offline_transcript")
-        tap("Fast timing", False, 10) or tap("Transcribe", False, 10)
+        tap_id("transcript_model_fast", 12) or tap("Fast timing", False, 12)
         step("offline_transcribe", OFF)
-    else:
-        j.say("FAIL", "the made-up speech clip is not on the phone")
     lobby()
     step("offline_end")
     j.sh("svc wifi enable; svc data enable")

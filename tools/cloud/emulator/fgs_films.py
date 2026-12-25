@@ -76,8 +76,10 @@ class Film:
         j.sh("cmd statusbar expand-notifications")
         time.sleep(3.5)
         j.shot(self.name + "_notification")
-        seen = " | ".join(n.text for n in j.ui() if n.text)
-        j.check("Clear all" in seen or "Manage" in seen, "%s: the shade with the notification is in the film: %s" % (self.name, seen[:400]))
+        # asked of Android, not read off the screen: with a clock or a bar moving in the shade that reading took most of a minute
+        front = j.sh("dumpsys window | grep mCurrentFocus")
+        j.check("NotificationShade" in front, "%s: the shade with the notification is in the film: %s" % (self.name, front.strip()[-90:]))
+        time.sleep(3)
         shut_shade()
 
     def __exit__(self, *_):
@@ -314,7 +316,11 @@ def data_sync():
         time.sleep(1.5)
         f.notification("dataSync", "The notification shows how far it is.")
         f.say("When the film is finished, the service ends by itself.")
-        gone("dataSync", 90)
+    gone("dataSync", 240)                                    # not filmed: Android's recorder stops at three minutes
+    with Film("dataSync-remote", "The film is ready, and the service has ended.") as f:
+        j.sh("cmd statusbar expand-notifications")
+        time.sleep(4)
+        shut_shade()
         j.sh("am start -n %s/com.fadcam.MainActivity --ei navigate_to_tab 2" % j.PKG)
         f.say("Remote: watching or steering this phone's camera from the person's own computer.")
         time.sleep(6)
@@ -325,6 +331,14 @@ def data_sync():
             time.sleep(3)
             f.press("Turn Remote off", "They turn it off. The service and its notification end.", 5, exact=False)
         gone("dataSync")
+    # one film for the one kind of service
+    a, b = (os.path.join(FILMS, "foreground-service-%s.mp4" % n) for n in ("dataSync", "dataSync-remote"))
+    both = os.path.join(FILMS, "both.mp4")
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", a, "-i", b, "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]",
+                        "-c:v", "libx264", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", both], capture_output=True, text=True)
+    if j.check(r.returncode == 0, "dataSync: the two halves are one film %s" % r.stderr[-200:]):
+        os.replace(both, a)
+        os.remove(b)
 
 
 FAN = os.environ.get("FAN", "")

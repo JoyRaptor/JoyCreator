@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -214,9 +213,7 @@ public final class CrashOffer implements Application.ActivityLifecycleCallbacks 
     }
 
     private static boolean mainProcess(@NonNull Context c) {
-        String name = null;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) name = Application.getProcessName();
-        return name == null || name.equals(c.getPackageName());
+        return com.fadcam.utils.AppProcess.isMain(c);
     }
 
     /** True when an instrumented test drives the app (its runner replaces the plain Instrumentation). */

@@ -49,6 +49,8 @@ function serve() {
   });
   if (err) { console.error(err); }
   if (process.env.PROBE) console.log(JSON.stringify(await page.evaluate(pts => pts.map(p => [p, window.__probe(p[0], p[1])]), JSON.parse(process.env.PROBE))));
+  // EVAL=file.js: run in the page once the sheet is drawn (await allowed); what it returns is printed.
+  if (process.env.EVAL) console.log(JSON.stringify(await page.evaluate(`(async () => { ${fs.readFileSync(process.env.EVAL, 'utf8')} })()`)));
   const dataUrl = await page.evaluate(() => document.getElementById('c').toDataURL('image/png'));
   fs.writeFileSync(out, Buffer.from(dataUrl.split(',')[1], 'base64'));
   console.log(JSON.stringify({ out, ms: Date.now() - t0, renderer: info, logs: logs.slice(-10) }));

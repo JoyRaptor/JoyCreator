@@ -444,7 +444,7 @@ open class JoyBrushActivity : Activity() {
     private val brushImports = cc.joycreator.joybrush.android.library.BrushImportFlow(this,
         changed = { rebuildBrushList(); restoreImportedTool(); applyLateTool() }, say = { toast(it) },
         offer = { text, button, run -> cc.joycreator.joybrush.android.chrome.JbPopups.note(this, text, action = button, onAction = Runnable(run)) },
-        arrived = { showArrivedBrushes() })
+        arrived = { showArrivedBrushes() }, takenBack = { reshowBrushes() })
     /** BRA-1: a stroke was started since the last import was asked for, so what came in does not open over the work. */
     private var paintedSinceImport = false
     /**
@@ -1875,11 +1875,22 @@ open class JoyBrushActivity : Activity() {
                 if (on) window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
                 popovers.sheetToTop(on)
                 hideBehindFind(on)
-            })
+            }, onRemoveSet = { name, set -> brushImports.removeSet(name, set) { reshowBrushes() } },
+            canRemoveSet = { brushImports.canRemove(it) })
         // Full width on a phone (the Note 9 at its dense setting is ~548 dp); capped on a tablet so strokes stay readable.
         val keys = window.attributes.softInputMode
         popovers.showSheet(drawer, maxWidthDp = 600f, alignEnd = placement.edge == StripPlacement.Edge.RIGHT,
-            onClosed = { window.setSoftInputMode(keys); hideBehindFind(false) })
+            onClosed = { brushSheetOpen = false; window.setSoftInputMode(keys); hideBehindFind(false) })
+        brushSheetOpen = true
+    }
+
+    /** The brush drawer stands open (the phone's sheet; the tablet's panel is [brushDock]). */
+    private var brushSheetOpen = false
+
+    /** BIM-h: a set left the brushes, or came back: a drawer or panel standing open is shown again with what is there now. */
+    private fun reshowBrushes() {
+        if (brushSheetOpen) openBrushes(ToolSlot.BRUSH, BrushShelf.Kind.IMPORTED)
+        else if (brushDock != null) { closeBrushDock(); openBrushes(ToolSlot.BRUSH, BrushShelf.Kind.IMPORTED) }
     }
 
     /** The drawer is glass: while it stands at the top to be typed in, the bar and the strip would show through its words. */
@@ -1920,7 +1931,8 @@ open class JoyBrushActivity : Activity() {
         }, onSettings = { held ->
             chooseDrawerBrush(held, settings = true)
         }, previews = drawerPreviewSource(), editableLines = { BrushLinePreferences(prefs).enabled(it) },
-            onImport = { askForBrushes() }, marks = cc.joycreator.joybrush.android.chrome.BrushMarks(this), tall = true, openOnStart = openOnStart)
+            onImport = { askForBrushes() }, marks = cc.joycreator.joybrush.android.chrome.BrushMarks(this), tall = true, openOnStart = openOnStart,
+            onRemoveSet = { name, set -> brushImports.removeSet(name, set) { reshowBrushes() } }, canRemoveSet = { brushImports.canRemove(it) })
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val r = dp(14).toFloat()

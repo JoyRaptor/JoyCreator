@@ -1015,11 +1015,9 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="video_menu_copy_filename">Copy Filename</string>
 
-<string name="video_info_file_name">File Name</string>
 
 
 
-<string name="video_info_last_modified">Last Modified</string>
 
 
 
@@ -2512,7 +2510,6 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="forensics_insights_title">Intelligence Briefing</string>
 
-<string name="forensics_insights_subtitle">24-hour threat analysis and situation report.</string>
 
 <string name="forensics_heatmap_cd">Activity heatmap</string>
 
@@ -2621,17 +2618,11 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="forensics_serial_strip">evidence</string>
 
-<string name="forensics_info_title">Evidence Info</string>
 
-<string name="forensics_info_body">Evidence Gallery stores snapshots captured during active recording sessions.\n\nSnapshots are standalone evidence files and remain viewable even if the source video is moved or deleted.\n\nFor video-linked items, use evidence details inside the photo viewer to jump to source footage when available.</string>
 
-<string name="forensics_info_helper">Evidence appears here as soon as snapshots are captured during recording.</string>
 
-<string name="forensics_info_line_1">Source video actions are available only while original video link exists.</string>
 
-<string name="forensics_info_line_2">If video is altered or removed, snapshots remain available as standalone evidence.</string>
 
-<string name="forensics_info_line_3">Use Export Center to bundle snapshots and metadata into an archive.</string>
 
 <string name="forensics_gallery_sort_event_type">Event type</string>
 
@@ -2658,27 +2649,19 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 
 
-<string name="forensics_open_source_video">Open source video</string>
 
-<string name="forensics_evidence_details">Evidence details</string>
 
 <string name="forensics_detected_label">Detected: %1$s</string>
 
-<string name="forensics_section_actions">Actions</string>
 
-<string name="forensics_section_appearance">Appearance</string>
 
-<string name="forensics_clip_style_title">Binder Clip Style</string>
 
-<string name="forensics_clip_style_helper">Choose clip color for gallery cards.</string>
 
 <string name="forensics_clip_black">Black clip</string>
 
 <string name="forensics_clip_red">Red clip</string>
 
-<string name="forensics_tape_style_title">Tape Style</string>
 
-<string name="forensics_tape_style_helper">Choose tape design for evidence index tags.</string>
 
 <string name="forensics_tape_torn">Torn tape</string>
 
@@ -2686,17 +2669,13 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="forensics_unknown_time">Unknown time</string>
 
-<string name="forensics_not_available">Not available</string>
 
 <string name="forensics_video_linked">Video linked</string>
 
 <string name="forensics_snapshot_only">Snapshot only</string>
 
-<string name="forensics_unknown_source">Unknown source</string>
 
-<string name="forensics_timeline_label">Timeline position</string>
 
-<string name="forensics_copy_done">Evidence details copied</string>
 
 <string name="digital_forensics_preview_title">Live Detection Preview</string>
 
@@ -3305,11 +3284,9 @@ For the smoothest playback experience, you can use an external player like VLC. 
 
 <string name="motion_lab_footer">Customize the controls above only if you need special behavior. For most setups, defaults are the safest and most reliable choice.</string>
 
-<string name="lab_hide_thumbnails_title">Classified Mode</string>
 
 <string name="lab_hide_thumbnails_redacted">REDACTED</string>
 
-<string name="lab_section_about">About</string>
 
 
 

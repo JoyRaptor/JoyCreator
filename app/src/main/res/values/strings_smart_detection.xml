@@ -18,13 +18,6 @@
     <string name="smart_detection_open_moment">Open this moment</string>
 
     <!-- Hover labels for the side menu's rows. -->
-    <string name="smart_detection_tip_info">What a snapshot keeps</string>
-    <string name="smart_detection_tip_export">Save your snapshots to a folder</string>
-    <string name="smart_detection_tip_activity">When things happened</string>
-    <string name="smart_detection_tip_hide_pictures">Cover the pictures in the list</string>
-    <string name="smart_detection_tip_pinboard">Torn cards, clips and tape</string>
-    <string name="smart_detection_tip_clip">Pick the clip colour</string>
-    <string name="smart_detection_tip_tape">Pick the tape</string>
 
     <string name="smart_detection_pinboard_title">Pinboard look</string>
     <string name="smart_detection_pinboard_note">Torn cards, clips, tape and string</string>
@@ -78,4 +71,22 @@
         <item quantity="one">Saved with %1$d picture</item>
         <item quantity="other">Saved with %1$d pictures</item>
     </plurals>
+    <!-- Detect's menu (DetectMenu) and what is known of a picture (MomentInfo) -->
+    <item name="detect_menu_close" type="id" />
+    <string name="detect_menu_activity_note">What was seen when, hour by hour</string>
+    <string name="detect_menu_export_note">All of them in one file, with a list</string>
+    <string name="detect_menu_look">Look</string>
+    <string name="detect_menu_cover">Cover the pictures</string>
+    <string name="detect_menu_cover_note">Until you open one</string>
+    <string name="detect_menu_about">Detect saves a picture of what it sees while the camera films. A picture stays here when its video is moved or deleted.</string>
+    <string name="detect_info_picture">Picture</string>
+    <string name="detect_info_kind">Kind</string>
+    <string name="detect_info_sure">How sure</string>
+    <string name="detect_info_when">Taken</string>
+    <string name="detect_info_film">Video</string>
+    <string name="detect_info_film_at">%1$s, at %2$s</string>
+    <string name="detect_info_file">File</string>
+    <string name="detect_info_copy">Copy all this</string>
+    <string name="detect_info_copied">Copied</string>
+    <string name="detect_info_no_film">The video is no longer there</string>
 </resources>

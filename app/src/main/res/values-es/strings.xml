@@ -367,8 +367,6 @@
     <string name="video_menu_copy_filename">Copiar nombre de archivo</string>
 
     <!-- Video Info Strings -->
-    <string name="video_info_file_name">Nombre de archivo</string>
-    <string name="video_info_last_modified">Última modificación</string>
     <string name="video_info_copy_clipboard">Copiar al portapapeles</string>
     <string name="video_info_copy_subtitle">Copiar información del video</string>
     <string name="video_menu_mark_viewed">Marcar como visto</string>
@@ -1496,7 +1494,6 @@ Recomendado: 192000 bps, 48000 Hz para la mayoría de usuarios.</string>
     <string name="forensics_filter_high_conf">Solo alta confianza</string>
     <string name="forensics_filter_all_subtypes">Todos los subtipos</string>
     <string name="forensics_insights_title">Informe de inteligencia</string>
-    <string name="forensics_insights_subtitle">Análisis de amenazas de 24 horas e informe de situación.</string>
     <string name="forensics_heatmap_cd">Mapa de calor de actividad</string>
     <string name="forensics_heatmap_legend">Los puntos más brillantes significan movimiento repetido. Los puntos más tenues significan menos actividad.</string>
     <!-- Intelligence Briefing -->
@@ -1553,12 +1550,6 @@ Recomendado: 192000 bps, 48000 Hz para la mayoría de usuarios.</string>
     <string name="forensics_grid_1">1 columna</string>
     <string name="forensics_grid_5">5 columnas</string>
     <string name="forensics_serial_strip">evidencia</string>
-    <string name="forensics_info_title">Información de evidencia</string>
-    <string name="forensics_info_body">La Galería de evidencia almacena capturas tomadas durante sesiones de grabación activa.\n\nLas capturas son archivos de evidencia independientes y permanecen visibles incluso si el video de origen se mueve o elimina.\n\nPara elementos vinculados a video, usa los detalles de evidencia dentro del visor de fotos para saltar al material de origen cuando esté disponible.</string>
-    <string name="forensics_info_helper">La evidencia aparece aquí tan pronto como se capturan instantáneas durante la grabación.</string>
-    <string name="forensics_info_line_1">Las acciones del video de origen están disponibles solo mientras exista el enlace del video original.</string>
-    <string name="forensics_info_line_2">Si el video se altera o elimina, las instantáneas permanecen disponibles como evidencia independiente.</string>
-    <string name="forensics_info_line_3">Usa el Centro de exportación para empaquetar instantáneas y metadatos en un archivo.</string>
     <string name="forensics_gallery_sort_event_type">Tipo de evento</string>
     <string name="forensics_gallery_empty">No hay instantáneas de evidencia para los filtros actuales.</string>
     <string name="forensics_gallery_empty_title">La junta de evidencia está limpia</string>
@@ -1566,26 +1557,14 @@ Recomendado: 192000 bps, 48000 Hz para la mayoría de usuarios.</string>
     <string name="forensics_gallery_empty_subtitle_filtered">Ninguna evidencia coincide con este filtro</string>
     <string name="forensics_gallery_source_missing">Falta video: solo hay evidencia de instantánea disponible.</string>
     <string name="forensics_gallery_stats">Elementos: %1$d • Almacenamiento de instantáneas: %2$s</string>
-    <string name="forensics_open_source_video">Abrir video de origen</string>
-    <string name="forensics_evidence_details">Detalles de evidencia</string>
     <string name="forensics_detected_label">Detectado: %1$s</string>
-    <string name="forensics_section_actions">Acciones</string>
-    <string name="forensics_section_appearance">Apariencia</string>
-    <string name="forensics_clip_style_title">Estilo de clip de carpeta</string>
-    <string name="forensics_clip_style_helper">Elige color de clip para tarjetas de galería.</string>
     <string name="forensics_clip_black">Clip negro</string>
     <string name="forensics_clip_red">Clip rojo</string>
-    <string name="forensics_tape_style_title">Estilo de cinta</string>
-    <string name="forensics_tape_style_helper">Elige diseño de cinta para etiquetas de índice de evidencia.</string>
     <string name="forensics_tape_torn">Cinta rasgada</string>
     <string name="forensics_tape_classic">Cinta clásica</string>
     <string name="forensics_unknown_time">Hora desconocida</string>
-    <string name="forensics_not_available">No disponible</string>
     <string name="forensics_video_linked">Video vinculado</string>
     <string name="forensics_snapshot_only">Solo instantánea</string>
-    <string name="forensics_unknown_source">Fuente desconocida</string>
-    <string name="forensics_timeline_label">Posición en línea de tiempo</string>
-    <string name="forensics_copy_done">Detalles de evidencia copiados</string>
     <string name="digital_forensics_preview_title">Vista previa de detección en vivo</string>
     <string name="digital_forensics_preview_subtitle">Vista previa de superposición simulada para que los usuarios entiendan etiquetas, confianza y marco de evidencia.</string>
     <string name="digital_forensics_preview_default">PERSONA 92%</string>
@@ -2003,9 +1982,7 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="motion_lab_footer">Personaliza los controles de arriba solo si necesitas un comportamiento especial. Para la mayoría de configuraciones, los predeterminados son la opción más segura y confiable.</string>
 
     <!-- Lab sidebar – Hide Thumbnails -->
-    <string name="lab_hide_thumbnails_title">Modo clasificado</string>
     <string name="lab_hide_thumbnails_redacted">REDACTADO</string>
-    <string name="lab_section_about">Acerca de</string>
 
     <!-- Home sidebar branding -->
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>

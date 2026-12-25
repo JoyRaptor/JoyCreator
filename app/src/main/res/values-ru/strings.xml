@@ -166,8 +166,6 @@
     <string name="video_menu_copy_filename">Копировать имя файла</string>
 
     <!-- Video Info Strings -->
-    <string name="video_info_file_name">Имя файла</string>
-    <string name="video_info_last_modified">Последнее изменение</string>
     <string name="video_info_copy_clipboard">Копировать в буфер обмена</string>
     <string name="video_info_copy_subtitle">Копировать информацию о видео</string>
     <string name="video_menu_mark_viewed">Отметить как просмотренное</string>
@@ -2400,7 +2398,6 @@ Joy Creator использует фрагментированный формат
 
     <string name="forensics_insights_title">Аналитическая сводка</string>
 
-    <string name="forensics_insights_subtitle">24-часовой анализ угроз и ситуационный отчёт.</string>
 
     <string name="forensics_heatmap_cd">Тепловая карта активности</string>
 
@@ -2480,14 +2477,10 @@ Joy Creator использует фрагментированный формат
     <!-- Forensics Appearance -->
     <string name="forensics_clip_black">Чёрная скрепка</string>
     <string name="forensics_clip_red">Красная скрепка</string>
-    <string name="forensics_clip_style_helper">Выберите цвет скрепки для карточек галереи.</string>
-    <string name="forensics_clip_style_title">Стиль скрепки</string>
-    <string name="forensics_copy_done">Детали улик скопированы</string>
     <string name="forensics_delete_selected_helper">Выбранные улики будут перемещены в Корзину и могут быть восстановлены из недавно удалённых.</string>
     <string name="forensics_delete_selected_title">Удалить %1$d выбранных улик?</string>
     <string name="forensics_detected_label">Обнаружено: %1$s</string>
     <string name="forensics_event_proof_frame">Кадр доказательства события</string>
-    <string name="forensics_evidence_details">Детали улик</string>
     <string name="forensics_filter_with_count">%1$s (%2$d)</string>
     <string name="forensics_frames_hint">Листайте кадры для предпросмотра моментов</string>
     <string name="forensics_frames_hint_fallback">Резервный предпросмотр (точные ключевые кадры могут отличаться)</string>
@@ -2514,20 +2507,10 @@ Joy Creator использует фрагментированный формат
     <string name="forensics_grid_5">5 колонок</string>
     <string name="forensics_grid_helper">Выберите количество колонок в галерее.</string>
     <string name="forensics_grid_option">Сетка</string>
-    <string name="forensics_info_body">Галерея улик хранит снимки, сделанные во время активных сессий записи.\n\nСнимки являются самостоятельными файлами улик и остаются просматриваемыми, даже если исходное видео перемещено или удалено.\n\nДля элементов, связанных с видео, используйте детали улик в просмотрщике фото, чтобы перейти к исходному видео, когда доступно.</string>
-    <string name="forensics_info_helper">Улики появляются здесь сразу после захвата снимков во время записи.</string>
-    <string name="forensics_info_line_1">Действия с исходным видео доступны только пока существует ссылка на оригинал.</string>
-    <string name="forensics_info_line_2">Если видео изменено или удалено, снимки остаются доступными как самостоятельные улики.</string>
-    <string name="forensics_info_line_3">Используйте Центр экспорта для упаковки снимков и метаданных в архив.</string>
-    <string name="forensics_info_title">Информация об уликах</string>
     <string name="forensics_media_all">Все источники</string>
     <string name="forensics_media_available">Видео доступно</string>
     <string name="forensics_media_missing">Оригинальное видео недоступно. Используются только сохранённые улики.</string>
     <string name="forensics_media_missing_only">Видео отсутствует</string>
-    <string name="forensics_not_available">Недоступно</string>
-    <string name="forensics_open_source_video">Открыть исходное видео</string>
-    <string name="forensics_section_actions">Действия</string>
-    <string name="forensics_section_appearance">Внешний вид</string>
     <string name="forensics_serial_strip">улики</string>
     <string name="forensics_snapshot_only">Только снимок</string>
     <string name="forensics_sort_confidence">Наивысшая уверенность</string>
@@ -2536,11 +2519,7 @@ Joy Creator использует фрагментированный формат
     <string name="forensics_source_label">Источник: %1$s</string>
     <string name="forensics_sort_newest">Сначала новые</string>
     <string name="forensics_tape_classic">Классическая лента</string>
-    <string name="forensics_tape_style_helper">Выберите дизайн ленты для меток индекса улик.</string>
-    <string name="forensics_tape_style_title">Стиль ленты</string>
     <string name="forensics_tape_torn">Рваная лента</string>
-    <string name="forensics_timeline_label">Позиция на хронологии</string>
-    <string name="forensics_unknown_source">Неизвестный источник</string>
     <string name="forensics_unknown_time">Неизвестное время</string>
     <string name="forensics_video_linked">Видео связано</string>
 
@@ -2577,9 +2556,7 @@ Joy Creator использует фрагментированный формат
     <string name="intel_zone_desc_v2">Ваш вид камеры разделён на 9 зон. Ярче = больше активности обнаружено в этой области.</string>
 
     <!-- Lab -->
-    <string name="lab_hide_thumbnails_title">Режим секретности</string>
     <string name="lab_hide_thumbnails_redacted">ЗАРЕДАКТИРОВАНО</string>
-    <string name="lab_section_about">О программе</string>
 
     <!-- Mini Apps -->
     <string name="mini_apps_title">Мини-приложения</string>

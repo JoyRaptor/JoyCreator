@@ -21,7 +21,7 @@ def read(path):
 
 
 LAYOUTS = sorted(glob.glob(os.path.join(RES, '*forensic*.xml'))) + [
-    os.path.join(RES, n) for n in ('fragment_lab_sidebar.xml', 'fragment_settings_motion_lab.xml')]
+    os.path.join(RES, n) for n in ('fragment_settings_motion_lab.xml',)]
 SOURCES = sorted(glob.glob(os.path.join(JAVA, 'forensics', 'ui', '*.java'))) + [
     os.path.join(JAVA, 'ui', n) for n in ('MotionLabSettingsFragment.java', 'MotionLabInfoBottomSheetFragment.java')]
 
@@ -43,17 +43,9 @@ for path in SOURCES:
     if re.search(r'\bColor\.(?:WHITE|BLACK)\b|\bR\.attr\.colorButton\b', code):
         bad.append(name + ': paints with FadCam theme colours')
 
-sidebar = read(os.path.join(RES, 'fragment_lab_sidebar.xml'))
-for row in ('row_lab_info', 'row_lab_export', 'row_lab_insights', 'row_lab_hide_thumbnails',
-            'row_lab_pinboard', 'row_lab_clip_style', 'row_lab_tape_style'):
-    m = re.search(r'<LinearLayout\b[^>]*@\+id/' + row + r'"[^>]*>', sidebar)
-    if not m:
-        bad.append('sidebar: row missing: ' + row)
-    elif 'android:tooltipText' not in m.group(0):
-        bad.append('sidebar: row has no hover label: ' + row)
-for box in ('row_lab_hide_thumbnails_tick', 'row_lab_pinboard_tick'):
-    if not re.search(r'DetectTickBox\b[^>]*@\+id/' + box + '"', sidebar):
-        bad.append('sidebar: tick box missing: ' + box)
+menu = read(os.path.join(JAVA, 'forensics', 'ui', 'DetectMenu.java'))
+if menu.count('tick(c, ') < 2 or 'SheetKit.tickBox' not in menu:
+    bad.append('menu: its on/off rows are not tick boxes')
 motion = read(os.path.join(RES, 'fragment_settings_motion_lab.xml'))
 for box in ('switch_motion_enabled', 'switch_motion_auto_torch'):
     if not re.search(r'DetectTickBox\b[^>]*@\+id/' + box + '"', motion):

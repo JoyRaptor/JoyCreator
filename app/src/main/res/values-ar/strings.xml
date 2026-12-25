@@ -1037,11 +1037,9 @@
 
     <string name="video_menu_copy_filename">نسخ اسم الملف</string>
 
-    <string name="video_info_file_name">اسم الملف</string>
 
 
 
-    <string name="video_info_last_modified">آخر تعديل</string>
 
 
 
@@ -2551,7 +2549,6 @@
 
     <string name="forensics_insights_title">الإحاطة الاستخباراتية</string>
 
-    <string name="forensics_insights_subtitle">تحليل التهديدات وتقرير الموقف لمدة 24 ساعة.</string>
 
     <string name="forensics_heatmap_cd">خريطة النشاط الحرارية</string>
 
@@ -2664,17 +2661,11 @@
 
     <string name="forensics_serial_strip">أدلة</string>
 
-    <string name="forensics_info_title">معلومات الأدلة</string>
 
-    <string name="forensics_info_body">يخزن معرض الأدلة لقطات ملتقطة أثناء جلسات التسجيل النشطة.\n\nلقطات الأدلة هي ملفات مستقلة وتبقى قابلة للعرض حتى لو تم نقل الفيديو المصدر أو حذفه.\n\nللعناصر المرتبطة بالفيديو، استخدم تفاصيل الأدلة داخل عارض الصور للانتقال إلى اللقطات المصدر عند التوفر.</string>
 
-    <string name="forensics_info_helper">تظهر الأدلة هنا بمجرد التقاط اللقطات أثناء التسجيل.</string>
 
-    <string name="forensics_info_line_1">إجراءات الفيديو المصدر متاحة فقط بينما يوجد رابط الفيديو الأصلي.</string>
 
-    <string name="forensics_info_line_2">إذا تم تغيير الفيديو أو إزالته، تبقى اللقطات متاحة كأدلة مستقلة.</string>
 
-    <string name="forensics_info_line_3">استخدم مركز التصدير لتجميع اللقطات والبيانات الوصفية في أرشيف.</string>
 
     <string name="forensics_gallery_sort_event_type">نوع الحدث</string>
 
@@ -2701,27 +2692,19 @@
 
 
 
-    <string name="forensics_open_source_video">فتح الفيديو المصدر</string>
 
-    <string name="forensics_evidence_details">تفاصيل الأدلة</string>
 
     <string name="forensics_detected_label">تم اكتشاف: %1$s</string>
 
-    <string name="forensics_section_actions">الإجراءات</string>
 
-    <string name="forensics_section_appearance">المظهر</string>
 
-    <string name="forensics_clip_style_title">نمط مشبك الورق</string>
 
-    <string name="forensics_clip_style_helper">اختر لون المشبك لبطاقات المعرض.</string>
 
     <string name="forensics_clip_black">مشبك أسود</string>
 
     <string name="forensics_clip_red">مشبك أحمر</string>
 
-    <string name="forensics_tape_style_title">نمط الشريط</string>
 
-    <string name="forensics_tape_style_helper">اختر تصميم الشريط لوسوم فهرس الأدلة.</string>
 
     <string name="forensics_tape_torn">شريط ممزق</string>
 
@@ -2729,17 +2712,13 @@
 
     <string name="forensics_unknown_time">وقت غير معروف</string>
 
-    <string name="forensics_not_available">غير متاح</string>
 
     <string name="forensics_video_linked">الفيديو مرتبط</string>
 
     <string name="forensics_snapshot_only">لقطة فقط</string>
 
-    <string name="forensics_unknown_source">مصدر غير معروف</string>
 
-    <string name="forensics_timeline_label">موضع الجدول الزمني</string>
 
-    <string name="forensics_copy_done">تم نسخ تفاصيل الأدلة</string>
 
     <string name="digital_forensics_preview_title">معاينة الاكتشاف المباشر</string>
 
@@ -3373,11 +3352,9 @@
 
     <string name="motion_lab_footer">خصّص عناصر التحكم أعلاه فقط إذا كنت تحتاج سلوكًا خاصًا. لمعظم الإعدادات، الافتراضيات هي الخيار الأكثر أمانًا وموثوقية.</string>
 
-    <string name="lab_hide_thumbnails_title">الوضع المصنف</string>
 
     <string name="lab_hide_thumbnails_redacted">محذوف</string>
 
-    <string name="lab_section_about">حول</string>
 
 
 

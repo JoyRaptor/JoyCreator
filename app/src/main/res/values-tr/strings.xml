@@ -529,8 +529,6 @@
     <string name="watch_video_saved_toast">Downloads/Joy Creator klasörüne kaydedildi</string>
     <string name="video_menu_info">Bilgi</string>
     <string name="video_menu_copy_filename">Dosya Adını Kopyala</string>
-    <string name="video_info_file_name">Dosya Adı</string>
-    <string name="video_info_last_modified">Son Değiştirilme</string>
     <string name="video_info_copy_clipboard">Panoya Kopyala</string>
     <string name="video_info_copy_subtitle">Video bilgilerini kopyala</string>
     <string name="video_menu_mark_viewed">İzlenmiş Olarak İşaretle</string>
@@ -829,9 +827,7 @@
     <string name="motion_lab_debug_threshold_value">Eşik başla/dur: %1$.3f / %2$.3f</string>
     <string name="motion_lab_debug_person_value">Algılandı: %1$s (%2$.3f) • Kişi: %3$s (%4$.3f)</string>
     <string name="motion_lab_debug_metrics_value">Alan %1$.3f, Güçlü %2$.3f, Ort. %3$.3f, BG %4$.3f, Maks. %5$.3f, Genel %6$s</string>
-    <string name="lab_hide_thumbnails_title">Gizli Mod</string>
     <string name="lab_hide_thumbnails_redacted">GİZLENDİ</string>
-    <string name="lab_section_about">Hakkında</string>
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>
     <string name="privacy_black_mode_title">Gizlilik Siyah Ekranı</string>
     <string name="privacy_black_mode_helper">Cihazınız uygulamayı arka planda kapatıyorsa, uygulamayı ön planda çalışır durumda tutmak için bu özelliği kullanabilirsiniz.\n\nKayıt devam ederken ekranın kapalı görünmesini sağlayan siyah bir ekran katmanı görünür.\n\nEtkinleştirmek için Ana Sayfa sekmesinin üst başlığındaki Joy Creator simgesine dokunun.</string>
@@ -1814,7 +1810,6 @@
     <string name="forensics_filter_high_conf">Yalnızca yüksek güven</string>
     <string name="forensics_filter_all_subtypes">Tüm alt türler</string>
     <string name="forensics_insights_title">İstihbarat Brifingi</string>
-    <string name="forensics_insights_subtitle">24 saatlik tehdit analizi ve durum raporu.</string>
     <string name="forensics_heatmap_cd">Aktivite ısı haritası</string>
     <string name="forensics_heatmap_legend">Parlak noktalar tekrarlanan hareket anlamına gelir. Sönük noktalar daha az aktivite demektir.</string>
     <string name="intel_total_detections">TOPLAM TESPİTLER</string>
@@ -1870,12 +1865,6 @@
     <string name="forensics_grid_1">1 sütun</string>
     <string name="forensics_grid_5">5 sütun</string>
     <string name="forensics_serial_strip">kanıt</string>
-    <string name="forensics_info_title">Kanıt Bilgisi</string>
-    <string name="forensics_info_body">Kanıt Galerisi, aktif kayıt oturumları sırasında yakalanan anlık görüntüleri depolar.\n\nAnlık görüntüler bağımsız kanıt dosyalarıdır ve kaynak video taşınsa veya silinse bile görüntülenebilir kalır.\n\nVideo bağlantılı öğeler için, fotoğraf görüntüleyici içindeki kanıt ayrıntılarını kullanarak mevcut olduğunda kaynak görüntüye atlayabilirsiniz.</string>
-    <string name="forensics_info_helper">Kayıt sırasında anlık görüntüler yakalanır yakalanmaz kanıtlar burada görünür.</string>
-    <string name="forensics_info_line_1">Kaynak video işlemleri yalnızca orijinal video bağlantısı mevcut olduğunda kullanılabilir.</string>
-    <string name="forensics_info_line_2">Video değiştirilir veya kaldırılırsa, anlık görüntüler bağımsız kanıt olarak kullanılabilir kalır.</string>
-    <string name="forensics_info_line_3">Anlık görüntüleri ve metaveriyi bir arşive paketlemek için Dışa Aktarma Merkezi\'ni kullanın.</string>
     <string name="forensics_gallery_sort_event_type">Olay türü</string>
     <string name="forensics_gallery_empty">Mevcut filtreler için kanıt anlık görüntüsü yok.</string>
     <string name="forensics_gallery_empty_title">Kanıt Panosu Boş</string>
@@ -1883,26 +1872,14 @@
     <string name="forensics_gallery_empty_subtitle_filtered">Bu filtreyle eşleşen kanıt yok</string>
     <string name="forensics_gallery_source_missing">Video eksik: yalnızca anlık görüntü kanıtı mevcut.</string>
     <string name="forensics_gallery_stats">Öğeler: %1$d • Anlık görüntü depolama: %2$s</string>
-    <string name="forensics_open_source_video">Kaynak videoyu aç</string>
-    <string name="forensics_evidence_details">Kanıt ayrıntıları</string>
     <string name="forensics_detected_label">Tespit edildi: %1$s</string>
-    <string name="forensics_section_actions">İşlemler</string>
-    <string name="forensics_section_appearance">Görünüm</string>
-    <string name="forensics_clip_style_title">Klasör Klipsi Stili</string>
-    <string name="forensics_clip_style_helper">Galeri kartları için klips rengi seçin.</string>
     <string name="forensics_clip_black">Siyah klips</string>
     <string name="forensics_clip_red">Kırmızı klips</string>
-    <string name="forensics_tape_style_title">Bant Stili</string>
-    <string name="forensics_tape_style_helper">Kanıt indeks etiketleri için bant tasarımı seçin.</string>
     <string name="forensics_tape_torn">Yırtık bant</string>
     <string name="forensics_tape_classic">Klasik bant</string>
     <string name="forensics_unknown_time">Bilinmeyen zaman</string>
-    <string name="forensics_not_available">Mevcut değil</string>
     <string name="forensics_video_linked">Video bağlantılı</string>
     <string name="forensics_snapshot_only">Yalnızca anlık görüntü</string>
-    <string name="forensics_unknown_source">Bilinmeyen kaynak</string>
-    <string name="forensics_timeline_label">Zaman çizelgesi konumu</string>
-    <string name="forensics_copy_done">Kanıt ayrıntıları kopyalandı</string>
     <string name="digital_forensics_preview_title">Canlı Tespit Önizlemesi</string>
     <string name="digital_forensics_preview_subtitle">Kullanıcıların etiketleri, güveni ve kanıt çerçevelemeyi anlaması için simüle edilmiş katman önizlemesi.</string>
     <string name="digital_forensics_preview_default">KİŞİ 92%</string>

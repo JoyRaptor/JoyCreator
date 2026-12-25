@@ -360,8 +360,6 @@
     <string name="video_menu_copy_filename">Salin Nama File</string>
 
     <!-- Video Info Strings -->
-    <string name="video_info_file_name">Nama File</string>
-    <string name="video_info_last_modified">Terakhir Diubah</string>
     <string name="video_info_copy_clipboard">Salin ke Papan Klip</string>
     <string name="video_info_copy_subtitle">Salin informasi video</string>
     <string name="video_menu_mark_viewed">Tandai sebagai Sudah Ditonton</string>
@@ -1528,7 +1526,6 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_filter_high_conf">Hanya kepercayaan tinggi</string>
     <string name="forensics_filter_all_subtypes">Semua subtipe</string>
     <string name="forensics_insights_title">Briefing Intelijen</string>
-    <string name="forensics_insights_subtitle">Analisis ancaman dan laporan situasi 24 jam.</string>
     <string name="forensics_heatmap_cd">Peta aktivitas</string>
     <string name="forensics_heatmap_legend">Titik lebih terang berarti pergerakan berulang. Titik redup berarti lebih sedikit aktivitas.</string>
     <!-- Intelligence Briefing -->
@@ -1585,12 +1582,6 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_grid_1">1 kolom</string>
     <string name="forensics_grid_5">5 kolom</string>
     <string name="forensics_serial_strip">bukti</string>
-    <string name="forensics_info_title">Info Bukti</string>
-    <string name="forensics_info_body">Galeri Snapshot menyimpan snapshot yang diambil selama sesi rekaman berlangsung.\n\nSnapshot adalah file mandiri dan tetap bisa dilihat walau video sumbernya dipindah atau dihapus.\n\nUntuk item yang terhubung ke video, pakai detail snapshot di penampil foto untuk melompat ke rekaman sumber kalau tersedia.</string>
-    <string name="forensics_info_helper">Bukti muncul di sini segera setelah snapshot diambil selama perekaman.</string>
-    <string name="forensics_info_line_1">Aksi video sumber hanya tersedia saat tautan video asli ada.</string>
-    <string name="forensics_info_line_2">Jika video diubah atau dihapus, snapshot tetap tersedia sebagai bukti mandiri.</string>
-    <string name="forensics_info_line_3">Gunakan Pusat Ekspor untuk membundel snapshot dan metadata ke dalam arsip.</string>
     <string name="forensics_gallery_sort_event_type">Jenis peristiwa</string>
     <string name="forensics_gallery_empty">Tidak ada snapshot bukti untuk filter saat ini.</string>
     <string name="forensics_gallery_empty_title">Papan Bukti Kosong</string>
@@ -1598,26 +1589,14 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_gallery_empty_subtitle_filtered">Tidak ada bukti yang cocok dengan filter ini</string>
     <string name="forensics_gallery_source_missing">Video tidak ada: bukti hanya snapshot tersedia.</string>
     <string name="forensics_gallery_stats">Item: %1$d • Penyimpanan snapshot: %2$s</string>
-    <string name="forensics_open_source_video">Buka video sumber</string>
-    <string name="forensics_evidence_details">Detail bukti</string>
     <string name="forensics_detected_label">Terdeteksi: %1$s</string>
-    <string name="forensics_section_actions">Aksi</string>
-    <string name="forensics_section_appearance">Tampilan</string>
-    <string name="forensics_clip_style_title">Gaya Klip Binder</string>
-    <string name="forensics_clip_style_helper">Pilih warna klip untuk kartu galeri.</string>
     <string name="forensics_clip_black">Klip hitam</string>
     <string name="forensics_clip_red">Klip merah</string>
-    <string name="forensics_tape_style_title">Gaya Selotip</string>
-    <string name="forensics_tape_style_helper">Pilih desain selotip untuk tag indeks bukti.</string>
     <string name="forensics_tape_torn">Selotip sobek</string>
     <string name="forensics_tape_classic">Selotip klasik</string>
     <string name="forensics_unknown_time">Waktu tidak diketahui</string>
-    <string name="forensics_not_available">Tidak tersedia</string>
     <string name="forensics_video_linked">Video tertaut</string>
     <string name="forensics_snapshot_only">Hanya snapshot</string>
-    <string name="forensics_unknown_source">Sumber tidak diketahui</string>
-    <string name="forensics_timeline_label">Posisi timeline</string>
-    <string name="forensics_copy_done">Detail bukti disalin</string>
     <string name="digital_forensics_preview_title">Pratinjau Deteksi Langsung</string>
     <string name="digital_forensics_preview_subtitle">Pratinjau overlay simulasi agar pengguna memahami label, kepercayaan, dan pembingkaian bukti.</string>
     <string name="digital_forensics_preview_default">ORANG 92%</string>
@@ -2041,9 +2020,7 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="motion_lab_footer">Sesuaikan kontrol di atas hanya jika Anda memerlukan perilaku khusus. Untuk sebagian besar pengaturan, default adalah pilihan paling aman dan andal.</string>
 
     <!-- Lab sidebar – Hide Thumbnails -->
-    <string name="lab_hide_thumbnails_title">Mode Rahasia</string>
     <string name="lab_hide_thumbnails_redacted">DISENSOR</string>
-    <string name="lab_section_about">Tentang</string>
 
     <!-- Home sidebar branding -->
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>

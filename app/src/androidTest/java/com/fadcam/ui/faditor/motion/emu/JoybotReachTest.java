@@ -35,6 +35,7 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.project.ProjectStorage;
+import com.fadcam.ui.faditor.tools.SnapSettings;
 import com.fadcam.ui.faditor.sound.StretchCards;
 import com.fadcam.ui.faditor.sound.StretchEdit;
 import com.fadcam.ui.faditor.undo.UndoManager;
@@ -222,6 +223,28 @@ public final class JoybotReachTest {
                 check(c.tool + ": a finger on it puts everything back", json(pid).equals(was), apart(was, json(pid)));
                 if (c.tool.equals("strike_words")) shot("undone");
             }
+        }
+    }
+
+    /** The magnet: a setting of the phone, so its Undo is a button in his chat. */
+    @Test public void theMagnet() throws Exception {
+        String pid = project();
+        boolean magnet = SnapSettings.master(app), edges = SnapSettings.kindOn(app, SnapSettings.Kind.TIMELINE_EDGES);
+        try {
+            com.fadcam.ui.faditor.ai.joybot.his.AppUndo.takeWaiting();
+            DirectRunner.Result r = DirectRunner.run(app, pid, Collections.singletonList(Idea.Step.of("set_snapping", "on", !edges, "what", "TIMELINE_EDGES")), "Joybot: “snapping”", null, null);
+            check("snapping to edges is changed", SnapSettings.kindOn(app, SnapSettings.Kind.TIMELINE_EDGES) != edges, r.error + " / " + r.details);
+            try (OnScreen<ChatAssistantActivity> s = OnScreen.open(ChatAssistantActivity.class, new Intent(app, ChatAssistantActivity.class)
+                    .putExtra(ChatAssistantActivity.EXTRA_ROOM, "STUDIO").putExtra(ChatAssistantActivity.EXTRA_PROJECT_ID, pid))) {
+                TextView b = button(s, "Undo Joybot's snapping");
+                if (b == null) return;
+                finger(b);
+                for (int i = 0; i < 20 && SnapSettings.kindOn(app, SnapSettings.Kind.TIMELINE_EDGES) != edges; i++) Thread.sleep(500);
+                check("a finger on it puts the magnet back", SnapSettings.kindOn(app, SnapSettings.Kind.TIMELINE_EDGES) == edges && SnapSettings.master(app) == magnet, "");
+            }
+        } finally {
+            SnapSettings.setMaster(app, magnet);
+            SnapSettings.setKindOn(app, SnapSettings.Kind.TIMELINE_EDGES, edges);
         }
     }
 

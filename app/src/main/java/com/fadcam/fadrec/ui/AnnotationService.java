@@ -879,7 +879,8 @@ public class AnnotationService extends Service {
 
     /** The surface that is drawn on: the one place that chooses it. */
     private ScreenCanvas newCanvas() {
-        return new AnnotationView(this);
+        ScreenCanvas.Maker other = ScreenCanvas.other;
+        return other == null ? new AnnotationView(this) : other.make(this);
     }
 
     private void setupAnnotationCanvas() {

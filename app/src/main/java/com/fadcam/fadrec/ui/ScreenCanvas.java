@@ -13,6 +13,12 @@ import com.fadcam.fadrec.ui.annotation.objects.AnnotationObject;
  * is the one place that chooses.
  */
 public abstract class ScreenCanvas extends View {
+    /** Makes a surface. */
+    public interface Maker { ScreenCanvas make(Context context); }
+
+    /** Another surface than today's, for a test build that tries one. Null, as it always is in the app itself: today's. */
+    @androidx.annotation.VisibleForTesting @androidx.annotation.Nullable public static volatile Maker other;
+
     protected ScreenCanvas(Context context) { super(context); }
     protected ScreenCanvas(Context context, AttributeSet attrs) { super(context, attrs); }
 

@@ -482,7 +482,7 @@ class GlPaintEngine(
         ResolvedPaper(null,null,0xFFFFFFFF.toInt(),1f,1f,1f,false))).render(rect)
 
     private fun drawPaper(w: Int, h: Int, m: FloatArray, fallback: Int, target: Int) {
-        if(boardArtOnly) {
+        if(boardArtOnly || seeThrough) {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER,target)
             GLES30.glClearColor(0f,0f,0f,0f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
             return
@@ -650,6 +650,8 @@ class GlPaintEngine(
     private var clipMovePreview: Pair<String,RectPx>? = null
     private val boardPreview = GlBoardPreview()
     private var boardArtOnly = false
+    /** FLD-f: no paper on the screen at all, so what is under the window shows between the paint ([JbCanvasView.seeThrough]). */
+    @Volatile var seeThrough = false
     private var boardCropRendering = false
     private var ghostBoardId: String? = null
     var tileBoardId: String? = null

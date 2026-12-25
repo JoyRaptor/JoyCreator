@@ -379,6 +379,23 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         requestRender()
     }
 
+    /**
+     * FLD-f: the canvas floats over another app, with nothing behind the paint: no paper, and a surface that lets what is under
+     * the window through. The paper itself is unchanged (paint still feels its grain). Set before the view is put in a window.
+     */
+    var seeThrough: Boolean
+        get() = engine.seeThrough
+        set(on) {
+            engine.seeThrough = on
+            holder.setFormat(if (on) android.graphics.PixelFormat.TRANSLUCENT else android.graphics.PixelFormat.OPAQUE)
+            requestRender()
+        }
+
+    /** The colour a frame without the engine starts from: the paper, or nothing at all when [seeThrough]. */
+    private fun clearToPaper(argb: Int) =
+        if (engine.seeThrough) GLES30.glClearColor(0f, 0f, 0f, 0f)
+        else GLES30.glClearColor(((argb shr 16) and 0xFF) / 255f, ((argb shr 8) and 0xFF) / 255f, (argb and 0xFF) / 255f, 1f)
+
     /** GL thread, after the frame: answers every waiting [sampleScreen]. A point off the surface reads as black. */
     private fun answerScreenSample() {
         while (true) answerOne(screenSamples.poll() ?: return)
@@ -2132,7 +2149,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
                         GLES30.glViewport(0, 0, viewW, viewH)
                         val pa = paperArgb
-                        GLES30.glClearColor(((pa shr 16) and 0xFF) / 255f, ((pa shr 8) and 0xFF) / 255f, (pa and 0xFF) / 255f, 1f)
+                        clearToPaper(pa)
                         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
                         if (graphicsStart.willRetry) postDelayed({ requestRender() }, GRAPHICS_RETRY_MS)
                         return
@@ -2153,7 +2170,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                     GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
                     GLES30.glViewport(0, 0, viewW, viewH)
                     val pa = paperArgb
-                    GLES30.glClearColor(((pa shr 16) and 0xFF) / 255f, ((pa shr 8) and 0xFF) / 255f, (pa and 0xFF) / 255f, 1f)
+                    clearToPaper(pa)
                     GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
                     frameStats.afterDisplay()
                     while (afterFrameWork.isNotEmpty()) afterFrameWork.removeFirst()()

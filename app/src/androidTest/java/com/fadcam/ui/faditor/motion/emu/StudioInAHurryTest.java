@@ -62,7 +62,8 @@ public final class StudioInAHurryTest {
     /** Buttons that lead out of the drawer's own work: a file, another room, a machine that thinks for minutes. */
     private static final String[] LEADS_AWAY = {"joybrush", "textlab", "vislab", "spritelab", "avatar", "record", "choose", "pick", "import",
             "export", "share", "replace", "browse", "save", "joybot", "clean", "noise", "echo", "do it all", "transcri", "delete", "close", "download",
-            "detect", "act ", "perform", "edit in", "files", "library", "relink", "settings", "find", "add picture", "add image", "stem", "voice", "font"};
+            "detect", "act ", "perform", "edit in", "files", "library", "relink", "settings", "find", "add picture", "add image", "stem", "voice", "font",
+            "ping-pong"};   // makes a reversed copy with FFmpeg, which the emulator cannot run (an instruction it lacks)
 
     @Test public void title() throws Exception { walk("title", () -> invoke(a, "showTextOverlayEditor", new Class<?>[]{TextOverlayItem.class}, words())); }
     @Test public void layer() throws Exception { walk("layer", () -> invoke(a, "showPipDrawerForObject", new Class<?>[]{Clip.class}, timeline(a).getOverlayClips().get(0))); }
@@ -186,7 +187,7 @@ public final class StudioInAHurryTest {
             Thread.sleep(250);
             boolean[] seen = {false};
             onMain(() -> { int[] at = new int[2]; seen[0] = v[0].getGlobalVisibleRect(r) && r.width() > 20 * d && r.height() >= 10 * d; if (seen[0]) { v[0].getLocationOnScreen(at); r.offsetTo(at[0], Math.max(at[1], r.top)); } });
-            if (!seen[0]) continue;
+            if (!seen[0]) { MotionEmu.log("INFO  " + name + ": " + drawer + " / " + who[0] + " is not in sight"); continue; }
             String what = drawer + " / " + who[0];
             if (slides[0]) {
                 pull(sc, what, r, turn++ % WAYS);

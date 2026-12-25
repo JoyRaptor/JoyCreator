@@ -3926,6 +3926,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         editorTouchDown = false;
         releaseHeldBaselineRefresh();
         if (restFrame != null) restFrame.stop();
+        settleOpacitySession();   // saved with its Undo step
+        resumeOpacitySession();
         // Save project on pause (e.g. user switches away) — force-flush undo history.
         saveProjectNow(true);
         editorOnScreen = false;
@@ -10186,7 +10188,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private float opacityDragBaseline() {
         Clip clip = getSelectedClip();
         if (clip == null) return 1f;
-        if (clipOpacityKeyframeMode && clip.hasOpacityKeyframes()) {
+        if (clip.hasOpacityKeyframes()) {
             return clip.opacityAtClipMs(lastPositionInSegmentMs);
         }
         return 1f;
@@ -10211,7 +10213,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Clip clip = getSelectedClip();
         if (clip == null) return;
         opacity = Math.max(0f, Math.min(1f, opacity));
-        if (clipOpacityKeyframeMode) {
+        if (!clipOpacityKeyframeMode && clip.getOpacityKeyframes().size() < 2) {
+            // Not keyframing: one opacity for the whole clip, which one key is. This only faded the preview, so what
+            // the slider showed was never saved and never in the film.
+            long at = clip.hasOpacityKeyframes() ? clip.getOpacityKeyframes().get(0).timeMs : 0L;
+            clip.clearOpacityKeyframes();
+            if (opacity < 1f) clip.addOrUpdateOpacityKeyframe(at, opacity);
+            editorTimeline.invalidate();
+        } else {
             // SNAP FIRST. lastPositionInSegmentMs comes back from the player rounded to a frame
             // boundary, so editing the keyframe you just jumped to could land outside its
             // window and add a second one beside it. Snapping means re-editing a keyframe
@@ -11041,6 +11050,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         opacityDrawerClip = null;
     }
 
+    /**
+     * Undo or Redo with the Opacity drawer open: what it changed so far becomes its own step first, a finger still on
+     * the slider let go of. Its changes were only written down on closing, so Undo took back an older edit instead.
+     */
+    private void settleOpacitySession() {
+        if (!opacityDrawerOpen) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        MotionEvent stop = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
+        opacityDrawer.dispatchTouchEvent(stop);
+        stop.recycle();
+        commitOpacitySession();
+    }
+
+    /** After {@link #settleOpacitySession}: the drawer goes on from what the clip has now. */
+    private void resumeOpacitySession() {
+        if (!opacityDrawerOpen || opacityUndoClip != null) return;
+        startOpacitySession(getSelectedClip());
+        refreshOpacityDrawer();
+    }
+
     /** The drawer is aimed at {@code clip}: capture its keyframes, so the editing session is ONE undo entry. */
     private void startOpacitySession(@Nullable Clip clip) {
         opacityDrawerClip = clip;
@@ -11254,6 +11283,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         int prevMode = clip.getLoopMode();
         long prevBefore = clip.getLoopBeforeMs();
         long prevAfter = clip.getLoopAfterMs();
+        // The mode it already has: nothing to do, and no step that undoes nothing.
+        if (mode == prevMode && (prevBefore + prevAfter > 0) == (mode != Clip.LOOP_MODE_OFF)) return;
         // A loop extension is part of the clip's on-timeline span (clipSpanMs reads
         // getVisualDurationMs when hasLoopExtension), so turning one on or off is a length change
         // like any other and everything after it has to move.
@@ -11297,7 +11328,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void extendLoop(long deltaMs) {
         Clip clip = getSelectedClip();
         if (clip == null) return;
-        int mode = clip.getLoopMode();
+        final int prevMode = clip.getLoopMode();   // Undo turns the loop off again when this turned it on
+        int mode = prevMode;
         if (mode == Clip.LOOP_MODE_OFF) {
             // Auto-enable normal loop when extending
             clip.setLoopMode(Clip.LOOP_MODE_NORMAL);
@@ -11312,7 +11344,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             clip.setLoopAfterMs(Math.max(0, clip.getLoopAfterMs() + deltaMs));
         }
         endStructuralEdit(loopBefore, "loopExtend");
-        undoManager.recordAction(new EditActions.LoopAction(clip, mode, prevBefore, prevAfter,
+        undoManager.recordAction(new EditActions.LoopAction(clip, prevMode, prevBefore, prevAfter,
                 mode, clip.getLoopBeforeMs(), clip.getLoopAfterMs()));
         refreshLoopDrawer();
         editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
@@ -19466,7 +19498,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void performUndo() {
         if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
         if (angleStrip != null && angleStrip.takeBack()) return;   // a cut made while playing, not in the film yet
-        if (!undoManager.canUndo()) return;
+        settleOpacitySession();
+        if (!undoManager.canUndo()) { resumeOpacitySession(); return; }
         stopTransportForHistoryStep();
         // Read the description BEFORE undoing — afterwards this entry has moved to the redo stack.
         String what = undoManager.peekUndoDescription();
@@ -19482,6 +19515,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         else announceHistoryFailed(true);
         clipMembershipChanged = !idsBefore.equals(masterClipIds());
         refreshEditorAfterUndoRedo();
+        resumeOpacitySession();
         scheduleAutoSave();
     }
 
@@ -19501,7 +19535,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void performRedo() {
         if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
-        if (!undoManager.canRedo()) return;
+        settleOpacitySession();
+        if (!undoManager.canRedo()) { resumeOpacitySession(); return; }
         stopTransportForHistoryStep();
         String what = undoManager.peekRedoDescription();
         Timeline openedOn = project == null ? null : project.getTimeline();
@@ -19516,6 +19551,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         else announceHistoryFailed(false);
         clipMembershipChanged = !idsBefore.equals(masterClipIds());
         refreshEditorAfterUndoRedo();
+        resumeOpacitySession();
         scheduleAutoSave();
     }
 
@@ -19558,6 +19594,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * ONE UI refresh + save at the end (mirrors performUndo()/performRedo()).
      */
     private void showUndoRedoHistoryPopup(@NonNull View anchor) {
+        settleOpacitySession();   // what the open drawer changed is in the list too
+        resumeOpacitySession();
         java.util.List<com.fadcam.ui.faditor.undo.UndoManager.HistoryEntry> redoEntries =
                 undoManager.getRedoHistory(); // index 0 = nearest redo (+1)
         java.util.List<com.fadcam.ui.faditor.undo.UndoManager.HistoryEntry> undoEntriesOldestFirst =

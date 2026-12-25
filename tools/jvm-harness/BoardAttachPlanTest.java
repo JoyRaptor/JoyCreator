@@ -67,11 +67,18 @@ public class BoardAttachPlanTest {
             "an existing sheet whose picture cannot be read is updated, not duplicated");
 
         // Sprite Lab's Use in Studio (12-23): a sprite that is the whole film
-        BoardAttachPlan.Placement hop = BoardAttachPlan.onEmpty(800, true);
+        BoardAttachPlan.Placement hop = BoardAttachPlan.onEmpty(800, "loop");
         check(hop.endMs == 3200 && "loop".equals(hop.endBehavior), "a 0.8 s loop plays whole passes for 3.2 s");
-        check(BoardAttachPlan.onEmpty(5000, true).endMs == 5000, "a long loop plays once through");
-        BoardAttachPlan.Placement one = BoardAttachPlan.onEmpty(800, false);
-        check(one.endMs == 800 && "hold".equals(one.endBehavior), "a once clip is not repeated");
+        check(BoardAttachPlan.onEmpty(5000, "loop").endMs == 5000, "a long loop plays once through");
+        BoardAttachPlan.Placement one = BoardAttachPlan.onEmpty(800, "once");
+        check(one.endMs == 3000 && "hold".equals(one.endBehavior), "a once clip is not repeated: its last picture is held to 3 s");
+        check(BoardAttachPlan.onEmpty(5000, "once").endMs == 5000, "a long once clip is one pass");
+        java.util.List<Integer> even = java.util.Collections.emptyList();
+        check(BoardAttachPlan.passMs(even, 4, "loop", 12f) == 333, "four drawings at 12 a second are a third of a second");
+        check(BoardAttachPlan.passMs(even, 4, "pingpong", 12f) == 500, "there and back is six drawings");
+        check(BoardAttachPlan.passMs(java.util.Arrays.asList(1, 3), 2, "once", 4f) == 1000, "a held drawing counts for as long as it is held");
+        BoardAttachPlan.Placement pp = BoardAttachPlan.onEmpty(500, "pingpong");
+        check(pp.endMs == 3000 && "pingpong".equals(pp.endBehavior), "a ping-pong still goes there and back");
         check(BoardAttachPlan.canvasTimes(128, 128) == 6, "128 px sprites film at 768");
         check(BoardAttachPlan.canvasTimes(1080, 1920) == 1, "a big sprite keeps its size");
         check(java.util.Arrays.equals(BoardAttachPlan.canvas(128, 128), new int[]{768, 768, 768}), "a square one fills its film");

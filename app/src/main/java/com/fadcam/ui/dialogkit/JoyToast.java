@@ -204,7 +204,7 @@ public final class JoyToast {
             @Override public void onActivityStarted(@NonNull Activity a) { }
             @Override public void onActivityStopped(@NonNull Activity a) { }
             @Override public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) { }
-            @Override public void onActivityDestroyed(@NonNull Activity a) { }
+            @Override public void onActivityDestroyed(@NonNull Activity a) { JoyBanner.screenGone(a); }
         });
     }
 }

@@ -34,7 +34,8 @@ import java.lang.ref.WeakReference;
  * takes its place, so repeats stack into the same Joybot instead of piling up.
  *
  * <p>It lives in the activity's own window, so it needs one: {@link JoyToast} falls back to a stock toast when the
- * app has no screen showing.</p>
+ * app has no screen showing. While a sheet, dialog or pop-up lies over that window the banner stands in a small window
+ * of its own above them all ({@link BannerWindow}): behind an open sheet nobody saw it (12-25).</p>
  */
 public final class JoyBanner {
 
@@ -55,7 +56,7 @@ public final class JoyBanner {
     /** A button with more letters than this stands under the message (Undo, Watch and Try again stay beside it). */
     private static final int LONG_ACTION = 12;
 
-    private static WeakReference<FrameLayout> showing = new WeakReference<>(null);
+    private static WeakReference<Layer> showing = new WeakReference<>(null);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private JoyBanner() { }
@@ -96,11 +97,11 @@ public final class JoyBanner {
                             @Nullable CharSequence action2, @Nullable Runnable onAction2, float liftDp) {
         ViewGroup host = a.findViewById(android.R.id.content);
         if (host == null || a.isFinishing()) return;
-        FrameLayout old = showing.get();
-        if (old != null && old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
+        Layer old = showing.get();
+        if (old != null) old.takeAway();
 
         float d = a.getResources().getDisplayMetrics().density;
-        FrameLayout layer = new FrameLayout(a);
+        Layer layer = new Layer(a);
         layer.setClipChildren(false);
         layer.setClipToPadding(false);
         layer.setId(R.id.dialogkit_banner);
@@ -198,6 +199,8 @@ public final class JoyBanner {
         final int rest = clp.bottomMargin;
         clp.bottomMargin = Math.max(rest, aboveButtons(host, d));     // until the layer hears what it is padded by
         layer.addView(card, clp);
+        layer.raised = Math.round((24 + Math.max(0f, liftDp)) * d);
+        layer.buttons = first != null || action != null || action2 != null;
         ViewCompat.setOnApplyWindowInsetsListener(layer, (v, w) -> {
             Insets i = w.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
             v.setPadding(i.left, i.top, i.right, i.bottom);
@@ -206,10 +209,14 @@ public final class JoyBanner {
             return w;
         });
         // Glass from a still taken before the banner is in the picture.
-        if (JoyDialog.blurAvailable(a)) GlassStill.capture(a, card, () -> layer.getParent() != null);
-        host.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        layer.setClickable(false);
-        ViewCompat.requestApplyInsets(layer);
+        // (over a sheet the card stays solid: the still is of the screen under the sheet)
+        final boolean over = BannerWindow.covered(a) && layer.standOver(a);
+        if (!over) {
+            if (JoyDialog.blurAvailable(a)) GlassStill.capture(a, card, () -> layer.getParent() != null && !layer.over);
+            host.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            layer.setClickable(false);
+            ViewCompat.requestApplyInsets(layer);
+        }
         showing = new WeakReference<>(layer);
 
         card.setAlpha(0f);
@@ -217,7 +224,8 @@ public final class JoyBanner {
         card.setScaleY(.82f);
         card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(420L)
                 .setInterpolator(new PathInterpolator(.3f, 1.5f, .5f, 1f)).start();
-        card.announceForAccessibility(words);
+        if (over) card.post(() -> card.announceForAccessibility(words));   // (its window is not up yet)
+        else card.announceForAccessibility(words);
         MAIN.postDelayed(() -> dismiss(layer), stays(a, under ? Math.max(ms, ACTION2_MS)
                 : action != null ? Math.max(ms, ACTION_MS) : ms, under || action != null));
     }
@@ -259,19 +267,102 @@ public final class JoyBanner {
     }
 
     /** Take a banner away (it fades); safe to call twice. */
-    static void dismiss(@NonNull FrameLayout layer) {
+    private static void dismiss(@NonNull Layer layer) {
         if (layer.getParent() == null) return;
         View card = layer.getChildAt(0);
-        if (card == null) { ((ViewGroup) layer.getParent()).removeView(layer); return; }
-        card.animate().alpha(0f).translationY(12f).setDuration(180L).withEndAction(() -> {
-            if (layer.getParent() != null) ((ViewGroup) layer.getParent()).removeView(layer);
-        }).start();
+        if (card == null) { layer.takeAway(); return; }
+        layer.leaving = true;
+        card.animate().alpha(0f).translationY(12f).setDuration(180L).withEndAction(layer::takeAway).start();
     }
 
     /** Take away whatever banner is up. */
     public static void cancelShowing() {
-        FrameLayout l = showing.get();
+        Layer l = showing.get();
         if (l != null) dismiss(l);
+    }
+
+    /** The banner that is up, wherever it stands (in the screen, or over a sheet), or null. For checks: look here, not in the activity's views. */
+    @Nullable
+    public static ViewGroup showing() {
+        Layer l = showing.get();
+        return l == null || l.getParent() == null || l.leaving ? null : l;
+    }
+
+    /**
+     * A sheet, dialog or pop-up is opening ({@code content}: any view of it). A banner that is already up is lifted over
+     * it. {@code HoverLabels} tells this of every sheet and dialog, so no sheet has to. Main thread.
+     */
+    public static void opening(@NonNull View content) {
+        BannerWindow.opened(content);
+        MAIN.post(JoyBanner::lift);      // (once it is on the screen)
+    }
+
+    /** This screen is going for good: a banner window of its own goes with it, or Android calls it leaked. */
+    static void screenGone(@NonNull Activity a) {
+        Layer l = showing.get();
+        if (l != null && l.over && JoyDialog.activity(l.getContext()) == a) l.takeAway();
+    }
+
+    /** Something came over the banner: it moves above it, as it is, with the time it has left. */
+    private static void lift() {
+        Layer l = showing.get();
+        if (l == null || l.getParent() == null || l.leaving) return;
+        Activity a = JoyDialog.activity(l.getContext());
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        if (l.over ? BannerWindow.isTop(a, l) : !BannerWindow.covered(a)) return;
+        ViewGroup host = a.findViewById(android.R.id.content);
+        l.takeAway();
+        View card = l.getChildAt(0);
+        card.animate().cancel();
+        card.setAlpha(1f);
+        card.setScaleX(1f);
+        card.setScaleY(1f);
+        if (l.standOver(a)) ((JoyDialogCard) card).setBehind(null, 1f, 0, 0);
+        else if (host != null && l.getParent() == null) {       // Android would not: back on the screen itself, never lost, never twice
+            ((FrameLayout.LayoutParams) card.getLayoutParams()).bottomMargin = l.raised;
+            host.addView(l, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+    }
+
+    /** The banner's own layer: the whole screen's size inside the activity, or a window just round the card over a sheet. */
+    private static final class Layer extends FrameLayout {
+        /** How far above the bottom the card rests, in pixels. */
+        int raised;
+        boolean buttons, over, leaving;
+
+        Layer(@NonNull Context c) { super(c); }
+
+        /** Put it in a window above everything of this screen; false (and nothing changed on the screen) if Android will not. */
+        boolean standOver(@NonNull Activity a) {
+            JoyDialogCard card = (JoyDialogCard) getChildAt(0);
+            LayoutParams lp = (LayoutParams) card.getLayoutParams();
+            int gravity = lp.gravity, bottom = lp.bottomMargin, l = getPaddingLeft(), t = getPaddingTop(), r = getPaddingRight(), b = getPaddingBottom();
+            float z = getElevation(), tz = getTranslationZ();
+            over = BannerWindow.add(a, this, lp, raised, buttons);
+            if (over) {
+                ViewCompat.setOnApplyWindowInsetsListener(this, null);     // the window itself keeps clear of the bars and the keyboard
+            } else {
+                lp.gravity = gravity;
+                lp.bottomMargin = bottom;
+                setPadding(l, t, r, b);
+                setElevation(z);
+                setTranslationZ(tz);
+            }
+            return over;
+        }
+
+        void takeAway() {
+            if (over) BannerWindow.remove(this);
+            else if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
+            over = false;
+        }
+
+        /** The screen under the banner lost the focus: a sheet or dialog may have opened over it. */
+        @Override
+        public void onWindowFocusChanged(boolean has) {
+            super.onWindowFocusChanged(has);
+            if (!has && !over) MAIN.post(JoyBanner::lift);
+        }
     }
 
     @NonNull

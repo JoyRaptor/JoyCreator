@@ -2384,11 +2384,15 @@ public class ProjectStorage {
         float cropB = hasValue(clipObj, "cropBottom")
                 ? clipObj.get("cropBottom").getAsFloat() : 1f;
 
-        Clip clip = new Clip(clipId, sourceUri,
-                inPointMs, outPointMs, sourceDurationMs,
-                speed, audioMuted, volumeLevel,
-                rotationDeg, flipH, flipV, crop,
-                cropL, cropT, cropR, cropB);
+        Clip clip = new Clip(clipId, sourceUri, inPointMs, outPointMs, sourceDurationMs);
+        clip.setSpeedMultiplier(speed);
+        clip.setAudioMuted(audioMuted);
+        clip.setVolumeLevel(volumeLevel);
+        clip.setRotationDegrees(rotationDeg);
+        clip.setFlipHorizontal(flipH);
+        clip.setFlipVertical(flipV);
+        clip.setCustomCropBounds(cropL, cropT, cropR, cropB);
+        clip.setCropPreset(crop);
         if (hasValue(clipObj, "imageClip")) {
             clip.setImageClip(clipObj.get("imageClip").getAsBoolean());
         }

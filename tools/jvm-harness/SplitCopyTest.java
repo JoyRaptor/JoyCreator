@@ -87,6 +87,22 @@ public class SplitCopyTest {
         Clip lHalf = new Clip(l, "lh-id");
         check(!lHalf.isLockedObject(), "NEGCTRL: an exempted field (locked) really does NOT travel");
 
+        // ── 6. The same clip on another file keeps everything (12-25: what was found and where its keys stand were lost) ──
+        Clip q = clip();
+        q.setLinkedClipId("partner-id");
+        q.setSilenceCandidates(java.util.Collections.singletonList(new long[]{100, 400}));
+        q.placeKeysAt(1_000);
+        Clip moved = q.relinked(null);
+        check(moved.getId().equals(q.getId()) && moved.isLinked(), "relinked: the same clip, still with its partner");
+        check(moved.getSilenceCandidates().size() == 1, "relinked: the found silences stay");
+        q.getSilenceCandidates().get(0)[0] = 7;
+        check(moved.getSilenceCandidates().get(0)[0] == 100, "relinked: and are its own");
+        com.fadcam.ui.faditor.keyframe.KeyframeSet pose = new com.fadcam.ui.faditor.keyframe.KeyframeSet();
+        pose.getOrCreate(com.fadcam.ui.faditor.keyframe.KeyframeSet.X).put(1_200, 0.5f, com.fadcam.ui.faditor.keyframe.Easing.LINEAR);
+        moved.setOverlayTransform(pose);
+        moved.placeKeysAt(3_000);
+        check(moved.getOverlayTransform().tracks().iterator().next().keyframes.get(0).timeMs == 3_200, "relinked, then moved: its keys go with it");
+
         System.out.println(fails == 0 ? "ALL PASS" : (fails + " FAILED"));
         if (fails != 0) System.exit(1);
     }

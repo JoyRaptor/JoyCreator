@@ -41,6 +41,8 @@ EXPECTED = {
         "locked": "a lock is a workspace state, not clip content -- deliberately not "
                   "inherited by a copy. Flagged rather than silently allowed: if splitting "
                   "a locked clip should keep both halves locked, this is the line to change.",
+        "handOver": "worked out from the cross-fade pills and where the clip stands on its "
+                    "lane (SoundHandOver.apply), never stored: a cut half stands elsewhere.",
     },
     "Clip": {
         "locked": "as AudioClip.locked",
@@ -66,7 +68,7 @@ EXPECTED = {
     },
 }
 
-FIELD_RE = re.compile(r"^\s{4}private [\w.<>\[\], ]+?\s+(\w+)\s*(?:=|;)")
+FIELD_RE = re.compile(r"^\s{4}(?:@\w+ )*private [\w.<>\[\], ]+?\s+(\w+)\s*(?:=|;)")
 COMMENT_RE = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
 
@@ -77,8 +79,13 @@ def fields_of(text):
         m = FIELD_RE.match(line)
         if not m or " transient " in line:
             continue
-        if m.group(1) not in out:
-            out.append(m.group(1))
+        # "private float a, b = 1f, c;" declares three: read every name, not only the last.
+        flat = re.sub(r"<[^>]*(?:<[^>]*>[^>]*)*>|\([^)]*\)", "", line)
+        names = [re.search(r"(\w+)\s*$", part.split("=")[0]).group(1)
+                 for part in flat.strip().rstrip(";").split(",") if re.search(r"\w\s*$", part.split("=")[0])]
+        for name in names or [m.group(1)]:
+            if name not in out:
+                out.append(name)
     return out
 
 
@@ -118,7 +125,7 @@ RELINK = [
 RELINK_EXPECTED = {
     "Clip.relinked": {
         "id": "relinked() KEEPS the id by design — it is the same clip pointing at a new "
-              "file, not a copy. Verified: `new Clip(id, newUri, ...)`.",
+              "file, not a copy. Verified: `new Clip(this, id, newUri)`.",
         "sourceUri": "replaced by newUri — that is the entire point of the method.",
         "locked": "workspace state, as in the copy constructor.",
     },
@@ -149,12 +156,14 @@ def check_relink(missing):
         body = method_body(text, sig)
         allowed = RELINK_EXPECTED.get(label, {})
         n = 0
+        # Since 12-25 relinked() goes through the copy constructor itself, so what that carries is carried here.
+        shared = copies_in(text) if re.search(r"new \w+\(this,", body) else set()
         for f in fields_of(text):
             if f in allowed:
                 continue
             n += 1
             # Bare name covers both `c.field = field` and positional constructor args.
-            if not re.search(r"(?<![\w.])" + re.escape(f) + r"(?![\w])", body):
+            if f not in shared and not re.search(r"(?<![\w.])" + re.escape(f) + r"(?![\w])", body):
                 missing.append((label, f))
         print("%-16s %d fields checked, %d exempt" % (label, n, len(allowed)))
 

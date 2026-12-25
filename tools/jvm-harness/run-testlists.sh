@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# No test script is forgotten (tools/check_test_lists.py), and that check's own test. In the UI gate too, but a push that
+# only adds a test script starts this list and not the gate.
+cd "$(dirname "$0")/../.." || exit 1
+PY=python; command -v python >/dev/null 2>&1 || PY=python3
+"$PY" -B tools/test_check_test_lists.py && "$PY" -B tools/check_test_lists.py

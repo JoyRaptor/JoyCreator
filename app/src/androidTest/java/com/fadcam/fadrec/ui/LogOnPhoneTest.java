@@ -10,12 +10,15 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.database.Cursor;
+import android.graphics.Point;
+import android.graphics.Rect;
 import android.provider.MediaStore;
 import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.fragment.app.Fragment;
@@ -25,10 +28,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.fadcam.Constants;
 import com.fadcam.FLog;
 import com.fadcam.Log;
+import com.fadcam.R;
 import com.fadcam.ui.DebugLogBottomSheetFragment;
 import com.fadcam.ui.joybot.JoybotSwitch;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+
+import cc.joycreator.log.StuckOldLog;
 
 import org.junit.After;
 import org.junit.Before;
@@ -110,12 +116,37 @@ public class LogOnPhoneTest extends CameraRoomCase {
         rig.shot("log_on");
         step(() -> assertTrue("the switch shows it is on", inSheet(JoybotSwitch.class).isChecked()));
         step(() -> assertTrue("the page shows the log", rows().stream().anyMatch(r -> r.toString().contains("Debug logging enabled"))));
+        step(() -> everyWordCanBeRead("log_words", R.string.debug_log_older));
         step(() -> tap(inSheet(JoybotSwitch.class)));
         step(() -> until("off again", 3000, () -> !prefs.isDebugLoggingEnabled()));
         sleep(1500);
         FLog.w("FragmentNav", LINE + 12);
         sleep(1500);
         step(() -> assertFalse("nothing more is written", Log.readLogAsHtml(rig.app).contains(LINE + 12)));
+    }
+
+    /** An old log that cannot be cleaned is not offered, and the page says why; with the usual letters and with the largest. */
+    @Test public void c_anOldLogThatStaysSaysWhy() throws Exception {
+        String was = HoverRig.shell("settings get system font_scale").trim();
+        try {
+            StuckOldLog.lay(rig.app);
+            for (String letters : new String[]{"1.0", "2.0"}) {
+                HoverRig.shell("settings put system font_scale " + letters);
+                sleep(1500);
+                room();
+                sheet();
+                String name = "log_not_clean_" + letters.charAt(0);
+                step(() -> until("the page says why", 8000, () -> main(() -> ((TextView) inPage(R.id.picker_helper)).getText().toString().contains(rig.app.getString(R.string.debug_log_not_clean)))));
+                rig.shot(name + "_top");
+                step(() -> assertEquals("nothing is offered", 0, rows().size()));
+                step(() -> assertTrue("Share is not offered", Log.getSharableLogUri(rig.app) == null));
+                step(() -> everyWordCanBeRead(name + "_words", R.string.debug_log_older, R.string.debug_log_not_clean));
+                step(this::close);
+            }
+        } finally {
+            HoverRig.shell("settings put system font_scale " + (was.isEmpty() || was.equals("null") ? "1.0" : was));
+            StuckOldLog.free(rig.app);
+        }
     }
 
     /** The places of the words were counted in the bare text, but the row shows it with its spaces drawn together. */
@@ -138,6 +169,35 @@ public class LogOnPhoneTest extends CameraRoomCase {
         step(() -> assertTrue("the page is still there", shown(inSheet(EditText.class))));
         step(() -> assertTrue("the place is marked", rows().stream().anyMatch(r -> r instanceof Spanned
                 && ((Spanned) r).getSpans(0, r.length(), BackgroundColorSpan.class).length > 0)));
+    }
+
+    /** The words under the buttons: scrolled all the way down, the last line is on the screen and none is cut off. */
+    private void everyWordCanBeRead(String picture, int... sentences) {
+        TextView words = main(() -> (TextView) inPage(R.id.picker_helper));
+        for (int s : sentences) assertTrue("it says: " + rig.app.getString(s), words.getText().toString().contains(rig.app.getString(s)));
+        scroll(View.FOCUS_DOWN);
+        rig.shot(picture);
+        int[] of = main(() -> {
+            Rect seen = new Rect();
+            Point at = new Point();
+            boolean any = words.getGlobalVisibleRect(seen, at);
+            int free = words.getRootView().getHeight() - words.getRootWindowInsets().getSystemWindowInsetBottom();        // above the phone's own buttons
+            return new int[]{any ? Math.min(seen.bottom, free) - at.y : 0, words.getHeight(),
+                    words.getCompoundPaddingTop() + words.getLayout().getHeight()};
+        });
+        scroll(View.FOCUS_UP);
+        // Large letters can fill more than a screen: the rest is above, in the same scrolling part.
+        assertTrue("LOST: the last line can be read: down to " + of[0] + " px, " + of[1] + " high, the words end at " + of[2],
+                of[0] >= of[2] && of[1] >= of[2]);
+    }
+
+    private void scroll(int where) {
+        main(() -> ((ScrollView) inPage(R.id.picker_scroll)).fullScroll(where));
+        sleep(1200);
+    }
+
+    private static View inPage(int id) {
+        return activity().getSupportFragmentManager().findFragmentByTag("log_test").requireView().findViewById(id);
     }
 
     private void on() {

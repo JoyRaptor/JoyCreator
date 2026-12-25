@@ -106,6 +106,15 @@
         <provider android:name="ai.onnxruntime.TelemetryInitializer"
             android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
             tools:node="remove" />
+        <!-- The face library (MediaPipe) writes a usage report whenever a detector starts and ends, and brings a carrier that
+             sends them to Google. This entry is where the carrier looks up its sender: without it, a report is dropped the
+             moment it is made. The second entry is for phones older than ours can be (before Android 5). The carrier's third
+             part, JobInfoSchedulerService, stays: a job from an older version of the app can still call it, and then it
+             deletes what it finds. tools/library_parts.py fails a build that has these again. -->
+        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
+        <receiver android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            tools:node="remove" />
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.provider" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>

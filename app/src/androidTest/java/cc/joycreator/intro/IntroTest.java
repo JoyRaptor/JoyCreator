@@ -48,7 +48,7 @@ public class IntroTest {
         try (ActivityScenario<IntroScreen> s = ActivityScenario.launch(IntroScreen.class)) {
             page(s, 0);
             shot("intro_1");
-            tap(s, R.id.welcome_start);
+            touch(s, R.id.welcome_start);
             page(s, 1);
             shot("intro_2");
             s.onActivity(a -> {
@@ -63,12 +63,12 @@ public class IntroTest {
             page(s, 0);
             s.recreate();
             page(s, 0);
-            tap(s, R.id.welcome_start);
+            touch(s, R.id.welcome_start);
             page(s, 1);
             tap(s, R.id.intro_ai_later);
             s.onActivity(a -> assertEquals(View.GONE, a.findViewById(R.id.intro_ai_card).getVisibility()));
             assertTrue(prefs.isShowOnboarding());
-            tap(s, R.id.intro_enter);
+            touch(s, R.id.intro_enter);
             for (int i = 0; i < 40 && prefs.isShowOnboarding(); i++) Thread.sleep(100);
             assertFalse("asked again next time", prefs.isShowOnboarding());
             for (int i = 0; i < 80 && s.getState() != Lifecycle.State.DESTROYED; i++) Thread.sleep(100);
@@ -84,6 +84,18 @@ public class IntroTest {
         try (FileOutputStream o = new FileOutputStream(new File(d, name + ".png"))) {
             InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, o);
         }
+    }
+
+    /** A finger near the button's right end: a page that is away must not lie over it, unseen. */
+    private static void touch(ActivityScenario<IntroScreen> s, int id) throws Exception {
+        int[] at = new int[2];
+        s.onActivity(a -> {
+            View v = a.findViewById(id);
+            v.getLocationOnScreen(at);
+            at[0] += v.getWidth() * 9 / 10;
+            at[1] += v.getHeight() / 2;
+        });
+        InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("input tap " + at[0] + " " + at[1]).close();
     }
 
     private static void tap(ActivityScenario<IntroScreen> s, int id) {
@@ -104,7 +116,14 @@ public class IntroTest {
                 ViewPager2 p = pager((ViewGroup) a.findViewById(android.R.id.content));
                 at[0] = p.getScrollState() == ViewPager2.SCROLL_STATE_IDLE && p.isLaidOut() ? p.getCurrentItem() : -1;
             });
-            if (at[0] == want) return;
+            if (at[0] == want) {
+                s.onActivity(a -> {
+                    assertEquals("the first page is there", want == 0, a.findViewById(R.id.welcome_start).isShown());
+                    View enter = a.findViewById(R.id.intro_enter);
+                    assertEquals("the second page is there", want == 1, enter != null && enter.isShown());
+                });
+                return;
+            }
             Thread.sleep(100);
         }
         assertEquals("the page shown", want, at[0]);

@@ -89,7 +89,8 @@ class RestingHandScreenTest {
         fun shown() { line.allow(true); line.pageIs(true, line.question()); idle(1500); assertTrue("the words are there", line.showing) }
         fun photos(): Boolean {
             var asked = false
-            while (true) asked = (shadowOf(activity).nextStartedActivity ?: return asked).action == android.content.Intent.ACTION_OPEN_DOCUMENT || asked
+            val ways = cc.joycreator.joybrush.android.picture.PictureSources.photos(9).map { it.action }
+            while (true) asked = (shadowOf(activity).nextStartedActivity ?: return asked).action in ways || asked
         }
         shown(); photos()
         val at = IntArray(2); line.getLocationInWindow(at)

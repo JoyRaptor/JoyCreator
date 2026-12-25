@@ -15,7 +15,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 /**
- * Settings › "Auto Update Check": when the app is opened, at most once a day, and each new version is told of once. Told in the
+ * Settings › "Auto Update Check", off until it is turned on: when the app is opened, at most once a day, and each new version is told of once. Told in the
  * lobby only, never over a room or a take; About has it whenever it is looked for. The Play build leaves all this to Play.
  */
 public final class UpdateDaily {

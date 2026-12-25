@@ -920,7 +920,7 @@
 
     <!-- Fix Start: Add auto update check toggle strings -->
     <string name="setting_auto_update_check_title">Автоматическая проверка обновлений</string>
-    <string name="note_auto_update_check">Если включено, Joy Creator будет проверять обновления каждый раз при открытии приложения. Отключите, чтобы отключить автоматические проверки обновлений при запуске.\n(По умолчанию: Включено)</string>
+    <string name="note_auto_update_check">Если включено, Joy Creator будет проверять обновления каждый раз при открытии приложения. Отключите, чтобы отключить автоматические проверки обновлений при запуске.</string>
     <!-- Fix End: Add auto update check toggle strings -->
 
     <!-- Storage Location Settings -->

@@ -2174,9 +2174,10 @@ public class SharedPreferencesManager {
      * @param context The context to access SharedPreferences
      * @return true if auto update check is enabled, false otherwise
      */
+    /** Off until it is turned on: PRIVACY.md says nothing leaves the phone unasked. */
     public static boolean isAutoUpdateCheckEnabled(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
-        return prefs.getBoolean(PREF_AUTO_UPDATE_CHECK, true);
+        return prefs.getBoolean(PREF_AUTO_UPDATE_CHECK, false);
     }
 
     // -------------- FadRec (Screen Recording) Preferences Start --------------

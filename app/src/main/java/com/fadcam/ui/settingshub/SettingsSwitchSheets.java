@@ -53,7 +53,7 @@ final class SettingsSwitchSheets {
         String title = host.getString(R.string.setting_auto_update_check_title);
         PickerBottomSheetFragment.newInstanceWithSwitch(title, new ArrayList<>(), null, resultKey,
                 host.getString(R.string.note_auto_update_check), title,
-                prefs.sharedPreferences.getBoolean(KEY_AUTO_UPDATE, true))
+                prefs.sharedPreferences.getBoolean(KEY_AUTO_UPDATE, false))
                 .show(host.getParentFragmentManager(), "auto_update_switch_sheet");
     }
 

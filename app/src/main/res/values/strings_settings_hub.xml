@@ -172,7 +172,7 @@
     <string name="settingshub_show_intro_desc">The welcome slides, next time the app opens</string>
     <string name="settingshub_show_intro_names">intro, onboarding, tutorial, welcome, first run, permissions, slides</string>
     <string name="settingshub_update_check">Check for updates</string>
-    <string name="settingshub_update_check_desc">Look for a new version each time the app opens</string>
+    <string name="settingshub_update_check_desc">Look for a new version once a day</string>
     <string name="settingshub_update_check_names">updates, auto update, update check, version, new version, upgrade</string>
     <string name="settingshub_debug_log">Debug log</string>
     <string name="settingshub_debug_log_desc">Read, search and share the app\'s log for a bug report</string>

@@ -284,7 +284,7 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="note_onboarding">Faal ka che pa raatluky karazan ke da Joy Creator da app pezhandana aw ejazat larshowuna wuwiny.</string>
     <!-- Auto Update Settings -->
     <string name="setting_auto_update_check_title">Pa Sho Ke Automatic Update Check</string>
-    <string name="note_auto_update_check">Ke faal wi, Joy Creator ba har kala che ta app kholé update check kawi. Da automatic update check band kolo lapara dé ghair faal ka.\n(Default: On)</string>
+    <string name="note_auto_update_check">Ke faal wi, Joy Creator ba har kala che ta app kholé update check kawi. Da automatic update check band kolo lapara dé ghair faal ka.</string>
     <!-- Storage Location Settings -->
     <string name="storage_location_title">Da Zakhira Zai</string>
     <string name="storage_location_description">Ka zakhira kawal chi videos cherta sakli.</string>

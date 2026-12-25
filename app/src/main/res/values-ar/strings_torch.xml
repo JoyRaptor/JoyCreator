@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The torch (FREE-1). -->
+<resources>
+    <string name="torch_press_on">تشغيل المصباح</string>
+    <string name="torch_press_off">إطفاء المصباح</string>
+    <string name="torch_refused">تعذّر تشغيل المصباح. قد تكون الكاميرا تستخدمه.</string>
+</resources>

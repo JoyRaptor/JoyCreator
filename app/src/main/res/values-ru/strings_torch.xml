@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The torch (FREE-1). -->
+<resources>
+    <string name="torch_press_on">Включить фонарик</string>
+    <string name="torch_press_off">Выключить фонарик</string>
+    <string name="torch_refused">Фонарик не включается. Возможно, его использует камера.</string>
+</resources>

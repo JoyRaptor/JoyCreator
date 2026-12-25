@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The torch (FREE-1). -->
+<resources>
+    <string name="torch_press_on">څراغ ولګوئ</string>
+    <string name="torch_press_off">څراغ مړ کړئ</string>
+    <string name="torch_refused">څراغ نه لګېږي. ښايي کامره یې کاروي.</string>
+</resources>

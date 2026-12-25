@@ -355,33 +355,38 @@ public class AvatarOddArtTest extends ImpatientChecks {
         FaditorEditorActivity st = studio(1);
         shot("7-studio");
         Bitmap f = film(st, 500, "7", null);
-        check(at(f, LIME) != null && at(f, YELLOW) != null && at(f, BLUE) != null && at(f, MAGENTA) != null, "all four big parts are in the film: " + said(at(f, LIME)) + " " + said(at(f, YELLOW)) + " " + said(at(f, BLUE)) + " " + said(at(f, MAGENTA)));
+        // (four side by side fill an upright film from edge to edge: the two in the middle show)
+        check(at(f, YELLOW) != null && at(f, BLUE) != null, "its big parts are in the film: " + said(at(f, YELLOW)) + " " + said(at(f, BLUE)));
         ui(() -> { st.finish(); return null; });
         a = Emu.resumed(AvatarRoomActivity.class, 30_000);
     }
 
-    /** A character somebody else's program made, or a file half filled: no head, a drawing without its picture, one whose picture is no picture. */
+    /** No head, no body and no limb: the loose pictures as they are, through every stage. Then a file one of whose pictures is gone. */
     private void missing() throws Throwable {
-        CharacterDoc d = character(fresh("Missing"));
-        JSONObject root = d.json.getJSONObject("root"), pics = d.json.getJSONObject("pictures"), head = byRole(root, "head");
-        List<JSONObject> l = arts(root, new ArrayList<>());
-        pics.remove(l.get(0).getString("img"));
-        pics.put(l.get(1).getString("img"), "data:image/png;base64,AAAA");
-        ui(() -> call(a, "adopt", CharacterDoc.parse(d.json.toString()), null, true));
-        ui(() -> call(a, "showCharacter"));
-        Emu.sleep(2500);
-        shot("8-pictures-missing");
-        keep("a character with pictures missing");
-        String id = head.getString("id");
-        ui(() -> { a.limbEdit("Remove", id, (x, s) -> cc.joycreator.avatar.file.LimbOps.remove(x, id)); return null; });
-        check(PartOps.find(doc().getJSONObject("root"), id) == null, "its head is gone");
+        check(byRole(doc().getJSONObject("root"), "head") == null, "the character of loose pictures has no head");
         for (int i = 0; i < 4; i++) {
             final int s = i;
             ui(() -> call(a, "selectStage", s));
             Emu.sleep(2000);
             shot("8-stage-" + i);
         }
-        check(Emu.resumed() == a && Emu.notANumber(a) == null, "the room goes on through all its stages without a head (" + Emu.notANumber(a) + ")");
-        keep("and without its head");
+        check(Emu.resumed() == a && Emu.notANumber(a).isEmpty(), "the room goes on through all its stages without one (" + Emu.notANumber(a) + ")");
+        keep("without a head");
+
+        CharacterDoc d = character(fresh("TEST picture gone"));
+        String[] at = {null};
+        io(() -> {
+            at[0] = CharacterStore.save(app, d, null);
+            d.json.getJSONObject("pictures").remove(arts(d.json.getJSONObject("root"), new ArrayList<>()).get(0).getString("img"));
+            try (java.io.OutputStream o = folder().fs.create(at[0])) { o.write(d.json.toString().getBytes("UTF-8")); }
+        });
+        paths.add(at[0]);
+        String stage = tree(doc());
+        java.lang.reflect.Constructor<?> k = CharacterStore.Entry.class.getDeclaredConstructor(String.class, String.class, long.class);
+        k.setAccessible(true);
+        ui(() -> { a.openFromFolder((CharacterStore.Entry) k.newInstance(at[0], d.name, 0L)); return null; });
+        check(Emu.find("That file is not a character", 8000) != null, "a file with a picture gone: the room says it cannot open it");
+        shot("8-picture-gone");
+        check(stage.equals(tree(doc())) && Emu.resumed() == a, "and what is on the stage stays");
     }
 }

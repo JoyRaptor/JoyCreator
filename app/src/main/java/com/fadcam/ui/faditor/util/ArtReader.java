@@ -97,7 +97,7 @@ public final class ArtReader {
     /** Only the painted part, read again at its own fineness: a small drawing on a big empty canvas; null when the phone cannot. */
     @Nullable
     private static Bitmap finer(byte[] raw, Rect ink, int was, int sample, int w, int h) {
-        Rect at = new Rect(ink.left * was, ink.top * was, Math.min(w, ink.right * was), Math.min(h, ink.bottom * was));
+        Rect at = new Rect(Math.max(0, (ink.left - 1) * was), Math.max(0, (ink.top - 1) * was), Math.min(w, (ink.right + 1) * was), Math.min(h, (ink.bottom + 1) * was));   // (what fell between the coarse pixels too)
         try {
             @SuppressWarnings("deprecation") BitmapRegionDecoder d = BitmapRegionDecoder.newInstance(raw, 0, raw.length, false);
             BitmapFactory.Options o = new BitmapFactory.Options();

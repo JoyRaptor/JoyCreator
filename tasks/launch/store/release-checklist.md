@@ -27,6 +27,7 @@ Legend: **O** = owner's hands (his account, his money, his signature), **W** = a
 | B2 | **16 KB native libraries:** all 22 arm64 libraries 16 KB aligned (12-09); `tools/play/check_play_bundle.py` fails the cloud build otherwise | - | - | ✅ |
 | B3 | **200 MB base size (SH1-c):** the 12-09 bundle was 293.6 MB (base 292.8 MB; JoyBrush papers 210.9 MB). Ship step by owner ruling: trim papers after his S21 picks, move extras into a downloadable pack, base under 200 MB. Parked starting point: branch `claude/pad-assets-1209` (never merge as is) | W after O's S21 | SH1-c (3), S21 | 🔴 over until done |
 | B4 | Play build smoke (SH1-a ✅ 12-17), storage without all-files (SH1-d ✅ 12-17), live person / speech / face tracking (SH1-b) | W | SH1-b (2) | 2 of 3 proven |
+| B4a | The debug log's list of lines made anew: `python -B tools/make_log_lines.py`, and `app/src/main/assets/log/lines.txt` committed. Without it, log lines written since lose their words in a log someone sends (nothing leaks). `--missing` tells how many | W | FREE-1 | made 12-25; again before each release |
 | B5 | Build `playRelease` bundle from today's `joy-creator` with the cloud tool | W | SH2-h | after B3 |
 
 ## C. Signing (the upload key)

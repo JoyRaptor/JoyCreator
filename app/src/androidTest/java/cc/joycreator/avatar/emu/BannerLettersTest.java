@@ -5,6 +5,7 @@ import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.fragment.app.FragmentActivity;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -43,6 +44,61 @@ public class BannerLettersTest extends EdgeChecks {
         for (String size : new String[] {"1.0", "1.3", "2.0"}) step("letters " + size, () -> letters(size, false));
         for (String size : new String[] {"1.0", "2.0"}) step("letters " + size + ", 360 dp wide", () -> letters(size, true));
         Assert.assertEquals(log.toString(), 0, fails);
+    }
+
+    /** A long sentence gets its lines, a far too long one ends in an ellipsis, and the buttons stay whole: a small phone, upright and sideways. */
+    @Test public void aLongMessageLeavesTheButtonsWhole() throws Exception {
+        Emu.turn();
+        out = Emu.dir("banner-letters");
+        was = String.valueOf(Emu.shell("settings get system font_scale")).trim();
+        Emu.shell("wm size 720x1280");
+        Emu.shell("wm density 320");
+        for (String size : new String[] {"1.0", "2.0"}) for (boolean sideways : new boolean[] {false, true}) {
+            String at = size + (sideways ? " sideways" : " upright");
+            step(at, () -> longOnes(size, sideways, at));
+        }
+        Assert.assertEquals(log.toString(), 0, fails);
+    }
+
+    private void longOnes(String size, boolean sideways, String at) throws Exception {
+        Emu.shell("settings put system font_scale " + size);
+        Emu.sleep(3000);
+        a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "undo"));
+        ui(() -> { a.setRequestedOrientation(sideways ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); return null; });
+        Emu.sleep(3000);
+        a = (FragmentActivity) Emu.resumed();
+        boolean wide = ui(() -> a.getResources().getDisplayMetrics().widthPixels > a.getResources().getDisplayMetrics().heightPixels);
+        check(wide == sideways, at + ": (the screen is held that way)");
+        String s = "Three of the pictures in this film are kept on the card that is not in the phone now, so they show as grey until it is back. ";
+        StringBuilder far = new StringBuilder();
+        for (int i = 0; i < 12; i++) far.append(s);
+        fits(at, "long-undo", 1, !sideways || size.equals("1.0"), () -> JoyToast.warn(a, s.trim(), JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
+        fits(at, "endless-undo", 1, null, () -> JoyToast.warn(a, far.toString().trim(), JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
+        fits(at, "endless-two", 2, null, () -> JoyToast.done(a, far.toString().trim(), JoyToast.LENGTH_LONG).action("Watch it now", () -> { }).action2("Show in Library", () -> { }).show());
+        whole(at.replace(' ', '-'), "two", 2, () -> JoyToast.done(a, "Your film is ready", JoyToast.LENGTH_LONG).action("Watch", () -> { }).action2("Show in Library", () -> { }).show());
+        fits(at, "endless-three", 3, null, () -> JoyToast.done(a, far.toString().trim(), JoyToast.LENGTH_LONG).first("Share", () -> { })
+                .action("Watch", () -> { }).action2("Show in Library", () -> { }).show());
+        ui(() -> { JoyBanner.cancelShowing(); a.finish(); return null; });
+        Emu.sleep(800);
+    }
+
+    /** {@code all}: true when every word must be there; null when only an honest end is asked. */
+    private void fits(String at, String name, int many, Boolean all, Runnable say) throws Exception {
+        whole(at.replace(' ', '-'), name, many, say);
+        String what = at + ", " + name + ": ";
+        TextView t = ui(() -> (TextView) find(JoyBanner.showing(), v -> v instanceof TextView && !(v instanceof Button)));
+        boolean[] cut = new boolean[2];
+        int[] lines = {0};
+        ui(() -> {
+            android.text.Layout l = t.getLayout();
+            lines[0] = Math.min(l.getLineCount(), t.getMaxLines());
+            boolean dots = l.getEllipsisCount(lines[0] - 1) > 0;
+            cut[0] = dots || l.getLineEnd(lines[0] - 1) < t.getText().length();
+            cut[1] = dots;
+            return null;
+        });
+        if (Boolean.TRUE.equals(all)) check(!cut[0], what + "every word is there (" + lines[0] + " lines)");
+        check(cut[0] == cut[1], what + "a message that is cut ends in an ellipsis (" + lines[0] + " lines)");
     }
 
     private void letters(String size, boolean narrow) throws Exception {

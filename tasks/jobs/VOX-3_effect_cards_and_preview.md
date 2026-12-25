@@ -2,6 +2,8 @@
 
 **Milestone:** M2  ·  **State:** ⬜  ·  **Owner:** open (asked of the Studio STU worker, 12-21)  ·  **Checked:** 2026-12-21 against `c4532cadb`
 
+**Next step (12-25, paused by the owner; all on `claude/stu-land1`, not landed: AUD-live2 dissolves, the export's mix, P073 voice-overs from text):** read run 51806737128 (full Studio suite on d29c9fbcc) and the emulator run on 31e20570f (`StudioVoiceoverWordsTest`, look at its pictures); if green, rebase, compile, land. Then fetch phone build 51802397695 and queue `sound_live_any.ps1` with `blends:mix:play,blends4:mix:play,blends4:old:play` for the Note 9 (entry 1400, before the last cure: 0.6 s behind over five dissolves, sounds on lanes late or missing).
+
 ## Why it matters (for the user)
 A noise removal on a long recording takes many minutes. The owner tapped it on a 54-minute screen recording (12-21),
 waited 15 minutes, and got a short toast. He wants to hear what a clean-up does to his own sound in a few seconds,

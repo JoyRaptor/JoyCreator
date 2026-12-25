@@ -299,8 +299,11 @@ def media_playback():
         time.sleep(2)
         j.sh("cmd statusbar expand-notifications")
         time.sleep(2)
-        if not f.press("Stop", "They press Stop. The service and its notification end.", 4):
-            f.press("Pause", "They press Pause.", 4)
+        arrows = [m for m in j.ui() if (m.desc or m.text) == "Expand"]    # Stop is behind the notification's little arrow; ours is the lowest
+        if arrows:
+            n = max(arrows, key=lambda m: m.cy)
+            f.tap(n.cx, n.cy, "They open the notification.", 2)
+        f.press("Stop", "They press Stop. The service and its notification end.", 4, tries=2)
         shut_shade()
         gone("mediaPlayback")
 

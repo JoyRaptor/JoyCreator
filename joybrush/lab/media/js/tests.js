@@ -286,6 +286,17 @@ export const SHEETS = {
       return s;
     },
   },
+  // JB-2.11c: the paint a held shape's quick line stands in for. ?tool= one brush, ?kind= paste or dry, ?rgb=r,g,b (0..1),
+  // ?tilt= degrees: one level line at each press 0.2 0.35 0.5 0.75 1, 10 mm apart. joybrush/tools/standin_measure.js reads it.
+  heldline: {
+    size: [1000, 1200],
+    paper: 'drawing_tooth',
+    strokes() {
+      const q = new URLSearchParams(location.search), MM = 20, kind = q.get('kind') || 'dry';
+      return [0.2, 0.35, 0.5, 0.75, 1].map((p, i) => ({ ...stroke(q.get('tool') || 'Proto Pencil', 40, line(5 * MM, (54 - i * 10) * MM, 45 * MM, (54 - i * 10) * MM),
+        { p, tilt: Number(q.get('tilt') || 0), az: -60 }, 60), ...(kind === 'dry' ? {} : { kind }), color: (q.get('rgb') || '0.69,0.165,0.118').split(',').map(Number) }));
+    },
+  },
   // P035: a brush that keeps its water. ?tool= one brush, ?wetness= its Water step: seven short strokes, top to bottom; on
   // the left each starts full (the way it is by default), on the right each starts with what the one before left.
   keepswater: {

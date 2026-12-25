@@ -37,8 +37,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Wave 1 | 12 |
 | **Total** | **303** |
 
-**Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 137.
+**Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 136.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -1193,3 +1193,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 FR1-detect (3) split by piece into FR1-d1 to FR1-d9, 22 points: +19. No new work: it was there and counted too low (piece 8, the settings pages, was done already)
 - 2026-12-24 FR1-d1 closed: Detect's store is never emptied (another version's, a damaged or missing one is carried over, the old one kept), films renamed early keep their moments; emulator `detect_store`: -3
 - 2026-12-24 DR2-e: "Reading the words" seen on the Note 9 (1466b); only the owner's hover look is left: 0
+- 2026-12-24 Studio captions under hard use: ten ways the preview and the film disagreed, found and fixed the same day, no points moved (the wrong language, a second voice, saved place and motion, a first track switched off, edits shown late, the film's box and last words). A three-hour talk keeps up. Emulator `captions` 6/6, 29 of its 30 editor pictures apart before; Studio suite 445/0

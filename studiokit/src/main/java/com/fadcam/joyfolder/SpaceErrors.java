@@ -38,8 +38,18 @@ public final class SpaceErrors {
             return "the app it came from didn't let Joy Creator read it. Save it in that app first, then share it again";
         }
         if (isMissing(t)) return "it isn't there any more";
+        return ownWords(t);
+    }
+
+    /** The failure's own words, unless they are the system's ("read failed: EIO (I/O error)"). */
+    private static String ownWords(Throwable t) {
         String m = t == null ? null : t.getMessage();
-        return m == null || m.trim().isEmpty() ? "an unknown problem" : m;
+        if (m == null || m.trim().isEmpty()) return "an unknown problem";
+        // the sending app closed its end: "Remote side detected error: ...", "Remote side is detached"
+        if (m.contains("Remote side")) return "the app it came from stopped part way. Share it again";
+        if (m.contains("EFBIG")) return "it is larger than the card your Joy Creator folder is on can hold in one file";
+        if (m.matches("(?s).*\\bE[A-Z0-9]{2,} \\(.*")) return "the phone couldn't read or write it just now. Try again";
+        return m;
     }
 
     /** {@link #plain} for work inside the folder (Trash, a tidy-up), where nothing was shared: the same causes, the right advice. */
@@ -48,7 +58,7 @@ public final class SpaceErrors {
         String m = t == null ? null : t.getMessage();
         if (isRefusedRead(t) || (m != null && m.contains("not reachable"))) return "your Joy Creator folder can't be reached right now";
         if (isMissing(t)) return "it isn't there any more";
-        return m == null || m.trim().isEmpty() ? "an unknown problem" : m;
+        return ownWords(t);
     }
 
     /** True when the file itself was not found. */

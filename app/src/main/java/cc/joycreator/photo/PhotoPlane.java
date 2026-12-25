@@ -98,7 +98,10 @@ public final class PhotoPlane extends AppCompatImageView {
     public boolean onTouchEvent(MotionEvent e) {
         if (getDrawable() == null) return super.onTouchEvent(e);
         int what = e.getActionMasked();
-        if (what == MotionEvent.ACTION_DOWN) manyFingers = false;
+        if (what == MotionEvent.ACTION_DOWN) {
+            manyFingers = false;
+            stop();                                   // before the taps: a second tap starts a glide of its own
+        }
         pinch.onTouchEvent(e);
         if (!manyFingers && e.getPointerCount() == 1) taps.onTouchEvent(e);
         float mx = 0f, my = 0f;                       // the middle of the fingers still down
@@ -108,7 +111,6 @@ public final class PhotoPlane extends AppCompatImageView {
         my /= Math.max(1, n);
         switch (what) {
             case MotionEvent.ACTION_DOWN:
-                stop();
                 downX = mx;
                 downY = my;
                 break;

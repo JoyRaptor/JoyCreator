@@ -7,78 +7,27 @@ import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
 /**
- * Room entity representing an indexed video/image file.
- * This is the persistent cache — once a file is indexed, its metadata
- * (duration, thumbnail path, category) is stored here and never recomputed
- * unless the file changes (detected via lastModified + size delta).
+ * One take in the list. The columns are those the database on people's phones has had from the start, used or not
+ * (thumbnail_path, is_temporary): with others Android would throw the list away, and every film would be measured again.
  */
-@Entity(
-    tableName = "video_index",
-    indices = {
-        @Index(value = "uri_string", unique = true),
-        @Index(value = "category"),
-        @Index(value = "last_modified")
-    }
-)
+@Entity(tableName = "video_index",
+        indices = {@Index(value = "uri_string", unique = true), @Index("category"), @Index("last_modified")})
 public class VideoIndexEntity {
-
-    @PrimaryKey(autoGenerate = true)
-    public long id;
-
-    /** The content:// or file:// URI as a string — unique identifier. */
-    @NonNull
-    @ColumnInfo(name = "uri_string")
-    public String uriString;
-
-    /** Display name (filename) of the video. */
-    @ColumnInfo(name = "display_name")
-    public String displayName;
-
-    /** File size in bytes. Used for delta detection. */
-    @ColumnInfo(name = "file_size")
-    public long fileSize;
-
-    /** File lastModified timestamp. Used for delta detection. */
-    @ColumnInfo(name = "last_modified")
-    public long lastModified;
-
-    /** Video duration in milliseconds. 0 if not yet computed or if image. */
-    @ColumnInfo(name = "duration_ms")
-    public long durationMs;
-
-    /** Whether duration has been computed (distinguishes 0-duration from not-yet-computed). */
-    @ColumnInfo(name = "duration_resolved")
-    public boolean durationResolved;
-
-    /** Category string: CAMERA, SCREEN, FADITOR, SHOT, STREAM, DUAL, UNKNOWN. */
-    @ColumnInfo(name = "category")
-    public String category;
-
-    /** Media type: VIDEO or IMAGE. */
-    @ColumnInfo(name = "media_type")
-    public String mediaType;
-
-    /** Shot subtype: BACK, SELFIE, FADREC, UNKNOWN. */
-    @ColumnInfo(name = "shot_subtype")
-    public String shotSubtype;
-
-    /** Camera subtype: BACK, FRONT, DUAL, UNKNOWN. */
-    @ColumnInfo(name = "camera_subtype")
-    public String cameraSubtype;
-
-    /** Faditor subtype: CONVERTED, MERGE, OTHER, UNKNOWN. */
-    @ColumnInfo(name = "faditor_subtype")
-    public String faditorSubtype;
-
-    /** Absolute path to the cached thumbnail file on disk. Null if not yet generated. */
-    @ColumnInfo(name = "thumbnail_path")
-    public String thumbnailPath;
-
-    /** Whether this file is temporary (temp_ prefix, still recording). */
-    @ColumnInfo(name = "is_temporary")
-    public boolean isTemporary;
-
-    /** Timestamp when this row was last indexed/updated. */
-    @ColumnInfo(name = "indexed_at")
-    public long indexedAt;
+    @PrimaryKey(autoGenerate = true) public long id;
+    @NonNull @ColumnInfo(name = "uri_string") public String uriString = "";
+    @ColumnInfo(name = "display_name") public String displayName;
+    @ColumnInfo(name = "file_size") public long fileSize;
+    @ColumnInfo(name = "last_modified") public long lastModified;
+    /** Counts only when {@link #durationResolved}. */
+    @ColumnInfo(name = "duration_ms") public long durationMs;
+    @ColumnInfo(name = "duration_resolved") public boolean durationResolved;
+    /** These five are names of the kinds in {@link com.fadcam.ui.VideoItem}. */
+    @ColumnInfo(name = "category") public String category;
+    @ColumnInfo(name = "media_type") public String mediaType;
+    @ColumnInfo(name = "shot_subtype") public String shotSubtype;
+    @ColumnInfo(name = "camera_subtype") public String cameraSubtype;
+    @ColumnInfo(name = "faditor_subtype") public String faditorSubtype;
+    @ColumnInfo(name = "thumbnail_path") public String thumbnailPath;
+    @ColumnInfo(name = "is_temporary") public boolean isTemporary;
+    @ColumnInfo(name = "indexed_at") public long indexedAt;
 }

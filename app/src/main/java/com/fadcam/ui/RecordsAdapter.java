@@ -3154,8 +3154,6 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     /**
      * Clears only the in-memory duration cache without affecting thumbnails or positions.
      * Call this when stale durations must be re-probed (e.g. after MMR cleanup).
-     * Does NOT delete the disk cache file; use {@link VideoIndexRepository#clearStaleMMRDurationsOnce()}
-     * to coordinate disk deletion.
      */
     public void invalidateDurationCache() {
         // Clear the numeric Long cache (used for progress bar).

@@ -131,9 +131,12 @@ public final class FilmSheet extends BottomSheetDialogFragment {
         GridLayoutManager grid = new GridLayoutManager(c, 2);
         grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override public int getSpanSize(int at) {
-                android.util.Pair<RecyclerView.Adapter<? extends RecyclerView.ViewHolder>, Integer> in = parts.getWrappedAdapterAndPosition(at);
-                boolean card = in.first instanceof LibraryAdapter && in.first.getItemViewType(in.second) == LibraryAdapter.TYPE_CARD;
-                return card ? 1 : grid.getSpanCount();
+                for (RecyclerView.Adapter<?> part : parts.getAdapters()) {
+                    int n = part.getItemCount();
+                    if (at < n) return part instanceof LibraryAdapter && part.getItemViewType(at) == LibraryAdapter.TYPE_CARD ? 1 : grid.getSpanCount();
+                    at -= n;
+                }
+                return grid.getSpanCount();
             }
         });
         list.setLayoutManager(grid);

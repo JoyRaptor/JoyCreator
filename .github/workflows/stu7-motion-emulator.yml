@@ -55,7 +55,8 @@ run-name: "stu7 motion emulator ${{ inputs.tests || 'all' }} fault=${{ inputs.fa
 
 concurrency:
   group: stu7-motion-emulator-${{ inputs.ref || github.ref }}-${{ inputs.fault || 'none' }}-${{ inputs.device || 'pixel_4' }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  # 12-25: on joy-creator a run that has started is left to finish, as in studio-tests.yml
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref != 'refs/heads/joy-creator' }}
 
 permissions:
   contents: read

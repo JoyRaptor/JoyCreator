@@ -168,6 +168,7 @@ public final class StudioOnlineLibraryTest {
             Thread.sleep(1000);
             shot("4-home-network");
             assertTrue("still asking", find("How to set it up") != null);
+            assertTrue("and the sheet itself says why", inSheet("This address is on your home network or on this phone. Only websites on the internet work for now."));
             type(site + "/art/?token=SECRET");
             assertTrue(click("Open"));
             await("the list", "Warm paper");
@@ -195,6 +196,7 @@ public final class StudioOnlineLibraryTest {
             Thread.sleep(2500);
             shot("8-broken-font");
             assertTrue("a broken font changes nothing and the list is still there", find("Brush") != null && picked.get() == null);
+            assertTrue("and the sheet itself says why", inSheet("That file isn't a font that works. Your card stays as it was."));
             assertTrue(click("Brush"));
             html = wait(picked);
 
@@ -290,6 +292,38 @@ public final class StudioOnlineLibraryTest {
         }
     }
 
+    /** A moving GIF, half a second red and half a second blue: which of the two each frame of the film gets. */
+    @Test public void aMovingGifInTheFilm() throws Exception {
+        FaditorProject p = project("TEST online library gif");
+        File lib = new File(SlideFiles.slidesDir(new ProjectStorage(app).projectDir(p.getId())), "library");
+        FaditorEditorActivity a = open(p);
+        try {
+            assertTrue(lib.isDirectory() || lib.mkdirs());
+            Files.write(new File(lib, "two.gif").toPath(), gif());
+            put(a, CardParts.with(card(), LibraryItem.Kind.PICTURE, "library/two.gif"));
+            drawn(a);
+            File dir = new File(Uri.parse(cardOf(now(a)).getGeneratedSource().renderSequenceDir).getPath());
+            StringBuilder said = new StringBuilder();
+            for (int i = 0; i < 30; i++) {
+                Bitmap b = BitmapFactory.decodeFile(new File(dir, String.format(java.util.Locale.ROOT, "frame%04d.png", i)).getPath());
+                said.append(b == null ? '-' : middle(b) == Color.RED ? 'R' : middle(b) == Color.BLUE ? 'B' : '?');
+            }
+            MotionEmu.log("the gif in the film, frame by frame: " + said + " (right would be 15 R, then 15 B)");
+        } finally {
+            close(a);
+        }
+    }
+
+    private static byte[] gif() {
+        int[] b = {'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0, 0x80, 0, 0, 255, 0, 0, 0, 0, 255,
+                0x21, 0xff, 11, 'N', 'E', 'T', 'S', 'C', 'A', 'P', 'E', '2', '.', '0', 3, 1, 0, 0, 0,
+                0x21, 0xf9, 4, 0, 50, 0, 0, 0, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0,
+                0x21, 0xf9, 4, 0, 50, 0, 0, 0, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x4c, 1, 0, 0x3b};
+        byte[] out = new byte[b.length];
+        for (int i = 0; i < b.length; i++) out[i] = (byte) b[i];
+        return out;
+    }
+
     @Test public void onATablet() throws Exception {
         shell("wm size 1600x2560");
         shell("wm density 320");
@@ -304,6 +338,7 @@ public final class StudioOnlineLibraryTest {
             type(site + "/nothing/?token=SECRET");
             assertTrue(click("Open"));
             await("no list there", "There is no joy-library.txt in that folder. See how to set it up.");
+            Thread.sleep(1000);
             shot("15-tablet-no-list");
             assertTrue(click("Change address"));
             await("the address again", "Web address");
@@ -312,6 +347,22 @@ public final class StudioOnlineLibraryTest {
             await("the list", "Warm paper");
             Thread.sleep(1000);
             shot("16-tablet-list");
+            // A website that moved to its www. name; the stand-in has no such name, so the sheet is told.
+            LibraryAddress twin = LibraryAddress.read("https://www.example.com/art/");
+            onMain(() -> invoke(a.getSupportFragmentManager().findFragmentByTag("onlineLibrary"), "showTwin", new Class<?>[]{LibraryAddress.class}, twin));
+            await("the offer names the website", "This library is at www.example.com. Use it?");
+            Thread.sleep(1000);
+            shot("17-tablet-www");
+            assertTrue(click("Change address"));
+            await("the address again", "Web address");
+            type(site + "/art/?token=SECRET");
+            assertTrue(click("Open"));
+            await("the list", "Forget address");
+            assertTrue(click("Forget address"));
+            Thread.sleep(1000);
+            shot("18-tablet-forgotten");
+            assertTrue("the sheet itself says so", inSheet("Address forgotten. Your projects keep what you picked."));
+            assertFalse("and nothing is remembered", memory.exists());
         } finally {
             close(a);
         }
@@ -488,6 +539,14 @@ public final class StudioOnlineLibraryTest {
             }
         }
         return null;
+    }
+
+    /** In the sheet's own window: words on the editor behind it are not seen. */
+    private static boolean inSheet(String text) {
+        AccessibilityNodeInfo n = find(text);
+        AccessibilityWindowInfo w = n == null ? null : n.getWindow();
+        AccessibilityNodeInfo root = w == null ? null : w.getRoot();
+        return root != null && !root.findAccessibilityNodeInfosByText("My online library").isEmpty();
     }
 
     private static void type(String words) throws Exception {

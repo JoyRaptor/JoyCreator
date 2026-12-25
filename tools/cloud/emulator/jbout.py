@@ -98,10 +98,27 @@ def page_box(w, h):
     return (int(w * .15), int(h * .22), int(w * .85), int(h * .80)) if h > w else (int(w * .15), int(h * .25), int(w * .80), int(h * .75))
 
 
+# Android's two made-up languages (access.py lang=): en-XA writes [Šåṽé one] for Save, ar-XB hides direction marks in the words.
+_XA = str.maketrans("åƀçðéƒĝĥîĵķļḿñöþʠŕšţûṽŵẋýžÅƁÇÐÉƑĜĤÎĴĶĻḾÑÖÞǪŔŠŢÛṼŴẊÝŽ¡¿€",
+                    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!?$", "\u200e\u200f\u202a\u202b\u202c\u202d\u202e")
+_NUMBERS = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split()
+
+
+def plain(t):
+    """The English behind a word in a made-up language, so that a walk finds its buttons."""
+    t = t.translate(_XA)
+    if t.startswith("[") and t.endswith("]"):
+        w = t[1:-1].split(" ")
+        while len(w) > 1 and w[-1] in _NUMBERS:
+            w.pop()
+        t = " ".join(w)
+    return t
+
+
 class Node:
     def __init__(self, n, parents):
         g = n.get
-        self.text, self.desc = g("text") or "", g("content-desc") or ""
+        self.text, self.desc = plain(g("text") or ""), plain(g("content-desc") or "")
         self.click, self.long = g("clickable") == "true", g("long-clickable") == "true"
         self.cls, self.on, self.pkg = (g("class") or "").split(".")[-1], g("enabled") == "true", g("package") or ""
         self.b = tuple(map(int, re.findall(r"-?\d+", g("bounds") or "0 0 0 0")))

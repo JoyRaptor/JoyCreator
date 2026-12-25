@@ -5,6 +5,8 @@ the biggest text, and buttons too small for a shaky hand.
                                       font: Android's text size, 1.0 (usual) or 2.0 (the biggest; the default).
                                       small: a small phone with Android's largest display size as well, 320 x 569 dp.
                                       cards:<room>,<room>  those rooms and what their first buttons open.
+                                      lang=de, lang=en-XA (every word longer) or lang=ar-XB (right to left): the last two are
+                                      Android's made-up languages, only in a build with isPseudoLocalesEnabled (ACC-1).
 
 Every picture gets the app's own access dump beside it (access/NNN_name.xml, ViewTreeDump with "access"). access_faults.py
 reads those afterwards, on any computer. Animations are off throughout, as run.sh sets it. Emulator only.
@@ -152,6 +154,14 @@ def rooms():
     room("joybrush size", "joybrush-new-size")
 
 
+def doors():
+    """Every room once, as it first stands: for looking at a language."""
+    for r in ("lobby", "library", "settings", "supplies", "packs", "storyboard", "joybot-chat", "capture", "spritelab", "avatar"):
+        room(r, most=1 if r in ("settings", "library") else 0)
+    room("joybrush size", "joybrush-new-size")
+    labs()
+
+
 def labs():
     """The rooms drawn by the graphics chip: slow on an emulator."""
     for r in ("textlab", "vislab"):
@@ -232,6 +242,9 @@ def main():
     say("INFO", "access walk %s, text size %s" % (what, size))
     font(size)
     small = "small" in sys.argv[3:]
+    lang = next((a[5:] for a in sys.argv[3:] if a.startswith("lang=")), "")
+    if lang:
+        say("INFO", "language: " + sh("cmd locale set-app-locales %s --user 0 --locales %s; cmd locale get-app-locales %s --user 0" % (j.PKG, lang, j.PKG)))
     if small:
         small_phone(what == "labs")
     try:
@@ -241,11 +254,13 @@ def main():
         elif what.startswith("studio_"):
             studio(what[7:], size)
         else:
-            {"rooms": rooms, "first": first, "labs": labs, "capture": capture, "joybrush": j.walk_crawl,
+            {"rooms": rooms, "doors": doors, "first": first, "labs": labs, "capture": capture, "joybrush": j.walk_crawl,
              "sprite": lambda: main_job("spfirst", "pro"), "music": lambda: main_job("mtfirst", "music_pro"),
              "title": lambda: main_job("mtfirst", "title_pro")}[what]()
     finally:
         font("1.0")
+        if lang:
+            sh("cmd locale set-app-locales %s --user 0 --locales ''" % j.PKG)
         if small:
             sh("wm size 1080x2220; wm density 315")
     j.finish()

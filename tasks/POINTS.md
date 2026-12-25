@@ -1208,3 +1208,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 STU-newpic found walking photo to Studio: +1
 - 2026-12-24 FR1-intro-tap found on a fresh install: +1
 - 2026-12-24 STU-newpic closed: Start new project takes photos, alone or mixed with videos, each copied into the project. StudioNewFromPictureTest fails on the old code and passes on the cloud emulator, screens looked at; Studio suite 445/0. A JoyBrush drawing counts once it is saved as a picture file: -1
+- 2026-12-24 jb-checks: boards hunt on the cloud phone, 28 pass 0 fail (six boards, duplicate, remove, Undo, turned wide, cut short, ended mid-resize). There is no way to bring a board in from another drawing, so that was not tried

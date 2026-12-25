@@ -1,10 +1,18 @@
 package cc.joycreator.log;
 
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** What a debug log a person sends may hold, how long it gets, and finding words in it. See run-debuglog.sh. */
 public class DebugLogTest {
@@ -30,6 +38,65 @@ public class DebugLogTest {
         for (String w : words) check("\"" + w + "\" stays in: " + kept, kept.contains(w));
     }
 
+    static final Pattern USES_PLACE = Pattern.compile("android\\.location\\b|\\bLocationManager\\b|\\bLocationListener\\b|\\bFusedLocation|\\bgetLat(?:itude|Long)\\b|\\bgetLongitude\\b"
+            + "|\\bPlaceWatch\\b|\\bPlaceNews\\b|\\.place\\.(?:here|speed|course)\\b|\\b(?:latitude|longitude)\\b");
+    static final Pattern CALL = Pattern.compile("(?<![\\w.])(?:android\\.util\\.|com\\.fadcam\\.)?F?Log\\.(?:d|i|w|e|v|wtf)\\(\\s*(\"[^\"]*\"|[\\w.]+)");
+    static final Pattern QUOTES_AND_NOTES = Pattern.compile("(\"(?:[^\"\\\\\\n]++|\\\\.)*+\"|'(?:[^'\\\\\\n]|\\\\.)++')|//[^\\n]*+|/\\*(?:[^*]++|\\*(?!/))*+\\*/");
+
+    /**
+     * Classes that touch the place and log so much else that their numbers must stay. Their calls that fill in something named after
+     * a place are counted here, and were read: a new one is to be read too, and made safe in Scrub, before the count is changed.
+     */
+    static final Map<String, Integer> READ = new TreeMap<>();
+    static {
+        READ.put("RecordingService", 6);            // three hold the place (Scrub.PLACED), three only say true or false
+        READ.put("FragmentedMp4MuxerWrap", 1);      // holds the place (Scrub.PLACED)
+        for (String t : new String[]{"GLRecordingPipeline", "DEBUG_ASPECT", "DEBUG_COMPARISON", "DEBUG_RECORDING", "FAD-ENCODER", "MEDIACODEC_VERIFY",
+                "HomeFragment", "TorchDebug", "LibraryDetails", "WatermarkSettings"}) READ.put(t, 0);
+    }
+
+    /** Every class of the app that uses the phone's place and writes to the log is on Scrub's list, or read. */
+    static void everyPlaceIsKnown() throws Exception {
+        Set<String> list = Scrub.places();
+        List<String> found = new ArrayList<>();
+        for (String root : new String[]{"app/src/main/java", "studiokit/src/main/java"}) {
+            List<Path> files;
+            try (Stream<Path> s = Files.walk(Paths.get(root))) {
+                files = s.filter(p -> p.toString().matches(".*\\.(java|kt)")).sorted().collect(Collectors.toList());
+            }
+            for (Path p : files) {
+                String code = QUOTES_AND_NOTES.matcher(new String(Files.readAllBytes(p), "UTF-8")).replaceAll("$1");
+                if (!USES_PLACE.matcher(code.replaceAll("\"(?:[^\"\\\\\\n]++|\\\\.)*+\"", "\"\"")).find()) continue;
+                Map<String, Integer> filled = new TreeMap<>();
+                for (Matcher m = CALL.matcher(code); m.find(); ) {
+                    String tag = m.group(1);
+                    if (tag.startsWith("\"")) tag = tag.substring(1, tag.length() - 1);
+                    else {
+                        Matcher c = Pattern.compile("\\bString\\s+" + Pattern.quote(tag) + "\\s*=\\s*\"([^\"]*)\"").matcher(code);
+                        tag = c.find() ? c.group(1) : "?" + tag;
+                    }
+                    int depth = 1, end = m.end();
+                    for (boolean in = false; end < code.length() && depth > 0; end++) {
+                        char ch = code.charAt(end);
+                        if (in && ch == '\\') end++;
+                        else if (ch == '"') in = !in;
+                        else if (!in) depth += ch == '(' ? 1 : ch == ')' ? -1 : 0;
+                    }
+                    String said = code.substring(m.end(), end).replaceAll("\"(?:[^\"\\\\\\n]++|\\\\.)*+\"", "\"\"");
+                    boolean place = Pattern.compile("(?i)lat(?:itude|long)?\\b|lon(?:g|gitude)?\\b|lng\\b|location|address|\\bplace|\\bhere\\b|speed\\(|course|geo").matcher(said).find();
+                    filled.merge(tag, place ? 1 : 0, Integer::sum);
+                    if (place && !list.contains(tag)) System.out.println("  " + p.getFileName() + " fills in" + said.replaceAll("\\s+", " "));
+                }
+                for (Map.Entry<String, Integer> e : filled.entrySet()) {
+                    found.add(e.getKey());
+                    check(p.getFileName() + " knows the place and logs as " + e.getKey() + ": on the list, or read (" + e.getValue() + " calls fill in a place)",
+                            list.contains(e.getKey()) || e.getValue().equals(READ.get(e.getKey())));
+                }
+            }
+        }
+        check("the look through the code finds the ones we know: " + found, found.containsAll(Arrays.asList("PlaceNews", "PlaceWatch", "RecordingService")));
+        check("nothing is excused that is not there", found.containsAll(READ.keySet()));
+    }
     public static void main(String[] a) throws Exception {
         check("before the lines are read, none is kept", !Scrub.message("Main", "Camera opened by Rosa").matches(".*[A-Za-z].*"));
         List<String> list = Files.readAllLines(Paths.get("app/src/main/assets/log/lines.txt"));
@@ -80,6 +147,24 @@ public class DebugLogTest {
         out("GeotagHelper", "gps location update: 52.4, 4.9 (accuracy 12.5m)", "52", "4.9", "12.5");
         out("LocationHelper", "Providing location: ~52,37, ~4,90", "52", "90");
         out("LocationGeocoder", "Geocoded: Camera Street 12, Amsterdam", "Street", "Amsterdam", "12");
+        // one number alone says enough, however it is written
+        for (String n : new String[]{"52.3702", "52,3702", "-4.9", "4,9", "+004.8952", "52", "\u0665\u0662\u066b\u0663\u0667", "52.370216 (12.5 m)", "4.0E-4"}) {
+            String[] figures = n.replaceAll("[^\\p{Nd}]+", " ").trim().split(" ");
+            out("PlaceWatch", "no place from gps: " + n, figures);
+            out("PlaceNews", "no answer: " + n, figures);
+            out("PlaceNews", "a line nobody knows yet " + n, figures);
+        }
+        kept("PlaceWatch", "no place from gps: closed", "no place from");
+        // in classes that log much else, these three lines hold the place; Greenwich and round numbers are no pair of long decimals
+        for (String n : new String[]{"51.47783, -4.0E-4", "52.0, 4.9", "-4.0E-4, 51.47783", "52.370216, 4.895168"}) {
+            String[] figures = n.replaceAll("[^0-9]+", " ").trim().split(" ");
+            out("RecordingService", "Using location for SAF recording: " + n, figures);
+            out("RecordingService", "Using location for internal recording: " + n, figures);
+            out("FragmentedMp4MuxerWrap", "Location metadata set: " + n, figures);
+        }
+        out("RecordingService", "METADATA_CHECK: Found location data in video: +52.3+004.9/", "52", "4.9");
+        kept("RecordingService", "Using location for SAF recording: 52.370216, 4.895168", "Using location for SAF recording:");
+        everyPlaceIsKnown();
 
         // what must stay, or the log is of no use
         kept("ScreenRecordingService", "Video config: 1080x1920 @30fps, bitrate=8000000 (high), orientation=1, audio=true (source=2)", "Video config: 1080x1920 @30fps, bitrate=8000000", "orientation=1, audio=true");

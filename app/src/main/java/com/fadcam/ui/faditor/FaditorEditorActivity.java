@@ -17326,6 +17326,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** Each tick of a playing clip: ready the next one, start it in time, make the change on the moment. */
     private void leadIntoNext(@NonNull Clip clip) {
+        if (playerManager != null) playerManager.heedStart();
         Clip next = nextVideo();
         if (next == null) return;
         long opensAt = nextOpensAt(clip);

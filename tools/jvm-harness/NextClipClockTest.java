@@ -24,16 +24,19 @@ public final class NextClipClockTest {
         check(NextClipClock.putRight(-91, 500) && !NextClipClock.putRight(-90, 500)
                 && !NextClipClock.putRight(-300, 499), "put right only with time to settle");
 
-        // five dissolves on a phone whose players take 150 ms to get going
-        long lead = 60, behind = 0, last = 0;
+        // five dissolves on a phone whose clips are heard 260 ms after "play"; at first its players say 190
+        long lead = 130, behind = 0, last = 0;
         for (int i = 0; i < 5; i++) {
-            last = lead - 150;
-            behind -= last;
-            lead = NextClipClock.learn(lead, last);
+            last = Math.max(0, 260 - lead);
+            behind += last;
+            long since = NextClipClock.SETTLED_MS + 20;
+            lead = NextClipClock.learn(lead, NextClipClock.took(since, since - 260, 1f), i == 0);
         }
-        check(behind < 200, "five in a row stay together: " + behind + " ms behind");
-        check(Math.abs(last) <= 6, "it learns the phone: the fifth is " + last + " ms off");
-        check(NextClipClock.learn(390, -900) == 400 && NextClipClock.learn(10, 900) == 0, "within reason");
+        check(behind == 130, "only the very first is late: " + behind + " ms");
+        check(last == 0, "it learns the phone: the fifth is " + last + " ms late");
+        check(NextClipClock.took(1200, 1900, 2f) == 250, "a clip at 2x plays twice as much of itself");
+        check(NextClipClock.learn(200, 260, false) == 230, "later ones go half way: one slow start is not the rule");
+        check(NextClipClock.learn(200, 900, false) == 200 && NextClipClock.learn(200, -5, true) == 200, "a start that hung, or was moved, teaches nothing");
         System.out.println("NextClipClockTest: " + pass + " passed, " + fail + " failed");
         System.exit(fail == 0 ? 0 : 1);
     }

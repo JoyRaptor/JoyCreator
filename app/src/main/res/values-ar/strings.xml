@@ -2678,7 +2678,6 @@
 
     <string name="forensics_gallery_sort_event_type">نوع الحدث</string>
 
-    <string name="forensics_export_title">مركز التصدير</string>
 
     <string name="forensics_gallery_empty">لا توجد لقطات أدلة للفلاتر الحالية.</string>
 
@@ -2688,29 +2687,19 @@
 
     <string name="forensics_gallery_empty_subtitle_filtered">لا توجد أدلة مطابقة لهذا الفلتر</string>
 
-    <string name="forensics_export_action">تصدير حزمة الأدلة</string>
 
-    <string name="forensics_export_subtitle">ينشئ حزمة بيانات وصفية JSON + لقطات من الأدلة الجنائية المحفوظة.</string>
 
-    <string name="forensics_export_source_warning">يتم تضمين روابط الفيديو المصدر للتتبع. إذا تم نقل الوسائط أو حذفها من الموقع الأصلي، قد تفشل روابط التشغيل وتبقى اللقطات كأدلة أساسية.</string>
 
-    <string name="forensics_export_done">تم حفظ تصدير الأدلة في: %1$s</string>
 
-    <string name="forensics_export_running">جارٍ بناء تصدير الأدلة…</string>
 
     <string name="forensics_gallery_source_missing">الفيديو مفقود: أدلة اللقطات فقط متاحة.</string>
 
     <string name="forensics_gallery_stats">العناصر: %1$d • تخزين اللقطات: %2$s</string>
 
-    <string name="forensics_export_stats">جاهز للتصدير: %1$d لقطة • %2$s</string>
 
-    <string name="forensics_export_pick_path">اختر وجهة التصدير</string>
 
-    <string name="forensics_export_pick_path_first">اختر وجهة التصدير أولاً.</string>
 
-    <string name="forensics_export_no_path">لم يتم تحديد وجهة تصدير بعد.</string>
 
-    <string name="forensics_export_selected_path">الوجهة: %1$s</string>
 
     <string name="forensics_open_source_video">فتح الفيديو المصدر</string>
 
@@ -3804,7 +3793,6 @@
     <string name="mini_apps_planned_shortcuts_title">مخطط: الاختصارات &amp; الأتمتة</string>
 
     <string name="mini_apps_planned_shortcuts_desc">اختصارات الشاشة الرئيسية للوصول الفوري إلى أي تطبيق مصغر بدون فتح Joy Creator أولاً.\n\nدعم الأتمتة القائمة على Intent (Tasker، MacroDroid، إلخ) لتشغيل التطبيقات المصغرة برمجيًا — استخدم مسح QR والفلاش والمزيد من سير العمل الآلي الخاص بك.</string>
-    <string name="export_center">مركز التصدير</string>
 
     <string name="remote_server_status">حالة الخادم</string>
 
@@ -4284,13 +4272,12 @@
     <string name="trash_cannot_access_dir">لا يمكن الوصول إلى مجلد سلة المهملات.</string>
     <string name="trash_error_opening">خطأ في فتح الملف.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">لم يتم تحديد وجهة التصدير</string>
     <string name="generic_delete_failed">فشل الحذف</string>
     <string name="generic_save_failed">فشل الحفظ</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">فشل التصدير</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">المعاينة المباشرة متاحة فقط للكاميرا الأمامية/الخلفية</string>

@@ -1142,7 +1142,7 @@ public final class HelpBook {
                     + "|find cars|find a car|find my pet|events timeline|activity summary|snapshot gallery|who came",
                     "Smart Detection (Detect on the lobby floor) keeps snapshots of people, vehicles, pets and "
                             + "objects your camera saw while it recorded. Open one to jump to that moment in the video. The "
-                            + "menu button at the top has Activity summary and Export Center. Switch it on in Settings › Labs "
+                            + "menu button at the top has Activity summary and Export pictures. Switch it on in Settings › Labs "
                             + "› Smart Detection › Enable Smart Detection; it also needs Motion Lab turned on.",
                     "finder", null),
             // ── 11-13 (BOT-A7): STATE rows that had "help mapping pending" ──

@@ -1491,17 +1491,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="forensics_events_subtitle">Erkennungen filtern und zu genauen Momenten springen.</string>
     <string name="forensics_events_title">Ereigniszeitleiste</string>
     <string name="forensics_evidence_details">Beweisdetails</string>
-    <string name="forensics_export_action">Beweispaket exportieren</string>
-    <string name="forensics_export_done">Beweisexport gespeichert unter: %1$s</string>
-    <string name="forensics_export_no_path">Noch kein Exportziel ausgewählt.</string>
-    <string name="forensics_export_pick_path">Exportziel wählen</string>
-    <string name="forensics_export_pick_path_first">Zuerst Exportziel wählen.</string>
-    <string name="forensics_export_running">Erstelle Beweisexport…</string>
-    <string name="forensics_export_selected_path">Ziel: %1$s</string>
-    <string name="forensics_export_source_warning">Quell-Video-Links sind zur Rückverfolgbarkeit enthalten. Wenn Medien vom ursprünglichen Speicherort verschoben oder gelöscht werden, können die Wiedergabelinks fehlschlagen, und die Bilder bleiben als primäre Beweise erhalten.</string>
-    <string name="forensics_export_stats">Bereit zum Export: %1$d Bilder • %2$s</string>
-    <string name="forensics_export_subtitle">Erstellt JSON-Metadaten + Bildpaket aus gespeicherten forensischen Beweisen.</string>
-    <string name="forensics_export_title">Export-Center</string>
     <string name="forensics_filter_all">Alle</string>
     <string name="forensics_filter_all_subtypes">Alle Untertypen</string>
     <string name="forensics_filter_high_conf">Nur hohe Konfidenz</string>
@@ -2132,7 +2121,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="watermark_weather_title">Wetter</string>
     <string name="widget_customize_action_label">Anpassen</string>
     <string name="widget_customize_action_subtitle">Zeit-, Datums- und Themenoptionen</string>
-    <string name="export_center">Exportzentrum</string>
     <string name="remote_server_status">Serverstatus</string>
     <string name="remote_server_endpoints">Server-Endpunkte</string>
     <string name="remote_get_requests">GET-Anfragen</string>
@@ -2517,13 +2505,12 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="trash_cannot_access_dir">Kann nicht auf das Papierkorb-Verzeichnis zugreifen.</string>
     <string name="trash_error_opening">Fehler beim Öffnen der Datei.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Kein Exportziel angegeben</string>
     <string name="generic_delete_failed">Löschen fehlgeschlagen</string>
     <string name="generic_save_failed">Speichern fehlgeschlagen</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Export fehlgeschlagen</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Live-Vorschau ist nur für die Front-/Rückkamera verfügbar</string>

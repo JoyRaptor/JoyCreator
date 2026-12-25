@@ -919,6 +919,11 @@ public class TransformOverlayView extends View {
 
     public void setOnBodyTap(@Nullable Runnable r) { onBodyTap = r; }
 
+    /** The touch about to be handed over is the one that selected the object: its lift is not a tap on a selected thing. */
+    private boolean picking;
+
+    public void touchPicks() { picking = true; }
+
     private long lastBodyTapUpMs;
     /** When the finger did what is being handled now (MotionEvent time, the uptime clock). */
     private long touchTimeMs;
@@ -2519,6 +2524,8 @@ public class TransformOverlayView extends View {
     }
 
     private boolean onUp(@NonNull Host h, boolean clean) {
+        boolean justPicked = picking;
+        picking = false;
         removeCallbacks(longPress);
         if (pinching) { endPinch(h, clean); }
         // SPEC H — one dot drag is one undo press: the host puts ONCE (armed) and commits
@@ -2572,7 +2579,7 @@ public class TransformOverlayView extends View {
                 lastBodyTapUpMs = nowMs;
                 lastBodyTapX = downX;
                 lastBodyTapY = downY;
-                Runnable st = kind == HandleModel.Kind.BODY ? onBodyTap : null;
+                Runnable st = kind == HandleModel.Kind.BODY && !justPicked ? onBodyTap : null;
                 if (st != null) st.run();
             }
         }

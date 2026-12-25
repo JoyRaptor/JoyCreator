@@ -35064,6 +35064,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         && transformVizId == null)) {
                     return false;
                 }
+                // A tap selects, two open it: this one tap did both to a title or picture that wasn't selected.
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) v.touchPicks();
                 v.dispatchTouchEvent(e);
                 return true;
             }

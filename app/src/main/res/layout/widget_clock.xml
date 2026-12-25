@@ -1,95 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The home-screen clock; cc.joycreator.clock.ClockFace gives it its sizes. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/clock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="6dp"
-    android:background="@android:color/transparent">
+    android:padding="6dp">
 
     <ImageView
         android:id="@+id/branding_logo"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-    android:maxHeight="160dp"
-    android:translationY="-10dp"
-        android:src="@drawable/joy_creator_mark"
-        android:layout_centerInParent="true"
-        android:scaleType="fitCenter"
+        android:layout_gravity="center"
         android:adjustViewBounds="true"
-        android:visibility="gone"
-        android:contentDescription="@null"/>
+        android:contentDescription="@null"
+        android:maxHeight="72dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/joy_creator_mark" />
 
     <LinearLayout
-        android:id="@+id/time_container"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_centerVertical="true"
-        android:layout_alignParentStart="true"
-        android:orientation="horizontal"
-        android:gravity="bottom"
-        android:layout_marginEnd="8dp">
+        android:layout_gravity="center_vertical"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <TextClock
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextClock
             android:id="@+id/clock_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#FFFFFF"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:shadowColor="#000000"
-            android:shadowDx="1"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
             android:shadowDy="1"
-            android:shadowRadius="1.5"/>
+            android:shadowRadius="3"
+            android:textColor="#FFFFFF"
+            android:textSize="44sp"
+            android:format12Hour="h:mm"
+            android:format24Hour="h:mm" />
 
-        <TextClock
+            <TextClock
             android:id="@+id/clock_ampm"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginBottom="4dp"
-            android:textColor="#B0B0B0"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:shadowColor="#000000"
-            android:shadowDx="1"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
             android:shadowDy="1"
-            android:shadowRadius="1.5"/>
-    </LinearLayout>
+            android:shadowRadius="3"
+            android:textColor="#C8C8C8"
+            android:textSize="11sp"
+            android:layout_marginStart="4dp"
+            android:format12Hour="a"
+            android:format24Hour="a" />
+        </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/date_container"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerVertical="true"
-        android:layout_alignParentEnd="true"
-        android:layout_toEndOf="@id/time_container"
-        android:orientation="vertical"
-        android:gravity="end"
-        android:layout_marginStart="4dp">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:orientation="vertical">
 
-        <TextClock
+            <TextClock
             android:id="@+id/clock_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#E0E0E0"
             android:includeFontPadding="false"
-            android:maxLines="2"
-            android:gravity="end"
-            android:shadowColor="#000000"
-            android:shadowDx="1"
+            android:maxLines="1"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
             android:shadowDy="1"
-            android:shadowRadius="1.5"/>
+            android:shadowRadius="3"
+            android:textColor="#EDEDED"
+            android:textSize="15sp"
+            android:format12Hour="MMM dd, yyyy"
+            android:format24Hour="MMM dd, yyyy" />
 
-        <ImageView
+            <TextView
             android:id="@+id/clock_date_arabic"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:contentDescription="@null"/>
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:textColor="#C8C8C8"
+            android:textSize="13sp"
+            android:layout_marginTop="2dp" />
+        </LinearLayout>
     </LinearLayout>
-    
-    
-
-</RelativeLayout>
+</FrameLayout>

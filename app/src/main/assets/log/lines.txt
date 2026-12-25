@@ -776,6 +776,7 @@ N	BandWaveformExtractor
 N	BandedTimelineWaveformCache
 N	BandedWaveformData
 N	Banner
+N	BannerWindow
 N	Bar
 N	BarClearance
 N	BarPadding
@@ -836,6 +837,7 @@ N	BoolSink
 N	BothBox
 N	BothPreview
 N	BothRule
+N	Bound
 N	Bounds
 N	Box
 N	BoxLayer
@@ -864,7 +866,6 @@ N	BuiltInFiles
 N	BundleRules
 N	Burst
 N	CACHE_DIR
-N	CACHE_DIRS_IN_FILES
 N	CACHE_DIR_NAME
 N	CACHE_F
 N	CACHE_FILE_NAME
@@ -1437,6 +1438,7 @@ N	ComposedFrame
 N	CompositeExportOverlay
 N	CompositePlan
 N	CompositingKeys
+N	CompositingSession
 N	CompositingSpec
 N	CompressorProcessor
 N	ComputerAi
@@ -2273,6 +2275,7 @@ N	ExactFrameAtRest
 N	ExactLaneExposure
 N	ExecutionException
 N	ExitDiagnostics
+N	ExoPlaybackException
 N	ExportActions
 N	ExportCarryOn
 N	ExportChips
@@ -2636,6 +2639,7 @@ N	FilmView
 N	FilmWatch
 N	FilmWithMoments
 N	Filming
+N	FilmsSpaceActivity
 N	FilmstripSweepExtractor
 N	FilterBottomSheet
 N	FilterMode
@@ -2695,6 +2699,7 @@ N	Fmt
 N	Fn
 N	FocusListener
 N	Fold
+N	Folded
 N	Folder
 N	FolderBackup
 N	FolderIndex
@@ -3335,6 +3340,7 @@ N	INTERIOR_MIN
 N	INTERNAL_STORAGE
 N	IN_ARABIC
 N	IN_ENGLISH
+N	IN_FILES
 N	IN_FLIGHT
 N	IN_FLIGHT_MS
 N	IN_FRAMES
@@ -4398,6 +4404,7 @@ N	MINIMAP_LAYER_PITCH_DP
 N	MINIMAP_MAX_LAYER_LINES
 N	MINIMAP_TAPE_INSET_DP
 N	MINI_APP
+N	MINUTES
 N	MIN_ABOVE_KEYBOARD_DP
 N	MIN_ACTIVE_AREA_RATIO
 N	MIN_ACTIVE_BG_DELTA
@@ -4736,6 +4743,7 @@ N	MoveTab
 N	MoveToTrashProgress
 N	MoveToTrashProgressListener
 N	Moved
+N	MovedStarts
 N	Mover
 N	Moves
 N	Moving
@@ -4990,6 +4998,7 @@ N	OUTLINE
 N	OUTSIDE_PREFS
 N	OUTSIDE_VEIL
 N	OUT_MS
+N	OUT_OF_SIGHT_DP
 N	OUT_S
 N	OUT_SHIFT
 N	OVER
@@ -5254,6 +5263,7 @@ N	PICKER_GRID
 N	PICK_FILE
 N	PICK_PICTURE
 N	PICTURE
+N	PICTURES
 N	PICTURES_DP
 N	PICTURE_ALPHA_FRAGMENT
 N	PICTURE_AT
@@ -5549,6 +5559,7 @@ N	PRESET_WINDOW_REACH_MS
 N	PRESS_MS
 N	PRESS_SCALE
 N	PRETRIM_PAD_MS
+N	PREVIEWS
 N	PREVIEW_AFTER_TAKE_MS
 N	PREVIEW_BENDER
 N	PREVIEW_BYTES
@@ -5876,6 +5887,7 @@ N	PreviewTape
 N	PreviewTapeView
 N	PreviewWorkSize
 N	PreviewZoom
+N	Previews
 N	PrimaryCamera
 N	PrivacyBlackActivity
 N	Probe
@@ -6058,7 +6070,6 @@ N	RECORDING_FILE_PREFIX_FADITOR_STANDARD
 N	RECORDING_FILE_PREFIX_FADREC
 N	RECORDING_FILE_PREFIX_FADSHOT
 N	RECORDING_IMAGE_EXTENSION
-N	RECORDING_LOCATION
 N	RECORDING_QUIET_SHARE
 N	RECORDING_SUBDIR_CAMERA
 N	RECORDING_SUBDIR_CAMERA_BACK
@@ -7277,6 +7288,7 @@ N	SnapSlider
 N	SnapTargets
 N	Snapshot
 N	SnapshotFailurePolicy
+N	SnapshotMarks
 N	SnapshotName
 N	SnapshotRestorer
 N	SocketTimeoutException
@@ -7335,6 +7347,7 @@ N	SoundTrigger
 N	SoundTurn
 N	SoundWaves
 N	SoundWords
+N	Sounding
 N	Source
 N	SourceFrameRing
 N	SourceName
@@ -7348,7 +7361,10 @@ N	SourcesActions
 N	SpaceActivity
 N	SpaceCheck
 N	SpaceErrors
+N	SpaceFacts
 N	SpaceLink
+N	SpaceLook
+N	SpaceParts
 N	SpacesItemDecoration
 N	Span
 N	SpanEnd
@@ -7723,6 +7739,7 @@ N	TOO_BIG
 N	TOO_SLOW
 N	TOP
 N	TOPPS
+N	TOP_BAND
 N	TOP_BAR_DP
 N	TOP_BUTTON_DP
 N	TOP_DOT_DP
@@ -8111,6 +8128,7 @@ N	TrashManager
 N	TrashManagerClassic
 N	TrashOptionsSheet
 N	TrashPolicy
+N	TrashRoom
 N	TrashSelection
 N	TrashSheets
 N	TrashSource
@@ -8210,6 +8228,7 @@ N	Unsupported
 N	UnsupportedEncodingException
 N	UnsupportedOperationException
 N	UntouchedLooks
+N	UnusedFilms
 N	Unusual
 N	UpdateAnswer
 N	UpdateChecker
@@ -9353,6 +9372,7 @@ P	finish() without begin()
 P	fit must be art, cell or fill.
 P	flow pair mismatch
 P	flow session is closed
+P	folder not reachable
 P	frame extraction returned no bitmap at ms of 
 P	frames differ in size
 P	fromX, fromY, toX and toY are for position only. For , give from and to.
@@ -9447,6 +9467,7 @@ P	no stream on this part
 P	no such colour
 P	no such effect: 
 P	no way to write there
+P	not a JSON object
 P	not a Joy Creator phone
 P	not a MIDI file
 P	not a WAV file: 
@@ -11511,6 +11532,11 @@ T	Filming
 P	the recorder could not be asked: 
 P	the recorders could not be listed
 P	the recorders could not be listed
+T	FilmsSpace
+P	that did not work
+P	that did not work
+P	that folder may not be kept
+P	that folder may not be kept
 T	FilmstripSweep
 P	Could not sniff container for ; assuming fragmented
 P	Could not sniff container for ; assuming fragmented
@@ -15181,6 +15207,9 @@ P	FFprobe duration failed: 
 P	Folder not listed: 
 P	Joy Creator folder not read: 
 P	Recordings not read: 
+T	SpaceFacts
+P	the folder could not be measured
+P	the folder could not be measured
 T	SpineTransformExport
 P	frame= clipMs= frame=x cx= cy= sc= sx= sy= rot= identity=
 T	SpriteBlend

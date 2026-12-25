@@ -65,7 +65,7 @@ public final class SettingsFile {
             Constants.PREF_IS_RECORDING_IN_PROGRESS, Constants.PREF_IS_SCREEN_RECORDING_IN_PROGRESS, Constants.PREF_RECORDING_START_TIME, Constants.PREF_RECORDING_PAUSE_STARTED_AT,
             Constants.PREF_RECORDING_ACCUMULATED_PAUSED_DURATION, Constants.PREF_OPENED_VIDEO_URIS,
             SharedPreferencesManager.PREF_STORAGE_MODE, SharedPreferencesManager.PREF_CUSTOM_STORAGE_URI,
-            SharedPreferencesManager.PREF_BATTERY_MAH, "fadex_notification_history"));
+            "battery_mah", "fadex_notification_history"));
     private static final String[] PHONES_OWN_KINDS = {"applock", "remote_", "update_last_", "video_pos_"};
 
     /** Every store's choices, by store and name. */

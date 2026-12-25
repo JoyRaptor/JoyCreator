@@ -1,2245 +1,652 @@
 package com.fadcam;
 
-import com.fadcam.FLog;
-import static android.content.ContentValues.TAG;
-
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Point;
+import android.hardware.camera2.CaptureRequest;
 import android.util.Size;
+import android.view.WindowManager;
+
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable; // Import Nullable
-import com.fadcam.CameraType; // Ensure CameraType is imported
+import androidx.annotation.Nullable;
+
+import com.fadcam.dualcam.DualCameraConfig;
+import com.fadcam.shortcuts.AppIcon;
+import com.fadcam.streaming.RemoteStreamManager;
+
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
+import cc.joycreator.settings.ClockColour;
+import cc.joycreator.settings.Disguise;
+import cc.joycreator.settings.LensReach;
+
+/**
+ * The settings of the app, one door for each: what it is called in the file, and what it is before anybody chose. The names in the
+ * file and the values are those of every version before, and stay so: people's settings live in them. {@code SettingsStoreTest} holds
+ * all of it against a record of the store this one replaced on 24 December 2026.
+ */
 public class SharedPreferencesManager {
 
-    // --- STORAGE CONSTANTS ---
+    private static SharedPreferencesManager instance;
+
+    public final SharedPreferences sharedPreferences;
+    private final Context context;
+    private volatile boolean unlocked;
+
+    private SharedPreferencesManager(Context context) {
+        this.context = context;
+        sharedPreferences = context.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    public static SharedPreferencesManager getInstance(Context context) {
+        if (instance == null) instance = new SharedPreferencesManager(context.getApplicationContext());
+        return instance;
+    }
+
+    // ---- reading and keeping, for the doors below
+
+    private boolean flag(String key, boolean before) { return sharedPreferences.getBoolean(key, before); }
+
+    private int number(String key, int before) { return sharedPreferences.getInt(key, before); }
+
+    private float part(String key, float before) { return sharedPreferences.getFloat(key, before); }
+
+    private String words(String key, String before) { return sharedPreferences.getString(key, before); }
+
+    /** One of a kind; what is no longer one of them counts as never chosen. */
+    private <E extends Enum<E>> E one(String key, E before) {
+        try {
+            return Enum.valueOf(before.getDeclaringClass(), words(key, before.name()));
+        } catch (IllegalArgumentException e) {
+            return before;
+        }
+    }
+
+    private void keep(String key, boolean v) { sharedPreferences.edit().putBoolean(key, v).apply(); }
+
+    private void keep(String key, int v) { sharedPreferences.edit().putInt(key, v).apply(); }
+
+    private void keep(String key, long v) { sharedPreferences.edit().putLong(key, v).apply(); }
+
+    private void keep(String key, float v) { sharedPreferences.edit().putFloat(key, v).apply(); }
+
+    private void keep(String key, String v) { sharedPreferences.edit().putString(key, v).apply(); }
+
+    public boolean getBoolean(String key, boolean defaultValue) { return flag(key, defaultValue); }
+
+    public void putBoolean(String key, boolean value) { keep(key, value); }
+
+    public long getLong(String key, long defValue) { return sharedPreferences.getLong(key, defValue); }
+
+    public void putLong(String key, long value) { keep(key, value); }
+
+    // ---- the app
+
+    public boolean isShowOnboarding() { return !flag(Constants.COMPLETED_ONBOARDING_KEY, false); }
+
+    public void setShowOnboarding(boolean show) { keep(Constants.COMPLETED_ONBOARDING_KEY, !show); }
+
+    public String getLanguage() { return words(Constants.LANGUAGE_KEY, Locale.getDefault().getLanguage()); }
+
+    public boolean isDebugLoggingEnabled() { return flag(Constants.PREF_DEBUG_DATA, false); }
+
+    /** Off until it is turned on: PRIVACY.md says nothing leaves the phone unasked. */
+    public static boolean isAutoUpdateCheckEnabled(Context context) {
+        return context.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE).getBoolean("auto_update_check_enabled", false);
+    }
+
+    public String getCurrentAppIcon() { return words(Constants.PREF_APP_ICON, Constants.APP_ICON_DEFAULT); }
+
+    public int getCurrentAppIconResId() { return getAppIconResId(getCurrentAppIcon()); }
+
+    public int getAppIconResId(String iconKey) { return AppIcon.of(iconKey).picture; }
+
+    /** The name to go by with that icon; none at all with the blank one. */
+    public String getAppIconDisplayName() {
+        AppIcon i = AppIcon.of(getCurrentAppIcon());
+        return i == AppIcon.BLANK ? "" : context.getString(i == AppIcon.JOY ? R.string.app_name : i.name);
+    }
+
+    public static String DEFAULT_CLOCK_CARD_COLOR = "#673AB7";
+
+    public String getClockCardColor() {
+        String c = ClockColour.of(words(Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME));
+        return c != null ? c : words("clock_card_color", DEFAULT_CLOCK_CARD_COLOR);
+    }
+
+    public void setClockCardColor(String colorHex) { keep("clock_card_color", colorHex); }
+
+    public void updateDefaultClockColorForTheme() {
+        String c = ClockColour.of(words(Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME));
+        setClockCardColor(c != null ? c : DEFAULT_CLOCK_CARD_COLOR);
+    }
+
+    // ---- lock and discretion
+
+    public boolean isAppLockEnabled() { return flag("applock_enabled", false); }
+
+    public void setAppLockEnabled(boolean enabled) { keep("applock_enabled", enabled); }
+
+    /** Once open it stays open until it is shut here, whatever the file says meanwhile. */
+    public boolean isAppLockSessionUnlocked() {
+        if (!unlocked) unlocked = flag("applock_session_unlocked", false);
+        return unlocked;
+    }
+
+    public void setAppLockSessionUnlocked(boolean open) {
+        unlocked = open;
+        keep("applock_session_unlocked", open);
+    }
+
+    public boolean isCloakRecentsEnabled() { return flag("cloak_recents_enabled", false); }
+
+    public void setCloakRecentsEnabled(boolean enabled) { keep("cloak_recents_enabled", enabled); }
+
+    // The black screen, the disguised notification and the hidden stop button are not in the Play build.
+
+    public boolean isPrivacyBlackModeEnabled() { return !BuildConfig.PLAY_BUILD && flag("privacy_black_mode_enabled", false); }
+
+    public void setPrivacyBlackModeEnabled(boolean enabled) { keep("privacy_black_mode_enabled", enabled); }
+
+    public boolean isPrivacyBlackSwipeUpEnabled() { return flag("privacy_black_swipe_up", true); }
+
+    public void setPrivacyBlackSwipeUpEnabled(boolean enabled) { keep("privacy_black_swipe_up", enabled); }
+
+    public boolean isPrivacyBlackTripleTapEnabled() { return flag("privacy_black_triple_tap", true); }
+
+    public void setPrivacyBlackTripleTapEnabled(boolean enabled) { keep("privacy_black_triple_tap", enabled); }
+
+    public boolean isPrivacyBlackLongPressEnabled() { return flag("privacy_black_long_press", true); }
+
+    public void setPrivacyBlackLongPressEnabled(boolean enabled) { keep("privacy_black_long_press", enabled); }
+
+    public static final String NOTIFICATION_PRESET_DEFAULT = "default";
+    public static final String NOTIFICATION_PRESET_SYSTEM_UPDATE = "system_update";
+    public static final String NOTIFICATION_PRESET_DOWNLOADING = "downloading";
+    public static final String NOTIFICATION_PRESET_SYNCING = "syncing";
+    public static final String NOTIFICATION_PRESET_CUSTOM = "custom";
+
+    public String getNotificationPreset() {
+        return BuildConfig.PLAY_BUILD ? NOTIFICATION_PRESET_DEFAULT : words("notification_preset", NOTIFICATION_PRESET_DEFAULT);
+    }
+
+    public void setNotificationPreset(String preset) { keep("notification_preset", preset); }
+
+    public String getCustomNotificationTitle() { return words("custom_notification_title", null); }
+
+    public void setCustomNotificationTitle(String title) { keep("custom_notification_title", title); }
+
+    public String getCustomNotificationText() { return words("custom_notification_text", null); }
+
+    public void setCustomNotificationText(String text) { keep("custom_notification_text", text); }
+
+    public boolean isNotificationStopButtonHidden() { return !BuildConfig.PLAY_BUILD && flag("hide_notification_stop_button", false); }
+
+    public void setNotificationStopButtonHidden(boolean hide) { keep("hide_notification_stop_button", hide); }
+
+    /** The three below: null means the recorder's own words. */
+    public String getNotificationTitle() { return Disguise.title(context, getNotificationPreset(), getCustomNotificationTitle()); }
+
+    public String getNotificationChannelName() { return Disguise.channel(context, getNotificationPreset(), getCustomNotificationTitle()); }
+
+    public String getNotificationText(boolean isRecordingPaused) {
+        return Disguise.text(context, getNotificationPreset(), getCustomNotificationText(), isRecordingPaused);
+    }
+
+    // ---- where films are, and Trash
+
     public static final String PREF_STORAGE_MODE = "storage_mode";
     public static final String STORAGE_MODE_INTERNAL = "internal";
     public static final String STORAGE_MODE_CUSTOM = "custom";
     public static final String PREF_CUSTOM_STORAGE_URI = "custom_storage_uri";
-    // --- END STORAGE CONSTANTS ---
-    
-    // --- UPDATE CHECK CONSTANTS ---
-    public static final String PREF_AUTO_UPDATE_CHECK = "auto_update_check_enabled";
-    // --- END UPDATE CHECK CONSTANTS ---
-    
-    // --- BATTERY WARNING CONSTANTS ---
-    public static final String PREF_BATTERY_WARNING_THRESHOLD = "battery_warning_threshold";
-    public static final int DEFAULT_BATTERY_WARNING_THRESHOLD = 20;
-    // --- END BATTERY WARNING CONSTANTS ---
-    
-    // --- BATTERY MAH CONSTANTS ---
-    public static final String PREF_BATTERY_MAH = "battery_mah";
-    public static final int DEFAULT_BATTERY_MAH = 5000;  // Our tested device
-    // --- END BATTERY MAH CONSTANTS ---
-    
-    public static final String PREF_OPENED_VIDEO_URIS = "opened_video_uris"; // Defined in Constants now
 
-    private static SharedPreferencesManager instance;
-    public final SharedPreferences sharedPreferences;
+    public String getStorageMode() { return words(PREF_STORAGE_MODE, STORAGE_MODE_INTERNAL); }
 
-    // Store context to use for string resources
-    private final Context context;
+    public void setStorageMode(String mode) { keep(PREF_STORAGE_MODE, mode); }
 
-    // --- Opened Video Methods ---
+    @Nullable public String getCustomStorageUri() { return words(PREF_CUSTOM_STORAGE_URI, null); }
+
+    public void setCustomStorageUri(@Nullable String uriString) { keep(PREF_CUSTOM_STORAGE_URI, uriString); }
+
+    public static final int TRASH_AUTO_DELETE_NEVER = -1;
+
+    public int getTrashAutoDeleteMinutes() { return number("trash_auto_delete_minutes", 30 * 24 * 60); }
+
+    public void setTrashAutoDeleteMinutes(int minutes) { keep("trash_auto_delete_minutes", minutes); }
+
+    // ---- lists and the player
+
+    public static final String PREF_OPENED_VIDEO_URIS = "opened_video_uris";
+
+    /** A copy: the set the file hands out must not be changed. */
     public Set<String> getOpenedVideoUris() {
-        // Return a copy to prevent external modification
-        return new HashSet<>(
-            sharedPreferences.getStringSet(
-                Constants.PREF_OPENED_VIDEO_URIS,
-                new HashSet<>()
-            )
-        );
+        return new HashSet<>(sharedPreferences.getStringSet(Constants.PREF_OPENED_VIDEO_URIS, new HashSet<>()));
     }
 
     public void addOpenedVideoUri(String uriString) {
         if (uriString == null || uriString.isEmpty()) return;
-        Set<String> openedUris = getOpenedVideoUris(); // Get current set (returns a copy)
-        if (openedUris.add(uriString)) {
-            // Add the new URI (add returns true if set was changed)
-            sharedPreferences
-                .edit()
-                .putStringSet(Constants.PREF_OPENED_VIDEO_URIS, openedUris)
-                .apply();
-            FLog.d("SharedPrefs", "Added opened URI: " + uriString);
-        } else {
-            FLog.v(
-                "SharedPrefs",
-                "URI already marked as opened: " + uriString
-            );
-        }
+        Set<String> all = getOpenedVideoUris();
+        if (all.add(uriString)) sharedPreferences.edit().putStringSet(Constants.PREF_OPENED_VIDEO_URIS, all).apply();
     }
 
-    // Optional: Method to clear the opened set (e.g., for debugging)
-    public void clearOpenedVideoUris() {
-        sharedPreferences
-            .edit()
-            .remove(Constants.PREF_OPENED_VIDEO_URIS)
-            .apply();
-        FLog.w("SharedPrefs", "Cleared all opened video URIs.");
+    public boolean isHideThumbnailsEnabled() { return flag("pref_hide_thumbnails", false); }
+
+    public void setHideThumbnailsEnabled(boolean enabled) { keep("pref_hide_thumbnails", enabled); }
+
+    public boolean isLabHideThumbnailsEnabled() { return flag("pref_lab_hide_thumbnails", false); }
+
+    public void setLabHideThumbnailsEnabled(boolean enabled) { keep("pref_lab_hide_thumbnails", enabled); }
+
+    /** Where a film was left; by its name when its address is a new one. */
+    public long getSavedPlaybackPositionMsWithFilenameFallback(String uriString, String filename) {
+        long at = uriString == null ? 0 : sharedPreferences.getLong("video_pos_" + uriString, 0);
+        return at > 0 ? at : filename == null ? 0 : sharedPreferences.getLong("video_pos_fn_" + filename, 0);
     }
 
-    // --- End Opened Video Methods ---
-
-    private static final String PREF_KEY_VIDEO_ORIENTATION =
-        "video_orientation";
-
-    // -----
-    private static final String PREF_KEY_TRASH_AUTO_DELETE_MINUTES =
-        "trash_auto_delete_minutes";
-    public static final int DEFAULT_TRASH_AUTO_DELETE_MINUTES = 30 * 24 * 60; // 30 days in minutes
-    public static final int TRASH_AUTO_DELETE_NEVER = -1; // This constant can remain as is, representing manual delete
-    // -----
-
-    private static final String PREF_KEY_CLOCK_CARD_COLOR = "clock_card_color";
-
-    // This will be set dynamically based on theme
-    public static String DEFAULT_CLOCK_CARD_COLOR = "#673AB7"; // Initial value: Purple
-
-    /**
-     * Gets the currently set clock card color.
-     * For AMOLED theme, special handling ensures the clock card always uses Dark
-     * Grey.
-     */
-    public String getClockCardColor() {
-        String currentTheme = sharedPreferences.getString(
-            com.fadcam.Constants.PREF_APP_THEME,
-            Constants.DEFAULT_APP_THEME
-        );
-
-        // Special case for AMOLED theme - always return Dark Grey
-        if (
-            currentTheme != null &&
-            (currentTheme.equalsIgnoreCase("AMOLED") ||
-                currentTheme.equalsIgnoreCase("Amoled") ||
-                currentTheme.equalsIgnoreCase("Faded Night"))
-        ) {
-            return "#424242"; // Dark Grey for AMOLED
-        } else if (currentTheme.equals("Joy Creator")) {
-            // Grey, deliberately. Every other entry here paints the clock card in the theme's
-            // accent, which works when the accent is a mid-tone red or gold. Joy Creator's is
-            // a light aqua reserved for the one thing you are meant to press, and the white
-            // clock face on it would measure under 2:1. Greys fade, colour guides.
-            // The same zinc panel as every other card on the recorder home (Studio.PANEL).
-            return "#111114";
-        } else if (currentTheme.equals("Crimson Bloom")) {
-            return "#F44336"; // Red for Red theme
-        } else if (currentTheme.equals("Premium Gold")) {
-            return "#FFD700"; // Gold for Premium Gold theme
-        } else if (currentTheme.equals("Silent Forest")) {
-            return "#26A69A"; // Green for Silent Forest theme
-        } else if (currentTheme.equals("Shadow Alloy")) {
-            return "#A5A9AB"; // Silver for Shadow Alloy theme
-        } else if (currentTheme.equals("Pookie Pink")) {
-            return "#F06292"; // Pink for Pookie Pink theme
-        } else if (currentTheme.equals("Snow Veil")) {
-            return "#E0E0E0"; // Light Grey for Snow Veil theme
-        }
-
-        // For other themes or default
-        return sharedPreferences.getString(
-            PREF_KEY_CLOCK_CARD_COLOR,
-            DEFAULT_CLOCK_CARD_COLOR
-        );
+    public void setSavedPlaybackPositionMs(String uriString, long posMs) {
+        if (uriString != null) keep("video_pos_" + uriString, posMs);
     }
 
-    /**
-     * Updates the default clock card color based on the current theme.
-     * This should be called whenever the theme changes or on app startup.
-     */
-    public void updateDefaultClockColorForTheme() {
-        String currentTheme = sharedPreferences.getString(
-            com.fadcam.Constants.PREF_APP_THEME,
-            Constants.DEFAULT_APP_THEME
-        );
-
-        // Only update if the theme changes and the color wasn't manually set by the
-        // user
-        if (currentTheme != null) {
-            if (
-                currentTheme.equalsIgnoreCase("AMOLED") ||
-                currentTheme.equalsIgnoreCase("Amoled") ||
-                currentTheme.equalsIgnoreCase("Faded Night")
-            ) {
-                setClockCardColor("#424242"); // Dark Grey for AMOLED
-            } else if (currentTheme.equals("Joy Creator")) {
-                setClockCardColor("#111114"); // Studio.PANEL; see getClockCardColor for why grey, not accent
-            } else if (currentTheme.equals("Crimson Bloom")) {
-                setClockCardColor("#F44336"); // Red for Red theme
-            } else if (currentTheme.equals("Premium Gold")) {
-                setClockCardColor("#FFD700"); // Gold for Gold theme
-            } else if (currentTheme.equals("Silent Forest")) {
-                setClockCardColor("#26A69A"); // Green for Silent Forest theme
-            } else if (currentTheme.equals("Shadow Alloy")) {
-                setClockCardColor("#A5A9AB"); // Silver for Shadow Alloy theme
-            } else if (currentTheme.equals("Pookie Pink")) {
-                setClockCardColor("#F06292"); // Pink for Pookie Pink theme
-            } else if (currentTheme.equals("Snow Veil")) {
-                setClockCardColor("#E0E0E0"); // Light Grey for Snow Veil theme
-            } else {
-                setClockCardColor(DEFAULT_CLOCK_CARD_COLOR); // Default purple for other themes
-            }
-        }
+    public void setSavedPlaybackPositionMsByFilename(String filename, long posMs) {
+        if (filename != null) keep("video_pos_fn_" + filename, posMs);
     }
 
-    public void setClockCardColor(String colorHex) {
-        sharedPreferences
-            .edit()
-            .putString(PREF_KEY_CLOCK_CARD_COLOR, colorHex)
-            .apply();
+    public boolean isPlaybackMuted() { return flag(Constants.PREF_PLAYBACK_MUTED, false); }
+
+    public void setPlaybackMuted(boolean muted) { keep(Constants.PREF_PLAYBACK_MUTED, muted); }
+
+    public boolean isPlayerKeepScreenOn() { return flag(Constants.PREF_PLAYER_KEEP_SCREEN_ON, true); }
+
+    public void setPlayerKeepScreenOn(boolean keepOn) { keep(Constants.PREF_PLAYER_KEEP_SCREEN_ON, keepOn); }
+
+    public int getPlayerSeekSeconds() { return number(Constants.PREF_PLAYER_SEEK_SECONDS, Constants.DEFAULT_PLAYER_SEEK_SECONDS); }
+
+    public void setPlayerSeekSeconds(int seconds) {
+        keep(Constants.PREF_PLAYER_SEEK_SECONDS, seconds < 1 ? Constants.DEFAULT_PLAYER_SEEK_SECONDS : seconds);
     }
 
-
-    // ----- Battery Warning Threshold Methods -----
-    /**
-     * Get the battery warning threshold percentage.
-     * Default: 20%
-     */
-    public int getBatteryWarningThreshold() {
-        return sharedPreferences.getInt(
-            PREF_BATTERY_WARNING_THRESHOLD,
-            DEFAULT_BATTERY_WARNING_THRESHOLD
-        );
+    public int getPlayerControlsTimeoutSeconds() {
+        return number(Constants.PREF_PLAYER_CONTROLS_TIMEOUT_SECONDS, Constants.DEFAULT_PLAYER_CONTROLS_TIMEOUT_SECONDS);
     }
 
-    /**
-     * Set the battery warning threshold percentage.
-     */
-    public void setBatteryWarningThreshold(int percentage) {
-        if (percentage < 5 || percentage > 100) {
-            percentage = DEFAULT_BATTERY_WARNING_THRESHOLD;
-        }
-        sharedPreferences
-            .edit()
-            .putInt(PREF_BATTERY_WARNING_THRESHOLD, percentage)
-            .apply();
-    }
-    // ----- End Battery Warning Threshold Methods -----
-
-    // ----- Battery Capacity (mAh) Methods -----
-    /**
-     * Get the device battery capacity in mAh.
-     * Default: 5000 mAh (our tested device reference)
-     */
-    public int getBatteryCapacityMah() {
-        return sharedPreferences.getInt(
-            PREF_BATTERY_MAH,
-            DEFAULT_BATTERY_MAH
-        );
+    public void setPlayerControlsTimeoutSeconds(int seconds) {
+        keep(Constants.PREF_PLAYER_CONTROLS_TIMEOUT_SECONDS, seconds < 0 ? Constants.DEFAULT_PLAYER_CONTROLS_TIMEOUT_SECONDS : seconds);
     }
 
-    /**
-     * Set the device battery capacity in mAh.
-     * Validates range: 1000-10000 mAh
-     */
-    public void setBatteryCapacityMah(int mah) {
-        if (mah < 1000 || mah > 10000) {
-            mah = DEFAULT_BATTERY_MAH;
-        }
-        sharedPreferences
-            .edit()
-            .putInt(PREF_BATTERY_MAH, mah)
-            .apply();
-    }
-    // ----- End Battery Capacity (mAh) Methods -----
+    public boolean isBackgroundPlaybackEnabled() { return flag(Constants.PREF_PLAYER_BACKGROUND_PLAYBACK, false); }
 
-    /** Returns whether playback should start muted by default. Default: false (unmuted). */
-    public boolean isPlaybackMuted() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_PLAYBACK_MUTED,
-            false
-        );
-    }
+    public void setBackgroundPlaybackEnabled(boolean enabled) { keep(Constants.PREF_PLAYER_BACKGROUND_PLAYBACK, enabled); }
 
-    /** Sets the playback muted preference. */
-    public void setPlaybackMuted(boolean muted) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_PLAYBACK_MUTED, muted)
-            .apply();
-    }
+    public int getBackgroundPlaybackTimerSeconds() { return number(Constants.PREF_PLAYER_BACKGROUND_TIMER_SECONDS, 0); }
 
+    public void setBackgroundPlaybackTimerSeconds(int seconds) { keep(Constants.PREF_PLAYER_BACKGROUND_TIMER_SECONDS, seconds); }
 
-    // -----
-    public static final String PREF_VIDEO_SPLITTING_ENABLED =
-        "video_splitting_enabled";
-    public static final boolean DEFAULT_VIDEO_SPLITTING_ENABLED = false;
-    public static final String PREF_VIDEO_SPLIT_SIZE_MB = "video_split_size_mb";
-    public static final int DEFAULT_VIDEO_SPLIT_SIZE_MB = 2048; // 2GB
-    // -----
+    public float getQuickSpeed() { return part(Constants.PREF_QUICK_SPEED, Constants.DEFAULT_QUICK_SPEED); }
 
-    // -----
-    private static final String PREF_KEY_AUDIO_INPUT_SOURCE =
-        "audio_input_source";
-    public static final String AUDIO_INPUT_SOURCE_PHONE = "phone_mic";
-    public static final String AUDIO_INPUT_SOURCE_WIRED = "wired_mic";
-    // -----
+    public void setQuickSpeed(float speed) { keep(Constants.PREF_QUICK_SPEED, speed); }
 
-    // App Lock preferences
-    private static final String PREF_APP_LOCK_ENABLED = "applock_enabled";
+    public boolean isAudioWaveformEnabled() { return flag("pref_audio_waveform_enabled", true); }
 
-    private static final String KEY_APPLOCK_SESSION_UNLOCKED =
-        "applock_session_unlocked";
-    private volatile boolean sessionUnlockedCache = false;
+    public void setAudioWaveformEnabled(boolean enabled) { keep("pref_audio_waveform_enabled", enabled); }
 
-    /**
-     * Returns true if the AppLock has been unlocked for this session.
-     */
-    public boolean isAppLockSessionUnlocked() {
-        if (sessionUnlockedCache) return true;
-        sessionUnlockedCache = sharedPreferences.getBoolean(
-            KEY_APPLOCK_SESSION_UNLOCKED,
-            false
-        );
-        return sessionUnlockedCache;
-    }
+    // ---- Studio
 
-    /**
-     * Sets the AppLock session unlock state.
-     *
-     * @param unlocked true if unlocked, false to reset
-     */
-    public void setAppLockSessionUnlocked(boolean unlocked) {
-        sessionUnlockedCache = unlocked;
-        sharedPreferences
-            .edit()
-            .putBoolean(KEY_APPLOCK_SESSION_UNLOCKED, unlocked)
-            .apply();
-    }
+    @NonNull public String getFaditorOrphanAnchorPolicy() { return words(Constants.PREF_FADITOR_ORPHAN_ANCHOR_POLICY, "ask"); }
 
+    public void setFaditorOrphanAnchorPolicy(@NonNull String policy) { keep(Constants.PREF_FADITOR_ORPHAN_ANCHOR_POLICY, policy); }
 
-    private SharedPreferencesManager(Context context) {
-        // Use PREFS_NAME from Constants class
-        this.sharedPreferences = context.getSharedPreferences(
-            Constants.PREFS_NAME,
-            Context.MODE_PRIVATE
-        );
-        this.context = context;
-    }
+    @NonNull public String getStudioRippleCheckChoice() { return words(Constants.PREF_STUDIO_RIPPLE_CHECK_CHOICE, "ASK"); }
 
-    public static SharedPreferencesManager getInstance(Context context) {
-        if (instance == null) {
-            // Use application context to prevent memory leaks
-            instance = new SharedPreferencesManager(
-                context.getApplicationContext()
-            );
-        }
-        return instance;
-    }
+    public void setStudioRippleCheckChoice(@NonNull String choice) { keep(Constants.PREF_STUDIO_RIPPLE_CHECK_CHOICE, choice); }
 
-    // --- Camera / Video settings ---
+    public boolean isFaditorAskToTranscribeEnabled() { return flag(Constants.PREF_FADITOR_ASK_TO_TRANSCRIBE, true); }
+
+    public void setFaditorAskToTranscribeEnabled(boolean enabled) { keep(Constants.PREF_FADITOR_ASK_TO_TRANSCRIBE, enabled); }
+
+    public boolean isFaditorSafeZoneOverlayEnabled() { return flag(Constants.PREF_FADITOR_SAFE_ZONE_OVERLAY_ENABLED, false); }
+
+    public void setFaditorSafeZoneOverlayEnabled(boolean enabled) { keep(Constants.PREF_FADITOR_SAFE_ZONE_OVERLAY_ENABLED, enabled); }
+
+    // ---- the camera
+
     public CameraType getCameraSelection() {
-        String cameraSelection = sharedPreferences.getString(
-            Constants.PREF_CAMERA_SELECTION,
-            String.valueOf(Constants.DEFAULT_CAMERA_TYPE)
-        );
         try {
-            return CameraType.valueOf(cameraSelection);
+            return CameraType.valueOf(words(Constants.PREF_CAMERA_SELECTION, String.valueOf(Constants.DEFAULT_CAMERA_TYPE)));
         } catch (IllegalArgumentException e) {
-            // Fallback if stored value is invalid (e.g. after downgrade)
             return CameraType.BACK;
         }
     }
 
-    /**
-     * Returns whether front-camera video mirroring is enabled.
-     * Applies to preview + recorded video output for front camera only.
-     */
-    public boolean isFrontVideoMirrorEnabled() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_FRONT_VIDEO_MIRROR_ENABLED,
-            false
-        );
+    /** What is kept for each camera apart; both at once go by the back one. */
+    private static String side(CameraType c, String front, String back) { return c == CameraType.FRONT ? front : back; }
+
+    public String getSelectedBackCameraId() { return words(Constants.PREF_SELECTED_BACK_CAMERA_ID, Constants.DEFAULT_BACK_CAMERA_ID); }
+
+    public void setSelectedBackCameraId(String cameraId) {
+        keep(Constants.PREF_SELECTED_BACK_CAMERA_ID, cameraId == null || cameraId.isEmpty() ? Constants.DEFAULT_BACK_CAMERA_ID : cameraId);
     }
 
-    /**
-     * Persists front-camera video mirroring preference.
-     */
-    public void setFrontVideoMirrorEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_FRONT_VIDEO_MIRROR_ENABLED, enabled)
-            .apply();
+    /** The lens inside the back camera, or null for the camera as a whole. */
+    public String getSelectedPhysicalCameraId() { return words(Constants.PREF_SELECTED_PHYSICAL_CAMERA_ID, null); }
+
+    public void setSelectedPhysicalCameraId(String physicalId) {
+        keep(Constants.PREF_SELECTED_PHYSICAL_CAMERA_ID, physicalId == null || physicalId.isEmpty() ? null : physicalId);
     }
 
-    public Size getCameraResolution() {
-        return new Size(
-            sharedPreferences.getInt(
-                Constants.PREF_VIDEO_RESOLUTION_WIDTH,
-                Constants.DEFAULT_VIDEO_RESOLUTION.getWidth()
-            ),
-            sharedPreferences.getInt(
-                Constants.PREF_VIDEO_RESOLUTION_HEIGHT,
-                Constants.DEFAULT_VIDEO_RESOLUTION.getHeight()
-            )
-        );
+    /** Lenses that would not open on this phone. */
+    public Set<String> getFailedPhysicalCameraIds() {
+        return new HashSet<>(sharedPreferences.getStringSet(Constants.PREF_FAILED_PHYSICAL_CAMERA_IDS, new HashSet<>()));
     }
 
-    // --- Existing FPS method (Maybe deprecate later) ---
-    @Deprecated
-    public Integer getVideoFrameRate() {
-        // Keep original default logic maybe? Or point to Back Camera?
-        // For safety, maybe return Back camera's value if new ones exist
-        if (sharedPreferences.contains(Constants.PREF_VIDEO_FRAME_RATE_BACK)) {
-            return getSpecificVideoFrameRate(CameraType.BACK);
+    public void setFailedPhysicalCameraIds(Set<String> ids) {
+        sharedPreferences.edit().putStringSet(Constants.PREF_FAILED_PHYSICAL_CAMERA_IDS, new HashSet<>(ids)).apply();
+    }
+
+    public boolean isFrontVideoMirrorEnabled() { return flag(Constants.PREF_FRONT_VIDEO_MIRROR_ENABLED, false); }
+
+    public void setFrontVideoMirrorEnabled(boolean enabled) { keep(Constants.PREF_FRONT_VIDEO_MIRROR_ENABLED, enabled); }
+
+    /** Until one is chosen: the whole view of a wide lens, the usual one of any other. */
+    public float getSpecificZoomRatio(CameraType c) {
+        String key = side(c, Constants.PREF_ZOOM_RATIO_FRONT, Constants.PREF_ZOOM_RATIO_BACK), lens = getSelectedBackCameraId();
+        if (sharedPreferences.contains(key) || c != CameraType.BACK || Constants.DEFAULT_BACK_CAMERA_ID.equals(lens)) {
+            return part(key, Constants.DEFAULT_ZOOM_RATIO);
         }
-        return sharedPreferences.getInt(
-            Constants.PREF_VIDEO_FRAME_RATE,
-            Constants.DEFAULT_VIDEO_FRAME_RATE
-        );
+        return LensReach.wide(context, lens) ? 0.5f : Constants.DEFAULT_ZOOM_RATIO;
     }
 
-    // --- NEW: Specific Getters/Setters ---
-
-    /**
-     * Gets the saved frame rate preference for a specific camera type.
-     * If no specific preference is saved, it falls back to the old generic
-     * preference OR the default FPS.
-     *
-     * @param cameraType FRONT or BACK camera. DUAL_PIP inherits BACK camera settings.
-     * @return The saved frame rate (int).
-     */
-    public int getSpecificVideoFrameRate(CameraType cameraType) {
-        // DUAL_PIP inherits BACK camera frame rate settings
-        String specificKey = (cameraType == CameraType.FRONT)
-            ? Constants.PREF_VIDEO_FRAME_RATE_FRONT
-            : Constants.PREF_VIDEO_FRAME_RATE_BACK;
-
-        // 1. Check if the specific key exists
-        if (sharedPreferences.contains(specificKey)) {
-            return sharedPreferences.getInt(
-                specificKey,
-                Constants.DEFAULT_VIDEO_FRAME_RATE
-            );
-        }
-        // 2. Specific key doesn't exist, check if the OLD generic key exists (for
-        // migration)
-        else if (sharedPreferences.contains(Constants.PREF_VIDEO_FRAME_RATE)) {
-            int oldGenericValue = sharedPreferences.getInt(
-                Constants.PREF_VIDEO_FRAME_RATE,
-                Constants.DEFAULT_VIDEO_FRAME_RATE
-            );
-            FLog.w(
-                "SharedPrefs",
-                "Migrating old FPS pref (" +
-                oldGenericValue +
-                ") to key: " +
-                specificKey
-            );
-            // Save the migrated value to the new key
-            setSpecificVideoFrameRate(cameraType, oldGenericValue);
-            // Optionally remove the old key after migration
-            // sharedPreferences.edit().remove(Constants.PREF_VIDEO_FRAME_RATE).apply();
-            return oldGenericValue;
-        }
-        // 3. Neither specific nor old generic exists, return default
-        else {
-            return Constants.DEFAULT_VIDEO_FRAME_RATE;
-        }
-    }
-
-    /**
-     * Saves the frame rate preference for a specific camera type.
-     *
-     * @param cameraType FRONT or BACK camera.
-     * @param frameRate  The frame rate value to save.
-     */
-    public void setSpecificVideoFrameRate(
-        CameraType cameraType,
-        int frameRate
-    ) {
-        String specificKey = (cameraType == CameraType.FRONT)
-            ? Constants.PREF_VIDEO_FRAME_RATE_FRONT
-            : Constants.PREF_VIDEO_FRAME_RATE_BACK;
-        sharedPreferences.edit().putInt(specificKey, frameRate).apply();
-    }
-
-    // --- End New FPS Methods ---
-
-    // --- NEW: Zoom Ratio Methods ---
-
-    /**
-     * Gets the saved zoom ratio preference for a specific camera type.
-     * If no specific preference is saved, it returns the default zoom ratio.
-     * For wide-angle cameras, uses a lower default zoom ratio to properly utilize
-     * the wide field of view.
-     *
-     * @param cameraType FRONT, BACK, or DUAL_PIP camera. DUAL_PIP inherits BACK camera settings.
-     * @return The saved zoom ratio (float).
-     */
-    public float getSpecificZoomRatio(CameraType cameraType) {
-        // DUAL_PIP inherits BACK camera zoom settings
-        String specificKey = (cameraType == CameraType.FRONT)
-            ? Constants.PREF_ZOOM_RATIO_FRONT
-            : Constants.PREF_ZOOM_RATIO_BACK;
-
-        // Check if the specific key exists
-        if (sharedPreferences.contains(specificKey)) {
-            return sharedPreferences.getFloat(
-                specificKey,
-                getDefaultZoomRatioForCamera(cameraType)
-            );
-        }
-        // No specific key exists, return camera-appropriate default
-        else {
-            return getDefaultZoomRatioForCamera(cameraType);
-        }
-    }
-
-    /**
-     * Gets the appropriate default zoom ratio based on camera type and selected
-     * lens.
-     * Wide-angle cameras get a lower default zoom ratio to properly utilize their
-     * wide field of view.
-     */
-    private float getDefaultZoomRatioForCamera(CameraType cameraType) {
-        if (cameraType == CameraType.BACK) {
-            // For back camera, check if a wide-angle lens is selected
-            String selectedCameraId = getSelectedBackCameraId();
-            if (
-                selectedCameraId != null &&
-                !selectedCameraId.equals(Constants.DEFAULT_BACK_CAMERA_ID)
-            ) {
-                // Check camera characteristics to determine if it's wide-angle
-                if (isWideAngleCamera(selectedCameraId)) {
-                    return 0.5f; // Lower zoom for wide-angle cameras to show full field of view
-                }
-                // For telephoto or other cameras, use normal zoom
-                return Constants.DEFAULT_ZOOM_RATIO;
-            }
-        }
-        // Default zoom ratio for main cameras (front camera and main back camera)
-        return Constants.DEFAULT_ZOOM_RATIO;
-    }
-
-    public float getMinSupportedZoomRatio(CameraType cameraType) {
-        CameraType resolvedCameraType = (cameraType != null && cameraType.isDual())
-            ? CameraType.BACK
-            : cameraType;
-        String selectedCameraId = resolvedCameraType == CameraType.BACK
-            ? getSelectedBackCameraId()
-            : null;
-        boolean preferWideAngleMin =
-            resolvedCameraType == CameraType.BACK &&
-            selectedCameraId != null &&
-            !selectedCameraId.equals(Constants.DEFAULT_BACK_CAMERA_ID) &&
-            isWideAngleCamera(selectedCameraId);
-
-        try {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                android.hardware.camera2.CameraManager manager =
-                    (android.hardware.camera2.CameraManager) context.getSystemService(
-                        Context.CAMERA_SERVICE
-                    );
-                String cameraId = resolveCameraIdForZoom(resolvedCameraType, manager);
-                if (manager != null && cameraId != null) {
-                    android.hardware.camera2.CameraCharacteristics characteristics =
-                        manager.getCameraCharacteristics(cameraId);
-                    android.util.Range<Float> range = characteristics.get(
-                        android.hardware.camera2.CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE
-                    );
-                    if (range != null && range.getLower() != null) {
-                        float minZoomRatio = range.getLower();
-                        if (preferWideAngleMin && minZoomRatio >= 1.0f) {
-                            return 0.5f;
-                        }
-                        return minZoomRatio;
-                    }
-                }
-            }
-        } catch (Exception e) {
-            FLog.w("SharedPrefs", "Error reading zoom min", e);
-        }
-
-        if (preferWideAngleMin) {
-            return 0.5f;
-        }
-
-        return Constants.DEFAULT_ZOOM_RATIO;
-    }
-
-    public float getMaxSupportedZoomRatio(CameraType cameraType) {
-        CameraType resolvedCameraType = (cameraType != null && cameraType.isDual())
-            ? CameraType.BACK
-            : cameraType;
-
-        try {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                android.hardware.camera2.CameraManager manager =
-                    (android.hardware.camera2.CameraManager) context.getSystemService(
-                        Context.CAMERA_SERVICE
-                    );
-                String cameraId = resolveCameraIdForZoom(resolvedCameraType, manager);
-                if (manager != null && cameraId != null) {
-                    android.hardware.camera2.CameraCharacteristics characteristics =
-                        manager.getCameraCharacteristics(cameraId);
-                    android.util.Range<Float> range = characteristics.get(
-                        android.hardware.camera2.CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE
-                    );
-                    if (range != null && range.getUpper() != null) {
-                        return range.getUpper();
-                    }
-                }
-            }
-        } catch (Exception e) {
-            FLog.w("SharedPrefs", "Error reading zoom max", e);
-        }
-
-        return 5.0f;
-    }
-
-    private String resolveCameraIdForZoom(
-        CameraType cameraType,
-        android.hardware.camera2.CameraManager manager
-    ) {
-        if (cameraType == CameraType.BACK) {
-            return getSelectedBackCameraId();
-        }
-
-        if (manager == null) {
-            return null;
-        }
-
-        try {
-            for (String cameraId : manager.getCameraIdList()) {
-                android.hardware.camera2.CameraCharacteristics characteristics =
-                    manager.getCameraCharacteristics(cameraId);
-                Integer lensFacing = characteristics.get(
-                    android.hardware.camera2.CameraCharacteristics.LENS_FACING
-                );
-                if (
-                    lensFacing != null &&
-                    lensFacing == android.hardware.camera2.CameraCharacteristics.LENS_FACING_FRONT
-                ) {
-                    return cameraId;
-                }
-            }
-        } catch (Exception e) {
-            FLog.w("SharedPrefs", "Error resolving zoom camera ID", e);
-        }
-
-        return null;
-    }
-
-    /**
-     * Checks if the given camera ID corresponds to a wide-angle or ultra-wide
-     * camera
-     * by examining its focal length characteristics.
-     */
-    private boolean isWideAngleCamera(String cameraId) {
-        try {
-            android.hardware.camera2.CameraManager manager =
-                (android.hardware.camera2.CameraManager) context.getSystemService(
-                    Context.CAMERA_SERVICE
-                );
-            if (manager != null) {
-                android.hardware.camera2.CameraCharacteristics characteristics =
-                    manager.getCameraCharacteristics(cameraId);
-                float[] focalLengths = characteristics.get(
-                    android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS
-                );
-                if (focalLengths != null && focalLengths.length > 0) {
-                    float focal = focalLengths[0];
-                    // Wide-angle cameras typically have focal lengths <= 8mm
-                    // Ultra-wide cameras typically have focal lengths <= 4mm
-                    return focal <= 8f;
-                }
-            }
-        } catch (Exception e) {
-            FLog.w(
-                "SharedPrefs",
-                "Error checking camera characteristics for ID: " + cameraId,
-                e
-            );
-        }
-        return false;
-    }
-
-    /**
-     * Saves the zoom ratio preference for a specific camera type.
-     *
-     * @param cameraType FRONT or BACK camera.
-     * @param zoomRatio  The zoom ratio value to save.
-     */
-    public void setSpecificZoomRatio(CameraType cameraType, float zoomRatio) {
-        String specificKey = (cameraType == CameraType.FRONT)
-            ? Constants.PREF_ZOOM_RATIO_FRONT
-            : Constants.PREF_ZOOM_RATIO_BACK;
-        sharedPreferences.edit().putFloat(specificKey, zoomRatio).commit();
-    }
-
-    /** Returns the saved pan-X offset (-1.0…+1.0) for the given camera. Default: 0.0 (centre). */
-    public float getSpecificPanX(CameraType cameraType) {
-        String key = (cameraType == CameraType.FRONT) ? Constants.PREF_PAN_X_FRONT : Constants.PREF_PAN_X_BACK;
-        return sharedPreferences.getFloat(key, 0.0f);
-    }
-
-    /** Returns the saved pan-Y offset (-1.0…+1.0) for the given camera. Default: 0.0 (centre). */
-    public float getSpecificPanY(CameraType cameraType) {
-        String key = (cameraType == CameraType.FRONT) ? Constants.PREF_PAN_Y_FRONT : Constants.PREF_PAN_Y_BACK;
-        return sharedPreferences.getFloat(key, 0.0f);
-    }
-
-    /** Persists pan offsets for the given camera. */
-    public void setSpecificPan(CameraType cameraType, float panX, float panY) {
-        String keyX = (cameraType == CameraType.FRONT) ? Constants.PREF_PAN_X_FRONT : Constants.PREF_PAN_X_BACK;
-        String keyY = (cameraType == CameraType.FRONT) ? Constants.PREF_PAN_Y_FRONT : Constants.PREF_PAN_Y_BACK;
-        sharedPreferences.edit().putFloat(keyX, panX).putFloat(keyY, panY).apply();
-    }
-
-    // --- End New Zoom Ratio Methods ---
-
-    public VideoCodec getVideoCodec() {
-        String videoCodec = sharedPreferences.getString(
-            Constants.PREF_VIDEO_CODEC,
-            Constants.DEFAULT_VIDEO_CODEC.toString()
-        );
-        return VideoCodec.valueOf(videoCodec);
-    }
-
-    /** Returns whether the video player should keep the screen on during playback. Default: true. */
-    public boolean isPlayerKeepScreenOn() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_PLAYER_KEEP_SCREEN_ON,
-            true
-        );
-    }
-
-    /** Sets whether the video player should keep the screen on during playback. */
-    public void setPlayerKeepScreenOn(boolean keepOn) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_PLAYER_KEEP_SCREEN_ON, keepOn)
-            .apply();
-    }
-    
-    // --- Remote Streaming preferences ---
-    private static final String PREF_KEY_STREAMING_MODE = "pref_streaming_mode";
-    
-    /**
-     * Get the current streaming mode (STREAM_ONLY or STREAM_AND_SAVE).
-     * Defaults to STREAM_AND_SAVE.
-     */
-    public com.fadcam.streaming.RemoteStreamManager.StreamingMode getStreamingMode() {
-        String mode = sharedPreferences.getString(PREF_KEY_STREAMING_MODE, "STREAM_AND_SAVE");
-        try {
-            return com.fadcam.streaming.RemoteStreamManager.StreamingMode.valueOf(mode);
-        } catch (IllegalArgumentException e) {
-            return com.fadcam.streaming.RemoteStreamManager.StreamingMode.STREAM_AND_SAVE;
-        }
-    }
-    
-    /**
-     * Set the streaming mode (STREAM_ONLY or STREAM_AND_SAVE).
-     */
-    public void setStreamingMode(com.fadcam.streaming.RemoteStreamManager.StreamingMode mode) {
-        sharedPreferences
-            .edit()
-            .putString(PREF_KEY_STREAMING_MODE, mode.toString())
-            .apply();
-    }
-
-    // --- Player seek seconds preference ---
-    private static final String PREF_KEY_PLAYER_SEEK_SECONDS =
-        Constants.PREF_PLAYER_SEEK_SECONDS;
-
-    /**
-     * Returns the saved seek seconds used by rewind/forward buttons and double-tap.
-     * Defaults to Constants.DEFAULT_PLAYER_SEEK_SECONDS.
-     */
-    public int getPlayerSeekSeconds() {
-        return sharedPreferences.getInt(
-            PREF_KEY_PLAYER_SEEK_SECONDS,
-            Constants.DEFAULT_PLAYER_SEEK_SECONDS
-        );
-    }
-
-    /**
-     * Sets the seek seconds preference.
-     */
-    public void setPlayerSeekSeconds(int seconds) {
-        if (seconds < 1) seconds = Constants.DEFAULT_PLAYER_SEEK_SECONDS;
-        sharedPreferences
-            .edit()
-            .putInt(PREF_KEY_PLAYER_SEEK_SECONDS, seconds)
-            .apply();
-    }
-
-    // --- Player controller auto-hide timeout preference ---
-    private static final String PREF_KEY_PLAYER_CONTROLS_TIMEOUT_SECONDS =
-        Constants.PREF_PLAYER_CONTROLS_TIMEOUT_SECONDS;
-
-    /**
-     * Returns the saved controller auto-hide timeout in seconds.
-     * 0 = never auto-hide. Defaults to Constants.DEFAULT_PLAYER_CONTROLS_TIMEOUT_SECONDS.
-     */
-    public int getPlayerControlsTimeoutSeconds() {
-        return sharedPreferences.getInt(
-            PREF_KEY_PLAYER_CONTROLS_TIMEOUT_SECONDS,
-            Constants.DEFAULT_PLAYER_CONTROLS_TIMEOUT_SECONDS
-        );
-    }
-
-    /**
-     * Sets the controller auto-hide timeout in seconds. Values less than 0 are coerced to default.
-     * Use 0 to disable auto-hide (controls remain visible until user toggles).
-     */
-    public void setPlayerControlsTimeoutSeconds(int seconds) {
-        if (seconds < 0) seconds =
-            Constants.DEFAULT_PLAYER_CONTROLS_TIMEOUT_SECONDS;
-        sharedPreferences
-            .edit()
-            .putInt(PREF_KEY_PLAYER_CONTROLS_TIMEOUT_SECONDS, seconds)
-            .apply();
-    }
-
-
-    /** Returns whether background playback is enabled. Default: false. */
-    public boolean isBackgroundPlaybackEnabled() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_PLAYER_BACKGROUND_PLAYBACK,
-            false
-        );
-    }
-
-    /** Enable/disable background playback. */
-    public void setBackgroundPlaybackEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_PLAYER_BACKGROUND_PLAYBACK, enabled)
-            .apply();
-    }
-
-    /** Returns whether fullscreen preview tap-to-focus is enabled. Default: true. */
-    public boolean isFullscreenTapToFocusEnabled() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_FULLSCREEN_TAP_TO_FOCUS_ENABLED,
-            true
-        );
-    }
-
-    /** Sets fullscreen preview tap-to-focus behavior. */
-    public void setFullscreenTapToFocusEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_FULLSCREEN_TAP_TO_FOCUS_ENABLED, enabled)
-            .apply();
-    }
-
-    /** Orphan-anchor policy: "ask" (default), "reanchor" or "delete". See §4A. */
-    @NonNull
-    public String getFaditorOrphanAnchorPolicy() {
-        return sharedPreferences.getString(
-                Constants.PREF_FADITOR_ORPHAN_ANCHOR_POLICY, "ask");
-    }
-
-    /** STU-5 ripple check: the stored "don't ask again" answer (ASK, MOVE or LEAVE); ASK when none. */
-    @NonNull
-    public String getStudioRippleCheckChoice() {
-        return sharedPreferences.getString(Constants.PREF_STUDIO_RIPPLE_CHECK_CHOICE, "ASK");
-    }
-
-    public void setStudioRippleCheckChoice(@NonNull String choice) {
-        sharedPreferences.edit().putString(Constants.PREF_STUDIO_RIPPLE_CHECK_CHOICE, choice).apply();
-    }
-
-    /** @param policy one of "ask", "reanchor", "delete". */
-    public void setFaditorOrphanAnchorPolicy(@NonNull String policy) {
-        sharedPreferences.edit()
-                .putString(Constants.PREF_FADITOR_ORPHAN_ANCHOR_POLICY, policy)
-                .apply();
-    }
-
-    /** Returns whether Faditor should offer to transcribe a newly added video clip. Default: true. */
-    public boolean isFaditorAskToTranscribeEnabled() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_FADITOR_ASK_TO_TRANSCRIBE,
-            true
-        );
-    }
-
-    /** Enable/disable the "Transcribe this video?" prompt shown after adding a clip in Faditor. */
-    public void setFaditorAskToTranscribeEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_FADITOR_ASK_TO_TRANSCRIBE, enabled)
-            .apply();
-    }
-
-    /** Returns whether the 9:16 safe-zone preview guide overlay is enabled. Default: false. */
-    public boolean isFaditorSafeZoneOverlayEnabled() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_FADITOR_SAFE_ZONE_OVERLAY_ENABLED,
-            false
-        );
-    }
-
-    /** Enable/disable the 9:16 safe-zone preview guide overlay (preview-only, never exported). */
-    public void setFaditorSafeZoneOverlayEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_FADITOR_SAFE_ZONE_OVERLAY_ENABLED, enabled)
-            .apply();
-    }
-
-    /** Returns whether home preview quick action icons stay visible while idle. Default: true. */
-    public boolean isPreviewQuickActionsAlwaysVisible() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_PREVIEW_QUICK_ACTIONS_ALWAYS_VISIBLE,
-            true
-        );
-    }
-
-    /** Sets whether home preview quick action icons stay visible while idle. */
-    public void setPreviewQuickActionsAlwaysVisible(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_PREVIEW_QUICK_ACTIONS_ALWAYS_VISIBLE, enabled)
-            .apply();
-    }
-
-    // -------------- Background playback auto-stop timer (in seconds) --------------
-    /** Returns the auto-stop time in seconds. 0 = disabled. Default: 0. */
-    public int getBackgroundPlaybackTimerSeconds() {
-        return sharedPreferences.getInt(
-            Constants.PREF_PLAYER_BACKGROUND_TIMER_SECONDS,
-            0
-        );
-    }
-
-    /** Sets the auto-stop time in seconds. 0 disables the timer. */
-    public void setBackgroundPlaybackTimerSeconds(int seconds) {
-        sharedPreferences
-            .edit()
-            .putInt(Constants.PREF_PLAYER_BACKGROUND_TIMER_SECONDS, seconds)
-            .apply();
-    }
-
-    /** Convenience get/put for long values. */
-    public long getLong(String key, long defValue) {
-        return sharedPreferences.getLong(key, defValue);
-    }
-
-    public void putLong(String key, long value) {
-        sharedPreferences.edit().putLong(key, value).apply();
-    }
-
-    // --- Resume position helpers ---
-    private static final String PREF_KEY_VIDEO_POS_PREFIX = "video_pos_"; // appended with encoded URI
-    private static final String PREF_KEY_VIDEO_POS_FILENAME_PREFIX =
-        "video_pos_fn_"; // appended with filename
-
-    /**
-     * Get saved playback position (ms) for a given video URI string. Returns 0 if none saved.
-     */
-    public long getSavedPlaybackPositionMs(String uriString) {
-        if (uriString == null) return 0L;
-        String key = PREF_KEY_VIDEO_POS_PREFIX + uriString;
-        return sharedPreferences.getLong(key, 0L);
-    }
-
-    /**
-     * Save playback position (ms) for a given video URI string.
-     */
-    public void setSavedPlaybackPositionMs(String uriString, long posMs) {
-        if (uriString == null) return;
-        String key = PREF_KEY_VIDEO_POS_PREFIX + uriString;
-        sharedPreferences.edit().putLong(key, posMs).apply();
-    }
-
-    /**
-     * Save playback position (ms) for a given video filename (fallback key).
-     */
-    public void setSavedPlaybackPositionMsByFilename(
-        String filename,
-        long posMs
-    ) {
-        if (filename == null) return;
-        String key = PREF_KEY_VIDEO_POS_FILENAME_PREFIX + filename;
-        sharedPreferences.edit().putLong(key, posMs).apply();
-    }
-
-    /**
-     * Get saved playback position (ms) by filename fallback. Returns 0 if none saved.
-     */
-    public long getSavedPlaybackPositionMsByFilename(String filename) {
-        if (filename == null) return 0L;
-        String key = PREF_KEY_VIDEO_POS_FILENAME_PREFIX + filename;
-        return sharedPreferences.getLong(key, 0L);
-    }
-
-    /**
-     * Helper: check URI-keyed position first, then filename-keyed fallback.
-     * @param uriString full URI string (may be null)
-     * @param filename filename (may be null)
-     * @return saved position in ms or 0
-     */
-    public long getSavedPlaybackPositionMsWithFilenameFallback(
-        String uriString,
-        String filename
-    ) {
-        long v = getSavedPlaybackPositionMs(uriString);
-        if (v > 0) return v;
-        return getSavedPlaybackPositionMsByFilename(filename);
-    }
-
-    // --- End Camera / Video settings ---
-
-    // --- STORAGE METHODS ---
-    public String getStorageMode() {
-        return sharedPreferences.getString(
-            PREF_STORAGE_MODE,
-            STORAGE_MODE_INTERNAL
-        ); // Default to internal
-    }
-
-    public void setStorageMode(String mode) {
-        sharedPreferences.edit().putString(PREF_STORAGE_MODE, mode).apply();
-    }
-
-    @Nullable // Can be null if not set
-    public String getCustomStorageUri() {
-        return sharedPreferences.getString(PREF_CUSTOM_STORAGE_URI, null);
-    }
-
-    public void setCustomStorageUri(@Nullable String uriString) {
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        if (uriString == null) {
-            editor.remove(PREF_CUSTOM_STORAGE_URI);
-        } else {
-            editor.putString(PREF_CUSTOM_STORAGE_URI, uriString);
-        }
-        editor.apply();
-    }
-
-    // --- END STORAGE METHODS ---
-
-    // --- Other existing methods ---
-    public boolean isVideoCodecExist() {
-        return (
-            sharedPreferences.getString(Constants.PREF_VIDEO_CODEC, null) !=
-            null
-        );
-    }
-
-    // --- Quick speed preference for press-and-hold fast playback ---
-    public float getQuickSpeed() {
-        return sharedPreferences.getFloat(
-            Constants.PREF_QUICK_SPEED,
-            Constants.DEFAULT_QUICK_SPEED
-        );
-    }
-
-    public void setQuickSpeed(float speed) {
-        sharedPreferences
-            .edit()
-            .putFloat(Constants.PREF_QUICK_SPEED, speed)
-            .apply();
-    }
-
-    // --- Audio waveform visualization preference ---
-    public boolean isAudioWaveformEnabled() {
-        return sharedPreferences.getBoolean(
-            "pref_audio_waveform_enabled",
-            true
-        ); // Default enabled
-    }
-
-    public void setAudioWaveformEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean("pref_audio_waveform_enabled", enabled)
-            .apply();
-    }
-
-    // ----- Hide thumbnails in Records preference -----
-    private static final String PREF_KEY_HIDE_THUMBNAILS =
-        "pref_hide_thumbnails";
-
-    /** Returns whether thumbnails should be hidden in Records list. Default: false. */
-    public boolean isHideThumbnailsEnabled() {
-        return sharedPreferences.getBoolean(PREF_KEY_HIDE_THUMBNAILS, false);
-    }
-
-    /** Sets whether thumbnails should be hidden in Records list. */
-    public void setHideThumbnailsEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(PREF_KEY_HIDE_THUMBNAILS, enabled)
-            .apply();
-    }
-
-    // ----- Hide thumbnails in Lab (Forensics Gallery) preference -----
-    private static final String PREF_KEY_LAB_HIDE_THUMBNAILS =
-        "pref_lab_hide_thumbnails";
-
-    /** Returns whether thumbnails should be hidden in Lab gallery. Default: false. */
-    public boolean isLabHideThumbnailsEnabled() {
-        return sharedPreferences.getBoolean(PREF_KEY_LAB_HIDE_THUMBNAILS, false);
-    }
-
-    /** Sets whether thumbnails should be hidden in Lab gallery. */
-    public void setLabHideThumbnailsEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(PREF_KEY_LAB_HIDE_THUMBNAILS, enabled)
-            .apply();
-    }
-
-    public boolean isLocalisationEnabled() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_LOCATION_DATA,
-            false
-        );
-    }
-
-    public boolean isLocationEmbeddingEnabled() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_EMBED_LOCATION_DATA,
-            false
-        );
-    }
-
-    public boolean isDebugLoggingEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_DEBUG_DATA, false);
-    }
-
-    public String getWatermarkOption() {
-        return sharedPreferences.getString(
-            Constants.PREF_WATERMARK_OPTION,
-            Constants.DEFAULT_WATERMARK_OPTION
-        );
-    }
-
-    /**
-     * Get custom watermark text.
-     * @return Custom watermark text or empty string if not set
-     */
-    public String getWatermarkCustomText() {
-        return sharedPreferences.getString(Constants.PREF_WATERMARK_CUSTOM_TEXT, "");
-    }
-
-    /**
-     * Set custom watermark text.
-     * @param text Custom text to display on watermark (line 2)
-     */
-    public void setWatermarkCustomText(String text) {
-        sharedPreferences.edit()
-            .putString(Constants.PREF_WATERMARK_CUSTOM_TEXT, text != null ? text : "")
-            .apply();
-    }
-
-    /**
-     * Get watermark location update interval in milliseconds.
-     * @return Update interval in ms, default 5000ms (5 seconds)
-     */
-    public long getWatermarkUpdateInterval() {
-        return sharedPreferences.getLong(Constants.PREF_WATERMARK_UPDATE_INTERVAL, 5000L);
-    }
-
-    /**
-     * Set watermark location update interval in milliseconds.
-     * @param intervalMs Update interval in ms (500-30000 recommended)
-     */
-    public void setWatermarkUpdateInterval(long intervalMs) {
-        sharedPreferences.edit()
-            .putLong(Constants.PREF_WATERMARK_UPDATE_INTERVAL, Math.max(500, intervalMs))
-            .apply();
-    }
-
-    /**
-     * Get watermark location format preference.
-     * @return Format type: "coordinates" (default) or "address"
-     */
-    public String getWatermarkLocationFormat() {
-        String format = sharedPreferences.getString(Constants.PREF_WATERMARK_LOCATION_FORMAT, "coordinates");
-        // Migrate legacy "city_country" to "address" (format removed)
-        if ("city_country".equals(format)) {
-            format = "address";
-            sharedPreferences.edit().putString(Constants.PREF_WATERMARK_LOCATION_FORMAT, "address").apply();
-        }
-        return format;
-    }
-
-    /**
-     * Set watermark location format preference.
-     * @param format Format type: "coordinates" or "address"
-     */
-    public void setWatermarkLocationFormat(String format) {
-        sharedPreferences.edit()
-            .putString(Constants.PREF_WATERMARK_LOCATION_FORMAT, format != null ? format : "coordinates")
-            .apply();
-    }
-
-    public boolean isSpeedEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_WATERMARK_SPEED, false);
-    }
-
-    public void setSpeedEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_WATERMARK_SPEED, enabled).apply();
+    /** Written at once: the recorder reads it in the same breath. So are the light and the focus below. */
+    public void setSpecificZoomRatio(CameraType c, float zoomRatio) {
+        sharedPreferences.edit().putFloat(side(c, Constants.PREF_ZOOM_RATIO_FRONT, Constants.PREF_ZOOM_RATIO_BACK), zoomRatio).commit();
     }
 
-    public boolean isAltitudeEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_WATERMARK_ALTITUDE, false);
+    public float getMaxSupportedZoomRatio(CameraType c) {
+        return LensReach.most(context, c == CameraType.BACK || c != null && c.isDual() ? getSelectedBackCameraId() : LensReach.front(context));
     }
 
-    public void setAltitudeEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_WATERMARK_ALTITUDE, enabled).apply();
-    }
-
-    public boolean isAccuracyEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_WATERMARK_ACCURACY, false);
-    }
-
-    public void setAccuracyEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_WATERMARK_ACCURACY, enabled).apply();
-    }
-
-    public boolean isCompassEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_WATERMARK_COMPASS, false);
-    }
-
-    public void setCompassEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_WATERMARK_COMPASS, enabled).apply();
-    }
-
-    public boolean isNoiseEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_WATERMARK_NOISE, false);
-    }
-
-    public void setNoiseEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_WATERMARK_NOISE, enabled).apply();
-    }
-
-    public boolean isWeatherEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_WATERMARK_WEATHER, false);
-    }
-
-    public void setWeatherEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_WATERMARK_WEATHER, enabled).apply();
-    }
-
-    public boolean isNetworkWarningShown() {
-        return sharedPreferences.getBoolean(Constants.PREF_WATERMARK_NETWORK_WARNING_SHOWN, false);
-    }
-
-    public void setNetworkWarningShown(boolean shown) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_WATERMARK_NETWORK_WARNING_SHOWN, shown).apply();
-    }
-
-    public boolean isTimezoneEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_WATERMARK_TIMEZONE, false);
-    }
-
-    public void setTimezoneEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_WATERMARK_TIMEZONE, enabled).apply();
-    }
-
-    public String getTimezoneFormat() {
-        return sharedPreferences.getString(Constants.PREF_WATERMARK_TIMEZONE_FORMAT, "gmt_only");
-    }
-
-    public void setTimezoneFormat(String format) {
-        sharedPreferences.edit().putString(Constants.PREF_WATERMARK_TIMEZONE_FORMAT, format).apply();
-    }
-
-    public boolean isUtmEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_WATERMARK_UTM, false);
-    }
-
-    public void setUtmEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_WATERMARK_UTM, enabled).apply();
-    }
-
-    public int getAudioInputDeviceType() {
-        return sharedPreferences.getInt(Constants.PREF_AUDIO_INPUT_DEVICE_TYPE, -1);
-    }
-
-    public void setAudioInputDeviceType(int type) {
-        sharedPreferences.edit().putInt(Constants.PREF_AUDIO_INPUT_DEVICE_TYPE, type).apply();
-    }
-
-    public String getAudioInputDeviceName() {
-        return sharedPreferences.getString(Constants.PREF_AUDIO_INPUT_DEVICE_NAME, null);
-    }
+    /** From -1 to 1, 0 in the middle. */
+    public float getSpecificPanX(CameraType c) { return part(side(c, Constants.PREF_PAN_X_FRONT, Constants.PREF_PAN_X_BACK), 0); }
 
-    public void setAudioInputDeviceName(String name) {
-        sharedPreferences.edit().putString(Constants.PREF_AUDIO_INPUT_DEVICE_NAME, name).apply();
-    }
-
-    // Method to retrieve the preview state
-    public Boolean isPreviewEnabled() {
-        // Default to true if the preference doesn't exist yet
-        return sharedPreferences.getBoolean(
-            Constants.PREF_IS_PREVIEW_ENABLED,
-            Constants.DEFAULT_PREVIEW_ENABLED
-        );
-    }
-
-    // Method to save the preview state (often inline in the Fragment's
-    // savePreviewState, but could be here too)
-    public void setPreviewEnabled(boolean isEnabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_IS_PREVIEW_ENABLED, isEnabled)
-            .apply();
-    }
-
-    public String getLanguage() {
-        return sharedPreferences.getString(
-            Constants.LANGUAGE_KEY,
-            Locale.getDefault().getLanguage()
-        );
-    }
+    public float getSpecificPanY(CameraType c) { return part(side(c, Constants.PREF_PAN_Y_FRONT, Constants.PREF_PAN_Y_BACK), 0); }
 
-    public boolean isRecordingInProgress() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_IS_RECORDING_IN_PROGRESS,
-            false
-        );
+    public void setSpecificPan(CameraType c, float panX, float panY) {
+        sharedPreferences.edit().putFloat(side(c, Constants.PREF_PAN_X_FRONT, Constants.PREF_PAN_X_BACK), panX)
+                .putFloat(side(c, Constants.PREF_PAN_Y_FRONT, Constants.PREF_PAN_Y_BACK), panY).apply();
     }
 
-    public void setRecordingInProgress(boolean isInProgress) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_IS_RECORDING_IN_PROGRESS, isInProgress)
-            .apply();
-    }
-
-    public boolean isRecordAudioEnabled() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_RECORD_AUDIO,
-            Constants.DEFAULT_RECORD_AUDIO
-        );
-    }
-
-    public void setRecordAudioEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_RECORD_AUDIO, enabled)
-            .apply();
-    }
-
-    // ----- Camera runtime controls persistence -----
-    public int getSavedExposureCompensation() {
-        return sharedPreferences.getInt(
-            Constants.PREF_EXPOSURE_COMPENSATION,
-            0
-        );
-    }
+    public int getSavedExposureCompensation() { return number(Constants.PREF_EXPOSURE_COMPENSATION, 0); }
 
     public void setSavedExposureCompensation(int evIndex) {
-        sharedPreferences
-            .edit()
-            .putInt(Constants.PREF_EXPOSURE_COMPENSATION, evIndex)
-            .commit();
-    }
-
-    public boolean isAeLockedSaved() {
-        return sharedPreferences.getBoolean(Constants.PREF_AE_LOCK, false);
-    }
-
-    public void setSavedAeLock(boolean locked) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_AE_LOCK, locked)
-            .commit();
-    }
-
-    public int getSavedAfMode() {
-        return sharedPreferences.getInt(
-            Constants.PREF_AF_MODE,
-            android.hardware.camera2.CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO
-        );
-    }
-
-    public void setSavedAfMode(int afMode) {
-        sharedPreferences
-            .edit()
-            .putInt(Constants.PREF_AF_MODE, afMode)
-            .commit();
-    }
-
-    // ----- Exposure compensation range (populated when camera opens) -----
-    private static final String PREF_EXPOSURE_COMP_MIN = "pref_exposure_comp_min";
-    private static final String PREF_EXPOSURE_COMP_MAX = "pref_exposure_comp_max";
-
-    public int getExposureCompensationMin() {
-        return sharedPreferences.getInt(PREF_EXPOSURE_COMP_MIN, -12);
-    }
-
-    public int getExposureCompensationMax() {
-        return sharedPreferences.getInt(PREF_EXPOSURE_COMP_MAX, 12);
+        sharedPreferences.edit().putInt(Constants.PREF_EXPOSURE_COMPENSATION, evIndex).commit();
     }
 
     public void setExposureCompensationRange(int min, int max) {
-        sharedPreferences.edit()
-            .putInt(PREF_EXPOSURE_COMP_MIN, min)
-            .putInt(PREF_EXPOSURE_COMP_MAX, max)
-            .apply();
+        sharedPreferences.edit().putInt("pref_exposure_comp_min", min).putInt("pref_exposure_comp_max", max).apply();
     }
 
-    // ----- Exposure compensation step (EV per index) -----
-    private static final String PREF_EXPOSURE_COMP_STEP = "pref_exposure_comp_step";
+    public void setExposureCompensationStep(float step) { keep("pref_exposure_comp_step", step); }
 
-    public float getExposureCompensationStep() {
-        // Default to 1/3 EV step (most common)
-        return sharedPreferences.getFloat(PREF_EXPOSURE_COMP_STEP, 0.33f);
+    public boolean isAeLockedSaved() { return flag(Constants.PREF_AE_LOCK, false); }
+
+    public void setSavedAeLock(boolean locked) { sharedPreferences.edit().putBoolean(Constants.PREF_AE_LOCK, locked).commit(); }
+
+    public int getSavedAfMode() { return number(Constants.PREF_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO); }
+
+    public void setSavedAfMode(int afMode) { sharedPreferences.edit().putInt(Constants.PREF_AF_MODE, afMode).commit(); }
+
+    public Boolean isPreviewEnabled() { return flag("isPreviewEnabled", true); }
+
+    public void setPreviewEnabled(boolean isEnabled) { keep("isPreviewEnabled", isEnabled); }
+
+    public boolean isPreviewQuickActionsAlwaysVisible() { return flag(Constants.PREF_PREVIEW_QUICK_ACTIONS_ALWAYS_VISIBLE, true); }
+
+    public void setPreviewQuickActionsAlwaysVisible(boolean enabled) { keep(Constants.PREF_PREVIEW_QUICK_ACTIONS_ALWAYS_VISIBLE, enabled); }
+
+    public boolean isFullscreenTapToFocusEnabled() { return flag(Constants.PREF_FULLSCREEN_TAP_TO_FOCUS_ENABLED, true); }
+
+    public void setFullscreenTapToFocusEnabled(boolean enabled) { keep(Constants.PREF_FULLSCREEN_TAP_TO_FOCUS_ENABLED, enabled); }
+
+    // ---- a camera film
+
+    public boolean isRecordingInProgress() { return flag(Constants.PREF_IS_RECORDING_IN_PROGRESS, false); }
+
+    public void setRecordingInProgress(boolean isInProgress) { keep(Constants.PREF_IS_RECORDING_IN_PROGRESS, isInProgress); }
+
+    public Size getCameraResolution() {
+        return new Size(number(Constants.PREF_VIDEO_RESOLUTION_WIDTH, Constants.DEFAULT_VIDEO_RESOLUTION.getWidth()),
+                number(Constants.PREF_VIDEO_RESOLUTION_HEIGHT, Constants.DEFAULT_VIDEO_RESOLUTION.getHeight()));
     }
 
-    public void setExposureCompensationStep(float step) {
-        sharedPreferences.edit()
-            .putFloat(PREF_EXPOSURE_COMP_STEP, step)
-            .apply();
-    }
-
-    // --- End Other methods ---
-
-    public static final String PREF_IS_PREVIEW_ENABLED = "isPreviewEnabled"; // Check constant exists
-    public static final boolean DEFAULT_PREVIEW_ENABLED = true; // Check default exists
-
-    /** Preference key controlling whether the app should cloak its snapshot in the Android Recents screen. */
-    public static final String PREF_CLOAK_RECENTS_ENABLED =
-        "cloak_recents_enabled";
-    /** Default behavior is OFF to avoid confusion for new users. */
-    public static final boolean DEFAULT_CLOAK_RECENTS_ENABLED = false;
-
-    /** Returns whether cloaking recents snapshot is enabled. Default: true. */
-    public boolean isCloakRecentsEnabled() {
-        return sharedPreferences.getBoolean(
-            PREF_CLOAK_RECENTS_ENABLED,
-            DEFAULT_CLOAK_RECENTS_ENABLED
-        );
-    }
-
-    /** Enables or disables cloaking the recents snapshot. */
-    public void setCloakRecentsEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(PREF_CLOAK_RECENTS_ENABLED, enabled)
-            .apply();
-    }
-
-
-    /**
-     * Gets the preferred physical camera ID for the back camera.
-     * Defaults to Constants.DEFAULT_BACK_CAMERA_ID if not set or invalid.
-     *
-     * @return The saved physical camera ID string.
-     */
-    public String getSelectedBackCameraId() {
-        // Basic validation could be added here if needed (e.g., check if ID is purely
-        // numeric?)
-        return sharedPreferences.getString(
-            Constants.PREF_SELECTED_BACK_CAMERA_ID,
-            Constants.DEFAULT_BACK_CAMERA_ID
-        );
-    }
-
-    /**
-     * Saves the preferred physical camera ID for the back camera.
-     *
-     * @param cameraId The physical camera ID string to save.
-     */
-    public void setSelectedBackCameraId(String cameraId) {
-        if (cameraId == null || cameraId.isEmpty()) {
-            FLog.w(
-                "SharedPrefs",
-                "Attempted to save null or empty back camera ID. Resetting to default."
-            );
-            cameraId = Constants.DEFAULT_BACK_CAMERA_ID; // Fallback to default if invalid ID provided
+    /** Pictures a second. Old versions kept one number for both cameras: whichever has none of its own takes that one over. */
+    public int getSpecificVideoFrameRate(CameraType c) {
+        String own = side(c, Constants.PREF_VIDEO_FRAME_RATE_FRONT, Constants.PREF_VIDEO_FRAME_RATE_BACK);
+        if (!sharedPreferences.contains(own) && sharedPreferences.contains(Constants.PREF_VIDEO_FRAME_RATE)) {
+            int both = number(Constants.PREF_VIDEO_FRAME_RATE, Constants.DEFAULT_VIDEO_FRAME_RATE);
+            keep(own, both);
+            return both;
         }
-        sharedPreferences
-            .edit()
-            .putString(Constants.PREF_SELECTED_BACK_CAMERA_ID, cameraId)
-            .apply();
-        FLog.d("SharedPrefs", "Saved selected back camera ID: " + cameraId);
+        return number(own, Constants.DEFAULT_VIDEO_FRAME_RATE);
     }
 
-    /**
-     * FR1-lens2: the physical sub-camera chosen under the saved back camera (its logical parent), or null for the
-     * back camera itself. Written by Lenses.switchTo beside setSelectedBackCameraId; read by RecordingService.
-     */
-    public String getSelectedPhysicalCameraId() {
-        return sharedPreferences.getString(Constants.PREF_SELECTED_PHYSICAL_CAMERA_ID, null);
+    public void setSpecificVideoFrameRate(CameraType c, int frameRate) {
+        keep(side(c, Constants.PREF_VIDEO_FRAME_RATE_FRONT, Constants.PREF_VIDEO_FRAME_RATE_BACK), frameRate);
     }
 
-    public void setSelectedPhysicalCameraId(String physicalId) {
-        android.content.SharedPreferences.Editor e = sharedPreferences.edit();
-        if (physicalId == null || physicalId.isEmpty()) e.remove(Constants.PREF_SELECTED_PHYSICAL_CAMERA_ID);
-        else e.putString(Constants.PREF_SELECTED_PHYSICAL_CAMERA_ID, physicalId);
-        e.apply();
+    /** The back camera's, or the old one for both; ask {@link #getSpecificVideoFrameRate} instead. */
+    @Deprecated public Integer getVideoFrameRate() {
+        return number(Constants.PREF_VIDEO_FRAME_RATE_BACK, number(Constants.PREF_VIDEO_FRAME_RATE, Constants.DEFAULT_VIDEO_FRAME_RATE));
     }
 
-    /** FR1-lens2: physical lens ids this phone refused once (a copy; never null). */
-    public java.util.Set<String> getFailedPhysicalCameraIds() {
-        java.util.Set<String> s = sharedPreferences.getStringSet(Constants.PREF_FAILED_PHYSICAL_CAMERA_IDS, null);
-        return s != null ? new java.util.HashSet<>(s) : new java.util.HashSet<>();
+    public VideoCodec getVideoCodec() { return VideoCodec.valueOf(words(Constants.PREF_VIDEO_CODEC, Constants.DEFAULT_VIDEO_CODEC.toString())); }
+
+    /** Bits a second; the person's own number is kept in thousands. */
+    public int getCurrentBitrate() {
+        if (flag("bitrate_mode_custom", false)) return number("bitrate_custom_value", 16000) * 1000;
+        return Utils.estimateBitrate(getCameraResolution(), getVideoFrameRate());
     }
 
-    public void setFailedPhysicalCameraIds(java.util.Set<String> ids) {
-        sharedPreferences.edit().putStringSet(Constants.PREF_FAILED_PHYSICAL_CAMERA_IDS,
-            new java.util.HashSet<>(ids)).apply();
-    }
-
-    // --- Audio Settings ---
-    public int getAudioBitrate() {
-        return sharedPreferences.getInt(
-            Constants.PREF_AUDIO_BITRATE,
-            Constants.DEFAULT_AUDIO_BITRATE
-        );
-    }
-
-    public void setAudioBitrate(int bitrate) {
-        sharedPreferences
-            .edit()
-            .putInt(Constants.PREF_AUDIO_BITRATE, bitrate)
-            .apply();
-    }
-
-    public int getAudioSamplingRate() {
-        return sharedPreferences.getInt(
-            Constants.PREF_AUDIO_SAMPLING_RATE,
-            Constants.DEFAULT_AUDIO_SAMPLING_RATE
-        );
-    }
-
-    public void setAudioSamplingRate(int samplingRate) {
-        sharedPreferences
-            .edit()
-            .putInt(Constants.PREF_AUDIO_SAMPLING_RATE, samplingRate)
-            .apply();
-    }
-
-    public void resetAudioSettingsToDefault() {
-        setAudioBitrate(Constants.DEFAULT_AUDIO_BITRATE);
-        setAudioSamplingRate(Constants.DEFAULT_AUDIO_SAMPLING_RATE);
-    }
-
-    // --- End Audio Settings ---
-
-    // --- Video Orientation ---
     public static final String PREF_VIDEO_ORIENTATION = "video_orientation";
     public static final String ORIENTATION_PORTRAIT = "portrait";
     public static final String ORIENTATION_LANDSCAPE = "landscape";
-    public static final String DEFAULT_VIDEO_ORIENTATION = ORIENTATION_PORTRAIT;
 
-    public String getVideoOrientation() {
-        return sharedPreferences.getString(
-            PREF_VIDEO_ORIENTATION,
-            DEFAULT_VIDEO_ORIENTATION
-        );
+    public String getVideoOrientation() { return words(PREF_VIDEO_ORIENTATION, ORIENTATION_PORTRAIT); }
+
+    public void setVideoOrientation(String orientation) { keep(PREF_VIDEO_ORIENTATION, orientation); }
+
+    public static final String PREF_VIDEO_SPLITTING_ENABLED = "video_splitting_enabled";
+    public static final String PREF_VIDEO_SPLIT_SIZE_MB = "video_split_size_mb";
+    public static final int DEFAULT_VIDEO_SPLIT_SIZE_MB = 2048;
+
+    public boolean isVideoSplittingEnabled() { return flag(PREF_VIDEO_SPLITTING_ENABLED, false); }
+
+    public void setVideoSplittingEnabled(boolean enabled) { keep(PREF_VIDEO_SPLITTING_ENABLED, enabled); }
+
+    public int getVideoSplitSizeMb() { return number(PREF_VIDEO_SPLIT_SIZE_MB, DEFAULT_VIDEO_SPLIT_SIZE_MB); }
+
+    public void setVideoSplitSizeMb(int sizeMb) { keep(PREF_VIDEO_SPLIT_SIZE_MB, sizeMb); }
+
+    public long getVideoSplitSizeBytes() { return Math.max(0, getVideoSplitSizeMb()) * 1024L * 1024L; }
+
+    public boolean isLocalisationEnabled() { return flag(Constants.PREF_LOCATION_DATA, false); }
+
+    public void setLocationEnabled(boolean enabled) { keep(Constants.PREF_LOCATION_DATA, enabled); }
+
+    public boolean isLocationEmbeddingEnabled() { return flag(Constants.PREF_EMBED_LOCATION_DATA, false); }
+
+    public void setLocationEmbeddingEnabled(boolean enabled) { keep(Constants.PREF_EMBED_LOCATION_DATA, enabled); }
+
+    // ---- two cameras at once
+
+    public boolean isDualCameraModeEnabled() { return flag(Constants.PREF_DUAL_CAMERA_ENABLED, false); }
+
+    public void setDualCameraModeEnabled(boolean enabled) { keep(Constants.PREF_DUAL_CAMERA_ENABLED, enabled); }
+
+    public boolean isDualFrontMain() { return "FRONT".equals(words(Constants.PREF_DUAL_CAMERA_PRIMARY, "BACK")); }
+
+    public boolean isDualTwoFiles() { return flag("dualcam_two_files", false); }
+
+    public void setDualTwoFiles(boolean twoFiles) { keep("dualcam_two_files", twoFiles); }
+
+    public DualCameraConfig getDualCameraConfig() {
+        return new DualCameraConfig.Builder()
+                .pipPosition(one(Constants.PREF_DUAL_CAMERA_PIP_POSITION, DualCameraConfig.PipPosition.BOTTOM_RIGHT))
+                .pipSize(one(Constants.PREF_DUAL_CAMERA_PIP_SIZE, DualCameraConfig.PipSize.MEDIUM))
+                .primaryCamera(one(Constants.PREF_DUAL_CAMERA_PRIMARY, DualCameraConfig.PrimaryCamera.BACK))
+                .showPipBorder(flag(Constants.PREF_DUAL_CAMERA_SHOW_BORDER, true))
+                .roundPipCorners(flag(Constants.PREF_DUAL_CAMERA_ROUND_CORNERS, true))
+                .pipMarginDp(number(Constants.PREF_DUAL_CAMERA_PIP_MARGIN_DP, 12)).build();
     }
 
-    public void setVideoOrientation(String orientation) {
-        sharedPreferences
-            .edit()
-            .putString(PREF_VIDEO_ORIENTATION, orientation)
-            .apply();
+    public void saveDualCameraConfig(@NonNull DualCameraConfig c) {
+        sharedPreferences.edit().putString(Constants.PREF_DUAL_CAMERA_PIP_POSITION, c.getPipPosition().name())
+                .putString(Constants.PREF_DUAL_CAMERA_PIP_SIZE, c.getPipSize().name())
+                .putString(Constants.PREF_DUAL_CAMERA_PRIMARY, c.getPrimaryCamera().name())
+                .putBoolean(Constants.PREF_DUAL_CAMERA_SHOW_BORDER, c.isShowPipBorder())
+                .putBoolean(Constants.PREF_DUAL_CAMERA_ROUND_CORNERS, c.isRoundPipCorners())
+                .putInt(Constants.PREF_DUAL_CAMERA_PIP_MARGIN_DP, c.getPipMarginDp()).apply();
     }
 
-    /**
-     * Checks if the video orientation is set to landscape.
-     *
-     * @return true if the orientation is landscape, false otherwise.
-     */
-    public boolean isOrientationLandscape() {
-        return ORIENTATION_LANDSCAPE.equals(getVideoOrientation());
+    // ---- the sound
+
+    public static final String AUDIO_INPUT_SOURCE_PHONE = "phone_mic";
+    public static final String AUDIO_INPUT_SOURCE_WIRED = "wired_mic";
+
+    public boolean isRecordAudioEnabled() { return flag(Constants.PREF_RECORD_AUDIO, Constants.DEFAULT_RECORD_AUDIO); }
+
+    public void setRecordAudioEnabled(boolean enabled) { keep(Constants.PREF_RECORD_AUDIO, enabled); }
+
+    public String getAudioInputSource() { return words("audio_input_source", AUDIO_INPUT_SOURCE_PHONE); }
+
+    public void setAudioInputSource(String source) { keep("audio_input_source", source); }
+
+    public int getAudioInputDeviceType() { return number(Constants.PREF_AUDIO_INPUT_DEVICE_TYPE, -1); }
+
+    public void setAudioInputDeviceType(int type) { keep(Constants.PREF_AUDIO_INPUT_DEVICE_TYPE, type); }
+
+    public String getAudioInputDeviceName() { return words(Constants.PREF_AUDIO_INPUT_DEVICE_NAME, null); }
+
+    public void setAudioInputDeviceName(String name) { keep(Constants.PREF_AUDIO_INPUT_DEVICE_NAME, name); }
+
+    public int getAudioBitrate() { return number(Constants.PREF_AUDIO_BITRATE, Constants.DEFAULT_AUDIO_BITRATE); }
+
+    public void setAudioBitrate(int bitrate) { keep(Constants.PREF_AUDIO_BITRATE, bitrate); }
+
+    public int getAudioSamplingRate() { return number(Constants.PREF_AUDIO_SAMPLING_RATE, Constants.DEFAULT_AUDIO_SAMPLING_RATE); }
+
+    public void setAudioSamplingRate(int samplingRate) { keep(Constants.PREF_AUDIO_SAMPLING_RATE, samplingRate); }
+
+    public boolean isNoiseSuppressionEnabled() { return flag("audio_noise_suppression", false); }
+
+    public void setNoiseSuppressionEnabled(boolean enabled) { keep("audio_noise_suppression", enabled); }
+
+    // ---- what is written on a film
+
+    public String getWatermarkOption() { return words(Constants.PREF_WATERMARK_OPTION, Constants.DEFAULT_WATERMARK_OPTION); }
+
+    public String getWatermarkCustomText() { return words(Constants.PREF_WATERMARK_CUSTOM_TEXT, ""); }
+
+    public void setWatermarkCustomText(String text) { keep(Constants.PREF_WATERMARK_CUSTOM_TEXT, text != null ? text : ""); }
+
+    public long getWatermarkUpdateInterval() { return sharedPreferences.getLong(Constants.PREF_WATERMARK_UPDATE_INTERVAL, 5000L); }
+
+    public void setWatermarkUpdateInterval(long intervalMs) { keep(Constants.PREF_WATERMARK_UPDATE_INTERVAL, Math.max(500, intervalMs)); }
+
+    public String getWatermarkLocationFormat() {
+        String f = words(Constants.PREF_WATERMARK_LOCATION_FORMAT, "coordinates");
+        if (!"city_country".equals(f)) return f;
+        keep(Constants.PREF_WATERMARK_LOCATION_FORMAT, "address");       // its name in old versions
+        return "address";
     }
 
-    // --- End Video Orientation ---
-
-    // (SharedPreferencesManager_trash_auto_delete_methods) -----
-    public void setTrashAutoDeleteMinutes(int minutes) {
-        sharedPreferences
-            .edit()
-            .putInt(PREF_KEY_TRASH_AUTO_DELETE_MINUTES, minutes)
-            .apply();
-        FLog.d(
-            "SharedPrefsManager",
-            "Trash auto-delete duration set to: " + minutes + " minutes."
-        );
+    public void setWatermarkLocationFormat(String format) {
+        keep(Constants.PREF_WATERMARK_LOCATION_FORMAT, format != null ? format : "coordinates");
     }
 
-    public int getTrashAutoDeleteMinutes() {
-        int minutes = sharedPreferences.getInt(
-            PREF_KEY_TRASH_AUTO_DELETE_MINUTES,
-            DEFAULT_TRASH_AUTO_DELETE_MINUTES
-        );
-        FLog.d(
-            "SharedPrefsManager",
-            "Retrieved trash auto-delete duration: " + minutes + " minutes."
-        );
-        return minutes;
-    }
+    public boolean isUtmEnabled() { return flag(Constants.PREF_WATERMARK_UTM, false); }
 
-    // (SharedPreferencesManager_trash_auto_delete_methods) -----
+    public void setUtmEnabled(boolean enabled) { keep(Constants.PREF_WATERMARK_UTM, enabled); }
 
-    // (SharedPreferencesManager_video_splitting_methods) -----
-    public boolean isVideoSplittingEnabled() {
-        return sharedPreferences.getBoolean(
-            PREF_VIDEO_SPLITTING_ENABLED,
-            DEFAULT_VIDEO_SPLITTING_ENABLED
-        );
-    }
+    public boolean isSpeedEnabled() { return flag(Constants.PREF_WATERMARK_SPEED, false); }
 
-    public void setVideoSplittingEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(PREF_VIDEO_SPLITTING_ENABLED, enabled)
-            .apply();
-    }
+    public void setSpeedEnabled(boolean enabled) { keep(Constants.PREF_WATERMARK_SPEED, enabled); }
 
-    public int getVideoSplitSizeMb() {
-        return sharedPreferences.getInt(
-            PREF_VIDEO_SPLIT_SIZE_MB,
-            DEFAULT_VIDEO_SPLIT_SIZE_MB
-        );
-    }
+    public boolean isAltitudeEnabled() { return flag(Constants.PREF_WATERMARK_ALTITUDE, false); }
 
-    public void setVideoSplitSizeMb(int sizeMb) {
-        sharedPreferences
-            .edit()
-            .putInt(PREF_VIDEO_SPLIT_SIZE_MB, sizeMb)
-            .apply();
-    }
+    public void setAltitudeEnabled(boolean enabled) { keep(Constants.PREF_WATERMARK_ALTITUDE, enabled); }
 
-    // (SharedPreferencesManager_video_splitting_methods) -----
+    public boolean isAccuracyEnabled() { return flag(Constants.PREF_WATERMARK_ACCURACY, false); }
 
-    // -----
-    public void setAudioInputSource(String source) {
-        sharedPreferences
-            .edit()
-            .putString(PREF_KEY_AUDIO_INPUT_SOURCE, source)
-            .apply();
-    }
+    public void setAccuracyEnabled(boolean enabled) { keep(Constants.PREF_WATERMARK_ACCURACY, enabled); }
 
-    public String getAudioInputSource() {
-        return sharedPreferences.getString(
-            PREF_KEY_AUDIO_INPUT_SOURCE,
-            AUDIO_INPUT_SOURCE_PHONE
-        );
-    }
+    public boolean isCompassEnabled() { return flag(Constants.PREF_WATERMARK_COMPASS, false); }
 
-    // -----
+    public void setCompassEnabled(boolean enabled) { keep(Constants.PREF_WATERMARK_COMPASS, enabled); }
 
-    // Using the proper constant from Constants class
-    public boolean isShowOnboarding() {
-        // Return true if onboarding hasn't been completed
-        boolean completed = sharedPreferences.getBoolean(
-            Constants.COMPLETED_ONBOARDING_KEY,
-            false
-        );
-        return !completed;
-    }
+    public boolean isNoiseEnabled() { return flag(Constants.PREF_WATERMARK_NOISE, false); }
 
-    public void setShowOnboarding(boolean show) {
-        // Store the opposite value in COMPLETED_ONBOARDING_KEY
-        // If show is true, it means onboarding is not completed
-        // If show is false, it means onboarding is completed
-        boolean completedValue = !show;
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.COMPLETED_ONBOARDING_KEY, completedValue)
-            .apply();
-    }
+    public void setNoiseEnabled(boolean enabled) { keep(Constants.PREF_WATERMARK_NOISE, enabled); }
 
+    public boolean isWeatherEnabled() { return flag(Constants.PREF_WATERMARK_WEATHER, false); }
 
-    // -----
-    /**
-     * Sets whether location embedding is enabled
-     *
-     * @param enabled True to enable location embedding, false to disable
-     */
-    public void setLocationEmbeddingEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_EMBED_LOCATION_DATA, enabled)
-            .apply();
-    }
+    public void setWeatherEnabled(boolean enabled) { keep(Constants.PREF_WATERMARK_WEATHER, enabled); }
 
-    /**
-     * Sets whether location watermark is enabled
-     *
-     * @param enabled True to enable location watermark, false to disable
-     */
-    public void setLocationEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_LOCATION_DATA, enabled)
-            .apply();
-    }
+    public boolean isNetworkWarningShown() { return flag(Constants.PREF_WATERMARK_NETWORK_WARNING_SHOWN, false); }
 
-    // -----
+    public void setNetworkWarningShown(boolean shown) { keep(Constants.PREF_WATERMARK_NETWORK_WARNING_SHOWN, shown); }
 
-    /**
-     * Checks if app lock is enabled
-     *
-     * @return true if app lock is enabled, false otherwise
-     */
-    public boolean isAppLockEnabled() {
-        return sharedPreferences.getBoolean(PREF_APP_LOCK_ENABLED, false);
-    }
+    public boolean isTimezoneEnabled() { return flag(Constants.PREF_WATERMARK_TIMEZONE, false); }
 
-    /**
-     * Enables or disables app lock
-     *
-     * @param enabled true to enable app lock, false to disable
-     */
-    public void setAppLockEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(PREF_APP_LOCK_ENABLED, enabled)
-            .apply();
-    }
+    public void setTimezoneEnabled(boolean enabled) { keep(Constants.PREF_WATERMARK_TIMEZONE, enabled); }
 
-    public static final String PREF_PRIVACY_BLACK_MODE_ENABLED = "privacy_black_mode_enabled";
-    public static final String PREF_PRIVACY_BLACK_SWIPE_UP = "privacy_black_swipe_up";
-    public static final String PREF_PRIVACY_BLACK_TRIPLE_TAP = "privacy_black_triple_tap";
-    public static final String PREF_PRIVACY_BLACK_LONG_PRESS = "privacy_black_long_press";
+    public String getTimezoneFormat() { return words(Constants.PREF_WATERMARK_TIMEZONE_FORMAT, "gmt_only"); }
 
-    public boolean isPrivacyBlackModeEnabled() {
-        // SHOW-1: the Play build leaves out the privacy black screen (its activity is removed from that manifest).
-        if (BuildConfig.PLAY_BUILD) return false;
-        return sharedPreferences.getBoolean(PREF_PRIVACY_BLACK_MODE_ENABLED, false);
-    }
+    public void setTimezoneFormat(String format) { keep(Constants.PREF_WATERMARK_TIMEZONE_FORMAT, format); }
 
-    public void setPrivacyBlackModeEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(PREF_PRIVACY_BLACK_MODE_ENABLED, enabled)
-            .apply();
-    }
+    // ---- a screen film and the hover button
 
-    public boolean isPrivacyBlackSwipeUpEnabled() {
-        return sharedPreferences.getBoolean(PREF_PRIVACY_BLACK_SWIPE_UP, true);
-    }
+    public String getCurrentRecordingMode() { return words("current_recording_mode", Constants.MODE_FADCAM); }
 
-    public void setPrivacyBlackSwipeUpEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(PREF_PRIVACY_BLACK_SWIPE_UP, enabled).apply();
-    }
+    public void setCurrentRecordingMode(String mode) { keep("current_recording_mode", mode); }
 
-    public boolean isPrivacyBlackTripleTapEnabled() {
-        return sharedPreferences.getBoolean(PREF_PRIVACY_BLACK_TRIPLE_TAP, true);
-    }
+    public boolean isScreenRecordingInProgress() { return flag(Constants.PREF_IS_SCREEN_RECORDING_IN_PROGRESS, false); }
 
-    public void setPrivacyBlackTripleTapEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(PREF_PRIVACY_BLACK_TRIPLE_TAP, enabled).apply();
-    }
+    public void setScreenRecordingInProgress(boolean inProgress) { keep(Constants.PREF_IS_SCREEN_RECORDING_IN_PROGRESS, inProgress); }
 
-    public boolean isPrivacyBlackLongPressEnabled() {
-        return sharedPreferences.getBoolean(PREF_PRIVACY_BLACK_LONG_PRESS, true);
-    }
+    public String getScreenRecordingState() { return words(Constants.PREF_SCREEN_RECORDING_STATE, "NONE"); }
 
-    public void setPrivacyBlackLongPressEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(PREF_PRIVACY_BLACK_LONG_PRESS, enabled).apply();
-    }
+    public void setScreenRecordingState(String state) { keep(Constants.PREF_SCREEN_RECORDING_STATE, state); }
 
+    public boolean isScreenRecordingMuted() { return flag(Constants.PREF_SCREEN_RECORDING_MUTED, false); }
 
-    // (SharedPreferencesManager_notification_customization) -----
-    // Notification customization constants
-    public static final String PREF_NOTIFICATION_PRESET = "notification_preset";
-    public static final String NOTIFICATION_PRESET_DEFAULT = "default"; // Default FadCam notification
-    public static final String NOTIFICATION_PRESET_SYSTEM_UPDATE =
-        "system_update"; // System update notification
-    public static final String NOTIFICATION_PRESET_DOWNLOADING = "downloading"; // Downloading notification
-    public static final String NOTIFICATION_PRESET_SYNCING = "syncing"; // Syncing notification
-    public static final String NOTIFICATION_PRESET_CUSTOM = "custom"; // User's custom text
+    public void setScreenRecordingMuted(boolean muted) { keep(Constants.PREF_SCREEN_RECORDING_MUTED, muted); }
 
-    // Custom notification text preferences
-    public static final String PREF_CUSTOM_NOTIFICATION_TITLE =
-        "custom_notification_title";
-    public static final String PREF_CUSTOM_NOTIFICATION_TEXT =
-        "custom_notification_text";
-    public static final String PREF_HIDE_NOTIFICATION_STOP_BUTTON =
-        "hide_notification_stop_button";
+    public String getScreenRecordingAudioSource() { return words(Constants.PREF_SCREEN_RECORDING_AUDIO_SOURCE, Constants.AUDIO_SOURCE_MIC); }
 
-    /**
-     * Gets the selected notification preset.
-     *
-     * @return The preset key, default is "default"
-     */
-    public String getNotificationPreset() {
-        // Play build: a recording never hides behind "System Update" / "Downloading" / a made-up title
-        // (Google Play's stalkerware rule; the same switch as the privacy black screen below).
-        if (BuildConfig.PLAY_BUILD) return NOTIFICATION_PRESET_DEFAULT;
-        return sharedPreferences.getString(
-            PREF_NOTIFICATION_PRESET,
-            NOTIFICATION_PRESET_DEFAULT
-        );
-    }
+    public void setScreenRecordingAudioSource(String audioSource) { keep(Constants.PREF_SCREEN_RECORDING_AUDIO_SOURCE, audioSource); }
 
-    /**
-     * Sets the notification preset.
-     *
-     * @param preset The preset key to use
-     */
-    public void setNotificationPreset(String preset) {
-        sharedPreferences
-            .edit()
-            .putString(PREF_NOTIFICATION_PRESET, preset)
-            .apply();
-    }
-
-    /**
-     * Gets the custom notification title if set by user.
-     *
-     * @return The custom title or null if not set
-     */
-    public String getCustomNotificationTitle() {
-        return sharedPreferences.getString(
-            PREF_CUSTOM_NOTIFICATION_TITLE,
-            null
-        );
-    }
-
-    /**
-     * Sets the custom notification title.
-     *
-     * @param title The custom title text
-     */
-    public void setCustomNotificationTitle(String title) {
-        sharedPreferences
-            .edit()
-            .putString(PREF_CUSTOM_NOTIFICATION_TITLE, title)
-            .apply();
-    }
-
-    /**
-     * Gets the custom notification text if set by user.
-     *
-     * @return The custom text or null if not set
-     */
-    public String getCustomNotificationText() {
-        return sharedPreferences.getString(PREF_CUSTOM_NOTIFICATION_TEXT, null);
-    }
-
-    /**
-     * Sets the custom notification text.
-     *
-     * @param text The custom notification text
-     */
-    public void setCustomNotificationText(String text) {
-        sharedPreferences
-            .edit()
-            .putString(PREF_CUSTOM_NOTIFICATION_TEXT, text)
-            .apply();
-    }
-
-    /**
-     * Checks if the stop button should be hidden in the notification.
-     *
-     * @return true if button should be hidden, false otherwise
-     */
-    public boolean isNotificationStopButtonHidden() {
-        if (BuildConfig.PLAY_BUILD) return false;
-        return sharedPreferences.getBoolean(
-            PREF_HIDE_NOTIFICATION_STOP_BUTTON,
-            false
-        );
-    }
-
-    /**
-     * Sets whether to hide the stop button in the notification.
-     *
-     * @param hide true to hide the button, false to show it
-     */
-    public void setNotificationStopButtonHidden(boolean hide) {
-        sharedPreferences
-            .edit()
-            .putBoolean(PREF_HIDE_NOTIFICATION_STOP_BUTTON, hide)
-            .apply();
-    }
-
-    /**
-     * Gets the notification title based on the selected preset or custom text.
-     *
-     * @return The notification title to display
-     */
-    public String getNotificationTitle() {
-        String preset = getNotificationPreset();
-
-        if (context == null) {
-            return null; // Return null if context is not available
-        }
-
-        switch (preset) {
-            case NOTIFICATION_PRESET_DEFAULT:
-                return null; // Use default from strings.xml
-            case NOTIFICATION_PRESET_SYSTEM_UPDATE:
-                return context.getString(
-                    R.string.notification_title_system_update
-                );
-            case NOTIFICATION_PRESET_DOWNLOADING:
-                return context.getString(
-                    R.string.notification_title_downloading
-                );
-            case NOTIFICATION_PRESET_SYNCING:
-                return context.getString(R.string.notification_title_syncing);
-            case NOTIFICATION_PRESET_CUSTOM:
-                String custom = getCustomNotificationTitle();
-                return (custom != null && !custom.isEmpty())
-                    ? custom
-                    : context.getString(
-                        R.string.notification_title_custom_default
-                    );
-            default:
-                return null; // Use default from strings.xml
-        }
-    }
-
-    /**
-     * Gets the notification channel name based on the selected preset
-     *
-     * @return The channel name to display
-     */
-    public String getNotificationChannelName() {
-        if (context == null) {
-            return null; // Return null if context is not available
-        }
-
-        String preset = getNotificationPreset();
-        switch (preset) {
-            case NOTIFICATION_PRESET_DEFAULT:
-                return null; // Use default app name + " Recording"
-            case NOTIFICATION_PRESET_SYSTEM_UPDATE:
-                return context.getString(
-                    R.string.notification_channel_system_updates
-                );
-            case NOTIFICATION_PRESET_DOWNLOADING:
-                return context.getString(
-                    R.string.notification_channel_downloads
-                );
-            case NOTIFICATION_PRESET_SYNCING:
-                return context.getString(
-                    R.string.notification_channel_data_sync
-                );
-            case NOTIFICATION_PRESET_CUSTOM:
-                String custom = getCustomNotificationTitle();
-                return (custom != null && !custom.isEmpty())
-                    ? custom
-                    : context.getString(R.string.notification_channel_generic);
-            default:
-                return null;
-        }
-    }
-
-    /**
-     * Gets the notification text based on the selected preset or custom text.
-     *
-     * @param isRecordingPaused Whether recording is currently paused
-     * @return The notification text to display
-     */
-    public String getNotificationText(boolean isRecordingPaused) {
-        if (context == null) {
-            return null; // Return null if context is not available
-        }
-
-        String preset = getNotificationPreset();
-        switch (preset) {
-            case NOTIFICATION_PRESET_DEFAULT:
-                return null; // Use default from strings.xml
-            case NOTIFICATION_PRESET_SYSTEM_UPDATE:
-                return isRecordingPaused
-                    ? context.getString(
-                        R.string.notification_text_system_update_paused
-                    )
-                    : context.getString(
-                        R.string.notification_text_system_update_progress
-                    );
-            case NOTIFICATION_PRESET_DOWNLOADING:
-                return isRecordingPaused
-                    ? context.getString(
-                        R.string.notification_text_downloading_paused
-                    )
-                    : context.getString(
-                        R.string.notification_text_downloading_progress
-                    );
-            case NOTIFICATION_PRESET_SYNCING:
-                return isRecordingPaused
-                    ? context.getString(
-                        R.string.notification_text_syncing_paused
-                    )
-                    : context.getString(
-                        R.string.notification_text_syncing_progress
-                    );
-            case NOTIFICATION_PRESET_CUSTOM:
-                String custom = getCustomNotificationText();
-                return (custom != null && !custom.isEmpty())
-                    ? custom
-                    : context.getString(
-                        R.string.notification_text_custom_default
-                    );
-            default:
-                return null; // Use default from strings.xml
-        }
-    }
-
-    // (SharedPreferencesManager_notification_customization) -----
-
-    /**
-     * Returns the video split size in bytes, based on the value in MB.
-     *
-     * @return Split size in bytes
-     */
-    public long getVideoSplitSizeBytes() {
-        int mb = getVideoSplitSizeMb();
-        return mb > 0 ? mb * 1024L * 1024L : 0L;
-    }
-
-
-    public static final String PREF_AUDIO_NOISE_SUPPRESSION =
-        "audio_noise_suppression";
-
-    public boolean isNoiseSuppressionEnabled() {
-        return sharedPreferences.getBoolean(
-            PREF_AUDIO_NOISE_SUPPRESSION,
-            false
-        );
-    }
-
-    public void setNoiseSuppressionEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(PREF_AUDIO_NOISE_SUPPRESSION, enabled)
-            .apply();
-    }
-
-    /**
-     * Returns the current video bitrate in bps, using custom or default as set in
-     * preferences.
-     */
-    public int getCurrentBitrate() {
-        if (sharedPreferences.getBoolean("bitrate_mode_custom", false)) {
-            return (
-                sharedPreferences.getInt("bitrate_custom_value", 16000) * 1000
-            ); // stored as kbps, use bps
-        } else {
-            // Estimate based on resolution and framerate
-            android.util.Size resolution = getCameraResolution();
-            int frameRate = getVideoFrameRate();
-            return com.fadcam.Utils.estimateBitrate(resolution, frameRate);
-        }
-    }
-
-    /**
-     * Gets the currently selected app icon key.
-     * This is used by the notification system to display the same icon as the launcher.
-     *
-     * @return Current app icon key (e.g., "default", "pakistan", "minimal", etc.)
-     */
-    public String getCurrentAppIcon() {
-        return sharedPreferences.getString(
-            Constants.PREF_APP_ICON,
-            Constants.APP_ICON_DEFAULT
-        );
-    }
-
-
-    /**
-     * Returns the mipmap resource ID corresponding to the currently selected app icon.
-     * Centralizes icon-key -> resource-ID mapping so callers (e.g., notifications) don't duplicate it.
-     */
-    public int getCurrentAppIconResId() {
-        String key = getCurrentAppIcon();
-        return getAppIconResId(key);
-    }
-
-    /**
-     * Maps an icon key to its mipmap resource ID.
-     * Falls back to the default launcher icon if an unknown key is provided.
-     */
-    public int getAppIconResId(String iconKey) {
-        if (
-            Constants.APP_ICON_BLACK.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_black;
-        if (
-            Constants.APP_ICON_MINIMAL.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_minimal;
-        if (
-            Constants.APP_ICON_ALTERNATIVE.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_2;
-        if (
-            Constants.APP_ICON_FADED.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_faded;
-        if (
-            Constants.APP_ICON_PAKISTAN.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_pakistan;
-        if (
-            Constants.APP_ICON_FADSECLAB.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_fadseclab;
-        if (
-            Constants.APP_ICON_NOOR.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_noor;
-        if (
-            Constants.APP_ICON_BAT.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_bat;
-        if (
-            Constants.APP_ICON_REDBINARY.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_redbinary;
-        if (
-            Constants.APP_ICON_NOTES.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_notes;
-        if (
-            Constants.APP_ICON_CALCULATOR.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_calculator;
-        if (
-            Constants.APP_ICON_CLOCK.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_clock;
-        if (
-            Constants.APP_ICON_WEATHER.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_weather;
-        if (
-            Constants.APP_ICON_FOOTBALL.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_football;
-        if (
-            Constants.APP_ICON_CAR.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_car;
-        if (
-            Constants.APP_ICON_JET.equals(iconKey)
-        ) return com.fadcam.R.mipmap.ic_launcher_jet;
-        // default or unknown
-        return com.fadcam.R.mipmap.ic_launcher;
-    }
-
-
-    /**
-     * Returns a human-readable display name for the currently selected app icon.
-     * Falls back to the default app name when unknown.
-     */
-    public String getAppIconDisplayName() {
-        if (context == null) return "";
-        String key = getCurrentAppIcon();
-        try {
-            if (Constants.APP_ICON_BLACK.equals(key)) return ""; // No name as requested
-            if (
-                Constants.APP_ICON_MINIMAL.equals(key)
-            ) return context.getString(R.string.app_icon_minimal);
-            if (
-                Constants.APP_ICON_ALTERNATIVE.equals(key)
-            ) return context.getString(R.string.app_icon_alternative);
-            if (Constants.APP_ICON_FADED.equals(key)) return context.getString(
-                R.string.app_icon_faded
-            );
-            if (
-                Constants.APP_ICON_PAKISTAN.equals(key)
-            ) return context.getString(R.string.app_icon_pakistan);
-            if (
-                Constants.APP_ICON_FADSECLAB.equals(key)
-            ) return context.getString(R.string.app_icon_fadseclab);
-            if (Constants.APP_ICON_NOOR.equals(key)) return context.getString(
-                R.string.app_icon_noor
-            );
-            if (Constants.APP_ICON_BAT.equals(key)) return context.getString(
-                R.string.app_icon_bat
-            );
-            if (
-                Constants.APP_ICON_REDBINARY.equals(key)
-            ) return context.getString(R.string.app_icon_redbinary);
-            if (Constants.APP_ICON_NOTES.equals(key)) return context.getString(
-                R.string.app_icon_notes
-            );
-            if (
-                Constants.APP_ICON_CALCULATOR.equals(key)
-            ) return context.getString(R.string.app_icon_calculator);
-            if (Constants.APP_ICON_CLOCK.equals(key)) return context.getString(
-                R.string.app_icon_clock
-            );
-            if (
-                Constants.APP_ICON_WEATHER.equals(key)
-            ) return context.getString(R.string.app_icon_weather);
-            if (
-                Constants.APP_ICON_FOOTBALL.equals(key)
-            ) return context.getString(R.string.app_icon_football);
-            if (Constants.APP_ICON_CAR.equals(key)) return context.getString(
-                R.string.app_icon_car
-            );
-            if (Constants.APP_ICON_JET.equals(key)) return context.getString(
-                R.string.app_icon_jet
-            );
-        } catch (Exception ignored) {}
-        // Default app label
-        try {
-            return context.getString(R.string.app_name);
-        } catch (Exception e) {
-            return "";
-        }
-    }
-    
-    /**
-     * Check if auto update checking is enabled
-     * @param context The context to access SharedPreferences
-     * @return true if auto update check is enabled, false otherwise
-     */
-    /** Off until it is turned on: PRIVACY.md says nothing leaves the phone unasked. */
-    public static boolean isAutoUpdateCheckEnabled(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
-        return prefs.getBoolean(PREF_AUTO_UPDATE_CHECK, false);
-    }
-
-    // -------------- FadRec (Screen Recording) Preferences Start --------------
-
-    /**
-     * Gets the current screen recording audio source preference.
-     * @return Audio source string (mic or none)
-     */
-    public String getScreenRecordingAudioSource() {
-        return sharedPreferences.getString(
-            Constants.PREF_SCREEN_RECORDING_AUDIO_SOURCE,
-            Constants.AUDIO_SOURCE_MIC // Default to microphone
-        );
-    }
-
-    /**
-     * Sets the screen recording audio source preference.
-     * @param audioSource Audio source string (mic or none)
-     */
-    public void setScreenRecordingAudioSource(String audioSource) {
-        sharedPreferences
-            .edit()
-            .putString(Constants.PREF_SCREEN_RECORDING_AUDIO_SOURCE, audioSource)
-            .apply();
-    }
-
-    /**
-     * Gets the screen recording resolution from preferences.
-     * Falls back to device screen size if not set.
-     */
-    public android.util.Size getScreenRecordingResolution() {
-        String saved = sharedPreferences.getString(Constants.PREF_SCREEN_RECORDING_RESOLUTION, null);
+    /** The size chosen, else this screen's own, always the long side first. */
+    public Size getScreenRecordingResolution() {
+        String saved = words(Constants.PREF_SCREEN_RECORDING_RESOLUTION, null);
         if (saved != null) {
             try {
-                String[] parts = saved.split("x");
-                return new android.util.Size(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
-            } catch (Exception e) {
-                // fall through to default
-            }
+                String[] side = saved.split("x");
+                return new Size(Integer.parseInt(side[0]), Integer.parseInt(side[1]));
+            } catch (NumberFormatException | ArrayIndexOutOfBoundsException ignored) { }      // no size: as if never chosen
         }
-        // Nothing picked yet: the whole screen as it is, with nothing black and nothing cut off.
-        android.view.WindowManager wm = (android.view.WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
-        if (wm != null) {
-            android.graphics.Point p = new android.graphics.Point();
-            wm.getDefaultDisplay().getRealSize(p);
-            if (p.x > 0 && p.y > 0) return new android.util.Size(Math.max(p.x, p.y), Math.min(p.x, p.y));
-        }
-        return new android.util.Size(
-            Constants.DEFAULT_SCREEN_RECORDING_WIDTH,
-            Constants.DEFAULT_SCREEN_RECORDING_HEIGHT
-        );
+        WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
+        Point p = new Point();
+        if (wm != null) wm.getDefaultDisplay().getRealSize(p);
+        return p.x > 0 && p.y > 0 ? new Size(Math.max(p.x, p.y), Math.min(p.x, p.y))
+                : new Size(Constants.DEFAULT_SCREEN_RECORDING_WIDTH, Constants.DEFAULT_SCREEN_RECORDING_HEIGHT);
     }
 
-    /**
-     * Sets the screen recording resolution preference.
-     */
+    /** Whoever picks another size gets films without black bars; whoever had one keeps the bars they had. */
     public void setScreenRecordingResolution(int width, int height) {
         String now = width + "x" + height;
         SharedPreferences.Editor e = sharedPreferences.edit().putString(Constants.PREF_SCREEN_RECORDING_RESOLUTION, now);
-        // A size picked from now on fills its film; one picked before there was a choice stays as it was until then.
-        if (!sharedPreferences.contains(SCREEN_FILM_FILL)
-                && !now.equals(sharedPreferences.getString(Constants.PREF_SCREEN_RECORDING_RESOLUTION, null))) {
+        if (!sharedPreferences.contains(SCREEN_FILM_FILL) && !now.equals(words(Constants.PREF_SCREEN_RECORDING_RESOLUTION, null))) {
             e.putBoolean(SCREEN_FILM_FILL, true);
         }
         e.apply();
@@ -2247,634 +654,133 @@ public class SharedPreferencesManager {
 
     public static final String SCREEN_FILM_FILL = "screen_film_fill";
 
-    /** A film of another shape than the screen: true cuts off what does not fit, false shows it all with black around it. */
+    /** Fill the film's shape and cut the rest, or keep all of the screen with bars. */
     public boolean isScreenFilmFill() {
-        return sharedPreferences.getBoolean(SCREEN_FILM_FILL,
-                !sharedPreferences.contains(Constants.PREF_SCREEN_RECORDING_RESOLUTION));
+        return flag(SCREEN_FILM_FILL, !sharedPreferences.contains(Constants.PREF_SCREEN_RECORDING_RESOLUTION));
     }
 
-    public void setScreenFilmFill(boolean fill) {
-        sharedPreferences.edit().putBoolean(SCREEN_FILM_FILL, fill).apply();
-    }
+    public void setScreenFilmFill(boolean fill) { keep(SCREEN_FILM_FILL, fill); }
 
-    /**
-     * Whether screen recording auto-pauses while the floating menu is expanded
-     * and resumes when it is closed.
-     */
-    public boolean isMenuAutoPauseEnabled() {
-        return sharedPreferences.getBoolean("fadrec_menu_auto_pause", true);
-    }
+    public int getScreenRecordingFrameRate() { return number(Constants.PREF_SCREEN_RECORDING_FPS, Constants.DEFAULT_SCREEN_RECORDING_FPS); }
 
-    public void setMenuAutoPauseEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean("fadrec_menu_auto_pause", enabled).apply();
-    }
+    public void setScreenRecordingFrameRate(int fps) { keep(Constants.PREF_SCREEN_RECORDING_FPS, fps); }
 
-    /**
-     * Whether the floating overlay button tints to indicate recording (red)
-     * and paused (orange) states.
-     */
-    public boolean isFloatingButtonTintEnabled() {
-        return sharedPreferences.getBoolean("fadrec_button_state_tint", true);
-    }
-
-    public void setFloatingButtonTintEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean("fadrec_button_state_tint", enabled).apply();
-    }
-
-    /**
-     * Gets the screen recording frame rate from preferences.
-     */
-    public int getScreenRecordingFrameRate() {
-        return sharedPreferences.getInt(
-            Constants.PREF_SCREEN_RECORDING_FPS,
-            Constants.DEFAULT_SCREEN_RECORDING_FPS
-        );
-    }
-
-    /**
-     * Sets the screen recording frame rate preference.
-     */
-    public void setScreenRecordingFrameRate(int fps) {
-        sharedPreferences.edit()
-            .putInt(Constants.PREF_SCREEN_RECORDING_FPS, fps)
-            .apply();
-    }
-
-    /**
-     * Gets the screen recording bitrate from preferences.
-     */
+    /** 0 is Auto. */
     public int getScreenRecordingBitrate() {
-        return sharedPreferences.getInt(
-            Constants.PREF_SCREEN_RECORDING_BITRATE,
-            Constants.DEFAULT_SCREEN_RECORDING_BITRATE
-        );
+        return number(Constants.PREF_SCREEN_RECORDING_BITRATE, Constants.DEFAULT_SCREEN_RECORDING_BITRATE);
     }
 
-    /**
-     * Sets the screen recording bitrate preference.
-     */
-    public void setScreenRecordingBitrate(int bitrate) {
-        sharedPreferences.edit()
-            .putInt(Constants.PREF_SCREEN_RECORDING_BITRATE, bitrate)
-            .apply();
-    }
+    public void setScreenRecordingBitrate(int bitrate) { keep(Constants.PREF_SCREEN_RECORDING_BITRATE, bitrate); }
 
-    /**
-     * Gets the screen recording orientation.
-     */
-    public String getScreenRecordingOrientation() {
-        return sharedPreferences.getString(
-            Constants.PREF_SCREEN_RECORDING_ORIENTATION,
-            "auto"
-        );
-    }
+    /** "auto" goes by how the phone is held. */
+    public String getScreenRecordingOrientation() { return words(Constants.PREF_SCREEN_RECORDING_ORIENTATION, "auto"); }
 
-    /**
-     * Sets the screen recording orientation.
-     */
-    public void setScreenRecordingOrientation(String orientation) {
-        sharedPreferences.edit()
-            .putString(Constants.PREF_SCREEN_RECORDING_ORIENTATION, orientation)
-            .apply();
-    }
+    public void setScreenRecordingOrientation(String orientation) { keep(Constants.PREF_SCREEN_RECORDING_ORIENTATION, orientation); }
 
-    /**
-     * Gets the elapsed time labels visibility preference for screen recording.
-     * @return true to show labels (d/h/m/s), false to hide
-     */
-    public boolean isScreenRecordingElapsedTimeLabelsVisible() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_SCREEN_RECORDING_ELAPSED_TIME_LABELS,
-            true // Default to showing labels
-        );
-    }
+    public boolean isFloatingControlsEnabled() { return flag(Constants.PREF_FLOATING_CONTROLS_ENABLED, false); }
 
-    /**
-     * Sets the elapsed time labels visibility preference for screen recording.
-     * @param visible true to show labels, false to hide
-     */
-    public void setScreenRecordingElapsedTimeLabelsVisible(boolean visible) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_SCREEN_RECORDING_ELAPSED_TIME_LABELS, visible)
-            .apply();
-    }
+    public void setFloatingControlsEnabled(boolean enabled) { keep(Constants.PREF_FLOATING_CONTROLS_ENABLED, enabled); }
 
-    /**
-     * Checks if watermark is enabled for screen recordings.
-     * @return true if watermark is enabled
-     */
-    public boolean isScreenRecordingWatermarkEnabled() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_SCREEN_RECORDING_WATERMARK_ENABLED,
-            false // Default to disabled
-        );
-    }
+    public boolean isMenuAutoPauseEnabled() { return flag("fadrec_menu_auto_pause", true); }
 
-    /**
-     * Sets the watermark enabled state for screen recordings.
-     * @param enabled true to enable watermark
-     */
-    public void setScreenRecordingWatermarkEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_SCREEN_RECORDING_WATERMARK_ENABLED, enabled)
-            .apply();
-    }
+    public void setMenuAutoPauseEnabled(boolean enabled) { keep("fadrec_menu_auto_pause", enabled); }
 
-    /**
-     * Checks if screen recording is currently in progress.
-     * @return true if screen recording is in progress
-     */
-    public boolean isScreenRecordingInProgress() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_IS_SCREEN_RECORDING_IN_PROGRESS,
-            false
-        );
-    }
+    public boolean isFloatingButtonTintEnabled() { return flag("fadrec_button_state_tint", true); }
 
-    /**
-     * Sets the screen recording in progress state.
-     * @param inProgress true if screen recording is in progress
-     */
-    public void setScreenRecordingInProgress(boolean inProgress) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_IS_SCREEN_RECORDING_IN_PROGRESS, inProgress)
-            .apply();
-    }
+    public void setFloatingButtonTintEnabled(boolean enabled) { keep("fadrec_button_state_tint", enabled); }
 
-    /**
-     * Gets the screen recording state.
-     * @return State string (NONE, IN_PROGRESS, PAUSED)
-     */
-    public String getScreenRecordingState() {
-        return sharedPreferences.getString(
-            Constants.PREF_SCREEN_RECORDING_STATE,
-            "NONE" // Default to NONE
-        );
-    }
+    // ---- filming by itself, and Detect
 
-    /**
-     * Sets the screen recording state.
-     * @param state State string (NONE, IN_PROGRESS, PAUSED)
-     */
-    public void setScreenRecordingState(String state) {
-        sharedPreferences
-            .edit()
-            .putString(Constants.PREF_SCREEN_RECORDING_STATE, state)
-            .apply();
-        FLog.d("SharedPrefs", "Screen recording state changed to: " + state);
-    }
+    public boolean isMotionModeEnabled() { return flag(Constants.PREF_MOTION_MODE_ENABLED, false); }
 
-    /**
-     * Returns whether FadRec recording is currently muted.
-     */
-    public boolean isScreenRecordingMuted() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_SCREEN_RECORDING_MUTED,
-            false
-        );
-    }
+    public void setMotionModeEnabled(boolean enabled) { keep(Constants.PREF_MOTION_MODE_ENABLED, enabled); }
 
-    /**
-     * Persists FadRec recording muted state.
-     */
-    public void setScreenRecordingMuted(boolean muted) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_SCREEN_RECORDING_MUTED, muted)
-            .apply();
-    }
+    public boolean isSoundTriggerEnabled() { return flag("capture_sound_trigger", false); }
 
-    /**
-     * Gets the current recording mode (FadCam or FadRec).
-     * @return Current mode string (MODE_FADCAM or MODE_FADREC)
-     */
-    public String getCurrentRecordingMode() {
-        return sharedPreferences.getString(
-            "current_recording_mode",
-            Constants.MODE_FADCAM // Default to FadCam
-        );
-    }
+    public void setSoundTriggerEnabled(boolean enabled) { keep("capture_sound_trigger", enabled); }
 
-    /**
-     * Sets the current recording mode.
-     * @param mode Mode string (MODE_FADCAM or MODE_FADREC)
-     */
-    public void setCurrentRecordingMode(String mode) {
-        sharedPreferences
-            .edit()
-            .putString("current_recording_mode", mode)
-            .apply();
-        FLog.d("SharedPrefs", "Recording mode changed to: " + mode);
-    }
+    public String getMotionTriggerMode() { return words(Constants.PREF_MOTION_TRIGGER_MODE, "any_motion"); }
 
-    // -------------- Motion Lab (Advanced) Preferences Start --------------
-    public boolean isMotionModeEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_MOTION_MODE_ENABLED, false);
-    }
+    public void setMotionTriggerMode(String mode) { keep(Constants.PREF_MOTION_TRIGGER_MODE, mode); }
 
-    public void setMotionModeEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_MOTION_MODE_ENABLED, enabled).apply();
-    }
+    public int getMotionSensitivity() { return number(Constants.PREF_MOTION_SENSITIVITY, 80); }
 
-    /** "When to record: on sound" (SHELL-51); motion triggering is {@link #isMotionModeEnabled}. */
-    public boolean isSoundTriggerEnabled() {
-        return sharedPreferences.getBoolean("capture_sound_trigger", false);
-    }
-
-    public void setSoundTriggerEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean("capture_sound_trigger", enabled).apply();
-    }
-
-    /** Two cameras at once: the front camera has the big picture. */
-    public boolean isDualFrontMain() {
-        return "FRONT".equals(sharedPreferences.getString(Constants.PREF_DUAL_CAMERA_PRIMARY, "BACK"));
-    }
-
-    /** Front and back saved as two files, to arrange as layers in Studio (FOLD-1). */
-    public boolean isDualTwoFiles() {
-        return sharedPreferences.getBoolean("dualcam_two_files", false);
-    }
-
-    public void setDualTwoFiles(boolean twoFiles) {
-        sharedPreferences.edit().putBoolean("dualcam_two_files", twoFiles).apply();
-    }
-
-    public String getMotionTriggerMode() {
-        return sharedPreferences.getString(Constants.PREF_MOTION_TRIGGER_MODE, "any_motion");
-    }
-
-    public void setMotionTriggerMode(String mode) {
-        sharedPreferences.edit().putString(Constants.PREF_MOTION_TRIGGER_MODE, mode).apply();
-    }
-
-    public int getMotionSensitivity() {
-        return sharedPreferences.getInt(Constants.PREF_MOTION_SENSITIVITY, 80);
-    }
-
-    public void setMotionSensitivity(int value) {
-        sharedPreferences.edit().putInt(Constants.PREF_MOTION_SENSITIVITY, Math.max(0, Math.min(100, value))).apply();
-    }
+    public void setMotionSensitivity(int value) { keep(Constants.PREF_MOTION_SENSITIVITY, Math.max(0, Math.min(100, value))); }
 
     public int getMotionAnalysisFps() {
-        int fps = sharedPreferences.getInt(Constants.PREF_MOTION_ANALYSIS_FPS, 6);
-        return fps <= 0 ? 6 : fps;
+        int fps = number(Constants.PREF_MOTION_ANALYSIS_FPS, 6);
+        return fps > 0 ? fps : 6;
     }
 
-    public void setMotionAnalysisFps(int fps) {
-        sharedPreferences.edit().putInt(Constants.PREF_MOTION_ANALYSIS_FPS, Math.max(1, fps)).apply();
+    public void setMotionAnalysisFps(int fps) { keep(Constants.PREF_MOTION_ANALYSIS_FPS, Math.max(1, fps)); }
+
+    public int getMotionDebounceMs() { return number(Constants.PREF_MOTION_DEBOUNCE_MS, 220); }
+
+    public void setMotionDebounceMs(int debounceMs) { keep(Constants.PREF_MOTION_DEBOUNCE_MS, Math.max(0, debounceMs)); }
+
+    public int getMotionPostRollMs() { return number(Constants.PREF_MOTION_POST_ROLL_MS, 10000); }
+
+    public void setMotionPostRollMs(int postRollMs) { keep(Constants.PREF_MOTION_POST_ROLL_MS, Math.max(0, postRollMs)); }
+
+    public int getMotionPreRollSeconds() { return number(Constants.PREF_MOTION_PRE_ROLL_SECONDS, 2); }
+
+    public void setMotionPreRollSeconds(int seconds) { keep(Constants.PREF_MOTION_PRE_ROLL_SECONDS, Math.max(0, seconds)); }
+
+    public boolean isMotionAutoTorchEnabled() { return flag(Constants.PREF_MOTION_AUTO_TORCH_ENABLED, false); }
+
+    public void setMotionAutoTorchEnabled(boolean enabled) { keep(Constants.PREF_MOTION_AUTO_TORCH_ENABLED, enabled); }
+
+    public boolean isMotionDebugUiActive() { return flag(Constants.PREF_MOTION_DEBUG_UI_ACTIVE, false); }
+
+    public void setMotionDebugUiActive(boolean active) { keep(Constants.PREF_MOTION_DEBUG_UI_ACTIVE, active); }
+
+    public boolean isDigitalForensicsEnabled() { return flag(Constants.PREF_DF_ENABLED, false); }
+
+    public void setDigitalForensicsEnabled(boolean enabled) { keep(Constants.PREF_DF_ENABLED, enabled); }
+
+    public boolean isDfEventPersonEnabled() { return flag(Constants.PREF_DF_EVENT_PERSON, true); }
+
+    public void setDfEventPersonEnabled(boolean enabled) { keep(Constants.PREF_DF_EVENT_PERSON, enabled); }
+
+    public boolean isDfEventVehicleEnabled() { return flag(Constants.PREF_DF_EVENT_VEHICLE, true); }
+
+    public void setDfEventVehicleEnabled(boolean enabled) { keep(Constants.PREF_DF_EVENT_VEHICLE, enabled); }
+
+    public boolean isDfEventPetEnabled() { return flag(Constants.PREF_DF_EVENT_PET, true); }
+
+    public void setDfEventPetEnabled(boolean enabled) { keep(Constants.PREF_DF_EVENT_PET, enabled); }
+
+    public boolean isDfDangerousObjectEnabled() { return flag(Constants.PREF_DF_EVENT_DANGEROUS_OBJECT, true); }
+
+    public void setDfDangerousObjectEnabled(boolean enabled) { keep(Constants.PREF_DF_EVENT_DANGEROUS_OBJECT, enabled); }
+
+    public boolean isDfOverlayEnabled() { return flag(Constants.PREF_DF_OVERLAY_ENABLED, false); }
+
+    public void setDfOverlayEnabled(boolean enabled) { keep(Constants.PREF_DF_OVERLAY_ENABLED, enabled); }
+
+    public boolean isDfDailySummaryEnabled() { return flag(Constants.PREF_DF_DAILY_SUMMARY_ENABLED, false); }
+
+    public void setDfDailySummaryEnabled(boolean enabled) { keep(Constants.PREF_DF_DAILY_SUMMARY_ENABLED, enabled); }
+
+    public boolean isDfHeatmapEnabled() { return flag(Constants.PREF_DF_HEATMAP_ENABLED, false); }
+
+    public void setDfHeatmapEnabled(boolean enabled) { keep(Constants.PREF_DF_HEATMAP_ENABLED, enabled); }
+
+    public boolean isDfEvidenceCollectionEnabled() { return flag(Constants.PREF_DF_EVIDENCE_ENABLED, true); }
+
+    public void setDfEvidenceCollectionEnabled(boolean enabled) { keep(Constants.PREF_DF_EVIDENCE_ENABLED, enabled); }
+
+    private static String scope(String s) { return "people".equals(s) || "objects".equals(s) ? s : "both"; }
+
+    public String getDfCaptureScope() { return scope(words(Constants.PREF_DF_CAPTURE_SCOPE, "both")); }
+
+    public void setDfCaptureScope(String scope) { keep(Constants.PREF_DF_CAPTURE_SCOPE, scope(scope)); }
+
+    // ---- the remote
+
+    public RemoteStreamManager.StreamingMode getStreamingMode() {
+        return one("pref_streaming_mode", RemoteStreamManager.StreamingMode.STREAM_AND_SAVE);
     }
 
-    public int getMotionDebounceMs() {
-        return sharedPreferences.getInt(Constants.PREF_MOTION_DEBOUNCE_MS, 220);
-    }
-
-    public void setMotionDebounceMs(int debounceMs) {
-        sharedPreferences.edit().putInt(Constants.PREF_MOTION_DEBOUNCE_MS, Math.max(0, debounceMs)).apply();
-    }
-
-    public int getMotionPostRollMs() {
-        return sharedPreferences.getInt(Constants.PREF_MOTION_POST_ROLL_MS, 10000);
-    }
-
-    public void setMotionPostRollMs(int postRollMs) {
-        sharedPreferences.edit().putInt(Constants.PREF_MOTION_POST_ROLL_MS, Math.max(0, postRollMs)).apply();
-    }
-
-    public int getMotionPreRollSeconds() {
-        return sharedPreferences.getInt(Constants.PREF_MOTION_PRE_ROLL_SECONDS, 2);
-    }
-
-    public void setMotionPreRollSeconds(int seconds) {
-        sharedPreferences.edit().putInt(Constants.PREF_MOTION_PRE_ROLL_SECONDS, Math.max(0, seconds)).apply();
-    }
-
-    public String getMotionZonesJson() {
-        return sharedPreferences.getString(Constants.PREF_MOTION_ZONES_JSON, "{}");
-    }
-
-    public void setMotionZonesJson(String zonesJson) {
-        sharedPreferences.edit().putString(Constants.PREF_MOTION_ZONES_JSON, zonesJson == null ? "{}" : zonesJson).apply();
-    }
-
-    public boolean isMotionAutoTorchEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_MOTION_AUTO_TORCH_ENABLED, false);
-    }
-
-    public void setMotionAutoTorchEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_MOTION_AUTO_TORCH_ENABLED, enabled).apply();
-    }
-
-    public boolean isMotionDebugUiActive() {
-        return sharedPreferences.getBoolean(Constants.PREF_MOTION_DEBUG_UI_ACTIVE, false);
-    }
-
-    public void setMotionDebugUiActive(boolean active) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_MOTION_DEBUG_UI_ACTIVE, active).apply();
-    }
-    // -------------- Motion Lab (Advanced) Preferences End --------------
-
-    // -------------- Digital Forensics (Advanced) Preferences Start --------------
-    public boolean isDigitalForensicsEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_DF_ENABLED, false);
-    }
-
-    public void setDigitalForensicsEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_DF_ENABLED, enabled).apply();
-    }
-
-    public boolean isDfEventPersonEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_DF_EVENT_PERSON, true);
-    }
-
-    public void setDfEventPersonEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_DF_EVENT_PERSON, enabled).apply();
-    }
-
-    public boolean isDfEventVehicleEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_DF_EVENT_VEHICLE, true);
-    }
-
-    public void setDfEventVehicleEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_DF_EVENT_VEHICLE, enabled).apply();
-    }
-
-    public boolean isDfEventPetEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_DF_EVENT_PET, true);
-    }
-
-    public void setDfEventPetEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_DF_EVENT_PET, enabled).apply();
-    }
-
-    public boolean isDfDangerousObjectEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_DF_EVENT_DANGEROUS_OBJECT, true);
-    }
-
-    public void setDfDangerousObjectEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_DF_EVENT_DANGEROUS_OBJECT, enabled).apply();
-    }
-
-    public boolean isDfOverlayEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_DF_OVERLAY_ENABLED, false);
-    }
-
-    public void setDfOverlayEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_DF_OVERLAY_ENABLED, enabled).apply();
-    }
-
-    public boolean isDfDailySummaryEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_DF_DAILY_SUMMARY_ENABLED, false);
-    }
-
-    public void setDfDailySummaryEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_DF_DAILY_SUMMARY_ENABLED, enabled).apply();
-    }
-
-    public boolean isDfHeatmapEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_DF_HEATMAP_ENABLED, false);
-    }
-
-    public void setDfHeatmapEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_DF_HEATMAP_ENABLED, enabled).apply();
-    }
-
-    public boolean isDfEvidenceCollectionEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_DF_EVIDENCE_ENABLED, true);
-    }
-
-    public void setDfEvidenceCollectionEnabled(boolean enabled) {
-        sharedPreferences.edit().putBoolean(Constants.PREF_DF_EVIDENCE_ENABLED, enabled).apply();
-    }
-
-    public String getDfCaptureScope() {
-        String value = sharedPreferences.getString(Constants.PREF_DF_CAPTURE_SCOPE, "both");
-        if ("people".equals(value) || "objects".equals(value) || "both".equals(value)) {
-            return value;
-        }
-        return "both";
-    }
-
-    public void setDfCaptureScope(String scope) {
-        String normalized;
-        if ("people".equals(scope) || "objects".equals(scope) || "both".equals(scope)) {
-            normalized = scope;
-        } else {
-            normalized = "both";
-        }
-        sharedPreferences.edit().putString(Constants.PREF_DF_CAPTURE_SCOPE, normalized).apply();
-    }
-    // -------------- Digital Forensics (Advanced) Preferences End --------------
-
-    /**
-     * Gets whether floating controls (assistive touch) is enabled for FadRec.
-     * @return true if floating controls enabled, false otherwise
-     */
-    public boolean isFloatingControlsEnabled() {
-        return sharedPreferences.getBoolean(
-            Constants.PREF_FLOATING_CONTROLS_ENABLED,
-            false // Default: disabled
-        );
-    }
-
-    /**
-     * Sets whether floating controls (assistive touch) is enabled for FadRec.
-     * @param enabled true to enable, false to disable
-     */
-    public void setFloatingControlsEnabled(boolean enabled) {
-        sharedPreferences
-            .edit()
-            .putBoolean(Constants.PREF_FLOATING_CONTROLS_ENABLED, enabled)
-            .apply();
-        FLog.d("SharedPrefs", "Floating controls enabled: " + enabled);
-    }
-
-    // -------------- FadRec (Screen Recording) Preferences End --------------
-
-    // -------------- Fadex Notification Preferences Start --------------
-    private static final String PREF_NOTIFICATION_HISTORY = "fadex_notification_history";
-    private static final long NOTIFICATION_CACHE_DURATION_MS = 30 * 24 * 60 * 60 * 1000L; // 30 days
-
-    /**
-     * Get all cached notifications from SharedPreferences
-     * Automatically cleans up notifications older than 30 days
-     *
-     * @return Notification history as JSON string array, or empty array if none exist
-     */
-    public String getNotificationHistory() {
-        try {
-            String cached = sharedPreferences.getString(PREF_NOTIFICATION_HISTORY, "[]");
-            // Parse and clean in JS, or optionally do cleanup here if needed
-            return cached;
-        } catch (Exception e) {
-            FLog.e("SharedPrefs", "Error getting notification history", e);
-            return "[]";
-        }
-    }
-
-    /**
-     * Save notification history to SharedPreferences
-     * Called by JS bridge to persist notifications
-     *
-     * @param historyJson JSON array string of notifications
-     */
-    public void saveNotificationHistory(String historyJson) {
-        try {
-            sharedPreferences
-                .edit()
-                .putString(PREF_NOTIFICATION_HISTORY, historyJson)
-                .apply();
-            FLog.d("SharedPrefs", "Notification history saved");
-        } catch (Exception e) {
-            FLog.e("SharedPrefs", "Error saving notification history", e);
-        }
-    }
-
-    /**
-     * Clear all notifications
-     */
-    public void clearNotificationHistory() {
-        sharedPreferences
-            .edit()
-            .remove(PREF_NOTIFICATION_HISTORY)
-            .apply();
-        FLog.d("SharedPrefs", "Notification history cleared");
-    }
-
-    /**
-     * Get unread notification count
-     * Simple count - actual filtering done by JS which has the history
-     *
-     * @return Last known unread count
-     */
-    public int getNotificationUnreadCount() {
-        return sharedPreferences.getInt("fadex_unread_count", 0);
-    }
-
-    /**
-     * Save unread notification count
-     * Updated by JS bridge when notifications are marked as read
-     *
-     * @param count Unread count
-     */
-    public void setNotificationUnreadCount(int count) {
-        sharedPreferences
-            .edit()
-            .putInt("fadex_unread_count", Math.max(0, count))
-            .apply();
-    }
-
-    // -------------- Fadex Notification Preferences End --------------
-
-    // -------------- Generic Boolean Preferences (for new features badges) ------
-
-    /**
-     * Generic method to get a boolean preference value by key.
-     * Used for storing arbitrary boolean preferences like feature badge status.
-     *
-     * @param key Preference key
-     * @param defaultValue Default value if key doesn't exist
-     * @return Boolean value
-     */
-    public boolean getBoolean(String key, boolean defaultValue) {
-        return sharedPreferences.getBoolean(key, defaultValue);
-    }
-
-    /**
-     * Generic method to set a boolean preference value by key.
-     * Used for storing arbitrary boolean preferences like feature badge status.
-     *
-     * @param key Preference key
-     * @param value Value to store
-     */
-    public void putBoolean(String key, boolean value) {
-        sharedPreferences
-            .edit()
-            .putBoolean(key, value)
-            .apply();
-    }
-
-    // -------------- Generic Boolean Preferences End ------
-
-    // ── Dual Camera (PiP) Preferences ──────────────────────────────────────
-
-    /**
-     * Returns {@code true} if the user has enabled dual-camera (PiP) recording mode.
-     * Default: {@code false}.
-     */
-    public boolean isDualCameraModeEnabled() {
-        return sharedPreferences.getBoolean(Constants.PREF_DUAL_CAMERA_ENABLED, false);
-    }
-
-    /**
-     * Enables or disables dual-camera (PiP) recording mode.
-     */
-    public void setDualCameraModeEnabled(boolean enabled) {
-        sharedPreferences.edit()
-                .putBoolean(Constants.PREF_DUAL_CAMERA_ENABLED, enabled)
-                .apply();
-    }
-
-    /**
-     * Reads all dual-camera PiP configuration preferences and returns a
-     * {@link com.fadcam.dualcam.DualCameraConfig}.
-     */
-    public com.fadcam.dualcam.DualCameraConfig getDualCameraConfig() {
-        com.fadcam.dualcam.DualCameraConfig.PipPosition pos;
-        try {
-            pos = com.fadcam.dualcam.DualCameraConfig.PipPosition.valueOf(
-                    sharedPreferences.getString(Constants.PREF_DUAL_CAMERA_PIP_POSITION, "BOTTOM_RIGHT"));
-        } catch (IllegalArgumentException e) {
-            pos = com.fadcam.dualcam.DualCameraConfig.PipPosition.BOTTOM_RIGHT;
-        }
-
-        com.fadcam.dualcam.DualCameraConfig.PipSize size;
-        try {
-            size = com.fadcam.dualcam.DualCameraConfig.PipSize.valueOf(
-                    sharedPreferences.getString(Constants.PREF_DUAL_CAMERA_PIP_SIZE, "MEDIUM"));
-        } catch (IllegalArgumentException e) {
-            size = com.fadcam.dualcam.DualCameraConfig.PipSize.MEDIUM;
-        }
-
-        com.fadcam.dualcam.DualCameraConfig.PrimaryCamera primary;
-        try {
-            primary = com.fadcam.dualcam.DualCameraConfig.PrimaryCamera.valueOf(
-                    sharedPreferences.getString(Constants.PREF_DUAL_CAMERA_PRIMARY, "BACK"));
-        } catch (IllegalArgumentException e) {
-            primary = com.fadcam.dualcam.DualCameraConfig.PrimaryCamera.BACK;
-        }
-
-        boolean border = sharedPreferences.getBoolean(Constants.PREF_DUAL_CAMERA_SHOW_BORDER, true);
-        boolean rounded = sharedPreferences.getBoolean(Constants.PREF_DUAL_CAMERA_ROUND_CORNERS, true);
-        int marginDp = sharedPreferences.getInt(Constants.PREF_DUAL_CAMERA_PIP_MARGIN_DP, 12);
-
-        return new com.fadcam.dualcam.DualCameraConfig.Builder()
-                .pipPosition(pos)
-                .pipSize(size)
-                .primaryCamera(primary)
-                .showPipBorder(border)
-                .roundPipCorners(rounded)
-                .pipMarginDp(marginDp)
-                .build();
-    }
-
-    /**
-     * Persists dual-camera PiP configuration to SharedPreferences.
-     *
-     * @param config The configuration to save. Must not be {@code null}.
-     */
-    public void saveDualCameraConfig(@androidx.annotation.NonNull com.fadcam.dualcam.DualCameraConfig config) {
-        sharedPreferences.edit()
-                .putString(Constants.PREF_DUAL_CAMERA_PIP_POSITION, config.getPipPosition().name())
-                .putString(Constants.PREF_DUAL_CAMERA_PIP_SIZE, config.getPipSize().name())
-                .putString(Constants.PREF_DUAL_CAMERA_PRIMARY, config.getPrimaryCamera().name())
-                .putBoolean(Constants.PREF_DUAL_CAMERA_SHOW_BORDER, config.isShowPipBorder())
-                .putBoolean(Constants.PREF_DUAL_CAMERA_ROUND_CORNERS, config.isRoundPipCorners())
-                .putInt(Constants.PREF_DUAL_CAMERA_PIP_MARGIN_DP, config.getPipMarginDp())
-                .apply();
-    }
-
-    // ── End Dual Camera Preferences ────────────────────────────────────────
+    public void setStreamingMode(RemoteStreamManager.StreamingMode mode) { keep("pref_streaming_mode", mode.name()); }
 }

@@ -1,0 +1,1725 @@
+ask «new» getAppIconDisplayName()  = Joy Creator Beta
+ask «new» getAppIconResId(String) <alternative> = ic_launcher_2
+ask «new» getAppIconResId(String) <bat> = ic_launcher_bat
+ask «new» getAppIconResId(String) <black> = ic_launcher_black
+ask «new» getAppIconResId(String) <calculator> = ic_launcher_calculator
+ask «new» getAppIconResId(String) <car> = ic_launcher_car
+ask «new» getAppIconResId(String) <clock> = ic_launcher_clock
+ask «new» getAppIconResId(String) <default> = ic_launcher
+ask «new» getAppIconResId(String) <faded> = ic_launcher_faded
+ask «new» getAppIconResId(String) <fadseclab> = ic_launcher_fadseclab
+ask «new» getAppIconResId(String) <football> = ic_launcher_football
+ask «new» getAppIconResId(String) <jet> = ic_launcher_jet
+ask «new» getAppIconResId(String) <minimal> = ic_launcher_minimal
+ask «new» getAppIconResId(String) <noor> = ic_launcher_noor
+ask «new» getAppIconResId(String) <notes> = ic_launcher_notes
+ask «new» getAppIconResId(String) <pakistan> = ic_launcher_pakistan
+ask «new» getAppIconResId(String) <redbinary> = ic_launcher_redbinary
+ask «new» getAppIconResId(String) <weather> = ic_launcher_weather
+ask «new» getAppIconResId(String) <zz> = ic_launcher
+ask «new» getAudioBitrate()  = 192000
+ask «new» getAudioInputDeviceName()  = null
+ask «new» getAudioInputDeviceType()  = -1
+ask «new» getAudioInputSource()  = phone_mic
+ask «new» getAudioSamplingRate()  = 48000
+ask «new» getBackgroundPlaybackTimerSeconds()  = 0
+ask «new» getBatteryCapacityMah()  = 5000
+ask «new» getBatteryWarningThreshold()  = 20
+ask «new» getBoolean(String boolean) <null><false> = false
+ask «new» getBoolean(String boolean) <null><true> = true
+ask «new» getBoolean(String boolean) <><false> = false
+ask «new» getBoolean(String boolean) <><true> = true
+ask «new» getBoolean(String boolean) <zz><false> = false
+ask «new» getBoolean(String boolean) <zz><true> = true
+ask «new» getBoolean(String boolean) <people><false> = false
+ask «new» getBoolean(String boolean) <people><true> = true
+ask «new» getBoolean(String boolean) <landscape><false> = false
+ask «new» getBoolean(String boolean) <landscape><true> = true
+ask «new» getCameraResolution()  = 1920x1080
+ask «new» getCameraSelection()  = BACK
+ask «new» getClockCardColor()  = #111114
+ask «new» getCurrentAppIcon()  = default
+ask «new» getCurrentAppIconResId()  = ic_launcher
+ask «new» getCurrentBitrate()  = 7776000
+ask «new» getCurrentRecordingMode()  = FADCAM
+ask «new» getCustomNotificationText()  = null
+ask «new» getCustomNotificationTitle()  = null
+ask «new» getCustomStorageUri()  = null
+ask «new» getDfCaptureScope()  = both
+ask «new» getDualCameraConfig()  = BOTTOM_RIGHT MEDIUM BACK true true 12
+ask «new» getExposureCompensationMax()  = 12
+ask «new» getExposureCompensationMin()  = -12
+ask «new» getExposureCompensationStep()  = 0.33
+ask «new» getFaditorOrphanAnchorPolicy()  = ask
+ask «new» getFailedPhysicalCameraIds()  = []
+ask «new» getLanguage()  = en
+ask «new» getLong(String long) <null><-1> = -1
+ask «new» getLong(String long) <null><0> = 0
+ask «new» getLong(String long) <null><700> = 700
+ask «new» getLong(String long) <null><5000000000> = 5000000000
+ask «new» getLong(String long) <><-1> = -1
+ask «new» getLong(String long) <><0> = 0
+ask «new» getLong(String long) <><700> = 700
+ask «new» getLong(String long) <><5000000000> = 5000000000
+ask «new» getLong(String long) <zz><-1> = -1
+ask «new» getLong(String long) <zz><0> = 0
+ask «new» getLong(String long) <zz><700> = 700
+ask «new» getLong(String long) <zz><5000000000> = 5000000000
+ask «new» getLong(String long) <people><-1> = -1
+ask «new» getLong(String long) <people><0> = 0
+ask «new» getLong(String long) <people><700> = 700
+ask «new» getLong(String long) <people><5000000000> = 5000000000
+ask «new» getLong(String long) <landscape><-1> = -1
+ask «new» getLong(String long) <landscape><0> = 0
+ask «new» getLong(String long) <landscape><700> = 700
+ask «new» getLong(String long) <landscape><5000000000> = 5000000000
+ask «new» getMotionAnalysisFps()  = 6
+ask «new» getMotionDebounceMs()  = 220
+ask «new» getMotionPostRollMs()  = 10000
+ask «new» getMotionPreRollSeconds()  = 2
+ask «new» getMotionSensitivity()  = 80
+ask «new» getMotionTriggerMode()  = any_motion
+ask «new» getMotionZonesJson()  = {}
+ask «new» getNotificationChannelName()  = null
+ask «new» getNotificationHistory()  = []
+ask «new» getNotificationPreset()  = default
+ask «new» getNotificationText(boolean) <false> = null
+ask «new» getNotificationText(boolean) <true> = null
+ask «new» getNotificationTitle()  = null
+ask «new» getNotificationUnreadCount()  = 0
+ask «new» getOpenedVideoUris()  = []
+ask «new» getPlayerControlsTimeoutSeconds()  = 5
+ask «new» getPlayerSeekSeconds()  = 10
+ask «new» getQuickSpeed()  = 2.0
+ask «new» getSavedAfMode()  = 3
+ask «new» getSavedExposureCompensation()  = 0
+ask «new» getSavedPlaybackPositionMs(String) <null> = 0
+ask «new» getSavedPlaybackPositionMs(String) <> = 0
+ask «new» getSavedPlaybackPositionMs(String) <zz> = 0
+ask «new» getSavedPlaybackPositionMs(String) <people> = 0
+ask «new» getSavedPlaybackPositionMs(String) <landscape> = 0
+ask «new» getSavedPlaybackPositionMsByFilename(String) <null> = 0
+ask «new» getSavedPlaybackPositionMsByFilename(String) <> = 0
+ask «new» getSavedPlaybackPositionMsByFilename(String) <zz> = 0
+ask «new» getSavedPlaybackPositionMsByFilename(String) <people> = 0
+ask «new» getSavedPlaybackPositionMsByFilename(String) <landscape> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <null><null> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <null><> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <null><zz> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <null><people> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <null><landscape> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <><null> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <><> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <><zz> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <><people> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <><landscape> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><null> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><zz> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><people> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><landscape> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <people><null> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <people><> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <people><zz> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <people><people> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <people><landscape> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <landscape><null> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <landscape><> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <landscape><zz> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <landscape><people> = 0
+ask «new» getSavedPlaybackPositionMsWithFilenameFallback(String String) <landscape><landscape> = 0
+ask «new» getScreenRecordingAudioSource()  = microphone
+ask «new» getScreenRecordingBitrate()  = 8000000
+ask «new» getScreenRecordingFrameRate()  = 30
+ask «new» getScreenRecordingOrientation()  = auto
+ask «new» getScreenRecordingResolution()  = 2280x1080
+ask «new» getScreenRecordingState()  = NONE
+ask «new» getSelectedBackCameraId()  = 0
+ask «new» getSelectedPhysicalCameraId()  = null
+ask «new» getSpecificPanX(CameraType) <null> = 0.0
+ask «new» getSpecificPanX(CameraType) <FRONT> = 0.0
+ask «new» getSpecificPanX(CameraType) <BACK> = 0.0
+ask «new» getSpecificPanX(CameraType) <DUAL_PIP> = 0.0
+ask «new» getSpecificPanY(CameraType) <null> = 0.0
+ask «new» getSpecificPanY(CameraType) <FRONT> = 0.0
+ask «new» getSpecificPanY(CameraType) <BACK> = 0.0
+ask «new» getSpecificPanY(CameraType) <DUAL_PIP> = 0.0
+ask «new» getSpecificVideoFrameRate(CameraType) <null> = 30
+ask «new» getSpecificVideoFrameRate(CameraType) <FRONT> = 30
+ask «new» getSpecificVideoFrameRate(CameraType) <BACK> = 30
+ask «new» getSpecificVideoFrameRate(CameraType) <DUAL_PIP> = 30
+ask «new» getSpecificZoomRatio(CameraType) <null> = 1.0
+ask «new» getSpecificZoomRatio(CameraType) <FRONT> = 1.0
+ask «new» getSpecificZoomRatio(CameraType) <BACK> = 1.0
+ask «new» getSpecificZoomRatio(CameraType) <DUAL_PIP> = 1.0
+ask «new» getStorageMode()  = internal
+ask «new» getStreamingMode()  = STREAM_AND_SAVE
+ask «new» getStudioRippleCheckChoice()  = ASK
+ask «new» getTimezoneFormat()  = gmt_only
+ask «new» getTrashAutoDeleteMinutes()  = 43200
+ask «new» getVideoCodec()  = HEVC
+ask «new» getVideoFrameRate()  = 30
+ask «new» getVideoOrientation()  = portrait
+ask «new» getVideoSplitSizeBytes()  = 2147483648
+ask «new» getVideoSplitSizeMb()  = 2048
+ask «new» getWatermarkCustomText()  = 
+ask «new» getWatermarkLocationFormat()  = coordinates
+ask «new» getWatermarkOption()  = no_watermark
+ask «new» getWatermarkUpdateInterval()  = 5000
+ask «new» isAccuracyEnabled()  = false
+ask «new» isAeLockedSaved()  = false
+ask «new» isAltitudeEnabled()  = false
+ask «new» isAppLockEnabled()  = false
+ask «new» isAppLockSessionUnlocked()  = false
+ask «new» isAudioWaveformEnabled()  = true
+ask «new» isAutoUpdateCheckEnabled(Context) <context> = false
+ask «new» isBackgroundPlaybackEnabled()  = false
+ask «new» isCloakRecentsEnabled()  = false
+ask «new» isCompassEnabled()  = false
+ask «new» isDebugLoggingEnabled()  = false
+ask «new» isDfDailySummaryEnabled()  = false
+ask «new» isDfDangerousObjectEnabled()  = true
+ask «new» isDfEventPersonEnabled()  = true
+ask «new» isDfEventPetEnabled()  = true
+ask «new» isDfEventVehicleEnabled()  = true
+ask «new» isDfEvidenceCollectionEnabled()  = true
+ask «new» isDfHeatmapEnabled()  = false
+ask «new» isDfOverlayEnabled()  = false
+ask «new» isDigitalForensicsEnabled()  = false
+ask «new» isDualCameraModeEnabled()  = false
+ask «new» isDualFrontMain()  = false
+ask «new» isDualTwoFiles()  = false
+ask «new» isFaditorAskToTranscribeEnabled()  = true
+ask «new» isFaditorSafeZoneOverlayEnabled()  = false
+ask «new» isFloatingButtonTintEnabled()  = true
+ask «new» isFloatingControlsEnabled()  = false
+ask «new» isFrontVideoMirrorEnabled()  = false
+ask «new» isFullscreenTapToFocusEnabled()  = true
+ask «new» isHideThumbnailsEnabled()  = false
+ask «new» isLabHideThumbnailsEnabled()  = false
+ask «new» isLocalisationEnabled()  = false
+ask «new» isLocationEmbeddingEnabled()  = false
+ask «new» isMenuAutoPauseEnabled()  = true
+ask «new» isMotionAutoTorchEnabled()  = false
+ask «new» isMotionDebugUiActive()  = false
+ask «new» isMotionModeEnabled()  = false
+ask «new» isNetworkWarningShown()  = false
+ask «new» isNoiseEnabled()  = false
+ask «new» isNoiseSuppressionEnabled()  = false
+ask «new» isNotificationStopButtonHidden()  = false
+ask «new» isOrientationLandscape()  = false
+ask «new» isPlaybackMuted()  = false
+ask «new» isPlayerKeepScreenOn()  = true
+ask «new» isPreviewEnabled()  = true
+ask «new» isPreviewQuickActionsAlwaysVisible()  = true
+ask «new» isPrivacyBlackLongPressEnabled()  = true
+ask «new» isPrivacyBlackModeEnabled()  = false
+ask «new» isPrivacyBlackSwipeUpEnabled()  = true
+ask «new» isPrivacyBlackTripleTapEnabled()  = true
+ask «new» isRecordAudioEnabled()  = true
+ask «new» isRecordingInProgress()  = false
+ask «new» isScreenFilmFill()  = true
+ask «new» isScreenRecordingElapsedTimeLabelsVisible()  = true
+ask «new» isScreenRecordingInProgress()  = false
+ask «new» isScreenRecordingMuted()  = false
+ask «new» isScreenRecordingWatermarkEnabled()  = false
+ask «new» isShowOnboarding()  = true
+ask «new» isSoundTriggerEnabled()  = false
+ask «new» isSpeedEnabled()  = false
+ask «new» isTimezoneEnabled()  = false
+ask «new» isUtmEnabled()  = false
+ask «new» isVideoCodecExist()  = false
+ask «new» isVideoSplittingEnabled()  = false
+ask «new» isWeatherEnabled()  = false
+ask «app_theme AMOLED, clock_card_color #123456» getClockCardColor()  = #424242
+ask «app_theme amoled, clock_card_color #123456» getClockCardColor()  = #424242
+ask «app_theme Faded Night, clock_card_color #123456» getClockCardColor()  = #424242
+ask «app_theme Crimson Bloom, clock_card_color #123456» getClockCardColor()  = #F44336
+ask «app_theme Premium Gold, clock_card_color #123456» getClockCardColor()  = #FFD700
+ask «app_theme Silent Forest, clock_card_color #123456» getClockCardColor()  = #26A69A
+ask «app_theme Shadow Alloy, clock_card_color #123456» getClockCardColor()  = #A5A9AB
+ask «app_theme Pookie Pink, clock_card_color #123456» getClockCardColor()  = #F06292
+ask «app_theme Snow Veil, clock_card_color #123456» getClockCardColor()  = #E0E0E0
+ask «app_theme zz, clock_card_color #123456» getClockCardColor()  = #123456
+ask «app_icon alternative» getAppIconDisplayName()  = Camera
+ask «app_icon alternative» getCurrentAppIcon()  = alternative
+ask «app_icon alternative» getCurrentAppIconResId()  = ic_launcher_2
+ask «app_icon bat» getAppIconDisplayName()  = Joy Creator
+ask «app_icon bat» getCurrentAppIcon()  = bat
+ask «app_icon bat» getCurrentAppIconResId()  = ic_launcher_bat
+ask «app_icon black» getAppIconDisplayName()  = 
+ask «app_icon black» getCurrentAppIcon()  = black
+ask «app_icon black» getCurrentAppIconResId()  = ic_launcher_black
+ask «app_icon calculator» getAppIconDisplayName()  = Calculator
+ask «app_icon calculator» getCurrentAppIcon()  = calculator
+ask «app_icon calculator» getCurrentAppIconResId()  = ic_launcher_calculator
+ask «app_icon car» getAppIconDisplayName()  = ClutchX
+ask «app_icon car» getCurrentAppIcon()  = car
+ask «app_icon car» getCurrentAppIconResId()  = ic_launcher_car
+ask «app_icon clock» getAppIconDisplayName()  = Clock
+ask «app_icon clock» getCurrentAppIcon()  = clock
+ask «app_icon clock» getCurrentAppIconResId()  = ic_launcher_clock
+ask «app_icon faded» getAppIconDisplayName()  = 0xFF0000
+ask «app_icon faded» getCurrentAppIcon()  = faded
+ask «app_icon faded» getCurrentAppIconResId()  = ic_launcher_faded
+ask «app_icon fadseclab» getAppIconDisplayName()  = FadSec Lab
+ask «app_icon fadseclab» getCurrentAppIcon()  = fadseclab
+ask «app_icon fadseclab» getCurrentAppIconResId()  = ic_launcher_fadseclab
+ask «app_icon football» getAppIconDisplayName()  = FootballX 2024
+ask «app_icon football» getCurrentAppIcon()  = football
+ask «app_icon football» getCurrentAppIconResId()  = ic_launcher_football
+ask «app_icon jet» getAppIconDisplayName()  = JF-17: ThunderX
+ask «app_icon jet» getCurrentAppIcon()  = jet
+ask «app_icon jet» getCurrentAppIconResId()  = ic_launcher_jet
+ask «app_icon minimal» getAppIconDisplayName()  = Minimal
+ask «app_icon minimal» getCurrentAppIcon()  = minimal
+ask «app_icon minimal» getCurrentAppIconResId()  = ic_launcher_minimal
+ask «app_icon noor» getAppIconDisplayName()  = Noor
+ask «app_icon noor» getCurrentAppIcon()  = noor
+ask «app_icon noor» getCurrentAppIconResId()  = ic_launcher_noor
+ask «app_icon notes» getAppIconDisplayName()  = Notes
+ask «app_icon notes» getCurrentAppIcon()  = notes
+ask «app_icon notes» getCurrentAppIconResId()  = ic_launcher_notes
+ask «app_icon pakistan» getAppIconDisplayName()  = Joy Creator
+ask «app_icon pakistan» getCurrentAppIcon()  = pakistan
+ask «app_icon pakistan» getCurrentAppIconResId()  = ic_launcher_pakistan
+ask «app_icon redbinary» getAppIconDisplayName()  = $ ~/r00t
+ask «app_icon redbinary» getCurrentAppIcon()  = redbinary
+ask «app_icon redbinary» getCurrentAppIconResId()  = ic_launcher_redbinary
+ask «app_icon weather» getAppIconDisplayName()  = Weather
+ask «app_icon weather» getCurrentAppIcon()  = weather
+ask «app_icon weather» getCurrentAppIconResId()  = ic_launcher_weather
+ask «app_icon zz» getCurrentAppIcon()  = zz
+ask «notification_preset default, custom_notification_title , custom_notification_text » getCustomNotificationText()  = 
+ask «notification_preset default, custom_notification_title , custom_notification_text » getCustomNotificationTitle()  = 
+ask «notification_preset default, custom_notification_title My title, custom_notification_text My words» getCustomNotificationText()  = My words
+ask «notification_preset default, custom_notification_title My title, custom_notification_text My words» getCustomNotificationTitle()  = My title
+ask «notification_preset system_update» getNotificationChannelName()  = System Updates
+ask «notification_preset system_update» getNotificationPreset()  = system_update
+ask «notification_preset system_update» getNotificationText(boolean) <false> = Update in progress
+ask «notification_preset system_update» getNotificationText(boolean) <true> = Update paused
+ask «notification_preset system_update» getNotificationTitle()  = System Update
+ask «notification_preset system_update, custom_notification_title , custom_notification_text » getCustomNotificationText()  = 
+ask «notification_preset system_update, custom_notification_title , custom_notification_text » getCustomNotificationTitle()  = 
+ask «notification_preset system_update, custom_notification_title , custom_notification_text » getNotificationChannelName()  = System Updates
+ask «notification_preset system_update, custom_notification_title , custom_notification_text » getNotificationPreset()  = system_update
+ask «notification_preset system_update, custom_notification_title , custom_notification_text » getNotificationText(boolean) <false> = Update in progress
+ask «notification_preset system_update, custom_notification_title , custom_notification_text » getNotificationText(boolean) <true> = Update paused
+ask «notification_preset system_update, custom_notification_title , custom_notification_text » getNotificationTitle()  = System Update
+ask «notification_preset system_update, custom_notification_title My title, custom_notification_text My words» getCustomNotificationText()  = My words
+ask «notification_preset system_update, custom_notification_title My title, custom_notification_text My words» getCustomNotificationTitle()  = My title
+ask «notification_preset system_update, custom_notification_title My title, custom_notification_text My words» getNotificationChannelName()  = System Updates
+ask «notification_preset system_update, custom_notification_title My title, custom_notification_text My words» getNotificationPreset()  = system_update
+ask «notification_preset system_update, custom_notification_title My title, custom_notification_text My words» getNotificationText(boolean) <false> = Update in progress
+ask «notification_preset system_update, custom_notification_title My title, custom_notification_text My words» getNotificationText(boolean) <true> = Update paused
+ask «notification_preset system_update, custom_notification_title My title, custom_notification_text My words» getNotificationTitle()  = System Update
+ask «notification_preset downloading» getNotificationChannelName()  = Downloads
+ask «notification_preset downloading» getNotificationPreset()  = downloading
+ask «notification_preset downloading» getNotificationText(boolean) <false> = Download in progress
+ask «notification_preset downloading» getNotificationText(boolean) <true> = Download paused
+ask «notification_preset downloading» getNotificationTitle()  = Downloading
+ask «notification_preset downloading, custom_notification_title , custom_notification_text » getCustomNotificationText()  = 
+ask «notification_preset downloading, custom_notification_title , custom_notification_text » getCustomNotificationTitle()  = 
+ask «notification_preset downloading, custom_notification_title , custom_notification_text » getNotificationChannelName()  = Downloads
+ask «notification_preset downloading, custom_notification_title , custom_notification_text » getNotificationPreset()  = downloading
+ask «notification_preset downloading, custom_notification_title , custom_notification_text » getNotificationText(boolean) <false> = Download in progress
+ask «notification_preset downloading, custom_notification_title , custom_notification_text » getNotificationText(boolean) <true> = Download paused
+ask «notification_preset downloading, custom_notification_title , custom_notification_text » getNotificationTitle()  = Downloading
+ask «notification_preset downloading, custom_notification_title My title, custom_notification_text My words» getCustomNotificationText()  = My words
+ask «notification_preset downloading, custom_notification_title My title, custom_notification_text My words» getCustomNotificationTitle()  = My title
+ask «notification_preset downloading, custom_notification_title My title, custom_notification_text My words» getNotificationChannelName()  = Downloads
+ask «notification_preset downloading, custom_notification_title My title, custom_notification_text My words» getNotificationPreset()  = downloading
+ask «notification_preset downloading, custom_notification_title My title, custom_notification_text My words» getNotificationText(boolean) <false> = Download in progress
+ask «notification_preset downloading, custom_notification_title My title, custom_notification_text My words» getNotificationText(boolean) <true> = Download paused
+ask «notification_preset downloading, custom_notification_title My title, custom_notification_text My words» getNotificationTitle()  = Downloading
+ask «notification_preset syncing» getNotificationChannelName()  = Data Sync
+ask «notification_preset syncing» getNotificationPreset()  = syncing
+ask «notification_preset syncing» getNotificationText(boolean) <false> = Sync in progress
+ask «notification_preset syncing» getNotificationText(boolean) <true> = Sync paused
+ask «notification_preset syncing» getNotificationTitle()  = Syncing Data
+ask «notification_preset syncing, custom_notification_title , custom_notification_text » getCustomNotificationText()  = 
+ask «notification_preset syncing, custom_notification_title , custom_notification_text » getCustomNotificationTitle()  = 
+ask «notification_preset syncing, custom_notification_title , custom_notification_text » getNotificationChannelName()  = Data Sync
+ask «notification_preset syncing, custom_notification_title , custom_notification_text » getNotificationPreset()  = syncing
+ask «notification_preset syncing, custom_notification_title , custom_notification_text » getNotificationText(boolean) <false> = Sync in progress
+ask «notification_preset syncing, custom_notification_title , custom_notification_text » getNotificationText(boolean) <true> = Sync paused
+ask «notification_preset syncing, custom_notification_title , custom_notification_text » getNotificationTitle()  = Syncing Data
+ask «notification_preset syncing, custom_notification_title My title, custom_notification_text My words» getCustomNotificationText()  = My words
+ask «notification_preset syncing, custom_notification_title My title, custom_notification_text My words» getCustomNotificationTitle()  = My title
+ask «notification_preset syncing, custom_notification_title My title, custom_notification_text My words» getNotificationChannelName()  = Data Sync
+ask «notification_preset syncing, custom_notification_title My title, custom_notification_text My words» getNotificationPreset()  = syncing
+ask «notification_preset syncing, custom_notification_title My title, custom_notification_text My words» getNotificationText(boolean) <false> = Sync in progress
+ask «notification_preset syncing, custom_notification_title My title, custom_notification_text My words» getNotificationText(boolean) <true> = Sync paused
+ask «notification_preset syncing, custom_notification_title My title, custom_notification_text My words» getNotificationTitle()  = Syncing Data
+ask «notification_preset custom» getNotificationChannelName()  = Notification Service
+ask «notification_preset custom» getNotificationPreset()  = custom
+ask «notification_preset custom» getNotificationText(boolean) <false> = Process running
+ask «notification_preset custom» getNotificationText(boolean) <true> = Process running
+ask «notification_preset custom» getNotificationTitle()  = Notification
+ask «notification_preset custom, custom_notification_title , custom_notification_text » getCustomNotificationText()  = 
+ask «notification_preset custom, custom_notification_title , custom_notification_text » getCustomNotificationTitle()  = 
+ask «notification_preset custom, custom_notification_title , custom_notification_text » getNotificationChannelName()  = Notification Service
+ask «notification_preset custom, custom_notification_title , custom_notification_text » getNotificationPreset()  = custom
+ask «notification_preset custom, custom_notification_title , custom_notification_text » getNotificationText(boolean) <false> = Process running
+ask «notification_preset custom, custom_notification_title , custom_notification_text » getNotificationText(boolean) <true> = Process running
+ask «notification_preset custom, custom_notification_title , custom_notification_text » getNotificationTitle()  = Notification
+ask «notification_preset custom, custom_notification_title My title, custom_notification_text My words» getCustomNotificationText()  = My words
+ask «notification_preset custom, custom_notification_title My title, custom_notification_text My words» getCustomNotificationTitle()  = My title
+ask «notification_preset custom, custom_notification_title My title, custom_notification_text My words» getNotificationChannelName()  = My title
+ask «notification_preset custom, custom_notification_title My title, custom_notification_text My words» getNotificationPreset()  = custom
+ask «notification_preset custom, custom_notification_title My title, custom_notification_text My words» getNotificationText(boolean) <false> = My words
+ask «notification_preset custom, custom_notification_title My title, custom_notification_text My words» getNotificationText(boolean) <true> = My words
+ask «notification_preset custom, custom_notification_title My title, custom_notification_text My words» getNotificationTitle()  = My title
+ask «notification_preset zz» getNotificationPreset()  = zz
+ask «notification_preset zz, custom_notification_title , custom_notification_text » getCustomNotificationText()  = 
+ask «notification_preset zz, custom_notification_title , custom_notification_text » getCustomNotificationTitle()  = 
+ask «notification_preset zz, custom_notification_title , custom_notification_text » getNotificationPreset()  = zz
+ask «notification_preset zz, custom_notification_title My title, custom_notification_text My words» getCustomNotificationText()  = My words
+ask «notification_preset zz, custom_notification_title My title, custom_notification_text My words» getCustomNotificationTitle()  = My title
+ask «notification_preset zz, custom_notification_title My title, custom_notification_text My words» getNotificationPreset()  = zz
+ask «video_codec AVC» getVideoCodec()  = AVC
+ask «video_codec AVC» isVideoCodecExist()  = true
+ask «video_codec HEVC» isVideoCodecExist()  = true
+ask «video_codec zz» getVideoCodec()  = ! IllegalArgumentException
+ask «video_codec zz» isVideoCodecExist()  = true
+ask «camera_selection FRONT» getCameraSelection()  = FRONT
+ask «camera_selection DUAL_PIP» getCameraSelection()  = DUAL_PIP
+ask «screen_recording_resolution 1280x720» getScreenRecordingResolution()  = 1280x720
+ask «screen_recording_resolution 1280x720» isScreenFilmFill()  = false
+ask «screen_recording_resolution zz» isScreenFilmFill()  = false
+ask «screen_recording_resolution 5» isScreenFilmFill()  = false
+ask «screen_recording_resolution 10xab» isScreenFilmFill()  = false
+ask «screen_recording_resolution » isScreenFilmFill()  = false
+ask «screen_recording_resolution 1x2x3» getScreenRecordingResolution()  = 1x2
+ask «screen_recording_resolution 1x2x3» isScreenFilmFill()  = false
+ask «pref_df_capture_scope people» getDfCaptureScope()  = people
+ask «pref_df_capture_scope objects» getDfCaptureScope()  = objects
+ask «watermark_location_format city_country» getWatermarkLocationFormat()  = address | watermark_location_format := String address
+ask «watermark_location_format address» getWatermarkLocationFormat()  = address
+ask «watermark_location_format zz» getWatermarkLocationFormat()  = zz
+ask «pref_motion_analysis_fps 1» getMotionAnalysisFps()  = 1
+ask «pref_motion_analysis_fps 40» getMotionAnalysisFps()  = 40
+ask «dual_camera_pip_position TOP_LEFT, dual_camera_pip_size SMALL, dual_camera_primary FRONT, dual_camera_show_border false, dual_camera_round_corners false, dual_camera_pip_margin_dp 3» getDualCameraConfig()  = TOP_LEFT SMALL FRONT false false 3
+ask «dual_camera_pip_position TOP_LEFT, dual_camera_pip_size SMALL, dual_camera_primary FRONT, dual_camera_show_border false, dual_camera_round_corners false, dual_camera_pip_margin_dp 3» isDualFrontMain()  = true
+ask «video_frame_rate 24» getCurrentBitrate()  = 6220800
+ask «video_frame_rate 24» getSpecificVideoFrameRate(CameraType) <null> = 24 | video_frame_rate_back := Integer 24
+ask «video_frame_rate 24» getSpecificVideoFrameRate(CameraType) <FRONT> = 24 | video_frame_rate_front := Integer 24
+ask «video_frame_rate 24» getSpecificVideoFrameRate(CameraType) <BACK> = 24 | video_frame_rate_back := Integer 24
+ask «video_frame_rate 24» getSpecificVideoFrameRate(CameraType) <DUAL_PIP> = 24 | video_frame_rate_back := Integer 24
+ask «video_frame_rate 24» getVideoFrameRate()  = 24
+ask «video_frame_rate 24, video_frame_rate_back 60» getCurrentBitrate()  = 15552000
+ask «video_frame_rate 24, video_frame_rate_back 60» getSpecificVideoFrameRate(CameraType) <null> = 60
+ask «video_frame_rate 24, video_frame_rate_back 60» getSpecificVideoFrameRate(CameraType) <FRONT> = 24 | video_frame_rate_front := Integer 24
+ask «video_frame_rate 24, video_frame_rate_back 60» getSpecificVideoFrameRate(CameraType) <BACK> = 60
+ask «video_frame_rate 24, video_frame_rate_back 60» getSpecificVideoFrameRate(CameraType) <DUAL_PIP> = 60
+ask «video_frame_rate 24, video_frame_rate_back 60» getVideoFrameRate()  = 60
+ask «video_frame_rate_front 15, zoom_ratio_front 2.0, zoom_ratio_back 3.0» getSpecificVideoFrameRate(CameraType) <FRONT> = 15
+ask «video_frame_rate_front 15, zoom_ratio_front 2.0, zoom_ratio_back 3.0» getSpecificZoomRatio(CameraType) <null> = 3.0
+ask «video_frame_rate_front 15, zoom_ratio_front 2.0, zoom_ratio_back 3.0» getSpecificZoomRatio(CameraType) <FRONT> = 2.0
+ask «video_frame_rate_front 15, zoom_ratio_front 2.0, zoom_ratio_back 3.0» getSpecificZoomRatio(CameraType) <BACK> = 3.0
+ask «video_frame_rate_front 15, zoom_ratio_front 2.0, zoom_ratio_back 3.0» getSpecificZoomRatio(CameraType) <DUAL_PIP> = 3.0
+ask «selected_back_camera_id 77» getSelectedBackCameraId()  = 77
+ask «bitrate_mode_custom true» getCurrentBitrate()  = 16000000
+ask «bitrate_mode_custom true, bitrate_custom_value 9000» getCurrentBitrate()  = 9000000
+ask «video_resolution_width 3840, video_resolution_height 2160» getCameraResolution()  = 3840x2160
+ask «video_resolution_width 3840, video_resolution_height 2160» getCurrentBitrate()  = 31104000
+ask «screen_film_fill false» isScreenFilmFill()  = false
+ask «applock_session_unlocked true» isAppLockSessionUnlocked()  = true
+ask «video_split_size_mb 0» getVideoSplitSizeBytes()  = 0
+ask «video_split_size_mb 0» getVideoSplitSizeMb()  = 0
+ask «video_split_size_mb -4» getVideoSplitSizeBytes()  = 0
+ask «video_split_size_mb -4» getVideoSplitSizeMb()  = -4
+ask «failed_physical_camera_ids [3, 4], opened_video_uris [a, b]» getFailedPhysicalCameraIds()  = [3, 4]
+ask «failed_physical_camera_ids [3, 4], opened_video_uris [a, b]» getOpenedVideoUris()  = [a, b]
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMs(String) <zz> = 700
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMs(String) <people> = -2
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMsByFilename(String) <people> = 900
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMsWithFilenameFallback(String String) <null><people> = 900
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMsWithFilenameFallback(String String) <><people> = 900
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><null> = 700
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><> = 700
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><zz> = 700
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><people> = 700
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><landscape> = 700
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMsWithFilenameFallback(String String) <people><people> = 900
+ask «video_pos_zz 700, video_pos_fn_people 900, video_pos_people -2» getSavedPlaybackPositionMsWithFilenameFallback(String String) <landscape><people> = 900
+ask «pref_record_audio yes, audio_bitrate loud, watermark_option 4» getAudioBitrate()  = ! ClassCastException
+ask «pref_record_audio yes, audio_bitrate loud, watermark_option 4» getWatermarkOption()  = ! ClassCastException
+ask «pref_record_audio yes, audio_bitrate loud, watermark_option 4» isRecordAudioEnabled()  = ! ClassCastException
+tell addOpenedVideoUri(String) <null> = null
+tell+ addOpenedVideoUri(String) <null> = null
+tell addOpenedVideoUri(String) <> = null
+tell+ addOpenedVideoUri(String) <> = null
+tell addOpenedVideoUri(String) <zz> = null | opened_video_uris := Set [zz]
+tell+ addOpenedVideoUri(String) <zz> = null
+tell addOpenedVideoUri(String) <people> = null | opened_video_uris := Set [people]
+tell+ addOpenedVideoUri(String) <people> = null | opened_video_uris := Set [people, zz]
+tell addOpenedVideoUri(String) <landscape> = null | opened_video_uris := Set [landscape]
+tell+ addOpenedVideoUri(String) <landscape> = null | opened_video_uris := Set [landscape, zz]
+tell clearNotificationHistory()  = null
+tell+ clearNotificationHistory()  = null
+tell clearOpenedVideoUris()  = null
+tell+ clearOpenedVideoUris()  = null | opened_video_uris away
+tell putBoolean(String boolean) <null><false> = null | null := Boolean false
+tell+ putBoolean(String boolean) <null><false> = null | null := Boolean false
+tell putBoolean(String boolean) <null><true> = null | null := Boolean true
+tell+ putBoolean(String boolean) <null><true> = null | null := Boolean true
+tell putBoolean(String boolean) <><false> = null |  := Boolean false
+tell+ putBoolean(String boolean) <><false> = null |  := Boolean false
+tell putBoolean(String boolean) <><true> = null |  := Boolean true
+tell+ putBoolean(String boolean) <><true> = null |  := Boolean true
+tell putBoolean(String boolean) <zz><false> = null | zz := Boolean false
+tell+ putBoolean(String boolean) <zz><false> = null | zz := Boolean false
+tell putBoolean(String boolean) <zz><true> = null | zz := Boolean true
+tell+ putBoolean(String boolean) <zz><true> = null | zz := Boolean true
+tell putBoolean(String boolean) <people><false> = null | people := Boolean false
+tell+ putBoolean(String boolean) <people><false> = null | people := Boolean false
+tell putBoolean(String boolean) <people><true> = null | people := Boolean true
+tell+ putBoolean(String boolean) <people><true> = null | people := Boolean true
+tell putBoolean(String boolean) <landscape><false> = null | landscape := Boolean false
+tell+ putBoolean(String boolean) <landscape><false> = null | landscape := Boolean false
+tell putBoolean(String boolean) <landscape><true> = null | landscape := Boolean true
+tell+ putBoolean(String boolean) <landscape><true> = null | landscape := Boolean true
+tell putLong(String long) <null><-1> = null | null := Long -1
+tell+ putLong(String long) <null><-1> = null | null := Long -1
+tell putLong(String long) <null><0> = null | null := Long 0
+tell+ putLong(String long) <null><0> = null | null := Long 0
+tell putLong(String long) <null><700> = null | null := Long 700
+tell+ putLong(String long) <null><700> = null | null := Long 700
+tell putLong(String long) <null><5000000000> = null | null := Long 5000000000
+tell+ putLong(String long) <null><5000000000> = null | null := Long 5000000000
+tell putLong(String long) <><-1> = null |  := Long -1
+tell+ putLong(String long) <><-1> = null |  := Long -1
+tell putLong(String long) <><0> = null |  := Long 0
+tell+ putLong(String long) <><0> = null |  := Long 0
+tell putLong(String long) <><700> = null |  := Long 700
+tell+ putLong(String long) <><700> = null |  := Long 700
+tell putLong(String long) <><5000000000> = null |  := Long 5000000000
+tell+ putLong(String long) <><5000000000> = null |  := Long 5000000000
+tell putLong(String long) <zz><-1> = null | zz := Long -1
+tell+ putLong(String long) <zz><-1> = null | zz := Long -1
+tell putLong(String long) <zz><0> = null | zz := Long 0
+tell+ putLong(String long) <zz><0> = null | zz := Long 0
+tell putLong(String long) <zz><700> = null | zz := Long 700
+tell+ putLong(String long) <zz><700> = null | zz := Long 700
+tell putLong(String long) <zz><5000000000> = null | zz := Long 5000000000
+tell+ putLong(String long) <zz><5000000000> = null | zz := Long 5000000000
+tell putLong(String long) <people><-1> = null | people := Long -1
+tell+ putLong(String long) <people><-1> = null | people := Long -1
+tell putLong(String long) <people><0> = null | people := Long 0
+tell+ putLong(String long) <people><0> = null | people := Long 0
+tell putLong(String long) <people><700> = null | people := Long 700
+tell+ putLong(String long) <people><700> = null | people := Long 700
+tell putLong(String long) <people><5000000000> = null | people := Long 5000000000
+tell+ putLong(String long) <people><5000000000> = null | people := Long 5000000000
+tell putLong(String long) <landscape><-1> = null | landscape := Long -1
+tell+ putLong(String long) <landscape><-1> = null | landscape := Long -1
+tell putLong(String long) <landscape><0> = null | landscape := Long 0
+tell+ putLong(String long) <landscape><0> = null | landscape := Long 0
+tell putLong(String long) <landscape><700> = null | landscape := Long 700
+tell+ putLong(String long) <landscape><700> = null | landscape := Long 700
+tell putLong(String long) <landscape><5000000000> = null | landscape := Long 5000000000
+tell+ putLong(String long) <landscape><5000000000> = null | landscape := Long 5000000000
+tell resetAudioSettingsToDefault()  = null | audio_bitrate := Integer 192000 | audio_sampling_rate := Integer 48000
+tell+ resetAudioSettingsToDefault()  = null | audio_bitrate := Integer 192000 | audio_sampling_rate := Integer 48000
+tell saveDualCameraConfig(DualCameraConfig) <null> = ! NullPointerException
+tell+ saveDualCameraConfig(DualCameraConfig) <null> = ! NullPointerException
+tell saveDualCameraConfig(DualCameraConfig) <BOTTOM_RIGHT MEDIUM BACK true true 12> = null | dual_camera_pip_margin_dp := Integer 12 | dual_camera_pip_position := String BOTTOM_RIGHT | dual_camera_pip_size := String MEDIUM | dual_camera_primary := String BACK | dual_camera_round_corners := Boolean true | dual_camera_show_border := Boolean true
+tell+ saveDualCameraConfig(DualCameraConfig) <BOTTOM_RIGHT MEDIUM BACK true true 12> = null | dual_camera_pip_margin_dp := Integer 12 | dual_camera_pip_position := String BOTTOM_RIGHT | dual_camera_pip_size := String MEDIUM | dual_camera_primary := String BACK | dual_camera_round_corners := Boolean true | dual_camera_show_border := Boolean true
+tell saveDualCameraConfig(DualCameraConfig) <TOP_LEFT SMALL FRONT false false 3> = null | dual_camera_pip_margin_dp := Integer 3 | dual_camera_pip_position := String TOP_LEFT | dual_camera_pip_size := String SMALL | dual_camera_primary := String FRONT | dual_camera_round_corners := Boolean false | dual_camera_show_border := Boolean false
+tell+ saveDualCameraConfig(DualCameraConfig) <TOP_LEFT SMALL FRONT false false 3> = null | dual_camera_pip_margin_dp := Integer 3 | dual_camera_pip_position := String TOP_LEFT | dual_camera_pip_size := String SMALL | dual_camera_primary := String FRONT | dual_camera_round_corners := Boolean false | dual_camera_show_border := Boolean false
+tell saveNotificationHistory(String) <null> = null
+tell+ saveNotificationHistory(String) <null> = null
+tell saveNotificationHistory(String) <> = null | fadex_notification_history := String 
+tell+ saveNotificationHistory(String) <> = null | fadex_notification_history := String 
+tell saveNotificationHistory(String) <zz> = null | fadex_notification_history := String zz
+tell+ saveNotificationHistory(String) <zz> = null | fadex_notification_history := String zz
+tell saveNotificationHistory(String) <people> = null | fadex_notification_history := String people
+tell+ saveNotificationHistory(String) <people> = null | fadex_notification_history := String people
+tell saveNotificationHistory(String) <landscape> = null | fadex_notification_history := String landscape
+tell+ saveNotificationHistory(String) <landscape> = null | fadex_notification_history := String landscape
+tell setAccuracyEnabled(boolean) <false> = null | watermark_accuracy_enabled := Boolean false
+tell+ setAccuracyEnabled(boolean) <false> = null | watermark_accuracy_enabled := Boolean false
+tell setAccuracyEnabled(boolean) <true> = null | watermark_accuracy_enabled := Boolean true
+tell+ setAccuracyEnabled(boolean) <true> = null | watermark_accuracy_enabled := Boolean true
+tell setAltitudeEnabled(boolean) <false> = null | watermark_altitude_enabled := Boolean false
+tell+ setAltitudeEnabled(boolean) <false> = null | watermark_altitude_enabled := Boolean false
+tell setAltitudeEnabled(boolean) <true> = null | watermark_altitude_enabled := Boolean true
+tell+ setAltitudeEnabled(boolean) <true> = null | watermark_altitude_enabled := Boolean true
+tell setAppLockEnabled(boolean) <false> = null | applock_enabled := Boolean false
+tell+ setAppLockEnabled(boolean) <false> = null | applock_enabled := Boolean false
+tell setAppLockEnabled(boolean) <true> = null | applock_enabled := Boolean true
+tell+ setAppLockEnabled(boolean) <true> = null | applock_enabled := Boolean true
+tell setAppLockSessionUnlocked(boolean) <false> = null | applock_session_unlocked := Boolean false
+tell+ setAppLockSessionUnlocked(boolean) <false> = null | applock_session_unlocked := Boolean false
+tell setAppLockSessionUnlocked(boolean) <true> = null | applock_session_unlocked := Boolean true
+tell+ setAppLockSessionUnlocked(boolean) <true> = null | applock_session_unlocked := Boolean true
+tell setAudioBitrate(int) <-5> = null | audio_bitrate := Integer -5
+tell+ setAudioBitrate(int) <-5> = null | audio_bitrate := Integer -5
+tell setAudioBitrate(int) <0> = null | audio_bitrate := Integer 0
+tell+ setAudioBitrate(int) <0> = null | audio_bitrate := Integer 0
+tell setAudioBitrate(int) <1> = null | audio_bitrate := Integer 1
+tell+ setAudioBitrate(int) <1> = null | audio_bitrate := Integer 1
+tell setAudioBitrate(int) <7> = null | audio_bitrate := Integer 7
+tell+ setAudioBitrate(int) <7> = null | audio_bitrate := Integer 7
+tell setAudioBitrate(int) <101> = null | audio_bitrate := Integer 101
+tell+ setAudioBitrate(int) <101> = null | audio_bitrate := Integer 101
+tell setAudioBitrate(int) <20000> = null | audio_bitrate := Integer 20000
+tell+ setAudioBitrate(int) <20000> = null | audio_bitrate := Integer 20000
+tell setAudioInputDeviceName(String) <null> = null
+tell+ setAudioInputDeviceName(String) <null> = null
+tell setAudioInputDeviceName(String) <> = null | audio_input_device_name := String 
+tell+ setAudioInputDeviceName(String) <> = null | audio_input_device_name := String 
+tell setAudioInputDeviceName(String) <zz> = null | audio_input_device_name := String zz
+tell+ setAudioInputDeviceName(String) <zz> = null | audio_input_device_name := String zz
+tell setAudioInputDeviceName(String) <people> = null | audio_input_device_name := String people
+tell+ setAudioInputDeviceName(String) <people> = null | audio_input_device_name := String people
+tell setAudioInputDeviceName(String) <landscape> = null | audio_input_device_name := String landscape
+tell+ setAudioInputDeviceName(String) <landscape> = null | audio_input_device_name := String landscape
+tell setAudioInputDeviceType(int) <-5> = null | audio_input_device_type := Integer -5
+tell+ setAudioInputDeviceType(int) <-5> = null | audio_input_device_type := Integer -5
+tell setAudioInputDeviceType(int) <0> = null | audio_input_device_type := Integer 0
+tell+ setAudioInputDeviceType(int) <0> = null | audio_input_device_type := Integer 0
+tell setAudioInputDeviceType(int) <1> = null | audio_input_device_type := Integer 1
+tell+ setAudioInputDeviceType(int) <1> = null | audio_input_device_type := Integer 1
+tell setAudioInputDeviceType(int) <7> = null | audio_input_device_type := Integer 7
+tell+ setAudioInputDeviceType(int) <7> = null | audio_input_device_type := Integer 7
+tell setAudioInputDeviceType(int) <101> = null | audio_input_device_type := Integer 101
+tell+ setAudioInputDeviceType(int) <101> = null | audio_input_device_type := Integer 101
+tell setAudioInputDeviceType(int) <20000> = null | audio_input_device_type := Integer 20000
+tell+ setAudioInputDeviceType(int) <20000> = null | audio_input_device_type := Integer 20000
+tell setAudioInputSource(String) <null> = null
+tell+ setAudioInputSource(String) <null> = null
+tell setAudioInputSource(String) <> = null | audio_input_source := String 
+tell+ setAudioInputSource(String) <> = null | audio_input_source := String 
+tell setAudioInputSource(String) <zz> = null | audio_input_source := String zz
+tell+ setAudioInputSource(String) <zz> = null | audio_input_source := String zz
+tell setAudioInputSource(String) <people> = null | audio_input_source := String people
+tell+ setAudioInputSource(String) <people> = null | audio_input_source := String people
+tell setAudioInputSource(String) <landscape> = null | audio_input_source := String landscape
+tell+ setAudioInputSource(String) <landscape> = null | audio_input_source := String landscape
+tell setAudioSamplingRate(int) <-5> = null | audio_sampling_rate := Integer -5
+tell+ setAudioSamplingRate(int) <-5> = null | audio_sampling_rate := Integer -5
+tell setAudioSamplingRate(int) <0> = null | audio_sampling_rate := Integer 0
+tell+ setAudioSamplingRate(int) <0> = null | audio_sampling_rate := Integer 0
+tell setAudioSamplingRate(int) <1> = null | audio_sampling_rate := Integer 1
+tell+ setAudioSamplingRate(int) <1> = null | audio_sampling_rate := Integer 1
+tell setAudioSamplingRate(int) <7> = null | audio_sampling_rate := Integer 7
+tell+ setAudioSamplingRate(int) <7> = null | audio_sampling_rate := Integer 7
+tell setAudioSamplingRate(int) <101> = null | audio_sampling_rate := Integer 101
+tell+ setAudioSamplingRate(int) <101> = null | audio_sampling_rate := Integer 101
+tell setAudioSamplingRate(int) <20000> = null | audio_sampling_rate := Integer 20000
+tell+ setAudioSamplingRate(int) <20000> = null | audio_sampling_rate := Integer 20000
+tell setAudioWaveformEnabled(boolean) <false> = null | pref_audio_waveform_enabled := Boolean false
+tell+ setAudioWaveformEnabled(boolean) <false> = null | pref_audio_waveform_enabled := Boolean false
+tell setAudioWaveformEnabled(boolean) <true> = null | pref_audio_waveform_enabled := Boolean true
+tell+ setAudioWaveformEnabled(boolean) <true> = null | pref_audio_waveform_enabled := Boolean true
+tell setBackgroundPlaybackEnabled(boolean) <false> = null | pref_player_background_playback := Boolean false
+tell+ setBackgroundPlaybackEnabled(boolean) <false> = null | pref_player_background_playback := Boolean false
+tell setBackgroundPlaybackEnabled(boolean) <true> = null | pref_player_background_playback := Boolean true
+tell+ setBackgroundPlaybackEnabled(boolean) <true> = null | pref_player_background_playback := Boolean true
+tell setBackgroundPlaybackTimerSeconds(int) <-5> = null | pref_player_background_timer_seconds := Integer -5
+tell+ setBackgroundPlaybackTimerSeconds(int) <-5> = null | pref_player_background_timer_seconds := Integer -5
+tell setBackgroundPlaybackTimerSeconds(int) <0> = null | pref_player_background_timer_seconds := Integer 0
+tell+ setBackgroundPlaybackTimerSeconds(int) <0> = null | pref_player_background_timer_seconds := Integer 0
+tell setBackgroundPlaybackTimerSeconds(int) <1> = null | pref_player_background_timer_seconds := Integer 1
+tell+ setBackgroundPlaybackTimerSeconds(int) <1> = null | pref_player_background_timer_seconds := Integer 1
+tell setBackgroundPlaybackTimerSeconds(int) <7> = null | pref_player_background_timer_seconds := Integer 7
+tell+ setBackgroundPlaybackTimerSeconds(int) <7> = null | pref_player_background_timer_seconds := Integer 7
+tell setBackgroundPlaybackTimerSeconds(int) <101> = null | pref_player_background_timer_seconds := Integer 101
+tell+ setBackgroundPlaybackTimerSeconds(int) <101> = null | pref_player_background_timer_seconds := Integer 101
+tell setBackgroundPlaybackTimerSeconds(int) <20000> = null | pref_player_background_timer_seconds := Integer 20000
+tell+ setBackgroundPlaybackTimerSeconds(int) <20000> = null | pref_player_background_timer_seconds := Integer 20000
+tell setBatteryCapacityMah(int) <-5> = null | battery_mah := Integer 5000
+tell+ setBatteryCapacityMah(int) <-5> = null | battery_mah := Integer 5000
+tell setBatteryCapacityMah(int) <0> = null | battery_mah := Integer 5000
+tell+ setBatteryCapacityMah(int) <0> = null | battery_mah := Integer 5000
+tell setBatteryCapacityMah(int) <1> = null | battery_mah := Integer 5000
+tell+ setBatteryCapacityMah(int) <1> = null | battery_mah := Integer 5000
+tell setBatteryCapacityMah(int) <7> = null | battery_mah := Integer 5000
+tell+ setBatteryCapacityMah(int) <7> = null | battery_mah := Integer 5000
+tell setBatteryCapacityMah(int) <101> = null | battery_mah := Integer 5000
+tell+ setBatteryCapacityMah(int) <101> = null | battery_mah := Integer 5000
+tell setBatteryCapacityMah(int) <20000> = null | battery_mah := Integer 5000
+tell+ setBatteryCapacityMah(int) <20000> = null | battery_mah := Integer 5000
+tell setBatteryWarningThreshold(int) <-5> = null | battery_warning_threshold := Integer 20
+tell+ setBatteryWarningThreshold(int) <-5> = null | battery_warning_threshold := Integer 20
+tell setBatteryWarningThreshold(int) <0> = null | battery_warning_threshold := Integer 20
+tell+ setBatteryWarningThreshold(int) <0> = null | battery_warning_threshold := Integer 20
+tell setBatteryWarningThreshold(int) <1> = null | battery_warning_threshold := Integer 20
+tell+ setBatteryWarningThreshold(int) <1> = null | battery_warning_threshold := Integer 20
+tell setBatteryWarningThreshold(int) <7> = null | battery_warning_threshold := Integer 7
+tell+ setBatteryWarningThreshold(int) <7> = null | battery_warning_threshold := Integer 7
+tell setBatteryWarningThreshold(int) <101> = null | battery_warning_threshold := Integer 20
+tell+ setBatteryWarningThreshold(int) <101> = null | battery_warning_threshold := Integer 20
+tell setBatteryWarningThreshold(int) <20000> = null | battery_warning_threshold := Integer 20
+tell+ setBatteryWarningThreshold(int) <20000> = null | battery_warning_threshold := Integer 20
+tell setCloakRecentsEnabled(boolean) <false> = null | cloak_recents_enabled := Boolean false
+tell+ setCloakRecentsEnabled(boolean) <false> = null | cloak_recents_enabled := Boolean false
+tell setCloakRecentsEnabled(boolean) <true> = null | cloak_recents_enabled := Boolean true
+tell+ setCloakRecentsEnabled(boolean) <true> = null | cloak_recents_enabled := Boolean true
+tell setClockCardColor(String) <null> = null
+tell+ setClockCardColor(String) <null> = null
+tell setClockCardColor(String) <> = null | clock_card_color := String 
+tell+ setClockCardColor(String) <> = null | clock_card_color := String 
+tell setClockCardColor(String) <zz> = null | clock_card_color := String zz
+tell+ setClockCardColor(String) <zz> = null | clock_card_color := String zz
+tell setClockCardColor(String) <people> = null | clock_card_color := String people
+tell+ setClockCardColor(String) <people> = null | clock_card_color := String people
+tell setClockCardColor(String) <landscape> = null | clock_card_color := String landscape
+tell+ setClockCardColor(String) <landscape> = null | clock_card_color := String landscape
+tell setCompassEnabled(boolean) <false> = null | watermark_compass_enabled := Boolean false
+tell+ setCompassEnabled(boolean) <false> = null | watermark_compass_enabled := Boolean false
+tell setCompassEnabled(boolean) <true> = null | watermark_compass_enabled := Boolean true
+tell+ setCompassEnabled(boolean) <true> = null | watermark_compass_enabled := Boolean true
+tell setCurrentRecordingMode(String) <null> = null
+tell+ setCurrentRecordingMode(String) <null> = null
+tell setCurrentRecordingMode(String) <> = null | current_recording_mode := String 
+tell+ setCurrentRecordingMode(String) <> = null | current_recording_mode := String 
+tell setCurrentRecordingMode(String) <zz> = null | current_recording_mode := String zz
+tell+ setCurrentRecordingMode(String) <zz> = null | current_recording_mode := String zz
+tell setCurrentRecordingMode(String) <people> = null | current_recording_mode := String people
+tell+ setCurrentRecordingMode(String) <people> = null | current_recording_mode := String people
+tell setCurrentRecordingMode(String) <landscape> = null | current_recording_mode := String landscape
+tell+ setCurrentRecordingMode(String) <landscape> = null | current_recording_mode := String landscape
+tell setCustomNotificationText(String) <null> = null
+tell+ setCustomNotificationText(String) <null> = null
+tell setCustomNotificationText(String) <> = null | custom_notification_text := String 
+tell+ setCustomNotificationText(String) <> = null | custom_notification_text := String 
+tell setCustomNotificationText(String) <zz> = null | custom_notification_text := String zz
+tell+ setCustomNotificationText(String) <zz> = null | custom_notification_text := String zz
+tell setCustomNotificationText(String) <people> = null | custom_notification_text := String people
+tell+ setCustomNotificationText(String) <people> = null | custom_notification_text := String people
+tell setCustomNotificationText(String) <landscape> = null | custom_notification_text := String landscape
+tell+ setCustomNotificationText(String) <landscape> = null | custom_notification_text := String landscape
+tell setCustomNotificationTitle(String) <null> = null
+tell+ setCustomNotificationTitle(String) <null> = null
+tell setCustomNotificationTitle(String) <> = null | custom_notification_title := String 
+tell+ setCustomNotificationTitle(String) <> = null | custom_notification_title := String 
+tell setCustomNotificationTitle(String) <zz> = null | custom_notification_title := String zz
+tell+ setCustomNotificationTitle(String) <zz> = null | custom_notification_title := String zz
+tell setCustomNotificationTitle(String) <people> = null | custom_notification_title := String people
+tell+ setCustomNotificationTitle(String) <people> = null | custom_notification_title := String people
+tell setCustomNotificationTitle(String) <landscape> = null | custom_notification_title := String landscape
+tell+ setCustomNotificationTitle(String) <landscape> = null | custom_notification_title := String landscape
+tell setCustomStorageUri(String) <null> = null
+tell+ setCustomStorageUri(String) <null> = null
+tell setCustomStorageUri(String) <> = null | custom_storage_uri := String 
+tell+ setCustomStorageUri(String) <> = null | custom_storage_uri := String 
+tell setCustomStorageUri(String) <zz> = null | custom_storage_uri := String zz
+tell+ setCustomStorageUri(String) <zz> = null | custom_storage_uri := String zz
+tell setCustomStorageUri(String) <people> = null | custom_storage_uri := String people
+tell+ setCustomStorageUri(String) <people> = null | custom_storage_uri := String people
+tell setCustomStorageUri(String) <landscape> = null | custom_storage_uri := String landscape
+tell+ setCustomStorageUri(String) <landscape> = null | custom_storage_uri := String landscape
+tell setDfCaptureScope(String) <null> = null | pref_df_capture_scope := String both
+tell+ setDfCaptureScope(String) <null> = null | pref_df_capture_scope := String both
+tell setDfCaptureScope(String) <> = null | pref_df_capture_scope := String both
+tell+ setDfCaptureScope(String) <> = null | pref_df_capture_scope := String both
+tell setDfCaptureScope(String) <zz> = null | pref_df_capture_scope := String both
+tell+ setDfCaptureScope(String) <zz> = null | pref_df_capture_scope := String both
+tell setDfCaptureScope(String) <people> = null | pref_df_capture_scope := String people
+tell+ setDfCaptureScope(String) <people> = null | pref_df_capture_scope := String people
+tell setDfCaptureScope(String) <landscape> = null | pref_df_capture_scope := String both
+tell+ setDfCaptureScope(String) <landscape> = null | pref_df_capture_scope := String both
+tell setDfDailySummaryEnabled(boolean) <false> = null | pref_df_daily_summary_enabled := Boolean false
+tell+ setDfDailySummaryEnabled(boolean) <false> = null | pref_df_daily_summary_enabled := Boolean false
+tell setDfDailySummaryEnabled(boolean) <true> = null | pref_df_daily_summary_enabled := Boolean true
+tell+ setDfDailySummaryEnabled(boolean) <true> = null | pref_df_daily_summary_enabled := Boolean true
+tell setDfDangerousObjectEnabled(boolean) <false> = null | pref_df_event_dangerous_object := Boolean false
+tell+ setDfDangerousObjectEnabled(boolean) <false> = null | pref_df_event_dangerous_object := Boolean false
+tell setDfDangerousObjectEnabled(boolean) <true> = null | pref_df_event_dangerous_object := Boolean true
+tell+ setDfDangerousObjectEnabled(boolean) <true> = null | pref_df_event_dangerous_object := Boolean true
+tell setDfEventPersonEnabled(boolean) <false> = null | pref_df_event_person := Boolean false
+tell+ setDfEventPersonEnabled(boolean) <false> = null | pref_df_event_person := Boolean false
+tell setDfEventPersonEnabled(boolean) <true> = null | pref_df_event_person := Boolean true
+tell+ setDfEventPersonEnabled(boolean) <true> = null | pref_df_event_person := Boolean true
+tell setDfEventPetEnabled(boolean) <false> = null | pref_df_event_pet := Boolean false
+tell+ setDfEventPetEnabled(boolean) <false> = null | pref_df_event_pet := Boolean false
+tell setDfEventPetEnabled(boolean) <true> = null | pref_df_event_pet := Boolean true
+tell+ setDfEventPetEnabled(boolean) <true> = null | pref_df_event_pet := Boolean true
+tell setDfEventVehicleEnabled(boolean) <false> = null | pref_df_event_vehicle := Boolean false
+tell+ setDfEventVehicleEnabled(boolean) <false> = null | pref_df_event_vehicle := Boolean false
+tell setDfEventVehicleEnabled(boolean) <true> = null | pref_df_event_vehicle := Boolean true
+tell+ setDfEventVehicleEnabled(boolean) <true> = null | pref_df_event_vehicle := Boolean true
+tell setDfEvidenceCollectionEnabled(boolean) <false> = null | pref_df_evidence_enabled := Boolean false
+tell+ setDfEvidenceCollectionEnabled(boolean) <false> = null | pref_df_evidence_enabled := Boolean false
+tell setDfEvidenceCollectionEnabled(boolean) <true> = null | pref_df_evidence_enabled := Boolean true
+tell+ setDfEvidenceCollectionEnabled(boolean) <true> = null | pref_df_evidence_enabled := Boolean true
+tell setDfHeatmapEnabled(boolean) <false> = null | pref_df_heatmap_enabled := Boolean false
+tell+ setDfHeatmapEnabled(boolean) <false> = null | pref_df_heatmap_enabled := Boolean false
+tell setDfHeatmapEnabled(boolean) <true> = null | pref_df_heatmap_enabled := Boolean true
+tell+ setDfHeatmapEnabled(boolean) <true> = null | pref_df_heatmap_enabled := Boolean true
+tell setDfOverlayEnabled(boolean) <false> = null | pref_df_overlay_enabled := Boolean false
+tell+ setDfOverlayEnabled(boolean) <false> = null | pref_df_overlay_enabled := Boolean false
+tell setDfOverlayEnabled(boolean) <true> = null | pref_df_overlay_enabled := Boolean true
+tell+ setDfOverlayEnabled(boolean) <true> = null | pref_df_overlay_enabled := Boolean true
+tell setDigitalForensicsEnabled(boolean) <false> = null | pref_df_enabled := Boolean false
+tell+ setDigitalForensicsEnabled(boolean) <false> = null | pref_df_enabled := Boolean false
+tell setDigitalForensicsEnabled(boolean) <true> = null | pref_df_enabled := Boolean true
+tell+ setDigitalForensicsEnabled(boolean) <true> = null | pref_df_enabled := Boolean true
+tell setDualCameraModeEnabled(boolean) <false> = null | dual_camera_enabled := Boolean false
+tell+ setDualCameraModeEnabled(boolean) <false> = null | dual_camera_enabled := Boolean false
+tell setDualCameraModeEnabled(boolean) <true> = null | dual_camera_enabled := Boolean true
+tell+ setDualCameraModeEnabled(boolean) <true> = null | dual_camera_enabled := Boolean true
+tell setDualTwoFiles(boolean) <false> = null | dualcam_two_files := Boolean false
+tell+ setDualTwoFiles(boolean) <false> = null | dualcam_two_files := Boolean false
+tell setDualTwoFiles(boolean) <true> = null | dualcam_two_files := Boolean true
+tell+ setDualTwoFiles(boolean) <true> = null | dualcam_two_files := Boolean true
+tell setExposureCompensationRange(int int) <-5><-5> = null | pref_exposure_comp_max := Integer -5 | pref_exposure_comp_min := Integer -5
+tell+ setExposureCompensationRange(int int) <-5><-5> = null | pref_exposure_comp_max := Integer -5 | pref_exposure_comp_min := Integer -5
+tell setExposureCompensationRange(int int) <-5><1280> = null | pref_exposure_comp_max := Integer 1280 | pref_exposure_comp_min := Integer -5
+tell+ setExposureCompensationRange(int int) <-5><1280> = null | pref_exposure_comp_max := Integer 1280 | pref_exposure_comp_min := Integer -5
+tell setExposureCompensationRange(int int) <1280><-5> = null | pref_exposure_comp_max := Integer -5 | pref_exposure_comp_min := Integer 1280
+tell+ setExposureCompensationRange(int int) <1280><-5> = null | pref_exposure_comp_max := Integer -5 | pref_exposure_comp_min := Integer 1280
+tell setExposureCompensationRange(int int) <1280><1280> = null | pref_exposure_comp_max := Integer 1280 | pref_exposure_comp_min := Integer 1280
+tell+ setExposureCompensationRange(int int) <1280><1280> = null | pref_exposure_comp_max := Integer 1280 | pref_exposure_comp_min := Integer 1280
+tell setExposureCompensationStep(float) <-1.0> = null | pref_exposure_comp_step := Float -1.0
+tell+ setExposureCompensationStep(float) <-1.0> = null | pref_exposure_comp_step := Float -1.0
+tell setExposureCompensationStep(float) <0.5> = null | pref_exposure_comp_step := Float 0.5
+tell+ setExposureCompensationStep(float) <0.5> = null | pref_exposure_comp_step := Float 0.5
+tell setExposureCompensationStep(float) <2.0> = null | pref_exposure_comp_step := Float 2.0
+tell+ setExposureCompensationStep(float) <2.0> = null | pref_exposure_comp_step := Float 2.0
+tell setFaditorAskToTranscribeEnabled(boolean) <false> = null | pref_faditor_ask_to_transcribe := Boolean false
+tell+ setFaditorAskToTranscribeEnabled(boolean) <false> = null | pref_faditor_ask_to_transcribe := Boolean false
+tell setFaditorAskToTranscribeEnabled(boolean) <true> = null | pref_faditor_ask_to_transcribe := Boolean true
+tell+ setFaditorAskToTranscribeEnabled(boolean) <true> = null | pref_faditor_ask_to_transcribe := Boolean true
+tell setFaditorOrphanAnchorPolicy(String) <null> = null
+tell+ setFaditorOrphanAnchorPolicy(String) <null> = null
+tell setFaditorOrphanAnchorPolicy(String) <> = null | pref_faditor_orphan_anchor_policy := String 
+tell+ setFaditorOrphanAnchorPolicy(String) <> = null | pref_faditor_orphan_anchor_policy := String 
+tell setFaditorOrphanAnchorPolicy(String) <zz> = null | pref_faditor_orphan_anchor_policy := String zz
+tell+ setFaditorOrphanAnchorPolicy(String) <zz> = null | pref_faditor_orphan_anchor_policy := String zz
+tell setFaditorOrphanAnchorPolicy(String) <people> = null | pref_faditor_orphan_anchor_policy := String people
+tell+ setFaditorOrphanAnchorPolicy(String) <people> = null | pref_faditor_orphan_anchor_policy := String people
+tell setFaditorOrphanAnchorPolicy(String) <landscape> = null | pref_faditor_orphan_anchor_policy := String landscape
+tell+ setFaditorOrphanAnchorPolicy(String) <landscape> = null | pref_faditor_orphan_anchor_policy := String landscape
+tell setFaditorSafeZoneOverlayEnabled(boolean) <false> = null | pref_faditor_safe_zone_overlay_enabled := Boolean false
+tell+ setFaditorSafeZoneOverlayEnabled(boolean) <false> = null | pref_faditor_safe_zone_overlay_enabled := Boolean false
+tell setFaditorSafeZoneOverlayEnabled(boolean) <true> = null | pref_faditor_safe_zone_overlay_enabled := Boolean true
+tell+ setFaditorSafeZoneOverlayEnabled(boolean) <true> = null | pref_faditor_safe_zone_overlay_enabled := Boolean true
+tell setFailedPhysicalCameraIds(Set) <null> = ! NullPointerException
+tell+ setFailedPhysicalCameraIds(Set) <null> = ! NullPointerException
+tell setFailedPhysicalCameraIds(Set) <[]> = null | failed_physical_camera_ids := Set []
+tell+ setFailedPhysicalCameraIds(Set) <[]> = null | failed_physical_camera_ids := Set []
+tell setFailedPhysicalCameraIds(Set) <[a, b]> = null | failed_physical_camera_ids := Set [a, b]
+tell+ setFailedPhysicalCameraIds(Set) <[a, b]> = null | failed_physical_camera_ids := Set [a, b]
+tell setFloatingButtonTintEnabled(boolean) <false> = null | fadrec_button_state_tint := Boolean false
+tell+ setFloatingButtonTintEnabled(boolean) <false> = null | fadrec_button_state_tint := Boolean false
+tell setFloatingButtonTintEnabled(boolean) <true> = null | fadrec_button_state_tint := Boolean true
+tell+ setFloatingButtonTintEnabled(boolean) <true> = null | fadrec_button_state_tint := Boolean true
+tell setFloatingControlsEnabled(boolean) <false> = null | floating_controls_enabled := Boolean false
+tell+ setFloatingControlsEnabled(boolean) <false> = null | floating_controls_enabled := Boolean false
+tell setFloatingControlsEnabled(boolean) <true> = null | floating_controls_enabled := Boolean true
+tell+ setFloatingControlsEnabled(boolean) <true> = null | floating_controls_enabled := Boolean true
+tell setFrontVideoMirrorEnabled(boolean) <false> = null | pref_front_video_mirror_enabled := Boolean false
+tell+ setFrontVideoMirrorEnabled(boolean) <false> = null | pref_front_video_mirror_enabled := Boolean false
+tell setFrontVideoMirrorEnabled(boolean) <true> = null | pref_front_video_mirror_enabled := Boolean true
+tell+ setFrontVideoMirrorEnabled(boolean) <true> = null | pref_front_video_mirror_enabled := Boolean true
+tell setFullscreenTapToFocusEnabled(boolean) <false> = null | pref_fullscreen_tap_to_focus_enabled := Boolean false
+tell+ setFullscreenTapToFocusEnabled(boolean) <false> = null | pref_fullscreen_tap_to_focus_enabled := Boolean false
+tell setFullscreenTapToFocusEnabled(boolean) <true> = null | pref_fullscreen_tap_to_focus_enabled := Boolean true
+tell+ setFullscreenTapToFocusEnabled(boolean) <true> = null | pref_fullscreen_tap_to_focus_enabled := Boolean true
+tell setHideThumbnailsEnabled(boolean) <false> = null | pref_hide_thumbnails := Boolean false
+tell+ setHideThumbnailsEnabled(boolean) <false> = null | pref_hide_thumbnails := Boolean false
+tell setHideThumbnailsEnabled(boolean) <true> = null | pref_hide_thumbnails := Boolean true
+tell+ setHideThumbnailsEnabled(boolean) <true> = null | pref_hide_thumbnails := Boolean true
+tell setLabHideThumbnailsEnabled(boolean) <false> = null | pref_lab_hide_thumbnails := Boolean false
+tell+ setLabHideThumbnailsEnabled(boolean) <false> = null | pref_lab_hide_thumbnails := Boolean false
+tell setLabHideThumbnailsEnabled(boolean) <true> = null | pref_lab_hide_thumbnails := Boolean true
+tell+ setLabHideThumbnailsEnabled(boolean) <true> = null | pref_lab_hide_thumbnails := Boolean true
+tell setLocationEmbeddingEnabled(boolean) <false> = null | embed_location_data := Boolean false
+tell+ setLocationEmbeddingEnabled(boolean) <false> = null | embed_location_data := Boolean false
+tell setLocationEmbeddingEnabled(boolean) <true> = null | embed_location_data := Boolean true
+tell+ setLocationEmbeddingEnabled(boolean) <true> = null | embed_location_data := Boolean true
+tell setLocationEnabled(boolean) <false> = null | location_data := Boolean false
+tell+ setLocationEnabled(boolean) <false> = null | location_data := Boolean false
+tell setLocationEnabled(boolean) <true> = null | location_data := Boolean true
+tell+ setLocationEnabled(boolean) <true> = null | location_data := Boolean true
+tell setMenuAutoPauseEnabled(boolean) <false> = null | fadrec_menu_auto_pause := Boolean false
+tell+ setMenuAutoPauseEnabled(boolean) <false> = null | fadrec_menu_auto_pause := Boolean false
+tell setMenuAutoPauseEnabled(boolean) <true> = null | fadrec_menu_auto_pause := Boolean true
+tell+ setMenuAutoPauseEnabled(boolean) <true> = null | fadrec_menu_auto_pause := Boolean true
+tell setMotionAnalysisFps(int) <-5> = null | pref_motion_analysis_fps := Integer 1
+tell+ setMotionAnalysisFps(int) <-5> = null | pref_motion_analysis_fps := Integer 1
+tell setMotionAnalysisFps(int) <0> = null | pref_motion_analysis_fps := Integer 1
+tell+ setMotionAnalysisFps(int) <0> = null | pref_motion_analysis_fps := Integer 1
+tell setMotionAnalysisFps(int) <1> = null | pref_motion_analysis_fps := Integer 1
+tell+ setMotionAnalysisFps(int) <1> = null | pref_motion_analysis_fps := Integer 1
+tell setMotionAnalysisFps(int) <7> = null | pref_motion_analysis_fps := Integer 7
+tell+ setMotionAnalysisFps(int) <7> = null | pref_motion_analysis_fps := Integer 7
+tell setMotionAnalysisFps(int) <101> = null | pref_motion_analysis_fps := Integer 101
+tell+ setMotionAnalysisFps(int) <101> = null | pref_motion_analysis_fps := Integer 101
+tell setMotionAnalysisFps(int) <20000> = null | pref_motion_analysis_fps := Integer 20000
+tell+ setMotionAnalysisFps(int) <20000> = null | pref_motion_analysis_fps := Integer 20000
+tell setMotionAutoTorchEnabled(boolean) <false> = null | pref_motion_auto_torch_enabled := Boolean false
+tell+ setMotionAutoTorchEnabled(boolean) <false> = null | pref_motion_auto_torch_enabled := Boolean false
+tell setMotionAutoTorchEnabled(boolean) <true> = null | pref_motion_auto_torch_enabled := Boolean true
+tell+ setMotionAutoTorchEnabled(boolean) <true> = null | pref_motion_auto_torch_enabled := Boolean true
+tell setMotionDebounceMs(int) <-5> = null | pref_motion_debounce_ms := Integer 0
+tell+ setMotionDebounceMs(int) <-5> = null | pref_motion_debounce_ms := Integer 0
+tell setMotionDebounceMs(int) <0> = null | pref_motion_debounce_ms := Integer 0
+tell+ setMotionDebounceMs(int) <0> = null | pref_motion_debounce_ms := Integer 0
+tell setMotionDebounceMs(int) <1> = null | pref_motion_debounce_ms := Integer 1
+tell+ setMotionDebounceMs(int) <1> = null | pref_motion_debounce_ms := Integer 1
+tell setMotionDebounceMs(int) <7> = null | pref_motion_debounce_ms := Integer 7
+tell+ setMotionDebounceMs(int) <7> = null | pref_motion_debounce_ms := Integer 7
+tell setMotionDebounceMs(int) <101> = null | pref_motion_debounce_ms := Integer 101
+tell+ setMotionDebounceMs(int) <101> = null | pref_motion_debounce_ms := Integer 101
+tell setMotionDebounceMs(int) <20000> = null | pref_motion_debounce_ms := Integer 20000
+tell+ setMotionDebounceMs(int) <20000> = null | pref_motion_debounce_ms := Integer 20000
+tell setMotionDebugUiActive(boolean) <false> = null | pref_motion_debug_ui_active := Boolean false
+tell+ setMotionDebugUiActive(boolean) <false> = null | pref_motion_debug_ui_active := Boolean false
+tell setMotionDebugUiActive(boolean) <true> = null | pref_motion_debug_ui_active := Boolean true
+tell+ setMotionDebugUiActive(boolean) <true> = null | pref_motion_debug_ui_active := Boolean true
+tell setMotionModeEnabled(boolean) <false> = null | pref_motion_mode_enabled := Boolean false
+tell+ setMotionModeEnabled(boolean) <false> = null | pref_motion_mode_enabled := Boolean false
+tell setMotionModeEnabled(boolean) <true> = null | pref_motion_mode_enabled := Boolean true
+tell+ setMotionModeEnabled(boolean) <true> = null | pref_motion_mode_enabled := Boolean true
+tell setMotionPostRollMs(int) <-5> = null | pref_motion_post_roll_ms := Integer 0
+tell+ setMotionPostRollMs(int) <-5> = null | pref_motion_post_roll_ms := Integer 0
+tell setMotionPostRollMs(int) <0> = null | pref_motion_post_roll_ms := Integer 0
+tell+ setMotionPostRollMs(int) <0> = null | pref_motion_post_roll_ms := Integer 0
+tell setMotionPostRollMs(int) <1> = null | pref_motion_post_roll_ms := Integer 1
+tell+ setMotionPostRollMs(int) <1> = null | pref_motion_post_roll_ms := Integer 1
+tell setMotionPostRollMs(int) <7> = null | pref_motion_post_roll_ms := Integer 7
+tell+ setMotionPostRollMs(int) <7> = null | pref_motion_post_roll_ms := Integer 7
+tell setMotionPostRollMs(int) <101> = null | pref_motion_post_roll_ms := Integer 101
+tell+ setMotionPostRollMs(int) <101> = null | pref_motion_post_roll_ms := Integer 101
+tell setMotionPostRollMs(int) <20000> = null | pref_motion_post_roll_ms := Integer 20000
+tell+ setMotionPostRollMs(int) <20000> = null | pref_motion_post_roll_ms := Integer 20000
+tell setMotionPreRollSeconds(int) <-5> = null | pref_motion_pre_roll_seconds := Integer 0
+tell+ setMotionPreRollSeconds(int) <-5> = null | pref_motion_pre_roll_seconds := Integer 0
+tell setMotionPreRollSeconds(int) <0> = null | pref_motion_pre_roll_seconds := Integer 0
+tell+ setMotionPreRollSeconds(int) <0> = null | pref_motion_pre_roll_seconds := Integer 0
+tell setMotionPreRollSeconds(int) <1> = null | pref_motion_pre_roll_seconds := Integer 1
+tell+ setMotionPreRollSeconds(int) <1> = null | pref_motion_pre_roll_seconds := Integer 1
+tell setMotionPreRollSeconds(int) <7> = null | pref_motion_pre_roll_seconds := Integer 7
+tell+ setMotionPreRollSeconds(int) <7> = null | pref_motion_pre_roll_seconds := Integer 7
+tell setMotionPreRollSeconds(int) <101> = null | pref_motion_pre_roll_seconds := Integer 101
+tell+ setMotionPreRollSeconds(int) <101> = null | pref_motion_pre_roll_seconds := Integer 101
+tell setMotionPreRollSeconds(int) <20000> = null | pref_motion_pre_roll_seconds := Integer 20000
+tell+ setMotionPreRollSeconds(int) <20000> = null | pref_motion_pre_roll_seconds := Integer 20000
+tell setMotionSensitivity(int) <-5> = null | pref_motion_sensitivity := Integer 0
+tell+ setMotionSensitivity(int) <-5> = null | pref_motion_sensitivity := Integer 0
+tell setMotionSensitivity(int) <0> = null | pref_motion_sensitivity := Integer 0
+tell+ setMotionSensitivity(int) <0> = null | pref_motion_sensitivity := Integer 0
+tell setMotionSensitivity(int) <1> = null | pref_motion_sensitivity := Integer 1
+tell+ setMotionSensitivity(int) <1> = null | pref_motion_sensitivity := Integer 1
+tell setMotionSensitivity(int) <7> = null | pref_motion_sensitivity := Integer 7
+tell+ setMotionSensitivity(int) <7> = null | pref_motion_sensitivity := Integer 7
+tell setMotionSensitivity(int) <101> = null | pref_motion_sensitivity := Integer 100
+tell+ setMotionSensitivity(int) <101> = null | pref_motion_sensitivity := Integer 100
+tell setMotionSensitivity(int) <20000> = null | pref_motion_sensitivity := Integer 100
+tell+ setMotionSensitivity(int) <20000> = null | pref_motion_sensitivity := Integer 100
+tell setMotionTriggerMode(String) <null> = null
+tell+ setMotionTriggerMode(String) <null> = null
+tell setMotionTriggerMode(String) <> = null | pref_motion_trigger_mode := String 
+tell+ setMotionTriggerMode(String) <> = null | pref_motion_trigger_mode := String 
+tell setMotionTriggerMode(String) <zz> = null | pref_motion_trigger_mode := String zz
+tell+ setMotionTriggerMode(String) <zz> = null | pref_motion_trigger_mode := String zz
+tell setMotionTriggerMode(String) <people> = null | pref_motion_trigger_mode := String people
+tell+ setMotionTriggerMode(String) <people> = null | pref_motion_trigger_mode := String people
+tell setMotionTriggerMode(String) <landscape> = null | pref_motion_trigger_mode := String landscape
+tell+ setMotionTriggerMode(String) <landscape> = null | pref_motion_trigger_mode := String landscape
+tell setMotionZonesJson(String) <null> = null | pref_motion_zones_json := String {}
+tell+ setMotionZonesJson(String) <null> = null | pref_motion_zones_json := String {}
+tell setMotionZonesJson(String) <> = null | pref_motion_zones_json := String 
+tell+ setMotionZonesJson(String) <> = null | pref_motion_zones_json := String 
+tell setMotionZonesJson(String) <zz> = null | pref_motion_zones_json := String zz
+tell+ setMotionZonesJson(String) <zz> = null | pref_motion_zones_json := String zz
+tell setMotionZonesJson(String) <people> = null | pref_motion_zones_json := String people
+tell+ setMotionZonesJson(String) <people> = null | pref_motion_zones_json := String people
+tell setMotionZonesJson(String) <landscape> = null | pref_motion_zones_json := String landscape
+tell+ setMotionZonesJson(String) <landscape> = null | pref_motion_zones_json := String landscape
+tell setNetworkWarningShown(boolean) <false> = null | watermark_network_warning_shown := Boolean false
+tell+ setNetworkWarningShown(boolean) <false> = null | watermark_network_warning_shown := Boolean false
+tell setNetworkWarningShown(boolean) <true> = null | watermark_network_warning_shown := Boolean true
+tell+ setNetworkWarningShown(boolean) <true> = null | watermark_network_warning_shown := Boolean true
+tell setNoiseEnabled(boolean) <false> = null | watermark_noise_enabled := Boolean false
+tell+ setNoiseEnabled(boolean) <false> = null | watermark_noise_enabled := Boolean false
+tell setNoiseEnabled(boolean) <true> = null | watermark_noise_enabled := Boolean true
+tell+ setNoiseEnabled(boolean) <true> = null | watermark_noise_enabled := Boolean true
+tell setNoiseSuppressionEnabled(boolean) <false> = null | audio_noise_suppression := Boolean false
+tell+ setNoiseSuppressionEnabled(boolean) <false> = null | audio_noise_suppression := Boolean false
+tell setNoiseSuppressionEnabled(boolean) <true> = null | audio_noise_suppression := Boolean true
+tell+ setNoiseSuppressionEnabled(boolean) <true> = null | audio_noise_suppression := Boolean true
+tell setNotificationPreset(String) <null> = null
+tell+ setNotificationPreset(String) <null> = null | notification_preset away
+tell setNotificationPreset(String) <> = null | notification_preset := String 
+tell+ setNotificationPreset(String) <> = null | notification_preset := String 
+tell setNotificationPreset(String) <zz> = null | notification_preset := String zz
+tell+ setNotificationPreset(String) <zz> = null | notification_preset := String zz
+tell setNotificationPreset(String) <people> = null | notification_preset := String people
+tell+ setNotificationPreset(String) <people> = null | notification_preset := String people
+tell setNotificationPreset(String) <landscape> = null | notification_preset := String landscape
+tell+ setNotificationPreset(String) <landscape> = null | notification_preset := String landscape
+tell setNotificationStopButtonHidden(boolean) <false> = null | hide_notification_stop_button := Boolean false
+tell+ setNotificationStopButtonHidden(boolean) <false> = null | hide_notification_stop_button := Boolean false
+tell setNotificationStopButtonHidden(boolean) <true> = null | hide_notification_stop_button := Boolean true
+tell+ setNotificationStopButtonHidden(boolean) <true> = null | hide_notification_stop_button := Boolean true
+tell setNotificationUnreadCount(int) <-5> = null | fadex_unread_count := Integer 0
+tell+ setNotificationUnreadCount(int) <-5> = null | fadex_unread_count := Integer 0
+tell setNotificationUnreadCount(int) <0> = null | fadex_unread_count := Integer 0
+tell+ setNotificationUnreadCount(int) <0> = null | fadex_unread_count := Integer 0
+tell setNotificationUnreadCount(int) <1> = null | fadex_unread_count := Integer 1
+tell+ setNotificationUnreadCount(int) <1> = null | fadex_unread_count := Integer 1
+tell setNotificationUnreadCount(int) <7> = null | fadex_unread_count := Integer 7
+tell+ setNotificationUnreadCount(int) <7> = null | fadex_unread_count := Integer 7
+tell setNotificationUnreadCount(int) <101> = null | fadex_unread_count := Integer 101
+tell+ setNotificationUnreadCount(int) <101> = null | fadex_unread_count := Integer 101
+tell setNotificationUnreadCount(int) <20000> = null | fadex_unread_count := Integer 20000
+tell+ setNotificationUnreadCount(int) <20000> = null | fadex_unread_count := Integer 20000
+tell setPlaybackMuted(boolean) <false> = null | pref_playback_muted := Boolean false
+tell+ setPlaybackMuted(boolean) <false> = null | pref_playback_muted := Boolean false
+tell setPlaybackMuted(boolean) <true> = null | pref_playback_muted := Boolean true
+tell+ setPlaybackMuted(boolean) <true> = null | pref_playback_muted := Boolean true
+tell setPlayerControlsTimeoutSeconds(int) <-5> = null | pref_player_controls_timeout_seconds := Integer 5
+tell+ setPlayerControlsTimeoutSeconds(int) <-5> = null | pref_player_controls_timeout_seconds := Integer 5
+tell setPlayerControlsTimeoutSeconds(int) <0> = null | pref_player_controls_timeout_seconds := Integer 0
+tell+ setPlayerControlsTimeoutSeconds(int) <0> = null | pref_player_controls_timeout_seconds := Integer 0
+tell setPlayerControlsTimeoutSeconds(int) <1> = null | pref_player_controls_timeout_seconds := Integer 1
+tell+ setPlayerControlsTimeoutSeconds(int) <1> = null | pref_player_controls_timeout_seconds := Integer 1
+tell setPlayerControlsTimeoutSeconds(int) <7> = null | pref_player_controls_timeout_seconds := Integer 7
+tell+ setPlayerControlsTimeoutSeconds(int) <7> = null | pref_player_controls_timeout_seconds := Integer 7
+tell setPlayerControlsTimeoutSeconds(int) <101> = null | pref_player_controls_timeout_seconds := Integer 101
+tell+ setPlayerControlsTimeoutSeconds(int) <101> = null | pref_player_controls_timeout_seconds := Integer 101
+tell setPlayerControlsTimeoutSeconds(int) <20000> = null | pref_player_controls_timeout_seconds := Integer 20000
+tell+ setPlayerControlsTimeoutSeconds(int) <20000> = null | pref_player_controls_timeout_seconds := Integer 20000
+tell setPlayerKeepScreenOn(boolean) <false> = null | pref_player_keep_screen_on := Boolean false
+tell+ setPlayerKeepScreenOn(boolean) <false> = null | pref_player_keep_screen_on := Boolean false
+tell setPlayerKeepScreenOn(boolean) <true> = null | pref_player_keep_screen_on := Boolean true
+tell+ setPlayerKeepScreenOn(boolean) <true> = null | pref_player_keep_screen_on := Boolean true
+tell setPlayerSeekSeconds(int) <-5> = null | pref_player_seek_seconds := Integer 10
+tell+ setPlayerSeekSeconds(int) <-5> = null | pref_player_seek_seconds := Integer 10
+tell setPlayerSeekSeconds(int) <0> = null | pref_player_seek_seconds := Integer 10
+tell+ setPlayerSeekSeconds(int) <0> = null | pref_player_seek_seconds := Integer 10
+tell setPlayerSeekSeconds(int) <1> = null | pref_player_seek_seconds := Integer 1
+tell+ setPlayerSeekSeconds(int) <1> = null | pref_player_seek_seconds := Integer 1
+tell setPlayerSeekSeconds(int) <7> = null | pref_player_seek_seconds := Integer 7
+tell+ setPlayerSeekSeconds(int) <7> = null | pref_player_seek_seconds := Integer 7
+tell setPlayerSeekSeconds(int) <101> = null | pref_player_seek_seconds := Integer 101
+tell+ setPlayerSeekSeconds(int) <101> = null | pref_player_seek_seconds := Integer 101
+tell setPlayerSeekSeconds(int) <20000> = null | pref_player_seek_seconds := Integer 20000
+tell+ setPlayerSeekSeconds(int) <20000> = null | pref_player_seek_seconds := Integer 20000
+tell setPreviewEnabled(boolean) <false> = null | isPreviewEnabled := Boolean false
+tell+ setPreviewEnabled(boolean) <false> = null | isPreviewEnabled := Boolean false
+tell setPreviewEnabled(boolean) <true> = null | isPreviewEnabled := Boolean true
+tell+ setPreviewEnabled(boolean) <true> = null | isPreviewEnabled := Boolean true
+tell setPreviewQuickActionsAlwaysVisible(boolean) <false> = null | pref_preview_quick_actions_always_visible := Boolean false
+tell+ setPreviewQuickActionsAlwaysVisible(boolean) <false> = null | pref_preview_quick_actions_always_visible := Boolean false
+tell setPreviewQuickActionsAlwaysVisible(boolean) <true> = null | pref_preview_quick_actions_always_visible := Boolean true
+tell+ setPreviewQuickActionsAlwaysVisible(boolean) <true> = null | pref_preview_quick_actions_always_visible := Boolean true
+tell setPrivacyBlackLongPressEnabled(boolean) <false> = null | privacy_black_long_press := Boolean false
+tell+ setPrivacyBlackLongPressEnabled(boolean) <false> = null | privacy_black_long_press := Boolean false
+tell setPrivacyBlackLongPressEnabled(boolean) <true> = null | privacy_black_long_press := Boolean true
+tell+ setPrivacyBlackLongPressEnabled(boolean) <true> = null | privacy_black_long_press := Boolean true
+tell setPrivacyBlackModeEnabled(boolean) <false> = null | privacy_black_mode_enabled := Boolean false
+tell+ setPrivacyBlackModeEnabled(boolean) <false> = null | privacy_black_mode_enabled := Boolean false
+tell setPrivacyBlackModeEnabled(boolean) <true> = null | privacy_black_mode_enabled := Boolean true
+tell+ setPrivacyBlackModeEnabled(boolean) <true> = null | privacy_black_mode_enabled := Boolean true
+tell setPrivacyBlackSwipeUpEnabled(boolean) <false> = null | privacy_black_swipe_up := Boolean false
+tell+ setPrivacyBlackSwipeUpEnabled(boolean) <false> = null | privacy_black_swipe_up := Boolean false
+tell setPrivacyBlackSwipeUpEnabled(boolean) <true> = null | privacy_black_swipe_up := Boolean true
+tell+ setPrivacyBlackSwipeUpEnabled(boolean) <true> = null | privacy_black_swipe_up := Boolean true
+tell setPrivacyBlackTripleTapEnabled(boolean) <false> = null | privacy_black_triple_tap := Boolean false
+tell+ setPrivacyBlackTripleTapEnabled(boolean) <false> = null | privacy_black_triple_tap := Boolean false
+tell setPrivacyBlackTripleTapEnabled(boolean) <true> = null | privacy_black_triple_tap := Boolean true
+tell+ setPrivacyBlackTripleTapEnabled(boolean) <true> = null | privacy_black_triple_tap := Boolean true
+tell setQuickSpeed(float) <-1.0> = null | pref_quick_speed := Float -1.0
+tell+ setQuickSpeed(float) <-1.0> = null | pref_quick_speed := Float -1.0
+tell setQuickSpeed(float) <0.5> = null | pref_quick_speed := Float 0.5
+tell+ setQuickSpeed(float) <0.5> = null | pref_quick_speed := Float 0.5
+tell setQuickSpeed(float) <2.0> = null | pref_quick_speed := Float 2.0
+tell+ setQuickSpeed(float) <2.0> = null | pref_quick_speed := Float 2.0
+tell setRecordAudioEnabled(boolean) <false> = null | pref_record_audio := Boolean false
+tell+ setRecordAudioEnabled(boolean) <false> = null | pref_record_audio := Boolean false
+tell setRecordAudioEnabled(boolean) <true> = null | pref_record_audio := Boolean true
+tell+ setRecordAudioEnabled(boolean) <true> = null | pref_record_audio := Boolean true
+tell setRecordingInProgress(boolean) <false> = null | is_recording_in_progress := Boolean false
+tell+ setRecordingInProgress(boolean) <false> = null | is_recording_in_progress := Boolean false
+tell setRecordingInProgress(boolean) <true> = null | is_recording_in_progress := Boolean true
+tell+ setRecordingInProgress(boolean) <true> = null | is_recording_in_progress := Boolean true
+tell setSavedAeLock(boolean) <false> = null | pref_ae_lock := Boolean false
+tell+ setSavedAeLock(boolean) <false> = null | pref_ae_lock := Boolean false
+tell setSavedAeLock(boolean) <true> = null | pref_ae_lock := Boolean true
+tell+ setSavedAeLock(boolean) <true> = null | pref_ae_lock := Boolean true
+tell setSavedAfMode(int) <-5> = null | pref_af_mode := Integer -5
+tell+ setSavedAfMode(int) <-5> = null | pref_af_mode := Integer -5
+tell setSavedAfMode(int) <0> = null | pref_af_mode := Integer 0
+tell+ setSavedAfMode(int) <0> = null | pref_af_mode := Integer 0
+tell setSavedAfMode(int) <1> = null | pref_af_mode := Integer 1
+tell+ setSavedAfMode(int) <1> = null | pref_af_mode := Integer 1
+tell setSavedAfMode(int) <7> = null | pref_af_mode := Integer 7
+tell+ setSavedAfMode(int) <7> = null | pref_af_mode := Integer 7
+tell setSavedAfMode(int) <101> = null | pref_af_mode := Integer 101
+tell+ setSavedAfMode(int) <101> = null | pref_af_mode := Integer 101
+tell setSavedAfMode(int) <20000> = null | pref_af_mode := Integer 20000
+tell+ setSavedAfMode(int) <20000> = null | pref_af_mode := Integer 20000
+tell setSavedExposureCompensation(int) <-5> = null | pref_exposure_compensation := Integer -5
+tell+ setSavedExposureCompensation(int) <-5> = null | pref_exposure_compensation := Integer -5
+tell setSavedExposureCompensation(int) <0> = null | pref_exposure_compensation := Integer 0
+tell+ setSavedExposureCompensation(int) <0> = null | pref_exposure_compensation := Integer 0
+tell setSavedExposureCompensation(int) <1> = null | pref_exposure_compensation := Integer 1
+tell+ setSavedExposureCompensation(int) <1> = null | pref_exposure_compensation := Integer 1
+tell setSavedExposureCompensation(int) <7> = null | pref_exposure_compensation := Integer 7
+tell+ setSavedExposureCompensation(int) <7> = null | pref_exposure_compensation := Integer 7
+tell setSavedExposureCompensation(int) <101> = null | pref_exposure_compensation := Integer 101
+tell+ setSavedExposureCompensation(int) <101> = null | pref_exposure_compensation := Integer 101
+tell setSavedExposureCompensation(int) <20000> = null | pref_exposure_compensation := Integer 20000
+tell+ setSavedExposureCompensation(int) <20000> = null | pref_exposure_compensation := Integer 20000
+tell setSavedPlaybackPositionMs(String long) <null><-1> = null
+tell+ setSavedPlaybackPositionMs(String long) <null><-1> = null
+tell setSavedPlaybackPositionMs(String long) <null><0> = null
+tell+ setSavedPlaybackPositionMs(String long) <null><0> = null
+tell setSavedPlaybackPositionMs(String long) <null><700> = null
+tell+ setSavedPlaybackPositionMs(String long) <null><700> = null
+tell setSavedPlaybackPositionMs(String long) <null><5000000000> = null
+tell+ setSavedPlaybackPositionMs(String long) <null><5000000000> = null
+tell setSavedPlaybackPositionMs(String long) <><-1> = null | video_pos_ := Long -1
+tell+ setSavedPlaybackPositionMs(String long) <><-1> = null | video_pos_ := Long -1
+tell setSavedPlaybackPositionMs(String long) <><0> = null | video_pos_ := Long 0
+tell+ setSavedPlaybackPositionMs(String long) <><0> = null | video_pos_ := Long 0
+tell setSavedPlaybackPositionMs(String long) <><700> = null | video_pos_ := Long 700
+tell+ setSavedPlaybackPositionMs(String long) <><700> = null | video_pos_ := Long 700
+tell setSavedPlaybackPositionMs(String long) <><5000000000> = null | video_pos_ := Long 5000000000
+tell+ setSavedPlaybackPositionMs(String long) <><5000000000> = null | video_pos_ := Long 5000000000
+tell setSavedPlaybackPositionMs(String long) <zz><-1> = null | video_pos_zz := Long -1
+tell+ setSavedPlaybackPositionMs(String long) <zz><-1> = null | video_pos_zz := Long -1
+tell setSavedPlaybackPositionMs(String long) <zz><0> = null | video_pos_zz := Long 0
+tell+ setSavedPlaybackPositionMs(String long) <zz><0> = null | video_pos_zz := Long 0
+tell setSavedPlaybackPositionMs(String long) <zz><700> = null | video_pos_zz := Long 700
+tell+ setSavedPlaybackPositionMs(String long) <zz><700> = null | video_pos_zz := Long 700
+tell setSavedPlaybackPositionMs(String long) <zz><5000000000> = null | video_pos_zz := Long 5000000000
+tell+ setSavedPlaybackPositionMs(String long) <zz><5000000000> = null | video_pos_zz := Long 5000000000
+tell setSavedPlaybackPositionMs(String long) <people><-1> = null | video_pos_people := Long -1
+tell+ setSavedPlaybackPositionMs(String long) <people><-1> = null | video_pos_people := Long -1
+tell setSavedPlaybackPositionMs(String long) <people><0> = null | video_pos_people := Long 0
+tell+ setSavedPlaybackPositionMs(String long) <people><0> = null | video_pos_people := Long 0
+tell setSavedPlaybackPositionMs(String long) <people><700> = null | video_pos_people := Long 700
+tell+ setSavedPlaybackPositionMs(String long) <people><700> = null | video_pos_people := Long 700
+tell setSavedPlaybackPositionMs(String long) <people><5000000000> = null | video_pos_people := Long 5000000000
+tell+ setSavedPlaybackPositionMs(String long) <people><5000000000> = null | video_pos_people := Long 5000000000
+tell setSavedPlaybackPositionMs(String long) <landscape><-1> = null | video_pos_landscape := Long -1
+tell+ setSavedPlaybackPositionMs(String long) <landscape><-1> = null | video_pos_landscape := Long -1
+tell setSavedPlaybackPositionMs(String long) <landscape><0> = null | video_pos_landscape := Long 0
+tell+ setSavedPlaybackPositionMs(String long) <landscape><0> = null | video_pos_landscape := Long 0
+tell setSavedPlaybackPositionMs(String long) <landscape><700> = null | video_pos_landscape := Long 700
+tell+ setSavedPlaybackPositionMs(String long) <landscape><700> = null | video_pos_landscape := Long 700
+tell setSavedPlaybackPositionMs(String long) <landscape><5000000000> = null | video_pos_landscape := Long 5000000000
+tell+ setSavedPlaybackPositionMs(String long) <landscape><5000000000> = null | video_pos_landscape := Long 5000000000
+tell setSavedPlaybackPositionMsByFilename(String long) <null><-1> = null
+tell+ setSavedPlaybackPositionMsByFilename(String long) <null><-1> = null
+tell setSavedPlaybackPositionMsByFilename(String long) <null><0> = null
+tell+ setSavedPlaybackPositionMsByFilename(String long) <null><0> = null
+tell setSavedPlaybackPositionMsByFilename(String long) <null><700> = null
+tell+ setSavedPlaybackPositionMsByFilename(String long) <null><700> = null
+tell setSavedPlaybackPositionMsByFilename(String long) <null><5000000000> = null
+tell+ setSavedPlaybackPositionMsByFilename(String long) <null><5000000000> = null
+tell setSavedPlaybackPositionMsByFilename(String long) <><-1> = null | video_pos_fn_ := Long -1
+tell+ setSavedPlaybackPositionMsByFilename(String long) <><-1> = null | video_pos_fn_ := Long -1
+tell setSavedPlaybackPositionMsByFilename(String long) <><0> = null | video_pos_fn_ := Long 0
+tell+ setSavedPlaybackPositionMsByFilename(String long) <><0> = null | video_pos_fn_ := Long 0
+tell setSavedPlaybackPositionMsByFilename(String long) <><700> = null | video_pos_fn_ := Long 700
+tell+ setSavedPlaybackPositionMsByFilename(String long) <><700> = null | video_pos_fn_ := Long 700
+tell setSavedPlaybackPositionMsByFilename(String long) <><5000000000> = null | video_pos_fn_ := Long 5000000000
+tell+ setSavedPlaybackPositionMsByFilename(String long) <><5000000000> = null | video_pos_fn_ := Long 5000000000
+tell setSavedPlaybackPositionMsByFilename(String long) <zz><-1> = null | video_pos_fn_zz := Long -1
+tell+ setSavedPlaybackPositionMsByFilename(String long) <zz><-1> = null | video_pos_fn_zz := Long -1
+tell setSavedPlaybackPositionMsByFilename(String long) <zz><0> = null | video_pos_fn_zz := Long 0
+tell+ setSavedPlaybackPositionMsByFilename(String long) <zz><0> = null | video_pos_fn_zz := Long 0
+tell setSavedPlaybackPositionMsByFilename(String long) <zz><700> = null | video_pos_fn_zz := Long 700
+tell+ setSavedPlaybackPositionMsByFilename(String long) <zz><700> = null | video_pos_fn_zz := Long 700
+tell setSavedPlaybackPositionMsByFilename(String long) <zz><5000000000> = null | video_pos_fn_zz := Long 5000000000
+tell+ setSavedPlaybackPositionMsByFilename(String long) <zz><5000000000> = null | video_pos_fn_zz := Long 5000000000
+tell setSavedPlaybackPositionMsByFilename(String long) <people><-1> = null | video_pos_fn_people := Long -1
+tell+ setSavedPlaybackPositionMsByFilename(String long) <people><-1> = null | video_pos_fn_people := Long -1
+tell setSavedPlaybackPositionMsByFilename(String long) <people><0> = null | video_pos_fn_people := Long 0
+tell+ setSavedPlaybackPositionMsByFilename(String long) <people><0> = null | video_pos_fn_people := Long 0
+tell setSavedPlaybackPositionMsByFilename(String long) <people><700> = null | video_pos_fn_people := Long 700
+tell+ setSavedPlaybackPositionMsByFilename(String long) <people><700> = null | video_pos_fn_people := Long 700
+tell setSavedPlaybackPositionMsByFilename(String long) <people><5000000000> = null | video_pos_fn_people := Long 5000000000
+tell+ setSavedPlaybackPositionMsByFilename(String long) <people><5000000000> = null | video_pos_fn_people := Long 5000000000
+tell setSavedPlaybackPositionMsByFilename(String long) <landscape><-1> = null | video_pos_fn_landscape := Long -1
+tell+ setSavedPlaybackPositionMsByFilename(String long) <landscape><-1> = null | video_pos_fn_landscape := Long -1
+tell setSavedPlaybackPositionMsByFilename(String long) <landscape><0> = null | video_pos_fn_landscape := Long 0
+tell+ setSavedPlaybackPositionMsByFilename(String long) <landscape><0> = null | video_pos_fn_landscape := Long 0
+tell setSavedPlaybackPositionMsByFilename(String long) <landscape><700> = null | video_pos_fn_landscape := Long 700
+tell+ setSavedPlaybackPositionMsByFilename(String long) <landscape><700> = null | video_pos_fn_landscape := Long 700
+tell setSavedPlaybackPositionMsByFilename(String long) <landscape><5000000000> = null | video_pos_fn_landscape := Long 5000000000
+tell+ setSavedPlaybackPositionMsByFilename(String long) <landscape><5000000000> = null | video_pos_fn_landscape := Long 5000000000
+tell setScreenFilmFill(boolean) <false> = null | screen_film_fill := Boolean false
+tell+ setScreenFilmFill(boolean) <false> = null | screen_film_fill := Boolean false
+tell setScreenFilmFill(boolean) <true> = null | screen_film_fill := Boolean true
+tell+ setScreenFilmFill(boolean) <true> = null | screen_film_fill := Boolean true
+tell setScreenRecordingAudioSource(String) <null> = null
+tell+ setScreenRecordingAudioSource(String) <null> = null
+tell setScreenRecordingAudioSource(String) <> = null | pref_screen_recording_audio_source := String 
+tell+ setScreenRecordingAudioSource(String) <> = null | pref_screen_recording_audio_source := String 
+tell setScreenRecordingAudioSource(String) <zz> = null | pref_screen_recording_audio_source := String zz
+tell+ setScreenRecordingAudioSource(String) <zz> = null | pref_screen_recording_audio_source := String zz
+tell setScreenRecordingAudioSource(String) <people> = null | pref_screen_recording_audio_source := String people
+tell+ setScreenRecordingAudioSource(String) <people> = null | pref_screen_recording_audio_source := String people
+tell setScreenRecordingAudioSource(String) <landscape> = null | pref_screen_recording_audio_source := String landscape
+tell+ setScreenRecordingAudioSource(String) <landscape> = null | pref_screen_recording_audio_source := String landscape
+tell setScreenRecordingBitrate(int) <-5> = null | screen_recording_bitrate := Integer -5
+tell+ setScreenRecordingBitrate(int) <-5> = null | screen_recording_bitrate := Integer -5
+tell setScreenRecordingBitrate(int) <0> = null | screen_recording_bitrate := Integer 0
+tell+ setScreenRecordingBitrate(int) <0> = null | screen_recording_bitrate := Integer 0
+tell setScreenRecordingBitrate(int) <1> = null | screen_recording_bitrate := Integer 1
+tell+ setScreenRecordingBitrate(int) <1> = null | screen_recording_bitrate := Integer 1
+tell setScreenRecordingBitrate(int) <7> = null | screen_recording_bitrate := Integer 7
+tell+ setScreenRecordingBitrate(int) <7> = null | screen_recording_bitrate := Integer 7
+tell setScreenRecordingBitrate(int) <101> = null | screen_recording_bitrate := Integer 101
+tell+ setScreenRecordingBitrate(int) <101> = null | screen_recording_bitrate := Integer 101
+tell setScreenRecordingBitrate(int) <20000> = null | screen_recording_bitrate := Integer 20000
+tell+ setScreenRecordingBitrate(int) <20000> = null | screen_recording_bitrate := Integer 20000
+tell setScreenRecordingElapsedTimeLabelsVisible(boolean) <false> = null | pref_screen_recording_elapsed_time_labels := Boolean false
+tell+ setScreenRecordingElapsedTimeLabelsVisible(boolean) <false> = null | pref_screen_recording_elapsed_time_labels := Boolean false
+tell setScreenRecordingElapsedTimeLabelsVisible(boolean) <true> = null | pref_screen_recording_elapsed_time_labels := Boolean true
+tell+ setScreenRecordingElapsedTimeLabelsVisible(boolean) <true> = null | pref_screen_recording_elapsed_time_labels := Boolean true
+tell setScreenRecordingFrameRate(int) <-5> = null | screen_recording_fps := Integer -5
+tell+ setScreenRecordingFrameRate(int) <-5> = null | screen_recording_fps := Integer -5
+tell setScreenRecordingFrameRate(int) <0> = null | screen_recording_fps := Integer 0
+tell+ setScreenRecordingFrameRate(int) <0> = null | screen_recording_fps := Integer 0
+tell setScreenRecordingFrameRate(int) <1> = null | screen_recording_fps := Integer 1
+tell+ setScreenRecordingFrameRate(int) <1> = null | screen_recording_fps := Integer 1
+tell setScreenRecordingFrameRate(int) <7> = null | screen_recording_fps := Integer 7
+tell+ setScreenRecordingFrameRate(int) <7> = null | screen_recording_fps := Integer 7
+tell setScreenRecordingFrameRate(int) <101> = null | screen_recording_fps := Integer 101
+tell+ setScreenRecordingFrameRate(int) <101> = null | screen_recording_fps := Integer 101
+tell setScreenRecordingFrameRate(int) <20000> = null | screen_recording_fps := Integer 20000
+tell+ setScreenRecordingFrameRate(int) <20000> = null | screen_recording_fps := Integer 20000
+tell setScreenRecordingInProgress(boolean) <false> = null | pref_is_screen_recording_in_progress := Boolean false
+tell+ setScreenRecordingInProgress(boolean) <false> = null | pref_is_screen_recording_in_progress := Boolean false
+tell setScreenRecordingInProgress(boolean) <true> = null | pref_is_screen_recording_in_progress := Boolean true
+tell+ setScreenRecordingInProgress(boolean) <true> = null | pref_is_screen_recording_in_progress := Boolean true
+tell setScreenRecordingMuted(boolean) <false> = null | pref_screen_recording_muted := Boolean false
+tell+ setScreenRecordingMuted(boolean) <false> = null | pref_screen_recording_muted := Boolean false
+tell setScreenRecordingMuted(boolean) <true> = null | pref_screen_recording_muted := Boolean true
+tell+ setScreenRecordingMuted(boolean) <true> = null | pref_screen_recording_muted := Boolean true
+tell setScreenRecordingOrientation(String) <null> = null
+tell+ setScreenRecordingOrientation(String) <null> = null
+tell setScreenRecordingOrientation(String) <> = null | screen_recording_orientation := String 
+tell+ setScreenRecordingOrientation(String) <> = null | screen_recording_orientation := String 
+tell setScreenRecordingOrientation(String) <zz> = null | screen_recording_orientation := String zz
+tell+ setScreenRecordingOrientation(String) <zz> = null | screen_recording_orientation := String zz
+tell setScreenRecordingOrientation(String) <people> = null | screen_recording_orientation := String people
+tell+ setScreenRecordingOrientation(String) <people> = null | screen_recording_orientation := String people
+tell setScreenRecordingOrientation(String) <landscape> = null | screen_recording_orientation := String landscape
+tell+ setScreenRecordingOrientation(String) <landscape> = null | screen_recording_orientation := String landscape
+tell setScreenRecordingResolution(int int) <-5><-5> = null | screen_film_fill := Boolean true | screen_recording_resolution := String -5x-5
+tell+ setScreenRecordingResolution(int int) <-5><-5> = null | screen_film_fill := Boolean true | screen_recording_resolution := String -5x-5
+tell setScreenRecordingResolution(int int) <-5><1280> = null | screen_film_fill := Boolean true | screen_recording_resolution := String -5x1280
+tell+ setScreenRecordingResolution(int int) <-5><1280> = null | screen_film_fill := Boolean true | screen_recording_resolution := String -5x1280
+tell setScreenRecordingResolution(int int) <1280><-5> = null | screen_film_fill := Boolean true | screen_recording_resolution := String 1280x-5
+tell+ setScreenRecordingResolution(int int) <1280><-5> = null | screen_film_fill := Boolean true | screen_recording_resolution := String 1280x-5
+tell setScreenRecordingResolution(int int) <1280><1280> = null | screen_film_fill := Boolean true | screen_recording_resolution := String 1280x1280
+tell+ setScreenRecordingResolution(int int) <1280><1280> = null | screen_film_fill := Boolean true | screen_recording_resolution := String 1280x1280
+tell setScreenRecordingState(String) <null> = null
+tell+ setScreenRecordingState(String) <null> = null
+tell setScreenRecordingState(String) <> = null | pref_screen_recording_state := String 
+tell+ setScreenRecordingState(String) <> = null | pref_screen_recording_state := String 
+tell setScreenRecordingState(String) <zz> = null | pref_screen_recording_state := String zz
+tell+ setScreenRecordingState(String) <zz> = null | pref_screen_recording_state := String zz
+tell setScreenRecordingState(String) <people> = null | pref_screen_recording_state := String people
+tell+ setScreenRecordingState(String) <people> = null | pref_screen_recording_state := String people
+tell setScreenRecordingState(String) <landscape> = null | pref_screen_recording_state := String landscape
+tell+ setScreenRecordingState(String) <landscape> = null | pref_screen_recording_state := String landscape
+tell setScreenRecordingWatermarkEnabled(boolean) <false> = null | pref_screen_recording_watermark_enabled := Boolean false
+tell+ setScreenRecordingWatermarkEnabled(boolean) <false> = null | pref_screen_recording_watermark_enabled := Boolean false
+tell setScreenRecordingWatermarkEnabled(boolean) <true> = null | pref_screen_recording_watermark_enabled := Boolean true
+tell+ setScreenRecordingWatermarkEnabled(boolean) <true> = null | pref_screen_recording_watermark_enabled := Boolean true
+tell setSelectedBackCameraId(String) <null> = null | selected_back_camera_id := String 0
+tell+ setSelectedBackCameraId(String) <null> = null | selected_back_camera_id := String 0
+tell setSelectedBackCameraId(String) <> = null | selected_back_camera_id := String 0
+tell+ setSelectedBackCameraId(String) <> = null | selected_back_camera_id := String 0
+tell setSelectedBackCameraId(String) <zz> = null | selected_back_camera_id := String zz
+tell+ setSelectedBackCameraId(String) <zz> = null | selected_back_camera_id := String zz
+tell setSelectedBackCameraId(String) <people> = null | selected_back_camera_id := String people
+tell+ setSelectedBackCameraId(String) <people> = null | selected_back_camera_id := String people
+tell setSelectedBackCameraId(String) <landscape> = null | selected_back_camera_id := String landscape
+tell+ setSelectedBackCameraId(String) <landscape> = null | selected_back_camera_id := String landscape
+tell setSelectedPhysicalCameraId(String) <null> = null
+tell+ setSelectedPhysicalCameraId(String) <null> = null
+tell setSelectedPhysicalCameraId(String) <> = null
+tell+ setSelectedPhysicalCameraId(String) <> = null
+tell setSelectedPhysicalCameraId(String) <zz> = null | selected_physical_camera_id := String zz
+tell+ setSelectedPhysicalCameraId(String) <zz> = null | selected_physical_camera_id := String zz
+tell setSelectedPhysicalCameraId(String) <people> = null | selected_physical_camera_id := String people
+tell+ setSelectedPhysicalCameraId(String) <people> = null | selected_physical_camera_id := String people
+tell setSelectedPhysicalCameraId(String) <landscape> = null | selected_physical_camera_id := String landscape
+tell+ setSelectedPhysicalCameraId(String) <landscape> = null | selected_physical_camera_id := String landscape
+tell setShowOnboarding(boolean) <false> = null | pref_completed_onboarding := Boolean true
+tell+ setShowOnboarding(boolean) <false> = null | pref_completed_onboarding := Boolean true
+tell setShowOnboarding(boolean) <true> = null | pref_completed_onboarding := Boolean false
+tell+ setShowOnboarding(boolean) <true> = null | pref_completed_onboarding := Boolean false
+tell setSoundTriggerEnabled(boolean) <false> = null | capture_sound_trigger := Boolean false
+tell+ setSoundTriggerEnabled(boolean) <false> = null | capture_sound_trigger := Boolean false
+tell setSoundTriggerEnabled(boolean) <true> = null | capture_sound_trigger := Boolean true
+tell+ setSoundTriggerEnabled(boolean) <true> = null | capture_sound_trigger := Boolean true
+tell setSpecificPan(CameraType float float) <null><-1.0><-1.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float -1.0
+tell+ setSpecificPan(CameraType float float) <null><-1.0><-1.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float -1.0
+tell setSpecificPan(CameraType float float) <null><-1.0><0.5> = null | pan_x_back := Float -1.0 | pan_y_back := Float 0.5
+tell+ setSpecificPan(CameraType float float) <null><-1.0><0.5> = null | pan_x_back := Float -1.0 | pan_y_back := Float 0.5
+tell setSpecificPan(CameraType float float) <null><-1.0><2.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float 2.0
+tell+ setSpecificPan(CameraType float float) <null><-1.0><2.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float 2.0
+tell setSpecificPan(CameraType float float) <null><0.5><-1.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float -1.0
+tell+ setSpecificPan(CameraType float float) <null><0.5><-1.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float -1.0
+tell setSpecificPan(CameraType float float) <null><0.5><0.5> = null | pan_x_back := Float 0.5 | pan_y_back := Float 0.5
+tell+ setSpecificPan(CameraType float float) <null><0.5><0.5> = null | pan_x_back := Float 0.5 | pan_y_back := Float 0.5
+tell setSpecificPan(CameraType float float) <null><0.5><2.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float 2.0
+tell+ setSpecificPan(CameraType float float) <null><0.5><2.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float 2.0
+tell setSpecificPan(CameraType float float) <null><2.0><-1.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float -1.0
+tell+ setSpecificPan(CameraType float float) <null><2.0><-1.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float -1.0
+tell setSpecificPan(CameraType float float) <null><2.0><0.5> = null | pan_x_back := Float 2.0 | pan_y_back := Float 0.5
+tell+ setSpecificPan(CameraType float float) <null><2.0><0.5> = null | pan_x_back := Float 2.0 | pan_y_back := Float 0.5
+tell setSpecificPan(CameraType float float) <null><2.0><2.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float 2.0
+tell+ setSpecificPan(CameraType float float) <null><2.0><2.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float 2.0
+tell setSpecificPan(CameraType float float) <FRONT><-1.0><-1.0> = null | pan_x_front := Float -1.0 | pan_y_front := Float -1.0
+tell+ setSpecificPan(CameraType float float) <FRONT><-1.0><-1.0> = null | pan_x_front := Float -1.0 | pan_y_front := Float -1.0
+tell setSpecificPan(CameraType float float) <FRONT><-1.0><0.5> = null | pan_x_front := Float -1.0 | pan_y_front := Float 0.5
+tell+ setSpecificPan(CameraType float float) <FRONT><-1.0><0.5> = null | pan_x_front := Float -1.0 | pan_y_front := Float 0.5
+tell setSpecificPan(CameraType float float) <FRONT><-1.0><2.0> = null | pan_x_front := Float -1.0 | pan_y_front := Float 2.0
+tell+ setSpecificPan(CameraType float float) <FRONT><-1.0><2.0> = null | pan_x_front := Float -1.0 | pan_y_front := Float 2.0
+tell setSpecificPan(CameraType float float) <FRONT><0.5><-1.0> = null | pan_x_front := Float 0.5 | pan_y_front := Float -1.0
+tell+ setSpecificPan(CameraType float float) <FRONT><0.5><-1.0> = null | pan_x_front := Float 0.5 | pan_y_front := Float -1.0
+tell setSpecificPan(CameraType float float) <FRONT><0.5><0.5> = null | pan_x_front := Float 0.5 | pan_y_front := Float 0.5
+tell+ setSpecificPan(CameraType float float) <FRONT><0.5><0.5> = null | pan_x_front := Float 0.5 | pan_y_front := Float 0.5
+tell setSpecificPan(CameraType float float) <FRONT><0.5><2.0> = null | pan_x_front := Float 0.5 | pan_y_front := Float 2.0
+tell+ setSpecificPan(CameraType float float) <FRONT><0.5><2.0> = null | pan_x_front := Float 0.5 | pan_y_front := Float 2.0
+tell setSpecificPan(CameraType float float) <FRONT><2.0><-1.0> = null | pan_x_front := Float 2.0 | pan_y_front := Float -1.0
+tell+ setSpecificPan(CameraType float float) <FRONT><2.0><-1.0> = null | pan_x_front := Float 2.0 | pan_y_front := Float -1.0
+tell setSpecificPan(CameraType float float) <FRONT><2.0><0.5> = null | pan_x_front := Float 2.0 | pan_y_front := Float 0.5
+tell+ setSpecificPan(CameraType float float) <FRONT><2.0><0.5> = null | pan_x_front := Float 2.0 | pan_y_front := Float 0.5
+tell setSpecificPan(CameraType float float) <FRONT><2.0><2.0> = null | pan_x_front := Float 2.0 | pan_y_front := Float 2.0
+tell+ setSpecificPan(CameraType float float) <FRONT><2.0><2.0> = null | pan_x_front := Float 2.0 | pan_y_front := Float 2.0
+tell setSpecificPan(CameraType float float) <BACK><-1.0><-1.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float -1.0
+tell+ setSpecificPan(CameraType float float) <BACK><-1.0><-1.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float -1.0
+tell setSpecificPan(CameraType float float) <BACK><-1.0><0.5> = null | pan_x_back := Float -1.0 | pan_y_back := Float 0.5
+tell+ setSpecificPan(CameraType float float) <BACK><-1.0><0.5> = null | pan_x_back := Float -1.0 | pan_y_back := Float 0.5
+tell setSpecificPan(CameraType float float) <BACK><-1.0><2.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float 2.0
+tell+ setSpecificPan(CameraType float float) <BACK><-1.0><2.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float 2.0
+tell setSpecificPan(CameraType float float) <BACK><0.5><-1.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float -1.0
+tell+ setSpecificPan(CameraType float float) <BACK><0.5><-1.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float -1.0
+tell setSpecificPan(CameraType float float) <BACK><0.5><0.5> = null | pan_x_back := Float 0.5 | pan_y_back := Float 0.5
+tell+ setSpecificPan(CameraType float float) <BACK><0.5><0.5> = null | pan_x_back := Float 0.5 | pan_y_back := Float 0.5
+tell setSpecificPan(CameraType float float) <BACK><0.5><2.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float 2.0
+tell+ setSpecificPan(CameraType float float) <BACK><0.5><2.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float 2.0
+tell setSpecificPan(CameraType float float) <BACK><2.0><-1.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float -1.0
+tell+ setSpecificPan(CameraType float float) <BACK><2.0><-1.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float -1.0
+tell setSpecificPan(CameraType float float) <BACK><2.0><0.5> = null | pan_x_back := Float 2.0 | pan_y_back := Float 0.5
+tell+ setSpecificPan(CameraType float float) <BACK><2.0><0.5> = null | pan_x_back := Float 2.0 | pan_y_back := Float 0.5
+tell setSpecificPan(CameraType float float) <BACK><2.0><2.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float 2.0
+tell+ setSpecificPan(CameraType float float) <BACK><2.0><2.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float 2.0
+tell setSpecificPan(CameraType float float) <DUAL_PIP><-1.0><-1.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float -1.0
+tell+ setSpecificPan(CameraType float float) <DUAL_PIP><-1.0><-1.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float -1.0
+tell setSpecificPan(CameraType float float) <DUAL_PIP><-1.0><0.5> = null | pan_x_back := Float -1.0 | pan_y_back := Float 0.5
+tell+ setSpecificPan(CameraType float float) <DUAL_PIP><-1.0><0.5> = null | pan_x_back := Float -1.0 | pan_y_back := Float 0.5
+tell setSpecificPan(CameraType float float) <DUAL_PIP><-1.0><2.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float 2.0
+tell+ setSpecificPan(CameraType float float) <DUAL_PIP><-1.0><2.0> = null | pan_x_back := Float -1.0 | pan_y_back := Float 2.0
+tell setSpecificPan(CameraType float float) <DUAL_PIP><0.5><-1.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float -1.0
+tell+ setSpecificPan(CameraType float float) <DUAL_PIP><0.5><-1.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float -1.0
+tell setSpecificPan(CameraType float float) <DUAL_PIP><0.5><0.5> = null | pan_x_back := Float 0.5 | pan_y_back := Float 0.5
+tell+ setSpecificPan(CameraType float float) <DUAL_PIP><0.5><0.5> = null | pan_x_back := Float 0.5 | pan_y_back := Float 0.5
+tell setSpecificPan(CameraType float float) <DUAL_PIP><0.5><2.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float 2.0
+tell+ setSpecificPan(CameraType float float) <DUAL_PIP><0.5><2.0> = null | pan_x_back := Float 0.5 | pan_y_back := Float 2.0
+tell setSpecificPan(CameraType float float) <DUAL_PIP><2.0><-1.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float -1.0
+tell+ setSpecificPan(CameraType float float) <DUAL_PIP><2.0><-1.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float -1.0
+tell setSpecificPan(CameraType float float) <DUAL_PIP><2.0><0.5> = null | pan_x_back := Float 2.0 | pan_y_back := Float 0.5
+tell+ setSpecificPan(CameraType float float) <DUAL_PIP><2.0><0.5> = null | pan_x_back := Float 2.0 | pan_y_back := Float 0.5
+tell setSpecificPan(CameraType float float) <DUAL_PIP><2.0><2.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float 2.0
+tell+ setSpecificPan(CameraType float float) <DUAL_PIP><2.0><2.0> = null | pan_x_back := Float 2.0 | pan_y_back := Float 2.0
+tell setSpecificVideoFrameRate(CameraType int) <null><-5> = null | video_frame_rate_back := Integer -5
+tell+ setSpecificVideoFrameRate(CameraType int) <null><-5> = null | video_frame_rate_back := Integer -5
+tell setSpecificVideoFrameRate(CameraType int) <null><1280> = null | video_frame_rate_back := Integer 1280
+tell+ setSpecificVideoFrameRate(CameraType int) <null><1280> = null | video_frame_rate_back := Integer 1280
+tell setSpecificVideoFrameRate(CameraType int) <FRONT><-5> = null | video_frame_rate_front := Integer -5
+tell+ setSpecificVideoFrameRate(CameraType int) <FRONT><-5> = null | video_frame_rate_front := Integer -5
+tell setSpecificVideoFrameRate(CameraType int) <FRONT><1280> = null | video_frame_rate_front := Integer 1280
+tell+ setSpecificVideoFrameRate(CameraType int) <FRONT><1280> = null | video_frame_rate_front := Integer 1280
+tell setSpecificVideoFrameRate(CameraType int) <BACK><-5> = null | video_frame_rate_back := Integer -5
+tell+ setSpecificVideoFrameRate(CameraType int) <BACK><-5> = null | video_frame_rate_back := Integer -5
+tell setSpecificVideoFrameRate(CameraType int) <BACK><1280> = null | video_frame_rate_back := Integer 1280
+tell+ setSpecificVideoFrameRate(CameraType int) <BACK><1280> = null | video_frame_rate_back := Integer 1280
+tell setSpecificVideoFrameRate(CameraType int) <DUAL_PIP><-5> = null | video_frame_rate_back := Integer -5
+tell+ setSpecificVideoFrameRate(CameraType int) <DUAL_PIP><-5> = null | video_frame_rate_back := Integer -5
+tell setSpecificVideoFrameRate(CameraType int) <DUAL_PIP><1280> = null | video_frame_rate_back := Integer 1280
+tell+ setSpecificVideoFrameRate(CameraType int) <DUAL_PIP><1280> = null | video_frame_rate_back := Integer 1280
+tell setSpecificZoomRatio(CameraType float) <null><-1.0> = null | zoom_ratio_back := Float -1.0
+tell+ setSpecificZoomRatio(CameraType float) <null><-1.0> = null | zoom_ratio_back := Float -1.0
+tell setSpecificZoomRatio(CameraType float) <null><0.5> = null | zoom_ratio_back := Float 0.5
+tell+ setSpecificZoomRatio(CameraType float) <null><0.5> = null | zoom_ratio_back := Float 0.5
+tell setSpecificZoomRatio(CameraType float) <null><2.0> = null | zoom_ratio_back := Float 2.0
+tell+ setSpecificZoomRatio(CameraType float) <null><2.0> = null | zoom_ratio_back := Float 2.0
+tell setSpecificZoomRatio(CameraType float) <FRONT><-1.0> = null | zoom_ratio_front := Float -1.0
+tell+ setSpecificZoomRatio(CameraType float) <FRONT><-1.0> = null | zoom_ratio_front := Float -1.0
+tell setSpecificZoomRatio(CameraType float) <FRONT><0.5> = null | zoom_ratio_front := Float 0.5
+tell+ setSpecificZoomRatio(CameraType float) <FRONT><0.5> = null | zoom_ratio_front := Float 0.5
+tell setSpecificZoomRatio(CameraType float) <FRONT><2.0> = null | zoom_ratio_front := Float 2.0
+tell+ setSpecificZoomRatio(CameraType float) <FRONT><2.0> = null | zoom_ratio_front := Float 2.0
+tell setSpecificZoomRatio(CameraType float) <BACK><-1.0> = null | zoom_ratio_back := Float -1.0
+tell+ setSpecificZoomRatio(CameraType float) <BACK><-1.0> = null | zoom_ratio_back := Float -1.0
+tell setSpecificZoomRatio(CameraType float) <BACK><0.5> = null | zoom_ratio_back := Float 0.5
+tell+ setSpecificZoomRatio(CameraType float) <BACK><0.5> = null | zoom_ratio_back := Float 0.5
+tell setSpecificZoomRatio(CameraType float) <BACK><2.0> = null | zoom_ratio_back := Float 2.0
+tell+ setSpecificZoomRatio(CameraType float) <BACK><2.0> = null | zoom_ratio_back := Float 2.0
+tell setSpecificZoomRatio(CameraType float) <DUAL_PIP><-1.0> = null | zoom_ratio_back := Float -1.0
+tell+ setSpecificZoomRatio(CameraType float) <DUAL_PIP><-1.0> = null | zoom_ratio_back := Float -1.0
+tell setSpecificZoomRatio(CameraType float) <DUAL_PIP><0.5> = null | zoom_ratio_back := Float 0.5
+tell+ setSpecificZoomRatio(CameraType float) <DUAL_PIP><0.5> = null | zoom_ratio_back := Float 0.5
+tell setSpecificZoomRatio(CameraType float) <DUAL_PIP><2.0> = null | zoom_ratio_back := Float 2.0
+tell+ setSpecificZoomRatio(CameraType float) <DUAL_PIP><2.0> = null | zoom_ratio_back := Float 2.0
+tell setSpeedEnabled(boolean) <false> = null | watermark_speed_enabled := Boolean false
+tell+ setSpeedEnabled(boolean) <false> = null | watermark_speed_enabled := Boolean false
+tell setSpeedEnabled(boolean) <true> = null | watermark_speed_enabled := Boolean true
+tell+ setSpeedEnabled(boolean) <true> = null | watermark_speed_enabled := Boolean true
+tell setStorageMode(String) <null> = null
+tell+ setStorageMode(String) <null> = null
+tell setStorageMode(String) <> = null | storage_mode := String 
+tell+ setStorageMode(String) <> = null | storage_mode := String 
+tell setStorageMode(String) <zz> = null | storage_mode := String zz
+tell+ setStorageMode(String) <zz> = null | storage_mode := String zz
+tell setStorageMode(String) <people> = null | storage_mode := String people
+tell+ setStorageMode(String) <people> = null | storage_mode := String people
+tell setStorageMode(String) <landscape> = null | storage_mode := String landscape
+tell+ setStorageMode(String) <landscape> = null | storage_mode := String landscape
+tell setStreamingMode(StreamingMode) <null> = ! NullPointerException
+tell+ setStreamingMode(StreamingMode) <null> = ! NullPointerException
+tell setStreamingMode(StreamingMode) <STREAM_ONLY> = null | pref_streaming_mode := String STREAM_ONLY
+tell+ setStreamingMode(StreamingMode) <STREAM_ONLY> = null | pref_streaming_mode := String STREAM_ONLY
+tell setStreamingMode(StreamingMode) <STREAM_AND_SAVE> = null | pref_streaming_mode := String STREAM_AND_SAVE
+tell+ setStreamingMode(StreamingMode) <STREAM_AND_SAVE> = null | pref_streaming_mode := String STREAM_AND_SAVE
+tell setStudioRippleCheckChoice(String) <null> = null
+tell+ setStudioRippleCheckChoice(String) <null> = null
+tell setStudioRippleCheckChoice(String) <> = null | studio_ripple_check_choice := String 
+tell+ setStudioRippleCheckChoice(String) <> = null | studio_ripple_check_choice := String 
+tell setStudioRippleCheckChoice(String) <zz> = null | studio_ripple_check_choice := String zz
+tell+ setStudioRippleCheckChoice(String) <zz> = null | studio_ripple_check_choice := String zz
+tell setStudioRippleCheckChoice(String) <people> = null | studio_ripple_check_choice := String people
+tell+ setStudioRippleCheckChoice(String) <people> = null | studio_ripple_check_choice := String people
+tell setStudioRippleCheckChoice(String) <landscape> = null | studio_ripple_check_choice := String landscape
+tell+ setStudioRippleCheckChoice(String) <landscape> = null | studio_ripple_check_choice := String landscape
+tell setTimezoneEnabled(boolean) <false> = null | watermark_timezone_enabled := Boolean false
+tell+ setTimezoneEnabled(boolean) <false> = null | watermark_timezone_enabled := Boolean false
+tell setTimezoneEnabled(boolean) <true> = null | watermark_timezone_enabled := Boolean true
+tell+ setTimezoneEnabled(boolean) <true> = null | watermark_timezone_enabled := Boolean true
+tell setTimezoneFormat(String) <null> = null
+tell+ setTimezoneFormat(String) <null> = null
+tell setTimezoneFormat(String) <> = null | watermark_timezone_format := String 
+tell+ setTimezoneFormat(String) <> = null | watermark_timezone_format := String 
+tell setTimezoneFormat(String) <zz> = null | watermark_timezone_format := String zz
+tell+ setTimezoneFormat(String) <zz> = null | watermark_timezone_format := String zz
+tell setTimezoneFormat(String) <people> = null | watermark_timezone_format := String people
+tell+ setTimezoneFormat(String) <people> = null | watermark_timezone_format := String people
+tell setTimezoneFormat(String) <landscape> = null | watermark_timezone_format := String landscape
+tell+ setTimezoneFormat(String) <landscape> = null | watermark_timezone_format := String landscape
+tell setTrashAutoDeleteMinutes(int) <-5> = null | trash_auto_delete_minutes := Integer -5
+tell+ setTrashAutoDeleteMinutes(int) <-5> = null | trash_auto_delete_minutes := Integer -5
+tell setTrashAutoDeleteMinutes(int) <0> = null | trash_auto_delete_minutes := Integer 0
+tell+ setTrashAutoDeleteMinutes(int) <0> = null | trash_auto_delete_minutes := Integer 0
+tell setTrashAutoDeleteMinutes(int) <1> = null | trash_auto_delete_minutes := Integer 1
+tell+ setTrashAutoDeleteMinutes(int) <1> = null | trash_auto_delete_minutes := Integer 1
+tell setTrashAutoDeleteMinutes(int) <7> = null | trash_auto_delete_minutes := Integer 7
+tell+ setTrashAutoDeleteMinutes(int) <7> = null | trash_auto_delete_minutes := Integer 7
+tell setTrashAutoDeleteMinutes(int) <101> = null | trash_auto_delete_minutes := Integer 101
+tell+ setTrashAutoDeleteMinutes(int) <101> = null | trash_auto_delete_minutes := Integer 101
+tell setTrashAutoDeleteMinutes(int) <20000> = null | trash_auto_delete_minutes := Integer 20000
+tell+ setTrashAutoDeleteMinutes(int) <20000> = null | trash_auto_delete_minutes := Integer 20000
+tell setUtmEnabled(boolean) <false> = null | watermark_utm_enabled := Boolean false
+tell+ setUtmEnabled(boolean) <false> = null | watermark_utm_enabled := Boolean false
+tell setUtmEnabled(boolean) <true> = null | watermark_utm_enabled := Boolean true
+tell+ setUtmEnabled(boolean) <true> = null | watermark_utm_enabled := Boolean true
+tell setVideoOrientation(String) <null> = null
+tell+ setVideoOrientation(String) <null> = null
+tell setVideoOrientation(String) <> = null | video_orientation := String 
+tell+ setVideoOrientation(String) <> = null | video_orientation := String 
+tell setVideoOrientation(String) <zz> = null | video_orientation := String zz
+tell+ setVideoOrientation(String) <zz> = null | video_orientation := String zz
+tell setVideoOrientation(String) <people> = null | video_orientation := String people
+tell+ setVideoOrientation(String) <people> = null | video_orientation := String people
+tell setVideoOrientation(String) <landscape> = null | video_orientation := String landscape
+tell+ setVideoOrientation(String) <landscape> = null | video_orientation := String landscape
+tell setVideoSplitSizeMb(int) <-5> = null | video_split_size_mb := Integer -5
+tell+ setVideoSplitSizeMb(int) <-5> = null | video_split_size_mb := Integer -5
+tell setVideoSplitSizeMb(int) <0> = null | video_split_size_mb := Integer 0
+tell+ setVideoSplitSizeMb(int) <0> = null | video_split_size_mb := Integer 0
+tell setVideoSplitSizeMb(int) <1> = null | video_split_size_mb := Integer 1
+tell+ setVideoSplitSizeMb(int) <1> = null | video_split_size_mb := Integer 1
+tell setVideoSplitSizeMb(int) <7> = null | video_split_size_mb := Integer 7
+tell+ setVideoSplitSizeMb(int) <7> = null | video_split_size_mb := Integer 7
+tell setVideoSplitSizeMb(int) <101> = null | video_split_size_mb := Integer 101
+tell+ setVideoSplitSizeMb(int) <101> = null | video_split_size_mb := Integer 101
+tell setVideoSplitSizeMb(int) <20000> = null | video_split_size_mb := Integer 20000
+tell+ setVideoSplitSizeMb(int) <20000> = null | video_split_size_mb := Integer 20000
+tell setVideoSplittingEnabled(boolean) <false> = null | video_splitting_enabled := Boolean false
+tell+ setVideoSplittingEnabled(boolean) <false> = null | video_splitting_enabled := Boolean false
+tell setVideoSplittingEnabled(boolean) <true> = null | video_splitting_enabled := Boolean true
+tell+ setVideoSplittingEnabled(boolean) <true> = null | video_splitting_enabled := Boolean true
+tell setWatermarkCustomText(String) <null> = null | watermark_custom_text := String 
+tell+ setWatermarkCustomText(String) <null> = null | watermark_custom_text := String 
+tell setWatermarkCustomText(String) <> = null | watermark_custom_text := String 
+tell+ setWatermarkCustomText(String) <> = null | watermark_custom_text := String 
+tell setWatermarkCustomText(String) <zz> = null | watermark_custom_text := String zz
+tell+ setWatermarkCustomText(String) <zz> = null | watermark_custom_text := String zz
+tell setWatermarkCustomText(String) <people> = null | watermark_custom_text := String people
+tell+ setWatermarkCustomText(String) <people> = null | watermark_custom_text := String people
+tell setWatermarkCustomText(String) <landscape> = null | watermark_custom_text := String landscape
+tell+ setWatermarkCustomText(String) <landscape> = null | watermark_custom_text := String landscape
+tell setWatermarkLocationFormat(String) <null> = null | watermark_location_format := String coordinates
+tell+ setWatermarkLocationFormat(String) <null> = null | watermark_location_format := String coordinates
+tell setWatermarkLocationFormat(String) <> = null | watermark_location_format := String 
+tell+ setWatermarkLocationFormat(String) <> = null | watermark_location_format := String 
+tell setWatermarkLocationFormat(String) <zz> = null | watermark_location_format := String zz
+tell+ setWatermarkLocationFormat(String) <zz> = null | watermark_location_format := String zz
+tell setWatermarkLocationFormat(String) <people> = null | watermark_location_format := String people
+tell+ setWatermarkLocationFormat(String) <people> = null | watermark_location_format := String people
+tell setWatermarkLocationFormat(String) <landscape> = null | watermark_location_format := String landscape
+tell+ setWatermarkLocationFormat(String) <landscape> = null | watermark_location_format := String landscape
+tell setWatermarkUpdateInterval(long) <-1> = null | watermark_update_interval := Long 500
+tell+ setWatermarkUpdateInterval(long) <-1> = null | watermark_update_interval := Long 500
+tell setWatermarkUpdateInterval(long) <0> = null | watermark_update_interval := Long 500
+tell+ setWatermarkUpdateInterval(long) <0> = null | watermark_update_interval := Long 500
+tell setWatermarkUpdateInterval(long) <700> = null | watermark_update_interval := Long 700
+tell+ setWatermarkUpdateInterval(long) <700> = null | watermark_update_interval := Long 700
+tell setWatermarkUpdateInterval(long) <5000000000> = null | watermark_update_interval := Long 5000000000
+tell+ setWatermarkUpdateInterval(long) <5000000000> = null | watermark_update_interval := Long 5000000000
+tell setWeatherEnabled(boolean) <false> = null | watermark_weather_enabled := Boolean false
+tell+ setWeatherEnabled(boolean) <false> = null | watermark_weather_enabled := Boolean false
+tell setWeatherEnabled(boolean) <true> = null | watermark_weather_enabled := Boolean true
+tell+ setWeatherEnabled(boolean) <true> = null | watermark_weather_enabled := Boolean true
+tell updateDefaultClockColorForTheme()  = null | clock_card_color := String #111114
+tell+ updateDefaultClockColorForTheme()  = null | clock_card_color := String #F44336
+ask «the old file» getAppIconDisplayName()  = Joy Creator Beta
+ask «the old file» getAppIconResId(String) <alternative> = ic_launcher_2
+ask «the old file» getAppIconResId(String) <bat> = ic_launcher_bat
+ask «the old file» getAppIconResId(String) <black> = ic_launcher_black
+ask «the old file» getAppIconResId(String) <calculator> = ic_launcher_calculator
+ask «the old file» getAppIconResId(String) <car> = ic_launcher_car
+ask «the old file» getAppIconResId(String) <clock> = ic_launcher_clock
+ask «the old file» getAppIconResId(String) <default> = ic_launcher
+ask «the old file» getAppIconResId(String) <faded> = ic_launcher_faded
+ask «the old file» getAppIconResId(String) <fadseclab> = ic_launcher_fadseclab
+ask «the old file» getAppIconResId(String) <football> = ic_launcher_football
+ask «the old file» getAppIconResId(String) <jet> = ic_launcher_jet
+ask «the old file» getAppIconResId(String) <minimal> = ic_launcher_minimal
+ask «the old file» getAppIconResId(String) <noor> = ic_launcher_noor
+ask «the old file» getAppIconResId(String) <notes> = ic_launcher_notes
+ask «the old file» getAppIconResId(String) <pakistan> = ic_launcher_pakistan
+ask «the old file» getAppIconResId(String) <redbinary> = ic_launcher_redbinary
+ask «the old file» getAppIconResId(String) <weather> = ic_launcher_weather
+ask «the old file» getAppIconResId(String) <zz> = ic_launcher
+ask «the old file» getAudioBitrate()  = 20000
+ask «the old file» getAudioInputDeviceName()  = landscape
+ask «the old file» getAudioInputDeviceType()  = 20000
+ask «the old file» getAudioInputSource()  = landscape
+ask «the old file» getAudioSamplingRate()  = 20000
+ask «the old file» getBackgroundPlaybackTimerSeconds()  = 20000
+ask «the old file» getBatteryCapacityMah()  = 5000
+ask «the old file» getBatteryWarningThreshold()  = 20
+ask «the old file» getBoolean(String boolean) <null><false> = false
+ask «the old file» getBoolean(String boolean) <null><true> = true
+ask «the old file» getBoolean(String boolean) <><false> = false
+ask «the old file» getBoolean(String boolean) <><true> = true
+ask «the old file» getBoolean(String boolean) <zz><false> = false
+ask «the old file» getBoolean(String boolean) <zz><true> = true
+ask «the old file» getBoolean(String boolean) <people><false> = false
+ask «the old file» getBoolean(String boolean) <people><true> = true
+ask «the old file» getBoolean(String boolean) <landscape><false> = ! ClassCastException
+ask «the old file» getBoolean(String boolean) <landscape><true> = ! ClassCastException
+ask «the old file» getCameraResolution()  = 1920x1080
+ask «the old file» getCameraSelection()  = BACK
+ask «the old file» getClockCardColor()  = #111114
+ask «the old file» getCurrentAppIcon()  = default
+ask «the old file» getCurrentAppIconResId()  = ic_launcher
+ask «the old file» getCurrentBitrate()  = -205094912
+ask «the old file» getCurrentRecordingMode()  = landscape
+ask «the old file» getCustomNotificationText()  = landscape
+ask «the old file» getCustomNotificationTitle()  = landscape
+ask «the old file» getCustomStorageUri()  = landscape
+ask «the old file» getDfCaptureScope()  = both
+ask «the old file» getDualCameraConfig()  = TOP_LEFT SMALL FRONT false false 3
+ask «the old file» getExposureCompensationMax()  = 1280
+ask «the old file» getExposureCompensationMin()  = 1280
+ask «the old file» getExposureCompensationStep()  = 2.0
+ask «the old file» getFaditorOrphanAnchorPolicy()  = landscape
+ask «the old file» getFailedPhysicalCameraIds()  = [a, b]
+ask «the old file» getLanguage()  = en
+ask «the old file» getLong(String long) <null><-1> = -1
+ask «the old file» getLong(String long) <null><0> = 0
+ask «the old file» getLong(String long) <null><700> = 700
+ask «the old file» getLong(String long) <null><5000000000> = 5000000000
+ask «the old file» getLong(String long) <><-1> = -1
+ask «the old file» getLong(String long) <><0> = 0
+ask «the old file» getLong(String long) <><700> = 700
+ask «the old file» getLong(String long) <><5000000000> = 5000000000
+ask «the old file» getLong(String long) <zz><-1> = -1
+ask «the old file» getLong(String long) <zz><0> = 0
+ask «the old file» getLong(String long) <zz><700> = 700
+ask «the old file» getLong(String long) <zz><5000000000> = 5000000000
+ask «the old file» getLong(String long) <people><-1> = -1
+ask «the old file» getLong(String long) <people><0> = 0
+ask «the old file» getLong(String long) <people><700> = 700
+ask «the old file» getLong(String long) <people><5000000000> = 5000000000
+ask «the old file» getLong(String long) <landscape><-1> = 5000000000
+ask «the old file» getLong(String long) <landscape><0> = 5000000000
+ask «the old file» getLong(String long) <landscape><700> = 5000000000
+ask «the old file» getLong(String long) <landscape><5000000000> = 5000000000
+ask «the old file» getMotionAnalysisFps()  = 20000
+ask «the old file» getMotionDebounceMs()  = 20000
+ask «the old file» getMotionPostRollMs()  = 20000
+ask «the old file» getMotionPreRollSeconds()  = 20000
+ask «the old file» getMotionSensitivity()  = 100
+ask «the old file» getMotionTriggerMode()  = landscape
+ask «the old file» getMotionZonesJson()  = landscape
+ask «the old file» getNotificationChannelName()  = null
+ask «the old file» getNotificationHistory()  = landscape
+ask «the old file» getNotificationPreset()  = landscape
+ask «the old file» getNotificationText(boolean) <false> = null
+ask «the old file» getNotificationText(boolean) <true> = null
+ask «the old file» getNotificationTitle()  = null
+ask «the old file» getNotificationUnreadCount()  = 20000
+ask «the old file» getOpenedVideoUris()  = [landscape]
+ask «the old file» getPlayerControlsTimeoutSeconds()  = 20000
+ask «the old file» getPlayerSeekSeconds()  = 20000
+ask «the old file» getQuickSpeed()  = 2.0
+ask «the old file» getSavedAfMode()  = 20000
+ask «the old file» getSavedExposureCompensation()  = 20000
+ask «the old file» getSavedPlaybackPositionMs(String) <null> = 0
+ask «the old file» getSavedPlaybackPositionMs(String) <> = 0
+ask «the old file» getSavedPlaybackPositionMs(String) <zz> = 0
+ask «the old file» getSavedPlaybackPositionMs(String) <people> = 0
+ask «the old file» getSavedPlaybackPositionMs(String) <landscape> = 5000000000
+ask «the old file» getSavedPlaybackPositionMsByFilename(String) <null> = 0
+ask «the old file» getSavedPlaybackPositionMsByFilename(String) <> = 0
+ask «the old file» getSavedPlaybackPositionMsByFilename(String) <zz> = 0
+ask «the old file» getSavedPlaybackPositionMsByFilename(String) <people> = 0
+ask «the old file» getSavedPlaybackPositionMsByFilename(String) <landscape> = 5000000000
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <null><null> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <null><> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <null><zz> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <null><people> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <null><landscape> = 5000000000
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <><null> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <><> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <><zz> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <><people> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <><landscape> = 5000000000
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><null> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><zz> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><people> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <zz><landscape> = 5000000000
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <people><null> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <people><> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <people><zz> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <people><people> = 0
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <people><landscape> = 5000000000
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <landscape><null> = 5000000000
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <landscape><> = 5000000000
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <landscape><zz> = 5000000000
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <landscape><people> = 5000000000
+ask «the old file» getSavedPlaybackPositionMsWithFilenameFallback(String String) <landscape><landscape> = 5000000000
+ask «the old file» getScreenRecordingAudioSource()  = landscape
+ask «the old file» getScreenRecordingBitrate()  = 20000
+ask «the old file» getScreenRecordingFrameRate()  = 20000
+ask «the old file» getScreenRecordingOrientation()  = landscape
+ask «the old file» getScreenRecordingResolution()  = 1280x1280
+ask «the old file» getScreenRecordingState()  = landscape
+ask «the old file» getSelectedBackCameraId()  = landscape
+ask «the old file» getSelectedPhysicalCameraId()  = landscape
+ask «the old file» getSpecificPanX(CameraType) <null> = 2.0
+ask «the old file» getSpecificPanX(CameraType) <FRONT> = 0.0
+ask «the old file» getSpecificPanX(CameraType) <BACK> = 2.0
+ask «the old file» getSpecificPanX(CameraType) <DUAL_PIP> = 2.0
+ask «the old file» getSpecificPanY(CameraType) <null> = 2.0
+ask «the old file» getSpecificPanY(CameraType) <FRONT> = 0.0
+ask «the old file» getSpecificPanY(CameraType) <BACK> = 2.0
+ask «the old file» getSpecificPanY(CameraType) <DUAL_PIP> = 2.0
+ask «the old file» getSpecificVideoFrameRate(CameraType) <null> = 1280
+ask «the old file» getSpecificVideoFrameRate(CameraType) <FRONT> = 30
+ask «the old file» getSpecificVideoFrameRate(CameraType) <BACK> = 1280
+ask «the old file» getSpecificVideoFrameRate(CameraType) <DUAL_PIP> = 1280
+ask «the old file» getSpecificZoomRatio(CameraType) <null> = 2.0
+ask «the old file» getSpecificZoomRatio(CameraType) <FRONT> = 1.0
+ask «the old file» getSpecificZoomRatio(CameraType) <BACK> = 2.0
+ask «the old file» getSpecificZoomRatio(CameraType) <DUAL_PIP> = 2.0
+ask «the old file» getStorageMode()  = landscape
+ask «the old file» getStreamingMode()  = STREAM_AND_SAVE
+ask «the old file» getStudioRippleCheckChoice()  = landscape
+ask «the old file» getTimezoneFormat()  = landscape
+ask «the old file» getTrashAutoDeleteMinutes()  = 20000
+ask «the old file» getVideoCodec()  = HEVC
+ask «the old file» getVideoFrameRate()  = 1280
+ask «the old file» getVideoOrientation()  = landscape
+ask «the old file» getVideoSplitSizeBytes()  = 20971520000
+ask «the old file» getVideoSplitSizeMb()  = 20000
+ask «the old file» getWatermarkCustomText()  = landscape
+ask «the old file» getWatermarkLocationFormat()  = landscape
+ask «the old file» getWatermarkOption()  = no_watermark
+ask «the old file» getWatermarkUpdateInterval()  = 5000000000
+ask «the old file» isAccuracyEnabled()  = true
+ask «the old file» isAeLockedSaved()  = true
+ask «the old file» isAltitudeEnabled()  = true
+ask «the old file» isAppLockEnabled()  = true
+ask «the old file» isAppLockSessionUnlocked()  = true
+ask «the old file» isAudioWaveformEnabled()  = true
+ask «the old file» isAutoUpdateCheckEnabled(Context) <context> = false
+ask «the old file» isBackgroundPlaybackEnabled()  = true
+ask «the old file» isCloakRecentsEnabled()  = true
+ask «the old file» isCompassEnabled()  = true
+ask «the old file» isDebugLoggingEnabled()  = false
+ask «the old file» isDfDailySummaryEnabled()  = true
+ask «the old file» isDfDangerousObjectEnabled()  = true
+ask «the old file» isDfEventPersonEnabled()  = true
+ask «the old file» isDfEventPetEnabled()  = true
+ask «the old file» isDfEventVehicleEnabled()  = true
+ask «the old file» isDfEvidenceCollectionEnabled()  = true
+ask «the old file» isDfHeatmapEnabled()  = true
+ask «the old file» isDfOverlayEnabled()  = true
+ask «the old file» isDigitalForensicsEnabled()  = true
+ask «the old file» isDualCameraModeEnabled()  = true
+ask «the old file» isDualFrontMain()  = true
+ask «the old file» isDualTwoFiles()  = true
+ask «the old file» isFaditorAskToTranscribeEnabled()  = true
+ask «the old file» isFaditorSafeZoneOverlayEnabled()  = true
+ask «the old file» isFloatingButtonTintEnabled()  = true
+ask «the old file» isFloatingControlsEnabled()  = true
+ask «the old file» isFrontVideoMirrorEnabled()  = true
+ask «the old file» isFullscreenTapToFocusEnabled()  = true
+ask «the old file» isHideThumbnailsEnabled()  = true
+ask «the old file» isLabHideThumbnailsEnabled()  = true
+ask «the old file» isLocalisationEnabled()  = true
+ask «the old file» isLocationEmbeddingEnabled()  = true
+ask «the old file» isMenuAutoPauseEnabled()  = true
+ask «the old file» isMotionAutoTorchEnabled()  = true
+ask «the old file» isMotionDebugUiActive()  = true
+ask «the old file» isMotionModeEnabled()  = true
+ask «the old file» isNetworkWarningShown()  = true
+ask «the old file» isNoiseEnabled()  = true
+ask «the old file» isNoiseSuppressionEnabled()  = true
+ask «the old file» isNotificationStopButtonHidden()  = true
+ask «the old file» isOrientationLandscape()  = true
+ask «the old file» isPlaybackMuted()  = true
+ask «the old file» isPlayerKeepScreenOn()  = true
+ask «the old file» isPreviewEnabled()  = true
+ask «the old file» isPreviewQuickActionsAlwaysVisible()  = true
+ask «the old file» isPrivacyBlackLongPressEnabled()  = true
+ask «the old file» isPrivacyBlackModeEnabled()  = true
+ask «the old file» isPrivacyBlackSwipeUpEnabled()  = true
+ask «the old file» isPrivacyBlackTripleTapEnabled()  = true
+ask «the old file» isRecordAudioEnabled()  = true
+ask «the old file» isRecordingInProgress()  = true
+ask «the old file» isScreenFilmFill()  = true
+ask «the old file» isScreenRecordingElapsedTimeLabelsVisible()  = true
+ask «the old file» isScreenRecordingInProgress()  = true
+ask «the old file» isScreenRecordingMuted()  = true
+ask «the old file» isScreenRecordingWatermarkEnabled()  = true
+ask «the old file» isShowOnboarding()  = true
+ask «the old file» isSoundTriggerEnabled()  = true
+ask «the old file» isSpeedEnabled()  = true
+ask «the old file» isTimezoneEnabled()  = true
+ask «the old file» isUtmEnabled()  = true
+ask «the old file» isVideoCodecExist()  = false
+ask «the old file» isVideoSplittingEnabled()  = true
+ask «the old file» isWeatherEnabled()  = true

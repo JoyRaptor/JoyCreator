@@ -31,8 +31,8 @@ import cc.joycreator.avatar.file.CharacterAssets;
 import cc.joycreator.avatar.file.CharacterDoc;
 
 /**
- * "Here's a 4x4 mouth sheet" said to the real Joybot in the real Avatar Studio, the AI's side scripted ({@link ScriptedAi}): Topps'
- * own drawn mouths as a sheet from the Library, put on Pip. Every head angle gets them, each sound shows its own drawing, one wrong
+ * "Here's a 4x4 mouth sheet" said to the real Joybot in the real Avatar Studio, the AI's side scripted ({@link ScriptedAi}): the
+ * starter Otis' eight mouths, their sounds known, as a sheet from the Library, put on Pip and on Topps. Every head angle gets them, each sound shows its own drawing, one wrong
  * mouth is put right by its number, and "undo that" takes each back by name. Pictures: pictures/joybot-mouths.
  */
 @RunWith(AndroidJUnit4.class)
@@ -101,7 +101,7 @@ public class JoybotMouthSheetTest extends ImpatientChecks {
         Emu.turn();
         AvatarSendToStudioTest.chooseFolder(app, out, log);              // (Joybot reads the sheet from the Library)
         List<String> sounds = new ArrayList<>();
-        byte[] png = sheet(CharacterAssets.load(app, CharacterAssets.TOPPS).json, sounds);
+        byte[] png = sheet(CharacterAssets.load(app, "avatar/starters/otis-face.character.json").json, sounds);
         try (FileOutputStream f = new FileOutputStream(new File(out, "sheet.png"))) { f.write(png); }
         String name = fresh("Mouths"), blank = fresh("Blank");
         JoybotPictures.saveBytes(app, null, png, "image/png", name);
@@ -145,7 +145,7 @@ public class JoybotMouthSheetTest extends ImpatientChecks {
             need++;
             if (Integer.valueOf(sounds.indexOf(q) + 1).equals(got.get(0).get(q))) right++;
         }
-        check(right == need, right + " of the " + need + " sounds a voice needs got the drawing drawn for them " + got.get(0));
+        check(need == 7 && right == need, right + " of the " + need + " sounds a voice needs got the drawing drawn for them " + got.get(0));
         boolean same = true;
         for (Map<String, Integer> m : got) same &= m.equals(got.get(0));
         check(same, "every angle has the same drawing for the same sound");
@@ -185,6 +185,16 @@ public class JoybotMouthSheetTest extends ImpatientChecks {
                 ScriptedAi.calls("avatar_mouth_sheet", new JSONObject().put("picture", name).put("across", 4).put("down", (sounds.size() + 3) / 4)));
         int once = count(a);
         shot("5-topps");
+        Bitmap was = null;
+        for (String q : new String[]{"Neutral", "Aa", "Oh"}) {
+            ui(() -> { a.tryVis(q); return null; });
+            Emu.sleep(1500);
+            Bitmap b = Emu.screen();
+            Emu.save(b, new File(out, "5-topps-" + q + ".png"));
+            if (was != null) check(apart(was, b) > 0.0002, "on Topps " + q + " shows another drawing than the one before (" + apart(was, b) + ")");
+            was = b;
+        }
+        ui(() -> { a.tryVis(null); return null; });
         ai.ask(app, "use the sheet again, 1 is ee", "Done.", ScriptedAi.calls("avatar_mouth_sheet", new JSONObject().put("picture", name).put("names", "1=ee")));
         int twice = count(a);
         check(once > kids && twice <= once, "putting it on again takes the first sheet's drawings off (" + kids + ", " + once + ", " + twice + ")");

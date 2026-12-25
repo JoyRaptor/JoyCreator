@@ -12,6 +12,9 @@ import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.fadcam.ui.faditor.ai.AIChatState;
+import com.fadcam.ui.faditor.ai.actions.AppActions;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -73,6 +76,31 @@ public class JbTodayLooksTest {
             look.shot("tiled-board-lines");
             look.tree("tiled-board");
         }));
+        look.step("joybot-undo-names", () -> drawing((room, canvas, r) -> {
+            line(canvas, r, .30f, .40f, .70f, .48f);
+            Look.sleep(1500);
+            try {
+                Look.call(Look.get(room, "canvas"), "addLayer");
+                Look.sleep(2000);
+                String theirs = ask(1, "undo that", "joybrush_undo", new org.json.JSONObject());
+                look.info("the person's own step: " + theirs.replace('\n', ' '));
+                if (!theirs.contains("new layer")) throw new AssertionError("the person's new layer is not named");
+                ask(2, "add a layer", "joybrush_layers",
+                        new org.json.JSONObject().put("lines", new org.json.JSONArray().put("add Hair")));
+                Look.sleep(2000);
+                look.shot("joybot-added-a-layer");
+                String his = ask(3, "undo that", "joybrush_undo", new org.json.JSONObject());
+                look.info("Joybot's own step: " + his.replace('\n', ' '));
+                Look.sleep(2000);
+                look.shot("joybot-took-it-back");
+                if (!his.contains("Hair")) throw new AssertionError("Joybot's own step is not named");
+            } finally {
+                AIChatState.liveWriteRequest = "";
+                AIChatState.liveWriteLabel = "Joybot";
+                AIChatState.liveAsk = "";
+                AIChatState.liveReplyBefore = "";
+            }
+        }));
         look.step("document-board", () -> drawing((room, canvas, r) -> {
             Object boards = Look.get(room, "boardController");
             Class<?> rect = Class.forName("cc.joycreator.joybrush.core.doc.RectPx");
@@ -96,6 +124,15 @@ public class JbTodayLooksTest {
             Look.sleep(2000);
             look.shot("document-board-painted-over");
         }));
+    }
+
+    /** Joybot's tool called as the chat calls it, for a request of the person's. */
+    private static String ask(int request, String words, String tool, org.json.JSONObject args) {
+        AIChatState.liveWriteRequest = "test-jbchecks-" + request;
+        AIChatState.liveAsk = words;
+        AIChatState.liveReplyBefore = "";
+        AIChatState.liveWriteLabel = "Joybot: " + words;
+        return AppActions.execute(Look.app(), null, tool, args);
     }
 
     /** A new TEST drawing, opened; left and deleted afterwards, and "Carry on" given back the drawing it offered. */

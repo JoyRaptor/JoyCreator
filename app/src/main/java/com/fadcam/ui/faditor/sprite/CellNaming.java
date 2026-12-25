@@ -68,4 +68,23 @@ public final class CellNaming {
         }
         return apply(to, plan);
     }
+
+    /**
+     * The Undo of {@link #copyNames}: only the names it put there go. One typed or changed since stays, so the Undo can
+     * wait on the screen while the person works on.
+     *
+     * @param was   the sheet's names before the copy, as {@link SpriteSheet#getCellNames} gives them
+     * @param after the same just after it
+     * @return how many names changed
+     */
+    public static int takeBack(@NonNull SpriteSheet sheet, @NonNull Map<Integer, String> was, @NonNull Map<Integer, String> after) {
+        int changed = 0;
+        for (int slot = 0; slot < sheet.cellCount(); slot++) {
+            int drawing = sheet.sourceCell(slot);   // names belong to the drawing, wherever it sits now
+            String put = after.get(drawing), old = was.get(drawing);
+            if (put == null || put.equals(old) || !put.equals(sheet.getCellNames().get(drawing))) continue;
+            if (sheet.setCellName(slot, old)) changed++;
+        }
+        return changed;
+    }
 }

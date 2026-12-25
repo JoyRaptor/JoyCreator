@@ -1,6 +1,7 @@
 package com.fadcam.ui.library;
 
 
+import com.fadcam.ui.dialogkit.JoyBanner;
 import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.os.Build;
@@ -12,7 +13,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.fadcam.model.TrashItem;
-import com.google.android.material.snackbar.Snackbar;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -554,8 +554,17 @@ public class LibraryFragment extends BaseFragment {
             JoyToast.error(requireContext(), message, Toast.LENGTH_LONG).show();
             return;
         }
-        Snackbar.make(root, message, 8000).setAction(R.string.library_undo_trash, v ->
-                LibraryActions.undoTrash(app, added, (m, ch) -> undone(app, m, ch))).show();
+        sayWithUndo(message, () -> LibraryActions.undoTrash(app, added, (m, ch) -> undone(app, m, ch)));
+    }
+
+    /** Our banner with Undo, for that one change and once: a second tap as it goes found the files gone and said so. */
+    private void sayWithUndo(@NonNull String message, @NonNull Runnable undo) {
+        final boolean[] pressed = {false};
+        JoyBanner.show(requireActivity(), message, JoyBanner.Kind.INFO, JoyBanner.ACTION2_MS, getString(R.string.library_undo_trash), () -> {
+            if (pressed[0]) return;
+            pressed[0] = true;
+            undo.run();
+        });
     }
 
     /** The Undo bar outlives this page, so Undo has to work, and say so, after Back too (it closed the app: edge hunt 12-22). */
@@ -765,8 +774,7 @@ public class LibraryFragment extends BaseFragment {
                 View root = getView();
                 if (root == null) { JoyToast.makeText(requireContext(), message, Toast.LENGTH_LONG).show(); return; }
                 // LIB-m3: one press takes the rename back, and everything that followed it
-                Snackbar.make(root, message, 8000).setAction(R.string.library_undo_trash,
-                        v -> undo.run(app, (m, ch) -> undone(app, m, ch))).show();
+                sayWithUndo(message, () -> undo.run(app, (m, ch) -> undone(app, m, ch)));
             }
         });
     }

@@ -97,13 +97,6 @@ public class TorchToolFragment extends BaseFragment {
         super.onDestroyView();
     }
 
-    /** Back puts everything out; the page's own arrow leaves the torch burning. */
-    @Override protected boolean onBackPressed() {
-        lamp.out();
-        OverlayNavUtil.dismiss(requireActivity());
-        return true;
-    }
-
     private void changed() {
         boolean on = lamp.on();
         if (wasOn && !on && white != null) white.dismiss();

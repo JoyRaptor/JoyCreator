@@ -151,7 +151,7 @@ public class TorchPageTest extends CameraRoomCase {
         assertTrue(shown(byId(R.id.torch_page)));
     }
 
-    @Test public void t5_backPutsItOutTheArrowLeavesIt() {
+    @Test public void t5_leavingThePageLeavesItOn() {
         page();
         light();
         tap(byId(R.id.livepage_back));
@@ -161,7 +161,9 @@ public class TorchPageTest extends CameraRoomCase {
         page();
         assertTrue("and the page knows it", main(() -> ((View) byId(R.id.torch_page_look)).isSelected()));
         rig.ins().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-        until("Back puts it out", 4000, () -> !burns);
+        until("the page is gone again", 4000, () -> !shown(byId(R.id.torch_page)));
+        sleep(500);
+        assertTrue("Back leaves it too, as it always did: the room closes the page itself", burns);
     }
 
     @Test public void t6_aLampThatRefuses() {

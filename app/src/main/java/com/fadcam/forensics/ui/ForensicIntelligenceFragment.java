@@ -78,7 +78,7 @@ public class ForensicIntelligenceFragment extends Fragment implements DetectMenu
     }
 
     @Override public void openActivity() {
-        OverlayNavUtil.show(requireActivity(), new ForensicsInsightsFragment(), "forensics_insights");
+        OverlayNavUtil.show(requireActivity(), new ActivityPageFragment(), "forensics_insights");
     }
 
     @Override public void openExport() {

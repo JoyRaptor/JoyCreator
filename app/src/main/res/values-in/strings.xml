@@ -1529,29 +1529,6 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_heatmap_cd">Peta aktivitas</string>
     <string name="forensics_heatmap_legend">Titik lebih terang berarti pergerakan berulang. Titik redup berarti lebih sedikit aktivitas.</string>
     <!-- Intelligence Briefing -->
-    <string name="intel_total_detections">TOTAL DETEKSI</string>
-    <string name="intel_threat_assessment">PENILAIAN ANCAMAN</string>
-    <string name="intel_detection_breakdown">RINCIAN DETEKSI</string>
-    <string name="intel_activity_timeline">TIMELINE AKTIVITAS</string>
-    <string name="intel_zone_analysis">ANALISIS ZONA</string>
-    <string name="intel_zone_desc">Distribusi aktivitas sektor bingkai kamera</string>
-    <string name="intel_key_observations">OBSERVASI KUNCI</string>
-    <string name="intel_personnel">PERSONEL</string>
-    <string name="intel_vehicles">KENDARAAN</string>
-    <string name="intel_animals">HEWAN</string>
-    <string name="intel_objects">OBJEK</string>
-    <string name="intel_no_data">Belum ada data aktivitas.\nPemantauan aktivitas aktif.</string>
-    <string name="intel_time_window">Jendela pemantauan 24 jam</string>
-    <string name="intel_range_24h">24J</string>
-    <string name="intel_range_7d">7 HARI</string>
-    <string name="intel_range_30d">30 HARI</string>
-    <string name="intel_range_all">SEMUA WAKTU</string>
-    <string name="intel_range_summary_24h">24 jam terakhir</string>
-    <string name="intel_range_summary_7d">7 hari terakhir</string>
-    <string name="intel_range_summary_30d">30 hari terakhir</string>
-    <string name="intel_range_summary_all">Semua data tercatat</string>
-    <string name="intel_tap_bar_hint">Ketuk batang mana pun untuk rincian per jam</string>
-    <string name="intel_zone_desc_v2">Tampilan kamera Anda dibagi menjadi 9 zona. Lebih terang = lebih banyak aktivitas terdeteksi di area tersebut.</string>
     <string name="forensics_event_proof_frame">Frame bukti peristiwa</string>
     <string name="forensics_frames_hint">Geser frame untuk pratinjau momen</string>
     <string name="forensics_frames_hint_fallback">Pratinjau fallback (keyframe tepat mungkin berbeda)</string>

@@ -1568,29 +1568,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="helper_record_audio">Schaltet die Mikrofon-Audioaufnahme in Videos um.</string>
     <string name="helper_watermark_option">Wähle Overlay-Inhalt: Zeitstempel + Marke, nur Zeitstempel oder keines.</string>
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>
-    <string name="intel_activity_timeline">AKTIVITÄTSZEITLEISTE</string>
-    <string name="intel_animals">TIERE</string>
-    <string name="intel_detection_breakdown">ERKENNUNGSAUFSCHLÜSSELUNG</string>
-    <string name="intel_key_observations">WICHTIGE BEOBACHTUNGEN</string>
-    <string name="intel_no_data">Keine Intelligenzdaten verfügbar.\nAsset-Überwachung ist aktiv.</string>
-    <string name="intel_objects">OBJEKTE</string>
-    <string name="intel_personnel">PERSONAL</string>
-    <string name="intel_range_24h">24H</string>
-    <string name="intel_range_30d">30 TAGE</string>
-    <string name="intel_range_7d">7 TAGE</string>
-    <string name="intel_range_all">GESAMTER ZEITRAUM</string>
-    <string name="intel_range_summary_24h">Letzte 24 Stunden</string>
-    <string name="intel_range_summary_30d">Letzte 30 Tage</string>
-    <string name="intel_range_summary_7d">Letzte 7 Tage</string>
-    <string name="intel_range_summary_all">Alle aufgezeichneten Daten</string>
-    <string name="intel_tap_bar_hint">Tippe auf einen Balken für stündliche Aufschlüsselung</string>
-    <string name="intel_threat_assessment">BEDROHUNGSBEWERTUNG</string>
-    <string name="intel_time_window">24-Stunden-Überwachungsfenster</string>
-    <string name="intel_total_detections">GESAMTERKENNUNGEN</string>
-    <string name="intel_vehicles">FAHRZEUGE</string>
-    <string name="intel_zone_analysis">ZONENANALYSE</string>
-    <string name="intel_zone_desc">Kamerabild-Sektor-Aktivitätsverteilung</string>
-    <string name="intel_zone_desc_v2">Deine Kameraansicht ist in 9 Zonen unterteilt. Heller = mehr Aktivität in diesem Bereich erkannt.</string>
     <string name="lab_hide_thumbnails_redacted">GESCHWÄRZT</string>
     <string name="label_recommended">(Empfohlen)</string>
     <string name="manage_projects">Projekte verwalten</string>

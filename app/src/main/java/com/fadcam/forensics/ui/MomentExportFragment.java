@@ -1,13 +1,17 @@
 package com.fadcam.forensics.ui;
 
+import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.provider.MediaStore;
 import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -21,6 +25,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.fragment.app.Fragment;
 
 import com.fadcam.FLog;
@@ -77,14 +82,14 @@ public final class MomentExportFragment extends Fragment {
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         p.setMargins(0, 0, 0, SheetKit.dp(c, 12));
         page.stage.addView(words, p);
-        save = SheetKit.pillButton(c, getString(R.string.detect_export_save), true, v -> where.launch(
-                "Detect " + new SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.US).format(new Date()) + ".zip"));
+        save = SheetKit.pillButton(c, getString(R.string.detect_export_save), true, v -> choose());
         save.setId(R.id.detect_export_save);
         page.foot(save);
         TextView about = new TextView(c);
         about.setText(R.string.detect_export_about);
         about.setTextColor(com.fadcam.ui.faditor.Studio.INK_DIM);
         about.setTextSize(13.5f);
+        com.fadcam.ui.type.Type.body(about, com.fadcam.ui.type.Type.REGULAR);
         about.setLineSpacing(0, 1.25f);
         about.setPadding(SheetKit.dp(c, 6), SheetKit.dp(c, 14), SheetKit.dp(c, 6), 0);
         page.foot(about);
@@ -97,6 +102,30 @@ public final class MomentExportFragment extends Fragment {
     @Override public void onDestroyView() {
         super.onDestroyView();
         if (shown == this) shown = null;
+    }
+
+    private void choose() {
+        String name = "Detect " + new SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.US).format(new Date()) + ".zip";
+        try {
+            where.launch(name);
+        } catch (ActivityNotFoundException none) {               // a phone with its file picker switched off
+            Uri to = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ? null : inDownloads(requireContext(), name);
+            if (to == null) JoyToast.warn(requireContext(), R.string.detect_export_no_picker, Toast.LENGTH_LONG).show();
+            else write(to);
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    @Nullable private static Uri inDownloads(Context c, String name) {
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+        v.put(MediaStore.Downloads.MIME_TYPE, "application/zip");
+        try {
+            return c.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+        } catch (RuntimeException full) {
+            FLog.w(TAG, "no place in Downloads", full);
+            return null;
+        }
     }
 
     /** What there is. */
@@ -186,7 +215,8 @@ public final class MomentExportFragment extends Fragment {
     /** Half a file helps nobody. */
     private static void remove(Context app, Uri half) {
         try {
-            DocumentsContract.deleteDocument(app.getContentResolver(), half);
+            if (MediaStore.AUTHORITY.equals(half.getAuthority())) app.getContentResolver().delete(half, null, null);
+            else DocumentsContract.deleteDocument(app.getContentResolver(), half);
         } catch (IOException | RuntimeException stays) {
             FLog.w(TAG, "the half file stays", stays);
         }

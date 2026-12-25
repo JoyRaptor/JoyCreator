@@ -2,6 +2,7 @@ package com.fadcam.dualcam;
 
 import com.fadcam.fadrec.encoding.WebcamSegments;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -47,5 +48,19 @@ public final class SecondCameraPlan {
     /** Named like a screen recording's webcam file, so Studio offers the two as a pair. */
     public static String fileName(String mainFileName, boolean readable) {
         return WebcamSegments.siblingName(mainFileName, readable);
+    }
+
+    /** @param sure the phone says these two run together */
+    public record Pair(String front, String back, boolean sure) { }
+
+    /** The phone's own first two when they run together or nobody knows better; else the first two that do. */
+    public static Pair pair(List<String> fronts, List<String> backs, Collection<? extends Collection<String>> together) {
+        if (fronts.isEmpty() || backs.isEmpty()) return null;
+        for (String back : backs) {
+            for (String front : fronts) {
+                for (Collection<String> set : together) if (set.contains(front) && set.contains(back)) return new Pair(front, back, true);
+            }
+        }
+        return new Pair(fronts.get(0), backs.get(0), false);
     }
 }

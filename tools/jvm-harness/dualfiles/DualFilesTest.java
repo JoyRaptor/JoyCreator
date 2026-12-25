@@ -37,6 +37,14 @@ public class DualFilesTest {
         check(SecondCameraPlan.fileName("Dual camera 2026-12-04 10.15.mp4", true).equals("Dual camera 2026-12-04 10.15 webcam.mp4"),
                 "in the Joy Creator folder, the readable pair name");
 
+        List<String> fronts = List.of("1", "3"), backs = List.of("0", "2");
+        check("Pair[front=1, back=0, sure=false]".equals("" + SecondCameraPlan.pair(fronts, backs, List.of())), "a phone that says nothing: the first two");
+        check("Pair[front=1, back=0, sure=true]".equals("" + SecondCameraPlan.pair(fronts, backs, List.of(List.of("2", "3"), List.of("0", "1")))),
+                "its first two, when they run together");
+        check("Pair[front=3, back=0, sure=true]".equals("" + SecondCameraPlan.pair(fronts, backs, List.of(List.of("0", "2"), List.of("0", "3")))),
+                "else two that do");
+        check(SecondCameraPlan.pair(fronts, List.of(), List.of()) == null, "no back camera: none");
+
         System.out.println("DualFilesTest: " + passes + " passed, " + fails + " failed");
         System.exit(fails > 0 ? 1 : 0);
     }

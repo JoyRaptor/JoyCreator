@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The torch (FREE-1). -->
+<resources>
+    <string name="torch_press_on">Nyalakan senter</string>
+    <string name="torch_press_off">Matikan senter</string>
+    <string name="torch_refused">Senter tidak mau menyala. Mungkin sedang dipakai kamera.</string>
+</resources>

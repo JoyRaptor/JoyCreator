@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The torch (FREE-1). -->
+<resources>
+    <string name="torch_press_on">Lülita taskulamp sisse</string>
+    <string name="torch_press_off">Lülita taskulamp välja</string>
+    <string name="torch_refused">Taskulamp ei sütti. Võib-olla kasutab seda kaamera.</string>
+</resources>

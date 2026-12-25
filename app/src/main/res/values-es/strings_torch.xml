@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The torch (FREE-1). -->
+<resources>
+    <string name="torch_press_on">Encender la linterna</string>
+    <string name="torch_press_off">Apagar la linterna</string>
+    <string name="torch_refused">La linterna no se enciende. Puede que la esté usando una cámara.</string>
+</resources>

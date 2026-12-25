@@ -20,7 +20,7 @@ class ExportNoteTest {
     private val place = Uri.parse("content://files/document/cat.png")
     private val removed = ArrayList<Uri>()
     private fun closed() { ExportNote.RUN = "the next one" }
-    private fun left(size: Long?, goes: Boolean = true) = note.leftOver({ size }, { "Cat.png" }) { removed += it; goes }
+    private fun left(size: Long?, goes: Boolean = true) = note.leftOver({ size }, { "Cat.png" }, remove = { removed += it; goes })
     @After fun back() { ExportNote.RUN = run }
 
     @Test fun nothingIsSaidWhileTheAppIsStillOpenOrWhenItFinished() {

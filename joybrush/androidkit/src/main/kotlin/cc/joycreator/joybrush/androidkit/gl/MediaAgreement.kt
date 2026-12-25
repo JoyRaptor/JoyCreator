@@ -20,4 +20,12 @@ internal object MediaAgreement {
      */
     fun agrees(hasPayload: Boolean, payloadInChange: Boolean, replacedLook: Int, agreedBefore: Int?): Boolean =
         hasPayload && (payloadInChange || agreedBefore == replacedLook)
+
+    /**
+     * A payload that history restored WITHOUT its tile's look, on a tile nothing vouches for (its agreement went when the look
+     * itself was undone while the tile had no payload). It agrees: the funnel wrote it over the look that stands there now
+     * (paint hunt, 2026-12-24: Proto Pencil and 2B, a drop step that ate a press of Undo and lost Redo). One exception:
+     * [forward] false and [hadPayload] false is a dropped stale payload coming back, as stale as when it was dropped.
+     */
+    fun agreesAlone(hasPayload: Boolean, forward: Boolean, hadPayload: Boolean): Boolean = hasPayload && (forward || hadPayload)
 }

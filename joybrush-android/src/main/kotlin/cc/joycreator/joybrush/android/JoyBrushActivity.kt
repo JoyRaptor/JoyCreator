@@ -1534,7 +1534,11 @@ open class JoyBrushActivity : Activity() {
         })
         // EVD-i: while the screen records, a pill under the top bar (the bar's middle is too narrow on a phone).
         if (JbScreenRecorder.installed()) {
-            overlays.addView(cc.joycreator.joybrush.android.chrome.RecordingPill(kit), FrameLayout.LayoutParams(WRAP, kit.dpi(ChromeKit.TOUCH_DP), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+            val pill = cc.joycreator.joybrush.android.chrome.RecordingPill(kit)
+            overlays.addView(LinearLayout(this).apply {
+                addView(pill.pause, LinearLayout.LayoutParams(WRAP, MATCH).apply { marginEnd = kit.dpi(6f) })
+                addView(pill, LinearLayout.LayoutParams(WRAP, MATCH))
+            }, FrameLayout.LayoutParams(WRAP, kit.dpi(ChromeKit.TOUCH_DP), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
                 topMargin = kit.dpi(6f + ChromeKit.TOUCH_DP + 6f)
             })
         }

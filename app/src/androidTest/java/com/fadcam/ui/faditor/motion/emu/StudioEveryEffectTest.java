@@ -63,7 +63,7 @@ public final class StudioEveryEffectTest {
     /** A video or title drawn small lands on other pixels in the preview than in the film: its edges differ a little. */
     private static final double APART_SMALL = 0.02;
 
-    enum On { CLIP, STILL, PIP, PICTURE, TITLE, LAYER, TURNED, SPRITE }
+    enum On { CLIP, STILL, PIP, PICTURE, TITLE, LAYER, TURNED, SPRITE, BENT }
 
     /** What a case does to its object: its effects, its mask or key, its blend. */
     interface Change { void to(FxStack fx, CompositingSpec cs, String[] blend); }
@@ -87,7 +87,7 @@ public final class StudioEveryEffectTest {
     @Test public void effectsOnATitle() throws Exception { sweep("fx", On.TITLE, effects()); }
     @Test public void effectsOnALayer() throws Exception { sweep("fx", On.LAYER, effects()); }
 
-    /** A turned video, and a sprite turned, mirrored and corner pinned: their effects lie in the object, not in the frame. */
+    /** A turned video, and a sprite and a picture turned, mirrored and corner pinned: their effects lie in the object, not in the frame. */
     @Test public void effectsWhereTheObjectLies() throws Exception {
         List<Case> some = new ArrayList<>();
         for (Case c : effects()) {
@@ -95,6 +95,7 @@ public final class StudioEveryEffectTest {
         }
         run("fx", On.TURNED, some);
         run("fx", On.SPRITE, some);
+        run("fx", On.BENT, some);
         verdict();
     }
 
@@ -593,7 +594,7 @@ public final class StudioEveryEffectTest {
     /** @param allOrNothing the case turns each colour full on or off, so one level's difference can turn a pixel over */
     private static boolean bad(String sheet, Bitmap seen, Bitmap film, boolean allOrNothing) {
         boolean small = sheet.contains("-pip") || sheet.contains("-title")
-                || sheet.contains("-turned") || sheet.contains("-sprite");
+                || sheet.contains("-turned") || sheet.contains("-sprite") || sheet.contains("-bent");
         return MotionFootageTransitionTest.differs(quarter(seen), quarter(film)) > (small || allOrNothing ? APART_SMALL : APART) || off(seen, film) > OFF;
     }
 
@@ -631,6 +632,16 @@ public final class StudioEveryEffectTest {
         return out;
     }
 
+    /** The editor marks the caption in hand with handles and dims the others; neither belongs to the picture. */
+    private static void plainCaptions(View v) {
+        if (v instanceof com.fadcam.ui.faditor.transcript.CaptionOverlayView) {
+            ((com.fadcam.ui.faditor.transcript.CaptionOverlayView) v).setBoxChromeActive(false);
+            if (v.getAlpha() == 0.85f) v.setAlpha(1f);
+        }
+        if (!(v instanceof android.view.ViewGroup)) return;
+        for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) plainCaptions(((android.view.ViewGroup) v).getChildAt(i));
+    }
+
     /** The picture on the screen, whichever view draws it: the live preview's box, or the still picture's. */
     private static Bitmap onScreen(FaditorEditorActivity a) {
         int[] at = new int[2], size = new int[2];
@@ -643,7 +654,9 @@ public final class StudioEveryEffectTest {
             v.getLocationOnScreen(at);
             size[0] = v.getWidth();
             size[1] = v.getHeight();
+            plainCaptions(a.getWindow().getDecorView());
         });
+        android.os.SystemClock.sleep(150);
         int w = size[0], h = size[1];
         assertTrue("the preview is on screen (" + w + "x" + h + ")", w > 16 && h > 16);
         if (w * CH > h * CW) w = Math.round(h * CW / (float) CH);
@@ -703,11 +716,18 @@ public final class StudioEveryEffectTest {
                     break;
                 }
                 case PICTURE:
+                case BENT:
                 case TITLE: {
-                    TextOverlayItem t = on == On.PICTURE ? picture("it", from, from + SLOT, 0.5f, 0.7f)
+                    TextOverlayItem t = on != On.TITLE ? picture("it", from, from + SLOT, 0.5f, 0.7f)
                             : title("it", from, from + SLOT, 0.5f);
                     t.setFx(fx);
                     if (cut) t.setCompositing(cs);
+                    if (on == On.BENT) {
+                        t.setRotationDeg(20f);
+                        t.setFlipH(true);
+                        t.setCornerPin(0, 0, 0.15f);
+                        t.setCornerPin(0, 1, 0.1f);
+                    }
                     t.setOverlayBlendMode(blend[0]);
                     tl.addTextOverlay(t);
                     break;

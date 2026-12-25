@@ -69,7 +69,6 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
     private static final String PREF_ONE_CARD = "detect_gallery_one_card";
     private static final String GRID_PICKER_RESULT = "forensics_gallery_grid_picker";
     private static final String BATCH_PICKER_RESULT = "forensics_gallery_batch_picker";
-    private static final String INFO_PICKER_RESULT = "forensics_gallery_info_picker";
     private static final String DELETE_SHEET_TAG = "forensics_delete_sheet";
 
     public interface HostSelectionUi {
@@ -405,14 +404,6 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
         } else {
             adapter.selectAll();
         }
-    }
-
-    public void showInfoBottomPicker() {
-        if (!isAdded() || getParentFragmentManager().isStateSaved()) {
-            return;
-        }
-        ForensicsGalleryInfoBottomSheetFragment.newInstance()
-                .show(getParentFragmentManager(), INFO_PICKER_RESULT + "_sheet");
     }
 
     public void applyClipStyleFromHost(@Nullable String style) {

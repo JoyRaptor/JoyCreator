@@ -885,8 +885,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
         <item quantity="one">Lösche 1 Element im Hintergrund.</item>
         <item quantity="other">Lösche %d Elemente im Hintergrund.</item>
     </plurals>
-    <string name="video_info_file_name">Dateiname</string>
-    <string name="video_info_last_modified">Zuletzt geändert</string>
     <string name="video_info_copy_clipboard">In Zwischenablage kopieren</string>
     <string name="video_info_copy_subtitle">Video-Informationen kopieren</string>
     <string name="video_menu_open_with">Öffnen mit …</string>
@@ -1480,9 +1478,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="forensic_intelligence_title">Forensische Intelligenz</string>
     <string name="forensics_clip_black">Schwarze Klammer</string>
     <string name="forensics_clip_red">Rote Klammer</string>
-    <string name="forensics_clip_style_helper">Wähle die Klammerfarbe für die Galeriekarten.</string>
-    <string name="forensics_clip_style_title">Klammer-Stil</string>
-    <string name="forensics_copy_done">Beweisdetails kopiert</string>
     <string name="forensics_delete_selected_helper">Ausgewählte Beweise werden in den Papierkorb verschoben und können aus „Kürzlich gelöscht" wiederhergestellt werden.</string>
     <string name="forensics_delete_selected_title">%1$d ausgewählte(s) Beweiselement(e) löschen?</string>
     <string name="forensics_detected_label">Erkannt: %1$s</string>
@@ -1490,7 +1485,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="forensics_events_empty">Keine Ereignisse für die ausgewählten Filter gefunden.</string>
     <string name="forensics_events_subtitle">Erkennungen filtern und zu genauen Momenten springen.</string>
     <string name="forensics_events_title">Ereigniszeitleiste</string>
-    <string name="forensics_evidence_details">Beweisdetails</string>
     <string name="forensics_filter_all">Alle</string>
     <string name="forensics_filter_all_subtypes">Alle Untertypen</string>
     <string name="forensics_filter_high_conf">Nur hohe Konfidenz</string>
@@ -1524,22 +1518,11 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="forensics_grid_option">Raster-Layout</string>
     <string name="forensics_heatmap_cd">Aktivitäts-Heatmap</string>
     <string name="forensics_heatmap_legend">Hellere Punkte bedeuten wiederholte Bewegung. Dunklere Punkte bedeuten weniger Aktivität.</string>
-    <string name="forensics_info_body">Die Beweisgalerie speichert Bilder, die während aktiver Aufnahmesitzungen erfasst wurden.\n\nBilder sind eigenständige Beweisdateien und bleiben auch dann sichtbar, wenn das Quellvideo verschoben oder gelöscht wird.\n\nFür videoverknüpfte Elemente verwende die Beweisdetails im Foto-Viewer, um zum Quellmaterial zu springen, wenn verfügbar.</string>
-    <string name="forensics_info_helper">Beweise erscheinen hier, sobald während der Aufnahme Bilder erfasst werden.</string>
-    <string name="forensics_info_line_1">Quellvideo-Aktionen sind nur verfügbar, solange die Originalvideoverbindung besteht.</string>
-    <string name="forensics_info_line_2">Wenn das Video geändert oder entfernt wird, bleiben die Bilder als eigenständige Beweise erhalten.</string>
-    <string name="forensics_info_line_3">Verwende das Export-Center, um Bilder und Metadaten in ein Archiv zu bündeln.</string>
-    <string name="forensics_info_title">Beweisinfo</string>
-    <string name="forensics_insights_subtitle">24-Stunden-Bedrohungsanalyse und Lagebericht.</string>
     <string name="forensics_insights_title">Intelligenz-Briefing</string>
     <string name="forensics_media_all">Alle Quellen</string>
     <string name="forensics_media_available">Video verfügbar</string>
     <string name="forensics_media_missing">Originalmedien nicht verfügbar. Verwende nur gespeicherte Beweise.</string>
     <string name="forensics_media_missing_only">Video fehlt</string>
-    <string name="forensics_not_available">Nicht verfügbar</string>
-    <string name="forensics_open_source_video">Quellvideo öffnen</string>
-    <string name="forensics_section_actions">Aktionen</string>
-    <string name="forensics_section_appearance">Erscheinungsbild</string>
     <string name="forensics_serial_strip">beweis</string>
     <string name="forensics_snapshot_only">Nur Bild</string>
     <string name="forensics_sort_confidence">Höchste Konfidenz</string>
@@ -1548,11 +1531,7 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="forensics_sort_newest">Neueste zuerst</string>
     <string name="forensics_source_label">Quelle: %1$s</string>
     <string name="forensics_tape_classic">Klassisches Klebeband</string>
-    <string name="forensics_tape_style_helper">Wähle das Klebeband-Design für die Beweisindex-Tags.</string>
-    <string name="forensics_tape_style_title">Klebeband-Stil</string>
     <string name="forensics_tape_torn">Eingerissenes Klebeband</string>
-    <string name="forensics_timeline_label">Zeitleistenposition</string>
-    <string name="forensics_unknown_source">Unbekannte Quelle</string>
     <string name="forensics_unknown_time">Unbekannte Zeit</string>
     <string name="forensics_video_linked">Video verknüpft</string>
     <string name="front_video_mirror_disable">Frontvideo-Spiegelung deaktivieren</string>
@@ -1613,8 +1592,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="intel_zone_desc">Kamerabild-Sektor-Aktivitätsverteilung</string>
     <string name="intel_zone_desc_v2">Deine Kameraansicht ist in 9 Zonen unterteilt. Heller = mehr Aktivität in diesem Bereich erkannt.</string>
     <string name="lab_hide_thumbnails_redacted">GESCHWÄRZT</string>
-    <string name="lab_hide_thumbnails_title">Geheimmodus</string>
-    <string name="lab_section_about">Über</string>
     <string name="label_recommended">(Empfohlen)</string>
     <string name="manage_projects">Projekte verwalten</string>
     <string name="mini_app_clinometer_desc">Messe Winkel und Neigungen mit dem Gyroskop</string>

@@ -1,0 +1,83 @@
+# NOT ACTIVE. For .github/workflows/ffmpegkitnext-trial.yml, to be reviewed and pushed by the Samsung orchestrator.
+#
+# A trial: can we build FFmpegKitNext 9.0.2 ourselves (P105)? Started by hand only. It reads this repository, holds no
+# secret, and its only result is a run artifact that is gone after 3 days. Nothing in app/libs or Gradle changes.
+# Two jobs beside each other: ARM 64 (what we would ship) and x86 64 (only for tests on the emulator).
+# The steps follow FFmpegKitNext's own .github/workflows/android-build-scripts.yml at v9.0.2.
+name: FFmpegKitNext trial build
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "Which one"
+        type: choice
+        options: [both, arm64-v8a, x86-64]
+        default: both
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffmpegkitnext-trial
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(inputs.arch == 'both' && '["arm64-v8a","x86-64"]' || format('["{0}"]', inputs.arch)) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      NDK: "27.3.13750724"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/ffmpegkitnext
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Build tools (Ubuntu's own signed packages)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            autoconf automake libtool pkg-config gettext autopoint cmake bison meson ninja-build nasm yasm gperf ragel \
+            texinfo autogen groff gtk-doc-tools libtasn1-6-dev tcl doxygen gcc g++ make patch file findutils gawk rsync \
+            python3 perl ruby curl wget git zip unzip xz-utils tar gzip sed grep diffutils
+          nasm --version; cmake --version | head -1; automake --version | head -1
+
+      - name: Android SDK and NDK (sdkmanager checks their checksums)
+        run: |
+          SDK="$ANDROID_HOME"
+          yes 2>/dev/null | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-34" "build-tools;35.0.0" "ndk;$NDK" "cmake;3.22.1" > /dev/null
+          { echo "ANDROID_SDK_ROOT=$SDK"; echo "ANDROID_NDK_ROOT=$SDK/ndk/$NDK"; } >> "$GITHUB_ENV"
+
+      - name: Fetch, build, check
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: bash tools/ffmpegkitnext/build.sh build "$RUNNER_TEMP/ffkn" "$ARCH" "$RUNNER_TEMP/out"
+
+      - name: Show the report
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/out/report.txt" ] || exit 0
+          { echo '```'; cat "$RUNNER_TEMP/out/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: ffmpegkitnext-trial-${{ matrix.arch }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: ignore
+          retention-days: 3

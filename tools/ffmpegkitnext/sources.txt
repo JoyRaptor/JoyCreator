@@ -1,0 +1,38 @@
+# Everything the trial build of FFmpegKitNext is made from: folder, repository, commit, the tag it belongs to.
+# Each line is fetched by its commit id. Git works that id out from every byte of the files, so a changed file cannot
+# come in under the same id; build.sh checks the id again after fetching, and then builds with no network at all.
+# The list and the tags are the ones FFmpegKitNext v9.0.2 names itself (scripts/source.sh, scripts/android/*.sh).
+# Last column, checked 2026-12-25: "same" = the project's own repository has the same commit under that tag (or, for
+# x264, holds that commit), so the copy in the arthenica account is untouched. "copy" = not compared: the project
+# keeps its source elsewhere or not in Git, so this rests on FFmpegKitNext's author.
+
+.                                https://github.com/arthenica/ffmpeg-kit-next  9f04bf1e3c97def70b98e198cb80a57b43ef5b45  v9.0.2              itself
+src/ffmpeg                       https://github.com/arthenica/FFmpeg           946fcce07b6dcd0331c8cc609192aeff5e1924f8  n9.0.2              same
+src/x264                         https://github.com/arthenica/x264             b35605ace3ddf7c1a5d67a2eb553f034aef41d55  -                   same
+src/lame                         https://github.com/arthenica/lame             b8f6b9e0fdbfb6fecfc106e8d24af240eac44b22  RELEASE__3_100      copy
+src/opus                         https://github.com/arthenica/opus             ddbe48383984d56acd9e1ab6a090c54ca6b735a6  v1.5.2              same
+src/libogg                       https://github.com/arthenica/ogg              be05b13e98b048f0b5a0f5fa8ce514d56db5f822  v1.3.6              same
+src/libvorbis                    https://github.com/arthenica/vorbis           0657aee69dec8508a0011f47f3b69d7538e9d262  v1.3.7              same
+src/libtheora                    https://github.com/arthenica/theora           7ffd8b2ecfc2d93ae5e16028e7528e609266bfbf  v1.1.1              same
+src/libvpx                       https://github.com/arthenica/libvpx           1024874c5919305883187e2953de8fcb4c3d7fa6  v1.16.0             same
+src/libwebp                      https://github.com/arthenica/libwebp          4fa21912338357f89e4fd51cf2368325b59e9bd9  v1.6.0              same
+src/libpng                       https://github.com/arthenica/libpng           3061454d980de7d53608f594194cfac722721d2a  v1.6.58             same
+src/jpeg                         https://github.com/arthenica/libjpeg-turbo    9217719d3a58633923b096af4c1d50d304768a64  3.1.4.1             same
+src/tiff                         https://github.com/arthenica/libtiff          5fe20d0e9aba49a6a350ed533459d1505203838f  v4.7.1              same
+src/giflib                       https://github.com/arthenica/giflib           44241952659c5db27da3d9db85d910c2b6904216  5.2.2               copy
+src/freetype                     https://github.com/arthenica/freetype2        0a0221a1347e2f1e07c395263540026e9a0aa7c7  VER-2-14-3          same
+src/zimg                         https://github.com/arthenica/zimg             f819b14e8f39d1282400b0d9543e8ef73c1b2bbd  release-3.0.6       same
+src/soxr                         https://github.com/arthenica/soxr             945b592b70470e29f917f4de89b4281fbbd540c0  0.1.3               copy
+src/openssl                      https://github.com/arthenica/openssl          8cf17aaeb4599f8af87fefd810b5b5fee90fe69e  openssl-3.5.7       same
+src/libiconv                     https://github.com/arthenica/libiconv         4b9c27bec873392533dd3ef309cd62962a644e18  v1.17               copy
+src/cpu-features                 https://github.com/arthenica/cpu_features     81d13c49649f0714dd41fb56bb246398b6584085  v0.11.0             same
+# FFmpegKitNext does not build FreeType (our text) without libjxl (JPEG XL pictures); today's library has no libjxl.
+src/libjxl                       https://github.com/arthenica/libjxl           332feb17d17311c748445f7ee75c4fb55cc38530  v0.11.2             same
+
+# What some of them need to build. The first five commits are the ones written inside the commits above.
+src/freetype/subprojects/dlg     https://github.com/nyorain/dlg                395ccad2c1e0daae535c4d20bb0a3f2424648e17  -                   submodule
+src/libjxl/third_party/brotli    https://github.com/google/brotli              36533a866ed1ca4b75cf049f4521e4ec5fe24727  -                   submodule
+src/libjxl/third_party/highway   https://github.com/google/highway             457c891775a7397bdb0376bb1031e6e027af1c48  -                   submodule
+src/libjxl/third_party/skcms     https://skia.googlesource.com/skcms           b2e692629c1fb19342517d7fb61f1cf83d075492  -                   submodule
+src/libiconv/gnulib              https://github.com/arthenica/gnulib           485d983b7795548fb32b12fbe8370d40789e88c4  -                   copy
+.tmp/source/config               https://github.com/arthenica/gnu-config       805517123cbfe33d17c989a18e78c5789fab0437  v20210814           copy

@@ -315,6 +315,11 @@ Safe for launch. The cost grows slowly: no security fixes for a library that ope
 | 5 | Release to testers first | one test release with no new ffmpeg failures |
 | 6 | Later, one at a time: move A, then B, to Android's tools, keeping ffmpeg as the fallback at first | each passes checks 1 to 3 |
 
+**Before anything we built is shipped** (step 5 at the latest), both of these must be done. The trial build does not need them, because its library is handed to nobody:
+
+1. **Compare six sources with their original projects:** lame, giflib, soxr, libiconv, gnulib and gnu-config. The build takes them from the FFmpegKitNext author's copies, by commit id. That proves that nobody changed them since we looked, not that they are what the original projects published. The other sources were compared and are the same (`tools/ffmpegkitnext/sources.txt` on the branch `surface/ffmpegkitnext-trial`, last column).
+2. **Put `verification-metadata.xml` in place** beside the build script. It holds the checksums of the Android and Kotlin build tools that Gradle downloads. The first trial run writes it; it must be read, kept in the repository, and a build must have passed with it.
+
 **Way back.** Up to step 5: put the old Gradle line and the `saf:` check back. The old file stays in `app/libs` until a release with the new one has been out without trouble. Files made by either toolkit are ordinary MP4s, so nothing people have made is affected.
 
 An extra gain from step 2: an x86 build lets the emulator run ffmpeg for real, which it cannot do well today.

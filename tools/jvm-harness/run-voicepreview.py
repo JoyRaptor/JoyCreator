@@ -11,7 +11,7 @@ import sys
 import tempfile
 import urllib.request
 
-MAIN = sys.argv[1] if len(sys.argv) > 1 else "VoicePreviewTest"   # VoiceWindTest (Windy outside) VoiceLoudnessTest (the measurement that comes late, or not at all) VoiceEdgesTest (two at once, killed half-way, no sound, very short) or VoiceAwkwardTest (silence, very loud, a voice on one side; SPEECH=<file>)
+MAIN = sys.argv[1] if len(sys.argv) > 1 else "VoicePreviewTest"   # VoiceWindTest (Windy outside) VoiceLoudnessTest (the measurement that comes late, or not at all) VoiceEdgesTest (two at once, killed half-way, no sound, very short) or VoiceAwkwardTest (silence, very loud, a voice on one side; SPEECH=<file>) or VoiceLongTest (two hours, JC_XMX=256m)
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
 A = ROOT / "app/src/main/java/com/fadcam/ui/faditor/audio"
@@ -155,7 +155,7 @@ with tempfile.TemporaryDirectory() as tmp:
     out.mkdir()
     cp = str(ORT)
     subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-d", str(out), "-cp", cp, *files,
-                    *map(str, app), str(TOOLS / "VoicePreviewTest.java"), str(TOOLS / "VoiceWindTest.java"), str(TOOLS / "VoiceLoudnessTest.java"), str(TOOLS / "VoiceEdgesTest.java"), str(TOOLS / "VoiceAwkwardTest.java")], check=True)
+                    *map(str, app), str(TOOLS / "VoicePreviewTest.java"), str(TOOLS / "VoiceWindTest.java"), str(TOOLS / "VoiceLoudnessTest.java"), str(TOOLS / "VoiceEdgesTest.java"), str(TOOLS / "VoiceAwkwardTest.java"), str(TOOLS / "VoiceLongTest.java")], check=True)
     props = []
     if MAIN == "VoiceWindTest":
         # The noise model only keeps real speech, so the voice is spoken: JC_SPEECH_WAV, or Windows' own David voice.
@@ -174,5 +174,5 @@ with tempfile.TemporaryDirectory() as tmp:
         props += ["-Dspoken=" + str(spoken), "-Dgust=" + os.environ.get("GUST", "9")]
     if os.environ.get("VOICE_PREVIEW_WARM") is not None:
         props.append("-Dvoice.preview.warm=" + os.environ["VOICE_PREVIEW_WARM"])
-    sys.exit(subprocess.run(["java", "-Xmx2g", *props, "-cp", str(out) + os.pathsep + cp,
+    sys.exit(subprocess.run(["java", "-Xmx" + os.environ.get("JC_XMX", "2g"), *props, "-cp", str(out) + os.pathsep + cp,
                              "com.fadcam.ui.faditor.audio." + MAIN, str(temp)]).returncode)

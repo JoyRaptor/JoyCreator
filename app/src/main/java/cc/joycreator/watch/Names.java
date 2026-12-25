@@ -27,8 +27,8 @@ public final class Names implements AutoCloseable {
     /** Less sure, or smaller (a share of the picture), or more than so many are not told. */
     private static final float SURE = 0.2f, SMALL = 0.003f;
     private static final int MOST = 40;
-    /** The finder itself looks at 384 by 384 points; a larger picture only costs time. */
-    private static final int LONGEST = 768;
+    /** The whole picture as the camera gives it: halved first, it was surely seen less often (28 looks for 30; Note 9). */
+    private static final int LONGEST = 1920;
 
     private final ObjectDetector finder;
     private long complained;

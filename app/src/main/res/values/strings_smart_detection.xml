@@ -66,6 +66,7 @@
     <string name="detect_export_save">Save as one file</string>
     <string name="detect_export_saving">Saving %1$d of %2$d</string>
     <string name="detect_export_about">All of Detect\'s pictures in one ZIP file, with a list of what was seen, when, and in which video. The videos themselves are not in it.</string>
+    <string name="detect_export_no_picker">This phone cannot show its folders to choose one</string>
     <string name="detect_export_not">The file could not be saved. Is there room for it?</string>
     <plurals name="detect_export_saved">
         <item quantity="one">Saved with %1$d picture</item>

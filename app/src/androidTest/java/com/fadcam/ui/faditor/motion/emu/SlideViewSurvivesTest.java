@@ -30,6 +30,8 @@ import com.fadcam.ui.faditor.model.GeneratedSource;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.slides.GeneratedSlideView;
+import com.fadcam.ui.faditor.slides.SlideCache;
+import com.fadcam.ui.faditor.slides.SlideRenderer;
 
 import org.junit.After;
 import org.junit.Test;
@@ -112,6 +114,7 @@ public final class SlideViewSurvivesTest {
             assertTrue("and stays so, no page is made over and over", calm(v) && page(v) == null);
         }
         Bitmap said = shot("3-says-so");
+        wordsAreWhole(v);
         assertTrue("the card is gone, the film under it is in sight: " + count(said, RED), count(said, RED) < 2_000);
 
         tap(button(v));
@@ -143,6 +146,42 @@ public final class SlideViewSurvivesTest {
         shot("5-memory-says-so");
         tap(button(v));
         assertTrue("Try again brings it back", until(15, () -> !calm(v) && isReady(v)));
+    }
+
+    @Test public void aFullScreenCardHasTheSameWayBack() throws Exception {
+        app = MotionEmu.ins().getTargetContext();
+        FaditorProject p = new FaditorProject("TEST full card survives");
+        p.setCanvasPreset("9_16");
+        File dir = new ProjectStorage(app).projectDir(p.getId());
+        GeneratedSource full = new GeneratedSource(GeneratedSource.MODE_FULLSCREEN, card(dir, 3000).getGeneratedSource().htmlUri, "full", 3000, 540, 960);
+        // Its film is there already: drawing one ends in ffmpeg, which this emulator can't run.
+        Clip plan = new Clip(Uri.EMPTY, 3000);
+        plan.setOutPointMs(3000);
+        String state = SlideRenderer.renderStateHash(plan, full);
+        SlideCache cache = new SlideCache(dir);
+        cache.getCacheDir().mkdirs();
+        File drawn = cache.mp4ForState("full", state);
+        MotionFootageTransitionTest.film(drawn, 540, 960, 90);
+        full.renderStateHash = state;
+        full.renderCacheUri = Uri.fromFile(drawn).toString();
+        Clip c = new Clip(Uri.fromFile(drawn), 3000);
+        c.setOutPointMs(3000);
+        c.setGeneratedSource(full);
+        p.getTimeline().addClip(c);
+        assertTrue(new ProjectStorage(app).save(p));
+        start(p.getId());
+        GeneratedSlideView v = cardNow();
+        for (int i = 0; i < 4 && !calm(v); i++) {
+            crash(app, "chrome://crash");
+            Thread.sleep(3000);
+        }
+        assertTrue("it says so", calm(v));
+        shot("7-full-says-so");
+        wordsAreWhole(v);
+        tap(button(v));
+        assertTrue("Try again brings it back", until(15, () -> !calm(v) && isReady(v)));
+        Thread.sleep(1000);
+        assertTrue("and seen", count(shot("8-full-back"), GREEN) > 20_000);
     }
 
     @Test public void theEditorIsLeftAndOpenedAgain() throws Exception {
@@ -258,6 +297,13 @@ public final class SlideViewSurvivesTest {
         }
     }
 
+    private static void wordsAreWhole(View v) {
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) wordsAreWhole(((ViewGroup) v).getChildAt(i));
+        if (!(v instanceof android.widget.TextView)) return;
+        android.widget.TextView t = (android.widget.TextView) v;
+        assertTrue("no words are cut: " + t.getText(), t.getLayout().getHeight() <= t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom());
+    }
+
     private static boolean isReady(GeneratedSlideView v) { return onMain(v::isReady); }
 
     private static void look(View v, AtomicReference<GeneratedSlideView> into) {
@@ -284,7 +330,9 @@ public final class SlideViewSurvivesTest {
 
     private static Bitmap shot(String name) throws Exception {
         Bitmap b = MotionEmu.ins().getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
-        MotionEmu.save(b, new File(MotionEmu.dir("card-survives"), name + ".png"));
+        File d = new File(MotionEmu.ins().getTargetContext().getFilesDir(), "avatar-emu/card-survives");   // the folder that is kept from every class of a run
+        d.mkdirs();
+        MotionEmu.save(b, new File(d, name + ".png"));
         return b;
     }
 

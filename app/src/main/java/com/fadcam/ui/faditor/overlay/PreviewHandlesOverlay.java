@@ -531,6 +531,8 @@ public final class PreviewHandlesOverlay extends View {
         // which is visible and undoable; the alternative was a caption that could not be touched
         // at all, which was neither.
         if (captionProbe != null && captionProbe.isOnCaption(e.getX(), e.getY())) return false;
+        // A card that couldn't be drawn has a button to try again, and it lies under this layer.
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN && com.fadcam.ui.faditor.slides.GeneratedSlideView.tryAgainAt(e)) return false;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
                 // LOOSE POINTS FIRST. They are only on screen while their editor is open, so a

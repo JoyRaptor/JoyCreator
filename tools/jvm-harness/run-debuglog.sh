@@ -9,6 +9,6 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 
 L=app/src/main/java/cc/joycreator/log
 javac -nowarn -encoding UTF-8 -d "$OUT" \
-  $L/Scrub.java $L/ScrubTags.java $L/LogLine.java $L/LogRows.java $L/OldLog.java \
+  $L/Scrub.java $L/LogLine.java $L/LogRows.java $L/OldLog.java \
   tools/jvm-harness/DebugLogTest.java || exit 1
 java -Dfile.encoding=UTF-8 -cp "$OUT" cc.joycreator.log.DebugLogTest

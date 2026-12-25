@@ -71,6 +71,7 @@ tap_text "One card for each moment"; settle 2; shot sheet_one_card
 shut; shot one_card
 is "one card for each moment" "person car dog cat" "$(cards)"
 is "each says how many pictures it has" "2 pictures 4 pictures" "$(nodes text 'text_gallery_index$' | grep picture | tr '\n' ' ' | sed 's/ $//')"
+is "the numbers count on" "#1 #4" "$(nodes text 'text_gallery_index$' | grep '#' | tr '\n' ' ' | sed 's/ $//')"
 is "what is new is marked, the old one is not" 3 "$(nodes content-desc 'dot_gallery_new$' | wc -l)"
 
 sheet; tap_text "Most pictures"; settle 2; shut

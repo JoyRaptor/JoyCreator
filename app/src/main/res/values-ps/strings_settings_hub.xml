@@ -18,7 +18,6 @@
     <string name="settingshub_off">بند</string>
     <string name="settingshub_status_folder_none">تر اوسه نه ده غوره شوې. د غوره کولو لپاره کېکاږئ.</string>
     <string name="settingshub_status_folder_lost">نه رسېږي. د بیا وصلولو لپاره کېکاږئ.</string>
-    <string name="settingshub_status_inside_app">په اپ کې</string>
     <string name="settingshub_status_free">%1$s په دې تلیفون کې وړیا</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d fps</string>
     <string name="settingshub_status_theme">%1$s تیم</string>
@@ -50,12 +49,9 @@
     <string name="settingshub_joy_folder">د Joy Creator پوښۍ</string>
     <string name="settingshub_joy_folder_desc">چېرته چې ستاسو کار ژوند کوي، نو د اپ لرې کول یې هېڅکله نه ضایع کوي</string>
     <string name="settingshub_joy_folder_names">folder, files, backup, sd card, save, uninstall, reinstall, reconnect, sync, location, پوښۍ, فایلونه, کاپي, خوندي, ځای</string>
-    <string name="settingshub_recording_location">چېرته ثبتونه خوندي کېږي</string>
-    <string name="settingshub_recording_location_desc">د اپ دننه، یا هغه پوښۍ چې تاسو یې غوره کړئ</string>
-    <string name="settingshub_recording_location_names">زېرمه, د زېرمې ځای, د ساتلو ځای, لار, sd کارډ, خپله پوښۍ, لارښود, ریکارډونه</string>
     <string name="settingshub_space">ځای</string>
     <string name="settingshub_space_desc">وګورئ چې ستاسو په موبایل کې څه ځای نیسي، او یو څه ځای خالي کړئ</string>
-    <string name="settingshub_space_names">ځای خالي کول, زېرمه, کیش, ډیسک, ډک, کچه, پاکول, ځای, حافظه</string>
+    <string name="settingshub_space_names">ځای خالي کول, زېرمه, کیش, ډیسک, ډک, کچه, پاکول, ځای, حافظه, زېرمه, د زېرمې ځای, د ساتلو ځای, لار, sd کارډ, خپله پوښۍ, لارښود, ریکارډونه</string>
     <string name="settingshub_recently_deleted">وروستي ړنګ شوي</string>
     <string name="settingshub_recently_deleted_desc">هغه ریکارډونه او پروژې بیرته راوړئ چې ړنګ کړي مو دي</string>
     <string name="settingshub_recently_deleted_names">ټوکرۍ, خځلنۍ, بیا کارول, بیرته راوړل, ړنګ شوي, بیرته کول</string>

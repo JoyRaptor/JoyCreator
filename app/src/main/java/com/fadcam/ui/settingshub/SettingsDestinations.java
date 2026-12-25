@@ -18,7 +18,6 @@ import com.fadcam.ui.DebugLogBottomSheetFragment;
 import com.fadcam.ui.DigitalForensicsSettingsFragment;
 import com.fadcam.ui.MotionLabSettingsFragment;
 import com.fadcam.ui.OverlayNavUtil;
-import com.fadcam.ui.StorageSettingsFragment;
 
 /**
  * WHERE EACH ROW GOES. Every classic row opens exactly what the classic Settings tab opened (the
@@ -51,7 +50,6 @@ final class SettingsDestinations {
             // ── folder and storage ──
             case JOY_FOLDER:         a.startActivity(com.fadcam.joyfolder.studio.JoyFolderSetupActivity.intent(a)); break;
             case BACKUP:             a.startActivity(com.fadcam.joyfolder.studio.BackupActivity.intent(a)); break;
-            case RECORDING_LOCATION: over(a, new StorageSettingsFragment()); break;
             case SPACE:              a.startActivity(com.fadcam.joyfolder.studio.SpaceActivity.intent(a)); break;
             case RECENTLY_DELETED:   com.fadcam.ui.trash.RecentlyDeletedFragment.open(a); break;
             // ── studio ──

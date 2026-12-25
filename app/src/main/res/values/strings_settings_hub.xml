@@ -32,7 +32,6 @@
     <string name="settingshub_off">Off</string>
     <string name="settingshub_status_folder_none">Not chosen yet. Tap to choose one.</string>
     <string name="settingshub_status_folder_lost">Can\'t be reached. Tap to reconnect it.</string>
-    <string name="settingshub_status_inside_app">Inside the app</string>
     <string name="settingshub_status_free">%1$s free on this phone</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d fps</string>
     <string name="settingshub_status_theme">%1$s theme</string>
@@ -73,12 +72,9 @@
     <string name="settingshub_backup">Back up and restore</string>
     <string name="settingshub_backup_desc">One file with all your work, kept off this phone; weekly reminder</string>
     <string name="settingshub_backup_names">backup, back up, restore, zip, sd card, usb, google drive, onedrive, dropbox, new phone, lost phone, copy, export everything</string>
-    <string name="settingshub_recording_location">Where recordings are saved</string>
-    <string name="settingshub_recording_location_desc">Inside the app, or a folder you pick</string>
-    <string name="settingshub_recording_location_names">storage, storage location, save location, path, sd card, custom folder, directory, recordings</string>
-    <string name="settingshub_space">Space</string>
-    <string name="settingshub_space_desc">See what takes room on your phone, and free some up</string>
-    <string name="settingshub_space_names">free up, storage, cache, disk, full, size, clean, room, memory</string>
+    <string name="settingshub_space">Films and space</string>
+    <string name="settingshub_space_desc">Where films go, what takes room, and freeing some up</string>
+    <string name="settingshub_space_names">free up, storage, cache, disk, full, size, clean, room, memory, storage location, save location, where recordings are saved, path, sd card, custom folder, directory, recordings</string>
     <string name="settingshub_recently_deleted">Trash</string>
     <string name="settingshub_recently_deleted_desc">Put back recordings and projects you deleted</string>
     <string name="settingshub_recently_deleted_names">trash, bin, recycle, restore, undelete, deleted, undo</string>

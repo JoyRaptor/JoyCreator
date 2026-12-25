@@ -18,7 +18,6 @@
     <string name="settingshub_off">Desactivado</string>
     <string name="settingshub_status_folder_none">Aún sin elegir. Toca para elegir una.</string>
     <string name="settingshub_status_folder_lost">No se puede acceder. Toca para reconectarla.</string>
-    <string name="settingshub_status_inside_app">Dentro de la app</string>
     <string name="settingshub_status_free">%1$s libres en este teléfono</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d fps</string>
     <string name="settingshub_status_theme">Tema %1$s</string>
@@ -50,12 +49,9 @@
     <string name="settingshub_joy_folder">Carpeta de Joy Creator</string>
     <string name="settingshub_joy_folder_desc">Donde vive tu trabajo, para que quitar la app nunca lo pierda</string>
     <string name="settingshub_joy_folder_names">carpeta, archivos, copia de seguridad, tarjeta sd, guardar, desinstalar, reinstalar, reconectar, sincronizar, ubicación</string>
-    <string name="settingshub_recording_location">Dónde se guardan las grabaciones</string>
-    <string name="settingshub_recording_location_desc">Dentro de la app, o una carpeta que elijas</string>
-    <string name="settingshub_recording_location_names">almacenamiento, ubicación de almacenamiento, ubicación de guardado, ruta, tarjeta sd, carpeta personalizada, directorio, grabaciones</string>
     <string name="settingshub_space">Espacio</string>
     <string name="settingshub_space_desc">Mira qué ocupa sitio en tu teléfono y libera algo</string>
-    <string name="settingshub_space_names">liberar, almacenamiento, caché, disco, lleno, tamaño, limpiar, espacio, memoria</string>
+    <string name="settingshub_space_names">liberar, almacenamiento, caché, disco, lleno, tamaño, limpiar, espacio, memoria, almacenamiento, ubicación de almacenamiento, ubicación de guardado, ruta, tarjeta sd, carpeta personalizada, directorio, grabaciones</string>
     <string name="settingshub_recently_deleted">Eliminado recientemente</string>
     <string name="settingshub_recently_deleted_desc">Recupera las grabaciones y los proyectos que eliminaste</string>
     <string name="settingshub_recently_deleted_names">papelera, basura, reciclaje, restaurar, recuperar, eliminado, borrado, deshacer, trash, bin</string>

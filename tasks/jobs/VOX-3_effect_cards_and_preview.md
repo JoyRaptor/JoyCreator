@@ -239,9 +239,9 @@ guard before the de-esser first (`VoiceCleanChains.OVER_THE_TOP`). Then correct 
   taps were too far apart. It can send a pair in one go now (`fingers(at_once=True)`).
 - Owed: a look on the Note 9 on its side.
 
-**AUD-live2, what is left:** dissolves inside the film's running player; the 15 minutes on the Note 9 with `OpeningTime`; the 50 ms question
+**AUD-live2, what is left:** dissolves inside the film's running player; twenty lanes cut while they play are late as often on the Note 9 with `OpeningTime` as without (13.1 s of an hour of lane sound, queue 1504), so the next build must say which sound was late and why; the 50 ms question
 needs a cable from the headphone socket.
 
-**Waiting for others:** VOX-3a, 3d and 3f close when owed-checks sends its numbers and pictures. AUD-live2 (2 points) is as its row says.
+**Waiting for others:** nothing: VOX-3a, 3d and 3f are closed (Note 9, queues 1402 and 1505). AUD-live2 (2 points) is as its row says.
 
 **Tools and pictures** that were only in a temp folder: the shared notes folder, `studio-worker-tools-20261224` (README there).

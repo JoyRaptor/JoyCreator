@@ -371,7 +371,12 @@ public class StoryBoardTests {
         boolean said = false;
         try { StoryBoards.save(jf, b); } catch (IOException noRoom) { said = true; }
         check(said, "a save with no room says so");
-        eq(kept, words(StoryBoards.load(jf).get(0)));
+        eq(kept, words(StoryBoard.parse(jf.readAll(StoryBoards.relOf(b)))));      // the file is whole
+        eq(words(b), words(StoryBoards.load(jf).get(0)));                          // and the change is not lost by reading again
+        phone.room = Long.MAX_VALUE;
+        StoryBoards.load(jf);
+        eq(words(b), words(StoryBoard.parse(jf.readAll(StoryBoards.relOf(b)))));   // saved as soon as there is room
+        phone.room = 0;
         phone.delete("b.mp4");
         jf.index.scan(phone);
         List<StoryBoard> read = StoryBoards.load(jf);
@@ -468,6 +473,7 @@ public class StoryBoardTests {
         StoryBoard.Card c = b.pin("a.mp4", null), n = b.addNote("Music", 0);
         check(!b.setNote(c.id, " "), "no note, and still none: nothing changed");
         check(b.setNote(c.id, "the good take") && !b.setNote(c.id, "the good take"), "the same words again: nothing changed");
+        check(!b.rename(" " + b.name + " ") && !b.rename(" ") && b.rename("Other"), "a name typed as it was: nothing changed");
         check(!b.setNote(n.id, "Music") && b.setNote(n.id, "") && !b.setNote(n.id, ""), "nor on a note card");
     }
 

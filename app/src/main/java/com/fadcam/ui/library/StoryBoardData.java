@@ -32,21 +32,24 @@ final class StoryBoardData {
 
     private static final String TAG = "StoryBoardData";
 
-    /** What the screen shows: every board, and the Library item behind each FILE card (by card id). */
+    /**
+     * What the screen shows: every board, and the Library item behind each FILE card, by board id and then card id
+     * (every board counts its cards from c1, so a card id alone is another board's card too).
+     */
     static final class Loaded {
         @Nullable final String error;
         final List<StoryBoard> boards;
-        final Map<String, LibraryItem> items;
+        final Map<String, Map<String, LibraryItem>> items;
         /** Detect's moment behind each SNAPSHOT card, by snapshot id (what Send to Studio needs). */
         final Map<String, StoryBoardSend.Moment> moments;
         /** Detect's board, when the screen was opened from Detect (made if there was none). */
         @Nullable final StoryBoard detect;
 
-        Loaded(@Nullable String error, List<StoryBoard> boards, Map<String, LibraryItem> items) {
+        Loaded(@Nullable String error, List<StoryBoard> boards, Map<String, Map<String, LibraryItem>> items) {
             this(error, boards, items, new HashMap<>(), null);
         }
 
-        Loaded(@Nullable String error, List<StoryBoard> boards, Map<String, LibraryItem> items,
+        Loaded(@Nullable String error, List<StoryBoard> boards, Map<String, Map<String, LibraryItem>> items,
                Map<String, StoryBoardSend.Moment> moments, @Nullable StoryBoard detect) {
             this.error = error;
             this.boards = boards;
@@ -68,11 +71,10 @@ final class StoryBoardData {
         SafJoyFs saf = jf == null ? null : JoyFolderHome.fsOf(jf);
         if (jf == null || saf == null) return new Loaded("folder", new ArrayList<>(), new HashMap<>());
         try {
-            List<StoryBoard> boards = StoryBoards.load(jf);
-            for (StoryBoard b : boards) StoryBoards.relink(jf, b);
+            List<StoryBoard> boards = StoryBoards.read(jf);
             StoryBoard d = detect ? StoryBoards.detectBoard(jf, boards,
                     c.getString(com.fadcam.R.string.storyboard_detect_board), System.currentTimeMillis()) : null;
-            Map<String, LibraryItem> items = itemsFor(jf, saf, boards);
+            Map<String, Map<String, LibraryItem>> items = itemsFor(jf, saf, boards);
             Map<String, StoryBoardSend.Moment> moments = new HashMap<>();
             snapshotsFor(c, boards, items, moments);
             return new Loaded(null, boards, items, moments, d);
@@ -83,13 +85,16 @@ final class StoryBoardData {
     }
 
     @NonNull
-    static Map<String, LibraryItem> itemsFor(@NonNull JoyFolder jf, @NonNull SafJoyFs saf, @NonNull List<StoryBoard> boards) {
-        Map<String, LibraryItem> out = new HashMap<>();
+    static Map<String, Map<String, LibraryItem>> itemsFor(@NonNull JoyFolder jf, @NonNull SafJoyFs saf,
+                                                          @NonNull List<StoryBoard> boards) {
+        Map<String, Map<String, LibraryItem>> out = new HashMap<>();
         for (StoryBoard b : boards) {
+            Map<String, LibraryItem> mine = new HashMap<>();
+            out.put(b.id, mine);
             for (StoryBoard.Card card : b.cards()) {
                 if (card.kind != StoryBoard.Kind.FILE || card.rel == null || card.missing) continue;
                 LibraryItem it = itemOf(jf, saf, card.rel);
-                if (it != null) out.put(card.id, it);
+                if (it != null) mine.put(card.id, it);
             }
         }
         return out;
@@ -100,7 +105,7 @@ final class StoryBoardData {
      * A snapshot Detect no longer has gets neither (shown as gone, left out of Send).
      */
     private static void snapshotsFor(@NonNull Context c, @NonNull List<StoryBoard> boards,
-                                     @NonNull Map<String, LibraryItem> items,
+                                     @NonNull Map<String, Map<String, LibraryItem>> items,
                                      @NonNull Map<String, StoryBoardSend.Moment> moments) {
         List<String> uids = new ArrayList<>();
         for (StoryBoard b : boards) {
@@ -138,7 +143,7 @@ final class StoryBoardData {
                 it.fileKind = FileKind.IMAGE;
                 it.uri = r.imageUri;
                 it.thumb = r.imageUri;
-                items.put(card.id, it);
+                items.computeIfAbsent(b.id, k -> new HashMap<>()).put(card.id, it);
                 if (!gone.computeIfAbsent(r.mediaUri == null ? "" : r.mediaUri, u -> com.fadcam.forensics.service.FilmFiles.gone(c, u))) {
                     moments.put(card.snapshot, new StoryBoardSend.Moment(r.mediaUri, r.timelineMs, label));
                 }
@@ -153,6 +158,19 @@ final class StoryBoardData {
         Map<String, StoryBoardSend.Moment> there = new HashMap<>(moments);
         there.values().removeIf(m -> gone.computeIfAbsent(m.recording, u -> com.fadcam.forensics.service.FilmFiles.gone(c, u)));
         return there;
+    }
+
+    /** {@code copy} with its files looked for now (nothing is saved): one can have gone since the board was read. */
+    @NonNull
+    static StoryBoard lookAgain(@NonNull Context c, @NonNull StoryBoard copy) {
+        JoyFolder jf = JoyFolderHome.open(c);
+        if (jf == null) return copy;
+        try {
+            StoryBoards.look(jf, copy);
+        } catch (Exception e) {
+            FLog.w(TAG, "files not looked for: " + copy.id, e);
+        }
+        return copy;
     }
 
     /** m:ss into the recording. */

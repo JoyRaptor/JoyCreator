@@ -89,13 +89,23 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     private RoomChat chat;
 
     private List<StoryBoard> boards = new ArrayList<>();
-    private Map<String, LibraryItem> items = new HashMap<>();
+    /** The Library item behind each card, by board id, then card id. */
+    private Map<String, Map<String, LibraryItem>> items = new HashMap<>();
     private Map<String, StoryBoardSend.Moment> moments = new HashMap<>();
     @Nullable private StoryBoard board;
     @Nullable private String tagShown;
     private String query = "";
     private StoryBoardLook look;
     private boolean loaded;
+    /** Why there are no boards to show (the folder is out of reach), or null. */
+    @Nullable private String trouble;
+    /** Counts the changes made here: boards read from the folder before the last one are out of date. */
+    private int edits;
+    /** The open sheet and the open question: a second tap on the same thing must not open a second one. */
+    @Nullable private android.app.Dialog sheet, asking;
+    /** A board is on its way to Studio: a second tap must not make a second project. */
+    private boolean sending;
+    private static final String KEPT_BOARD = "board";
 
     public static Intent intent(@NonNull Context c) {
         return new Intent(c, StoryBoardActivity.class);
@@ -112,7 +122,15 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         look = StoryBoardLook.of(this);
         build();
         chat = new RoomChat(this, this);
-        load(getIntent().getStringExtra(EXTRA_BOARD), getIntent().getBooleanExtra(EXTRA_DETECT, false));
+        String kept = saved == null ? null : saved.getString(KEPT_BOARD);   // made again (dark at sunset): the board that was open
+        if (kept != null) load(kept);
+        else load(getIntent().getStringExtra(EXTRA_BOARD), getIntent().getBooleanExtra(EXTRA_DETECT, false));
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        if (board != null) out.putString(KEPT_BOARD, board.id);
     }
 
     // ── the screen ──────────────────────────────────────────────────────
@@ -154,16 +172,13 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         grid.setClipToPadding(false);
         grid.setClipChildren(false);
         grid.setPadding(dp(8), dp(6), dp(8), dp(24));
-        int widthDp = (int) (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
-        int cols = Math.max(2, widthDp / 180);
-        grid.setLayoutManager(new GridLayoutManager(this, cols));
+        grid.setLayoutManager(new GridLayoutManager(this, 2));
         adapter = new StoryBoardAdapter(new StoryBoardAdapter.Listener() {
             @Override public void onTap(@NonNull StoryBoard.Card card) { cardSheet(card); }
             @Override public void onHold(@NonNull StoryBoard.Card card) { cardSheet(card); }
             @Override public void onMoved(@NonNull StoryBoard.Card card, int place) { move(card, place); }
         });
-        int cardW = getResources().getDisplayMetrics().widthPixels / cols;
-        adapter.setSizes(Math.round(cardW * 1.05f) , cardW);
+        fitColumns();
         adapter.attach(grid);
         grid.setAdapter(adapter);
         body.addView(grid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -181,6 +196,15 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         column.addView(strip);
         setContentView(root);
         paintGround();
+    }
+
+    /** As many columns as fit the window as it is now: turned, or half of a split screen. */
+    private void fitColumns() {
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        int cols = Math.max(2, (int) (m.widthPixels / m.density) / 180);
+        ((GridLayoutManager) grid.getLayoutManager()).setSpanCount(cols);
+        int cardW = m.widthPixels / cols;
+        adapter.setSizes(Math.round(cardW * 1.05f), cardW);
     }
 
     @NonNull
@@ -258,22 +282,31 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
 
     private void load(@Nullable String wantId, boolean detect) {
         final Context app = getApplicationContext();
+        final int at = edits;
         JoyFolderHome.io().execute(() -> {
             StoryBoardData.Loaded l = StoryBoardData.load(app, detect);
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                loaded = true;
-                boards = l.boards;
-                items = l.items;
-                moments = l.moments;
-                if (l.error != null) {
-                    board = null;
-                    showEmpty(getString("folder".equals(l.error) ? R.string.storyboard_no_folder : R.string.storyboard_not_read));
-                    renderBar();
+                if (edits != at) {   // a change was made while the boards were read: its save is in line before this second reading
+                    load(wantId, detect);
                     return;
                 }
-                String id = l.detect != null ? l.detect.id
-                        : wantId != null ? wantId : board != null ? board.id : StoryBoardLook.lastBoard(this);
+                // The board on the screen, not the one asked for when the reading began: another may have been picked since.
+                String open = board == null ? null : board.id;
+                loaded = true;
+                boards = l.boards;
+                if (l.error != null) {
+                    board = null;
+                    trouble = getString("folder".equals(l.error) ? R.string.storyboard_no_folder : R.string.storyboard_not_read);
+                    render();
+                    return;
+                }
+                trouble = null;
+                keepTakenOff(l);
+                items = l.items;
+                moments = l.moments;
+                String id = open != null ? open : l.detect != null ? l.detect.id
+                        : wantId != null ? wantId : StoryBoardLook.lastBoard(this);
                 board = find(id);
                 if (board == null && !boards.isEmpty()) board = boards.get(boards.size() - 1);
                 if (board != null) StoryBoardLook.setLastBoard(this, board.id);
@@ -282,6 +315,30 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                 render();
             });
         });
+    }
+
+    /** Cards taken off can come back with Undo: what is known about them is kept, as a new reading no longer looks for it. */
+    private void keepTakenOff(@NonNull StoryBoardData.Loaded l) {
+        java.util.Set<String> snapshots = new java.util.HashSet<>();
+        for (StoryBoard b : l.boards) {
+            for (StoryBoard.Card c : b.cards()) if (c.snapshot != null) snapshots.add(c.snapshot);
+            Map<String, LibraryItem> had = items.get(b.id);
+            if (had == null) continue;
+            Map<String, LibraryItem> now = l.items.computeIfAbsent(b.id, k -> new HashMap<>());
+            for (Map.Entry<String, LibraryItem> e : had.entrySet()) {
+                if (b.card(e.getKey()) == null) now.put(e.getKey(), e.getValue());
+            }
+        }
+        for (Map.Entry<String, StoryBoardSend.Moment> e : moments.entrySet()) {
+            if (!snapshots.contains(e.getKey())) l.moments.put(e.getKey(), e.getValue());
+        }
+    }
+
+    /** The Library items behind the open board's cards, by card id. */
+    @NonNull
+    private Map<String, LibraryItem> shownItems() {
+        Map<String, LibraryItem> mine = board == null ? null : items.get(board.id);
+        return mine == null ? Collections.emptyMap() : mine;
     }
 
     @Nullable
@@ -295,10 +352,11 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         if (!loaded) return;
         renderBar();
         renderChips();
-        if (board == null) {
+        final Map<String, LibraryItem> items = shownItems();
+        if (board == null || trouble != null) {
             adapter.show(emptyBoard(), Collections.emptyList(), items, look, false);
             strip.setVisibility(View.GONE);
-            showEmpty(getString(R.string.storyboard_none_yet));
+            showEmpty(trouble != null ? trouble : getString(R.string.storyboard_none_yet));
             return;
         }
         List<StoryBoard.Card> shown = new ArrayList<>();
@@ -414,6 +472,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     private interface Change { boolean apply(@NonNull StoryBoard b); }
 
     private void save(@NonNull StoryBoard b) {
+        edits++;
         final Context app = getApplicationContext();
         final StoryBoard copy = b.copy();
         JoyFolderHome.io().execute(() -> {
@@ -442,18 +501,18 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     }
 
     private void cardSheet(@NonNull StoryBoard.Card card) {
-        if (board == null) return;
-        LibraryItem it = items.get(card.id);
-        StoryBoardSheets.card(this, card, board.placeOf(card.id), it, StoryBoardAdapter.shownName(this, card, it),
+        if (board == null || open(sheet)) return;
+        LibraryItem it = shownItems().get(card.id);
+        sheet = StoryBoardSheets.card(this, card, board.placeOf(card.id), it, StoryBoardAdapter.shownName(this, card, it),
                 new StoryBoardSheets.CardActions() {
                     @Override public void open(@NonNull StoryBoard.Card c) {
-                        LibraryItem li = items.get(c.id);
+                        LibraryItem li = shownItems().get(c.id);
                         if (li != null && !LibraryOpener.open(StoryBoardActivity.this, li)) say(getString(R.string.storyboard_cannot_open));
                     }
                     @Override public void note(@NonNull StoryBoard.Card c) { editNote(c); }
                     @Override public void addTag(@NonNull StoryBoard.Card c) {
-                        StoryBoardSheets.ask(StoryBoardActivity.this, R.string.storyboard_add_tag, R.string.storyboard_tag_hint, null,
-                                StoryBoard.MAX_TAG, false, words -> {
+                        ask(R.string.storyboard_add_tag, R.string.storyboard_tag_hint, null,
+                                StoryBoard.MAX_TAG, false, false, words -> {
                                     String t = words.startsWith("#") ? words.substring(1).trim() : words;
                                     change(getString(R.string.storyboard_tagged, t), b -> b.tag(c.id, t));
                                 });
@@ -467,9 +526,18 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                 });
     }
 
+    private static boolean open(@Nullable android.app.Dialog d) {
+        return d != null && d.isShowing();
+    }
+
+    private void ask(int title, int hint, @Nullable String start, int max, boolean lines, boolean mayBeEmpty,
+                     @NonNull StoryBoardSheets.Text done) {
+        if (!open(asking)) asking = StoryBoardSheets.ask(this, title, hint, start, max, lines, mayBeEmpty, done);
+    }
+
     private void editNote(@NonNull StoryBoard.Card card) {
-        StoryBoardSheets.ask(this, card.kind == StoryBoard.Kind.NOTE ? R.string.storyboard_edit_note : R.string.storyboard_card_note_title,
-                R.string.storyboard_note_hint, card.note, StoryBoard.MAX_NOTE, true,
+        ask(card.kind == StoryBoard.Kind.NOTE ? R.string.storyboard_edit_note : R.string.storyboard_card_note_title,
+                R.string.storyboard_note_hint, card.note, StoryBoard.MAX_NOTE, true, true,
                 words -> change(getString(R.string.storyboard_note_saved), b -> b.setNote(card.id, words)));
     }
 
@@ -478,19 +546,30 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
             say(getString(R.string.storyboard_none_yet));
             return;
         }
-        StoryBoardSheets.ask(this, R.string.storyboard_new_note, R.string.storyboard_note_hint, null, StoryBoard.MAX_NOTE, true,
+        if (board.isFull()) {
+            say(full());
+            return;
+        }
+        ask(R.string.storyboard_new_note, R.string.storyboard_note_hint, null, StoryBoard.MAX_NOTE, true, false,
                 words -> change(getString(R.string.storyboard_note_added), b -> b.addNote(words, 0) != null));
     }
 
+    @NonNull
+    private String full() {
+        return getString(R.string.storyboard_full, StoryBoard.MAX_CARDS);
+    }
+
     private void boardSheet() {
-        if (!loaded) return;
-        StoryBoardSheets.boards(this, boards, board == null ? null : board.id, new StoryBoardSheets.BoardPick() {
+        if (!loaded || open(sheet)) return;
+        sheet = StoryBoardSheets.boards(this, boards, board == null ? null : board.id, new StoryBoardSheets.BoardPick() {
             @Override public void pick(@NonNull StoryBoard b) { showBoard(b); }
             @Override public void newBoard() { askNewBoard(); }
         });
     }
 
-    private void showBoard(@NonNull StoryBoard b) {
+    private void showBoard(@NonNull StoryBoard picked) {
+        StoryBoard b = find(picked.id);   // the boards may have been read again while the sheet was open
+        if (b == null) return;
         board = b;
         tagShown = null;
         StoryBoardLook.setLastBoard(this, b.id);
@@ -499,7 +578,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     }
 
     private void askNewBoard() {
-        StoryBoardSheets.ask(this, R.string.storyboard_new_board, R.string.storyboard_name_hint, null, 80, false, this::makeBoard);
+        ask(R.string.storyboard_new_board, R.string.storyboard_name_hint, null, StoryBoard.MAX_NAME, false, false, this::makeBoard);
     }
 
     private void makeBoard(@NonNull String name) {
@@ -509,7 +588,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (b == null) { say(getString(R.string.storyboard_not_saved)); return; }
-                boards.add(b);
+                if (find(b.id) == null) boards.add(b);
                 showBoard(b);
                 say(getString(R.string.storyboard_board_made, b.name));
             });
@@ -518,13 +597,11 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
 
     private void askRename() {
         if (board == null) return;
-        StoryBoardSheets.ask(this, R.string.storyboard_rename, R.string.storyboard_name_hint, board.name, 80, false, this::rename);
+        ask(R.string.storyboard_rename, R.string.storyboard_name_hint, board.name, StoryBoard.MAX_NAME, false, false, this::rename);
     }
 
     private boolean rename(@NonNull String name) {
-        String n = name.trim();
-        if (n.isEmpty()) return false;
-        return change(getString(R.string.storyboard_renamed, n), b -> { b.name = n; return true; });
+        return change(getString(R.string.storyboard_renamed, StoryBoard.cleanName(name)), b -> b.rename(name));
     }
 
     private void askDelete() {
@@ -545,9 +622,9 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (!ok) { say(getString(R.string.storyboard_not_saved)); return; }
-                boards.remove(b);
+                boards.removeIf(x -> x.id.equals(b.id));   // by id: read again since the question was asked, it is another object
                 steps.forget(b.id);
-                board = boards.isEmpty() ? null : boards.get(boards.size() - 1);
+                if (board == null || board.id.equals(b.id)) board = boards.isEmpty() ? null : boards.get(boards.size() - 1);
                 StoryBoardLook.setLastBoard(this, board == null ? null : board.id);
                 render();
                 say(getString(R.string.storyboard_deleted, b.name));
@@ -572,15 +649,20 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         final StoryBoardSend.Plan hoped = StoryBoardSend.plan(sent, found::get);
         if (hoped.isEmpty()) return say(whyNothing(hoped));
         final Context app = getApplicationContext();
-        JoyFolderHome.io().execute(() -> {                   // a film can have gone since this board was opened
+        final StoryBoard copy = sent.copy();
+        if (!sending) JoyFolderHome.io().execute(() -> {     // a film can have gone since this board was opened
             final Map<String, StoryBoardSend.Moment> there = StoryBoardData.stillThere(app, found);
+            final StoryBoard now = StoryBoardData.lookAgain(app, copy);
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                StoryBoardSend.Plan plan = StoryBoardSend.plan(sent, there::get);
-                if (plan.isEmpty()) say(whyNothing(plan));
-                else send(sent.name, plan);
+                StoryBoardSend.Plan plan = StoryBoardSend.plan(now, there::get);
+                if (plan.isEmpty()) {
+                    sending = false;
+                    say(whyNothing(plan));
+                } else send(now.name, plan);
             });
         });
+        sending = true;
         return getResources().getQuantityString(R.plurals.storyboard_sending, hoped.pieces.size(), hoped.pieces.size());
     }
 
@@ -610,6 +692,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (uris.size() != plan.pieces.size()) {
+                    sending = false;
                     say(getString(R.string.storyboard_send_failed));
                     return;
                 }
@@ -662,8 +745,9 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         }
 
         @NonNull @Override public String rename(@NonNull String name) {
-            return asJoybot(() -> StoryBoardActivity.this.rename(name)) ? getString(R.string.storyboard_renamed, name.trim())
-                    : getString(R.string.storyboard_none_yet);
+            if (board == null || StoryBoard.cleanName(name).isEmpty()) return getString(R.string.storyboard_none_yet);
+            asJoybot(() -> StoryBoardActivity.this.rename(name));   // false: it has that name already
+            return getString(R.string.storyboard_renamed, StoryBoard.cleanName(name));
         }
 
         @NonNull @Override public String askRename() {
@@ -673,13 +757,14 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
 
         @NonNull @Override public String addNote(@NonNull String words) {
             if (board == null) return getString(R.string.storyboard_none_yet);
+            if (board.isFull()) return full();
             asJoybot(() -> change(getString(R.string.storyboard_note_added), b -> b.addNote(words, 0) != null));
             return getString(R.string.storyboard_note_added);
         }
 
         @NonNull @Override public java.util.List<String> cards(@NonNull java.util.List<String> lines) throws com.fadcam.joyfolder.StoryBoardLines.Refused {
             if (board == null) return new ArrayList<>();
-            java.util.function.Function<StoryBoard.Card, String> name = c -> StoryBoardAdapter.shownName(StoryBoardActivity.this, c, items.get(c.id));
+            java.util.function.Function<StoryBoard.Card, String> name = c -> StoryBoardAdapter.shownName(StoryBoardActivity.this, c, shownItems().get(c.id));
             StoryBoard after = board.copy();
             java.util.List<String> said = com.fadcam.joyfolder.StoryBoardLines.run(after, lines, name);   // a line that can't be done throws here
             if (!java.util.Arrays.equals(after.toBytes(), board.toBytes())) {
@@ -730,7 +815,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
             for (StoryBoard.Card c : board.cards()) {
                 n++;
                 s.append(n).append(". ").append(c.kind == StoryBoard.Kind.NOTE ? "Note: " : "")
-                        .append(StoryBoardAdapter.shownName(StoryBoardActivity.this, c, items.get(c.id)));
+                        .append(StoryBoardAdapter.shownName(StoryBoardActivity.this, c, shownItems().get(c.id)));
                 if (c.missing) s.append(" (file missing)");
                 if (c.kind != StoryBoard.Kind.NOTE && c.note != null) s.append(" (note: ").append(c.note).append(')');
                 if (!c.tags.isEmpty()) s.append(" #").append(android.text.TextUtils.join(" #", c.tags));
@@ -748,6 +833,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     @Override
     protected void onResume() {
         super.onResume();
+        sending = false;
         StoryBoardHands.attach(hands);
         chat.onResume();
     }
@@ -775,6 +861,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
+        fitColumns();
         chat.onConfigurationChanged(c);
     }
 

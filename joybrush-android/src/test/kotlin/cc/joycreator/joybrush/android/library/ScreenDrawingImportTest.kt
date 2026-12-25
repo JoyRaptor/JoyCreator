@@ -1,5 +1,6 @@
 package cc.joycreator.joybrush.android.library
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -45,6 +46,14 @@ class ScreenDrawingImportTest {
         JbArchive.save(it, made(r).contents)
     }
 
+    /** This computer keeps a bitmap's bytes blue first where a phone keeps them red first; the copy is made of a phone's. */
+    private val blueFirst = java.nio.ByteBuffer.allocate(4).let { bytes ->
+        Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }.copyPixelsToBuffer(bytes)
+        bytes[0].toInt() == 0
+    }
+    private fun Bitmap.colourAt(x: Int, y: Int): Int = getPixel(x, y).let { c ->
+        if (blueFirst) Color.argb(Color.alpha(c), Color.blue(c), Color.green(c), Color.red(c)) else c }
+
     private fun refusal(r: ScreenDrawings.Read, room: Room = this.room): String? =
         try { made(r, room); null } catch (e: Refused) { e.message }
 
@@ -56,12 +65,12 @@ class ScreenDrawingImportTest {
         val file = saved(read(page("Page 1", layer("Under", box(Color.RED, 0f, 200f, 600f, 500f)), layer("Over", rubbed, opacity = 128 / 255f))))
         val b = ScreenDrawingImport.boardPicture(file, 0)
         assertEquals(w to h, b.width to b.height)
-        assertEquals("above everything", 0, b.getPixel(300, 50))
-        assertEquals("rubbed out of Over: Under shows", Color.RED, b.getPixel(300, 400))
-        assertEquals("rubbed out, nothing under", 0, b.getPixel(300, 550))
-        val mixed = b.getPixel(150, 400)
+        assertEquals("above everything", 0, b.colourAt(300, 50))
+        assertEquals("rubbed out of Over: Under shows", Color.RED, b.colourAt(300, 400))
+        assertEquals("rubbed out, nothing under", 0, b.colourAt(300, 550))
+        val mixed = b.colourAt(150, 400)
         assertTrue("half blue over red: ${Integer.toHexString(mixed)}", Color.red(mixed) in 125..129 && Color.blue(mixed) in 126..130 && Color.alpha(mixed) == 255)
-        assertEquals("the last row and column are there", Color.RED, b.getPixel(599, 499))
+        assertEquals("the last row and column are there", Color.RED, b.colourAt(599, 499))
     }
 
     @Test fun namesStrengthsEyesAndLocksComeAlong() {
@@ -87,8 +96,8 @@ class ScreenDrawingImportTest {
             a.rect.x + a.rect.w <= b.rect.x || b.rect.x + b.rect.w <= a.rect.x || a.rect.y + a.rect.h <= b.rect.y || b.rect.y + b.rect.h <= a.rect.y)
         for (i in 0 until 5) {
             val b = ScreenDrawingImport.boardPicture(file, i)
-            assertEquals("page ${i + 1}", Color.rgb(50 * i, 0, 0), b.getPixel(0, 0))
-            assertEquals("page ${i + 1}", Color.rgb(50 * i, 0, 0), b.getPixel(w - 1, h - 1))
+            assertEquals("page ${i + 1}", Color.rgb(50 * i, 0, 0), b.colourAt(0, 0))
+            assertEquals("page ${i + 1}", Color.rgb(50 * i, 0, 0), b.colourAt(w - 1, h - 1))
         }
     }
 
@@ -96,8 +105,8 @@ class ScreenDrawingImportTest {
         val file = saved(read(page("Page 1", layer("Layer 1", box(Color.WHITE, 10f, 10f, 20f, 20f)), board = Color.BLACK)))
         assertEquals("Page 1 600x900\nBlack board 100% locked\nLayer 1 100%", ScreenDrawingImport.describe(file))
         val b = ScreenDrawingImport.boardPicture(file, 0)
-        assertEquals(Color.BLACK, b.getPixel(599, 899))
-        assertEquals(Color.WHITE, b.getPixel(15, 15))
+        assertEquals(Color.BLACK, b.colourAt(599, 899))
+        assertEquals(Color.WHITE, b.colourAt(15, 15))
     }
 
     @Test fun aScreenHeldSidewaysOrABiggerOneGetsAPageThatHoldsIt() {

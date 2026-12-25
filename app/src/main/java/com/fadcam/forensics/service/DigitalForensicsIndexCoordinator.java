@@ -3,7 +3,7 @@ package com.fadcam.forensics.service;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.content.Context;
-import com.fadcam.ui.VideoItem;
+import cc.joycreator.takes.TakeFile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,11 +33,11 @@ public class DigitalForensicsIndexCoordinator {
         return instance;
     }
 
-    public void enqueueIndex(List<VideoItem> videoItems) {
+    public void enqueueIndex(List<TakeFile> videoItems) {
         if (videoItems == null || videoItems.isEmpty()) {
             return;
         }
-        final List<VideoItem> copy = new ArrayList<>(videoItems);
+        final List<TakeFile> copy = new ArrayList<>(videoItems);
         executor.submit(() -> {
             try {
                 indexer.index(copy);

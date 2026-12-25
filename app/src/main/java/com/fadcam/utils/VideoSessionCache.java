@@ -3,7 +3,7 @@ package com.fadcam.utils;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.content.Context;
-import com.fadcam.ui.VideoItem;
+import cc.joycreator.takes.TakeFile;
 
 import androidx.annotation.NonNull;
 
@@ -57,7 +57,7 @@ public class VideoSessionCache {
     }
     
     // Session-level cache shared across all fragments
-    private static List<VideoItem> sSessionCachedVideos = null;
+    private static List<TakeFile> sSessionCachedVideos = null;
     private static long sSessionCacheTimestamp = 0;
     private static int sCachedVideoCount = 0; // For skeleton loading
     private static boolean sForceRefreshOnNextAccess = false; // Event-driven invalidation
@@ -130,7 +130,7 @@ public class VideoSessionCache {
      * Gets a copy of the cached video items, loading from disk if needed.
      * @return Copy of cached videos, or empty list if cache is invalid
      */
-    public static synchronized List<VideoItem> getSessionCachedVideos() {
+    public static synchronized List<TakeFile> getSessionCachedVideos() {
         // Try to load from disk if session cache is empty but we have cached count
         if (sSessionCachedVideos == null && !sForceRefreshOnNextAccess && sCachedVideoCount > 0) {
             FLog.d(TAG, "Session cache empty but have cached count, attempting disk load");
@@ -149,11 +149,11 @@ public class VideoSessionCache {
     /**
      * Gets cached videos with context for disk loading
      */
-    public static synchronized List<VideoItem> getSessionCachedVideos(Context context) {
+    public static synchronized List<TakeFile> getSessionCachedVideos(Context context) {
         // Try to load from disk if session cache is empty but we have cached count
         if (sSessionCachedVideos == null && !sForceRefreshOnNextAccess && sCachedVideoCount > 0) {
             FLog.d(TAG, "Session cache empty but have cached count, loading from disk");
-            List<VideoItem> diskCache = loadCacheFromDisk(context);
+            List<TakeFile> diskCache = loadCacheFromDisk(context);
             if (!diskCache.isEmpty()) {
                 sSessionCachedVideos = diskCache;
                 FLog.d(TAG, "DISK CACHE HIT: Loaded " + diskCache.size() + " videos from disk");
@@ -172,7 +172,7 @@ public class VideoSessionCache {
      * Updates the session cache with new video data.
      * @param videos List of video items to cache
      */
-    public static synchronized void updateSessionCache(List<VideoItem> videos) {
+    public static synchronized void updateSessionCache(List<TakeFile> videos) {
         sSessionCachedVideos = new ArrayList<>(videos);
         sSessionCacheTimestamp = System.currentTimeMillis();
         sForceRefreshOnNextAccess = false; // Reset invalidation flag
@@ -184,7 +184,7 @@ public class VideoSessionCache {
      * @param videos List of video items to cache
      * @param context Context for disk operations
      */
-    public static synchronized void updateSessionCache(List<VideoItem> videos, Context context) {
+    public static synchronized void updateSessionCache(List<TakeFile> videos, Context context) {
         sSessionCachedVideos = new ArrayList<>(videos);
         sSessionCacheTimestamp = System.currentTimeMillis();
         sForceRefreshOnNextAccess = false; // Reset invalidation flag
@@ -197,16 +197,16 @@ public class VideoSessionCache {
     /**
      * Saves video cache to disk for persistence across app restarts
      */
-    private static void saveCacheToDisk(List<VideoItem> videos, Context context) {
+    private static void saveCacheToDisk(List<TakeFile> videos, Context context) {
         try {
             // Use a background thread to avoid blocking UI
             new Thread(() -> {
                 try {
                     File cacheFile = new File(context.getCacheDir(), CACHE_FILE_NAME);
                     
-                    // Create a serializable list (VideoItem needs to be Serializable)
+                    // Create a serializable list (TakeFile needs to be Serializable)
                     List<SerializableVideoItem> serializableVideos = new ArrayList<>();
-                    for (VideoItem video : videos) {
+                    for (TakeFile video : videos) {
                         if (video != null && video.uri != null) {
                             serializableVideos.add(new SerializableVideoItem(video));
                         }
@@ -231,7 +231,7 @@ public class VideoSessionCache {
      * Loads video cache from disk
      */
     @SuppressWarnings("unchecked")
-    private static List<VideoItem> loadCacheFromDisk(Context context) {
+    private static List<TakeFile> loadCacheFromDisk(Context context) {
         try {
             File cacheFile = new File(context.getCacheDir(), CACHE_FILE_NAME);
             if (!cacheFile.exists()) {
@@ -243,7 +243,7 @@ public class VideoSessionCache {
                  ObjectInputStream ois = new ObjectInputStream(fis)) {
                 
                 List<SerializableVideoItem> serializableVideos = (List<SerializableVideoItem>) ois.readObject();
-                List<VideoItem> videos = new ArrayList<>();
+                List<TakeFile> videos = new ArrayList<>();
                 
                 for (SerializableVideoItem item : serializableVideos) {
                     videos.add(item.toVideoItem());
@@ -259,7 +259,7 @@ public class VideoSessionCache {
     }
     
     /**
-     * Serializable wrapper for VideoItem to enable disk caching with thumbnails
+     * Serializable wrapper for TakeFile to enable disk caching with thumbnails
      */
     private static class SerializableVideoItem implements java.io.Serializable {
         private static final long serialVersionUID = 4L;
@@ -276,7 +276,7 @@ public class VideoSessionCache {
         public final String faditorSubtype;
         public final byte[] thumbnailData; // Cached thumbnail as byte array
         
-        public SerializableVideoItem(VideoItem videoItem) {
+        public SerializableVideoItem(TakeFile videoItem) {
             this.uriString = videoItem.uri.toString();
             this.displayName = videoItem.displayName;
             this.size = videoItem.size;
@@ -290,7 +290,7 @@ public class VideoSessionCache {
             this.thumbnailData = null; // Will be set separately for existing items
         }
         
-        public SerializableVideoItem(VideoItem videoItem, byte[] thumbnailData) {
+        public SerializableVideoItem(TakeFile videoItem, byte[] thumbnailData) {
             this.uriString = videoItem.uri.toString();
             this.displayName = videoItem.displayName;
             this.size = videoItem.size;
@@ -304,8 +304,8 @@ public class VideoSessionCache {
             this.thumbnailData = thumbnailData;
         }
         
-        public VideoItem toVideoItem() {
-            VideoItem item = new VideoItem(
+        public TakeFile toVideoItem() {
+            TakeFile item = new TakeFile(
                 android.net.Uri.parse(uriString),
                 displayName,
                 size,
@@ -320,19 +320,19 @@ public class VideoSessionCache {
             return item;
         }
 
-        private static VideoItem.Category parseCategory(String raw) {
-            if (raw == null) return VideoItem.Category.UNKNOWN;
+        private static TakeFile.Category parseCategory(String raw) {
+            if (raw == null) return TakeFile.Category.UNKNOWN;
             try {
-                return VideoItem.Category.valueOf(raw);
+                return TakeFile.Category.valueOf(raw);
             } catch (Exception ignored) {
-                return VideoItem.Category.UNKNOWN;
+                return TakeFile.Category.UNKNOWN;
             }
         }
 
-        private static VideoItem.MediaType parseMediaType(String raw, String displayName) {
+        private static TakeFile.MediaType parseMediaType(String raw, String displayName) {
             if (raw != null) {
                 try {
-                    return VideoItem.MediaType.valueOf(raw);
+                    return TakeFile.MediaType.valueOf(raw);
                 } catch (Exception ignored) {
                 }
             }
@@ -340,36 +340,36 @@ public class VideoSessionCache {
                 String lower = displayName.toLowerCase();
                 if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")
                         || lower.endsWith(".png") || lower.endsWith(".webp")) {
-                    return VideoItem.MediaType.IMAGE;
+                    return TakeFile.MediaType.IMAGE;
                 }
             }
-            return VideoItem.MediaType.VIDEO;
+            return TakeFile.MediaType.VIDEO;
         }
 
-        private static VideoItem.ShotSubtype parseShotSubtype(String raw) {
-            if (raw == null) return VideoItem.ShotSubtype.UNKNOWN;
+        private static TakeFile.ShotSubtype parseShotSubtype(String raw) {
+            if (raw == null) return TakeFile.ShotSubtype.UNKNOWN;
             try {
-                return VideoItem.ShotSubtype.valueOf(raw);
+                return TakeFile.ShotSubtype.valueOf(raw);
             } catch (Exception ignored) {
-                return VideoItem.ShotSubtype.UNKNOWN;
+                return TakeFile.ShotSubtype.UNKNOWN;
             }
         }
 
-        private static VideoItem.CameraSubtype parseCameraSubtype(String raw) {
-            if (raw == null) return VideoItem.CameraSubtype.UNKNOWN;
+        private static TakeFile.CameraSubtype parseCameraSubtype(String raw) {
+            if (raw == null) return TakeFile.CameraSubtype.UNKNOWN;
             try {
-                return VideoItem.CameraSubtype.valueOf(raw);
+                return TakeFile.CameraSubtype.valueOf(raw);
             } catch (Exception ignored) {
-                return VideoItem.CameraSubtype.UNKNOWN;
+                return TakeFile.CameraSubtype.UNKNOWN;
             }
         }
 
-        private static VideoItem.FaditorSubtype parseFaditorSubtype(String raw) {
-            if (raw == null) return VideoItem.FaditorSubtype.UNKNOWN;
+        private static TakeFile.FaditorSubtype parseFaditorSubtype(String raw) {
+            if (raw == null) return TakeFile.FaditorSubtype.UNKNOWN;
             try {
-                return VideoItem.FaditorSubtype.valueOf(raw);
+                return TakeFile.FaditorSubtype.valueOf(raw);
             } catch (Exception ignored) {
-                return VideoItem.FaditorSubtype.UNKNOWN;
+                return TakeFile.FaditorSubtype.UNKNOWN;
             }
         }
     }

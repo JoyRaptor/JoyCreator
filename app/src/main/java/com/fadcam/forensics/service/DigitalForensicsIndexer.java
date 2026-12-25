@@ -10,7 +10,7 @@ import com.fadcam.forensics.data.local.dao.MediaAssetDao;
 import com.fadcam.forensics.data.local.entity.MediaAssetEntity;
 import com.fadcam.forensics.data.local.model.FilmWithMoments;
 import com.fadcam.forensics.domain.fingerprint.ForensicsMetadataUtils;
-import com.fadcam.ui.VideoItem;
+import cc.joycreator.takes.TakeFile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,15 +31,15 @@ public class DigitalForensicsIndexer {
         this.mediaAssetDao = db.mediaAssetDao();
     }
 
-    public void index(List<VideoItem> videoItems) {
+    public void index(List<TakeFile> videoItems) {
         if (!prefs.isDigitalForensicsEnabled() || videoItems == null || videoItems.isEmpty()) {
             return;
         }
 
         long now = System.currentTimeMillis();
         withMoments = mediaAssetDao.filmsWithMoments();
-        for (VideoItem item : videoItems) {
-            if (item == null || item.uri == null || item.mediaType != VideoItem.MediaType.VIDEO) {
+        for (TakeFile item : videoItems) {
+            if (item == null || item.uri == null || item.mediaType != TakeFile.MediaType.VIDEO) {
                 continue;
             }
             try {
@@ -50,7 +50,7 @@ public class DigitalForensicsIndexer {
         }
     }
 
-    private void processVideoItem(VideoItem item, long now) {
+    private void processVideoItem(TakeFile item, long now) {
         String uriString = item.uri.toString();
         MediaAssetEntity existingByUri = mediaAssetDao.findByCurrentUri(uriString);
 
@@ -101,7 +101,7 @@ public class DigitalForensicsIndexer {
     private List<FilmWithMoments> withMoments;
 
     /** The film this one was before it was renamed or moved, if it was. */
-    private FilmWithMoments whatItWas(VideoItem item, long durationMs) {
+    private FilmWithMoments whatItWas(TakeFile item, long durationMs) {
         String here = item.uri.toString(), folder = MomentRules.folderOf(here);
         List<MomentRules.Film> known = new ArrayList<>();
         for (FilmWithMoments f : withMoments) {

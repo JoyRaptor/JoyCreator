@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.function.IntConsumer;
 
+import cc.joycreator.takes.TakeFile;
+
 /**
  * DEBUG BUILDS ONLY, throwaway emulator only. Detect's store: opened with the app killed at a chosen step of a move, and films
  * renamed before the Library ever listed them. {@code tools/cloud/emulator/scripts/detect_store.sh} walks it.
@@ -81,9 +83,9 @@ final class DetectStoreProbe {
         Log.i(TAG, "CHECK " + what + ": " + (ok ? "PASS" : "FAIL") + " (" + more + ")");
     }
 
-    private static List<VideoItem> list(File... films) {
-        VideoItem[] v = new VideoItem[films.length];
-        for (int k = 0; k < v.length; k++) v[k] = new VideoItem(Uri.fromFile(films[k]), films[k].getName(), films[k].length(), films[k].lastModified());
+    private static List<TakeFile> list(File... films) {
+        TakeFile[] v = new TakeFile[films.length];
+        for (int k = 0; k < v.length; k++) v[k] = new TakeFile(Uri.fromFile(films[k]), films[k].getName(), films[k].length(), films[k].lastModified());
         return Arrays.asList(v);
     }
 

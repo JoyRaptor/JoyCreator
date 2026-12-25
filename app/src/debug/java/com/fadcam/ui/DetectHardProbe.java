@@ -33,6 +33,8 @@ import java.util.List;
 import java.util.Random;
 import java.util.concurrent.ExecutorService;
 
+import cc.joycreator.takes.TakeFile;
+
 /**
  * DEBUG BUILDS ONLY, throwaway emulator only (it fills Detect with made-up moments). Detect as someone really uses it: a night
  * of small movements, a take in two files, two films alike, a full phone, the app killed. The real recorder and index are given
@@ -333,9 +335,9 @@ final class DetectHardProbe {
                 had + ", then " + moments(link(now), "person"));
     }
 
-    private static List<VideoItem> just2(File f) { return Collections.singletonList(item(f)); }
+    private static List<TakeFile> just2(File f) { return Collections.singletonList(item(f)); }
 
-    private static VideoItem item(File f) { return new VideoItem(Uri.fromFile(f), f.getName(), f.length(), f.lastModified()); }
+    private static TakeFile item(File f) { return new TakeFile(Uri.fromFile(f), f.getName(), f.length(), f.lastModified()); }
 
     /** Something new at every look, until told to stop: for a full phone and for being killed. */
     private void feed(int frames) throws Exception {

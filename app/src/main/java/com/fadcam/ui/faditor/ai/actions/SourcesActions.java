@@ -25,7 +25,7 @@ import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.SafJoyFs;
 import com.fadcam.joyfolder.studio.StudioMirror;
-import com.fadcam.ui.VideoItem;
+import cc.joycreator.takes.TakeFile;
 import com.fadcam.ui.faditor.ai.actions.ActionSpec.Effect;
 import com.fadcam.ui.faditor.keyframe.Easing;
 import com.fadcam.ui.faditor.keyframe.KeyframeSet;
@@ -323,16 +323,16 @@ final class SourcesActions {
         }
         try {
             VideoIndexRepository repo = VideoIndexRepository.getInstance(ctx.app);
-            List<VideoItem> library = repo.getVideos(SharedPreferencesManager.getInstance(ctx.app));
-            List<VideoItem> recent = new ArrayList<>();
-            for (VideoItem v : library) {
-                if (v == null || v.uri == null || v.mediaType != VideoItem.MediaType.VIDEO) continue;
-                if (v.isTemporary || v.isProcessingUri || v.isSkeleton) continue;
+            List<TakeFile> library = repo.getVideos(SharedPreferencesManager.getInstance(ctx.app));
+            List<TakeFile> recent = new ArrayList<>();
+            for (TakeFile v : library) {
+                if (v == null || v.uri == null || v.mediaType != TakeFile.MediaType.VIDEO) continue;
+                if (v.isSkeleton) continue;
                 recent.add(v);
             }
             Collections.sort(recent, (x, y) -> Long.compare(y.lastModified, x.lastModified));
             int added = 0;
-            for (VideoItem v : recent) {
+            for (TakeFile v : recent) {
                 if (added >= RECENT_RECORDINGS) break;
                 String ref = v.uri.toString();
                 if (!seen.add(ref)) continue;

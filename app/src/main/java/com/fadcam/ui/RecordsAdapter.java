@@ -57,7 +57,7 @@ import com.fadcam.utils.RuntimeCompat;
 import com.fadcam.Constants;
 import com.fadcam.MainActivity;
 import com.fadcam.R;
-// Ensure VideoItem import is correct
+// Ensure TakeFile import is correct
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.fadcam.Utils; // Import Utils for the new formatter
 
@@ -94,6 +94,8 @@ import com.fadcam.ui.picker.OptionItem;
 import com.fadcam.service.RecordsDeletionRequestItem;
 import com.fadcam.service.RecordsDeletionService;
 
+import cc.joycreator.takes.TakeFile;
+
 // Modify the class declaration to remove the ListPreloader implementation
 public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -108,10 +110,10 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     static class VideoItemEntry {
-        final VideoItem item;
+        final TakeFile item;
         final String monthKey;
         final int serialNumber; // 1-based, headers excluded
-        VideoItemEntry(VideoItem item, String monthKey, int serialNumber) {
+        VideoItemEntry(TakeFile item, String monthKey, int serialNumber) {
             this.item = item;
             this.monthKey = monthKey;
             this.serialNumber = serialNumber;
@@ -120,7 +122,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     // ── Month selection listener ──
     public interface OnMonthActionListener {
-        void onMonthSelectAll(String monthKey, List<VideoItem> items);
+        void onMonthSelectAll(String monthKey, List<TakeFile> items);
     }
 
     private OnMonthActionListener monthActionListener;
@@ -174,7 +176,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private final RecordActionListener actionListener; // Add the listener interface
     private final Context context;
     private final boolean safeMediaProbeMode;
-    private List<VideoItem> records; // Now holds VideoItem objects
+    private List<TakeFile> records; // Now holds TakeFile objects
     private final OnVideoClickListener clickListener;
     private final OnVideoLongClickListener longClickListener;
     private final List<Uri> selectedVideosUris = new ArrayList<>(); // Track selection by URI
@@ -192,16 +194,16 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     // --- Interfaces Updated ---
     public interface OnVideoClickListener {
-        void onVideoClick(VideoItem videoItem); // Pass VideoItem
+        void onVideoClick(TakeFile videoItem); // Pass TakeFile
     }
 
     public interface OnVideoLongClickListener {
-        void onVideoLongClick(VideoItem videoItem, boolean isSelected); // Pass VideoItem
+        void onVideoLongClick(TakeFile videoItem, boolean isSelected); // Pass TakeFile
     }
 
     // --- Constructor Updated ---
     // --- Complete Constructor ---
-    public RecordsAdapter(Context context, List<VideoItem> records, ExecutorService executorService,
+    public RecordsAdapter(Context context, List<TakeFile> records, ExecutorService executorService,
             SharedPreferencesManager sharedPreferencesManager, // <<< Parameter Added
             OnVideoClickListener clickListener, OnVideoLongClickListener longClickListener,
             RecordActionListener actionListener) {
@@ -359,7 +361,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             return;
         }
         final VideoItemEntry entry = (VideoItemEntry) entries.get(position);
-        final VideoItem videoItem = entry.item;
+        final TakeFile videoItem = entry.item;
         if (videoItem == null || videoItem.uri == null) {
             FLog.e(TAG, "onBindViewHolder: Null videoItem or uri at position " + position);
             return;
@@ -367,7 +369,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         final Uri videoUri = videoItem.uri;
         final String displayName = videoItem.displayName != null ? videoItem.displayName : "Unnamed Video";
         final String uriString = videoUri.toString();
-        final boolean isImage = videoItem.mediaType == VideoItem.MediaType.IMAGE;
+        final boolean isImage = videoItem.mediaType == TakeFile.MediaType.IMAGE;
 
         // Tag the holder with its current URI so async callbacks can detect stale ViewHolder reuse.
         holder.currentUri = uriString;
@@ -822,9 +824,9 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         return Math.round(dp * density);
     }
 
-    private int getImageBadgeLabelRes(@NonNull VideoItem videoItem) {
-        VideoItem.ShotSubtype subtype = videoItem.shotSubtype == null
-                ? VideoItem.ShotSubtype.UNKNOWN
+    private int getImageBadgeLabelRes(@NonNull TakeFile videoItem) {
+        TakeFile.ShotSubtype subtype = videoItem.shotSubtype == null
+                ? TakeFile.ShotSubtype.UNKNOWN
                 : videoItem.shotSubtype;
         switch (subtype) {
             case SELFIE:
@@ -1143,7 +1145,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 // Only update thumbnail when scrolling stops
                 if (holder.imageViewThumbnail != null && position < entries.size()
                         && entries.get(position) instanceof VideoItemEntry) {
-                    VideoItem videoItem = ((VideoItemEntry) entries.get(position)).item;
+                    TakeFile videoItem = ((VideoItemEntry) entries.get(position)).item;
                     if (videoItem != null && videoItem.uri != null) {
                         setThumbnail(holder, videoItem.uri);
                     }
@@ -1153,7 +1155,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
             if (payloads.contains("SELECTION_TOGGLE")) {
                 if (position < entries.size() && entries.get(position) instanceof VideoItemEntry) {
-                    VideoItem videoItem = ((VideoItemEntry) entries.get(position)).item;
+                    TakeFile videoItem = ((VideoItemEntry) entries.get(position)).item;
                     boolean isCurrentlySelected = this.currentSelectedUris.contains(videoItem.uri);
                     applySelectionVisuals(holder, isCurrentlySelected, true);
                 }
@@ -1162,7 +1164,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
             if (payloads.contains("SELECTION_MODE")) {
                 if (position < entries.size() && entries.get(position) instanceof VideoItemEntry) {
-                    VideoItem videoItem = ((VideoItemEntry) entries.get(position)).item;
+                    TakeFile videoItem = ((VideoItemEntry) entries.get(position)).item;
                     boolean isCurrentlySelected = this.currentSelectedUris.contains(videoItem.uri);
                     applySelectionVisuals(holder, isCurrentlySelected, false);
                     boolean isProcessing = this.currentlyProcessingUris.contains(videoItem.uri);
@@ -1242,7 +1244,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         for (int i = 0; i < entries.size(); i++) {
             Object entry = entries.get(i);
             if (entry instanceof VideoItemEntry) {
-                VideoItem item = ((VideoItemEntry) entry).item;
+                TakeFile item = ((VideoItemEntry) entry).item;
                 if (item != null && item.uri != null && uri.equals(item.uri)) {
                     return i;
                 }
@@ -1273,7 +1275,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         for (int i = 0; i < entries.size(); i++) {
             Object entry = entries.get(i);
             if (!(entry instanceof VideoItemEntry)) continue;
-            VideoItem it = ((VideoItemEntry) entry).item;
+            TakeFile it = ((VideoItemEntry) entry).item;
             if (it == null)
                 continue;
             if (uriStr.equals(it.uri == null ? null : it.uri.toString()))
@@ -1299,9 +1301,9 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
      * icons.
      * Preserves existing behaviors by mapping item ids to the same handlers.
      */
-    private void showVideoActionsSheet(RecordViewHolder holder, VideoItem videoItem) {
+    private void showVideoActionsSheet(RecordViewHolder holder, TakeFile videoItem) {
         Context ctx = holder.itemView.getContext();
-        boolean isImage = videoItem != null && videoItem.mediaType == VideoItem.MediaType.IMAGE;
+        boolean isImage = videoItem != null && videoItem.mediaType == TakeFile.MediaType.IMAGE;
         if (!(ctx instanceof FragmentActivity)) {
             // Fallback to popup if we don't have a FragmentActivity context
             PopupMenu popup = setupPopupMenu(holder, videoItem);
@@ -1370,7 +1372,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     showRenameDialog(videoItem);
                     break;
                 case "action_info":
-                    if (videoItem.category == VideoItem.Category.MINIAPPS) {
+                    if (videoItem.category == TakeFile.Category.MINIAPPS) {
                         showMiniAppsInfoDialog(videoItem);
                     } else {
                         showVideoInfoDialog(videoItem);
@@ -1412,7 +1414,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     // -------------- Save Options Sheet (Copy vs Move) -----------
-    private void showSaveOptionsSheet(VideoItem videoItem, Context ctx) {
+    private void showSaveOptionsSheet(TakeFile videoItem, Context ctx) {
         if (!(ctx instanceof FragmentActivity)) {
             // Fallback to default copy behavior
             saveVideoToGalleryInternal(videoItem);
@@ -1507,9 +1509,9 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
     // -------------- End Save Options Sheet -----------
 
-    private PopupMenu setupPopupMenu(RecordViewHolder holder, VideoItem videoItem) {
+    private PopupMenu setupPopupMenu(RecordViewHolder holder, TakeFile videoItem) {
         Context context = holder.itemView.getContext();
-        boolean isImage = videoItem != null && videoItem.mediaType == VideoItem.MediaType.IMAGE;
+        boolean isImage = videoItem != null && videoItem.mediaType == TakeFile.MediaType.IMAGE;
         int popupMenuStyle = 0;
         // Dynamically select the correct style for the current theme
         SharedPreferencesManager spm = SharedPreferencesManager.getInstance(context);
@@ -1573,7 +1575,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 showRenameDialog(videoItem);
                 return true;
             } else if (id == R.id.action_info) {
-                if (videoItem.category == VideoItem.Category.MINIAPPS) {
+                if (videoItem.category == TakeFile.Category.MINIAPPS) {
                     showMiniAppsInfoDialog(videoItem);
                 } else {
                     showVideoInfoDialog(videoItem);
@@ -1600,7 +1602,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     // --- Restored Rename Logic ---
-    private void showRenameDialog(VideoItem videoItem) {
+    private void showRenameDialog(TakeFile videoItem) {
         if (context == null)
             return;
 
@@ -1690,7 +1692,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         // implementation)
     }
 
-    private void renameVideo(VideoItem videoItem, String newFullName) {
+    private void renameVideo(TakeFile videoItem, String newFullName) {
         if (context == null)
             return;
         Uri videoUri = videoItem.uri;
@@ -1771,7 +1773,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             if (renameSuccess && newUri != null) {
                 final Uri finalNewUri = newUri; // Create an effectively final variable
                 com.fadcam.forensics.service.FilmFiles.renamed(context, videoUri, newUri);
-                VideoItem updatedItem = new VideoItem(
+                TakeFile updatedItem = new TakeFile(
                         finalNewUri,
                         newFullName,
                         videoItem.size,
@@ -1832,7 +1834,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         RecordsFragment.requestRefresh();
     }
 
-    private void applyRenameLocally(@NonNull VideoItem originalItem, @NonNull VideoItem updatedItem) {
+    private void applyRenameLocally(@NonNull TakeFile originalItem, @NonNull TakeFile updatedItem) {
         int recordsIndex = findRecordIndexByUri(originalItem.uri);
         if (recordsIndex == -1) {
             recordsIndex = findRecordIndexByUri(updatedItem.uri);
@@ -1868,7 +1870,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             return -1;
         }
         for (int i = 0; i < records.size(); i++) {
-            VideoItem item = records.get(i);
+            TakeFile item = records.get(i);
             if (item != null && uri.equals(item.uri)) {
                 return i;
             }
@@ -1903,16 +1905,16 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     // --- Restored Save to Gallery Logic (using actionListener for progress) ---
     // Wrapper for backward compatibility
-    private void saveVideoToGalleryInternal(VideoItem videoItem) {
+    private void saveVideoToGalleryInternal(TakeFile videoItem) {
         enqueueSaveToGallery(videoItem, false);
     }
     
     // Enhanced version with copy/move option
-    private void saveVideoToGalleryInternal(VideoItem videoItem, boolean moveFile) {
+    private void saveVideoToGalleryInternal(TakeFile videoItem, boolean moveFile) {
         enqueueSaveToGallery(videoItem, moveFile);
     }
 
-    private void enqueueSaveToGallery(@Nullable VideoItem videoItem, boolean moveFile) {
+    private void enqueueSaveToGallery(@Nullable TakeFile videoItem, boolean moveFile) {
         if (context == null || videoItem == null || videoItem.uri == null || videoItem.displayName == null) {
             if (actionListener != null) {
                 // Run on UI thread if context is available to show Toast
@@ -1932,7 +1934,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
     
     // Helper method to remove video item from list after move operation
-    private void removeVideoItemFromList(VideoItem videoItem) {
+    private void removeVideoItemFromList(TakeFile videoItem) {
         if (records == null || videoItem == null) return;
 
         // Remove from flat records list
@@ -1943,7 +1945,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         for (int i = 0; i < entries.size(); i++) {
             Object entry = entries.get(i);
             if (entry instanceof VideoItemEntry) {
-                VideoItem item = ((VideoItemEntry) entry).item;
+                TakeFile item = ((VideoItemEntry) entry).item;
                 if (item != null && item.uri != null && item.uri.equals(videoItem.uri)) {
                     entryPos = i;
                     break;
@@ -1984,7 +1986,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
     }
 
-    private void showMiniAppsInfoDialog(VideoItem videoItem) {
+    private void showMiniAppsInfoDialog(TakeFile videoItem) {
         if (context == null || videoItem == null || videoItem.uri == null) return;
         try {
             if (context instanceof FragmentActivity) {
@@ -1999,9 +2001,9 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
      * Shows comprehensive video information in a custom 2-column bottom sheet
      * with enhanced metadata including FPS, codec, bitrate, and geotag data.
      *
-     * @param videoItem The VideoItem representing the selected video.
+     * @param videoItem The TakeFile representing the selected video.
      */
-    private void showVideoInfoDialog(VideoItem videoItem) {
+    private void showVideoInfoDialog(TakeFile videoItem) {
         // Pre-checks
         if (context == null) {
             FLog.e(TAG, "Cannot show info bottom sheet, context is null.");
@@ -2034,7 +2036,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
      * @param ctx       the current context (must be an Activity)
      * @param videoItem the video to edit
      */
-    private void launchFaditorMini(@NonNull Context ctx, @NonNull VideoItem videoItem) {
+    private void launchFaditorMini(@NonNull Context ctx, @NonNull TakeFile videoItem) {
         if (videoItem.uri == null) return;
         try {
             Intent intent = new Intent(ctx, com.fadcam.ui.faditor.FaditorEditorActivity.class);
@@ -2052,7 +2054,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
      * 
      * @param videoItem The video to upload to YouTube
      */
-    private void openVideoInYouTube(VideoItem videoItem) {
+    private void openVideoInYouTube(TakeFile videoItem) {
         if (context == null || videoItem == null || videoItem.uri == null)
             return;
 
@@ -2119,7 +2121,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
      * 
      * @param videoItem The video to upload to Google Drive
      */
-    private void openVideoInGoogleDrive(VideoItem videoItem) {
+    private void openVideoInGoogleDrive(TakeFile videoItem) {
         if (context == null || videoItem == null || videoItem.uri == null)
             return;
 
@@ -2217,7 +2219,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
      * Launch system chooser to open the video with an external player without
      * exporting.
      */
-    private void openWithExternalPlayer(VideoItem videoItem) {
+    private void openWithExternalPlayer(TakeFile videoItem) {
         if (context == null || videoItem == null || videoItem.uri == null)
             return;
         try {
@@ -2290,7 +2292,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     // Updates the adapter's list
     @SuppressLint("NotifyDataSetChanged") // Suppress only for fallback case
-    public void updateRecords(List<VideoItem> newRecords) {
+    public void updateRecords(List<TakeFile> newRecords) {
         if (newRecords == null) {
             FLog.w(TAG, "updateRecords called with null list");
             return;
@@ -2356,8 +2358,8 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     return true; // Headers are static
                 }
                 if (oldEntry instanceof VideoItemEntry && newEntry instanceof VideoItemEntry) {
-                    VideoItem oldItem = ((VideoItemEntry) oldEntry).item;
-                    VideoItem newItem = ((VideoItemEntry) newEntry).item;
+                    TakeFile oldItem = ((VideoItemEntry) oldEntry).item;
+                    TakeFile newItem = ((VideoItemEntry) newEntry).item;
                     return oldItem.displayName.equals(newItem.displayName) &&
                             oldItem.size == newItem.size &&
                             oldItem.lastModified == newItem.lastModified;
@@ -2980,7 +2982,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
      * @param skeletonItems List of skeleton items to display
      */
     @SuppressLint("NotifyDataSetChanged")
-    public void setSkeletonData(List<VideoItem> skeletonItems) {
+    public void setSkeletonData(List<TakeFile> skeletonItems) {
         if (skeletonItems == null)
             return;
 
@@ -3187,7 +3189,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     @Nullable private String justAddedPath;
 
     /** True when this item IS the file at {@code path} — by file path, or by the uri's last part. */
-    private static boolean isSameFile(@NonNull VideoItem item, @NonNull String path) {
+    private static boolean isSameFile(@NonNull TakeFile item, @NonNull String path) {
         String name = new java.io.File(path).getName();
         if (item.displayName != null && item.displayName.equals(name)) return true;
         String uri = item.uri != null ? item.uri.toString() : null;
@@ -3295,7 +3297,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
     }
 
-    private void fixVideoFile(VideoItem videoItem) {
+    private void fixVideoFile(TakeFile videoItem) {
         if (videoItem == null || videoItem.uri == null) {
             JoyToast.error(context, context.getString(R.string.fix_video_invalid), Toast.LENGTH_SHORT).show();
             return;
@@ -3524,12 +3526,12 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     /**
      * Builds a list of entries (interleaved month headers + video items) from a flat list.
      */
-    private List<Object> buildEntries(List<VideoItem> items) {
+    private List<Object> buildEntries(List<TakeFile> items) {
         List<Object> result = new ArrayList<>();
         if (items == null || items.isEmpty()) return result;
         String lastMonth = null;
         int serial = 0;
-        for (VideoItem item : items) {
+        for (TakeFile item : items) {
             if (item == null) continue;
             String month = (item.lastModified > 0)
                     ? MONTH_FORMAT.format(new Date(item.lastModified))
@@ -3575,9 +3577,9 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         holder.selectContainer.setEnabled(isSelectionModeActive);
 
         // Check if all items in this month are selected
-        List<VideoItem> monthItems = getItemsForMonth(header.monthKey);
+        List<TakeFile> monthItems = getItemsForMonth(header.monthKey);
         boolean allSelected = !monthItems.isEmpty();
-        for (VideoItem item : monthItems) {
+        for (TakeFile item : monthItems) {
             if (!currentSelectedUris.contains(item.uri)) {
                 allSelected = false;
                 break;
@@ -3597,8 +3599,8 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     /**
      * Returns all VideoItems belonging to a specific month key.
      */
-    private List<VideoItem> getItemsForMonth(String monthKey) {
-        List<VideoItem> result = new ArrayList<>();
+    private List<TakeFile> getItemsForMonth(String monthKey) {
+        List<TakeFile> result = new ArrayList<>();
         for (Object entry : entries) {
             if (entry instanceof VideoItemEntry && monthKey.equals(((VideoItemEntry) entry).monthKey)) {
                 result.add(((VideoItemEntry) entry).item);

@@ -11,7 +11,7 @@ import com.fadcam.SharedPreferencesManager;
 import com.fadcam.Utils;
 import com.fadcam.data.dao.VideoIndexDao;
 import com.fadcam.data.entity.VideoIndexEntity;
-import com.fadcam.ui.VideoItem;
+import cc.joycreator.takes.TakeFile;
 import com.fadcam.utils.RecordingStoragePaths;
 
 import java.util.ArrayList;
@@ -61,14 +61,14 @@ public final class VideoIndexRepository {
     // ---- reading
 
     /** All takes, newest first. */
-    @NonNull public List<VideoItem> getVideos(@NonNull SharedPreferencesManager prefs) {
+    @NonNull public List<TakeFile> getVideos(@NonNull SharedPreferencesManager prefs) {
         settle();
         boolean told = stale.getAndSet(false);
         return ownFoldersChanged(prefs) || told || rows.getCount() == 0 ? deltaScan(prefs) : list();
     }
 
     /** The same, after looking through the folders whether or not anything seems to have changed. */
-    @NonNull public synchronized List<VideoItem> deltaScan(@NonNull SharedPreferencesManager prefs) {
+    @NonNull public synchronized List<TakeFile> deltaScan(@NonNull SharedPreferencesManager prefs) {
         settle();
         TakeFinder seen = TakeFinder.look(app, prefs);
         Map<String, VideoIndexDao.DeltaCheckRow> known = new HashMap<>();
@@ -105,15 +105,15 @@ public final class VideoIndexRepository {
         return true;
     }
 
-    private List<VideoItem> list() {
-        List<VideoItem> out = new ArrayList<>();
+    private List<TakeFile> list() {
+        List<TakeFile> out = new ArrayList<>();
         Map<String, Long> known = new HashMap<>();
         for (VideoIndexEntity e : rows.getAllNewestFirst()) {
             if (e.durationResolved && e.durationMs > 0) known.put(e.uriString, e.durationMs);
-            VideoItem v = new VideoItem(Uri.parse(e.uriString), e.displayName, e.fileSize, e.lastModified,
-                    one(e.category, VideoItem.Category.UNKNOWN), one(e.mediaType, VideoItem.MediaType.VIDEO),
-                    one(e.shotSubtype, VideoItem.ShotSubtype.UNKNOWN), one(e.cameraSubtype, VideoItem.CameraSubtype.UNKNOWN),
-                    one(e.faditorSubtype, VideoItem.FaditorSubtype.UNKNOWN));
+            TakeFile v = new TakeFile(Uri.parse(e.uriString), e.displayName, e.fileSize, e.lastModified,
+                    one(e.category, TakeFile.Category.UNKNOWN), one(e.mediaType, TakeFile.MediaType.VIDEO),
+                    one(e.shotSubtype, TakeFile.ShotSubtype.UNKNOWN), one(e.cameraSubtype, TakeFile.CameraSubtype.UNKNOWN),
+                    one(e.faditorSubtype, TakeFile.FaditorSubtype.UNKNOWN));
             v.isNew = Utils.isVideoConsideredNew(e.lastModified);
             out.add(v);
         }

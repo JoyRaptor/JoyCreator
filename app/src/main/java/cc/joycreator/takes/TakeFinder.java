@@ -21,8 +21,8 @@ import com.fadcam.joyfolder.FolderRoles.Role;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.android.JoyFolderHome;
-import com.fadcam.ui.VideoItem.Category;
-import com.fadcam.ui.VideoItem.MediaType;
+import cc.joycreator.takes.TakeFile.Category;
+import cc.joycreator.takes.TakeFile.MediaType;
 import com.fadcam.utils.RecordingStoragePaths;
 
 import java.io.File;

@@ -1,216 +1,95 @@
 package com.fadcam.utils;
 
-import com.fadcam.Log;
-import com.fadcam.FLog;
 import android.content.Context;
+import android.content.UriPermission;
+import android.net.Uri;
 import android.os.Environment;
 import android.os.StatFs;
-import androidx.documentfile.provider.DocumentFile;
+import android.provider.DocumentsContract;
+
+import androidx.annotation.Nullable;
+
+import com.fadcam.FLog;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.Utils;
+import com.fadcam.joyfolder.StorageIds;
 
 import java.io.File;
-import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * Utility class for caching storage information to improve performance
- * and provide instant display in the home storage card.
- */
-public class StorageInfoCache {
-    private static final String TAG = "StorageInfoCache";
-    private static final long CACHE_VALIDITY_MS = 30_000; // 30 seconds
-    
-    // Cache storage data
-    private static long lastCacheTime = 0;
-    private static long cachedAvailableBytes = -1;
-    private static long cachedTotalBytes = -1;
-    private static boolean cachedUsingCustomStorage = false;
-    private static boolean cachedCustomIsOnPrimary = true;
-    
-    // Thread-safe access
-    private static final Object cacheLock = new Object();
-    
-    public static class StorageInfo {
-        public final long availableBytes;
-        public final long totalBytes;
-        public final boolean usingCustomStorage;
-        public final boolean customIsOnPrimary;
-        
-        public StorageInfo(long availableBytes, long totalBytes, 
-                          boolean usingCustomStorage, boolean customIsOnPrimary) {
-            this.availableBytes = availableBytes;
-            this.totalBytes = totalBytes;
+/** How much room is left where takes are kept: the phone's storage, or the card a chosen folder lies on. Kept for half a minute. */
+public final class StorageInfoCache {
+    private static final long KEPT_MS = 30_000;
+    private static final double GB = 1 << 30;
+
+    private static StorageInfo last;
+    private static long lastAt;
+
+    public static final class StorageInfo {
+        public final long availableBytes, totalBytes;
+        public final boolean usingCustomStorage, customIsOnPrimary;
+
+        StorageInfo(StatFs disk, boolean usingCustomStorage, boolean customIsOnPrimary) {
+            availableBytes = disk.getAvailableBytes();
+            totalBytes = disk.getTotalBytes();
             this.usingCustomStorage = usingCustomStorage;
             this.customIsOnPrimary = customIsOnPrimary;
         }
-        
-        public double getAvailableGB() {
-            return availableBytes / (1024.0 * 1024.0 * 1024.0);
-        }
-        
-        public double getTotalGB() {
-            return totalBytes / (1024.0 * 1024.0 * 1024.0);
-        }
+
+        public double getTotalGB() { return totalBytes / GB; }
     }
-    
-    /**
-     * Get cached storage info if valid, otherwise null
-     */
-    public static StorageInfo getCachedStorageInfo() {
-        synchronized (cacheLock) {
-            if (isCacheValid()) {
-                return new StorageInfo(cachedAvailableBytes, cachedTotalBytes, 
-                                     cachedUsingCustomStorage, cachedCustomIsOnPrimary);
-            }
-            return null;
-        }
+
+    private StorageInfoCache() { }
+
+    /** What was found less than half a minute ago, or null. */
+    @Nullable public static synchronized StorageInfo getCachedStorageInfo() {
+        return last != null && System.currentTimeMillis() - lastAt < KEPT_MS ? last : null;
     }
-    
-    /**
-     * Calculate and cache storage information
-     */
-    public static StorageInfo calculateAndCacheStorageInfo(Context context, 
-                                                          SharedPreferencesManager prefsManager) {
-        FLog.d(TAG, "Calculating fresh storage information");
-        
-        // Default to internal external storage stats
-        StatFs stat = new StatFs(Environment.getExternalStorageDirectory().getPath());
-        long bytesAvailable = stat.getAvailableBytes();
-        long bytesTotal = stat.getTotalBytes();
-        
-        // Check if using custom storage
-        String storageMode = prefsManager.getStorageMode();
-        String customUriString = prefsManager.getCustomStorageUri();
-        boolean usingCustomStorage = SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(storageMode) 
-                                   && customUriString != null;
-        boolean customIsOnPrimary = true;
-        
-        if (usingCustomStorage) {
+
+    /** Asks the phone; not on the main thread. */
+    public static StorageInfo calculateAndCacheStorageInfo(Context c, SharedPreferencesManager prefs) {
+        String chosen = SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(prefs.getStorageMode()) ? prefs.getCustomStorageUri() : null;
+        File phone = Environment.getExternalStorageDirectory();
+        StatFs disk = new StatFs(phone.getPath());
+        boolean onPhone = true;
+        if (chosen != null) {
             try {
-                android.net.Uri treeUri = android.net.Uri.parse(customUriString);
-                
-                // Heuristics for determining if custom storage is on primary volume
-                try {
-                    String docId = com.fadcam.joyfolder.StorageIds.plain(android.provider.DocumentsContract.getTreeDocumentId(treeUri));
-                    if (docId != null) {
-                        if (docId.startsWith("primary:")) {
-                            customIsOnPrimary = true;
-                        } else if (docId.startsWith("raw:")) {
-                            String rawPath = docId.substring("raw:".length());
-                            customIsOnPrimary = rawPath.startsWith(
-                                Environment.getExternalStorageDirectory().getAbsolutePath());
-                        } else if (docId.contains(":")) {
-                            String volumeId = docId.split(":", 2)[0];
-                            customIsOnPrimary = "primary".equalsIgnoreCase(volumeId);
-                        }
-                    }
-                } catch (Exception ignore) {
-                    // best-effort only
-                }
-                
-                // Try to get actual storage stats for custom storage
-                if (hasSafPermission(context, treeUri)) {
-                    java.io.File probe = Utils.getFileFromSafUriIfPossible(context, treeUri);
-                    if (probe != null && probe.exists()) {
-                        StatFs customStat = new StatFs(probe.getAbsolutePath());
-                        bytesAvailable = customStat.getAvailableBytes();
-                        bytesTotal = customStat.getTotalBytes();
-                    } else {
-                        String docId = null;
-                        try {
-                            docId = com.fadcam.joyfolder.StorageIds.plain(android.provider.DocumentsContract.getTreeDocumentId(treeUri));
-                        } catch (Exception ignored) {
-                        }
-                        File resolvedVolumePath = resolvePathFromTreeDocId(context, docId);
-                        if (resolvedVolumePath != null && resolvedVolumePath.exists()) {
-                            StatFs customStat = new StatFs(resolvedVolumePath.getAbsolutePath());
-                            bytesAvailable = customStat.getAvailableBytes();
-                            bytesTotal = customStat.getTotalBytes();
-                        }
-                    }
-                }
-            } catch (Exception e) {
-                FLog.e(TAG, "Error probing custom storage", e);
+                Uri tree = Uri.parse(chosen);
+                String id = StorageIds.plain(DocumentsContract.getTreeDocumentId(tree));
+                onPhone = onPhone(id, phone);
+                File dir = mayWrite(c, tree) ? folder(c, id, phone) : null;
+                if (dir != null && dir.exists()) disk = new StatFs(dir.getPath());
+            } catch (RuntimeException e) {
+                FLog.w("StorageInfoCache", "The chosen folder did not say how much room it has", e);
             }
         }
-        
-        // Cache the results
-        synchronized (cacheLock) {
-            cachedAvailableBytes = bytesAvailable;
-            cachedTotalBytes = bytesTotal;
-            cachedUsingCustomStorage = usingCustomStorage;
-            cachedCustomIsOnPrimary = customIsOnPrimary;
-            lastCacheTime = System.currentTimeMillis();
-            
-            FLog.d(TAG, "Storage info cached - Available: " + (bytesAvailable / (1024.0 * 1024.0 * 1024.0)) 
-                      + " GB, Total: " + (bytesTotal / (1024.0 * 1024.0 * 1024.0)) + " GB");
+        StorageInfo now = new StorageInfo(disk, chosen != null, onPhone);
+        synchronized (StorageInfoCache.class) {
+            last = now;
+            lastAt = System.currentTimeMillis();
         }
-        
-        return new StorageInfo(bytesAvailable, bytesTotal, usingCustomStorage, customIsOnPrimary);
-    }
-    
-    /**
-     * Check if current cache is still valid
-     */
-    public static boolean isCacheValid() {
-        synchronized (cacheLock) {
-            return (System.currentTimeMillis() - lastCacheTime) < CACHE_VALIDITY_MS 
-                   && cachedAvailableBytes >= 0;
-        }
-    }
-    
-    /**
-     * Clear the cache to force recalculation
-     */
-    public static void clearCache() {
-        synchronized (cacheLock) {
-            lastCacheTime = 0;
-            cachedAvailableBytes = -1;
-            cachedTotalBytes = -1;
-            FLog.d(TAG, "Storage info cache cleared");
-        }
-    }
-    
-    /**
-     * Check if we have SAF permission for the given URI
-     */
-    private static boolean hasSafPermission(Context context, android.net.Uri treeUri) {
-        try {
-            for (android.content.UriPermission permission : context.getContentResolver().getPersistedUriPermissions()) {
-                if (permission.getUri().equals(treeUri) && permission.isWritePermission()) {
-                    return true;
-                }
-            }
-        } catch (Exception e) {
-            FLog.e(TAG, "Error checking SAF permissions", e);
-        }
-        return false;
+        return now;
     }
 
-    private static File resolvePathFromTreeDocId(Context context, String docId) {
-        if (docId == null || !docId.contains(":")) return null;
-        String[] parts = docId.split(":", 2);
-        if (parts.length < 2) return null;
-        String volumeId = parts[0];
-        String relative = parts[1];
+    /** A folder's id is "primary:Films" on the phone, "1A2B-3C4D:Films" on a card, "raw:/storage/..." for a bare path. */
+    private static boolean onPhone(@Nullable String id, File phone) {
+        int cut = id == null ? -1 : id.indexOf(':');
+        if (cut < 0) return true;
+        return id.startsWith("raw:") ? id.startsWith(phone.getAbsolutePath(), 4) : "primary".equalsIgnoreCase(id.substring(0, cut));
+    }
 
-        if ("primary".equalsIgnoreCase(volumeId)) {
-            File root = Environment.getExternalStorageDirectory();
-            return relative.isEmpty() ? root : new File(root, relative);
-        }
-
-        File[] externalDirs = context.getExternalFilesDirs(null);
-        if (externalDirs == null) return null;
-        for (File dir : externalDirs) {
-            if (dir == null) continue;
-            String path = dir.getAbsolutePath();
-            String marker = "/storage/" + volumeId + "/";
-            int idx = path.indexOf(marker);
-            if (idx >= 0) {
-                File root = new File("/storage/" + volumeId);
-                return relative.isEmpty() ? root : new File(root, relative);
-            }
+    @Nullable private static File folder(Context c, @Nullable String id, File phone) {
+        int cut = id == null ? -1 : id.indexOf(':');
+        if (cut < 0) return null;
+        String volume = id.substring(0, cut), rest = id.substring(cut + 1);
+        if ("primary".equalsIgnoreCase(volume)) return new File(phone, rest);
+        File card = new File("/storage", volume);
+        for (File own : c.getExternalFilesDirs(null)) {        // a card the app has a folder on is one it may look at
+            if (own != null && own.getPath().startsWith(card.getPath() + "/")) return new File(card, rest);
         }
         return null;
+    }
+
+    private static boolean mayWrite(Context c, Uri tree) {
+        for (UriPermission p : c.getContentResolver().getPersistedUriPermissions()) if (p.isWritePermission() && p.getUri().equals(tree)) return true;
+        return false;
     }
 }

@@ -40,6 +40,18 @@ import java.util.List;
 public class JoybotPlayerFileTest extends JoybotRoomChecks {
     private static final String FILM = "Recordings/TEST trip.mp4";
 
+    private Boolean muted;
+
+    /** Everything in the folder this test put there goes, and sound is as it was. */
+    @org.junit.After
+    public void asItWas() throws Exception {
+        if (muted != null) SharedPreferencesManager.getInstance(app).setPlaybackMuted(muted);
+        folderDone();
+        for (JoyFs.Entry e : folder().fs.list("Recordings")) if (e.name.startsWith("TEST ")) folder().fs.delete("Recordings/" + e.name);
+        if (folder().fs.stat("TEST trips") != null) folder().fs.delete("TEST trips");
+        folder().index.scan(folder().fs);
+    }
+
     private boolean there(String rel) throws Exception {
         folderDone();
         return folder().fs.stat(rel) != null;
@@ -102,6 +114,7 @@ public class JoybotPlayerFileTest extends JoybotRoomChecks {
         out = Emu.dir("joybot-player-file");
         half();
         AiService.standIn("");
+        muted = SharedPreferencesManager.getInstance(app).isPlaybackMuted();
         SharedPreferencesManager.getInstance(app).setPlaybackMuted(true);
         AvatarSendToStudioTest.chooseFolder(app, out, new StringBuilder());
         ByteArrayOutputStream o = new ByteArrayOutputStream();
@@ -110,7 +123,7 @@ public class JoybotPlayerFileTest extends JoybotRoomChecks {
             for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
         }
         folder().writeAtomic(FILM, o.toByteArray());
-        folder().writeAtomic("Holidays/TEST list.txt", "sun cream".getBytes("UTF-8"));   // (the Move sheet lists the folders that hold something)
+        folder().writeAtomic("TEST trips/TEST list.txt", "sun cream".getBytes("UTF-8"));   // (the Move sheet lists the folders that hold something)
         folderDone();
         folder().index.scan(folder().fs);
         folderDone();
@@ -142,13 +155,13 @@ public class JoybotPlayerFileTest extends JoybotRoomChecks {
         });
         step("another folder", () -> {
             String r = he("player_move", a("folder", "holidays"));
-            check(there("Holidays/TEST trip.mp4") && !there(FILM) && "Holidays/TEST trip.mp4".equals(item(p).folderPath), "it is in the folder he was told (" + r + ")");
+            check(there("TEST trips/TEST trip.mp4") && !there(FILM) && "TEST trips/TEST trip.mp4".equals(item(p).folderPath), "it is in the folder he was told (" + r + ")");
             r = he("player_move", a("folder", "holidays"));
             check(r.contains("already"), "asked again, he says it is there (" + r + ")");
             undo("move");
-            check(there(FILM) && !there("Holidays/TEST trip.mp4") && FILM.equals(item(p).folderPath), "and back where it was");
+            check(there(FILM) && !there("TEST trips/TEST trip.mp4") && FILM.equals(item(p).folderPath), "and back where it was");
             r = he("player_move", a("folder", "nowhere at all"));
-            check(r.startsWith("Error") && r.contains("Holidays") && there(FILM), "a folder there isn't: he says which there are (" + r + ")");
+            check(r.startsWith("Error") && r.contains("TEST trips") && there(FILM), "a folder there isn't: he says which there are (" + r + ")");
         });
         step("a frame of the original", () -> {
             List<String> was = beside();

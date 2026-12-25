@@ -83,6 +83,29 @@ def refuse(where):
     return any_
 
 
+def message(name, seconds=16):
+    """The app's message bar, known in the picture by its title tab: a bright pink line on the lower part of the screen. It goes
+    within seconds, before Android's slow reading of the words is done; the pictures kept are there to be read by a person."""
+    end = time.time() + seconds
+    seen = False
+    while time.time() < end and not seen:
+        w, h, px = j.pixels()
+        for y in range(int(h * .8), h - 60, 3):
+            run = 0
+            for x in range(0, w, 4):
+                i = (y * w + x) * 4
+                run = run + 1 if px[i] > 170 and px[i + 1] < 70 and px[i + 2] > 120 else 0
+                if run >= 45:
+                    seen = True
+                    break
+            if seen:
+                break
+    if seen:
+        time.sleep(.6)                 # it is still sliding in
+    j.shot(name + "_message")
+    j.check(seen, "%s: the app's message comes up" % name)
+
+
 def step(name, want=None):
     """The state after a step: the app is up, in front, without a crash; [want]: one of these words must be on the screen."""
     j.shot(name)
@@ -163,6 +186,9 @@ NEED = ("allow", "permission", "settings", "needs")
 
 
 def refusals():
+    # The messages' frosted glass is a copy of the screen, and over MusicScape's picture the emulator's software graphics take
+    # over five seconds for one: Android calls that frozen. Without Android's blur the app draws them solid.
+    j.sh("settings put global disable_window_blurs 1")
     first_run(True)
     granted = [l.strip() for l in j.sh("dumpsys package " + j.PKG).split("runtime permissions:")[-1].splitlines() if "granted=true" in l]
     j.say("INFO", "granted before anything was asked: %s" % granted)
@@ -206,12 +232,11 @@ def refusals():
         go("com.fadcam.vislab.room.VisLabActivity", "--ez vislab_still true", 12)
         refuse("musicscape_open" + t)
         for b in ("Microphone", "Mic", "Listen"):
-            if tap(b, False, 4, 1):
+            if tap(b, False, 1, 1):
                 break
-        asked_now = refuse("musicscape_mic" + t)
-        step("musicscape" + t, ("needs the microphone",))
-        if not asked_now:
-            j.check("Open settings" in all_words(), "musicscape%s: Android did not ask, so the way to its settings is offered" % t)
+        refuse("musicscape_mic" + t)
+        message("musicscape" + t)      # the second time Android does not ask, and the message has the way to its settings
+        step("musicscape" + t)
         go("cc.joycreator.joybrush.android.JoyBrushActivity", wait=14)
         refuse("joybrush" + t)
         j.swipe(250, 900, 800, 1200, 600)
@@ -390,8 +415,9 @@ def offline():
         j.check(tool("tool_transcript"), "Studio's Transcript is there")
         tap("OK", True, 4, 1)                              # the first time: Add a transcript source?
         step("offline_transcript")
-        tap_id("transcript_model_fast", 4) or tap("Fast timing", False, 4)
-        step("offline_transcribe", ("could not be reached",))    # not "offline": the choice itself says "runs fully offline"
+        tap_id("transcript_model_fast", .5) or tap("Fast timing", False, .5)
+        message("offline_transcribe", 40)
+        step("offline_transcribe")
     lobby()
     step("offline_end")
     j.sh("svc wifi enable; svc data enable")

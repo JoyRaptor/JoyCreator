@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 299 points**
+**Total open: 300 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 29 |
+| Studio | 30 |
 | JoyBrush | 65 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **299** |
+| **Total** | **300** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 131.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (29)
+## Studio (30)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -74,6 +74,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (3) Four lanes that change within two seconds, each deep inside a long MP3, were up to 2.7 s late: **cured 12-24** (`OpeningTime`: each file is opened as much earlier as it needs there); left: the 15 minutes on the Note 9 again | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
+| STU-newpic | Start new project takes videos only: a photo or a drawing is greyed out, so a new user holding just a picture cannot start a film from it | 1 | studio-bugs |
 
 ## JoyBrush (65)
 
@@ -1204,3 +1205,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 STU-1tp closed: lyric looks on the Note 9, all four checks pass and were looked at (1449d, 1449e): the same words and stars in preview and film. The glow is wider in the preview: it is so many pixels, fix on claude/vis-size. Paused picture and marks stepper right on the Note 9 too (1505): -1
 - 2026-12-24 jb-lines: lines work on tiled boards and every export was compared with the canvas (EXP-H in the JoyBrush roadmap); five faults fixed on the spot, none on this list. New row FRM-out +2
 - 2026-12-24 FadCam freedom -4: the intro and the settings backup are ours (FR1-pages 2 to 1); Capture stands without the old camera Home (FR1-home 5 to 2). Found on the way and fixed: muted once, every later screen film was silent. FadCam's share 19.0% (134,100 of 707,000 lines)
+- 2026-12-24 STU-newpic found walking photo to Studio: +1

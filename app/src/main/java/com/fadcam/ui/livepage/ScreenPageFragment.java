@@ -61,6 +61,7 @@ public class ScreenPageFragment extends BaseFragment {
     private SharedPreferencesManager prefs;
     private LivePage page;
     private NewFileChoice newFile;
+    private SoundWaves waves;
     private ScreenLookView look;
     @Nullable private Bitmap shot;
     private TextView size, left, said;
@@ -82,6 +83,7 @@ public class ScreenPageFragment extends BaseFragment {
         page = new LivePage(c, getString(R.string.screen_page_title), () -> OverlayNavUtil.dismiss(requireActivity()));
         page.setId(R.id.screen_page);
         newFile = new NewFileChoice(this, this::changed);
+        waves = new SoundWaves(c, prefs, this::changed);
         look = new ScreenLookView(c);
         look.setId(R.id.screen_page_picture);
         page.stage.addView(look);
@@ -192,6 +194,7 @@ public class ScreenPageFragment extends BaseFragment {
         look.film(f[0], f[1], d.x, d.y);
         look.fill(prefs.isScreenFilmFill());
         look.stamp(ScreenStamp.words(requireContext(), prefs));
+        look.wave(Constants.AUDIO_SOURCE_NONE.equals(prefs.getScreenRecordingAudioSource()) ? null : waves.picture());
         long all = bits() + (Constants.AUDIO_SOURCE_NONE.equals(prefs.getScreenRecordingAudioSource()) ? 0L : 192_000L);
         size.setText(getString(R.string.camera_page_size, Math.max(1L, Math.round(all * 60d / 8d / 1_000_000d))));
         left.setText(getString(R.string.camera_page_left, CaptureRule.leftLabel(CaptureRule.secondsLeft(free, all))));
@@ -242,9 +245,13 @@ public class ScreenPageFragment extends BaseFragment {
         page.row(new Choice("bolt", getString(R.string.screen_stay_ready_title), () -> getString(MediaProjectionHelper.stayReady(requireContext())
                 ? R.string.setting_on : R.string.setting_off), this::ready).id(R.id.screen_page_ready));
         page.row(newFile.row());
+        page.row(new Choice("graphic_eq", getString(R.string.screen_page_waves), waves::now, waves::fill).id(R.id.screen_page_waves)
+                .cannot(() -> Constants.AUDIO_SOURCE_NONE.equals(prefs.getScreenRecordingAudioSource())
+                        ? getString(R.string.screen_page_waves_silent) : null));
         page.row(Choice.tick("picture_in_picture_alt", getString(R.string.screen_page_webcam), "", this::webcam,
                 on -> prefs.sharedPreferences.edit().putBoolean(DualEncoderCapabilityChecker.PREF_DUAL_STREAM_WEBCAM, on).apply())
                 .shown(DualEncoderCapabilityChecker::supportsDualHardwareEncode));
+        page.row(LongTakes.row(c));
         page.foot(SheetKit.pillButton(c, getString(R.string.camera_page_old), false,
                 v -> OverlayNavUtil.show(requireActivity(), new ScreenRecordingSettingsFragment(), "ScreenRecordingSettingsFragment")));
         page.open(sizeOf);

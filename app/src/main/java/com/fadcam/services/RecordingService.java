@@ -2298,6 +2298,7 @@ public class RecordingService extends Service {
                 resumeRecording();
                 FLog.i(TAG, "Recovery successful: recording resumed on " + cameraSwitchPreviousType);
                 broadcastOnCameraSwitchFailed("Switch failed but recovered on " + cameraSwitchPreviousType, newCameraType);
+                com.fadcam.media.RecorderSays.tell(this, R.string.flip_failed_goes_on);
             } catch (Exception recoveryError) {
                 FLog.e(TAG, "CRITICAL: Recovery failed, recording is likely corrupted", recoveryError);
                 // Stop recording to avoid further corruption
@@ -2307,6 +2308,7 @@ public class RecordingService extends Service {
                     FLog.e(TAG, "Error stopping recording during recovery failure", stopError);
                 }
                 broadcastOnCameraSwitchFailed("Switch failed AND recovery failed: " + e.getMessage(), newCameraType);
+                com.fadcam.media.RecorderSays.warn(this, R.string.flip_failed_stopped);
             }
         } finally {
             isSwitchingCamera = false;
@@ -2374,6 +2376,7 @@ public class RecordingService extends Service {
             } catch (Exception ignored) {
             }
             broadcastOnCameraSwitchFailed("Preview-only camera switch failed: " + e.getMessage(), newCameraType);
+            com.fadcam.media.RecorderSays.tell(this, R.string.flip_failed);
         }
     }
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the old camera Home did for the whole app, now where it is used. -->
+<resources>
+    <item name="long_takes" type="id" />
+    <item name="screen_page_waves" type="id" />
+    <string name="long_takes_title">Let long takes run</string>
+    <string name="long_takes_about">Some phones put an app to sleep in the middle of a long take. Android asks you once whether this one may stay awake.</string>
+    <string name="long_takes_none">This phone has no such setting.</string>
+    <string name="screen_page_waves">Show the sound</string>
+    <string name="screen_page_waves_none">Nothing</string>
+    <string name="screen_page_waves_look">A VisLab look</string>
+    <string name="screen_page_waves_looks">VisLab looks</string>
+    <string name="screen_page_waves_hint">The sound is drawn along the bottom of the film while you record.</string>
+    <string name="screen_page_waves_look_hint">The look moves with the sound along the bottom of the film. It is drawn when you record, not here.</string>
+    <string name="screen_page_waves_silent">This film has no sound to show.</string>
+    <string name="capture_ui_mute">Mute this take</string>
+    <string name="capture_ui_unmute">Sound back on</string>
+    <string name="flip_failed">The other camera would not open.</string>
+    <string name="flip_failed_goes_on">The other camera would not open. Your take goes on with this one.</string>
+    <string name="flip_failed_stopped">The camera was lost, so the take stopped. What you filmed is kept.</string>
+</resources>

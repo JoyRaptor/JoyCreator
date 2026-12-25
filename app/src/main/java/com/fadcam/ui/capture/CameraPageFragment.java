@@ -146,6 +146,7 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
         page.row(Choice.tick("place", getString(R.string.camera_page_place), "", prefs::isLocationEmbeddingEnabled, this::tickPlace)
                 .id(R.id.camera_page_place)
                 .cannot(() -> prefs.getCameraSelection().isDual() ? getString(R.string.camera_page_place_not_both) : null));
+        page.row(com.fadcam.ui.livepage.LongTakes.row(c));
         page.foot(SheetKit.pillButton(c, getString(R.string.camera_page_old), false,
                 v -> OverlayNavUtil.show(requireActivity(), new VideoSettingsFragment(), "VideoSettingsFragment")));
         page.open(quality);

@@ -43,7 +43,7 @@ import java.util.Map;
 public final class Mp3Places {
     private static final int FILES = 12;
     private static final Map<String, Mp3Places> KNOWN = Collections.synchronizedMap(new LinkedHashMap<String, Mp3Places>(16, 0.75f, true) {
-        @Override protected boolean removeEldestEntry(Entry<String, Mp3Places> e) { return size() > FILES; }
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, Mp3Places> e) { return size() > FILES; }
     });
 
     private long[] timesUs = new long[1024], bytes = new long[1024];

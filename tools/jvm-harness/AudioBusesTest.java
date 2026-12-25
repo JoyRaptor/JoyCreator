@@ -442,7 +442,7 @@ public class AudioBusesTest {
                 "the sub-mix pass is the group's stem composition");
         check(AudioBusPlan.stemGroups(rg).size() == 2 && rg.routes().get("l1").equals(room.id),
                 "stems planning gets the groups and routes");
-        check(read(SRC + "FaditorEditorActivity.java").contains("AudioBusPlan.stemGroups(tl.getAudioGroups())"),
+        check(read(SRC + "FaditorEditorActivity.java").contains("StemLanes.plan(") && read(SRC + "export/StemLanes.java").contains("AudioBusPlan.stemGroups(tl.getAudioGroups())"),
                 "stem jobs are planned with the project's groups");
         String all = read("tools/jvm-harness/run-studio-all.sh");
         Matcher mm = Pattern.compile("STUDIO_SUITES=\"[^\"]*\"").matcher(all);

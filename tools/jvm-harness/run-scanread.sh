@@ -12,6 +12,7 @@ javac -nowarn -encoding UTF-8 -cp "$OUT/zxing.jar" -d "$OUT" \
   app/src/main/java/cc/joycreator/scan/CodeReader.java \
   app/src/main/java/cc/joycreator/scan/CodeWords.java \
   app/src/main/java/cc/joycreator/scan/ScanFolder.java \
+  app/src/main/java/cc/joycreator/scan/CodeKind.java \
   tools/jvm-harness/ScanReadTest.java tools/jvm-harness/ScanKeepTest.java || exit 1
 SEP=":"; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";";; esac
 bad=0

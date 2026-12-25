@@ -6,4 +6,27 @@
     <string name="scan_no_browser">Нет приложения, чтобы открыть эту ссылку</string>
     <string name="scan_camera_filming">Камера снимает. Отсканируйте изображение или подождите конца съёмки.</string>
     <string name="scan_not_kept">Не удалось сохранить этот скан в библиотеке</string>
+    <string name="scan_kind_link">Ссылка</string>
+    <string name="scan_kind_wifi">Сеть Wi-Fi</string>
+    <string name="scan_kind_phone">Номер телефона</string>
+    <string name="scan_kind_message">SMS-сообщение</string>
+    <string name="scan_kind_email">Электронная почта</string>
+    <string name="scan_kind_place">Место</string>
+    <string name="scan_kind_person">Контакт</string>
+    <string name="scan_kind_event">Событие</string>
+    <string name="scan_kind_product">Товар</string>
+    <string name="scan_kind_book">Книга</string>
+    <string name="scan_do_join">Подключиться</string>
+    <string name="scan_do_wifi_page">Открыть Wi-Fi</string>
+    <string name="scan_do_call">Позвонить</string>
+    <string name="scan_do_message">Написать сообщение</string>
+    <string name="scan_do_email">Написать письмо</string>
+    <string name="scan_do_map">Показать на карте</string>
+    <string name="scan_do_person">Добавить контакт</string>
+    <string name="scan_do_event">Добавить в календарь</string>
+    <string name="scan_do_look">Найти в интернете</string>
+    <string name="scan_copy_password">Скопировать пароль</string>
+    <string name="scan_wifi_pick">Пароль скопирован. Выберите \"%1$s\" и вставьте его.</string>
+    <string name="scan_no_app">На этом телефоне нет приложения для этого</string>
+    <string name="scan_needs_camera">Сканеру нужна камера. Нажмите здесь, чтобы разрешить, или отсканируйте изображение.</string>
 </resources>

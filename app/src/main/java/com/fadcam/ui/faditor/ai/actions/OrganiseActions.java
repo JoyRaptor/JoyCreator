@@ -262,7 +262,10 @@ final class OrganiseActions {
             com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p = MarkActions.add(ctx, at, a.str("name"), a.choice("colour", MarkActions.colours()));
             return ActionResult.changed("Added the marker “" + p.name + "” at " + StudioCtx.clock(at) + ".", Collections.<String>emptyList());
         }
-        ctx.project.addBookmark(at, MARKER_TOL_MS);
+        // With names or regions kept, those say when the markers are: a new time in the other file alone was lost when both were
+        // written within one second (emulator, 12-25: undo of a region, then a marker).
+        if (com.fadcam.ui.faditor.ai.joybot.MarkBook.kept(ctx.projectDir())) MarkActions.add(ctx, at, null, null);
+        else ctx.project.addBookmark(at, MARKER_TOL_MS);
         return ActionResult.changed("Added a marker at " + StudioCtx.clock(at) + ".",
                 Collections.<String>emptyList());
     }

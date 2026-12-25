@@ -4371,6 +4371,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         gridView.setRoll(labSeq);
         filmRow.removeAllViews();
         filmBoxes.clear();
+        // Time runs left to right in every language, as in the bar above and in Studio; only the words of an empty roll turn.
+        if (filmScroll != null) filmScroll.setLayoutDirection(labSeq.isEmpty() ? View.LAYOUT_DIRECTION_LOCALE : View.LAYOUT_DIRECTION_LTR);
         if (labSeq.isEmpty()) {
             TextView hint = new TextView(this);
             hint.setText(getString(R.string.spritelab_tap_cells_on_the));

@@ -8,4 +8,5 @@ through_intro   # a new app opens its welcome instead of the rooms
 python3 "$HERE_LIB/access.py" doors 1.0 lang=ar-XB
 bad=$?
 python3 "$HERE_LIB/lobby_top.py" "$OUT/001_lobby.png" || bad=1
+python3 "$HERE_LIB/strip_order.py" "$(ls "$OUT"/access/*_spritelab.xml | head -1)" || bad=1
 exit $bad

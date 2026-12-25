@@ -94,9 +94,9 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
         sep()
         add(Item(Kind.ICON, JbIcon.FLIP_H), "Flip horizontal") { actions.flip(true) }
         add(Item(Kind.ICON, JbIcon.FLIP_V), "Flip vertical") { actions.flip(false) }
-        sep()
+        sep(folds = true)
         add(Item(Kind.ICON, JbIcon.MORE), "More actions for the selected lines") { actions.more(it) }
-        recolour()
+        fold(); recolour()
     }
 
     /** A paint selection's row. [fillArgb] colours the bucket's paint (K10). */
@@ -109,10 +109,10 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
             sep()
             add(Item(Kind.ICON, JbIcon.FLIP_H), "Flip horizontal") { actions.flip(true) }
             add(Item(Kind.ICON, JbIcon.FLIP_V), "Flip vertical") { actions.flip(false) }
-            if (canMore) sep()
+            if (canMore) sep(folds = true)
         }
         if (canMore) add(Item(Kind.ICON, JbIcon.MORE), "More actions for the selected paint") { actions.more(it) }
-        recolour()
+        fold(); recolour()
     }
 
     /** The weight chip's number, live while it is dragged. */
@@ -136,6 +136,23 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
 
     private fun fmt(f: Float) = String.format(java.util.Locale.ROOT, "%.1f×", f)
 
+    /**
+     * Without the two flips and their divider, which More then offers: what fits between the tool strip and the layer
+     * column on a phone.
+     */
+    var short = false
+        set(value) { if (field != value) { field = value; fold() } }
+
+    private fun fold() {
+        for (i in 0 until childCount) getChildAt(i).let { if (folds(it)) it.visibility = if (short) View.GONE else View.VISIBLE }
+    }
+
+    private fun folds(v: View) = v.tag == FOLDS || v is Item && (v.icon == JbIcon.FLIP_H || v.icon == JbIcon.FLIP_V)
+
+    /** How wide the row is, whole or [short], without laying it out. */
+    fun widthFor(short: Boolean): Int = paddingLeft + paddingRight + (0 until childCount).map { getChildAt(it) }
+        .filter { !short || !folds(it) }.sumOf { v -> (v.layoutParams as LayoutParams).let { it.width + it.marginStart + it.marginEnd } }
+
     private fun add(item: Item, label: String, onTap: (View) -> Unit) {
         val w = if (item.kind == Kind.WEIGHT) kit.dpi(52f) else kit.dpi(ChromeKit.TOUCH_DP)
         addView(item, LayoutParams(w, kit.dpi(ChromeKit.TOUCH_DP)))
@@ -144,9 +161,9 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
         items.add(item)
     }
 
-    private fun sep() {
+    private fun sep(folds: Boolean = false) {
         val v = View(context)
-        v.tag = SEP
+        v.tag = if (folds) FOLDS else SEP
         addView(v, LayoutParams(kit.dpi(1f), kit.dpi(22f)).apply { marginStart = kit.dpi(2f); marginEnd = kit.dpi(2f) })
     }
 
@@ -156,7 +173,7 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
         val c = inkColour()
         for (i in 0 until childCount) {
             val v = getChildAt(i)
-            if (v.tag == SEP) v.setBackgroundColor(ColorUtils.setAlphaComponent(c, 0x29))
+            if (v.tag == SEP || v.tag == FOLDS) v.setBackgroundColor(ColorUtils.setAlphaComponent(c, 0x29))
         }
         // Paper-coloured backing only: a border makes these floating actions look like a toolbar box.
         items.forEach { it.invalidate() }
@@ -265,5 +282,6 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
 
     private companion object {
         const val SEP = "sep"
+        const val FOLDS = "sep-folds"
     }
 }

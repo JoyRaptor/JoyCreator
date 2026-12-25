@@ -10,6 +10,8 @@ import android.view.View
 import android.view.ViewGroup
 import cc.joycreator.joybrush.androidkit.BrushLibrary
 import cc.joycreator.joybrush.androidkit.JbCanvasView
+import cc.joycreator.joybrush.core.media.PasteSpacing
+import cc.joycreator.joybrush.androidkit.input.ShapeDraft
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.MEDIUM_WET
 import cc.joycreator.joybrush.core.guide.Guide
@@ -28,7 +30,7 @@ import kotlin.math.sin
  * hand drew, a second the page before it; both Redos bring the shape back. Then what must stay as drawn: writing, a slow
  * careful line, Kids, and the setting off. One JSON line each. `jb_bench shapefilm`: the same thing to look at.
  */
-class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean, private val finished: () -> Unit) {
+class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean, private val same: Boolean = false, private val finished: () -> Unit) {
     private val ui = Handler(Looper.getMainLooper())
     private val fingers = canvas.fingerSettings
     private val editable = canvas.editableLines
@@ -48,6 +50,7 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
     fun abort(): Boolean { if (!active) return false; cleanup(); return true }
     private fun cleanup() {
         active = false; ui.removeCallbacksAndMessages(null)
+        ShapeDraft.on = true; canvas.benchLuck = null; PasteSpacing.fixed = null
         dot?.let { (it.parent as? ViewGroup)?.removeView(it) }
         canvas.fingerSettings = fingers; canvas.editableLines = editable; canvas.onRefused = refused; canvas.onStrokeEnded = ended; canvas.onRawEvent = raw; canvas.symmetryGuide = null
     }
@@ -157,6 +160,35 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
         } }
     }
 
+    /**
+     * JB-2.11c: the shape that stays, the same stroke with the same grain, drawn by way of the quick line and the old way, and the
+     * old way again; then with another grain, which must differ or the comparison is worth nothing. The wet sheet runs by the clock.
+     */
+    private fun same(b: BrushPreset, drag: List<P>, then: () -> Unit) {
+        PasteSpacing.fixed = 1.0
+        val got = ArrayList<BenchPage>(); val ms = ArrayList<Long>()
+        fun go(i: Int) {
+            if (i == 4) {
+                val wet = b.media?.medium == MEDIUM_WET
+                val now = got[0].off(got[1]); val again = got[1].off(got[2]); val other = got[1].off(got[3])
+                val problems = ArrayList<String>()
+                if (!wet && now > maxOf(1, again)) problems += "what stays is off by $now (the old way twice: $again)"
+                if (!wet && other < 8) problems += "another grain looks the same: nothing was compared"
+                if (heard.isNotEmpty()) problems += heard.distinct().take(3).joinToString(" / ")
+                PasteSpacing.fixed = null; ShapeDraft.on = true; canvas.benchLuck = null
+                report("same shape in ${b.name}", problems, JSONObject().put("newOld", now).put("oldOld", again).put("otherGrain", other)
+                    .put("steps", got.map { it.undo }.toString()).put("box", got[0].box?.toList().toString()))
+                then(); return
+            }
+            fresh(b, false) {
+                ShapeDraft.on = i == 0; canvas.benchLuck = if (i == 3) 987_654L else 123_456L
+                Log.i(BenchRunner.TAG, "shape same ${b.name}: ${listOf("new", "old", "old again", "old, other grain")[i]}")
+                draw(path(20) { P(w * (.3f + .4f * it), h * .5f) }, 300, 0) { draw(circle(), 420, 1500, drag, 2000) { page { got += it; go(i + 1) } } }
+            }
+        }
+        go(0)
+    }
+
     private fun stays(name: String, b: BrushPreset, p: List<P>, ms: Long, then: () -> Unit) = fresh(b, true) {
         page { before -> draw(p, ms, 1500) { page { after ->
             report(name, if (after.undo == before.undo + 1) emptyList() else listOf("${after.undo - before.undo} steps for one stroke"), JSONObject().put("steps", after.undo - before.undo))
@@ -177,7 +209,10 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
         val ink = all.first { it.id == "joybrush.ink" }
         val drag = path(20) { P(.10f * w * it, .05f * h * it) }
         val steps = ArrayDeque<(() -> Unit) -> Unit>()
-        if (film) {
+        if (same) {
+            for (id in listOf("media:dry:Proto Pencil", "media:dry:2B", "media:paste:All-round", "media:paste:Palette knife 1", "media:wet:All-round"))
+                all.firstOrNull { it.id == id }?.let { b -> steps += { n -> same(b, drag, n) } }
+        } else if (film) {
             dot = View(canvas.context).also { v ->
                 v.background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x5500BCD4); setStroke(3, 0xFF00BCD4.toInt()) }
                 v.alpha = 0f

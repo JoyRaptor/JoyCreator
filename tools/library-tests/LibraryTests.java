@@ -39,6 +39,7 @@ public final class LibraryTests {
         run("clock: m:ss, then h:mm:ss, as the lobby writes it", LibraryTests::clock);
         run("sheets: a look and its PNG or WebP preview are one card; the newer of two wins", LibraryTests::sheets);
         run("refresh: an identical card is the same card; any shown field makes it a different one (R3-LIB-04)", LibraryTests::sameShown);
+        run("refresh: one of 5,000 cards pinned, or taken off again, is the only one drawn again", LibraryTests::onePinnedOfMany);
         run("lengths: a card copied with a running time keeps every other field; when a video is measured; FFprobe seconds read (REB-REC 12-10)", LibraryTests::lengths);
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");
@@ -307,6 +308,32 @@ public final class LibraryTests {
         check(a.sameShown(d), "and back");
         d.pinned = true;
         check(!a.sameShown(d) && !d.sameShown(a), "pinned to a Story Board, or taken off it: the card shows or loses its pin");
+    }
+
+    static void onePinnedOfMany() {
+        List<LibraryItem> before = many(-1), pinned = many(3210), after = many(-1);   // read again each time: new objects
+        eq(Arrays.asList(), drawnAgain(before, after));
+        eq(Arrays.asList(3210), drawnAgain(before, pinned));
+        eq(Arrays.asList(), drawnAgain(pinned, many(3210)));
+        eq(Arrays.asList(3210), drawnAgain(pinned, after));
+    }
+
+    static List<LibraryItem> many(int pinned) {
+        List<LibraryItem> out = new ArrayList<>();
+        for (int i = 0; i < 5000; i++) {
+            LibraryItem it = item("Picture " + i, LibraryKind.values()[i % LibraryKind.values().length], 100 + i, i % 3 == 0);
+            it.folderPath = "Photos/Picture " + i + ".png";
+            it.pinned = i == pinned;
+            out.add(it);
+        }
+        return out;
+    }
+
+    /** The places whose card is drawn again, by the question LibraryAdapter.submit asks of each. */
+    static List<Integer> drawnAgain(List<LibraryItem> old, List<LibraryItem> now) {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < old.size(); i++) if (!old.get(i).sameShown(now.get(i))) out.add(i);
+        return out;
     }
 
     static void lengths() throws Exception {

@@ -1,3 +1,4 @@
+# limit: 2000
 # The Story Board used hard (bug hunt 12-25): boards with the same card numbers, 300 cards, long and right-to-left names,
 # a long note and many tags, fast double taps, a turned screen, a drop with something else pressed at once, files that go or
 # change behind the app's back, a change made while the boards are being read, a full phone, the folder away, a save cut off.
@@ -43,9 +44,9 @@ away_and_back() { adb shell am start -a android.settings.SETTINGS >/dev/null; se
 adb shell mkdir -p "$F"
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15
 launch_app; settle 10
-for label in "Start creating" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
+for label in "Start creating" "Let me in" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 settle 3
-choose_folder || echo "choose_folder stopped early"
+choose_folder || { echo "CHECK a folder is chosen: FAIL"; exit 1; }
 APPUID=$(adb shell stat -c %u "/data/data/$PKG" | tr -d '\r')
 adb shell am force-stop "$PKG"
 adb logcat -G 8M; adb logcat -b crash -c
@@ -104,7 +105,7 @@ TOOK=$(python3 -c "print('%.1f' % (float('${T1:-0}') - float('$T0')))"); echo "I
 verdict "300 cards are there within 10 s of a cold start" "$(python3 -c "print('yes' if 0 < $TOOK < 10 else '')")" "($TOOK s)"
 settle 6
 adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo_300.txt"
-VIEWS=$(grep -o "Views: *[0-9]*" "$OUT/meminfo_300.txt" | grep -o "[0-9]*"); echo "INFO 300 cards: $VIEWS views, $(grep -m1 "TOTAL" "$OUT/meminfo_300.txt")"
+VIEWS=$(grep -o " Views: *[0-9]*" "$OUT/meminfo_300.txt" | head -1 | grep -o "[0-9]*"); echo "INFO 300 cards: $VIEWS views, $(grep -m1 "TOTAL" "$OUT/meminfo_300.txt")"
 verdict "300 cards do not build 300 cards' worth of views" "$([ "${VIEWS:-9999}" -lt 700 ] && echo yes)" "($VIEWS views)"
 shot many_top
 adb shell dumpsys gfxinfo "$PKG" reset >/dev/null

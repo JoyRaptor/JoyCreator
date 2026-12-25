@@ -8,7 +8,7 @@ F=/sdcard/Documents/JoyCreatorTest
 adb shell mkdir -p "$F"
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15
 launch_app; settle 10
-for label in "Start creating" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
+for label in "Start creating" "Let me in" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 settle 3
 choose_folder || echo "choose_folder stopped early"
 DOOR="$PKG/com.fadcam.ui.RoomDoorActivity"

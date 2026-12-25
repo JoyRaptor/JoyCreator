@@ -108,10 +108,12 @@ final class OrganiseActions {
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
                 .where("Studio › long-press the time ruler")
                 .param("at", Type.TIME_MS, true, "Where on the timeline to drop it")
+                .text("name", false, "What it is called")
+                .choice("colour", false, "Its colour", MarkActions.colours())
                 .build(), OrganiseActions::addMarker);
 
         if (MARKERS_PERSIST) r.add(ActionSpec.of("list_markers", "List the markers")
-                .help("The markers on the time ruler, in time order.")
+                .help("The markers on the time ruler and the named regions, in time order, with their names and colours.")
                 .wing("STUDIO", FAMILY).effect(Effect.READ)
                 .where("Studio › the time ruler")
                 .build(), OrganiseActions::listMarkers);
@@ -256,21 +258,17 @@ final class OrganiseActions {
                 return ActionResult.unchanged("There's already a marker at " + StudioCtx.clock(b) + ".");
             }
         }
+        if (a.has("name") || a.has("colour")) {
+            com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p = MarkActions.add(ctx, at, a.str("name"), a.choice("colour", MarkActions.colours()));
+            return ActionResult.changed("Added the marker “" + p.name + "” at " + StudioCtx.clock(at) + ".", Collections.<String>emptyList());
+        }
         ctx.project.addBookmark(at, MARKER_TOL_MS);
         return ActionResult.changed("Added a marker at " + StudioCtx.clock(at) + ".",
                 Collections.<String>emptyList());
     }
 
     @NonNull
-    private static ActionResult listMarkers(@NonNull StudioCtx ctx, @NonNull Args a) {
-        List<Long> marks = ctx.project.getBookmarksMs();
-        if (marks.isEmpty()) return ActionResult.unchanged("There are no markers yet.");
-        StringBuilder sb = new StringBuilder("Markers at ");
-        for (int i = 0; i < marks.size(); i++) {
-            sb.append(i > 0 ? ", " : "").append(StudioCtx.clock(marks.get(i)));
-        }
-        return ActionResult.unchanged(sb.append('.').toString());
-    }
+    private static ActionResult listMarkers(@NonNull StudioCtx ctx, @NonNull Args a) { return MarkActions.list(ctx); }
 
     // ── layers: finding them and what they hold ──────────────────────────────
 

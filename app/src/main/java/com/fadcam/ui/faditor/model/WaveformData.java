@@ -20,6 +20,13 @@ public class WaveformData {
     @NonNull
     public final float[] amplitudes;
 
+    /**
+     * The same peaks as they are in the file, neither scaled nor cut off: a bang stands above the talk here, while in
+     * {@link #amplitudes} both are full height. Null when unknown (read from a cache written before 12-25).
+     */
+    @androidx.annotation.Nullable
+    public final float[] levels;
+
     /** FFT magnitude per time bucket per band: {@code spectrum[bucket][band]}, normalized 0..1. */
     @NonNull
     public final float[][] spectrum;
@@ -45,7 +52,13 @@ public class WaveformData {
 
     public WaveformData(@NonNull float[] amplitudes, @NonNull float[][] spectrum,
                         long durationMs, long startOffsetMs, long bucketMs) {
+        this(amplitudes, null, spectrum, durationMs, startOffsetMs, bucketMs);
+    }
+
+    public WaveformData(@NonNull float[] amplitudes, @androidx.annotation.Nullable float[] levels, @NonNull float[][] spectrum,
+                        long durationMs, long startOffsetMs, long bucketMs) {
         this.amplitudes = amplitudes;
+        this.levels = levels;
         this.spectrum = spectrum;
         this.durationMs = Math.max(1, durationMs);
         this.startOffsetMs = Math.max(0, startOffsetMs);

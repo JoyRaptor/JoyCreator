@@ -59,6 +59,13 @@ public class LoudMomentsTest {
         m = LoudMoments.find(talk, 100, 0, 10, 2_000);
         eq("the bang in the talk is the one mark", "1 21500", m.size() + " " + (m.isEmpty() ? "" : m.get(0).startMs));
 
+        // a far bang in a quiet recording; a rustle in it is nothing
+        float[] far = new float[300];
+        for (int i = 0; i < 300; i++) far[i] = i % 100 < 40 ? 0.02f : 0.004f;
+        far[250] = 0.15f; far[150] = 0.06f;
+        m = LoudMoments.find(far, 100, 0, 10, 2_000);
+        eq("a far bang in a quiet recording", "1 25000", m.size() + " " + (m.isEmpty() ? "" : m.get(0).startMs));
+
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

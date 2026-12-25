@@ -156,6 +156,10 @@ public final class KeyframesFilmTest {
         if (error.get() != null) throw error.get();
         String q = path.get().startsWith("file://") ? Uri.parse(path.get()).getPath() : path.get();
         File f = new File(q);
+        if (!f.isFile()) {
+            File kept = JoyFolderFilms.take(app, f.getName());
+            if (kept != null) f = kept;
+        }
         assertTrue("the exported film is a file: " + q, f.isFile() && f.length() > 0);
         return f;
     }

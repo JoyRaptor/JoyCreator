@@ -701,7 +701,7 @@ public final class MotionOrderParityTest {
             FaditorProject p = loopProject(film, green, magenta, true, mode);
             Bitmap export = small(MotionFootageTransitionTest.render(app, p, at));
             Bitmap old = small(MotionFootageTransitionTest.render(app, loopProject(film, green, magenta, false, mode), at));
-            Bitmap preview = pausedPreview(app, p, at);
+            Bitmap preview = pausedPreview(app, p, at, export);
             MotionEmu.save(export, new File(dir, "export-true-repeat.png"));
             MotionEmu.save(old, new File(dir, "export-legacy-repeat.png"));
             MotionEmu.save(preview, new File(dir, "preview-repeat.png"));
@@ -912,6 +912,15 @@ public final class MotionOrderParityTest {
 
     /** Saves {@code p}, opens it in the real editor paused at {@code ms}; the preview once it holds still. */
     static Bitmap pausedPreview(Context app, FaditorProject p, long ms) throws Exception {
+        return pausedPreview(app, p, ms, null);
+    }
+
+    /**
+     * The paused preview at {@code ms}. Two equal looks may both be old ones while a slow emulator still draws (the still
+     * loop's film came in after 4 s once, and the test took the black before it for the answer), so with {@code film} a
+     * preview that is not the film's is watched for half a minute more; how long it took is logged.
+     */
+    static Bitmap pausedPreview(Context app, FaditorProject p, long ms, Bitmap film) throws Exception {
         assertTrue("the project saves", new ProjectStorage(app).save(p));
         Intent it = new Intent(app, FaditorEditorActivity.class)
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
@@ -935,6 +944,11 @@ public final class MotionOrderParityTest {
                 last = now;
             }
             if (preview == null) preview = last;
+            for (int k = 1; k <= 30 && film != null && MotionFootageTransitionTest.differs(preview, film) >= 0.03; k++) {
+                Thread.sleep(1000);
+                preview = small(previewOnScreen(ed.get()));
+                if (MotionFootageTransitionTest.differs(preview, film) < 0.03) MotionEmu.log(p.getName() + ": LATE, right after " + k + " more looks");
+            }
         }
         return preview;
     }
@@ -1467,10 +1481,10 @@ public final class MotionOrderParityTest {
             Thread.sleep(4000);
             steps.accept(ed.get());
             Bitmap last = null, preview = null;
-            for (int i = 0; i < 8 && preview == null; i++) {
+            for (int i = 0; i < (last == null || dark(last) ? 30 : 8) && preview == null; i++) {   // all black: nothing drawn yet
                 Thread.sleep(1500);
                 Bitmap now = halved(previewOnScreen(ed.get()));
-                if (last != null && MotionFootageTransitionTest.differs(now, last) < 0.002) preview = now;
+                if (last != null && !dark(now) && MotionFootageTransitionTest.differs(now, last) < 0.002) preview = now;
                 last = now;
             }
             MotionEmu.ins().runOnMainSync(() -> {
@@ -1484,6 +1498,16 @@ public final class MotionOrderParityTest {
             });
             return preview != null ? preview : last;
         }
+    }
+
+    private static boolean dark(Bitmap b) {
+        for (int y = 0; y < b.getHeight(); y++) {
+            for (int x = 0; x < b.getWidth(); x++) {
+                int c = b.getPixel(x, y);
+                if (Math.max(Color.red(c), Math.max(Color.green(c), Color.blue(c))) > 40) return false;
+            }
+        }
+        return true;
     }
 
     static void sleepQuietly(long ms) {

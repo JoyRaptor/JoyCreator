@@ -167,6 +167,10 @@ final class GlPipFrameOverlay {
      */
     boolean lastTextureYUp() { return lastTextureYUp; }
 
+    /** The picture's own size as shown, {0, 0} before its first frame. */
+    @NonNull
+    int[] sourceSize() { return new int[]{surfaceReader.getDisplayWidth(), surfaceReader.getDisplayHeight()}; }
+
     /**
      * P010: stamp this frame bent. Placement is {@link #blitToOverlay}'s own (same keyframes, same
      * {@code PipPlacement.fitSize}), expressed in the stamp's model space; the frame is copied out

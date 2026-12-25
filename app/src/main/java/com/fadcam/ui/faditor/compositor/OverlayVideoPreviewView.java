@@ -302,6 +302,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         @Nullable String cleanSound;    // AUD-1c: the clean copy it was bound with
         @Nullable Surface surface;      // the composite input this player is attached to
         int videoW, videoH;             // its decoded size, once the decoder reports one
+        boolean drawn;                  // its first frame of this clip has reached the composite input
         float volume = -1f;             // last pushed, so a tick is not an audio-renderer message
         @Nullable com.fadcam.ui.faditor.audio.fx.AudioFxCardChain cards; // the clip's audio effect cards
         @Nullable AudioCardRenderersFactory audio; // voice clean-up + cards, pointed at the clip
@@ -344,6 +345,21 @@ public class OverlayVideoPreviewView extends FrameLayout {
         host.onPausedFxPipReady();
     };
 
+    /**
+     * A lower PiP's pixels (its still, or its own decoder's first frame) came while paused: the host builds the
+     * composite again. No playhead tick does it then, and a frame that could not be drawn in true layer order for
+     * want of them stayed in the old order for good.
+     */
+    private final Runnable notifyLowerPipLanded = () -> {
+        Callback host = callback;
+        if (host != null && fxSurface != null && !masterPlaying) host.onPausedFxPipReady();
+    };
+
+    private void lowerPipLanded() {
+        removeCallbacks(notifyLowerPipLanded);
+        post(notifyLowerPipLanded);
+    }
+
     void setRefreshPausedFxFrame(boolean enabled) {
         boolean changed = refreshPausedFxFrame != enabled;
         refreshPausedFxFrame = enabled;
@@ -373,7 +389,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
             routedPlayer = player;
             // The routed host sat at alpha 0; give it the clip's own opacity now, not at the next
             // sync tick, which a paused editor may not have.
-            if (active != null) applyTransform(active);
+            if (active != null) {
+                applyTransform(active);
+                routeFor(active);   // a keyed clip goes back to the keyed tier
+            }
         }
         routeToFxIfWanted();
     }
@@ -446,12 +465,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
             if (!fxRouted || videoW <= 0 || videoH <= 0) return null;
             return pipFor(clip, videoW, videoH, null, 0);
         }
-        // A clip in the tier below the top-most: its own decoder, on its own composite input.
+        // A clip in the tier below the top-most: its own decoder, on its own composite input. Its still stands in
+        // until that decoder has drawn.
         ExtraLive el = extraFor(clip);
-        if (el != null) {
-            if (el.videoW <= 0 || el.videoH <= 0) return null;   // absent until the size lands
-            return pipFor(clip, el.videoW, el.videoH, null, el.slot);
-        }
+        if (showsLive(el)) return pipFor(clip, el.videoW, el.videoH, null, el.slot);
         StillFrame sf = stills.get(clip.getId());
         android.graphics.Bitmap b = sf == null ? null : sf.bitmap;
         if (b == null || b.isRecycled()) {
@@ -636,10 +653,11 @@ public class OverlayVideoPreviewView extends FrameLayout {
         Surface s = fxSurface;
         if (s == null || player == null) return;
         if (fxRouted && player == fxRoutedPlayer) return;
-        // A keyed PiP keeps its own live tier: ChromaKeyTextureView produces per-pixel alpha
-        // that this composite has no equivalent for, and a key that stopped working because a
-        // grade was added would be a far worse trade than an ungraded PiP.
-        if (keyedWanted) return;
+        // A keyed PiP too (12-25): the composite keys it itself (Pip.of). In its own tier it lost its
+        // effects, its blend and everything the composite draws over it.
+        keyedWanted = false;
+        keyedRouted = false;
+        applyHostVisibility(true);
         player.setVideoSurface(s);
         fxRouted = true;
         fxRoutedPlayer = player;
@@ -682,7 +700,9 @@ public class OverlayVideoPreviewView extends FrameLayout {
      * unkeyed preview — rather than a broken one.</p>
      */
     private void routeFor(@NonNull Clip clip) {
-        boolean wantKeyed = com.fadcam.ui.faditor.model.ChromaKey.isActive(clip.getCompositing());
+        // The keyed tier is for when the FX composite is not there to do it.
+        boolean wantKeyed = fxSurface == null
+                && com.fadcam.ui.faditor.model.ChromaKey.isActive(clip.getCompositing());
         keyedWanted = wantKeyed;
         // KEYDIAG: the live tier is invisible to every other instrument — a keyed PiP that
         // looks unkeyed could be a missing spec, a tier that never routed, or a shader that
@@ -735,16 +755,14 @@ public class OverlayVideoPreviewView extends FrameLayout {
             // Push the authored key every sync, not only on change: a slider drag must show up
             // live, and this is cheap (two array reads).
             keyedView.setSpec(clip.getCompositing());
+            if (wantKeyed && keyedView.getVisibility() != VISIBLE) keyedView.setVisibility(VISIBLE);   // it needs its surface
         }
-        // The FX composite owns the pixels while it is routed, and only an actual KEY takes them
-        // back — otherwise this method's per-tick "reattach the plain TextureView" would undo the
-        // routing on the next frame and the PiP would vanish from the graded chain.
-        if (fxSurface != null && !wantKeyed) {
+        // The FX composite owns the pixels while it is routed — otherwise this method's per-tick
+        // "reattach the plain TextureView" would undo the routing on the next frame and the PiP
+        // would vanish from the graded chain.
+        if (fxSurface != null) {
             routeToFxIfWanted();
             if (fxRouted) return;
-        } else if (fxRouted) {
-            fxRouted = false;
-            textureView.setAlpha(1f);
         }
         boolean canKey = wantKeyed && keyedInputSurface != null;
         if (canKey == keyedRouted && routedPlayer == player) return;
@@ -807,7 +825,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
                     + " hit=" + (top != null) + " kv=" + (kv != null)
                     + " routed=" + keyedRouted + " baseW=" + baseW + " baseH=" + baseH);
         }
-        if (top == null || kv == null || !keyedRouted) {
+        if (top == null || !fxRouted && (kv == null || !keyedRouted)) {
             sink.onColorSampled(null);
             return;
         }
@@ -828,7 +846,33 @@ public class OverlayVideoPreviewView extends FrameLayout {
                     + " scale=" + scale);
         }
         if (u < 0f || u > 1f || v < 0f || v > 1f) { sink.onColorSampled(null); return; }
-        kv.sampleRawColor(u, v, sink);
+        if (fxRouted) sampleFromFile(top, u, v, sink); else kv.sampleRawColor(u, v, sink);
+    }
+
+    /** The raw colour from the clip's own file, while the FX composite has its decoder: only keyed pixels are on screen. */
+    private void sampleFromFile(@NonNull Clip clip, float u, float v, @NonNull ChromaKeyTextureView.ColorSink sink) {
+        final Uri uri = callback != null ? callback.resolveSeekable(clip) : clip.getSourceUri();
+        final long atMs = clip.overlaySourceMsAt(currentTimeMs);
+        stillExecutor.execute(() -> {
+            Integer rgb = null;
+            android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+            try {
+                r.setDataSource(getContext(), uri);
+                android.graphics.Bitmap b = r.getFrameAtTime(atMs * 1000L,
+                        android.media.MediaMetadataRetriever.OPTION_CLOSEST);
+                if (b != null) {
+                    rgb = b.getPixel(Math.min(b.getWidth() - 1, (int) (u * b.getWidth())),
+                            Math.min(b.getHeight() - 1, (int) (v * b.getHeight()))) & 0xFFFFFF;
+                    b.recycle();
+                }
+            } catch (Exception e) {
+                FLog.w(TAG, "eyedropper could not read " + uri.getLastPathSegment(), e);
+            } finally {
+                try { r.release(); } catch (Exception ignored) { }
+            }
+            final Integer out = rgb;
+            post(() -> sink.onColorSampled(out));
+        });
     }
 
     /**
@@ -849,6 +893,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
     /** Release the overlay decoder entirely (activity onDestroy / export start). */
     public void releasePlayer() {
         removeCallbacks(notifyPausedFxPipReady);
+        removeCallbacks(notifyLowerPipLanded);
         // The tier below goes with it: every caller here (export start, onDestroy, a decoder
         // error) is a reason to be holding no overlay codecs at all.
         releaseExtraLive();
@@ -894,7 +939,29 @@ public class OverlayVideoPreviewView extends FrameLayout {
         routeFor(top);
         applyHostVisibility(true);
         applyTransform(top);
+        redrawForMask(top);
         syncPlayerTo(player, top);
+    }
+
+    /** The mask the last {@link #drawChild} was asked for; empty: none. */
+    @NonNull private String maskAsked = "";
+
+    /**
+     * The mask is cut in {@link #drawChild}, which runs only when this view is redrawn, and neither a new clip of the
+     * same size and place nor a mask's own keys redraw it: the next video on top wore the mask of the one before it
+     * until something else touched the view (12-25).
+     */
+    private void redrawForMask(@NonNull Clip clip) {
+        com.fadcam.ui.faditor.model.CompositingSpec cs = clip.getCompositing();
+        String now = "";
+        if (cs != null && cs.hasMasks() && callback != null) {
+            RectF r = callback.getVideoContentRect();
+            now = com.fadcam.ui.faditor.model.MaskFold.signature(com.fadcam.ui.faditor.model.MaskAnimator.resolve(
+                    cs, clip.getOverlayTransform(), currentTimeMs, r.width(), r.height()));
+        }
+        if (now.equals(maskAsked)) return;
+        maskAsked = now;
+        invalidate();
     }
 
     /**
@@ -1029,6 +1096,12 @@ public class OverlayVideoPreviewView extends FrameLayout {
                         }
                     }
 
+                    @Override public void onRenderedFirstFrame() {
+                        if (el.clip == null || el.videoW <= 0 || el.drawn) return;
+                        el.drawn = true;
+                        lowerPipLanded();
+                    }
+
                     @Override public void onPlayerError(@NonNull PlaybackException error) {
                         // This is what running out of hardware decoders looks like. Stand the
                         // whole tier down and let every clip below the top-most go back to its
@@ -1061,6 +1134,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
             if (el.audio != null) el.audio.bind(clip);
             el.videoW = 0;
             el.videoH = 0;
+            el.drawn = false;
             // AUD-1c: the picture from the file, the sound from the clip's clean copy when it has one
             p.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.create(getContext()).createMediaSource(
                     com.fadcam.ui.faditor.audio.CleanSoundSource.mark(MediaItem.fromUri(callback.resolveSeekable(clip)), clip)));
@@ -1092,6 +1166,11 @@ public class OverlayVideoPreviewView extends FrameLayout {
             if (el != null && el.clip == clip && el.player != null) return el;
         }
         return null;
+    }
+
+    /** True once {@code el} has drawn its clip, so its still can go. */
+    private static boolean showsLive(@Nullable ExtraLive el) {
+        return el != null && el.drawn && el.videoW > 0 && el.videoH > 0;
     }
 
     /** Pause every pooled decoder and unbind its clip, keeping the players for the next stack. */
@@ -1126,9 +1205,9 @@ public class OverlayVideoPreviewView extends FrameLayout {
         boolean changed = false;
         java.util.Set<String> visibleIds = new java.util.HashSet<>();
         for (Clip c : clips) {
-            // A clip with its own live decoder needs no still — and must not keep one, or the
+            // A clip whose own live decoder has drawn needs no still — and must not keep one, or the
             // MMR worker would decode frames nothing draws.
-            if (c == top || extraFor(c) != null) continue;
+            if (c == top || showsLive(extraFor(c))) continue;
             long start = c.getOverlayStartMs();
             long end = start + Math.max(0, c.getTrimmedDurationMs());
             if (currentTimeMs < start || currentTimeMs > end) continue;
@@ -1188,6 +1267,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
                 }
                 if (sf.pendingBucketMs == bucketMs) sf.pendingBucketMs = Long.MIN_VALUE;
                 invalidate();
+                if (result != null) lowerPipLanded();
             });
         };
         try {

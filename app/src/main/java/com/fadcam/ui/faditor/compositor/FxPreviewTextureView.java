@@ -422,6 +422,8 @@ public class FxPreviewTextureView extends TextureView
         void onFxInputSurfaceReady(@NonNull Surface surface);
         /** Fires on the MAIN thread when the surface goes away and the player must let go. */
         void onFxInputSurfaceLost();
+        /** Fires on the MAIN thread with this view's first frame on screen since it was last shown. */
+        default void onFxFirstFrame() { }
         /**
          * A PiP decoder's surface. Slot 0 is published alongside the master's; the rest only
          * once someone asks for them ({@link #requestPipInputs}), so a project that never
@@ -1936,7 +1938,13 @@ public class FxPreviewTextureView extends TextureView
 
     @Override
     public void onSurfaceTextureUpdated(@NonNull SurfaceTexture st) {
-        presented = true;
+        if (!presented) {
+            presented = true;
+            post(() -> {
+                SurfaceListener l = surfaceListener;
+                if (presented && l != null) l.onFxFirstFrame();
+            });
+        }
         Runnable r = whenPresented;
         whenPresented = null;
         if (r != null) post(r);     // not from inside the draw this is called in
@@ -1955,6 +1963,10 @@ public class FxPreviewTextureView extends TextureView
         whenPresented = null;
         if (r == null) return;
         if (presented) r.run(); else whenPresented = r;
+    }
+
+    boolean isPresented() {
+        return presented;
     }
 
     /** The view is being hidden: what it shows next time counts from its next frame. */

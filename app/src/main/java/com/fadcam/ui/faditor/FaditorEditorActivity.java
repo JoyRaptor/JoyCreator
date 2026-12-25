@@ -3223,6 +3223,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         getIntent().putExtra(EXTRA_PROJECT_ID, project.getId());
         continueLoadFromSavedProject();
         syncTimelineOverlays();
+        largeFilmAdded();
     }
 
     /** A new project from a take several phones filmed (FLD-e). Its starting state, so nothing to undo, as above. */
@@ -6913,6 +6914,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
 
         relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE;
+        largeFilmAdded();
     }
 
     /** The relinked piece plays the part of the new file it played of the old one ({@code SiblingRelink.trim}). */
@@ -8127,6 +8129,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** Large files already warned about this session, so one file is one warning. */
     private final java.util.Set<String> largeWarned = new java.util.HashSet<>();
+    private final LargeFileNote largeNote = new LargeFileNote();
 
     /** Every media link the project in memory holds: clips, overlays, audio, image overlays. */
     @NonNull
@@ -8181,17 +8184,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!com.fadcam.joyfolder.android.JoyFolderHome.isChosen(this)
                 || !com.fadcam.joyfolder.studio.StudioMirror.isOutside(this, uri.toString())
                 || !largeWarned.add(uri.toString())) return;
+        largeNote.hold(uri.toString(), size);
         runOnUiThread(() -> {
             if (isFinishing()) return;
             View root = findViewById(android.R.id.content);
             if (root == null) return;
-            LargeFileNote.show(this, root,
-                    "This is a large file (" + android.text.format.Formatter.formatShortFileSize(this, size)
-                            + "), so it's linked where it is, not copied. Joybot can bring it into your Joy Creator folder.",
-                    () -> findViewById(R.id.btn_ai_assistant));
             // The clip lands just after this returns: Joybot turns amber once it has.
             root.postDelayed(this::refreshOutsideWarning, 600);
         });
+    }
+
+    /** Where "Added" is said, once any question about the film is answered: if a large one came in, its note follows. */
+    private void largeFilmAdded() {
+        long size = largeNote.added(this::mediaRefs);
+        View root = size < 0 ? null : findViewById(android.R.id.content);
+        if (root == null) return;
+        LargeFileNote.show(this, root,
+                "This is a large file (" + android.text.format.Formatter.formatShortFileSize(this, size)
+                        + "), so it's linked where it is, not copied. Joybot can bring it into your Joy Creator folder.",
+                () -> findViewById(R.id.btn_ai_assistant));
     }
 
     /**
@@ -33181,6 +33192,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 scheduleAutoSave();
                 selectAndRevealNewObject(overlay.getId());   // SPEC_U §3
                 JoyToast.done(this, R.string.faditor_pip_added, Toast.LENGTH_SHORT).show();
+                largeFilmAdded();
             });
         });
     }
@@ -57726,6 +57738,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 saveProjectNow();
                 if (assetBrowserPanel != null) assetBrowserPanel.collapse();
                 JoyToast.done(this, R.string.studio_toast_linked_pair_added_edits_mirror_across, Toast.LENGTH_SHORT).show();
+                largeFilmAdded();
             });
         });
     }
@@ -57981,6 +57994,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // put into the middle of a clip on purpose: no way to the end is offered, and the cut stays
             if (splitOriginal == null) toastInsertedWhere(insertIndex, 1);
             else JoyToast.done(this, getString(R.string.studio_toast_added_before_clip, insertIndex + 1), Toast.LENGTH_LONG).show();
+            largeFilmAdded();
         } catch (Exception e) {
             FLog.e(TAG, "Failed to insert asset at playhead", e);
             JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
@@ -58044,7 +58058,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
             if (item.type != com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
                     && item.type != com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO) {
-                maybeShowTranscribePrompt(null);
+                maybeShowTranscribePrompt(this::largeFilmAdded);
             }
         } catch (Exception e) {
             FLog.e(TAG, "Failed to insert asset", e);
@@ -58174,6 +58188,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Say exactly where the new clip(s) went, so before/after is never a guess. */
     private void toastInsertedWhere(int insertIndex, int count) {
         if (project == null) return;
+        largeFilmAdded();
         int total = com.fadcam.ui.faditor.model.SpineTail.realClipCount(project.getTimeline());
         int others = total - count;
         if (others <= 0 || "gap".equals(project.getTimeline().getRippleMode())) {
@@ -58238,6 +58253,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * says by how much, and has the one touch that ends it with the film.
      */
     private void saySongAdded(@NonNull AudioClip song, int plainWords) {
+        largeFilmAdded();
         long filmEnd = project == null ? 0 : com.fadcam.ui.faditor.model.SpineTail.filmEndMs(project.getTimeline());
         long past = song.getEndOnTimelineMs() - filmEnd;
         if (filmEnd <= song.getOffsetMs() + 500 || past < 500) {

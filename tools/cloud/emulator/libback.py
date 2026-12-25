@@ -322,14 +322,21 @@ def studio(p, name):
     return ok
 
 
-def to_the_film(p, name):
-    """Add, Video clip, down to the film in Android's picker. The film, not tapped yet: what follows is a matter of seconds."""
+def to_the_picker(p):
+    """Add, Video clip, Android's picker."""
     if not st.tool(p, "tool_add_asset", "Add"):
-        return None
+        return False
     p.tap("Video clip", wait=4)
     n = ui()
     if find("Browse files", n):
         p.tap("Browse files", n, wait=6)
+    return True
+
+
+def to_the_film(p, name):
+    """Down to the film in Android's picker. The film, not tapped yet: what follows is a matter of seconds."""
+    if not to_the_picker(p):
+        return None
     n = slow_ui(2)
     if not find(name, n):
         p.tap("Show roots", n)
@@ -354,7 +361,8 @@ echo "left $(date +%%s.%%N) backs $k" """
 
 
 def walk_large():
-    """Point 3: the note about a film over 25 MB from outside the folder, its Ask Joybot, and Studio left before the note comes."""
+    """Point 3: the note about a film over 25 MB from outside the folder: after a question answered late, its Ask Joybot, one for several
+    films, and none once Studio is left, with the question open or before the note is due."""
     p = lm.start("large")
     make()
     names = ["TEST large %s.mp4" % x for x in ("one", "two", "three")]
@@ -363,28 +371,38 @@ def walk_large():
             j.adb("push", big(30 + i), "/sdcard/Download/" + x, timeout=180)
             sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file:///sdcard/Download/%s'" % x.replace(" ", "%20"))
         p.goal("add large films")
-        if not studio(p, "TEST large"):
+        # Studio is left by Home while it asks whether to transcribe the film
+        if not studio(p, "TEST asked"):
             return
-
-        # one: Studio asks first whether to transcribe it, and the person takes six seconds to answer
         hit = to_the_film(p, names[0])
         if not hit:
             return
         sh("logcat -b main -c")
         tap_xy(hit.cx, hit.cy)
         asked = until(lambda: find("Transcribe this video"), 25)
-        if asked:
+        sh("input keyevent 3")
+        said = lm.listen(9)
+        check(bool(asked), "large: Studio asks whether to transcribe the film")
+        check("large file" not in said and "Ask Joybot" not in sh("logcat -d -b main -s JoyBanner"), "large: left while it asks: no note comes (%s)" % said[:200])
+        lm.alive("Studio left while it asks")
+
+        # one: the person takes six seconds to answer, and wants no such question again
+        if not studio(p, "TEST large"):
+            return
+        hit = to_the_film(p, names[0])
+        if not hit:
+            return
+        sh("logcat -b main -c")
+        tap_xy(hit.cx, hit.cy)
+        if check(bool(until(lambda: find("Transcribe this video"), 25)), "large: it asks again in another project"):
             time.sleep(6)
             shot("the question about transcribing")
+            check("Ask Joybot" not in sh("logcat -d -b main -s JoyBanner"), "large: while the question is open the note waits")
             j.tap("Don't ask me again", wait=1)
             j.tap("Not now", exact=True, wait=0) or j.tap("OK", exact=True, wait=0)
-            said, _ = watch(12, None, "This is a large file", "the note after a slow answer")
-            # Known when this was written, and no part of what is checked here: the note comes up behind the question, and "Added" takes its place.
-            say("PASS" if "This is a large file" in said else "DOUBT", "large: answered after 6 s, the note can still be read (%s)" % said[:200])
-        else:
-            say("INFO", "large: no question about transcribing came")
+            said, _ = watch(14, None, "This is a large file", "the note after a slow answer")
+            check("This is a large file" in said, "large: answered after 6 s, the note can still be read (%s)" % said[:200])
         lm.alive("adding a large film")
-
         # two: no question any more
         hit = to_the_film(p, names[1])
         if not hit:
@@ -400,6 +418,19 @@ def walk_large():
             time.sleep(2)
             say("LOOK", "Joybot after Ask Joybot (%s)" % os.path.basename(shot("Joybot after Ask Joybot")))
         lm.alive("Ask Joybot")
+
+        # several at once: one note
+        if not studio(p, "TEST several") or not to_the_picker(p):
+            return
+        sh("logcat -b main -c")
+        st.pick(p, names)
+        came = until(lambda: "Ask Joybot" in sh("logcat -d -b main -s JoyBanner"), 40)
+        said = lm.listen(12)
+        notes = sh("logcat -d -b main -s JoyBanner").count("'Ask Joybot'")
+        check(came and notes == 1, "large: three films at once: one note (%d; %s)" % (notes, said[:200]))
+        got = len(st.project().get("timeline", {}).get("clips", []))
+        check(got >= 4, "large: and all three are in the film (%d clips)" % got)
+        lm.alive("three large films at once")
 
         # three: Studio is left within the 3.5 s before the note. A new project each time: a film is spoken of once a session.
         for k in range(3):

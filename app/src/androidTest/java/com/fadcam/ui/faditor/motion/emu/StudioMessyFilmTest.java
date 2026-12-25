@@ -180,7 +180,7 @@ public final class StudioMessyFilmTest {
         String one = pick(all), clip = film.get(film1);
         boolean forth = dice.nextBoolean();
         int way = forth ? 1 : -1;
-        switch (dice.nextInt(17)) {
+        switch (dice.nextInt(19)) {
             case 0: case 1: {                                                   // a cut in the middle of anything
                 seekInto(one);
                 hand.split(one);
@@ -249,6 +249,14 @@ public final class StudioMessyFilmTest {
                 if (forth) { hand.hide(it, null, !it.get(0).isPayloadHidden()); return "hide or show " + who(one); }
                 invoke(a, "moveItemToAdjacentLane", new Class<?>[]{TimedItem.class, boolean.class}, it.get(0), dice.nextBoolean());
                 return "one lane over " + who(one) + " from " + lane.getId();
+            }
+            case 16: case 17: {                                                 // another speed, the slider passing others on its way
+                List<String> can = new ArrayList<>(film);
+                for (Clip c : tl.getOverlayClips()) can.add(c.getId());
+                String id = pick(can);
+                float to = new float[]{0.25f, 0.5f, 1f, 1.35f, 2f, 4f, 10f}[dice.nextInt(7)];
+                StudioSpeedTest.speedNow(a, id, new float[]{0.7f, 1f, 3.3f, 8f, to});
+                return "speed " + to + "x " + who(id);
             }
             default: {
                 Set<String> set = new LinkedHashSet<>(Arrays.asList(one, pick(items)));
@@ -461,7 +469,9 @@ public final class StudioMessyFilmTest {
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id));
     }
 
-    private TimelineAccess.Host hand() {
+    private TimelineAccess.Host hand() { return hand(a); }
+
+    static TimelineAccess.Host hand(FaditorEditorActivity a) {
         try {
             Method m = FaditorEditorActivity.class.getDeclaredMethod("timelineReader");
             m.setAccessible(true);

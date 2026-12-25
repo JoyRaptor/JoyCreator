@@ -40,7 +40,7 @@ public final class EditBracket {
     public static final class Timing {
         /** Clip id: its start on the timeline. Insertion order is the timeline's order. */
         final Map<String, Long> starts = new LinkedHashMap<>();
-        /** Clip id: span on the timeline, in, out, speed (float bits). */
+        /** Clip id: span on the timeline, in, out, speed (float bits), loop before the footage, the footage's length. */
         final Map<String, long[]> clips = new LinkedHashMap<>();
         final Map<String, List<long[]>> cuts = new LinkedHashMap<>();
         final Map<String, List<long[]>> marks = new LinkedHashMap<>();
@@ -63,7 +63,8 @@ public final class EditBracket {
                 Clip c = tl.getClip(i);
                 t.starts.put(c.getId(), tl.getClipStartMs(i));
                 t.clips.put(c.getId(), new long[]{tl.getClipSpanMs(i), c.getInPointMs(), c.getOutPointMs(),
-                        Float.floatToIntBits(c.getSpeedMultiplier())});
+                        Float.floatToIntBits(c.getSpeedMultiplier()), c.hasLoopExtension() ? c.getLoopBeforeMs() : 0L,
+                        c.getTrimmedDurationMs()});
                 t.cuts.put(c.getId(), copy(c.getRemovedSpans()));
                 t.marks.put(c.getId(), copy(c.getSilenceCandidates()));
             }
@@ -79,7 +80,8 @@ public final class EditBracket {
                 t.layerStarts.put("s:" + s.getId(), s.getStartMs());
             }
             for (Clip c : tl.getOverlayClips()) t.layerStarts.put("p:" + c.getId(), c.getOverlayStartMs());
-            for (AudioClip a : tl.getAudioClips()) t.layerStarts.put("a:" + a.getId(), a.getOffsetMs());
+            // A sound whose stitch is open keeps its own time: nothing the film does is wrong for it.
+            for (AudioClip a : tl.getAudioClips()) if (!a.isFreeOfFilm()) t.layerStarts.put("a:" + a.getId(), a.getOffsetMs());
             for (AdjustmentLayer l : tl.getAdjustmentLayers()) t.layerStarts.put("l:" + l.getId(), l.getStartMs());
             for (WaveformOverlayInstance w : tl.getWaveformOverlays()) {
                 // An attached visualiser re-derives its window from its clip; it is not rippled, so not judged here.
@@ -179,7 +181,10 @@ public final class EditBracket {
         if (host == null) return was;                       // before every clip: nothing before it moved
         Long now = after.starts.get(host);
         if (now == null) return null;                       // its clip went
-        return was + (now - hostStart);
+        long[] c = before.clips.get(host), d = after.clips.get(host);
+        long in = was - hostStart;
+        if (c != null && d != null && c[3] != d[3]) in = SpeedSpan.sameMoment(in, c[4], c[5], d[5]);
+        return now + in;
     }
 
     /** An undo step derived from two timings: the changed clips' trims, speed, cuts and silence marks, by clip id. */

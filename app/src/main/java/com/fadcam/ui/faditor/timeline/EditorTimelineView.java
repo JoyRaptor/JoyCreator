@@ -2080,6 +2080,8 @@ public class EditorTimelineView extends View {
         default void onSoundOnlyPlayheadScrubbed(long timelineMs) {}
         void onPlayheadDragFinished();
         void onSegmentReordered(int fromIndex, int toIndex);
+        /** The next {@link #onSegmentReordered} is part of the same step as the last (the Reorder window's Done). */
+        default void onNextMoveJoins() {}
         void onReorderModeChanged(boolean entering);
 
         /**
@@ -8389,10 +8391,13 @@ if (sd.clip.hasVolumeKeyframes()) {
             List<Integer> current = new ArrayList<>();
             for (int i = 0; i < desired.size(); i++) current.add(i);
 
+            boolean first = true;
             for (int targetPos = 0; targetPos < desired.size(); targetPos++) {
                 int wantIdx = desired.get(targetPos);
                 int currentPos = current.indexOf(wantIdx);
                 if (currentPos != targetPos) {
+                    if (!first) listener.onNextMoveJoins();
+                    first = false;
                     listener.onSegmentReordered(currentPos, targetPos);
                     // Reflect the move in our tracking list
                     int moved = current.remove(currentPos);

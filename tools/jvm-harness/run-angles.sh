@@ -16,7 +16,8 @@ CP="$CP$(find "$HOME/.gradle/caches/modules-2" -name 'gson-2*.jar' 2>/dev/null |
 OUT=tools/jvm-harness/out-angles.$$
 trap 'rm -rf "tools/jvm-harness/out-angles.$$"' EXIT
 rm -rf "$OUT"; mkdir -p "$OUT/c" "$OUT/f/cc/joycreator/angles"
-unzip -p app/libs/ffmpeg-kit-full-6.0-2.LTS.aar classes.jar > "$OUT/ffmpeg.jar"
+# jar comes with javac; unzip is not on every machine
+(cd "$OUT" && jar xf ../../../app/libs/ffmpeg-kit-full-6.0-2.LTS.aar classes.jar && mv classes.jar ffmpeg.jar) || { echo "no classes.jar out of the ffmpeg library"; exit 1; }
 CP="$CP;$OUT/ffmpeg.jar"
 SRC='tools/jvm-harness/stubs-clipwarp;tools/jvm-harness/stubs;app/src/main/java;studiokit/src/main/java'
 { echo "-nowarn"; echo "-encoding UTF-8"; printf -- '-cp "%s"\n' "$CP"; printf -- '-sourcepath "%s"\n' "$SRC"; } > "$OUT/args"

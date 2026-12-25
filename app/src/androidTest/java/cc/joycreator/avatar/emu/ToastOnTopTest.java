@@ -84,6 +84,17 @@ public class ToastOnTopTest extends EdgeChecks {
         check(inScreen(), "(1) and it is part of the screen itself, as ever");
         shot("1-nothing-open");
         gone("(1)");
+        PopupWindow probe = ui(() -> {                                      // as KeyboardLift does, to measure the keyboard
+            PopupWindow p = new PopupWindow(new View(a), 0, ViewGroup.LayoutParams.MATCH_PARENT);
+            p.setFocusable(false);
+            p.showAtLocation(a.getWindow().getDecorView(), Gravity.NO_GRAVITY, 0, 0);
+            return p;
+        });
+        Emu.sleep(300);
+        say("Only a probe is open");
+        check(until(3000, () -> up("Only a probe is open") != null) && inScreen(), "(1) a pop-up of no width covers nothing");
+        ui(() -> { probe.dismiss(); return null; });
+        gone("(1)");
     }
 
     private void slideCode() throws Exception {

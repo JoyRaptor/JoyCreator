@@ -166,7 +166,7 @@ public class BitsOnPhoneTest extends CameraRoomCase {
         float x = rig.w / 2f, y = rig.h / 2f;
         Runnable tap = () -> {
             for (int i = 0; i < 3; i++) down(x, y);
-        }, swipe = () -> HoverRig.quickDrag(x, rig.h * 0.7f, x, rig.h * 0.3f), hold = () -> HoverRig.drag(x, y, x, y, 1500);
+        }, swipe = () -> flick(x, rig.h * 0.7f, rig.h * 0.3f), hold = () -> HoverRig.drag(x, y, x, y, 1500);
         try {
             black();
             sleep(4000);            // its word has gone
@@ -208,6 +208,19 @@ public class BitsOnPhoneTest extends CameraRoomCase {
             e.recycle();
             SystemClock.sleep(50);
         }
+    }
+
+    /** A swipe that is still moving as the finger leaves. HoverRig's rests 40 ms first, which Android reads as no speed at all. */
+    private static void flick(float x, float from, float to) {
+        long t = SystemClock.uptimeMillis() - 100;
+        for (int i = 0; i <= 10; i++) {
+            MotionEvent e = MotionEvent.obtain(t, t + i * 10, i == 0 ? MotionEvent.ACTION_DOWN : i == 10 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE,
+                    x, from + (to - from) * i / 10f, 0);
+            e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            InstrumentationRegistry.getInstrumentation().getUiAutomation().injectInputEvent(e, false);
+            e.recycle();
+        }
+        sleep(600);
     }
 
     private void ways(boolean on) {

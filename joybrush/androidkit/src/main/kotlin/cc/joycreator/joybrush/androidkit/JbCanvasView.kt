@@ -2392,8 +2392,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private var redrawn: StrokeLuck? = null
     private var roughStep: cc.joycreator.joybrush.core.paint.UndoLog.Step<Int>? = null   // GL thread
     private var quietHistory = false   // GL thread
+    /** The stroke being started is a held shape's quick line ([ShapeDraft]): the plain round [brush], never a line item. */
+    private var draftStroke = false
 
-    private val shapeHold = cc.joycreator.joybrush.androidkit.input.ShapeHold(object : cc.joycreator.joybrush.androidkit.input.ShapeHold.Page {
+    private val shapePage = object : cc.joycreator.joybrush.androidkit.input.ShapeHold.Page {
         override fun later(ms: Long, run: Runnable) { postDelayed(run, ms) }
         override fun callOff(run: Runnable) { removeCallbacks(run) }
         override fun asOne(work: () -> Unit) = glTogether(work)
@@ -2403,6 +2405,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             finishStroke()
             // A watercolour line still drying is in the history only once it has dried.
             onGl { engine.settleWatercolourFade(); roughStep = engine.undo.peekUndo(); if (!engine.takeBackNewest()) roughStep = null }
+        }
+        // On a mask the plain line would paint the mask, which realistic paint never does.
+        override val heavy get() = !editingMask && cc.joycreator.joybrush.androidkit.input.ShapeDraft.heavy(preset)
+        override fun drawDraft(samples: List<PenSample>, drawn: () -> Unit) {
+            val own = brush
+            val plain = preset?.let { cc.joycreator.joybrush.androidkit.input.ShapeDraft.of(it, samples) } ?: return draw(samples, drawn)
+            brush = plain; draftStroke = true
+            try { draw(samples, drawn) } finally { brush = own; draftStroke = false }
         }
         override fun draw(samples: List<PenSample>, drawn: () -> Unit) {
             asShape {
@@ -2432,7 +2442,22 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             }
             onStrokeEnded?.invoke()
         }
-    })
+    }
+    private val shapeHold = cc.joycreator.joybrush.androidkit.input.ShapeHold(shapePage)
+
+    /**
+     * Bench (JB-2.11c): a shape kept after it went through [moves], drawn on the way as [quick] says, with [seed] for its
+     * chances: the page then holds the same stroke however it got there, or the quick line changed what stays.
+     */
+    fun benchShape(moves: List<List<PenSample>>, last: List<PenSample>, quick: Boolean, seed: Long, done: () -> Unit) {
+        val had = luck
+        luck = StrokeLuck(seed, null).apply { mediaAt = 1_000_000L }
+        fun step(i: Int) {
+            if (i < moves.size) { if (quick) shapePage.drawDraft(moves[i]) { step(i + 1) } else shapePage.draw(moves[i]) { step(i + 1) } }
+            else shapePage.draw(last) { shapePage.keepShape(); luck = had; onGl { post(done) } }
+        }
+        step(0)
+    }
 
     private fun asShape(work: () -> Unit) {
         val was = redrawn; val exact = exactStroke; val clip = clipDownDoc
@@ -3278,7 +3303,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         showForPaint()
         if (redrawn == null) onBeforeStroke?.invoke()
         val b = brush
-        var p = preset
+        var p = if (draftStroke) null else preset
         // New whole-stroke contracts need the recorded lift owner. Historical unmarked
         // recipes keep their existing native dispatch; a line section/version alone is not opt-in.
         val modernStamp = p?.let { brush ->
@@ -3404,7 +3429,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             frozeForLiquify = true
         }
         var lineFrozen: FrozenBrushResult? = null
-        if (!maskStroke && watercolourPreviewSeed == null && !frozeForLiquify) {
+        if (!maskStroke && watercolourPreviewSeed == null && !frozeForLiquify && !draftStroke) {
             val holdsItems = lineSnapshot.holdsItemsOnLayer(activeLayer)
             if (editableLines || holdsItems) {
                 if (holdsItems) LineAdmission.slabRefusal(p, tileBoardId != null)?.let { why ->

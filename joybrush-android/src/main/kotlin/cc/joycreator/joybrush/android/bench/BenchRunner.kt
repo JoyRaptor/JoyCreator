@@ -438,7 +438,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             movePlacesBench = MovePlacesBench(canvas, screen, onDone).also { it.start() }
             return
         }
-        if ("shape" in spec.cases || "shapefilm" in spec.cases) { shapeHoldBench = ShapeHoldBench(canvas, "shapefilm" in spec.cases, onDone).also { it.start() }; return }
+        if ("shape" in spec.cases || "shapefilm" in spec.cases || "shapesame" in spec.cases) { shapeHoldBench = ShapeHoldBench(canvas, "shapefilm" in spec.cases, "shapesame" in spec.cases, onDone).also { it.start() }; return }
         if ("penbuttons" in spec.cases) {
             val screen = penScreen
             if (screen == null) { Log.i(TAG, "penbuttons TOTAL failed=no screen"); onDone(); return }

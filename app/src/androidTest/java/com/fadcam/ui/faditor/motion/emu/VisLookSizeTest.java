@@ -83,7 +83,7 @@ public class VisLookSizeTest {
     }
 
     /** Every look of the twenty-look film, at the size and the moment that film draws it, against 720 lines. */
-    @Test public void noLookGoesDarkInASmallPicture() throws Exception {
+    @Test public void aSmallPictureHasTheLooksLight() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
         File tone = new File(app.getCacheDir(), "look-size-long.wav");
         MotionOrderParityTest.tone(tone, 25);
@@ -119,7 +119,7 @@ public class VisLookSizeTest {
             }
             String line = String.format(Locale.US, "%s: light %.2f at 216 lines, %.2f at 720", look, light[0], light[1]);
             MotionEmu.log("DARK " + line);
-            if (light[1] > 1 && light[0] < light[1] / 2) wrong.add(line);
+            if (light[1] > 0.5 && Math.abs(light[0] - light[1]) > light[1] / 4) wrong.add(line);
         }
         assertTrue(wrong.toString(), wrong.isEmpty());
     }

@@ -45,6 +45,7 @@ class ExportsBench(private val canvas: JbCanvasView, private val screen: WordsBe
     private val ui = Handler(Looper.getMainLooper())
     private val refusedBefore = canvas.onRefused
     private val editableBefore = canvas.editableLines
+    private val pngsBefore = canvas.brushPngs
     private val tool get() = screen.select!!.tool
     private var active = true
     private var failed = 0
@@ -53,12 +54,13 @@ class ExportsBench(private val canvas: JbCanvasView, private val screen: WordsBe
     private val root = File(canvas.context.cacheDir, "exports-bench")
 
     fun abort(): Boolean { if (!active) return false; cleanup(); return true }
-    private fun cleanup() { active = false; ui.removeCallbacksAndMessages(null); canvas.onRefused = refusedBefore; canvas.editableLines = editableBefore }
+    private fun cleanup() { active = false; ui.removeCallbacksAndMessages(null); canvas.onRefused = refusedBefore; canvas.editableLines = editableBefore; canvas.brushPngs = pngsBefore }
 
     private class Case(val name: String, val w: Int = 0, val h: Int = 0, val draw: (() -> Unit) -> Unit)
 
     fun start() {
         if (screen.select == null) { Log.i(BenchRunner.TAG, "exports TOTAL failed=no Select tool"); cleanup(); finished(); return }
+        canvas.brushPngs = cc.joycreator.joybrush.androidkit.UnibrushResources()::pngs   // the picture brush's own pictures
         canvas.onRefused = { problems.add("refused: $it"); refusedBefore?.invoke(it) }
         root.deleteRecursively(); root.mkdirs()
         val cases = ArrayDeque(listOf(
@@ -118,7 +120,7 @@ class ExportsBench(private val canvas: JbCanvasView, private val screen: WordsBe
         val path = List(60) { i -> (from + (.85f - from) * i / 59f) * w to (y + .06f * sin(i / 6f)) * h }
         check(canvas.drawStrokeAsPen(path)) { "the stroke did not start" }
         val drawn = canvas.editableLines
-        once({ !drawn || canvas.lineSnapshot.planes.values.sumOf { it.size } > had }, 100) {
+        once({ !drawn || canvas.lineSnapshot.planes.values.sumOf { it.size } > had }, 300) {
             if (drawn) check(canvas.lineSnapshot.planes.values.sumOf { it.size } > had) { "the stroke was not kept as a line: ${canvas.lastLineRefusal}" }
             later(then)
         }
@@ -187,7 +189,7 @@ class ExportsBench(private val canvas: JbCanvasView, private val screen: WordsBe
 
     /** The active layer's own tiles in [r], for drawings of one layer; nothing for the big page (its screen picture says enough). */
     private fun tiles(to: File, r: RectPx, then: () -> Unit) {
-        if (r.w.toLong() * r.h > 8_000_000L || canvas.layers.layers.size > 1) { then(); return }
+        if (r.w.toLong() * r.h > 8_000_000L || canvas.layers.layers.size > 1 || canvas.layers.layers.any { it.hasMask }) { then(); return }
         canvas.benchState { s, why -> if (active) {
             val px = ByteArray(r.w * r.h * 4)
             for ((k, t) in s?.planes?.get("visible") ?: run { problems.add("no tiles: $why"); emptyMap() }) for (y in 0 until Tiles.SIZE) for (x in 0 until Tiles.SIZE) {

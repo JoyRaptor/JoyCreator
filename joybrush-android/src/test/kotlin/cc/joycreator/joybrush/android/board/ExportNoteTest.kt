@@ -20,18 +20,18 @@ class ExportNoteTest {
     private val place = Uri.parse("content://files/document/cat.png")
     private val removed = ArrayList<Uri>()
     private fun closed() { ExportNote.RUN = "the next one" }
-    private fun left(size: Long?, goes: Boolean = true) = note.leftOver({ size }) { removed += it; goes }
+    private fun left(size: Long?, goes: Boolean = true) = note.leftOver({ size }, { "Cat.png" }) { removed += it; goes }
     @After fun back() { ExportNote.RUN = run }
 
     @Test fun nothingIsSaidWhileTheAppIsStillOpenOrWhenItFinished() {
-        note.begin(place, "Cat.png")
+        note.begin(place)
         assertEquals(emptyList<String>(), left(0))
         note.end(place); closed()
         assertEquals(emptyList<String>(), left(0)); assertTrue(removed.isEmpty())
     }
 
     @Test fun anEmptyOrCutOffFileIsRemovedAndSaidOnce() {
-        note.begin(place, "Cat.png"); closed()
+        note.begin(place); closed()
         val said = left(0).single()
         assertTrue(said, said.startsWith("\"Cat.png\" wasn't finished") && "cut-off file was removed" in said && "drawing is safe" in said)
         assertEquals(listOf(place), removed)
@@ -39,29 +39,29 @@ class ExportNoteTest {
     }
 
     @Test fun oneShorterThanItShouldBeIsCutOffAndOneThatIsAllThereStays() {
-        note.begin(place, "Cat.png"); note.writing(place, 900); closed()
+        note.begin(place); note.writing(place, 900); closed()
         assertTrue("removed" in left(400).single())
         removed.clear(); ExportNote.RUN = run
-        note.begin(place, "Cat.png"); note.writing(place, 900); closed()
+        note.begin(place); note.writing(place, 900); closed()
         assertEquals("it had arrived", emptyList<String>(), left(900)); assertTrue(removed.isEmpty())
     }
 
     @Test fun aFileThatWasThereBeforeAndNotYetWrittenOverIsLeftAlone() {
-        note.begin(place, "Cat.png"); closed()
+        note.begin(place); closed()
         val said = left(5000).single()
         assertFalse(said, "removed" in said || "delete" in said); assertTrue(removed.isEmpty())
     }
 
     @Test fun oneThatWillNotGoOrCannotBeSeenIsLeftToThePerson() {
-        note.begin(place, "Cat.png"); note.writing(place, 900); closed()
+        note.begin(place); note.writing(place, 900); closed()
         assertTrue("delete it" in left(10, goes = false).single())
-        ExportNote.RUN = run; note.begin(place, "Cat.png"); closed()
+        ExportNote.RUN = run; note.begin(place); closed()
         assertTrue("delete it" in left(null).single())
     }
 
     @Test fun aHalfMadeFolderGoesAndTheFolderItIsInStays() {
         val tree = Uri.parse("content://files/tree/Pictures"); val made = Uri.parse("content://files/tree/Pictures/document/Walk%20export")
-        note.begin(tree, "Your export"); note.folder(tree, made); closed()
+        note.begin(tree); note.folder(tree, made); closed()
         assertTrue("half-made folder was removed" in left(null).single())
         assertEquals(listOf(made), removed)
     }

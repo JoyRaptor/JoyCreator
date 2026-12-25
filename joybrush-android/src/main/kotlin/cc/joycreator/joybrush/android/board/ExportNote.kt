@@ -22,11 +22,11 @@ class ExportNote(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("joybrush_exports_in_hand", Context.MODE_PRIVATE)
     private val resolver: ContentResolver = context.applicationContext.contentResolver
 
-    /** [uri] is being exported; [named] when the place can't be asked its name. */
-    fun begin(uri: Uri, named: String? = null) {
+    /** [uri] is being exported. Asked nothing of the place itself, which may be slow: this is written before anything else. */
+    fun begin(uri: Uri) {
         if (uri.scheme == ContentResolver.SCHEME_CONTENT)   // so the file can still be reached after a restart
             runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
-        change { it.put(JSONObject().put("uri", uri.toString()).put("name", nameOf(uri) ?: named ?: "").put("run", RUN)) }
+        change { it.put(JSONObject().put("uri", uri.toString()).put("run", RUN)) }
     }
 
     /** The first of [length] bytes is about to go to [uri]: from now on what was there before is gone. */
@@ -43,13 +43,13 @@ class ExportNote(context: Context) {
     }
 
     /** What an earlier run of the app left half done, cleaned up: one sentence for each. Asked once, it is forgotten. */
-    fun leftOver(sizeOf: (Uri) -> Long? = ::size, remove: (Uri) -> Boolean = ::remove): List<String> {
+    fun leftOver(sizeOf: (Uri) -> Long? = ::size, nameOf: (Uri) -> String? = ::name, remove: (Uri) -> Boolean = ::remove): List<String> {
         val said = ArrayList<String>()
         val old = ArrayList<JSONObject>()
         read().let { all -> for (i in 0 until all.length()) all.getJSONObject(i).let { if (it.optString("run") != RUN) old += it } }
         for (note in old) {
             val uri = Uri.parse(note.getString("uri"))
-            val name = note.optString("name").ifBlank { "Your export" }.let { if (it == "Your export") it else "\"$it\"" }
+            val name = nameOf(uri)?.takeIf { it.isNotBlank() }?.let { "\"$it\"" } ?: "Your export"
             val again = "Your drawing is safe, so export it again whenever you like."
             val closed = "$name wasn't finished, because JoyBrush was closed while it was being exported."
             val folder = note.optString("folder").takeIf { it.isNotEmpty() }?.let(Uri::parse)
@@ -76,7 +76,7 @@ class ExportNote(context: Context) {
     private fun size(uri: Uri): Long? = sizeOf(resolver, uri)
     private fun remove(uri: Uri): Boolean = runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
 
-    private fun nameOf(uri: Uri): String? = when {
+    private fun name(uri: Uri): String? = when {
         uri.scheme == ContentResolver.SCHEME_FILE -> uri.lastPathSegment
         DocumentsContract.isTreeUri(uri) -> null
         else -> runCatching { resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()
@@ -94,6 +94,10 @@ class ExportNote(context: Context) {
         private val LOCK = Any()
         /** This run of the app; a note with another one is from a run that ended without finishing. */
         internal var RUN: String = UUID.randomUUID().toString()
+
+        /** The empty file at [uri] taken away; a file with anything in it is left alone. */
+        fun removeEmpty(resolver: ContentResolver, uri: Uri): Boolean =
+            isEmpty(resolver, uri) && runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
 
         /** Whether the file at [uri] is the empty one the save screen made: never one the person already had there. */
         fun isEmpty(resolver: ContentResolver, uri: Uri): Boolean = sizeOf(resolver, uri) == 0L

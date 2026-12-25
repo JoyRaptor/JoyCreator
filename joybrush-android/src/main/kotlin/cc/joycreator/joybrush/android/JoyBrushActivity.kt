@@ -4125,8 +4125,15 @@ open class JoyBrushActivity : Activity() {
         else -> null
     }
 
+    /** The app was closed while the save screen was up: what was to be exported is gone, and so must the empty file be. */
+    private fun interruptedExport(uri: Uri) {
+        toast("That export was interrupted; choose the board again")
+        if (uri.scheme == "content" && !android.provider.DocumentsContract.isTreeUri(uri))
+            fileIo.execute { cc.joycreator.joybrush.android.board.ExportNote.removeEmpty(contentResolver, uri) }
+    }
+
     private fun requestExport(dest: SaveDest) {
-        chosenPlace(dest)?.let { place -> fileIo.execute { exportNote.begin(place, "Your export") } }
+        chosenPlace(dest)?.let(exportNote::begin)   // at once, not behind the save that leaving for the save screen started
         exportsOwed++
         backWatch.sync()
         saves.request(SaveReason.EXPLICIT, dest)
@@ -5314,11 +5321,11 @@ open class JoyBrushActivity : Activity() {
         if (requestCode == REQUEST_SAVE_COPY) saveCopyTo(uri)
         if (requestCode == REQUEST_REFERENCE) pinReference(uri)
         if (requestCode == REQUEST_EXPORT_PNG) {
-            if (pngTarget == null) toast("That export was interrupted; choose the board again")
+            if (pngTarget == null) interruptedExport(uri)
             else requestExport(SaveDest.Png(uri, pngTarget))
         }
         if(requestCode == REQUEST_BOARD_EXPORT) {
-            if(boardTarget == null) toast("That export was interrupted; choose the board again")
+            if(boardTarget == null) interruptedExport(uri)
             else { toast("Preparing board export…"); requestExport(SaveDest.BoardExport(uri,boardTarget)) }
         }
     }

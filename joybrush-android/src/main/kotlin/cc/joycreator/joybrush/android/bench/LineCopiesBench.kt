@@ -28,6 +28,7 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
     private val refusedBefore = canvas.onRefused
     private val noticeBefore = canvas.onNotice
     private val editableBefore = canvas.editableLines
+    private val pngsBefore = canvas.brushPngs
     private val linesBefore = LineSelectionClipboard.preserveForBench()
     private var active = true
     private var failed = 0
@@ -39,11 +40,12 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
     fun abort(): Boolean { if (!active) return false; cleanup(); return true }
     private fun cleanup() {
         active = false; ui.removeCallbacksAndMessages(null)
-        canvas.onRefused = refusedBefore; canvas.onNotice = noticeBefore; canvas.editableLines = editableBefore; linesBefore()
+        canvas.onRefused = refusedBefore; canvas.onNotice = noticeBefore; canvas.editableLines = editableBefore; canvas.brushPngs = pngsBefore; linesBefore()
     }
 
     fun start() {
         if (screen.select == null) { Log.i(BenchRunner.TAG, "copies TOTAL failed=no Select tool"); cleanup(); finished(); return }
+        canvas.brushPngs = cc.joycreator.joybrush.androidkit.UnibrushResources()::pngs   // the picture brush's own pictures
         canvas.onRefused = { heard += it; refusedBefore?.invoke(it) }
         canvas.onNotice = { heard += it; noticeBefore?.invoke(it) }
         val steps = ArrayDeque<Pair<String, (() -> Unit) -> Unit>>(listOf(

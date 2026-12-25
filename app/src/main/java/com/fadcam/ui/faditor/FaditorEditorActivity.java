@@ -57190,17 +57190,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
 
         // Waveform in the background.
-        new com.fadcam.ui.faditor.util.AudioExtractor(this).generateWaveform(audioUri,
-                new com.fadcam.ui.faditor.util.AudioExtractor.WaveformCallback() {
-                    @Override
-                    public void onWaveformReady(@NonNull int[] waveform) {
-                        ac.setWaveform(waveform);
-                        editorTimeline.invalidate();
-                    }
-
-                    @Override
-                    public void onError(@NonNull Exception error) { }
-                });
+        cc.joycreator.sound.SoundShape.of(this, audioUri, waveform -> {
+            ac.setWaveform(waveform);
+            editorTimeline.invalidate();
+        });
 
         prepareAudioPlayer();
         updateAudioToolUI();

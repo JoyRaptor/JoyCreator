@@ -60,7 +60,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
     private ImageButton settingsButton; // For playback speed
     private TextView quickSpeedOverlay;
     private SharedPreferencesManager spm;
-    private com.fadcam.ui.custom.AudioWaveformView audioWaveformView;
+    private cc.joycreator.sound.SoundBar audioWaveformView;
     private android.net.Uri currentVideoUri;
     private com.google.android.material.slider.Slider timeSlider;
     // Cached duration for fragmented MP4s where player.getDuration() returns TIME_UNSET
@@ -1051,7 +1051,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                             spm.setAudioWaveformEnabled(state);
 
                             // Update waveform visibility immediately
-                            com.fadcam.ui.custom.AudioWaveformView waveformView =
+                            cc.joycreator.sound.SoundBar waveformView =
                                 playerView.findViewById(R.id.audio_waveform);
                             if (waveformView != null) {
                                 waveformView.setVisibility(
@@ -3350,7 +3350,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
         // Clean up waveform analysis
         if (audioWaveformView != null) {
-            audioWaveformView.cleanup();
+            audioWaveformView.close();
             audioWaveformView = null;
         }
 
@@ -3424,7 +3424,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
             }
 
             // Set initial waveform visibility based on user preference
-            com.fadcam.ui.custom.AudioWaveformView waveformView =
+            cc.joycreator.sound.SoundBar waveformView =
                 playerView.findViewById(R.id.audio_waveform);
             if (waveformView != null) {
                 boolean enabled = spm != null
@@ -3440,7 +3440,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                         "Starting real audio analysis for URI: " + currentUri +
                         " (scheme=" + currentUri.getScheme() + ")"
                     );
-                    waveformView.analyzeAudioFromVideo(currentUri);
+                    waveformView.show(currentUri);
                 } else {
                     FLog.w(TAG, "No current video URI for waveform analysis");
                 }
@@ -3501,7 +3501,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
             boolean enabled = spm != null ? spm.isAudioWaveformEnabled() : true;
             if (!enabled) return;
 
-            com.fadcam.ui.custom.AudioWaveformView waveformView =
+            cc.joycreator.sound.SoundBar waveformView =
                 playerView.findViewById(R.id.audio_waveform);
             if (
                 waveformView != null &&

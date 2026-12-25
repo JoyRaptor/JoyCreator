@@ -463,7 +463,6 @@ public class EditorTimelineView extends View {
     // Per-source audio waveforms drawn along the bottom of video segments
     private final Map<Integer, int[]> sourceWaveforms = new HashMap<>();
     private final Set<Integer> waveformsLoading = new HashSet<>();
-    private com.fadcam.ui.faditor.util.AudioExtractor waveformExtractor;
     private final Paint segmentWavePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     // Transcript text drawn below each segment (pinned to word timestamps)
@@ -5729,7 +5728,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         // own recordings): with a wrong duration the meter read the wrong moment of the file, or
         // past "the end" and so silence, and the master meter sat still while the tape moved.
         // sourceDurMs is kept in the signature for callers; it no longer decides the index.
-        int i = (int) (sourceMs / com.fadcam.ui.faditor.util.AudioExtractor.WAVEFORM_WINDOW_MS);
+        int i = (int) (sourceMs / cc.joycreator.sound.SoundShape.STEP_MS);
         if (i >= wave.length) return 0f;
         return Math.max(0f, Math.min(1f, wave[i] / 255f));
     }
@@ -5782,11 +5781,11 @@ if (sd.clip.hasVolumeKeyframes()) {
         for (int j = jStart; j < jEnd; j++) {
             float fracInTrim = j / (float) barCount;
             long sourceMs = sd.inPointMs + (long) (fracInTrim * sd.trimmedMs);
-            // Map by the waveform's fixed time-per-bin (each value = WAVEFORM_WINDOW_MS
+            // Map by the waveform's fixed time-per-bin (each value = SoundShape.STEP_MS
             // of audio from t=0). This stays aligned even when the file's reported
             // duration is wrong (fragmented MP4), which previously skewed the wave.
             int si = (int) (sourceMs / (float)
-                    com.fadcam.ui.faditor.util.AudioExtractor.WAVEFORM_WINDOW_MS);
+                    cc.joycreator.sound.SoundShape.STEP_MS);
             si = Math.max(0, Math.min(si, wave.length - 1));
             float amp = wave[si] / 255f;
             float barH = Math.max(1f * density, amp * bandH);
@@ -5799,29 +5798,17 @@ if (sd.clip.hasVolumeKeyframes()) {
     private void loadSourceWaveform(int key, Uri sourceUri) {
         if (waveformsLoading.contains(key)) return;
         waveformsLoading.add(key);
-        if (waveformExtractor == null) {
-            waveformExtractor = new com.fadcam.ui.faditor.util.AudioExtractor(getContext());
-        }
-        waveformExtractor.generateWaveform(sourceUri,
-                new com.fadcam.ui.faditor.util.AudioExtractor.WaveformCallback() {
-                    @Override
-                    public void onWaveformReady(@NonNull int[] waveform) {
-                        post(() -> {
-                            sourceWaveforms.put(key, waveform);
-                            waveformsLoading.remove(key);
-                            invalidate();
-                        });
-                    }
+        cc.joycreator.sound.SoundShape.of(getContext(), sourceUri, new cc.joycreator.sound.SoundShape.Heard() {
+            @Override public void ready(@NonNull int[] steps) {
+                sourceWaveforms.put(key, steps);
+                waveformsLoading.remove(key);
+                invalidate();
+            }
 
-                    @Override
-                    public void onError(@NonNull Exception error) {
-                        post(() -> {
-                            // Cache empty so we don't retry every frame (e.g. muted video)
-                            sourceWaveforms.put(key, new int[0]);
-                            waveformsLoading.remove(key);
-                        });
-                    }
-                });
+            @Override public void failed(@NonNull Exception why) {
+                ready(new int[0]);               // kept too, so it is not asked for again with every picture
+            }
+        });
     }
 
     // ── STU-8c: frames by deep zoom ─────────────────────────────

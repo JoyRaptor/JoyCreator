@@ -94,6 +94,8 @@ final class CaptureScreen {
                     state = s;
                     break;
                 }
+                case Constants.BROADCAST_ON_SCREEN_RECORDING_MUTE_CHANGED:
+                    break;
                 default:
                     return;
             }
@@ -118,6 +120,7 @@ final class CaptureScreen {
         f.addAction(Constants.BROADCAST_ON_SCREEN_RECORDING_PAUSED);
         f.addAction(Constants.BROADCAST_ON_SCREEN_RECORDING_RESUMED);
         f.addAction(Constants.BROADCAST_ON_SCREEN_RECORDING_STATE_CALLBACK);
+        f.addAction(Constants.BROADCAST_ON_SCREEN_RECORDING_MUTE_CHANGED);
         LocalBroadcastManager.getInstance(c).registerReceiver(receiver, f);
         registered = true;
     }
@@ -184,6 +187,17 @@ final class CaptureScreen {
         if (resultCode != Activity.RESULT_OK || data == null) return;
         new MediaProjectionHelper(c).startScreenRecording(Activity.RESULT_OK, data, forceNoAudio);
     }
+
+    /** The take has sound that can be muted. */
+    boolean hears(@NonNull Context c) {
+        return !Constants.AUDIO_SOURCE_NONE.equals(SharedPreferencesManager.getInstance(c).getScreenRecordingAudioSource())
+                && ContextCompat.checkSelfPermission(c, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    boolean muted(@NonNull Context c) { return SharedPreferencesManager.getInstance(c).isScreenRecordingMuted(); }
+
+    /** For the rest of this take, or until it is pressed again. */
+    void mute(@NonNull Context c, boolean on) { new MediaProjectionHelper(c).setScreenRecordingMuted(on); }
 
     void stop(@NonNull Context c) { new MediaProjectionHelper(c).stopScreenRecording(); }
 

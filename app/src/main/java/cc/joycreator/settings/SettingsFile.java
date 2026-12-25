@@ -66,7 +66,7 @@ public final class SettingsFile {
             Constants.PREF_RECORDING_ACCUMULATED_PAUSED_DURATION, Constants.PREF_OPENED_VIDEO_URIS,
             SharedPreferencesManager.PREF_STORAGE_MODE, SharedPreferencesManager.PREF_CUSTOM_STORAGE_URI,
             SharedPreferencesManager.PREF_BATTERY_MAH, "fadex_notification_history"));
-    private static final String[] PHONES_OWN_KINDS = {"applock", "remote_", "video_pos_"};
+    private static final String[] PHONES_OWN_KINDS = {"applock", "remote_", "update_last_", "video_pos_"};
 
     /** Every store's choices, by store and name. */
     private final Map<String, Map<String, Object>> sets = new LinkedHashMap<>();

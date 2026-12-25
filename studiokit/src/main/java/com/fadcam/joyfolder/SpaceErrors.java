@@ -45,8 +45,8 @@ public final class SpaceErrors {
     private static String ownWords(Throwable t) {
         String m = t == null ? null : t.getMessage();
         if (m == null || m.trim().isEmpty()) return "an unknown problem";
-        // the sending app closed its end: "Remote side detected error: ...", "Remote side is detached"
-        if (m.contains("Remote side")) return "the app it came from stopped part way. Share it again";
+        // the sending app closed its end: "Remote error: ...", "Remote side is dead"
+        if (m.contains("Remote side") || m.contains("Remote error")) return "the app it came from stopped part way. Share it again";
         if (m.contains("EFBIG")) return "it is larger than the card your Joy Creator folder is on can hold in one file";
         if (m.matches("(?s).*\\bE[A-Z0-9]{2,} \\(.*")) return "the phone couldn't read or write it just now. Try again";
         return m;

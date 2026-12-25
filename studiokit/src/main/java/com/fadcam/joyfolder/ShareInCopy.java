@@ -75,9 +75,13 @@ public final class ShareInCopy {
 
     /** The folder's own copy of a shared file of this size, or null. */
     public static String findThere(JoyFolder jf, long size, Source from) throws IOException {
+        String print;
         try (InputStream in = from.open()) {
-            return jf.index.findThere(jf.fs, null, Fingerprint.of(in, size), new FolderIndex.Look());
+            print = Fingerprint.of(in, size);
+        } catch (java.io.EOFException shorter) {
+            return null;   // it is not the size it said: the copy tells whether anything is wrong
         }
+        return jf.index.findThere(jf.fs, null, print, new FolderIndex.Look());
     }
 
     /** Another file in the folder with exactly the bytes of {@code rel}, or null. */

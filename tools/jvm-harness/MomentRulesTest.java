@@ -78,6 +78,32 @@ public final class MomentRulesTest {
         check("a link's folder, file or document", MomentRules.folderOf("file:///a/b/c.mp4").equals("file:///a/b")
                 && MomentRules.folderOf("content://x/tree/p%3AJ/document/p%3AJ%2Fcam%2Fc.mp4").equals(MomentRules.folderOf("content://x/tree/p%3AJ/document/p%3AJ%2Fcam%2Fd%20e.mp4")));
 
+        System.out.println("what is written down at all");
+        check("a guess is not", !MomentRules.wanted("PET", "cat", 0.27f, "both", 0) && MomentRules.wanted("PET", "cat", 0.28f, "both", 0)
+                && !MomentRules.wanted("PET", "cat", Float.NaN, "both", 0));
+        check("only people", MomentRules.wanted("PERSON", "person", 0.5f, "people", 0.5f) && !MomentRules.wanted("VEHICLE", "car", 0.9f, "people", 0));
+        check("everything but people", !MomentRules.wanted("PERSON", "person", 0.9f, "objects", 0.9f) && MomentRules.wanted("VEHICLE", "car", 0.5f, "objects", 0.9f));
+        check("...and no face taken for a cat", !MomentRules.wanted("PET", "Cat", 0.6f, "objects", 0.4f) && MomentRules.wanted("PET", "cat", 0.6f, "objects", 0.1f)
+                && MomentRules.wanted("PET", "cat", 0.95f, "objects", 0.9f) && MomentRules.wanted("PET", "horse", 0.6f, "objects", 0.9f)
+                && MomentRules.wanted("PET", "cat", 0.6f, "both", 0.9f));
+        check("four types, whatever is said", "PET".equals(MomentRules.type(" pet")) && "OBJECT".equals(MomentRules.type("sofa")) && "OBJECT".equals(MomentRules.type(null)));
+        check("a film's name from its link", "take 1.mp4".equals(MomentRules.nameOf("file:///a/b/take 1.mp4")) && "c.mp4".equals(MomentRules.nameOf("content://x/tree/p:J/document/p:c.mp4"))
+                && "c.mp4".equals(MomentRules.nameOf("content://x/tree/p:J/document/p:J/c.mp4")));
+
+        System.out.println("its picture");
+        check("turned as the film is", MomentRules.turn("portrait", 90, false) == 90 && MomentRules.turn("portrait", 270, true) == 270 && MomentRules.turn("landscape", 90, false) == 0
+                && MomentRules.turn("portrait", 0, false) == 90 && MomentRules.turn("portrait", 0, true) == 270 && MomentRules.turn(null, 90, false) == 0);
+        check("cut out where it is", Arrays.equals(new int[]{80, 30, 160, 120}, MomentRules.cut(new MomentRules.Place(0.5f, 0.5f, 0.5f, 2 / 3f), 320, 180)));
+        boolean inside = true;
+        for (float x : new float[]{-0.3f, 0f, 0.5f, 1f, 1.4f}) for (float s : new float[]{0f, 0.01f, 0.5f, 3f}) {
+            int[] b = MomentRules.cut(new MomentRules.Place(x, 1 - x, s, s), 320, 180);
+            inside &= b[0] >= 0 && b[1] >= 0 && b[2] > 0 && b[3] > 0 && b[0] + b[2] <= 320 && b[1] + b[3] <= 180;
+        }
+        check("never outside the picture", inside);
+        boolean time = true;
+        for (java.util.List<String> l : MomentRules.stamps("Me", "24/Dec/2026", "11:59:00 PM")) time &= l.get(l.size() - 1).endsWith("11:59:00 PM");
+        check("whatever fits, the time is on it", time);
+
         System.out.println("a picture's name");
         MomentRules.PictureName n = MomentRules.PictureName.read(MomentRules.PictureName.of("ev-1", 1234, "pic-2"));
         check("says its moment, time and own name", n != null && n.moment.equals("ev-1") && n.ms == 1234 && n.picture.equals("pic-2"));

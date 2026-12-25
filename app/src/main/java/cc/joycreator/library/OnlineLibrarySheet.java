@@ -358,6 +358,7 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
             case TOO_BIG:
                 return of == null ? R.string.online_library_list_too_big : of == LibraryItem.Kind.STYLE ? R.string.online_library_style_too_big
                         : of == LibraryItem.Kind.PICTURE ? R.string.online_library_picture_too_big : R.string.online_library_font_too_big;
+            case MOVES: return R.string.online_library_moves;
             case NOT_THAT_KIND:
                 return of == LibraryItem.Kind.PICTURE ? R.string.online_library_broken_picture
                         : of == LibraryItem.Kind.FONT ? R.string.online_library_broken_font : R.string.online_library_broken_style;

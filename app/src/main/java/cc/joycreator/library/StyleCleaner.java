@@ -12,6 +12,7 @@ import java.util.Set;
  * reads it (CSS Syntax 3), and only what is known to load nothing stays: the functions and rules listed here, and
  * pictures and fonts held inside the style itself. Anything else is left out, and a style with a quote or bracket that
  * doesn't close isn't taken at all, since what follows could be read two ways. Notes go: an address could stand in one.
+ * {@code @keyframes} goes too: what moves by the clock flickers in a film, which is drawn moment by moment (SlideContract).
  */
 public final class StyleCleaner {
 
@@ -26,7 +27,7 @@ public final class StyleCleaner {
         }
     }
 
-    private static final Set<String> RULES = set("media", "supports", "font-face", "keyframes", "-webkit-keyframes", "layer",
+    private static final Set<String> RULES = set("media", "supports", "font-face", "layer",
             "container", "property", "font-feature-values", "page", "counter-style");
 
     private static final Set<String> FUNCTIONS = set(

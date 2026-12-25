@@ -189,7 +189,7 @@ public final class OnlineLibraryTest {
         clean("an ordinary style is untouched", ".t{color:red;content:\"a;b\"}", ".t{color:red;content:\"a;b\"}", 0);
         String rich = "@media (min-width:10px){#stage .t:not(.x)>b::after{background:linear-gradient(to right,rgba(0,0,0,.5) 0%,var(--c,#fff));"
                 + "transform:translate(-50%,calc(10px + 2%)) rotate(3deg);filter:drop-shadow(0 0 4px #000)}}"
-                + "@keyframes in{from{opacity:0}to{opacity:1}}.sm\\:x{width:clamp(1px,2vw,3px)}";
+                + ".sm\\:x{width:clamp(1px,2vw,3px)}";
         clean("nor is a rich one", rich, rich, 0);
         clean("another site's style", "@import url(https://x.y/a.css);.t{color:red}", ".t{color:red}", 1);
         clean("the same with quotes and no url", "@IMPORT \"//x.y/a;b.css\" screen;.t{}", ".t{}", 1);
@@ -261,6 +261,35 @@ public final class OnlineLibraryTest {
         check("a web page is not a drawing", refused(LibraryItem.Kind.PICTURE, "<html><svg/></html>".getBytes()));
         check("a program is not a picture", refused(LibraryItem.Kind.PICTURE, "MZ this is a program".getBytes()));
         check("nothing at all", refused(LibraryItem.Kind.PICTURE, new byte[0]));
+
+        // The film draws a card moment by moment and a moving picture runs by the clock: on 12-25 a GIF of two halves came out as RBRRBRRBB.
+        same("a GIF that stands still", "gif", LibraryCheck.check(LibraryItem.Kind.PICTURE, gif(1)).ending);
+        moves("a GIF", gif(2));
+        webp[20] = 2;
+        moves("a WebP", webp);
+        byte[] apng = png(8, 8);
+        System.arraycopy(new byte[]{0, 0, 0, 8, 'a', 'c', 'T', 'L'}, 0, apng, 33, 8);
+        moves("a PNG", apng);
+        moves("a drawing", "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect><animate attributeName=\"x\"/></rect></svg>".getBytes());
+        moves("a drawing by its style", "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>@KeyFrames a{}</style></svg>".getBytes());
+        LibraryCheck.Good s = LibraryCheck.check(LibraryItem.Kind.STYLE, "@keyframes a{from{top:0}to{top:9px}}.t{color:red;animation:a 1s infinite;transition:all 1s}".getBytes());
+        String css = new String(s.body, StandardCharsets.UTF_8);
+        check("a style doesn't move by itself either: " + css, !css.contains("keyframes") && css.contains("color:red") && css.endsWith("{transition:none !important}"));
+        same("and that is counted", 1, s.leftOut);
+    }
+
+    private static void moves(String what, byte[] b) {
+        trouble(what + " that moves", LibraryTrouble.Kind.MOVES, () -> LibraryCheck.check(LibraryItem.Kind.PICTURE, b));
+    }
+
+    /** One dot, in so many pictures one after the other. */
+    private static byte[] gif(int pictures) {
+        ByteBuffer b = ByteBuffer.allocate(19 + 23 * pictures + 1).put("GIF89a".getBytes())
+                .put(new byte[]{1, 0, 1, 0, (byte) 0x80, 0, 0, (byte) 255, 0, 0, 0, 0, (byte) 255});
+        for (int i = 0; i < pictures; i++) {
+            b.put(new byte[]{0x21, (byte) 0xf9, 4, 0, 50, 0, 0, 0, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0});
+        }
+        return b.put((byte) 0x3b).array();
     }
 
     // ── fonts ────────────────────────────────────────────────────────────────

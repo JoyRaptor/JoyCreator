@@ -233,6 +233,11 @@ public final class EffectsE2E {
         List<AudioClip> left = tl(p).getAudioClips();
         did("quiet stretches of a sound", t, left.size() == 2 && left.get(0).getEndOnTimelineMs() == 5000 && left.get(1).getOffsetMs() == 5000 && left.get(1).getInPointMs() == 8000
                 && left.get(1).getEndOnTimelineMs() == 17000, "Undo Joybot's cut");
+        check("quiet stretches: he says what came after moved", answer(t).contains("moved along"), answer(t).substring(Math.max(0, answer(t).length() - 300)));
+        p = TroubleE2E.project();
+        person(p, x -> x.getTimeline().getTextOverlays().clear());
+        t = ask(p, "cut the silences out of the music", "remove_silence", "{\"clipId\":\"a-music\"}");
+        check("quiet stretches: and doesn't when nothing did", answer(t).contains("quiet stretch") && !answer(t).contains("moved along"), answer(t).substring(Math.max(0, answer(t).length() - 300)));
         hear(new Quiet());
         p = TroubleE2E.project();
         refused("no quiet stretch", ask(p, "cut the silences out of the music", "remove_silence", "{\"clipId\":\"a-music\"}"), "no quiet stretches");

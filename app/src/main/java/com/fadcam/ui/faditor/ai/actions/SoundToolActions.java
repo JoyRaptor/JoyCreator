@@ -161,7 +161,8 @@ final class SoundToolActions {
                 touched.add(piece.getId());
             }
         }
-        boolean moved = SoundCutRipple.close(tl, clip, pieces, inPlace).moved;
+        com.fadcam.ui.faditor.model.RippleAnswer.Outcome after = SoundCutRipple.close(tl, clip, pieces, inPlace);
+        boolean moved = after.moved && after.layersThatDiffer() > 0;
         return ActionResult.changed(String.format(Locale.US, "Cut %d quiet stretch%s (%.1f s) from %s.", plan.gaps, plan.gaps == 1 ? "" : "es", plan.savedMs / 1000.0, t.words())
                 + (plan.cuts.size() > 1 ? " " + (plan.cuts.size() - 1) + " other recording(s) of the same talk were cut with it, so they stay in step." : "")
                 + (moved ? " What comes after moved along." : "") + left, touched);

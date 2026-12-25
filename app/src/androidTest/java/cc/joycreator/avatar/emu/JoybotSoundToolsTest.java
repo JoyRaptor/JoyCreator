@@ -81,7 +81,9 @@ public class JoybotSoundToolsTest extends EdgeChecks {
         st = new ProjectStorage(Emu.ins().getTargetContext());
         try {
             quietStretch();
-            cleanUp();
+            // The converter is phone-only code; an Intel emulator's translator stops at one of its instructions (SIGILL).
+            if (android.os.Build.SUPPORTED_ABIS[0].startsWith("arm")) cleanUp();
+            else Log.i(Emu.TAG, "SKIP the clean-up: this is not a phone's processor");
             beats();
             clap();
             String r = does(project("gone", Uri.fromFile(new File("/data/none.wav")), 5, 0), "mark_beats", "{\"sound\":\"gone\"}");
@@ -104,6 +106,7 @@ public class JoybotSoundToolsTest extends EdgeChecks {
         List<AudioClip> l = st.load(p).getTimeline().getAudioClips();
         long end = l.get(l.size() - 1).getEndOnTimelineMs();
         check(l.size() == 2 && end > 8500 && end < 10200, "three silent seconds are cut out and it closes up: " + l.size() + " pieces, " + end + " ms (" + r + ")");
+        check(!r.contains("moved along"), "nothing comes after it, so he doesn't say something moved");
     }
 
     private void cleanUp() throws Exception {

@@ -4,4 +4,5 @@
     <string name="torch_press_on">تشغيل المصباح</string>
     <string name="torch_press_off">إطفاء المصباح</string>
     <string name="torch_refused">تعذّر تشغيل المصباح. قد تكون الكاميرا تستخدمه.</string>
+    <string name="torch_none">لا يوجد مصباح في هذا الهاتف</string>
 </resources>

@@ -4729,7 +4729,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     /** The character's own uid, given now if it has none: its place in the folder is known by it, whatever object it is after an edit. */
-    private static String uidOf(CharacterDoc d) {
+    static String uidOf(CharacterDoc d) {
         String uid = d.json.optString("uid", "");
         if (!uid.isEmpty()) return uid;
         uid = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -5338,20 +5338,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 if (in == null) throw new java.io.IOException(getString(R.string.avatar_psd_unreadable));
                 cc.joycreator.avatar.intake.PsdReader psd = cc.joycreator.avatar.intake.PsdReader.parse(readAll(in));
                 cc.joycreator.avatar.intake.PsdDoor.Summary sum = new cc.joycreator.avatar.intake.PsdDoor.Summary();
-                org.json.JSONObject doc = cc.joycreator.avatar.intake.PsdDoor.build(psd, getString(R.string.avatar_untitled), (w, h, rgba) -> {
-                    int[] px = new int[w * h];
-                    for (int k = 0; k < px.length; k++) {
-                        int o = k * 4;
-                        px[k] = ((rgba[o + 3] & 255) << 24) | ((rgba[o] & 255) << 16) | ((rgba[o + 1] & 255) << 8) | (rgba[o + 2] & 255);
-                    }
-                    android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
-                    b.setPixels(px, 0, w, 0, 0, w, h);
-                    ByteArrayOutputStream png = new ByteArrayOutputStream();
-                    b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
-                    b.recycle();
-                    return "data:image/png;base64," + android.util.Base64.encodeToString(png.toByteArray(), android.util.Base64.NO_WRAP);
-                }, sum);
-                made = CharacterOpen.read(doc.toString());
+                made = CharacterOpen.read(cc.joycreator.avatar.intake.PsdDoor.build(psd, getString(R.string.avatar_untitled), AvatarRoomActivity::pngOf, sum).toString());
                 if (made != null) {
                     say = getString(R.string.avatar_psd_found, sum.layers, sum.groups);
                     if (sum.clipped > 0) say += getString(R.string.avatar_psd_clipped_note, sum.clipped);
@@ -5378,6 +5365,25 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 main.postDelayed(autosave, 1500);
             });
         });
+    }
+
+    /** A character of a layered file, as {@link #layeredDoor} reads it; the layers' names say what each part is. Folder thread. */
+    @androidx.annotation.NonNull
+    static CharacterDoc ofLayers(java.io.File file, String name) throws Exception {
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            CharacterDoc d = CharacterOpen.read(cc.joycreator.avatar.intake.PsdDoor.build(cc.joycreator.avatar.intake.PsdReader.parse(readAll(in)), name,
+                    AvatarRoomActivity::pngOf, new cc.joycreator.avatar.intake.PsdDoor.Summary()).toString());
+            if (d == null) throw new java.io.IOException("The drawing's layers couldn't be read.");
+            return d;
+        }
+    }
+
+    /** Joybot's new character comes on the stage; it is saved by the caller. */
+    void joybotAdopt(CharacterDoc made) {
+        adopt(made, null, true);
+        inHand = null;
+        showCharacter();
+        setLayersShown(true);
     }
 
     /** Reads each picked picture (at most 512 px on a side), builds the new character, and puts it on the stage. */

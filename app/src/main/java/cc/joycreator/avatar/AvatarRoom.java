@@ -434,6 +434,46 @@ public final class AvatarRoom {
         return scene(s -> s.add(name, uid, stock ? id : null));
     }
 
+    // ── a character of a drawing ──
+
+    /** Builds a character of the layered file {@code layers}, puts it on the stage and saves it; answers its uid. */
+    @NonNull
+    public static String fromLayers(@NonNull File layers, @NonNull String name) throws Refused {
+        app();                                                     // refuses when the room is closed
+        final CharacterDoc made;
+        try {
+            made = AvatarRoomActivity.ofLayers(layers, name);
+        } catch (java.io.IOException e) {
+            throw new Refused(e.getMessage() == null ? "The drawing's layers couldn't be read." : e.getMessage());
+        } catch (Exception | OutOfMemoryError e) {
+            android.util.Log.w("AvatarRoom", "no character of that drawing", e);
+            throw new Refused("The drawing's layers couldn't be made into a character (it may be too big for this phone).");
+        }
+        onUi(a -> {
+            a.joybotAdopt(made);
+            return Boolean.TRUE;
+        });
+        save();
+        return onUi(a -> AvatarRoomActivity.uidOf(a.character));
+    }
+
+    /** The character {@code uid} goes to the folder's Trash; {@code before} ("my Pip", "built-in Topps") comes back on the stage if it stood there. */
+    public static void trashCharacter(@NonNull String uid, @NonNull String before) throws Refused {
+        if (AvatarRoomActivity.current() == null) throw new Refused("Open Avatar Studio first, then take the character back.");
+        final Context app = app();
+        if (uid.equals(onUi(a -> a.character == null ? "" : AvatarRoomActivity.uidOf(a.character)))) open(before);
+        if (!onFolder(() -> {
+            CharacterStore.Entry e = CharacterStore.byUid(app, uid);
+            return e == null || CharacterStore.remove(app, e.path);
+        })) throw new Refused("The character couldn't be put in the Trash.");
+    }
+
+    /** How {@link #open} finds the one on the stage again. */
+    @NonNull
+    public static String onStage() throws Refused {
+        return onUi(a -> (a.joybotPath() == null ? "built-in " : "my ") + a.characterName());
+    }
+
     // ── export ──
 
     /** What goes to Studio: the open scene kept as a file, else the character's place on the shelf. */

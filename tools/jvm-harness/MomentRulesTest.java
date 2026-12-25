@@ -46,13 +46,18 @@ public final class MomentRulesTest {
 
         System.out.println("where a moment lies in its own file");
         MomentRules.FilmClock c = new MomentRules.FilmClock();
-        check("the first file counts from the take's start", c.at("a", 5000) == 5000 && c.at("a", 59_000) == 59_000);
+        check("the first file counts from the take's start", c.at("a", 5000).ms == 5000 && c.at("a", 59_000).ms == 59_000);
         c.nextFile("b", 60_000);
-        check("the next file counts from its own start", c.at("b", 75_000) == 15_000);
-        check("not told of a third: from what was last seen", c.at("c", 80_000) == 5000 && c.at("c", 90_000) == 15_000);
+        check("the next file counts from its own start", c.at("b", 75_000).ms == 15_000);
+        check("not told of a third: from what was last seen", c.at("c", 80_000).ms == 5000 && c.at("c", 90_000).ms == 15_000);
         c.takeEnded();
-        check("a new take starts again, first seen late", c.at("d", 95_000) == 95_000);
-        check("...and when the end was not told", c.at("e", 1000) == 1000);
+        check("a new take starts again, first seen late", c.at("d", 95_000).ms == 95_000);
+        check("...and when the end was not told", c.at("e", 1000).ms == 1000);
+        check("the next file has its name late: the cut's place in the file before", c.at("e", 61_000).ms == 61_000 && "e 60000".equals(spot(c.nextFile("f", 60_000))));
+        check("a look under way then goes to the file it was in", "f 1200".equals(spot(c.at("e", 61_200))) && "e 59900".equals(spot(c.at("e", 59_900))) && "f 2000".equals(spot(c.at("f", 62_000))));
+        check("the cut after that", "f 60000".equals(spot(c.nextFile("g", 120_000))) && "g 500".equals(spot(c.at("f", 120_500))));
+        c.takeEnded();
+        check("nothing seen before the cut: nothing to put right", c.nextFile("i", 60_000) == null && "i 100".equals(spot(c.at("i", 60_100))));
 
         System.out.println("a film found again");
         MomentRules.Film gone = new MomentRules.Film("gone", 1000, 6000, false), there = new MomentRules.Film("there", 1000, 6000, true);
@@ -86,6 +91,8 @@ public final class MomentRulesTest {
     }
 
     /** Pictures kept in eight hours of looks. */
+    private static String spot(MomentRules.Spot s) { return s == null ? null : s.film + " " + s.ms; }
+
     static int kept(boolean changing) {
         int taken = 0, still = 0;
         long last = 0;

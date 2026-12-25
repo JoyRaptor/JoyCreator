@@ -73,28 +73,49 @@ final class MomentRules {
 
     /** Where in its own file a moment lies: a take that goes on in a next file goes on counting. */
     static final class FilmClock {
-        private String film;
-        private long began, last;
+        private String film, before;
+        private long began, beforeBegan, last;
 
-        /** A next file of the same take begins here. */
-        synchronized void nextFile(String film, long takeMs) {
+        /**
+         * A next file of the same take begins here. Answers where that is in the file before it: what was seen from there on came
+         * with that file's name, as this one had none yet. Null when nothing was seen in the file before.
+         */
+        synchronized Spot nextFile(String film, long takeMs) {
+            Spot cut = this.film == null || this.film.equals(film) ? null : new Spot(this.film, Math.max(0, takeMs - began));
+            before = this.film;
+            beforeBegan = began;
             this.film = film;
-            this.began = Math.max(0, takeMs);
-            this.last = this.began;
+            began = Math.max(0, takeMs);
+            last = Math.max(last, began);
+            return cut;
         }
 
-        synchronized long at(String film, long takeMs) {
+        synchronized Spot at(String film, long takeMs) {
+            if (before != null && film.equals(before)) {                    // a look under way when the next file got its name
+                return takeMs < began ? new Spot(before, Math.max(0, takeMs - beforeBegan)) : new Spot(this.film, takeMs - began);
+            }
             if (this.film == null || takeMs < last - GONE_MS) {             // a new take
+                takeEnded();
                 this.film = film;
-                began = 0;
             } else if (!film.equals(this.film)) nextFile(film, last);      // not told: it began after what was last seen
             last = takeMs;
-            return Math.max(0, takeMs - began);
+            return new Spot(this.film, Math.max(0, takeMs - began));
         }
 
         synchronized void takeEnded() {
-            film = null;
-            began = last = 0;
+            film = before = null;
+            began = beforeBegan = last = 0;
+        }
+    }
+
+    /** A file and a place in it. */
+    static final class Spot {
+        final String film;
+        final long ms;
+
+        Spot(String film, long ms) {
+            this.film = film;
+            this.ms = ms;
         }
     }
 

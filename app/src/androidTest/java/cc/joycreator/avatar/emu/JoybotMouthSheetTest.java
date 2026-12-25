@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 import cc.joycreator.avatar.AvatarRoomActivity;
-import cc.joycreator.avatar.CharacterAssets;
+import cc.joycreator.avatar.file.CharacterAssets;
 import cc.joycreator.avatar.file.CharacterDoc;
 
 /**

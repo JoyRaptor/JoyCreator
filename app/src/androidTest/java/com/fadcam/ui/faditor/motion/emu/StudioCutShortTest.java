@@ -43,11 +43,118 @@ import java.util.function.Function;
  */
 @RunWith(AndroidJUnit4.class)
 public final class StudioCutShortTest {
-    private static final int CALL = 0, TURN = 1, LEAVE = 2, NOTHING = 3;
+    private static final int CALL = 0, TURN = 1, LEAVE = 2, NOTHING = 3, PINCH = 4, OTHER = 5;
 
     @Test public void aCallComesIn() throws Exception { walk("call", CALL); }
     @Test public void thePhoneTurns() throws Exception { walk("turn", TURN); }
     @Test public void studioIsLeft() throws Exception { walk("leave", LEAVE); }
+
+    /** A second finger lands and the two zoom the timeline. */
+    @Test public void twoFingersZoom() throws Exception { walk("pinch", PINCH); }
+    /** A second finger lands close by, the first one lifts, and the second moves on. */
+    @Test public void theOtherFingerStays() throws Exception { walk("other", OTHER); }
+
+    /** The bin, Split and Copy, tapped with the other hand while a clip's end is still held. */
+    @Test public void aButtonMeanwhile() throws Exception {
+        name = "button";
+        p = new FaditorProject("TEST-cut-button");
+        for (int i = 0; i < 4; i++) {
+            Clip c = StudioMessyFilmTest.still(i);
+            c.setInPointMs(0);
+            c.setOutPointMs(3000);
+            p.getTimeline().addClip(c);
+        }
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            ready(sc);
+            for (String button : new String[]{"deleteSelectedSegment", "splitAtPlayhead", "duplicateSelectedSegment"}) {
+                String id = timeline(a).getClip(1).getId(), next = timeline(a).getClip(2).getId();
+                onMain(() -> { clear(); choose(id); });
+                seek(5000);
+                Map<String, String> was = StudioMessyFilmTest.state(a);
+                int steps = undos();
+                RectF b = bar(id);
+                float[] at = onScreen(b.right - 5 * d, b.centerY());
+                long down = SystemClock.uptimeMillis();
+                put(down, MotionEvent.ACTION_DOWN, at[0], at[1]);
+                Thread.sleep(400);
+                for (int i = 1; i <= 12; i++) { put(down, MotionEvent.ACTION_MOVE, at[0] - 3 * i * d, at[1]); Thread.sleep(25); }
+                check(button + ": the end is held", held().contains("activeDrag"), held());
+                onMain(() -> invoke(a, button, new Class<?>[0]));
+                Thread.sleep(900);
+                put(down, MotionEvent.ACTION_MOVE, at[0] - 50 * d, at[1]);
+                put(down, MotionEvent.ACTION_UP, at[0] - 50 * d, at[1]);
+                Thread.sleep(900);
+                Clip after = timeline(a).getClip(index(next));
+                check(button + ": the next clip is as long as it was", after.getInPointMs() == 0 && after.getOutPointMs() == 3000,
+                        after.getInPointMs() + " to " + after.getOutPointMs());
+                check(button + ": the trim and the button, a step each", undos() - steps == 2, "" + (undos() - steps));
+                check(button + ": nothing is held any more", held().isEmpty(), held());
+                shot(button);
+                while (undos() > steps) { onMain(() -> invoke(a, "performUndo", new Class<?>[0])); Thread.sleep(700); }
+                List<String> left = StudioMessyFilmTest.differ(was, StudioMessyFilmTest.state(a));
+                check(button + ": Undo puts it back", left.isEmpty(), StudioMessyFilmTest.few(left));
+            }
+        }
+        done();
+    }
+
+    /** Something added just inside a very slow clip, too near its start to cut it: one Undo takes that away and nothing else. */
+    @Test public void addedIntoASlowClip() throws Exception {
+        name = "slow";
+        p = new FaditorProject("TEST-cut-slow");
+        FaditorProject messy = StudioMessyFilmTest.film(false, false);
+        for (int i = 0; i < 3; i++) {
+            Clip c = i == 0 ? new Clip(messy.getTimeline().getClip(1)) : StudioMessyFilmTest.still(i);
+            c.setInPointMs(0);
+            c.setOutPointMs(i == 0 ? 2000 : 3000);
+            c.setSpeedMultiplier(i == 0 ? 0.25f : 1f);
+            p.getTimeline().addClip(c);
+        }
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            ready(sc);
+            for (long head : new long[]{300, 7700, 4000}) {
+                seek(head);
+                Map<String, String> was = StudioMessyFilmTest.state(a);
+                int n = timeline(a).getClipCount(), steps = undos();
+                onMain(() -> invoke(a, "insertAssetAtPlayhead", new Class<?>[]{com.fadcam.ui.faditor.assetbrowser.AssetItem.class},
+                        new com.fadcam.ui.faditor.assetbrowser.AssetItem(messy.getTimeline().getClip(3).getSourceUri(), "extra",
+                                com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE, "image/png")));
+                Thread.sleep(1200);
+                String at = "at " + head;
+                int more = timeline(a).getClipCount() - n;
+                check(at + ": it is added", more == (head == 4000 ? 2 : 1), more + " more clips");
+                check(at + ": one step", undos() - steps == 1, "" + (undos() - steps));
+                Map<String, String> with = StudioMessyFilmTest.state(a);
+                onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+                Thread.sleep(900);
+                List<String> left = StudioMessyFilmTest.differ(was, StudioMessyFilmTest.state(a));
+                check(at + ": Undo puts it back", left.isEmpty(), StudioMessyFilmTest.few(left));
+                onMain(() -> invoke(a, "performRedo", new Class<?>[0]));
+                Thread.sleep(900);
+                left = StudioMessyFilmTest.differ(with, StudioMessyFilmTest.state(a));
+                check(at + ": Redo adds it again", left.isEmpty(), StudioMessyFilmTest.few(left));
+                onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+                Thread.sleep(900);
+            }
+        }
+        done();
+    }
+
+    private void ready(ActivityScenario<FaditorEditorActivity> sc) throws Exception {
+        a = activity(sc);
+        onMain(() -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+        Thread.sleep(6000);
+        t = (EditorTimelineView) field(a, "editorTimeline");
+        d = a.getResources().getDisplayMetrics().density;
+    }
+
+    private void done() {
+        MotionEmu.log("INFO  " + name + ": " + wrong.size() + " wrong");
+        assertTrue(name + ": " + wrong, wrong.isEmpty());
+    }
+
+    /** What the end under the finger belongs to, while one is pulled; null while something is moved. */
+    private String pulled;
 
     private FaditorEditorActivity a;
     private EditorTimelineView t;
@@ -71,11 +178,7 @@ public final class StudioCutShortTest {
         p.getTimeline().addSpriteOverlay(cells);
         String effect = p.getTimeline().getAdjustmentLayers().get(1).getId();
         try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
-            a = activity(sc);
-            onMain(() -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
-            Thread.sleep(6000);
-            t = (EditorTimelineView) field(a, "editorTimeline");
-            d = a.getResources().getDisplayMetrics().density;
+            ready(sc);
             String film = timeline(a).getClip(2).getId(), title = null, voice = null, layer = timeline(a).getOverlayClips().get(1).getId();
             for (TextOverlayItem o : timeline(a).getTextOverlays()) if ("THREE".equals(o.getText())) title = o.getId();
             for (AudioClip c : timeline(a).getAudioClips()) if ("voice".equals(c.getLabel())) voice = c.getId();
@@ -100,15 +203,16 @@ public final class StudioCutShortTest {
             window(sc, how, "a drag in the Reorder window", 2);
             hold(sc, how, "moving a sound", voice, 9000, 50, 0);
         }
-        MotionEmu.log("INFO  " + name + ": " + wrong.size() + " wrong");
-        assertTrue(name + ": " + wrong, wrong.isEmpty());
+        done();
     }
 
     private void cut(ActivityScenario<FaditorEditorActivity> sc, int how, String what, String id, long headMs, float dx, float dy, boolean left) throws Exception {
         onMain(() -> { clear(); choose(id); });
         seek(headMs);
         RectF b = bar(id);
+        pulled = id;
         go(sc, how, what, onScreen(left ? b.left + 5 * d : b.right - 5 * d, b.centerY()), dx, dy, 60);
+        pulled = null;
     }
 
     /** As {@link #cut}, of an effect or a sprite; while it is held it has another length. */
@@ -117,8 +221,10 @@ public final class StudioCutShortTest {
         seek(headMs);
         RectF b = bar(id);
         float width = b.width();
+        pulled = id;
         go(sc, how, what, onScreen(left ? b.left + 5 * d : b.right - 5 * d, b.centerY()), new float[][]{{dx, 0}}, 60,
                 () -> check(what + ": it is being trimmed", Math.abs(barNow(id).width() - width) > 10 * d, width + " to " + barNow(id).width()), null, false);
+        pulled = null;
     }
 
     /** Held first, as one takes hold of a thing to move it. */
@@ -225,11 +331,17 @@ public final class StudioCutShortTest {
         } else if (how == LEAVE) {
             MotionEmu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
         }
-        float on = how == NOTHING ? dx : dx + 30;
-        if (how != NOTHING) Thread.sleep(2500);
-        put(down, MotionEvent.ACTION_MOVE, at[0] + on * d, at[1] + dy * d);
-        put(down, MotionEvent.ACTION_UP, at[0] + on * d, at[1] + dy * d);
-        Thread.sleep(700);
+        if (how == PINCH || how == OTHER) {
+            float x = at[0] + dx * d, y = at[1] + dy * d;
+            twoFingers(down, x, y, how == PINCH);
+            Thread.sleep(700);
+        } else {
+            float on = how == NOTHING ? dx : dx + 30;
+            if (how != NOTHING) Thread.sleep(2500);
+            put(down, MotionEvent.ACTION_MOVE, at[0] + on * d, at[1] + dy * d);
+            put(down, MotionEvent.ACTION_UP, at[0] + on * d, at[1] + dy * d);
+            Thread.sleep(700);
+        }
         if (how == CALL || how == LEAVE) {
             Map<String, String> disk = StudioMessyFilmTest.saved(p.getId()), live = StudioMessyFilmTest.state(a);
             List<String> off = StudioMessyFilmTest.differ(live, disk);
@@ -267,10 +379,60 @@ public final class StudioCutShortTest {
         }
     }
 
+    /** The second finger beside the first: apart and together again, or only there when the first one lifts. */
+    private void twoFingers(long down, float x, float y, boolean zoom) throws Exception {
+        int second = MotionEvent.ACTION_POINTER_DOWN | 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT;
+        float side = x > t.getWidth() / 2f ? -1 : 1, room = (side < 0 ? x : t.getWidth() - x) - 6 * d, gap = zoom ? 172 * d : 45 * d;   // Android takes 27 mm and up for a zoom
+        put(down, second, new int[]{0, 1}, x, y, x + side * gap, y);
+        Thread.sleep(60);
+        if (zoom) {
+            for (int i = 1; i <= 24; i++) {
+                float more = (i <= 12 ? i : 24 - i) * (room - gap) / 12;
+                put(down, MotionEvent.ACTION_MOVE, new int[]{0, 1}, x, y, x + side * (gap + more), y);
+                Thread.sleep(25);
+            }
+            check("two fingers: it zooms", (Boolean) field(t, "isScaling"), (room - gap) / d + " dp of spreading");
+            put(down, MotionEvent.ACTION_POINTER_UP | 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT, new int[]{0, 1}, x, y, x + side * gap, y);
+            put(down, MotionEvent.ACTION_UP, new int[]{0}, x, y);
+            return;
+        }
+        float[] width = new float[2];
+        if (pulled != null) onMain(() -> width[0] = barNow(pulled).width());
+        put(down, MotionEvent.ACTION_POINTER_UP, new int[]{0, 1}, x, y, x + side * gap, y);
+        for (int i = 1; i <= 8; i++) {
+            put(down, MotionEvent.ACTION_MOVE, new int[]{1}, x + side * (gap + 4 * i * d), y);
+            Thread.sleep(25);
+        }
+        put(down, MotionEvent.ACTION_UP, new int[]{1}, x + side * (gap + 32 * d), y);
+        Thread.sleep(500);
+        if (pulled == null) return;
+        onMain(() -> width[1] = barNow(pulled).width());
+        check("the other finger: the end is where the first one left it", Math.abs(width[1] - width[0]) < 4 * d, width[0] + " to " + width[1]);
+    }
+
+    private void put(long down, int action, int[] ids, float... xy) {
+        MotionEvent.PointerProperties[] who = new MotionEvent.PointerProperties[ids.length];
+        MotionEvent.PointerCoords[] where = new MotionEvent.PointerCoords[ids.length];
+        for (int i = 0; i < ids.length; i++) {
+            who[i] = new MotionEvent.PointerProperties();
+            who[i].id = ids[i];
+            who[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
+            where[i] = new MotionEvent.PointerCoords();
+            where[i].x = xy[2 * i];
+            where[i].y = xy[2 * i + 1];
+            where[i].pressure = 0.6f;
+            where[i].size = 0.1f;
+        }
+        MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, ids.length, who, where, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+        if (!MotionEmu.ins().getUiAutomation().injectInputEvent(e, true)) MotionEmu.log("INFO  " + name + ": a touch was not taken, " + e);
+        e.recycle();
+    }
+
     /** Any "is being dragged" the timeline still believes in. */
     private String held() {
         StringBuilder b = new StringBuilder();
         onMain(() -> {
+            if (!"NONE".equals("" + field(t, "activeDrag"))) b.append("activeDrag ").append(field(t, "activeDrag")).append(' ');
             for (java.lang.reflect.Field f : EditorTimelineView.class.getDeclaredFields()) {
                 String n = f.getName().toLowerCase(java.util.Locale.US);
                 if (f.getType() != boolean.class || !(n.startsWith("dragging") || n.contains("isdragging") || n.endsWith("dragging") || n.endsWith("dragactive") || n.equals("carryactive"))) continue;

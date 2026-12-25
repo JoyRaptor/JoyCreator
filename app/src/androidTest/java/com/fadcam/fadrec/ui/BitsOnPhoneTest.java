@@ -19,16 +19,20 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Environment;
 import android.os.StatFs;
+import android.os.SystemClock;
 import android.text.Html;
 import android.text.Spanned;
 import android.text.style.ClickableSpan;
 import android.util.Size;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 
@@ -161,7 +165,7 @@ public class BitsOnPhoneTest extends CameraRoomCase {
         prefs.setPrivacyBlackTripleTapEnabled(true);
         float x = rig.w / 2f, y = rig.h / 2f;
         Runnable tap = () -> {
-            for (int i = 0; i < 3; i++) HoverRig.quickTap(x, y);
+            for (int i = 0; i < 3; i++) down(x, y);
         }, swipe = () -> HoverRig.quickDrag(x, rig.h * 0.7f, x, rig.h * 0.3f), hold = () -> HoverRig.drag(x, y, x, y, 1500);
         try {
             black();
@@ -191,6 +195,18 @@ public class BitsOnPhoneTest extends CameraRoomCase {
             until("the one that is left", 5000, () -> !isBlack());
         } finally {
             ways(true);
+        }
+    }
+
+    /** A quick tap without HoverRig's rest after it: three must fit in a second. */
+    private static void down(float x, float y) {
+        long t = SystemClock.uptimeMillis();
+        for (int a : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), a, x, y, 0);
+            e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            InstrumentationRegistry.getInstrumentation().getUiAutomation().injectInputEvent(e, true);
+            e.recycle();
+            SystemClock.sleep(50);
         }
     }
 

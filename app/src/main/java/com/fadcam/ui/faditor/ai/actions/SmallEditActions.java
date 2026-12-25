@@ -116,6 +116,7 @@ final class SmallEditActions {
         tl.shiftTransitionsAfterInsert(at);
         tl.endStructural(before);
         spot.added(c);
+        com.fadcam.ui.faditor.ai.joybot.his.HisLog.words("colour clip", SolidColour.hex(argb), c.getId());
         return ActionResult.changed("Added a clip in " + SolidColour.hex(argb) + " at " + StudioCtx.clock(tl.getClipStartMs(at)) + ", " + StudioCtx.clock(len) + " long.",
                 Collections.singletonList(c.getId()));
     }

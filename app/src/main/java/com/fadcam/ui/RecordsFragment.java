@@ -1924,10 +1924,6 @@ public class RecordsFragment extends BaseFragment implements
                             FLog.i(TAG, "Silent refresh complete: " + deltaNormalized.size() + " items");
                         });
 
-                        // Enrich any new unresolved durations
-                        repo.startBackgroundEnrichment((uri, dur) ->
-                            FLog.d(TAG, "Duration enriched: " + uri + " → " + dur + "ms"));
-
                     } catch (Exception e) {
                         FLog.w(TAG, "Silent refresh failed: " + e.getMessage());
                         new Handler(Looper.getMainLooper()).post(() -> {
@@ -5461,8 +5457,6 @@ public class RecordsFragment extends BaseFragment implements
                 recordsAdapter.setDeferHeavyMetadataWork(false);
             }
             refreshVisibleItems();
-            repository.startBackgroundEnrichment((uriString, durationMs) ->
-                    FLog.d(TAG, "Duration enriched: " + uriString + " → " + durationMs + "ms"));
         };
 
         if (deferredRecordsDeltaScanRunnable != null) {

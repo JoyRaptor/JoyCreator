@@ -37,6 +37,10 @@ import java.util.TreeSet;
  * Which files the app counts as takes, and as what, held against a record of the index FadCam gave us
  * (assets/film_index.txt, written by this test on 25 December 2026 with the old one in place). Emulator only: it needs a phone
  * without takes of its own, and picks a folder through Android's picker. Every file it makes is named TEST, and only those go.
+ *
+ * <p>The record holds every line the old index gave, but for what ours is meant to know better: names of ours count wherever a file
+ * lies ("Front camera ..." was the back camera, or nothing), a film in "Dual" is one of two cameras, and a folder "FadCam" in the
+ * picked one no longer hides the takes beside it.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public class FilmIndexTest {

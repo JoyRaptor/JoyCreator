@@ -5,4 +5,5 @@
     <string name="scan_no_camera">Камера не открывается. Но можно отсканировать изображение.</string>
     <string name="scan_no_browser">Нет приложения, чтобы открыть эту ссылку</string>
     <string name="scan_camera_filming">Камера снимает. Отсканируйте изображение или подождите конца съёмки.</string>
+    <string name="scan_not_kept">Не удалось сохранить этот скан в библиотеке</string>
 </resources>

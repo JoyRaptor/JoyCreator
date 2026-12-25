@@ -5,4 +5,5 @@
     <string name="scan_no_camera">La cámara no se abre. Aún puedes escanear una imagen.</string>
     <string name="scan_no_browser">Ninguna aplicación puede abrir este enlace</string>
     <string name="scan_camera_filming">La cámara está grabando. Escanea una imagen o espera a que acabe la toma.</string>
+    <string name="scan_not_kept">No se pudo guardar este escaneo en la Biblioteca</string>
 </resources>

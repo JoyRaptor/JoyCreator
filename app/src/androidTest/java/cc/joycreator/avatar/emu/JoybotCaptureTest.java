@@ -65,6 +65,7 @@ public class JoybotCaptureTest extends JoybotRoomChecks {
     /** Never set before, and now written down as what it was all along: Capture does that by itself when it shows its camera. */
     private static boolean settled(String k, Object was, Object now) {
         if (was != null || now == null) return false;
+        if (k.endsWith("shape") && now.equals("column")) return true;                     // the teleprompter's own first shape
         if (k.matches("pref_exposure_comp_(min|max|step)")) return true;               // what this camera can do
         if (k.startsWith("zoom_ratio")) return now.equals(1f);
         return now.equals(false) || now.equals(0) || now.equals(0f) || k.equals(Constants.PREF_CAMERA_SELECTION) && now.equals(CameraType.BACK.toString());

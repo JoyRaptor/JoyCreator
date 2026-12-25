@@ -23,7 +23,6 @@ constraintlayout = "2.2.1"
 gridlayout = "1.0.0"
 navigationUiKtx = "2.9.7"
 okhttp = "5.3.2"
-osmdroidAndroid = "6.1.20"
 smartExceptionJava = "0.2.1"
 swiperefreshlayout = "1.2.0"
 viewpager2 = "1.1.0"
@@ -63,8 +62,6 @@ gridlayout = { group = "androidx.gridlayout", name = "gridlayout", version.ref =
 navigation-fragment-ktx = { module = "androidx.navigation:navigation-fragment-ktx", version.ref = "navigationUiKtx" }
 navigation-ui-ktx = { module = "androidx.navigation:navigation-ui-ktx", version.ref = "navigationUiKtx" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
-osmdroid-android = { module = "org.osmdroid:osmdroid-android", version.ref = "osmdroidAndroid" }
-osmdroid-wms = { module = "org.osmdroid:osmdroid-wms", version.ref = "osmdroidAndroid" }
 smart-exception-java = { module = "com.arthenica:smart-exception-java", version.ref = "smartExceptionJava" }
 swiperefreshlayout = { module = "androidx.swiperefreshlayout:swiperefreshlayout", version.ref = "swiperefreshlayout" }
 viewpager2 = { module = "androidx.viewpager2:viewpager2", version.ref = "viewpager2" }

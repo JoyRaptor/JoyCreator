@@ -119,12 +119,6 @@
 -keep class androidx.media3.decoder.** { *; }
 -dontwarn androidx.media3.**
 
-# Keep OSMDroid - only essential classes
--keep class org.osmdroid.views.** { *; }
--keep class org.osmdroid.tileprovider.** { *; }
--keep class org.osmdroid.util.** { *; }
--dontwarn org.osmdroid.**
-
 # Remove Android logging code
 -assumenosideeffects class android.util.Log {
     public static *** d(...);

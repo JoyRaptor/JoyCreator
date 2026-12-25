@@ -4,7 +4,7 @@ package com.fadcam.gadgets;
  * Sound-meter sums for the capture sound meter (P090). Plain Java, tested on the PC.
  *
  * <p>The number shown is the same rough sound-pressure guess the watermark's "Noise" line uses
- * ({@code NoiseMonitor}: full scale counted as 90 dB), so the two never disagree by much. A phone
+ * ({@code RoomSound}: full scale counted as 90 dB), so the two never disagree by much. A phone
  * microphone is not calibrated, which the gadget's hover label says.</p>
  */
 public final class SoundLevel {
@@ -13,7 +13,7 @@ public final class SoundLevel {
 
     /** Silence floor in dBFS (an all-zero buffer). */
     public static final float FLOOR_DBFS = -90f;
-    /** Full scale counted as this many dB, as {@code NoiseMonitor.DB_REFERENCE}. */
+    /** Full scale counted as this many dB. */
     public static final float FULL_SCALE_DB = 90f;
     /** The meter's bar spans this range of the shown dB. */
     public static final float BAR_LOW_DB = 30f, BAR_HIGH_DB = 90f;

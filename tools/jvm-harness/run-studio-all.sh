@@ -53,6 +53,7 @@ STUDIO_SUITES="$STUDIO_SUITES clipinsert" # owner 12-13: insert ripples layers, 
 STUDIO_SUITES="$STUDIO_SUITES avatar-keyslooks" # AVA-j: pose keys on a take and saved looks (PoseKeysLooksTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES avatar-firstrun" # AVA-i: the first-run door and Joybot's walk-through (FirstRunWalkTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES markdoc" # DOC-1a: Markdown engine parse, layout, scroll (own line)
+STUDIO_SUITES="$STUDIO_SUITES largefilenote" # the banner for a film too big to copy still opens Joybot (own line)
 STUDIO_SUITES="$STUDIO_SUITES trashstore" # REB-TRASH: the rewritten Trash store against a Trash the old app wrote (own line)
 STUDIO_SUITES="$STUDIO_SUITES capturestatus" # BOT4-a: "is it recording" answered locally, no model (CaptureStatusTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES durationcorrection" # STU-5a: the player's duration correction changes the loaded clip, not the one under the playhead (own line)

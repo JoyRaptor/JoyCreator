@@ -8185,17 +8185,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (isFinishing()) return;
             View root = findViewById(android.R.id.content);
             if (root == null) return;
-            com.google.android.material.snackbar.Snackbar.make(root,
-                            "This is a large file (" + android.text.format.Formatter.formatShortFileSize(this, size)
-                                    + "), so it's linked where it is, not copied. Joybot can bring it into your Joy Creator folder.",
-                            com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
-                    .setDuration(10_000)
-                    .setActionTextColor(com.fadcam.ui.faditor.Studio.ARMED)
-                    .setAction("Ask Joybot", v -> {
-                        View bot = findViewById(R.id.btn_ai_assistant);
-                        if (bot != null) bot.performClick();
-                    })
-                    .show();
+            LargeFileNote.show(this, root,
+                    "This is a large file (" + android.text.format.Formatter.formatShortFileSize(this, size)
+                            + "), so it's linked where it is, not copied. Joybot can bring it into your Joy Creator folder.",
+                    () -> findViewById(R.id.btn_ai_assistant));
             // The clip lands just after this returns: Joybot turns amber once it has.
             root.postDelayed(this::refreshOutsideWarning, 600);
         });

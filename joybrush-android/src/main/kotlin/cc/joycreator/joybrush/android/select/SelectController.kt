@@ -240,6 +240,8 @@ class SelectController(
             showLockedOption = preferences.lockedOptionRevealed,
             perBrushLinesOverrideShelf = app.perBrushLinesOverrideShelf(),
             canPastePaint = PaintClipboard.hasPaint && host is CanvasSelectionHost,
+            pictures = preferences.takeIf { host is CanvasSelectionHost },
+            onPictures = { applyPicks(); refresh() },
             boxSelect = picks.boxSelect,
             onBoxSelect = { on -> preferences.boxSelect = on; picks = picks.copy(boxSelect = on) },
             onPastePaint = { popovers.close(); pastePaint() })
@@ -300,6 +302,7 @@ class SelectController(
         tool.fingerSelects = picks.fingerSelects
         tool.shape = if (picks.boxSelect) cc.joycreator.joybrush.core.select.SelectShape.BOX else cc.joycreator.joybrush.core.select.SelectShape.LASSO
         tool.state.pickLocked = picks.pickLocked
+        tool.tapPicksPictures = preferences.tapPicksPictures
     }
 
     private fun refresh() {
@@ -336,6 +339,8 @@ class SelectController(
                 canFill = tool.canFill,
                 canEdit = tool.canTransform,
                 canMore = true,   // "Make editable lines" is always offered for paint
+                picture = if (preferences.pictureRow && tool.wholePicture && tool.canTransform && host.canAdjustColour)
+                    SelectRowView.Picture(box.isDistort, if (tool.canBend) box.isBendVisible else null) else null,
             )
             null -> {}
         }
@@ -511,11 +516,28 @@ class SelectController(
             popovers.show(seek, anchor, Popovers.Side.BELOW, widthDp = 220f)
         }
         override fun nudge() { tool.nudging = true; refresh() }
-        override fun duplicate() { duplicateWords { tool.duplicate { app.newLineId() }; refresh() } }
+        override fun duplicate() { duplicateWords { duplicatePicture { tool.duplicate { app.newLineId() }; refresh() } } }
         override fun delete() { tool.deleteSelection(); refresh() }
         override fun flip(horizontal: Boolean) { tool.flip(horizontal); refresh() }
         override fun more(anchor: View) = showMore(anchor)
         override fun fill() { tool.fill(canvas.strokeColor) }
+        override fun adjust(anchor: View) = showAdjust(anchor)
+        override fun distort() = switchDistort()
+        override fun bend() = switchBend()
+    }
+
+    private fun switchDistort() {
+        val on = box.isDistort
+        box.setDistort(!on)
+        refresh()
+        if (!on) toast.show(if (row.ofPicture) "Drag any corner on its own. Tap Distort again when done." else "Drag any corner on its own. Turn Distort off in More when done.", null, null)
+    }
+
+    private fun switchBend() {
+        val on = box.isBendVisible
+        box.setBendVisible(!on)
+        refresh()
+        if (!on) toast.show(if (row.ofPicture) "Drag a dot to bend. Tap Bend again when done." else "Drag a dot to bend. Turn Bend off in More when done.", null, null)
     }
 
     private fun showMore(anchor: View) {
@@ -538,7 +560,8 @@ class SelectController(
             kit.label(t, label)
             list.addView(t)
         }
-        if (row.short && tool.canTransform) {   // no room for them on the row just now
+        if (row.ofPicture && tool.canFill) item(JbIcon.BUCKET, "Fill", "Fill the selection with the current colour") { tool.fill(canvas.strokeColor) }
+        if ((row.short || row.ofPicture) && tool.canTransform) {   // no room for them on the row just now
             item(JbIcon.FLIP_H, "Flip horizontal", "Flip horizontal") { tool.flip(true); refresh() }
             item(JbIcon.FLIP_V, "Flip vertical", "Flip vertical") { tool.flip(false); refresh() }
         }
@@ -555,8 +578,7 @@ class SelectController(
             item(null, if (on) "Distort corners: on" else "Distort corners",
                 if (on) "Back to the ordinary box: corners scale, a tap pins one"
                 else "Move each corner on its own, to fit this into a space or a photo's perspective") {
-                box.setDistort(!on)
-                if (!on) toast.show("Drag any corner on its own. Turn Distort off in More when done.", null, null)
+                switchDistort()
             }
         }
         if (tool.canBend) {
@@ -564,8 +586,7 @@ class SelectController(
             val on = box.isBendVisible
             item(null, if (on) "Bend: on" else "Bend",
                 if (on) "Put the bend dots away; the bend stays" else "Bend this with a net of dots") {
-                box.setBendVisible(!on)
-                if (!on) toast.show("Drag a dot to bend. Turn Bend off in More when done.", null, null)
+                switchBend()
             }
         }
         if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation, brightness, contrast, levels and warmth") { showAdjust(anchor) }
@@ -663,6 +684,35 @@ class SelectController(
             if (tool.selection !== picked) return@copy
             val copy = clip?.takeIf { it.words != null }?.moved(nudged(1))
             if (copy == null || !app.placeWords(copy)) otherwise() else refresh()
+        }
+    }
+
+    /**
+     * DAY-1: a whole picture's copy on a layer of its own, above it, so the two can be moved apart, bent and stacked: ONE
+     * undo step, the copy selected. [otherwise] when it is not a whole picture, that is switched off, or there is no room.
+     */
+    private fun duplicatePicture(otherwise: () -> Unit) {
+        val h = host as? CanvasSelectionHost
+        val lift = h?.activePaint
+        val picked = tool.selection as? SelectionState.Pixels
+        if (h == null || lift == null || picked == null || !preferences.copyOnNewLayer || !tool.wholePicture) { otherwise(); return }
+        lift.copy { clip ->
+            if (tool.selection !== picked || h.activePaint !== lift) return@copy
+            if (clip == null) { otherwise(); return@copy }
+            val name = canvas.layers[lift.layerId]?.name ?: "Picture"
+            val by = nudged(1)
+            var done = false
+            canvas.beginUndoGroup()
+            try {
+                tool.end()
+                if (canvas.addLayer()) {
+                    canvas.renameLayer(canvas.activeLayerId, "$name copy")
+                    val copy = h.pastePaint(by, clip)
+                    if (copy != null) { tool.adoptPastedPaint(picked.loop.map(by::apply), copy, whole = true); done = true }
+                }
+            } finally { canvas.endUndoGroup("import-pictures-copy-${System.nanoTime()}") }
+            refresh()
+            if (!done) host.toast("There is no room for another layer, so the picture wasn't copied.")
         }
     }
 
@@ -783,7 +833,7 @@ class SelectController(
             cc.joycreator.joybrush.core.shape.Pt(x1, y1), cc.joycreator.joybrush.core.shape.Pt(x0, y1))
         tool.updateView(canvas.view)
         val lift = h.pastePaint(cc.joycreator.joybrush.core.select.Homography.IDENTITY, clip) ?: return false
-        tool.adoptPastedPaint(loop, lift)
+        tool.adoptPastedPaint(loop, lift, whole = clip.words == null)
         refresh()
         return true
     }

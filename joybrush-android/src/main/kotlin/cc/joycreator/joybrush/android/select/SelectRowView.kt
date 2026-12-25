@@ -42,7 +42,16 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
         fun flip(horizontal: Boolean)
         fun more(anchor: View)
         fun fill()
+        fun adjust(anchor: View) {}
+        fun distort() {}
+        fun bend() {}
     }
+
+    /** DAY-1: a whole picture's row: what a photo or a collage piece is mostly picked up for. Null [bend] = it can't. */
+    class Picture(val distort: Boolean, val bend: Boolean?)
+    /** Whether the row up now is a picture's: Fill and the flips are then under More. */
+    var ofPicture = false
+        private set
 
     /** White or black, by the brightness behind the row (IconContrast). */
     var ink: IconInk = IconInk.LIGHT
@@ -73,7 +82,7 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
 
     /** A line selection's row. [colours] are the selected lines' colours (two shows a split dot). */
     fun showLines(colours: List<Int>, brushIcon: JbIcon, weight: Float, chips: Boolean, brushArt: String? = null) {
-        removeAllViews(); items.clear()
+        removeAllViews(); items.clear(); ofPicture = false
         if (chips) {
             val colour = Item(Kind.COLOUR).also { it.colours = colours }
             add(colour, "Recolour the selected lines. Drag off to pick a colour from the canvas") { actions.colour(it) }
@@ -100,8 +109,22 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
     }
 
     /** A paint selection's row. [fillArgb] colours the bucket's paint (K10). */
-    fun showPixels(fillArgb: Int, canFill: Boolean = true, canEdit: Boolean = true, canMore: Boolean) {
-        removeAllViews(); items.clear()
+    fun showPixels(fillArgb: Int, canFill: Boolean = true, canEdit: Boolean = true, canMore: Boolean, picture: Picture? = null) {
+        removeAllViews(); items.clear(); ofPicture = picture != null
+        if (picture != null) {
+            add(Item(Kind.ICON, JbIcon.ADJUST), "Adjust colour: hue, saturation, brightness, contrast, levels and warmth") { actions.adjust(it) }
+            add(Item(Kind.ICON, JbIcon.DISTORT).also { it.on = picture.distort },
+                if (picture.distort) "Distort is on. Tap for the ordinary box" else "Distort: move each corner on its own") { actions.distort() }
+            if (picture.bend != null) add(Item(Kind.ICON, JbIcon.BEND).also { it.on = picture.bend },
+                if (picture.bend) "Bend is on. Tap to put the dots away; the bend stays" else "Bend this with a net of dots") { actions.bend() }
+            sep()
+            add(Item(Kind.ICON, JbIcon.DUPLICATE), "Duplicate") { actions.duplicate() }
+            add(Item(Kind.ICON, JbIcon.DELETE).also { it.danger = true }, "Delete") { actions.delete() }
+            sep()
+            add(Item(Kind.ICON, JbIcon.MORE), "More actions for the selected paint") { actions.more(it) }
+            recolour()
+            return
+        }
         if (canFill) add(Item(Kind.FILL).also { it.colours = listOf(fillArgb) }, "Fill the selection with the current colour") { actions.fill() }
         if (canEdit) {
             add(Item(Kind.ICON, JbIcon.DUPLICATE), "Duplicate") { actions.duplicate() }
@@ -185,13 +208,21 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
     private inner class Item(val kind: Kind, val icon: JbIcon? = null, val art: android.graphics.drawable.Drawable? = null) : View(context) {
         var colours: List<Int> = emptyList()
         var danger = false
+        /** Switched on: solid cyan with the icon cut out of it. */
+        var on = false
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val p = Path()
 
         override fun onDraw(c: Canvas) {
-            val ink = inkColour()
             val cx = width / 2f
             val cy = height / 2f
+            val ink = if (on) ColorUtils.setAlphaComponent(paperArgb, 0xFF) else inkColour()
+            if (on) {
+                paint.style = Paint.Style.FILL
+                paint.shader = SelectAccent.shader(kit, width.toFloat(), height.toFloat())
+                c.drawCircle(cx, cy, kit.dp(17f), paint)
+                paint.shader = null
+            }
             when (kind) {
                 Kind.ICON -> if (art != null) {
                     val k = kit.dp(10f)

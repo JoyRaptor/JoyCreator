@@ -109,6 +109,15 @@ interface SelectionHost {
     /** [mask] lifted off the active layer's cel (kept in place when [keepSource], for Duplicate); null = refused. */
     fun liftPixels(mask: SelectionMask, keepSource: Boolean): LiftedPixels?
 
+    /** DAY-1: the picture (a layer's paint) seen at a point of the page, on the UI thread; null = none there. */
+    fun paintAt(docX: Float, docY: Float, done: (cc.joycreator.joybrush.core.select.PaintHit?) -> Unit) = done(null)
+
+    /** [hit]'s layer comes into the hand, said with its name. False = its paint can't be picked up after all. */
+    fun takePaint(hit: cc.joycreator.joybrush.core.select.PaintHit): Boolean = false
+
+    /** Whether [hit] is on the layer in the hand, or is the page itself: a tap to let go of a picture does not pick those. */
+    fun isBackdrop(hit: cc.joycreator.joybrush.core.select.PaintHit): Boolean = false
+
     /** H4: a brush stroke that starts inside paints only inside, weighted by coverage. Null = no clip. */
     var paintClip: SelectionMask?
 

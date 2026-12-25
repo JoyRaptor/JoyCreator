@@ -42,6 +42,9 @@ class SelectSettingsView(
     /** Concepts parity (12-05): a Select drag draws a box instead of a lasso. */
     boxSelect: Boolean = false,
     private val onBoxSelect: (Boolean) -> Unit = {},
+    /** DAY-1: what a picture does, kept here with the way it was before 12-25; null = not offered. */
+    pictures: SelectPreferences? = null,
+    private val onPictures: () -> Unit = {},
 ) : LinearLayout(kit.context) {
     init {
         orientation = VERTICAL
@@ -53,6 +56,11 @@ class SelectSettingsView(
         onSelectAllPaint?.let { action("Select all paint", "Select all the paint on this layer, pictures included, to move, bend or recolour it", it) }
         if (canPasteLines) action("Paste", "Paste the copied editable lines onto this layer", onPasteLines)
         if (canPastePaint) action("Paste paint", "Paste the copied paint onto this layer", onPastePaint)
+        pictures?.let { p ->
+            toggle("A tap picks up a picture", p.tapPicksPictures) { p.tapPicksPictures = it; onPictures() }
+            toggle("Colour, distort and bend on a picture's row", p.pictureRow) { p.pictureRow = it; onPictures() }
+            toggle("A picture's copy gets its own layer", p.copyOnNewLayer) { p.copyOnNewLayer = it; onPictures() }
+        }
         if (showLockedOption || pickLocked) toggle("Pick locked lines too", pickLocked, onPickLocked)
         if (showDimRest) toggle("Dim the rest while selecting", dimRest, onDimRest)
     }

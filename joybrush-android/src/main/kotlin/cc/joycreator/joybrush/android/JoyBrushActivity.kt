@@ -503,6 +503,9 @@ open class JoyBrushActivity : Activity() {
         override fun canRedo() = guideHistory.canRedo(canvasCanRedo)
         override fun lastColour() = runPenTrick(cc.joycreator.joybrush.core.input.PenTrick.NEXT_COLOUR)
         override fun lastTool() = takeLastTool()
+        override fun wholePage() {
+            if (!wholePageShows() || !wholePageBack()) showWholePage()
+        }
         override fun size() = tools.current?.sizePx
         override fun sizeTo(px: Float, done: Boolean) {
             tools = tools.withSize(px)
@@ -1470,7 +1473,7 @@ open class JoyBrushActivity : Activity() {
         overlays.addView(hud, FrameLayout.LayoutParams(MATCH, MATCH))
 
         // JBX-07: the zoom percent while pinching, and a tap back to 100% (the page stays where the eye is).
-        zoomReadout = ZoomReadoutView(kit) {
+        zoomReadout = ZoomReadoutView(kit, ::wholePageShows, ::showWholePage) {
             canvas.view.setZoomAbout(canvas.width / 2f, canvas.height / 2f, 1f)
             canvas.requestRender(); canvas.onViewMoved?.invoke()
         }
@@ -4695,6 +4698,30 @@ open class JoyBrushActivity : Activity() {
         val w = canvas.width; val h = canvas.height; val v = canvas.view
         if (w <= 0 || h <= 0 || canvas.pageWidth <= 0 || destroyed) return
         if (cc.joycreator.joybrush.android.picture.PageFit.again(fittedView, v.zoom, v.panX, v.panY, v.rotation)) fitPage(w, h)
+    }
+
+    /** DAY-1: where the page was before it was last shown whole, for the way back. */
+    private var beforeWhole: FloatArray? = null
+
+    private fun wholePageShows(): Boolean {
+        val v = canvas.view; val f = fittedView ?: return false
+        return cc.joycreator.joybrush.android.picture.PageFit.again(f, v.zoom, v.panX, v.panY, v.rotation)
+    }
+
+    private fun showWholePage() {
+        if (canvas.width <= 0 || canvas.height <= 0 || canvas.pageWidth <= 0 || destroyed) return
+        val v = canvas.view
+        beforeWhole = floatArrayOf(v.zoom, v.panX, v.panY, v.rotation)
+        fitPage(canvas.width, canvas.height)
+    }
+
+    /** Back to where [showWholePage] found it; false when there is nowhere to go back to. */
+    private fun wholePageBack(): Boolean {
+        val b = beforeWhole ?: return false
+        beforeWhole = null
+        canvas.view.apply { zoom = b[0]; panX = b[1]; panY = b[2]; rotation = b[3] }
+        canvas.requestRender(); canvas.onViewMoved?.invoke()
+        return true
     }
 
     private fun fitPage(w: Int, h: Int) {

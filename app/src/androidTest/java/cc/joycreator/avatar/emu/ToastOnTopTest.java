@@ -82,6 +82,7 @@ public class ToastOnTopTest extends EdgeChecks {
         say("Nothing is open");
         check(until(3000, () -> up("Nothing is open") != null), "(1) with nothing open the message shows");
         check(inScreen(), "(1) and it is part of the screen itself, as ever");
+        check(until(2000, () -> { View b = up("Nothing is open"); return b != null && ((ViewGroup) b).getChildAt(0).getAlpha() == 1f; }), "(1) (it has faded in)");
         shot("1-nothing-open");
         gone("(1)");
         PopupWindow probe = ui(() -> {                                      // as KeyboardLift does, to measure the keyboard

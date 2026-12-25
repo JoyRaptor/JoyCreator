@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 290 points**
+**Total open: 284 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 71 |
+| FadCam freedom | 68 |
 | Library/files/safety | 10 |
 | App-wide UI | 15 |
 | Play build | 3 |
 | Store and legal | 21 |
 | Wave 1 | 12 |
-| **Total** | **291** |
+| **Total** | **284** |
 
-**Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 123.
+**Owner (needs the owner): 169 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 115.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -202,7 +202,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (71)
+## FadCam freedom (68)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -216,8 +216,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-d7 | Detect: Export: old and new output compared | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-classic | The classic Records, players, Trash and Gallery, and the file jobs under them (24,900 lines). The Library and our player do their work; left: move the file jobs over, then take the screens out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-pages | Settings pages: all are ours since 12-24 but films and space, which waits for the owner's pick of three designs. Then the kept "old pages" (12,700 lines) go **after the owner's yes** | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-tools | Small tools: the sensors, place, noise and weather that write on a film, the tool grid. Torch and QR scanner are ours since 12-25; owed on a real phone: read one code with the camera, light the torch, scan while filming | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-widgets | The home-screen clock, the shortcuts that film or photograph at once, the photo door (1,300 lines) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-tools | Small tools: what is left is the tool grid. The stamp on films and photos (sensors, place, noise, weather), the torch and the QR scanner are ours since 12-25; owed on a real phone: read one code with the camera, light the torch, scan while filming | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-watch | The watch app (2,300 lines) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-studio | What is left of the fork's first editor in Studio (6,900 lines, 21 files): each held against Studio as it is, no change a person can see | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-bits | The rest under everything: About, the log and its sheet, drawn numbers and chips, the photo saver, small camera helpers, `Constants` (8,500 lines). About 2,000 of them (list caches, rings, moving digits) only serve the classic lists and the old camera Home and go with those | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
@@ -1235,3 +1234,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 SH1-c closed: JoyBrush's 231 pictures come in a pack installed with the app; the Play bundle's base is 116 MB (321 before), every picture the same byte for byte, papers seen on the page from a bundle install with no internet: -3. Google's base limit is 500 MB now, so no paper has to go for it
 - 2026-12-25 SH2-c 2 -> 1, now the owner's: the contact address has one home that About, a reported Joybot reply and the site all read; `test_contact.py`: -1
 - 2026-12-25 Capture (no row; found while filming for the store): opened on Audio, its buttons lay on Record when Camera or Screen was chosen, so Stop paused a screen recording. `capture_row_after_audio` fails on the old app (run 51760188029), passes on the new (51760254603): 0
+- 2026-12-25 FR1-widgets -2, FR1-tools 2 -> 1: the home-screen clock and the one-tap film, stop, photo and screenshot are ours. The date is whole in every size, photos are upright and full size, Stop also ends a screen film. The stamp on films and photos too (map grid, compass, address, weather), which belongs to FR1-tools. 13 tests on the emulator; not on a real phone. FadCam share 17.5%. The totals above are added up from the rows again: 284

@@ -18,19 +18,19 @@
 
 ## What is left, block by block (12-24)
 `python tools/fadcam_share.py` counts it (FREE-1's own way since 10-28: lines of ours that git still finds in the fork's last commit). Today
-126,679 of 704,090 lines, 18.0% on 12-25 (10-28: 160,576 of 436,804). `--files "Camera Home"` names the files of a block.
+123,393 of 703,794 lines, 17.5% on 12-25 (10-28: 160,576 of 436,804). `--files "Camera Home"` names the files of a block.
 
 | Block | FadCam lines | Row | What ends it |
 |---|---|---|---|
-| Players and classic screens | 24,175 | FR1-classic | the file jobs under them move over; the screens go after the owner's yes |
-| The rest | 17,688 | FR1-tools, -widgets, -viewer, -bits; CAP-OVL | one row each since 12-25 (POINTS); the settings store and the film index are ours; 1,240 lines are the hover button's old parts and wait for the Fan |
-| Recording engine | 20,635 | FR1-engine | rebuilt part by part behind the take tests, the old one selectable until ours has run on real phones |
-| Camera Home | 20,085 | FR1-home | nothing in Capture leans on it any more; it goes after the owner's yes |
-| Screen drawing | 14,410 | FLD-f | step 1 landed 12-25 (its drawings open in JoyBrush); step 2 planned, waits for its go-ahead |
-| Old settings pages | 12,708 | FR1-pages | films and space (the owner's pick), then the kept "old pages" go after the owner's yes |
-| Detection | 8,247 | FR1-detect | the settings pages, then the finder, its list and gallery |
-| Studio | 6,918 | FR1-studio | bits of the fork's first editor |
-| Watch | 2,310 | FR1-watch | the watch app |
+| Players and classic screens | 24,162 | FR1-classic | the file jobs under them move over; the screens go after the owner's yes |
+| The rest | 15,609 | FR1-tools, -bits; CAP-OVL | one row each since 12-25 (POINTS); the settings store, the film index, the stamp, the clock and the one-tap doors are ours; 1,240 lines are the hover button's old parts and wait for the Fan |
+| Recording engine | 19,312 | FR1-engine | rebuilt part by part behind the take tests, the old one selectable until ours has run on real phones |
+| Camera Home | 20,078 | FR1-home | nothing in Capture leans on it any more; it goes after the owner's yes |
+| Screen drawing | 14,408 | FLD-f | step 1 landed 12-25 (its drawings open in JoyBrush); step 2 planned, waits for its go-ahead |
+| Old settings pages | 12,656 | FR1-pages | films and space (the owner's pick), then the kept "old pages" go after the owner's yes |
+| Detection | 7,558 | FR1-detect | the settings pages, then the finder, its list and gallery |
+| Studio | 6,913 | FR1-studio | bits of the fork's first editor |
+| Watch | 2,309 | FR1-watch | the watch app |
 | Remote | 388 | FR1-bits | leftovers of the old server |
 
 Nothing classic is taken out before the owner says so.
@@ -630,3 +630,40 @@ Proof on the PC: `run-picturelook` 28/0, `run-torchbeat` 25/0, `run-scanread` 46
 Emulator: viewer 10/10 (51732648240; the old one failed 5), scanner 6/6 and torch 7/8 at f71f351f8 (the eighth expected Back to put the lamp out, which it never did).
 Before the rebase, all green: `ScanTakeTest` 7 and `ScanPageTest` 10 (f91e199d6, 51755676855), `TorchPageTest` 12 (71a6e9448, 51755183452), `PictureViewerTest` 10 and `KeyboardSheetsTest` 2 (abd41bbfa, 51749001960). A take of 15.4 s with the scanner opened over it is a film of 15.8 s.
 Never tried: a real camera, a real lamp, the webcam bubble, zoom, a real network joined.
+
+## 12-25 The stamp, the home-screen clock and the one-tap shortcuts are ours
+One `cc.joycreator.stamp.Stamp` writes on every film and photo (it was written three times: camera, two cameras, screen); `cc.joycreator.clock` draws
+the clock; `cc.joycreator.quick` holds the doors that film, stop, photograph or save the screen at one tap. Settings, chosen words and clocks already on
+a home screen carry on.
+
+### Scoreboard: what the stamp says
+| What | FadCam | Ours |
+|---|---|---|
+| Map grid (UTM) | about 640 km too far north at the Eiffel Tower | right, against published places |
+| Compass | where the phone's top edge points | where the camera looks |
+| Address | the last one, kept for up to about 1 km | asked again as you move |
+| Speed and height on a photo | always 0 | the real ones |
+| Weather | the exact place sent, and asked again every second after a failure | a rounded place, and a pause after a failure |
+| After leaving the settings page | the place finder went on | it stops |
+
+### Scoreboard: clock
+| What | FadCam | Ours |
+|---|---|---|
+| A long date in a small clock | cut, on some days of the year | whole at every size, with large text too; under the time when there is no room beside it |
+| Islamic date | a picture, with a made-up date when it failed | words, worked out |
+| Phone held the other way | the same size | its own size |
+| The Joy Creator mark behind the time | full strength, words lost on its white stripes | stands back, words read first |
+
+### Scoreboard: one-tap shortcuts (touches: 1 each, as before)
+| What | FadCam | Ours |
+|---|---|---|
+| Photo with the phone on its side | the picture lies on its side, about 2 MP | upright, at the camera's own size |
+| First use, when Android asks for the camera | the answer never arrived | it goes on after the answer |
+| Film, after a recording ended badly | said "started" and filmed nothing | films |
+| Stop | the camera film only | the screen film too |
+| "Photo saved" | said before it was | said when it is |
+
+**Proof:** `StampTest` (6), `ClockFaceTest` (4: every size, three text sizes, every day of a year), `QuickDoorsTest` (3) on the emulator, with the
+recorder's own tests (record state, look page, both cameras, the film tells the truth). The FadCam column is read from its code, except the UTM distance,
+which was worked out.
+**Not done:** a real phone. The logo on films waits for the owner. The two old icon-picker pieces (270 lines) go with the old pages.

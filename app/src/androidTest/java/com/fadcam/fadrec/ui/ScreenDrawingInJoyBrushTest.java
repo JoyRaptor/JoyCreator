@@ -316,14 +316,16 @@ public class ScreenDrawingInJoyBrushTest {
         for (int p = 0; p < 40; p++) {
             AnnotationPage page = s.getPages().get(p);
             while (page.getLayers().size() < 5) page.addLayer("Layer " + (page.getLayers().size() + 1));
-            for (AnnotationLayer l : page.getLayers()) for (int i = 0; i < 40; i++) {
-                float y = (i + .5f) / 40;
-                put(l, line(Color.HSVToColor(new float[]{i * 9, 1, 1}), 30, false, 0, y, .5f, 1 - y, 1, y));
+            for (AnnotationLayer l : page.getLayers()) for (int i = 0; i < 4; i++) {
+                float y = (i + .5f) / 4;
+                put(l, line(Color.HSVToColor(new float[]{i * 90, 1, 1}), 30, false, 0, y, .5f, 1 - y, 1, y));
             }
         }
         s.setActivePageIndex(30);
         assertTrue(new ProjectFileManager(app).saveProject(s, "TEST big"));
         File big = new ProjectFileManager(app).getProjectDataFile("TEST big");
+        tenfold(big);
+        assertTrue("it is a very big one: " + big.length(), big.length() > 40L << 20);
         long t = SystemClock.uptimeMillis();
         ScreenDrawingImport.Opened o = ScreenDrawingImport.bringIn(app, null, () -> stream(big));
         long took = SystemClock.uptimeMillis() - t;
@@ -350,6 +352,31 @@ public class ScreenDrawingInJoyBrushTest {
     }
 
     // ---- hands and small things
+
+    /** Every line ten times over, written page by page: the recorder's saver writes a file in one go, and one of 80 MB once took it over 14 minutes here. */
+    private static void tenfold(File f) throws Exception {
+        org.json.JSONObject whole = new org.json.JSONObject(new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+        org.json.JSONArray pages = (org.json.JSONArray) whole.remove("pages");
+        try (java.io.Writer out = new java.io.OutputStreamWriter(new java.io.FileOutputStream(f), StandardCharsets.UTF_8)) {
+            out.write("{\n");
+            for (java.util.Iterator<String> k = whole.keys(); k.hasNext(); ) {
+                String key = k.next();
+                Object v = whole.get(key);
+                out.write(org.json.JSONObject.quote(key) + ": " + (v instanceof String ? org.json.JSONObject.quote((String) v) : v.toString()) + ",\n");
+            }
+            out.write("\"pages\": [");
+            for (int p = 0; p < pages.length(); p++) {
+                org.json.JSONArray layers = pages.getJSONObject(p).getJSONArray("layers");
+                for (int l = 0; l < layers.length(); l++) {
+                    org.json.JSONArray lines = layers.getJSONObject(l).getJSONArray("objects");
+                    int n = lines.length();
+                    for (int i = n; i < n * 10; i++) lines.put(lines.get(i % n));
+                }
+                out.write((p == 0 ? "" : ",\n") + pages.getJSONObject(p).toString(2));
+            }
+            out.write("]\n}");
+        }
+    }
 
     private static java.io.InputStream stream(File f) {
         try { return new java.io.FileInputStream(f); } catch (java.io.IOException e) { throw new AssertionError(e); }

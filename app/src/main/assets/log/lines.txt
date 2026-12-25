@@ -75,7 +75,6 @@ N	ACTION_STORAGE_LOCATION_CHANGED
 N	ACTION_TOGGLE_MINIMIZE
 N	ACTION_TRIGGER_FADREC_SCREENSHOT
 N	ACTION_UPDATE
-N	ACTION_UPDATE_CLOCK
 N	ACTOR_DP
 N	ACT_SPIN
 N	ADD
@@ -154,11 +153,6 @@ N	APP_ICON_PAKISTAN
 N	APP_ICON_REDBINARY
 N	APP_ICON_WEATHER
 N	APP_PREFS
-N	ARABIC_FORMAT_DEFAULT
-N	ARABIC_FORMAT_ENGLISH
-N	ARABIC_FORMAT_MIXED
-N	ARABIC_MONTHS
-N	ARABIC_NUMERALS
 N	ARG_ACTION_ICON
 N	ARG_ACTION_SUBTITLE
 N	ARG_ACTION_TITLE
@@ -253,6 +247,7 @@ N	ASK_DETAIL
 N	ASK_MS
 N	ASK_PERMISSION
 N	ASK_SKIP
+N	ASK_TIME
 N	ASPECT_TOLERANCE
 N	ASSETS
 N	ASSET_BASE
@@ -409,7 +404,6 @@ N	Apply
 N	ApplyEditsActivity
 N	ApplyResult
 N	Approach
-N	ArabicDateUtils
 N	Arc
 N	Args
 N	ArithmeticException
@@ -419,6 +413,7 @@ N	ArrayIndexOutOfBoundsException
 N	Arrival
 N	ArrivalSettings
 N	Art
+N	ArtReader
 N	Ask
 N	Asker
 N	AspectFrame
@@ -562,8 +557,6 @@ N	BATCH_PICKER_RESULT
 N	BATCH_SAMPLES
 N	BATCH_SIZE
 N	BEAM
-N	BEARING_MIN_DISTANCE_M
-N	BEARING_SMOOTHING_ALPHA
 N	BEATS
 N	BEAT_HZ
 N	BEAT_MS
@@ -667,6 +660,7 @@ N	BODY_ZOOM_BLUR
 N	BOLD
 N	BONE
 N	BONE_HIT_DP
+N	BOOK
 N	BOOKMARK
 N	BOOKMARK_HIT_DP
 N	BOOKMARK_SIZE_DP
@@ -765,7 +759,6 @@ N	BY_WORDS
 N	Back
 N	BackdropGl
 N	BackgroundLoad
-N	BackgroundPlaybackService
 N	BackupActivity
 N	BackupSchedule
 N	Bad
@@ -871,7 +864,6 @@ N	Burst
 N	CACHE_DIR
 N	CACHE_DIRS_IN_FILES
 N	CACHE_DIR_NAME
-N	CACHE_DURATION_MS
 N	CACHE_F
 N	CACHE_FILE_NAME
 N	CACHE_S
@@ -881,9 +873,6 @@ N	CALM
 N	CALM_MS
 N	CAMERA
 N	CAMERA_MODE_BACK
-N	CAMERA_MODE_CURRENT
-N	CAMERA_MODE_DUAL
-N	CAMERA_MODE_FRONT
 N	CAMERA_OPEN_RETRY_MS
 N	CAMERA_OPEN_TRIES
 N	CAMERA_RESOURCE_COOLDOWN_MS
@@ -1157,7 +1146,6 @@ N	CONFIDENCE
 N	CONNECTED_COSTS
 N	CONNECTED_PAID
 N	CONNECTED_TO
-N	CONNECTION_TIMEOUT_MS
 N	CONTACT_EMAIL
 N	CONTENT
 N	CONTEXT_CAP
@@ -1402,7 +1390,9 @@ N	ClipSpeedEdit
 N	ClipboardPicture
 N	ClipboardPictureRules
 N	Clock
+N	ClockChoices
 N	ClockColour
+N	ClockFace
 N	ClockFit
 N	ClockWidgetProvider
 N	ClockWords
@@ -1410,6 +1400,10 @@ N	CloseUpView
 N	Closer
 N	Cls
 N	Coarser
+N	CodeDoes
+N	CodeKind
+N	CodeReader
+N	CodeWords
 N	Codec
 N	ColorGradeGlSource
 N	ColorGradePanel
@@ -1496,16 +1490,10 @@ N	DARKER_COLOR
 N	DARK_ALIASES
 N	DATA_IO
 N	DATE_FORMAT_DAY_MONTH_YEAR
-N	DATE_FORMAT_DMY_NUMERIC
-N	DATE_FORMAT_FULL_DAY_NO_YEAR
-N	DATE_FORMAT_MDY_NUMERIC
-N	DATE_FORMAT_MONTH_DAY_YEAR
-N	DATE_FORMAT_SHORT_DAY_NO_YEAR
 N	DAY
 N	DAYS
 N	DAY_MS
 N	DB_NAME
-N	DB_REFERENCE
 N	DEAD_DP
 N	DEAD_PART_MS
 N	DEAD_X
@@ -1709,6 +1697,7 @@ N	DangleSim
 N	DarkBars
 N	DataFormatException
 N	DataSource
+N	DateTimeException
 N	Dates
 N	Day
 N	DeEsserProcessor
@@ -1913,6 +1902,7 @@ N	ELAPSED_SIZE_RESULT_KEY
 N	ELAPSED_SIZE_SMALL
 N	ELEVATED
 N	ELLIPSE
+N	EMAIL
 N	EMITTER_BARS
 N	EMITTER_DOTS
 N	EMITTER_FILLED
@@ -1935,7 +1925,6 @@ N	END_MS
 N	END_REPLAY_EPSILON_MS
 N	ENGINE_FIELDS
 N	ENGINE_PREFS
-N	ENGLISH_ISLAMIC_MONTHS
 N	ENTRY_SUFFIX
 N	ENUM
 N	ENVELOPE_MENU
@@ -1947,6 +1936,7 @@ N	ERROR
 N	ERROR_CAMERA_DEVICE
 N	ERROR_EXPORT
 N	ERROR_FILE
+N	EVENT
 N	EVEN_SOUND
 N	EVERY_MS
 N	EVIDENCE
@@ -2198,6 +2188,7 @@ N	EYES
 N	EYE_CORNERS
 N	EYE_L
 N	Each
+N	Ear
 N	EarShelf
 N	EarlierVersionsSheet
 N	EarlyBakeRepair
@@ -2347,8 +2338,6 @@ N	FALL
 N	FALLBACK_DIR
 N	FALLBACK_SNAPSHOT_INTERVAL_MS
 N	FALL_DB_PER_S
-N	FALSE_EASTING
-N	FALSE_NORTHING_SOUTH
 N	FAM_DISPLAY
 N	FARTHEST_US
 N	FAST
@@ -2362,6 +2351,7 @@ N	FEATURE_ATTACK_S
 N	FEATURE_RELEASE_S
 N	FEEDBACK
 N	FEED_URL
+N	FEWER_DOTS
 N	FFT_N
 N	FFT_SIZE
 N	FHD_1080P
@@ -2376,6 +2366,7 @@ N	FILL
 N	FILLED
 N	FILL_COLOR
 N	FILL_SLACK_DP
+N	FILMS
 N	FILMSTRIP_CACHE_MAX_BYTES
 N	FILMSTRIP_CACHE_VERSION
 N	FILM_BACK
@@ -2627,6 +2618,7 @@ N	FilmGapCut
 N	FilmGapResult
 N	FilmLook
 N	FilmRemoval
+N	FilmRule
 N	FilmShape
 N	FilmStage
 N	FilmState
@@ -2636,6 +2628,7 @@ N	FilmTurn
 N	FilmView
 N	FilmWatch
 N	FilmWithMoments
+N	Filming
 N	FilmstripSweepExtractor
 N	FilterBottomSheet
 N	FilterMode
@@ -2657,7 +2650,6 @@ N	FitMode
 N	Fix
 N	FixedCopy
 N	Flag
-N	FlashPattern
 N	FleetBase
 N	FleetCamera
 N	FleetFinder
@@ -2705,6 +2697,7 @@ N	FolderRoles
 N	FolderState
 N	FolderThread
 N	FolderTrouble
+N	Folders
 N	FollowSections
 N	FollowUp
 N	Following
@@ -2876,7 +2869,6 @@ N	GONE
 N	GONE_MS
 N	GO_END
 N	GO_HOVER
-N	GPS_PROVIDER_CHECK_INTERVAL_MS
 N	GRAB
 N	GRAB_BEFORE_END_MS
 N	GRACE_MS
@@ -2951,10 +2943,7 @@ N	GeneratedSlideView
 N	GeneratedSource
 N	Geo
 N	GeoKey
-N	GeocodeCallback
-N	GeocodeResult
 N	GeometryMapper
-N	GeotagHelper
 N	Gesture
 N	GestureHooks
 N	GestureKind
@@ -3329,6 +3318,8 @@ N	INTENT_EXTRA_TORCH_STATE
 N	INTERIOR_MAX
 N	INTERIOR_MIN
 N	INTERNAL_STORAGE
+N	IN_ARABIC
+N	IN_ENGLISH
 N	IN_FLIGHT
 N	IN_FLIGHT_MS
 N	IN_FRAMES
@@ -3400,6 +3391,7 @@ N	IntroScreen
 N	InvalidateListener
 N	InvocationTargetException
 N	Is
+N	IslamicDate
 N	Item
 N	ItemEntry
 N	ItemHit
@@ -3525,6 +3517,7 @@ N	KEEP_MS
 N	KEEP_ORIGINAL_AND_FINAL
 N	KEEP_ROUND
 N	KEPT
+N	KEPT_BOARD
 N	KEPT_COPIES
 N	KEPT_IN_MEMORY
 N	KEPT_MS
@@ -3535,18 +3528,15 @@ N	KERNEL_HALF
 N	KEY
 N	KEYFRAME
 N	KEYFRAME_SNAP_MS
-N	KEY_ARABIC_DATE_FORMAT
 N	KEY_ASKED
 N	KEY_AS_OBJECT
 N	KEY_AUTO_UPDATE
 N	KEY_BACKSPACE
 N	KEY_BEFORE
-N	KEY_BLACK_BACKGROUND
 N	KEY_BLUE
 N	KEY_BY_URI
 N	KEY_COPY_MEDIA
 N	KEY_CURRENT_PROJECT
-N	KEY_DATE_FORMAT
 N	KEY_DERIVED
 N	KEY_EASING
 N	KEY_EASING_AUTO
@@ -3591,13 +3581,9 @@ N	KEY_REMIND
 N	KEY_RESTORING
 N	KEY_ROT_STEP
 N	KEY_SEE_THROUGH
-N	KEY_SHOW_ARABIC
-N	KEY_SHOW_BRANDING
-N	KEY_SHOW_DATE
 N	KEY_SNAPSHOT_JSON
 N	KEY_SORT
 N	KEY_TIME
-N	KEY_TIME_FORMAT
 N	KEY_TOLERANCE_MS
 N	KEY_TOPO_PARAMS
 N	KEY_TREE
@@ -3795,6 +3781,7 @@ N	LINE_DP
 N	LINE_GAP_MS
 N	LINE_MAX_WORDS
 N	LINE_SPACING
+N	LINK
 N	LINK_DOUBLE_TAP_MS
 N	LIPS
 N	LIP_DOWN_L
@@ -3879,6 +3866,8 @@ N	LUMA_TO
 N	LUMINOSITY
 N	LabSidebarFragment
 N	LambdaAction
+N	Lamp
+N	Lamps
 N	LanAddress
 N	Land
 N	Landing
@@ -3922,6 +3911,7 @@ N	LayerManagementBottomSheet
 N	LayerPanelOverlay
 N	LayerPreviewController
 N	LayerRowRenderer
+N	LayerSoFar
 N	LayerSplit
 N	LayerSteps
 N	LayerSwatch
@@ -4080,8 +4070,6 @@ N	LobbyNote
 N	LobbyTight
 N	LobbyWide
 N	LocalBinder
-N	LocationGeocoder
-N	LocationHelper
 N	LocationPrivacySettingsFragment
 N	Lock
 N	LockLook
@@ -4360,6 +4348,7 @@ N	MERGE
 N	MERGED
 N	MERGE_MS
 N	MERGE_VIDEOS
+N	MESSAGE
 N	MESSAGE_LOGS
 N	METADATA_FILE_NAME
 N	METER_BAR_W_DP
@@ -4496,6 +4485,7 @@ N	MORE_OPEN
 N	MORE_TOOLS
 N	MOST_BYTES
 N	MOST_DB
+N	MOST_DOTS
 N	MOST_FILES
 N	MOST_HELD
 N	MOST_LINES
@@ -4536,6 +4526,7 @@ N	MainActivity
 N	Making
 N	Manifest
 N	Many
+N	MapGrid
 N	MapHeader
 N	MapZones
 N	MappedShorts
@@ -4570,7 +4561,6 @@ N	MasterPlaybackEngine
 N	MasterSound
 N	Mat
 N	Match
-N	MathX
 N	MaxHeightScrollView
 N	McpCore
 N	MdParser
@@ -4759,7 +4749,6 @@ N	NO
 N	NOD_BROW_FROM
 N	NOISE
 N	NOISE_FLOOR
-N	NOMINATIM_URL
 N	NONE
 N	NOOR
 N	NORMAL
@@ -4858,7 +4847,6 @@ N	NoRoom
 N	NoRoomToRecord
 N	NoSuchAlgorithmException
 N	Node
-N	NoiseMonitor
 N	NoiseSuppressProcessor
 N	Norm
 N	NotFoundException
@@ -4896,8 +4884,10 @@ N	OLD
 N	OLDER
 N	OLDEST
 N	OLDEST_FIRST
+N	OLD_ALARM
 N	OLD_FOLDER
 N	OLD_HOME
+N	OLD_MS
 N	OLD_RESULT_CAP
 N	OLD_SUFFIX
 N	ON
@@ -4969,7 +4959,6 @@ N	OVERLAP
 N	OVERLAP_PX
 N	OVERLAP_SCHEMA_VERSION
 N	OVERLAY
-N	OVERLAY_ANIM_DURATION
 N	OVERLAY_CSS
 N	OVERSCAN_PX
 N	OVERSHOOT
@@ -5029,7 +5018,6 @@ N	OnSegmentActionListener
 N	OnSelectionModeChangeListener
 N	OnShapeSelectedListener
 N	OnShortcutIconSelectedListener
-N	OnSingleTapListener
 N	OnStateChangeListener
 N	OnStateChangedListener
 N	OnSwipeUpListener
@@ -5183,6 +5171,7 @@ N	PATH
 N	PATH_CACHE
 N	PATH_PROBES
 N	PATIENCE_MIN
+N	PATIENCE_MS
 N	PAUSE
 N	PAUSED
 N	PAUSE_S
@@ -5200,12 +5189,14 @@ N	PERIOD_MS
 N	PERK
 N	PERMISSION
 N	PERMISSION_MIC
+N	PERSON
 N	PERSON_CONFIRMED
 N	PERSPECTIVE
 N	PER_COLOUR_DP
 N	PER_CUE
 N	PER_FRAME_BUDGET_MS
 N	PER_KIND
+N	PHONE
 N	PHONES_OWN
 N	PHONES_OWN_KINDS
 N	PHONE_ONLY
@@ -5213,7 +5204,6 @@ N	PHONE_UNDER_DP
 N	PHOTO
 N	PHOTOS
 N	PHOTO_CAMERA_MODE_BACK
-N	PHOTO_CAMERA_MODE_FRONT
 N	PHOTO_MS
 N	PHYSICAL_ONLY
 N	PICK
@@ -5461,7 +5451,6 @@ N	PREF_STORAGE_MODE
 N	PREF_STUDIO_RIPPLE_CHECK_CHOICE
 N	PREF_TAPE_STYLE
 N	PREF_TIMELINE_BAND_DP
-N	PREF_TORCH_PATTERN
 N	PREF_TORCH_STATE
 N	PREF_TRANSCRIPT_SOURCE_OFFER_DONT_SHOW
 N	PREF_VIDEO_BITRATE
@@ -5542,6 +5531,7 @@ N	PROBE_BUDGET_NS
 N	PROBE_WINDOW_BUDGET_MS
 N	PROCESS_DIED
 N	PROCESS_DIED_CLASS
+N	PRODUCT
 N	PROGRESS_EVERY
 N	PROGRESS_POLL_INTERVAL_MS
 N	PROGRESS_UPDATE_INTERVAL
@@ -5609,6 +5599,7 @@ N	PadSteps
 N	Page
 N	PageAdapter
 N	PageManagementBottomSheet
+N	PageSoFar
 N	PageTabBarOverlay
 N	PageViewHolder
 N	Painter
@@ -5652,7 +5643,6 @@ N	PathDraw
 N	PathItem
 N	PathObject
 N	PathPlan
-N	PatternHandler
 N	PausedFootageColorWorker
 N	PausedFrame
 N	PausedSeek
@@ -5700,11 +5690,14 @@ N	Pics
 N	Picture
 N	PictureActions
 N	PictureBlend
+N	PictureCaption
+N	PictureFit
 N	PictureName
 N	PicturePickLayer
 N	PictureRefs
 N	PictureShift
 N	PictureSource
+N	PictureView
 N	Pictured
 N	Pictures
 N	Piece
@@ -5712,6 +5705,7 @@ N	PieceActions
 N	PieceReader
 N	PieceSound
 N	PieceSpan
+N	Pieces
 N	Pile
 N	PillBadgeSpan
 N	PillRow
@@ -5751,7 +5745,9 @@ N	PivotNineView
 N	PivotPickerPopover
 N	Place
 N	PlaceButtons
+N	PlaceNews
 N	PlaceSwitch
+N	PlaceWatch
 N	PlacedListener
 N	Placement
 N	PlacementSampler
@@ -5960,6 +5956,7 @@ N	Quality
 N	Query
 N	Question
 N	QueuedExport
+N	QuickDoor
 N	QuickEdit
 N	QuickEditRunner
 N	QuickEditWords
@@ -5983,7 +5980,6 @@ N	RAMP_PX
 N	RAMP_S
 N	RANGE_DB
 N	RATE
-N	RATE_LIMIT_MS
 N	RC_CAMERA
 N	RC_FACE_CAMERA
 N	RC_PERF_CAMERA
@@ -6052,7 +6048,6 @@ N	REFS_KEY
 N	REFUSED_BEFORE_START
 N	REFUSED_PAST_END
 N	REFUSED_PREFIX
-N	REF_AMPLITUDE
 N	REF_WIDTH
 N	REGENERATE_SLIDE
 N	REGION
@@ -6223,6 +6218,7 @@ N	ROT_LIMIT
 N	ROT_NOISE_DEG
 N	ROT_SNAP_DEG
 N	ROT_SNAP_REACH_DEG
+N	ROUND_MS
 N	ROUND_OVER
 N	ROUTE
 N	ROUTE_AUDIO
@@ -6278,6 +6274,7 @@ N	ReadProgress
 N	ReadableNames
 N	Reader
 N	Readers
+N	Reading
 N	Readout
 N	Ready
 N	RealtimeMediaInvalidationCoordinator
@@ -6456,6 +6453,7 @@ N	RoomSeg
 N	RoomSend
 N	RoomSendActions
 N	RoomShape
+N	RoomSound
 N	RoomState
 N	RoomTint
 N	RoomType
@@ -6795,7 +6793,6 @@ N	SPACING_MS
 N	SPACING_PX
 N	SPAN_QUANTUM_MS
 N	SPARE_MS
-N	SPATIAL_BUCKET
 N	SPECK_SHARE
 N	SPEC_FAMILY
 N	SPEED
@@ -6993,11 +6990,13 @@ N	Saved
 N	SavedTextLook
 N	Saver
 N	Saving
+N	Says
 N	ScaleListener
 N	Scan
+N	ScanFolder
+N	ScanFrame
 N	ScanInfoBottomSheet
-N	ScanOverlayView
-N	ScanParticleView
+N	ScanKeep
 N	Scene
 N	SceneCards
 N	SceneCast
@@ -7025,6 +7024,8 @@ N	SceneUi
 N	SceneWatch
 N	Scope
 N	Scratch
+N	ScreenDrawingReader
+N	ScreenLight
 N	ScreenLookView
 N	ScreenPageFragment
 N	ScreenRecordingPipeline
@@ -7061,7 +7062,6 @@ N	SelectionHandlesView
 N	SelectionListener
 N	SelectionSource
 N	SendPanel
-N	SensorDataProvider
 N	SequenceAiOps
 N	SequenceDetector
 N	SequenceFrameCache
@@ -7385,6 +7385,7 @@ N	StageTools
 N	StageView
 N	StageWalk
 N	Staging
+N	Stamp
 N	StampPageFragment
 N	StampWords
 N	Stamps
@@ -7398,6 +7399,7 @@ N	StarterOps
 N	StarterPaint
 N	StarterSet
 N	State
+N	StateError
 N	Stats
 N	StatsListener
 N	Status
@@ -7643,6 +7645,7 @@ N	TIME_MAPPED
 N	TIME_MS
 N	TIME_SNAP_MS
 N	TIME_TOLERANCE_MS
+N	TIME_WORDS
 N	TIMING_TAG
 N	TIPS
 N	TITLES
@@ -7680,8 +7683,6 @@ N	TOP_RESERVE_DP
 N	TOP_RIGHT
 N	TOP_ROW_SWATCHES
 N	TORCH
-N	TORCH_NOTIFICATION_CHANNEL_ID
-N	TORCH_NOTIFICATION_ID
 N	TOTAL_MS
 N	TOUCH_DP
 N	TOUCH_MS
@@ -7968,10 +7969,10 @@ N	TopBarPlacement
 N	TopBarRule
 N	Topic
 N	ToppsUpgrade
-N	TorchManager
-N	TorchNotificationReceiver
+N	TorchBeat
+N	TorchLook
+N	TorchRun
 N	TorchService
-N	TorchStateListener
 N	TorchToggleActivity
 N	TorchToggleReceiver
 N	TorchToolFragment
@@ -8103,6 +8104,7 @@ N	UNIFORM
 N	UNIT_DIGIT_COUNTS
 N	UNIT_DP
 N	UNIT_ORDER
+N	UNIT_WORDS
 N	UNKNOWN
 N	UNLOCK
 N	UNREACHABLE
@@ -8116,13 +8118,12 @@ N	UPDATE
 N	UPDATE_CHECK
 N	UPDATE_PREFIX
 N	UP_DP
+N	URISyntaxException
 N	USED
-N	USER_AGENT
 N	USER_BLANK_NAME
 N	USER_STYLE_SUFFIX
 N	USUAL_MOST
 N	USUAL_MS
-N	UTMConverter
 N	UV_REMAP
 N	U_ASPECT
 N	U_DIR
@@ -8421,7 +8422,6 @@ N	WAV_BESIDE
 N	WAV_HEADER
 N	WAV_INSIDE
 N	WEATHER
-N	WEATHER_API_URL
 N	WEB
 N	WEBCAM
 N	WEBCAM_SUFFIX
@@ -8436,8 +8436,6 @@ N	WEIGHT_FLOOR
 N	WEIGHT_TAG
 N	WELCOME
 N	WENT_WITHOUT
-N	WGS84_A
-N	WGS84_F
 N	WHATS_NEW
 N	WHISPER
 N	WHISPER_BASE_EN
@@ -8453,6 +8451,7 @@ N	WIDE_MM
 N	WIDE_ZOOM
 N	WIDTH
 N	WIDTH_DP
+N	WIFI
 N	WIFI_NOT_YET
 N	WINDOW_MARGIN_MS
 N	WINDOW_MS
@@ -8520,7 +8519,6 @@ N	Watcher
 N	Watchers
 N	WatermarkInfoProvider
 N	WatermarkIntervalText
-N	WatermarkManager
 N	WatermarkSettingsFragment
 N	Wav
 N	WavJoin
@@ -8539,8 +8537,7 @@ N	WaveformStyleIO
 N	WaveformStyleRenderer
 N	WaveformVisualizerSettingsSheet
 N	Way
-N	WeatherCallback
-N	WeatherService
+N	Web
 N	WebLinks
 N	WebcamEncoderPipeline
 N	WebcamSegments
@@ -8560,7 +8557,6 @@ N	WholeDrawing
 N	WholePicture
 N	WhoseStep
 N	Why
-N	WidgetPreferences
 N	Width
 N	Widths
 N	Window
@@ -8610,7 +8606,6 @@ N	ZOOM_IN
 N	ZOOM_OUT
 N	Zone
 N	ZoomClamp
-N	ZoomableImageView
 N	package-info
 T	!
 P	 MusicScape looks match "". MusicScape looks: .
@@ -9367,9 +9362,11 @@ P	no audio track
 P	no destination for 
 P	no file could be made
 P	no folder for 
+P	no folder for scans
 P	no folder for the draft
 P	no folder for the log
 P	no folder for the run-up packet
+P	no folder for this scan
 P	no hardware H.264 encoder: a software one would slow the room
 P	no head to swap
 P	no memory for the look
@@ -9401,6 +9398,7 @@ P	not an answer
 P	not an effect layer: 
 P	not on this Wi-Fi
 P	not plain PCM: 
+P	nothing in it can be read
 P	nothing to encode
 P	nothing to join
 P	nothing to lay under the look
@@ -9469,16 +9467,20 @@ P	the new project's first card couldn't be made (), so it isn't ready.
 P	the new version of the pack could not be put in place
 P	the old version of the pack could not be set aside
 P	the pack has no 
+P	the phone's storage is away
 P	the picture could not be written
+P	the picture was not written
 P	the pieces differ in format
 P	the place could not be written
 P	the settings of now could not be kept
 P	the title look stopped drawing
 P	the words could not be drawn
+P	there is no picture of it
 P	this GPU cannot draw into a field with depth
 P	this phone is too full
 P	toMs must be later than fromMs.
 P	too big or too slow
+P	too many boxes in boxes
 P	too many events
 P	types.json lost echo/post
 P	types.json lost layer
@@ -9511,15 +9513,6 @@ P	An empty photo could not be taken away
 P	An empty photo could not be taken away
 P	Created program  ()
 P	Found exposure compensation uniform at location: 
-P	LOCATION_HELPER: Initializing LocationHelper
-P	LOCATION_HELPER: Location data found (~, ~)
-P	LOCATION_HELPER: Location data not found
-P	LOCATION_HELPER: Providing location: ~, ~
-P	LOCATION_HELPER: Set up location provider with high-frequency updates
-P	LOCATION_HELPER: Stopping location updates
-P	LOCATION_HELPER: Trying to restart location updates due to stale data
-P	LOCATION_HELPER: getCurrentLocation requested but no location available
-P	LOCATION_HELPER: getLocationData called
 P	Photo not saved
 P	Photo not saved
 P	Photo not saved in the chosen folder, the app's own is next
@@ -9531,6 +9524,7 @@ P	The settings were not changed
 P	The settings were not changed
 P	The settings were not saved
 P	The settings were not saved
+P	a plain notification: 
 P	as it was: ,  sounds
 P	as it was: ,  sounds, an output was refused
 P	as it was: ,  sounds, an output was refused, the new way failed
@@ -9542,14 +9536,16 @@ P	in step: ,  sounds
 P	in step: ,  sounds, an output was refused
 P	in step: ,  sounds, an output was refused, the new way failed
 P	in step: ,  sounds, the new way failed
+P	lamp  would not go off: 
+P	lamp  would not go on: 
+P	lamp , lit by somebody else, would not go off: 
 P	no output for a sound: 
 P	side edit
 P	side read
-P	⚠️ LOCATION_HELPER: No GPS fix after 30 seconds (check permission / GPS enabled)
-P	✅ LOCATION_HELPER: GPS updated to ,  (accuracy: m)
-P	❌ LOCATION_HELPER: Provider null or already initializing
-P	❌ LOCATION_HELPER: Received null location update
-P	🗺️ LOCATION_HELPER: Starting location updates with 300ms polling
+P	somebody else put the lamp out
+P	the lamps could not be read
+P	the lamps could not be read
+P	the torch burns without its notification: 
 T	AIJobService
 P	AI job service destroyed
 P	AI job service restarted by system — resuming:  (%)
@@ -9947,9 +9943,6 @@ P	saveTagIndex failed
 T	BackgroundLoad
 P	Loading failed
 P	Loading failed
-T	BackgroundPlaybackService
-P	Failed to start foreground
-P	Failed to start foreground
 T	BakedAudioCache
 P	Bake OK: 
 P	Bake OK:  (
@@ -10221,6 +10214,9 @@ P	PROBE_RESULT player= t=ms state=  errors=none
 P	PROBE_START players= durationMs=
 P	PROBE_TICK 
 P	PROBE_TICK player= t=ms state= 
+T	DecodedSound
+P	the song cannot be looked at now; what was kept of it stays
+P	the song cannot be looked at now; what was kept of it stays
 T	DeleteLayerCommand
 P	Layer restored: 
 P	Layer soft-deleted:  (preserved in memory)
@@ -11448,6 +11444,10 @@ P	ask 
 P	ask 
 P	no picture
 P	the picture stopped
+T	Filming
+P	the recorder could not be asked: 
+P	the recorders could not be listed
+P	the recorders could not be listed
 T	FilmstripSweep
 P	Could not sniff container for ; assuming fragmented
 P	Could not sniff container for ; assuming fragmented
@@ -12178,40 +12178,6 @@ P	⚠️ Icon not available: menu_icon_unknown
 T	GadgetLayerGl
 P	gadget layer draw failed
 P	gadget layer draw failed
-T	GeotagHelper
-P	 location update: ,  (accuracy: m)
-P	 provider disabled
-P	 provider enabled
-P	 provider status changed: 
-P	Applied location to MediaRecorder: , 
-P	Cannot apply location to null MediaRecorder
-P	Current location is stale ( seconds old)
-P	Error starting location updates
-P	Error starting location updates
-P	Error stopping location updates
-P	Error stopping location updates
-P	Failed to set location metadata in MediaRecorder
-P	Failed to set location metadata in MediaRecorder
-P	GPS location updates requested
-P	GeotagHelper initialized
-P	Location updates already active
-P	Location updates started successfully
-P	Location updates stopped
-P	Network location updates requested
-P	No location available to apply to MediaRecorder
-P	No location providers enabled
-P	Security exception getting last GPS location
-P	Security exception getting last GPS location
-P	Security exception getting last network location
-P	Security exception getting last network location
-P	Security exception requesting GPS updates
-P	Security exception requesting GPS updates
-P	Security exception requesting network updates
-P	Security exception requesting network updates
-P	Security exception stopping location updates
-P	Security exception stopping location updates
-P	Using last known GPS location: , 
-P	Using last known network location: , 
 T	GlCaption
 P	CAPTION_UPLOAD avg=us px= last=x
 P	caption render threw; frame drawn without captions
@@ -13035,19 +13001,6 @@ P	the last lobby could not be read
 P	the last lobby could not be read
 P	the lobby could not be put away
 P	the lobby could not be put away
-T	LocationGeocoder
-P	Cleared geocoding cache
-P	Geocode request already pending
-P	Geocoded: 
-P	Geocoding error
-P	Geocoding error
-P	LocationGeocoder shutdown
-P	Returned cached geocode result
-P	🌐 Empty display_name in Nominatim response
-P	🌐 Geocoding result ready
-P	🌐 Nominatim error code: 
-P	🌐 Nominatim response received ( chars)
-P	🌐 Querying Nominatim (~, ~)
 T	LookPage
 P	theme packs not read
 P	theme packs not read
@@ -13296,18 +13249,6 @@ P	Failed to open the file list
 P	Failed to open the file list
 P	Skipping a photo that can't be copied: 
 P	Skipping clip with unknown duration: 
-T	NoiseMonitor
-P	AudioRecord not initialized
-P	Error releasing AudioRecord
-P	Error releasing AudioRecord
-P	Error starting NoiseMonitor
-P	Error starting NoiseMonitor
-P	Invalid buffer size
-P	Noise level: dB
-P	NoiseMonitor initialized
-P	NoiseMonitor started, bufferSize=
-P	NoiseMonitor stopped
-P	RECORD_AUDIO permission not granted
 T	NoticePage
 P	Android has no such page here
 P	Android has no such page here
@@ -13394,6 +13335,8 @@ P	could not delete 
 P	could not map sidecar 
 P	could not replace 
 P	stale or foreign sidecar, ignoring: 
+P	the sound cannot be looked at now; its copy waits
+P	the sound cannot be looked at now; its copy waits
 T	PhoneCamera
 P	look: 
 P	send : 
@@ -13428,6 +13371,9 @@ P	Slider onChange triggered: value=, fromUser=
 P	Switch changed ->  (title=)
 P	Using FragmentManager: , this fragment: 
 P	onViewCreated called, args=
+T	Pictures
+P	not opened: 
+P	opened without a picture
 T	PinBake
 P	baked id= rot -> centre ,->, size x->x mir=,->, worstRes=
 P	drift-walkaway id= what=
@@ -13452,6 +13398,10 @@ P	PiP sound player failed: stills stay silent
 P	PiP sound player failed: stills stay silent
 P	could not build a PiP sound player: stills stay silent
 P	could not build a PiP sound player: stills stay silent
+T	PlaceNews
+P	no answer: 
+T	PlaceWatch
+P	no place from : 
 T	PlaybackService
 P	Error extracting video title
 P	Error extracting video title
@@ -13771,28 +13721,6 @@ P	strip moved to , centre=, inPicture= picture=,
 P	take began, shown=
 P	take ended
 P	tuned look= size= width= mirror=
-T	QRScanner
-P	 saved:  bytes
-P	Beep failed
-P	Beep failed
-P	Camera error
-P	Camera error
-P	Decoded: 
-P	Detected:  ()
-P	FadCam_MiniApps_QRScanner_.jpg saved:  bytes
-P	Gallery decode error
-P	Gallery decode error
-P	Gallery decoded:  ()
-P	Gallery decoded:  ()
-P	Gallery image picked: 
-P	Not found in frame
-P	Raw decode attempt also failed
-P	decode: w= h= stride= rot= packed=
-P	saveScan: 
-P	startCamera
-P	started
-P	yuvToBitmap failed
-P	yuvToBitmap failed
 T	QuickEditRunner
 P	 failed
 P	 failed
@@ -13812,6 +13740,20 @@ P	music: ducks at  places
 P	picked file: 
 P	steady: tracked  frames,  times
 P	undo on :  steps on
+T	QuickFilm
+P	it did not start
+P	it did not start
+T	QuickPhoto
+P	no camera
+P	no camera
+P	no photo
+P	no photo
+P	not kept
+P	not kept
+P	too large by 
+T	QuickStop
+P	it did not stop
+P	it did not stop
 T	ROWGESTURE
 O
 T	RecipeStore
@@ -13834,8 +13776,6 @@ T	RecordingService
 P	- embed_location: 
 P	- force_init: 
 P	- has_permission: 
-P	==== Location Helpers Reinitialization Complete ====
-P	==== Reinitializing Location Helpers ====
 P	========== CAMERA SWITCH FAILED ==========
 P	========== CAMERA SWITCH START ==========
 P	========== CAMERA SWITCH SUCCESS ==========
@@ -13848,7 +13788,6 @@ P	AE lock not supported by camera characteristics
 P	AF mode  not supported, available modes: 
 P	AF modes not available from camera characteristics
 P	Added physical camera IDs from logical camera : 
-P	All extended sensor providers cleaned up
 P	Already rendering black frames
 P	App foregrounded and recording in progress, pipeline will be re-initialized by UI
 P	Applied EV compensation through GL pipeline: index= ->  EV stops
@@ -13936,12 +13875,9 @@ P	Could not toggle recording torch via CaptureRequest - session/camera closed?
 P	Could not toggle recording torch via CaptureRequest: 
 P	Created dummy background surface to prevent green screen on Samsung
 P	Created motion analysis reader: x @fps
-P	Created new GeotagHelper for metadata embedding. Updates started: 
-P	Created new LocationHelper and LocationGeocoder for watermark
 P	Creating constrained high-speed session for fps
 P	Creating new segment file: 
 P	Critical: Default back camera ID '' not found or not back-facing! Cannot select default back camera.
-P	Current preferences: location=, embedding=
 P	Deferred AE lock apply failed
 P	Deferred AE lock apply failed
 P	Deferring saved AE lock enable until after repeating starts
@@ -13957,7 +13893,6 @@ P	EfficientDet detector warmup completed but detector is unavailable
 P	EfficientDet warmup failed; continuing without AI detector
 P	EfficientDet warmup failed; continuing without AI detector
 P	Encoder drain completed after ms (timeout: ms)
-P	Ensured GeotagHelper updates are active: 
 P	Error applying camera prefs: 
 P	Error broadcasting recording complete
 P	Error broadcasting recording complete
@@ -14015,10 +13950,6 @@ P	Error in high-speed session configuration
 P	Error in high-speed session configuration
 P	Error in stopRecording cleanup thread
 P	Error in stopRecording cleanup thread
-P	Error initializing GeotagHelper
-P	Error initializing GeotagHelper
-P	Error initializing LocationHelper/Geocoder
-P	Error initializing LocationHelper/Geocoder
 P	Error reconnecting to camera
 P	Error reconnecting to camera
 P	Error releasing dummyBackgroundSurface
@@ -14036,12 +13967,8 @@ P	Error releasing wake lock
 P	Error restoring AF mode after tap-to-focus: 
 P	Error setting up high-speed repeating burst
 P	Error setting up high-speed repeating burst
-P	Error shutting down LocationGeocoder
-P	Error shutting down LocationGeocoder
 P	Error shutting down motion detector warmup executor
 P	Error shutting down motion detector warmup executor
-P	Error starting GeotagHelper updates
-P	Error starting GeotagHelper updates
 P	Error starting foreground for torch toggle
 P	Error starting foreground for torch toggle
 P	Error starting foreground on Tiramisu+ without permission
@@ -14050,14 +13977,6 @@ P	Error starting repeating request
 P	Error starting repeating request
 P	Error stopping GLRecordingPipeline
 P	Error stopping GLRecordingPipeline
-P	Error stopping GeotagHelper
-P	Error stopping GeotagHelper
-P	Error stopping GeotagHelper updates
-P	Error stopping GeotagHelper updates
-P	Error stopping LocationHelper
-P	Error stopping LocationHelper
-P	Error stopping LocationHelper updates
-P	Error stopping LocationHelper updates
 P	Error stopping background thread
 P	Error stopping background thread
 P	Error stopping preview-only renderer
@@ -14070,16 +13989,6 @@ P	Error stopping recording during service destruction
 P	Error stopping recording during service destruction
 P	Even fallback setRepeating failed: 
 P	Expected exception rendering black frame during camera disconnection
-P	Extended sensor data: 
-P	Extended: accuracy= m
-P	Extended: accuracy=GPS is off
-P	Extended: altitude= m
-P	Extended: altitude=GPS is off
-P	Extended: compass=
-P	Extended: noise= dB
-P	Extended: speed= km/h
-P	Extended: speed=GPS is off
-P	Extended: weather=, wind=
 P	FATAL: Camera switch failed with exception
 P	FATAL: Camera switch failed with exception
 P	FR1-lens2: open  not usable; under it: )
@@ -14134,8 +14043,6 @@ P	Free space check failed; carrying on
 P	Front camera has no flash — using back camera torch: 
 P	GL pipeline camera input surface is null!
 P	GLSegmentCallback.onSegmentRollover called for segment 
-P	GeotagHelper already exists, ensuring updates are started
-P	GeotagHelper: Stopped location updates
 P	HSR supported at selected size for fps
 P	HSR supported but not at selected size; using standard session
 P	HSR supported but selected size incompatible; using standard session
@@ -14145,7 +14052,6 @@ P	High-speed session configuration failed
 P	High-speed session configured successfully
 P	High-speed session supported at selected size for fps
 P	Ignoring preview-only start: recording already active
-P	Initializing extended sensor providers for recording
 P	Intent explicitly specifies embed_location=
 P	Interrupted during encoder drain
 P	Interrupted waiting for new camera frame
@@ -14154,9 +14060,6 @@ P	Interrupted while waiting for black frame thread to exit
 P	Invalid camera type in switch intent: 
 P	Joy Creator folder unavailable: keeping this recording inside the app
 P	Location intent extras:
-P	LocationGeocoder: Shutdown geocoding service
-P	LocationHelper already exists, no need to recreate
-P	LocationHelper: Stopped location updates for watermarking
 P	METADATA_CHECK: Checking for location metadata in 
 P	METADATA_CHECK: Error checking metadata
 P	METADATA_CHECK: Error checking metadata
@@ -14206,9 +14109,6 @@ P	No picture reaches the file any more: starting the take again
 P	No suitable high-speed size found
 P	No valid preview or dummy surface available
 P	No valid surfaces for camera session!
-P	NoiseMonitor initialized for recording
-P	NoiseMonitor paused with recording
-P	NoiseMonitor resumed with recording
 P	Normal recording resumed after camera reconnection
 P	Not starting:  bytes free, needs 
 P	NotificationManager service not found.
@@ -14286,9 +14186,6 @@ P	Segment rollover: Failed to create next segment file
 P	Segment rollover: Failed to open ParcelFileDescriptor for SAF URI
 P	Segment rollover: the folder refused
 P	Segment rollover: the folder refused
-P	SensorDataProvider initialized for recording
-P	SensorDataProvider paused with recording
-P	SensorDataProvider resumed with recording
 P	Service being destroyed while recording is active. Forcing stop.
 P	Service continues running (Tasks active).
 P	Service destroyed.
@@ -14297,7 +14194,6 @@ P	Session reconfigured while recording is in progress
 P	Set next output to file descriptor for segment 
 P	Set next output to path:  for segment 
 P	Setting preview surface to GL pipeline (immediate=)
-P	Shutdown LocationGeocoder
 P	Skipping null surface — fullscreen transition in progress, keeping old surface
 P	Standard capture session configuration failed
 P	Started camera reconnection attempts (infinite)
@@ -14305,8 +14201,6 @@ P	Started foreground without notification permission (Tiramisu+).
 P	Started rendering black frames
 P	Starting deferred preview-only mode after valid surface arrived
 P	Still no cameras after retry. CameraServer may be crashed or unavailable.
-P	Stopped existing GeotagHelper
-P	Stopped existing LocationHelper
 P	Stopped rendering black frames
 P	Stopping GLRecordingPipeline
 P	Stopping black frame rendering
@@ -14346,8 +14240,6 @@ P	Using location for internal recording: , 
 P	Using valid preview surface from UI
 P	Waiting for black frame renderer cleanup before reconnecting camera
 P	Warning: Location embedding requested but permission is not granted
-P	Weather callback: , 
-P	WeatherService initialized for recording
 P	Which camera to wait for
 P	Which camera to wait for
 P	[RECORDING] Server OFF — using full FPS from settings: fps
@@ -14441,30 +14333,12 @@ P	⚠️ Failed to delete temporary file: 
 P	⚠️ STREAM_ONLY (SAF): Error deleting URI:  - 
 P	⚠️ Segment rollover but no current segment file
 P	✅ SERVICE: Cleared recording timeline state from SharedPreferences
-P	❌ GeoPoint is null, using coordinates only
 P	❌ INVALID STREAM PRESET - bitrate=, fps=
-P	❌ Location data invalid or missing GPS coordinates
-P	❌ LocationGeocoder not initialized, using coordinates only
-P	❌ LocationHelper not initialized - location watermark DISABLED
-P	🌐 Geocode callback: result ready=
 P	🎬 RemoteStreamManager notified: recording started
 P	🎬 RemoteStreamManager notified: recording started for file: 
-P	🎬 Watermark text generated: []
 P	🎬 [RECORDING INITIALIZED] Res: x | FPS:  | Bitrate: Mbps [Normal recording]
 P	🎬 [RECORDING INITIALIZED] Res: x | FPS:  | Bitrate: Mbps [STREAM PRESET ACTIVE]
 P	💾 STREAM_AND_SAVE mode: Writing directly to file: 
-P	📍 Coordinates: ~, ~
-P	📍 Fetching fresh location data (interval elapsed)
-P	📍 Geocoding result not ready, using coordinates only
-P	📍 Location format preference: 
-P	📍 Location format preference: 
-P	📍 Location update check: interval=ms, elapsed=ms
-P	📍 Location watermark cache updated
-P	📍 Raw location from helper: [coords present]
-P	📍 Raw location from helper: [no coords]
-P	📍 Using cached location data (too soon to update)
-P	📍 Using coordinates-only format
-P	📍 address format applied
 P	📹 SEGMENT ROLLOVER: #, Size:  KB, Path: 
 P	📺 STREAM_ONLY (SAF rollover): Tracking temp URI: 
 P	📺 STREAM_ONLY (SAF): Tracking temp URI for cleanup: 
@@ -14479,12 +14353,6 @@ P	🗑️ STREAM_ONLY: Deleted temp: 
 P	🗑️ STREAM_ONLY: Deleted temporary file: 
 P	🗑️ STREAM_ONLY: FAILED to delete temp: 
 P	🛑 RemoteStreamManager notified: recording stopped
-T	RecordingStartActivity
-P	Error starting recording via shortcut
-P	Error starting recording via shortcut
-T	RecordingStopActivity
-P	Error stopping recording via shortcut
-P	Error stopping recording via shortcut
 T	RecordsAdapter
 P	 column not found for URI: 
 P	===== END DRIVE UPLOAD DEBUG =====
@@ -14848,6 +14716,8 @@ P	Source cell unavailable
 T	RigidTitleRaster
 P	Title source unavailable
 P	Title source unavailable
+T	RoomSound
+P	the microphone would not open: 
 T	RunningVersion
 P	No package information
 P	No package information
@@ -14856,9 +14726,30 @@ P	pathOf failed for 
 T	ScanInfoBottomSheet
 P	Metadata read failed
 P	Metadata read failed
+T	ScanKeep
+P	a scan was not kept
+P	a scan was not kept
+T	Scanner
+P	no beep
+P	no beep
+P	no picture of the code
+P	no picture of the code
+P	one picture of the camera could not be read
+P	one picture of the camera could not be read
+P	somebody else has the camera
+P	the camera would not open
+P	the camera would not open
+P	the picture could not be read
+P	the picture could not be read
 T	SceneWatch
 P	no OpenCV here; plain differences
 P	no OpenCV here; plain differences
+T	ScreenDrawingReader
+P	a thing in the drawing cannot be read
+P	a thing in the drawing cannot be read
+P	no name in 
+P	the drawing stops being readable
+P	the drawing stops being readable
 T	ScreenPage
 P	no picture of the screen: 
 T	ScreenRecPipeline
@@ -15081,14 +14972,6 @@ P	startScreenRecording: Initializing ScreenRecordingPipeline
 P	stopScreenRecording: Finalizing recording
 T	ScreenRecordingSettings
 P	Supported screen recording resolutions:  options (native: x)
-T	ScreenShotCaptureAct
-P	Accessibility service disabled. Redirecting to settings.
-P	Marked pending screenshot capture. Dispatching trigger broadcast.
-P	Retry screenshot broadcast failed
-P	Retry screenshot broadcast failed
-P	Sent screenshot trigger broadcast (initial).
-P	Sent screenshot trigger broadcast (retry).
-P	onCreate: screenshot shortcut invoked
 T	ScrubEngine
 P	AudioTrack did not initialise — no scrub audio
 P	AudioTrack.write returned  — ending scrub
@@ -15120,24 +15003,6 @@ P	Error getting duration via Retriever for: 
 P	Error resolving storage volumes: 
 P	Retriever duration: ms for 
 P	Retriever: using reconstructed path: 
-T	SensorDataProvider
-P	Accelerometer registered: 
-P	Compass: °  (source=, sensorAz=, gpsBearing=)
-P	Compass: °  (source=gps, sensorAz=, gpsBearing=)
-P	Compass: °  (source=none, sensorAz=, gpsBearing=)
-P	Compass: °  (source=sensor, sensorAz=, gpsBearing=)
-P	First compass reading from accel+mag: °
-P	First compass reading from rotation vector: °
-P	Location: lat=, lon=, speed=km/h (hasSpeed=, gps=km/h), bearing= (hasBearing=, gps=), alt=m, acc=
-P	Magnetometer registered: 
-P	Rotation vector sensor registered: 
-P	Sensor accuracy:  -> 
-P	Sensors already registered, skipping
-P	Sensors available: accelerometer=, magnetometer=, rotationVector=
-P	Sensors started - compass source: GPS bearing only
-P	Sensors started - compass source: accel+mag
-P	Sensors started - compass source: rotationVector
-P	Sensors stopped and state reset
 T	SeqFrameReader
 P	Could not open  for sequential reading
 P	Could not open  for sequential reading
@@ -15310,6 +15175,7 @@ P	board not saved: 
 P	boards not read
 P	boards not read
 P	card file not read: 
+P	files not looked for: 
 P	snapshots not pinned
 P	snapshots not pinned
 T	StretchCards
@@ -15460,97 +15326,6 @@ P	Icon resources loaded - ON: , OFF: 
 P	Received state update via Broadcast: 
 P	Torch UI updated (selected state): , Enabled: 
 P	updateTorchUI: buttonTorchSwitch is null, cannot update.
-T	TorchManager
-P	Error releasing torch
-P	Error releasing torch
-P	Failed to initialize torch camera
-P	Failed to initialize torch camera
-P	Failed to restore steady
-P	Failed to restore steady
-P	Failed to set torch mode
-P	Failed to set torch mode
-P	Flash off failed
-P	Flash off failed
-P	Flash on failed
-P	Flash on failed
-P	Flash sequence failed
-P	Flash sequence failed
-T	TorchNotification
-P	Failed to post notification
-P	Failed to post notification
-P	Torch notification cancelled
-P	Torch notification posted
-T	TorchNotificationReceiver
-P	Failed to turn off torch
-P	Failed to turn off torch
-P	Torch notification dismissed
-P	Torch turned off from notification
-T	TorchPattern
-P	Changed pattern from  to 
-P	Pattern already active: 
-T	TorchService
-P	Attempting to set torch to: 
-P	Both torches mode enabled
-P	Checking camera: , Lens Facing: , Has Flash: 
-P	Checking camera: , Lens Facing: Unknown, Has Flash: 
-P	Detected old torch format '', converting to camera ID
-P	Error checking camera availability
-P	Error checking camera availability
-P	Error converting label to camera ID: 
-P	Error finding fallback torch source
-P	Error finding fallback torch source
-P	Error toggling torch
-P	Error toggling torch
-P	Error toggling torch for camera : 
-P	Error toggling torch for selected source: 
-P	Error turning off torch: 
-P	Fallback torch source selected: 
-P	Migrated torch preference to camera ID: 
-P	Migration: Label '' → Camera ID ''
-P	No torch source selected or found
-P	Received INTENT_ACTION_TOGGLE_TORCH, sending message to background handler.
-P	Recording is in progress, delegating torch toggle to RecordingService
-P	Single torch mode. Selected source: 
-P	Toggling torch for camera: 
-P	Torch toggled for camera: , new state: 
-P	TorchService created
-P	TorchService destroyed
-P	Unknown or missing action in TorchService: 
-P	onStartCommand called. Intent: 
-P	onStartCommand received action: 
-P	onStartCommand received null intent
-P	startForeground() called immediately in onStartCommand, torchState=
-P	toggleTorchInternal called
-P	toggleTorchInternal completed. Torch state is now: 
-T	TorchTimer
-P	Auto-off timer fired — torch already off, nothing to do
-P	Auto-off timer fired — turning off torch
-P	Auto-off timer started: ms
-P	Invalid timer duration: 
-P	Torch is off — skipping timer start
-T	TorchToggle
-P	Toggle clicked:  (was: )
-T	TorchToggleActivity
-P	Error toggling torch
-P	Error toggling torch
-T	TorchToggleReceiver
-P	Aborting broadcast to prevent app launch
-P	Error starting TorchService
-P	Error starting TorchService
-P	Intent action: 
-P	Intent action: null
-P	Intent categories: 
-P	Intent categories: null
-P	Starting foreground service for torch toggle
-P	Starting service for torch toggle
-P	onReceive called with intent: 
-T	TorchToolFragment
-P	Error dismissing screen light
-P	Error dismissing screen light
-P	Error unregistering torchStateReceiver
-P	Error unregistering torchStateReceiver
-P	Torch error: 
-P	Torch state changed externally, UI synced
 T	TornEdgePathFactory
 P	pathCache hits=, misses=, size=
 T	TornPaperImageView
@@ -16308,10 +16083,6 @@ P	Playing state changed: 
 P	Playing video: 
 P	URI path: 
 P	URI scheme: 
-T	WatermarkManager
-P	Watermark providers destroyed
-P	Watermark providers initialised
-P	Watermark text: []
 T	WatermarkSettings
 P	Could not load preview icon res=
 P	Custom watermark text set: 
@@ -16353,22 +16124,6 @@ P	Failed serializing waveform style layers; wrote base style only
 P	Failed serializing waveform style layers; wrote base style only
 P	Failed writing waveform style stream
 P	Failed writing waveform style stream
-T	WeatherService
-P	Error parsing weather JSON
-P	Error parsing weather JSON
-P	Weather API error: 
-P	Weather API fetch failed
-P	Weather API fetch failed
-P	Weather cache hit: ,  (age=s)
-P	Weather cache hit: ,  (age=s)
-P	Weather cache hit: ,  (age=s)
-P	Weather cache hit: ,  (age=s)
-P	Weather cache miss, fetching from API...
-P	Weather: , Wind:
-P	Weather: , Wind: 
-P	Weather: , Wind:
-P	Weather: , Wind: 
-P	WeatherService initialized
 T	WebcamEncPipeline
 P	Audio EOS queue failed
 P	Audio EOS queue failed

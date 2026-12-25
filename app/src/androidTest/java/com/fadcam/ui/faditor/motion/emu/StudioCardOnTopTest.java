@@ -267,11 +267,12 @@ public final class StudioCardOnTopTest {
             at[0] += v.getWidth() / 2;
             at[1] += v.getHeight() * 4 / 5;
         });
-        long t = SystemClock.uptimeMillis();
+        // 60 ms of finger by the events' own times, both sent at once: waiting for the app between them made it a hold.
+        long t = SystemClock.uptimeMillis() - 60;
         for (int what : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
-            MotionEvent e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), what, at[0], at[1], 0);
+            MotionEvent e = MotionEvent.obtain(t, what == MotionEvent.ACTION_DOWN ? t : t + 60, what, at[0], at[1], 0);
             e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            MotionEmu.ins().getUiAutomation().injectInputEvent(e, true);
+            MotionEmu.ins().getUiAutomation().injectInputEvent(e, false);
             e.recycle();
         }
     }

@@ -110,7 +110,6 @@
     <string name="library_action_save_gallery">Αποθήκευση στη γκαλερί</string>
     <string name="library_action_open_studio">Άνοιγμα στο Studio</string>
     <string name="library_action_details">Λεπτομέρειες</string>
-    <string name="library_save_gallery_queued">Αποθηκεύεται ένα αντίγραφο στη γκαλερί σου. Η πρόοδος φαίνεται στις Εγγραφές και στην ειδοποίηση.</string>
     <string name="library_save_gallery_failed">Δεν μπόρεσα να το αποθηκεύσω στη γκαλερί</string>
     <string name="library_action_trash">Μετακίνηση στον Κάδο</string>
     <string name="library_action_trash_confirm">Πάτα ξανά για μετακίνηση στον Κάδο</string>
@@ -157,10 +156,6 @@
     </plurals>
     <string name="library_batch_trash">Κάδος</string>
     <string name="library_batch_trash_again">Πάτα ξανά</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="one">Αποθηκεύεται %d βίντεο στη γκαλερί σου. Η πρόοδος φαίνεται στις Εγγραφές και στην ειδοποίηση.</item>
-        <item quantity="other">Αποθηκεύονται %d βίντεο στη γκαλερί σου. Η πρόοδος φαίνεται στις Εγγραφές και στην ειδοποίηση.</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="one">Μετακινήθηκε %d στοιχείο στον Κάδο. Μπορείς να το επαναφέρεις από τον Κάδο.</item>
         <item quantity="other">Μετακινήθηκαν %d στοιχεία στον Κάδο. Μπορείς να τα επαναφέρεις από τον Κάδο.</item>

@@ -165,7 +165,7 @@
     <string name="library_pin_no_folder">Choose your Joy Creator folder first</string>
     <string name="library_pin_failed">Couldn\'t pin this one</string>
     <string name="library_pinned_mark">On a Story Board</string>
-    <string name="library_save_gallery_queued">Saving a copy to your gallery. Progress shows in Records and the notification.</string>
+    <string name="library_save_gallery_queued">Saving a copy in Downloads. You can go on; a notice says how far it is.</string>
     <string name="library_save_gallery_failed">Couldn\'t save this one to the gallery</string>
     <string name="library_action_trash">Move to Trash</string>
     <string name="library_action_trash_confirm">Tap again to move to Trash</string>
@@ -251,8 +251,8 @@
     <string name="library_batch_trash">Trash</string>
     <string name="library_batch_trash_again">Tap again</string>
     <plurals name="library_batch_save_queued">
-        <item quantity="one">Saving %d video to your gallery. Progress shows in Records and the notification.</item>
-        <item quantity="other">Saving %d videos to your gallery. Progress shows in Records and the notification.</item>
+        <item quantity="one">Saving %d video in Downloads. You can go on; a notice says how far it is.</item>
+        <item quantity="other">Saving %d videos in Downloads. You can go on; a notice says how far it is.</item>
     </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="one">Moved %d item to Trash. You can put it back from Trash.</item>
@@ -394,4 +394,16 @@
     <string name="doc_link_nowhere">This link doesn\'t lead to a note or a web page.</string>
     <string name="doc_link_no_browser">There is no browser on this phone to open that page.</string>
     <string name="library_action_film_words">Film this, reading it from the screen</string>
+    <!-- Files saved into Downloads (cc.joycreator.files.SaveFiles) -->
+    <string name="save_files_channel">Saving to the phone</string>
+    <string name="save_files_going">Saving in %1$s</string>
+    <string name="save_files_stop">Stop</string>
+    <string name="save_files_stopped">Stopped: %1$d of %2$d saved</string>
+    <string name="save_files_no_room">The phone is full: %1$d of %2$d saved</string>
+    <string name="save_files_some">Only %1$d of %2$d could be saved</string>
+    <string name="save_files_stayed">Saved. %1$d could not be taken away from its old place, so it is there twice.</string>
+    <plurals name="save_files_done">
+        <item quantity="one">%1$d file saved in %2$s</item>
+        <item quantity="other">%1$d files saved in %2$s</item>
+    </plurals>
 </resources>

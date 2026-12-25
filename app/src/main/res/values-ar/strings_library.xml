@@ -118,7 +118,6 @@
     <string name="library_action_save_gallery">حفظ في المعرض</string>
     <string name="library_action_open_studio">فتح في Studio</string>
     <string name="library_action_details">التفاصيل</string>
-    <string name="library_save_gallery_queued">جارٍ حفظ نسخة في معرضك. يظهر التقدم في التسجيلات وفي الإشعار.</string>
     <string name="library_save_gallery_failed">تعذر حفظ هذا في المعرض</string>
     <string name="library_action_trash">نقل إلى سلة المهملات</string>
     <string name="library_action_trash_confirm">اضغط مرة أخرى للنقل إلى سلة المهملات</string>
@@ -177,14 +176,6 @@
     </plurals>
     <string name="library_batch_trash">سلة المهملات</string>
     <string name="library_batch_trash_again">اضغط مرة أخرى</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="zero">جارٍ حفظ %d فيديو في معرضك. يظهر التقدم في التسجيلات وفي الإشعار.</item>
-        <item quantity="one">جارٍ حفظ %d فيديو في معرضك. يظهر التقدم في التسجيلات وفي الإشعار.</item>
-        <item quantity="two">جارٍ حفظ %d فيديو في معرضك. يظهر التقدم في التسجيلات وفي الإشعار.</item>
-        <item quantity="few">جارٍ حفظ %d فيديوهات في معرضك. يظهر التقدم في التسجيلات وفي الإشعار.</item>
-        <item quantity="many">جارٍ حفظ %d فيديو في معرضك. يظهر التقدم في التسجيلات وفي الإشعار.</item>
-        <item quantity="other">جارٍ حفظ %d فيديو في معرضك. يظهر التقدم في التسجيلات وفي الإشعار.</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="zero">نُقل %d عنصر إلى سلة المهملات. يمكنك إعادتها منها.</item>
         <item quantity="one">نُقل %d عنصر إلى سلة المهملات. يمكنك إعادته منها.</item>

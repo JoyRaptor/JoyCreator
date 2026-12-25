@@ -110,7 +110,6 @@
     <string name="library_action_save_gallery">Guardar en Galería</string>
     <string name="library_action_open_studio">Abrir en Studio</string>
     <string name="library_action_details">Detalles</string>
-    <string name="library_save_gallery_queued">Guardando una copia en tu galería. El avance se ve en Grabaciones y en la notificación.</string>
     <string name="library_save_gallery_failed">No se pudo guardar este en la galería</string>
     <string name="library_action_trash">Mover a la papelera</string>
     <string name="library_action_trash_confirm">Toca otra vez para mover a la papelera</string>
@@ -157,10 +156,6 @@
     </plurals>
     <string name="library_batch_trash">Papelera</string>
     <string name="library_batch_trash_again">Toca otra vez</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="one">Guardando %d video en tu galería. El avance se ve en Grabaciones y en la notificación.</item>
-        <item quantity="other">Guardando %d videos en tu galería. El avance se ve en Grabaciones y en la notificación.</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="one">%d elemento movido a la papelera. Puedes recuperarlo desde ahí.</item>
         <item quantity="other">%d elementos movidos a la papelera. Puedes recuperarlos desde ahí.</item>

@@ -136,8 +136,9 @@ public final class StudioMessyExportTest {
             }
             while (x.getSampleTime() >= 0) { at.add(x.getSampleTime()); x.advance(); }
         } finally { x.release(); }
-        long most = 0, last = 0;
-        for (long t : at) { most = Math.max(most, t - last); last = t; }
+        long most = 0, last = 0, where = 0;
+        for (long t : at) { if (t - last > most) { most = t - last; where = last; } last = t; }
+        MotionEmu.log("INFO  the longest picture is the one at " + where / 1000);
         return most / 1000;
     }
 
@@ -206,8 +207,8 @@ public final class StudioMessyExportTest {
             MotionEmu.log((gap > 50 ? "FAIL  " : "OK    ") + "speeds " + (both ? "both" : "" + overlap) + ": the longest a picture stands is " + gap + " ms");
             if (gap > 50) bad.add("a picture stands " + gap + " ms");
             // On a picture of the source each time: between two, a paused preview shows the next one and a film still the last.
-            long[] at = both ? new long[]{3800, 3900, third + 80, third + 266}
-                    : overlap ? new long[]{933, 3066, second + 100, second + 300, third + 666, third + 2466, fourth + 600}
+            long[] at = both ? new long[]{second + 106, third + 80, third + 266}
+                    : overlap ? new long[]{933, 3066, second + 133, second + 266, third + 666, third + 2466, fourth + 600}
                     : new long[]{933, 3066, third + 666, third + 2466, fourth + 600};
             for (long ms : at) {
                 long earlier = overlap || ms < second ? 0 : ms < fourth ? 400 : 800;

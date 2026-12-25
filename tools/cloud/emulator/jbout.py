@@ -1201,14 +1201,19 @@ def walk_boards():
         if not boards_menu():
             return None
         time.sleep(1)
+        cw = pixels()[0]
+        if cw != w:
+            shot("boards list in this window")
         seen = []
-        for _ in range(3):
+        for _ in range(6):
             for n in ui():
                 if n.text and n.text not in seen:
                     seen.append(n.text)
             cw, ch = pixels()[:2]               # the window may be turned or cut short
             swipe(cw // 2, int(ch * .66), cw // 2, int(ch * .40), 500)
             time.sleep(1)
+        if cw != w:
+            shot("boards list after scrolling")
         key("KEYCODE_BACK")
         time.sleep(1.5)
         if "Page (clear selection)" not in seen:

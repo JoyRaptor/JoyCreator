@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -21,6 +22,9 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileOutputStream;
 
 /** The first two pages: forth, back with the phone's own Back, the AI card put away, and in, never to be asked again. */
 @RunWith(AndroidJUnit4.class)
@@ -43,8 +47,10 @@ public class IntroTest {
     @Test public void thereAndBackAndIn() throws Exception {
         try (ActivityScenario<IntroScreen> s = ActivityScenario.launch(IntroScreen.class)) {
             page(s, 0);
+            shot("intro_1");
             tap(s, R.id.welcome_start);
             page(s, 1);
+            shot("intro_2");
             s.onActivity(a -> {
                 assertTrue("the way in is on the page", inside(a, R.id.intro_enter));
                 View bar = a.findViewById(R.id.intro_bar), enter = a.findViewById(R.id.intro_enter);
@@ -67,6 +73,16 @@ public class IntroTest {
             assertFalse("asked again next time", prefs.isShowOnboarding());
             for (int i = 0; i < 80 && s.getState() != Lifecycle.State.DESTROYED; i++) Thread.sleep(100);
             assertEquals(Lifecycle.State.DESTROYED, s.getState());
+        }
+    }
+
+    /** For the eye: the lights and Joybot have come to rest by then. */
+    private static void shot(String name) throws Exception {
+        Thread.sleep(2500);
+        File d = new File(InstrumentationRegistry.getInstrumentation().getTargetContext().getFilesDir(), "avatar-emu/intro");
+        d.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(d, name + ".png"))) {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, o);
         }
     }
 

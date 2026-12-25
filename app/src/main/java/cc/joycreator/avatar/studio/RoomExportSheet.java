@@ -248,9 +248,9 @@ public final class RoomExportSheet {
                     if (!dir.exists()) //noinspection ResultOfMethodCallIgnored
                         dir.mkdirs();
                     out = new File(dir, base + ".png");
-                    try (FileOutputStream o = new FileOutputStream(out)) {
-                        bmp.compress(Bitmap.CompressFormat.PNG, 100, o);
-                    }
+                    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();     // (written straight to a full phone, half a picture was sent)
+                    if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, o)) throw new java.io.IOException("no picture");
+                    com.fadcam.joyfolder.WholeFile.write(out, o.toByteArray());
                 } catch (Exception | OutOfMemoryError e) {
                     out = null;
                 } finally {

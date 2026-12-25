@@ -30,6 +30,7 @@ public final class WholeFile {
         try {
             try (OutputStream out = opener.open(tmp)) {
                 out.write(bytes);
+                if (out instanceof FileOutputStream) ((FileOutputStream) out).getFD().sync();   // on the disk before it takes the old one's place
             }
             if (!tmp.renameTo(f)) {
                 f.delete();

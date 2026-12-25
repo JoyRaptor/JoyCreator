@@ -148,6 +148,9 @@ public final class SheetCopies {
             byte[] buf = new byte[64 * 1024];
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        } catch (IOException | RuntimeException e) {
+            tmp.delete();
+            throw e;
         }
         if (dest.exists() && !dest.delete()) { tmp.delete(); throw new IOException("busy " + dest); }
         if (!tmp.renameTo(dest)) { tmp.delete(); throw new IOException("rename " + dest); }

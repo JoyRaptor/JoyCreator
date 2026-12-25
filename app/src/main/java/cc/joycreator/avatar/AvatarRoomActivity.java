@@ -5952,9 +5952,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
                     d = CharacterOpen.read(text);
                     if (d == null) {
-                        cc.joycreator.avatar.file.CharacterShare.Why why = cc.joycreator.avatar.file.CharacterShare.whyNot(text);
-                        if (why == cc.joycreator.avatar.file.CharacterShare.Why.NEWER) no = R.string.avatar_open_newer;
-                        else if (why == cc.joycreator.avatar.file.CharacterShare.Why.CUT) no = R.string.avatar_open_cut;
+                        cc.joycreator.avatar.file.CharacterFile.Why why = cc.joycreator.avatar.file.CharacterShare.whyNot(text);
+                        if (why == cc.joycreator.avatar.file.CharacterFile.Why.NEWER) no = R.string.avatar_open_newer;
+                        else if (why == cc.joycreator.avatar.file.CharacterFile.Why.CUT) no = R.string.avatar_open_cut;
                     }
                     if (d != null) cc.joycreator.avatar.file.CharacterShare.asImport(d);   // a file from somebody else (or the folder, by the picker) is a copy of its own
                 }

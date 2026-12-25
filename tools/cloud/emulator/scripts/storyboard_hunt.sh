@@ -179,7 +179,8 @@ adb shell settings put system accelerometer_rotation 0
 only five; open_board five; dump; W0=$(widest)
 tap_text "2. " >/dev/null 2>&1; settle 3
 adb shell settings put system user_rotation 1; settle 5; shot turned_with_sheet; dump
-for k in 1 2 3; do swipe 1100 900 1100 300 700; settle 1; done; shot turned_sheet_end; dump; set -- $(at "Take off the board")
+for k in 1 2 3; do swipe 1050 1010 1050 250 700; settle 1; done;   # from the sheet's own title: above it closes it
+ shot turned_sheet_end; dump; set -- $(at "Take off the board")
 verdict "turned with a card's sheet open: its last row can be reached" "$([ "${2:-9999}" -lt 1070 ] && echo yes)" "(at y ${2:-none})"
 has "Take off the board" && { key 4; settle 3; }   # only when the sheet is still there: Back would leave the board
 dump; shot turned; W1=$(widest)
@@ -206,7 +207,7 @@ adb shell settings put global animator_duration_scale 0
 
 # ── 9. files that go, change or are renamed while the board is away ─────────────────────────────────────────────────────
 echo "--- 9 behind the app's back"
-only five; open_board five
+only five; open_board five; tap_text "Not now" >/dev/null 2>&1; settle 2   # the crash question, when part 8 crashed
 outside() { adb shell "rm $F/Green.png; mv $F/Blue.png '$F/Sea.png'; cp $F/Yellow.png /sdcard/Download/keep.png; cat $F/Red.png >> $F/Yellow.png"; }
 away_and_back outside; wait_shown; settle 3; dump; shot outside_changes
 verdict "a deleted picture shows as missing" "$(yes_if has "2. Green, MISSING")"

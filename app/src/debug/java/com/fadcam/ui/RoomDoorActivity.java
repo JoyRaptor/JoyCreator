@@ -298,6 +298,7 @@ public final class RoomDoorActivity extends Activity {
             default: return null;
         }
         Intent i = new Intent().setClassName(this, cls);
+        if ("spritelab".equals(room)) i.putExtra(com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.EXTRA_NEW_PROJECT, true).putExtra(com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity.EXTRA_EXAMPLE, com.fadcam.ui.lobby.hero.HeroExample.SPRITE);     // its own example sheet, as the lobby opens it
         if ("player".equals(room)) {
             String v = getIntent() == null ? null : getIntent().getStringExtra("video");
             if (v == null) return null;

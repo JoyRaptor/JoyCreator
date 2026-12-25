@@ -312,8 +312,20 @@ public final class JoyBanner {
      * it. {@code HoverLabels} tells this of every sheet and dialog, so no sheet has to. Main thread.
      */
     public static void opening(@NonNull View content) {
-        BannerWindow.opened(content);
-        MAIN.post(JoyBanner::lift);      // (once it is on the screen)
+        if (content.isAttachedToWindow()) {
+            BannerWindow.opened(content);
+            MAIN.post(JoyBanner::lift);
+            return;
+        }
+        // It is told of before Android has put it up: until then nothing lies over anything, and a look now would see none.
+        content.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(@NonNull View v) {
+                v.removeOnAttachStateChangeListener(this);
+                BannerWindow.opened(v);
+                MAIN.post(JoyBanner::lift);
+            }
+            @Override public void onViewDetachedFromWindow(@NonNull View v) { }
+        });
     }
 
     /** This screen is going for good: a banner window of its own goes with it, or Android calls it leaked. */

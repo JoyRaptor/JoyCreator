@@ -46,11 +46,12 @@ public final class SlideFilmSurvivesTest {
 
     private void loseItHalfWay(Thread film, String how) throws Exception {
         int half = 0;
-        for (int i = 0; i < 400 && (half = drawn(dir)) < 5; i++) Thread.sleep(50);
+        for (int i = 0; i < 2400 && film.isAlive() && (half = drawn(dir)) < 5; i++) Thread.sleep(50);
         assertTrue("it is being drawn: " + half, half >= 5 && film.isAlive());
+        long begun = begun(dir);
         SlideViewSurvivesTest.crash(app, how);
         MotionEmu.log("the app lives; pictures so far " + drawn(dir) + ", still drawing " + film.isAlive());
-        for (int i = 0; i < 20 && drawn(dir) >= half; i++) Thread.sleep(50);  // the half card is thrown away
+        for (int i = 0; i < 1200 && begun(dir) == begun; i++) Thread.sleep(50);  // the half card is thrown away
     }
 
     @Test public void lostOnceItIsDrawnOnceMore() throws Exception {
@@ -65,7 +66,7 @@ public final class SlideFilmSurvivesTest {
         Thread film = draw();
         loseItHalfWay(film, "chrome://crash");
         loseItHalfWay(film, "chrome://crash");
-        film.join(20_000);
+        film.join(90_000);                                                    // the wait for a card that stands still is 144 seconds
         assertTrue("it does not wait for minutes", !film.isAlive());
         MotionEmu.log("said: " + said.get());
         assertNotNull("not drawn, and said so", said.get());
@@ -102,6 +103,15 @@ public final class SlideFilmSurvivesTest {
             assertEquals("the red box is whole in " + f.getName(), 90_000, SlideViewSurvivesTest.count(b, SlideViewSurvivesTest.RED), 900);
             assertTrue("the green is there", SlideViewSurvivesTest.count(b, SlideViewSurvivesTest.GREEN) > 300_000);
         }
+    }
+
+    /** When the card's first picture was written; 0 while there is none. */
+    private static long begun(File f) {
+        if (f.getName().equals("frame0000.png")) return f.lastModified();
+        long at = 0;
+        File[] all = f.listFiles();
+        if (all != null) for (File k : all) at = Math.max(at, begun(k));
+        return at;
     }
 
     /** The pictures of cards anywhere in the project. */

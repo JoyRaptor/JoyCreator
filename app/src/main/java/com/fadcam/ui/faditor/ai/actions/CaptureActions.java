@@ -26,6 +26,7 @@ final class CaptureActions {
 
     static void register(@NonNull ActionRegistry<AppCtx> r) {
         BubbleActions.register(r);
+        CameraActions.register(r);
         r.add(ActionSpec.of("recording", "Start, pause, resume or stop a camera or screen recording")
                 .help("Capture's camera recorder. step: status (is it recording), start, pause, resume, stop."
                         + " camera (start only): back (default), front or dual. The camera starts only when the person"

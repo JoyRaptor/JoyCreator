@@ -58,7 +58,9 @@ final class TextLabActions {
                         + " piece (Fire, Rust, Burn, Glass, Lightning, Vine…), \"words = …\", \"font = <name>\""
                         + " (Archivo, Bebas Neue, Cinzel, Orbitron, Racing Sans, Pacifico, Plex Sans, Plex Mono,"
                         + " Ubuntu, Doto), \"background = <name>\" (clear, black, dark stage, smoke, brick wall,"
-                        + " far lights, dusk grid, sea and sky, night window, paper, cloth). Nothing is saved until"
+                        + " far lights, dusk grid, sea and sky, night window, paper, cloth, or own: the look's own), one of the person's own fonts by name,"
+                        + " \"join letters = on/off\" (a script's letters run together), \"drawing = off\" and \"material = own\""
+                        + " (their picked picture off again). Nothing is saved until"
                         + " textlab_save.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("TitleScreen › a tab › its sliders")
@@ -88,10 +90,11 @@ final class TextLabActions {
                 .where("TitleScreen › Save")
                 .text("as_new", false, "Save as a new look with this name")
                 .build(), TextLabActions::save);
+        TextLabMoreActions.register(r);
     }
 
     @NonNull
-    private static String group() { return VisLabActions.group(); }
+    static String group() { return VisLabActions.group(); }
 
     @NonNull
     private static ActionResult looks(@NonNull AppCtx ctx, @NonNull Args a) {

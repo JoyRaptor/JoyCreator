@@ -211,6 +211,10 @@ public final class LibraryHands {
         });
     }
 
+    /** Whether this file of the folder is there. */
+    @WorkerThread
+    public static boolean isThere(@NonNull Context app, @NonNull String rel) throws Exception { return "1".equals(thereAt(app, rel).read()); }
+
     // ── Trash ──
 
     @WorkerThread

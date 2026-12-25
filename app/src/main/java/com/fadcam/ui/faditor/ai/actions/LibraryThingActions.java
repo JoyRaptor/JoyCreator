@@ -178,6 +178,19 @@ final class LibraryThingActions {
         throw new ActionError((same.isEmpty() ? "There's no folder “" + ref + "”. There are: " : "Which one? ") + b + ".");
     }
 
+    /** Goes on only with the person's yes to this very question, in a later message; else he is told to ask it. */
+    static synchronized void sure(Args a, String what, String question) throws ActionError {
+        String now = AIChatState.liveWriteRequest == null ? "" : AIChatState.liveWriteRequest;
+        boolean yes = Boolean.TRUE.equals(a.bool("sure")) && (asked.equals(what) && !askedIn.equals(now) || PersonSaid.yesTo("trash"));
+        if (!yes) {
+            asked = what;
+            askedIn = now;
+            throw new ActionError("Waiting for your yes.\nNot done: ask them exactly this and stop: \"" + question + "\""
+                    + " Call again with sure=true only if they say yes.");
+        }
+        asked = "";
+    }
+
     private static ActionResult trash(AppCtx ctx, Args a) throws ActionError {
         List<LibraryItem> its = things(ctx, a);
         StringBuilder keys = new StringBuilder(), names = new StringBuilder();
@@ -186,17 +199,7 @@ final class LibraryThingActions {
             if (i < 8) names.append(i == 0 ? "" : ", ").append("“").append(its.get(i).name).append("”");
         }
         if (its.size() > 8) names.append(" and ").append(its.size() - 8).append(" more");
-        String now = AIChatState.liveWriteRequest == null ? "" : AIChatState.liveWriteRequest;
-        synchronized (LibraryThingActions.class) {
-            boolean yes = Boolean.TRUE.equals(a.bool("sure")) && (asked.equals(keys.toString()) && !askedIn.equals(now) || PersonSaid.yesTo("trash"));
-            if (!yes) {
-                asked = keys.toString();
-                askedIn = now;
-                throw new ActionError("Waiting for your yes.\nNot done: ask them exactly this and stop: \"Move " + names + " to Trash?\""
-                        + " Call again with sure=true only if they say yes.");
-            }
-            asked = "";
-        }
+        sure(a, keys.toString(), "Move " + names + " to Trash?");
         return did(count(its, "move to Trash"), () -> LibraryHands.trash(ctx.app, its));
     }
 

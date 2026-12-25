@@ -175,6 +175,11 @@ final class LookExportDialog {
     }
 
     private int[] dims() {
+        return dims(type, shape, size);
+    }
+
+    /** type 0 picture, 1 video, 2 moving sheet; shape 0 wide, 1 square, 2 tall; size 0 small, 1 medium, 2 large. */
+    static int[] dims(int type, int shape, int size) {
         int s = type == 2 ? CELL_SHORT[size] : SHORT_SIDE[size];
         int l = s * 16 / 9;
         return shape == 0 ? new int[]{l, s} : shape == 1 ? new int[]{s, s} : new int[]{s, l};

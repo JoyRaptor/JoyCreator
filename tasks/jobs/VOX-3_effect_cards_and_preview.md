@@ -239,8 +239,14 @@ guard before the de-esser first (`VoiceCleanChains.OVER_THE_TOP`). Then correct 
   taps were too far apart. It can send a pair in one go now (`fingers(at_once=True)`).
 - Owed: a look on the Note 9 on its side.
 
-**AUD-live2, what is left:** dissolves inside the film's running player; twenty lanes cut while they play are late as often on the Note 9 with `OpeningTime` as without (13.1 s of an hour of lane sound, queue 1504), so the next build must say which sound was late and why; the 50 ms question
+**AUD-live2, what is left:** dissolves inside the film's running player; the 50 ms question
 needs a cable from the headphone socket.
+
+**The late sounds, cured (2026-12-25).** Making a decoder takes about 25 ms; what took up to 2.4 s was finding the place. An MP3 has no table of
+its frames, and Media3 counts them from the start for every reader. `androidx/media3/extractor/mp3/Mp3Places` counts once, in the
+background, and fills the index of every reader after that (lanes only; the export and the old way read as before). Same film, same phone:
+13.1 s late before (queue 1504), 1.3 s after (1534); 20 minutes, 369 sounds on four lanes (not twenty, as this card said). The rest is up to
+about 0.1 s a lane at 13 of 200 picture cuts, where the film itself makes a step.
 
 **Waiting for others:** nothing: VOX-3a, 3d and 3f are closed (Note 9, queues 1402 and 1505). AUD-live2 (2 points) is as its row says.
 

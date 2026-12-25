@@ -1,0 +1,379 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.activity;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.invoke;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.onMain;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.open;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.timeline;
+
+import static org.junit.Assert.assertTrue;
+
+import android.accessibilityservice.AccessibilityService;
+import android.content.Intent;
+import android.graphics.Rect;
+import android.os.SystemClock;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.layers.TrackKind;
+import com.fadcam.ui.faditor.model.AdjustmentLayer;
+import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
+import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
+import com.fadcam.ui.faditor.sprite.SpriteSheet;
+import com.fadcam.ui.faditor.timeline.EditorTimelineView;
+import com.fadcam.ui.faditor.tools.ObjectDrawer;
+import com.fadcam.ui.faditor.undo.UndoManager;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Every drawer, used by someone who does not wait: a slider is pulled half way and, the finger still down, Undo is pressed,
+ * or Back, or something else is chosen on the timeline, or Studio is left; or a button is tapped and Undo follows at once.
+ * Whatever came of it is one step or nothing; Undo puts back exactly what was there and never takes an earlier step with
+ * it; and what is saved on leaving is what is there.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StudioInAHurryTest {
+    private static final int UNDO = 0, BACK = 1, OTHER = 2, HOME = 3, LIFT_UNDO = 4, WAYS = 5;
+    private static final String[] WAY = {"Undo while held", "Back while held", "another thing chosen while held", "Home while held", "lift and Undo at once"};
+
+    /** Buttons that lead out of the drawer's own work: a file, another room, a machine that thinks for minutes. */
+    private static final String[] LEADS_AWAY = {"joybrush", "textlab", "vislab", "spritelab", "avatar", "record", "choose", "pick", "import",
+            "export", "share", "replace", "browse", "save", "joybot", "clean", "noise", "echo", "do it all", "transcri", "delete", "close", "download",
+            "detect", "act ", "perform", "edit in", "files", "library", "relink", "settings", "find", "add picture", "add image", "stem", "voice", "font"};
+
+    @Test public void title() throws Exception { walk("title", () -> invoke(a, "showTextOverlayEditor", new Class<?>[]{TextOverlayItem.class}, words())); }
+    @Test public void layer() throws Exception { walk("layer", () -> invoke(a, "showPipDrawerForObject", new Class<?>[]{Clip.class}, timeline(a).getOverlayClips().get(0))); }
+    @Test public void film() throws Exception { walk("film", () -> { film(1); invoke(a, "showMasterFxDrawer", new Class<?>[]{Clip.class}, timeline(a).getClip(1)); }); }
+    @Test public void effect() throws Exception { walk("effect", () -> invoke(a, "showAdjustmentDrawer", new Class<?>[]{AdjustmentLayer.class}, timeline(a).getAdjustmentLayers().get(0))); }
+    @Test public void sound() throws Exception { walk("sound", () -> invoke(a, "showAudioDrawer", new Class<?>[]{AudioClip.class}, timeline(a).getAudioClips().get(0))); }
+    @Test public void sprite() throws Exception { walk("sprite", () -> invoke(a, "showSpriteDrawer", new Class<?>[]{SpriteOverlayItem.class, boolean.class}, timeline(a).getSpriteOverlays().get(0), false)); }
+    @Test public void visualizer() throws Exception { walk("visualizer", () -> invoke(a, "showVisualizerObjectDrawer", new Class<?>[]{WaveformOverlayInstance.class}, timeline(a).getWaveformOverlays().get(0))); }
+    @Test public void captions() throws Exception { walk("captions", () -> { film(1); invoke(a, "showCaptionDrawer", new Class<?>[]{boolean.class}, true); }); }
+    @Test public void smallDrawers() throws Exception {
+        start("small");
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            here(sc);
+            for (String[] d : new String[][]{{"openVolumeDrawer", "volumeDrawer"}, {"openOpacityDrawer", "opacityDrawer"}, {"showLoopDrawer", "loopDrawer"}, {"openMoveDrawer", "moveDrawer"}}) {
+                Runnable go = () -> { film(1); invoke(a, d[0], new Class<?>[0]); };
+                all(sc, d[0], go, () -> (View) get(d[1]));
+            }
+            all(sc, "speed", () -> { film(1); invoke(a, "showSpeedSlider", new Class<?>[0]); }, this::sheet);
+            all(sc, "filters", () -> { film(1); invoke(a, "openFilterSheet", new Class<?>[0]); }, this::sheet);
+            all(sc, "canvas", () -> invoke(a, "showCanvasPicker", new Class<?>[0]), this::sheet);
+        }
+        end();
+    }
+
+    private interface Root { View now(); }
+
+    private FaditorEditorActivity a;
+    private EditorTimelineView t;
+    private FaditorProject p;
+    private String name;
+    private float d;
+    private int turn;
+    private final List<String> wrong = new ArrayList<>();
+
+    private void start(String called) throws Exception {
+        name = called;
+        p = StudioMessyFilmTest.film(false, false);
+        SpriteSheet sheet = new SpriteSheet("cells", "cells", p.getTimeline().getClip(0).getSourceUri().toString());
+        sheet.setGrid(3, 1);
+        p.getSpriteSheets().add(sheet);
+        SpriteOverlayItem cells = SpriteOverlayItem.create(sheet.getId());
+        cells.setLayerId(p.getTimeline().createLayerTrack(TrackKind.SPRITE, "Sprite"));
+        cells.setTimeRange(2000, 6000);
+        p.getTimeline().addSpriteOverlay(cells);
+        Clip said = p.getTimeline().getClip(1);
+        com.fadcam.ui.faditor.transcript.Transcript words = new com.fadcam.ui.faditor.transcript.Transcript();
+        for (int i = 0; i < 12; i++) words.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord("word" + i, 500 + i * 330L, 780 + i * 330L));
+        String id = said.addTranscript(new com.fadcam.ui.faditor.transcript.NamedTranscript("words", "vosk", words)).id;
+        said.addCaptionBinding(new Clip.CaptionBinding(id, "pop", true, 0.5f, 0.82f, 0.06f, "Captions"));
+        WaveformOverlayInstance bars = new WaveformOverlayInstance("filled_wave");
+        p.getTimeline().addWaveformOverlay(bars);
+    }
+
+    private void walk(String called, Runnable opens) throws Exception {
+        start(called);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            here(sc);
+            Root root = () -> { ObjectDrawer o = (ObjectDrawer) get("objectDrawer"); return o != null && o.isShowing() ? o : null; };
+            onMain(opens);
+            Thread.sleep(1800);
+            shot("open");
+            for (int tab = 0; tab < 12; tab++) {
+                int at = tab;
+                String[] title = {null};
+                onMain(() -> {
+                    ObjectDrawer o = (ObjectDrawer) get("objectDrawer");
+                    if (o == null) return;
+                    o.selectTab(at);
+                    title[0] = o.activeTabIndex() == at ? o.currentTabTitle() : null;
+                });
+                if (title[0] == null) break;
+                Thread.sleep(600);
+                all(sc, title[0], () -> { opens.run(); ((ObjectDrawer) get("objectDrawer")).selectTab(at); }, root);
+            }
+        }
+        end();
+    }
+
+    private void end() {
+        MotionEmu.log("INFO  " + name + ": " + wrong.size() + " wrong");
+        assertTrue(name + ": " + wrong.size() + " wrong: " + wrong, wrong.isEmpty());
+    }
+
+    private void here(ActivityScenario<FaditorEditorActivity> sc) throws Exception {
+        a = activity(sc);
+        Thread.sleep(5000);
+        t = (EditorTimelineView) get("editorTimeline");
+        d = a.getResources().getDisplayMetrics().density;
+        onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, 3500L));
+        Thread.sleep(500);
+        // An edit from before: no Undo in a drawer may take this one.
+        onMain(() -> StudioMessyFilmTest.hand(a).trim(timeline(a).getTextOverlays().get(4).getId(), false, -1, (ms, o, w) -> { }));
+        Thread.sleep(600);
+    }
+
+    // ── one drawer ──────────────────────────────────────────────────────────
+
+    private void all(ActivityScenario<FaditorEditorActivity> sc, String drawer, Runnable opens, Root root) throws Exception {
+        Set<String> done = new HashSet<>();
+        for (int k = 0; k < 30; k++) {
+            if (!opened(drawer, opens, root)) return;
+            View[] v = {null};
+            String[] who = {null};
+            boolean[] slides = {false};
+            onMain(() -> {
+                List<View> can = new ArrayList<>();
+                collect(root.now(), can);
+                for (int i = 0; i < can.size(); i++) {
+                    String w = named(can.get(i), i);
+                    if (done.contains(w)) continue;
+                    v[0] = can.get(i);
+                    who[0] = w;
+                    slides[0] = v[0] instanceof SeekBar;
+                    return;
+                }
+            });
+            if (v[0] == null) return;
+            done.add(who[0]);
+            Rect r = new Rect();
+            onMain(() -> v[0].requestRectangleOnScreen(new Rect(0, 0, v[0].getWidth(), v[0].getHeight()), true));
+            Thread.sleep(250);
+            boolean[] seen = {false};
+            onMain(() -> { int[] at = new int[2]; seen[0] = v[0].getGlobalVisibleRect(r) && r.width() > 20 * d && r.height() >= 10 * d; if (seen[0]) { v[0].getLocationOnScreen(at); r.offsetTo(at[0], Math.max(at[1], r.top)); } });
+            if (!seen[0]) continue;
+            String what = drawer + " / " + who[0];
+            if (slides[0]) {
+                pull(sc, what, r, turn++ % WAYS);
+                if (!opened(drawer, opens, root)) return;
+                onMain(() -> { v[0] = null; List<View> can = new ArrayList<>(); collect(root.now(), can); for (int i = 0; i < can.size(); i++) if (who[0].equals(named(can.get(i), i))) v[0] = can.get(i); });
+                if (v[0] == null) continue;
+                onMain(() -> v[0].requestRectangleOnScreen(new Rect(0, 0, v[0].getWidth(), v[0].getHeight()), true));
+                Thread.sleep(250);
+                onMain(() -> { int[] at = new int[2]; seen[0] = v[0].getGlobalVisibleRect(r); v[0].getLocationOnScreen(at); r.offsetTo(at[0], Math.max(at[1], r.top)); });
+                if (seen[0]) pull(sc, what, r, turn++ % WAYS);
+            } else {
+                tap(sc, what, v[0]);
+            }
+        }
+    }
+
+    private boolean opened(String drawer, Runnable opens, Root root) throws Exception {
+        boolean[] there = {false};
+        onMain(() -> { View v = root.now(); there[0] = v != null && v.isShown(); });
+        if (there[0]) return true;
+        onMain(opens);
+        Thread.sleep(1200);
+        onMain(() -> { View v = root.now(); there[0] = v != null && v.isShown(); });
+        if (!there[0]) MotionEmu.log("INFO  " + name + ": " + drawer + " did not open");
+        return there[0];
+    }
+
+    private void collect(View v, List<View> out) {
+        if (v == null || !v.isShown() || !v.isEnabled()) return;
+        if (v instanceof SeekBar) { out.add(v); return; }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) collect(((ViewGroup) v).getChildAt(i), out);
+        if (!v.hasOnClickListeners() || v.getWidth() < 8 * d || v.getHeight() < 8 * d) return;
+        String said = said(v).toLowerCase(java.util.Locale.US);
+        if (said.isEmpty()) return;
+        for (String s : LEADS_AWAY) if (said.contains(s)) return;
+        out.add(v);
+    }
+
+    private static String said(View v) {
+        CharSequence s = v.getContentDescription();
+        if (s == null && v instanceof TextView) s = ((TextView) v).getText();
+        if (s == null && v instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) v).getChildCount() && (s == null || s.length() == 0); i++) s = said(((ViewGroup) v).getChildAt(i));
+        }
+        return s == null ? "" : s.toString().trim();
+    }
+
+    /** The same after it was built anew; its value is not part of its name. */
+    private static String named(View v, int i) {
+        String s = said(v).replaceAll("[-+]?[0-9.,:%]+", "#");
+        return (v instanceof SeekBar ? "slider " : "button ") + (s.isEmpty() ? "" + i : s);
+    }
+
+    // ── the hurry ───────────────────────────────────────────────────────────
+
+    private void pull(ActivityScenario<FaditorEditorActivity> sc, String what, Rect r, int way) throws Exception {
+        Map<String, String> was = StudioMessyFilmTest.state(a);
+        int steps = undos();
+        long down = SystemClock.uptimeMillis();
+        float y = r.centerY(), x0 = r.left + r.width() * 0.45f, x1 = r.left + r.width() * 0.75f;
+        put(down, MotionEvent.ACTION_DOWN, x0, y);
+        for (int i = 1; i <= 8; i++) { Thread.sleep(16); put(down, MotionEvent.ACTION_MOVE, x0 + (x1 - x0) * i / 8, y); }
+        Thread.sleep(120);
+        switch (way) {
+            case UNDO: undo(); break;
+            case BACK: MotionEmu.ins().getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); Thread.sleep(500); break;
+            case OTHER: onMain(() -> t.selectLayerItemById(timeline(a).getTextOverlays().get(4).getId())); Thread.sleep(400); break;
+            case HOME: MotionEmu.ins().getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); Thread.sleep(2200); break;
+            default: break;
+        }
+        put(down, MotionEvent.ACTION_MOVE, x1 + 6 * d, y);
+        put(down, MotionEvent.ACTION_UP, x1 + 6 * d, y);
+        if (way == LIFT_UNDO) {
+            int[] n = {0};
+            onMain(() -> { n[0] = undos0(); ((View) get("btnUndo")).performClick(); });
+            Thread.sleep(700);
+            List<String> off = StudioMessyFilmTest.differ(was, StudioMessyFilmTest.state(a));
+            check(what, way, off.isEmpty() && undos() == steps, "after the Undo " + (undos() - steps) + " steps, " + StudioMessyFilmTest.few(off));
+            back(was, steps);
+            return;
+        }
+        Thread.sleep(700);
+        if (way == HOME) {
+            List<String> off = StudioMessyFilmTest.differ(StudioMessyFilmTest.state(a), StudioMessyFilmTest.saved(p.getId()));
+            check(what + ", what is saved", way, off.isEmpty(), StudioMessyFilmTest.few(off));
+            again(sc);
+        }
+        judge(what, way, was, steps);
+    }
+
+    private void tap(ActivityScenario<FaditorEditorActivity> sc, String what, View v) throws Exception {
+        Map<String, String> was = StudioMessyFilmTest.state(a);
+        int steps = undos();
+        onMain(() -> { if (v.isShown()) v.performClick(); });
+        onMain(() -> { });
+        boolean[] mine = {false};
+        onMain(() -> mine[0] = a.hasWindowFocus());
+        int made = undos() - steps;
+        Thread.sleep(450);
+        for (int i = 0; i < 3; i++) {
+            onMain(() -> mine[0] = a.hasWindowFocus());
+            if (mine[0]) break;
+            MotionEmu.ins().getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+            Thread.sleep(600);
+        }
+        if (!mine[0]) again(sc);
+        judge(what, -1, was, steps);
+    }
+
+    /** One step or nothing, and Undo puts back what was there. */
+    private void judge(String what, int way, Map<String, String> was, int steps) throws Exception {
+        Map<String, String> now = StudioMessyFilmTest.state(a);
+        List<String> changed = StudioMessyFilmTest.differ(was, now);
+        int made = undos() - steps;
+        // A drawer that keeps its changes together writes them down as it closes.
+        if (made == 0 && !changed.isEmpty()) {
+            onMain(() -> invoke(a, "closeAllTopPanels", new Class<?>[0]));
+            onMain(() -> { ObjectDrawer o = (ObjectDrawer) get("objectDrawer"); if (o != null && o.isShowing()) o.hide(); });
+            Thread.sleep(700);
+            made = undos() - steps;
+        }
+        check(what, way, made == (changed.isEmpty() ? 0 : 1), made + " steps, " + StudioMessyFilmTest.few(changed));
+        back(was, steps);
+        List<String> left = StudioMessyFilmTest.differ(was, StudioMessyFilmTest.state(a));
+        check(what + ", Undo puts it back", way, left.isEmpty(), StudioMessyFilmTest.few(left));
+    }
+
+    private void back(Map<String, String> was, int steps) throws Exception {
+        for (int i = 0; i < 6 && undos() > steps; i++) undo();
+        for (int i = 0; i < 6 && undos() < steps; i++) { onMain(() -> invoke(a, "performRedo", new Class<?>[0])); Thread.sleep(400); }
+    }
+
+    private void undo() throws Exception {
+        onMain(() -> ((View) get("btnUndo")).performClick());
+        Thread.sleep(500);
+    }
+
+    private void again(ActivityScenario<FaditorEditorActivity> sc) throws Exception {
+        MotionEmu.ins().getTargetContext().startActivity(new Intent(MotionEmu.ins().getTargetContext(), FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        Thread.sleep(2500);
+        a = activity(sc);
+        t = (EditorTimelineView) get("editorTimeline");
+    }
+
+    private void check(String what, int way, boolean ok, String got) {
+        String all = what + (way < 0 ? "" : " (" + WAY[way] + ")");
+        MotionEmu.log((ok ? "PASS  " : "FAIL  ") + name + ": " + all + (ok ? "" : " [" + got + "]"));
+        if (!ok) { wrong.add(all + " [" + got + "]"); shot("wrong-" + wrong.size()); }
+    }
+
+    // ── the hand ────────────────────────────────────────────────────────────
+
+    private TextOverlayItem words() { return timeline(a).getTextOverlays().get(1); }
+
+    private void film(int i) {
+        t.selectLayerItemById(null);
+        invoke(a, "selectSegment", new Class<?>[]{int.class}, i);
+    }
+
+    private View sheet() {
+        for (Fragment f : a.getSupportFragmentManager().getFragments()) {
+            if (f instanceof DialogFragment && ((DialogFragment) f).getDialog() != null && ((DialogFragment) f).getDialog().isShowing()) return f.getView();
+        }
+        return null;
+    }
+
+    private Object get(String field) {
+        try {
+            Field f = FaditorEditorActivity.class.getDeclaredField(field);
+            f.setAccessible(true);
+            return f.get(a);
+        } catch (ReflectiveOperationException e) { throw new AssertionError("could not read " + field, e); }
+    }
+
+    private int undos0() { return ((UndoManager) get("undoManager")).getUndoCount(); }
+    private int undos() { int[] n = {0}; onMain(() -> n[0] = undos0()); return n[0]; }
+
+    private void put(long down, int action, float x, float y) {
+        MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
+        e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        MotionEmu.ins().getUiAutomation().injectInputEvent(e, true);
+        e.recycle();
+    }
+
+    private void shot(String what) {
+        try { StudioSoundOnlyTest.shot(p, name + "-" + what); } catch (Exception e) { MotionEmu.log("INFO  no picture: " + e); }
+    }
+}

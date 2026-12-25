@@ -183,6 +183,7 @@ public class RoomLeftoversTest extends EdgeChecks {
         check(longer == 0, "and the others are as long as chosen (" + longer + " were not)");
 
         TextLabActivity a = open(TextLabActivity.class, new Intent());
+        Emu.sleep(20000);                                                     // (closing waits for the first picture, slow on the emulator's software graphics)
         app.getSharedPreferences("textlab_export", Context.MODE_PRIVATE).edit().putInt("type", 1).putInt("length", 0).commit();
         Method show = card.getDeclaredMethod("show", android.app.Activity.class, JSONObject.class, String.class, Runnable.class, Runnable.class);
         show.setAccessible(true);

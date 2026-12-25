@@ -31,7 +31,9 @@ final class PieceScan {
     private int count;
     private long[] at = new long[256], bytes = new long[256], startUs = new long[256], lengthUs = new long[256];
     private long nextUs, oldUs;
-    private long soundAt = -1;                                  // a piece with only sound waits for its picture
+    private boolean moves;                                      // the pieces' own start times have been seen to move on
+    private long soundAt = -1, soundEndUs;                      // a piece with only sound waits for its picture
+    private final Map<Integer, Long> clocks = new HashMap<>();  // ticks in a second, by track
 
     private PieceScan(Boxes boxes) { this.boxes = boxes; }
 
@@ -56,6 +58,8 @@ final class PieceScan {
             for (Boxes.Box b = s.boxes.at(0, s.boxes.length); b != null; b = s.boxes.at(b.end, s.boxes.length)) {
                 if (b.is("moof")) s.piece(b);
             }
+            int last = s.count - 1;                             // the sound may go on after the last picture
+            if (last >= 0) s.lengthUs[last] = Math.max(s.lengthUs[last], s.soundEndUs - s.startUs[last]);
         } catch (IOException e) {
             FLog.w("PieceScan", "a film could not be read to its end", e);
             whole = false;
@@ -85,10 +89,12 @@ final class PieceScan {
                 long t = clock == null ? 0 : ticksOf(clock);
                 if (t <= 0) continue;
                 if (first == 0) first = t;
+                Boxes.Box head = find("tkhd", b.body, b.end);
+                int number = head == null ? tracks : boxes.i32(head.body + (longDates(head) ? 20 : 12));
+                clocks.put(number, t);
                 if (own == 0 && kind != null && boxes.i32(kind.body + 8) == Boxes.name("vide")) {
                     own = t;
-                    Boxes.Box head = find("tkhd", b.body, b.end);
-                    picture = head == null ? tracks : boxes.i32(head.body + (longDates(head) ? 20 : 12));
+                    picture = number;
                 }
             }
         }
@@ -130,15 +136,18 @@ final class PieceScan {
         oldUs += listed > 0 ? listed : NO_LENGTH_US;
         if (picture != 0 && shown == null && first != null && first.start >= 0) {
             if (soundAt < 0) soundAt = moof.at;                 // sound and picture take turns: you jump to a picture
+            Long clock = clocks.get(first.track);
+            if (clock != null) soundEndUs = Math.max(soundEndUs, (first.start + first.ticks) * 1_000_000L / clock);
             return;
         }
         if (by != null && by.start >= 0) {
             long starts = us(by.start);
             if (count == 0) {
                 nextUs = starts;
-            } else if (starts > startUs[count - 1]) {           // one that never moves on (all at 0) says nothing
-                nextUs = starts;
-                lengthUs[count - 1] = starts - startUs[count - 1];
+            } else if (moves || starts > startUs[count - 1]) {  // a writer that leaves them all at 0 says nothing
+                moves = true;
+                nextUs = Math.max(starts, startUs[count - 1]);
+                lengthUs[count - 1] = nextUs - startUs[count - 1];
             }
         }
         Boxes.Box data = boxes.at(moof.end, boxes.length);

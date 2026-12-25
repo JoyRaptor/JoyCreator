@@ -3,6 +3,8 @@ package com.fadcam.ui.faditor.ai.joybot;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.ui.faditor.markers.MarkerWorkspace;
+import com.fadcam.ui.faditor.markers.MarkerWorkspaceStore;
 import com.fadcam.ui.faditor.project.BookmarkStore;
 
 import org.json.JSONArray;
@@ -27,6 +29,9 @@ public final class ChatMarks {
     /** Only ever in an undo snapshot, never in a saved project. */
     public static final String KEY = "com.fadcam.joybot.chat.bookmarks.v1";
 
+    /** Names, colours and regions (R-ST9); "" when the project had no file for them. */
+    private static final String PAGES = "com.fadcam.joybot.chat.marks.v1";
+
     private ChatMarks() {}
 
     /** {@code projectJson} with the project's current marker times added. */
@@ -38,6 +43,11 @@ public final class ChatMarks {
             JSONArray marks = new JSONArray();
             for (long ms : BookmarkStore.load(projectDir)) marks.put(ms);
             o.put(KEY, marks);
+            if (!MarkBook.kept(projectDir)) o.put(PAGES, "");
+            else {
+                String pages = MarkerWorkspaceStore.toSnapshotJson(MarkBook.load(projectDir));
+                if (pages != null) o.put(PAGES, new JSONObject(pages));
+            }
             return o.toString();
         } catch (Exception e) {
             return projectJson;
@@ -59,10 +69,29 @@ public final class ChatMarks {
         }
     }
 
-    /** Writes the snapshot's markers back to bookmarks.json; false when it carries none. */
+    /** The markers and regions of a snapshot, for a project whose marks are {@code now}; null when it doesn't carry them. */
+    @Nullable
+    public static MarkerWorkspace.State pages(@Nullable String snapshot, @NonNull MarkerWorkspace.State now) {
+        try {
+            Object p = snapshot == null ? null : new JSONObject(snapshot).opt(PAGES);
+            if (p instanceof JSONObject) return MarkerWorkspaceStore.fromSnapshotJson(p.toString(), now);
+            if (!"".equals(p)) return null;
+            MarkerWorkspace.State s = now.copy();
+            MarkBook.bare(s, of(snapshot));
+            return s;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Writes the snapshot's markers back beside the project; false when it carries none. */
     public static boolean restore(@NonNull File projectDir, @Nullable String snapshot) {
         List<Long> marks = of(snapshot);
         if (marks == null) return false;
+        if (MarkBook.kept(projectDir)) {
+            MarkerWorkspace.State s = pages(snapshot, MarkBook.load(projectDir));
+            if (s != null && MarkBook.save(projectDir, s)) return true;
+        }
         BookmarkStore.save(projectDir, marks);
         return true;
     }

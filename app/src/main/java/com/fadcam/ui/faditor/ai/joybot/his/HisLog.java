@@ -9,6 +9,8 @@ import androidx.annotation.WorkerThread;
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.model.SpeedSpan;
 
+import com.fadcam.ui.faditor.markers.MarkerWorkspace;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -95,6 +97,13 @@ public final class HisLog {
         MARKS.set(both);
     }
 
+    private static final ThreadLocal<MarkerWorkspace.State[]> PAGES = new ThreadLocal<>();
+
+    /** The same with names, colours and regions (R-ST9). */
+    public static void marks(@NonNull MarkerWorkspace.State before, @NonNull MarkerWorkspace.State after) {
+        PAGES.set(new MarkerWorkspace.State[]{before.copy(), after.copy()});
+    }
+
     // ── Words: a change that knows its own name better than the project file shows ────────────────────────────
 
     private static final ThreadLocal<String[]> WORDS = new ThreadLocal<>();
@@ -102,9 +111,20 @@ public final class HisLog {
     /** The save this thread does next is this: ("link", "Hat follows Bob, left hand"), done to {@code id}. */
     public static void words(@NonNull String noun, @NonNull String name, @NonNull String id) { WORDS.set(new String[]{noun, name, id}); }
 
+    /** Whether the project's name now is the one his newest change gave it: then an undo takes it back as well. */
+    public static boolean named(@NonNull Context c, @NonNull String projectId, @NonNull String name) {
+        List<Entry> all = read(c, projectId);
+        if (all.isEmpty()) return false;
+        for (ProjectDelta.Op o : all.get(all.size() - 1).ops) {
+            if (o.kind == ProjectDelta.Op.SET && o.path.size() == 1 && "name".equals(o.path.get(0))) return ProjectDelta.print(name).equals(o.now);
+        }
+        return false;
+    }
+
     /** The save has happened (or not): {@link #marks} and {@link #words} were for that one only. */
     public static void done() {
         MARKS.remove();
+        PAGES.remove();
         WORDS.remove();
     }
 
@@ -150,6 +170,11 @@ public final class HisLog {
             List<List<Long>> marks = MARKS.get();
             JSONObject a = ProjectDelta.read(before, marks == null ? null : marks.get(0));
             JSONObject b = ProjectDelta.read(after, marks == null ? null : marks.get(1));
+            MarkerWorkspace.State[] pages = PAGES.get();
+            if (pages != null) {
+                ProjectDelta.with(a, pages[0]);
+                ProjectDelta.with(b, pages[1]);
+            }
             List<ProjectDelta.Op> ops = ProjectDelta.between(a, b);
             Entry e = null;
             for (Entry x : read(app, projectId)) if (x.id.equals(request)) e = x;

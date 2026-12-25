@@ -37,6 +37,10 @@ final class SoundEars {
         @NonNull List<long[]> notQuiet(@NonNull Uri sound, long from, long to, float sensitivity) throws Exception;
         /** A cleaned copy. */
         @NonNull Clean clean(@NonNull File projectDir, @NonNull Uri sound, long from, long to, @NonNull String chain) throws Exception;
+        /** A cleaned copy of one stretch, to be heard among the rest as it was. */
+        @NonNull default Clean cleanStretch(@NonNull File projectDir, @NonNull Uri sound, long from, long to) throws Exception {
+            return clean(projectDir, sound, from, to, com.fadcam.ui.faditor.audio.VoiceCleanChains.NOISE);
+        }
     }
 
     static final class Clean {
@@ -77,6 +81,11 @@ final class SoundEars {
     @NonNull
     Clean clean(@NonNull File projectDir, @NonNull Uri sound, long from, long to, @NonNull String chain) throws ActionError {
         return once("c|" + sound + "|" + from + "|" + to + "|" + chain, () -> hearing.clean(projectDir, sound, from, to, chain));
+    }
+
+    @NonNull
+    Clean cleanStretch(@NonNull File projectDir, @NonNull Uri sound, long from, long to) throws ActionError {
+        return once("s|" + sound + "|" + from + "|" + to, () -> hearing.cleanStretch(projectDir, sound, from, to));
     }
 
     private interface Listen<T> { @NonNull T now() throws Exception; }
@@ -149,9 +158,19 @@ final class SoundEars {
 
         @NonNull
         @Override public Clean clean(@NonNull File projectDir, @NonNull Uri sound, long from, long to, @NonNull String chain) throws Exception {
+            return bake(projectDir, sound, new BakedAudioCache.Request(sound, from, to, chain));
+        }
+
+        @NonNull
+        @Override public Clean cleanStretch(@NonNull File projectDir, @NonNull Uri sound, long from, long to) throws Exception {
+            return bake(projectDir, sound, BakedAudioCache.stretch(sound, from, to));
+        }
+
+        @NonNull
+        private Clean bake(@NonNull File projectDir, @NonNull Uri sound, @NonNull BakedAudioCache.Request what) throws Exception {
             there(sound);
             String[] err = new String[1];
-            BakedAudioCache.Result r = new BakedAudioCache(app).bakeSync(projectDir, new BakedAudioCache.Request(sound, from, to, chain), null, err);
+            BakedAudioCache.Result r = new BakedAudioCache(app).bakeSync(projectDir, what, null, err);
             if (r == null) throw new java.io.IOException(err[0] == null ? "The clean-up didn't work." : err[0]);
             return new Clean(r.bakedFile, r.levelled);
         }

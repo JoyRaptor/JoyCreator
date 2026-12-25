@@ -190,6 +190,18 @@ public class AudioIdRoundTripTest {
         a1.setSpeed(0f);
         check(a1.getSpeed() == 0.1f, "speed clamps to Clip's 0.1x floor");
 
+        // ── Beat marks are the project's own ─────────────────────────────────────────────
+        check(!save1.contains("beatMarks") && q.getTimeline().getBeatMarks().length == 0, "a project without beat marks is written as before, and opens with none");
+        p.getTimeline().setBeatMarks(new long[]{1500, 500, 1000}, 120f);
+        FaditorProject withBeats = ps.fromJson(ps.toJson(p));
+        check(java.util.Arrays.equals(new long[]{500, 1000, 1500}, withBeats.getTimeline().getBeatMarks()) && withBeats.getTimeline().getBeatBpm() == 120f,
+                "beat marks and their tempo are there after closing and opening (" + java.util.Arrays.toString(withBeats.getTimeline().getBeatMarks()) + ")");
+        String torn = ps.toJson(p).replaceAll("\"beatMarks\"\\s*:\\s*\\[[^\\]]*\\]", "\"beatMarks\":\"torn\"");
+        FaditorProject t = ps.fromJson(torn);
+        check(t != null && t.getTimeline().getBeatMarks().length == 0 && audios(t).size() == 3, "beat marks that cannot be read cost only themselves");
+        p.getTimeline().setBeatMarks(null, 0f);
+        check(!ps.toJson(p).contains("beatMarks"), "cleared, they are gone from the file too");
+
         System.out.println(fails == 0 ? "\nALL PASS" : "\n" + fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

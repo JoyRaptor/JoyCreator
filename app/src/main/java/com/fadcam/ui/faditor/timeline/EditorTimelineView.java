@@ -7327,8 +7327,10 @@ if (sd.clip.hasVolumeKeyframes()) {
      * Detected beats, ascending, in timeline ms. Deliberately a SEPARATE list from bookmarks:
      * a bookmark is something you placed and a beat is something the machine guessed, and
      * mixing them would make "clear the beats" also throw away the user's own marks.
+     * They are the project's ({@link Timeline#getBeatMarks}), so they are saved with it.
      */
-    @NonNull private long[] beatsMs = new long[0];
+    @NonNull public long[] getBeatMarkers() { return liveTimeline == null ? new long[0] : liveTimeline.getBeatMarks(); }
+
     private boolean beatSnapEnabled = true;
     private final Paint beatPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -7427,7 +7429,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         // 0..1 floats would truncate the whole envelope to zeros, which is a silent no-result.
         float max = 0f;
         for (float a : wd.amplitudes) if (a > max) max = a;
-        if (max <= 0f) { setBeatMarkers(null); return true; }
+        if (max <= 0f) { setBeatMarkers(null, 0f); return true; }
         int[] env = new int[wd.amplitudes.length];
         for (int i = 0; i < env.length; i++) {
             env[i] = Math.round(wd.amplitudes[i] / max * 1000f);
@@ -7451,23 +7453,18 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
         long[] out = new long[n];
         System.arraycopy(tmp, 0, out, 0, n);
-        setBeatMarkers(out);
-        lastDetectedBpm = r.bpm;
+        setBeatMarkers(out, r.bpm);
         return true;
     }
 
     /** Tempo from the last detection, or 0. Display only — it never moves a beat. */
-    public float getLastDetectedBpm() { return lastDetectedBpm; }
-    private float lastDetectedBpm = 0f;
+    public float getLastDetectedBpm() { return liveTimeline == null ? 0f : liveTimeline.getBeatBpm(); }
 
     /** Replace the detected beat grid. Pass empty/null to clear it. */
-    public void setBeatMarkers(@Nullable long[] beats) {
-        beatsMs = (beats == null) ? new long[0] : beats.clone();
-        java.util.Arrays.sort(beatsMs);
+    public void setBeatMarkers(@Nullable long[] beats, float bpm) {
+        if (liveTimeline != null) liveTimeline.setBeatMarks(beats, bpm);
         invalidate();
     }
-
-    @NonNull public long[] getBeatMarkers() { return beatsMs; }
 
     public void setBeatSnapEnabled(boolean on) { beatSnapEnabled = on; }
 
@@ -7500,6 +7497,7 @@ if (sd.clip.hasVolumeKeyframes()) {
     private long xToTimeSnapped(float x) { return snapToBeat(xToTime(x)); }
 
     public long snapToBeat(long timeMs) {
+        long[] beatsMs = getBeatMarkers();
         if (!beatSnapEnabled || beatsMs.length == 0) return timeMs;
         // dpPerSecondPx already folds in zoom AND density (see its assignment at setTimeline).
         float pxPerMs = dpPerSecondPx / 1000f;
@@ -7513,6 +7511,7 @@ if (sd.clip.hasVolumeKeyframes()) {
      * the whole reason this grid is editable rather than authoritative.
      */
     private void drawBeatMarkers(@NonNull Canvas canvas, long visStartMs, long visEndMs) {
+        long[] beatsMs = getBeatMarkers();
         if (beatsMs.length == 0) return;
         beatPaint.setColor(Studio.alpha(Studio.CAREFUL, 0x99));
         beatPaint.setStrokeWidth(Math.max(1f, 1.2f * density));

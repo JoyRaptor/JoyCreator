@@ -29,11 +29,7 @@ import java.util.UUID;
  * positions it against the timeline they can see. This is the same choice a PiP's
  * {@code overlayTransform} keyframes make and for the same reason.</p>
  *
- * <p><b>Not yet audible.</b> The export path cannot render this until row {@code A8} lands —
- * {@code buildAudioSequence} currently flattens every audio clip into ONE sequential sequence,
- * so two overlapping lane clips cannot both sound at all. This class and its UI are the
- * authoring half; the row that makes it audible is tracked separately, and per §0 rule 6 the
- * UI must say so rather than implying a silent success.</p>
+ * <p>What it does to the sound, in the preview and in the film, is {@link SoundHandOver}.</p>
  */
 public class AudioCrossfade {
 

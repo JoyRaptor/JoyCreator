@@ -92,9 +92,11 @@ public class ShareInActivity extends AppCompatActivity {
     private void begin(List<Uri> shared, String source, BringInDialog.Choice large) {
         saving = true;
         runOnUiThread(() -> card.postDelayed(this::offerStop, 1500));
+        HalfDone.shareStarts(this, shared.size());
         try {
             save(shared, source, large);
         } finally {
+            HalfDone.shareDone(this);
             saving = false;
         }
     }
@@ -459,6 +461,7 @@ public class ShareInActivity extends AppCompatActivity {
                     dir = jf.prepareDir(ShareInRoute.placementOf(s.home), s.home == ShareInRoute.Home.MEDIA ? workRel : null,
                             null, ShareInRoute.kindOf(s.home));
                     dirs.put(s.home, dir);
+                    HalfDone.shareInto(this, dirs.values());
                 }
                 shownDirs.add(dir.isEmpty() ? "your Joy Creator folder" : dir);
                 dirShown = android.text.TextUtils.join(", ", shownDirs);
@@ -512,6 +515,7 @@ public class ShareInActivity extends AppCompatActivity {
                 if (s.already && s.uri != null) StudioMirror.noteAlreadyThere(s.uri.toString());
                 if (s.mime == null && s.uri != null) s.mime = getContentResolver().getType(s.uri);
                 saved.add(s);
+                HalfDone.shareCame(this, saved.size());
                 if (isLarge && large == BringInDialog.Choice.MOVE && s.uri != null) toRemove.put(u.toString(), s.uri.toString());
               } catch (Exception e) {
                   android.util.Log.w("ShareIn", "not saved: " + u, e);

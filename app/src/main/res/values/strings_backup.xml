@@ -73,6 +73,10 @@
     <string name="receive_stopping">Stopping…</string>
     <string name="receive_stopped">you stopped it</string>
     <string name="receive_some_title">%1$d of %2$d saved in %3$s</string>
+    <!-- LIB-KILL: the app was closed while shared files were coming in; said at the next start -->
+    <string name="half_share_some">Joy Creator closed while shared files were coming in. %1$d of %2$d are in your folder. Share them again for the rest; nothing comes in twice.</string>
+    <string name="half_share_none">Joy Creator closed before the shared files came in. Please share them again.</string>
+    <string name="half_share_all">Joy Creator closed right after the shared files came in. All %1$d are in your folder.</string>
     <string name="receive_project_done_title">“%1$s” is in your projects</string>
     <string name="receive_project_done">It was added as a new project. Nothing you had was replaced.</string>
     <string name="receive_project_open">Open in Studio</string>

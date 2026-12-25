@@ -227,8 +227,16 @@ final class LibraryActions {
                                     @NonNull Step step) throws java.io.IOException {
         String oldRef = com.fadcam.joyfolder.studio.FileRenamed.linkOf(jf, from);
         if (exportHolds(app, oldRef)) throw new java.io.IOException("an export is reading it");
-        String to = step.to();
-        if (to != null) com.fadcam.joyfolder.studio.FileRenamed.follow(app, jf, from, to, oldRef);
+        com.fadcam.joyfolder.studio.HalfDone.renameStarts(app, jf, from, oldRef);
+        String to;
+        try {
+            to = step.to();
+            if (to != null) com.fadcam.joyfolder.studio.FileRenamed.follow(app, jf, from, to, oldRef);
+        } catch (java.io.IOException | RuntimeException e) {
+            com.fadcam.joyfolder.studio.HalfDone.finishRename(app, jf);   // it may have moved before it failed
+            throw e;
+        }
+        com.fadcam.joyfolder.studio.HalfDone.renameDone(app);
         return to;
     }
 

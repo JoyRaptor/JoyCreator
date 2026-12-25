@@ -579,9 +579,6 @@ public class DualCameraRecordingService extends Service {
             } else {
                 recordingPipeline.setPreviewSurface(surface);
             }
-            if (surfaceW > 0 && surfaceH > 0) {
-                recordingPipeline.updateSurfaceDimensions(surfaceW, surfaceH);
-            }
             FLog.d(TAG, "Preview surface updated: " +
                     (surface != null && surface.isValid() ? surfaceW + "x" + surfaceH : "null") +
                     " (immediate=" + isFullscreenTransition + ")");

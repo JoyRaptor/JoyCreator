@@ -20,7 +20,7 @@ need $S 'secondFile.pause()' 'pause it with the recording'
 need $S 'secondFile.resume()' 'resume it with the recording'
 need $S 'finishSecondFile()' 'close it at the end'
 need $S 'setSecondaryInRecording(false)' 'leave the small picture out of the main file'
-need $J/opengl/GLWatermarkRenderer.java 'if (pipInRecording)' 'keep the small picture out of the recording while the preview shows it'
+need $J/opengl/TakePainter.java 'if (secondInFilm)' 'keep the small picture out of the recording while the preview shows it'
 need $J/dualcam/ui/DualCameraSettingsFragment.java 'DualFilesRow.attach(' 'offer the choice'
 [ "$bad" = 0 ] && echo "dual files wiring: ok"
 exit "$bad"

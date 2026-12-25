@@ -19,7 +19,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.view.Surface;
-import com.fadcam.opengl.GLWatermarkRenderer;
+import com.fadcam.opengl.FilmPainter;
 import androidx.annotation.Nullable;
 
 import com.fadcam.Constants;
@@ -36,9 +36,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * ScreenRecordingPipeline manages screen recording with OpenGL watermarking via
- * {@link com.fadcam.opengl.GLWatermarkRenderer} and fragmented MP4 output.
+ * {@link com.fadcam.opengl.FilmPainter} and fragmented MP4 output.
  *
- * Architecture: MediaProjection → VirtualDisplay → GLWatermarkRenderer
+ * Architecture: MediaProjection → VirtualDisplay → FilmPainter
  *               → MediaCodec encoder (watermarked recording) + preview TextureView
  *
  * Supports auto-splitting via SegmentCallback — when maxFileSizeBytes is set, the pipeline
@@ -143,18 +143,18 @@ public class ScreenRecordingPipeline {
     }
     private int videoTrackIndex = -1;
     
-    // OpenGL watermarking pipeline: GLWatermarkRenderer handles watermarks + preview for all Android versions
-    private GLWatermarkRenderer glWatermarkRenderer;
+    // OpenGL watermarking pipeline: FilmPainter handles watermarks + preview for all Android versions
+    private FilmPainter glWatermarkRenderer;
     private HandlerThread glRenderThread;
     private Handler glRenderHandler;
     private final AtomicBoolean renderRunnableQueued = new AtomicBoolean(false);
     private volatile boolean glInitialized = false;
-    /** Surface that VirtualDisplay writes screen frames into (GLWatermarkRenderer's camera input). */
+    /** Surface that VirtualDisplay writes screen frames into (FilmPainter's camera input). */
     private Surface glScreenInputSurface;
 
     /**
      * Render runnable posted to glRenderHandler whenever a new screen frame is available.
-     * Calls GLWatermarkRenderer.renderFrame() which renders watermarks to the encoder surface
+     * Calls FilmPainter.renderFrame() which renders watermarks to the encoder surface
      * and to the preview surface if one is attached.
      */
     private final Runnable renderRunnable = new Runnable() {
@@ -656,7 +656,7 @@ public class ScreenRecordingPipeline {
     /**
      * Initialize OpenGL watermark renderer pipeline.
      * <p>
-     * Creates a GL thread, initialises {@link GLWatermarkRenderer} with the encoder input
+     * Creates a GL thread, initialises {@link FilmPainter} with the encoder input
      * surface, and obtains the surface that {@link VirtualDisplay} should write screen frames
      * into ({@link #glScreenInputSurface}).  The renderer then applies watermarks on every
      * frame and outputs the composited result to the MediaCodec encoder surface.
@@ -675,10 +675,10 @@ public class ScreenRecordingPipeline {
             try {
                 // orientation="portrait", sensorOrientation=0:
                 // For screen capture the VirtualDisplay SurfaceTexture already provides the
-                // correct coordinate transform via getTransformMatrix().  The "portrait" path
-                // in GLWatermarkRenderer uses that texMatrix as-is, which is exactly what we
+                // correct coordinate transform via getTransformMatrix().  The
+                // painter uses that transform as it is, which is exactly what we
                 // need — no extra rotation or flip should be applied to screen content.
-                glWatermarkRenderer = new GLWatermarkRenderer(
+                glWatermarkRenderer = FilmPainter.make(
                         context, encoderInputSurface, "portrait", 0, screenWidth, screenHeight, true);
 
                 glWatermarkRenderer.setStamps(recordingClock::stamp);
@@ -686,13 +686,13 @@ public class ScreenRecordingPipeline {
                 DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
                 if (dm != null) followScreenShape(dm);      // so that the very first picture is laid in right
 
-                // The surface returned here is backed by GLWatermarkRenderer's internal
+                // The surface returned here is backed by FilmPainter's internal
                 // SurfaceTexture (cameraSurfaceTexture). VirtualDisplay will write compressed
                 // screen frames into it, and the GL render loop reads them back via
                 // updateTexImage(), applies watermarks, and pushes the result to the encoder.
                 glScreenInputSurface = glWatermarkRenderer.getCameraInputSurface();
                 if (glScreenInputSurface == null || !glScreenInputSurface.isValid()) {
-                    throw new RuntimeException("GLWatermarkRenderer returned an invalid camera input surface");
+                    throw new RuntimeException("FilmPainter returned an invalid camera input surface");
                 }
 
                 // Apply initial watermark text so the first frame is already watermarked.
@@ -706,7 +706,7 @@ public class ScreenRecordingPipeline {
                 }
 
                 // Frame-available callback is invoked on the GL handler thread (same Looper
-                // that GLWatermarkRenderer's SurfaceTexture listener uses).  We post
+                // that FilmPainter's SurfaceTexture listener uses).  We post
                 // renderRunnable via the same handler to keep all GL operations serial.
                 glWatermarkRenderer.setOnFrameAvailableListener(() -> {
                     if (!isStopped && isRecording
@@ -933,7 +933,7 @@ public class ScreenRecordingPipeline {
      */
     private final Runnable stillScreen = new Runnable() {
         @Override public void run() {
-            GLWatermarkRenderer r = glWatermarkRenderer;
+            FilmPainter r = glWatermarkRenderer;
             Handler h = glRenderHandler;       // the take may be stopped, and both let go of, while this draws
             if (isStopped || !isRecording || r == null || h == null) return;
             long still = recordingClock.sinceDrawnMs();
@@ -1100,7 +1100,7 @@ public class ScreenRecordingPipeline {
     /**
      * Attach or detach the live-preview surface.
      * <p>
-     * Delegates to {@link GLWatermarkRenderer#setPreviewSurface(Surface)} on the GL thread
+     * Delegates to {@link FilmPainter#setPreviewSurface(Surface)} on the GL thread
      * so every watermarked frame is written to both the encoder surface and the preview
      * TextureView.
      *
@@ -1125,7 +1125,7 @@ public class ScreenRecordingPipeline {
 
     /**
      * No-op: the VirtualDisplay always writes to {@link #glScreenInputSurface}.
-     * Preview is rendered as a side-output by {@link GLWatermarkRenderer}.
+     * Preview is rendered as a side-output by {@link FilmPainter}.
      */
     private void refreshPreviewVirtualDisplay() {
         // GL pipeline: nothing to switch.
@@ -1365,10 +1365,10 @@ public class ScreenRecordingPipeline {
      * frame source to the GL compositor so the visualizer is drawn in the same pass as the
      * watermark. Pass {@code source == null} to disarm. The GL call is posted to the render thread.
      */
-    public void setLiveVisualizer(@Nullable GLWatermarkRenderer.OverlayFrameSource source,
+    public void setLiveVisualizer(@Nullable FilmPainter.OverlayFrameSource source,
                                   @Nullable LookTap pcmTap) {
         this.visualizerAudioTap = pcmTap;
-        final GLWatermarkRenderer.OverlayFrameSource src = source;
+        final FilmPainter.OverlayFrameSource src = source;
         if (glRenderHandler != null) {
             glRenderHandler.post(() -> {
                 if (glWatermarkRenderer != null) {
@@ -1621,7 +1621,7 @@ public class ScreenRecordingPipeline {
         if (glInitialized) {
             // The screen may have changed in the pause and stand still now: the film goes on with what is on it.
             glRenderHandler.post(() -> {
-                GLWatermarkRenderer r = glWatermarkRenderer;
+                FilmPainter r = glWatermarkRenderer;
                 if (r != null && isRecording && !isStopped) r.renderFrame(true);
             });
         } else {
@@ -1706,7 +1706,7 @@ public class ScreenRecordingPipeline {
     public synchronized void release() {
         stopFollowingTurns();
         // Release GL renderer first — this stops frame callbacks and clears the GL thread.
-        // Must happen before releasing the encoder surface (GLWatermarkRenderer holds a
+        // Must happen before releasing the encoder surface (FilmPainter holds a
         // reference to encoderInputSurface via its EGL window surface).
         // An encoder that takes no more pictures keeps the drawing thread waiting on it for ever, with the renderer's lock in
         // its hand: letting the encoder go wakes it. Otherwise a take without film could never be stopped or started again.

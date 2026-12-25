@@ -76,6 +76,11 @@ public final class LibraryClassifier {
         }
     }
 
+    /** A file known only by its link (opened from a list, Detect or another app). */
+    static LibraryKind ofLink(FileKind fk) {
+        return LibraryKind.RECORDINGS;
+    }
+
     private static LibraryKind videoKind(String origin, Capture capture) {
         if (ORIGIN_EXPORT.equals(origin) || capture == Capture.STUDIO_OUTPUT) return LibraryKind.EXPORTS;
         if (ORIGIN_RECORDING.equals(origin) || capture == Capture.RECORDING) return LibraryKind.RECORDINGS;

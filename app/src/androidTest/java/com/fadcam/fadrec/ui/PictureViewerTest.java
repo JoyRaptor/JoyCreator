@@ -8,6 +8,7 @@ import static com.fadcam.fadrec.ui.HoverRig.until;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Intent;
@@ -28,6 +29,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.exifinterface.media.ExifInterface;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
@@ -155,7 +157,68 @@ public class PictureViewerTest {
         show(of(photo));
         tap(details());
         until("its size in dots", 8000, () -> holding("1200") != null && holding("900") != null);
+        until("the picture itself", 8000, () -> small() != null && !shown(said("image")));
+        assertNull("no film camera on a picture", said("videocam"));
         rig.shot("viewer_details");
+    }
+
+    /** Its dots lie on their side in the file, as a phone held upright writes them. */
+    @Test public void aTurnedPhotoStandsUprightInItsDetails() throws Exception {
+        File turned = new File(photo.getParentFile(), "TEST turned.jpg");
+        Bitmap b = android.graphics.BitmapFactory.decodeFile(photo.getPath());
+        try (FileOutputStream o = new FileOutputStream(turned)) { b.compress(Bitmap.CompressFormat.JPEG, 95, o); }
+        ExifInterface e = new ExifInterface(turned.getPath());
+        e.setAttribute(ExifInterface.TAG_ORIENTATION, String.valueOf(ExifInterface.ORIENTATION_ROTATE_90));
+        e.saveAttributes();
+        try {
+            show(of(turned));
+            tap(details());
+            until("the picture itself", 8000, () -> small() != null);
+            Bitmap s = small();
+            assertTrue("no larger than its box: " + s.getWidth(), s.getWidth() <= box() && s.getHeight() <= box());
+            int left = s.getPixel(s.getWidth() / 20, s.getHeight() / 2), right = s.getPixel(s.getWidth() * 19 / 20, s.getHeight() / 2);
+            assertTrue("the hills left: " + Integer.toHexString(left), Color.green(left) > Color.red(left) + 20);
+            assertTrue("the sky right: " + Integer.toHexString(right), Color.red(right) > 180 && Color.red(right) > Color.green(right) + 20);
+            rig.shot("viewer_details_turned");
+        } finally {
+            turned.delete();
+        }
+    }
+
+    @Test public void aBrokenPictureHasThePicturesMarkInItsDetails() {
+        show(of(broken));
+        tap(details());
+        until("the picture's mark", 5000, () -> shown(said("image")));
+        sleep(2000);
+        assertTrue("it stays", shown(said("image")));
+        assertNull("no film camera on a picture", said("videocam"));
+        rig.shot("viewer_details_broken");
+    }
+
+    @Test public void detailsClosedBeforeThePictureIsThere() {
+        show(of(photo));
+        for (int i = 0; i < 4; i++) {
+            tap(details());
+            until("the sheet", 3000, () -> !open.hasWindowFocus());
+            HoverRig.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            until("the viewer again", 5000, () -> open.hasWindowFocus());
+        }
+        sleep(1500);
+        assertTrue("and it stands", shown(said("TEST hill.png")) && !open.isFinishing());
+    }
+
+    private int box() { return Math.round(132 * rig.app.getResources().getDisplayMetrics().density) + 1; }
+
+    /** What stands in the sheet's box, once it is there. */
+    private Bitmap small() {
+        int px = box();
+        View v = first(x -> x instanceof ImageView && ((ImageView) x).getDrawable() != null && x.isShown()
+                && Math.abs(x.getWidth() - px) <= 2 && Math.abs(x.getHeight() - px) <= 2);
+        if (v == null) return null;
+        return main(() -> {
+            android.graphics.drawable.Drawable d = ((ImageView) v).getDrawable();
+            return d instanceof android.graphics.drawable.BitmapDrawable ? ((android.graphics.drawable.BitmapDrawable) d).getBitmap().copy(Bitmap.Config.ARGB_8888, false) : null;
+        });
     }
 
     @Test public void itCanBeShared() {

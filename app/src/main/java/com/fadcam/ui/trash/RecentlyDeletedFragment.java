@@ -282,16 +282,15 @@ public class RecentlyDeletedFragment extends BaseFragment {
         paintChoice();
     }
 
-    /** A recording or photo from the app's own Trash plays or shows, as the classic cards do. */
+    /** A recording or photo from the app's own Trash plays or shows, and nothing more: no edits, no moves. */
     private boolean preview(@NonNull TrashEntry e) {
         if (e.inFolder || e.look.uri == null) return false;
         boolean image = e.look.fileKind == FileKind.IMAGE;
         if (!image && e.look.fileKind != FileKind.VIDEO) return false;
         try {
-            Intent i = new Intent(requireContext(), image ? com.fadcam.ui.ImageViewerActivity.class
-                    : com.fadcam.ui.VideoPlayerActivity.class);
-            i.setData(Uri.fromFile(new File(e.look.uri)));
-            startActivity(i);
+            Uri at = Uri.fromFile(new File(e.look.uri));
+            startActivity(image ? new Intent(requireContext(), com.fadcam.ui.ImageViewerActivity.class).setData(at)
+                    : com.fadcam.ui.player.PlayerChoice.film(requireContext(), at).putExtra(com.fadcam.ui.player.PlayerActivity.EXTRA_ONLY_LOOK, true));
         } catch (Exception ex) {
             JoyToast.error(requireContext(), R.string.trash_open_failed, Toast.LENGTH_SHORT).show();
         }

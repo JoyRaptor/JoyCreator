@@ -22,7 +22,6 @@ import com.fadcam.joyfolder.FileKind;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.studio.StudioMirror;
 import com.fadcam.ui.ImageViewerActivity;
-import com.fadcam.ui.VideoPlayerActivity;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity;
 
@@ -237,9 +236,9 @@ public final class LibraryOpener {
     }
 
     /**
-     * The classic Records screen's own viewers, given exactly what it gives them: the file's own
-     * link, file:// included (an explicit Intent to our own screen never leaves the app, so the
-     * FileProvider detour that sharing needs would only change what the player sees).
+     * Joy Creator's own viewers, given the file's own link, file:// included (an explicit Intent to our
+     * own screen never leaves the app, so the FileProvider detour that sharing needs would only change
+     * what the player sees).
      */
     private static boolean openMedia(@NonNull Activity a, @NonNull LibraryItem it) {
         if (it.uri == null || it.uri.isEmpty()) return false;
@@ -259,8 +258,7 @@ public final class LibraryOpener {
                              @Nullable String category, @Nullable String displayName) {
         Uri uri = Uri.parse(link);
         if (!readable(a, link)) return true;
-        Intent i = new Intent(a, image ? ImageViewerActivity.class : VideoPlayerActivity.class);
-        i.setData(uri);
+        Intent i = image ? new Intent(a, ImageViewerActivity.class).setData(uri) : com.fadcam.ui.player.PlayerChoice.film(a, uri);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         if (category != null) i.putExtra("item_category", category);
         if (displayName != null) i.putExtra("item_display_name", displayName);

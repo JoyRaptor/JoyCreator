@@ -1433,8 +1433,23 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         preparePlayer(clip, 0L);
     }
 
+    /** The view's picture as it was when the film in the player was loaded: what is on it until a frame of that film comes. */
+    @Nullable private android.graphics.SurfaceTexture seenBefore;
+    private long seenBeforeStamp;
+
+    /** Has the view had a frame since the player's film was loaded? True when nobody can tell. */
+    public boolean hasNewPicture() {
+        android.view.TextureView v = playerVideoTextureView();
+        android.graphics.SurfaceTexture st = v != null ? v.getSurfaceTexture() : null;
+        if (st == null) return true;
+        return st.getTimestamp() != (!gapless() && st == seenBefore ? seenBeforeStamp : 0);
+    }
+
     private void preparePlayer(@NonNull Clip clip, long startRelMs) {
         if (player == null) return;
+        android.view.TextureView view = playerVideoTextureView();
+        seenBefore = view != null ? view.getSurfaceTexture() : null;
+        seenBeforeStamp = seenBefore != null ? seenBefore.getTimestamp() : 0;
         long startAbsMs = Math.min(trimStartMs + Math.max(0L, startRelMs), Math.max(trimStartMs, trimEndMs));
 
         Uri sourceUri = clip.getSourceUri();

@@ -21,4 +21,5 @@ and compares preview vs export at COMPARE_WIDTH=480, mean<=3.0 p95<=12.0 (codec 
 
 Timestamp for comparison: 1500 ms, paused.
 
-Run: `bash tools/run-frame-parity-matrix.sh`  (synthetic)  or with serial for live.
+Run: `bash tools/run-frame-parity-matrix.sh`. It compares pictures it draws itself, not the app's preview and export, so a
+pass says nothing about the app. The part with a phone does not exist: given a serial, it still takes no picture from it.

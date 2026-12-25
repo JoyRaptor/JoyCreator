@@ -61,7 +61,15 @@ public final class DecodedSound {
         String mime = track.getString(MediaFormat.KEY_MIME);
         int rate = track.containsKey(MediaFormat.KEY_SAMPLE_RATE) ? track.getInteger(MediaFormat.KEY_SAMPLE_RATE) : 0;
         boolean plain = "audio/mpeg".equals(mime) || "audio/mp4a-latm".equals(mime) || "audio/opus".equals(mime) || "audio/vorbis".equals(mime);
-        return !plain || rate <= 24000;   // (an HE-AAC song names half its rate, 24000 at most)
+        return !plain || rate <= 24000 || he(track);   // (an HE-AAC song may name half its rate, 24000 at most)
+    }
+
+    /** Whether an AAC sound says of itself that it is HE-AAC (its first five bits: 5, or 29 with one channel standing for two). */
+    private static boolean he(@NonNull MediaFormat track) {
+        ByteBuffer own = track.getByteBuffer("csd-0");
+        if (!"audio/mp4a-latm".equals(track.getString(MediaFormat.KEY_MIME)) || own == null || own.remaining() == 0) return false;
+        int kind = (own.get(own.position()) & 0xff) >> 3;
+        return kind == 5 || kind == 29;
     }
 
     /** The same of the sound at {@code uri}. Throws when it cannot be opened. */

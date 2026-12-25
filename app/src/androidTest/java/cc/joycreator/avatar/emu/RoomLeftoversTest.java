@@ -71,8 +71,9 @@ public class RoomLeftoversTest extends EdgeChecks {
             try (FileOutputStream o = new FileOutputStream(f)) { o.write(asset("vislab/demo/vislab_demo.m4a")); }
             song(f, false);
         });
-        step("slow titles", this::titles);
         step("brand colours", this::brand);
+        step("slow titles", this::titles);
+        Emu.sleep(3000);
         if (look != null) VisLabSession.get(app).deleteLook(look, "test", null);
         VisLabSession.get(app).setBrand(null);
         VisLabSession.get(app).flush();
@@ -190,7 +191,8 @@ public class RoomLeftoversTest extends EdgeChecks {
                 throw new Exception(e.getCause());
             }
         });
-        check(Emu.find("to show them all", 8000) != null, "and the card says so before the video is made");
+        android.view.accessibility.AccessibilityNodeInfo n = Emu.find("MP4 video", 8000);
+        check(n != null && n.getText() != null && n.getText().toString().contains("to show them all"), "and the card says so before the video is made");
         shot("title-card");
         back();
         Emu.sleep(800);
@@ -214,8 +216,10 @@ public class RoomLeftoversTest extends EdgeChecks {
         return all.get(all.size() - 1);
     }
 
+    private static void brand(VisLabSession s, String[] colours) throws Exception { ui(() -> { s.setBrand(colours); return null; }); }
+
     private void brand() throws Throwable {
-        VisLabSession s = VisLabSession.get(app);
+        VisLabSession s = ui(() -> VisLabSession.get(app));
         CountDownLatch read = new CountDownLatch(1);
         s.whenLoaded(read::countDown);
         Assert.assertTrue(read.await(300, TimeUnit.SECONDS));
@@ -229,9 +233,9 @@ public class RoomLeftoversTest extends EdgeChecks {
         WaveformOverlayInstance[] sent = {null};
         music.change = p -> {
             java.util.List<WaveformOverlayInstance> had = new java.util.ArrayList<>(p.getTimeline().getWaveformOverlays());
-            s.setBrand(five);
+            brand(s, five);
             sent[0] = land(p);
-            s.setBrand(null);                                                   // (what is sent stays as it was sent)
+            brand(s, null);                                                   // (what is sent stays as it was sent)
             for (WaveformOverlayInstance w : had) p.getTimeline().removeWaveformOverlay(w);
         };
         String one = music.film(look, song, "brand-on", null);
@@ -246,7 +250,7 @@ public class RoomLeftoversTest extends EdgeChecks {
         check(two.equals("red"), "sent with them off, it has its own (" + two + ")");
 
         // in Studio: kept in the file, and a tick box on its Style tab
-        s.setBrand(five);
+        brand(s, five);
         FaditorProject p = StudioLayerOrder.newProject(app, "TEST brand");
         Clip under = new Clip(com.fadcam.ui.faditor.model.SolidColourFile.ensure(app, 0xFF202020, 16 / 9f), 3000);
         under.setImageClip(true);
@@ -254,7 +258,7 @@ public class RoomLeftoversTest extends EdgeChecks {
         p.getTimeline().addClip(under);
         p.getTimeline().addAudioClip(new AudioClip(Uri.fromFile(song), 3000));
         String id = land(p).getId();
-        s.setBrand(null);
+        brand(s, null);
         ProjectStorage store = new ProjectStorage(app);
         Assert.assertTrue(store.save(p));
         try {

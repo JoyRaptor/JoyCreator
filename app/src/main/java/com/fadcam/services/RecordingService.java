@@ -234,42 +234,21 @@ public class RecordingService extends Service {
     private ImageReader motionAnalysisReader;
     private long motionAnalysisIntervalMs = 333L; // ~3fps default
     private long lastMotionAnalysisTimestampMs = 0L;
-    private volatile com.fadcam.motion.domain.detector.MotionDetector motionDetector =
-            new com.fadcam.motion.domain.detector.FrameDiffMotionDetector();
-    private volatile com.fadcam.motion.domain.detector.EfficientDetLite1Detector efficientDetDetector;
-    private com.fadcam.motion.domain.policy.MotionPolicy motionPolicy =
-            new com.fadcam.motion.domain.policy.MotionPolicy();
-    private com.fadcam.motion.domain.state.MotionStateMachine motionStateMachine;
+    private final cc.joycreator.watch.Movement movement = new cc.joycreator.watch.Movement();
+    private volatile cc.joycreator.watch.Names motionNames;
+    private cc.joycreator.watch.Watcher motionWatcher;
     private boolean motionAutoPaused = false;
     /** "When to record: on sound" for this recording (SHELL-51); null otherwise. */
     private volatile com.fadcam.motion.domain.trigger.SoundTrigger soundTrigger;
     private boolean motionSafeMode = false;
-    private int motionConsecutivePersonHits = 0;
     private long motionFramesAnalyzed = 0L;
     private long motionTriggerActionCount = 0L;
-    private long motionSuppressedSignalCount = 0L;
-    private float motionScoreEma = Float.NaN;
     private long motionLastDebugBroadcastMs = 0L;
     private long motionLastTelemetryLogMs = 0L;
-    private long motionPersonLikelyUntilMs = 0L;
-    private volatile boolean motionOpenCvActive = false;
     private volatile boolean motionDetectorWarmupScheduled = false;
     private volatile boolean motionDetectorWarmupCompleted = false;
     private java.util.concurrent.ExecutorService motionDetectorWarmupExecutor;
     private DigitalForensicsEventRecorder digitalForensicsEventRecorder;
-    private boolean motionLastPersonDetected = false;
-    private float motionLastPersonConfidence = 0f;
-    private float motionLastScore = 0f;
-    private float motionLastChangedArea = 0f;
-    private float motionLastStrongArea = 0f;
-    private float motionLastCenterX = 0.5f;
-    private float motionLastCenterY = 0.5f;
-    private float motionLastBoxWidth = 0.16f;
-    private float motionLastBoxHeight = 0.16f;
-    private String motionLastEventType = null;
-    private String motionLastClassName = null;
-    private float motionLastDetectionConfidence = 0f;
-    private boolean motionLastGlobalSuppressed = false;
     private long motionLastForensicsHeartbeatMs = 0L;
     private String motionLastOverlayPayload = null;
     private long motionJpegAttemptCount = 0L;
@@ -361,38 +340,14 @@ public class RecordingService extends Service {
             FLog.i(TAG, "Motion detector warmup started off the recording hot path");
 
             try {
-                if (efficientDetDetector == null) {
-                    try {
-                        com.fadcam.motion.domain.detector.EfficientDetLite1Detector detector =
-                                new com.fadcam.motion.domain.detector.EfficientDetLite1Detector(getApplicationContext());
-                        if (detector.isAvailable()) {
-                            efficientDetDetector = detector;
-                            FLog.i(TAG, "EfficientDet detector available: true");
-                        } else {
-                            FLog.w(TAG, "EfficientDet detector warmup completed but detector is unavailable");
-                        }
-                    } catch (Throwable t) {
-                        FLog.w(TAG, "EfficientDet warmup failed; continuing without AI detector", t);
-                    }
-                }
-
-                if (!motionOpenCvActive) {
-                    try {
-                        motionDetector = new com.fadcam.motion.domain.detector.OpenCvMog2MotionDetector();
-                        motionOpenCvActive = true;
-                        FLog.i(TAG, "Motion detector backend: OpenCV MOG2");
-                    } catch (Throwable t) {
-                        motionDetector = new com.fadcam.motion.domain.detector.FrameDiffMotionDetector();
-                        motionOpenCvActive = false;
-                        FLog.w(TAG, "OpenCV backend unavailable; keeping FrameDiffMotionDetector", t);
-                    }
+                if (motionNames == null) {
+                    cc.joycreator.watch.Names names = new cc.joycreator.watch.Names(getApplicationContext());
+                    if (names.works()) motionNames = names;
                 }
             } finally {
                 motionDetectorWarmupCompleted = true;
                 long elapsedMs = SystemClock.elapsedRealtime() - startMs;
-                FLog.i(TAG, "Motion detector warmup finished in " + elapsedMs
-                        + " ms, aiReady=" + (efficientDetDetector != null)
-                        + ", openCv=" + motionOpenCvActive);
+                FLog.i(TAG, "Motion detector warmup finished in " + elapsedMs + " ms, names=" + (motionNames != null));
             }
         });
     }
@@ -1853,9 +1808,8 @@ public class RecordingService extends Service {
         if (motionLabEnabledForSession) {
             FLog.i(TAG, "MotionLab summary: frames=" + motionFramesAnalyzed
                     + ", actions=" + motionTriggerActionCount
-                    + ", suppressed=" + motionSuppressedSignalCount
                     + ", safeMode=" + motionSafeMode
-                    + ", detectorAvailable=" + (efficientDetDetector != null && efficientDetDetector.isAvailable()));
+                    + ", detectorAvailable=" + (motionNames != null));
         }
         if (digitalForensicsEventRecorder != null) {
             long timelineMs = getEffectiveTimelineMs();
@@ -2540,23 +2494,18 @@ public class RecordingService extends Service {
         lastMotionAnalysisTimestampMs = 0L;
         motionAutoPaused = false;
         motionSafeMode = RuntimeCompat.shouldUseSafeMotionAnalysis(getApplicationContext());
-        motionConsecutivePersonHits = 0;
         motionFramesAnalyzed = 0L;
         motionTriggerActionCount = 0L;
-        motionSuppressedSignalCount = 0L;
-        motionScoreEma = Float.NaN;
         motionLastDebugBroadcastMs = 0L;
         motionLastTelemetryLogMs = 0L;
-        motionPersonLikelyUntilMs = 0L;
         motionLastForensicsHeartbeatMs = 0L;
         motionJpegAttemptCount = 0L;
         motionJpegSuccessCount = 0L;
         motionJpegSkipCount = 0L;
         motionJpegEncodeTotalMs = 0L;
         motionLastPerfLogMs = 0L;
-        motionStateMachine = motionLabEnabledForSession
-                ? new com.fadcam.motion.domain.state.MotionStateMachine(motionPolicy)
-                : null;
+        motionWatcher = motionLabEnabledForSession ? new cc.joycreator.watch.Watcher() : null;
+        movement.forget();
         soundTrigger = !motionLabEnabledForSession && sharedPreferencesManager != null
                 && sharedPreferencesManager.isSoundTriggerEnabled()
                 ? new com.fadcam.motion.domain.trigger.SoundTrigger(
@@ -2567,15 +2516,6 @@ public class RecordingService extends Service {
             releaseMotionAnalysisReader();
         } else {
             scheduleMotionDetectorWarmupIfNeeded();
-        }
-        if (sharedPreferencesManager != null) {
-            int sensitivity = sharedPreferencesManager.getMotionSensitivity();
-            int fps = sharedPreferencesManager.getMotionAnalysisFps();
-            int debounce = sharedPreferencesManager.getMotionDebounceMs();
-            int postRoll = sharedPreferencesManager.getMotionPostRollMs();
-            String scope = sharedPreferencesManager.getDfCaptureScope();
-            float start = motionPolicy.startThresholdFromSensitivity(sensitivity);
-            float stop = motionPolicy.stopThresholdFromSensitivity(sensitivity);
         }
     }
 
@@ -2622,7 +2562,7 @@ public class RecordingService extends Service {
             return;
         }
         motionLabEnabledForSession = false;
-        motionStateMachine = null;
+        motionWatcher = null;
         motionAutoPaused = false;
         releaseMotionAnalysisReader();
         FLog.w(TAG, "Motion Lab disabled for current session. reason=" + reason + "; continuing normal recording flow");
@@ -2631,7 +2571,7 @@ public class RecordingService extends Service {
     private Surface getOrCreateMotionAnalysisSurface() {
         try {
             int analysisFps = sharedPreferencesManager != null ? sharedPreferencesManager.getMotionAnalysisFps() : 3;
-            if (motionOpenCvActive && !motionSafeMode) {
+            if (!motionSafeMode) {
                 // Keep detector responsive while limiting CPU spikes.
                 analysisFps = Math.max(3, Math.min(6, analysisFps));
             }
@@ -2642,9 +2582,9 @@ public class RecordingService extends Service {
             Size selected = sharedPreferencesManager != null
                     ? sharedPreferencesManager.getCameraResolution()
                     : Constants.DEFAULT_VIDEO_RESOLUTION;
-            int divisor = motionSafeMode ? 6 : (motionOpenCvActive ? 1 : 2);
-            int maxWidth = motionSafeMode ? 192 : (motionOpenCvActive ? 1280 : 640);
-            int maxHeight = motionSafeMode ? 108 : (motionOpenCvActive ? 720 : 360);
+            int divisor = motionSafeMode ? 6 : 1;
+            int maxWidth = motionSafeMode ? 192 : 1280;
+            int maxHeight = motionSafeMode ? 108 : 720;
             int width = Math.max(96, Math.min(maxWidth, selected.getWidth() / divisor));
             int height = Math.max(54, Math.min(maxHeight, selected.getHeight() / divisor));
             boolean recreate = motionAnalysisReader == null
@@ -2665,12 +2605,13 @@ public class RecordingService extends Service {
                             return;
                         }
                         lastMotionAnalysisTimestampMs = now;
-                        float rawMotionScore = motionDetector.detectScore(image);
-                        com.fadcam.motion.domain.detector.EfficientDetLite1Detector.FramePacket framePacket =
-                                com.fadcam.motion.domain.detector.EfficientDetLite1Detector.FramePacket.copyFrom(image);
+                        Image.Plane light = image.getPlanes()[0];
+                        cc.joycreator.watch.Movement.Look look = movement.look(light.getBuffer(), image.getWidth(), image.getHeight(),
+                                light.getRowStride(), light.getPixelStride(), now);
+                        cc.joycreator.watch.CameraPicture taken = cc.joycreator.watch.CameraPicture.of(image);
                         image.close();
                         image = null;
-                        processMotionFrame(rawMotionScore, framePacket, now);
+                        processMotionFrame(look, taken, now);
                     } catch (Throwable t) {
                         FLog.w(TAG, "Motion analysis frame processing failed", t);
                     } finally {
@@ -2689,279 +2630,41 @@ public class RecordingService extends Service {
         }
     }
 
-    private void processMotionFrame(
-            float rawMotionScore,
-            @Nullable com.fadcam.motion.domain.detector.EfficientDetLite1Detector.FramePacket framePacket,
-            long nowMs
-    ) {
+    private void processMotionFrame(cc.joycreator.watch.Movement.Look look, @Nullable cc.joycreator.watch.CameraPicture picture, long nowMs) {
         motionFramesAnalyzed++;
-        // OpenCV MOG2 outputs are intentionally conservative; normalize to policy scale.
-        if (motionOpenCvActive) {
-            rawMotionScore = Math.min(1f, rawMotionScore * 1.35f);
-        }
-        if (Float.isNaN(motionScoreEma)) {
-            motionScoreEma = rawMotionScore;
-        } else {
-            // Rise fast to avoid missed starts; decay slower to avoid threshold chatter.
-            float riseAlpha = 0.72f;
-            float fallAlpha = 0.34f;
-            float alpha = rawMotionScore >= motionScoreEma ? riseAlpha : fallAlpha;
-            motionScoreEma = (alpha * rawMotionScore) + ((1f - alpha) * motionScoreEma);
-        }
-        float motionScore = motionScoreEma;
-        List<com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult> detections =
-                (efficientDetDetector != null && framePacket != null)
-                        ? efficientDetDetector.detect(framePacket)
-                        : java.util.Collections.emptyList();
-        com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult primaryDetection =
-                efficientDetDetector != null ? efficientDetDetector.choosePrimary(detections) : null;
-        float personConfidence = efficientDetDetector != null ? efficientDetDetector.bestPersonConfidence(detections) : 0f;
-        boolean personDetectedRaw = efficientDetDetector != null && efficientDetDetector.hasPerson(detections);
-        if (personDetectedRaw) {
-            motionConsecutivePersonHits++;
-        } else {
-            motionConsecutivePersonHits = Math.max(0, motionConsecutivePersonHits - 1);
-        }
-        int requiredHits = motionSafeMode ? 3 : 2;
-        boolean personDetected = personDetectedRaw && motionConsecutivePersonHits >= requiredHits;
-        if (personDetectedRaw && personConfidence >= 0.62f) {
-            motionPersonLikelyUntilMs = nowMs + 2500L;
-        }
-        // Keep person-confirmed signal stable across single-frame classifier misses.
-        if (!personDetected && motionConsecutivePersonHits >= requiredHits && personConfidence >= 0.55f) {
-            personDetected = true;
-        }
-        boolean personLikely = personDetected
-                || (personDetectedRaw && personConfidence >= 0.70f)
-                || nowMs <= motionPersonLikelyUntilMs;
-        float debugChangedArea = 0f;
-        float debugStrongArea = 0f;
-        float debugMeanDelta = 0f;
-        float debugBackgroundDelta = 0f;
-        float debugMaxDelta = 0f;
-        float debugCenterX = 0.5f;
-        float debugCenterY = 0.5f;
-        boolean debugGlobalSuppressed = false;
-        if (motionDetector instanceof com.fadcam.motion.domain.detector.MotionDebugInfoProvider) {
-            com.fadcam.motion.domain.detector.MotionDebugInfoProvider detector =
-                    (com.fadcam.motion.domain.detector.MotionDebugInfoProvider) motionDetector;
-            debugChangedArea = detector.getLastChangedAreaRatio();
-            debugStrongArea = detector.getLastStrongAreaRatio();
-            debugMeanDelta = detector.getLastMeanDelta();
-            debugBackgroundDelta = detector.getLastBackgroundDelta();
-            debugMaxDelta = detector.getLastMaxDelta();
-            debugCenterX = detector.getLastMotionCenterX();
-            debugCenterY = detector.getLastMotionCenterY();
-            debugGlobalSuppressed = detector.isLastGlobalMotionSuppressed();
-        }
-        com.fadcam.motion.domain.state.MotionSessionState stateBefore =
-                motionStateMachine != null ? motionStateMachine.getState() : null;
-        if (motionStateMachine != null && sharedPreferencesManager != null) {
-            com.fadcam.motion.domain.model.MotionSettings settings = new com.fadcam.motion.domain.model.MotionSettings(
-                    sharedPreferencesManager.isMotionModeEnabled(),
-                    com.fadcam.motion.domain.model.MotionTriggerMode.ANY_MOTION,
-                    sharedPreferencesManager.getMotionSensitivity(),
-                    sharedPreferencesManager.getMotionAnalysisFps(),
-                    sharedPreferencesManager.getMotionDebounceMs(),
-                    sharedPreferencesManager.getMotionPostRollMs(),
-                    sharedPreferencesManager.getMotionPreRollSeconds(),
-                    sharedPreferencesManager.isMotionAutoTorchEnabled());
-            float startThreshold = motionPolicy.startThresholdFromSensitivity(settings.getSensitivity());
-            com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction action =
-                    motionStateMachine.onSignal(settings, new com.fadcam.motion.domain.model.MotionSignal(
-                            nowMs,
-                            motionScore,
-                            personDetected));
-            if (action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE
-                    && motionStateMachine.getState() != com.fadcam.motion.domain.state.MotionSessionState.RECORDING
-                    && !debugGlobalSuppressed
-                    && personLikely
-                    && personConfidence >= 0.70f
-                    && debugChangedArea >= 0.008f
-                    && debugMeanDelta >= 0.005f
-                    && debugStrongArea >= 0.008f) {
-                // Dedicated far-subject lane: small distant motion often has tiny changed area.
-                float farAssistFloor = Math.max(
-                        motionPolicy.stopThresholdFromSensitivity(settings.getSensitivity()) + 0.02f,
-                        startThreshold * 0.88f
-                );
-                float farAssistScore = Math.max(motionScore, Math.min(1f, farAssistFloor));
-                if (farAssistScore > motionScore) {
-                    action = motionStateMachine.onSignal(settings, new com.fadcam.motion.domain.model.MotionSignal(
-                            nowMs,
-                            farAssistScore,
-                            true));
-                    motionScore = farAssistScore;
-                }
-            }
-            if (action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE
-                    && motionStateMachine.getState() != com.fadcam.motion.domain.state.MotionSessionState.RECORDING
-                    && !debugGlobalSuppressed
-                    && motionOpenCvActive
-                    && debugChangedArea >= 0.004f
-                    && debugChangedArea <= 0.085f
-                    && debugMeanDelta >= 0.007f
-                    && (debugStrongArea >= 0.018f || debugMaxDelta >= 0.58f)
-                    && rawMotionScore >= 0.06f) {
-                // Edge-entry lane: catches partial face / hand / corner movement bursts.
-                float edgeAssistFloor = Math.max(
-                        motionPolicy.stopThresholdFromSensitivity(settings.getSensitivity()) + 0.03f,
-                        startThreshold * 0.90f
-                );
-                float edgeAssistScore = Math.max(motionScore, Math.min(1f, edgeAssistFloor));
-                if (edgeAssistScore > motionScore) {
-                    action = motionStateMachine.onSignal(settings, new com.fadcam.motion.domain.model.MotionSignal(
-                            nowMs,
-                            edgeAssistScore,
-                            personLikely));
-                    motionScore = edgeAssistScore;
-                }
-            }
-            if (action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE
-                    && motionStateMachine.getState() != com.fadcam.motion.domain.state.MotionSessionState.RECORDING
-                    && !debugGlobalSuppressed
-                    && motionOpenCvActive
-                    && personLikely
-                    && personConfidence >= 0.66f
-                    && debugMeanDelta >= 0.008f
-                    && debugMaxDelta >= 0.48f
-                    && (debugChangedArea >= 0.003f || debugStrongArea >= 0.010f)) {
-                // Micro-entry lane: partial face/hand at edge should start quickly.
-                float microEntryFloor = Math.max(
-                        motionPolicy.stopThresholdFromSensitivity(settings.getSensitivity()) + 0.045f,
-                        startThreshold * 0.94f
-                );
-                float microEntryScore = Math.max(motionScore, Math.min(1f, microEntryFloor));
-                if (microEntryScore > motionScore) {
-                    action = motionStateMachine.onSignal(settings, new com.fadcam.motion.domain.model.MotionSignal(
-                            nowMs,
-                            microEntryScore,
-                            true));
-                    motionScore = microEntryScore;
-                }
-            }
-            if (action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE
-                    && motionStateMachine.getState() != com.fadcam.motion.domain.state.MotionSessionState.RECORDING
-                    && !debugGlobalSuppressed
-                    && debugChangedArea >= 0.05f
-                    && debugMeanDelta >= 0.010f
-                    && debugStrongArea >= 0.020f
-                    && personLikely) {
-                // Assist far/low-contrast motion so starts are not missed when person is confirmed.
-                float assistedFloor = Math.max(startThreshold * 0.84f,
-                        motionPolicy.stopThresholdFromSensitivity(settings.getSensitivity()) + 0.015f);
-                float assistedScore = Math.max(motionScore, Math.min(1f, assistedFloor));
-                if (assistedScore > motionScore) {
-                    action = motionStateMachine.onSignal(settings, new com.fadcam.motion.domain.model.MotionSignal(
-                            nowMs,
-                            assistedScore,
-                            personLikely));
-                    motionScore = assistedScore;
-                }
-            }
-            if (action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE
-                    && stateBefore == com.fadcam.motion.domain.state.MotionSessionState.IDLE
-                    && personDetectedRaw
-                    && personConfidence >= (debugGlobalSuppressed ? 0.78f : 0.60f)
-                    && (!debugGlobalSuppressed || debugChangedArea < 0.45f)) {
-                float boostedScore = Math.max(
-                        motionScore,
-                        startThreshold + (debugGlobalSuppressed ? 0.08f : 0.03f)
-                );
-                action = motionStateMachine.onSignal(settings, new com.fadcam.motion.domain.model.MotionSignal(
-                        nowMs,
-                        Math.min(1f, boostedScore),
-                        true
-                ));
-                if (action != com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE) {
-                    motionScore = boostedScore;
-                    personDetected = true;
-                }
-            }
-            applyMotionTransitionAction(action);
-            motionLastPersonDetected = personDetected;
-            motionLastPersonConfidence = personConfidence;
-            motionLastScore = motionScore;
-            motionLastChangedArea = debugChangedArea;
-            motionLastStrongArea = debugStrongArea;
-            if (primaryDetection != null) {
-                motionLastCenterX = primaryDetection.centerX;
-                motionLastCenterY = primaryDetection.centerY;
-                motionLastBoxWidth = primaryDetection.width;
-                motionLastBoxHeight = primaryDetection.height;
-                motionLastEventType = primaryDetection.coarseType;
-                motionLastClassName = primaryDetection.className;
-                motionLastDetectionConfidence = primaryDetection.confidence;
-            } else {
-                motionLastEventType = null;
-                motionLastClassName = null;
-                motionLastDetectionConfidence = 0f;
-            }
-            motionLastOverlayPayload = buildOverlayPayloadFromDetections(detections);
-            motionLastGlobalSuppressed = debugGlobalSuppressed;
-            if (action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE
-                    && motionScore > 0f
-                    && stateBefore == com.fadcam.motion.domain.state.MotionSessionState.IDLE) {
-                motionSuppressedSignalCount++;
-            }
-            if (stateBefore != motionStateMachine.getState() ||
-                    action != com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE) {
-                FLog.d(TAG, "MotionLab: score=" + String.format(Locale.US, "%.3f", motionScore)
-                        + ", raw=" + String.format(Locale.US, "%.3f", rawMotionScore)
-                        + ", thresholds(start/stop)="
-                        + String.format(Locale.US, "%.3f", startThreshold)
-                        + "/"
-                        + String.format(Locale.US, "%.3f", motionPolicy.stopThresholdFromSensitivity(settings.getSensitivity()))
-                        + ", personRaw=" + personDetectedRaw
-                        + ", personConf=" + String.format(Locale.US, "%.3f", personConfidence)
-                        + ", area=" + String.format(Locale.US, "%.3f", debugChangedArea)
-                        + ", strong=" + String.format(Locale.US, "%.3f", debugStrongArea)
-                        + ", meanDelta=" + String.format(Locale.US, "%.3f", debugMeanDelta)
-                        + ", bgDelta=" + String.format(Locale.US, "%.3f", debugBackgroundDelta)
-                        + ", maxDelta=" + String.format(Locale.US, "%.3f", debugMaxDelta)
-                        + ", globalSuppressed=" + debugGlobalSuppressed
-                        + ", personHits=" + motionConsecutivePersonHits + "/" + requiredHits
-                        + ", person=" + personDetected
-                        + ", state=" + motionStateMachine.getState()
-                        + ", action=" + action
-                        + ", counters={frames=" + motionFramesAnalyzed
-                        + ", actions=" + motionTriggerActionCount
-                        + ", suppressed=" + motionSuppressedSignalCount + "}");
-            }
-            if ((nowMs - motionLastTelemetryLogMs) >= 10000L) {
+        cc.joycreator.watch.Names names = motionNames;
+        List<cc.joycreator.watch.Thing> things =
+                names != null && picture != null ? names.in(picture) : java.util.Collections.emptyList();
+        cc.joycreator.watch.Watcher watcher = motionWatcher;
+        if (watcher != null && sharedPreferencesManager != null) {
+            int easily = sharedPreferencesManager.getMotionSensitivity();
+            cc.joycreator.watch.StartStop.Stage before = watcher.stage();
+            cc.joycreator.watch.StartStop.Say say = watcher.look(look, things, nowMs, easily,
+                    sharedPreferencesManager.getMotionDebounceMs(), sharedPreferencesManager.getMotionPostRollMs());
+            applyMotionTransitionAction(say);
+            motionLastOverlayPayload = buildOverlayPayloadFromDetections(things);
+            boolean changed = before != watcher.stage() || say != cc.joycreator.watch.StartStop.Say.NOTHING;
+            if (changed || nowMs - motionLastTelemetryLogMs >= 10000L) {
                 motionLastTelemetryLogMs = nowMs;
-                FLog.d(TAG, "MotionLab Live: state=" + motionStateMachine.getState()
-                        + ", action=" + action
-                        + ", backend=" + (motionOpenCvActive ? "opencv_mog2" : "frame_diff")
-                        + ", raw=" + String.format(Locale.US, "%.3f", rawMotionScore)
-                        + ", smoothed=" + String.format(Locale.US, "%.3f", motionScore)
-                        + ", startThreshold=" + String.format(Locale.US, "%.3f", startThreshold)
-                        + ", stopThreshold=" + String.format(Locale.US, "%.3f", motionPolicy.stopThresholdFromSensitivity(settings.getSensitivity()))
-                        + ", person=" + personDetected
-                        + ", personConf=" + String.format(Locale.US, "%.3f", personConfidence)
-                        + ", area=" + String.format(Locale.US, "%.3f", debugChangedArea)
-                        + ", strong=" + String.format(Locale.US, "%.3f", debugStrongArea)
-                        + ", meanDelta=" + String.format(Locale.US, "%.3f", debugMeanDelta)
-                        + ", bgDelta=" + String.format(Locale.US, "%.3f", debugBackgroundDelta)
-                        + ", maxDelta=" + String.format(Locale.US, "%.3f", debugMaxDelta)
-                        + ", globalSuppressed=" + debugGlobalSuppressed);
+                FLog.d(TAG, String.format(Locale.US, "MotionLab: %s %s, level %.3f of %.3f (goes on from %.3f), area %.3f, change %.3f,"
+                                + " most %.3f, all %b, person %.2f, things %d, looks %d", watcher.stage(), say, watcher.level(),
+                        cc.joycreator.watch.Watcher.start(easily), cc.joycreator.watch.Watcher.hold(easily), look.share, look.change,
+                        look.most, look.all, cc.joycreator.watch.Thing.person(things), things.size(), motionFramesAnalyzed));
             }
             boolean forensicsCaptureEnabled = sharedPreferencesManager != null
                     && sharedPreferencesManager.isDigitalForensicsEnabled()
                     && sharedPreferencesManager.isDfEvidenceCollectionEnabled();
             boolean shouldEmitForensicsSnapshot = digitalForensicsEventRecorder != null
                     && forensicsCaptureEnabled
-                    && motionStateMachine.getState() == com.fadcam.motion.domain.state.MotionSessionState.RECORDING
+                    && watcher.stage() == cc.joycreator.watch.StartStop.Stage.FILMING
                     && (nowMs - motionLastForensicsHeartbeatMs) >= FORENSICS_HEARTBEAT_INTERVAL_MS;
-            boolean shouldEmitDebugFrame = (nowMs - motionLastDebugBroadcastMs) >= 900L
-                    || stateBefore != motionStateMachine.getState()
-                    || (action != null && action != com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE);
+            boolean shouldEmitDebugFrame = changed || nowMs - motionLastDebugBroadcastMs >= 900L;
             boolean shouldEncodeJpeg = shouldEncodeFrameJpeg(shouldEmitForensicsSnapshot, shouldEmitDebugFrame);
             byte[] frameJpeg = null;
             if (shouldEncodeJpeg) {
                 motionJpegAttemptCount++;
                 long encodeStart = SystemClock.elapsedRealtime();
-                frameJpeg = buildMotionDebugFrameJpeg(framePacket);
+                frameJpeg = picture == null ? null : picture.jpeg(72);
                 motionJpegEncodeTotalMs += Math.max(0L, SystemClock.elapsedRealtime() - encodeStart);
                 if (frameJpeg != null && frameJpeg.length > 0) {
                     motionJpegSuccessCount++;
@@ -2971,7 +2674,7 @@ public class RecordingService extends Service {
             } else {
                 motionJpegSkipCount++;
             }
-            maybeBroadcastMotionDebug(rawMotionScore, motionScore, settings, motionStateMachine.getState(), action, personDetected, personConfidence, stateBefore, frameJpeg, debugChangedArea, debugStrongArea, debugMeanDelta, debugBackgroundDelta, debugMaxDelta, debugGlobalSuppressed);
+            if (shouldEmitDebugFrame) broadcastMotionDebug(look, watcher, easily, say, things, nowMs, frameJpeg);
 
             if (shouldEmitForensicsSnapshot) {
                 motionLastForensicsHeartbeatMs = nowMs;
@@ -2979,26 +2682,20 @@ public class RecordingService extends Service {
                 digitalForensicsEventRecorder.onDetections(
                         getCurrentRecordingMediaUri(),
                         timelineMs,
-                        detections,
+                        things,
                         frameJpeg,
                         recordingSessionCameraSource == RecordingStoragePaths.CameraSource.FRONT,
                         getCurrentSensorOrientationDegrees(),
                         sharedPreferencesManager != null ? sharedPreferencesManager.getVideoOrientation() : "portrait",
                         shouldMirrorForensicsSnapshots()
                 );
-                if ((nowMs - motionLastTelemetryLogMs) >= 10000L) {
-                    FLog.i(TAG, "Forensics heartbeat: detections=" + detections.size()
-                            + ", personConf=" + String.format(Locale.US, "%.2f", personConfidence)
-                            + ", frame=" + (framePacket != null ? framePacket.width + "x" + framePacket.height : "none")
-                            + ", front=" + (recordingSessionCameraSource == RecordingStoragePaths.CameraSource.FRONT));
-                }
             }
             maybeLogForensicsPerf(nowMs);
         }
     }
 
-    private void applyMotionTransitionAction(com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction action) {
-        if (!triggeredSession() || action == null || action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE) {
+    private void applyMotionTransitionAction(cc.joycreator.watch.StartStop.Say action) {
+        if (!triggeredSession() || action == null || action == cc.joycreator.watch.StartStop.Say.NOTHING) {
             return;
         }
         // Run control actions on main thread to stay consistent with service state updates.
@@ -3006,7 +2703,7 @@ public class RecordingService extends Service {
             if (!triggeredSession()) {
                 return;
             }
-            if (action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.START_RECORDING) {
+            if (action == cc.joycreator.watch.StartStop.Say.START) {
                 reportForensicsMotionTransition(action);
                 // Auto-resume on ANY pause (manual or auto) in motion recording mode.
                 // The motionAutoPaused flag was removed from this guard because it
@@ -3025,7 +2722,7 @@ public class RecordingService extends Service {
                 }
                 return;
             }
-            if (action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.STOP_RECORDING) {
+            if (action == cc.joycreator.watch.StartStop.Say.STOP) {
                 reportForensicsMotionTransition(action);
                 if (recordingState == RecordingState.IN_PROGRESS) {
                     FLog.i(TAG, "MotionLab action STOP_RECORDING -> pausing recording");
@@ -3042,17 +2739,17 @@ public class RecordingService extends Service {
         });
     }
 
-    private void reportForensicsMotionTransition(com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction action) {
+    private void reportForensicsMotionTransition(cc.joycreator.watch.StartStop.Say action) {
         if (digitalForensicsEventRecorder == null || action == null) {
             return;
         }
         String activeMediaUri = getCurrentRecordingMediaUri();
         long timelineMs = getEffectiveTimelineMs();
 
-        if (action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.START_RECORDING) {
+        if (action == cc.joycreator.watch.StartStop.Say.START) {
             // Real-time recorder updates are now driven by per-frame detection heartbeats.
             return;
-        } else if (action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.STOP_RECORDING) {
+        } else if (action == cc.joycreator.watch.StartStop.Say.STOP) {
             digitalForensicsEventRecorder.onMotionStop(timelineMs);
         }
     }
@@ -3098,15 +2795,15 @@ public class RecordingService extends Service {
 
     @Nullable
     private String buildOverlayPayloadFromDetections(
-            @Nullable List<com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult> detections
+            @Nullable List<cc.joycreator.watch.Thing> detections
     ) {
         if (detections == null || detections.isEmpty()) {
             return null;
         }
         StringBuilder out = new StringBuilder();
         int emitted = 0;
-        for (com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult detection : detections) {
-            if (detection == null || detection.confidence < 0.45f) {
+        for (cc.joycreator.watch.Thing detection : detections) {
+            if (detection == null || detection.sure < 0.45f) {
                 continue;
             }
             if (emitted >= 6) {
@@ -3115,14 +2812,14 @@ public class RecordingService extends Service {
             if (out.length() > 0) {
                 out.append(';');
             }
-            String label = detection.className == null ? "object" : detection.className.trim().toLowerCase(Locale.US);
+            String label = detection.name;
             out.append(label).append('|')
-                    .append(String.format(Locale.US, "%.4f", Math.max(0f, Math.min(1f, detection.confidence)))).append('|')
-                    .append(String.format(Locale.US, "%.4f", clamp01(detection.centerX))).append('|')
-                    .append(String.format(Locale.US, "%.4f", clamp01(detection.centerY))).append('|')
+                    .append(String.format(Locale.US, "%.4f", Math.max(0f, Math.min(1f, detection.sure)))).append('|')
+                    .append(String.format(Locale.US, "%.4f", clamp01(detection.x))).append('|')
+                    .append(String.format(Locale.US, "%.4f", clamp01(detection.y))).append('|')
                     .append(String.format(Locale.US, "%.4f", clampBox(detection.width))).append('|')
                     .append(String.format(Locale.US, "%.4f", clampBox(detection.height))).append('|')
-                    .append(detection.coarseType == null ? "OBJECT" : detection.coarseType.toUpperCase(Locale.US));
+                    .append(detection.kind);
             emitted++;
         }
         return out.length() == 0 ? null : out.toString();
@@ -3281,109 +2978,30 @@ public class RecordingService extends Service {
         toggleRecordingTorch();
     }
 
-    private void maybeBroadcastMotionDebug(
-            float rawScore,
-            float smoothedScore,
-            com.fadcam.motion.domain.model.MotionSettings settings,
-            com.fadcam.motion.domain.state.MotionSessionState currentState,
-            com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction action,
-            boolean personDetected,
-            float personConfidence,
-            com.fadcam.motion.domain.state.MotionSessionState previousState,
-            @Nullable byte[] frameJpeg,
-            float changedAreaRatio,
-            float strongAreaRatio,
-            float meanDelta,
-            float backgroundDelta,
-            float maxDelta,
-            boolean globalSuppressed
-    ) {
-        long now = SystemClock.elapsedRealtime();
-        boolean significant = previousState != currentState
-                || (action != null && action != com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE);
-        if (!significant && (now - motionLastDebugBroadcastMs) < 900L) {
-            return;
-        }
-        motionLastDebugBroadcastMs = now;
-
-        Intent debugIntent = new Intent(Constants.BROADCAST_MOTION_LAB_DEBUG);
-        debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_RAW_SCORE, rawScore);
-        debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_SCORE, smoothedScore);
-        debugIntent.putExtra(
-                Constants.EXTRA_MOTION_DEBUG_START_THRESHOLD,
-                motionPolicy.startThresholdFromSensitivity(settings.getSensitivity())
-        );
-        debugIntent.putExtra(
-                Constants.EXTRA_MOTION_DEBUG_STOP_THRESHOLD,
-                motionPolicy.stopThresholdFromSensitivity(settings.getSensitivity())
-        );
-        debugIntent.putExtra(
-                Constants.EXTRA_MOTION_DEBUG_STATE,
-                currentState == null ? "UNKNOWN" : currentState.name()
-        );
-        debugIntent.putExtra(
-                Constants.EXTRA_MOTION_DEBUG_ACTION,
-                action == null ? "NONE" : action.name()
-        );
-        debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_PERSON, personDetected);
-        debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_PERSON_CONF, personConfidence);
-        debugIntent.putExtra(
-                Constants.EXTRA_MOTION_DEBUG_CLASS_NAME,
-                motionLastClassName == null ? "" : motionLastClassName
-        );
-        debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_CLASS_CONF, motionLastDetectionConfidence);
-        debugIntent.putExtra(
-                Constants.EXTRA_MOTION_DEBUG_EVENT_TYPE,
-                motionLastEventType == null ? "" : motionLastEventType
-        );
-        debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_CHANGED_AREA, changedAreaRatio);
-        debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_STRONG_AREA, strongAreaRatio);
-        debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_MEAN_DELTA, meanDelta);
-        debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_BG_DELTA, backgroundDelta);
-        debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_MAX_DELTA, maxDelta);
-        debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_GLOBAL_SUPPRESSED, globalSuppressed);
-        if (frameJpeg != null && frameJpeg.length > 0) {
-            debugIntent.putExtra(Constants.EXTRA_MOTION_DEBUG_FRAME_JPEG, frameJpeg);
-        }
-        sendBroadcast(debugIntent.setPackage(getPackageName()));
-    }
-
-    @Nullable
-    private byte[] buildMotionDebugFrameJpeg(
-            @Nullable com.fadcam.motion.domain.detector.EfficientDetLite1Detector.FramePacket framePacket
-    ) {
-        if (framePacket == null) {
-            return null;
-        }
-        try {
-            int width = framePacket.width;
-            int height = framePacket.height;
-            if (width <= 0 || height <= 0) {
-                return null;
-            }
-            byte[] nv21 = framePacketToNv21(framePacket);
-            if (nv21 == null || nv21.length == 0) {
-                return null;
-            }
-            android.graphics.YuvImage yuvImage = new android.graphics.YuvImage(
-                    nv21,
-                    android.graphics.ImageFormat.NV21,
-                    width,
-                    height,
-                    null
-            );
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            boolean encoded = yuvImage.compressToJpeg(new Rect(0, 0, width, height), 72, outputStream);
-            if (!encoded) {
-                return null;
-            }
-            return outputStream.toByteArray();
-        } catch (IllegalStateException ignored) {
-            return null;
-        } catch (Throwable t) {
-            FLog.v(TAG, "MotionLab debug frame skipped");
-            return null;
-        }
+    /** What a look found, for the page that shows it live. */
+    private void broadcastMotionDebug(cc.joycreator.watch.Movement.Look look, cc.joycreator.watch.Watcher watcher, int easily,
+            cc.joycreator.watch.StartStop.Say say, List<cc.joycreator.watch.Thing> things, long nowMs, @Nullable byte[] frameJpeg) {
+        motionLastDebugBroadcastMs = nowMs;
+        cc.joycreator.watch.Thing first = cc.joycreator.watch.Thing.first(things);
+        float person = cc.joycreator.watch.Thing.person(things);
+        Intent live = new Intent(Constants.BROADCAST_MOTION_LAB_DEBUG)
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_RAW_SCORE, look.level)
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_SCORE, watcher.level())
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_START_THRESHOLD, cc.joycreator.watch.Watcher.start(easily))
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_STOP_THRESHOLD, cc.joycreator.watch.Watcher.hold(easily))
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_STATE, watcher.stage().name())
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_ACTION, say.name())
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_PERSON, person >= cc.joycreator.watch.Watcher.A_PERSON)
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_PERSON_CONF, person)
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_CLASS_NAME, first == null ? "" : first.name)
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_CLASS_CONF, first == null ? 0f : first.sure)
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_EVENT_TYPE, first == null ? "" : first.kind)
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_CHANGED_AREA, look.share)
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_MEAN_DELTA, look.change)
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_MAX_DELTA, look.most)
+                .putExtra(Constants.EXTRA_MOTION_DEBUG_GLOBAL_SUPPRESSED, look.all);
+        if (frameJpeg != null && frameJpeg.length > 0) live.putExtra(Constants.EXTRA_MOTION_DEBUG_FRAME_JPEG, frameJpeg);
+        sendBroadcast(live.setPackage(getPackageName()));
     }
 
     private boolean shouldEncodeFrameJpeg(boolean shouldEmitForensicsSnapshot, boolean shouldEmitDebugFrame) {
@@ -3422,47 +3040,7 @@ public class RecordingService extends Service {
                 + ", jpegOk=" + motionJpegSuccessCount
                 + ", jpegSkip=" + motionJpegSkipCount
                 + ", avgEncodeMs=" + avgEncodeMs
-                + ", actions=" + motionTriggerActionCount
-                + ", suppressed=" + motionSuppressedSignalCount);
-    }
-
-    @Nullable
-    private byte[] framePacketToNv21(
-            @NonNull com.fadcam.motion.domain.detector.EfficientDetLite1Detector.FramePacket framePacket
-    ) {
-        int width = framePacket.width;
-        int height = framePacket.height;
-        if (width <= 0 || height <= 0) {
-            return null;
-        }
-        int ySize = width * height;
-        int uvSize = ySize / 2;
-        byte[] out = new byte[ySize + uvSize];
-
-        // Y plane
-        for (int row = 0; row < height; row++) {
-            int srcRow = row * framePacket.yRowStride;
-            int dstRow = row * width;
-            for (int col = 0; col < width; col++) {
-                int srcIndex = srcRow + (col * framePacket.yPixelStride);
-                out[dstRow + col] = framePacket.y[srcIndex];
-            }
-        }
-
-        int uvHeight = height / 2;
-        int uvWidth = width / 2;
-        int dst = ySize;
-        for (int row = 0; row < uvHeight; row++) {
-            int uvRow = row * framePacket.uvRowStride;
-            for (int col = 0; col < uvWidth; col++) {
-                int uvIndex = uvRow + (col * framePacket.uvPixelStride);
-                byte v = framePacket.v[uvIndex];
-                byte u = framePacket.u[uvIndex];
-                out[dst++] = v;
-                out[dst++] = u;
-            }
-        }
-        return out;
+                + ", actions=" + motionTriggerActionCount);
     }
 
     private void releaseMotionAnalysisReader() {

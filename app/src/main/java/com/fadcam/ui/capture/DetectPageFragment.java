@@ -7,7 +7,7 @@ import androidx.annotation.NonNull;
 
 import com.fadcam.R;
 import com.fadcam.forensics.ui.ForensicIntelligenceFragment;
-import com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult;
+import cc.joycreator.watch.Thing;
 import com.fadcam.ui.DigitalForensicsSettingsFragment;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.faditor.SheetKit;
@@ -36,8 +36,8 @@ public final class DetectPageFragment extends ScenePage {
     @Override CharSequence words(@NonNull SceneWatch.Scene s) {
         if (Boolean.FALSE.equals(s.knows)) return getString(R.string.detect_page_cannot);
         StringBuilder all = new StringBuilder();
-        for (DetectionResult d : s.things) {
-            if (d.confidence >= SeenView.SURE) all.append(all.length() == 0 ? "" : ", ").append(d.className);
+        for (Thing d : s.things) {
+            if (d.sure >= SeenView.SURE) all.append(all.length() == 0 ? "" : ", ").append(d.name);
         }
         return all.length() == 0 ? getString(R.string.detect_page_nobody) : getString(R.string.detect_page_sees, all);
     }

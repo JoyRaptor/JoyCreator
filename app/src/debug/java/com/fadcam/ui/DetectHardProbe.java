@@ -16,7 +16,7 @@ import com.fadcam.forensics.data.local.ForensicsDatabase;
 import com.fadcam.forensics.service.DigitalForensicsEventRecorder;
 import com.fadcam.forensics.service.DigitalForensicsIndexer;
 import com.fadcam.model.TrashItem;
-import com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult;
+import cc.joycreator.watch.Thing;
 import com.fadcam.utils.TrashManager;
 
 import java.io.ByteArrayOutputStream;
@@ -86,13 +86,13 @@ final class DetectHardProbe {
 
     // ── what the detector gives ──
 
-    private DetectionResult seen(String type, String name, float x, float y, float w, float h) {
-        return new DetectionResult(1, name, type, 0.7f + 0.1f * dice.nextFloat(), x, y, w, h);
+    private Thing seen(String type, String name, float x, float y, float w, float h) {
+        return new Thing(name, 0.7f + 0.1f * dice.nextFloat(), x, y, w, h);
     }
 
-    private static List<DetectionResult> just(DetectionResult d) { return Collections.singletonList(d); }
+    private static List<Thing> just(Thing d) { return Collections.singletonList(d); }
 
-    private DetectionResult someone() { return seen("PERSON", "person", 0.5f, 0.5f, 0.3f, 0.6f); }
+    private Thing someone() { return seen("PERSON", "person", 0.5f, 0.5f, 0.3f, 0.6f); }
 
     private float shake(float by) { return (dice.nextFloat() - 0.5f) * 2 * by; }
 
@@ -110,9 +110,9 @@ final class DetectHardProbe {
         return o.toByteArray();
     }
 
-    private void give(DigitalForensicsEventRecorder r, String film, long at, List<DetectionResult> what) {
-        DetectionResult d = what.get(0);
-        r.onDetections(film, at, what, frame(d.centerX, d.centerY), false, 0, "landscape", false);
+    private void give(DigitalForensicsEventRecorder r, String film, long at, List<Thing> what) {
+        Thing d = what.get(0);
+        r.onDetections(film, at, what, frame(d.x, d.y), false, 0, "landscape", false);
     }
 
     private static void wait(DigitalForensicsEventRecorder r) throws Exception {
@@ -160,7 +160,7 @@ final class DetectHardProbe {
         long began = System.currentTimeMillis();
         int looks = 0;
         for (long t = 0; t < 3_600_000; t += BEAT + dice.nextInt(500)) {
-            List<DetectionResult> what = new ArrayList<>();
+            List<Thing> what = new ArrayList<>();
             if (dice.nextInt(20) > 0) {     // now and then the detector misses it
                 what.add(seen("PET", "cat", 0.7f + shake(0.04f), 0.7f + shake(0.04f), 0.2f + shake(0.04f), 0.25f + shake(0.04f)));
             }
@@ -216,7 +216,7 @@ final class DetectHardProbe {
                 wait(r);
                 check("no picture is lost at the cut", pictures(one) + pictures(two) >= had, had + ", then " + (pictures(one) + pictures(two)));
             }
-            List<DetectionResult> what = new ArrayList<>();
+            List<Thing> what = new ArrayList<>();
             what.add(someone());
             if (t >= 60_000 && t <= 61_000) what.add(seen("PET", "dog", 0.85f, 0.8f, 0.2f, 0.2f));
             give(r, t < 61_500 ? one : two, t, what);
@@ -271,7 +271,7 @@ final class DetectHardProbe {
     private void one(String what, byte[] seen, boolean front, int sensor, String filmed, float w, float h, int wide, int high, boolean upright, boolean blueFirst) throws Exception {
         String film = link(filmFile("TEST picture " + what + ".mp4"));
         DigitalForensicsEventRecorder r = new DigitalForensicsEventRecorder(c);
-        r.onDetections(film, 0, just(new DetectionResult(1, "person", "PERSON", 0.8f, 0.5f, 0.5f, w, h)), seen, front, sensor, filmed, false);
+        r.onDetections(film, 0, just(new Thing("person", 0.8f, 0.5f, 0.5f, w, h)), seen, front, sensor, filmed, false);
         r.flush(1000);
         wait(r);
         Bitmap p;

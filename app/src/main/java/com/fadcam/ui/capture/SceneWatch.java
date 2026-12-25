@@ -20,18 +20,12 @@ import androidx.core.content.ContextCompat;
 import com.fadcam.Constants;
 import com.fadcam.FLog;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.motion.domain.detector.EfficientDetLite1Detector;
-import com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult;
-import com.fadcam.motion.domain.detector.FrameDiffMotionDetector;
-import com.fadcam.motion.domain.detector.MotionDebugInfoProvider;
-import com.fadcam.motion.domain.detector.MotionDetector;
-import com.fadcam.motion.domain.detector.OpenCvMog2MotionDetector;
-import com.fadcam.motion.domain.model.MotionSettings;
-import com.fadcam.motion.domain.model.MotionSignal;
-import com.fadcam.motion.domain.model.MotionTriggerMode;
-import com.fadcam.motion.domain.policy.MotionPolicy;
-import com.fadcam.motion.domain.state.MotionSessionState;
-import com.fadcam.motion.domain.state.MotionStateMachine;
+
+import cc.joycreator.watch.Movement;
+import cc.joycreator.watch.Names;
+import cc.joycreator.watch.StartStop;
+import cc.joycreator.watch.Thing;
+import cc.joycreator.watch.Watcher;
 
 import java.nio.ByteBuffer;
 import java.util.Collections;
@@ -53,13 +47,13 @@ final class SceneWatch {
     static final class Scene {
         /** Where movement is, {@link #ACROSS} by {@link #DOWN}, 0 to 255 each; null when it is not known where. */
         @Nullable byte[] moved;
-        float score, start, stop, area, strong, change, most;
+        float score, start, stop, area, change, most;
         /** The whole picture moved: somebody walks with the phone, or the light changed. */
         boolean shakes;
-        @NonNull MotionSessionState state = MotionSessionState.IDLE;
+        @NonNull StartStop.Stage state = StartStop.Stage.WAITING;
         /** Seconds it films on after everything stands still. */
         int left;
-        @NonNull List<DetectionResult> things = Collections.emptyList();
+        @NonNull List<Thing> things = Collections.emptyList();
         /** This phone can tell people and things apart; null while that is found out. */
         @Nullable Boolean knows;
         /** The recorder's own picture, while a take runs. */
@@ -72,10 +66,10 @@ final class SceneWatch {
     /** Names are looked for this often at most: it is the heavy part. */
     private static final long THINGS_MS = 400L;
 
-    @Nullable private static List<DetectionResult> thingsForTest;
+    @Nullable private static List<Thing> thingsForTest;
 
     /** The cloud phone's picture has nobody in it, and it may not be able to look. */
-    @VisibleForTesting static void seeForTest(@Nullable List<DetectionResult> things) {
+    @VisibleForTesting static void seeForTest(@Nullable List<Thing> things) {
         thingsForTest = things;
     }
 
@@ -84,7 +78,6 @@ final class SceneWatch {
     private final Host host;
     private final SharedPreferencesManager prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final MotionPolicy policy = new MotionPolicy();
     @Nullable private HandlerThread thread;
     @Nullable private Handler worker;
     private boolean shown, looking;
@@ -92,15 +85,14 @@ final class SceneWatch {
     private long lastThings;
 
     // the looking thread's own
-    @Nullable private MotionDetector motion;
-    @Nullable private EfficientDetLite1Detector names;
-    private MotionStateMachine machine;
+    private final Movement motion = new Movement();
+    private final Watcher watcher = new Watcher();
+    @Nullable private Names names;
     private final int[] pixels = new int[W * H];
     private final byte[] luma = new byte[W * H];
     @Nullable private byte[] before;
-    private float smooth = Float.NaN;
     private long stillSince;
-    private List<DetectionResult> things = Collections.emptyList();
+    private List<Thing> things = Collections.emptyList();
 
     SceneWatch(@NonNull Context c, @NonNull Supplier<TextureView> picture, @NonNull Host host) {
         this.c = c.getApplicationContext();
@@ -163,29 +155,21 @@ final class SceneWatch {
     };
 
     private void ready() {
-        try {
-            motion = new OpenCvMog2MotionDetector();
-        } catch (Throwable t) {                     // as the recorder does
-            FLog.w(TAG, "no OpenCV here; plain differences", t);
-            motion = new FrameDiffMotionDetector();
-        }
-        machine = new MotionStateMachine(policy);
-        names = new EfficientDetLite1Detector(c);
+        names = new Names(c);
     }
 
     private void done() {
         if (names != null) names.close();
         names = null;
-        motion = null;
         forget();
     }
 
     /** Another picture is coming: nothing in it has moved yet. */
     private void forget() {
         before = null;
-        smooth = Float.NaN;
+        motion.forget();
         things = Collections.emptyList();
-        if (machine != null) machine.resetToIdle();
+        watcher.forget();
     }
 
     private Scene look(@Nullable Bitmap large, long now) {
@@ -196,34 +180,24 @@ final class SceneWatch {
             luma[i] = (byte) ((77 * (p >> 16 & 255) + 150 * (p >> 8 & 255) + 29 * (p & 255)) >> 8);
         }
         s.moved = moved();
-        float raw = motion.detectScore(ByteBuffer.wrap(luma), W, H, W, 1);
-        if (motion instanceof OpenCvMog2MotionDetector) raw = Math.min(1f, raw * 1.35f);
-        smooth = Float.isNaN(smooth) ? raw : smooth + (raw - smooth) * (raw >= smooth ? 0.72f : 0.34f);
-        s.score = smooth;
-        MotionDebugInfoProvider d = (MotionDebugInfoProvider) motion;
-        s.area = d.getLastChangedAreaRatio();
-        s.strong = d.getLastStrongAreaRatio();
-        s.change = d.getLastMeanDelta();
-        s.most = d.getLastMaxDelta();
-        s.shakes = d.isLastGlobalMotionSuppressed();
+        Movement.Look seen = motion.look(ByteBuffer.wrap(luma), W, H, W, 1, now);
+        s.area = seen.share;
+        s.change = seen.change;
+        s.most = seen.most;
+        s.shakes = seen.all;
         if (thingsForTest != null) things = thingsForTest;
-        else if (large != null && names != null) things = names.detect(large);
+        else if (large != null && names != null) things = names.in(large);
         s.things = things;
-        s.knows = thingsForTest != null || names != null && names.isAvailable();
+        s.knows = thingsForTest != null || names != null && names.works();
 
         int easy = prefs.getMotionSensitivity();
-        s.start = policy.startThresholdFromSensitivity(easy);
-        s.stop = policy.stopThresholdFromSensitivity(easy);
-        float person = names == null ? 0f : names.bestPersonConfidence(things);
-        // The recorder starts for a person it is sure of, even one who hardly moves.
-        if (machine.getState() == MotionSessionState.IDLE && person >= (s.shakes ? 0.78f : 0.60f) && (!s.shakes || s.area < 0.45f)) {
-            s.score = Math.max(s.score, s.start + (s.shakes ? 0.08f : 0.03f));
-        }
+        s.start = Watcher.start(easy);
+        s.stop = Watcher.hold(easy);
         int on = prefs.getMotionPostRollMs();
-        machine.onSignal(new MotionSettings(true, MotionTriggerMode.ANY_MOTION, easy, prefs.getMotionAnalysisFps(),
-                prefs.getMotionDebounceMs(), on, 0, false), new MotionSignal(now, s.score, person > 0f));
-        s.state = machine.getState();
-        if (s.state != MotionSessionState.POST_ROLL) stillSince = now;
+        watcher.look(seen, things, now, easy, prefs.getMotionDebounceMs(), on);
+        s.score = watcher.level();
+        s.state = watcher.stage();
+        if (s.state != StartStop.Stage.TAIL) stillSince = now;
         s.left = (int) Math.max(1L, (on - (now - stillSince) + 999L) / 1000L);
         return s;
     }
@@ -261,21 +235,20 @@ final class SceneWatch {
             s.start = i.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_START_THRESHOLD, 0f);
             s.stop = i.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_STOP_THRESHOLD, 0f);
             s.area = i.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_CHANGED_AREA, 0f);
-            s.strong = i.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_STRONG_AREA, 0f);
             s.change = i.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_MEAN_DELTA, 0f);
             s.most = i.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_MAX_DELTA, 0f);
             s.shakes = i.getBooleanExtra(Constants.EXTRA_MOTION_DEBUG_GLOBAL_SUPPRESSED, false);
             try {
-                s.state = MotionSessionState.valueOf(String.valueOf(i.getStringExtra(Constants.EXTRA_MOTION_DEBUG_STATE)));
+                s.state = StartStop.Stage.valueOf(String.valueOf(i.getStringExtra(Constants.EXTRA_MOTION_DEBUG_STATE)));
             } catch (IllegalArgumentException unknown) {
-                s.state = MotionSessionState.IDLE;
+                s.state = StartStop.Stage.WAITING;
             }
             long now = SystemClock.elapsedRealtime();
-            if (s.state != MotionSessionState.POST_ROLL) stillSince = now;
+            if (s.state != StartStop.Stage.TAIL) stillSince = now;
             s.left = (int) Math.max(1L, (prefs.getMotionPostRollMs() - (now - stillSince) + 999L) / 1000L);
             String thing = i.getStringExtra(Constants.EXTRA_MOTION_DEBUG_CLASS_NAME);
             if (thing != null && !thing.isEmpty()) {
-                s.things = Collections.singletonList(new DetectionResult(0, thing, "", i.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_CLASS_CONF, 0f), 0, 0, 0, 0));
+                s.things = Collections.singletonList(new Thing(thing, i.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_CLASS_CONF, 0f), 0, 0, 0, 0));
             }
             s.knows = true;
             byte[] jpeg = i.getByteArrayExtra(Constants.EXTRA_MOTION_DEBUG_FRAME_JPEG);

@@ -1,0 +1,148 @@
+import cc.joycreator.watch.Movement;
+import cc.joycreator.watch.StartStop;
+import cc.joycreator.watch.Thing;
+import cc.joycreator.watch.Watcher;
+
+import java.nio.ByteBuffer;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.IntStream;
+
+/** The take that waits for movement: what makes it begin and what does not, and how long it goes on. */
+public final class WatchTest {
+    private static final List<Thing> NOBODY = Collections.emptyList();
+    private static int bad;
+
+    private static synchronized void check(String what, boolean ok) {
+        System.out.println((ok ? "ok   " : "FAIL ") + what);
+        if (!ok) bad++;
+    }
+
+    public static void main(String[] a) {
+        scenes();
+        people();
+        waiting();
+        pictures();
+        things();
+        System.out.println(bad == 0 ? "watch: ok" : "watch: " + bad + " FAILED");
+        System.exit(bad == 0 ? 0 : 1);
+    }
+
+    /** Every scene three times, as the settings come out of the box and at the most easily. */
+    private static void scenes() {
+        IntStream.range(0, WatchScenes.ALL.length).parallel().forEach(k -> {
+            String name = WatchScenes.ALL[k][0];
+            boolean want = WatchScenes.ALL[k][1].equals("1"), knock = name.contains("knocked");
+            int begun = 0, easily = 0, late = 0;
+            for (int seed = 1; seed <= 3; seed++) {
+                WatchScenes scene = new WatchScenes(k, seed);
+                Movement movement = new Movement();
+                Watcher usual = new Watcher(), easy = new Watcher();
+                int at = -1;
+                boolean e = false;
+                for (int i = 0; i < 24 * WatchScenes.FPS; i++) {
+                    long now = 5000 + i * 1000L / WatchScenes.FPS;
+                    Movement.Look look = movement.look(ByteBuffer.wrap(scene.look(i)), WatchScenes.W, WatchScenes.H, WatchScenes.W, 1, now);
+                    if (usual.look(look, NOBODY, now, 80, 220, 10000) == StartStop.Say.START && at < 0) at = i;
+                    e |= easy.look(look, NOBODY, now, 95, 220, 10000) == StartStop.Say.START;
+                }
+                if (at >= 0) begun++;
+                if (e) easily++;
+                if (at > (WatchScenes.FROM + 1.5) * WatchScenes.FPS || at >= 0 && at < WatchScenes.FROM * WatchScenes.FPS) late++;
+            }
+            if (want) check(name + ": a take begins, within a second and a half (" + begun + " of 3)", begun == 3 && late == 0);
+            else check(name + (knock ? ": at most one take of three begins (" : ": no take begins (") + begun + ", at 95 " + easily + ")", knock ? begun <= 1 : begun + easily == 0);
+        });
+    }
+
+    private static void people() {
+        Movement.Look still = new Movement.Look(), little = new Movement.Look(), knocked = new Movement.Look();
+        little.level = 0.05f;
+        knocked.all = true;
+        List<Thing> person = Collections.singletonList(new Thing("person", 0.7f, 0.5f, 0.5f, 0.2f, 0.6f));
+        List<Thing> perhaps = Collections.singletonList(new Thing("person", 0.4f, 0.5f, 0.5f, 0.2f, 0.6f));
+        List<Thing> dog = Collections.singletonList(new Thing("dog", 0.9f, 0.5f, 0.5f, 0.2f, 0.3f));
+        check("a person who hardly moves is filmed", begins(little, person));
+        check("a hardly moving nothing is not", !begins(little, NOBODY));
+        check("nor something that is perhaps a person", !begins(little, perhaps));
+        check("nor a dog asleep", !begins(little, dog));
+        check("a photo of a person on the wall is not filmed", !begins(still, person));
+        check("nor when the camera is knocked", !begins(knocked, person));
+        for (int e = 0; e <= 100; e++) if (Watcher.hold(e) > Watcher.start(e)) check("at " + e + " a take could begin and not go on", false);
+        check("more easily means less is needed", Watcher.start(95) < Watcher.start(50) && Watcher.hold(95) < Watcher.hold(50));
+    }
+
+    private static boolean begins(Movement.Look look, List<Thing> things) {
+        Watcher w = new Watcher();
+        for (int i = 0; i < 60; i++) if (w.look(look, things, 1000 + i * 166, 80, 220, 10000) == StartStop.Say.START) return true;
+        return false;
+    }
+
+    /** {@code levels}: one look every 200 ms, 1 something moves, 0 nothing; back come the times of start and stop. */
+    private static String run(String levels, int lastMs, int tailMs) {
+        StartStop s = new StartStop();
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < levels.length(); i++) {
+            StartStop.Say say = s.look(levels.charAt(i) == '1' ? 1 : 0, 10000 + i * 200L, 0.5f, 0.4f, lastMs, tailMs);
+            if (say != StartStop.Say.NOTHING) out.append(say == StartStop.Say.START ? "+" : "-").append(i * 200).append(' ');
+        }
+        return out.toString().trim();
+    }
+
+    private static String s(char c, int n) {
+        char[] all = new char[n];
+        Arrays.fill(all, c);
+        return new String(all);
+    }
+
+    private static void waiting() {
+        check("one look is not enough", run("1" + s('0', 40), 220, 2000).isEmpty());
+        check("what lasts begins a take", run("0111", 220, 2000).equals("+600"));
+        check("with no wait set, the second look does", run("011", 0, 2000).equals("+400"));
+        check("a gap under a second is no gap", run("1" + s('0', 4) + "1", 900, 2000).equals("+1000"));
+        check("a longer one is", run("1" + s('0', 7) + "111", 500, 2000).isEmpty());
+        check("it goes on for as long as set after the last movement", run("111" + s('1', 20) + s('0', 40), 220, 4000).equals("+400 -8600"));
+        check("movement in that time keeps it going", run("111" + s('1', 20) + s('0', 15) + "1" + s('0', 30), 220, 4000).equals("+400 -11800"));
+        check("no take is shorter than two and a half seconds", run("111" + s('0', 40), 220, 0).equals("+400 -3000"));
+        check("then it rests a moment", run("111" + s('0', 13) + s('1', 20), 220, 0).startsWith("+400 -3000 +5"));
+        StartStop s = new StartStop();
+        for (int i = 0; i < 5; i++) s.look(1, 1000 + i * 200, 0.5f, 0.4f, 220, 4000);
+        check("it says that it films", s.stage() == StartStop.Stage.FILMING);
+        s.look(0, 2200, 0.5f, 0.4f, 220, 4000);
+        check("and that it films on", s.stage() == StartStop.Stage.TAIL);
+        s.forget();
+        check("and waits again when told to forget", s.stage() == StartStop.Stage.WAITING);
+    }
+
+    /** A picture as cameras give it: lines longer than the picture, every second byte another thing's, the last line cut short. */
+    private static void pictures() {
+        WatchScenes plain = new WatchScenes(2, 1);
+        Movement one = new Movement(), other = new Movement();
+        boolean same = true, where = false;
+        for (int i = 0; i < 80; i++) {
+            byte[] p = plain.look(i);
+            int row = WatchScenes.W * 2 + 64, w = WatchScenes.W, h = WatchScenes.H;
+            byte[] wide = new byte[row * (h - 1) + (w - 1) * 2 + 1];
+            Arrays.fill(wide, (byte) 77);
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) wide[y * row + x * 2] = p[y * w + x];
+            Movement.Look a = one.look(ByteBuffer.wrap(p), w, h, w, 1, 1000 + i * 166), b = other.look(ByteBuffer.wrap(wide), w, h, row, 2, 1000 + i * 166);
+            same &= a.level == b.level && a.x == b.x;
+            if (i == 75) where = Math.abs(a.x - (20 + 2.5 * 24) / 320) < 0.05 && a.share > 0.02 && a.share < 0.15;
+        }
+        check("how the camera lays out its lines makes no difference", same);
+        check("it knows where it moves and how large it is", where);
+        Movement tiny = new Movement();
+        for (int i = 0; i < 5; i++) tiny.look(ByteBuffer.wrap(new byte[96 * 54]), 96, 54, 96, 1, i * 200);
+        check("a tiny picture is looked at too", tiny.look(ByteBuffer.wrap(new byte[96 * 54]), 96, 54, 96, 1, 2000).level == 0);
+    }
+
+    private static void things() {
+        Thing person = new Thing("person", 0.5f, 0, 0, 0.1f, 0.1f), car = new Thing("car", 0.8f, 0, 0, 0.1f, 0.1f);
+        Thing larger = new Thing("cat", 0.8f, 0, 0, 0.3f, 0.3f), sign = new Thing("stop sign", 0.3f, 0, 0, 0.1f, 0.1f);
+        check("kinds", person.kind.equals("PERSON") && car.kind.equals("VEHICLE") && larger.kind.equals("PET") && sign.kind.equals("OBJECT"));
+        check("the surest comes first, of two alike the larger", Thing.first(Arrays.asList(person, car, larger, sign)) == larger);
+        check("nothing has no first", Thing.first(NOBODY) == null && Thing.person(NOBODY) == 0);
+        check("how sure of a person", Thing.person(Arrays.asList(car, person)) == 0.5f);
+    }
+}

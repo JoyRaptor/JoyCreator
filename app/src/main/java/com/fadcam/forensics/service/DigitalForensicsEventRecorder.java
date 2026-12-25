@@ -14,7 +14,7 @@ import com.fadcam.forensics.data.local.ForensicsDatabase;
 import com.fadcam.forensics.data.local.entity.AiEventEntity;
 import com.fadcam.forensics.data.local.entity.AiEventSnapshotEntity;
 import com.fadcam.forensics.data.local.entity.MediaAssetEntity;
-import com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult;
+import cc.joycreator.watch.Thing;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -97,13 +97,13 @@ public class DigitalForensicsEventRecorder {
      * @param recordingOrientation "portrait" or "landscape", as the film is recorded
      * @param mirrorHorizontally   not used: pictures stand as in the film, never as in a mirror
      */
-    public void onDetections(String mediaUri, long timelineMs, @Nullable List<DetectionResult> detections, @Nullable byte[] snapshotJpeg,
+    public void onDetections(String mediaUri, long timelineMs, @Nullable List<Thing> detections, @Nullable byte[] snapshotJpeg,
                              boolean frontCamera, int sensorOrientationDegrees, @Nullable String recordingOrientation,
                              boolean mirrorHorizontally) {
         if (!prefs.isDigitalForensicsEnabled() || !prefs.isDfEvidenceCollectionEnabled()) return;
         if (mediaUri == null || mediaUri.isEmpty() || detections == null || detections.isEmpty()) return;
         MomentRules.Spot spot = filmClock.at(mediaUri, Math.max(0L, timelineMs));
-        List<DetectionResult> wanted = wanted(detections);
+        List<Thing> wanted = wanted(detections);
         if (wanted.isEmpty()) return;
         long now = System.currentTimeMillis();
         int turn = MomentRules.turn(recordingOrientation, sensorOrientationDegrees, frontCamera);
@@ -151,15 +151,15 @@ public class DigitalForensicsEventRecorder {
     }
 
     /** What the settings ask for, out of what was found. */
-    private List<DetectionResult> wanted(List<DetectionResult> found) {
+    private List<Thing> wanted(List<Thing> found) {
         String scope = prefs.getDfCaptureScope();
         float person = 0f;
-        for (DetectionResult d : found) if (d != null && "PERSON".equals(MomentRules.type(d.coarseType))) person = Math.max(person, d.confidence);
-        List<DetectionResult> out = new ArrayList<>();
-        for (DetectionResult d : found) {
+        for (Thing d : found) if (d != null && "PERSON".equals(d.kind)) person = Math.max(person, d.sure);
+        List<Thing> out = new ArrayList<>();
+        for (Thing d : found) {
             if (d == null) continue;
-            String type = MomentRules.type(d.coarseType);
-            if (asked(type) && MomentRules.wanted(type, d.className, d.confidence, scope, person)) out.add(d);
+            String type = d.kind;
+            if (asked(type) && MomentRules.wanted(type, d.name, d.sure, scope, person)) out.add(d);
         }
         return out;
     }
@@ -175,12 +175,12 @@ public class DigitalForensicsEventRecorder {
 
     // ── writing it down ──
 
-    private void write(MomentRules.Spot spot, long now, List<DetectionResult> found, MomentPicture.Frame frame) {
+    private void write(MomentRules.Spot spot, long now, List<Thing> found, MomentPicture.Frame frame) {
         String film = FilmFiles.note(db.mediaAssetDao(), spot.film, now);
         films.add(film);
         end(film, spot.ms);
         for (Following f : following) f.seenNow = false;
-        for (DetectionResult d : found) {
+        for (Thing d : found) {
             try {
                 write(film, spot, now, d, frame);
             } catch (RuntimeException e) {          // a full phone; the others may still fit
@@ -189,27 +189,27 @@ public class DigitalForensicsEventRecorder {
         }
     }
 
-    private void write(String film, MomentRules.Spot spot, long now, DetectionResult d, MomentPicture.Frame frame) {
+    private void write(String film, MomentRules.Spot spot, long now, Thing d, MomentPicture.Frame frame) {
         Following f = follow(film, spot, now, d);
         f.seenNow = true;
-        f.place = MomentRules.place(d.centerX, d.centerY, d.width, d.height);
+        f.place = MomentRules.place(d.x, d.y, d.width, d.height);
         AiEventEntity m = f.moment;
         m.endMs = Math.max(m.startMs, spot.ms);
         m.lastSeenEpochMs = m.detectedAtEpochMs = now;
         m.sampleCount++;
-        m.confidence = m.peakConfidence = Math.max(m.peakConfidence, d.confidence);
+        m.confidence = m.peakConfidence = Math.max(m.peakConfidence, d.sure);
         m.priority = MomentRules.priority(m.peakConfidence);
         m.bboxNorm = box(f.place);
         put(m);
         picture(f, spot, now, d, frame);
     }
 
-    private void picture(Following f, MomentRules.Spot spot, long now, DetectionResult d, MomentPicture.Frame frame) {
+    private void picture(Following f, MomentRules.Spot spot, long now, Thing d, MomentPicture.Frame frame) {
         long since = spot.ms - f.pictureMs;
         if (frame.none() || !MomentRules.keepPicture(f.pictures, since, true, 0)) return;       // too soon, whatever it shows
-        MomentPicture p = frame.of(new MomentRules.Place(d.centerX, d.centerY, d.width, d.height), now);
+        MomentPicture p = frame.of(new MomentRules.Place(d.x, d.y, d.width, d.height), now);
         if (p == null) return;
-        boolean changed = f.pictures == 0 || MomentRules.changed(f.picturePlace, f.place, d.confidence - f.pictureSure,
+        boolean changed = f.pictures == 0 || MomentRules.changed(f.picturePlace, f.place, d.sure - f.pictureSure,
                 MomentPicture.apart(f.pictureLook, p.look));
         if (!MomentRules.keepPicture(f.pictures, since, changed, f.still)) return;
 
@@ -221,7 +221,7 @@ public class DigitalForensicsEventRecorder {
         line.timelineMs = spot.ms;
         line.eventType = f.moment.eventType;
         line.className = f.moment.className;
-        line.confidence = d.confidence;
+        line.confidence = d.sure;
         line.bboxNorm = f.moment.bboxNorm;
         line.sha256 = sha256(p.jpeg);
         line.imageUri = keep(line, p.jpeg);
@@ -230,7 +230,7 @@ public class DigitalForensicsEventRecorder {
         f.still = changed ? 0 : f.still + 1;
         f.pictureMs = spot.ms;
         f.pictureLook = p.look;
-        f.pictureSure = d.confidence;
+        f.pictureSure = d.sure;
         f.picturePlace = f.place;
         db.aiEventSnapshotDao().upsert(line);        // if this fails the picture is there, and MomentRepair lists it later
         app.sendBroadcast(new Intent(Constants.ACTION_FORENSICS_SNAPSHOT_PERSISTED)
@@ -241,8 +241,8 @@ public class DigitalForensicsEventRecorder {
 
     /** The moment this belongs to: the same kind of thing close to where it was, else a new one. */
     @NonNull
-    private Following follow(String film, MomentRules.Spot spot, long now, DetectionResult d) {
-        String type = MomentRules.type(d.coarseType), kind = MomentRules.kind(d.className);
+    private Following follow(String film, MomentRules.Spot spot, long now, Thing d) {
+        String type = d.kind, kind = MomentRules.kind(d.name);
         List<MomentRules.Place> places = new ArrayList<>();
         List<Long> since = new ArrayList<>();
         for (Following f : following) {
@@ -250,7 +250,7 @@ public class DigitalForensicsEventRecorder {
             places.add(may ? f.place : null);
             since.add(spot.ms - f.moment.endMs);
         }
-        int same = MomentRules.sameThing(places, since, MomentRules.place(d.centerX, d.centerY, d.width, d.height));
+        int same = MomentRules.sameThing(places, since, MomentRules.place(d.x, d.y, d.width, d.height));
         if (same >= 0) return following.get(same);
         Following f = new Following();
         AiEventEntity m = f.moment;

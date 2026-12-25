@@ -12,7 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.R;
-import com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult;
+import cc.joycreator.watch.Thing;
 import com.fadcam.ui.MotionLabSettingsFragment;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.dialogkit.JoyToast;
@@ -67,9 +67,9 @@ public final class MotionPageFragment extends ScenePage {
         last = s;
         if (numbers != null && numbers.isShown()) numbers.setText(numbers(s));
         switch (s.state) {
-            case RECORDING: return getString(R.string.motion_page_films);
-            case POST_ROLL: return getString(R.string.motion_page_films_on, s.left);
-            case PENDING: return getString(R.string.motion_page_moves);
+            case FILMING: return getString(R.string.motion_page_films);
+            case TAIL: return getString(R.string.motion_page_films_on, s.left);
+            case SOON: return getString(R.string.motion_page_moves);
             default: return getString(s.shakes ? R.string.motion_page_shakes : R.string.motion_page_still);
         }
     }
@@ -77,10 +77,10 @@ public final class MotionPageFragment extends ScenePage {
     private CharSequence numbers(@Nullable SceneWatch.Scene s) {
         if (s == null) return getString(R.string.motion_page_numbers_none);
         StringBuilder known = new StringBuilder();
-        for (DetectionResult d : s.things) {
-            known.append(known.length() == 0 ? "" : ", ").append(d.className).append(' ').append(Math.round(d.confidence * 100f)).append('%');
+        for (Thing d : s.things) {
+            known.append(known.length() == 0 ? "" : ", ").append(d.name).append(' ').append(Math.round(d.sure * 100f)).append('%');
         }
-        return getString(R.string.motion_page_numbers_say, s.score, s.start, s.stop, s.area * 100f, s.strong * 100f, s.change * 100f,
+        return getString(R.string.motion_page_numbers_say, s.score, s.start, s.stop, s.area * 100f, s.change * 100f,
                 s.most * 100f, known.length() == 0 ? getString(R.string.motion_page_nobody) : known);
     }
 

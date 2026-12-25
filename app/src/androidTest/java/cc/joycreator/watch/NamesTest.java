@@ -1,7 +1,6 @@
-package com.fadcam.motion.emu;
+package cc.joycreator.watch;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -17,14 +16,12 @@ import android.util.Log;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.fadcam.motion.domain.detector.EfficientDetLite1Detector;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.lang.reflect.Constructor;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -32,10 +29,10 @@ import java.util.List;
  * Smart Detection's object detector, end to end on a device: a camera-shaped YUV frame goes in, named boxes come out
  * (SHOW-1). The picture is drawn here (a road stop sign, a COCO class), so no photo of anyone is needed.
  *
- * <p>Run: {@code .\tools\cloud-build.ps1 avatar-emu <branch> com.fadcam.motion.emu.DetectorEmuTest}</p>
+ * <p>Run: {@code .\tools\cloud-build.ps1 avatar-emu <branch> cc.joycreator.watch.NamesTest}</p>
  */
 @RunWith(AndroidJUnit4.class)
-public class DetectorEmuTest {
+public class NamesTest {
     private static final String TAG = "AvatarEmu"; // the tag the emulator workflow keeps
     private static final int W = 640;
     private static final int H = 360;
@@ -45,17 +42,17 @@ public class DetectorEmuTest {
 
     @Test
     public void namesADrawnStopSignWhereItIs() throws Exception {
-        EfficientDetLite1Detector detector = detector();
+        Names detector = detector();
         Bitmap scene = scene(true);
-        List<EfficientDetLite1Detector.DetectionResult> found = detector.detect(frame(scene));
+        List<Thing> found = detector.in(frame(scene));
         String report = report(found);
         Log.i(TAG, "detector stop sign: " + report);
         keep("stop-sign", scene, report);
-        for (EfficientDetLite1Detector.DetectionResult d : found) {
-            if ("stop sign".equals(d.className) && d.confidence >= 0.30f) {
-                assertEquals("coarse type", "OBJECT", d.coarseType);
-                assertEquals("box centre x", CX / W, d.centerX, 0.06f);
-                assertEquals("box centre y", CY / H, d.centerY, 0.08f);
+        for (Thing d : found) {
+            if ("stop sign".equals(d.name) && d.sure >= 0.30f) {
+                assertEquals("coarse type", "OBJECT", d.kind);
+                assertEquals("box centre x", CX / W, d.x, 0.06f);
+                assertEquals("box centre y", CY / H, d.y, 0.08f);
                 assertEquals("box width", 2 * R / W, d.width, 0.10f);
                 return;
             }
@@ -65,10 +62,10 @@ public class DetectorEmuTest {
 
     @Test
     public void namesNoStopSignOnAnEmptyRoad() throws Exception {
-        List<EfficientDetLite1Detector.DetectionResult> found = detector().detect(frame(scene(false)));
+        List<Thing> found = detector().in(frame(scene(false)));
         Log.i(TAG, "detector empty scene: " + report(found));
-        for (EfficientDetLite1Detector.DetectionResult d : found) {
-            assertTrue("a stop sign out of nothing: " + report(found), !"stop sign".equals(d.className));
+        for (Thing d : found) {
+            assertTrue("a stop sign out of nothing: " + report(found), !"stop sign".equals(d.name));
         }
     }
 
@@ -83,10 +80,10 @@ public class DetectorEmuTest {
         }
     }
 
-    private static EfficientDetLite1Detector detector() {
+    private static Names detector() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        EfficientDetLite1Detector detector = new EfficientDetLite1Detector(context);
-        assertTrue("the detector did not load its model", detector.isAvailable());
+        Names detector = new Names(context);
+        assertTrue("the detector did not load its model", detector.works());
         return detector;
     }
 
@@ -125,42 +122,54 @@ public class DetectorEmuTest {
         return path;
     }
 
-    /** The picture as the camera hands it over: planar YUV 4:2:0, the inverse of the detector's own conversion. */
-    private static EfficientDetLite1Detector.FramePacket frame(Bitmap b) throws Exception {
-        byte[] y = new byte[W * H];
-        byte[] u = new byte[(W / 2) * (H / 2)];
-        byte[] v = new byte[(W / 2) * (H / 2)];
+    /** The picture as the camera hands it over: brightness, and colour at half the size. */
+    private static CameraPicture frame(Bitmap b) {
+        byte[] all = new byte[W * H * 3 / 2];
         for (int row = 0; row < H; row++) {
             for (int col = 0; col < W; col++) {
-                int px = b.getPixel(col, row);
-                int r = Color.red(px);
-                int g = Color.green(px);
-                int bl = Color.blue(px);
-                y[row * W + col] = clamp(0.299f * r + 0.587f * g + 0.114f * bl);
+                int px = b.getPixel(col, row), r = Color.red(px), g = Color.green(px), bl = Color.blue(px);
+                all[row * W + col] = clamp(0.299f * r + 0.587f * g + 0.114f * bl);
                 if ((row & 1) == 0 && (col & 1) == 0) {
-                    int i = (row / 2) * (W / 2) + col / 2;
-                    u[i] = clamp(128 - 0.168736f * r - 0.331264f * g + 0.5f * bl);
-                    v[i] = clamp(128 + 0.5f * r - 0.418688f * g - 0.081312f * bl);
+                    int i = W * H + row / 2 * W + col;
+                    all[i] = clamp(128 + 0.5f * r - 0.418688f * g - 0.081312f * bl);
+                    all[i + 1] = clamp(128 - 0.168736f * r - 0.331264f * g + 0.5f * bl);
                 }
             }
         }
-        Constructor<?> make = EfficientDetLite1Detector.FramePacket.class.getDeclaredConstructors()[0];
-        make.setAccessible(true);
-        Object packet = make.newInstance(W, H, W, 1, W / 2, 1, y, u, v);
-        assertNotNull(packet);
-        return (EfficientDetLite1Detector.FramePacket) packet;
+        return new CameraPicture(W, H, all);
+    }
+
+    @Test
+    public void theCopyKeepsTheColoursAtEverySize() {
+        Bitmap scene = scene(true);
+        CameraPicture copy = frame(scene);
+        for (int longest : new int[]{640, 320}) {
+            Bitmap back = copy.bitmap(longest);
+            assertEquals("width", longest, back.getWidth());
+            int k = W / longest;
+            for (int[] at : new int[][]{{20, 20}, {100, 300}, {320, 180}}) {
+                int was = scene.getPixel(at[0], at[1]), is = back.getPixel(at[0] / k, at[1] / k);
+                assertEquals("red", Color.red(was), Color.red(is), 4);
+                assertEquals("green", Color.green(was), Color.green(is), 4);
+                assertEquals("blue", Color.blue(was), Color.blue(is), 4);
+            }
+        }
+        byte[] jpeg = copy.jpeg(90);
+        Bitmap opened = android.graphics.BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
+        assertEquals("the JPEG is whole", W, opened.getWidth());
+        assertEquals("and in colour", Color.blue(scene.getPixel(20, 20)), Color.blue(opened.getPixel(20, 20)), 8);
     }
 
     private static byte clamp(float value) {
         return (byte) Math.max(0, Math.min(255, Math.round(value)));
     }
 
-    private static String report(List<EfficientDetLite1Detector.DetectionResult> found) {
+    private static String report(List<Thing> found) {
         StringBuilder s = new StringBuilder(found.size() + " found");
         for (int i = 0; i < Math.min(8, found.size()); i++) {
-            EfficientDetLite1Detector.DetectionResult d = found.get(i);
+            Thing d = found.get(i);
             s.append(String.format(java.util.Locale.US, "; %s %.2f at %.2f,%.2f size %.2f x %.2f",
-                    d.className, d.confidence, d.centerX, d.centerY, d.width, d.height));
+                    d.name, d.sure, d.x, d.y, d.width, d.height));
         }
         return s.toString();
     }

@@ -66,7 +66,7 @@ the worse failure. Everything in the table matches PRIVACY.md.
 | IP address (implicit) | not asked as a type | | | | Ordinary requests to GitHub (update check, What's New) and the model downloads (alphacephei.com, huggingface.co) reveal an IP address to those hosts; no personal data is attached |
 
 **Security practices section.** Key stored encrypted on the phone (Joybot keys); data in transit HTTPS where it leaves the phone; a
-privacy-policy URL is required: [PAGES URL]. **Third-party code:** the app links open-source libraries (MediaPipe, Vosk, OpenCV,
+privacy-policy URL is required: [PAGES URL]. **Third-party code:** the app links open-source libraries (MediaPipe, Vosk,
 ffmpeg-kit, whisper.cpp, OkHttp and others); none of them reports to a server in the code read for PRIVACY.md. Libraries were
 not audited for hidden calls beyond that.
 

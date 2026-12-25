@@ -163,7 +163,6 @@
 -keep class cc.joycreator.** { *; }
 
 # Native libraries that call back into Java by class and method name (JNI)
--keep class org.opencv.** { *; }
 -keep class com.arthenica.** { *; }
 -keep class org.vosk.** { *; }
 -keep class com.sun.jna.** { *; }

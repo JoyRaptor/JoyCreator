@@ -1,4 +1,4 @@
-import com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction;
+import cc.joycreator.watch.StartStop.Say;
 import com.fadcam.motion.domain.trigger.CaptureTrigger;
 import com.fadcam.motion.domain.trigger.SoundTrigger;
 
@@ -23,12 +23,12 @@ public class CaptureTriggerTest {
     }
 
     /** Feeds 50 ms pieces from {@code from} to {@code to}; returns the first thing asked for, or NONE. */
-    static TransitionAction feed(SoundTrigger t, byte[] pcm, long from, long to) {
+    static Say feed(SoundTrigger t, byte[] pcm, long from, long to) {
         for (long now = from; now <= to; now += 50) {
-            TransitionAction a = t.onPcm(pcm, pcm.length, now);
-            if (a != TransitionAction.NONE) return a;
+            Say a = t.onPcm(pcm, pcm.length, now);
+            if (a != Say.NOTHING) return a;
         }
-        return TransitionAction.NONE;
+        return Say.NOTHING;
     }
 
     public static void main(String[] args) {
@@ -50,52 +50,52 @@ public class CaptureTriggerTest {
 
         // ---- a quiet room never starts it; a sound does; quiet again stops it after the tail
         SoundTrigger t = new SoundTrigger(50, 2000);
-        check(feed(t, sound(60), 0, 5000) == TransitionAction.NONE, "a quiet room starts nothing");
-        check(feed(t, sound(6000), 6000, 7000) == TransitionAction.START_RECORDING, "a sound starts recording");
-        check(feed(t, sound(6000), 7050, 9000) == TransitionAction.NONE, "and it carries on while it lasts");
-        check(feed(t, sound(60), 9050, 10500) == TransitionAction.NONE, "a short quiet does not stop it");
-        check(feed(t, sound(60), 10550, 15000) == TransitionAction.STOP_RECORDING, "a long quiet does");
+        check(feed(t, sound(60), 0, 5000) == Say.NOTHING, "a quiet room starts nothing");
+        check(feed(t, sound(6000), 6000, 7000) == Say.START, "a sound starts recording");
+        check(feed(t, sound(6000), 7050, 9000) == Say.NOTHING, "and it carries on while it lasts");
+        check(feed(t, sound(60), 9050, 10500) == Say.NOTHING, "a short quiet does not stop it");
+        check(feed(t, sound(60), 10550, 15000) == Say.STOP, "a long quiet does");
 
         // ---- a single click is not enough
         SoundTrigger c = new SoundTrigger(50, 2000);
-        check(c.onPcm(sound(20000), 4096, 100) == TransitionAction.NONE, "one click: nothing yet");
-        check(feed(c, sound(60), 150, 3000) == TransitionAction.NONE, "and nothing after it");
+        check(c.onPcm(sound(20000), 4096, 100) == Say.NOTHING, "one click: nothing yet");
+        check(feed(c, sound(60), 150, 3000) == Say.NOTHING, "and nothing after it");
 
         // ---- sensitivity: the same soft sound
         SoundTrigger low = new SoundTrigger(20, 2000);
         feed(low, sound(60), 0, 2000);
-        check(feed(low, sound(600), 2050, 4000) == TransitionAction.NONE, "low sensitivity ignores a soft sound");
+        check(feed(low, sound(600), 2050, 4000) == Say.NOTHING, "low sensitivity ignores a soft sound");
         SoundTrigger high = new SoundTrigger(90, 2000);
         feed(high, sound(60), 0, 2000);
-        check(feed(high, sound(600), 2050, 4000) == TransitionAction.START_RECORDING, "high sensitivity hears it");
+        check(feed(high, sound(600), 2050, 4000) == Say.START, "high sensitivity hears it");
 
         // ---- FLD-c (Note 9, 12-05): a living room hums at about -44 dB; at the default sensitivity 80 the old
         // fixed line heard that hum as sound, so a take started on nothing and never paused. It learns the room now.
         byte[] room = sound(206);            // -44 dB
         byte[] voice = sound(3000);          // -21 dB
         SoundTrigger home = new SoundTrigger(80, 2000);
-        check(feed(home, room, 50, 6000) == TransitionAction.NONE, "a -44 dB room starts nothing at sensitivity 80");
-        check(feed(home, voice, 6050, 7500) == TransitionAction.START_RECORDING, "talking over that room starts it");
-        check(feed(home, room, 7550, 12000) == TransitionAction.STOP_RECORDING, "back to the room's hum stops it");
-        check(feed(home, voice, 12050, 14000) == TransitionAction.START_RECORDING, "and the next word starts it again");
+        check(feed(home, room, 50, 6000) == Say.NOTHING, "a -44 dB room starts nothing at sensitivity 80");
+        check(feed(home, voice, 6050, 7500) == Say.START, "talking over that room starts it");
+        check(feed(home, room, 7550, 12000) == Say.STOP, "back to the room's hum stops it");
+        check(feed(home, voice, 12050, 14000) == Say.START, "and the next word starts it again");
 
         // Pressed record while someone was already talking: that talk is taken as the room at first, then the
         // real quiet teaches it better, and the next sound is heard.
         SoundTrigger busy = new SoundTrigger(80, 2000);
         feed(busy, voice, 50, 2000);
-        check(feed(busy, room, 2050, 5000) == TransitionAction.NONE, "the quiet after the first talk starts nothing");
-        check(feed(busy, voice, 5050, 7000) == TransitionAction.START_RECORDING, "the next talk is heard");
+        check(feed(busy, room, 2050, 5000) == Say.NOTHING, "the quiet after the first talk starts nothing");
+        check(feed(busy, voice, 5050, 7000) == Say.START, "the next talk is heard");
 
         // A fan switched on while waiting becomes part of the room instead of a recording.
         SoundTrigger fan = new SoundTrigger(80, 2000);
         feed(fan, sound(60), 50, 3000);
         byte[] fanHum = sound(250);          // a soft steady hum, about -42 dB
-        TransitionAction first = feed(fan, fanHum, 3050, 4000);
+        Say first = feed(fan, fanHum, 3050, 4000);
         long quietAfter = 0;
         for (long now = 4050; now <= 90000; now += 50) {
-            if (fan.onPcm(fanHum, fanHum.length, now) == TransitionAction.STOP_RECORDING) quietAfter = now;
+            if (fan.onPcm(fanHum, fanHum.length, now) == Say.STOP) quietAfter = now;
         }
-        check(first == TransitionAction.NONE || quietAfter > 0, "a steady fan is learned as room within a minute and a half");
+        check(first == Say.NOTHING || quietAfter > 0, "a steady fan is learned as room within a minute and a half");
 
         System.out.println("CaptureTriggerTest: " + passes + " passed, " + fails + " failed");
         System.exit(fails > 0 ? 1 : 0);

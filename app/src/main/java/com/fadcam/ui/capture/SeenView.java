@@ -13,7 +13,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult;
+import cc.joycreator.watch.Thing;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.livepage.LivePage;
@@ -71,8 +71,8 @@ final class SeenView extends View {
     }
 
     /** "cell phone" is "Cell phone". */
-    static String name(@NonNull DetectionResult d) {
-        String n = d.className;
+    static String name(@NonNull Thing d) {
+        String n = d.name;
         return n.isEmpty() ? n : n.substring(0, 1).toUpperCase(Locale.ROOT) + n.substring(1);
     }
 
@@ -97,13 +97,13 @@ final class SeenView extends View {
             return;
         }
         float corner = SheetKit.dp(getContext(), 8), pad = SheetKit.dp(getContext(), 7), tall = SheetKit.dp(getContext(), 22);
-        for (DetectionResult d : s.things) {
-            if (d.confidence < SURE) continue;
-            r.set((d.centerX - d.width / 2f) * w, (d.centerY - d.height / 2f) * h, (d.centerX + d.width / 2f) * w, (d.centerY + d.height / 2f) * h);
+        for (Thing d : s.things) {
+            if (d.sure < SURE) continue;
+            r.set((d.x - d.width / 2f) * w, (d.y - d.height / 2f) * h, (d.x + d.width / 2f) * w, (d.y + d.height / 2f) * h);
             float half = line.getStrokeWidth() / 2f;
             r.intersect(half, half, w - half, h - half);
             c.drawRoundRect(r, corner, corner, line);
-            String words = name(d) + " " + Math.round(d.confidence * 100f) + "%";
+            String words = name(d) + " " + Math.round(d.sure * 100f) + "%";
             float wide = ink.measureText(words) + 2 * pad, x = Math.max(0f, Math.min(r.left, w - wide));
             float y = r.top >= tall ? r.top - tall : r.top;
             c.drawRoundRect(x, y, x + wide, y + tall, tall / 2f, tall / 2f, fill);

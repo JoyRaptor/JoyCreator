@@ -23,16 +23,11 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.lifecycle.ViewModelProvider;
 
 import androidx.core.content.ContextCompat;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.Constants;
-import com.fadcam.motion.data.SharedPrefsMotionSettingsRepository;
-import com.fadcam.motion.presentation.MotionLabViewModel;
-import com.fadcam.motion.presentation.MotionLabViewModelFactory;
-import com.fadcam.motion.presentation.MotionLabViewState;
 import com.fadcam.ui.picker.NumberInputBottomSheetFragment;
 import com.fadcam.ui.picker.OptionItem;
 import com.fadcam.ui.picker.PickerBottomSheetFragment;
@@ -42,7 +37,7 @@ import java.util.ArrayList;
 
 public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui.size.ContentColumn.Page {
 
-    private MotionLabViewModel viewModel;
+    private SharedPreferencesManager prefs;
 
     private TextView valueMotionStatus;
     private TextView valueSensitivity;
@@ -82,18 +77,10 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        initViewModel();
+        prefs = SharedPreferencesManager.getInstance(requireContext());
         bindViews(view);
         setupClickListeners(view);
-        observeState();
-    }
-
-    private void initViewModel() {
-        SharedPrefsMotionSettingsRepository repository = new SharedPrefsMotionSettingsRepository(
-            SharedPreferencesManager.getInstance(requireContext())
-        );
-        MotionLabViewModelFactory factory = new MotionLabViewModelFactory(repository);
-        viewModel = new ViewModelProvider(this, factory).get(MotionLabViewModel.class);
+        render();
     }
 
     private void bindViews(@NonNull View view) {
@@ -122,8 +109,8 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
             back.setOnClickListener(v -> handleBack());
         }
 
-        switchMotionEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> viewModel.onEnabledChanged(isChecked));
-        switchMotionAutoTorch.setOnCheckedChangeListener((buttonView, isChecked) -> viewModel.onAutoTorchChanged(isChecked));
+        switchMotionEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> keep(() -> prefs.setMotionModeEnabled(isChecked)));
+        switchMotionAutoTorch.setOnCheckedChangeListener((buttonView, isChecked) -> keep(() -> prefs.setMotionAutoTorchEnabled(isChecked)));
         // Row click listeners — tapping anywhere on the row triggers the respective toggle.
         view.findViewById(R.id.row_motion_enabled).setOnClickListener(v -> switchMotionEnabled.performClick());
         view.findViewById(R.id.row_motion_auto_torch).setOnClickListener(v -> switchMotionAutoTorch.performClick());
@@ -143,32 +130,32 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
         }
     }
 
-    private void observeState() {
-        viewModel.getState().observe(getViewLifecycleOwner(), this::render);
+    private void keep(Runnable change) {
+        change.run();
+        render();
     }
 
-    private void render(MotionLabViewState state) {
+    private void render() {
         switchMotionEnabled.setOnCheckedChangeListener(null);
-        switchMotionEnabled.setChecked(state.enabled);
-        switchMotionEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> viewModel.onEnabledChanged(isChecked));
+        switchMotionEnabled.setChecked(prefs.isMotionModeEnabled());
+        switchMotionEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> keep(() -> prefs.setMotionModeEnabled(isChecked)));
 
         switchMotionAutoTorch.setOnCheckedChangeListener(null);
-        switchMotionAutoTorch.setChecked(state.autoTorchEnabled);
-        switchMotionAutoTorch.setOnCheckedChangeListener((buttonView, isChecked) -> viewModel.onAutoTorchChanged(isChecked));
+        switchMotionAutoTorch.setChecked(prefs.isMotionAutoTorchEnabled());
+        switchMotionAutoTorch.setOnCheckedChangeListener((buttonView, isChecked) -> keep(() -> prefs.setMotionAutoTorchEnabled(isChecked)));
 
-        valueMotionStatus.setText(state.enabled
+        valueMotionStatus.setText(prefs.isMotionModeEnabled()
             ? getString(R.string.motion_lab_status_enabled)
             : getString(R.string.motion_lab_status_disabled));
-        valueSensitivity.setText(getString(R.string.motion_lab_percent_value, state.sensitivity));
-        valueAnalysisFps.setText(getString(R.string.motion_lab_fps_value, state.analysisFps));
-        valueDebounce.setText(getString(R.string.motion_lab_ms_value, state.debounceMs));
-        valuePostRoll.setText(getString(R.string.motion_lab_seconds_value, state.postRollMs / 1000));
-        valuePreRoll.setText(getString(R.string.motion_lab_seconds_value, state.preRollSeconds));
+        valueSensitivity.setText(getString(R.string.motion_lab_percent_value, prefs.getMotionSensitivity()));
+        valueAnalysisFps.setText(getString(R.string.motion_lab_fps_value, prefs.getMotionAnalysisFps()));
+        valueDebounce.setText(getString(R.string.motion_lab_ms_value, prefs.getMotionDebounceMs()));
+        valuePostRoll.setText(getString(R.string.motion_lab_seconds_value, prefs.getMotionPostRollMs() / 1000));
+        valuePreRoll.setText(getString(R.string.motion_lab_seconds_value, prefs.getMotionPreRollSeconds()));
     }
 
     private void showAnalysisFpsPicker() {
-        MotionLabViewState current = viewModel.getState().getValue();
-        int initial = current == null ? 6 : current.analysisFps;
+        int initial = prefs.getMotionAnalysisFps();
         showNumericInput(
             "rk_motion_analysis_fps",
             getString(R.string.motion_lab_analysis_fps),
@@ -176,13 +163,12 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
             120,
             initial,
             getString(R.string.motion_lab_analysis_helper),
-            value -> viewModel.onAnalysisFpsChanged(value)
+            value -> keep(() -> prefs.setMotionAnalysisFps(value))
         );
     }
 
     private void showSensitivityInput() {
-        MotionLabViewState current = viewModel.getState().getValue();
-        int initial = current == null ? 80 : current.sensitivity;
+        int initial = prefs.getMotionSensitivity();
         showNumericInput(
             "rk_motion_sensitivity",
             getString(R.string.motion_lab_sensitivity),
@@ -190,13 +176,12 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
             100,
             initial,
             getString(R.string.motion_lab_sensitivity_hint),
-            value -> viewModel.onSensitivityChanged(value)
+            value -> keep(() -> prefs.setMotionSensitivity(value))
         );
     }
 
     private void showDebounceInput() {
-        MotionLabViewState current = viewModel.getState().getValue();
-        int initial = current == null ? 220 : current.debounceMs;
+        int initial = prefs.getMotionDebounceMs();
         showNumericInput(
             "rk_motion_debounce",
             getString(R.string.motion_lab_debounce),
@@ -204,13 +189,12 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
             60000,
             initial,
             getString(R.string.motion_lab_debounce_hint),
-            value -> viewModel.onDebounceMsChanged(value)
+            value -> keep(() -> prefs.setMotionDebounceMs(value))
         );
     }
 
     private void showPostRollInput() {
-        MotionLabViewState current = viewModel.getState().getValue();
-        int initialSeconds = current == null ? 10 : current.postRollMs / 1000;
+        int initialSeconds = prefs.getMotionPostRollMs() / 1000;
         showNumericInput(
             "rk_motion_post_roll",
             getString(R.string.motion_lab_post_roll),
@@ -218,13 +202,12 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
             3600,
             initialSeconds,
             getString(R.string.motion_lab_post_roll_hint),
-            value -> viewModel.onPostRollMsChanged(value * 1000)
+            value -> keep(() -> prefs.setMotionPostRollMs(value * 1000))
         );
     }
 
     private void showPreRollInput() {
-        MotionLabViewState current = viewModel.getState().getValue();
-        int initial = current == null ? 2 : current.preRollSeconds;
+        int initial = prefs.getMotionPreRollSeconds();
         showNumericInput(
             "rk_motion_pre_roll",
             getString(R.string.motion_lab_pre_roll),
@@ -232,7 +215,7 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
             120,
             initial,
             getString(R.string.motion_lab_pre_roll_hint),
-            value -> viewModel.onPreRollSecondsChanged(value)
+            value -> keep(() -> prefs.setMotionPreRollSeconds(value))
         );
     }
 
@@ -352,9 +335,7 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
         float stopThreshold = intent.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_STOP_THRESHOLD, 0f);
         float personConf = intent.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_PERSON_CONF, 0f);
         float changedArea = intent.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_CHANGED_AREA, 0f);
-        float strongArea = intent.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_STRONG_AREA, 0f);
         float meanDelta = intent.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_MEAN_DELTA, 0f);
-        float bgDelta = intent.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_BG_DELTA, 0f);
         float maxDelta = intent.getFloatExtra(Constants.EXTRA_MOTION_DEBUG_MAX_DELTA, 0f);
         boolean globalSuppressed = intent.getBooleanExtra(Constants.EXTRA_MOTION_DEBUG_GLOBAL_SUPPRESSED, false);
         boolean person = intent.getBooleanExtra(Constants.EXTRA_MOTION_DEBUG_PERSON, false);
@@ -376,15 +357,8 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
             person ? "YES" : "NO",
             personConf
         ));
-        valueDebugMetrics.setText(getString(
-            R.string.motion_lab_debug_metrics_value,
-            changedArea,
-            strongArea,
-            meanDelta,
-            bgDelta,
-            maxDelta,
-            globalSuppressed ? "YES" : "NO"
-        ));
+        valueDebugMetrics.setText(getString(R.string.motion_page_numbers_say, score, startThreshold, stopThreshold,
+            changedArea * 100f, meanDelta * 100f, maxDelta * 100f, className));
         applyDebugTerminalColors(state, action, score, person, personConf);
 
         latestDebugSnapshot = "state=" + (state == null ? "-" : state)
@@ -398,9 +372,7 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
             + ", person=" + (person ? "YES" : "NO")
             + ", personConf=" + String.format(java.util.Locale.US, "%.3f", personConf)
             + ", area=" + String.format(java.util.Locale.US, "%.3f", changedArea)
-            + ", strong=" + String.format(java.util.Locale.US, "%.3f", strongArea)
             + ", meanDelta=" + String.format(java.util.Locale.US, "%.3f", meanDelta)
-            + ", bgDelta=" + String.format(java.util.Locale.US, "%.3f", bgDelta)
             + ", maxDelta=" + String.format(java.util.Locale.US, "%.3f", maxDelta)
             + ", globalSuppressed=" + (globalSuppressed ? "YES" : "NO");
 
@@ -427,18 +399,18 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
             }
         }
         if (valueDebugState != null) {
-            if ("RECORDING".equals(state)) {
+            if ("FILMING".equals(state)) {
                 valueDebugState.setTextColor(bright);
-            } else if ("POST_ROLL".equals(state)) {
+            } else if ("TAIL".equals(state)) {
                 valueDebugState.setTextColor(amber);
             } else {
                 valueDebugState.setTextColor(cyan);
             }
         }
         if (valueDebugAction != null) {
-            if ("START_RECORDING".equals(action)) {
+            if ("START".equals(action)) {
                 valueDebugAction.setTextColor(bright);
-            } else if ("STOP_RECORDING".equals(action)) {
+            } else if ("STOP".equals(action)) {
                 valueDebugAction.setTextColor(red);
             }
         }

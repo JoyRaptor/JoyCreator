@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.text.format.Formatter;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,6 +20,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -123,6 +125,12 @@ public class ForensicIntelligenceFragment extends Fragment
             if (!overlay) clearOfTabs();
         });
         requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), back);
+        // MainActivity acts on the Back key without asking the dispatcher, and would close the room under the choice.
+        ViewCompat.addOnUnhandledKeyEventListener(root, (v, key) -> {
+            if (key.getKeyCode() != KeyEvent.KEYCODE_BACK || !wall.choosing() || !isResumed()) return false;
+            if (key.getAction() == KeyEvent.ACTION_UP && !key.isCanceled()) chooseNone();
+            return true;
+        });
         return root;
     }
 
@@ -207,6 +215,7 @@ public class ForensicIntelligenceFragment extends Fragment
         TextView nothing = LibraryViews.line(c, 19, Studio.INK, false, Type.SEMIBOLD);
         Type.display(nothing, Type.EXTRA);
         nothing.setText(R.string.smart_detection_empty_title);
+        nothing.setGravity(Gravity.CENTER);
         nothing.setPadding(0, SheetKit.dp(c, 16), 0, SheetKit.dp(c, 8));
         empty.addView(nothing);
         emptyWords = LibraryViews.line(c, 13, Studio.INK_FAINT, false, Type.REGULAR);

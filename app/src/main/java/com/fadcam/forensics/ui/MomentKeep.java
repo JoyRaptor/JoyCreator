@@ -80,6 +80,7 @@ final class MomentKeep {
         inTime.sort((a, b) -> Long.compare(a.capturedEpochMs, b.capturedEpochMs));
         ArrayList<Uri> all = new ArrayList<>();
         for (ForensicsSnapshotWithMedia r : inTime) all.add(Uri.parse(r.imageUri));
-        return new Intent(c, FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_VIDEO_URIS, all);
+        return new Intent(c, FaditorEditorActivity.class).putParcelableArrayListExtra(FaditorEditorActivity.EXTRA_START_SHARED, all)
+                .putExtra(FaditorEditorActivity.EXTRA_START_NAME, c.getString(R.string.forensic_intelligence_title));
     }
 }

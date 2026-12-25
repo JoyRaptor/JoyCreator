@@ -192,9 +192,25 @@ class PsdExportTest {
             val got = read(out.toByteArray())
             assertContentEquals(a, got.layers[0].rgba)
             assertContentEquals(b, got.layers[1].rgba)
-            assertContentEquals(merged, got.merged)
+            assertContentEquals(onWhite(merged), got.merged)
             assertTrue(asked.all { it <= rows }); asked.clear()
         }
+    }
+
+    /** What Photoshop keeps in the flat picture: the colours laid on white, the see-through part beside them as a channel. */
+    private fun onWhite(px: ByteArray) = ByteArray(px.size) { i ->
+        val a = px[i / 4 * 4 + 3].toInt() and 0xFF
+        if (i % 4 == 3) px[i] else (((px[i].toInt() and 0xFF) * a + 255 * (255 - a) + 127) / 255).toByte()
+    }
+
+    /** 12-24: written as they were, a reader took the white out of a line's soft edge that was never put in, and a preview was black. */
+    @Test fun theFlatPictureIsLaidOnWhiteAsPhotoshopKeepsIt() {
+        val px = byteArrayOf(-56, 10, 20, -1, -56, 10, 20, -128, 0, 0, 0, 0)
+        val out = ByteArrayOutputStream()
+        PsdWriter.write(out, 3, 1, listOf(PsdLayer("a", 1f, "norm", px)), px)
+        val got = read(out.toByteArray())
+        assertContentEquals(px, got.layers.single().rgba, "the layer itself stays as it was")
+        assertEquals(listOf(200, 10, 20, 255, 227, 132, 137, 128, 255, 255, 255, 0), got.merged.map { it.toInt() and 0xFF })
     }
 
     @Test fun aRefusedBandLeavesNothingWrittenAndNoSpoolBehind() {

@@ -79,6 +79,8 @@ def record(p, shape):
     if not find("Start recording") and not find("Record the screen"):
         first_of(p, ["New"], exact=True)          # the lobby's way into the full Capture page
         seen("after New in Capture")
+        prompts(p)                                # Capture asks for the camera and microphone on the way in
+        seen("the Capture page")
     if not find("Start recording"):
         first_of(p, ["Record the screen", "Screen"])
     seen("screen recording page, before %s" % shape)

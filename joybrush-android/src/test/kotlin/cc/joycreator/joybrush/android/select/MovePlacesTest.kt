@@ -205,7 +205,7 @@ class MovePlacesTest {
             cc.joycreator.joybrush.core.doc.RectPx(0, 0, 200, 100))
         put("retainedContents", cc.joycreator.joybrush.androidkit.io.JbContents(
             cc.joycreator.joybrush.core.doc.JbDocument(id = "d", name = "D", boards = listOf(board),
-                layers = listOf(cc.joycreator.joybrush.core.doc.Layer(id = canvas.activeLayerId, name = "Layer 1", kind = cc.joycreator.joybrush.core.doc.LayerKind.PAINT))), emptyMap(), emptyMap(), null))
+                layers = listOf(cc.joycreator.joybrush.core.doc.Layer(id = canvas.activeLayerId, name = "Layer 1", kind = cc.joycreator.joybrush.core.doc.LayerKind.PAINT, cels = emptyList()))), emptyMap(), emptyMap(), null))
         put("tileBoardId", "tile")
         fun pasted(x: Float, y: Float): Pair<Float, Float> {
             assertTrue(LineSelectionClipboard.accept(canonicalCopyPayload(listOf(lineRecord("a", 1, x0 = x, y = y)))))

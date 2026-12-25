@@ -291,7 +291,7 @@ capture.
 | `endMs` | long | (optional) Timeline end. Default: `Long.MAX_VALUE`. |
 | `layerId` | string | (optional) Layer/track membership id. Omitted for the default track. **(v8, "M10")** |
 | `keyframes` | object | (optional) Animation tracks. See below. |
-| `wiki` | object | (optional) Part of a Wikipedia card: `card`, `role` (title, points, picture, credit), the article's `lang`, `title`, `revision`, `licence`, `licenceUrl`, and `picture` (`name`, `author`, `licence`, `licenceUrl`, `link`, `file`). Read only for the credit check; an app that does not know it drops it, and the credit's own words stay. |
+| `wiki` | object | (optional) Part of a Wikipedia card: `card`, `role` (title, points, picture, credit), the article's `lang`, `title`, `revision`, `licence`, `licenceUrl`, and `picture` (`name`, `author`, `licence`, `licenceUrl`, `link`, `file`). Read only for the credit check. A project with such a part is stamped `FaditorProject.WIKI_CARD_SCHEMA_VERSION`, so an older app opens it read-only instead of dropping the record. **(v18)** |
 
 ## Keyframe Object (inside `keyframes`)
 

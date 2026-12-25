@@ -36,4 +36,23 @@ printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 javac @"$ARGS" tools/jvm-harness/WorkLossStorageTest.java tools/jvm-harness/WikiCardTest.java || exit 1
 [ -f "$OUT/WikiCardTest.class" ] || { echo "no WikiCardTest class: the compile did not run"; exit 1; }
 rm -f "$OUT"/android/os/Build.class "$OUT"/android/os/Build\$*.class
-java @"$RUNARGS" WikiCardTest
+rm -rf "$OUT/older"; mkdir -p "$OUT/older"
+java @"$RUNARGS" WikiCardTest "$OUT/older"; CARD=$?
+
+# The app from before the card, as it really was: its model and storage from the last commit without P122.
+BEFORE=cf31cc38a83195a20ff57f5ba669bd3e52af8745
+if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then echo "SKIPPED the older app's test: commit $BEFORE is not in this clone"; exit "$CARD"; fi
+OLD=tools/jvm-harness/out-wikicard-older
+rm -rf "$OLD"; mkdir -p "$OLD"
+for f in model/TextOverlayItem.java model/FaditorProject.java project/ProjectStorage.java; do
+  mkdir -p "$OLD/src/com/fadcam/ui/faditor/$(dirname "$f")"
+  git show "$BEFORE:app/src/main/java/com/fadcam/ui/faditor/$f" > "$OLD/src/com/fadcam/ui/faditor/$f" || exit 1
+done
+{ echo "-nowarn"; echo "-encoding UTF-8"; echo "-d $OLD";
+  printf -- '-cp "%s"\n' "$CP";
+  printf -- '-sourcepath "%s"\n' "$OLD/src;$SRC"; } > "$ARGS"
+printf -- '-cp "%s;%s"\n' "$OLD" "$CP" > "$RUNARGS"
+javac @"$ARGS" tools/jvm-harness/WorkLossStorageTest.java tools/jvm-harness/WikiOlderAppTest.java || exit 1
+rm -f "$OLD"/android/os/Build.class "$OLD"/android/os/Build\$*.class
+java @"$RUNARGS" WikiOlderAppTest "$OUT/older" "$(cat "$OUT/older/id")"
+[ $? -eq 0 ] && [ "$CARD" -eq 0 ]

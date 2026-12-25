@@ -119,7 +119,9 @@ public class WikiCardTest extends WorkLossStorageTest {
         credit();
         placing();
         saving();
+        stamping();
         zipping();
+        if (args.length > 0) forOlderApp(new File(args[0]));
         System.out.println("WikiCardTest: " + passes + " passed, " + fails + " failed");
         if (fails > 0) System.exit(1);
     }
@@ -418,6 +420,35 @@ public class WikiCardTest extends WorkLossStorageTest {
         check(damaged.getText().equals("Mine") && damaged.getWikiSource() == null, "saving: a damaged record costs the record, never the object");
         o.addProperty("wiki", 7);
         check(storage().fromJson(j.toString()).getTimeline().getTextOverlays().size() == 1, "saving: nor does one that is no record at all");
+    }
+
+    static int stamp(FaditorProject p) {
+        return JsonParser.parseString(storage().toJson(p)).getAsJsonObject().get("schemaVersion").getAsInt();
+    }
+
+    /** Only a project with a card is closed to older apps, and only while it has one. */
+    static void stamping() throws Exception {
+        FaditorProject p = video("Stamp");
+        int plain = stamp(p);
+        TextOverlayItem o = new TextOverlayItem("Mine", 0xFFFFFFFF, 0.5f, 0.5f, 0.05f, 0f);
+        p.getTimeline().addTextOverlay(o);
+        check(stamp(p) == plain && plain < FaditorProject.WIKI_CARD_SCHEMA_VERSION, "stamp: a project without a card keeps the one it had: " + plain);
+        o.setWikiSource(source(open("en", "article_en.json", "picture_axolotl.json")));
+        check(stamp(p) == FaditorProject.WIKI_CARD_SCHEMA_VERSION, "stamp: one with a card gets the card's: " + stamp(p));
+        check(FaditorProject.SCHEMA_VERSION >= FaditorProject.WIKI_CARD_SCHEMA_VERSION
+                && !storage().fromJson(storage().toJson(p)).isLoadedFromNewerVersion(), "stamp: this app opens it to work on");
+        p.getTimeline().removeTextOverlay(o);
+        check(stamp(p) == plain, "stamp: and with the card gone it is open to older apps again");
+    }
+
+    /** A saved project with a card, for WikiOlderAppTest: its folder in {@code to}, its name in {@code to/id}. */
+    static void forOlderApp(File to) throws Exception {
+        root = to;
+        FaditorProject p = video("For an older app");
+        List<TextOverlayItem> card = card(open("en", "article_en.json", "picture_axolotl.json"), 1920, 1080, 1.5f);
+        CardPlace.add(p.getTimeline(), card, Arrays.asList("Background", "Picture", "Title", "Points", "Credit"));
+        check(storage().save(p), "a project for the older app is saved");
+        Files.write(new File(to, "id").toPath(), bytes(p.getId()));
     }
 
     /** The project as a zip and back: the card's own picture travels in it, and the credit still stands. */

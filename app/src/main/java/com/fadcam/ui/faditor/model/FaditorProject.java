@@ -66,7 +66,12 @@ public class FaditorProject {
      * after a transition late by the blends before it, and autosave it that way. Stamped only when the flag is on.
      */
     public static final int OVERLAP_SCHEMA_VERSION = 16;
-    public static final int SCHEMA_VERSION = OVERLAP_SCHEMA_VERSION;
+    /**
+     * v18: a part of a Wikipedia card ({@code "wiki"}, P122). An older build would drop the record at its next save, and with it
+     * the check that the credit its licence asks for is still in the film. Stamped only while a project holds such a part.
+     */
+    public static final int WIKI_CARD_SCHEMA_VERSION = 18;
+    public static final int SCHEMA_VERSION = WIKI_CARD_SCHEMA_VERSION;
 
     /**
      * URI scheme used in saved project JSON for assets that live inside the project

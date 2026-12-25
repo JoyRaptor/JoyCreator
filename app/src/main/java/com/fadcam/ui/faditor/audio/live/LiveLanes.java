@@ -16,6 +16,7 @@ import com.fadcam.FLog;
 import com.fadcam.ui.faditor.audio.CleanSoundSource;
 import com.fadcam.ui.faditor.audio.bus.AudioGroups;
 import com.fadcam.ui.faditor.compositor.LayerPreviewController;
+import com.fadcam.ui.faditor.compositor.PreviewMuteGate;
 import com.fadcam.ui.faditor.export.AacIndex;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.TimeMap;
@@ -53,7 +54,6 @@ public final class LiveLanes implements LaneSync {
     private final LaneOutput output;
     private final Map<String, Float> gates = new ConcurrentHashMap<>();
     /** All lanes shut from outside (a voiceover is being recorded). */
-    private boolean silent;
     private final List<FilePieceSound> sounding = Collections.synchronizedList(new ArrayList<>());
     private final Set<String> asked = new HashSet<>();
 
@@ -110,7 +110,6 @@ public final class LiveLanes implements LaneSync {
     @Override public void bind(@Nullable Timeline tl, @Nullable List<AudioClip> now, @Nullable List<LanePlayer> players) {
         timeline = tl;
         clips = now == null ? Collections.emptyList() : new ArrayList<>(now);
-        silent = false;
         lay();
     }
 
@@ -152,7 +151,7 @@ public final class LiveLanes implements LaneSync {
         for (AudioClip c : clips) {
             if (c == null) continue;
             here.add(c.getId());
-            boolean off = timeline == null || silent || c.isMuted() || LayerPreviewController.isAudioClipTrackMuted(timeline, c);
+            boolean off = timeline == null || PreviewMuteGate.hushed() || c.isMuted() || LayerPreviewController.isAudioClipTrackMuted(timeline, c);
             gates.put(c.getId(), off ? 0f : timeline.getAudioGroups().gainFor(AudioGroups.laneSource(c.getLayerId())));
         }
         gates.keySet().retainAll(here);
@@ -228,11 +227,8 @@ public final class LiveLanes implements LaneSync {
         if (late != Long.MIN_VALUE && Math.abs(late) < 400_000_000L) startsAfterMs = Math.max(0, Math.min(400, startsAfterMs + late / 1e6 / 2));
     }
 
-    /** All lanes silent until the lanes are bound again. */
-    public void silence() {
-        silent = true;
-        gates();
-    }
+    /** The loudspeaker was made silent for the microphone, or may sound again. */
+    public void hushChanged() { gates(); }
 
     /** For the debug checks: what the mix has been through. */
     @NonNull

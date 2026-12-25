@@ -6440,6 +6440,7 @@ public class RecordingService extends Service {
             } else {
             }
             int initialSegmentNumber = 1;
+            VideoCodec selectedCodec = sharedPreferencesManager.getVideoCodec();
             CameraFilm.Plan plan = new CameraFilm.Plan(this, watermarkInfoProvider)
                     .picture(videoWidth, videoHeight, videoFramerate, selectedCodec, orientation, sensorOrientation)
                     .files(splitSizeBytes, initialSegmentNumber, new TakeFiles())
@@ -6447,7 +6448,6 @@ public class RecordingService extends Service {
 
             decideJoyFolderFallback();
             String storageMode = effectiveStorageMode();
-            VideoCodec selectedCodec = sharedPreferencesManager.getVideoCodec();
             if (SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(storageMode)) {
                 String customUriString = sharedPreferencesManager.getCustomStorageUri();
                 if (customUriString == null) {

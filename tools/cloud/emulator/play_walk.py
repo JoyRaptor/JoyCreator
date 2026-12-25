@@ -8,9 +8,11 @@ import glob
 import html
 import os
 import re
+import struct
 import subprocess
 import sys
 import time
+import zlib
 
 import jbout as j
 
@@ -100,9 +102,13 @@ def message(name, seconds=16):
                     break
             if seen:
                 break
-    if seen:
-        time.sleep(.6)                 # it is still sliding in
-    j.shot(name + "_message")
+    j.shot(name + "_after")
+    if seen:                           # the very picture it was seen in, and not one taken when it may be gone
+        rows = b"".join(b"\0" + px[y * w * 4:(y + 1) * w * 4] for y in range(h))
+        part = lambda kind, d: struct.pack(">I", len(d)) + kind + d + struct.pack(">I", zlib.crc32(kind + d))
+        with open(os.path.join(j.OUT, name + "_message.png"), "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)) + part(b"IDAT", zlib.compress(rows, 6))
+                    + part(b"IEND", b""))
     j.check(seen, "%s: the app's message comes up" % name)
 
 

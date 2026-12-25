@@ -1319,6 +1319,11 @@ public final class SceneRoom {
         return hand != null && players.followed(hand);
     }
 
+    /** Do other characters of the scene speak now? */
+    public boolean sounding() {
+        return players.sounding();
+    }
+
     /** The room paused or closed: the other characters' voices stop and their sound is let go. */
     public void releaseVoices() {
         players.releaseVoices();

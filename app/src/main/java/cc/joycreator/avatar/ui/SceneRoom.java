@@ -1279,11 +1279,15 @@ public final class SceneRoom {
         rebuild();
     }
 
+    /** Who was in hand before each one was taken. */
+    private final java.util.Map<String, String> heldBefore = new java.util.HashMap<>();
+
     /** The room's performer takes this character: Perform's controls (record, play, the joystick) work on it. */
     void setHand(String id) {
         if (id == null || id.equals(hand) || !docs.containsKey(id)) return;
         android.util.Log.i("SceneHand", "hand -> " + id + " (was " + hand + ")");
         host.handLeaving();
+        if (hand != null) heldBefore.put(id, hand);
         hand = id;
         handChanges++;
         host.handChanged(docs.get(id), takes.get(id));
@@ -1433,6 +1437,10 @@ public final class SceneRoom {
         String what = scene.undo(redo);
         if (what == null) return;
         if (sel != null && scene.item(sel) == null) sel = null;
+        // Whoever was in hand went with the step: the one held before is in hand again.
+        String back = hand;
+        for (int i = 0; back != null && scene.item(back) == null && i < 100; i++) back = heldBefore.get(back);
+        if (back != null) setHand(back);
         castChanged();
         edited();
     }

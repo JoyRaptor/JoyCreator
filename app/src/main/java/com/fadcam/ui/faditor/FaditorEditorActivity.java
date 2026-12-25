@@ -9184,8 +9184,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /**
-     * The player says it drew the first frame; now and then a busy phone's preview never received it (its surface still
-     * has no frame at all), and a paused film draws no other: black until play was pressed (12-23, 9 of 15 openings on a
+     * The player says it drew the first frame; now and then a busy phone's preview never received it (its surface has
+     * no frame, or still one of the film before), and a paused film draws no other: black until play was pressed (12-23, 9 of 15 openings on a
      * busy emulator). Asked for again until it is there. Not while the effects or a live transition take the picture.
      */
     private void checkFirstFrameArrived(int more) {
@@ -9193,7 +9193,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         android.view.TextureView v = playerManager.playerVideoTextureView();
         androidx.media3.exoplayer.ExoPlayer p = playerManager.activeVideoPlayer();
         android.graphics.SurfaceTexture st = v != null ? v.getSurfaceTexture() : null;
-        if (st == null || p == null || st.getTimestamp() != 0 || p.getPlayWhenReady() || glTransitionLiveRetargeted
+        if (st == null || p == null || playerManager.hasNewPicture() || p.getPlayWhenReady() || glTransitionLiveRetargeted
                 || (fxLivePreview != null && fxLivePreview.isRouted())) return;
         if (more <= 0) {
             FLog.w(TAG, "the first frame never reached the preview");

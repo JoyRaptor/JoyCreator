@@ -211,15 +211,24 @@ public final class StudioClipInFrontTest {
         if (late > 0) MotionEmu.log("INFO  " + when + ": the picture came " + late + " ms late");
         if (seen.startsWith("black")) {
             onMain(() -> MotionEmu.log("INFO  black: " + state()));
-            onMain(() -> {
-                androidx.media3.common.Player pl = ((androidx.media3.ui.PlayerView) field(a, "playerView")).getPlayer();
-                long now = pl.getCurrentPosition();
-                pl.seekTo(now + 40);
-                pl.seekTo(now);
-            });
-            Thread.sleep(2500);
-            String then = seen();
-            onMain(() -> MotionEmu.log("INFO  black, after a seek: " + then + "; " + state()));
+            // One thing after another, the least first: what brings it says what was missing.
+            String[] tries = {"a seek", "the view given again", "loaded again", "played for a second"};
+            for (int i = 0; i < tries.length; i++) {
+                final int which = i;
+                onMain(() -> {
+                    androidx.media3.ui.PlayerView v = (androidx.media3.ui.PlayerView) field(a, "playerView");
+                    androidx.media3.exoplayer.ExoPlayer pl = (androidx.media3.exoplayer.ExoPlayer) v.getPlayer();
+                    long now = pl.getCurrentPosition();
+                    if (which == 0) { pl.seekTo(now + 40); pl.seekTo(now); }
+                    if (which == 1) { pl.clearVideoTextureView((android.view.TextureView) v.getVideoSurfaceView()); pl.setVideoTextureView((android.view.TextureView) v.getVideoSurfaceView()); }
+                    if (which == 2) { pl.stop(); pl.prepare(); }
+                    if (which == 3) pl.play();
+                });
+                Thread.sleep(which == 3 ? 1000 : 2500);
+                String then = seen();
+                onMain(() -> { if (which == 3) ((androidx.media3.ui.PlayerView) field(a, "playerView")).getPlayer().pause(); MotionEmu.log("INFO  black, after " + tries[which] + ": " + then + "; " + state()); });
+                if (!then.startsWith("black")) break;
+            }
         }
         check(when + ": the preview is " + colour, seen.startsWith(colour), seen);
     }
@@ -233,7 +242,8 @@ public final class StudioClipInFrontTest {
         Bitmap b = tv.getBitmap();
         androidx.media3.exoplayer.DecoderCounters c = pl.getVideoDecoderCounters();
         if (c != null) c.ensureUpdated();
-        return "state " + pl.getPlaybackState() + " at " + pl.getCurrentPosition() + ", view " + v.getVisibility() + "/" + v.getAlpha() + ", cover "
+        return "frame of " + (tv.getSurfaceTexture() == null ? "no texture" : "" + tv.getSurfaceTexture().getTimestamp() / 1_000_000) + " now " + System.nanoTime() / 1_000_000 + ", its own player " + (pl == ((com.fadcam.ui.faditor.player.FaditorPlayerManager) field(a, "playerManager")).activeVideoPlayer())
+                + ", state " + pl.getPlaybackState() + " at " + pl.getCurrentPosition() + ", view " + v.getVisibility() + "/" + v.getAlpha() + ", cover "
                 + cover.getVisibility() + ", texture " + tv.isAvailable() + "/" + tv.getAlpha() + " " + (b == null ? "none" : Integer.toHexString(b.getPixel(b.getWidth() / 2, b.getHeight() / 2)))
                 + ", drawn " + (c == null ? "?" : c.renderedOutputBufferCount + " skipped " + c.skippedOutputBufferCount + " queued " + c.queuedInputBufferCount)
                 + ", tracks " + pl.getCurrentTracks().getGroups().size() + ", size " + pl.getVideoSize().width;

@@ -538,7 +538,7 @@ Written before any code changed. FadCam share before: **133,994 of 710,251 lines
 | QR scanner, `ui.miniapps.QRScannerActivity` | Settings hub, classic settings page, old Home's side sheet; `hyg5b_rows.sh` |
 
 Settings and marks they share with others, kept as they are: `PREF_TORCH_STATE`, `PREF_SELECTED_TORCH_SOURCE`, `PREF_BOTH_TORCHES_ENABLED`,
-`BROADCAST_ON_TORCH_STATE_CHANGED`, `torch_tool_pattern`, `torch_prefs/screen_light_brightness`, notifications 1002 and 9001, a scan's folder
+`BROADCAST_ON_TORCH_STATE_CHANGED`, `torch_tool_pattern`, `torch_prefs/screen_light_brightness`, notification 1002 (9001, the page's own, is gone: one torch, one notification), a scan's folder
 (`MiniApps/QRScanner/<time>/metadata.json` and its JPEG), `ACTION_RECORDING_COMPLETE`.
 
 ### What each does today
@@ -550,7 +550,7 @@ Faults: the words are "Couldn't take the photo"; an ordinary photo's details are
 **Torch:** the switch works without a page: lamp on or off, through the recorder while filming or streaming, a word when it fails; both lamps or the
 chosen one; a notification that turns it off; the lamp goes off with the service. The page: big switch with glow and words, Steady / Strobe / SOS (kept, and explained),
 Screen light (white screen, brightness kept, screen stays awake), auto-off 30 s to 1 h or your own time with a countdown, a notification, follows a change made elsewhere;
-close leaves the lamp on, Back turns it off. Faults: the page ignores the lamp chosen in Shortcuts; "on" is written down even when the lamp refused;
+close and Back both leave the lamp on (first written here as "Back turns it off": the page asks for that, but the room closes it before the page hears of Back). Faults: the page ignores the lamp chosen in Shortcuts; "on" is written down even when the lamp refused;
 both lamps stay lit when the service ends; after close the lamp burns with no notification and no timer; the service's words are English only.
 
 **QR scanner:** asks for the camera (refused: says so, closes); back camera with a dimmed frame and drifting dots; reads QR, EAN-8/13, UPC-A/E, Code 39/93/128,

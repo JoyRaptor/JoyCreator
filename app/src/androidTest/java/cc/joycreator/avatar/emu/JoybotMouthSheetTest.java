@@ -99,6 +99,7 @@ public class JoybotMouthSheetTest extends ImpatientChecks {
     public void aSheetTalks() throws Exception {
         out = Emu.dir("joybot-mouths");
         Emu.turn();
+        AvatarSendToStudioTest.chooseFolder(app, out, log);              // (Joybot reads the sheet from the Library)
         List<String> sounds = new ArrayList<>();
         byte[] png = sheet(CharacterAssets.load(app, CharacterAssets.TOPPS).json, sounds);
         try (FileOutputStream f = new FileOutputStream(new File(out, "sheet.png"))) { f.write(png); }

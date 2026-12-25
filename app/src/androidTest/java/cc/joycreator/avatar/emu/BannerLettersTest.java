@@ -81,6 +81,8 @@ public class BannerLettersTest extends EdgeChecks {
             check(ui(() -> JoyBanner.showing().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL), at + ": it is laid out right to left");
             Rect b = rect(buttons().get(0)), w = rect(message());
             check(b.exactCenterX() < w.exactCenterX(), at + ": its button is at the left (button " + b + ", words " + w + ")");
+            Rect bot = rect(ui(() -> find(JoyBanner.showing(), v -> v.getClass().getSimpleName().equals("DialogJoybot"))));
+            check(bot.left >= w.right + 3 * a.getResources().getDisplayMetrics().density, at + ": Joybot, at the right, keeps clear of the words (" + bot + ")");
             fits(at, "two", 2, true, () -> JoyToast.done(a, s, JoyToast.LENGTH_LONG).action("مشاهدة", () -> { }).action2("إظهار في المكتبة", () -> { }).show());
             ui(() -> { JoyBanner.cancelShowing(); a.finish(); return null; });
             Emu.sleep(800);

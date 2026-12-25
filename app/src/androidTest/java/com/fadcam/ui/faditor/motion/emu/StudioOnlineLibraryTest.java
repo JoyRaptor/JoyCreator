@@ -360,8 +360,9 @@ public final class StudioOnlineLibraryTest {
             invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, card(), "test", false);
         });
         Thread.sleep(2000);
-        // A card put before the selected first clip takes its number, so the editor thinks nothing new was selected and keeps
-        // showing the old picture (run 51765267328; older than the library). Selecting the other clip, then the card, shows it.
+        // This steps round a known editor fault and is not needed by design: a clip put in front of the selected first one keeps
+        // the old picture, because selectSegment compares numbers and the new clip has the old one's (run 51765267328).
+        // Once that is mended, take this loop out: the card must be in the preview by itself.
         for (int i : new int[]{1, 0}) {
             onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, i));
             Thread.sleep(1500);

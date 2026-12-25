@@ -63,7 +63,16 @@ public class TitleScreenImpatientTest extends EdgeChecks {
         Map<String, Object> args = new HashMap<>();
         args.put("look", look);
         args.put("words", words);
-        StudioActions.registry().run(new StudioCtx(app, p.getId(), p), "add_textlab_title", args);
+        java.lang.reflect.Constructor<?> k = StudioCtx.class.getDeclaredConstructors()[0];      // (the room's own, with ears for its sounds since 12-24)
+        k.setAccessible(true);
+        Object ctx;
+        if (k.getParameterTypes().length == 3) ctx = k.newInstance(app, p.getId(), p);
+        else {
+            java.lang.reflect.Constructor<?> ears = k.getParameterTypes()[3].getDeclaredConstructor(android.content.Context.class);
+            ears.setAccessible(true);
+            ctx = k.newInstance(app, p.getId(), p, ears.newInstance(app), out);
+        }
+        StudioActions.registry().run((StudioCtx) ctx, "add_textlab_title", args);
         List<TextOverlayItem> all = p.getTimeline().getTextOverlays();
         return all.get(all.size() - 1);
     }

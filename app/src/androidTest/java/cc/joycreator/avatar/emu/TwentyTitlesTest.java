@@ -27,6 +27,7 @@ public class TwentyTitlesTest extends ImpatientChecks {
     public void twentyTitles() throws Exception {
         out = Emu.dir("twenty-titles");
         TitleScreenImpatientTest titles = new TitleScreenImpatientTest();
+        titles.out = out;
         AvatarSendToStudioTest.chooseFolder(app, out, log);
         half();
         step("twenty titles at once in a film", () -> {

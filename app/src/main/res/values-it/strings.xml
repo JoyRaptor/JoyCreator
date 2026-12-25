@@ -367,8 +367,6 @@
     <string name="video_menu_copy_filename">Copia nome file</string>
 
     <!-- Video Info Strings -->
-    <string name="video_info_file_name">Nome file</string>
-    <string name="video_info_last_modified">Ultima modifica</string>
     <string name="video_info_copy_clipboard">Copia negli appunti</string>
     <string name="video_info_copy_subtitle">Copia informazioni video</string>
     <string name="video_menu_mark_viewed">Segna come visto</string>
@@ -1375,7 +1373,6 @@
     <string name="forensics_filter_high_conf">Solo alta confidenza</string>
     <string name="forensics_filter_all_subtypes">Tutti i sottotipi</string>
     <string name="forensics_insights_title">Briefing intelligence</string>
-    <string name="forensics_insights_subtitle">Analisi 24 ore e report situazione.</string>
     <string name="forensics_heatmap_cd">Mappa termica attività</string>
     <string name="forensics_heatmap_legend">Più luminoso = movimento ripetuto.</string>
     <string name="intel_total_detections">RILEVAZIONI TOTALI</string>
@@ -1431,12 +1428,6 @@
     <string name="forensics_grid_1">1 colonna</string>
     <string name="forensics_grid_5">5 colonne</string>
     <string name="forensics_serial_strip">prova</string>
-    <string name="forensics_info_title">Info prova</string>
-    <string name="forensics_info_body">La Galleria degli scatti conserva gli scatti fatti durante le sessioni di registrazione.\n\nGli scatti sono file a sé e restano visibili anche se il video originale viene spostato o eliminato.\n\nPer gli elementi collegati a un video, usa i dettagli dello scatto nel visualizzatore per saltare al filmato originale, quando c\'è.</string>
-    <string name="forensics_info_helper">Le prove appaiono qui non appena vengono catturate.</string>
-    <string name="forensics_info_line_1">Le azioni del video sorgente sono disponibili solo mentre esiste il collegamento.</string>
-    <string name="forensics_info_line_2">Se il video viene rimosso, gli scatti rimangono come prova.</string>
-    <string name="forensics_info_line_3">Usa il centro esportazione per raggruppare scatti e metadati.</string>
     <string name="forensics_gallery_sort_event_type">Tipo evento</string>
     <string name="forensics_gallery_empty">Nessuna prova per i filtri correnti.</string>
     <string name="forensics_gallery_empty_title">La bacheca prove è pulita</string>
@@ -1444,26 +1435,14 @@
     <string name="forensics_gallery_empty_subtitle_filtered">Nessuna prova corrisponde</string>
     <string name="forensics_gallery_source_missing">Video mancante: solo scatto.</string>
     <string name="forensics_gallery_stats">Elementi: %1$d • Spazio: %2$s</string>
-    <string name="forensics_open_source_video">Apri video sorgente</string>
-    <string name="forensics_evidence_details">Dettagli prova</string>
     <string name="forensics_detected_label">Rilevato: %1$s</string>
-    <string name="forensics_section_actions">Azioni</string>
-    <string name="forensics_section_appearance">Aspetto</string>
-    <string name="forensics_clip_style_title">Stile clip</string>
-    <string name="forensics_clip_style_helper">Scegli il colore del fermaglio.</string>
     <string name="forensics_clip_black">Fermaglio nero</string>
     <string name="forensics_clip_red">Fermaglio rosso</string>
-    <string name="forensics_tape_style_title">Stile nastro</string>
-    <string name="forensics_tape_style_helper">Scegli il design del nastro.</string>
     <string name="forensics_tape_torn">Nastro strappato</string>
     <string name="forensics_tape_classic">Nastro classico</string>
     <string name="forensics_unknown_time">Ora sconosciuta</string>
-    <string name="forensics_not_available">Non disponibile</string>
     <string name="forensics_video_linked">Video collegato</string>
     <string name="forensics_snapshot_only">Solo scatto</string>
-    <string name="forensics_unknown_source">Sorgente sconosciuta</string>
-    <string name="forensics_timeline_label">Posizione timeline</string>
-    <string name="forensics_copy_done">Dettagli prova copiati</string>
     <string name="digital_forensics_preview_title">Anteprima rilevazione live</string>
     <string name="digital_forensics_preview_subtitle">Anteprima overlay simulata</string>
     <string name="digital_forensics_preview_default">PERSONA 92%</string>
@@ -1813,9 +1792,7 @@
     <string name="motion_lab_ms_value">%1$d ms</string>
     <string name="motion_lab_seconds_value">%1$d s</string>
     <string name="motion_lab_footer">Motion Lab è in fase sperimentale.</string>
-    <string name="lab_hide_thumbnails_title">Nascondi miniature</string>
     <string name="lab_hide_thumbnails_redacted">Rimosse</string>
-    <string name="lab_section_about">Informazioni</string>
     <string name="privacy_black_mode_title">Modalità nera</string>
     <string name="privacy_black_mode_helper">Se il tuo dispositivo chiude l\'app in background, puoi usare questa funzione per tenerla attiva in primo piano.\n\nCompare una sovrapposizione nera, così sembra che lo schermo sia spento mentre la registrazione continua.\n\nTocca l\'icona di Joy Creator nell\'intestazione in alto della scheda Home per attivarla.</string>
     <string name="privacy_black_mode_enable_title">Abilita modalità nera</string>

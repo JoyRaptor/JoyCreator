@@ -444,8 +444,6 @@
     <string name="video_menu_copy_filename">Copy Filename</string>
 
     <!-- Video Info Strings -->
-    <string name="video_info_file_name">File name</string>
-    <string name="video_info_last_modified">Last modified</string>
     <string name="video_info_copy_clipboard">Copy to clipboard</string>
     <string name="video_info_copy_subtitle">Copy video information</string>
     <string name="video_menu_mark_viewed">Mark as Viewed</string>
@@ -2025,7 +2023,6 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_filter_high_conf">High confidence only</string>
     <string name="forensics_filter_all_subtypes">All subtypes</string>
     <string name="forensics_insights_title">Activity summary</string>
-    <string name="forensics_insights_subtitle">24-hour activity analysis and session report.</string>
     <string name="forensics_heatmap_cd">Activity heatmap</string>
     <string name="forensics_heatmap_legend">Brighter spots mean repeated movement. Dim spots mean less activity.</string>
     <!-- Activity Summary -->
@@ -2082,12 +2079,6 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_grid_1">1 column</string>
     <string name="forensics_grid_5">5 columns</string>
     <string name="forensics_serial_strip">snapshot</string>
-    <string name="forensics_info_title">Snapshot Info</string>
-    <string name="forensics_info_body">Snapshot Gallery stores snapshots captured during active recording sessions.\n\nSnapshots are standalone files and remain viewable even if the source video is moved or deleted.\n\nFor video-linked items, use snapshot details inside the photo viewer to jump to source footage when available.</string>
-    <string name="forensics_info_helper">Snapshots appear here as soon as they are captured during recording.</string>
-    <string name="forensics_info_line_1">Source video actions are available only while original video link exists.</string>
-    <string name="forensics_info_line_2">If video is altered or removed, snapshots remain available as standalone files.</string>
-    <string name="forensics_info_line_3">Export pictures, in the side menu, puts them all in one ZIP file with a list.</string>
     <string name="forensics_gallery_sort_event_type">Event type</string>
     <string name="forensics_gallery_empty">No snapshots for current filters.</string>
     <string name="forensics_gallery_empty_title">Nothing spotted yet</string>
@@ -2095,26 +2086,14 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_gallery_empty_subtitle_filtered">No snapshots match this filter</string>
     <string name="forensics_gallery_source_missing">Video missing: snapshot is still available.</string>
     <string name="forensics_gallery_stats">Items: %1$d • Snapshot storage: %2$s</string>
-    <string name="forensics_open_source_video">Open source video</string>
-    <string name="forensics_evidence_details">Snapshot details</string>
     <string name="forensics_detected_label">Detected: %1$s</string>
-    <string name="forensics_section_actions">Actions</string>
-    <string name="forensics_section_appearance">Appearance</string>
-    <string name="forensics_clip_style_title">Binder Clip Style</string>
-    <string name="forensics_clip_style_helper">Choose clip colour for gallery cards.</string>
     <string name="forensics_clip_black">Black clip</string>
     <string name="forensics_clip_red">Red clip</string>
-    <string name="forensics_tape_style_title">Tape Style</string>
-    <string name="forensics_tape_style_helper">Choose tape design for snapshot index tags.</string>
     <string name="forensics_tape_torn">Torn tape</string>
     <string name="forensics_tape_classic">Classic tape</string>
     <string name="forensics_unknown_time">Unknown time</string>
-    <string name="forensics_not_available">Not available</string>
     <string name="forensics_video_linked">Video linked</string>
     <string name="forensics_snapshot_only">Snapshot only</string>
-    <string name="forensics_unknown_source">Unknown source</string>
-    <string name="forensics_timeline_label">Timeline position</string>
-    <string name="forensics_copy_done">Snapshot details copied</string>
     <string name="digital_forensics_preview_title">Live Detection Preview</string>
     <string name="digital_forensics_preview_subtitle">An example of the labels and how sure Detect is.</string>
     <string name="digital_forensics_preview_default">PERSON 92%</string>
@@ -2539,9 +2518,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="motion_lab_footer">Customize the controls above only if you need special behavior. For most setups, defaults are the safest and most reliable choice.</string>
 
     <!-- Lab sidebar – Hide Thumbnails -->
-    <string name="lab_hide_thumbnails_title">Hidden Thumbnails</string>
     <string name="lab_hide_thumbnails_redacted">Hidden</string>
-    <string name="lab_section_about">About</string>
 
     <!-- Home sidebar branding -->
     <string name="home_sidebar_copyright" translatable="false">© Joy Creator 2024 – 2026</string>

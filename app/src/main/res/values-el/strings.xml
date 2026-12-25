@@ -321,8 +321,6 @@
     <string name="video_menu_info">Πληροφορίες</string>
     <string name="video_menu_copy_filename">Αντιγραφή Ονόματος Αρχείου</string>
     <!-- Video Info Strings -->
-    <string name="video_info_file_name">Όνομα Αρχείου</string>
-    <string name="video_info_last_modified">Τελευταία Τροποποίηση</string>
     <string name="video_info_copy_clipboard">Αντιγραφή στο Πρόχειρο</string>
     <string name="video_info_copy_subtitle">Αντιγραφή πληροφοριών βίντεο</string>
     <string name="video_menu_mark_viewed">Σήμανση ως Θεαμένο</string>
@@ -1433,7 +1431,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="forensics_filter_high_conf">Υψηλή εμπιστοσύνη</string>
     <string name="forensics_filter_all_subtypes">Όλοι οι τύποι</string>
     <string name="forensics_insights_title">Ενημέρωση Πληροφοριών</string>
-    <string name="forensics_insights_subtitle">Ανάλυση 24 ωρών.</string>
     <string name="forensics_heatmap_cd">Θερμικός χάρτης δραστηριότητας</string>
     <string name="forensics_heatmap_legend">Φωτεινότερα σημεία = επαναλαμβανόμενη κίνηση.</string>
     <!-- Intelligence Briefing -->
@@ -1490,12 +1487,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="forensics_grid_1">1 στήλη</string>
     <string name="forensics_grid_5">5 στήλες</string>
     <string name="forensics_serial_strip">απόδειξη</string>
-    <string name="forensics_info_title">Πληροφορίες Απόδειξης</string>
-    <string name="forensics_info_body">Η Γκαλερί Στιγμιοτύπων αποθηκεύει στιγμιότυπα που τραβήχτηκαν κατά τη διάρκεια ενεργών εγγραφών.\n\nΤα στιγμιότυπα είναι αυτόνομα αρχεία και φαίνονται ακόμα κι αν το αρχικό βίντεο μετακινηθεί ή διαγραφεί.\n\nΓια στοιχεία που συνδέονται με βίντεο, χρησιμοποίησε τις λεπτομέρειες του στιγμιοτύπου στην προβολή φωτογραφίας για να πας στο αρχικό υλικό, όταν υπάρχει.</string>
-    <string name="forensics_info_helper">Οι αποδείξεις εμφανίζονται εδώ.</string>
-    <string name="forensics_info_line_1">Οι ενέργειες πηγαίου βίντεο είναι διαθέσιμες.</string>
-    <string name="forensics_info_line_2">Τα στιγμιότυπα παραμένουν ως αυτόνομες αποδείξεις.</string>
-    <string name="forensics_info_line_3">Χρησιμοποιήστε το Κέντρο Εξαγωγής.</string>
     <string name="forensics_gallery_sort_event_type">Τύπος συμβάντος</string>
     <string name="forensics_gallery_empty">Καμία απόδειξη.</string>
     <string name="forensics_gallery_empty_title">Καθαρός Πίνακας</string>
@@ -1503,26 +1494,14 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="forensics_gallery_empty_subtitle_filtered">Καμία απόδειξη.</string>
     <string name="forensics_gallery_source_missing">Το βίντεο λείπει.</string>
     <string name="forensics_gallery_stats">Στοιχεία: %1$d • Αποθήκευση: %2$s</string>
-    <string name="forensics_open_source_video">Άνοιγμα πηγαίου βίντεο</string>
-    <string name="forensics_evidence_details">Λεπτομέρειες απόδειξης</string>
     <string name="forensics_detected_label">Ανιχνεύθηκε: %1$s</string>
-    <string name="forensics_section_actions">Ενέργειες</string>
-    <string name="forensics_section_appearance">Εμφάνιση</string>
-    <string name="forensics_clip_style_title">Στυλ Κλιπ</string>
-    <string name="forensics_clip_style_helper">Επιλέξτε χρώμα κλιπ.</string>
     <string name="forensics_clip_black">Μαύρο κλιπ</string>
     <string name="forensics_clip_red">Κόκκινο κλιπ</string>
-    <string name="forensics_tape_style_title">Στυλ Ταινίας</string>
-    <string name="forensics_tape_style_helper">Επιλέξτε σχέδιο ταινίας.</string>
     <string name="forensics_tape_torn">Σκισμένη ταινία</string>
     <string name="forensics_tape_classic">Κλασική ταινία</string>
     <string name="forensics_unknown_time">Άγνωστη ώρα</string>
-    <string name="forensics_not_available">Μη διαθέσιμο</string>
     <string name="forensics_video_linked">Συνδεδεμένο βίντεο</string>
     <string name="forensics_snapshot_only">Μόνο στιγμιότυπο</string>
-    <string name="forensics_unknown_source">Άγνωστη πηγή</string>
-    <string name="forensics_timeline_label">Θέση χρονολογίου</string>
-    <string name="forensics_copy_done">Οι λεπτομέρειες αντιγράφηκαν</string>
     <string name="digital_forensics_preview_title">Ζωντανή Προεπισκόπηση Ανίχνευσης</string>
     <string name="digital_forensics_preview_subtitle">Προσομοίωση επικάλυψης προεπισκόπησης.</string>
     <string name="digital_forensics_preview_default">ΑΤΟΜΟ 92%</string>
@@ -1910,9 +1889,7 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="motion_lab_seconds_value">%1$d s</string>
     <string name="motion_lab_footer">Προσαρμόστε τα χειριστήρια μόνο αν χρειάζεστε ειδική συμπεριφορά.</string>
     <!-- Lab sidebar – Hide Thumbnails -->
-    <string name="lab_hide_thumbnails_title">Ταξινομημένη Λειτουργία</string>
     <string name="lab_hide_thumbnails_redacted">ΑΠΟΡΡΗΤΟ</string>
-    <string name="lab_section_about">Σχετικά</string>
     <!-- Home sidebar branding -->
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>
     <!-- Privacy Black Mode Settings -->

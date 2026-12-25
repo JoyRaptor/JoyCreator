@@ -367,8 +367,6 @@
     <string name="video_menu_copy_filename">Kopeeri failinimi</string>
 
     <!-- Video Info Strings -->
-    <string name="video_info_file_name">Failinimi</string>
-    <string name="video_info_last_modified">Viimati muudetud</string>
     <string name="video_info_copy_clipboard">Kopeeri lõikelauale</string>
     <string name="video_info_copy_subtitle">Kopeeri video teave</string>
     <string name="video_menu_mark_viewed">Märgi vaadatuks</string>
@@ -1420,7 +1418,6 @@ Soovitatav: 192000 bps, 48000 Hz enamikele kasutajatele.</string>
     <string name="forensics_filter_high_conf">Ainult kõrge usaldusväärsus</string>
     <string name="forensics_filter_all_subtypes">Kõik alamtüübid</string>
     <string name="forensics_insights_title">Luure kokkuvõte</string>
-    <string name="forensics_insights_subtitle">24-tunnine ohuanalüüs ja olukorra aruanne.</string>
     <string name="forensics_heatmap_cd">Tegevuse soojuskaart</string>
     <string name="forensics_heatmap_legend">Heledamad kohad tähendavad korduvat liikumist. Hämarad kohad tähendavad vähem tegevust.</string>
     <string name="intel_total_detections">TUVASTUSI KOKKU</string>
@@ -1476,12 +1473,6 @@ Soovitatav: 192000 bps, 48000 Hz enamikele kasutajatele.</string>
     <string name="forensics_grid_1">1 veerg</string>
     <string name="forensics_grid_5">5 veergu</string>
     <string name="forensics_serial_strip">tõend</string>
-    <string name="forensics_info_title">Tõendi teave</string>
-    <string name="forensics_info_body">Tõendite galerii salvestab hetktõmmiseid, mis on jäädvustatud aktiivsete salvestussessioonide ajal.\n\nHetktõmmised on iseseisvad tõendifailid ja jäävad vaadatavaks ka siis, kui lähtevideo on teisaldatud või kustutatud.\n\nVideo-linkidega elementide jaoks kasuta tõendi üksikasju pildivaaturis, et hüpata lähtematerjalile, kui see on saadaval.</string>
-    <string name="forensics_info_helper">Tõendid ilmuvad siia niipea, kui hetktõmmised salvestamise ajal jäädvustatakse.</string>
-    <string name="forensics_info_line_1">Lähtevideo tegevused on saadaval ainult seni, kuni algne videolink on olemas.</string>
-    <string name="forensics_info_line_2">Kui video on muudetud või eemaldatud, jäävad hetktõmmised iseseisvate tõenditena alles.</string>
-    <string name="forensics_info_line_3">Kasuta ekspordikeskust, et pakkida hetktõmmised ja metaandmed arhiivi.</string>
     <string name="forensics_gallery_sort_event_type">Sündmuse tüüp</string>
     <string name="forensics_gallery_empty">Praeguste filtrite jaoks tõendite hetktõmmiseid pole.</string>
     <string name="forensics_gallery_empty_title">Tõendite tahvel on tühi</string>
@@ -1489,26 +1480,14 @@ Soovitatav: 192000 bps, 48000 Hz enamikele kasutajatele.</string>
     <string name="forensics_gallery_empty_subtitle_filtered">Selle filtriga tõendeid ei leitud</string>
     <string name="forensics_gallery_source_missing">Video puudub: ainult hetktõmmise tõend on saadaval.</string>
     <string name="forensics_gallery_stats">Elemente: %1$d • Hetktõmmiste maht: %2$s</string>
-    <string name="forensics_open_source_video">Ava lähtevideo</string>
-    <string name="forensics_evidence_details">Tõendi üksikasjad</string>
     <string name="forensics_detected_label">Tuvastatud: %1$s</string>
-    <string name="forensics_section_actions">Tegevused</string>
-    <string name="forensics_section_appearance">Välimus</string>
-    <string name="forensics_clip_style_title">Klambri stiil</string>
-    <string name="forensics_clip_style_helper">Vali klambri värv galerii kaartide jaoks.</string>
     <string name="forensics_clip_black">Must klamber</string>
     <string name="forensics_clip_red">Punane klamber</string>
-    <string name="forensics_tape_style_title">Teibi stiil</string>
-    <string name="forensics_tape_style_helper">Vali teibi disain tõendite indeksisiltide jaoks.</string>
     <string name="forensics_tape_torn">Rebitud teip</string>
     <string name="forensics_tape_classic">Klassikaline teip</string>
     <string name="forensics_unknown_time">Tundmatu aeg</string>
-    <string name="forensics_not_available">Pole saadaval</string>
     <string name="forensics_video_linked">Video lingitud</string>
     <string name="forensics_snapshot_only">Ainult hetktõmmis</string>
-    <string name="forensics_unknown_source">Tundmatu allikas</string>
-    <string name="forensics_timeline_label">Ajajooneline positsioon</string>
-    <string name="forensics_copy_done">Tõendi üksikasjad kopeeritud</string>
     <string name="digital_forensics_preview_title">Otsetuvastuse eelvaade</string>
     <string name="digital_forensics_preview_subtitle">Simuleeritud ülekatte eelvaade, et kasutajad mõistaksid silte, usaldusväärsust ja tõendite raamimist.</string>
     <string name="digital_forensics_preview_default">ISIK 92%</string>
@@ -1866,9 +1845,7 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="motion_lab_ms_value">%1$d ms</string>
     <string name="motion_lab_seconds_value">%1$d s</string>
     <string name="motion_lab_footer">Kohanda ülaltoodud juhtnuppe ainult siis, kui vajad erilist käitumist. Enamike seadistuste jaoks on vaikimisi kõige turvalisem ja usaldusväärsem valik.</string>
-    <string name="lab_hide_thumbnails_title">Klassifitseeritud režiim</string>
     <string name="lab_hide_thumbnails_redacted">TSENSEERITUD</string>
-    <string name="lab_section_about">Teave</string>
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>
     <string name="privacy_black_mode_title">Privaatsuse must ekraan</string>
     <string name="privacy_black_mode_helper">Kui sinu seade tapab rakenduse taustal, saad kasutada seda funktsiooni, et hoida rakendust esiplaanil töötamas.\n\nMusta ekraani ülekate ilmub, tehes sellest, nagu ekraan oleks välja lülitatud, samal ajal kui salvestamine jätkub.\n\nPuuduta Joy Creator ikooni avalehe vahekaardi ülemises päises, et seda aktiveerida.</string>

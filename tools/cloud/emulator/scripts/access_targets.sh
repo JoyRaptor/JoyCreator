@@ -82,5 +82,5 @@ read l t r b <<<"$(node button_lab_menu box)"
 res "INFO Detect menu sign $l $t $r $b"
 adb shell input tap $((l - 20)) $(((t + b) / 2)); settle 8
 shot after_tap_beside_menu
-[ -n "$(node lab_sidebar_close_btn box)" ] && res "PASS a tap 10 dp left of Detect's menu sign opens it" || res "FAIL the menu did not open"
+[ -n "$(node detect_menu_close box)$(node lab_sidebar_close_btn box)" ] && res "PASS a tap 10 dp left of Detect's menu sign opens it" || res "FAIL the menu did not open"
 adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION" && res "FAIL a crash" || res "PASS no crash"

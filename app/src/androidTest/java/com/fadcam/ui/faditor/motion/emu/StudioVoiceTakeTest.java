@@ -186,6 +186,8 @@ public final class StudioVoiceTakeTest {
     }
 
     private void killed(ActivityScenario<FaditorEditorActivity> first, FaditorProject shots, long at) throws Exception {
+        if (!onEmulator()) first.close();
+        emulatorOnly();
         File keep = new File(app.getCacheDir(), "TEST_killed"), sounds = new File(app.getFilesDir(), "faditor_audio"), dir;
         wipe(keep);
         String[] is = new String[1];
@@ -381,8 +383,9 @@ public final class StudioVoiceTakeTest {
                     long put = c.getInPointMs() + from - c.getOffsetMs();   // how much earlier the clip puts the voice
                     MotionEmu.log("TAKE step: from " + from + " the film came " + lag.get(10) + " ms after the voice (" + lag.get(0) + " to " + lag.get(19)
                             + "); the clip lies at " + c.getOffsetMs() + " in " + c.getInPointMs());
-                    long want = Math.min(lag.get(10), from);   // this microphone beeps from the start: nothing is trimmed, and nothing lies before the film
-                    assertTrue("the voice is " + (want - put) + " ms late against the film", Math.abs(want - put) <= 150);
+                    // Something heard before the film moved is never cut: if it would lie before the film's beginning, the take begins there whole.
+                    boolean whole = c.getOffsetMs() == 0 && c.getInPointMs() == 0 && lag.get(10) > from;
+                    assertTrue("the voice is " + (lag.get(10) - put) + " ms late against the film", whole || Math.abs(lag.get(10) - put) <= 150);
                 });
             }
         }
@@ -502,8 +505,14 @@ public final class StudioVoiceTakeTest {
         return null;
     }
 
+    private static boolean onEmulator() { return android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish"); }
+
+    /** Nobody's phone is filled up, and nobody's sounds are taken away and put back. */
+    private static void emulatorOnly() { org.junit.Assume.assumeTrue("only on an emulator", onEmulator()); }
+
     /** Fills the phone until only {@code left} bytes are free. */
     private void fill(long left) throws Exception {
+        emulatorOnly();
         try (RandomAccessFile f = new RandomAccessFile(full, "rw")) {
             for (int i = 0; i < 6; i++) {
                 long more = app.getFilesDir().getUsableSpace() - left;

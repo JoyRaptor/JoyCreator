@@ -91,6 +91,9 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
         LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         at.topMargin = dp(12);
         page.addView(card, page.indexOfChild(first) + 1, at);
+        // The words go under the buttons, into the part that scrolls: below it a full sheet has no room, and cut them off.
+        ((ViewGroup) about.getParent()).removeView(about);
+        page.addView(about, page.indexOfChild(card) + 1);
         read();
     }
 

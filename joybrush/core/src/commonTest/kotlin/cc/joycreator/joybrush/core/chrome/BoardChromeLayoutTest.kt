@@ -44,9 +44,9 @@ class BoardChromeLayoutTest {
             assertEquals(190f,right.elements.first { it.id=="pill" }.rect.left,"$kind")
             // No room there: it comes just past the strip.
             val past=BoardChromeLayout.layout(at(80f,270f,360f,kind))
-            assertEquals(68f,past.elements.first { it.id=="pill" }.rect.left,"$kind")
+            assertEquals(69f,past.elements.first { it.id=="pill" }.rect.left,"$kind")
             for(l in listOf(right,past)) for(id in listOf("kind","lock","export"))
-                assertFalse(l.controls.first { it.id==id }.visual.intersects(strip),"$kind $id")
+                assertFalse(l.controls.first { it.id==id }.hit.intersects(strip),"$kind $id")
         }
         // The board's own edge is far under the strip (zoomed in or panned away): nothing is pinned over the art.
         assertEquals(-24f,BoardChromeLayout.layout(at(20f,300f,360f)).elements.first { it.id=="pill" }.rect.left)

@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.ai.actions.ActionSpec.Effect;
+import com.fadcam.ui.faditor.ai.joybot.his.AppUndo;
 import com.fadcam.ui.faditor.ai.joybot.his.HisLog;
 import com.fadcam.ui.faditor.layers.TimedItem;
 import com.fadcam.ui.faditor.layers.Track;
@@ -15,6 +16,7 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
+import com.fadcam.ui.faditor.tools.SnapSettings;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,7 +34,8 @@ final class RowActions {
     private static final String FAMILY = "organise", MAIN = "master";
     private static final String ROW = "Which row: \"main\" for the film clips, \"top\", \"bottom\", its id from list_rows, or the id or name of anything on it";
     private static final List<String> WAYS = Arrays.asList("UP", "DOWN", "TOP", "BOTTOM"), CUTS = Arrays.asList("CLOSE_UP", "LEAVE_GAP"),
-            KINDS = Arrays.asList("VIDEO", "TEXT", "SPRITE", "ADJUSTMENT", "AUDIO");
+            KINDS = Arrays.asList("VIDEO", "TEXT", "SPRITE", "ADJUSTMENT", "AUDIO"),
+            SNAPS = Arrays.asList("TIMELINE_EDGES", "BEATS", "CANVAS", "OBJECTS", "ROTATION"), REACH = Arrays.asList("GENTLE", "NORMAL", "STRONG");
 
     static void register(@NonNull ActionRegistry<StudioCtx> r) {
         r.add(ActionSpec.of("list_rows", "Read the rows of the timeline")
@@ -79,6 +82,15 @@ final class RowActions {
                 .choice("deleting", false, "What deleting a film clip leaves", CUTS)
                 .flag("trueOrder", false, "true draws layers in the true order of their rows")
                 .build(), RowActions::options);
+        r.add(ActionSpec.of("set_snapping", "Turn snapping on or off")
+                .help("The magnet: whether things catch on edges, beats, the middle of the picture, each other and whole angles while the"
+                        + " person drags them. Without what: everything at once. It is how this phone works, for every project. Send only what should change.")
+                .wing("STUDIO", "care").effect(Effect.EDIT).where("Studio › the magnet (hold it for its settings)")
+                .flag("on", false, "true to snap, false not to")
+                .choice("what", false, "Only this kind", SNAPS)
+                .choice("strength", false, "How far it reaches (not for BEATS)", REACH)
+                .number("angle", false, "Turning catches every 5, 15, 45 or 90 degrees", 5.0, 90.0)
+                .build(), RowActions::snapping);
     }
 
     // ── reading ──
@@ -304,6 +316,48 @@ final class RowActions {
     }
 
     // ── the project ──
+
+    private static ActionResult snapping(StudioCtx ctx, Args a) throws ActionError {
+        final android.content.Context app = ctx.app;
+        String what = a.choice("what", SNAPS), reach = a.choice("strength", REACH);
+        Boolean on = a.bool("on");
+        Integer angle = a.num("angle") == null ? null : (int) Math.round(a.num("angle"));
+        if (on == null && reach == null && angle == null) throw new ActionError("Say what to change: on, strength or angle.");
+        final SnapSettings.Kind kind = what == null ? null : SnapSettings.Kind.valueOf(what);
+        if (reach != null && (kind == null || !SnapSettings.hasStrength(kind))) throw new ActionError("Strength is for one kind: TIMELINE_EDGES, CANVAS, OBJECTS or ROTATION.");
+        if (angle != null && Arrays.binarySearch(SnapSettings.ROTATION_STEPS, angle) < 0) throw new ActionError("Turning can catch every 5, 15, 45 or 90 degrees.");
+        final boolean master = SnapSettings.master(app), was = kind != null && SnapSettings.kindOn(app, kind);
+        final int strength = kind == null ? 0 : SnapSettings.strength(app, kind), step = SnapSettings.rotationStepDeg(app);
+        List<String> said = new ArrayList<>();
+        String name = kind == null ? "" : kind.name().toLowerCase(Locale.US).replace('_', ' ');
+        if (on != null) {
+            if (kind == null) SnapSettings.setMaster(app, on);
+            else {
+                SnapSettings.setKindOn(app, kind, on);
+                if (on && !master) SnapSettings.setMaster(app, true);   // asked to snap here: with the magnet off it would not
+            }
+            said.add("Snapping" + (kind == null ? "" : " to " + name) + " is " + (on ? "on." : "off."));
+        }
+        if (reach != null) {
+            SnapSettings.setStrength(app, kind, REACH.indexOf(reach));
+            said.add("Snapping to " + name + " is " + reach.toLowerCase(Locale.US) + " now.");
+        }
+        if (angle != null) {
+            SnapSettings.setRotationStepDeg(app, angle);
+            said.add("Turning catches every " + angle + " degrees.");
+        }
+        AppUndo.did("snapping", () -> SnapSettings.master(app) + (kind == null ? "" : " " + SnapSettings.kindOn(app, kind) + SnapSettings.strength(app, kind))
+                + SnapSettings.rotationStepDeg(app), () -> {
+            SnapSettings.setMaster(app, master);
+            if (kind != null) {
+                SnapSettings.setKindOn(app, kind, was);
+                SnapSettings.setStrength(app, kind, strength);
+            }
+            SnapSettings.setRotationStepDeg(app, step);
+            return "Snapping is as it was.";
+        });
+        return ActionResult.unchanged(String.join(" ", said));   // a setting of this phone: the project has no step for it
+    }
 
     private static ActionResult options(StudioCtx ctx, Args a) throws ActionError {
         FaditorProject p = ctx.project;

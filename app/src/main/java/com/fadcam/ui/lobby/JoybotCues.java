@@ -48,7 +48,7 @@ public final class JoybotCues {
             {"checking-errors", "check_project", "health_check", "relink_missing"},
             {"checklists", "propose_plan", "auto_chapters", "add_marker", "change_marker", "set_region", "chapters_from_markers", "list_markers", "ai_enhance",
                     "tag_broll_assets", "tag_library_media", "tag_sprite_cells", "label_sprite_cells", "storyboard_note"},
-            {"transcribing-audio", "add_text_overlay", "set_text_words", "set_text_wrap", "set_timer", "set_project_options", "set_caption_style", "toggle_captions",
+            {"transcribing-audio", "add_text_overlay", "set_text_words", "set_text_wrap", "set_timer", "set_project_options", "set_snapping", "set_caption_style", "toggle_captions",
                     "retime_words", "rename_clip", "rename_item", "rename_sprite_sheet", "name_pin", "rename_asset", "generate_transcript",
                     "correct_transcript", "synthesize_transcript", "vislab_rename", "set_slide", "storyboard_rename"},
             {"reading-transcript", "get_transcript", "find_words", "strike_words", "set_speaker", "style_words", "transcript_version", "add_transcript", "merge_transcripts", "ai_merge_transcript",

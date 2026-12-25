@@ -18,7 +18,6 @@
     <string name="settingshub_off">No</string>
     <string name="settingshub_status_folder_none">Non ancora scelta. Tocca per sceglierne una.</string>
     <string name="settingshub_status_folder_lost">Non raggiungibile. Tocca per ricollegarla.</string>
-    <string name="settingshub_status_inside_app">Dentro l\'app</string>
     <string name="settingshub_status_free">%1$s liberi su questo telefono</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d fps</string>
     <string name="settingshub_status_theme">Tema %1$s</string>
@@ -50,12 +49,9 @@
     <string name="settingshub_joy_folder">Cartella Joy Creator</string>
     <string name="settingshub_joy_folder_desc">Dove vive il tuo lavoro, così disinstallare l\'app non lo fa mai sparire</string>
     <string name="settingshub_joy_folder_names">cartella, file, backup, scheda sd, salva, disinstalla, reinstalla, ricollega, sincronizza, posizione</string>
-    <string name="settingshub_recording_location">Dove si salvano le registrazioni</string>
-    <string name="settingshub_recording_location_desc">Dentro l\'app, o in una cartella che scegli tu</string>
-    <string name="settingshub_recording_location_names">archiviazione, posizione di archiviazione, posizione di salvataggio, percorso, scheda sd, cartella personalizzata, directory, registrazioni</string>
     <string name="settingshub_space">Spazio</string>
     <string name="settingshub_space_desc">Guarda cosa occupa posto sul telefono e libera un po\' di spazio</string>
-    <string name="settingshub_space_names">libera spazio, archiviazione, cache, disco, pieno, dimensione, pulisci, posto, memoria</string>
+    <string name="settingshub_space_names">libera spazio, archiviazione, cache, disco, pieno, dimensione, pulisci, posto, memoria, archiviazione, posizione di archiviazione, posizione di salvataggio, percorso, scheda sd, cartella personalizzata, directory, registrazioni</string>
     <string name="settingshub_recently_deleted">Eliminati di recente</string>
     <string name="settingshub_recently_deleted_desc">Rimetti a posto registrazioni e progetti che hai eliminato</string>
     <string name="settingshub_recently_deleted_names">cestino, ripristina, recupera, eliminati, annulla</string>

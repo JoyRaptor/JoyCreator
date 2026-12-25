@@ -115,6 +115,7 @@ for s in $SUITES; do
             harness joybot-ideas "passed, .* failed" bash tools/jvm-harness/run-ideas.sh
             harness joybot-spriteframes "passed, .* failed" bash tools/jvm-harness/run-spriteframes.sh
             [ -f tools/jvm-harness/run-cutout.sh ] && harness joybot-cutout "passed, .* failed" bash tools/jvm-harness/run-cutout.sh
+            harness joybot-personcut "passed, .* failed" bash tools/jvm-harness/run-personcut.sh
             harness slide-offline "passed, .* failed" bash tools/jvm-harness/run-slideoffline.sh
             [ -f tools/jvm-harness/run-aiapps.sh ] && harness joybot-aiapps "passed, .* failed" bash tools/jvm-harness/run-aiapps.sh
             [ -f tools/jvm-harness/run-helppick.sh ] && harness joybot-helppick "passed, .* failed" bash tools/jvm-harness/run-helppick.sh

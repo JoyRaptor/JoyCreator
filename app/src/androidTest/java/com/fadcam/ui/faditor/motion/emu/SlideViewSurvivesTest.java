@@ -168,21 +168,7 @@ public final class SlideViewSurvivesTest {
         FaditorProject p = new FaditorProject("TEST full card survives");
         p.setCanvasPreset("9_16");
         File dir = new ProjectStorage(app).projectDir(p.getId());
-        GeneratedSource full = new GeneratedSource(GeneratedSource.MODE_FULLSCREEN, card(dir, 3000).getGeneratedSource().htmlUri, "full", 3000, 540, 960);
-        // Its film is there already: drawing one ends in ffmpeg, which this emulator can't run.
-        Clip plan = new Clip(Uri.EMPTY, 3000);
-        plan.setOutPointMs(3000);
-        String state = SlideRenderer.renderStateHash(plan, full);
-        SlideCache cache = new SlideCache(dir);
-        cache.getCacheDir().mkdirs();
-        File drawn = cache.mp4ForState("full", state);
-        MotionFootageTransitionTest.film(drawn, 540, 960, 90);
-        full.renderStateHash = state;
-        full.renderCacheUri = Uri.fromFile(drawn).toString();
-        Clip c = new Clip(Uri.fromFile(drawn), 3000);
-        c.setOutPointMs(3000);
-        c.setGeneratedSource(full);
-        p.getTimeline().addClip(c);
+        p.getTimeline().addClip(full(dir, card(dir, 3000).getGeneratedSource().htmlUri, "full"));
         assertTrue(new ProjectStorage(app).save(p));
         start(p.getId());
         GeneratedSlideView v = cardNow();
@@ -244,7 +230,55 @@ public final class SlideViewSurvivesTest {
         assertTrue("no other card in its place: " + count(b, GREEN), count(b, GREEN) < 2_000);
     }
 
+    /** Two full-screen cards; the second one's page is gone. The first one's picture must not stay in its place. */
+    @Test public void aFullScreenCardWithoutItsPageIsNotTheOneBefore() throws Exception {
+        app = MotionEmu.ins().getTargetContext();
+        FaditorProject p = new FaditorProject("TEST full card without its page");
+        p.setCanvasPreset("9_16");
+        File dir = new ProjectStorage(app).projectDir(p.getId()), gone = new File(dir, "slides/gone.html");
+        p.getTimeline().addClip(full(dir, card(dir, 3000).getGeneratedSource().htmlUri, "full"));
+        p.getTimeline().addClip(full(dir, Uri.fromFile(gone).toString(), "gone"));
+        assertTrue(new ProjectStorage(app).save(p));
+        start(p.getId());
+        assertTrue("the first one is seen", count(shot("11-the-one-before", b -> count(b, GREEN) > 20_000), GREEN) > 20_000);
+        java.lang.reflect.Method go = FaditorEditorActivity.class.getDeclaredMethod("seekMarkerPosition", long.class);
+        go.setAccessible(true);
+        onMain(() -> {
+            try {
+                go.invoke(editor, 4000L);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("the playhead", e);
+            }
+        });
+        assertTrue("the second one says so", until(60, () -> cardNow() != null && cardNow().isMissing()));
+        saysMissing(cardNow(), "12-full-no-page");
+        try (java.io.InputStream in = new java.io.FileInputStream(new File(dir, "slides/survives.html")); FileOutputStream o = new FileOutputStream(gone)) {
+            byte[] some = new byte[8192];
+            for (int n; (n = in.read(some)) > 0; ) o.write(some, 0, n);
+        }
+        assertTrue("the page is back: so is the card, by itself", until(60, () -> !cardNow().isMissing() && isReady(cardNow())));
+        assertTrue("and seen", count(shot("13-full-page-back", b -> count(b, GREEN) > 20_000), GREEN) > 20_000);
+    }
+
     // ---- the pieces, also for SlideFilmSurvivesTest
+
+    /** A full-screen card of three seconds. Its film is there already: drawing one ends in ffmpeg, which this emulator can't run. */
+    private static Clip full(File dir, String page, String name) throws Exception {
+        GeneratedSource full = new GeneratedSource(GeneratedSource.MODE_FULLSCREEN, page, name, 3000, 540, 960);
+        Clip plan = new Clip(Uri.EMPTY, 3000);
+        plan.setOutPointMs(3000);
+        String state = SlideRenderer.renderStateHash(plan, full);
+        SlideCache cache = new SlideCache(dir);
+        cache.getCacheDir().mkdirs();
+        File drawn = cache.mp4ForState(name, state);
+        MotionFootageTransitionTest.film(drawn, 540, 960, 90);
+        full.renderStateHash = state;
+        full.renderCacheUri = Uri.fromFile(drawn).toString();
+        Clip c = new Clip(Uri.fromFile(drawn), 3000);
+        c.setOutPointMs(3000);
+        c.setGeneratedSource(full);
+        return c;
+    }
 
     /** A card that fills the picture: green, a red box, and a word that moves with the time. */
     public static TextOverlayItem card(File project, long ms) throws Exception {

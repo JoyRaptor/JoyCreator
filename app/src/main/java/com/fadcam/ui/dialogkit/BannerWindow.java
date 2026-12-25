@@ -121,7 +121,7 @@ final class BannerWindow {
         int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM              // (with the one above: it makes way for the keyboard)
                 | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
-                | (a.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE);   // as private as its screen
+                | secret(a, over);
         if (!buttons) flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         WindowManager.LayoutParams w = new WindowManager.LayoutParams(card.width + 2 * room, ViewGroup.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION, flags, PixelFormat.TRANSLUCENT);
@@ -146,6 +146,13 @@ final class BannerWindow {
         }
         opensAtAdd = opens;
         return true;
+    }
+
+    /** FLAG_SECURE when the screen or anything open over it is private: what is said over it is as private as that. */
+    private static int secret(@NonNull Activity a, @NonNull List<View> over) {
+        int flags = a.getWindow().getAttributes().flags;
+        for (View v : over) flags |= ((WindowManager.LayoutParams) v.getLayoutParams()).flags;
+        return flags & WindowManager.LayoutParams.FLAG_SECURE;
     }
 
     private static boolean high(@NonNull View over, boolean buttons, float d) {

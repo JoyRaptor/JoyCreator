@@ -121,11 +121,13 @@ public class QRScannerActivity extends AppCompatActivity {
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         bars.setAppearanceLightStatusBars(false);
         bars.setAppearanceLightNavigationBars(false);
-        int side = card.getPaddingLeft(), low = card.getPaddingBottom();
+        // the wall brings its own padding, so the sheet's is given here and not in the layout
+        int side = SheetKit.dp(this, 20), high = SheetKit.dp(this, 26), low = SheetKit.dp(this, 20);
+        card.setPadding(side, high, side, low);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, w) -> {
             Insets in = w.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             findViewById(R.id.qr_edges).setPadding(in.left, in.top, in.right, in.bottom);
-            card.setPadding(side + in.left, card.getPaddingTop(), side + in.right, low + in.bottom);
+            card.setPadding(side + in.left, high, side + in.right, low + in.bottom);
             return w;
         });
     }

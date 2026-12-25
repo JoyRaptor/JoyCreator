@@ -291,6 +291,7 @@ jobs:
             hurry5) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#film,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#document,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#blends ;;
             muxer) CLASSES=androidx.media3.transformer.MuxerKeepsGoingTest ;;
             twofingers) C=com.fadcam.ui.faditor.motion.emu.StudioCutShortTest; CLASSES="$C#twoFingersZoom,$C#theOtherFingerStays,$C#aButtonMeanwhile,$C#addedIntoASlowClip" ;;
+            savecopy) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSaveAndCopyTest,com.fadcam.ui.faditor.motion.emu.StudioCutShortTest#draggedOnThePicture ;;
             cutshort) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioCutShortTest ;;
             stillshade) CLASSES=com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;
             pictureshade) CLASSES=com.fadcam.ui.faditor.motion.emu.PictureShadeTest,com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;

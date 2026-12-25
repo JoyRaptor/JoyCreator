@@ -987,10 +987,6 @@
     <string name="faditor_tool_sound">Audio</string>
     <string name="faditor_speed_title">Velocità</string>
     <string name="faditor_speed_reset">Reimposta velocità</string>
-    <string name="faditor_volume_title">Volume</string>
-    <string name="faditor_volume_warning">Oltre il 100%% l\'audio può peggiorare</string>
-    <string name="faditor_volume_mute">Muto</string>
-    <string name="faditor_volume_unmute">Attivo</string>
     <string name="faditor_tool_volume">Volume</string>
     <string name="faditor_tool_rotate">Ruota</string>
     <string name="faditor_tool_flip">Capovolgi</string>

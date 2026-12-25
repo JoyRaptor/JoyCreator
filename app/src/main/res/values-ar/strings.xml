@@ -2012,13 +2012,9 @@
 
     <string name="faditor_speed_reset">إعادة تعيين إلى 1x</string>
 
-    <string name="faditor_volume_title">مستوى الصوت</string>
 
-    <string name="faditor_volume_warning">فوق 100%% قد يقلل جودة الصوت</string>
 
-    <string name="faditor_volume_mute">كتم الصوت</string>
 
-    <string name="faditor_volume_unmute">إلغاء كتم الصوت</string>
 
     <string name="faditor_tool_volume">الصوت</string>
 

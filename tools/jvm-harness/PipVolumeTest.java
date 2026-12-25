@@ -52,7 +52,7 @@ public class PipVolumeTest {
 
         // The Volume controls act on the selected object, not the main clip under a selected PiP.
         String src = Files.readString(Path.of("app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java"));
-        String[] volumeFns = {"showVolumeControlSheet", "volumeDragBaseline", "selectedVolumeState", "applyDraggedVolume",
+        String[] volumeFns = {"volumeDragBaseline", "selectedVolumeState", "applyDraggedVolume",
                 "refreshVolumeDrawer", "refreshVolumeDrawerChrome"};
         for (String fn : volumeFns) {
             String b = body(src, fn);

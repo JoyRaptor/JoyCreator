@@ -213,3 +213,4 @@ gone. The same checks pass on the fixed code.
 - [ ] 3 JoyBrush in the recorder's window, test build only: built, good on the emulator; Note 9 measures and the silent 20-minute take queued.
 - [ ] 4 Brushes in the Fan: waits for the owner's picks, and Undo must first outlive switching the drawing off.
 - [ ] By hand: one line with the S Pen over another app (D11).
+- **Next step (paused 12-25):** read Note 9 queue results `1560-jblines-paint-compare` and `1561-jblines-paint-long` against the spec's step 3 measures, and write the verdict there.

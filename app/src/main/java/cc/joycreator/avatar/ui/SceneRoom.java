@@ -345,7 +345,9 @@ public final class SceneRoom {
             SceneFile.Parsed r = SceneStore.read(c, p);
             main.post(() -> {
                 if (r == null || !r.ok()) {
-                    host.toast(c.getString(com.fadcam.R.string.avatar_sc_not_opened));
+                    host.toast(c.getString(r != null && r.why == cc.joycreator.avatar.file.CharacterFile.Why.NEWER ? com.fadcam.R.string.avatar_sc_newer
+                            : r != null && r.why == cc.joycreator.avatar.file.CharacterFile.Why.CUT ? com.fadcam.R.string.avatar_sc_cut
+                            : com.fadcam.R.string.avatar_sc_not_opened));
                     if (after != null) after.run();
                     return;
                 }
@@ -1500,9 +1502,15 @@ public final class SceneRoom {
                     c.startActivity(it);
                 });
             } catch (Exception | OutOfMemoryError e) {
-                main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+                notMade(e);
             }
         });
+    }
+
+    /** Nothing was sent, and why when the phone says. */
+    private void notMade(Throwable e) {
+        cc.joycreator.avatar.file.PhoneFull.note(c, e);
+        main.post(() -> host.toast(c.getString(cc.joycreator.avatar.file.PhoneFull.was() ? com.fadcam.R.string.avatar_sc_export_full : com.fadcam.R.string.avatar_sc_export_failed)));
     }
 
     /** The scene's own file (it carries its characters, takes and pictures), saved first so it is current, then handed to the share sheet. */
@@ -1522,12 +1530,10 @@ public final class SceneRoom {
                     java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
                     dir.mkdirs();
                     java.io.File f = new java.io.File(dir, name);
-                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
-                        o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    }
+                    com.fadcam.joyfolder.WholeFile.write(f, text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     main.post(() -> share(f, "application/json"));
                 } catch (Exception | OutOfMemoryError e) {
-                    main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+                    notMade(e);
                 }
             });
             return;
@@ -1539,12 +1545,10 @@ public final class SceneRoom {
                 java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
                 dir.mkdirs();
                 java.io.File f = new java.io.File(dir, name);
-                try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
-                    o.write(jf.readAll(np));
-                }
+                com.fadcam.joyfolder.WholeFile.write(f, jf.readAll(np));
                 main.post(() -> share(f, "application/json"));
             } catch (java.io.IOException | RuntimeException e) {
-                main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+                notMade(e);
             }
         });
     }
@@ -1564,12 +1568,12 @@ public final class SceneRoom {
                     java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
                     dir.mkdirs();
                     java.io.File f = new java.io.File(dir, name);
-                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
-                        bm.compress(Bitmap.CompressFormat.PNG, 100, o);
-                    }
+                    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();     // (written straight to a full phone, half a picture was sent)
+                    if (!bm.compress(Bitmap.CompressFormat.PNG, 100, o)) throw new java.io.IOException("no picture");
+                    com.fadcam.joyfolder.WholeFile.write(f, o.toByteArray());
                     main.post(() -> share(f, "image/png"));
-                } catch (java.io.IOException e) {
-                    main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+                } catch (java.io.IOException | OutOfMemoryError e) {
+                    notMade(e);
                 }
             });
         });

@@ -312,7 +312,7 @@ public final class TextLabPreviews {
                 Log.i(TAG, "saved " + s.where + (b == null ? " (no picture yet: the Library will make it)" : " with its picture"));
             } catch (Exception e) {
                 Log.w(TAG, "look not saved", e);
-                s = new Saved(null, e.getMessage());
+                s = new Saved(null, TlLookFiles.why(app, com.fadcam.R.string.textlab_not_saved, com.fadcam.R.string.textlab_not_saved_full, e));
             }
             if (b != null) b.recycle();
             Saved r = s;
@@ -334,12 +334,12 @@ public final class TextLabPreviews {
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
             File f = freeFile(dir, base);
-            try (FileOutputStream os = new FileOutputStream(f)) {
-                os.write(text);
-            }
+            com.fadcam.joyfolder.WholeFile.write(f, text);
             if (sheetBytes != null) {
-                try (FileOutputStream os = new FileOutputStream(new File(dir, LookPreview.sheetName(FileKind.baseOf(f.getName()))))) {
-                    os.write(sheetBytes);
+                try {
+                    com.fadcam.joyfolder.WholeFile.write(new File(dir, LookPreview.sheetName(FileKind.baseOf(f.getName()))), sheetBytes);
+                } catch (java.io.IOException e) {
+                    Log.w(TAG, "no picture beside the look", e);   // made again from the look at any time
                 }
             }
             Log.w(TAG, "Joy Creator folder unreachable; look kept in the app's own folder: " + f);
@@ -349,8 +349,12 @@ public final class TextLabPreviews {
         String file = jf.freeName(dir, base + TEXT_ENDING);
         String rel = Placement.join(dir, file);
         put(jf, rel, text);
-        if (sheetBytes != null) putSheet(jf, dir, FileKind.baseOf(file), sheetBytes);
-        jf.saveIndex();
+        try {
+            if (sheetBytes != null) putSheet(jf, dir, FileKind.baseOf(file), sheetBytes);
+        } catch (Exception e) {
+            Log.w(TAG, "no picture beside the look", e);   // the look is saved: called not saved, the next Save made a second one (12-25)
+        }
+        TlLookFiles.list(jf);
         return rel;
     }
 

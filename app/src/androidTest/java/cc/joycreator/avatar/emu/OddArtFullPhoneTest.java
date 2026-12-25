@@ -243,7 +243,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
     }
 
     /** The folder's own last room: the phone keeps some for its media writer when an app has none left. */
-    private void fillFolder() {
+    static void fillFolder(StringBuilder log) {
         String[] df = Emu.shell("df -k /data").trim().split("\\s+");       // (… all, used, free, share, where)
         int n = df.length;
         long kept = Long.parseLong(df[n - 5]) - Long.parseLong(df[n - 4]) - Long.parseLong(df[n - 3]), mb = Math.max(0, kept / 1024 - 6);
@@ -262,7 +262,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
         });
     }
 
-    private void folderRoomAgain() {
+    static void folderRoomAgain() {
         Emu.shell("rm -f /sdcard/TEST_fill.bin");
     }
 
@@ -287,7 +287,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
             path[0] = (String) get(a, "characterPath");
             try {
                 fill();
-                fillFolder();
+                fillFolder(log);
                 log.append("INFO  ").append(app.getExternalFilesDir(null).getUsableSpace() / 1024).append(" KB left\n");
                 ui(() -> ((RoomEdit) get(a, "edit")).apply("a change", x -> {
                     hold(x.json, "armL", LIME, 60);
@@ -379,7 +379,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
             io(() -> e[0] = CharacterStore.byUid(app, uid));
             try {
                 fill();
-                fillFolder();
+                fillFolder(log);
                 work(a, "TESTone");
                 check(told(a, "Your phone is full, so \u201c" + word, 40_000), "the room says the phone is full");
                 shot("6-full-take");
@@ -403,7 +403,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
             // undone after the room was left: the undone change must not come back into the file
             try {
                 fill();
-                fillFolder();
+                fillFolder(log);
                 work(a, "TESTtwo");
                 Emu.sleep(500);
                 sc.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
@@ -424,7 +424,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
             // deleted while its last change waited for room
             try {
                 fill();
-                fillFolder();
+                fillFolder(log);
                 work(a, "TESTthree");
                 Emu.sleep(3000);
                 ui(() -> { a.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.PIP); return null; });

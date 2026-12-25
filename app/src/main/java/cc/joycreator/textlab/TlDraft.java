@@ -3,7 +3,11 @@ package cc.joycreator.textlab;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import org.json.JSONException;
 import org.json.JSONObject;
+
+import com.fadcam.joyfolder.SpaceErrors;
+import com.fadcam.joyfolder.WholeFile;
 
 import java.io.File;
 import java.io.ByteArrayOutputStream;
@@ -86,18 +90,11 @@ final class TlDraft {
 
     /** Write it whole, or leave the last one as it was. */
     static void write(@NonNull File f, @NonNull String json) throws IOException {
-        File dir = f.getParentFile();
-        if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new IOException("no folder for the draft");
-        File tmp = new File(f.getPath() + ".tmp");
-        try (FileOutputStream out = new FileOutputStream(tmp)) {
-            out.write(json.getBytes(StandardCharsets.UTF_8));
-            out.getFD().sync();
-        }
-        if (!tmp.renameTo(f)) {
-            //noinspection ResultOfMethodCallIgnored
-            tmp.delete();
-            throw new IOException("draft not moved into place");
-        }
+        write(f, json, FileOutputStream::new);
+    }
+
+    private static void write(@NonNull File f, @NonNull String json, @NonNull WholeFile.Opener opener) throws IOException {
+        WholeFile.write(f, json.getBytes(StandardCharsets.UTF_8), opener);
     }
 
     @Nullable
@@ -127,8 +124,32 @@ final class TlDraft {
      */
     @NonNull
     static String keep(@NonNull File f, @NonNull String json, @Nullable String mine) throws IOException {
-        if (!json.equals(mine) || !f.isFile()) write(f, json);
-        return json;
+        return keep(f, json, mine, FileOutputStream::new);
+    }
+
+    /** On a full phone the look and the words are kept without the Undo steps, which are most of a draft. */
+    @NonNull
+    static String keep(@NonNull File f, @NonNull String json, @Nullable String mine, @NonNull WholeFile.Opener opener) throws IOException {
+        if (json.equals(mine) && f.isFile()) return json;
+        try {
+            write(f, json, opener);
+            return json;
+        } catch (IOException e) {
+            String lean = SpaceErrors.isOutOfSpace(e) ? withoutUndo(json) : null;
+            if (lean == null) throw e;
+            if (!lean.equals(mine) || !f.isFile()) write(f, lean, opener);
+            return lean;
+        }
+    }
+
+    @Nullable
+    private static String withoutUndo(@NonNull String json) {
+        try {
+            JSONObject o = new JSONObject(json);
+            return o.remove("undo") == null ? null : o.toString();
+        } catch (JSONException e) {
+            return null;
+        }
     }
 
     /** This room has nothing unsaved any more: take its draft away ({@code mine} as for {@link #keep}). */

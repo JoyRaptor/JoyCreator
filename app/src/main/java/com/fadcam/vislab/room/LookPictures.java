@@ -144,11 +144,16 @@ public final class LookPictures {
             String file = ReadableNames.unique(taken, name + extension(src.getName(), ".png"));
             String rel = Placement.join(dir, file);
             String part = rel + ".part";
-            try (InputStream in = new FileInputStream(src); OutputStream out = fs.create(part)) {
-                copy(in, out);
+            boolean done = false;
+            try {
+                try (InputStream in = new FileInputStream(src); OutputStream out = fs.create(part)) {
+                    copy(in, out);
+                }
+                done = fs.rename(part, file);
+            } finally {
+                if (!done && fs.stat(part) != null) fs.delete(part);   // a full phone: no half picture stays in the folder
             }
-            if (!fs.rename(part, file)) { fs.delete(part); return had; }
-            return Placement.join(sub, file);
+            return done ? Placement.join(sub, file) : had;
         } catch (IOException | RuntimeException e) {
             return had;   // never worse than before
         }
@@ -169,6 +174,9 @@ public final class LookPictures {
                 File tmp = new File(home, dest.getName() + ".part");
                 try (InputStream in = fs.open(rel); OutputStream out = new java.io.FileOutputStream(tmp)) {
                     copy(in, out);
+                } catch (IOException | RuntimeException cut) {
+                    tmp.delete();
+                    throw cut;
                 }
                 if (dest.exists() && !dest.delete()) { tmp.delete(); return null; }
                 if (!tmp.renameTo(dest)) { tmp.delete(); return null; }

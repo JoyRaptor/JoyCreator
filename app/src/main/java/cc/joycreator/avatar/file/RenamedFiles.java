@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Characters and scenes whose file was renamed in the room, so a path somebody kept before (a Studio project, the lobby's door, a part
+ * Characters, scenes and TitleScreen looks whose file was renamed, in the room or in the Library, so a path somebody kept before (a Studio project, the lobby's door, a part
  * on its way back from JoyBrush, a classic character's copy) still finds the file. Call on the folder thread.
  */
 public final class RenamedFiles {
@@ -50,6 +50,11 @@ public final class RenamedFiles {
             Log.w(TAG, "file not renamed: " + rel, e);
         }
         return to;
+    }
+
+    /** Folder thread: renamed or moved in the Library, while a room may have it open (or a draft may name it). */
+    public static void moved(Context c, String from, String to) {
+        if (!from.equals(to)) keep(c, FileMoves.with(read(c), from, to));
     }
 
     private static Map<String, String> read(Context c) {

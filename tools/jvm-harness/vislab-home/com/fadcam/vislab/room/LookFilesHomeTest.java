@@ -33,7 +33,49 @@ public class LookFilesHomeTest {
         return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
     }
 
+    /** A phone with no room: the first half of a file is written, then nothing more. */
+    static final class FullFs extends FileJoyFs {
+        FullFs(File root) { super(root); }
+
+        @Override public java.io.OutputStream create(String rel) throws java.io.IOException {
+            final java.io.OutputStream o = super.create(rel);
+            return new java.io.OutputStream() {
+                @Override public void write(int b) throws java.io.IOException { o.write(b); }
+                @Override public void write(byte[] b, int off, int len) throws java.io.IOException {
+                    o.write(b, off, len / 2);
+                    throw new java.io.IOException("write failed: ENOSPC (No space left on device)");
+                }
+                @Override public void close() throws java.io.IOException { o.close(); }
+            };
+        }
+    }
+
+    /** 12-25: the folder out of reach AND the phone full: the look as last saved must not be cut short by the save that failed. */
+    static void aFullPhoneKeepsTheLastGoodLook() throws Exception {
+        File app = Files.createTempDirectory("vislab-full").toFile();
+        String good = "{\"id\":\"calm\",\"name\":\"Calm\",\"made\":\"yesterday\"}\n", now = good.replace("yesterday", "today, and longer than it was");
+        LookFiles.Home h = new LookFiles.Home(new FileJoyFs(app), null, LookFiles.FALLBACK_DIR);
+        String rel = LookFiles.write(h, null, "Calm", good);
+        LookFiles.Home full = new LookFiles.Home(new FullFs(app), null, LookFiles.FALLBACK_DIR);
+        boolean said = false;
+        try { LookFiles.write(full, rel, "Calm", now); } catch (java.io.IOException e) { said = true; }
+        check(said, "a full phone: the save says it failed");
+        check(read(new File(app, rel)).equals(good), "and the look as last saved is still whole (" + read(new File(app, rel)).trim() + ")");
+        try { LookFiles.write(full, null, "New one", now); } catch (java.io.IOException e) { /* as it should */ }
+        String[] left = new File(app, LookFiles.FALLBACK_DIR).list();
+        check(left != null && left.length == 1, "no half file is left (" + java.util.Arrays.toString(left) + ")");
+        LookFiles.write(h, rel, "Calm", now);
+        check(read(new File(app, rel)).equals(now), "with room again it is saved over");
+        left = new File(app, LookFiles.FALLBACK_DIR).list();
+        check(left != null && left.length == 1, "and stays one file (" + java.util.Arrays.toString(left) + ")");
+        // the folder itself: a new file that does not fit leaves nothing either
+        FileJoyFs f = new FullFs(app);
+        try { f.writeNew("Photo.png", new byte[100]); } catch (java.io.IOException e) { /* as it should */ }
+        check(!new File(app, "Photo.png").exists() && !new File(app, "Photo.png.joytmp").exists(), "a new file of the folder that does not fit leaves no half behind");
+    }
+
     public static void main(String[] args) throws Exception {
+        aFullPhoneKeepsTheLastGoodLook();
         // The app's own folder, as a day without the Joy Creator folder left it.
         File appFiles = Files.createTempDirectory("vislab-app").toFile();
         File away = new File(appFiles, LookFiles.FALLBACK_DIR);

@@ -92,7 +92,7 @@ public final class SceneStore {
             JoyFolder jf = JoyFolderHome.open(c);
             if (jf == null) return null;
             JSONObject out = SceneFile.write(s, takes, voices, characters, pictures);
-            String rel = path;
+            String rel = cc.joycreator.avatar.file.RenamedFiles.now(c, path);             // (renamed in the Library while it was open here)
             if (rel == null || jf.fs.stat(rel) == null) {
                 String dir = jf.prepareDir(Placement.What.NEW_WORK, null, null, FileKind.SCENE);
                 rel = Placement.join(dir, jf.freeName(dir, ReadableNames.sanitize(s.name().isEmpty() ? "New scene" : s.name()) + FileKind.SCENE.ending()));
@@ -118,9 +118,14 @@ public final class SceneStore {
         try {
             JoyFolder jf = JoyFolderHome.open(c);
             if (jf == null || path == null) return false;
+            path = cc.joycreator.avatar.file.RenamedFiles.now(c, path);
             jf.trash(path, System.currentTimeMillis());                // into the folder's own Trash: it can be put back
             jf.index.remove(path);
-            jf.saveIndex();
+            try {
+                jf.saveIndex();
+            } catch (java.io.IOException noRoom) {                      // (it is in the Trash: called not deleted, it was looked for again)
+                Log.w(TAG, "the folder's list was not written", noRoom);
+            }
             return true;
         } catch (Exception e) {
             Log.w(TAG, "scene not deleted", e);

@@ -257,8 +257,17 @@ final class LookFiles {
             JoyFs.Entry e = h.fs.stat(rel);
             if (e != null) h.folder.index.put(rel, e.size, e.modified, Fingerprint.of(h.fs, rel), null);
         } else {
-            try (OutputStream out = h.fs.create(rel)) {
-                out.write(data);
+            // beside it first: written straight over, a phone that filled up halfway cut the last good copy short (12-25)
+            String tmp = rel + ".tmp";
+            boolean done = false;
+            try {
+                try (OutputStream out = h.fs.create(tmp)) {
+                    out.write(data);
+                }
+                done = ((FileJoyFs) h.fs).renameOver(tmp, Placement.nameOf(rel));   // away from the folder it is always the app's own files
+                if (!done) throw new IOException("not put in place: " + rel);
+            } finally {
+                if (!done && h.fs.stat(tmp) != null) h.fs.delete(tmp);
             }
         }
         return rel;

@@ -210,7 +210,7 @@ class BrushDrawerView(
         val most = (resources.displayMetrics.heightPixels * 0.45f).roundToInt()
         val room = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) most
             else minOf(most, MeasureSpec.getSize(heightMeasureSpec))
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST))
+        timed("measuring") { super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST)) }
     }
 
     /** The field that finds a brush by its name, its shelf or the set it came with, and Import… beside it. */
@@ -290,7 +290,7 @@ class BrushDrawerView(
     private fun findSoon(query: String) {
         pendingFind?.let { clock.removeCallbacks(it) }
         if (query.isBlank() || byId.size <= FIND_AT_ONCE) { showFound(query); return }
-        pendingFind = Runnable { showFound(query) }.also { clock.postDelayed(it, FIND_AFTER_MS) }
+        pendingFind = Runnable { timed("find") { showFound(query) } }.also { clock.postDelayed(it, FIND_AFTER_MS) }
     }
 
     /** What the field finds, best first; an empty field gives the shelf back. */
@@ -436,7 +436,17 @@ class BrushDrawerView(
     }
 
     /** The pictures of the rows that are on screen (and one row beyond), asked for from the top. */
-    private fun askVisible() {
+    private fun askVisible() = timed("rows") { askForVisible() }
+
+    /** Says in the log when a step of the drawer held the screen for long, with how many brushes. */
+    private inline fun timed(what: String, step: () -> Unit) {
+        val t = android.os.SystemClock.uptimeMillis()
+        step()
+        val ms = android.os.SystemClock.uptimeMillis() - t
+        if (ms >= HELD_MS) android.util.Log.i("JoyBrushDrawer", "$what held the screen $ms ms, ${places.size} of ${byId.size} brushes")
+    }
+
+    private fun askForVisible() {
         val viewport = strokeScroll.height
         if (viewport <= 0) return
         val reach = kit.dpi(ROW_DP)
@@ -461,7 +471,7 @@ class BrushDrawerView(
             val p = slot.preset
             if (p.engine == "stamp" && p.extensions["unibrush.family"] in setOf("builtin", "user"))
                 slot.img.setImageDrawable(null) // Waiting/refused modern previews never claim disc parity.
-            else slot.img.setImageBitmap(sample(p, slot.img.width, slot.img.height))
+            else standInSoon(slot)
             if (source == null) continue
             // A picture that cannot be asked for leaves its row as it is; a drawer row never closes the app.
             asks += try {
@@ -479,7 +489,32 @@ class BrushDrawerView(
         }
     }
 
+    private val standIns = ArrayDeque<Slot>()
+    private val drawStandIn = object : Runnable {
+        override fun run() {
+            while (standIns.isNotEmpty()) {
+                val slot = standIns.removeFirst()
+                // Its own picture is there already, or its row is gone: nothing to stand in for.
+                if (slot.shelf != shelfShowing || slot.img.tag == ENGINE_PICTURE || slot.img.width <= 0) continue
+                slot.img.setImageBitmap(sample(slot.preset, slot.img.width, slot.img.height))
+                break
+            }
+            if (standIns.isNotEmpty()) postOnAnimation(this)
+        }
+    }
+
+    /**
+     * BIM-h: one stand-in a frame. A screen of them at once, soft dab by soft dab, held the drawer still each time a list
+     * was shown, long enough for a typed letter to count twice (emulator, 12-24).
+     */
+    private fun standInSoon(slot: Slot) {
+        standIns += slot
+        if (standIns.size == 1) postOnAnimation(drawStandIn)
+    }
+
     private fun callOffAsks() {
+        standIns.clear()
+        removeCallbacks(drawStandIn)
         for (ask in asks) ask.cancel()
         asks.clear()
         slots.clear()
@@ -562,7 +597,10 @@ class BrushDrawerView(
      * so a wash brush does not darken where its dabs overlap. Grain, paper, smudging and media are not drawn. Shown only until
      * the engine's own picture arrives.
      */
-    private fun sample(p: BrushPreset, w: Int, h: Int): Bitmap {
+    private fun sample(p: BrushPreset, fullW: Int, fullH: Int): Bitmap {
+        // A third of the size, stretched by the row: it is a soft picture for a moment, and a blur costs by its area.
+        val w = maxOf(1, fullW / STAND_IN)
+        val h = maxOf(1, fullH / STAND_IN)
         val layer = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val lc = Canvas(layer)
         // The stand-in is soft discs only, so a picture tip (an imported Photoshop or Krita brush) is drawn as its disc
@@ -600,6 +638,7 @@ class BrushDrawerView(
         /** On a row's picture once it is the engine's own, not the stand-in. */
         private const val ENGINE_PICTURE = "engine"
 
+        private const val STAND_IN = 3
         /** The Find and Import… row above the strokes. */
         const val FIND_DP = 36f
         /** A list no longer than this is filled whole; a longer one only near the screen. */
@@ -609,6 +648,7 @@ class BrushDrawerView(
         /** With no more brushes than this the list follows every letter; with more, a rest in the typing. */
         private const val FIND_AT_ONCE = 200
         private const val FIND_AFTER_MS = 220L
+        private const val HELD_MS = 100L
 
         /** The name's band above the stroke. */
         const val LABEL_DP = 15f

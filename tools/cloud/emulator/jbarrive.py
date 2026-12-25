@@ -300,7 +300,7 @@ def walk_kill():
     while time.time() < end and len(on_disk()) - n0 < 60:
         time.sleep(.3)
     sh("am force-stop " + j.PKG)
-    some = len(on_disk()) - n0
+    some = len([x for x in on_disk() if "joytmp" not in x]) - n0
     check(0 < some < 200, "killed with %d of 200 in the folder" % some)
     s = bring("Kill set.abr", out, limit=600)
     files = [x for x in on_disk() if "bench brush" in x]
@@ -366,6 +366,8 @@ def walk_many():
     rows = [x for x in n if "Hold for its settings" in x.desc]
     slow = [int(x.split("duration=")[1].split("ms")[0]) for x in sh("logcat -d -s OpenGLRenderer").split("\n") if "Davey" in x and "duration=" in x]
     say("INFO", "the screen stood still longest, while typing: %s ms" % sorted(slow)[-3:])
+    for x in sh("logcat -d -s JoyBrushDrawer").split("\n")[-12:]:
+        say("INFO", "drawer: " + x[-90:])
     check(len(rows) == 1 and "487" in rows[0].desc, "typing its number finds the one: %s" % [x.desc[:30] for x in rows][:5])
     say("INFO", " / ".join(x.strip() for x in sh("dumpsys gfxinfo " + j.PKG).split("\n") if "percentile" in x or "Janky" in x)[:300])
     check(tap("Star TEST bench brush 487", n), "it can be starred there")

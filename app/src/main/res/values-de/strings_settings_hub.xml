@@ -76,6 +76,9 @@
     <string name="settingshub_screen_recording_names">bildschirm, bildschirmrekorder, bildschirm aufnehmen, aufnahme, anzeige, fadrec</string>
     <string name="settingshub_watermark">Wasserzeichen</string>
     <string name="settingshub_watermark_desc">Zeit, Ort und Branding, die auf Aufnahmen gestempelt werden</string>
+    <string name="settingshub_over_picture">Über dem Bild</string>
+    <string name="settingshub_over_picture_desc">Kompass, Schallmesser, Wasserwaage und Metallfinder in deinen Filmen</string>
+    <string name="settingshub_over_picture_names">kompass, schallmesser, schallpegel, wasserwaage, metallfinder, metalldetektor, richtung, norden, lautstärke, dezibel, neigung, horizont, magnet, mini-apps</string>
     <string name="settingshub_location_embed">Standort in Videodateien</string>
     <string name="settingshub_location_embed_desc">Speichere in der Videodatei, wo eine Aufnahme entstanden ist</string>
     <string name="settingshub_location_embed_names">standort, gps, einbetten, geotag, metadaten, ort, privatsphäre</string>

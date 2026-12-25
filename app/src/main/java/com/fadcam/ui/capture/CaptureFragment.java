@@ -848,10 +848,24 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (!leaveFull() && previewOn()) goFull(false);
     }
 
-    /** Holding the full-screen picture hides it and holding again brings it back, during a take too. */
+    /**
+     * Holding the full-screen picture hides it and holding again brings it back, during a take too. Else a hold on the
+     * compass, meter or level that stands on the picture opens their page, during a take too: it leaves the camera be.
+     */
     @Override
-    public void onHold() {
-        if (isFull()) toggleEye();
+    public boolean onHold(float x, float y, int width, int height) {
+        if (isFull()) {
+            toggleEye();
+            return false;
+        }
+        Context c = getContext();
+        if (c == null || getActivity() == null || mode != Mode.CAMERA || !previewOn() || !com.fadcam.gadgets.GadgetPrefs.anyOn(c)) return false;
+        FilmChoices film = new FilmChoices(c);
+        int screen = requireActivity().getWindowManager().getDefaultDisplay().getRotation() * 90;
+        int[] shape = film.seen(screen);
+        if (!cc.joycreator.over.OverRule.on(x, y, width, height, shape[0], shape[1], film.turned(screen))) return false;
+        OverlayNavUtil.show(getActivity(), new cc.joycreator.over.OverPicturePage(), "OverPicturePage");
+        return true;
     }
 
     private void maybeHint() {

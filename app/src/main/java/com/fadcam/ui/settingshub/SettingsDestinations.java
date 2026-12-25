@@ -76,6 +76,7 @@ final class SettingsDestinations {
             case AUDIO:              over(a, new com.fadcam.ui.livepage.SoundPageFragment()); break;
             case SCREEN_RECORDING:   over(a, new com.fadcam.ui.livepage.ScreenPageFragment()); break;
             case WATERMARK:          over(a, new com.fadcam.ui.capture.StampPageFragment()); break;
+            case OVER_PICTURE:       over(a, new cc.joycreator.over.OverPicturePage()); break;
             case LOCATION_EMBED:     over(a, new com.fadcam.ui.LocationPrivacySettingsFragment()); break;
             // ── appearance, notifications, security ──
             case APPEARANCE:         over(a, new com.fadcam.ui.livepage.LookPageFragment()); break;

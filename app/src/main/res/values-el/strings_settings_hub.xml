@@ -76,6 +76,9 @@
     <string name="settingshub_screen_recording_names">οθόνη, εγγραφή οθόνης, καταγραφή, προβολή, fadrec</string>
     <string name="settingshub_watermark">Υδατογράφημα</string>
     <string name="settingshub_watermark_desc">Ώρα, τόπος και επωνυμία που σφραγίζονται στις εγγραφές</string>
+    <string name="settingshub_over_picture">Πάνω στην εικόνα</string>
+    <string name="settingshub_over_picture_desc">Πυξίδα, μετρητής ήχου, αλφάδι και ανιχνευτής μετάλλων στις ταινίες σου</string>
+    <string name="settingshub_over_picture_names">πυξίδα, μετρητής ήχου, αλφάδι, ανιχνευτής μετάλλων, κατεύθυνση, βορράς, ένταση, ντεσιμπέλ, κλίση, ορίζοντας, μαγνήτης</string>
     <string name="settingshub_location_embed">Τοποθεσία στα αρχεία βίντεο</string>
     <string name="settingshub_location_embed_desc">Αποθήκευσε μέσα στο αρχείο βίντεο το σημείο όπου έγινε η εγγραφή</string>
     <string name="settingshub_location_embed_names">τοποθεσία, gps, ενσωμάτωση, γεωγραφική ετικέτα, μεταδεδομένα, τόπος, απόρρητο</string>

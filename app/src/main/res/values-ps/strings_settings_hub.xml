@@ -76,6 +76,9 @@
     <string name="settingshub_screen_recording_names">پرده, د پردې ریکارډر, پرده ثبتول, نیول, نندارې, fadrec</string>
     <string name="settingshub_watermark">واټرمارک</string>
     <string name="settingshub_watermark_desc">وخت، ځای او نښه چې په ریکارډونو ټاپه کېږي</string>
+    <string name="settingshub_over_picture">د انځور پر سر</string>
+    <string name="settingshub_over_picture_desc">قطبنما، د غږ کچه، تله او د فلز موندونکی ستاسو په فلمونو کې</string>
+    <string name="settingshub_over_picture_names">قطبنما, د غږ کچه, تله, د فلز موندونکی, لوری, شمال, شور, ډېسیبل, کږوالی, افق, مقناطیس</string>
     <string name="settingshub_location_embed">د ویډیو فایلونو کې ځای</string>
     <string name="settingshub_location_embed_desc">ریکارډ چېرته جوړ شوی، د ویډیو فایل دننه خوندي کړئ</string>
     <string name="settingshub_location_embed_names">ځای, gps, ځای پر ځای کول, جیوټګ, میټاډیټا, ځای, محرمیت</string>

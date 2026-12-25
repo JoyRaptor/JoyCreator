@@ -33,6 +33,7 @@ public enum SettingsKey {
     AUDIO("group_audio_quick"),
     SCREEN_RECORDING("group_screen_recording"),
     WATERMARK("group_watermark_quick"),
+    OVER_PICTURE(null),   // the compass, sound meter, level and metal finder of the classic cards
     LOCATION_EMBED(null),
 
     // ── Appearance, notifications, security ──

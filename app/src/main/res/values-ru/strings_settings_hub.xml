@@ -78,6 +78,9 @@
     <string name="settingshub_screen_recording_names">экран, запись экрана, записать экран, захват, дисплей, fadrec</string>
     <string name="settingshub_watermark">Водяной знак</string>
     <string name="settingshub_watermark_desc">Время, место и подпись, добавленные на записи</string>
+    <string name="settingshub_over_picture">Поверх картинки</string>
+    <string name="settingshub_over_picture_desc">Компас, шумомер, уровень и металлоискатель на твоих фильмах</string>
+    <string name="settingshub_over_picture_names">компас, шумомер, уровень, металлоискатель, направление, север, громкость, децибел, наклон, горизонт, магнит</string>
     <string name="settingshub_location_embed">Место в видеофайлах</string>
     <string name="settingshub_location_embed_desc">Сохраняй место съёмки внутри видеофайла</string>
     <string name="settingshub_location_embed_names">местоположение, gps, встроить, геометка, метаданные, место, конфиденциальность</string>

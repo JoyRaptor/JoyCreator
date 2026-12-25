@@ -80,6 +80,9 @@
     <string name="settingshub_screen_recording_names">شاشة, مسجل الشاشة, تسجيل الشاشة, التقاط, عرض, fadrec</string>
     <string name="settingshub_watermark">العلامة المائية</string>
     <string name="settingshub_watermark_desc">الوقت والمكان والشعار المختومة على التسجيلات</string>
+    <string name="settingshub_over_picture">فوق الصورة</string>
+    <string name="settingshub_over_picture_desc">البوصلة ومقياس الصوت والميزان وكاشف المعادن على أفلامك</string>
+    <string name="settingshub_over_picture_names">بوصلة, مقياس الصوت, ميزان, كاشف المعادن, اتجاه, شمال, ضجيج, ديسيبل, ميل, أفق, مغناطيس, compass, level</string>
     <string name="settingshub_location_embed">الموقع في ملفات الفيديو</string>
     <string name="settingshub_location_embed_desc">احفظ مكان التسجيل داخل ملف الفيديو</string>
     <string name="settingshub_location_embed_names">موقع, gps, تضمين, وسم جغرافي, بيانات وصفية, مكان, خصوصية</string>

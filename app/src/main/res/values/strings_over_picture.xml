@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Over the picture" (FR1-tools, 12-25): what stands on the camera picture and in the film. English only for now, as the
+     other pages of its kind; its row in Settings is in strings_settings_hub.xml, in every language. -->
+<resources>
+    <item name="over_page" type="id" />
+    <item name="over_page_compass" type="id" />
+    <item name="over_page_sound" type="id" />
+    <item name="over_page_level" type="id" />
+    <item name="over_page_metal" type="id" />
+
+    <string name="over_page_title">Over the picture</string>
+    <string name="over_page_compass">Which way the camera looks. It is filmed too.</string>
+    <string name="over_page_sound">How loud it is, heard by the microphone. It is filmed too.</string>
+    <string name="over_page_level">How straight you hold the phone. It is filmed too.</string>
+    <string name="over_page_metal">Jumps near iron and magnets. It is filmed too.</string>
+    <string name="over_page_no_compass">This phone has no compass, so it can\'t show one.</string>
+    <string name="over_page_no_metal">This phone can\'t feel magnets, so it can\'t find metal.</string>
+    <string name="over_page_no_level">This phone can\'t feel how it is held, so it can\'t show this.</string>
+    <string name="over_page_take_off">Take it off, or your films say "no sensor".</string>
+    <string name="over_page_mic_no">The sound meter stays off: Joy Creator may not use the microphone. You can allow it in the phone\'s settings.</string>
+    <string name="over_page_mic_gone">It hears nothing: Joy Creator may not use the microphone. You can allow it in the phone\'s settings.</string>
+    <string name="over_page_back_here">In Capture, hold a finger on them to come back here.</string>
+</resources>

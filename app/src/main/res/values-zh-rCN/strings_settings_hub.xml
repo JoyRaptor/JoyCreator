@@ -75,6 +75,9 @@
     <string name="settingshub_screen_recording_names">屏幕, 录屏, 录制屏幕, 捕获, 显示, fadrec</string>
     <string name="settingshub_watermark">水印</string>
     <string name="settingshub_watermark_desc">印在录制文件上的时间、地点和标识</string>
+    <string name="settingshub_over_picture">画面之上</string>
+    <string name="settingshub_over_picture_desc">影片上的指南针、声级计、水平仪和金属探测器</string>
+    <string name="settingshub_over_picture_names">指南针, 声级计, 水平仪, 金属探测器, 方向, 北, 噪音, 分贝, 倾斜, 地平线, 磁铁</string>
     <string name="settingshub_location_embed">视频文件中的位置</string>
     <string name="settingshub_location_embed_desc">把拍摄地点保存在视频文件里</string>
     <string name="settingshub_location_embed_names">位置, gps, 嵌入, 地理标记, 元数据, 地点, 隐私</string>

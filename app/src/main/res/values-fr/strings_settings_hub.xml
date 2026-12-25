@@ -76,6 +76,9 @@
     <string name="settingshub_screen_recording_names">écran, enregistreur d\'écran, enregistrer l\'écran, capture, affichage, fadrec</string>
     <string name="settingshub_watermark">Filigrane</string>
     <string name="settingshub_watermark_desc">Heure, lieu et marque apposés sur les enregistrements</string>
+    <string name="settingshub_over_picture">Sur l\'image</string>
+    <string name="settingshub_over_picture_desc">Boussole, sonomètre, niveau et détecteur de métaux sur tes films</string>
+    <string name="settingshub_over_picture_names">boussole, sonomètre, niveau, détecteur de métaux, cap, nord, bruit, décibel, inclinaison, horizon, aimant</string>
     <string name="settingshub_location_embed">Lieu dans les fichiers vidéo</string>
     <string name="settingshub_location_embed_desc">Garde le lieu d\'un enregistrement dans le fichier vidéo</string>
     <string name="settingshub_location_embed_names">lieu, position, gps, intégrer, géolocalisation, métadonnées, endroit, confidentialité</string>

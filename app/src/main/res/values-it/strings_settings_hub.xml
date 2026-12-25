@@ -76,6 +76,9 @@
     <string name="settingshub_screen_recording_names">schermo, registratore schermo, registra schermo, cattura, display, fadrec</string>
     <string name="settingshub_watermark">Filigrana</string>
     <string name="settingshub_watermark_desc">Ora, luogo e marchio stampati sulle registrazioni</string>
+    <string name="settingshub_over_picture">Sopra l\'immagine</string>
+    <string name="settingshub_over_picture_desc">Bussola, fonometro, livella e cercametalli nei tuoi filmati</string>
+    <string name="settingshub_over_picture_names">bussola, fonometro, livella, cercametalli, metal detector, direzione, nord, rumore, decibel, inclinazione, orizzonte, calamita</string>
     <string name="settingshub_location_embed">Posizione nei file video</string>
     <string name="settingshub_location_embed_desc">Salva dentro il file video il luogo in cui hai registrato</string>
     <string name="settingshub_location_embed_names">posizione, gps, incorpora, geotag, metadati, luogo, privacy</string>

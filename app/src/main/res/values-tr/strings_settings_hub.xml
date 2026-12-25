@@ -76,6 +76,9 @@
     <string name="settingshub_screen_recording_names">ekran, ekran kaydedici, ekranı kaydet, yakala, görüntü, fadrec</string>
     <string name="settingshub_watermark">Filigran</string>
     <string name="settingshub_watermark_desc">Kayıtlara basılan saat, yer ve marka</string>
+    <string name="settingshub_over_picture">Görüntünün üstünde</string>
+    <string name="settingshub_over_picture_desc">Filmlerinde pusula, ses ölçer, su terazisi ve metal bulucu</string>
+    <string name="settingshub_over_picture_names">pusula, ses ölçer, su terazisi, metal bulucu, metal dedektörü, yön, kuzey, gürültü, desibel, eğim, ufuk, mıknatıs</string>
     <string name="settingshub_location_embed">Video dosyalarında konum</string>
     <string name="settingshub_location_embed_desc">Kaydın nerede yapıldığını video dosyasının içine kaydet</string>
     <string name="settingshub_location_embed_names">konum, gps, göm, coğrafi etiket, üst veri, yer, gizlilik</string>

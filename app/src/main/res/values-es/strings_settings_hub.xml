@@ -76,6 +76,9 @@
     <string name="settingshub_screen_recording_names">pantalla, grabador de pantalla, grabar pantalla, captura, display, fadrec</string>
     <string name="settingshub_watermark">Marca de agua</string>
     <string name="settingshub_watermark_desc">Hora, lugar y marca estampados en las grabaciones</string>
+    <string name="settingshub_over_picture">Sobre la imagen</string>
+    <string name="settingshub_over_picture_desc">Brújula, medidor de sonido, nivel y buscador de metales en tus películas</string>
+    <string name="settingshub_over_picture_names">brújula, medidor de sonido, nivel, buscador de metales, detector de metales, rumbo, norte, ruido, decibelios, inclinación, horizonte, imán</string>
     <string name="settingshub_location_embed">Ubicación en los archivos de video</string>
     <string name="settingshub_location_embed_desc">Guarda dentro del archivo de video dónde se hizo la grabación</string>
     <string name="settingshub_location_embed_names">ubicación, gps, incrustar, geoetiqueta, metadatos, lugar, privacidad</string>

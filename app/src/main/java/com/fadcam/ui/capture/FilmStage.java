@@ -37,9 +37,9 @@ import java.util.List;
  * What stands on top of the camera and stamp pages: the live picture of the next take (two for two files), how much
  * room it takes, the lenses to tap, and words when there is no picture. {@link FilmLook} runs the camera.
  */
-final class FilmStage implements FilmLook.Host {
+public final class FilmStage implements FilmLook.Host {
 
-    interface Host {
+    public interface Host {
         /** Another camera was picked on the picture. */
         void onPicked();
         /** The person wants to allow the camera. */
@@ -70,14 +70,27 @@ final class FilmStage implements FilmLook.Host {
     private final TextView closer;
     /** For the stamp page: the corner with the words, big enough to read; no lenses and no sizes. */
     private final boolean stamp;
+    /** How much wider than the stage the film is shown close up. */
+    private final float closeUp;
     private boolean close;
     /** Lies on the live picture, exactly over all of it; null when a page puts nothing there. */
     @androidx.annotation.Nullable private View over;
     private long free = -1L;
 
+    /** For a page about what stands along the film's top edge: all of its width, big enough to read. */
+    @NonNull
+    public static FilmStage nearTheTop(@NonNull Context c, @NonNull FrameLayout s, @NonNull Host host) {
+        return new FilmStage(c, s, new FilmChoices(c), host, true, 1f);
+    }
+
     FilmStage(@NonNull Context c, @NonNull FrameLayout s, @NonNull FilmChoices film, @NonNull Host host, boolean stamp) {
+        this(c, s, film, host, stamp, 1.6f);
+    }
+
+    private FilmStage(Context c, FrameLayout s, FilmChoices film, Host host, boolean stamp, float closeUp) {
         this.c = c;
         this.stamp = stamp;
+        this.closeUp = closeUp;
         close = stamp;
         this.s = s;
         this.film = film;
@@ -200,14 +213,14 @@ final class FilmStage implements FilmLook.Host {
     }
 
     /** The page comes and goes. */
-    void show(boolean on) {
+    public void show(boolean on) {
         main.removeCallbacks(ticking);
         look.show(on);
         if (on) main.post(ticking);
     }
 
     /** A choice was made. */
-    void changed() {
+    public void changed() {
         look.sync();
         paintAll();
     }
@@ -228,10 +241,12 @@ final class FilmStage implements FilmLook.Host {
         int fw = Math.round(f[0] * fit), fh = Math.round(f[1] * fit), aw = Math.round(all[0] * fit), ah = Math.round(all[1] * fit);
         if (close && !two) {
             // The words are a fiftieth of the film's width tall, in the corner that is its upper left.
-            float k = Math.max(1f, 1.6f * w / (film.turned(screen) % 180 == 0 ? fw : fh));
+            int turn = film.turned(screen), sideX = dp(CLOSE_SIDE_DP), sideY = dp(CLOSE_ABOVE_DP);
+            float k = closeUp > 1f ? closeUp * w / (turn % 180 == 0 ? fw : fh)
+                    : turn % 180 == 0 ? (w - 2f * sideX) / fw : (h - 2f * sideY) / fh;      // all of its top edge
+            k = closeUp > 1f ? Math.max(1f, k) : k;
             fw = Math.round(fw * k);
             fh = Math.round(fh * k);
-            int turn = film.turned(screen), sideX = dp(CLOSE_SIDE_DP), sideY = dp(CLOSE_ABOVE_DP);
             boolean right = turn == 90 || turn == 180, low = turn == 180 || turn == 270;
             int sw = Math.min(fw, w - 2 * sideX), sh = Math.min(fh, h - 2 * sideY);     // a window on it, canvas around
             show(right ? fw - sw : 0, low ? fh - sh : 0, sw, sh);

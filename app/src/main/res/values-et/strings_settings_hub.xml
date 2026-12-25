@@ -76,6 +76,9 @@
     <string name="settingshub_screen_recording_names">ekraan, ekraanisalvestus, salvesta ekraan, jäädvusta, kuva, fadrec</string>
     <string name="settingshub_watermark">Vesimärk</string>
     <string name="settingshub_watermark_desc">Aeg, koht ja bränding salvestustele jäetud templina</string>
+    <string name="settingshub_over_picture">Pildi peal</string>
+    <string name="settingshub_over_picture_desc">Kompass, helitaseme mõõtja, vesilood ja metalliotsija sinu filmidel</string>
+    <string name="settingshub_over_picture_names">kompass, helitaseme mõõtja, vesilood, metalliotsija, suund, põhi, müra, detsibell, kalle, horisont, magnet</string>
     <string name="settingshub_location_embed">Asukoht videofailides</string>
     <string name="settingshub_location_embed_desc">Salvesta videofaili sisse, kus salvestus tehti</string>
     <string name="settingshub_location_embed_names">asukoht, gps, manusta, geomärgis, metaandmed, koht, privaatsus</string>

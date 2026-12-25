@@ -75,6 +75,9 @@
     <string name="settingshub_screen_recording_names">layar, perekam layar, rekam layar, tangkap, tampilan, fadrec</string>
     <string name="settingshub_watermark">Tanda air</string>
     <string name="settingshub_watermark_desc">Waktu, tempat, dan merek yang dicap pada rekaman</string>
+    <string name="settingshub_over_picture">Di atas gambar</string>
+    <string name="settingshub_over_picture_desc">Kompas, pengukur suara, waterpas, dan pencari logam di filmmu</string>
+    <string name="settingshub_over_picture_names">kompas, pengukur suara, waterpas, pencari logam, detektor logam, arah, utara, kebisingan, desibel, kemiringan, cakrawala, magnet</string>
     <string name="settingshub_location_embed">Lokasi di file video</string>
     <string name="settingshub_location_embed_desc">Simpan tempat rekaman dibuat di dalam file video</string>
     <string name="settingshub_location_embed_names">lokasi, gps, sematkan, geotag, metadata, tempat, privasi</string>

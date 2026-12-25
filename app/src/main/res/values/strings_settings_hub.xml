@@ -123,6 +123,9 @@
     <string name="settingshub_screen_recording_names">screen, screen recorder, record screen, capture, display, fadrec</string>
     <string name="settingshub_watermark">Watermark</string>
     <string name="settingshub_watermark_desc">Date, place and your own words on your films</string>
+    <string name="settingshub_over_picture">Over the picture</string>
+    <string name="settingshub_over_picture_desc">Compass, sound meter, level and metal finder on your films</string>
+    <string name="settingshub_over_picture_names">compass, sound meter, level, metal finder, gadgets, heading, north, loudness, noise, decibel, clinometer, bubble, tilt, horizon, straight, magnet, mini apps</string>
     <string name="settingshub_location_embed">Location in video files</string>
     <string name="settingshub_location_embed_desc">Save where a recording was made inside the video file</string>
     <string name="settingshub_location_embed_names">location, gps, embed, geotag, metadata, place, privacy</string>

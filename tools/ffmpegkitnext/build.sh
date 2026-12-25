@@ -6,6 +6,9 @@
 #   bash tools/ffmpegkitnext/build.sh fetch  <work folder>                             sources only, checked by commit id
 #   bash tools/ffmpegkitnext/build.sh build  <work folder> <arm64-v8a|x86-64> <out>    fetch, build, check
 #
+# <out> gets two files: report.txt (sizes, SHA-256, page check, licence, configuration, lists of what is inside) and
+# verification-metadata.xml. The library itself stays in the work folder and is handed to nobody.
+#
 # Needs ANDROID_SDK_ROOT, ANDROID_NDK_ROOT, JAVA_HOME (21), the packages named in workflow.txt, and sudo.
 # The native part is built with the network cut off: if anything outside sources.txt were wanted, the build stops.
 set -euo pipefail
@@ -99,20 +102,15 @@ build() {
     done
     [ "$ok" = 1 ] || exit 1
 
-    local aar="$out/TRIAL-ffmpeg-kit-next-9.0.2-$arch.aar"
-    cp android/ffmpeg-kit-next-android-lib/build/outputs/aar/ffmpeg-kit-next-release.aar "$aar"
     cp android/gradle/verification-metadata.xml "$out/"
-    # The GPL's source duty: whoever gets the file also gets the exact list of what it was made from.
-    { echo "TRIAL-ffmpeg-kit-next-9.0.2-$arch.aar was made from exactly these sources, by tools/ffmpegkitnext/build.sh"
-      echo "of https://github.com/JoyRaptor/JoyCreator. Its licence is the GNU GPL, version 3 or later."; echo; cat "$HERE/sources.txt"; } > "$out/SOURCES.txt"
 
     say "What came out"
     {
         echo "FFmpegKitNext v9.0.2 for $arch, a trial"
         echo "NDK: $(sed -n 's/^Pkg.Revision *= *//p' "$ANDROID_NDK_ROOT/source.properties")"
-        echo "FFmpeg was configured with: $(sed -n 's/^#define FFMPEG_CONFIGURATION "\(.*\)"$/\1/p' src/ffmpeg/config.h)"
+        echo "Made from the commits in tools/ffmpegkitnext/sources.txt, SHA-256 $(sha256sum "$HERE/sources.txt" | cut -d' ' -f1)"
         echo
-        python3 -I "$HERE/check_aar.py" "$aar" "$arch"
+        python3 -I "$HERE/check_aar.py" android/ffmpeg-kit-next-android-lib/build/outputs/aar/ffmpeg-kit-next-release.aar "$arch" src/ffmpeg
     } | tee "$out/report.txt"
 }
 

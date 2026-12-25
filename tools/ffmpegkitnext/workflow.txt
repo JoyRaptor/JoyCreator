@@ -1,8 +1,8 @@
 # NOT ACTIVE. For .github/workflows/ffmpegkitnext-trial.yml, to be reviewed and pushed by the Samsung orchestrator.
 #
 # A trial: can we build FFmpegKitNext 9.0.2 ourselves (P105)? Started by hand only. It reads this repository, holds no
-# secret, and its only result is a run artifact that is gone after 3 days. Nothing in app/libs or Gradle changes.
-# Two jobs beside each other: ARM 64 (what we would ship) and x86 64 (only for tests on the emulator).
+# secret, and its only result is a report and a list of checksums, kept 3 days. The library itself is not handed out.
+# Nothing in app/libs or Gradle changes. ARM 64 (what we would ship), unless x86 64 (for the emulator) or both is chosen.
 # The steps follow FFmpegKitNext's own .github/workflows/android-build-scripts.yml at v9.0.2.
 name: FFmpegKitNext trial build
 
@@ -12,8 +12,8 @@ on:
       arch:
         description: "Which one"
         type: choice
-        options: [both, arm64-v8a, x86-64]
-        default: both
+        options: [arm64-v8a, x86-64, both]
+        default: arm64-v8a
 
 permissions:
   contents: read
@@ -78,6 +78,8 @@ jobs:
         if: always()
         with:
           name: ffmpegkitnext-trial-${{ matrix.arch }}
-          path: ${{ runner.temp }}/out/
+          path: |
+            ${{ runner.temp }}/out/report.txt
+            ${{ runner.temp }}/out/verification-metadata.xml
           if-no-files-found: ignore
           retention-days: 3

@@ -50,11 +50,12 @@ public final class VoiceTake {
         @NonNull public final File wav;
         public final long ms, offsetMs, inMs;
 
-        Said(File wav, long ms, long offsetMs, long inMs) {
+        Said(File wav, long startMs, long apartMs) {
             this.wav = wav;
-            this.ms = ms;
-            this.offsetMs = offsetMs;
-            this.inMs = inMs;
+            ms = Math.max(1, VoiceWav.ms(wav, VoiceoverRecorder.sampleRate()));
+            long[] at = TakeClock.place(wav, VoiceoverRecorder.sampleRate(), startMs, apartMs);
+            offsetMs = at[0];
+            inMs = at[1];
         }
     }
 
@@ -126,10 +127,10 @@ public final class VoiceTake {
     private void note() {
         final File f = wav;
         final String id = projectId;
-        final long at = clock.offsetMs(), in = clock.inMs();
+        final long start = clock.startMs(), apart = clock.apartMs();
         NOTES.execute(() -> {
             try {
-                TakeNote.write(f, id, at, in);
+                TakeNote.write(f, id, start, apart);
             } catch (IOException e) {
                 FLog.w(TAG, "No note beside the take", e);
             }
@@ -155,7 +156,7 @@ public final class VoiceTake {
             if (was != null) NOTES.execute(() -> TakeNote.clear(was));
             return null;
         }
-        return new Said(f, Math.max(1, VoiceWav.ms(f, VoiceoverRecorder.sampleRate())), clock.offsetMs(), clock.inMs());
+        return new Said(f, clock.startMs(), clock.apartMs());
     }
 
     private void hush(boolean on) {
@@ -179,8 +180,7 @@ public final class VoiceTake {
             List<Said> out = new ArrayList<>();
             for (TakeNote t : TakeNote.left(dir, projectId)) {
                 if (t.wav.equals(running)) continue;
-                long ms = VoiceWav.ms(t.wav, VoiceoverRecorder.sampleRate());
-                if (ms < SHORTEST_MS || TakeNote.isIn(saved, t.wav)) {
+                if (VoiceWav.ms(t.wav, VoiceoverRecorder.sampleRate()) < SHORTEST_MS || TakeNote.isIn(saved, t.wav)) {
                     TakeNote.clear(t.wav);
                     continue;
                 }
@@ -189,7 +189,7 @@ public final class VoiceTake {
                 } catch (IOException e) {
                     FLog.w(TAG, "The head keeps no length", e);
                 }
-                out.add(new Said(t.wav, ms, t.offsetMs, Math.min(t.inMs, ms - 1)));
+                out.add(new Said(t.wav, t.startMs, t.apartMs));
             }
             if (!out.isEmpty()) new Handler(Looper.getMainLooper()).post(() -> to.accept(out));
         });

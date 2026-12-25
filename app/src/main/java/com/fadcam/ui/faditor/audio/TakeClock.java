@@ -1,5 +1,6 @@
 package com.fadcam.ui.faditor.audio;
 
+import java.io.File;
 import java.util.Arrays;
 
 /**
@@ -32,9 +33,16 @@ public final class TakeClock {
         return s[n / 2];
     }
 
-    /** Where the take begins on the timeline. */
-    public long offsetMs() { return Math.max(0, startMs - apartMs()); }
+    public long startMs() { return startMs; }
 
-    /** At the very front of the film there is no earlier place: that much of the take's start lies before it (kept, trimmed). */
-    public long inMs() { return Math.max(0, apartMs() - startMs); }
+    /**
+     * Where a take goes so that it is in step: {its place on the timeline, how much of its start is trimmed}. What came
+     * before the film moved is trimmed as long as nobody spoke in it, so the take begins where the playhead stood. A word
+     * said that early is never cut: the take then begins a little before that, or, at the very front, with the film.
+     */
+    public static long[] place(File wav, int rate, long startMs, long apartMs) {
+        if (apartMs <= 0) return new long[]{startMs - apartMs, 0};
+        long in = Math.min(Math.max(0, VoiceWav.ms(wav, rate) - 1), VoiceWav.quietMs(wav, rate, apartMs));
+        return new long[]{Math.max(0, startMs - (apartMs - in)), in};
+    }
 }

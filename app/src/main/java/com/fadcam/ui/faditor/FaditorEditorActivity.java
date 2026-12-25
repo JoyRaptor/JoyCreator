@@ -58964,12 +58964,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // The film goes along by its own play button: photos, sounds alone and the stretch past the film's end move too.
         // At the very end there is nothing left to play, and play would begin at the front.
         if (somethingPlays && btnPlayPause != null && !puppetRollingOrStarting() && !playStartsOver(editorTimeline.getPlayheadPositionMs())) {
-            voiceRollsFilm = true;
-            try {
-                btnPlayPause.performClick();
-            } finally {
-                voiceRollsFilm = false;
-            }
+            pressPlayForVoice();
             take.rolling();
         }
         voiceRecordingChanged();
@@ -58991,6 +58986,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 android.widget.Toast.LENGTH_SHORT).show();
     }
 
+    /** The play button's own click while the voice is recorded: the film goes, or stops. */
+    private void pressPlayForVoice() {
+        voiceRollsFilm = true;
+        try {
+            btnPlayPause.performClick();
+        } finally {
+            voiceRollsFilm = false;
+        }
+    }
+
     private void stopVoiceoverRecording() { stopVoiceoverRecording(null); }
 
     /** @param why it ended by itself: said instead of "added" */
@@ -58998,13 +59003,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // G13: refresh mic button state when stopping
         if (btnVoiceover != null) btnVoiceover.postDelayed(this::updateVoiceoverButton, 100);
         if (voiceTake == null) return;
+        if (btnPlayPause != null && puppetRollingOrStarting()) pressPlayForVoice();   // stops first: its sound comes back with the end of the take
         com.fadcam.ui.faditor.audio.VoiceTake.Said said = voiceTake.stop();
         voiceTake = null;
         voiceRecordingChanged();
-        if (btnPlayPause != null) {
-            btnPlayPause.setText("play_arrow");
-            if (puppetRollingOrStarting()) btnPlayPause.performClick();   // the film stops the way it was set going
-        }
+        if (btnPlayPause != null) btnPlayPause.setText("play_arrow");
         if (said == null) {
             JoyToast.warn(this, R.string.studio_toast_voiceover_too_short_discarded, android.widget.Toast.LENGTH_SHORT).show();
             return;
@@ -59024,7 +59027,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private com.fadcam.ui.faditor.model.AudioClip addVoiceTake(@NonNull com.fadcam.ui.faditor.audio.VoiceTake.Said said, boolean first) {
         com.fadcam.ui.faditor.model.AudioClip ac = new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(said.wav), said.ms);
         ac.setLabel(first ? getString(R.string.sound_start_label) : "Voiceover");
-        ac.setInPointMs(Math.min(said.inMs, said.ms - 1));
+        ac.setInPointMs(said.inMs);
         ac.setOffsetMs(said.offsetMs);
         project.getTimeline().addAudioClip(ac);
         showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once

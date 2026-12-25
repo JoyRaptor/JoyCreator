@@ -797,3 +797,22 @@ difference. In the real editor on the emulator by its own buttons: `StudioSheetU
 older `ClipLastFrames`, `CutShort`, `EditBracket`, `FrameZoom`, `Relink`, `SoundOnly`, `Speed` and `FilmstripStepsAside`. Not seen on a real phone.
 
 Left as they were, because changing them would be seen: with a locked crop shape the lower edge cannot be dragged and the far corner drifts.
+
+## 12-25 For the owner to decide: the old camera Home, or Capture alone
+The old Home (camera and screen) opens only while "The old camera screen" is ticked in Settings. Taken from the lists of 12-24 and 12-25 above
+and the code, not from a new side-by-side on a phone.
+| What the old Home still does | In Capture | If the old Home goes |
+|---|---|---|
+| Compass, sound meter, level and metal finder drawn into the film (its side sheet) | drawn when on, but no switch there; the classic settings page has one | the switch must get a home in Capture first (FR1-tools) |
+| Shows your own screen live inside the app (screen Home) | no | gone |
+| Twelve looks for its clock and recording counter, and its own logo | no | gone; the home-screen clock is another thing and stays |
+| Shows a recorder error's technical text to copy | plain words; the text is in the debug log | gone from the screen |
+| "Preview quick actions always visible" | not needed: the buttons are always there | gone |
+| Recording, two cameras, mute, sound on the film, long takes, torch lamp, webcam and hover controls | yes | nothing |
+
+**Goes at the same time:** about 18,000 lines. **Stays:** the side sheet itself, until the watch app is decided. **No recording is touched either way.**
+
+## Resume here (12-25, stopped for the owner's light pace)
+Next step: read the emulator runs of `claude/free1-engine` d70e8f851b (runs 51813278578, 51813285134, 51813292252, 51813300849), fix, rebase, and push
+as `claude/free1-engine-land-1` for the full suite. That branch has our file writer, painter, camera, screen and two-camera recorders and the screen
+recorder's service, the old ones one tick away; none has run on a phone or emulator yet. After it: `RecordingService`. Small, after that: our fonts on the home-screen clock.

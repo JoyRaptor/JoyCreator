@@ -380,6 +380,10 @@ public final class CornerPinTransformHost implements TransformOverlayView.Host {
         onChanged.run();   // SPEC J — every write path ends in onChanged (coalesced)
     }
 
+    /** Every write of a drag goes straight into the object. */
+    @Override
+    public boolean keepsCutShort() { return true; }
+
     @Override
     public void commitGesture(@NonNull String what) {
         // SPEC K — flips skip the bake entirely: a flip leaves canonical state (mirror

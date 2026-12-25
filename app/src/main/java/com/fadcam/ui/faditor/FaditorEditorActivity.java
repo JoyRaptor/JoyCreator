@@ -2514,9 +2514,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             cc.joycreator.textlab.LookQuiet.hold(cc.joycreator.textlab.LookQuiet.FINGER, true);
             pokeRestFrame();   // STU-7 §K.3: a finger down takes the frame at rest away
         }
+        boolean outer = inTouch;
+        inTouch = true;
         try {
             return dispatchEditorTouchEvent(ev);
         } finally {
+            inTouch = outer;
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 editorTouchDown = false;
                 cc.joycreator.textlab.LookQuiet.hold(cc.joycreator.textlab.LookQuiet.FINGER, false);
@@ -2526,6 +2529,23 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 releaseHeldBaselineRefresh();
             }
         }
+    }
+
+    /** A touch is being handed to the views this moment. */
+    private boolean inTouch;
+
+    /**
+     * Something else is about to change the film while a finger may still be dragging (the other hand is on Undo, the
+     * bin, Split or Copy; the screen is being left): what it was doing ends here, as a step of its own, and that finger
+     * does nothing more until it lifts.
+     */
+    private void finishHeldTouch() {
+        if (editorTimeline != null) editorTimeline.cutTouchShort();
+        if (!editorTouchDown || inTouch) return;    // inside a touch, that touch is the one that asked
+        long now = android.os.SystemClock.uptimeMillis();
+        MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
+        dispatchTouchEvent(cancel);
+        cancel.recycle();
     }
 
     private void releaseHeldBaselineRefresh() {
@@ -19608,7 +19628,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Perform undo: reverts the last edit action and refreshes all relevant UI.
      */
     private void performUndo() {
-        if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
+        finishHeldTouch();   // a trim still held is its own step, finished first
         if (angleStrip != null && angleStrip.takeBack()) return;   // a cut made while playing, not in the film yet
         settleOpenDrawers();
         if (!undoManager.canUndo()) { resumeOpenDrawers(); return; }
@@ -19655,7 +19675,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Perform redo: re-applies a previously undone edit action and refreshes UI.
      */
     private void performRedo() {
-        if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
+        finishHeldTouch();   // a trim still held is its own step, finished first
         settleOpenDrawers();
         if (!undoManager.canRedo()) { resumeOpenDrawers(); return; }
         stopTransportForHistoryStep();
@@ -20023,7 +20043,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void jumpUndoRedoBy(int steps, boolean isRedo) {
         if (steps <= 0) return;
-        if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
+        finishHeldTouch();   // a trim still held is its own step, finished first
         settleOpenDrawers();
         stopTransportForHistoryStep();
         final String titleWas = textSaid(textSession);
@@ -60264,7 +60284,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Split the selected segment at the current playhead position.
      */
     private void splitAtPlayhead() {
-        if (editorTimeline != null) editorTimeline.cutTouchShort();   // an end still held is its own step, finished first
+        finishHeldTouch();   // an end still held is its own step, finished first
         try {
             // Check if an audio clip is selected — split that
             int audioIdx = editorTimeline.getSelectedAudioIndex();
@@ -60559,7 +60579,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Delete the currently selected segment (cannot delete the last remaining segment).
      */
     private void deleteSelectedSegment() {
-        if (editorTimeline != null) editorTimeline.cutTouchShort();   // an end still held is its own step, finished first
+        finishHeldTouch();   // an end still held is its own step, finished first
         try {
             // If a transition is selected (blue), the trash icon removes the TRANSITION, not the clip —
             // users intuitively hit trash to remove a selected transition and must not lose their clip.
@@ -61245,7 +61265,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void duplicateSelectedSegment() {
-        if (editorTimeline != null) editorTimeline.cutTouchShort();   // an end still held is its own step, finished first
+        finishHeldTouch();   // an end still held is its own step, finished first
         // An OBJECT selection wins over the master-track segment: if the user has just tapped a
         // text or sprite, "duplicate" can only sensibly mean that one, and duplicating a whole
         // clip underneath them instead would be a startling amount of undo to reach for.

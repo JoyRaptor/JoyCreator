@@ -5,6 +5,11 @@
     <!-- Small words on a card in Studio's preview, and what they do, for the mouse and the screen reader. -->
     <string name="card_way_in">Style, picture, font</string>
     <string name="card_way_in_tip">Pick a style, picture or font for this card from my online library</string>
+    <!-- The drawer of a card that lies on top of the video. -->
+    <string name="card_tab">Card</string>
+    <string name="card_words">Change its words</string>
+    <string name="card_words_tip">Open this card\'s page to change its words, colours and movement</string>
+    <string name="card_changed">Card changed</string>
     <string name="online_library_about">Give the address of a web folder of your own, then pick styles, pictures and fonts from it for your cards. What you pick is copied into this project, so it works without internet.\n\nThis is for full-screen cards. A card on top of the video can\'t be changed once it is added.</string>
     <string name="online_library_only_down">Joy Creator only downloads from it. Nothing of yours is sent there.</string>
     <string name="online_library_address">Web address</string>
@@ -15,7 +20,7 @@
     <string name="online_library_how">1. Put your files in one folder on your website: styles (.css), still pictures (.png .jpg .webp .gif .svg) and fonts (.ttf .otf .woff .woff2).\n\n2. In the same folder, put a text file named joy-library.txt with one file name on each line. You can add a nicer name after an equals sign:\n\nwarm-paper.css = Warm paper\npictures/cat.png = Sleepy cat\nBrush.ttf\n\n3. Type the folder\'s web address above and tap Open.\n\nIf a name has letters like é or 猫, save the text file as UTF-8.</string>
     <!-- %1$s is a website: example.com -->
     <string name="online_library_opening">Opening %1$s…</string>
-    <string name="online_library_from">From %1$s. What you pick goes into this full-screen card and is copied into this project.</string>
+    <string name="online_library_from">From %1$s. What you pick goes into this card and is copied into this project.</string>
     <string name="online_library_getting">Getting %1$s…</string>
     <string name="online_library_styles">Styles</string>
     <string name="online_library_pictures">Pictures</string>

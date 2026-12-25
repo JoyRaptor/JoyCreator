@@ -158,12 +158,13 @@ def main():
     m.alive("films and space")
 
 
-sys.stdout.reconfigure(encoding="utf-8")
-try:
-    main()
-except Exception as e:      # a fault in the walk is not a fault in the app: say which it is
-    import traceback
-    traceback.print_exc()
-    say("FAIL", "the walk itself stopped: %r" % e)
-    shot("walk_stopped")
-j.finish()
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        main()
+    except Exception as e:      # a fault in the walk is not a fault in the app: say which it is
+        import traceback
+        traceback.print_exc()
+        say("FAIL", "the walk itself stopped: %r" % e)
+        shot("walk_stopped")
+    j.finish()

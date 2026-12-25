@@ -364,10 +364,14 @@ public class SlideRenderActivity extends Activity {
                 } catch (Throwable t) {
                     // Renderer gone/unattached — the delayed advance still runs.
                 }
-                handler.postDelayed(advance, 250);
+                // The very first picture of a page takes longer to paint: hurried, the film began with an empty frame.
+                handler.postDelayed(advance, mine == 0 ? 3000 : 250);
             });
         });
     }
+
+    /** Time spent drawing on the screen's thread, and packing beside it. */
+    private long drawingMs, packingMs;
 
     private void captureCurrentFrameAndAdvance() {
         if (webView == null || finishedReported) return;
@@ -378,7 +382,9 @@ public class SlideRenderActivity extends Activity {
             bmp = free != null ? free : Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             bmp.eraseColor(Color.TRANSPARENT);
             Canvas canvas = new Canvas(bmp);
+            long from = android.os.SystemClock.uptimeMillis();
             webView.draw(canvas);
+            drawingMs += android.os.SystemClock.uptimeMillis() - from;
         } catch (Throwable t) {
             FLog.e(TAG, "Frame capture failed at " + frame, t);
             failAndFinish("Frame capture failed: " + t.getMessage());
@@ -388,6 +394,7 @@ public class SlideRenderActivity extends Activity {
         saver.execute(() -> {
             File out = new File(outDir, String.format(java.util.Locale.US, "frame%04d.png", frame));
             String wrong = null;
+            final long from = android.os.SystemClock.uptimeMillis();
             try (FileOutputStream fos = new FileOutputStream(out)) {
                 if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, fos)) wrong = "not packed";
             } catch (Throwable t) {
@@ -395,7 +402,11 @@ public class SlideRenderActivity extends Activity {
                 wrong = String.valueOf(t.getMessage());
             }
             final String failed = wrong;
-            handler.post(() -> frameSaved(bmp, failed));
+            final long took = android.os.SystemClock.uptimeMillis() - from;
+            handler.post(() -> {
+                packingMs += took;
+                frameSaved(bmp, failed);
+            });
         });
         turns.drew();
         captureNextFrame();
@@ -416,7 +427,7 @@ public class SlideRenderActivity extends Activity {
     private void successAndFinish() {
         if (finishedReported) return;
         finishedReported = true;
-        FLog.i(TAG, "Captured " + frameCount + " frames to " + outDir);
+        FLog.i(TAG, "Captured " + frameCount + " frames to " + outDir + ", drawing " + drawingMs + " ms, packing " + packingMs + " ms");
         if (page != null) SlideWeb.drewWithout(page, web.without());
         String encodePath = getIntent().getStringExtra(EXTRA_ENCODE_MP4);
         if (encodePath != null && !encodePath.isEmpty()) {

@@ -18876,27 +18876,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         JoyToast.makeText(this, getString(R.string.studio_export_preparing_slides,
                 pendingSlides.size() + pendingOverlaySlides.size()), Toast.LENGTH_SHORT).show();
         lastExportWasAudioOnly = audioOnly;
+        drawCardsForFilm(slideProjectDir, com.fadcam.ui.faditor.slides.SlideRenderer.cardsForFilm(
+                project.getTimeline(), pendingSlides, pendingOverlaySlides), audioOnly || stems, queued, checkThenMakeIt);
+    }
+
+    /** Draws the cards, then makes the film. A card that can't be drawn is never left out unsaid: the person chooses. */
+    private void drawCardsForFilm(java.io.File folder, com.fadcam.ui.faditor.slides.FilmCards cards,
+                                  boolean soundOnly, boolean queued, Runnable makeIt) {
         exportStartedLocallyAtMs = System.currentTimeMillis();
-        final java.io.File pd = slideProjectDir;
-        final java.util.List<Clip> pending = pendingSlides;
-        final java.util.List<com.fadcam.ui.faditor.model.TextOverlayItem> pendingOv =
-                pendingOverlaySlides;
         slideRenderExecutor().execute(() -> {
-            String clipErr = com.fadcam.ui.faditor.slides.SlideRenderer
-                    .renderAll(this, pd, pending);
-            final String err = clipErr != null ? clipErr
-                    : com.fadcam.ui.faditor.slides.SlideRenderer
-                            .renderAllOverlays(this, pd, pendingOv);
+            final com.fadcam.ui.faditor.slides.FilmCards left =
+                    com.fadcam.ui.faditor.slides.SlideRenderer.drawForFilm(this, folder, cards);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (err != null) {
-                    exportStartedLocallyAtMs = 0;
-                    if (!queued) hideExportProgress();
-                    JoyToast.error(this, getString(R.string.studio_fmt_could_not_render_slide_1, err), Toast.LENGTH_LONG).show();
+                resolvableCache.clear();
+                if (!slideWeb.notDrawn(left, soundOnly,
+                        () -> exportGoesOn(queued, () -> drawCardsForFilm(folder, left, soundOnly, queued, makeIt)),
+                        () -> exportGoesOn(queued, makeIt), () -> seekMarkerPosition(left.backToMs()))) {
+                    makeIt.run();
                     return;
                 }
-                resolvableCache.clear();
-                checkThenMakeIt.run();
+                exportStartedLocallyAtMs = 0;
+                if (!queued) hideExportProgress();
             });
         });
     }

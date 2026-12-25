@@ -17,6 +17,7 @@ key lane lanechain live-flow-gl mask matte mesh motion motionflow motioncard mot
 rotation scalesnap sequence sidecars specj-suite stereo speck specq specr spect splitcopy sheetcopies sheet-library sprite spritelab-audit spritescrub spritesplit textstyle
 transvol timemap footagespans motionlayer titlestyle undo visfollow snap previewclock studiopath pathplan workloss diskstamp vislab-home heroclips lobbyidle looks-home recording-room dualstream capture-trigger app-names dual-files english-lint plain-errors undo-lint undosteps copy-lint deadstate-lint orphan-lint persist-lint stub-lint marks spriteglpose finegesture captionhide itemlabel addimage rowrefresh drawerkit sharedstart vis-keyknobs chatplace vislabplace pictureshift studioback livesteps paintroundtrip updates labs-audit textlabroom drawnspan shareinprogress nofilmcanvas lobbyresize audiorows leadfiller trimtap soundcenter soundscrub textfxroute transcripthome playerhandback transparams trimbracket glslascii transdirection spritelab-post markerclock sheetreload paneswipe videosheet pipfade widetools drawertoggle doubletapdrawer doubletapclock assetpins slidermagnets audiorecut cleanalign pipsound exportdeath transtotal pipkeytwice spritelab-web knobfollow visknobfollow landingseam surround stems audiofxcards tabpreview exportinplace remotelogin remotepage remotering"
 STUDIO_SUITES="$STUDIO_SUITES playheadcatch" # W1-P013 (own line so the list above merges cleanly)
+STUDIO_SUITES="$STUDIO_SUITES testlists" # every test script is on a list GitHub runs (own line)
 STUDIO_SUITES="$STUDIO_SUITES timemove playheadclock splitpoint" # P011 move-in-time (TimeMoveControllerTest; had no runner entry since 12-03)
 STUDIO_SUITES="$STUDIO_SUITES presetblob" # P017 saved looks (own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES lookpictures samepicture" # W1-P086, DR4-b (own line so the list above merges cleanly)
@@ -126,7 +127,6 @@ STUDIO_SUITES="$STUDIO_SUITES scanread" # FREE-1: our scanner: every kind of cod
 STUDIO_SUITES="$STUDIO_SUITES filmrule" # FREE-1: whether a recorder has the camera, asked by the scanner and the torch (own line)
 STUDIO_SUITES="$STUDIO_SUITES safefetch" # P120: the one web fetcher: never home, limits, redirects, one try (SafeFetchTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES onlinelibrary" # P121: My online library, from the address to the card, and what it asks of a website (own line)
-STUDIO_SUITES="$STUDIO_SUITES testlists" # every test script is on a list GitHub runs (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

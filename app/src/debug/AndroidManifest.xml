@@ -310,6 +310,12 @@
             android:name="com.fadcam.fadrec.ui.TransparentPermissionActivity"
             android:exported="true"
             tools:replace="android:exported" />
+        <!-- P120: an empty window the device tests lay a web page out in; only the app itself can open it -->
+        <activity
+            android:name="cc.joycreator.webpage.WebPageStage"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Light.NoTitleBar" />
         <!-- Doors only scripts use (closed in every release, 12-23: any app on the phone could open them there).
              The emulator scripts and phone-queue entries open the title screen, its check bench, the waveform and
              web-card benches, and apply edits headless (tools/cloud/emulator/scripts/apply_edits_adb.sh). A new one

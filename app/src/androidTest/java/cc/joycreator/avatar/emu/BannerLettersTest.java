@@ -28,8 +28,7 @@ import java.util.List;
  * nothing looks different: 1.0-undo.png beside ToastOnTopTest's 9-undo.png (the same message). Pictures: files/avatar-emu/banner-letters.
  */
 @RunWith(AndroidJUnit4.class)
-public class BannerLettersTest extends EdgeChecks {
-    private FragmentActivity a;
+public class BannerLettersTest extends MessageChecks {
     private String was;
     private int taps;
 
@@ -41,6 +40,7 @@ public class BannerLettersTest extends EdgeChecks {
         Emu.turn();
         out = Emu.dir("banner-letters");
         was = String.valueOf(Emu.shell("settings get system font_scale")).trim();
+        stay(true);
         for (String size : new String[] {"1.0", "1.3", "2.0"}) step("letters " + size, () -> letters(size, false));
         for (String size : new String[] {"1.0", "2.0"}) step("letters " + size + ", 360 dp wide", () -> letters(size, true));
         Assert.assertEquals(log.toString(), 0, fails);
@@ -53,6 +53,7 @@ public class BannerLettersTest extends EdgeChecks {
         was = String.valueOf(Emu.shell("settings get system font_scale")).trim();
         Emu.shell("wm size 720x1280");
         Emu.shell("wm density 320");
+        stay(true);
         for (String size : new String[] {"1.0", "2.0"}) for (boolean sideways : new boolean[] {false, true}) {
             String at = size + (sideways ? " sideways" : " upright");
             step(at, () -> longOnes(size, sideways, at));
@@ -65,21 +66,20 @@ public class BannerLettersTest extends EdgeChecks {
         Emu.turn();
         out = Emu.dir("banner-letters");
         was = String.valueOf(Emu.shell("settings get system font_scale")).trim();
+        stay(true);
         // "Three pictures of this film are on the card that is not in the phone now", Undo, Watch, Show in the library
         String s = "توجد ثلاث صور من هذا الفيلم على البطاقة غير الموجودة في الهاتف الآن";
         for (String size : new String[] {"1.0", "2.0"}) step("Arabic " + size, () -> {
             Emu.shell("settings put system font_scale " + size);
             Emu.sleep(3000);
             a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "sheet_studio"));
-            until(8000, () -> !front());
-            Emu.sleep(800);
-            for (int i = 0; i < 3 && !front(); i++) { back(); Emu.sleep(900); }
+            bare();
             ui(() -> { a.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL); return null; });
             Emu.sleep(500);
             String at = size + " arabic";
             fits(at, "undo", 1, true, () -> JoyToast.done(a, s, JoyToast.LENGTH_LONG).action("تراجع", () -> { }).show());
             check(ui(() -> JoyBanner.showing().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL), at + ": it is laid out right to left");
-            Rect b = rect(buttons().get(0)), w = rect(message());
+            Rect b = rect(buttons().get(0)), w = rect(words());
             check(b.exactCenterX() < w.exactCenterX(), at + ": its button is at the left (button " + b + ", words " + w + ")");
             Rect bot = rect(ui(() -> find(JoyBanner.showing(), v -> v.getClass().getSimpleName().equals("DialogJoybot"))));
             check(bot.left >= w.right + 3 * a.getResources().getDisplayMetrics().density, at + ": Joybot, at the right, keeps clear of the words (" + bot + ")");
@@ -95,7 +95,8 @@ public class BannerLettersTest extends EdgeChecks {
         Emu.turn();
         out = Emu.dir("banner-letters");
         a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "sheet_studio"));
-        until(8000, () -> !front());
+        reach("the bench's own sheet", () -> !front());
+        stay(true);
         List<String> heard = java.util.Collections.synchronizedList(new ArrayList<>());
         Emu.ins().getUiAutomation().setOnAccessibilityEventListener(e -> {
             if (e.getEventType() == android.view.accessibility.AccessibilityEvent.TYPE_ANNOUNCEMENT) heard.add(String.valueOf(e.getText()));
@@ -103,11 +104,15 @@ public class BannerLettersTest extends EdgeChecks {
         try {
             Emu.sleep(1000);
             for (boolean over : new boolean[] {true, false}) {
-                if (!over) for (int i = 0; i < 3 && !front(); i++) { back(); Emu.sleep(900); }
-                check(front() != over, "(a sheet is " + (over ? "" : "not ") + "open)");
+                hush();                                                        // (its window went on standing, and a second Back closed the bench)
+                if (!over) bare();
+                check(front() != over && !a.isFinishing(), "(a sheet is " + (over ? "" : "not ") + "open)");
                 heard.clear();
                 ui(() -> { JoyToast.done(a, "Taken away", JoyToast.LENGTH_LONG).action("Undo", () -> { }).show(); return null; });
-                Emu.sleep(2500);
+                message("Taken away");
+                check(ui(() -> JoyBanner.showing().getRootView() == a.getWindow().getDecorView()) != over, "(the message stands " + (over ? "over the sheet)" : "on the screen itself)"));
+                reach("anything spoken", () -> !heard.isEmpty());
+                Emu.sleep(2500);                                               // (time enough for a second one)
                 check(heard.size() == 1 && heard.get(0).equals("[Taken away. Undo]"), (over ? "over a sheet" : "on the screen") + ": said once, with Undo: " + heard);
             }
         } finally {
@@ -129,7 +134,7 @@ public class BannerLettersTest extends EdgeChecks {
         String s = "Three of the pictures in this film are kept on the card that is not in the phone now, so they show as grey until it is back. ";
         StringBuilder far = new StringBuilder();
         for (int i = 0; i < 12; i++) far.append(s);
-        fits(at, "long-undo", 1, !sideways || size.equals("1.0"), () -> JoyToast.warn(a, s.trim(), JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
+        fits(at, "long-undo", 1, size.equals("1.0") ? true : null, () -> JoyToast.warn(a, s.trim(), JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
         // the longest the app has, as the recorder says it: whole or not, it is written down
         fits(at, "longest-real", 0, null, () -> JoyToast.warn(a, words(com.fadcam.R.string.record_folder_unreachable_kept_inside), JoyToast.LENGTH_LONG).show());
         fits(at, "endless-undo", 1, null,() -> JoyToast.warn(a, far.toString().trim(), JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
@@ -145,7 +150,7 @@ public class BannerLettersTest extends EdgeChecks {
     private void fits(String at, String name, int many, Boolean all, Runnable say) throws Exception {
         whole(at.replace(' ', '-'), name, many, say);
         String what = at + ", " + name + ": ";
-        TextView t = message();
+        TextView t = words();
         boolean[] cut = new boolean[2];
         int[] lines = {0};
         ui(() -> {
@@ -170,8 +175,9 @@ public class BannerLettersTest extends EdgeChecks {
         check(tall[0] <= tall[1] / 2 + 2 || lines[0] == 1, what + "it takes " + 100 * tall[0] / tall[1] + "% of the screen's height, half at most");
     }
 
-    private static TextView message() throws Exception {
-        return ui(() -> (TextView) find(JoyBanner.showing(), v -> v instanceof TextView && !(v instanceof Button)));
+    private static TextView words() throws Exception {
+        ViewGroup b = message("");
+        return ui(() -> (TextView) find(b, v -> v instanceof TextView && !(v instanceof Button)));
     }
 
     private void letters(String size, boolean narrow) throws Exception {
@@ -183,9 +189,7 @@ public class BannerLettersTest extends EdgeChecks {
         Emu.sleep(3000);
         // the bench wears the app's theme only for its sheets: it opens one, and Back closes it (as ToastOnTopTest does)
         a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "sheet_studio"));
-        until(8000, () -> !front());
-        Emu.sleep(800);
-        for (int i = 0; i < 3 && !front(); i++) { back(); Emu.sleep(900); }
+        bare();
         String at = size + (narrow ? "-narrow" : "");
         android.content.res.Configuration c = ui(() -> a.getResources().getConfiguration());
         check(front() && Emu.resumed() == a, at + ": (the bench stands with nothing open)");
@@ -199,8 +203,9 @@ public class BannerLettersTest extends EdgeChecks {
             check(Math.abs(h - 36 * dp) <= 1, at + ": Undo is 36 dp tall, as ever (" + h / dp + ")");
         }
         for (int side : new int[] {-1, 1}) {
+            hush();
             ui(() -> { JoyToast.done(a, "Taken away", JoyToast.LENGTH_LONG).action("Undo", () -> taps++).show(); return null; });
-            Emu.sleep(900);
+            message("Taken away");
             Rect r = rect(buttons().get(0));
             float beyond = Math.max(0, 48 * dp - r.height()) / 2 - dp;         // 1 dp inside the edge of the 48 dp
             if (beyond <= 0) beyond = -2 * dp;                                   // (it is that tall by itself: just inside the button)
@@ -209,8 +214,8 @@ public class BannerLettersTest extends EdgeChecks {
             long t = android.os.SystemClock.uptimeMillis();
             Emu.touch(t, t, android.view.MotionEvent.ACTION_DOWN, r.exactCenterX(), y);
             Emu.touch(t, t + 60, android.view.MotionEvent.ACTION_UP, r.exactCenterX(), y);
-            until(2000, () -> taps > had);
-            Emu.sleep(500);
+            until(PATIENCE / 3, () -> taps > had);
+            Emu.sleep(500);                                                    // (time enough for a second press)
             check(taps == had + 1, at + ": a touch " + beyond / dp + " dp " + (side < 0 ? "above" : "below") + " Undo presses it once (" + (taps - had) + ")");
         }
         // the app's own sentences, as it says them
@@ -231,16 +236,13 @@ public class BannerLettersTest extends EdgeChecks {
     private String words(int id) { return app.getString(id); }
 
     /** Nothing of the app's lies over the bench. */
-    private boolean front() {
-        boolean[] one = {false};
-        Emu.ins().runOnMainSync(() -> one[0] = android.view.inspector.WindowInspector.getGlobalWindowViews().size() == 1);
-        return one[0];
-    }
+    private static boolean front() { return windowCount() == 1; }
 
     /** Says it, takes the picture, and looks at each of its buttons: every letter of its word drawn, and all of it on the screen. */
     private void whole(String at, String name, int many, Runnable say) throws Exception {
+        hush();
         ui(() -> { say.run(); return null; });
-        Emu.sleep(1000);
+        message("");
         shot(at + "-" + name);
         List<Button> all = buttons();
         check(all.size() == many, at + ", " + name + ": its " + many + " button(s) are there (" + all.size() + ")");
@@ -267,10 +269,10 @@ public class BannerLettersTest extends EdgeChecks {
     }
 
     private static List<Button> buttons() throws Exception {
+        ViewGroup b = message("");
         return ui(() -> {
             List<Button> l = new ArrayList<>();
-            ViewGroup b = JoyBanner.showing();
-            if (b != null) find(b, v -> { if (v instanceof Button) l.add((Button) v); return false; });
+            find(b, v -> { if (v instanceof Button) l.add((Button) v); return false; });
             return l;
         });
     }

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 297 points**
+**Total open: 294 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 77 |
+| FadCam freedom | 74 |
 | Library/files/safety | 12 |
 | App-wide UI | 15 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **297** |
+| **Total** | **294** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 129.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 126.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -200,7 +200,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (77)
+## FadCam freedom (74)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -214,7 +214,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-d7 | Detect: Export: old and new output compared | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-classic | The classic Records, players, Trash and Gallery, and the file jobs under them (24,900 lines). The Library and our player do their work; left: move the file jobs over, then take the screens out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-pages | Settings pages: all are ours since 12-24 but films and space, which waits for the owner's pick of three designs. Then the kept "old pages" (12,700 lines) go **after the owner's yes** | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-index | The film index: which files are takes, and as what (`FastFileScanner`, `VideoIndexRepository`, `RecordingStoragePaths` and their database, 1,900 FadCam lines). Ours is written and held against a record of what the old one finds; its tests are running | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-tools | Small tools: torch, QR scanner, the sensors, place, noise and weather that write on a film, the tool grid (4,500 lines) | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-widgets | The home-screen clock, the shortcuts that film or photograph at once, the photo door (1,300 lines) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-viewer | The picture viewer the classic lists, Detect and the Library open (490 lines) | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
@@ -1221,3 +1220,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 FadCam freedom +9: FR1-rest split into honest rows (it stood at 8 for 33,000 FadCam lines): settings store 2 (done the same night: ours, every key and value as before), index 3, tools 3, widgets 2, viewer 1, watch 2, studio 3, bits 3. No new work: it was there and not counted. The hover button's old parts (1,240 lines) stay with CAP-OVL. FadCam's share 18.6% (131,700 of 708,000 lines)
 - 2026-12-24 voice-over used hard in Studio: eleven faults found and fixed on the spot, eight of ten cases red on the old code (a take lost when the app is killed or the phone fills up, the film's sound recorded into the voice, Stop hanging for a second, the next take lying on the last). One new row for the real phone, VOICE-1: +1
 - 2026-12-25 VOX-3d closed on the Note 9 (1505): a 7-minute clean-up says "about 2 min" and took 2:02, the time left at most 2 s out (60 before): -1. Old recordings and awkward voices pass there too (1502). AUD-live2 stays 2: the 15 minutes are as late as before (1504)
+- 2026-12-25 FR1-index -3: the film index is ours. A folder out of reach no longer empties the list, thousands of films gone at once no longer close the app, and front or back is known by the name when the folder does not say. 4 index tests and 26 recorder tests on the emulator; not on a real phone. FadCam's share 18.0% (126,700 of 704,100 lines)

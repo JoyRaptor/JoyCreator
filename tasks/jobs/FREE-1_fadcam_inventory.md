@@ -18,12 +18,12 @@
 
 ## What is left, block by block (12-24)
 `python tools/fadcam_share.py` counts it (FREE-1's own way since 10-28: lines of ours that git still finds in the fork's last commit). Today
-131,658 of 707,978 lines, 18.6% on 12-25 (10-28: 160,576 of 436,804). `--files "Camera Home"` names the files of a block.
+126,679 of 704,090 lines, 18.0% on 12-25 (10-28: 160,576 of 436,804). `--files "Camera Home"` names the files of a block.
 
 | Block | FadCam lines | Row | What ends it |
 |---|---|---|---|
 | Players and classic screens | 24,175 | FR1-classic | the file jobs under them move over; the screens go after the owner's yes |
-| The rest | 21,016 | FR1-index, -tools, -widgets, -viewer, -bits; CAP-OVL | one row each since 12-25 (POINTS); the settings store is ours; 1,240 lines are the hover button's old parts and wait for the Fan |
+| The rest | 17,688 | FR1-tools, -widgets, -viewer, -bits; CAP-OVL | one row each since 12-25 (POINTS); the settings store and the film index are ours; 1,240 lines are the hover button's old parts and wait for the Fan |
 | Recording engine | 20,635 | FR1-engine | rebuilt part by part behind the take tests, the old one selectable until ours has run on real phones |
 | Camera Home | 20,085 | FR1-home | nothing in Capture leans on it any more; it goes after the owner's yes |
 | Screen drawing | 14,410 | FLD-f | designed, waits for its build order |
@@ -542,3 +542,22 @@ answers. Two mistakes put in on purpose (one default, one key) were both named, 
 **Not done:** the same on a real phone's own settings file. `Constants.java` stays: most of it is names people's phones hold, and shuffling them would
 only please the count.
 **Also gone:** 20 files, 4 layouts, 18 names and the FadSec Lab launcher icon, which nothing opened (3,265 lines).
+
+## 12-25 The film index is ours
+Which files are takes, and as what, is asked by the lobby, the Library, the classic lists, Fleet and "is there room". Three FadCam classes answered
+(`FastFileScanner`, `VideoIndexRepository`, `RecordingStoragePaths`); now `cc.joycreator.takes.TakeKind` says what a file is by its folder and
+name, `TakeFinder` looks in the places, and the repository keeps the list. The saved list on a phone is used as it is.
+
+| What FadCam's did | Clumsy about it | Ours |
+|---|---|---|
+| Kept a list, so the screens open at once | - | The same list, the same speed |
+| Looked in every place anew and dropped what it did not see | A folder out of reach for a moment (card out, permission lost) emptied the list of its films | A place that cannot be read keeps its films in the list |
+| Removed what was gone | 2,300 films gone at once closed the app on Android 11 | 500 at a time |
+| Knew front, back, both and screen by the folder | A film lying elsewhere was "other", though its name says which | Folder first, then the name |
+| Read a chosen folder | A "FadCam" folder in it hid the films lying beside it | Both are listed |
+
+**Proof:** `FilmIndexTest` ran on the old index first: a folder tree of odd names written down, file by file (`androidTest/assets/film_index.txt`), and
+its two faults above failed there (run 51729454950, 3 of 4). On ours 4 of 4 with the record, screen, lean-Home and settings-file tests (run
+51731486841), and all 26 recorder tests that check a take's place, trouble and rescue (run 51731562291). 189 lines of the record were changed
+on purpose, all of them the last two rows of the table.
+**Not done:** a real phone with a real folder on a card.

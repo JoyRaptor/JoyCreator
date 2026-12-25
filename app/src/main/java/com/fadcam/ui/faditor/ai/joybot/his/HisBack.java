@@ -11,6 +11,8 @@ import com.fadcam.ui.faditor.ai.AIChatState;
 import com.fadcam.ui.faditor.ai.joybot.ChatMarks;
 import com.fadcam.ui.faditor.ai.joybot.JoybotStorage;
 import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.ai.joybot.MarkBook;
+import com.fadcam.ui.faditor.markers.MarkerWorkspace;
 import com.fadcam.ui.faditor.project.BookmarkStore;
 
 import org.json.JSONObject;
@@ -86,13 +88,30 @@ public final class HisBack {
             String label = UndoWords.whose(r.entry.parts) + ", taken back";
             List<Long> old = BookmarkStore.load(dir), marks = ProjectDelta.marks(r.plan.project);
             boolean moved = marks != null && !marks.equals(old), live = JoybotStorage.isLive(projectId);
+            // Names, colours and regions, when the project has them; markers that come or go by time alone fit in.
+            MarkerWorkspace.State pagesOld = MarkBook.kept(dir) ? MarkBook.load(dir) : null;
+            MarkerWorkspace.State pages = pagesOld == null ? null : ProjectDelta.state(r.plan.project, pagesOld);
+            if (pages != null) {
+                List<Long> times = MarkBook.times(pages);
+                if (moved) {
+                    for (long t : old) if (!marks.contains(t)) times.remove((Long) t);
+                    for (long t : marks) if (!old.contains(t) && !times.contains(t)) times.add(t);
+                    java.util.Collections.sort(times);
+                    MarkBook.fit(pages, times);
+                }
+                next.setBookmarksMs(times);
+                moved = false;
+                if (live && !MarkBook.save(dir, pages)) return false;
+            }
             // The open Studio reads its markers from beside the file as it takes the change in (StudioActions does the same).
             if (moved && live) BookmarkStore.save(dir, marks);
             if (!st.saveAs(next, label, "")) {
                 if (moved && live) BookmarkStore.save(dir, old);
+                if (pages != null && live) MarkBook.save(dir, pagesOld);
                 return false;
             }
             if (moved && !live) BookmarkStore.save(dir, marks);
+            if (pages != null && !live) MarkBook.save(dir, pages);
             if (!live) {
                 AIChatState.pushTakenBack(projectId, label, before);
                 AIChatState.signalModified(projectId, label);
@@ -109,6 +128,9 @@ public final class HisBack {
     @Nullable
     private static JSONObject now(JoybotStorage st, String projectId) throws org.json.JSONException {
         FaditorProject p = st.load(projectId);
-        return p == null ? null : ProjectDelta.read(st.toJson(p), BookmarkStore.load(st.projectDir(projectId)));
+        if (p == null) return null;
+        File dir = st.projectDir(projectId);
+        JSONObject o = ProjectDelta.read(st.toJson(p), BookmarkStore.load(dir));
+        return MarkBook.kept(dir) ? ProjectDelta.with(o, MarkBook.load(dir)) : o;
     }
 }

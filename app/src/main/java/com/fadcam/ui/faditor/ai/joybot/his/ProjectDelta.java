@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.ai.joybot.his;
 
+import com.fadcam.ui.faditor.markers.MarkerWorkspace;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -29,6 +31,8 @@ public final class ProjectDelta {
 
     /** Where a snapshot carries the project's markers while it is compared (they live beside the project file). */
     public static final String MARKS = "~marks";
+    /** The same with their names and colours, the regions, and the one that loops: only while those are what changed (R-ST9). */
+    static final String PINS = "~pins", REGIONS = "~regions", LOOP = "~loop";
 
     /** Written by the app on its own (a slide drawn, a save stamped): never a change of anybody's. */
     private static final Set<String> OWN = new HashSet<>(Arrays.asList("lastModified", "schemaVersion", "createdAt",
@@ -155,7 +159,7 @@ public final class ProjectDelta {
     /** {@link #read} back to the saved shape. A blend whose clip is gone goes with it. */
     public static String write(JSONObject read) throws JSONException {
         JSONObject o = new JSONObject(read.toString());
-        o.remove(MARKS);
+        for (String k : new String[]{MARKS, PINS, REGIONS, LOOP}) o.remove(k);
         if (o.has(POOL)) {
             o.put("schemaVersion", Math.max(o.optInt("schemaVersion"), com.fadcam.ui.faditor.transcript.TranscriptPoolCodec.MIN_SCHEMA_VERSION));
         }
@@ -175,6 +179,41 @@ public final class ProjectDelta {
             t.put("transitions", kept);
         }
         return o.toString();
+    }
+
+    /** Puts the markers and regions into a project that was {@link #read}; by id, so that moving one is one change. */
+    static JSONObject with(JSONObject read, MarkerWorkspace.State s) throws JSONException {
+        java.util.TreeMap<String, JSONObject> pins = new java.util.TreeMap<>(), regions = new java.util.TreeMap<>();
+        for (MarkerWorkspace.Point p : s.points) pins.put(p.id, new JSONObject().put(ID, p.id).put("name", p.name).put("timeMs", p.timeMs).put("color", p.color));
+        for (MarkerWorkspace.Region r : s.regions) {
+            regions.put(r.id, new JSONObject().put(ID, r.id).put("name", r.name).put("inMs", r.inMs).put("outMs", r.outMs).put("color", r.color).put("export", r.exportEnabled));
+        }
+        return read.put(PINS, new JSONArray(pins.values())).put(REGIONS, new JSONArray(regions.values()))
+                .put(LOOP, s.loopEnabled && s.activeRegionId != null ? s.activeRegionId : "");
+    }
+
+    /** What {@link #with} put in, as it stands in {@code read} now; {@code now} is the project's own. Null: none in there. */
+    static MarkerWorkspace.State state(JSONObject read, MarkerWorkspace.State now) {
+        JSONArray pins = read.optJSONArray(PINS), regions = read.optJSONArray(REGIONS);
+        if (pins == null || regions == null) return null;
+        MarkerWorkspace.State s = now.copy();
+        s.points.clear();
+        s.regions.clear();
+        for (JSONObject o : byId(pins).values()) {
+            MarkerWorkspace.Point p = new MarkerWorkspace.Point(o.optString("name"), o.optLong("timeMs"), o.optInt("color"));
+            p.id = o.optString(ID);
+            s.points.add(p);
+        }
+        for (JSONObject o : byId(regions).values()) {
+            MarkerWorkspace.Region r = new MarkerWorkspace.Region(o.optString("name"), o.optLong("inMs"), o.optLong("outMs"), o.optInt("color"));
+            r.id = o.optString(ID);
+            r.exportEnabled = o.optBoolean("export");
+            s.regions.add(r);
+        }
+        String loop = read.optString(LOOP);
+        s.loopEnabled = !loop.isEmpty();
+        if (s.loopEnabled) s.activeRegionId = loop;
+        return s;
     }
 
     public static List<Long> marks(JSONObject read) {

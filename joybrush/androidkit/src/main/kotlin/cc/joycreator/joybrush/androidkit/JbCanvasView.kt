@@ -1439,11 +1439,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 is cc.joycreator.joybrush.androidkit.layers.MergeDownPlan.Result.Merge -> try {
                     if (!anyway) engine.mergeWouldChange(id, lower!!.id, frameBoard)?.let { why -> askBeforeChange(why, false) { mergeDown(id, animationBoardId, true) }; return@onGl }
                     // GOTO-d: the merged layer is plain paint; its words (if it kept any) are forgotten in the same step.
-                    val after = if (frameBoard != null) before else before.delete(id)!!.let { it.copy(activeId = lower!!.id) }.withText(lower!!.id, null)
+                    val after = if (frameBoard != null) before.withText(lower!!.id, null) else before.delete(id)!!.let { it.copy(activeId = lower!!.id) }.withText(lower!!.id, null)
                     val media = engine.mergeDownStep(id, lower!!.id, plan.way, plan.sheetOp, plan.flattenLower, before, after, frameBoard)
                     reportHistory(); publishLines()
                     post {
-                        if (frameBoard == null && stackEditSeq == asked) adopt(after)
+                        if ((frameBoard == null || after != before) && stackEditSeq == asked) adopt(after)
                         listOfNotNull(plan.said ?: if (frameBoard != null) "This frame of \"${upper.name}\" merged down; its other frames stay." else null, media)
                             .joinToString(" ").ifEmpty { null }?.let { onNotice?.invoke(it) }
                     }

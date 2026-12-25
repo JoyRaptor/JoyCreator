@@ -1445,6 +1445,20 @@ class GlPaintEngine(
 
     fun mergeDownStep(upperId: String, lowerId: String, way: MergeDownPlan.Way, sheetOp: String, flattenLower: Boolean,
                       before: LayerStack, after: LayerStack, frameBoardId: String? = null): String? {
+        val depth = undo.undoDepth
+        val said = mergeDownPaint(upperId, lowerId, way, sheetOp, flattenLower, before, after, frameBoardId)
+        // A frame merged into a text layer: its words go in the same Undo step, or the next word edit erases the paint.
+        if (frameBoardId != null && undo.undoDepth > depth && layers[lowerId]?.text != null) {
+            val now = stack(lowerId)
+            val made = undo.undoDepth
+            pushStackStep(now, now.withText(lowerId, null))
+            if (undo.undoDepth > made) undo.mergeNewest(2)
+        }
+        return said
+    }
+
+    private fun mergeDownPaint(upperId: String, lowerId: String, way: MergeDownPlan.Way, sheetOp: String, flattenLower: Boolean,
+                               before: LayerStack, after: LayerStack, frameBoardId: String?): String? {
         requireLocalPaint()
         settleLift()
         settleWatercolourFade()

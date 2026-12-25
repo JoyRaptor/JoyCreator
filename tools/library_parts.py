@@ -15,7 +15,8 @@ A = "{http://schemas.android.com/apk/res/android}"
 SRC = Path(__file__).resolve().parent.parent / "app" / "src"
 OURS = ("com.fadcam.", "cc.joycreator.")
 
-# (kind, name) -> which library brings it, and why it may stay
+# (kind, name) -> which library brings it, and why it may stay. Each reason was read in the library's own code or in the
+# merged manifest (12-25-2026, the versions of that day); where nobody has looked, it says "not read".
 ALLOWED = {
     ("provider", "androidx.core.content.FileProvider"):
         "our own entry: hands a file to the app a person picks in Share",
@@ -35,16 +36,16 @@ ALLOWED = {
     ("provider", "androidx.startup.InitializationProvider"):
         "starts the entries below when the app opens",
     ("startup", "androidx.emoji2.text.EmojiCompatInitializer"):
-        "newer emoji on older phones: asks the phone's own font service for the emoji font; nothing of the person's is in it",
+        "newer emoji on older phones: asks the font service that came with the phone for one fixed font name, nothing else; has no connection of its own",
     ("startup", "androidx.lifecycle.ProcessLifecycleInitializer"):
         "tells the app when it comes forward or goes away",
     ("startup", "androidx.profileinstaller.ProfileInstallerInitializer"):
         "speeds up the first starts; works on this phone only",
     ("startup", "okhttp3.internal.platform.PlatformInitializer"):
-        "OkHttp: remembers the app so it can read its own list of web endings; opens no connection",
-    ("uses-library", "androidx.camera.extensions.impl"): "CameraX: the phone maker's camera extras, if there are any",
-    ("uses-library", "androidx.window.extensions"): "folding phones: where the fold is",
-    ("uses-library", "androidx.window.sidecar"): "folding phones: where the fold is, on older ones",
+        "OkHttp: only remembers the app for later; opens no connection at the start",
+    ("uses-library", "androidx.camera.extensions.impl"): "CameraX: the phone maker's own camera extras, if there are any; the maker's code is not read",
+    ("uses-library", "androidx.window.extensions"): "folding phones: where the fold is; the phone's own code, not read",
+    ("uses-library", "androidx.window.sidecar"): "the same on older ones; the phone's own code, not read",
 }
 # Permissions a library adds. Those our own manifests ask for are read from there.
 PERMISSIONS = {

@@ -27,7 +27,9 @@ on:
 
 concurrency:
   group: studio-tests-${{ github.ref }}
-  cancel-in-progress: true
+  # 12-25: on joy-creator a run that has started is left to finish (landings every 15 minutes cancelled every one of them);
+  # of those that still wait, only the newest runs. On a branch a newer push replaces the run.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/joy-creator' }}
 
 permissions:
   contents: read

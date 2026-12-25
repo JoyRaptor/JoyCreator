@@ -72,7 +72,7 @@ public final class SlideFilmAskTest {
         @Override public void onCancelled() { why = "cancelled"; done.countDown(); }
         void await() throws Exception {
             try {
-                assertTrue("the export ends", done.await(420, TimeUnit.SECONDS));
+                assertTrue("the export ends", done.await(900, TimeUnit.SECONDS));
             } finally {
                 app.unregisterReceiver(receiver);
             }

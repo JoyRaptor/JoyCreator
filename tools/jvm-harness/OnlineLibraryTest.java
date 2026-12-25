@@ -56,6 +56,7 @@ public final class OnlineLibraryTest {
 
     public static void main(String[] a) throws Exception {
         address();
+        twins();
         list();
         styles();
         pictures();
@@ -97,6 +98,35 @@ public final class OnlineLibraryTest {
         trouble("nothing typed", LibraryTrouble.Kind.BAD_ADDRESS, () -> LibraryAddress.read("  "));
         trouble("a name and password in it", LibraryTrouble.Kind.HAS_PASSWORD, () -> LibraryAddress.read("https://me:pw@example.com/"));
         check("172.32 is not home", LibraryAddress.read("172.32.0.1") != null);
+    }
+
+    /** A website that passes "example.com" on to "www.example.com", or back: the one other name the person may be offered. */
+    private static void twins() throws Exception {
+        LibraryAddress bare = LibraryAddress.read("http://example.com/art/?token=SECRET");
+        LibraryAddress www = LibraryAddress.read("https://www.example.com/art/?token=SECRET");
+        same("to www.", www.listUrl(), bare.twin("www.example.com").listUrl());
+        same("and back", "https://example.com/art/joy-library.txt?token=SECRET", www.twin("example.com").listUrl());
+        same("in capitals", www.listUrl(), bare.twin("WWW.Example.com").listUrl());
+        for (String no : new String[]{"www.evil.example", "evil.example", "example.com", "www.www.example.com", "www.example.com.evil.example",
+                "www.example.org", "cdn.example.com", "wwwexample.com", "www.example.com@evil.example", "www.example.com/x", "www.", "", "127.0.0.1", "localhost"}) {
+            same("never offered: " + no, null, bare.twin(no));
+        }
+        same("nor from www. to a stranger", null, www.twin("evil.example"));
+        same("nor its own www.", null, www.twin("www.www.example.com"));
+        same("nor when nothing is known", null, bare.twin(null));
+        same("nor for a bare number", null, LibraryAddress.read("93.184.216.34").twin("www.93.184.216.34"));
+        same("nor past a door of its own", null, LibraryAddress.read("example.com:8443").twin("www.example.com"));
+
+        List<String> asked = new ArrayList<>();
+        OnlineLibrary lib = new OnlineLibrary(bare, (url, most) -> { asked.add(url); throw new LibraryTrouble(LibraryTrouble.Kind.SENT_ELSEWHERE, "www.example.com"); });
+        try {
+            lib.open();
+            check("it stops", false);
+        } catch (LibraryTrouble t) {
+            same("where it was sent is known", "www.example.com", t.sentTo);
+            check("and not said by itself", !String.valueOf(t.getMessage()).contains("example"));
+        }
+        check("only the typed website was asked", asked.size() == 1 && asked.get(0).startsWith("https://example.com/"));
     }
 
     // ── the list file ────────────────────────────────────────────────────────

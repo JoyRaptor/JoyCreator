@@ -193,10 +193,30 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
             }
             shown = firstWithSomething(l);
             showList();
-        }, kind -> {
+        }, t -> {
+            LibraryTrouble.Kind kind = t.kind;
+            LibraryAddress twin = a.twin(t.sentTo);
+            if (twin != null) {
+                showTwin(twin);
+                return;
+            }
             boolean noAnswer = kind == LibraryTrouble.Kind.SITE_ERROR || kind == LibraryTrouble.Kind.TOO_SLOW;
             showTrouble(words(a.typedHttp && noAnswer ? LibraryTrouble.Kind.NO_HTTPS : kind, null), kind == LibraryTrouble.Kind.NO_LIST);
         });
+    }
+
+    /** The website passed "example.com" on to "www.example.com", or back. Nothing goes there until the person says so. */
+    private void showTwin(@NonNull LibraryAddress twin) {
+        Context c = requireContext();
+        body.removeAllViews();
+        body.addView(careful(c, getString(R.string.online_library_twin, twin.place())));
+        LinearLayout buttons = row(c);
+        buttons.addView(pill(c, R.string.online_library_change, false, this::showAddress));
+        buttons.addView(pill(c, R.string.online_library_use_twin, true, () -> {
+            address = twin;
+            open();
+        }));
+        body.addView(buttons, inset(c, 4, 4));
     }
 
     private void showTrouble(int words, boolean how) {
@@ -280,9 +300,9 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
             }
             dismissAllowingStateLoss();
             to.onPicked(p.html);
-        }, kind -> {
+        }, t -> {
             showList();
-            JoyToast.error(requireContext(), words(kind, item.kind), Toast.LENGTH_LONG).show();
+            JoyToast.error(requireContext(), words(t.kind, item.kind), Toast.LENGTH_LONG).show();
         });
     }
 
@@ -293,25 +313,25 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
     private interface Then<T> { void with(@NonNull T t); }
 
     /** Off the main thread, and back only while this sheet still waits for it. */
-    private <T> void away(@NonNull Work<T> work, @NonNull Then<T> then, @NonNull Then<LibraryTrouble.Kind> trouble) {
+    private <T> void away(@NonNull Work<T> work, @NonNull Then<T> then, @NonNull Then<LibraryTrouble> trouble) {
         final int mine = ++asked;
         Thread t = new Thread(() -> {
             T got = null;
-            LibraryTrouble.Kind why = null;
+            LibraryTrouble why = null;
             try {
                 got = work.run();
             } catch (LibraryTrouble e) {
-                why = e.kind;
+                why = e;
             } catch (RuntimeException | OutOfMemoryError | StackOverflowError e) {   // whatever a website can send, the editor stays
                 FLog.w("OnlineLibrary", "not taken: " + e.getClass().getSimpleName());
-                why = LibraryTrouble.Kind.SITE_ERROR;
+                why = new LibraryTrouble(LibraryTrouble.Kind.SITE_ERROR);
             }
             final T has = got;
-            final LibraryTrouble.Kind kind = why;
+            final LibraryTrouble not = why;
             main.post(() -> {
                 if (mine != asked || !isAdded()) return;
                 if (has != null) then.with(has);
-                else if (kind != null) trouble.with(kind);
+                else if (not != null) trouble.with(not);
             });
         }, "online-library");
         t.setDaemon(true);

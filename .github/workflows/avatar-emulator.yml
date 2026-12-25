@@ -335,7 +335,9 @@ jobs:
             fi
             cat emu-out/one.txt >> emu-out/instrument.txt
             # a skipped test (an assumption, e.g. ARM-only on this x86 emulator) is SKIP, listed, never a PASS
-            if grep -q 'AssumptionViolatedException' emu-out/one.txt; then echo "SKIP $C ($(grep -o 'SKIPPED: [^(]*' emu-out/one.txt | head -1))" >> emu-out/classes.txt
+            # (12-25: a class with one test skipped and another failed was a SKIP, and the run a pass: a failure is looked for first)
+            if grep -q '^FAILURES!!!' emu-out/one.txt; then echo "FAIL $C" >> emu-out/classes.txt
+            elif grep -q 'AssumptionViolatedException' emu-out/one.txt; then echo "SKIP $C ($(grep -o 'SKIPPED: [^(]*' emu-out/one.txt | head -1))" >> emu-out/classes.txt
             elif grep -q '^OK (' emu-out/one.txt; then echo "PASS $C" >> emu-out/classes.txt
             # still a FAIL (nothing was proved), but it says that the emulator is what broke, not the app
             elif [ "$(timeout 20 adb -e get-state 2>/dev/null)" != device ]; then echo "FAIL $C (the emulator died: run it again)" >> emu-out/classes.txt

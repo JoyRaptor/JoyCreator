@@ -84,8 +84,9 @@ public final class PrompterHands {
         if (w.roll) {
             p.open(true);
             Prompter.rollBefore = SystemClock.uptimeMillis() + ROLL_MS;
-            b.append("The words roll when Capture shows. ");
         }
+        boolean shows = Prompter.refresh();
+        if (w.roll) b.append(shows ? "The words roll. " : "The words roll when Capture shows. ");
         Map<String, ?> now = kept.getAll();
         if (!now.equals(was)) {
             AppUndo.did(noun, () -> differs(was, kept.getAll()), () -> {
@@ -99,6 +100,7 @@ public final class PrompterHands {
                 }
                 e.commit();
                 Prompter.rollBefore = 0;
+                Prompter.refresh();
                 return "The teleprompter is as before.";
             });
         }

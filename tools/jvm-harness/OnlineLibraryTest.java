@@ -276,6 +276,22 @@ public final class OnlineLibraryTest {
         String css = new String(s.body, StandardCharsets.UTF_8);
         check("a style doesn't move by itself either: " + css, !css.contains("keyframes") && css.contains("color:red") && css.endsWith("{transition:none !important}"));
         same("and that is counted", 1, s.leftOut);
+
+        // The same picture held inside the style.
+        String still = "data:image/gif;base64," + java.util.Base64.getEncoder().encodeToString(gif(1));
+        String moving = "data:image/gif;base64," + java.util.Base64.getEncoder().encodeToString(gif(2));
+        check("a still picture held in a style stays", held(still).contains(still));
+        check("bare too", !held(moving).contains("data:"));
+        check("a moving one goes, in quotes", !held("\"" + moving + "\"").contains("data:"));
+        check("whatever it says it is", !held(moving.replace("image/gif", "image/png")).contains("data:"));
+        check("partly in code", !held(moving.replace("R0lG", "%520lG")).contains("data:"));
+        String wave = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C%61nimate/%3E%3C/svg%3E";
+        check("a moving drawing", !held("\"" + wave + "\"").contains("data:"));
+        check("a still drawing stays", held("\"" + wave.replace("%3C%61nimate/%3E", "") + "\"").contains("data:"));
+    }
+
+    private static String held(String url) throws Exception {
+        return new String(LibraryCheck.check(LibraryItem.Kind.STYLE, (".t{background:url(" + url + ")}").getBytes(StandardCharsets.UTF_8)).body, StandardCharsets.UTF_8);
     }
 
     private static void moves(String what, byte[] b) {

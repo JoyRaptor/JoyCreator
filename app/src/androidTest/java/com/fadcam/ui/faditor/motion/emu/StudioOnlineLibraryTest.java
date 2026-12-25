@@ -271,6 +271,151 @@ public final class StudioOnlineLibraryTest {
         zip.delete();
     }
 
+    /** As a person goes: double tap on a full-screen card, "My online library", three times. Its film is made on a real phone only (FFmpeg). */
+    @Test public void theWayInFromAFullScreenCard() throws Exception {
+        FaditorProject p = project("TEST online library way in");
+        FaditorEditorActivity a = open(p);
+        try {
+            fullScreenCard(a);
+            shot("21-full-screen-before");
+            String plain = written(a);
+            boolean tapped = codeSheet(a);
+            shot("22-way-in");
+            assertEquals("nothing is asked yet", "[]", asked.toString());
+            assertTrue("the button is there", click("My online library"));
+            await("the address is asked for", "How to set it up");
+            type(site + "/art/?token=SECRET");
+            assertTrue(click("Open"));
+            await("the list", "Warm paper");
+            assertTrue(click("Warm paper"));
+            applied(a, "library/warm-");
+
+            tapped &= codeSheet(a);
+            assertTrue(click("My online library"));
+            await("the address is remembered", "Warm paper");
+            assertTrue(click("Pictures"));
+            await("the pictures", "Sleepy cat");
+            assertTrue(click("Sleepy cat"));
+            applied(a, "library/cat-");
+
+            tapped &= codeSheet(a);
+            assertTrue(click("My online library"));
+            await("the list again", "Warm paper");
+            assertTrue(click("Fonts"));
+            await("the fonts", "Brush");
+            assertTrue(click("Brush"));
+            applied(a, "library/brush-");
+            Thread.sleep(3000);
+            shot("23-full-screen-after");
+            String said = ask(a);
+            MotionEmu.log("the full-screen card in the preview: " + said);
+            assertEquals("it has the style, the picture and the font", "\"rgb(255, 0, 0) 64 loaded true\"", said);
+
+            String whole = written(a);
+            onMain(() -> invoke(a, "performUndo"));
+            Thread.sleep(1000);
+            assertTrue("one Undo takes one pick", !written(a).contains("library/brush-") && written(a).contains("library/cat-"));
+            onMain(() -> invoke(a, "performUndo"));
+            onMain(() -> invoke(a, "performUndo"));
+            Thread.sleep(1000);
+            assertEquals("three Undos and it is as it was", plain, written(a));
+            for (int i = 0; i < 3; i++) onMain(() -> invoke(a, "performRedo"));
+            Thread.sleep(1000);
+            assertEquals("Redo brings it all back", whole, written(a));
+            assertTrue("a double tap on the card opened its sheet each time", tapped);
+        } finally {
+            close(a);
+        }
+    }
+
+    @Test public void theWayInOnATablet() throws Exception {
+        shell("wm size 1600x2560");
+        shell("wm density 320");
+        Thread.sleep(3000);
+        FaditorEditorActivity a = open(project("TEST online library way in tablet"));
+        try {
+            fullScreenCard(a);
+            boolean tapped = codeSheet(a);
+            shot("24-tablet-way-in");
+            assertTrue("the button is there", click("My online library"));
+            await("the address is asked for", "How to set it up");
+            Thread.sleep(1000);
+            shot("25-tablet-library-over-it");
+            assertTrue("a double tap on the card opened its sheet", tapped);
+        } finally {
+            close(a);
+        }
+    }
+
+    /** A full-screen card in the preview, and no film made of it: FFmpeg's ARM code crashes this kind of emulator. */
+    private static void fullScreenCard(FaditorEditorActivity a) throws Exception {
+        java.util.concurrent.ExecutorService none = new java.util.concurrent.ThreadPoolExecutor(1, 1, 1, TimeUnit.SECONDS,
+                new java.util.concurrent.LinkedBlockingQueue<>()) {
+            @Override public void execute(Runnable r) { }
+        };
+        Field f = FaditorEditorActivity.class.getDeclaredField("slideRenderExecutor");
+        f.setAccessible(true);
+        onMain(() -> {
+            try { f.set(a, none); } catch (IllegalAccessException e) { throw new AssertionError(e); }
+            invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, card(), "test", false);
+        });
+        Thread.sleep(5000);
+    }
+
+    private static Clip fullCard(FaditorEditorActivity a) {
+        for (int i = 0; i < now(a).getTimeline().getClipCount(); i++) {
+            Clip c = now(a).getTimeline().getClip(i);
+            if (c.isGeneratedSlide()) return c;
+        }
+        throw new AssertionError("no full-screen card in the film");
+    }
+
+    private static String written(FaditorEditorActivity a) throws Exception {
+        return new String(Files.readAllBytes(new File(Uri.parse(fullCard(a).getGeneratedSource().htmlUri).getPath()).toPath()), StandardCharsets.UTF_8);
+    }
+
+    /** What was picked is in the card and both sheets are gone. */
+    private static void applied(FaditorEditorActivity a, String what) throws Exception {
+        for (int i = 0; i < 80; i++, Thread.sleep(250)) {
+            if (written(a).contains(what) && a.getSupportFragmentManager().findFragmentByTag("slideCode") == null
+                    && a.getSupportFragmentManager().findFragmentByTag("onlineLibrary") == null) return;
+        }
+        shot("never-applied");
+        throw new AssertionError(what + " never came into the card");
+    }
+
+    /** Double taps the card; whether that opened its sheet. If not, opens it, so the rest is still seen. */
+    private static boolean codeSheet(FaditorEditorActivity a) throws Exception {
+        Thread.sleep(2000);
+        AtomicReference<GeneratedSlideView> card = new AtomicReference<>();
+        onMain(() -> look(a.getWindow().getDecorView(), card));
+        if (card.get() != null) {
+            int[] at = new int[2];
+            onMain(() -> card.get().getLocationOnScreen(at));
+            float x = at[0] + card.get().getWidth() / 2f, y = at[1] + card.get().getHeight() / 2f;
+            for (int i = 0; i < 2; i++, Thread.sleep(90)) {
+                long t = android.os.SystemClock.uptimeMillis();
+                for (int what : new int[]{android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP}) {
+                    android.view.MotionEvent e = android.view.MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), what, x, y, 0);
+                    e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+                    MotionEmu.ins().getUiAutomation().injectInputEvent(e, true);
+                    e.recycle();
+                }
+            }
+        }
+        for (int i = 0; i < 16; i++, Thread.sleep(250)) {
+            if (find("My online library") != null) {
+                Thread.sleep(1000);
+                return true;
+            }
+        }
+        shot("no-double-tap");
+        MotionEmu.log("the double tap opened nothing; card in the preview: " + (card.get() != null));
+        onMain(() -> invoke(a, "showSlideCodeSheet", new Class<?>[]{Clip.class}, fullCard(a)));
+        Thread.sleep(2000);
+        return false;
+    }
+
     /** Past the cleaner: a style and a drawing that do try, put in the project by hand, get nowhere either. */
     @Test public void nothingFromTheLibraryAsksTheWeb() throws Exception {
         FaditorProject p = project("TEST online library walls");

@@ -64,10 +64,10 @@ public final class LibraryCheck {
     private static String picture(@NonNull byte[] b) throws LibraryTrouble {
         ByteBuffer in = ByteBuffer.wrap(b);
         if (starts(b, 0, "\u0089PNG\r\n\u001a\n") && starts(b, 12, "IHDR")) {
-            return still(!pngMoves(b), sized("png", in.getInt(16), in.getInt(20)));
+            return still(b, sized("png", in.getInt(16), in.getInt(20)));
         }
         if (starts(b, 0, "GIF87a") || starts(b, 0, "GIF89a")) {
-            return still(!gifMoves(b), sized("gif", low(b, 6, 2), low(b, 8, 2)));
+            return still(b, sized("gif", low(b, 6, 2), low(b, 8, 2)));
         }
         if (starts(b, 0, "\u00ff\u00d8\u00ff")) return jpeg(b);
         if (starts(b, 0, "RIFF") && starts(b, 8, "WEBP")) return webp(b);
@@ -76,9 +76,22 @@ public final class LibraryCheck {
 
     /** The film draws a card moment by moment, while a moving picture runs by the clock: it would flicker. */
     @NonNull
-    private static String still(boolean still, @NonNull String ending) throws LibraryTrouble {
-        if (!still) throw new LibraryTrouble(LibraryTrouble.Kind.MOVES);
+    private static String still(@NonNull byte[] b, @NonNull String ending) throws LibraryTrouble {
+        if (moves(b)) throw new LibraryTrouble(LibraryTrouble.Kind.MOVES);
         return ending;
+    }
+
+    /** Whether these are the bytes of a picture that moves by itself. */
+    static boolean moves(@NonNull byte[] b) {
+        try {
+            if (starts(b, 0, "GIF8")) return gifMoves(b);
+            if (starts(b, 0, "\u0089PNG")) return pngMoves(b);
+            if (starts(b, 0, "RIFF")) return starts(b, 12, "VP8X") && (b[20] & 2) != 0;
+        } catch (IndexOutOfBoundsException e) {   // it ends within its first picture
+            return false;
+        }
+        String s = new String(b, StandardCharsets.ISO_8859_1).replace("\0", "").toLowerCase(Locale.ROOT);   // two bytes a letter too
+        return s.contains("<svg") && (s.contains("<animate") || s.contains("<set") || s.contains("@keyframes"));
     }
 
     private static boolean pngMoves(@NonNull byte[] b) {
@@ -134,7 +147,7 @@ public final class LibraryCheck {
 
     @NonNull
     private static String webp(@NonNull byte[] b) throws LibraryTrouble {
-        if (starts(b, 12, "VP8X")) return still((b[20] & 2) == 0, sized("webp", low(b, 24, 3) + 1, low(b, 27, 3) + 1));
+        if (starts(b, 12, "VP8X")) return still(b, sized("webp", low(b, 24, 3) + 1, low(b, 27, 3) + 1));
         if (starts(b, 12, "VP8L")) {
             int dims = low(b, 21, 4);
             return sized("webp", (dims & 0x3fff) + 1, (dims >>> 14 & 0x3fff) + 1);
@@ -158,7 +171,7 @@ public final class LibraryCheck {
             at = to + end.length();
         }
         if (!s.startsWith("<svg", at) || s.contains("<!entity")) throw wrong();   // names that unfold into more names never end
-        return still(!s.contains("<animate") && !s.contains("<set") && !s.contains("@keyframes"), "svg");
+        return still(b, "svg");
     }
 
     // ── fonts ────────────────────────────────────────────────────────────────

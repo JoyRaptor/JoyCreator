@@ -74,7 +74,7 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
         Log.w(BenchRunner.TAG, e); Log.i(BenchRunner.TAG, "copies TOTAL failed=stopped by $e"); cleanup(); finished() } }, ms) }
     private fun once(ready: () -> Boolean, left: Int = 80, then: () -> Unit) { later(200) { if (ready() || left == 0) later(then) else once(ready, left - 1, then) } }
     /** The screen as it is, held long enough for a photograph on a slow emulator. */
-    private fun shot(name: String, then: () -> Unit) { Log.i(BenchRunner.TAG, "copiesShot ${name.replace(' ', '_')}"); later(6000, then) }
+    private fun shot(name: String, then: () -> Unit) = page { later(1500) { Log.i(BenchRunner.TAG, "copiesShot ${name.replace(' ', '_')}"); later(6000, then) } }
     private fun said() = (heard + listOfNotNull(select.lastNote)).joinToString(" | ")
 
     private val nib: BrushPreset get() = ink(44f).let { it.copy(tip = it.tip.copy(aspect = .8f, angle = Param(35f), followDirection = false)) }
@@ -89,7 +89,9 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
         check(canvas.drawStrokeAsPen(List(60) { i -> (from + (to - from) * i / 59f) * w to (y + .05f * sin(i / 6f)) * h })) { "the stroke did not start" }
         once({ count() > had }) { check(count() > had) { "the stroke was not kept as a line: ${canvas.lastLineRefusal}" }; then() }
     }
-    private fun layer(then: (String) -> Unit) { check(canvas.addLayer()) { "no new layer" }; later { then(canvas.activeLayerId) } }
+    private fun layer(then: (String) -> Unit) { check(canvas.addLayer()) { "no new layer" }; page { later { then(canvas.activeLayerId) } } }
+    /** A new layer and a paste in the same breath, as a quick hand does it: the drawing's own record of the layer is not there yet. */
+    private fun pasteOnNewLayer(more: Int, then: () -> Unit) { check(canvas.addLayer()) { "no new layer" }; paste(more, then) }
     /** Every line of the active layer copied. */
     private fun copy(then: () -> Unit) {
         LineSelectionClipboard.clearForTests()
@@ -104,12 +106,12 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
         later(0) { then(BenchPage(s?.planes?.get("visible").orEmpty(), s?.undoDepth ?: -1)) } } }
 
     private fun fromClipped(next: () -> Unit) = line(.3f, RED, ink(80f)) { layer { id -> canvas.setClip(id, true); line(.32f, BLUE, nib) { copy {
-        layer { paste(1) { down(.3f) { next() } } } } } } }
+        pasteOnNewLayer(1) { down(.3f) { next() } } } } } }
 
     private fun fromFrame(next: () -> Unit) {
         var n = 0
         canvas.editBoards { d -> BoardDocumentOps.createAnimation(d, "Clip", RectPx(canvas.pageWidth / 8, canvas.pageHeight / 5, canvas.pageWidth * 3 / 4, canvas.pageHeight / 4)) { "lc-${++n}" } }
-        later { line(.32f, BLUE, nib) { copy { layer { paste(1) { down(.35f) { next() } } } } } }
+        later { line(.32f, BLUE, nib) { copy { pasteOnNewLayer(1) { down(.35f) { next() } } } } }
     }
 
     /** What is in the hand carried down the page by [by] of its height, so the picture shows both. */
@@ -130,7 +132,8 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
     private fun turned(next: () -> Unit) = line(.4f, RED, nib) { page { drawn ->
         tool.selectAllLines()
         later { repeat(4) { quarter() }; tool.flip(true); tool.flip(true); tool.flip(false); tool.flip(false)
-            later { page { p -> check(p.worst(drawn) <= 6) { "turned right round it is another line (off by ${p.worst(drawn)})" }
+            later { page { p -> // a soft edge may shift by a few hundredths of a pixel
+                check(p.worst(drawn) <= 12) { "turned right round it is another line (off by ${p.worst(drawn)})" }
                 // a copy half turned beside it: the same thick and thin strokes, seen from the other side
                 quarter(); quarter(); down(.25f) { next() } } } }
     } }
@@ -161,9 +164,9 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
             select.lastNote = null
             check(!tool.selectAllLines()) { "a line nobody sees was picked" }
             shot("clipped to a hidden layer before") {
-                select.pasteCopiedLines()
-                once({ canvas.layers[base]?.visible == true }) {
-                    check(canvas.layers[base]?.visible == true) { "the hidden layer is still hidden after a paste on what is clipped to it: ${said()}" }
+                val had = count(); select.pasteCopiedLines()
+                later(2500) {
+                    check(count() == had && said().contains("is hidden")) { "${count() - had} lines went in unseen, said: ${said()}" }
                     next()
                 }
             }

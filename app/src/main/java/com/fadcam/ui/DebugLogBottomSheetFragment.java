@@ -103,7 +103,8 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
             List<CharSequence> rows = LogView.read(LogRows.split(Log.readLogAsHtml(app), ROWS));
             boolean left = Log.oldLogLeft(app);
             return () -> {
-                if (left) ((TextView) requireView().findViewById(R.id.picker_helper)).append("\n\n" + getString(R.string.debug_log_not_clean));
+                if (left && rows.isEmpty()) log.say(R.string.debug_log_not_clean);        // Share is off then, and this is why
+                else if (left) ((TextView) requireView().findViewById(R.id.picker_helper)).append("\n\n" + getString(R.string.debug_log_not_clean));
                 log.show(rows);
                 for (View r : needLog) enable(r, !rows.isEmpty());
             };

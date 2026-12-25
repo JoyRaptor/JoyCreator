@@ -39,6 +39,7 @@ public class WaveformExtractor {
     private static final int FFT_SIZE = 1024;        // power of two
     private static final int CACHE_VERSION = 4; // 4: songs once misread are read again (DecodedSound.stillHolds); 3: span-limited extraction
     private static final int LEVELS = 0x4C45564C;
+    private static final int STEP = 0x53544550;
     /** Empty spectrum row used when a caller only needs amplitudes (timeline bars, W2). */
     private static final float[] NO_SPECTRUM = new float[0];
 
@@ -210,7 +211,7 @@ public class WaveformExtractor {
             codec.start();
 
             int bucketSamples = Math.max(1, Math.round(sound.rate / (float) bucketsPerSec));
-            long bucketMs = Math.max(1, bucketSamples * 1000L / Math.max(1, sound.rate));
+            double bucketMs = bucketSamples * 1000.0 / Math.max(1, sound.rate);
             List<Float> ampList = new ArrayList<>();
             List<float[]> specList = new ArrayList<>();
             float[] bucketBuf = new float[bucketSamples];
@@ -281,7 +282,7 @@ public class WaveformExtractor {
                 } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     if (sound.changed(codec.getOutputFormat()) && ampList.isEmpty() && bucketFill == 0) {
                         bucketSamples = Math.max(1, Math.round(sound.rate / (float) bucketsPerSec));
-                        bucketMs = Math.max(1, bucketSamples * 1000L / Math.max(1, sound.rate));
+                        bucketMs = bucketSamples * 1000.0 / Math.max(1, sound.rate);
                         bucketBuf = new float[bucketSamples];
                     }
                 } else if (inputDone) {
@@ -352,7 +353,7 @@ public class WaveformExtractor {
     @NonNull
     private static WaveformData normalize(@NonNull List<Float> ampList,
                                           @NonNull List<float[]> specList, long durationUs,
-                                          long startOffsetMs, long bucketMs) {
+                                          long startOffsetMs, double bucketMs) {
         // Amplitude: normalize by a high percentile, not the absolute max, so a single
         // transient peak doesn't flatten the whole track to near-zero.
         float ampRef = percentile(ampList, 0.97f);
@@ -428,7 +429,7 @@ public class WaveformExtractor {
             if (!DecodedSound.stillHolds(context, uri, f, in.readInt(), CACHE_VERSION, 3)) return null;
             long durationMs = in.readLong();
             long startOffsetMs = in.readLong();
-            long bucketMs = in.readLong();
+            in.readLong();   // the step in whole milliseconds, as older apps keep it: readStep has the true one
             int buckets = in.readInt();
             int b = in.readInt();
             float[] amps = new float[buckets];
@@ -437,7 +438,13 @@ public class WaveformExtractor {
             for (int i = 0; i < buckets; i++) {
                 for (int j = 0; j < b; j++) spec[i][j] = in.readFloat();
             }
-            return new WaveformData(amps, readLevels(in, buckets), spec, durationMs, startOffsetMs, bucketMs);
+            float[] levels = readLevels(in, buckets);
+            double step = levels == null ? 0 : readStep(in);
+            if (step <= 0) {
+                if (!withSpectrum) return null;   // a fine one costs little to make again
+                step = 1000.0 / bucketsPerSec;    // exact at 44.1 and 48 kHz, within 0.2 % at the rest
+            }
+            return new WaveformData(amps, levels, spec, durationMs, startOffsetMs, step);
         } catch (Exception e) {
             FLog.w(TAG, "Waveform cache read failed; will re-extract", e);
             return null;
@@ -457,6 +464,15 @@ public class WaveformExtractor {
         }
     }
 
+    /** After the levels, for the same reason; 0 when an older app wrote the file. */
+    private static double readStep(@NonNull DataInputStream in) {
+        try {
+            return in.readInt() == STEP ? in.readDouble() : 0;
+        } catch (java.io.IOException older) {
+            return 0;
+        }
+    }
+
     private void writeCache(@NonNull Uri uri, int bands, long startMs, long endMs,
                             int bucketsPerSec, boolean withSpectrum, @NonNull WaveformData data) {
         File f = cacheFile(uri, bands, startMs, endMs, bucketsPerSec, withSpectrum);
@@ -464,7 +480,7 @@ public class WaveformExtractor {
             out.writeInt(CACHE_VERSION);
             out.writeLong(data.durationMs);
             out.writeLong(data.startOffsetMs);
-            out.writeLong(data.bucketMs);
+            out.writeLong(Math.max(1, (long) data.bucketMs));
             out.writeInt(data.bucketCount());
             out.writeInt(data.bandCount());
             for (float a : data.amplitudes) out.writeFloat(a);
@@ -474,6 +490,8 @@ public class WaveformExtractor {
             if (data.levels != null) {
                 out.writeInt(LEVELS);
                 for (float a : data.levels) out.writeFloat(a);
+                out.writeInt(STEP);
+                out.writeDouble(data.bucketMs);
             }
         } catch (Exception e) {
             FLog.w(TAG, "Waveform cache write failed", e);

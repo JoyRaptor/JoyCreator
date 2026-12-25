@@ -66,6 +66,12 @@ public class LoudMomentsTest {
         m = LoudMoments.find(far, 100, 0, 10, 2_000);
         eq("a far bang in a quiet recording", "1 25000", m.size() + " " + (m.isEmpty() ? "" : m.get(0).startMs));
 
+        // 60 a second are 16.67 ms each: a bang at 10 minutes is marked at 10 minutes, not at 9:36
+        float[] ten = quiet(60 * 610);
+        ten[60 * 600] = 0.9f;
+        m = LoudMoments.find(ten, 1000.0 / 60, 0, 10, 2_000);
+        eq("a bang at ten minutes", "1 600000", m.size() + " " + (m.isEmpty() ? "" : m.get(0).startMs));
+
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

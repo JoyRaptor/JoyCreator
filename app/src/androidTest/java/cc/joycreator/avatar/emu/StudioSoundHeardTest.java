@@ -1,5 +1,8 @@
 package cc.joycreator.avatar.emu;
 
+import android.view.View;
+import com.fadcam.ui.faditor.waveform.WaveformExtractor;
+import com.fadcam.ui.faditor.model.WaveformData;
 import android.content.Intent;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
@@ -75,6 +78,7 @@ public class StudioSoundHeardTest extends EdgeChecks {
     private final List<String> made = new ArrayList<>();
     private ProjectStorage st;
     private int sides = 1;
+    private int madeAt = RATE;
 
     @Test
     public void heard() throws Exception {
@@ -84,8 +88,11 @@ public class StudioSoundHeardTest extends EdgeChecks {
         String was = LiveLanesSetting.mode(app);
         try {
             step("a cross-fade", this::crossfade);
-            step("align by clap", this::align);
-            step("beat marks", this::beats);
+            step("a sound read at its own times", this::readAtItsTimes);
+            step("align by clap", () -> align(1f));
+            step("align by clap, zoomed in", () -> align(8f));
+            step("beat marks", () -> beats(1f));
+            step("beat marks, zoomed in", () -> beats(8f));
             step("effect keys on a clip that starts late", this::keys);
             step("a card and a pan that begin at a cut", this::cuts);
         } finally {
@@ -432,7 +439,52 @@ public class StudioSoundHeardTest extends EdgeChecks {
 
     // ---- the buttons -------------------------------------------------------------------------------
 
-    private void align() throws Exception {
+    /**
+     * What is drawn, moved by the music, marked and lined up all come from one reading of the sound: a click at 36 s has to be
+     * at 36 s in it, at every fineness, the first time and from what was kept.
+     */
+    private void readAtItsTimes() throws Exception {
+        for (int rate : new int[]{44100, 48000}) {
+            madeAt = rate;
+            File f = wave("click" + rate, 40, s -> s >= 36 && s < 36.03 ? 0.9 * Math.sin(s * 2 * Math.PI * 500) : 0);
+            madeAt = RATE;
+            WaveformExtractor x = new WaveformExtractor(app);
+            try {
+                for (int fine : new int[]{60, 200, 400}) {
+                    for (String when : new String[]{"read", "kept"}) {
+                        CountDownLatch done = new CountDownLatch(1);
+                        WaveformData[] d = new WaveformData[1];
+                        x.extractAsync(Uri.fromFile(f), 8, 0, 40_000, fine, fine == 60, new WaveformExtractor.Callback() {
+                            @Override public void onReady(@NonNull WaveformData w) { d[0] = w; done.countDown(); }
+                            @Override public void onError(@NonNull String message) { done.countDown(); }
+                        });
+                        done.await(60, TimeUnit.SECONDS);
+                        long at = -1;
+                        for (long t = 0; d[0] != null && at < 0 && t < 40_000; t++) if (d[0].amplitudeAt(t) > 0.5f) at = t;
+                        check(Math.abs(at - 36_000) <= 25, rate + " Hz, " + fine + " a second, " + when + ": the click at 36000 ms is at " + at);
+                    }
+                }
+            } finally {
+                x.shutdown();
+            }
+        }
+    }
+
+    /** The timeline zoomed in this many times: it is drawn from a finer reading then. */
+    private void zoom(FaditorEditorActivity a, float times) throws Exception {
+        if (times == 1f) return;
+        ui(() -> {
+            Object line = get(a, "editorTimeline");
+            java.lang.reflect.Field z = line.getClass().getDeclaredField("zoomLevel");
+            z.setAccessible(true);
+            z.setFloat(line, times);
+            call(line, "updateDpPerSecond");
+            ((View) line).invalidate();
+            return null;
+        });
+    }
+
+    private void align(float zoom) throws Exception {
         Random noise = new Random(3);
         double[] room = new double[1000];
         for (int i = 0; i < room.length; i++) room[i] = noise.nextDouble() * 0.15;
@@ -443,6 +495,7 @@ public class StudioSoundHeardTest extends EdgeChecks {
         String id = keep(p);
         FaditorEditorActivity a = editor(id);
         Timeline t = timeline(a);
+        zoom(a, zoom);
         check(press(a, "showAlignClipsSheet", R.string.studio_ui_align, () -> of(t, mic).getOffsetMs() != 1000), "Align moves a sound");
         long at = of(t, mic).getOffsetMs();
         check(Math.abs(at - 2300) <= 30 && of(t, phone).getOffsetMs() == 1000, "the one that started 1.3 s later is set 1.3 s later: " + at);
@@ -454,7 +507,7 @@ public class StudioSoundHeardTest extends EdgeChecks {
         ui(() -> { a.finish(); return null; });
     }
 
-    private void beats() throws Exception {
+    private void beats(float zoom) throws Exception {
         FaditorProject p = project("beats", 16);
         sound(p, "clicks", 16, 0, "audio", s -> {
             double x = s % 0.5;
@@ -463,8 +516,12 @@ public class StudioSoundHeardTest extends EdgeChecks {
         String id = keep(p);
         FaditorEditorActivity a = editor(id);
         Timeline t = timeline(a);
+        zoom(a, zoom);
         check(press(a, "showBeatDetectionSheet", R.string.studio_ui_find_beats, () -> t.getBeatMarks().length > 0), "Find beats finds some");
         long[] found = t.getBeatMarks();
+        long off = 0;
+        for (long b : found) off = Math.max(off, Math.abs(b - Math.round(b / 500.0) * 500));
+        check(found.length >= 28 && off <= 40, found.length + " beats, each on a click (at most " + off + " ms off)");
         shot("beats");
         ui(() -> call(a, "performUndo"));
         check(t.getBeatMarks().length == 0, "one Undo takes them away: " + t.getBeatMarks().length);
@@ -528,11 +585,11 @@ public class StudioSoundHeardTest extends EdgeChecks {
     private File wave(String name, int seconds, Wave w) throws Exception {
         File f = new File(app.getFilesDir(), "TEST-heard-" + name + ".wav");
         files.add(f);
-        int n = seconds * RATE * sides;
+        int n = seconds * madeAt * sides;
         ByteBuffer o = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN);
         o.put("RIFF".getBytes()).putInt(36 + n * 2).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) sides)
-                .putInt(RATE).putInt(RATE * 2 * sides).putShort((short) (2 * sides)).putShort((short) 16).put("data".getBytes()).putInt(n * 2);
-        for (int i = 0; i < n; i++) o.putShort((short) (Math.max(-1, Math.min(1, w.at(i / sides / (double) RATE))) * 32000));
+                .putInt(madeAt).putInt(madeAt * 2 * sides).putShort((short) (2 * sides)).putShort((short) 16).put("data".getBytes()).putInt(n * 2);
+        for (int i = 0; i < n; i++) o.putShort((short) (Math.max(-1, Math.min(1, w.at(i / sides / (double) madeAt))) * 32000));
         try (FileOutputStream d = new FileOutputStream(f)) { d.write(o.array()); }
         return f;
     }

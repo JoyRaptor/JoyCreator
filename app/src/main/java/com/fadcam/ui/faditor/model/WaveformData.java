@@ -34,8 +34,11 @@ public class WaveformData {
     /** Source audio duration in milliseconds (full source, even when only a span was extracted). */
     public final long durationMs;
 
-    /** Milliseconds covered by one bucket. */
-    public final long bucketMs;
+    /**
+     * Milliseconds covered by one bucket, not rounded: 60 a second are 16.67 ms each. As whole milliseconds this was 16, and
+     * everything read by time ran 4 % off the sound (a visualizer 2.4 s after a minute; 20 % at the zoomed-in timeline's 2.5 ms).
+     */
+    public final double bucketMs;
 
     /**
      * Source time (ms) of the first bucket. 0 for a full-source extraction; non-zero when only the
@@ -46,23 +49,23 @@ public class WaveformData {
     public WaveformData(@NonNull float[] amplitudes, @NonNull float[][] spectrum,
                         long durationMs) {
         this(amplitudes, spectrum, durationMs, 0L,
-                Math.max(1, amplitudes.length > 0
-                        ? Math.max(1, durationMs) / amplitudes.length : Math.max(1, durationMs)));
+                amplitudes.length > 0
+                        ? Math.max(1, durationMs) / (double) amplitudes.length : Math.max(1, durationMs));
     }
 
     public WaveformData(@NonNull float[] amplitudes, @NonNull float[][] spectrum,
-                        long durationMs, long startOffsetMs, long bucketMs) {
+                        long durationMs, long startOffsetMs, double bucketMs) {
         this(amplitudes, null, spectrum, durationMs, startOffsetMs, bucketMs);
     }
 
     public WaveformData(@NonNull float[] amplitudes, @androidx.annotation.Nullable float[] levels, @NonNull float[][] spectrum,
-                        long durationMs, long startOffsetMs, long bucketMs) {
+                        long durationMs, long startOffsetMs, double bucketMs) {
         this.amplitudes = amplitudes;
         this.levels = levels;
         this.spectrum = spectrum;
         this.durationMs = Math.max(1, durationMs);
         this.startOffsetMs = Math.max(0, startOffsetMs);
-        this.bucketMs = Math.max(1, bucketMs);
+        this.bucketMs = bucketMs > 0 ? bucketMs : 1;
     }
 
     public int bucketCount() {

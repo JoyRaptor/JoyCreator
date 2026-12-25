@@ -65,7 +65,7 @@ import androidx.media3.ui.PlayerView;
 import com.fadcam.R;
 import com.fadcam.Constants;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.playback.FragmentedMp4Remuxer;
+import cc.joycreator.film.FlatCopies;
 import com.fadcam.ui.InputActionBottomSheetFragment;
 import com.fadcam.ui.faditor.assetbrowser.AssetItem;
 import com.fadcam.ui.faditor.export.ExportManager;
@@ -238,7 +238,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private FaditorPlayerManager playerManager;
     private ExportManager exportManager;
     private SharedPreferencesManager prefsManager;
-    private FragmentedMp4Remuxer remuxer;
+    private FlatCopies remuxer;
     /** L2: cache of baked TRUE-reversed segments for PING_PONG loop legs (preview==export source). */
     private com.fadcam.ui.faditor.export.ReversedSegmentCache reversedCache;
     /** Off-main executor for baking reversed segments (drawer path). */
@@ -2811,7 +2811,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         // Initialize preferences and remuxer
         prefsManager = SharedPreferencesManager.getInstance(this);
-        remuxer = new FragmentedMp4Remuxer(this);
+        remuxer = new FlatCopies(this);
         projectStorage = new ProjectStorage(this);
         undoManager = new UndoManager();
         // Owner 12-13: undo must put every layer back exactly where it was. Cheap per-edit record of
@@ -3030,8 +3030,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Resolve to file:// and check remux
                 File sourceFile = resolveToFile(playUri);
                 if (sourceFile != null) {
-                    if (remuxer.needsRemux(sourceFile) && remuxer.hasRemuxedVersion(sourceFile)) {
-                        playUri = Uri.fromFile(remuxer.getRemuxedFile(sourceFile));
+                    if (FlatCopies.needed(sourceFile) && remuxer.ready(sourceFile)) {
+                        playUri = Uri.fromFile(remuxer.place(sourceFile));
                     } else {
                         // Always prefer file:// URI for reliable seeking
                         playUri = Uri.fromFile(sourceFile);
@@ -3040,7 +3040,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         // 45-min lecture, 2026-07-16). F1: the deferred background remux is
                         // now centralized in scheduleBackgroundRemux (same 120s round-3
                         // deferral, deduped with resolvePlaybackUri's own scheduling).
-                        if (remuxer.needsRemux(sourceFile)) {
+                        if (FlatCopies.needed(sourceFile)) {
                             scheduleBackgroundRemux(sourceFile);
                         }
                     }
@@ -5933,10 +5933,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // seeking) instead of ContentDataSource (limited seeking).
         Uri fileUri = (sourceFile != null) ? Uri.fromFile(sourceFile) : videoUri;
 
-        if (sourceFile != null && remuxer.needsRemux(sourceFile)) {
+        if (sourceFile != null && FlatCopies.needed(sourceFile)) {
             // Already remuxed?
-            if (remuxer.hasRemuxedVersion(sourceFile)) {
-                File remuxed = remuxer.getRemuxedFile(sourceFile);
+            if (remuxer.ready(sourceFile)) {
+                File remuxed = remuxer.place(sourceFile);
                 FLog.d(TAG, "Using cached remuxed file: " + remuxed.getName());
                 continueLoadWithUri(Uri.fromFile(remuxed), videoUri);
                 return;
@@ -5946,15 +5946,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             showRemuxProgress();
             FLog.i(TAG, "Remuxing fragmented MP4 for seekable preview…");
 
-            remuxer.remuxAsync(sourceFile, new FragmentedMp4Remuxer.RemuxCallback() {
+            remuxer.ask(sourceFile, new FlatCopies.Asker() {
                 @Override
-                public void onRemuxComplete(boolean success, String outputPath) {
+                public void copied(@Nullable File copy) {
                     runOnUiThread(() -> {
                         hideRemuxProgress();
-                        if (success && outputPath != null) {
-                            FLog.i(TAG, "Remux complete: " + outputPath);
-                            continueLoadWithUri(
-                                    Uri.fromFile(new File(outputPath)), videoUri);
+                        if (copy != null) {
+                            FLog.i(TAG, "Remux complete");
+                            continueLoadWithUri(Uri.fromFile(copy), videoUri);
                         } else {
                             FLog.w(TAG, "Remux failed, loading original (seeking may not work)");
                             continueLoadWithUri(fileUri, videoUri);
@@ -5963,7 +5962,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
 
                 @Override
-                public void onRemuxProgress(int percent) {
+                public void percent(int percent) {
                     runOnUiThread(() -> {
                         if (remuxProgressText != null) {
                             remuxProgressText.setText(
@@ -7181,9 +7180,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Uri resolved = sourceUri;
         File sourceFile = resolveToFile(sourceUri);
         if (sourceFile != null) {
-            if (remuxer.needsRemux(sourceFile)) {
-                if (remuxer.hasRemuxedVersion(sourceFile)) {
-                    resolved = Uri.fromFile(remuxer.getRemuxedFile(sourceFile));
+            if (FlatCopies.needed(sourceFile)) {
+                if (remuxer.ready(sourceFile)) {
+                    resolved = Uri.fromFile(remuxer.place(sourceFile));
                 } else {
                     // F1 (PERF_SPEC_LONGFILE_20260718): NEVER remux synchronously here.
                     // remuxSync on a 2.3GB 45-min source was a ~40s MAIN-THREAD block at
@@ -7210,11 +7209,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * all reading the same file (the round-3 finding on the 2026-07-16 deferral this
      * replaces). The remuxed copy is NOT hot-swapped into this session (player positions
      * would need remapping); {@link #resolvePlaybackUri}'s cache keeps the raw URI until
-     * the next open, which finds the copy via {@code hasRemuxedVersion}. It belongs to the app, not
+     * the next open, which finds the copy via {@code FlatCopies.ready}. It belongs to the app, not
      * to this screen: closing the editor no longer cancels it.
      */
     private void scheduleBackgroundRemux(@NonNull File sourceFile) {
-        remuxer.remuxLater(sourceFile, 120_000L);
+        remuxer.later(sourceFile, 120_000L);
     }
 
     /**
@@ -9186,12 +9185,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         if (films.isEmpty()) return;
         new Thread(() -> {
-            final java.util.Map<String, com.fadcam.playback.OldFilmLength> old = new java.util.HashMap<>();
+            final java.util.Map<String, cc.joycreator.film.OldFilmLength> old = new java.util.HashMap<>();
             for (Uri u : films) {
                 try {
                     File f = resolveToFile(u);
-                    if (f != null && !remuxer.needsRemux(f)) continue;   // an ordinary film
-                    com.fadcam.playback.OldFilmLength l = com.fadcam.playback.OldFilmLength.of(getApplicationContext(), f, u);
+                    if (f != null && !FlatCopies.needed(f)) continue;   // an ordinary film
+                    cc.joycreator.film.OldFilmLength l = cc.joycreator.film.OldFilmLength.of(getApplicationContext(), f, u);
                     if (l != null) old.put(u.toString(), l);
                 } catch (Exception e) {
                     FLog.w(TAG, "old length of a film not read", e);
@@ -9209,7 +9208,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void askCutShortFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p,
-                                  @NonNull java.util.Map<String, com.fadcam.playback.OldFilmLength> old, int tries) {
+                                  @NonNull java.util.Map<String, cc.joycreator.film.OldFilmLength> old, int tries) {
         if (isFinishing() || isDestroyed() || project != p || editorTimeline == null) return;
         if (com.fadcam.ui.faditor.project.CutShortClips.find(p.getTimeline(), old).isEmpty()) return;
         if (tries == 0 || (openingOverlayPending && tries < 30)) {   // after the cover: a line under it is never seen
@@ -17207,7 +17206,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private int glTransitionNextPlayerSeam = -1;
     /** True while the MAIN player's video output is diverted into the blend's SurfaceTexture. */
     private boolean glTransitionLiveRetargeted;
-    @Nullable private com.fadcam.playback.SeekableFragmentedMp4MediaSourceFactory glTransitionLiveFmp4Factory;
+    @Nullable private cc.joycreator.film.RawFilm glTransitionLiveFmp4Factory;
 
     /** Prepare (paused, muted, exact-seeked to B's in-point) the incoming clip's warm-up player. */
     private void prepareGlTransitionNextPlayer(int seam) {
@@ -17237,10 +17236,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // in-point seek lands at 0 and the blend would show B's file start.
                 if (glTransitionLiveFmp4Factory == null) {
                     glTransitionLiveFmp4Factory =
-                            new com.fadcam.playback.SeekableFragmentedMp4MediaSourceFactory(this);
+                            new cc.joycreator.film.RawFilm(this);
                 }
-                if (glTransitionLiveFmp4Factory.isFragmentedMp4(resolved)) {
-                    p.setMediaSource(glTransitionLiveFmp4Factory.createMediaSource(item));
+                if (glTransitionLiveFmp4Factory.inPieces(resolved)) {
+                    p.setMediaSource(glTransitionLiveFmp4Factory.source(item));
                     usedFmp4 = true;
                 }
             } catch (Exception ignored) {

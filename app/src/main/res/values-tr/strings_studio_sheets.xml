@@ -16,8 +16,6 @@
     <string name="studio_sheet_canvas_4_5">\"4:5  Sosyal\"</string>
     <string name="studio_sheet_canvas_21_9">\"21:9  Sinematik\"</string>
     <string name="studio_sheet_canvas_custom">Özel…</string>
-    <string name="studio_sheet_crop_original">Orijinal</string>
-    <string name="studio_sheet_crop_free">Serbest kırpma</string>
     <string name="studio_sheet_settings_waveform_title">Dalga biçimi görselleştirici</string>
     <string name="studio_sheet_settings_waveform_desc">Ses dalga biçiminin görünümünü ve kliplerin ne zaman çözümleneceğini özelleştir.</string>
     <string name="studio_sheet_settings_selfcontained_title">Projeyi kendi başına yeterli yap</string>

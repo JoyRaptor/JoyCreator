@@ -8,7 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.R;
-import com.fadcam.ui.faditor.CanvasPickerBottomSheet;
+import com.fadcam.ui.faditor.model.CanvasShape;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.LinkFollower;
@@ -190,7 +190,7 @@ public final class StudioLinks {
         }
         String canvas = p.getCanvasPreset();
         if (canvas == null || "original".equals(canvas)) return src[0] / (float) src[1];
-        int[] d = CanvasPickerBottomSheet.resolveCanvasDimensions(canvas, src[0] * 100, src[1] * 100);
+        int[] d = CanvasShape.pixels(canvas, src[0] * 100, src[1] * 100);
         return d[0] > 0 && d[1] > 0 ? d[0] / (float) d[1] : src[0] / (float) src[1];
     }
 

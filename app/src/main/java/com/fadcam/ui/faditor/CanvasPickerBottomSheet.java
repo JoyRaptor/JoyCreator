@@ -1,409 +1,203 @@
 package com.fadcam.ui.faditor;
 
-import android.app.Dialog;
+import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
+import android.widget.EditText;
 import android.widget.LinearLayout;
-import androidx.core.widget.NestedScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.res.ResourcesCompat;
+import androidx.appcompat.widget.AppCompatCheckBox;
 
 import com.fadcam.R;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.fadcam.ui.dialogkit.DialogKind;
+import com.fadcam.ui.faditor.model.CanvasShape;
 
-/**
- * Material bottom sheet for choosing canvas (output aspect ratio).
- * Shows visual previews of each aspect ratio preset.
- */
-public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
-    /** Callback when user picks a canvas preset. */
+/** The film's shape: the usual ones drawn to scale, a size typed by hand, and how layers stack. */
+public class CanvasPickerBottomSheet extends StudioSheet {
+
     public interface Callback {
         void onCanvasSelected(@NonNull String preset);
     }
 
-    /**
-     * Canvas preset definitions.
-     * Format: {key, label string-resource id (as text), ratioW, ratioH}
-     * ratioW=0, ratioH=0 means "original" (no canvas change).
-     */
-    private static final String[][] CANVAS_PRESETS = {
-        {"original", String.valueOf(R.string.studio_sheet_canvas_original), "0",  "0"},
-        {"16_9",     String.valueOf(R.string.studio_sheet_canvas_16_9), "16", "9"},
-        {"9_16",     String.valueOf(R.string.studio_sheet_canvas_9_16), "9",  "16"},
-        {"1_1",      String.valueOf(R.string.studio_sheet_canvas_1_1), "1",  "1"},
-        {"4_3",      String.valueOf(R.string.studio_sheet_canvas_4_3), "4",  "3"},
-        {"3_4",      String.valueOf(R.string.studio_sheet_canvas_3_4), "3",  "4"},
-        {"4_5",      String.valueOf(R.string.studio_sheet_canvas_4_5), "4",  "5"},
-        {"21_9",     String.valueOf(R.string.studio_sheet_canvas_21_9), "21", "9"},
+    private static final String NOW = "currentPreset";
+    private static final Object[][] OFFERED = {
+            {CanvasShape.ORIGINAL, R.string.studio_sheet_canvas_original},
+            {"16_9", R.string.studio_sheet_canvas_16_9},
+            {"9_16", R.string.studio_sheet_canvas_9_16},
+            {"1_1", R.string.studio_sheet_canvas_1_1},
+            {"4_3", R.string.studio_sheet_canvas_4_3},
+            {"3_4", R.string.studio_sheet_canvas_3_4},
+            {"4_5", R.string.studio_sheet_canvas_4_5},
+            {"21_9", R.string.studio_sheet_canvas_21_9},
     };
-
-    /** Prefix for a custom-resolution preset key, e.g. "custom_1080_1920". */
-    private static final String CUSTOM_PREFIX = "custom_";
-
-    /**
-     * Parses a custom-resolution preset key ({@code "custom_<w>_<h>"}) into literal
-     * pixel dimensions, or {@code null} if {@code preset} isn't a custom key.
-     */
-    @Nullable
-    private static int[] parseCustomDims(@NonNull String preset) {
-        if (!preset.startsWith(CUSTOM_PREFIX)) return null;
-        String[] parts = preset.substring(CUSTOM_PREFIX.length()).split("_");
-        if (parts.length != 2) return null;
-        try {
-            int w = Integer.parseInt(parts[0]);
-            int h = Integer.parseInt(parts[1]);
-            if (w <= 0 || h <= 0) return null;
-            return new int[]{w, h};
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    /** Builds a custom-resolution preset key from literal pixel dimensions. */
-    @NonNull
-    public static String customPresetKey(int w, int h) {
-        return CUSTOM_PREFIX + w + "_" + h;
-    }
-
-    /** A human-readable label for any preset key, including custom ones (e.g. "1080×1920"). */
-    @NonNull
-    public static String displayLabel(@NonNull android.content.Context ctx, @NonNull String preset) {
-        int[] dims = parseCustomDims(preset);
-        if (dims != null) return dims[0] + "×" + dims[1];
-        if ("original".equals(preset)) return ctx.getString(R.string.studio_sheet_canvas_original);
-        return preset.replace("_", ":");
-    }
+    private static final int PICTURE_DP = 44;
 
     @Nullable private Callback callback;
-    @Nullable private java.util.function.Consumer<Boolean> layerOrderCallback;
-    private boolean trueLayerOrder;
+    @Nullable private Consumer<Boolean> layerOrder;
+    private boolean trueOrder;
 
-    void setLayerOrder(boolean enabled, @NonNull java.util.function.Consumer<Boolean> callback) {
-        trueLayerOrder = enabled;
-        layerOrderCallback = callback;
-    }
-    @NonNull private String currentPreset = "original";
-
-    /**
-     * Create a new CanvasPickerBottomSheet.
-     *
-     * @param currentPreset the currently selected canvas preset
-     * @return a new instance
-     */
     public static CanvasPickerBottomSheet newInstance(@NonNull String currentPreset) {
-        CanvasPickerBottomSheet sheet = new CanvasPickerBottomSheet();
-        Bundle args = new Bundle();
-        args.putString("currentPreset", currentPreset);
-        sheet.setArguments(args);
-        return sheet;
+        Bundle b = new Bundle();
+        b.putString(NOW, currentPreset);
+        CanvasPickerBottomSheet s = new CanvasPickerBottomSheet();
+        s.setArguments(b);
+        return s;
     }
 
-    /**
-     * Set the callback for canvas selection events.
-     *
-     * @param callback the callback to notify
-     */
     public void setCallback(@Nullable Callback callback) {
         this.callback = callback;
     }
 
-    @Override
-    public int getTheme() {
-        return R.style.CustomBottomSheetDialogTheme;
+    void setLayerOrder(boolean on, @NonNull Consumer<Boolean> changed) {
+        trueOrder = on;
+        layerOrder = changed;
     }
 
+    /** A shape in words people read: "9:16", "1080×1920", "Original". */
     @NonNull
+    public static String displayLabel(@NonNull Context c, @NonNull String shape) {
+        int[] own = CanvasShape.customSize(shape);
+        if (own != null) return own[0] + "×" + own[1];
+        return CanvasShape.ORIGINAL.equals(shape) ? c.getString(R.string.studio_sheet_canvas_original) : shape.replace('_', ':');
+    }
+
     @Override
-    public Dialog onCreateDialog(Bundle savedInstanceState) {
-        Dialog dialog = super.onCreateDialog(savedInstanceState);
-        // E6 (bug hunt 11-15): Android rebuilt the editor (unfolding the Fold, a dark-mode
-        // switch, a font-size change) and restored this sheet without its owner, so every
-        // button would do nothing. Close it; the person opens it again from the editor.
-        if (savedInstanceState != null && callback == null) {
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                if (isAdded()) dismissAllowingStateLoss();
-            });
-        }
-        SheetKit.install(dialog, null);
-        return dialog;
+    protected boolean heard() {
+        return callback != null;
     }
 
     @Nullable
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater,
-                             @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
-        if (getArguments() != null) {
-            currentPreset = getArguments().getString("currentPreset", "original");
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle saved) {
+        String now = told().getString(NOW, CanvasShape.ORIGINAL);
+        LinearLayout all = titled(R.string.faditor_canvas_title, null);
+        all.setPadding(0, 0, 0, px(16));
+
+        List<View> tiles = new ArrayList<>();
+        for (Object[] one : OFFERED) {
+            String shape = (String) one[0], name = getString((int) one[1]);
+            boolean on = shape.equals(now);
+            View art = new ShapePicture(requireContext(), CanvasShape.ratio(shape), on);
+            art.setLayoutParams(new LinearLayout.LayoutParams(px(PICTURE_DP), px(PICTURE_DP)));
+            tiles.add(SheetTiles.tile(requireContext(), art, name.replace("  ", "\n"), name, on, () -> answer(shape)));
         }
-
-        float dp = getResources().getDisplayMetrics().density;
-
-        LinearLayout root = new LinearLayout(requireContext());
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(0, 0, 0, SheetKit.dp(requireContext(), 16));
-
-        root.addView(SheetKit.header(requireContext(),
-                getString(R.string.faditor_canvas_title), null).view);
-
-        // Presets
-        int previewSize = (int) (44 * dp);
-        java.util.List<View> tiles = new java.util.ArrayList<>();
-        for (String[] preset : CANVAS_PRESETS) {
-            String key = preset[0];
-            String label = getString(Integer.parseInt(preset[1]));
-            int ratioW = Integer.parseInt(preset[2]);
-            int ratioH = Integer.parseInt(preset[3]);
-            boolean selected = key.equals(currentPreset);
-
-            FrameLayout shape = new FrameLayout(requireContext());
-            shape.setLayoutParams(new LinearLayout.LayoutParams(previewSize, previewSize));
-            shape.addView(createAspectPreview(ratioW, ratioH, previewSize, selected, dp));
-            tiles.add(SheetTiles.tile(requireContext(), shape, label.replace("  ", "\n"), label, selected, () -> {
-                if (callback != null) {
-                    callback.onCanvasSelected(key);
-                }
-                dismiss();
-            }));
-        }
-        root.addView(SheetTiles.grid(requireContext(), tiles, 4));
-
-        // Custom W×H row (road_map "canvas custom-resolution input"). Mirrors the
-        // crop toolbar's Custom-ratio chip pattern (numeric-entry AlertDialog).
-        boolean customSelected = currentPreset.startsWith(CUSTOM_PREFIX);
-        SheetKit.Row customRow = SheetKit.row(requireContext(), "aspect_ratio",
-                customSelected ? displayLabel(requireContext(), currentPreset)
-                        : getString(R.string.studio_sheet_canvas_custom),
-                customSelected, SheetKit.Trail.CHECK, v -> showCustomResolutionDialog());
-        if (customRow.icon != null) {
-            // Same 40dp slot as the previews above, so every label starts on one line.
-            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(previewSize, previewSize);
-            iconLp.setMarginEnd((int) (14 * dp));
-            customRow.icon.setLayoutParams(iconLp);
-        }
-        root.addView(customRow.view);
-        if (layerOrderCallback != null) {
-            var order = new androidx.appcompat.widget.AppCompatCheckBox(requireContext());
-            order.setText(R.string.studio_true_layer_order);
-            order.setChecked(trueLayerOrder);
-            SheetKit.styleCheckbox(order);
-            int inset = SheetKit.dp(requireContext(), 16);
-            var orderLayout = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            orderLayout.setMargins(inset, inset, inset, 0);
-            root.addView(order, orderLayout);
-            order.setOnCheckedChangeListener((button, checked) -> layerOrderCallback.accept(checked));
-        }
-
-        NestedScrollView scroll = new NestedScrollView(requireContext());
-        scroll.setFillViewport(true);
-        scroll.addView(root);
-        return SheetKit.fitNavBar(scroll);
+        all.addView(SheetTiles.grid(requireContext(), tiles, 4));
+        all.addView(ownSize(now));
+        if (layerOrder != null) all.addView(order(layerOrder));
+        return scrolling(all);
     }
 
-    /**
-     * Prompt for a custom W×H output resolution (road_map "canvas custom-resolution
-     * input"), mirroring FaditorEditorActivity#showCustomCropRatioDialog's numeric-entry
-     * AlertDialog pattern. On confirm, builds a {@code "custom_<w>_<h>"} preset key and
-     * notifies the callback exactly like a normal preset tap. Invalid/blank input is
-     * ignored (dialog just closes, nothing changes).
-     */
-    private void showCustomResolutionDialog() {
-        float dp = getResources().getDisplayMetrics().density;
-        LinearLayout rowLayout = new LinearLayout(requireContext());
-        rowLayout.setOrientation(LinearLayout.HORIZONTAL);
-        rowLayout.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = (int) (20 * dp);
-        rowLayout.setPadding(pad, (int) (8 * dp), pad, 0);
+    private void answer(String shape) {
+        if (callback != null) callback.onCanvasSelected(shape);
+        dismiss();
+    }
 
-        int[] existing = parseCustomDims(currentPreset);
+    private View ownSize(String now) {
+        boolean on = CanvasShape.isCustom(now);
+        SheetKit.Row r = SheetKit.row(requireContext(), "aspect_ratio",
+                on ? displayLabel(requireContext(), now) : getString(R.string.studio_sheet_canvas_custom), on,
+                SheetKit.Trail.CHECK, v -> askSize(CanvasShape.customSize(now)));
+        if (r.icon != null) {   // as wide as the pictures above, so its words start where theirs do
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(PICTURE_DP), px(PICTURE_DP));
+            lp.setMarginEnd(px(14));
+            r.icon.setLayoutParams(lp);
+        }
+        return r.view;
+    }
 
-        android.widget.EditText wField = new android.widget.EditText(requireContext());
-        wField.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        wField.setHint(R.string.studio_canvas_width_hint);
-        wField.setGravity(Gravity.CENTER);
-        if (existing != null) wField.setText(String.valueOf(existing[0]));
-        LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        wField.setLayoutParams(wLp);
-        rowLayout.addView(wField);
+    private View order(Consumer<Boolean> changed) {
+        AppCompatCheckBox tick = new AppCompatCheckBox(requireContext());
+        tick.setText(R.string.studio_true_layer_order);
+        tick.setChecked(trueOrder);
+        SheetKit.styleCheckbox(tick);
+        tick.setOnCheckedChangeListener((b, on) -> changed.accept(on));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(px(16), px(16), px(16), 0);
+        tick.setLayoutParams(lp);
+        return tick;
+    }
 
-        TextView x = new TextView(requireContext());
-        x.setText("×");
-        x.setTextSize(20);
-        x.setTextColor(Studio.INK_DIM);
-        x.setPadding((int) (12 * dp), 0, (int) (12 * dp), 0);
-        rowLayout.addView(x);
-
-        android.widget.EditText hField = new android.widget.EditText(requireContext());
-        hField.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        hField.setHint(R.string.studio_canvas_height_hint);
-        hField.setGravity(Gravity.CENTER);
-        if (existing != null) hField.setText(String.valueOf(existing[1]));
-        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        hField.setLayoutParams(hLp);
-        rowLayout.addView(hField);
-
+    /** Width and height typed in. Nothing usable typed changes nothing. */
+    private void askSize(@Nullable int[] now) {
+        EditText wide = number(R.string.studio_canvas_width_hint, now == null ? 0 : now[0]);
+        EditText tall = number(R.string.studio_canvas_height_hint, now == null ? 0 : now[1]);
+        TextView by = new TextView(requireContext());
+        by.setText("×");
+        by.setTextSize(20);
+        by.setTextColor(Studio.INK_DIM);
+        by.setPadding(px(12), 0, px(12), 0);
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(px(20), px(8), px(20), 0);
+        row.addView(wide);
+        row.addView(by);
+        row.addView(tall);
         StudioDialog.builder(requireContext()).kind(DialogKind.NUMBER)
                 .setTitle(R.string.faditor_canvas_custom_res_title)
-                .setView(rowLayout)
+                .setView(row)
                 .setPositiveButton(android.R.string.ok, (d, which) -> {
-                    try {
-                        int w = Integer.parseInt(wField.getText().toString().trim());
-                        int h = Integer.parseInt(hField.getText().toString().trim());
-                        if (w > 0 && h > 0) {
-                            // Even-align, matching resolveCanvasDimensions' encoder constraint.
-                            w = (w / 2) * 2;
-                            h = (h / 2) * 2;
-                            if (w > 0 && h > 0 && callback != null) {
-                                callback.onCanvasSelected(customPresetKey(w, h));
-                            }
-                            dismiss();
-                        }
-                    } catch (NumberFormatException ignored) { /* keep current selection */ }
+                    int w = CanvasShape.even(typed(wide)), h = CanvasShape.even(typed(tall));
+                    if (w > 0 && h > 0) answer(CanvasShape.custom(w, h));
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    /**
-     * Creates a View that visually shows the aspect ratio as a rectangle.
-     * For "original", shows "crop_free" style icon.
-     */
-    @NonNull
-    private View createAspectPreview(int ratioW, int ratioH, int containerSize,
-                                     boolean selected, float dp) {
-        return new View(requireContext()) {
-            private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-            {
-                borderPaint.setStyle(Paint.Style.STROKE);
-                borderPaint.setStrokeWidth(1.5f * dp);
-                borderPaint.setColor(selected ? Studio.ON_GO : Studio.INK_DIM);
-
-                fillPaint.setStyle(Paint.Style.FILL);
-                fillPaint.setColor(selected ? Studio.alpha(Studio.ON_GO, 0x33) : Studio.alpha(Studio.INK, 0x22));
-            }
-
-            @Override
-            protected void onDraw(Canvas canvas) {
-                super.onDraw(canvas);
-                float w = getWidth();
-                float h = getHeight();
-                float margin = 4 * dp;
-
-                float rectW, rectH;
-                if (ratioW == 0 || ratioH == 0) {
-                    // Original: draw a dashed/outlined frame
-                    rectW = w - margin * 2;
-                    rectH = h - margin * 2;
-                    borderPaint.setStyle(Paint.Style.STROKE);
-                    float cx = w / 2f;
-                    float cy = h / 2f;
-                    RectF r = new RectF(cx - rectW / 2, cy - rectH / 2,
-                            cx + rectW / 2, cy + rectH / 2);
-                    float corner = 3 * dp;
-                    canvas.drawRoundRect(r, corner, corner, fillPaint);
-                    canvas.drawRoundRect(r, corner, corner, borderPaint);
-                    return;
-                }
-
-                // Calculate proportional rectangle
-                float maxW = w - margin * 2;
-                float maxH = h - margin * 2;
-                float aspect = (float) ratioW / ratioH;
-
-                if (aspect >= 1f) {
-                    // Wider: fit to width
-                    rectW = maxW;
-                    rectH = rectW / aspect;
-                    if (rectH > maxH) {
-                        rectH = maxH;
-                        rectW = rectH * aspect;
-                    }
-                } else {
-                    // Taller: fit to height
-                    rectH = maxH;
-                    rectW = rectH * aspect;
-                    if (rectW > maxW) {
-                        rectW = maxW;
-                        rectH = rectW / aspect;
-                    }
-                }
-
-                float cx = w / 2f;
-                float cy = h / 2f;
-                RectF r = new RectF(cx - rectW / 2, cy - rectH / 2,
-                        cx + rectW / 2, cy + rectH / 2);
-
-                float corner = 2 * dp;
-                canvas.drawRoundRect(r, corner, corner, fillPaint);
-                canvas.drawRoundRect(r, corner, corner, borderPaint);
-            }
-        };
+    private EditText number(int hint, int now) {
+        EditText e = new EditText(requireContext());
+        e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        e.setHint(hint);
+        e.setGravity(Gravity.CENTER);
+        if (now > 0) e.setText(String.valueOf(now));
+        e.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        return e;
     }
 
-    /**
-     * Resolves a canvas preset key to output dimensions based on source video size.
-     * The output resolution maintains the source's largest dimension and adjusts the other.
-     *
-     * @param preset    canvas preset key (e.g., "16_9", "9_16", "1_1")
-     * @param srcWidth  source video width
-     * @param srcHeight source video height
-     * @return int[2] = {outputWidth, outputHeight}, even-aligned for encoding
-     */
-    public static int[] resolveCanvasDimensions(@NonNull String preset,
-                                                 int srcWidth, int srcHeight) {
-        int[] custom = parseCustomDims(preset);
-        if (custom != null) {
-            // Literal user-entered resolution — already even-aligned at entry time,
-            // but re-clamp defensively in case a stale/hand-edited project.json isn't.
-            return new int[]{(custom[0] / 2) * 2, (custom[1] / 2) * 2};
+    private static int typed(EditText e) {
+        try {
+            return Integer.parseInt(e.getText().toString().trim());
+        } catch (NumberFormatException nothingUsable) {
+            return 0;
         }
-        int ratioW, ratioH;
-        switch (preset.replace(':', '_')) {   // Joybot stored "9:16" until 12-24: those films exported in the source's shape
-            case "16_9":  ratioW = 16; ratioH = 9;  break;
-            case "9_16":  ratioW = 9;  ratioH = 16; break;
-            case "1_1":   ratioW = 1;  ratioH = 1;  break;
-            case "4_3":   ratioW = 4;  ratioH = 3;  break;
-            case "3_4":   ratioW = 3;  ratioH = 4;  break;
-            case "4_5":   ratioW = 4;  ratioH = 5;  break;
-            case "21_9":  ratioW = 21; ratioH = 9;  break;
-            default: return new int[]{srcWidth, srcHeight}; // Original
+    }
+
+    /** A sheet of that shape, as large as the tile lets it be; no shape is the whole tile. */
+    private static final class ShapePicture extends View {
+        private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float dp, wOverH, corner;
+
+        ShapePicture(Context c, @Nullable int[] ratio, boolean on) {
+            super(c);
+            dp = c.getResources().getDisplayMetrics().density;
+            wOverH = ratio == null ? 1f : (float) ratio[0] / ratio[1];
+            corner = (ratio == null ? 3 : 2) * dp;
+            edge.setStyle(Paint.Style.STROKE);
+            edge.setStrokeWidth(1.5f * dp);
+            edge.setColor(on ? Studio.ON_GO : Studio.INK_DIM);
+            fill.setColor(on ? Studio.alpha(Studio.ON_GO, 0x33) : Studio.alpha(Studio.INK, 0x22));
         }
 
-        // Use the larger source dimension as the base
-        int maxDim = Math.max(srcWidth, srcHeight);
-        int outW, outH;
-        if (ratioW >= ratioH) {
-            outW = maxDim;
-            outH = Math.round((float) maxDim * ratioH / ratioW);
-        } else {
-            outH = maxDim;
-            outW = Math.round((float) maxDim * ratioW / ratioH);
+        @Override
+        protected void onDraw(@NonNull Canvas c) {
+            float room = getWidth() - 8 * dp;   // the tile is square
+            float w = room * Math.min(1f, wOverH), h = room / Math.max(1f, wOverH);
+            float x = (getWidth() - w) / 2f, y = (getHeight() - h) / 2f;
+            c.drawRoundRect(x, y, x + w, y + h, corner, corner, fill);
+            c.drawRoundRect(x, y, x + w, y + h, corner, corner, edge);
         }
-
-        // Ensure even dimensions (required by video encoders)
-        outW = (outW / 2) * 2;
-        outH = (outH / 2) * 2;
-
-        return new int[]{outW, outH};
     }
 }

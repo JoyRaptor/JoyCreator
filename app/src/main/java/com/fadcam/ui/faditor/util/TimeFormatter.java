@@ -5,82 +5,33 @@ import androidx.annotation.Nullable;
 
 import java.util.Locale;
 
-/**
- * Utility for formatting time values in the editor UI.
- */
+/** Times in the editor's own words: written for the clocks on screen, and read back from what a person types. */
 public final class TimeFormatter {
 
-    private TimeFormatter() {
-        // No instances
-    }
+    private static final long HOUR_MS = 3_600_000L;
 
-    /**
-     * Format milliseconds as MM:SS.
-     *
-     * @param ms milliseconds
-     * @return formatted string like "01:23"
-     */
-    @NonNull
-    public static String formatMmSs(long ms) {
-        if (ms < 0) ms = 0;
-        long totalSeconds = ms / 1000;
-        long minutes = totalSeconds / 60;
-        long seconds = totalSeconds % 60;
-        return String.format(Locale.US, "%02d:%02d", minutes, seconds);
-    }
+    private TimeFormatter() {}
 
-    /**
-     * Format milliseconds as MM:SS.ms (with tenths).
-     *
-     * @param ms milliseconds
-     * @return formatted string like "01:23.4"
-     */
-    @NonNull
-    public static String formatMmSsTenths(long ms) {
-        if (ms < 0) ms = 0;
-        long totalSeconds = ms / 1000;
-        long minutes = totalSeconds / 60;
-        long seconds = totalSeconds % 60;
-        long tenths = (ms % 1000) / 100;
-        return String.format(Locale.US, "%02d:%02d.%d", minutes, seconds, tenths);
-    }
-
-    /**
-     * Format milliseconds as HH:MM:SS for long videos.
-     *
-     * @param ms milliseconds
-     * @return formatted string like "01:23:45"
-     */
-    @NonNull
-    public static String formatHhMmSs(long ms) {
-        if (ms < 0) ms = 0;
-        long totalSeconds = ms / 1000;
-        long hours = totalSeconds / 3600;
-        long minutes = (totalSeconds % 3600) / 60;
-        long seconds = totalSeconds % 60;
-        return String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds);
-    }
-
-    /**
-     * Auto-format: uses HH:MM:SS if >= 1 hour, else MM:SS.
-     */
+    /** 01:23, and 01:02:03 from an hour on. */
     @NonNull
     public static String formatAuto(long ms) {
-        if (ms >= 3600_000) {
-            return formatHhMmSs(ms);
-        }
-        return formatMmSs(ms);
+        long s = Math.max(0L, ms) / 1000L;
+        if (ms < HOUR_MS) return String.format(Locale.US, "%02d:%02d", s / 60, s % 60);
+        return String.format(Locale.US, "%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
+    }
+
+    /** 01:23.4: minutes however many, and tenths. */
+    @NonNull
+    public static String formatMmSsTenths(long ms) {
+        long tenths = Math.max(0L, ms) / 100L;
+        return String.format(Locale.US, "%02d:%02d.%d", tenths / 600, tenths / 10 % 60, tenths % 10);
     }
 
     /**
-     * SPEC_C: parse a typed frame timecode into milliseconds — {@code [h:]mm:ss[.fff]} or
-     * plain seconds ({@code 4.5}, {@code 90}, optionally suffixed {@code s}).
+     * SPEC_C: a time somebody typed, in milliseconds: {@code [h:]mm:ss[.fff]} or plain seconds ({@code 4.5}, {@code 90},
+     * with or without an {@code s}). Anything else is -1, so the caller can say so instead of quietly using another time.
      *
-     * <p>Pure Java (androidx annotations only) so the off-device harness can pin it:
-     * {@code bash tools/jvm-harness/run-frame-time.sh}.</p>
-     *
-     * @return milliseconds, or -1 for anything unparsable or negative — callers reject
-     *         with an inline error rather than clamping a mistyped time silently.
+     * <p>Held by {@code bash tools/jvm-harness/run-frame-time.sh}.</p>
      */
     public static long parseTimecodeMs(@Nullable String raw) {
         if (raw == null) return -1L;

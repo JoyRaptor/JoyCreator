@@ -16,8 +16,6 @@
     <string name="studio_sheet_canvas_4_5">\"4:5  Для соцсетей\"</string>
     <string name="studio_sheet_canvas_21_9">\"21:9  Кино\"</string>
     <string name="studio_sheet_canvas_custom">Свой размер…</string>
-    <string name="studio_sheet_crop_original">Оригинал</string>
-    <string name="studio_sheet_crop_free">Свободная обрезка</string>
     <string name="studio_sheet_settings_waveform_title">Визуализатор волны</string>
     <string name="studio_sheet_settings_waveform_desc">Настрой вид звуковой волны и время анализа клипов.</string>
     <string name="studio_sheet_settings_selfcontained_title">Сделать проект самодостаточным</string>

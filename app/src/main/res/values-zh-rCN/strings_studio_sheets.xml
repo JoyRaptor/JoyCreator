@@ -16,8 +16,6 @@
     <string name="studio_sheet_canvas_4_5">\"4:5  社交\"</string>
     <string name="studio_sheet_canvas_21_9">\"21:9  电影感\"</string>
     <string name="studio_sheet_canvas_custom">自定义…</string>
-    <string name="studio_sheet_crop_original">原始</string>
-    <string name="studio_sheet_crop_free">自由裁剪</string>
     <string name="studio_sheet_settings_waveform_title">波形可视化</string>
     <string name="studio_sheet_settings_waveform_desc">自定义音频波形的样子，以及何时分析片段。</string>
     <string name="studio_sheet_settings_selfcontained_title">让项目自成一体</string>

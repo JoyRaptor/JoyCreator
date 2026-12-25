@@ -16,8 +16,6 @@
     <string name="studio_sheet_canvas_4_5">\"4:5  Redes\"</string>
     <string name="studio_sheet_canvas_21_9">\"21:9  Cinematográfico\"</string>
     <string name="studio_sheet_canvas_custom">Personalizado…</string>
-    <string name="studio_sheet_crop_original">Original</string>
-    <string name="studio_sheet_crop_free">Recorte libre</string>
     <string name="studio_sheet_settings_waveform_title">Visualizador de onda</string>
     <string name="studio_sheet_settings_waveform_desc">Personaliza el aspecto de la onda de audio y cuándo se analizan los clips.</string>
     <string name="studio_sheet_settings_selfcontained_title">Hacer el proyecto autónomo</string>

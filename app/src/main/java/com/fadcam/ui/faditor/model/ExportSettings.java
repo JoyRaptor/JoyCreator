@@ -1,35 +1,18 @@
 package com.fadcam.ui.faditor.model;
 
 /**
- * Configuration for video export.
- * Encapsulates resolution, quality, and format choices.
+ * How a project's film is written. Size, quality and kind of file are saved with the project under these very words
+ * (ProjectStorage), so a word here is never renamed. The rest is asked for one export and forgotten.
  */
 public class ExportSettings {
 
-    /** Output resolution presets. */
-    public enum Resolution {
-        /** Keep source resolution (no scaling). */
-        ORIGINAL,
-        /** 1920 x 1080 */
-        FHD_1080P,
-        /** 1280 x 720 */
-        HD_720P,
-        /** 854 x 480 */
-        SD_480P
-    }
+    /** The film's size; ORIGINAL leaves it as filmed. */
+    public enum Resolution { ORIGINAL, FHD_1080P, HD_720P, SD_480P }
 
-    /** Export quality level (maps to encoder bitrate). */
-    public enum Quality {
-        HIGH,
-        MEDIUM,
-        LOW
-    }
+    /** How much room the video may take. */
+    public enum Quality { HIGH, MEDIUM, LOW }
 
-    /** Container format. */
-    public enum Format {
-        MP4,
-        WEBM
-    }
+    public enum Format { MP4, WEBM }
 
     private Resolution resolution = Resolution.ORIGINAL;
     private Quality quality = Quality.HIGH;
@@ -44,13 +27,7 @@ public class ExportSettings {
      */
     private boolean cleanAudio = false;
 
-    /**
-     * Optional user-chosen output file name (without extension), set from the
-     * export confirmation dialog. When {@code null} or blank, {@link
-     * com.fadcam.ui.faditor.export.ExportManager} falls back to its default
-     * "Faditor_&lt;timestamp&gt;" name — i.e. existing behavior is unchanged
-     * unless the user actively edits the field.
-     */
+    /** The name typed in the export window, without an ending; null or blank lets ExportManager name the file. */
     private String outputFileName = null;
 
     /**
@@ -61,26 +38,8 @@ public class ExportSettings {
     private transient String stemKey = null;
     private transient long stemLengthMs = 0L;
 
-    /** The stem this export writes, or null for the normal mix. */
-    public String getStemKey() {
-        return stemKey;
-    }
-
-    public long getStemLengthMs() {
-        return stemLengthMs;
-    }
-
-    public void setStem(String key, long lengthMs) {
-        this.stemKey = key;
-        this.stemLengthMs = Math.max(0L, lengthMs);
-    }
-
     /** W1-P014 (H2): "send just the sound" as this file ({@code export.SoundFile#id}); null = as always. One-shot, never saved. */
     private transient String soundFile = null;
-
-    public String getSoundFile() { return soundFile; }
-
-    public void setSoundFile(String id) { soundFile = id; }
 
     /**
      * "5.1 surround sound" (W1-P019): the export writes 6-channel AAC (FL FR FC LFE BL BR)
@@ -89,60 +48,46 @@ public class ExportSettings {
      */
     private boolean surround51 = false;
 
-    public boolean isSurround51() {
-        return surround51;
+    public Resolution getResolution() { return resolution; }
+
+    public void setResolution(Resolution r) { resolution = r; }
+
+    public Quality getQuality() { return quality; }
+
+    public void setQuality(Quality q) { quality = q; }
+
+    public Format getFormat() { return format; }
+
+    public void setFormat(Format f) { format = f; }
+
+    public boolean isCleanAudio() { return cleanAudio; }
+
+    public void setCleanAudio(boolean on) { cleanAudio = on; }
+
+    public String getOutputFileName() { return outputFileName; }
+
+    public void setOutputFileName(String name) { outputFileName = name; }
+
+    /** The stem this export writes, or null for the normal mix. */
+    public String getStemKey() { return stemKey; }
+
+    public long getStemLengthMs() { return stemLengthMs; }
+
+    public void setStem(String key, long lengthMs) {
+        stemKey = key;
+        stemLengthMs = Math.max(0L, lengthMs);
     }
 
-    public void setSurround51(boolean surround51) {
-        this.surround51 = surround51;
-    }
+    public String getSoundFile() { return soundFile; }
 
-    // ── Getters ──────────────────────────────────────────────────────
+    public void setSoundFile(String id) { soundFile = id; }
 
-    public boolean isCleanAudio() {
-        return cleanAudio;
-    }
+    public boolean isSurround51() { return surround51; }
 
-    public void setCleanAudio(boolean cleanAudio) {
-        this.cleanAudio = cleanAudio;
-    }
-
-    public String getOutputFileName() {
-        return outputFileName;
-    }
-
-    public void setOutputFileName(String outputFileName) {
-        this.outputFileName = outputFileName;
-    }
-
-    public Resolution getResolution() {
-        return resolution;
-    }
-
-    public Quality getQuality() {
-        return quality;
-    }
-
-    public Format getFormat() {
-        return format;
-    }
-
-    // ── Setters ──────────────────────────────────────────────────────
-
-    public void setResolution(Resolution resolution) {
-        this.resolution = resolution;
-    }
-
-    public void setQuality(Quality quality) {
-        this.quality = quality;
-    }
-
-    public void setFormat(Format format) {
-        this.format = format;
-    }
+    public void setSurround51(boolean on) { surround51 = on; }
 
     @Override
     public String toString() {
-        return "ExportSettings{" + resolution + ", " + quality + ", " + format + "}";
+        return resolution + " " + quality + " " + format;
     }
 }

@@ -108,6 +108,7 @@ public final class SceneStore {
             return renamed ? cc.joycreator.avatar.file.RenamedFiles.rename(c, jf, rel, s.name(), FileKind.SCENE) : rel;
         } catch (Exception | OutOfMemoryError e) {
             Log.w(TAG, "scene not saved", e);
+            cc.joycreator.avatar.file.PhoneFull.note(c, e);
             return null;
         }
     }

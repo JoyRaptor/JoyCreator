@@ -26,29 +26,59 @@ manager. Removing the app never takes your work with it. No account, no ads, no 
 
 ## Building
 
-You need Android Studio (current stable), JDK 17, Android SDK 36, NDK 27.2.12479018 and CMake 3.22.1.
-Two sources live **outside** this repository and must be present before Gradle will configure the app:
+You need Git, JDK 17 (with `JAVA_HOME` pointing at it) and the Android SDK with platform 36, build-tools 36.0.0 and the
+NDK and CMake versions named in [build.yml](.github/workflows/build.yml) (`NDK_VERSION`, `CMAKE_VERSION`). Android
+Studio can install the SDK parts, but is not required. Use a short folder path **without spaces**.
 
-1. **whisper.cpp** (speech to text, built natively). Clone it next to this folder, or point at it from
-   `local.properties`:
-   ```
-   git clone --depth 1 https://github.com/ggerganov/whisper.cpp ../whisper.cpp
-   ```
-   or add `whisper.cpp.path=/your/path/whisper.cpp` to `local.properties`. Without it the native build stops with
-   "WHISPER_DIR not set".
-2. **Patched Media3** (used by Studio's export). Clone it to `/tmp/media3-patched`, or set
-   `media3.patched.path=/your/path` in `local.properties`:
-   ```
-   git clone --depth 1 https://github.com/anonfaded/media3-patched.git /tmp/media3-patched
-   ```
-   Gradle only warns if it is missing, but the build then uses stock Media3 and some export behaviour differs.
+Two sources live **outside** this repository: **whisper.cpp** (speech to text) and a **patched Media3** (Studio's
+export). Both must be at the exact commits the cloud build uses, and Media3 also needs this project's own patch. The
+newest versions do not work: the build can stop with "Using multiple versions of the Android Gradle plugin".
+[build.yml](.github/workflows/build.yml) is the one place the commits are written down; the commands below read them
+from there.
 
-Then open the project root and build the `defaultDebug` variant (`./gradlew assembleDefaultDebug`). The app module
-depends on `studiokit` and on the JoyBrush modules under `joybrush/` and `joybrush-android/`. Release signing reads
-`KEYSTORE_*` entries from `local.properties`.
+Run these in a Bash shell (on Windows, Git Bash), starting in an empty folder:
 
-*Not yet proved: nobody has followed only this README on a clean machine; the two external folders above were found by
-reading the build files, 2026-11-13.*
+```bash
+git clone -c core.longpaths=true https://github.com/JoyRaptor/JoyCreator.git
+cd JoyCreator
+
+# Fetch the two outside sources next to this folder, at the commits build.yml names
+pin() { sed -n "s/^ *$1: *//p" .github/workflows/build.yml | tr -d '\r' | head -n 1; }
+fetch_at() {  # repo commit folder
+  git init -q "$3" && git -C "$3" config core.autocrlf false && git -C "$3" config core.longpaths true &&
+  git -C "$3" fetch -q --depth 1 "$1" "$2" && git -C "$3" checkout -q FETCH_HEAD
+}
+fetch_at "$(pin WHISPER_REPO)" "$(pin WHISPER_SHA)" ../whisper.cpp
+fetch_at "$(pin MEDIA3_REPO)" "$(pin MEDIA3_SHA)" ../media3-patched
+git -C ../media3-patched apply --whitespace=nowarn "$PWD/tools/cloud/media3-fadcam.patch"
+```
+
+Set `ANDROID_HOME` to your Android SDK folder. `sdk.dir` in this project's `local.properties` is not enough on its own:
+Media3 is a separate build and does not read it ("SDK location not found").
+
+```bash
+export ANDROID_HOME=/path/to/Android/Sdk    # Windows, in Git Bash: 'C:/path/to/Android/Sdk'
+```
+
+Then create `local.properties` in the JoyCreator folder (Git ignores it):
+
+```properties
+media3.patched.path=../media3-patched
+```
+
+whisper.cpp is found by itself in the folder next to this one. To keep it elsewhere, add `whisper.cpp.path=` with a full
+path; a relative one fails in the native build.
+
+`gradle.properties` puts temporary files in `C:/Temp`, so on Windows make that folder first (`mkdir -p /c/Temp`). On
+Linux or macOS, override `org.gradle.jvmargs` in `~/.gradle/gradle.properties`, as build.yml's step "Gradle settings for
+this runner" does.
+
+Build the debug app with `./gradlew assembleDefaultDebug` (on Windows, `./gradlew.bat assembleDefaultDebug`). The APKs land
+in `app/build/outputs/apk/default/debug/`. If Media3 is missing, Gradle only warns and uses the stock version, and some
+export behaviour differs. When the commits in build.yml change, fetch both sources again and reapply the patch.
+
+The app module depends on `studiokit` and on the JoyBrush modules under `joybrush/` and `joybrush-android/`. Release
+signing reads `KEYSTORE_*` entries from `local.properties`.
 
 Contributors and agents: start with [START_HERE.md](START_HERE.md). The FadCam documentation this project
 inherited is kept in [tasks/archive/fadcam-docs/](tasks/archive/fadcam-docs/README.md).

@@ -98,11 +98,13 @@ final class TidyPanel extends LinearLayout {
         for (int i = 0; i < 4; i++) ticks[i].setChecked(i != UMS);
     }
 
-    /** @param found the counts once the sound was listened to; null = still listening */
-    void show(boolean clean, @Nullable int[] found, boolean words) {
+    /** @param found the counts once the sound was listened to; null = still listening
+     *  @param unread a sound here could not be read, so its gaps are not known */
+    void show(boolean clean, @Nullable int[] found, boolean words, boolean unread) {
         rows[CLEAN].setVisibility(clean ? VISIBLE : GONE);
         set(ENDS, getContext().getString(R.string.sound_tidy_ends), found != null && found[ENDS] > 0);
         set(GAPS, found == null ? getContext().getString(R.string.sound_find_listening)
+                : unread ? getContext().getString(R.string.sound_find_unread)
                 : getContext().getResources().getQuantityString(R.plurals.sound_tidy_gaps, found[GAPS], found[GAPS]), found != null && found[GAPS] > 0);
         rows[UMS].setVisibility(words ? VISIBLE : GONE);
         set(UMS, found == null ? "" : getContext().getResources().getQuantityString(R.plurals.sound_tidy_ums, found[UMS], found[UMS]),

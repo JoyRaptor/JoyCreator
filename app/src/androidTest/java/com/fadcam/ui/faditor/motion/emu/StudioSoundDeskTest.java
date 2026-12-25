@@ -802,6 +802,102 @@ public final class StudioSoundDeskTest {
         }
     }
 
+    /** Hunt 12-25: a sound that cannot be read says so instead of "Nothing to cut", and the next press reads it once it is back. */
+    @Test public void aSoundThatCannotBeRead() throws Exception {
+        FaditorProject p = new FaditorProject("p014-unread");
+        AudioClip v = voice();
+        p.getTimeline().addAudioClip(v, false);
+        File file = new File(v.getSourceUri().getPath()), aside = new File(file.getPath() + ".aside");
+        assertTrue(file.renameTo(aside));
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            choose(a, "voice");
+            Thread.sleep(3000);
+            tap("Ums, gaps");
+            Thread.sleep(4000);
+            shot(p, "1-gone");
+            onMain(() -> assertTrue("it says it can't be read", find(a.getWindow().getDecorView(), "Can't read the sound") != null));
+            onMain(() -> desk(a).focus().stopFinding());
+            assertTrue(aside.renameTo(file));
+            Thread.sleep(500);
+            tap("Ums, gaps");
+            Thread.sleep(4000);
+            shot(p, "2-back");
+            int[] n = new int[1];
+            onMain(() -> n[0] = desk(a).focus().going().size());
+            assertEquals("two gaps and one um, once the file is back", 3, n[0]);
+        } finally {
+            if (aside.exists()) aside.renameTo(file);
+        }
+    }
+
+    /** Hunt 12-25: taking the sound out of a video leaves a whole file or none: a kind it can't hold, no sound, the clip deleted meanwhile. */
+    @Test public void takingTheSoundOutLeavesNoHalfFiles() throws Exception {
+        android.content.Context app = MotionEmu.ins().getTargetContext();
+        File dir = new File(app.getFilesDir(), "faditor_audio");
+        int before = count(dir);
+        com.fadcam.ui.faditor.util.AudioExtractor x = new com.fadcam.ui.faditor.util.AudioExtractor(app);
+        assertEquals("a WAV can't go in an M4A as it is", "failed", taken(x, voice().getSourceUri()));
+        assertEquals("nothing is left of it", before, count(dir));
+        assertEquals("a silent film has none", "failed", taken(x, Uri.fromFile(asset("bframes.mp4"))));
+        assertEquals("nothing is left of that", before, count(dir));
+        File film = asset("hum.mp4");      // 10 s, one tone
+        String got = taken(x, Uri.fromFile(film));
+        assertFalse("a film's sound comes out: " + got, "failed".equals(got));
+        assertEquals("one file", before + 1, count(dir));
+        assertTrue(new File(got).delete());
+        FaditorProject p = new FaditorProject("p014-out");
+        p.getTimeline().addClip(new Clip(Uri.fromFile(film), 10_000));
+        p.getTimeline().addClip(new Clip(Uri.fromFile(film), 10_000));
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(5000);
+            seek(a, 2000);
+            Thread.sleep(500);
+            onMain(() -> {
+                Clip c = (Clip) call(a, "getSelectedClip");
+                invoke(a, "extractAudioFromCurrentClip", new Class<?>[0]);
+                timeline(a).removeClip(timeline(a).indexOfClip(c));   // deleted while its sound is taken out
+            });
+            Thread.sleep(8000);
+            onMain(() -> assertEquals("no sound is added", 0, timeline(a).getAudioClips().size()));
+            assertEquals("and no file is left", before, count(dir));
+        }
+    }
+
+    private static File asset(String name) throws Exception {
+        File f = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_p014_" + name);
+        try (java.io.InputStream in = MotionEmu.ins().getContext().getAssets().open("clip/" + name)) {
+            java.nio.file.Files.copy(in, f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        return f;
+    }
+
+    private static int count(File dir) {
+        String[] all = dir.list();
+        return all == null ? 0 : all.length;
+    }
+
+    private static Object call(FaditorEditorActivity a, String name) {
+        try {
+            java.lang.reflect.Method m = FaditorEditorActivity.class.getDeclaredMethod(name);
+            m.setAccessible(true);
+            return m.invoke(a);
+        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+    }
+
+    /** The file the sound went into, or "failed". */
+    private static String taken(com.fadcam.ui.faditor.util.AudioExtractor x, Uri u) throws Exception {
+        java.util.concurrent.ArrayBlockingQueue<String> got = new java.util.concurrent.ArrayBlockingQueue<>(1);
+        x.extractAudio(u, new com.fadcam.ui.faditor.util.AudioExtractor.ExtractionCallback() {
+            @Override public void onSuccess(File f, long ms) { got.add(ms > 9000 ? f.getPath() : "short: " + ms); }
+            @Override public void onError(Exception e) { got.add("failed"); }
+        });
+        String s = got.poll(60, java.util.concurrent.TimeUnit.SECONDS);
+        return s == null ? "no answer" : s;
+    }
+
     // ── the pieces ───────────────────────────────────────────────────────────────────────────────────────────────
 
     private static AudioClip voice() throws Exception {

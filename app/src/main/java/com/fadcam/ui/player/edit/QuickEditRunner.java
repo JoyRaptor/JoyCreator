@@ -294,7 +294,27 @@ public final class QuickEditRunner {
 
     /** @param mayStop the person can stop it ({@link #stop}); an Undo is not one of those: its step is off already */
     private static void job(String what, boolean mayStop, Listener l, Job j) {
-        if (busy) { l.done(Outcome.said("I'm still making the last one. A moment.")); return; }
+        synchronized (STOP) {
+            if (busy) {
+                if ("show".equals(what)) {      // another video opened meanwhile: it plays with its edits as soon as this one is done
+                    WAITING.add(() -> begin(what, mayStop, l, j));
+                    return;
+                }
+            } else {
+                begin(what, mayStop, l, j);
+                return;
+            }
+        }
+        l.done(Outcome.said("I'm still making the last one. A moment."));
+    }
+
+    /** Videos opened while an edit was being made, waiting for their own edits. Guarded by {@link #STOP}. */
+    private static final java.util.ArrayDeque<Runnable> WAITING = new java.util.ArrayDeque<>();
+    /** The half-made files of an app that was closed midway are cleared once, before the first job. */
+    private static boolean swept;
+
+    /** {@link #STOP} is held. */
+    private static void begin(String what, boolean mayStop, Listener l, Job j) {
         busy = true;
         stopAsked = false;
         stoppable = mayStop;
@@ -309,6 +329,9 @@ public final class QuickEditRunner {
             } catch (Throwable t) {
                 if (stopAsked) {
                     o = Outcome.said(STOPPED);
+                } else if (SpaceCheck.outOfSpace(String.valueOf(t.getMessage()))) {
+                    FLog.w(TAG, what + ": the phone is full", t);
+                    o = Outcome.said(SpaceCheck.FULL);
                 } else {
                 FLog.e(TAG, what + " failed", t);
                 o = Outcome.said(t instanceof LinkageError || String.valueOf(t.getMessage()).contains("FFmpegKit failed")
@@ -321,7 +344,8 @@ public final class QuickEditRunner {
                     callOff = null;
                     RUNS.clear();
                     Thread.interrupted();            // a stop that came at the last moment is not the next job's
-                    busy = false;
+                    Runnable next = WAITING.poll();
+                    if (next != null) next.run(); else busy = false;
                 }
             }
             final Outcome out = o;
@@ -334,6 +358,7 @@ public final class QuickEditRunner {
     private static Outcome addStep(Context app, LibraryItem source, Uri uri, EditStack.Step step, QuickEdit e,
                                    Listener l) throws Exception {
         long t0 = System.currentTimeMillis();
+        EditStackStore.startFollowing();
         String key = LibraryEditCopies.keyOf(source);
         List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
         String[] extra = {null};
@@ -344,7 +369,7 @@ public final class QuickEditRunner {
             MediaFacts shown = LiveLook.of(steps, base).out;
             EditRecipe.plan(e, step.values, step.playheadS, shown, "in", "out");
             steps.add(step);
-            EditStackStore.change(app, s -> s.add(key, step, System.currentTimeMillis()));
+            EditStackStore.change(app, s -> s.add(EditStackStore.nowKey(key), step, System.currentTimeMillis()));
             FLog.i(TAG, e.id + " on " + key + " (" + steps.size() + " steps) in " + (System.currentTimeMillis() - t0) + " ms, live");
             progress(l, 100);
             return Outcome.now(new Version(now.file, LiveLook.of(steps, base)),
@@ -372,10 +397,10 @@ public final class QuickEditRunner {
             String fp = EditStack.fingerprintOf(steps);
             File v;
             synchronized (EditStackStore.class) {
-                v = EditStackStore.cache(app).put(key, fp, made, System.currentTimeMillis(), EditStackStore.budget(app));
+                v = EditStackStore.cache(app).put(EditStackStore.nowKey(key), fp, made, System.currentTimeMillis(), EditStackStore.budget(app));
             }
             made = null;
-            EditStackStore.change(app, s -> s.add(key, step, System.currentTimeMillis()));
+            EditStackStore.change(app, s -> s.add(EditStackStore.nowKey(key), step, System.currentTimeMillis()));
             FLog.i(TAG, e.id + " on " + key + " (" + steps.size() + " steps) in " + (System.currentTimeMillis() - t0) + " ms");
             progress(l, 100);
             return Outcome.now(new Version(v, null), done(e, extra[0]));
@@ -392,6 +417,7 @@ public final class QuickEditRunner {
     /** What the player plays for this file's recipe now: the baked part's render and the live end over it. */
     private static Version version(Context app, LibraryItem source, Uri uri, @Nullable Listener l, int from, int to)
             throws Exception {
+        sweepOnce(app);
         String key = LibraryEditCopies.keyOf(source);
         List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
         if (steps.isEmpty()) return new Version(null, null);
@@ -574,6 +600,8 @@ public final class QuickEditRunner {
         if (e.needsPicture && !f.hasVideo) throw new EditRecipe.Refused("That needs a video with a picture.");
         String ext = EditRecipe.extFor(e, f);
         File cache = new File(app.getCacheDir(), "player-edit");
+        sweepOnce(app);
+        checkRoom(app);
         if (!cache.isDirectory() && !cache.mkdirs()) throw new IllegalStateException("no room for the edit");
         File made = new File(cache, "edit-" + t0 + "." + ext);
         File sound = new File(cache, "voice-" + t0 + ".m4a");
@@ -585,7 +613,7 @@ public final class QuickEditRunner {
                 case QuickEdits.CLEAN_VOICE: {
                     if (!f.hasAudio) throw new EditRecipe.Refused("There's no sound in it to clean.");
                     cleanVoice(app, uri, src.get(), f, sound, l, f.hasVideo ? 0.9f : 1f);
-                    if (f.hasVideo) runPlan(EditRecipe.withSound(f, input, sound.getPath(), made.getPath()), src, f.durationMs, l, 90, 99);
+                    if (f.hasVideo) runPlan(app, EditRecipe.withSound(f, input, sound.getPath(), made.getPath()), src, f.durationMs, l, 90, 99);
                     else if (!sound.renameTo(made)) throw new IllegalStateException("the cleaned sound could not be kept");
                     break;
                 }
@@ -594,7 +622,7 @@ public final class QuickEditRunner {
                     double amount = (values.containsKey("amount") ? values.get("amount") : 60.0) / 100.0;
                     File flac = new File(cache, "even-" + t0 + ".flac");
                     try {
-                        runPlan(EditRecipe.evenSound(input, flac.getPath(), amount), src, f.durationMs, l, 2, 45);
+                        runPlan(app, EditRecipe.evenSound(input, flac.getPath(), amount), src, f.durationMs, l, 2, 45);
                         // -14 LUFS: what the video sites play everything at. False = digital silence (or unreadable sound)
                         if (!com.fadcam.ui.faditor.audio.LoudnessAnalyzer.normalize(flac, sound, -14, false, QuickEditRunner::mayStop)) {
                             checkStop();
@@ -602,7 +630,7 @@ public final class QuickEditRunner {
                         }
                         checkStop();
                         progress(l, 90);
-                        if (f.hasVideo) runPlan(EditRecipe.withSound(f, input, sound.getPath(), made.getPath()), src, f.durationMs, l, 90, 99);
+                        if (f.hasVideo) runPlan(app, EditRecipe.withSound(f, input, sound.getPath(), made.getPath()), src, f.durationMs, l, 90, 99);
                         else if (!sound.renameTo(made)) throw new IllegalStateException("the evened sound could not be kept");
                     } finally {
                         if (flac.exists()) flac.delete();
@@ -616,7 +644,7 @@ public final class QuickEditRunner {
                     double cut = f.seconds() - KeepCut.kept(KeepCut.tidy(keep, f.seconds()));
                     if (cut < 0.3) throw new EditRecipe.Refused("I didn't find any silences worth cutting.");
                     extra[0] = String.format(Locale.ROOT, " (%.1f s of quiet gone)", cut);
-                    runPlan(EditRecipe.keep(f, input, made.getPath(), keep), src, Math.round(KeepCut.kept(keep) * 1000), l, 10, 99);
+                    runPlan(app, EditRecipe.keep(f, input, made.getPath(), keep), src, Math.round(KeepCut.kept(keep) * 1000), l, 10, 99);
                     break;
                 }
                 case QuickEdits.LOCK_EYES:
@@ -658,7 +686,7 @@ public final class QuickEditRunner {
                             w.write(CaptionCues.list(cues, f.seconds()));
                         }
                         extra[0] = " (" + cues.size() + (cues.size() == 1 ? " line" : " lines") + ")";
-                        runPlan(EditRecipe.captions(f, input, made.getPath(), list.getPath()), src, f.durationMs, l, 60, 99);
+                        runPlan(app, EditRecipe.captions(f, input, made.getPath(), list.getPath()), src, f.durationMs, l, 60, 99);
                     } finally {
                         File[] drawn = dir.listFiles();
                         if (drawn != null) for (File x : drawn) x.delete();
@@ -668,12 +696,12 @@ public final class QuickEditRunner {
                 }
                 case QuickEdits.AUTO_FIX: {
                     double amount = (values.containsKey("amount") ? values.get("amount") : 80.0) / 100.0;
-                    AutoFix.Stats st = AutoFix.stats(sampleRgb(src.get(), f, cache, t0), SAMPLE_PIXELS);
+                    AutoFix.Stats st = AutoFix.stats(sampleRgb(src, f, cache, t0), SAMPLE_PIXELS);
                     AutoFix.Fix fix = AutoFix.of(st, amount);
                     FLog.i(TAG, "auto fix measured " + st + ": " + fix.filter());
                     if (!fix.needed()) throw new EditRecipe.Refused("It looks right already: the light and colours are balanced.");
                     extra[0] = " (" + fix.words() + ")";
-                    runPlan(EditRecipe.autoFix(f, input, made.getPath(), fix), src, f.durationMs, l, 10, 99);
+                    runPlan(app, EditRecipe.autoFix(f, input, made.getPath(), fix), src, f.durationMs, l, 10, 99);
                     break;
                 }
                 case QuickEdits.STEADY: {
@@ -682,7 +710,7 @@ public final class QuickEditRunner {
                     try {
                         String text = steadyPath(app, src, f, amount, l);
                         try (Writer w = new OutputStreamWriter(new FileOutputStream(cmds), StandardCharsets.UTF_8)) { w.write(text); }
-                        runPlan(EditRecipe.steady(f, input, made.getPath(), cmds.getPath(), amount), src, f.durationMs, l, 50, 99);
+                        runPlan(app, EditRecipe.steady(f, input, made.getPath(), cmds.getPath(), amount), src, f.durationMs, l, 50, 99);
                     } finally {
                         if (cmds.exists()) cmds.delete();
                     }
@@ -690,7 +718,7 @@ public final class QuickEditRunner {
                 }
                 default:
                     extra[0] = EditRecipe.shortened(e, values, playheadS, f);
-                    runPlan(EditRecipe.plan(e, values, playheadS, f, input, made.getPath()), src, f.durationMs, l, 2, 99);
+                    runPlan(app, EditRecipe.plan(e, values, playheadS, f, input, made.getPath()), src, f.durationMs, l, 2, 99);
                     break;
             }
             if (!made.isFile() || made.length() == 0) throw new IllegalStateException("the edit came out empty");
@@ -763,22 +791,35 @@ public final class QuickEditRunner {
     private static final int SAMPLE_W = 96, SAMPLE_H = 54, SAMPLE_FRAMES = 8;
     static final int SAMPLE_PIXELS = SAMPLE_W * SAMPLE_H * SAMPLE_FRAMES;
 
+    /** An FFmpeg run that {@link #stop} ends too. */
+    private static FFmpegSession ffmpeg(String... args) throws InterruptedException {
+        FFmpegSession s = FFmpegSession.create(args);
+        mayStop(s);
+        FFmpegKitConfig.ffmpegExecute(s);
+        checkStop();
+        return s;
+    }
+
     /** Eight small frames spread over the clip as RGB bytes (what {@link AutoFix#stats} measures). */
-    static byte[] sampleRgb(String input, MediaFacts f, File cache, long t0) throws Exception {
+    static byte[] sampleRgb(java.util.function.Supplier<String> src, MediaFacts f, File cache, long t0) throws Exception {
         File raw = new File(cache, "sample-" + t0 + ".rgb");
         try {
-            double rate = Math.max(0.05, Math.min(2.0, SAMPLE_FRAMES / Math.max(0.5, f.seconds())));
-            FFmpegSession s = FFmpegKit.executeWithArguments(new String[]{"-v", "error", "-y", "-i", input, "-vf",
-                    String.format(Locale.ROOT, "fps=%.4f,scale=%d:%d", rate, SAMPLE_W, SAMPLE_H), "-frames:v",
-                    String.valueOf(SAMPLE_FRAMES), "-f", "rawvideo", "-pix_fmt", "rgb24", raw.getPath()});
-            if (!ReturnCode.isSuccess(s.getReturnCode()) || raw.length() == 0)
-                throw new IllegalStateException("couldn't look at the picture");
-            byte[] out = new byte[(int) Math.min(raw.length(), SAMPLE_PIXELS * 3L)];
-            try (InputStream in = new FileInputStream(raw)) {
-                int got = 0, n;
-                while (got < out.length && (n = in.read(out, got, out.length - got)) > 0) got += n;
+            byte[] out = new byte[SAMPLE_PIXELS * 3];
+            int got = 0;
+            // each moment is gone to on its own: reading a two hour video through for eight frames takes minutes
+            for (int i = 0; i < SAMPLE_FRAMES; i++) {
+                if (raw.exists()) raw.delete();
+                FFmpegSession s = ffmpeg("-nostdin", "-v", "error", "-y",
+                        "-ss", String.format(Locale.ROOT, "%.3f", f.seconds() * (i + 0.5) / SAMPLE_FRAMES), "-i", src.get(),
+                        "-vf", "scale=" + SAMPLE_W + ":" + SAMPLE_H, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", raw.getPath());
+                if (!ReturnCode.isSuccess(s.getReturnCode()) || raw.length() != SAMPLE_W * SAMPLE_H * 3) continue;   // past the last frame
+                try (java.io.DataInputStream in = new java.io.DataInputStream(new FileInputStream(raw))) {
+                    in.readFully(out, got, SAMPLE_W * SAMPLE_H * 3);
+                }
+                got += SAMPLE_W * SAMPLE_H * 3;
             }
-            return out;
+            if (got == 0) throw new IllegalStateException("couldn't look at the picture");
+            return java.util.Arrays.copyOf(out, got);
         } finally {
             if (raw.exists()) raw.delete();
         }
@@ -836,7 +877,7 @@ public final class QuickEditRunner {
                 plan = EditRecipe.shifted(f, input, made.getPath(), cmds.getPath(), z);
             }
             try (Writer wr = new OutputStreamWriter(new FileOutputStream(cmds), StandardCharsets.UTF_8)) { wr.write(text); }
-            runPlan(plan, src, f.durationMs, l, 60, 99);
+            runPlan(app, plan, src, f.durationMs, l, 60, 99);
         } finally {
             if (cmds.exists()) cmds.delete();
         }
@@ -870,8 +911,8 @@ public final class QuickEditRunner {
             fetch(app, uri, song, "song");
             List<double[]> points = new ArrayList<>();
             if (f.hasAudio && duck > 0.01) {
-                FFmpegSession s = FFmpegKit.executeWithArguments(new String[]{"-nostdin", "-v", "error", "-y", "-i", src.get(), "-map", "0:a:0",
-                        "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", voice.getPath()});
+                FFmpegSession s = ffmpeg("-nostdin", "-v", "error", "-y", "-i", src.get(), "-map", "0:a:0",
+                        "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", voice.getPath());
                 if (!ReturnCode.isSuccess(s.getReturnCode())) throw new IllegalStateException("couldn't listen to the voice");
                 com.fadcam.ui.faditor.audio.Ducker.Params p = new com.fadcam.ui.faditor.audio.Ducker.Params();
                 p.duckMultiplier = (float) (1 - duck);
@@ -884,7 +925,7 @@ public final class QuickEditRunner {
             try (Writer w = new OutputStreamWriter(new FileOutputStream(bed), StandardCharsets.UTF_8)) {
                 w.write(MusicBed.commands(points, level, f.seconds()));
             }
-            runPlan(EditRecipe.music(f, SOURCE, song.getPath(), bed.getPath(), made.getPath()), src, f.durationMs, l, 20, 99);
+            runPlan(app, EditRecipe.music(f, SOURCE, song.getPath(), bed.getPath(), made.getPath()), src, f.durationMs, l, 20, 99);
         } finally {
             song.delete(); voice.delete(); bed.delete();
         }
@@ -928,7 +969,7 @@ public final class QuickEditRunner {
             int w = FrameMath.even(f.width), h = FrameMath.even(f.height);
             int[] place = TitleCard.place(h, pic != null);
             if (words != null) WordPicture.draw(app, words, said, w, h, TitleCard.size(w, h), 0.84, place[1], -1, place[0]);
-            runPlan(EditRecipe.title(f, SOURCE, pic == null ? null : png.getPath(), made.getPath(), words == null ? null : said.getPath(), seconds),
+            runPlan(app, EditRecipe.title(f, SOURCE, pic == null ? null : png.getPath(), made.getPath(), words == null ? null : said.getPath(), seconds),
                     src, f.durationMs, l, 5, 99);
         } finally {
             raw.delete(); png.delete(); said.delete();
@@ -965,7 +1006,7 @@ public final class QuickEditRunner {
             fr.bitmap.recycle();
             return b;
         };
-        runPlan(EditRecipe.styledTitle(f, SOURCE, logo, made.getPath(), FramePipe.FRAMES, w, h, fps, seconds), src, f.durationMs, l, 5, 99,
+        runPlan(app, EditRecipe.styledTitle(f, SOURCE, logo, made.getPath(), FramePipe.FRAMES, w, h, fps, seconds), src, f.durationMs, l, 5, 99,
                 () -> FramePipe.start(app, (int) Math.ceil(seconds * fps), draw));
     }
 
@@ -1006,7 +1047,7 @@ public final class QuickEditRunner {
             if (b == null) throw new EditRecipe.Refused("This phone can't draw that look: pick another.");
             return b;
         };
-        runPlan(EditRecipe.lookOver(f, SOURCE, FramePipe.FRAMES, size[0], size[1], fps, strength, made.getPath()), src, f.durationMs, l, 8, 99,
+        runPlan(app, EditRecipe.lookOver(f, SOURCE, FramePipe.FRAMES, size[0], size[1], fps, strength, made.getPath()), src, f.durationMs, l, 8, 99,
                 () -> FramePipe.start(app, (int) Math.ceil(f.seconds() * fps) + 1, draw));
     }
 
@@ -1053,7 +1094,7 @@ public final class QuickEditRunner {
             try (Writer wr = new OutputStreamWriter(new FileOutputStream(cmds), StandardCharsets.UTF_8)) {
                 wr.write(FaceBlur.commands(plan, w));
             }
-            runPlan(EditRecipe.blurFaces(f, SOURCE, made.getPath(), cmds.getPath(), plan, strength), src, f.durationMs, l, 60, 99);
+            runPlan(app, EditRecipe.blurFaces(f, SOURCE, made.getPath(), cmds.getPath(), plan, strength), src, f.durationMs, l, 60, 99);
         } finally {
             if (cmds.exists()) cmds.delete();
         }
@@ -1121,7 +1162,7 @@ public final class QuickEditRunner {
                     done.countDown();
                 }
             });
-            if (!done.await(10, TimeUnit.MINUTES)) throw new IllegalStateException("finding the silences took too long");
+            if (!done.await(Math.max(600, f.durationMs / 1000), TimeUnit.SECONDS)) throw new IllegalStateException("finding the silences took too long");
         } finally {
             d.shutdown();
         }
@@ -1130,13 +1171,13 @@ public final class QuickEditRunner {
     }
 
     /** Each try in turn; the first that writes the copy wins. */
-    private static void runPlan(EditRecipe.Plan p, java.util.function.Supplier<String> src, long outMs, Listener l,
+    private static void runPlan(Context app, EditRecipe.Plan p, java.util.function.Supplier<String> src, long outMs, Listener l,
                                 int from, int to) throws Exception {
-        runPlan(p, src, outMs, l, from, to, null);
+        runPlan(app, p, src, outMs, l, from, to, null);
     }
 
     /** @param feed starts the drawn pictures a plan with {@link FramePipe#FRAMES} needs, afresh for each try */
-    private static void runPlan(EditRecipe.Plan p, java.util.function.Supplier<String> src, long outMs, Listener l,
+    private static void runPlan(Context app, EditRecipe.Plan p, java.util.function.Supplier<String> src, long outMs, Listener l,
                                 int from, int to, @Nullable java.util.function.Supplier<FramePipe> feed) throws Exception {
         String last = null;
         for (List<String> planned : p.tries) {
@@ -1146,8 +1187,10 @@ public final class QuickEditRunner {
             FramePipe pipe = feed == null ? null : feed.get();
             if (pipe != null) args.replaceAll(x -> FramePipe.FRAMES.equals(x) ? pipe.path() : x);
             final long started = System.currentTimeMillis();
+            final boolean[] full = {false};
             FFmpegSession s = FFmpegSession.create(args.toArray(new String[0]), null, null, stats -> {
-                if (stats != null && stopAsked) FFmpegKit.cancel(stats.getSessionId());
+                if (stats != null && !full[0] && SpaceCheck.tooFull(EditStackStore.freeBytes(app))) full[0] = true;
+                if (stats != null && (stopAsked || full[0])) FFmpegKit.cancel(stats.getSessionId());
                 if (stats != null && outMs > 0) {
                     double frac = Math.min(1.0, stats.getTime() / (double) outMs);
                     progress(l, from + (int) Math.round(frac * (to - from)));
@@ -1168,10 +1211,32 @@ public final class QuickEditRunner {
                 return;
             }
             String all = s.getAllLogsAsString();
+            if (full[0] || SpaceCheck.outOfSpace(all)) throw new EditRecipe.Refused(SpaceCheck.FULL);   // another try would fill it again
             last = all == null ? "" : all.substring(Math.max(0, all.length() - 300));
             FLog.w(TAG, "ffmpeg try failed (" + s.getReturnCode() + "): " + brief(args) + "\n" + last);
         }
         throw new IllegalStateException("FFmpeg could not make it" + (last != null ? ": " + last.trim() : ""));
+    }
+
+    /** Nothing is begun on a phone that is full already. */
+    private static void checkRoom(Context app) {
+        if (SpaceCheck.tooFull(EditStackStore.freeBytes(app))) throw new EditRecipe.Refused(SpaceCheck.FULL);
+    }
+
+    /** Worker thread, before this process made any of its own. */
+    private static void sweepOnce(Context app) {
+        if (swept) return;
+        swept = true;
+        sweep(new File(app.getCacheDir(), "player-edit"));
+    }
+
+    private static void sweep(File dir) {
+        File[] old = dir.listFiles();
+        if (old == null) return;
+        for (File f : old) {
+            if (f.isDirectory()) sweep(f);
+            if (!f.delete()) FLog.w(TAG, "left over and still there: " + f.getName());
+        }
     }
 
     private static String brief(List<String> args) {

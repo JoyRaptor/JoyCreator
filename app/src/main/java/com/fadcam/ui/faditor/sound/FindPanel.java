@@ -30,7 +30,7 @@ final class FindPanel extends LinearLayout {
     private final TextView gaps, ums, twice, go;
     private final SoundFocus focus;
     private final Actions a;
-    private boolean words, listening;
+    private boolean words, listening, unread;
 
     FindPanel(@NonNull Context c, @NonNull SoundFocus focus, @NonNull Actions a) {
         super(c);
@@ -76,9 +76,11 @@ final class FindPanel extends LinearLayout {
         return t;
     }
 
-    /** @param words whether the talk has been written out; {@code listening} while the gaps are still looked for. */
-    void show(boolean words, boolean listening) {
+    /** @param words whether the talk has been written out; {@code listening} while the gaps are still looked for;
+     *  {@code unread}: a sound here could not be read, so its gaps are not known */
+    void show(boolean words, boolean listening, boolean unread) {
         this.words = words;
+        this.unread = unread;
         this.listening = listening;
         refresh();
     }
@@ -86,7 +88,8 @@ final class FindPanel extends LinearLayout {
     void refresh() {
         Context c = getContext();
         int g = focus.count(SoundMarks.Kind.GAP), u = focus.count(SoundMarks.Kind.UM), t = focus.count(SoundMarks.Kind.TWICE);
-        set(gaps, listening ? c.getString(R.string.sound_find_listening) : c.getResources().getQuantityString(R.plurals.sound_find_gaps, g, g), SoundMarks.Kind.GAP);
+        set(gaps, listening ? c.getString(R.string.sound_find_listening) : unread ? c.getString(R.string.sound_find_unread)
+                : c.getResources().getQuantityString(R.plurals.sound_find_gaps, g, g), SoundMarks.Kind.GAP);
         set(ums, words ? c.getResources().getQuantityString(R.plurals.sound_find_ums, u, u) : c.getString(R.string.sound_find_no_words), SoundMarks.Kind.UM);
         set(twice, c.getString(R.string.sound_find_twice, t), SoundMarks.Kind.TWICE);
         twice.setVisibility(words ? VISIBLE : GONE);

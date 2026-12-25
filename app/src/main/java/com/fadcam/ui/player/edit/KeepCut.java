@@ -50,6 +50,10 @@ public final class KeepCut {
     /** {@code select='between(t,a,b)+...'} (or {@code aselect} for sound). */
     static String select(List<double[]> keep, boolean sound) {
         StringBuilder b = new StringBuilder(sound ? "aselect='" : "select='");
+        if (keep.size() > MANY) {
+            halves(b, keep, 0, keep.size(), "t", i -> "between(t," + n(keep.get(i)[0]) + "," + n(keep.get(i)[1]) + ")");
+            return b.append('\'').toString();
+        }
         for (int i = 0; i < keep.size(); i++) {
             if (i > 0) b.append('+');
             b.append("between(t,").append(n(keep.get(i)[0])).append(',').append(n(keep.get(i)[1])).append(')');
@@ -60,7 +64,13 @@ public final class KeepCut {
     /** {@code setpts='PTS-STARTPTS-(gap1*gte(T,end1)+...)/TB'}: each kept frame moves back by the gaps before it. */
     static String retime(List<double[]> keep, boolean sound) {
         StringBuilder b = new StringBuilder(sound ? "asetpts='PTS-STARTPTS" : "setpts='PTS-STARTPTS");
-        if (keep.size() > 1) {
+        if (keep.size() > MANY) {
+            double[] gone = new double[keep.size()];
+            for (int i = 1; i < gone.length; i++) gone[i] = gone[i - 1] + keep.get(i)[0] - keep.get(i - 1)[1];
+            b.append("-(");
+            halves(b, keep, 0, keep.size(), "T", i -> n(gone[i]));
+            b.append(")/TB");
+        } else if (keep.size() > 1) {
             b.append("-(");
             for (int i = 1; i < keep.size(); i++) {
                 if (i > 1) b.append('+');
@@ -70,6 +80,20 @@ public final class KeepCut {
             b.append(")/TB");
         }
         return b.append('\'').toString();
+    }
+
+    /** From here every frame is no longer held against every stretch: with 1800 pauses the choosing alone took 12 times as long. */
+    private static final int MANY = 16;
+
+    /** {@code if(lt(t,middle),first half,second half)}, halved until one stretch is left: 1800 of them are 11 questions a frame. */
+    private static void halves(StringBuilder b, List<double[]> keep, int from, int to, String time, java.util.function.IntFunction<String> one) {
+        if (to - from == 1) { b.append(one.apply(from)); return; }
+        int mid = (from + to) / 2;
+        b.append("if(lt(").append(time).append(',').append(n(keep.get(mid)[0])).append("),");
+        halves(b, keep, from, mid, time, one);
+        b.append(',');
+        halves(b, keep, mid, to, time, one);
+        b.append(')');
     }
 
     /** The picture's filters for these stretches. */

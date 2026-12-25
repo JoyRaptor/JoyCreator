@@ -11,7 +11,20 @@ public final class SpaceCheck {
     /** What an export must leave free. */
     public static final long RESERVE = 2L << 30;
 
+    /** While an edit is made in the app's cache: with less than this free it stops, before the phone itself runs into trouble. */
+    public static final long FLOOR = 200L << 20;
+    public static final String FULL = "The phone is full, so I stopped and changed nothing. "
+            + "Clear the edit cache or some old videos, then try again.";
+
     private SpaceCheck() {}
+
+    /** Below zero = could not be read: never stop on a guess. */
+    public static boolean tooFull(long freeBytes) { return freeBytes >= 0 && freeBytes < FLOOR; }
+
+    /** True for what Android and FFmpeg say when a write found no room. */
+    public static boolean outOfSpace(String message) {
+        return message != null && (message.contains("No space left") || message.contains("ENOSPC"));
+    }
 
     /**
      * Null when writing {@code estimate} bytes leaves at least {@link #RESERVE} free; else why not. A free space

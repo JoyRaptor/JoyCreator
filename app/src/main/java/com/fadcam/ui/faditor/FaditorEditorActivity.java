@@ -101,7 +101,6 @@ import com.fadcam.ui.faditor.util.TimeFormatter;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
-import android.media.MediaMuxer;
 import android.media.MediaPlayer;
 
 import java.io.File;
@@ -13509,70 +13508,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         audioExecutor.execute(() -> {
             try {
-                // ── Step 1: Extract raw audio to AAC file ────────────────
-                MediaExtractor extractor = new MediaExtractor();
-                extractor.setDataSource(this, videoUri, null);
-
-                int audioTrackIndex = -1;
-                MediaFormat audioFormat = null;
-                for (int i = 0; i < extractor.getTrackCount(); i++) {
-                    MediaFormat fmt = extractor.getTrackFormat(i);
-                    String mime = fmt.getString(MediaFormat.KEY_MIME);
-                    if (mime != null && mime.startsWith("audio/")) {
-                        audioTrackIndex = i;
-                        audioFormat = fmt;
-                        break;
-                    }
-                }
-
-                if (audioTrackIndex < 0 || audioFormat == null) {
+                // ── Step 1: the sound, whole, in a file of its own ────────────────
+                final com.fadcam.ui.faditor.util.SoundOut taken;
+                try {
+                    taken = com.fadcam.ui.faditor.util.SoundOut.take(this, videoUri);
+                } catch (com.fadcam.ui.faditor.util.SoundOut.NoSound e) {
                     runOnUiThread(() -> Toast.makeText(this,
                             R.string.faditor_audio_no_track, Toast.LENGTH_SHORT).show());
-                    extractor.release();
                     return;
                 }
-
-                long durationUs = audioFormat.containsKey(MediaFormat.KEY_DURATION)
-                        ? audioFormat.getLong(MediaFormat.KEY_DURATION) : 0;
-                long durationMs = durationUs / 1000;
-                if (durationMs <= 0) {
-                    // Fallback: use video duration
-                    durationMs = clip.getSourceDurationMs();
-                }
-
-                // Mux audio track into a proper M4A container (MediaPlayer needs headers).
-                // DURABILITY (road_map Tier-1): this file's Uri becomes the AudioClip's PERSISTED
-                // sourceUri, so it must survive the OS clearing the cache dir — use getFilesDir()
-                // (app-internal, not OS-cleared) like the images dir, NOT getCacheDir(). A cache-dir
-                // path would also be silently unrecoverable (recoverStaleCachePaths handles only video).
-                extractor.selectTrack(audioTrackIndex);
-                File audioDir = new File(getFilesDir(), "faditor_audio");
-                if (!audioDir.exists()) audioDir.mkdirs();
-                File audioFile = new File(audioDir,
-                        "audio_" + System.currentTimeMillis() + ".m4a");
-
-                MediaMuxer muxer = new MediaMuxer(audioFile.getAbsolutePath(),
-                        MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-                int muxerTrackIndex = muxer.addTrack(audioFormat);
-                muxer.start();
-
-                ByteBuffer buffer = ByteBuffer.allocate(64 * 1024);
-                MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
-                while (true) {
-                    buffer.clear();
-                    int sampleSize = extractor.readSampleData(buffer, 0);
-                    if (sampleSize < 0) break;
-                    bufferInfo.offset = 0;
-                    bufferInfo.size = sampleSize;
-                    bufferInfo.presentationTimeUs = extractor.getSampleTime();
-                    bufferInfo.flags = extractor.getSampleFlags();
-                    muxer.writeSampleData(muxerTrackIndex, buffer, bufferInfo);
-                    extractor.advance();
-                }
-
-                muxer.stop();
-                muxer.release();
-                extractor.release();
+                final File audioFile = taken.file;
+                final int audioTrackIndex = taken.track;
+                final long durationMs = taken.durationMs > 0 ? taken.durationMs : clip.getSourceDurationMs();
 
                 Uri audioUri = Uri.fromFile(audioFile);
                 final long finalDurationMs = durationMs;
@@ -13584,7 +13531,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
                 runOnUiThread(() -> {
                     // The editor may have closed while this ran: nothing to add the sound to.
-                    if (isFinishing() || isDestroyed() || project == null) return;
+                    if (isFinishing() || isDestroyed() || project == null) {
+                        audioFile.delete();
+                        return;
+                    }
                     // The clip it was taken from. This used to ask for the SELECTED clip here, after
                     // seconds of work: tap another clip meanwhile and that one was muted instead,
                     // the source kept its sound (now doubled), and Undo restored the wrong clip
@@ -13593,6 +13543,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (srcClip == null) {
                         // Deleted while the sound was being taken out: nowhere to put it in step.
                         FLog.w(TAG, "Extract audio: the clip it came from is gone; nothing added");
+                        audioFile.delete();
                         return;
                     }
                     // Capture pre-extraction state for undo

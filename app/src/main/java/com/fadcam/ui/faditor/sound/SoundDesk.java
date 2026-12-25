@@ -137,6 +137,8 @@ public final class SoundDesk {
 
     /** What is heard in a whole file, by its address; null = it cannot be read. */
     private final Map<String, List<long[]>> heard = new HashMap<>();
+    /** The last search met a sound it could not read. */
+    private boolean unread;
     private boolean listening, prelistening;
 
     public SoundDesk(@NonNull Activity a, @NonNull FrameLayout root, @NonNull FrameLayout stage, @NonNull FrameLayout tools,
@@ -449,7 +451,7 @@ public final class SoundDesk {
             showBar();
         }
         put(panel, root, focus.finding(), false);
-        if (focus.finding()) panel.show(!words().words.isEmpty(), listening);
+        if (focus.finding()) panel.show(!words().words.isEmpty(), listening, unread);
         host.redrawTimeline();
         if (transcript != null) transcript.soundChanged(false);
     }
@@ -534,6 +536,7 @@ public final class SoundDesk {
         List<AudioClip> ask = new ArrayList<>();
         for (AudioClip c : across) if (!c.hasTranscript()) ask.addAll(Seams.whole(all, c));
         String was = signature;
+        tryAgain(ask);
         if (!allHeard(ask)) JoyToast.makeText(a, R.string.sound_find_listening, Toast.LENGTH_SHORT).show();
         listen(ask, () -> {
             if (host.timeline() != tl || !was.equals(signature)) return;   // changed while listening
@@ -613,6 +616,8 @@ public final class SoundDesk {
     private static final class Found {
         List<SoundMarks.Mark> marks = new ArrayList<>();
         List<long[]> ends = Collections.emptyList();
+        /** A sound here could not be read, so nothing was called quiet. */
+        boolean unread;
 
         int count(@NonNull SoundMarks.Kind k) {
             int n = 0;
@@ -640,6 +645,8 @@ public final class SoundDesk {
         List<AudioClip> ask = new ArrayList<>(pieces);
         for (AudioClip c : StretchCut.across(sounds, v, all)) ask.addAll(Seams.whole(sounds, c));
         String was = signature;
+        tryAgain(ask);
+        unread = false;
         listening = !allHeard(ask);
         first.run();
         listen(ask, () -> {
@@ -648,6 +655,8 @@ public final class SoundDesk {
             Map<AudioClip, List<long[]>> h = heardIn(ask);
             List<AudioClip> others = StretchCut.together(sounds, v, all, h);
             Found f = new Found();
+            for (AudioClip c : ask) f.unread |= !h.containsKey(c);
+            unread = f.unread;
             f.marks.addAll(SoundMarks.words(words()));
             f.marks.addAll(SoundMarks.gaps(tl.getAudioClips(), v, others, h));
             f.ends = SoundMarks.ends(tl.getAudioClips(), v, others, h);
@@ -677,7 +686,7 @@ public final class SoundDesk {
         Timeline tl = host.timeline();
         tidy.show(tl != null && host.canClean(Seams.whole(tl.getAudioClips(), voice)),
                 found == null ? null : new int[]{0, found.ends.size(), found.count(SoundMarks.Kind.GAP), found.count(SoundMarks.Kind.UM)},
-                !words().words.isEmpty());
+                !words().words.isEmpty(), found != null && found.unread);
     }
 
     private void openSend() {
@@ -770,6 +779,11 @@ public final class SoundDesk {
 
     private void cutTidy(@NonNull List<long[]> spans, boolean joined) {
         cut(spans, a.getString(R.string.sound_tidy), c -> a.getString(R.string.sound_tidy_done, seconds(c.savedMs)), joined);
+    }
+
+    /** A file that could not be read a while ago may be back (a card put in again, a folder let in): this press listens again. */
+    private void tryAgain(@NonNull List<AudioClip> clips) {
+        for (AudioClip c : clips) if (heard.get(file(c)) == null) heard.remove(file(c));
     }
 
     private boolean allHeard(@NonNull List<AudioClip> clips) {

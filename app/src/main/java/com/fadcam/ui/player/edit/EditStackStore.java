@@ -176,11 +176,11 @@ public final class EditStackStore {
         synchronized (EditStackStore.class) {
             try {
                 meet(app, jf);
+                cache(app).renamed(from, to);      // also when its first edit is only just made and not on the recipe yet
                 if (!memo.sources().contains(from)) return;
                 memo.renamed(from, to);
                 publish();
                 store(app, jf);
-                cache(app).renamed(from, to);
                 FLog.i(TAG, "edits follow " + from + " -> " + to);
             } catch (RuntimeException e) {
                 FLog.w(TAG, "edits did not follow the rename", e);

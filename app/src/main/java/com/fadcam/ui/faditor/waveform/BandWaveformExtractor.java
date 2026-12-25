@@ -134,7 +134,7 @@ public class BandWaveformExtractor {
                     // prefix renders as flat stripes forever (2026-07-16). Next open re-tries.
                     FLog.w(TAG, "Band waveform extraction incomplete — displayed but NOT cached");
                 }
-            } catch (Exception e) {
+            } catch (Exception | OutOfMemoryError e) {   // a sound too long for this phone goes without its bands, the app goes on
                 FLog.e(TAG, "Band waveform extraction failed", e);
                 callback.onError(e.getMessage() != null ? e.getMessage() : "extraction failed");
             }

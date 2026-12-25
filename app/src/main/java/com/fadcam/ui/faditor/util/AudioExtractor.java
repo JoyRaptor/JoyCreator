@@ -7,7 +7,6 @@ import android.content.Context;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
-import android.media.MediaMuxer;
 import android.net.Uri;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -73,7 +72,7 @@ public class AudioExtractor {
     public void extractAudio(@NonNull Uri sourceUri, @NonNull ExtractionCallback callback) {
         executor.execute(() -> {
             try {
-                File output = doExtract(sourceUri);
+                File output = SoundOut.take(context, sourceUri).file;
                 long durationMs = getAudioDuration(output);
                 runOnMain(() -> callback.onSuccess(output, durationMs));
             } catch (Exception e) {
@@ -183,77 +182,7 @@ public class AudioExtractor {
         executor.shutdownNow();
     }
 
-    // ── Internal extraction ──────────────────────────────────────────
-
-    @NonNull
-    private File doExtract(@NonNull Uri sourceUri) throws Exception {
-        MediaExtractor extractor = new MediaExtractor();
-        try {
-            extractor.setDataSource(context, sourceUri, null);
-
-            // Find audio track
-            int audioTrackIndex = -1;
-            MediaFormat audioFormat = null;
-            for (int i = 0; i < extractor.getTrackCount(); i++) {
-                MediaFormat format = extractor.getTrackFormat(i);
-                String mime = format.getString(MediaFormat.KEY_MIME);
-                if (mime != null && mime.startsWith("audio/")) {
-                    audioTrackIndex = i;
-                    audioFormat = format;
-                    break;
-                }
-            }
-
-            if (audioTrackIndex < 0 || audioFormat == null) {
-                throw new IllegalStateException("No audio track found in source");
-            }
-
-            extractor.selectTrack(audioTrackIndex);
-
-            // Create output file. DURABILITY (road_map Tier-1): extracted audio becomes an AudioClip's
-            // PERSISTED sourceUri — it must survive the OS wiping the cache dir, else the track silently
-            // breaks (recoverStaleCachePaths only recovers VIDEO clips). Use getFilesDir() (app-internal,
-            // not OS-cleared) like the images dir, NOT getCacheDir().
-            File audioDir = new File(context.getFilesDir(), "faditor_audio");
-            if (!audioDir.exists()) audioDir.mkdirs();
-            File outputFile = new File(audioDir,
-                    "audio_" + System.currentTimeMillis() + ".m4a");
-
-            // Mux audio track to output
-            MediaMuxer muxer = new MediaMuxer(
-                    outputFile.getAbsolutePath(),
-                    MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-
-            int dstTrackIndex = muxer.addTrack(audioFormat);
-            muxer.start();
-
-            ByteBuffer buffer = ByteBuffer.allocate(1024 * 1024); // 1MB buffer
-            MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
-
-            while (true) {
-                int sampleSize = extractor.readSampleData(buffer, 0);
-                if (sampleSize < 0) break;
-
-                bufferInfo.offset = 0;
-                bufferInfo.size = sampleSize;
-                bufferInfo.presentationTimeUs = extractor.getSampleTime();
-                bufferInfo.flags = extractor.getSampleFlags();
-
-                muxer.writeSampleData(dstTrackIndex, buffer, bufferInfo);
-                extractor.advance();
-            }
-
-            muxer.stop();
-            muxer.release();
-
-            FLog.d(TAG, "Audio extracted to: " + outputFile.getAbsolutePath()
-                    + " (" + outputFile.length() + " bytes)");
-            return outputFile;
-
-        } finally {
-            extractor.release();
-        }
-    }
+    // ── Internal ─────────────────────────────────────────────────────
 
     /**
      * Get audio duration from a file using MediaExtractor.

@@ -44,6 +44,7 @@
     <string name="sound_find_title">Tap a mark to keep it</string>
     <string name="sound_find_listening">Listening…</string>
     <string name="sound_find_nothing">Nothing to cut</string>
+    <string name="sound_find_unread">Can\'t read the sound</string>
     <string name="sound_find_go">Cut %1$d, %2$s s shorter</string>
     <string name="sound_find_twice">%1$d said twice</string>
     <string name="sound_find_no_words">Find ums</string>

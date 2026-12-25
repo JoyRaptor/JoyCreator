@@ -52,9 +52,7 @@ final class LibraryStoryPin {
      */
     static void reload(@NonNull JoyFolder jf) {
         try {
-            List<StoryBoard> boards = StoryBoards.load(jf);
-            for (StoryBoard b : boards) StoryBoards.relink(jf, b);
-            pinned = StoryBoards.pinnedRels(boards);
+            pinned = StoryBoards.pinnedRels(StoryBoards.read(jf));
         } catch (Exception e) {
             FLog.w(TAG, "boards not read", e);
         }
@@ -96,7 +94,8 @@ final class LibraryStoryPin {
                             if (b == null) b = StoryBoards.create(jf, app.getString(R.string.library_board_default_name), System.currentTimeMillis());
                             StoryBoard.Card card = StoryBoards.pin(jf, b, rel);
                             if (card == null) {
-                                msg = app.getString(R.string.library_pin_not_file);
+                                msg = b.isFull() ? app.getString(R.string.storyboard_full, StoryBoard.MAX_CARDS)
+                                        : app.getString(R.string.library_pin_not_file);
                             } else {
                                 msg = app.getString(R.string.library_pinned_board, b.name, b.placeOf(card.id));
                                 changed = true;

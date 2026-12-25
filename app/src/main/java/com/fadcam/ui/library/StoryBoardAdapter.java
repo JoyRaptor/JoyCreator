@@ -51,6 +51,8 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
         dragger = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(
                 ItemTouchHelper.UP | ItemTouchHelper.DOWN | ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT, 0) {
             private StoryBoard.Card dragging;
+            private int over;   // the 1-based place the dragged card was last over
+            private String on;  // the board it is on
 
             @Override
             // The drag starts from the card's own long press (bind): the app gives every named tappable view a hover
@@ -61,10 +63,12 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
             public boolean onMove(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder from,
                                   @NonNull RecyclerView.ViewHolder to) {
                 int a = from.getBindingAdapterPosition(), b = to.getBindingAdapterPosition();
-                if (a < 0 || b < 0) return false;
+                if (a < 0 || b < 0 || filtered) return false;
                 if (dragging == null) dragging = shown.get(a);
                 android.util.Log.i("StoryBoard", "drag over " + a + " -> " + b);
                 shown.add(b, shown.remove(a));
+                over = b + 1;
+                on = board.id;
                 notifyItemMoved(a, b);
                 return true;
             }
@@ -91,10 +95,16 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
                 StoryBoard.Card moved = dragging;
                 dragging = null;
                 if (moved == null) return;
-                int place = shown.indexOf(moved) + 1;
+                int place = over;   // not looked up in shown: the screen may have been drawn afresh since the finger let go
                 android.util.Log.i("StoryBoard", "drop at place " + place);
-                if (place > 0 && place != board.placeOf(moved.id)) listener.onMoved(moved, place);
-                else notifyDataSetChanged();   // back where it was: numbers as they were
+                // Said once the list is at rest: this can come from inside its own layout (a chip pressed while the card
+                // settles), and changing the list there stops the app.
+                final String from = on;
+                rv.post(() -> {
+                    if (!from.equals(board.id)) return;   // another board was picked meanwhile
+                    if (place != board.placeOf(moved.id)) listener.onMoved(moved, place);
+                    else notifyDataSetChanged();   // back where it was: numbers as they were
+                });
             }
         });
     }
@@ -104,8 +114,10 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
     }
 
     void setSizes(int cardHeightPx, int thumbPx) {
+        if (this.cardHeightPx == cardHeightPx && this.thumbPx == thumbPx) return;
         this.cardHeightPx = cardHeightPx;
         this.thumbPx = thumbPx;
+        notifyDataSetChanged();
     }
 
     void show(@NonNull StoryBoard b, @NonNull List<StoryBoard.Card> cards, @NonNull Map<String, LibraryItem> items,
@@ -143,6 +155,7 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
         LibraryItem it = items.get(card.id);
         // While dragging, the numbers follow the finger; otherwise each card shows its place in the whole story.
         int place = filtered ? board.placeOf(card.id) : pos + 1;
+        h.card.getLayoutParams().height = cardHeightPx;   // made before the phone was turned, perhaps
         h.card.setThumbPx(thumbPx);
         h.card.bind(look, card, place, it, shownName(h.itemView.getContext(), card, it));
         h.card.setOnClickListener(v -> listener.onTap(card));

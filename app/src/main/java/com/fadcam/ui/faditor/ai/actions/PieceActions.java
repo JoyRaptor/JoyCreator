@@ -147,7 +147,7 @@ final class PieceActions {
                 inside(at, h.text.getStartMs(), end(h.text.getEndMs(), total), cap(what));
                 TextOverlayItem right = LayerSplit.cut(h.text, at, total, id);
                 if (right == null) throw tooClose();
-                tl.addTextOverlay(right);
+                tl.addSecondHalf(right);
                 break;
             }
             case SPRITE: {

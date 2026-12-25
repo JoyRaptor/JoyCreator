@@ -399,6 +399,7 @@ N	AppIcon
 N	AppIconAdapter
 N	AppIconChoices
 N	AppLanguage
+N	AppProcess
 N	AppearanceSettingsFragment
 N	Apply
 N	ApplyEditsActivity
@@ -503,6 +504,7 @@ N	BACK_TIP
 N	BACK_TIPS
 N	BAD
 N	BADGE_INSET
+N	BAD_ADDRESS
 N	BAD_COLOUR
 N	BAD_DEMOS
 N	BAD_DRAWING
@@ -1046,6 +1048,7 @@ N	CLOCK_HOUR_FORMAT_RESULT_KEY
 N	CLOCK_OFF_MS
 N	CLOSE
 N	CLOSED
+N	CLOSED_4
 N	CLOSE_MS
 N	CLOSE_SIDE_DP
 N	CLOSE_STRIP
@@ -1289,6 +1292,7 @@ N	CardGrip
 N	CardHost
 N	CardKeys
 N	CardLevel
+N	CardParts
 N	CardPictures
 N	CardRoot
 N	CardSwatch
@@ -1370,6 +1374,7 @@ N	CleanSoundSource
 N	CleanSpan
 N	CleanUpPreview
 N	CleanUpTarget
+N	Cleaned
 N	ClearAllLayersCommand
 N	ClearCheck
 N	ClearLayerCommand
@@ -1914,6 +1919,7 @@ N	EMITTER_SQUARES
 N	EMPHASIS_MS
 N	EMPTY
 N	EMPTY_BYTES
+N	EMPTY_LIST
 N	EMPTY_MS
 N	EMPTY_TAKE_FRAMES
 N	END
@@ -2587,6 +2593,7 @@ N	FeatureSections
 N	FeatureSource
 N	Features
 N	Feed
+N	Fence
 N	Fetcher
 N	Fft
 N	Fft960
@@ -2983,6 +2990,8 @@ N	Glyph
 N	GlyphArt
 N	Go
 N	Gone
+N	Good
+N	Got
 N	GpsProviderReceiver
 N	GpuPyramidFlow
 N	GpuTimer
@@ -3028,6 +3037,7 @@ N	HAND_OVER
 N	HARD_CARD_CAP
 N	HARD_LIGHT
 N	HARD_MIX
+N	HAS_PASSWORD
 N	HAZE_FX
 N	HD_720P
 N	HEAD
@@ -3038,6 +3048,7 @@ N	HEADER_WIDTH_DP
 N	HEADING
 N	HEADING_LEVELS
 N	HEAD_DEG
+N	HEAD_END
 N	HEAD_PX
 N	HEAD_YAW
 N	HEAL_DEFAULT_RANGE_MS
@@ -3083,10 +3094,12 @@ N	HOLD_S
 N	HOLE_KEYS
 N	HOLE_US
 N	HOME
+N	HOME_6
 N	HOME_DEFAULT_DRAWABLES
 N	HOME_FRAGMENT_TAG_CAPTURE
 N	HOME_FRAGMENT_TAG_FADCAM
 N	HOME_FRAGMENT_TAG_FADREC
+N	HOME_NETWORK
 N	HOME_S
 N	HOME_SALUTE
 N	HOP
@@ -3194,10 +3207,12 @@ N	Hold
 N	HoldSlop
 N	Holder
 N	Home
+N	HomeAddress
 N	HomeFlight
 N	HomeFragment
 N	HomeFragmentHelper
 N	HomeLook
+N	HomeNet
 N	HomePageFragment
 N	HomeRecButton
 N	HomeRecSkin
@@ -3363,6 +3378,7 @@ N	ImagePreviewProvider
 N	ImageSource
 N	ImageViewerActivity
 N	ImportResult
+N	InLargeParts
 N	IndexOutOfBoundsException
 N	IndexSource
 N	IndexedFlowQueue
@@ -3662,6 +3678,7 @@ N	Knob
 N	KnobFollow
 N	KnobPanel
 N	KnobSet
+N	Knowing
 N	Known
 N	LABEL_CLEAR
 N	LABEL_DP
@@ -3814,6 +3831,7 @@ N	LOCK_SMOOTH_S
 N	LOGO_Y
 N	LOG_EVERY_MS
 N	LOG_NAME
+N	LONGEST_MS
 N	LONGEST_US
 N	LONG_ACTION
 N	LONG_COUNT
@@ -3943,18 +3961,22 @@ N	LevelView
 N	LevelZones
 N	LibraryActions
 N	LibraryAdapter
+N	LibraryAddress
 N	LibraryArrivals
 N	LibraryBatchBar
 N	LibraryCapture
 N	LibraryCardView
+N	LibraryCheck
 N	LibraryChipsView
 N	LibraryClassifier
 N	LibraryClock
+N	LibraryCopy
 N	LibraryDocPreview
 N	LibraryDock
 N	LibraryDoor
 N	LibraryEditCopies
 N	LibraryEmpty
+N	LibraryFetch
 N	LibraryFilter
 N	LibraryFocus
 N	LibraryFontSample
@@ -3966,8 +3988,10 @@ N	LibraryItemSheet
 N	LibraryKind
 N	LibraryKindArt
 N	LibraryKindStyle
+N	LibraryList
 N	LibraryLock
 N	LibraryMediaScan
+N	LibraryMemory
 N	LibraryMoveSheet
 N	LibraryMoves
 N	LibraryNewDoc
@@ -3987,8 +4011,10 @@ N	LibraryTagIndex
 N	LibraryTagStore
 N	LibraryTags
 N	LibraryThumbs
+N	LibraryTrouble
 N	LibraryVideoActions
 N	LibraryViews
+N	LibraryWeb
 N	LibraryWords
 N	LidLimit
 N	LidStore
@@ -4486,8 +4512,11 @@ N	MORE_TOOLS
 N	MOST_BYTES
 N	MOST_DB
 N	MOST_DOTS
+N	MOST_DRAWING_BYTES
 N	MOST_FILES
 N	MOST_HELD
+N	MOST_HOPS
+N	MOST_ITEMS
 N	MOST_LINES
 N	MOST_MARKS
 N	MOST_MS
@@ -4507,6 +4536,7 @@ N	MOVE
 N	MOVED_LOCK
 N	MOVED_ON
 N	MOVED_PREFS
+N	MOVES
 N	MOVE_BALL
 N	MOVE_KEYFRAME
 N	MOVE_SLOP_DP
@@ -4710,6 +4740,7 @@ N	Mover
 N	Moves
 N	Moving
 N	MovingThumb
+N	Mp3Places
 N	Mp4AudioTimes
 N	Mp4Rotation
 N	MultiTouchDelegate
@@ -4776,13 +4807,18 @@ N	NOT_AFTER
 N	NOT_ALLOWED
 N	NOT_ASKED
 N	NOT_CHOSEN
+N	NOT_LISTED
 N	NOT_MADE
 N	NOT_PNG
 N	NOT_PUPPET
 N	NOT_REACHING
+N	NOT_READ
 N	NOT_RECORDING
+N	NOT_SAVED
 N	NOT_SHOWN
+N	NOT_THAT_KIND
 N	NOT_THERE
+N	NOT_WEB
 N	NOWHERE
 N	NO_ALPHA
 N	NO_ART
@@ -4792,8 +4828,11 @@ N	NO_CREDIT
 N	NO_DEFINES
 N	NO_DUAL_PAUSE
 N	NO_HOST
+N	NO_HTTPS
 N	NO_ID
+N	NO_INTERNET
 N	NO_LANE
+N	NO_LIST
 N	NO_LIVE
 N	NO_MIC_DB
 N	NO_OLD_PICTURE
@@ -5038,6 +5077,9 @@ N	OneEuroFilter
 N	OneFormat
 N	OneStepInsert
 N	OnionAnchor
+N	Online
+N	OnlineLibrary
+N	OnlineLibrarySheet
 N	OnlineNotes
 N	OnsetDetector
 N	Op
@@ -5105,6 +5147,7 @@ N	OverlayTransformAction
 N	OverlayVideoPreviewView
 N	OverwriteGuard
 N	Owed
+N	Own
 N	OwnFoldersStamp
 N	OwnJobs
 N	Owner
@@ -6045,6 +6088,8 @@ N	REDO
 N	REFERENCE_HEIGHT
 N	REFRESH_TAG
 N	REFS_KEY
+N	REFUSED
+N	REFUSED_ADDRESS
 N	REFUSED_BEFORE_START
 N	REFUSED_PAST_END
 N	REFUSED_PREFIX
@@ -6593,6 +6638,7 @@ N	SEL_COLOR
 N	SEL_SCRIM
 N	SENTENCE
 N	SENTENCE_TRAILERS
+N	SENT_ELSEWHERE
 N	SEQUENCE_FRAMES
 N	SEQUENCE_PRESET_ID
 N	SERIF
@@ -6678,12 +6724,14 @@ N	SIDEWAYS_RATIO
 N	SIDE_FROM_DP
 N	SIGNATURE_PARAM
 N	SIGNED_IN_S
+N	SIGN_IN
 N	SIGN_PITCH
 N	SIG_KEYS
 N	SILENCE_FILE_MS
 N	SIMPLER
 N	SIMPLIFY_EPS
 N	SIM_SCALE
+N	SITE_ERROR
 N	SIZE
 N	SIZEOF_FLOAT
 N	SIZE_DP
@@ -6948,6 +6996,7 @@ N	STUDIO_PREFIX
 N	STUDIO_SLOT_ASPECT
 N	STUDIO_VOICE
 N	STUTTER
+N	STYLE
 N	STYLE_MICRO_PILL_BAR
 N	STYLE_RING
 N	STYLE_VERTICAL_BAR
@@ -6975,6 +7024,8 @@ N	SYNC_DELAY_MS
 N	SafCandidate
 N	SafJoyFs
 N	SafPaths
+N	SafeFetch
+N	SafeFetches
 N	SafeZoneOverlayView
 N	Said
 N	SamePicture
@@ -7494,6 +7545,7 @@ N	StudioVoiceRecipe
 N	StudioVoiceRender
 N	StudioWords
 N	Style
+N	StyleCleaner
 N	StyleSpan
 N	SubParts
 N	Subject
@@ -7901,6 +7953,7 @@ N	Timeline
 N	TimelineAccess
 N	TimelineKeyAccess
 N	TimelineWaveformCache
+N	TimeoutException
 N	TimerFieldFlip
 N	TimerSpec
 N	TimerText
@@ -8107,8 +8160,10 @@ N	UNIT_ORDER
 N	UNIT_WORDS
 N	UNKNOWN
 N	UNLOCK
+N	UNPROTECTED
 N	UNREACHABLE
 N	UNREADABLE
+N	UNREADABLE_LIST
 N	UNREADABLE_PREFIX
 N	UNSCRAMBLE
 N	UNSUPPORTED
@@ -8150,6 +8205,7 @@ N	Undone
 N	UnhandledAudioFormatException
 N	Unit
 N	UnknownHostException
+N	UnknownServiceException
 N	Unsupported
 N	UnsupportedEncodingException
 N	UnsupportedOperationException
@@ -8495,6 +8551,7 @@ N	WRONG_HOST
 N	WRONG_KEY
 N	WRONG_PASSWORD
 N	WRONG_STATE
+N	WRONG_TYPE
 N	W_DP
 N	Waiter
 N	WalkSections
@@ -9011,6 +9068,7 @@ P	Nothing to change: give changes lines.
 P	Nothing to change: give changes, add_layers, remove_layers or move_layers.
 P	Nothing written in the folder
 P	Object with id  not found on the page
+P	Only an app name and a public web address
 P	Only pictures can be mirrored. Text can't be flipped.
 P	Only the original thread that created a view hierarchy can touch its views.
 P	Only you can start a screen recording.\nNot done: the person's own words didn't ask to record. Ask them whether to start; start only after they say so in their words.
@@ -12969,6 +13027,8 @@ T	LinkOpener
 P	Nothing could open the link
 P	Nothing could open the link
 T	LiveLanes
+P	: , in  ms
+P	could not go through : 
 P	play from  after  ms, first sounds not read yet
 P	play from  after  ms, first sounds read
 P	sound  cannot be played: 
@@ -13275,6 +13335,8 @@ P	the copy plays as it is
 T	OnTimeEncoders
 P	:  samples of run-up taken off the export's sound
 P	the run-up packet was not kept: 
+T	OnlineLibrary
+P	not taken: 
 T	OpacityExportShaderProgram
 P	frame= pts= offsetMs= clipMs= opacity= keyframes=
 T	OpenWith

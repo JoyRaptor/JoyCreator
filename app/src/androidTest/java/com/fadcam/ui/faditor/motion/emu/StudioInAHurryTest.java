@@ -147,12 +147,9 @@ public final class StudioInAHurryTest {
                 for (boolean closes : new boolean[]{false, true}) {
                     onMain(opens[k]);
                     Thread.sleep(1200);
-                    onMain(() -> {
-                        ObjectDrawer o = (ObjectDrawer) get("objectDrawer");
-                        for (int i = 0; i < 12; i++) { o.selectTab(i); if (tab.contentEquals(String.valueOf(o.currentTabTitle()))) return; }
-                        throw new AssertionError("no Blend tab");
-                    });
-                    Thread.sleep(600);
+                    onMain(() -> ((ObjectDrawer) get("objectDrawer")).showTabTitled(tab));   // one tab at a time: it slides in
+                    Thread.sleep(900);
+                    onMain(() -> assertTrue("no Blend tab", tab.contentEquals(String.valueOf(((ObjectDrawer) get("objectDrawer")).currentTabTitle()))));
                     Map<String, String> was = StudioMessyFilmTest.state(a);
                     int steps = undos();
                     onMain(() -> {

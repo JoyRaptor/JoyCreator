@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 288 points**
+**Total open: 291 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 32 |
-| JoyBrush | 61 |
+| JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 21 |
 | Wave 1 | 12 |
-| **Total** | **288** |
+| **Total** | **291** |
 
 **Owner (needs the owner): 169 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 119.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 122.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -78,7 +78,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipmask | The same with a masked and a blended picture-in-picture (`aMaskedAndABlendedPipDrawInTrueOrder`, 11.6 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (61)
+## JoyBrush (64)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -103,6 +103,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | IMP-b | One real Procreate file brought in by the owner. The reader now follows Procreate's saved-file layout (it was wrong before: files written that way were refused, or a brush came in named "$archiver") and files written that way come in on the Note 9, but Procreate's own setting names and scales can only be checked with a file Procreate exported. **Needed from the owner:** in Procreate, Brush Library, swipe left on any brush, Share, save the `.brush` to Drive (or share a whole set as `.brushset`) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | BRA-b | Owner picks how to get back to the brush he had before (now: brush button, Mine, tap = 3 touches): [picture](joybrush/design/brush_before_20261223.jpg) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
+| DAY-12 | After the page is cropped at its left or top edge, Joybot in JoyBrush still measures from 0,0, so what it draws or places should land shifted (read in the code by two sessions, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
+| DAY-13 | Select by colour looks at every few pixels on a large layer, so a tap on a thin line can say there is no paint there (read in the code, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
+| DAY-phone | One Note 9 walk of the everyday jobs: photo from the picker, quick pinch, crop, highlighter, select by colour, blur and sharpen, layers together, an arrow, pausing a recording | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | JBF-a | How a photo gets into JoyBrush: DONE 12-23, the owner picked the line on the empty page, "Draw, or start from a photo" (gone with the first stroke, hidden in Kids; emulator 23/0) | 0 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | JBF-m4 | Finger modes: the full settings page in Joybot's place (each gesture a row of round pictures, save your own under a name). Waits for the owner's look at the [working page](joybrush/design/finger_modes_page.html) | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBF-mp | Owner tries the finger modes with a real hand and the S Pen: Draw, Present, Kids with a child | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | owner |
@@ -1250,3 +1253,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 jb-paint (no row; found by the paint hunt): graphics memory running short while a drawing opened left holes or half a drawing, and a frame copied then failed unsaid. Room is made and it goes on, else it is said and nothing is half done. Emulator: old 0 of 4 (51771640772), new 4 of 4 (51778113355): 0
 - 2026-12-25 jb-lines: FLD-f step 2 landed (4 to 3): the recorder draws through a door that another canvas can stand behind; nothing looks or acts differently (104 contract tests green after, pictures laid beside yesterday's). Also landed, never rows: Join, Smooth and Move to layer for drawn lines; a 300-frame strip lays out only the frames that show; the cloud phone tests no longer call a run with a failure and a skip a pass. Emulator; not on a phone: -1
 - 2026-12-25 jb-tools: DAY-7 and DAY-8 closed (-6). An arrow drawn in one stroke and held becomes a clean one; paint on every layer inside a loop moves, sizes, turns and deletes together with one Undo. Found on the way and fixed: after any paint move the faded area lay as far off again. Suites run 51807807945: 36 of 37 green (core 3525); the 37th, studio / app-names, fails the same without this work (the words debug_log_older). Emulator run 51821084730: two photos on two layers moved, undone and deleted as one 14 of 14; loops added and cut, the rest, the colour tap 12 of 12. Run 51798801703: the arrow 8 of 8. Run 51807810638: the highlighter, the + and the page crop. Not on a phone.
+- 2026-12-25 jb-tools: DAY-12, DAY-13 and DAY-phone added (+3): two faults jb-checks read in the new parts, and the phone walk still owed. Paused at the owner's word.

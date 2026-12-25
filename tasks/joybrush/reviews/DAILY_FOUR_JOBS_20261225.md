@@ -25,6 +25,8 @@ side by side here, so speed is not compared. Most used first.
 **Built 12-25:** DAY-1 to DAY-11. **Open:** BRA-b (the owner's pick).
 DAY-6 also holds after the photo is let go of and picked up again, until it is painted on or the drawing is closed.
 
+**Next step (paused 12-25 at the owner's word):** the Note 9 walk (DAY-phone), then DAY-12 and DAY-13. No unlanded work.
+
 Where ours is already ahead or level: one-press Undo of whole jobs, heal and clone, editable lines beside paint, words that stay
 editable, recording with the voice from inside the app.
 

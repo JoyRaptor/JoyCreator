@@ -66,7 +66,7 @@ public final class JoybotCues {
             {"painting", "joybrush_draw", "joybrush_brush", "joybrush_brush_knobs", "joybrush_tune_brush", "joybrush_make_brush", "joybrush_frames", "joybrush_undo", "joybrush_guides", "joybrush_fingers",
                     "joybrush_paper", "joybrush_select", "joybrush_trace", "joybrush_picture", "joybrush_place_picture", "joybrush_send_board", "joybrush_send_to_studio", "cut_out_picture", "design_picture", "author_sprite_animation",
                     "apply_sprite_proposal", "place_sprite", "sprite_to_gif", "bake_sprite_sheet", "add_vislab_look", "add_textlab_title", "set_sprite_playback", "edit_sprite_animation", "set_sprite_options",
-                    "apply_avatar_rig", "author_avatar_rig", "avatar_stage", "avatar_pose", "studio_add_character",
+                    "apply_avatar_rig", "author_avatar_rig", "avatar_stage", "avatar_pose", "avatar_mouth_sheet", "avatar_mouth_sound", "studio_add_character",
                     "character_act_from", "character_bake_acting", "add_motion", "set_text_animation", "vislab_float",
                     "generate_slide"},
             {"showcasing-video", "export_video", "export_project"},

@@ -99,25 +99,23 @@ def walk_rename():
 
 
 def walk_field():
-    """Rename opened eight times: the name has to be seen while it is typed, however the keyboard and the sheet race each other."""
+    """Rename opened twelve times: the name has to be seen while it is typed, however the keyboard and the sheet race each other."""
     m.start("the name field")
-    m.make()
-    h.photo("/tmp/field/Clips/Pic.jpg", 1)
-    j.adb("push", "/tmp/field/.", F + "/", timeout=60)
+    looks()             # the app is busy with them while the sheet and the keyboard move: that is when it was hidden
     hidden = []
-    for i in range(8):
+    for i in range(12):
         m.shut()
         m.door("Pic", sheet=True)
         m.row("Rename")
-        time.sleep(1 + i % 3)
-        sh("input text Fox")
+        time.sleep((0, .5, 1, 2)[i % 4])
+        sh("input keyevent 123; for i in $(seq 1 %d); do echo 67; done | xargs input keyevent; input text Fox" % (30 if i % 2 else 6))
         time.sleep(1.5)
         n = find("Rename", None, True)
         if not n or n.b[3] >= 1575:
             hidden.append((i + 1, n.b if n else None))
             shot("hidden %d" % (i + 1))
     shot("the last one")
-    check(not hidden, "field: seen above the keyboard all eight times (hidden: %s)" % hidden)
+    check(not hidden, "field: seen above the keyboard all twelve times (hidden: %s)" % hidden)
 
 
 def walk_move():

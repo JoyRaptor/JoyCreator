@@ -103,6 +103,7 @@ public class FleetTest {
         check(FleetGuard.modelName(null, null).equals("Phone") && FleetGuard.modelName("", "X1").equals("X1"), "a phone that says neither still has a name");
 
         FleetLineTest.run();
+        FleetJoinTest.run();
 
         // ---- sound ----
         Random r = new Random(7);

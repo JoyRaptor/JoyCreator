@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
  * Adding a phone (pick A3): the ones nearby by name, and a place to type the number a phone shows when the Wi-Fi does
  * not let phones find each other. Then the four figures both phones show, until the other owner answers.
  */
-public final class AddPhoneSheet implements FleetBase.Joining {
+public final class AddPhoneSheet implements FleetJoin.Told {
 
     /** A phone keypad has no colon: whatever it does have may stand before the last part. */
     private static final Pattern NUMBER = Pattern.compile("(\\d{1,3}(?:\\.\\d{1,3}){3})(?:[:;,*#_/ -]+(\\d{1,5}))?");
@@ -172,9 +172,9 @@ public final class AddPhoneSheet implements FleetBase.Joining {
     }
 
     @Override
-    public void onNumber(@NonNull String name, @NonNull String figures) {
-        askingWords.setText(c.getString(R.string.fleet_number, name));
-        number.setText(figures);
+    public void onNumber(@NonNull FleetJoin join) {
+        askingWords.setText(c.getString(R.string.fleet_number, join.name()));
+        number.setText(join.number());
     }
 
     @Override

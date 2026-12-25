@@ -28,6 +28,7 @@ STUDIO_SUITES="$STUDIO_SUITES soundspeed" # STU-8p a sound clip's own speed (own
 STUDIO_SUITES="$STUDIO_SUITES speedmoments" # layers over a clip whose speed changes stay on its footage (own line)
 STUDIO_SUITES="$STUDIO_SUITES fullfilmcost" # what an hour of film costs per edit (own line)
 STUDIO_SUITES="$STUDIO_SUITES compsession" # Mask, Key and Blend in an open drawer (own line)
+STUDIO_SUITES="$STUDIO_SUITES busyscreen" # a busy screen: a card's frames, and taps that stay taps (own line)
 STUDIO_SUITES="$STUDIO_SUITES turned-screen" # REC-TURN a screen turned mid-recording (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceover" # P073 voiceover from text (own line)
 STUDIO_SUITES="$STUDIO_SUITES detectmoments" # Detect used hard (own line)

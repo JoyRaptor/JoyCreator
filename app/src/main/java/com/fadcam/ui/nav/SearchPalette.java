@@ -73,6 +73,8 @@ public final class SearchPalette {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<PaletteEntry> fixed;
     private List<PaletteEntry> work = Collections.emptyList();
+    /** The Library answers twice; only the later answer's rows are kept. */
+    private int workTurn;
     /** What is in Trash, read when something is typed. */
     private List<PaletteEntry> trash = Collections.emptyList();
     private boolean trashAsked;
@@ -196,8 +198,16 @@ public final class SearchPalette {
         // The Library's own read: a fast pass first, the full one after. Rooms and settings show at once.
         glance.loadAll((items, complete) -> {
             if (dialog == null || !dialog.isShowing()) return;
-            work = PaletteSources.work(c, items);
-            render();
+            // Thousands of things take a moment to read into rows, and someone is typing: not on the screen's thread.
+            final int turn = ++workTurn;
+            new Thread(() -> {
+                List<PaletteEntry> rows = PaletteSources.work(c, items);
+                main.post(() -> {
+                    if (turn != workTurn || dialog == null || !dialog.isShowing()) return;
+                    work = rows;
+                    render();
+                });
+            }, "palette-rows").start();
         });
     }
 

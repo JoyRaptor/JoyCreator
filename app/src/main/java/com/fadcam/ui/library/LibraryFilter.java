@@ -56,6 +56,9 @@ public final class LibraryFilter {
     /** Nothing matches what was typed, so slips are let through ({@link #look}). */
     private boolean loose;
     private List<LibraryItem> looked;
+    /** Every search asked has a number of its own, so a card remembers its answer while the counts and lists are made. */
+    private static final java.util.concurrent.atomic.AtomicLong ASKED = new java.util.concurrent.atomic.AtomicLong();
+    private long asking = ASKED.incrementAndGet();
 
     public LibraryKind kind() { return kind; }
     public Shared shared() { return shared; }
@@ -77,6 +80,7 @@ public final class LibraryFilter {
     public void setKindWords(Map<LibraryKind, List<String>> words) {
         kindWords = words;
         looked = null;
+        asking = ASKED.incrementAndGet();
     }
 
     public void setQuery(String q) {
@@ -88,6 +92,7 @@ public final class LibraryFilter {
         query = q == null ? "" : q.trim();
         asked = read;
         looked = null;
+        asking = ASKED.incrementAndGet();
     }
 
     /**
@@ -97,10 +102,12 @@ public final class LibraryFilter {
     public void look(List<LibraryItem> all) {
         if (looked == all) return;
         looked = all;
+        if (loose) asking = ASKED.incrementAndGet();
         loose = false;
         if (asked.isEmpty()) return;
         for (LibraryItem it : all) if (passesSharedAndSearch(it)) return;
         loose = true;
+        asking = ASKED.incrementAndGet();
     }
 
     /** True when anything narrows the list beyond the chosen kind (search or the shared chip). */
@@ -119,10 +126,16 @@ public final class LibraryFilter {
 
     /** Every part of the search is found in this item. */
     public boolean found(LibraryItem it) {
-        StringBuilder hay = new StringBuilder(fold(it.name)).append(' ').append(fold(it.parentName))
-                .append(' ').append(fold(it.searchAlias)).append(' ').append(fold(it.fileName));
-        for (String t : it.tags) hay.append(' ').append(fold(t));   // "holiday" finds the projects tagged so
-        String h = hay.toString();
+        LibraryItem.Folded f = it.folded();
+        int known = f.answer(asking);
+        if (known >= 0) return known == 1;
+        boolean found = read(it, f);
+        f.answer(asking, found);
+        return found;
+    }
+
+    private boolean read(LibraryItem it, LibraryItem.Folded f) {
+        String h = f.all;   // its names, its file's and its tags: "holiday" finds the projects tagged so
         for (Find.Part p : asked.parts) {
             // The app's own looks carry the day the app was installed: not a day the person did anything.
             if (!it.builtIn && p.holds(it.modified)) continue;
@@ -138,7 +151,7 @@ public final class LibraryFilter {
             if (kinds.contains(w) || kinds.contains(single(w))) return true;
             if (loose && (Find.near(w, kinds) || w.length() > 2 && starts(kinds, w))) return true;
         }
-        return loose && (Find.near(w, Find.words(fold(it.name))) || Find.near(w, Find.words(fold(it.parentName))));
+        return loose && (Find.near(w, it.folded().nameWords()) || Find.near(w, it.folded().parentWords()));
     }
 
     /** "drawings" is "drawing"; the word itself when it does not end so. */
@@ -169,7 +182,8 @@ public final class LibraryFilter {
 
     /** Why this item was found, or null when its name, its project's or its kind already say so. */
     public Why why(LibraryItem it) {
-        String shown = fold(it.name) + ' ' + fold(it.parentName);
+        LibraryItem.Folded f = it.folded();
+        String shown = f.name + ' ' + f.parent;
         List<String> kinds = kindWords.get(it.kind);
         Why day = null;
         for (Find.Part p : asked.parts) {
@@ -182,11 +196,11 @@ public final class LibraryFilter {
             for (String w : p.words) {
                 if (shown.contains(w)) continue;
                 if (kinds != null && (kinds.contains(w) || kinds.contains(single(w)))) continue;
-                for (String t : it.tags) if (fold(t).contains(w)) return new Why(Where.TAG, t);
+                for (int k = 0; k < f.tags.size(); k++) if (f.tags.get(k).contains(w)) return new Why(Where.TAG, it.tags.get(k));
                 if (it.written != null && it.written.has(w)) return new Why(Where.WRITTEN, it.written.around(w));
                 if (it.spoken != null && it.spoken.has(w)) return new Why(Where.SPOKEN, it.spoken.around(w));
-                if (fold(it.searchAlias).contains(w)) return new Why(Where.OTHER_NAME, it.searchAlias);
-                if (fold(it.fileName).contains(w)) return new Why(Where.FILE, it.fileName);
+                if (f.alias.contains(w)) return new Why(Where.OTHER_NAME, it.searchAlias);
+                if (f.file.contains(w)) return new Why(Where.FILE, it.fileName);
             }
         }
         return day;
@@ -197,9 +211,7 @@ public final class LibraryFilter {
     /** True when the item carries {@code tag}; case and accents do not matter. */
     public static boolean hasTag(LibraryItem it, String tag) {
         if (tag == null) return true;
-        String f = fold(tag);
-        for (String t : it.tags) if (fold(t).equals(f)) return true;
-        return false;
+        return !it.tags.isEmpty() && it.folded().tags.contains(fold(tag));
     }
 
     /**
@@ -212,9 +224,9 @@ public final class LibraryFilter {
         Map<String, Integer> n = new java.util.HashMap<>();
         for (LibraryItem it : all) {
             if (it.kind != LibraryKind.PROJECTS || !passesSharedAndSearch(it)) continue;
-            for (String t : it.tags) {
-                String f = fold(t);
-                spelling.putIfAbsent(f, t);
+            for (int k = 0; k < it.tags.size(); k++) {
+                String f = it.folded().tags.get(k);
+                spelling.putIfAbsent(f, it.tags.get(k));
                 n.merge(f, 1, Integer::sum);
             }
         }
@@ -278,7 +290,7 @@ public final class LibraryFilter {
         if (sort == Sort.OLDEST) {
             return (a, b) -> {
                 int c = Long.compare(a.modified, b.modified);
-                return c != 0 ? c : naturalCompare(a.name, b.name);
+                return c != 0 ? c : compareFolded(a.folded().name, b.folded().name);
             };
         }
         if (sort == Sort.SIZE) {
@@ -290,19 +302,23 @@ public final class LibraryFilter {
         }
         if (sort == Sort.NAME) {
             return (a, b) -> {
-                int c = naturalCompare(a.name, b.name);
+                int c = compareFolded(a.folded().name, b.folded().name);
                 return c != 0 ? c : Long.compare(b.modified, a.modified);
             };
         }
         return (a, b) -> {
             int c = Long.compare(b.modified, a.modified);
-            return c != 0 ? c : naturalCompare(a.name, b.name);
+            return c != 0 ? c : compareFolded(a.folded().name, b.folded().name);
         };
     }
 
     /** Case- and accent-blind, and digits compare as numbers: "Take 2" &lt; "Take 10". */
     public static int naturalCompare(String a, String b) {
-        String x = fold(a), y = fold(b);
+        return compareFolded(fold(a), fold(b));
+    }
+
+    /** {@link #naturalCompare} for two names already folded. */
+    static int compareFolded(String x, String y) {
         int i = 0, j = 0;
         while (i < x.length() && j < y.length()) {
             char cx = x.charAt(i), cy = y.charAt(j);

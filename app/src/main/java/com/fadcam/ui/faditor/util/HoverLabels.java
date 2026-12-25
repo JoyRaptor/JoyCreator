@@ -89,6 +89,7 @@ public final class HoverLabels {
                                 if (!(f instanceof androidx.fragment.app.DialogFragment)) return;
                                 android.app.Dialog d = ((androidx.fragment.app.DialogFragment) f).getDialog();
                                 if (d != null && d.getWindow() != null) {
+                                    com.fadcam.ui.dialogkit.JoyBanner.opening(d.getWindow().getDecorView());   // a message stays above it
                                     watch(d.getWindow().getDecorView());
                                 }
                             }
@@ -100,12 +101,16 @@ public final class HoverLabels {
      * sees it. Call right after building it (before or after show): its buttons get their hover labels.
      */
     public static void watch(@NonNull android.app.Dialog d) {
-        if (d.getWindow() != null) watch(d.getWindow().getDecorView());
+        if (d.getWindow() == null) return;
+        com.fadcam.ui.dialogkit.JoyBanner.opening(d.getWindow().getDecorView());   // a message stays above it
+        watch(d.getWindow().getDecorView());
     }
 
     /** Same for a {@link android.widget.PopupWindow}: call once its content view is set. */
     public static void watch(@NonNull android.widget.PopupWindow p) {
-        if (p.getContentView() != null) watch(p.getContentView());
+        if (p.getContentView() == null) return;
+        com.fadcam.ui.dialogkit.JoyBanner.opening(p.getContentView());
+        watch(p.getContentView());
     }
 
     /** Label every named, tappable view under {@code v} that has no hover label yet. */

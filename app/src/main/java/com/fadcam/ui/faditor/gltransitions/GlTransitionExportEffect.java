@@ -24,6 +24,8 @@ public class GlTransitionExportEffect implements GlEffect {
     @NonNull private final Uri sourceUri;
     private final int outW;
     private final int outH;
+    /** The incoming clip's own look, for one that has any; null: its cropped footage fitted on the canvas is all of it. */
+    @Nullable private final com.fadcam.ui.faditor.export.ClipPicture incoming;
 
     public GlTransitionExportEffect(@NonNull Context context,
                                     @NonNull Transition transition,
@@ -32,7 +34,8 @@ public class GlTransitionExportEffect implements GlEffect {
                                     long timelineStartMs,
                                     @Nullable int[] canvasDims,
                                     @NonNull Uri sourceUri,
-                                    int outW, int outH) {
+                                    int outW, int outH,
+                                    @Nullable com.fadcam.ui.faditor.export.ClipPicture incoming) {
         this.context = context.getApplicationContext();
         this.transition = transition;
         this.nextClip = nextClip;
@@ -42,6 +45,7 @@ public class GlTransitionExportEffect implements GlEffect {
         this.sourceUri = sourceUri;
         this.outW = outW;
         this.outH = outH;
+        this.incoming = incoming;
     }
 
     @NonNull
@@ -64,11 +68,11 @@ public class GlTransitionExportEffect implements GlEffect {
         try {
             String shader = GlTransitionShaderLoader.loadWrappedExportShader(context, id, outW, outH);
             GlTransitionFrameOverlay overlay = new GlTransitionFrameOverlay(context,
-                    nextClip, transition, durationMs, timelineStartMs, canvasDims, sourceUri);
+                    nextClip, transition, durationMs, timelineStartMs, canvasDims, sourceUri, incoming != null);
             // canvasDims: the shader program outputs at CANVAS size when a fixed canvas is
             // active, so both legs compose on the canvas (see configure() there).
             return new GlTransitionShaderProgram(context, shader, transition, durationMs,
-                    timelineStartMs, overlay, canvasDims);
+                    timelineStartMs, overlay, canvasDims, incoming);
         } catch (Exception e) {
             throw new VideoFrameProcessingException(e);
         }

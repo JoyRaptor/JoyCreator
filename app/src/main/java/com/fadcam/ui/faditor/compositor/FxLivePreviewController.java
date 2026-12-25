@@ -152,6 +152,13 @@ public final class FxLivePreviewController {
         /** STU-5k: the transition {@link #dissolveIncoming} belongs to (null: a plain mix). */
         @Nullable default com.fadcam.ui.faditor.model.Transition dissolveTransition() { return null; }
 
+        /** The clip {@link #dissolveIncoming} is a raw frame of, when it has a look of its own; null: a finished frame. */
+        @Nullable default Clip dissolveTreatedClip() { return null; }
+
+        /** The editor's time at which that clip starts, and the editor's time of the blend's picture. */
+        default long dissolveClipStartMs() { return 0L; }
+        default long dissolveEditorMs() { return 0L; }
+
         /**
          * True while the GL chain is drawing that bitmap, so the host can hide whatever View was
          * showing the image — otherwise the ungraded {@code ImageView} sits ON TOP of the graded
@@ -580,7 +587,10 @@ public final class FxLivePreviewController {
         // untouched. The crop itself is applied below from the PLAYHEAD clip.
         boolean anyCrop = false;
         for (Clip c : timeline.getClips()) {
-            if (!c.isImageClip() && c.effectiveCropFractions() != null) {
+            // A turned or mirrored clip routes by the same rule since 12-25: the player's own view turned the whole
+            // canvas box, not the picture in it, and this chain, once anything else routed it, drew the clip unturned.
+            if (!c.isImageClip() && c.effectiveCropFractions() != null
+                    || com.fadcam.ui.faditor.export.ClipPicture.turned(c)) {
                 anyCrop = true;
                 break;
             }
@@ -650,7 +660,6 @@ public final class FxLivePreviewController {
         // the PiPs, the adjustment layers, the image overlays and the captions - the owner's
         // ruling, and the exact slot ExportManager gives OpacityExportEffect.
         view.setPictureAlpha(host.clipPictureAlphaAt(playheadMs));
-        syncDissolve();
 
         // THE SPINE CANVAS TRANSFORM, from the PLAYHEAD clip — never the selection, same trap
         // the crop above names. The host resolves it through Clip.spinePoseAt, which is the ONE
@@ -677,6 +686,10 @@ public final class FxLivePreviewController {
         int[] src = still != null
                 ? new int[]{still.getWidth(), still.getHeight()}
                 : videoSize();
+        // The clip's own turn, as the film's first step does it (ClipPicture): a quarter turn swaps the sides.
+        boolean turned = still == null && playheadClip != null
+                && com.fadcam.ui.faditor.export.ClipPicture.turned(playheadClip);
+        if (turned && com.fadcam.ui.faditor.export.ClipPicture.onItsSide(playheadClip)) src = new int[]{src[1], src[0]};
         // THE COMPOSITE FRAME IS THE CANVAS. Everything below normalises against it — mask
         // geometry, image-overlay quads, caption quads, the below-blend raster — and every one
         // of those was authored against computeCanvasRect(). See compositeFrame().
@@ -684,8 +697,14 @@ public final class FxLivePreviewController {
         view.setCompositeFrame(size[0], size[1], src[0], src[1]);
         OverlayVideoPreviewView ovFrame = host.overlayVideoLayer();
         if (ovFrame != null) ovFrame.setCompositeFrameSize(size[0], size[1]);
-        int rotation = still != null ? 0 : rotationDegrees();
+        syncDissolve(timeline, size);
+        int stored = still != null ? 0 : rotationDegrees();
+        int rotation = (stored + (turned ? playheadClip.getRotationDegrees() : 0)) % 360;
         view.setVideoRotation(rotation);
+        // Mirrored before the clip's turn and after the camera's: on a frame stored lying down the axes change places.
+        boolean lying = stored % 180 != 0;
+        boolean flipH = turned && playheadClip.isFlipHorizontal(), flipV = turned && playheadClip.isFlipVertical();
+        view.setVideoMirror(lying ? flipV : flipH, lying ? flipH : flipV);
         // Text/sprite below-blend raster — two paths:
         // 1) full-frame bitmap for static (and pixel-changing fallback) content, cached by CONTENT signature (spec §2)
         // 2) per-item textured quads for pose-animated content via OverlayTextureCache (spec §3)
@@ -925,7 +944,9 @@ public final class FxLivePreviewController {
     private static boolean eligibleFastFootage(Clip clip) {
         // The clip rules are the export's (FootageSpans). The preview's clock does not yet
         // follow a jump over struck words, so a clip with cut spans stays sharp here.
-        return clip.blurInPreview() && !clip.hasRemovedSpans() && FootageSpans.eligible(clip);
+        // Nor do its flow and its resting picture know a clip's own turn or mirroring: sharp here, blurred in the film.
+        return clip.blurInPreview() && !clip.hasRemovedSpans() && FootageSpans.eligible(clip)
+                && !com.fadcam.ui.faditor.export.ClipPicture.turned(clip);
     }
 
     @Nullable
@@ -2488,7 +2509,7 @@ public final class FxLivePreviewController {
      * layers above (the export's order). The view gets a private copy of the host's frame: the
      * host's cache recycles its frames, and a bitmap the GL thread uploads must never be.
      */
-    private void syncDissolve() {
+    private void syncDissolve(@NonNull Timeline timeline, @NonNull int[] canvas) {
         android.graphics.Bitmap in = host.dissolveIncoming();
         if (in != null && in.isRecycled()) in = null;
         if (in != dissolveSource) {
@@ -2503,11 +2524,29 @@ public final class FxLivePreviewController {
             }
         }
         view.setDissolveIncoming(dissolveCopy, dissolveCopy == null ? 0f : host.dissolveMix());
+        // A clip with a look of its own comes in raw and gets it here, as the film's blend gives it (ClipPicture).
+        Clip incoming = dissolveCopy == null ? null : host.dissolveTreatedClip();
+        if (incoming == null) {
+            dissolveLook = null;
+            dissolveLookKey = null;
+        } else {
+            long at = host.dissolveClipStartMs();
+            String key = com.fadcam.ui.faditor.export.ClipPicture.key(incoming, canvas[0], canvas[1], at);
+            if (!key.equals(dissolveLookKey)) {
+                dissolveLook = com.fadcam.ui.faditor.export.ClipPicture.forEditor(view.getContext(), incoming,
+                        canvas[0], canvas[1], at);
+                dissolveLookKey = key;
+            }
+            dissolveLook.hear(timeline, host.dissolveEditorMs());
+        }
+        view.setDissolveLook(dissolveLook, host.dissolveEditorMs());
         // STU-5k: every transition runs the export's shader; a plain dissolve mixes in.
         var t = dissolveCopy == null ? null : host.dissolveTransition();
         view.setTransitionShader(t != null && t.drawsWithShader() ? transitionShader(t) : null);
     }
 
+    @Nullable private com.fadcam.ui.faditor.export.ClipPicture dissolveLook;
+    @Nullable private String dissolveLookKey;
     @Nullable private FxPreviewTextureView.TransitionShader lastShader;
     @Nullable private String lastShaderKey;
 
@@ -2553,7 +2592,10 @@ public final class FxLivePreviewController {
         clearMotionClock();
         dissolveSource = null;
         dissolveCopy = null;
+        dissolveLook = null;
+        dissolveLookKey = null;
         view.setDissolveIncoming(null, 0f);
+        view.setDissolveLook(null, 0L);
         view.setTransitionShader(null);
         if (view.getVisibility() != View.GONE) view.setVisibility(View.GONE);
         view.forgetPresented();

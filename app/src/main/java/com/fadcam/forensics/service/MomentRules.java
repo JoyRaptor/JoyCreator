@@ -1,6 +1,9 @@
 package com.fadcam.forensics.service;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * What is one moment in Detect, which of its pictures are kept, where in its own film it lies, and which film a moment belongs to
@@ -22,6 +25,86 @@ final class MomentRules {
     static final long LONG_MS = 30_000;
     /** Nothing changes: a picture now and then, further and further apart. */
     static final long STILL_MS = 12_000, STILLEST_MS = 300_000;
+
+    // ── what is written down at all ──
+
+    /** Less sure than this is a guess. */
+    static final float GUESS = 0.28f;
+
+    /** Everything is one of these four. */
+    static String type(String said) {
+        String t = said == null ? "" : said.trim().toUpperCase(Locale.US);
+        return t.equals("PERSON") || t.equals("VEHICLE") || t.equals("PET") ? t : "OBJECT";
+    }
+
+    static String kind(String said) {
+        String k = said == null ? "" : said.trim().toLowerCase(Locale.US);
+        return k.isEmpty() ? "object" : k;
+    }
+
+    /**
+     * @param scope  "people", "objects" or "both", as set
+     * @param person how sure the detector is of the surest person in the same look
+     */
+    static boolean wanted(String type, String kind, float sure, String scope, float person) {
+        if (!(sure >= GUESS)) return false;
+        boolean isPerson = "PERSON".equals(type);
+        if ("people".equals(scope)) return isPerson;
+        if (!"objects".equals(scope)) return true;
+        if (isPerson) return false;
+        // Somebody who asked for no people must not get their faces as "cats": the detector mixes these up.
+        boolean face = "PET".equals(type) && Arrays.asList("cat", "dog", "bird").contains(kind(kind));
+        return !(face && person >= 0.30f && sure < 0.90f);
+    }
+
+    static int priority(float sure) { return sure >= 0.85f ? 3 : sure >= 0.65f ? 2 : sure >= 0.45f ? 1 : 0; }
+
+    /** A link that opens the film at an instant. */
+    static String instant(String film, long ms) { return film + "#t=" + (ms / 1000f); }
+
+    /** What a film is called, from its (decoded) link. */
+    static String nameOf(String link) {
+        String tail = link.substring(link.lastIndexOf('/') + 1);
+        int colon = tail.lastIndexOf(':');
+        if (colon >= 0 && colon < tail.length() - 1) tail = tail.substring(colon + 1);
+        return tail.isEmpty() ? link : tail;
+    }
+
+    // ── its picture ──
+
+    /** How far the camera's picture is turned to stand as in the film. */
+    static int turn(String filmed, int sensor, boolean front) {
+        if (!"portrait".equalsIgnoreCase(filmed)) return 0;
+        int s = (sensor % 360 + 360) % 360;
+        return s != 0 ? s : front ? 270 : 90;
+    }
+
+    /** The thing's box in a picture of this size: left, top, width, height; always at least one point, always inside. */
+    static int[] cut(Place p, int w, int h) {
+        int left = Math.min(w - 1, Math.max(0, Math.round((p.x - p.w / 2) * w))), top = Math.min(h - 1, Math.max(0, Math.round((p.y - p.h / 2) * h)));
+        int right = Math.min(w, Math.round((p.x + p.w / 2) * w)), bottom = Math.min(h, Math.round((p.y + p.h / 2) * h));
+        return new int[]{left, top, Math.max(1, right - left), Math.max(1, bottom - top)};
+    }
+
+    /** What the stamp may say, the best first; the first that fits is taken. */
+    static List<List<String>> stamps(String who, String day, String time) {
+        String when = day + " " + time;
+        return Arrays.asList(Collections.singletonList(who + " - " + when), Arrays.asList(who, when), Collections.singletonList(when),
+                Arrays.asList(day, time), Collections.singletonList(time));
+    }
+
+    /** It moved, grew, or looks different since its last picture. {@code look}: how many of the 64 places differ. */
+    static boolean changed(Place was, Place now, float surer, int look) {
+        return Math.abs(now.x - was.x) + Math.abs(now.y - was.y) > 0.04f
+                || Math.abs(now.w - was.w) + Math.abs(now.h - was.h) > 0.06f
+                || Math.abs(surer) > 0.10f
+                || look > 4;
+    }
+
+    /** A place as it is remembered: in the picture, neither a point nor all of it. */
+    static Place place(float x, float y, float w, float h) {
+        return new Place(Math.max(0f, Math.min(1f, x)), Math.max(0f, Math.min(1f, y)), Math.max(0.02f, Math.min(0.90f, w)), Math.max(0.02f, Math.min(0.90f, h)));
+    }
 
     /** A thing's place in the picture, 0..1. */
     static final class Place {

@@ -37,7 +37,7 @@ import java.util.concurrent.ExecutorService;
  * DEBUG BUILDS ONLY, throwaway emulator only (it fills Detect with made-up moments). Detect as someone really uses it: a night
  * of small movements, a take in two files, two films alike, a full phone, the app killed. The real recorder and index are given
  * what the camera's detector would give them. {@code tools/cloud/emulator/scripts/detect_hard.sh} walks it.
- * {@code -e room detect-hard --es do night|split|cut|twins|feed|kept|many|back}; answers under tag DetectHard.
+ * {@code -e room detect-hard --es do night|split|cut|picture|twins|feed|kept|many|back}; answers under tag DetectHard.
  */
 final class DetectHardProbe {
     private static final String TAG = "DetectHard";
@@ -65,6 +65,7 @@ final class DetectHardProbe {
                     case "night": d.night(); break;
                     case "split": d.split(); break;
                     case "cut": d.cut(); break;
+                    case "picture": d.picture(); break;
                     case "twins": d.twins(); break;
                     case "feed": d.feed(i.getIntExtra("frames", 100000)); break;
                     case "kept": d.kept(); break;
@@ -241,6 +242,55 @@ final class DetectHardProbe {
         db.getOpenHelper().getWritableDatabase().execSQL("DELETE FROM ai_event_snapshot WHERE media_uid IN (SELECT media_uid FROM media_asset WHERE current_uri IN (?,?))", new Object[]{one, two});
         com.fadcam.forensics.service.MomentRepair.run(c);
         check("put back from Trash they have the same places", !places.isEmpty() && places.equals(places(one, two)), places.split(" ").length + " pictures");
+    }
+
+    /** Pictures stand as in the film, are cut out where the thing is, and carry their time; a look nobody can read makes none. */
+    private void picture() throws Exception {
+        Bitmap b = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);      // red on the left, blue on the right
+        b.eraseColor(Color.rgb(160, 0, 0));
+        Paint blue = new Paint();
+        blue.setColor(Color.rgb(0, 0, 160));
+        new Canvas(b).drawRect(320, 0, 640, 360, blue);
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.JPEG, 95, o);
+        byte[] seen = o.toByteArray();
+        one("portrait", seen, false, 90, "portrait", 1f, 1f, 360, 640, true, false);
+        one("portrait, front camera", seen, true, 270, "portrait", 1f, 1f, 360, 640, true, true);
+        one("landscape", seen, false, 90, "landscape", 1f, 1f, 640, 360, false, false);
+        one("landscape, half as wide", seen, false, 90, "landscape", 0.5f, 0.5f, 320, 180, false, false);
+        one("narrow", seen, false, 90, "landscape", 0.15f, 0.9f, 96, 324, false, false);
+        String film = link(filmFile("TEST unreadable.mp4"));
+        DigitalForensicsEventRecorder r = new DigitalForensicsEventRecorder(c);
+        r.onDetections(film, 0, just(someone()), new byte[]{1, 2, 3}, false, 90, "portrait", false);
+        r.flush(1000);
+        wait(r);
+        check("a look nobody can read makes a moment and no picture", moments(film, "person") == 1 && pictures(film) == 0,
+                moments(film, "person") + " moment, " + pictures(film) + " pictures");
+    }
+
+    private void one(String what, byte[] seen, boolean front, int sensor, String filmed, float w, float h, int wide, int high, boolean upright, boolean blueFirst) throws Exception {
+        String film = link(filmFile("TEST picture " + what + ".mp4"));
+        DigitalForensicsEventRecorder r = new DigitalForensicsEventRecorder(c);
+        r.onDetections(film, 0, just(new DetectionResult(1, "person", "PERSON", 0.8f, 0.5f, 0.5f, w, h)), seen, front, sensor, filmed, false);
+        r.flush(1000);
+        wait(r);
+        Bitmap p;
+        try (Cursor q = db.getOpenHelper().getReadableDatabase().query("SELECT s.image_uri" + PICTURES, new Object[]{film})) {
+            p = q.moveToFirst() ? BitmapFactory.decodeFile(Uri.parse(q.getString(0)).getPath()) : null;
+        }
+        if (p == null) {
+            check("picture, " + what, false, "none");
+            return;
+        }
+        try (FileOutputStream f = new FileOutputStream(new File(c.getExternalFilesDir(null), "TEST " + what + ".jpg"))) {
+            p.compress(Bitmap.CompressFormat.PNG, 100, f);
+        }
+        int pw = p.getWidth(), ph = p.getHeight();
+        int first = p.getPixel(upright ? pw / 2 : pw / 8, upright ? ph / 8 + 40 : ph / 2), last = p.getPixel(upright ? pw / 2 : pw * 7 / 8, upright ? ph * 7 / 8 : ph / 2);
+        boolean right = blueFirst ? Color.blue(first) > 100 && Color.red(last) > 100 : Color.red(first) > 100 && Color.blue(last) > 100;
+        int white = 0;
+        for (int y = 0; y < 30; y++) for (int x = 0; x < pw; x++) if (Color.green(p.getPixel(x, y)) > 110) white++;
+        check("picture, " + what, pw == wide && ph == high && right && white > 30, pw + "x" + ph + ", " + (right ? "right way round" : "wrong way round") + ", " + white + " points of stamp");
     }
 
     private int pictures(String film) { return count("SELECT COUNT(*)" + PICTURES, film); }

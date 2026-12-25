@@ -77,7 +77,7 @@ final class CutMoments {
             e.mediaUid = film;
             e.startMs -= cutMs;
             e.endMs -= cutMs;
-            e.thumbnailRef = filmUri + "#t=" + (e.startMs / 1000f);
+            e.thumbnailRef = MomentRules.instant(filmUri, e.startMs);
             if (e.eventUid.equals(was)) db.aiEventDao().update(e); else db.aiEventDao().insertIgnore(e);
             for (AiEventSnapshotEntity p : pictures) move(p, e.eventUid, film);
             out.put(was, new Moved(e, pictures.size()));

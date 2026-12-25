@@ -19,6 +19,25 @@ import java.util.Set;
 public final class FilmFiles {
     private FilmFiles() {}
 
+    /** The film's id in Detect's store, noted there if it is new. Its size and length are only known when the take has ended. */
+    static String note(MediaAssetDao dao, String link, long now) {
+        MediaAssetEntity film = dao.findByCurrentUri(link);
+        if (film != null) {
+            film.lastSeenAt = now;
+            dao.update(film);
+            return film.mediaUid;
+        }
+        film = new MediaAssetEntity();
+        film.mediaUid = java.util.UUID.randomUUID().toString();
+        film.currentUri = link;
+        film.displayName = MomentRules.nameOf(Uri.decode(link));
+        film.categorySubtype = "UNKNOWN/UNKNOWN";
+        film.firstSeenAt = film.lastSeenAt = now;
+        film.linkStatus = "NEW";
+        dao.insertIgnore(film);
+        return film.mediaUid;
+    }
+
     /** The app itself renamed or moved a film: its moments go along. */
     public static void renamed(Context c, Uri from, Uri to) {
         if (from == null || to == null || from.equals(to)) return;

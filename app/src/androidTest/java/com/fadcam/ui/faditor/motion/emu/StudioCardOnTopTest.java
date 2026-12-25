@@ -70,12 +70,14 @@ public final class StudioCardOnTopTest {
             Thread.sleep(5000);
             onMain(() -> invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, page("HELLO", "transparent"), "test", true));
             until("the card is in the preview", () -> view() != null);
+            Bitmap plain = drawn(null);   // the screen stalls until then, and a stalled tap is a hold
             onMain(() -> t.selectLayerItemById(null));
-            Thread.sleep(1000);
+            Thread.sleep(3000);
 
             tap();
             Thread.sleep(700);
             onMain(() -> assertEquals("a tap selects it", card().getId(), t.getSelectedLayerItemId()));
+            if (owner() != null) shot("0-one-tap");
             assertNull("and opens nothing", owner());
             onMain(() -> t.selectLayerItemById(null));
             Thread.sleep(700);
@@ -90,7 +92,6 @@ public final class StudioCardOnTopTest {
             // Its words, in the sheet a full-screen card has.
             String[] was = {null, null, null};
             onMain(() -> { was[0] = card().getGeneratedSource().htmlUri; was[1] = card().getStartMs() + " " + card().getEndMs(); });
-            Bitmap plain = drawn(null);
             int steps = steps();
             chip("Change its words");
             until("its page opens", () -> sheet("slideCode") != null);

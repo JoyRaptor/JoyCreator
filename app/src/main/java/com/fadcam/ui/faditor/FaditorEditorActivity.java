@@ -59374,6 +59374,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         sheet.setCallback((newHtml, pastedWhole) -> applySlideCodeEdit(clip, before, newHtml, pastedWhole));
         if (slideWeb.hasCopies()) sheet.setRefreshWebCopies(slideWeb::refreshCopies);
         if (slideWeb.hasSomethingToSave()) sheet.setSaveWebCopies(slideWeb::saveCopies);
+        sheet.setOnlineLibrary(com.fadcam.ui.faditor.slides.SlideFiles.slidesDir(projectStorage.projectDir(project.getId())));
         sheet.show(getSupportFragmentManager(), "slideCode");
     }
 

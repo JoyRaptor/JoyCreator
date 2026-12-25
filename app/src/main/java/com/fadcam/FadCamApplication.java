@@ -52,6 +52,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
 
     /** Chores of the app itself. An export's own process ran them too, over the same files at the same moment. */
     private void onceAtStart() {
+        cc.joycreator.quiet.OldReports.onAppStart(this);         // usage reports an older version still kept: deleted once, before any detector
         com.fadcam.services.EmptyTake.onAppStart(this);          // a take the app died in before any film was written
         com.fadcam.ui.trash.TrashSweep.onAppStart(this);         // the Trash rule runs even if nobody opens the Trash
         com.fadcam.joyfolder.android.PresetMirror.onAppStart(this); // P084: presets meet the folder's; missing settings come back

@@ -25,7 +25,16 @@ try() {   # first-text then-text code
   bash "$RETRY" :x:test --continue > out 2>&1; got=$?
   runs=$(wc -l < calls | tr -d ' ')
 }
-PLAN='Could not load the value of field `__buildFusService__` of task `:joybrush-android:compileDebugKotlin`.'
+# as it stood in cloud run 51781541956 (12-25)
+PLAN='FAILURE: Build failed with an exception.
+
+* What went wrong:
+Error while reading task graph
+> Exception while loading configuration for :joybrush:androidkit: Could not load the value of field `__buildFusService__` of task `:joybrush:androidkit:compileKotlin` of type `org.jetbrains.kotlin.gradle.tasks.KotlinCompile`.
+> Exception while loading configuration for :joybrush:core: Could not load the value of field `__buildFusService__` of task `:joybrush:core:compileKotlinJvm` of type `org.jetbrains.kotlin.gradle.tasks.KotlinCompile`.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.'
 
 try "$PLAN" "BUILD SUCCESSFUL" 0
 check "a saved plan that cannot be read: run again" 2 "$runs"
@@ -42,6 +51,19 @@ check "the same trouble again is the end of it" 2 "$runs"
 
 try "e: Foo.kt:3 Unresolved reference 'bar'" "BUILD SUCCESSFUL" 0
 check "a compile error is never run again" 1 "$runs"
+check "... it fails" 1 "$got"
+
+# a whole compile failure as Gradle prints it, in the module the lost plan names too
+try "> Task :joybrush:androidkit:compileKotlin FAILED
+e: file:///w/joybrush/androidkit/src/main/kotlin/A.kt:3:5 Unresolved reference 'bar'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':joybrush:androidkit:compileKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers\$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details" "BUILD SUCCESSFUL" 0
+check "a compile error in the same module is never run again" 1 "$runs"
 check "... it fails" 1 "$got"
 
 try "> There were failing tests." "BUILD SUCCESSFUL" 0

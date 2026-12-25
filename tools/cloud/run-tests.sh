@@ -53,6 +53,7 @@ gradle_suite() {   # name results-dir gradle-args...
     rm -rf "$dir"
     local start=$(date +%s) ok=1
     bash "$(dirname "${BASH_SOURCE[0]}")/gradlew-retry.sh" "$@" --continue > "$LOGS/$name.log" 2>&1 || ok=0
+    grep '^gradlew-retry:' "$LOGS/$name.log" || true   # a second try is seen, also when it passes
     local secs=$(( $(date +%s) - start ))
     read -r t f e s < <(junit "$name" "$dir")
     if [ "$t" = 0 ] && [ "$ok" = 0 ]; then
@@ -88,7 +89,9 @@ for s in $SUITES; do
                 NODE_PATH="${RUNNER_TEMP:-/tmp}/gl/node_modules" harness jb-gl "^shader checks:" node joybrush/tools/gl_checks.js
             fi ;;
         jb-androidkit) gradle_suite jb-androidkit joybrush/androidkit/build/test-results -p joybrush :androidkit:test ;;
-        jb-android)    gradle_suite jb-android joybrush-android/build/test-results :joybrush-android:testDebugUnitTest ;;
+        # Without Gradle's saved plan: after a suite with "-p joybrush" it could not be read back, 14 times out of 14 on
+        # 12-24/25, and never otherwise (__buildFusService__). A runner starts with no plan, so nothing is lost.
+        jb-android)    gradle_suite jb-android joybrush-android/build/test-results :joybrush-android:testDebugUnitTest --no-configuration-cache ;;
         studio)
             harness studio "^Studio harness:" bash tools/jvm-harness/run-studio-all.sh
             # Each failing harness suite's own last lines (the overall log only names it).

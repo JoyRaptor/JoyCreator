@@ -56,7 +56,7 @@ public final class ToolRouter {
         f.put("textlab", "TitleScreen, the film-poster words room: its looks, their sliders and pieces, words, font, background, light, saving, renaming or deleting a look, a picture or video of it, sending it to Studio");
         f.put("capture", "Capture: record with the camera or the screen, take a photo, camera, lens, zoom, light, film quality and stamp, the voice recorder, the teleprompter");
         f.put("joybot", "your own tricks: sleep, hop, backflip, beg, roll over, shake");
-        f.put("joybrush", "JoyBrush, the drawing room: the open drawing's layers (add, rename, hide, reorder), animation frames, brush and colour, tuning brushes and making new ones (each tried with a trial stroke), drawing simple shapes, symmetry and guides, paper, undo / redo, selecting and changing lines, tracing paint into lines, Send to Studio");
+        f.put("joybrush", "JoyBrush, the drawing room: the open drawing's layers (add, rename, hide, reorder, blend, merge, masks), animation frames and boards, brush and colour, colour sets, tuning brushes and making new ones (each tried with a trial stroke), drawing simple shapes, filling and gradients, picking paint up and adjusting it, words in the drawing, exporting it to a file, a new drawing, symmetry and guides, paper, undo / redo, selecting and changing lines, tracing paint into lines, Send to Studio");
         f.put("pictures", "pictures themselves: cut a picture out of its plain background (a see-through PNG)");
         FAMILIES = Collections.unmodifiableMap(f);
 
@@ -91,7 +91,7 @@ public final class ToolRouter {
                 + "watermark|date|time ?zone|compass|voice (note|memo|recorder)|bookmark|teleprompter|prompter|script|autocue");
         w("joybot", "tricks?|backflip|hop|beg|roll over|sleep|nap|dance|show off");
         w("joybrush", "joy ?brush|draw\\w*|paint\\w*|brush\\w*|sketch\\w*|strokes?|canvas|doodle|circle|rectangle|ellipse|"
-                + "symmetr\\w*|mandala|radial|trace|tracing");
+                + "symmetr\\w*|mandala|radial|trace|tracing|gradient|bucket|blend\\w*|smoothing|colou?r sets?|palettes?|psd|svg|onion ?skin");
         w("pictures", "cut ?out|cut it out|remove (the )?background|background off|transparent|see.?through|png");
         w("project", "rename|call it|gaps?|layer order|export|render|save|share|post|upload|health|broken|check|canvas|aspect|vertical|"
                 + "square|landscape|portrait|tiktok|reels|youtube");

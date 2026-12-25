@@ -31,7 +31,7 @@ object JoybotSelect {
     fun count(tool: SelectTool): Int = (tool.selection as? SelectionState.Lines)?.ids?.size ?: 0
 
     private fun need(tool: SelectTool, what: String) {
-        if (count(tool) == 0) throw HandsException("Select some lines first (\"all\", \"last 3\", \"inside x,y w,h\"), then $what.")
+        if (count(tool) == 0 && !tool.canFill) throw HandsException("Select some lines first (\"all\", \"last 3\", \"inside x,y w,h\"), then $what.")
     }
 
     private fun numbers(s: String): List<Float> = Regex("-?\\d+(?:\\.\\d+)?").findAll(s).map { it.value.toFloat() }.toList()

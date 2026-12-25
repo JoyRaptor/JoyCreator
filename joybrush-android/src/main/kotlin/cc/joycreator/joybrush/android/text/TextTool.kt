@@ -107,11 +107,20 @@ class TextTool(
         return Standing(same, same.placeFrom(box, ink))
     }
 
+    /** [recipe]'s [picture] on a new text layer, its middle at ([cx], [cy]) on the page, letters [wanted] px. False = refused, said. */
+    internal fun placeAt(picture: Bitmap, recipe: TextRecipe, wanted: Double, cx: Float, cy: Float): Boolean {
+        val placed = clipOf(picture, recipe, centred(picture, recipe, wanted, cx, cy)) ?: return false
+        return placeEditable(placed, layerName(recipe.words), placed.words!!)
+    }
+
+    private fun centred(picture: Bitmap, recipe: TextRecipe, wanted: Double, cx: Float, cy: Float): Homography {
+        val f = wanted / recipe.letterPx
+        return Homography(doubleArrayOf(f, 0.0, cx - f * picture.width / 2, 0.0, f, cy - f * picture.height / 2, 0.0, 0.0, 1.0))
+    }
+
     internal fun placeNew(picture: Bitmap, recipe: TextRecipe, wanted: Double, editable: Boolean) {
         val (cx, cy) = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
-        val f = wanted / recipe.letterPx
-        val at = Homography(doubleArrayOf(f, 0.0, cx - f * picture.width / 2, 0.0, f, cy - f * picture.height / 2, 0.0, 0.0, 1.0))
-        val placed = clipOf(picture, recipe, at) ?: return
+        val placed = clipOf(picture, recipe, centred(picture, recipe, wanted, cx, cy)) ?: return
         val clip = if (editable) placed else PaintClip(placed.tiles, placed.cover)
         // No "placed" note for the old way: the paste answers at once but may still be refused on the drawing's thread.
         if (!editable) { placePaint(clip); return }

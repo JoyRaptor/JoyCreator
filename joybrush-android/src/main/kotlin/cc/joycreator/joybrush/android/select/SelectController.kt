@@ -992,6 +992,13 @@ class SelectController(
         return destination
     }
 
+    /** Adjust colour asked for in words (Joybot): [adj] on what is selected, ONE step. */
+    fun adjust(adj: cc.joycreator.joybrush.core.select.ColourAdjust) {
+        host.adjust(adj, done = true)
+        tool.reconcileLineSelection()
+        refresh()
+    }
+
     /** K17 + GOTO-b: Adjust colour, live, ONE step per slider on release ([AdjustPanel]). */
     private fun showAdjust(anchor: View) {
         val epoch = host.selectionEpoch

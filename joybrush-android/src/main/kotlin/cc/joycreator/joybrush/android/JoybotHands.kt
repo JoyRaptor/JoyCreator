@@ -494,7 +494,7 @@ object JoybotHands {
     private const val TRIAL_H = 160
 
     /** A brush by id, name or a part of its name only it has; null or blank = the brush in hand. */
-    private fun findBrush(e: JoybotEnv, brush: String?): BrushPreset {
+    internal fun findBrush(e: JoybotEnv, brush: String?): BrushPreset {
         val all = e.brushes()
         if (brush.isNullOrBlank()) {
             val id = e.tools().current?.brushId
@@ -584,9 +584,9 @@ object JoybotHands {
     // ------------------------------------------------------------------ running on the screen
 
     /** What the screen refused (its own sentences) while this request ran; UI thread. */
-    private val refusals = ArrayList<String>()
+    internal val refusals = ArrayList<String>()
 
-    private fun <T> onUi(token: String? = null, group: Boolean = true, block: (JoybotEnv) -> T): T {
+    internal fun <T> onUi(token: String? = null, group: Boolean = true, block: (JoybotEnv) -> T): T {
         val result = AtomicReference<Any?>()
         val latch = CountDownLatch(1)
         var canvas: JbCanvasView? = null
@@ -647,6 +647,7 @@ object JoybotHands {
             sb.append(" — ").append(if (l.visible) "shown" else "hidden").append(", ").append(Math.round(l.opacity * 100)).append("%")
             if (l.locked) sb.append(", locked")
             if (l.hasMask) sb.append(", has a mask")
+            sb.append(JoybotLayers.inWords(l))
             sb.append('\n')
         }
         sb.append("★ = the layer being painted on.\n")
@@ -660,6 +661,7 @@ object JoybotHands {
                 sb.append(": ").append(b.frames.size).append(" frame").append(if (b.frames.size == 1) "" else "s")
                 sb.append(", on frame ").append(at).append(", ").append(b.fps.toInt()).append(" fps")
             }
+            sb.append(JoybotBoards.inWords(b, c.pageRect))
             if (b.id == e.selectedBoardId()) sb.append(" ★")
             sb.append('\n')
         }
@@ -680,7 +682,7 @@ object JoybotHands {
 
     // ------------------------------------------------------------------ layers
 
-    private fun resolve(c: JbCanvasView, ref: String): LayerState {
+    internal fun resolve(c: JbCanvasView, ref: String): LayerState {
         val stack = c.layers
         val r = ref.trim().trim('"', '“', '”').lowercase(Locale.US)
         if (r == "active" || r == "current" || r == "this") return stack.active
@@ -771,7 +773,8 @@ object JoybotHands {
                 return "Deleted “${l.name}”. Undo brings it back."
             }
         }
-        throw HandsException("I don't know “$line”. Layer commands: add, rename, hide, show, lock, unlock, select, opacity, move, duplicate, delete.")
+        JoybotLayers.line(e, c, line)?.let { return it }
+        throw HandsException("I don't know “$line”. Layer commands: add, rename, hide, show, lock, unlock, select, opacity, move, duplicate, delete, ${JoybotLayers.KNOWN}.")
     }
 
     /** Names of the layers a "delete" line would remove, for the question to the person. */
@@ -838,7 +841,8 @@ object JoybotHands {
                 return "Deleted frame ${b.frames.indexOf(f) + 1} of “${b.name}”. Undo brings it back."
             }
         }
-        throw HandsException("I don't know “$line”. Frame commands: add [blank|copy|link], select <n>, delete [n], new board <name>.")
+        JoybotFrames.line(e, c, b, line)?.let { return it }
+        throw HandsException("I don't know “$line”. Frame commands: add [blank|copy|link], select <n>, delete [n], new board <name>, ${JoybotFrames.KNOWN}.")
     }
 
     private fun newBoard(e: JoybotEnv, c: JbCanvasView, name: String): String {

@@ -787,18 +787,7 @@ open class JoyBrushActivity : Activity() {
     private var pendingBoardExport: cc.joycreator.joybrush.androidkit.io.BoardExportRequest? = null
     private var boardBackdrop: cc.joycreator.joybrush.android.board.BoardBackdrop? = null
     private val boardExports by lazy { cc.joycreator.joybrush.android.board.BoardExportCoordinator(this,
-        { target, name, mime ->
-            if(target.format in listOf(cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.STUDIO,
-                cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.SPRITE_LAB)) {
-                toast("Preparing board…"); requestExport(SaveDest.BoardHandoff(target))
-                return@BoardExportCoordinator
-            }
-            pendingBoardExport = target
-            val intent = Intent(if(target.folder) Intent.ACTION_OPEN_DOCUMENT_TREE else Intent.ACTION_CREATE_DOCUMENT).apply {
-                if(!target.folder) { addCategory(Intent.CATEGORY_OPENABLE); type = mime; putExtra(Intent.EXTRA_TITLE,name) }
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            }
-            launch(intent, REQUEST_BOARD_EXPORT)
+        { target, name, mime -> boardExportChosen(target, name, mime)
         }, { why -> toast(why) },
         frost={ drawing,target -> boardBackdrop?.draw(drawing,target) },
         refreshBackdrop={ changed -> boardBackdrop?.refresh(changed) },
@@ -807,6 +796,81 @@ open class JoyBrushActivity : Activity() {
             underExportSheet.covered(parts)
             (boardOverlay as? cc.joycreator.joybrush.android.board.BoardUnderChrome)?.look()
         }) }
+    /** A board's export with everything about it chosen: to Studio or Sprite Lab, or to the file or folder picked next. */
+    private fun boardExportChosen(target: cc.joycreator.joybrush.androidkit.io.BoardExportRequest, name: String, mime: String) {
+            if(target.format in listOf(cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.STUDIO,
+                cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.SPRITE_LAB)) {
+                toast("Preparing board…"); requestExport(SaveDest.BoardHandoff(target))
+                return
+            }
+            pendingBoardExport = target
+            val intent = Intent(if(target.folder) Intent.ACTION_OPEN_DOCUMENT_TREE else Intent.ACTION_CREATE_DOCUMENT).apply {
+                if(!target.folder) { addCategory(Intent.CATEGORY_OPENABLE); type = mime; putExtra(Intent.EXTRA_TITLE,name) }
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
+            launch(intent, REQUEST_BOARD_EXPORT)
+    }
+
+    /** The Export menu asked for in words (Joybot): the same files its rows make. What happens now, in words. */
+    private fun exportAsked(kind: String, whole: Boolean, asked: cc.joycreator.joybrush.core.doc.Board?, paperAsked: Boolean?): String {
+        val doc = canvas.boardDocument ?: throw HandsException("The drawing is still opening; try again in a moment.")
+        val paper = paperAsked ?: prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true)
+        val board = asked ?: boardController?.selectedBoardId?.let { id -> doc.boards.firstOrNull { it.id == id } }
+        val intoFolder = cc.joycreator.joybrush.android.board.FolderExport.on(this, prefs.getBoolean(PREF_EXPORT_TO_FOLDER, true)) &&
+            com.fadcam.joyfolder.android.JoyFolderHome.isReachable(this)
+        val where = if (intoFolder) "It is being saved into the Joy Creator folder and shows in the Library when it is done."
+            else "Android's save screen is open: the person picks where it goes."
+        popovers.close(); boardController?.stopPreview()
+        val moving = mapOf("gif" to cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.GIF,
+            "frames" to cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.PNG_FRAMES,
+            "sheet" to cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.SPRITE_SHEET)[kind]
+        if (moving != null) {
+            val animated = cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION
+            val sprite = cc.joycreator.joybrush.core.doc.BoardKind.SPRITE
+            fun fits(b: cc.joycreator.joybrush.core.doc.Board) = b.kind == animated || kind == "sheet" && b.kind == sprite
+            val b = asked ?: board?.takeIf(::fits) ?: doc.boards.filter(::fits).singleOrNull()
+                ?: throw HandsException("Which animation board? Boards: ${doc.boards.joinToString { "“${it.name}”" }}.")
+            if (!fits(b)) throw HandsException("“${b.name}” isn't an animation board, so it has no frames to export.")
+            if (b.kind == animated && b.frames.isEmpty()) throw HandsException("“${b.name}” has no frames yet.")
+            val first = b.frames.firstOrNull()?.id ?: b.id
+            val last = b.frames.lastOrNull()?.id ?: b.id
+            val request = try {
+                cc.joycreator.joybrush.androidkit.io.BoardExportRequest.capture(doc, cc.joycreator.joybrush.core.chrome.BoardExportLayout.Choice(b.id,
+                    if (b.kind == animated) cc.joycreator.joybrush.core.chrome.BoardExportLayout.Scope.ANIMATION else cc.joycreator.joybrush.core.chrome.BoardExportLayout.Scope.BOARD,
+                    moving, first, first, last), paper)
+            } catch (x: Exception) { throw HandsException(x.message ?: "That board can't be exported.") }
+            val gif = kind == "gif"
+            boardExportChosen(request, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(b.name) + if (request.folder) "" else ".gif",
+                if (gif) "image/gif" else "image/png")
+            val what = if (gif) "“${b.name}” as a GIF" else if (kind == "frames") "“${b.name}” as ${b.frames.size} PNG pictures" else "“${b.name}” as a sprite sheet"
+            // several files go into a folder, and which one is always the person's to pick
+            return "Exporting $what. " + if (request.folder) "Android's folder screen is open: the person picks the folder." else where
+        }
+        val part = if (whole) null else board ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }
+            ?: throw HandsException("Which board? Boards: ${doc.boards.joinToString { "“${it.name}”" }}.")
+        val still = when (kind) {
+            "jpeg", "jpg" -> cc.joycreator.joybrush.androidkit.io.PictureFormat.JPEG
+            "webp" -> cc.joycreator.joybrush.androidkit.io.PictureFormat.WEBP
+            else -> cc.joycreator.joybrush.androidkit.io.PictureFormat.PNG
+        }
+        val (ending, mime) = when (kind) {
+            "png", "jpeg", "jpg", "webp" -> still.extension to still.mime
+            "svg" -> ".svg" to "image/svg+xml"
+            "psd" -> ".psd" to typeFor("psd")
+            "ora" -> ".ora" to typeFor("ora")
+            else -> throw HandsException("I can export: png, jpeg, webp, svg, psd, ora, and an animation board as gif, frames or sheet.")
+        }
+        pendingPng = PngTarget(doc.id, part?.id, null, paper, layered = kind == "psd" || kind == "ora", svg = kind == "svg", psd = kind == "psd", format = still)
+        // the drawing's name as the library shows it ("Drawing 3"), not the document's internal one
+        val name = part?.name ?: joybotEnv.drawingName() ?: doc.name
+        launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = mime
+            putExtra(Intent.EXTRA_TITLE, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ending)
+        }, REQUEST_EXPORT_PNG)
+        return "Exporting ${if (part == null) "the whole drawing" else "“${part.name}”"} as ${ending.drop(1).uppercase(java.util.Locale.US)}" +
+            (if (still != cc.joycreator.joybrush.androidkit.io.PictureFormat.PNG) " (clear parts become white)" else "") + ". " + where
+    }
     /** BRD-sheet: the open export sheet's parts; the tools and the board's own bars are not drawn under them. */
     private var exportSheet: List<View> = emptyList()
     private val underExportSheet = cc.joycreator.joybrush.android.board.UnderSheet { listOf(strip, column) }
@@ -3190,7 +3254,19 @@ open class JoyBrushActivity : Activity() {
     }
 
     /** Joybot's hands (JoybotHands): what this screen lends them. Runs on the UI thread. */
-    private val joybotEnv = object : JoybotEnv {
+    private val joybotEnv = object : JoybotEnv, JoybotMore {
+        override val boards: cc.joycreator.joybrush.android.board.BoardRuntimeController? get() = boardController
+        override fun textTool() = this@JoyBrushActivity.textTool()
+        override fun settle() = endSelection()
+        override fun adjustSelection(adj: cc.joycreator.joybrush.core.select.ColourAdjust) { selection?.adjust(adj) }
+        override fun keepLines(on: Boolean) = setEditableLines(on)
+        override fun smoothing(amount: Float?) {
+            if (amount != null) canvas.smoothing = amount.coerceIn(0f, 1f)
+            canvas.smoothingFromUser = amount != null
+        }
+        override fun colourSetsChanged() = loadPalettes()
+        override fun export(kind: String, whole: Boolean, board: cc.joycreator.joybrush.core.doc.Board?, paper: Boolean?): String =
+            exportAsked(kind, whole, board, paper)
         override val canvas: JbCanvasView get() = this@JoyBrushActivity.canvas
         override fun ready() = !loadingDrawing && !replacingDrawing && !recoveringDrawing && !canvas.needsRecovery && !destroyed
         override fun brushes(): List<BrushPreset> = tunedBrushes()

@@ -268,6 +268,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             session=session.copy(armedBoardId=null)
         refreshTransform()
     }
+    /** The tile switch asked for in words (Joybot): strokes wrap round image board [id]; null = none. */
+    fun tile(id: String?) = armTile(id)
     private fun armTile(id: String?) {
         stopPreview()
         val token=++tileEpoch; val drawingId=doc?.id

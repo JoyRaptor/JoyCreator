@@ -25,7 +25,7 @@ final class JoyBrushActions {
     private static final String FAMILY = "joybrush";
 
     /** Which of the drawing's steps is surely his ("undo that" asks about any other). */
-    private static final JoyBrushMine MINE = new JoyBrushMine(new JoyBrushMine.Drawing() {
+    static final JoyBrushMine MINE = new JoyBrushMine(new JoyBrushMine.Drawing() {
         @Override public String revision() { return JoybotHands.revision(); }
 
         @Override public String words() {
@@ -60,20 +60,28 @@ final class JoyBrushActions {
                 .help("Changes the open drawing's layers. lines, one command each (one Undo; hide, show and select are not Undo steps):"
                         + " \"add <name>\", \"rename <layer> to <name>\", \"hide <layer>\", \"show <layer>\", \"lock <layer>\","
                         + " \"unlock <layer>\", \"select <layer>\" (paint on it), \"opacity <layer> <0-100>\","
-                        + " \"move <layer> to <number|top|bottom>\", \"duplicate <layer>\", \"delete <layer>\"."
-                        + " <layer> is a number (1 = bottom), a name, or top / bottom / active. Deleting needs the person's yes:"
+                        + " \"move <layer> to <number|top|bottom>\", \"duplicate <layer>\", \"delete <layer>\","
+                        + " \"blend <layer> to <way>\" (normal, multiply, screen, overlay, soft light, add, colour …), \"merge <layer>\" (into the"
+                        + " one below), \"clip <layer>\" / \"unclip <layer>\" (shows only on the paint below it), \"mask <layer>\" /"
+                        + " \"unmask <layer>\", \"clear <layer>\" or \"clear all\" (empties the paint), \"flatten\" (what shows becomes one"
+                        + " layer) or \"flatten <layer> and below\". A merge or flatten that would change how the picture looks is"
+                        + " refused with the reason; say it again ending in \"anyway\" only when the person wants it."
+                        + " <layer> is a number (1 = bottom), a name, or top / bottom / active. Deleting and clearing need the person's yes:"
                         + " ASK FIRST (name the layer) and wait; call again with confirmed=true only after they say yes.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("JoyBrush › Layers")
                 .param("lines", Type.STRING_LIST, true, "Lines like \"add Sketch\" or \"opacity 2 40\"")
-                .flag("confirmed", false, "true once the person said yes to a delete")
+                .flag("confirmed", false, "true once the person said yes to a delete or clear")
                 .build(), JoyBrushActions::layers);
 
         r.add(ActionSpec.of("joybrush_frames", "Change animation frames")
                 .help("Animation frames of the drawing's animation board. lines, one command each: \"add blank\" (an empty frame"
                         + " after the current one), \"add copy\" (a duplicate of it), \"add link\", \"select <n>\" (go to frame n),"
                         + " \"delete [n]\" (default: the current frame), \"new board <name>\" (make an animation board when the"
-                        + " drawing has none). Deleting needs the person's yes: ASK FIRST and wait; call again with"
+                        + " drawing has none), \"speed <frames a second>\", \"hold [n] <ticks>\" (how long frame n stays), \"move <n> to <m>\","
+                        + " \"tween [n] on|off\" (it slides into the next frame), \"end loop|pingpong|hold|blank\" (what happens after the last"
+                        + " frame), \"play\", \"stop\", \"onion on|off\" (the frames beside this one show through), \"touch to play on|off\"."
+                        + " Deleting needs the person's yes: ASK FIRST and wait; call again with"
                         + " confirmed=true only after they say yes.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("JoyBrush › the animation board's frame strip")
@@ -107,8 +115,8 @@ final class JoyBrushActions {
                 .help("Moves a brush's advanced-settings sliders, as the person would on its settings sheet: settings, one per"
                         + " line, \"<label or key> <0-100>\" (\"Hardness 80\", \"stamp.spacing 25\"), \"+10\"/\"-10\" to nudge,"
                         + " or on/off for a tick box. Joybot tries it with a trial stroke first and refuses a tuning that"
-                        + " draws nothing or breaks the stroke apart; the trial picture is kept in the Library. The settings"
-                        + " sheet's Reset puts back the brush as it came (the person's own tuning goes too); Undo doesn't. brush: name or id (default: the one in hand).")
+                        + " draws nothing or breaks the stroke apart; the trial picture is kept in the Library. The chat gets a"
+                        + " button that takes the tuning back. brush: name or id (default: the one in hand).")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("JoyBrush › hold a brush › its settings")
                 .text("brush", false, "A brush's name or id (default: the one in hand)")
@@ -189,8 +197,8 @@ final class JoyBrushActions {
                         + " \"same colour\" / \"same brush\" (add lines like the picked ones), \"invert\", \"none\"; then change"
                         + " with \"move dx,dy\" (percent of the page), \"scale f\" or \"scale fx,fy\", \"rotate deg\" (clockwise),"
                         + " \"flip\" / \"flip vertical\", \"recolour #RRGGBB\", \"brush <line brush>\", \"thicker [f]\","
-                        + " \"thinner [f]\", \"duplicate\", \"group\", \"ungroup\", \"lock\", \"unlock\", \"delete\". Paint (pixels)"
-                        + " can't be selected this way. Deleting needs the person's yes: ASK FIRST and wait; call again with"
+                        + " \"thinner [f]\", \"duplicate\", \"group\", \"ungroup\", \"lock\", \"unlock\", \"delete\". For paint"
+                        + " (pixels) use joybrush_paint. Deleting needs the person's yes: ASK FIRST and wait; call again with"
                         + " confirmed=true only after they say yes.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("JoyBrush › Select")
@@ -266,6 +274,8 @@ final class JoyBrushActions {
                 .where("JoyBrush › Joybot › Fingers and pen")
                 .text("say", false, "The one change, in plain words")
                 .build(), JoyBrushActions::fingers);
+
+        JoyBrushMoreActions.register(r);
     }
 
     // ------------------------------------------------------------------ handlers
@@ -317,7 +327,32 @@ final class JoyBrushActions {
             VisLabLookFiles.askedFirst(a, "jb-layers:" + String.join("|", deletes), names, "Delete " + names
                     + "? Undo brings it back.");
         }
-        return run(() -> MINE.layers(() -> JoybotHands.layers(lines, token())));
+        for (String l : lines) {
+            if (l.matches("(?i)(clear|empty)\\b.*")) {
+                String which = l.replaceFirst("(?i)^\\w+\\s*", "");
+                String name = which.isEmpty() ? "this layer" : which.matches("(?i)all|everything|(the )?drawing|every layer") ? "every layer" : "layer " + which;
+                VisLabLookFiles.askedFirst(a, "jb-clear:" + l, name, "Empty " + name + "? Undo brings the paint back.");
+            }
+        }
+        return run(() -> MINE.layers(() -> stacked(lines)));
+    }
+
+    /** A merge or flatten gives the drawing a new stack of layers, so the lines after it wait until it is there. All one Undo. */
+    @NonNull
+    private static String stacked(@NonNull List<String> lines) throws HandsException {
+        StringBuilder said = new StringBuilder();
+        List<String> now = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            now.add(lines.get(i));
+            if (i < lines.size() - 1 && !lines.get(i).matches("(?i)(merge|flatten)\\b.*")) continue;
+            try {
+                said.append(said.length() == 0 ? "" : "\n").append(JoybotHands.layers(now, token()));
+            } catch (HandsException e) {
+                throw said.length() == 0 ? e : new HandsException(e.getMessage() + " (Done before that: " + said + ")");
+            }
+            now.clear();
+        }
+        return said.toString();
     }
 
     @NonNull
@@ -352,8 +387,11 @@ final class JoyBrushActions {
     private static ActionResult tuneBrush(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
         List<String> settings = a.list("settings");
         if (settings.isEmpty()) throw new ActionError("Give settings like \"Hardness 80\"; joybrush_brush_knobs lists them.");
+        cc.joycreator.joybrush.android.JoybotCare.Done was = cc.joycreator.joybrush.android.JoybotCare.tuningNow(a.str("brush"));
         try {
-            return brushMade(ctx, JoybotHands.tuneBrush(a.str("brush"), settings), "Brush trial");
+            ActionResult r = brushMade(ctx, JoybotHands.tuneBrush(a.str("brush"), settings), "Brush trial");
+            if (was != null) com.fadcam.ui.faditor.ai.joybot.his.AppUndo.did(was.noun, was::now, was::back);
+            return r;
         } catch (HandsException e) {
             throw new ActionError(e.getMessage());
         }
@@ -518,10 +556,10 @@ final class JoyBrushActions {
 
     // ------------------------------------------------------------------ helpers
 
-    private interface Hands { String go() throws HandsException; }
+    interface Hands { String go() throws HandsException; }
 
     @NonNull
-    private static ActionResult run(@NonNull Hands h) throws ActionError {
+    static ActionResult run(@NonNull Hands h) throws ActionError {
         try {
             return ActionResult.changed(h.go(), new ArrayList<>());
         } catch (HandsException e) {
@@ -531,7 +569,7 @@ final class JoyBrushActions {
 
     /** The request this change belongs to: changes in one request merge into one Undo press. */
     @Nullable
-    private static String token() {
+    static String token() {
         String g = AIChatState.liveWriteRequest;
         return g == null || g.isEmpty() ? null : "joybot:" + g;
     }

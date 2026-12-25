@@ -24,6 +24,7 @@ import java.nio.file.StandardCopyOption;
 public class ToolkitReverseTest {
     @Test
     public void aClipIsTurnedRound() throws Exception {
+        Toolkit.needsItsOwnProcessor();
         Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();
         File in = Film.asset("film.mp4"), out = Film.out("reversed-toolkit.mp4");
         Film.say("toolkit backward copy: starting");

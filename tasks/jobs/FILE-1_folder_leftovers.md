@@ -375,3 +375,14 @@ runs the Library's own steps (it could not hand over an old recording kept by it
 provider that does not exist, so it did nothing. The Library's selection bar has no Share for several files at once: that is a new button, so the owner's to choose.
 
 Emulator walk: `share_awkward` (debug-only `AwkwardFilesProvider` is the badly behaved app).
+
+## 12-25 A very full folder (front door + files)
+| Case | What was found | Now |
+|---|---|---|
+| 2,000 and 5,000 things: changing the order | the list compared cards 7 million (2,000) or 46 million times (5,000) on the screen's own thread: 0.8 s and 3.2 s on a PC, longer on a phone, screen frozen | `RowsDiff`: the same answer in about 5 ms (`RowsDiffTest`, 4,000 random lists against the slow certain way) |
+| 5,000 things: typing, name order, tags | 36 ms a letter on a PC | 2 to 5 ms (`LibraryFullTest`, landed 83abcea4ec) |
+| Very long names, emoji, right-to-left | already right (LIB-MESS, LIB-HUNT); 150 letters are kept, the card cuts them | the same |
+| Two things with one name | both show, each opens itself (cards go by path, not name); Joybot asks which one | the same |
+| A file that vanishes while the list is open | already right: opening, sharing, renaming, moving or trashing it says it has gone and its card leaves | the same |
+
+FILE-b and LIB-HUNT-a were closed on 12-24 and stay at 0: Joybot's row does not jump back, the walk had slid too few times.

@@ -389,7 +389,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
             routedPlayer = player;
             // The routed host sat at alpha 0; give it the clip's own opacity now, not at the next
             // sync tick, which a paused editor may not have.
-            if (active != null) applyTransform(active);
+            if (active != null) {
+                applyTransform(active);
+                routeFor(active);   // a keyed clip goes back to the keyed tier
+            }
         }
         routeToFxIfWanted();
     }
@@ -650,10 +653,11 @@ public class OverlayVideoPreviewView extends FrameLayout {
         Surface s = fxSurface;
         if (s == null || player == null) return;
         if (fxRouted && player == fxRoutedPlayer) return;
-        // A keyed PiP keeps its own live tier: ChromaKeyTextureView produces per-pixel alpha
-        // that this composite has no equivalent for, and a key that stopped working because a
-        // grade was added would be a far worse trade than an ungraded PiP.
-        if (keyedWanted) return;
+        // A keyed PiP too (12-25): the composite keys it itself (Pip.of). In its own tier it lost its
+        // effects, its blend and everything the composite draws over it.
+        keyedWanted = false;
+        keyedRouted = false;
+        applyHostVisibility(true);
         player.setVideoSurface(s);
         fxRouted = true;
         fxRoutedPlayer = player;
@@ -696,7 +700,9 @@ public class OverlayVideoPreviewView extends FrameLayout {
      * unkeyed preview — rather than a broken one.</p>
      */
     private void routeFor(@NonNull Clip clip) {
-        boolean wantKeyed = com.fadcam.ui.faditor.model.ChromaKey.isActive(clip.getCompositing());
+        // The keyed tier is for when the FX composite is not there to do it.
+        boolean wantKeyed = fxSurface == null
+                && com.fadcam.ui.faditor.model.ChromaKey.isActive(clip.getCompositing());
         keyedWanted = wantKeyed;
         // KEYDIAG: the live tier is invisible to every other instrument — a keyed PiP that
         // looks unkeyed could be a missing spec, a tier that never routed, or a shader that
@@ -749,16 +755,14 @@ public class OverlayVideoPreviewView extends FrameLayout {
             // Push the authored key every sync, not only on change: a slider drag must show up
             // live, and this is cheap (two array reads).
             keyedView.setSpec(clip.getCompositing());
+            if (wantKeyed && keyedView.getVisibility() != VISIBLE) keyedView.setVisibility(VISIBLE);   // it needs its surface
         }
-        // The FX composite owns the pixels while it is routed, and only an actual KEY takes them
-        // back — otherwise this method's per-tick "reattach the plain TextureView" would undo the
-        // routing on the next frame and the PiP would vanish from the graded chain.
-        if (fxSurface != null && !wantKeyed) {
+        // The FX composite owns the pixels while it is routed — otherwise this method's per-tick
+        // "reattach the plain TextureView" would undo the routing on the next frame and the PiP
+        // would vanish from the graded chain.
+        if (fxSurface != null) {
             routeToFxIfWanted();
             if (fxRouted) return;
-        } else if (fxRouted) {
-            fxRouted = false;
-            textureView.setAlpha(1f);
         }
         boolean canKey = wantKeyed && keyedInputSurface != null;
         if (canKey == keyedRouted && routedPlayer == player) return;
@@ -821,7 +825,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
                     + " hit=" + (top != null) + " kv=" + (kv != null)
                     + " routed=" + keyedRouted + " baseW=" + baseW + " baseH=" + baseH);
         }
-        if (top == null || kv == null || !keyedRouted) {
+        if (top == null || !fxRouted && (kv == null || !keyedRouted)) {
             sink.onColorSampled(null);
             return;
         }
@@ -842,7 +846,33 @@ public class OverlayVideoPreviewView extends FrameLayout {
                     + " scale=" + scale);
         }
         if (u < 0f || u > 1f || v < 0f || v > 1f) { sink.onColorSampled(null); return; }
-        kv.sampleRawColor(u, v, sink);
+        if (fxRouted) sampleFromFile(top, u, v, sink); else kv.sampleRawColor(u, v, sink);
+    }
+
+    /** The raw colour from the clip's own file, while the FX composite has its decoder: only keyed pixels are on screen. */
+    private void sampleFromFile(@NonNull Clip clip, float u, float v, @NonNull ChromaKeyTextureView.ColorSink sink) {
+        final Uri uri = callback != null ? callback.resolveSeekable(clip) : clip.getSourceUri();
+        final long atMs = clip.overlaySourceMsAt(currentTimeMs);
+        stillExecutor.execute(() -> {
+            Integer rgb = null;
+            android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+            try {
+                r.setDataSource(getContext(), uri);
+                android.graphics.Bitmap b = r.getFrameAtTime(atMs * 1000L,
+                        android.media.MediaMetadataRetriever.OPTION_CLOSEST);
+                if (b != null) {
+                    rgb = b.getPixel(Math.min(b.getWidth() - 1, (int) (u * b.getWidth())),
+                            Math.min(b.getHeight() - 1, (int) (v * b.getHeight()))) & 0xFFFFFF;
+                    b.recycle();
+                }
+            } catch (Exception e) {
+                FLog.w(TAG, "eyedropper could not read " + uri.getLastPathSegment(), e);
+            } finally {
+                try { r.release(); } catch (Exception ignored) { }
+            }
+            final Integer out = rgb;
+            post(() -> sink.onColorSampled(out));
+        });
     }
 
     /**

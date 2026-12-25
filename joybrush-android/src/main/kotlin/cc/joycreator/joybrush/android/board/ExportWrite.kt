@@ -2,6 +2,7 @@ package cc.joycreator.joybrush.android.board
 
 import cc.joycreator.joybrush.androidkit.io.JbArchiveException
 import java.io.File
+import java.io.InputStream
 import java.io.OutputStream
 
 /**
@@ -22,7 +23,14 @@ object ExportWrite {
      * @param remove removes the file at the chosen place; true when it went
      * @throws JbArchiveException with a sentence for the person when the file did not arrive whole
      */
-    fun write(bytes: ByteArray, open: () -> OutputStream?, writtenSize: () -> Long?, remove: () -> Boolean) =
+    /**
+     * What the person may already have at the chosen place: [read] opens it, [spare] is a file of the app's own that
+     * holds it until the new one is proven whole, and [kept] is told once it does (so it can be put back after the app
+     * is killed part-way).
+     */
+    class Before(val read: () -> InputStream?, val spare: File, val kept: (File) -> Unit = {})
+
+    fun write(bytes: ByteArray, open: () -> OutputStream?, writtenSize: () -> Long?, remove: () -> Boolean, before: Before? = null) =
         copy(bytes.size.toLong(), { it.write(bytes) }, open, writtenSize, remove)
 
     /** The same for a finished file too big to hold in memory (a layered Photoshop or OpenRaster file). */

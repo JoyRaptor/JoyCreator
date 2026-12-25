@@ -11,20 +11,22 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.FLog;
 
-/** Has the phone listen for a camera's take: other apps fall silent, a Bluetooth microphone gets its line. All is put back after. */
+/** Has the phone listen for a take: a Bluetooth microphone gets its line, and for a camera other apps fall silent. All is put back after. */
 public final class SoundRoute {
     private static final String TAG = "SoundRoute";
 
     @Nullable private final AudioManager am;
     private final AudioManager.OnAudioFocusChangeListener others = change -> FLog.i(TAG, "another app's sound: " + change);
-    private final boolean bluetooth;
+    private final boolean bluetooth, alone;
     private int mode;
     private boolean loud, taken;
     @Nullable private Object asked;
 
-    public SoundRoute(@NonNull Context c, boolean bluetooth) {
+    /** @param alone other apps' sound is not wanted in it */
+    public SoundRoute(@NonNull Context c, boolean bluetooth, boolean alone) {
         am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         this.bluetooth = bluetooth;
+        this.alone = alone;
     }
 
     @SuppressWarnings("deprecation")
@@ -38,6 +40,7 @@ public final class SoundRoute {
                 am.startBluetoothSco();
                 am.setBluetoothScoOn(true);
             }
+            if (!alone) return;
             am.setMode(bluetooth ? AudioManager.MODE_IN_COMMUNICATION : AudioManager.MODE_NORMAL);
             am.setSpeakerphoneOn(!bluetooth);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -60,14 +63,15 @@ public final class SoundRoute {
         if (am == null || !taken) return;
         taken = false;
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && asked != null) am.abandonAudioFocusRequest((AudioFocusRequest) asked);
-            else am.abandonAudioFocus(others);
-            am.setMode(mode);
-            am.setSpeakerphoneOn(loud);
             if (bluetooth) {
                 am.stopBluetoothSco();
                 am.setBluetoothScoOn(false);
             }
+            if (!alone) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && asked != null) am.abandonAudioFocusRequest((AudioFocusRequest) asked);
+            else am.abandonAudioFocus(others);
+            am.setMode(mode);
+            am.setSpeakerphoneOn(loud);
         } catch (RuntimeException e) {
             FLog.w(TAG, "The phone's sound could not be put back", e);
         }

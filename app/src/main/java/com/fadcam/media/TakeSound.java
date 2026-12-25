@@ -28,7 +28,10 @@ public final class TakeSound {
     public interface Mic { @NonNull AudioRecord open(boolean any) throws Exception; }
 
     /** Hears what the microphone hears. On the thread that listens. */
-    public interface Ear { void heard(@NonNull byte[] pcm, int bytes, boolean inPause); }
+    public interface Ear {
+        /** @param at when its first sample was heard, on {@code System.nanoTime} */
+        void heard(@NonNull byte[] pcm, int bytes, boolean inPause, long at);
+    }
 
     private static final String TAG = "TakeSound";
     private static final int SAMPLES = 1024;     // in one piece of AAC
@@ -45,7 +48,9 @@ public final class TakeSound {
     @Nullable private EncoderOut out;
     @Nullable private Thread listens;
     @Nullable private volatile AudioRecord mic;
-    private volatile boolean on, listensInPause;
+    private volatile boolean on, listensInPause, muted;
+    private boolean once;
+    private long later;
     /** The moment of Stop, on {@code System.nanoTime}; 0 = none yet. */
     private volatile long end;
 
@@ -61,8 +66,18 @@ public final class TakeSound {
         this.take = take;
     }
 
+    /** Not a microphone but the phone's own sound: it cannot be opened a second time, and is heard so much later than it is given. */
+    @NonNull public TakeSound phones(long laterNanos) {
+        once = true;
+        later = laterNanos;
+        return this;
+    }
+
+    /** The film goes on with silence. */
+    public void mute(boolean yes) { muted = yes; }
+
     /** @throws IOException when this phone makes no sound for a film; a microphone that will not open is asked again later */
-    public void start(@NonNull TakeFilm film) throws IOException {
+    public void open() throws IOException {
         MediaCodec c = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
         encoder = c;
         try {
@@ -73,10 +88,22 @@ public final class TakeSound {
             f.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT);
             f.setInteger("aac-sbr-mode", 0);        // plain AAC, whatever the bitrate
             c.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-            c.start();
         } catch (RuntimeException e) {
             throw new IOException("No sound can be made", e);
         }
+        try {
+            mic = opener.open(false);
+        } catch (Exception e) {
+            if (once) throw new IOException("The phone's own sound cannot be had", e);
+            FLog.e(TAG, "The microphone would not open", e);
+        }
+    }
+
+    /** After {@link #open}, and after the clock was started. */
+    public void start(@NonNull TakeFilm film) {
+        MediaCodec c = encoder;
+        if (c == null) throw new IllegalStateException("not open");
+        c.start();
         // An encoder begins with a little silence of its own; what it says of the time is that much late.
         long runUp = EncoderDelay.known(context, c.getName(), rate, channels) * 1_000_000L / rate;
         out = new EncoderOut("FilmSound", c, new EncoderOut.Into() {
@@ -89,11 +116,6 @@ public final class TakeSound {
         });
         out.start();
 
-        try {
-            mic = opener.open(false);
-        } catch (Exception e) {
-            FLog.e(TAG, "The microphone would not open", e);
-        }
         on = true;
         listens = new Thread(() -> listen(c), "Microphone");
         listens.start();
@@ -143,7 +165,7 @@ public final class TakeSound {
     private void listen(MediaCodec to) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
         SoundFeed feed = new SoundFeed(to, rate, channels, take);
-        MicReader reader = new MicReader(mic, rate, channels, this::again, tell);
+        MicReader reader = new MicReader(mic, rate, channels, once ? null : this::again, tell);
         try {
             begin(mic);
             byte[] pcm = new byte[SAMPLES * channels * 2 * 2];
@@ -154,14 +176,16 @@ public final class TakeSound {
                     SystemClock.sleep(10);
                     continue;
                 }
-                reader.muted = paused;      // a call that takes the microphone in a pause is nobody's trouble
+                reader.muted = paused || muted;      // a call that takes the microphone in a pause is nobody's trouble
                 int n = reader.read(pcm, pcm.length, () -> on && take.paused() == paused);
                 if (n <= 0) continue;
-                ear.heard(pcm, n, paused);
-                feed.feed(ByteBuffer.wrap(pcm, 0, n), n, reader.heardAt(), () -> true);
+                if (muted) java.util.Arrays.fill(pcm, 0, n, (byte) 0);
+                long at = reader.heardAt() + later;
+                feed.feed(ByteBuffer.wrap(pcm, 0, n), n, at, () -> true);
+                tell(pcm, n, paused, at);
             }
             late(reader, feed, pcm);
-            if (reader.endedInSilence() && tell != null) RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
+            if (reader.endedInSilence() && tell != null && !muted) RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
         } catch (RuntimeException e) {
             FLog.e(TAG, "Listening ended early", e);
         } finally {
@@ -172,6 +196,15 @@ public final class TakeSound {
         }
     }
 
+    /** Whoever listens along may fail; the film's sound may not. */
+    private void tell(byte[] pcm, int n, boolean paused, long at) {
+        try {
+            ear.heard(pcm, n, paused, at);
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "Somebody who listens along failed", e);
+        }
+    }
+
     /** What was said before Stop is handed over after it. */
     private void late(MicReader reader, SoundFeed feed, byte[] pcm) {
         if (end == 0) return;
@@ -179,8 +212,10 @@ public final class TakeSound {
         while (SystemClock.elapsedRealtime() < until) {
             int n = reader.read(pcm, pcm.length, () -> SystemClock.elapsedRealtime() < until);
             if (n <= 0) return;
-            feed.feed(ByteBuffer.wrap(pcm, 0, n), n, reader.heardAt(), () -> true);
-            if (reader.heardAt() + n * 1_000_000_000L / (rate * channels * 2) >= end) return;
+            if (muted) java.util.Arrays.fill(pcm, 0, n, (byte) 0);
+            long at = reader.heardAt() + later;
+            feed.feed(ByteBuffer.wrap(pcm, 0, n), n, at, () -> true);
+            if (at + n * 1_000_000_000L / (rate * channels * 2) >= end) return;
         }
     }
 
@@ -210,6 +245,9 @@ public final class TakeSound {
     public void finish() {
         if (listens != null && !EncoderOut.wait(listens, LATE_MS + LAST_MS)) FLog.w(TAG, "The microphone's thread does not end");
         if (out != null) out.finish(LAST_MS);
+        AudioRecord m = mic;
+        mic = null;
+        if (m != null) m.release();        // it was never listened to
         MediaCodec c = encoder;
         encoder = null;
         if (c == null) return;

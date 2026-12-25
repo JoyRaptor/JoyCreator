@@ -30,6 +30,7 @@ import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia;
+import com.fadcam.ui.dialogkit.JoyBanner;
 import com.fadcam.ui.GalleryFastScroller;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.faditor.SheetKit;
@@ -39,7 +40,6 @@ import com.fadcam.ui.library.StoryBoardActivity;
 import com.fadcam.ui.library.StoryBoardDetect;
 import com.fadcam.ui.type.Type;
 import com.fadcam.utils.RealtimeMediaInvalidationCoordinator;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -435,9 +435,9 @@ public class ForensicIntelligenceFragment extends Fragment
                     return;
                 }
                 chooseNone();
-                Snackbar.make(here, getResources().getQuantityString(R.plurals.storyboard_detect_pinned, n, n), 6000)
-                        .setAction(R.string.storyboard_detect_show, v -> v.getContext().startActivity(StoryBoardActivity.detectIntent(v.getContext())))
-                        .show();
+                android.app.Activity on = requireActivity();
+                JoyBanner.show(on, getResources().getQuantityString(R.plurals.storyboard_detect_pinned, n, n), JoyBanner.Kind.ARRANGED, 6000,
+                        getString(R.string.storyboard_detect_show), () -> on.startActivity(StoryBoardActivity.detectIntent(on)));
             });
         });
     }
@@ -469,9 +469,9 @@ public class ForensicIntelligenceFragment extends Fragment
                     return;
                 }
                 read();
-                Snackbar s = Snackbar.make(here, said, 8000);
-                if (!gone.items.isEmpty()) s.setAction(R.string.library_undo_trash, v -> undo(app, gone));
-                s.show();
+                boolean can = !gone.items.isEmpty();
+                JoyBanner.show(requireActivity(), said, JoyBanner.Kind.DELETED, 8000,
+                        can ? getString(R.string.library_undo_trash) : null, can ? () -> undo(app, gone) : null);
             });
         }, "DetectDelete").start();
     }

@@ -807,6 +807,9 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_card_share">Share</string>
     <string name="avatar_share_packing">Packing the character into one file…</string>
     <string name="avatar_share_failed">The character could not be packed into a file. Nothing was sent.</string>
+    <string name="avatar_share_full">Your phone is full, so the character could not be packed into a file. Nothing was sent. Make some room, then share it again.</string>
+    <string name="avatar_open_newer">That character was made with a newer Joy Creator. Update the app, then open it again. Nothing was changed.</string>
+    <string name="avatar_open_cut">Only part of that character file arrived. Ask for it to be sent again. Nothing was changed.</string>
     <string name="avatar_share_title">Send the character</string>
     <!-- P048: lip calibration -->
     <string name="avatar_lipcal">Lip match</string>

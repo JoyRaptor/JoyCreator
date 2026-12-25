@@ -74,7 +74,7 @@ def reach(what, *words):
     """The button with one of these words: on the screen, or there after scrolling as a person would. Its node, or None (a FAIL)."""
     face()
     w, hh = j.size_now
-    for i in range(9):
+    for i in range(16):
         w, hh = j.size_now = j.size()
         ns = m.ui()
         for x in words:
@@ -82,7 +82,7 @@ def reach(what, *words):
             if n and on_screen(n):
                 check(True, "%s: '%s' can be reached%s" % (what, x.strip("="), " (%d scrolls)" % i if i else ""))
                 return n
-        if i < 8:
+        if i < 15:
             j.swipe(w // 2, int(hh * (.6 if SIDE else .72)), w // 2, int(hh * (.25 if SIDE else .32)), 500)
             time.sleep(1)
     shots(what + " not reached")

@@ -3677,6 +3677,9 @@ class GlPaintEngine(
         return items
     }
 
+    /** Bench (`jb_lift_old`): a line is checked at the lift by laying all its dabs once more, as until 2026-12-25 (L6-c). */
+    @Volatile var benchWholeLiftCheck = false
+
     /**
      * [endStroke]'s part for the items of a plane (NATIVE_LINES v1 / v1.2). A stroke that is a LINE becomes one record per
      * plane it wrote (each keeps the whole raw recipe; the plane's region clips it), seq on top, plus the bases of tiles it
@@ -3697,7 +3700,7 @@ class GlPaintEngine(
         if (line != null && strokeClip != null) { onLineNotice?.invoke(CLIPPED_AS_PAINT); line = null }
         // H12: a line is kept only if it can be redrawn later; otherwise it stays pixels (a slab where the plane holds
         // items), said once, rather than becoming a line that would come back wrong or not at all.
-        if (line != null) lineReplayRefusal(line.records, line.brushes, line.assets)?.let {
+        if (line != null) mediaTrace("JB.paint.commit.check") { lineReplayRefusal(line!!.records, line!!.brushes, line!!.assets) }?.let {
             android.util.Log.i("JoyBrushLines", "kept as pixels: $it")
             lastLineRefusal = it
             onLineNotice?.invoke(KEPT_AS_PIXELS)
@@ -3740,7 +3743,7 @@ class GlPaintEngine(
                     continue
                 }
                 // The stroke's lines: one per record, each with its own id and its own seq, all in ONE group.
-                val made = LineCommit.plan(nativeLines, line.brushes, line.records, plane, celId, group, planeWrites.map { it.key })
+                val made = mediaTrace("JB.paint.commit.plan") { LineCommit.plan(nativeLines, line.brushes, line.records, plane, celId, group, planeWrites.map { it.key }) }
                 // The base of every tile the set crosses: ONCE for the plane, however many lines cross it.
                 for (key in made.flatMap { it.footprint }.distinct()) {
                     if (nativeLines.isCrossed(plane, key)) continue   // its base is already kept
@@ -3830,6 +3833,10 @@ class GlPaintEngine(
         if (p.blend !in NativeLines.OPERATORS) return "the ${p.blend} operator is not composed"
         if (p.blend == "behind") return "a stroke paints behind as plain paint, so a behind line would redraw differently"
         if (paperWarnings.isNotEmpty()) return "the paper's resources are missing"
+        // L6-c: only an older grain brush needs the dabs themselves (below). Laying a whole stroke's dabs at every pen lift,
+        // to throw them away, was much of the lift's slow frame.
+        val needsDabs = p.version < VERSION_CONTACT && (p.tipTexture.enabled || p.paperGrain.enabled || !p.paper.isDefault)
+        if (!needsDabs && !benchWholeLiftCheck) return InkReplay.replayRefusal(record, p, tips.sampled, tips.dual)
         val replay = try { InkReplay.replay(record, p, tips.sampled, tips.dual) } catch (e: Exception) { return e.message ?: "the replay refused" }
         if (p.version < VERSION_CONTACT &&
             (replay.strokeGrain.tip.enabled || replay.strokeGrain.paper.enabled || !replay.strokeGrain.paperResponse.isDefault)) {
@@ -8093,7 +8100,7 @@ class GlPaintEngine(
         val pending = ArrayList<UndoLog.TileChange<Int>>()
         var items = PendingItems.NONE
         try {
-            for ((key, strokeTex) in strokeTiles) {
+            mediaTrace("JB.paint.commit.tiles") { for ((key, strokeTex) in strokeTiles) {
                 val allSlices = strokePlan?.tileSlices(key) ?: listOf(RegionTileSlice(
                     RegionPlane(layer.sharedCel ?: ""), RegionTileRect(0,0,size,size)))
                 val clip=strokeTileRect?.let { TilePainting.clip(it,key) }
@@ -8122,12 +8129,12 @@ class GlPaintEngine(
                     }
                     GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
                 }
-            }
+            } }
             tileCheckpoints.mark { "stroke commit: ${pending.size} tiles after $strokePass passes" }
             // The items are made, then applied all-or-nothing, BEFORE any tile is installed (H5): a throw here leaves the
             // layer and its lines exactly as they were. Installing the tiles below cannot fail.
-            items = commitPendingLine(layer, pending)
-            try { installPendingItems(items) }
+            items = mediaTrace("JB.paint.commit.line") { commitPendingLine(layer, pending) }
+            try { mediaTrace("JB.paint.commit.install") { installPendingItems(items) } }
             catch (e: Throwable) { items.slabs.forEach { it.after?.texture?.let(::recycleLayerTex) }; throw e }
         } catch (e: Throwable) {
             pending.forEach { it.after?.let(::recycleLayerTex) }
@@ -8149,15 +8156,15 @@ class GlPaintEngine(
         if (changes.isNotEmpty()) {
             val afterDoc=if(wrappedId != null && beforeDoc != null) BoardDocumentOps.markWrappedStroke(beforeDoc,wrappedId) else beforeDoc
             if(afterDoc != beforeDoc && afterDoc != null) setBoardDocument(afterDoc)
-            undo.push(UndoLog.Step(changes + settlePlainWrites(changes),documentBefore=beforeDoc?.takeIf { it != afterDoc },documentAfter=afterDoc?.takeIf { it != beforeDoc },
-                lines = items.lines, slabs = items.slabs))
+            mediaTrace("JB.paint.commit.undo") { undo.push(UndoLog.Step(changes + settlePlainWrites(changes),documentBefore=beforeDoc?.takeIf { it != afterDoc },documentAfter=afterDoc?.takeIf { it != beforeDoc },
+                lines = items.lines, slabs = items.slabs)) }
             if (trail != null) takeTouchedLines(layer, pending.mapTo(LinkedHashSet()) { it.celId }, trail)
         }
         pendingLine = null
         // After the history: the paint is in, so a failed cleanup must not read as a failed stroke, or the next undo takes
         // the action before it.
-        try { releaseStrokeTiles() } catch (e: RuntimeException) { cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("a stroke's tiles were not all let go", e) }
-        collectPaperTextures()
+        try { mediaTrace("JB.paint.commit.free") { releaseStrokeTiles() } } catch (e: RuntimeException) { cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("a stroke's tiles were not all let go", e) }
+        mediaTrace("JB.paint.commit.papers") { collectPaperTextures() }
         return changes.size
     }
 

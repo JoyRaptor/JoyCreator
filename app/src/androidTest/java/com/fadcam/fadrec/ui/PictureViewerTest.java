@@ -136,7 +136,7 @@ public class PictureViewerTest {
         assertTrue("it can go to the film", shown(called(rig.app.getString(R.string.detect_play_from_here))));
         rig.shot("viewer_found");
         tap(details());
-        until("Detect's own sheet", 5000, () -> said(rig.app.getString(R.string.forensics_evidence_details)) != null);
+        until("Detect's own sheet", 5000, () -> said(rig.app.getString(R.string.detect_info_copy)) != null);
     }
 
     // ---- what it did not do

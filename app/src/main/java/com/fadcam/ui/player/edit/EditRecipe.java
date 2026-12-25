@@ -22,7 +22,8 @@ public final class EditRecipe {
      * Picture encoders, best first: the phone's own H.264 encoder fed NV12 (its native layout) with a key frame every
      * second, the same fed yuv420p, then MPEG-4 (always built in). The Note 9 refuses the encoder when FFmpeg leaves
      * those out (PTK-p bench 12-18: "MediaCodec configure failed"; Studio's reverse cache found the same, see
-     * ReversedSegmentCache). Our build has neither x264 nor OpenH264 (checked 12-17), so nothing sits between.
+     * ReversedSegmentCache). Nothing sits between, though our GPL build does have x264 (the check of 12-17 missed it: it
+     * is in the library, and the reverse bake ran on it on the Note 9 on 2026-07-02). OpenH264 it has not.
      * Written "encoder/pixel layout".
      */
     public static final List<String> ENCODERS = Collections.unmodifiableList(

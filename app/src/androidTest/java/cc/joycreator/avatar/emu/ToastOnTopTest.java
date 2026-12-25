@@ -1,0 +1,388 @@
+package cc.joycreator.avatar.emu;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Intent;
+import android.graphics.Rect;
+import android.os.Build;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.view.inspector.WindowInspector;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.PopupWindow;
+import android.widget.TextView;
+
+import androidx.fragment.app.FragmentActivity;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.R;
+import com.fadcam.ui.dialogkit.DialogBenchActivity;
+import com.fadcam.ui.dialogkit.JoyToast;
+import com.fadcam.ui.faditor.SlideCodeBottomSheet;
+import com.fadcam.ui.faditor.StudioDialog;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+
+import org.junit.Assert;
+import org.junit.Assume;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A message said while a sheet, dialog or pop-up is open stands above it, where it is seen (12-25: "Copied" was drawn on
+ * the screen behind the sheet). Read from the windows themselves, lowest first, so it builds and runs on older code too:
+ * there the first rows fail. Pictures: files/avatar-emu/toast-on-top.
+ */
+@RunWith(AndroidJUnit4.class)
+public class ToastOnTopTest extends EdgeChecks {
+
+    private FragmentActivity a;
+    private int taps;
+
+    @Test
+    public void aMessageIsSeenOverWhateverIsOpen() throws Exception {
+        Assume.assumeTrue("SKIPPED: needs Android 10", Build.VERSION.SDK_INT >= 29);
+        Emu.turn();
+        out = Emu.dir("toast-on-top");
+        // the bench wears the app's theme only for its sheets: it opens one, and Back closes it
+        a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "sheet_studio"));
+        until(8000, () -> windows().size() > 1);
+        Emu.sleep(800);
+        for (int i = 0; i < 3 && windows().size() > 1; i++) { back(); Emu.sleep(900); }
+        check(windows().size() == 1 && Emu.resumed() == a, "(the bench stands with nothing open)");
+        step("nothing open", this::nothingOpen);
+        step("the slide code sheet", this::slideCode);
+        step("touches go through", this::touches);
+        step("a sheet that closes at once", this::closesAtOnce);
+        step("a sheet over a message", this::sheetOverMessage);
+        step("three on top of each other", this::threeDeep);
+        step("a small pop-up", this::popup);
+        step("the keyboard", this::keyboard);
+        step("a message with a button", this::button);
+        step("from the background", this::background);
+        step("right to left", this::rightToLeft);
+        step("the way of older Android", this::older);
+        step("a screen that closes", this::closing);
+        Assert.assertEquals(log.toString(), 0, fails);
+    }
+
+    // ---- the rows ----------------------------------------------------------------------------------
+
+    private void nothingOpen() throws Exception {
+        say("Nothing is open");
+        check(until(3000, () -> up("Nothing is open") != null), "(1) with nothing open the message shows");
+        check(inScreen(), "(1) and it is part of the screen itself, as ever");
+        shot("1-nothing-open");
+        gone("(1)");
+    }
+
+    private void slideCode() throws Exception {
+        SlideCodeBottomSheet s = SlideCodeBottomSheet.newInstance();
+        s.setInitialHtml("<html><body><h1>TEST</h1></body></html>");
+        ui(() -> { s.showNow(a.getSupportFragmentManager(), "code"); return null; });
+        Emu.sleep(1200);
+        String copy = app.getString(R.string.studio_slidecode_copy_all), said = app.getString(R.string.studio_slidecode_copied);
+        View b = ui(() -> find(s.requireDialog().getWindow().getDecorView(), v -> v instanceof TextView && copy.contentEquals(((TextView) v).getText())));
+        Emu.tap(b);
+        check(until(3000, () -> up(said) != null), "(2) Copy all says it copied");
+        Emu.sleep(500);
+        shot("2-slide-code-copied");
+        check(onTop(said), "(2) and that stands above the sheet");
+        check(ui(() -> s.requireDialog().getWindow().getDecorView().hasWindowFocus()), "(2) the sheet keeps the focus");
+        gone("(2)");
+        check(Emu.ins().getUiAutomation().getRootInActiveWindow() != null && Emu.find(copy, 4000) != null, "(2) a screen reader still reads the sheet afterwards");
+        ui(() -> { s.dismissAllowingStateLoss(); return null; });
+        Emu.sleep(700);
+    }
+
+    private void touches() throws Exception {
+        Dialog d = sheet("Sheet with a button", true);
+        View b = d.findViewById(android.R.id.button1);
+        say("The button under this still works");
+        check(until(3000, () -> onTop("The button under this still works")), "(3) the message stands above the sheet");
+        Emu.sleep(500);
+        shot("3-over-a-button");
+        Rect card = where();
+        int was = taps;
+        float[] at = middle(b);
+        check(card.contains((int) at[0], (int) at[1]) || Math.abs(card.exactCenterX() - at[0]) < 2, "(3) (the button is where the message stands: " + card + ")");
+        touchAt(card.exactCenterX(), card.exactCenterY());
+        check(until(2000, () -> taps > was), "(3) a tap on the message reaches the button under it");
+        close(d);
+        gone("(3)");
+    }
+
+    private void closesAtOnce() throws Exception {
+        Dialog d = sheet("Closes at once", false);
+        ui(() -> { JoyToast.done(d.getContext(), "Said as it closed", JoyToast.LENGTH_LONG).show(); d.dismiss(); return null; });
+        Emu.sleep(900);
+        check(up("Said as it closed") != null, "(4) the message outlives its sheet");
+        shot("4-sheet-closed");
+        gone("(4)");
+    }
+
+    private void sheetOverMessage() throws Exception {
+        say("Said before the sheet");
+        Emu.sleep(300);
+        Dialog d = sheet("Opened after it", false);
+        check(until(1500, () -> onTop("Said before the sheet")), "(5) a sheet that opens over a message goes under it");
+        shot("5-sheet-came-after");
+        close(d);
+        gone("(5)");
+    }
+
+    private void threeDeep() throws Exception {
+        Dialog one = sheet("The first sheet", false), two = sheet("The second sheet", false);
+        say("Over all three");
+        Emu.sleep(300);
+        Dialog three = ui(() -> StudioDialog.builder(a).setTitle("A question on top").setMessage("Both sheets are under it.").setPositiveButton("Fine", null).show());
+        check(until(2000, () -> onTop("Over all three")), "(6) the message is above two sheets and a question");
+        Emu.sleep(400);
+        shot("6-three-deep");
+        close(three);
+        close(two);
+        close(one);
+        gone("(6)");
+    }
+
+    private void popup() throws Exception {
+        PopupWindow p = ui(() -> {
+            TextView t = new TextView(a);
+            t.setText("A small pop-up");
+            t.setBackgroundColor(0xFF20242C);
+            t.setPadding(60, 60, 60, 60);
+            PopupWindow w = new PopupWindow(t, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, true);
+            w.showAtLocation(a.getWindow().getDecorView(), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 40);
+            return w;
+        });
+        Emu.sleep(500);
+        say("Over a small pop-up");
+        check(until(3000, () -> onTop("Over a small pop-up")), "(7) the message is above a pop-up");
+        Emu.sleep(400);
+        shot("7-pop-up");
+        ui(() -> { p.dismiss(); return null; });
+        gone("(7)");
+    }
+
+    private void keyboard() throws Exception {
+        Dialog d = sheet("Type here", false);
+        EditText field = ui(() -> d.findViewById(android.R.id.edit));
+        Emu.tap(field);
+        ui(() -> a.getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(field, 0));
+        boolean keys = until(8000, () -> keyboardTop() > 0);
+        check(keys, "(8) (the keyboard is up)");
+        Emu.sleep(800);
+        say("That name is taken");
+        check(until(3000, () -> onTop("That name is taken")), "(8) with the keyboard up the message is above the sheet");
+        Emu.sleep(500);
+        shot("8-keyboard");
+        Rect card = where(), f = rect(field);
+        check(!Rect.intersects(card, f), "(8) it is not over the field: message " + card + ", field " + f);
+        check(!keys || card.bottom <= keyboardTop() + 4, "(8) nor behind the keyboard, which starts at " + keyboardTop());
+        check(ui(field::hasWindowFocus), "(8) typing goes on in the field");
+        close(d);
+        gone("(8)");
+    }
+
+    private void button() throws Exception {
+        Dialog d = sheet("A message with Undo", true);
+        boolean[] undone = {false};
+        ui(() -> { JoyToast.done(a, "Taken away", JoyToast.LENGTH_SHORT).action("Undo", () -> undone[0] = true).show(); return null; });
+        check(until(3000, () -> onTop("Taken away")), "(9) a message with a button is above the sheet");
+        Emu.sleep(700);
+        shot("9-undo");
+        View b = d.findViewById(android.R.id.button1);
+        check(!Rect.intersects(where(), rect(b)), "(9) it stands clear of the sheet's own button");
+        int was = taps;
+        Emu.tap(b);
+        check(until(2000, () -> taps > was), "(9) the sheet's button works meanwhile");
+        View undo = ui(() -> { View u = up("Taken away"); return u == null ? null : find(u, v -> v instanceof Button); });
+        Emu.tap(undo);
+        check(until(2000, () -> undone[0]), "(9) Undo works");
+        close(d);
+        gone("(9)");
+    }
+
+    private void background() throws Exception {
+        Dialog d = sheet("Something finishes elsewhere", false);
+        Thread t = new Thread(() -> JoyToast.done(app, "Finished in the background", JoyToast.LENGTH_SHORT).show());
+        t.start();
+        t.join();
+        check(until(3000, () -> onTop("Finished in the background")), "(10) with the app's own context, from another thread");
+        close(d);
+        gone("(10)");
+    }
+
+    private void rightToLeft() throws Exception {
+        View decor = a.getWindow().getDecorView();
+        ui(() -> { decor.setLayoutDirection(View.LAYOUT_DIRECTION_RTL); return null; });
+        Dialog d = sheet("\u05d9\u05de\u05d9\u05df \u05dc\u05e9\u05de\u05d0\u05dc", false);
+        ui(() -> { JoyToast.done(a, "\u05d4\u05d5\u05e2\u05ea\u05e7 \u05dc\u05dc\u05d5\u05d7", JoyToast.LENGTH_LONG).show(); return null; });
+        Emu.sleep(1200);
+        shot("11-right-to-left");
+        check(ui(() -> { View u = up("\u05d4\u05d5\u05e2\u05ea\u05e7"); return u != null && u.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }), "(11) right to left, the card is laid out so too");
+        ui(() -> { decor.setLayoutDirection(View.LAYOUT_DIRECTION_LOCALE); return null; });
+        close(d);
+        gone("(11)");
+    }
+
+    /** Android 9 and older cannot list the windows: the same rows from the app's own list of what opened. */
+    private void older() throws Exception {
+        java.lang.reflect.Field f = field(Class.forName("com.fadcam.ui.dialogkit.BannerWindow"), "byRegisterOnly");
+        f.setBoolean(null, true);
+        try {
+            nothingOpen();
+            slideCode();
+            sheetOverMessage();
+            threeDeep();
+            // a dialog nobody told of: the message is drawn once, on the screen, as before
+            Dialog d = ui(() -> { Dialog x = new Dialog(a); x.setContentView(new TextView(a)); x.show(); return x; });
+            say("An unknown dialog");
+            Emu.sleep(600);
+            check(count() == 1 && inScreen(), "(12) under a dialog it does not know of: once, on the screen itself");
+            close(d);
+            gone("(12)");
+        } finally {
+            f.setBoolean(null, false);
+        }
+    }
+
+    private void closing() throws Exception {
+        Dialog d = sheet("The whole screen closes", false);
+        ui(() -> { JoyToast.done(a, "Said as the screen closes", JoyToast.LENGTH_LONG).show(); d.dismiss(); a.finish(); JoyToast.done(a, "Said by a closed screen", JoyToast.LENGTH_LONG).show(); return null; });
+        check(until(10_000, a::isDestroyed), "(13) the screen closes");
+        Emu.sleep(500);
+        check(count() == 0, "(13) and no message window is left behind");
+        ui(() -> { JoyToast.done(a, "Said after it closed", JoyToast.LENGTH_SHORT).show(); return null; });
+        Emu.sleep(500);
+        check(true, "(13) and nothing crashed");
+    }
+
+    // ---- helpers -----------------------------------------------------------------------------------
+
+    private void say(String words) throws Exception {
+        ui(() -> { JoyToast.makeText(a, words, JoyToast.LENGTH_LONG).show(); return null; });
+    }
+
+    private Dialog sheet(String title, boolean button) throws Exception {
+        Dialog d = ui(() -> {
+            BottomSheetDialog s = new BottomSheetDialog(a, R.style.CustomBottomSheetDialogTheme);
+            float dp = a.getResources().getDisplayMetrics().density;
+            LinearLayout col = new LinearLayout(a);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding(40, 40, 40, 40);
+            TextView t = new TextView(a);
+            t.setText(title);
+            t.setTextColor(0xFFFFFFFF);
+            col.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(160 * dp)));
+            EditText e = new EditText(a);
+            e.setId(android.R.id.edit);
+            e.setHint("A name");
+            col.addView(e);
+            if (button) {
+                Button b = new Button(a);
+                b.setId(android.R.id.button1);
+                b.setText("The sheet's own button");
+                b.setOnClickListener(v -> taps++);
+                col.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(150 * dp)));
+            }
+            s.setContentView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            s.getBehavior().setSkipCollapsed(true);
+            s.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+            com.fadcam.ui.faditor.SheetKit.install(s, null);       // as the app's own sheets do
+            s.show();
+            return s;
+        });
+        Emu.sleep(900);
+        return d;
+    }
+
+    private static void close(Dialog d) throws Exception {
+        ui(() -> { d.dismiss(); return null; });
+        Emu.sleep(300);
+    }
+
+    private static List<View> windows() {
+        List<View> l = new ArrayList<>();
+        Emu.ins().runOnMainSync(() -> l.addAll(WindowInspector.getGlobalWindowViews()));
+        return l;
+    }
+
+    private static View banner(View root) { return find(root, v -> v.getId() == R.id.dialogkit_banner); }
+
+    /** The banner that says so, wherever it stands. */
+    private static View up(String words) {
+        for (View w : windows()) {
+            View b = banner(w);
+            if (b != null && find(b, v -> v instanceof TextView && ((TextView) v).getText().toString().contains(words)) != null) return b;
+        }
+        return null;
+    }
+
+    private static int count() {
+        int n = 0;
+        for (View w : windows()) if (banner(w) != null) n++;
+        return n;
+    }
+
+    /** True when it says so once, in the window that came last of all the app's (Android stacks them so). */
+    private static boolean onTop(String words) {
+        List<View> l = windows();
+        View b = up(words);
+        return b != null && count() == 1 && !l.isEmpty() && b.getRootView() == l.get(l.size() - 1) && l.size() > 1;
+    }
+
+    private boolean inScreen() {
+        for (View w : windows()) if (banner(w) != null) return w == a.getWindow().getDecorView();
+        return false;
+    }
+
+    private void gone(String row) { check(until(15_000, () -> count() == 0), row + " and it goes away by itself"); }
+
+    private static Rect rect(View v) throws Exception {
+        return ui(() -> {
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            return new Rect(at[0], at[1], at[0] + v.getWidth(), at[1] + v.getHeight());
+        });
+    }
+
+    private static float[] middle(View v) throws Exception {
+        Rect r = rect(v);
+        return new float[] {r.exactCenterX(), r.exactCenterY()};
+    }
+
+    /** Where the card of the message is on the screen. */
+    private static Rect where() throws Exception {
+        for (View w : windows()) {
+            View b = banner(w);
+            if (b != null) return rect(((ViewGroup) b).getChildAt(0));
+        }
+        return new Rect();
+    }
+
+    /** Where the keyboard begins, or 0 when it is not up. */
+    private static int keyboardTop() {
+        for (android.view.accessibility.AccessibilityWindowInfo w : Emu.ins().getUiAutomation().getWindows()) {
+            if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue;
+            Rect r = new Rect();
+            w.getBoundsInScreen(r);
+            return r.top;
+        }
+        return 0;
+    }
+
+    private static void touchAt(float x, float y) {
+        long t = android.os.SystemClock.uptimeMillis();
+        Emu.touch(t, t, android.view.MotionEvent.ACTION_DOWN, x, y);
+        Emu.touch(t, t + 60, android.view.MotionEvent.ACTION_UP, x, y);
+    }
+}

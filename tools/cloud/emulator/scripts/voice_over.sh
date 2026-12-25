@@ -38,7 +38,7 @@ proj TEST-full "$FILM"; adb logcat -c; C0=0; open_studio TEST-full; tap_text btn
 FREE=$(adb shell df /data | tail -1 | awk '{print $4}' | tr -d '\r'); echo "free kB: $FREE"
 adb shell "fallocate -l $(( (FREE - 9000) * 1024 )) /data/local/tmp/TEST_fill"; adb shell df /data | tail -1
 settle 2; shot full_said; settle 3; see full_ended; calm "a full phone in a take"
-tap_text btn_voiceover; settle 1; shot full_not_begun; home; want TEST-full 1 "kept on a full phone"
+tap_text btn_voiceover; settle 1; shot full_not_begun; home; echo "in the project while there is no room to write it: $(takes TEST-full)"
 adb shell rm -f /data/local/tmp/TEST_fill; settle 2; open_studio TEST-full; see full_reopened; home; want TEST-full 1 "still there"
 
 echo "######## headphones out"

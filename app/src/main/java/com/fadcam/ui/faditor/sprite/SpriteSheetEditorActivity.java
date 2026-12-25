@@ -2154,14 +2154,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 .setMultiChoiceItems(labels, on, (dl, i, checked) -> on[i] = checked)
                 .setPositiveButton(getString(R.string.sprite_copy_button), (dl, w) -> {
                     final java.util.Map<SpriteSheet, java.util.Map<Integer, String>> before =
-                            new java.util.LinkedHashMap<>();
+                            new java.util.LinkedHashMap<>(), after = new java.util.LinkedHashMap<>();
                     int names = 0;
                     for (int i = 0; i < others.size(); i++) {
                         if (!on[i]) continue;
                         SpriteSheet o = others.get(i);
                         java.util.Map<Integer, String> was = new java.util.LinkedHashMap<>(o.getCellNames());
                         int c = CellNaming.copyNames(sheet, o, false);
-                        if (c > 0) { before.put(o, was); names += c; }
+                        if (c > 0) { before.put(o, was); after.put(o, new java.util.LinkedHashMap<>(o.getCellNames())); names += c; }
                     }
                     if (names == 0) {
                         JoyToast.warn(this, getString(R.string.sprite_copy_nothing),
@@ -2169,20 +2169,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                         return;
                     }
                     markDirtyQuiet();
-                    com.google.android.material.snackbar.Snackbar.make(benchBody,
+                    com.fadcam.ui.dialogkit.JoyBanner.show(this,
                             getString(R.string.sprite_copied_names, getResources().getQuantityString(R.plurals.sprite_names_n, names, names), getResources().getQuantityString(R.plurals.sprite_sheets_n, before.size(), before.size())),
-                            com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
-                            .setAction(getString(R.string.sprite_undo_action), u -> {
-                                for (java.util.Map.Entry<SpriteSheet, java.util.Map<Integer, String>> e
-                                        : before.entrySet()) {
-                                    SpriteSheet o = e.getKey();
-                                    for (int k = 0; k < o.cellCount(); k++) o.setCellName(k, null);
-                                    for (java.util.Map.Entry<Integer, String> n : e.getValue().entrySet()) {
-                                        o.setCellName(n.getKey(), n.getValue());
-                                    }
-                                }
-                                markDirtyQuiet();
-                            }).show();
+                            com.fadcam.ui.dialogkit.JoyBanner.Kind.INFO, com.fadcam.ui.dialogkit.JoyBanner.ACTION2_MS,
+                            getString(R.string.sprite_undo_action), () -> {
+                                int back = 0;   // only what this copy put there: a name typed since stays
+                                for (SpriteSheet o : before.keySet()) back += CellNaming.takeBack(o, before.get(o), after.get(o));
+                                if (back > 0) markDirtyQuiet();
+                            });
                 })
                 .setNegativeButton(R.string.btn_cancel, null)
                 .show();

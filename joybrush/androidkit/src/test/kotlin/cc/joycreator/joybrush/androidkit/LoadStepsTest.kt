@@ -7,7 +7,8 @@ import kotlin.test.assertTrue
 /** ATLAS-SOLID item 2, the load split: a drawing's load runs as short tasks, in order, and says it is moving between them. */
 class LoadStepsTest {
 
-    private class Rig(costs: List<Long>, budget: Long, val alive: () -> Boolean = { true }, failAt: Int = -1) {
+    private class Rig(costs: List<Long>, budget: Long, val alive: () -> Boolean = { true }, failAt: Int = -1,
+                      val failures0: Int = Int.MAX_VALUE, relieve: (Exception) -> Boolean = { false }, finishFails: Boolean = false) {
         var now = 0L
         val ran = ArrayList<Int>()
         val queue = ArrayDeque<() -> Unit>()
@@ -15,9 +16,11 @@ class LoadStepsTest {
         val progress = ArrayList<Pair<Int, Int>>()
         var finished = 0
         val failures = ArrayList<Exception>()
-        val steps = LoadSteps(costs.mapIndexed { i, c -> { if (i == failAt) throw IllegalStateException("unit $i"); ran.add(i); now += c } },
+        private var failed = 0
+        val steps = LoadSteps(costs.mapIndexed { i, c -> { if (i == failAt && failed++ < failures0) throw IllegalStateException("unit $i"); ran.add(i); now += c } },
             budget, schedule = { queue.addLast(it) }, alive = alive,
-            onProgress = { d, of -> progress.add(d to of) }, onFinish = { finished++ }, onFailed = { failures.add(it) }, clock = { now })
+            onProgress = { d, of -> progress.add(d to of) }, onFinish = { finished++; if (finishFails) throw IllegalStateException("finish") },
+            onFailed = { failures.add(it) }, clock = { now }, relieve = relieve)
 
         /** Runs queued tasks one at a time, as the graphics thread runs one a frame. */
         fun drain(): Rig {
@@ -66,6 +69,24 @@ class LoadStepsTest {
         assertEquals((0 until 30).toList(), r.ran)
         assertEquals(1, r.failures.size); assertEquals("unit 30", r.failures[0].message)
         assertEquals(0, r.finished)
+    }
+
+    @Test fun aUnitThatFoundNoRoomRunsOnceMoreWhenRoomWasMade() {
+        var asked = 0
+        val r = Rig(List(50) { 12_000_000L }, LoadSteps.BUDGET_NANOS, failAt = 30, failures0 = 1, relieve = { asked++; true }).drain()
+        assertEquals((0 until 50).toList(), r.ran, "every unit, once and in order")
+        assertEquals(1, asked); assertEquals(1, r.finished); assertTrue(r.failures.isEmpty())
+    }
+
+    @Test fun stillNoRoomEndsTheLoad() {
+        val r = Rig(List(50) { 12_000_000L }, LoadSteps.BUDGET_NANOS, failAt = 30, relieve = { true }).drain()
+        assertEquals((0 until 30).toList(), r.ran)
+        assertEquals(1, r.failures.size, "tried once more, not for ever"); assertEquals(0, r.finished)
+    }
+
+    @Test fun aFailureInTheLastStepIsHeardToo() {
+        val r = Rig(List(3) { 1L }, LoadSteps.BUDGET_NANOS, finishFails = true).drain()
+        assertEquals(listOf("finish"), r.failures.map { it.message })
     }
 
     @Test fun nothingToLoadStillFinishes() {

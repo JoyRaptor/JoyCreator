@@ -737,6 +737,9 @@ public final class StudioSoundDeskTest {
             onMain(() -> a.findViewById(R.id.tool_beats).performClick());
             Thread.sleep(1500);
             shot(p, "2-beats-of-the-music");
+            // Joybot under the box never stands still, and closing the room waits for stillness: the box goes first
+            MotionEmu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+            Thread.sleep(1000);
         }
     }
 

@@ -4874,6 +4874,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
                 tl.moveClip(fromIndex, toIndex);
                 endStructuralEdit(anchorsBefore, "reorder");
+                editorTimeline.setTransitions(tl.getTransitions());
                 selectSegment(toIndex);
                 syncTimelineOverlays();
                 editorTimeline.invalidate();
@@ -11667,6 +11668,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         enforceLaneInvariantUndoably();
         selectSegment(to);
         editorTimeline.setTimeline(tl, to);
+        editorTimeline.setTransitions(tl.getTransitions());
         editorTimeline.scrollToSegment(to);
         syncTimelineOverlays();
         editorTimeline.invalidate();
@@ -51491,9 +51493,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         final java.util.List<com.fadcam.ui.faditor.model.Transition> transitionsBeforeSplit =
                 timeline.snapshotTransitions();
-        int splitIndex = timeline.splitAt(seg, sourceSplitMs);
+        int splitIndex = cutFilmClip(seg, sourceSplitMs);
         if (splitIndex < 0) return Math.max(0, Math.min(bestSeam, maxSeam));
-        timeline.shiftTransitionsAfterSplit(splitIndex);
         // The split made for the new transition is part of the same press: record it, and fold
         // the transition's own step into it (before 11-24 the split had no step, so one Undo
         // took the transition away and left the clip cut in two).
@@ -56683,14 +56684,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                   int gapsRemoved, long msSaved) {
         if (index < 0 || index >= project.getTimeline().getClipCount()) return;
 
-        List<Clip> keeps = new ArrayList<>();
-        for (long[] range : keepRanges) {
-            Clip c = new Clip(original); // copies all effects, fresh id
-            c.setInPointMs(range[0]);
-            c.setOutPointMs(range[1]);
-            com.fadcam.ui.faditor.model.ClipKeys.piece(original, c);
-            keeps.add(c);
-        }
+        List<Clip> keeps = EditActions.ReplaceClipsAction.pieces(original, keepRanges);
 
         Timeline timeline = project.getTimeline();
         // Silence removal is the biggest length change in the app — one clip becomes several
@@ -56699,16 +56693,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // covered (performUndo brackets wholesale), which made the asymmetry drift: each
         // cut+undo left the project further out of sync.
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
-        timeline.removeClip(index);
-        for (int i = keeps.size() - 1; i >= 0; i--) {
-            timeline.addClip(index, keeps.get(i));
-        }
+        final EditActions.ReplaceClipsAction cut = new EditActions.ReplaceClipsAction(timeline, index, original, keeps);
+        cut.execute();
         // Riders anchored to the clip that was cut up are ORPHANED — every keep-clip has a fresh
         // id. Which keep should own one is genuinely ambiguous (its footage may have been in a
         // silence that is now gone), so this asks, exactly as a delete does, rather than guessing.
-        handleOrphanedAnchors(endStructuralEdit(anchorsBefore, "silenceCuts"));
-        undoManager.recordAction(new EditActions.ReplaceClipsAction(
-                timeline, index, original, keeps));
+        // Asked once the cut has its step: a remembered answer goes into that one, not into the edit before it.
+        final Timeline.AnchorShiftResult stranded = endStructuralEdit(anchorsBefore, "silenceCuts");
+        undoManager.recordAction(cut);
+        handleOrphanedAnchors(stranded);
+        editorTimeline.setTransitions(timeline.getTransitions());
         afterFilmGapsCut(index, keeps, gapsRemoved, msSaved);
     }
 
@@ -57992,15 +57986,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (!currentClip.isImageClip()) {
                     long segStart = editorTimeline.getSegmentStartTimeMs(playheadIdx);
                     long segEffective = currentClip.getEffectiveDurationMs();
-                    long localMs = playheadMs - segStart;
+                    long localMs = playheadMs - segStart - (currentClip.hasLoopExtension() ? currentClip.getLoopBeforeMs() : 0);
                     // Only split if playhead is strictly inside the clip (not at edges)
                     long sourceSplitMs = currentClip.getInPointMs()
                             + PreviewClock.mediaSpan(currentClip.getSpeedMultiplier(), localMs);
                     // A slow clip has too little of its own film this near its end to be cut: the new clip goes beside it.
-                    if (localMs > 200 && localMs < segEffective - 200 && tl.splitAt(playheadIdx, sourceSplitMs) >= 0) {
+                    if (localMs > 200 && localMs < segEffective - 200 && cutFilmClip(playheadIdx, sourceSplitMs) >= 0) {
                         splitIndex = playheadIdx;
                         splitOriginal = currentClip;
-                        tl.shiftTransitionsAfterSplit(playheadIdx);
                         splitLeft = tl.getClip(playheadIdx);
                         splitRight = tl.getClip(playheadIdx + 1);
                         insertIndex = playheadIdx + 1;
@@ -58281,6 +58274,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (project == null) return;
         final Timeline tl = project.getTimeline();
         final java.util.List<int[]> moves = new java.util.ArrayList<>();
+        final java.util.List<com.fadcam.ui.faditor.model.Transition> transitionsBefore = tl.snapshotTransitions();
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
         for (Clip c : added) {
             int from = -1, end = com.fadcam.ui.faditor.model.SpineTail.realClipCount(tl) - 1;
@@ -58294,7 +58288,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (moves.isEmpty()) return;
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.stf_move_to_end_undo),
                 () -> { for (int[] m : moves) tl.moveClip(m[0], m[1]); },
-                () -> { for (int i = moves.size() - 1; i >= 0; i--) tl.moveClip(moves.get(i)[1], moves.get(i)[0]); }));
+                () -> {
+                    for (int i = moves.size() - 1; i >= 0; i--) tl.moveClip(moves.get(i)[1], moves.get(i)[0]);
+                    tl.restoreTransitions(transitionsBefore);
+                }));
         int at = moves.get(0)[1] - moves.size() + 1;   // the first of them, where it is now
         selectSegment(at);
         editorTimeline.setTimeline(tl, at);
@@ -60079,42 +60076,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
             playerManager.pause();
             final Timeline t = project.getTimeline();
-            final Clip left = t.getClip(seam);
-            final Clip right = t.getClip(seam + 1);
-            final int rightIndex = seam + 1;
-            final long beforeLeftOut = left.getOutPointMs();
-            final long beforeRightIn = right.getInPointMs();
-            final long leftSourceEnd = right.getOutPointMs();
-            final long gap = beforeRightIn - beforeLeftOut;   // 0 exact, <0 overlap, >0 hole
-            final java.util.List<com.fadcam.ui.faditor.model.Transition> transBefore =
-                    t.snapshotTransitions();
-            final com.fadcam.ui.faditor.model.ClipKeys leftKeys = com.fadcam.ui.faditor.model.ClipKeys.of(left);
-            final long leftFadeOut = left.getMasterFadeOutMs();
+            final long gap = t.getClip(seam + 1).getInPointMs() - t.getClip(seam).getOutPointMs();   // 0 exact, <0 overlap, >0 hole
 
             Runnable rejoin = () -> {
+                final com.fadcam.ui.faditor.model.HealStep step = new com.fadcam.ui.faditor.model.HealStep(t, seam);
                 undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_heal_split),
                         () -> {
-                            left.setOutPointMs(leftSourceEnd);
-                            com.fadcam.ui.faditor.model.ClipKeys.join(left, right);
-                            t.removeClip(rightIndex);
-                            t.removeTransitionsForDeletedClip(rightIndex);
+                            step.redo();
                             refreshAfterMarqueeBatchDelete();
                             scheduleAutoSave();
                         },
                         () -> {
-                            t.addClip(rightIndex, right);
-                            left.setOutPointMs(beforeLeftOut);
-                            leftKeys.restore(left);
-                            left.setMasterFadeOutMs(leftFadeOut);
-                            t.restoreTransitions(transBefore);
+                            step.undo();
                             refreshAfterMarqueeBatchDelete();
                             scheduleAutoSave();
                         }));
-                left.setOutPointMs(leftSourceEnd);
-                com.fadcam.ui.faditor.model.ClipKeys.join(left, right);
-                t.removeClip(rightIndex);
-                t.removeTransitionsForDeletedClip(rightIndex);
+                // A hole closed, or a half that ran at another speed: the film gets longer or shorter, and layers follow.
+                java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
+                step.redo();
+                endStructuralEdit(anchorsBefore, "heal");
                 refreshAfterMarqueeBatchDelete();
+                editorTimeline.setTransitions(t.getTransitions());
                 editorTimeline.invalidate();
                 refreshTotalTimeDisplay();
                 saveProjectNow();
@@ -60222,6 +60204,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /**
+     * Cut a film clip in two. Close to a blend the short piece has less to give it, the blend gets shorter and the film
+     * longer: the layers after it go along, as after any edit that changes the length.
+     */
+    private int cutFilmClip(int index, long sourceMs) {
+        final Timeline tl = project.getTimeline();
+        java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
+        int at = tl.splitAt(index, sourceMs);
+        if (at >= 0) tl.shiftTransitionsAfterSplit(at);
+        endStructuralEdit(anchorsBefore, "split");
+        return at;
+    }
+
+    /**
      * Split the selected segment at the current playhead position.
      */
     private void splitAtPlayhead() {
@@ -60268,7 +60263,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // yet if a seek was still in-flight when the user tapped the split button.
             long playheadMs = editorTimeline.getPlayheadPositionMs();
             long segStartMs = editorTimeline.getSegmentStartTimeMs(playheadIdx);
-            long localEffectiveMs = Math.max(0, playheadMs - segStartMs);
+            long localEffectiveMs = Math.max(0, playheadMs - segStartMs - (clip.hasLoopExtension() ? clip.getLoopBeforeMs() : 0));
             // Convert effective (timeline) time → absolute source position (accounts for speed)
             long absoluteSplitMs = clip.getInPointMs()
                     + PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localEffectiveMs);
@@ -60288,12 +60283,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // an undone split left every later transition one seam too far right.
             final java.util.List<com.fadcam.ui.faditor.model.Transition> transitionsBeforeSplit =
                     timeline.snapshotTransitions();
-            int newIndex = timeline.splitAt(selectedClipIndex, absoluteSplitMs);
+            int newIndex = cutFilmClip(selectedClipIndex, absoluteSplitMs);
             if (newIndex < 0) {
                 JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
                 return;
             }
-            timeline.shiftTransitionsAfterSplit(newIndex);
 
             // Record undo action with the two new clips
             Clip clipA = timeline.getClip(newIndex);
@@ -60365,8 +60359,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 partner.getInPointMs(), partner.getOutPointMs(), partner.getSpeedMultiplier());
         final Clip left = new Clip(partner);   // fresh id, unlinked
         left.setOutPointMs(partnerSplit);
+        left.setLoopAfterMs(0);
         final Clip right = new Clip(partner);  // fresh id, unlinked
         right.setInPointMs(partnerSplit);
+        right.setLoopBeforeMs(0);
         com.fadcam.ui.faditor.model.ClipKeys.piece(partner, left);
         com.fadcam.ui.faditor.model.ClipKeys.piece(partner, right);
         right.setOverlayStartMs(partner.getOverlayStartMs() + left.getEffectiveDurationMs());
@@ -60631,6 +60627,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         gapDelete(timeline, masterIndex, partner);
                         return;
                     }
+                    final Timeline.AnchorShiftResult[] stranded = {null};
                     final Runnable apply = () -> {
                         // Bracketed like the single-clip delete: removing two clips shortens the
                         // timeline, and without this nothing after them moved. Undo WAS covered
@@ -60648,7 +60645,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             timeline.removeClip(mIdx);
                             timeline.removeTransitionsForDeletedClip(mIdx);
                         }
-                        handleOrphanedAnchors(endStructuralEdit(pairBefore, "deleteLinkedPair"));
+                        stranded[0] = endStructuralEdit(pairBefore, "deleteLinkedPair");
                         int newIndex = Math.min(masterIndex, timeline.getClipCount() - 1);
                         selectSegment(Math.max(0, newIndex));
                         editorTimeline.setTransitions(timeline.getTransitions());
@@ -60687,6 +60684,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     apply.run();
                     undoManager.recordAction(new EditActions.LambdaAction(
                             getString(R.string.studio_tail_delete_linked_pair), apply, revert));
+                    // Once there is a step to go into: a remembered answer went into the edit before this one.
+                    handleOrphanedAnchors(stranded[0]);
                     enforceLaneInvariantUndoably();
                     saveProjectNow();
                     JoyToast.done(this, R.string.studio_toast_linked_pair_deleted, Toast.LENGTH_SHORT).show();

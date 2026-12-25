@@ -133,6 +133,7 @@ STUDIO_SUITES="$STUDIO_SUITES safefetch" # P120: the one web fetcher: never home
 STUDIO_SUITES="$STUDIO_SUITES onlinelibrary" # P121: My online library, from the address to the card, and what it asks of a website (own line)
 STUDIO_SUITES="$STUDIO_SUITES constants debuglog bits" # FR1-bits: no saved name in Constants changes its value; the debug log holds nothing private; photo stamp words (own line)
 STUDIO_SUITES="$STUDIO_SUITES plaintrouble" # 12-25: plain words when the speech model cannot come; an export's process is not the app (own line)
+STUDIO_SUITES="$STUDIO_SUITES cutandheal" # reorder, heal, a cut near a transition or in a looped clip, a silence cut: transitions, struck words, titles, Undo (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

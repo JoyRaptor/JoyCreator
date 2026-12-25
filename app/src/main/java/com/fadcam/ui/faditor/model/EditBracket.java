@@ -59,9 +59,10 @@ public final class EditBracket {
         @NonNull
         public static Timing capture(@NonNull Timeline tl) {
             Timing t = new Timing();
+            java.util.Map<String, Long> starts = tl.captureClipStarts();
             for (int i = 0; i < tl.getClipCount(); i++) {
                 Clip c = tl.getClip(i);
-                t.starts.put(c.getId(), tl.getClipStartMs(i));
+                t.starts.put(c.getId(), starts.get(c.getId()));
                 t.clips.put(c.getId(), new long[]{tl.getClipSpanMs(i), c.getInPointMs(), c.getOutPointMs(),
                         Float.floatToIntBits(c.getSpeedMultiplier()), c.hasLoopExtension() ? c.getLoopBeforeMs() : 0L,
                         c.getTrimmedDurationMs()});

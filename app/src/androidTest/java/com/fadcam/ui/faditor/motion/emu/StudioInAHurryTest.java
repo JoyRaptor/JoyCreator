@@ -163,7 +163,7 @@ public final class StudioInAHurryTest {
     private void all(ActivityScenario<FaditorEditorActivity> sc, String drawer, Runnable opens, Root root) throws Exception {
         Set<String> done = new HashSet<>();
         for (int k = 0; k < 30; k++) {
-            if (!open(drawer, opens, root)) return;
+            if (!opened(drawer, opens, root)) return;
             View[] v = {null};
             String[] who = {null};
             boolean[] slides = {false};
@@ -190,7 +190,7 @@ public final class StudioInAHurryTest {
             String what = drawer + " / " + who[0];
             if (slides[0]) {
                 pull(sc, what, r, turn++ % WAYS);
-                if (!open(drawer, opens, root)) return;
+                if (!opened(drawer, opens, root)) return;
                 onMain(() -> { v[0] = null; List<View> can = new ArrayList<>(); collect(root.now(), can); for (int i = 0; i < can.size(); i++) if (who[0].equals(named(can.get(i), i))) v[0] = can.get(i); });
                 if (v[0] == null) continue;
                 onMain(() -> v[0].requestRectangleOnScreen(new Rect(0, 0, v[0].getWidth(), v[0].getHeight()), true));
@@ -203,7 +203,7 @@ public final class StudioInAHurryTest {
         }
     }
 
-    private boolean open(String drawer, Runnable opens, Root root) throws Exception {
+    private boolean opened(String drawer, Runnable opens, Root root) throws Exception {
         boolean[] there = {false};
         onMain(() -> { View v = root.now(); there[0] = v != null && v.isShown(); });
         if (there[0]) return true;

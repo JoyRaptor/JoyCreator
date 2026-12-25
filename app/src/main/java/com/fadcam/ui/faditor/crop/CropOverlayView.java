@@ -14,497 +14,248 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * Overlay View that renders a draggable crop rectangle on top of the video preview.
+ * The crop frame over the picture: what is cut away goes dim, corners and edge middles drag, the inside moves the whole.
  *
- * <p>The view draws:</p>
- * <ul>
- *   <li>Semi-transparent dark scrim outside the crop region</li>
- *   <li>White border around the crop region</li>
- *   <li>Corner handles for resizing</li>
- *   <li>Rule-of-thirds grid lines inside the crop region</li>
- * </ul>
- *
- * <p>Crop bounds are reported as normalised fractions (0.0 – 1.0) relative to the video
- * content area (not the entire view). Callers must set the video content rect via
- * {@link #setVideoContentRect(RectF)} so that crop coordinates map correctly.</p>
+ * <p>It speaks in parts of the picture (0 to 1), so what was cropped on one screen is the same crop on another; the
+ * editor says where on this view the picture lies ({@link #setVideoContentRect}).</p>
  */
 public class CropOverlayView extends View {
 
-    private static final String TAG = "CropOverlay";
-
-    // ── Drawing paints ───────────────────────────────────────────────
-    private final Paint scrimPaint = new Paint();
-    private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint handlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-    // ── Dimensions ───────────────────────────────────────────────────
-    private static final float BORDER_WIDTH_PX = 1.5f;
-    private static final float HANDLE_STROKE_PX = 4f;
-    private static final float HANDLE_LENGTH_PX = 28f;
-    private static final float HANDLE_TOUCH_RADIUS_PX = 40f;
-    private static final float MIN_CROP_SIZE_PX = 60f;
-    private static final float CENTER_SNAP_THRESHOLD_PX = 36f;
-
-    /** The actual video content area inside this view (accounting for letterbox). */
-    private final RectF videoRect = new RectF();
-
-    /** Current crop rectangle in pixel coordinates (within {@link #videoRect}). */
-    private final RectF cropRect = new RectF();
-
-    /** Whether the crop overlay is active / visible. */
-    private boolean active = false;
-
-    /** Whether to show grid lines during drag. */
-    private boolean showGrid = false;
-
-    /** Locked aspect ratio (width/height). 0 = free crop. */
-    private float lockedAspectRatio = 0f;
-
-    /** Snap the crop centre to the video centre when close. */
-    private boolean snapToCenter = false;
-
-    // ── Touch handling ───────────────────────────────────────────────
-    private enum DragHandle {
-        NONE, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT,
-        TOP_EDGE, BOTTOM_EDGE, LEFT_EDGE, RIGHT_EDGE, MOVE
-    }
-
-    private DragHandle activeHandle = DragHandle.NONE;
-    private float touchStartX, touchStartY;
-    private final RectF cropAtTouchStart = new RectF();
-
-    // ── Callback ─────────────────────────────────────────────────────
-    /** Listener for crop region changes. */
     public interface OnCropChangeListener {
-        /**
-         * Called when the crop region changes.
-         *
-         * @param left   normalised left   (0.0 – 1.0)
-         * @param top    normalised top    (0.0 – 1.0)
-         * @param right  normalised right  (0.0 – 1.0)
-         * @param bottom normalised bottom (0.0 – 1.0)
-         */
+        /** The four sides as parts of the picture, 0 to 1. */
         void onCropChanged(float left, float top, float right, float bottom);
     }
 
-    @Nullable
-    private OnCropChangeListener cropChangeListener;
+    /** Sides a finger can hold; a corner is two of them. */
+    private static final int LEFT = 1, TOP = 2, RIGHT = 4, BOTTOM = 8, ALL = LEFT | TOP | RIGHT | BOTTOM;
+    /** In the order they win where they overlap: corners, then edge middles. */
+    private static final int[] HANDLES = {LEFT | TOP, RIGHT | TOP, LEFT | BOTTOM, RIGHT | BOTTOM, TOP, BOTTOM, LEFT, RIGHT};
+    private static final float ARM = 28f, HALF_DASH = ARM * 0.4f, LEAST = 60f, CENTRE_PULL = 36f, REACH = 40f, REACH_DP = 22f;
 
-    // ── Constructors ─────────────────────────────────────────────────
+    private final Paint shade = new Paint(), border = line(Color.WHITE, 1.5f), handle = line(Color.WHITE, 4f),
+            thirds = line(Color.argb(100, 255, 255, 255), 1f);
+    private final RectF picture = new RectF(), crop = new RectF(), held = new RectF();
+    @Nullable private OnCropChangeListener listener;
+    private boolean active, centred;
+    private float ratio, downX, downY;
+    private int grip;
 
-    public CropOverlayView(Context context) {
-        super(context);
-        init();
+    public CropOverlayView(Context c) {
+        this(c, null);
     }
 
-    public CropOverlayView(Context context, @Nullable AttributeSet attrs) {
-        super(context, attrs);
-        init();
+    public CropOverlayView(Context c, @Nullable AttributeSet a) {
+        this(c, a, 0);
     }
 
-    public CropOverlayView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
-        super(context, attrs, defStyleAttr);
-        init();
+    public CropOverlayView(Context c, @Nullable AttributeSet a, int style) {
+        super(c, a, style);
+        shade.setColor(Color.argb(160, 0, 0, 0));
+        handle.setStrokeCap(Paint.Cap.ROUND);
     }
 
-    private void init() {
-        scrimPaint.setColor(Color.argb(160, 0, 0, 0));
-        scrimPaint.setStyle(Paint.Style.FILL);
-
-        borderPaint.setColor(Color.WHITE);
-        borderPaint.setStyle(Paint.Style.STROKE);
-        borderPaint.setStrokeWidth(BORDER_WIDTH_PX);
-
-        handlePaint.setColor(Color.WHITE);
-        handlePaint.setStyle(Paint.Style.STROKE);
-        handlePaint.setStrokeWidth(HANDLE_STROKE_PX);
-        handlePaint.setStrokeCap(Paint.Cap.ROUND);
-
-        gridPaint.setColor(Color.argb(100, 255, 255, 255));
-        gridPaint.setStyle(Paint.Style.STROKE);
-        gridPaint.setStrokeWidth(1f);
+    private static Paint line(int colour, float width) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setColor(colour);
+        p.setStrokeWidth(width);
+        return p;
     }
 
-    // ── Public API ───────────────────────────────────────────────────
+    // ── what the editor says ──
 
-    /**
-     * Set the rectangle describing where the video content is rendered within
-     * this overlay. Must be called whenever the player layout changes.
-     */
-    public void setVideoContentRect(@NonNull RectF rect) {
-        // Use the exact video content rect — no inset.
-        // Corner handles are drawn as L-brackets inside the crop area
-        // so they are never clipped by the view edge.
-        videoRect.set(rect);
-        // Reset crop to full video area
-        cropRect.set(videoRect);
+    /** Where the picture lies on this view. The crop starts again as the whole picture. */
+    public void setVideoContentRect(@NonNull RectF where) {
+        picture.set(where);
+        crop.set(where);
         invalidate();
     }
 
-    /**
-     * Show the crop overlay and reset to full selection.
-     */
     public void activate() {
-        active = true;
-        cropRect.set(videoRect);
-        setVisibility(VISIBLE);
-        invalidate();
+        activate(0f, 0f, 1f, 1f);
     }
 
-    /**
-     * Show the crop overlay with specific normalised bounds.
-     *
-     * @param left   0.0 – 1.0
-     * @param top    0.0 – 1.0
-     * @param right  0.0 – 1.0
-     * @param bottom 0.0 – 1.0
-     */
     public void activate(float left, float top, float right, float bottom) {
         active = true;
-        cropRect.set(
-                videoRect.left + left * videoRect.width(),
-                videoRect.top + top * videoRect.height(),
-                videoRect.left + right * videoRect.width(),
-                videoRect.top + bottom * videoRect.height()
-        );
+        crop.set(picture.left + left * picture.width(), picture.top + top * picture.height(),
+                picture.left + right * picture.width(), picture.top + bottom * picture.height());
         setVisibility(VISIBLE);
         invalidate();
     }
 
-    /** Hide the crop overlay. */
     public void deactivate() {
         active = false;
-        showGrid = false;
+        grip = 0;
         setVisibility(GONE);
-        invalidate();
     }
 
     public boolean isActive() {
         return active;
     }
 
-    /**
-     * Lock to a specific aspect ratio (width / height). Pass 0 for free crop.
-     */
-    public void setLockedAspectRatio(float ratio) {
-        this.lockedAspectRatio = ratio;
-        if (ratio > 0 && active) {
-            enforceAspectRatio();
-            invalidate();
-            notifyCropChanged();
+    /** Width over height the crop has to keep; 0 lets it be any shape. */
+    public void setLockedAspectRatio(float widthOverHeight) {
+        ratio = widthOverHeight;
+        if (active && ratio > 0f) {
+            keepRatio();
+            changed();
         }
     }
 
-    public void setSnapToCenter(boolean enabled) {
-        this.snapToCenter = enabled;
-        if (enabled && active) {
-            snapCropCenterToVideoCenter();
-            invalidate();
-            notifyCropChanged();
+    /** Whether the crop's middle is pulled to the picture's middle when it comes near. */
+    public void setSnapToCenter(boolean on) {
+        centred = on;
+        if (active && on) {
+            pullToCentre();
+            changed();
         }
     }
 
     public boolean isSnapToCenter() {
-        return snapToCenter;
+        return centred;
     }
 
-    /** Set listener for crop region changes. */
-    public void setOnCropChangeListener(@Nullable OnCropChangeListener listener) {
-        this.cropChangeListener = listener;
+    public void setOnCropChangeListener(@Nullable OnCropChangeListener l) {
+        listener = l;
     }
 
-    /**
-     * Get current crop bounds as normalised values (0.0 – 1.0).
-     *
-     * @return float[4] = {left, top, right, bottom}
-     */
+    /** Left, top, right, bottom as parts of the picture; the whole of it while nobody has said where it lies. */
     @NonNull
     public float[] getNormalisedCropBounds() {
-        if (videoRect.width() <= 0 || videoRect.height() <= 0) {
-            return new float[]{0f, 0f, 1f, 1f};
-        }
-        return new float[]{
-                (cropRect.left - videoRect.left) / videoRect.width(),
-                (cropRect.top - videoRect.top) / videoRect.height(),
-                (cropRect.right - videoRect.left) / videoRect.width(),
-                (cropRect.bottom - videoRect.top) / videoRect.height()
-        };
+        float w = picture.width(), h = picture.height();
+        if (w <= 0f || h <= 0f) return new float[]{0f, 0f, 1f, 1f};
+        return new float[]{(crop.left - picture.left) / w, (crop.top - picture.top) / h,
+                (crop.right - picture.left) / w, (crop.bottom - picture.top) / h};
     }
 
-    // ── Drawing ──────────────────────────────────────────────────────
+    private void changed() {
+        invalidate();
+        if (listener == null || picture.width() <= 0f || picture.height() <= 0f) return;
+        float[] at = getNormalisedCropBounds();
+        listener.onCropChanged(at[0], at[1], at[2], at[3]);
+    }
+
+    // ── the picture of it ──
 
     @Override
-    protected void onDraw(@NonNull Canvas canvas) {
-        super.onDraw(canvas);
-        if (!active || videoRect.isEmpty()) return;
-
-        int w = getWidth();
-        int h = getHeight();
-
-        // Draw scrim (4 rectangles around the crop area)
-        // Top scrim
-        canvas.drawRect(0, 0, w, cropRect.top, scrimPaint);
-        // Bottom scrim
-        canvas.drawRect(0, cropRect.bottom, w, h, scrimPaint);
-        // Left scrim
-        canvas.drawRect(0, cropRect.top, cropRect.left, cropRect.bottom, scrimPaint);
-        // Right scrim
-        canvas.drawRect(cropRect.right, cropRect.top, w, cropRect.bottom, scrimPaint);
-
-        // Draw crop border
-        canvas.drawRect(cropRect, borderPaint);
-
-        // Draw corner handles (L-shaped brackets — always inside the crop area)
-        drawCornerBracket(canvas, cropRect.left, cropRect.top, 1, 1);       // top-left
-        drawCornerBracket(canvas, cropRect.right, cropRect.top, -1, 1);     // top-right
-        drawCornerBracket(canvas, cropRect.left, cropRect.bottom, 1, -1);   // bottom-left
-        drawCornerBracket(canvas, cropRect.right, cropRect.bottom, -1, -1); // bottom-right
-
-        // Draw edge midpoint handles (short dashes)
-        drawEdgeDash(canvas, cropRect.centerX(), cropRect.top, true);
-        drawEdgeDash(canvas, cropRect.centerX(), cropRect.bottom, true);
-        drawEdgeDash(canvas, cropRect.left, cropRect.centerY(), false);
-        drawEdgeDash(canvas, cropRect.right, cropRect.centerY(), false);
-
-        // Draw grid (rule of thirds) while dragging
-        if (showGrid && cropRect.width() > 10 && cropRect.height() > 10) {
-            float thirdW = cropRect.width() / 3f;
-            float thirdH = cropRect.height() / 3f;
-            // Vertical lines
-            canvas.drawLine(cropRect.left + thirdW, cropRect.top,
-                    cropRect.left + thirdW, cropRect.bottom, gridPaint);
-            canvas.drawLine(cropRect.left + 2 * thirdW, cropRect.top,
-                    cropRect.left + 2 * thirdW, cropRect.bottom, gridPaint);
-            // Horizontal lines
-            canvas.drawLine(cropRect.left, cropRect.top + thirdH,
-                    cropRect.right, cropRect.top + thirdH, gridPaint);
-            canvas.drawLine(cropRect.left, cropRect.top + 2 * thirdH,
-                    cropRect.right, cropRect.top + 2 * thirdH, gridPaint);
+    protected void onDraw(@NonNull Canvas c) {
+        super.onDraw(c);
+        if (!active || picture.isEmpty()) return;
+        float w = getWidth();
+        c.drawRect(0f, 0f, w, crop.top, shade);
+        c.drawRect(0f, crop.bottom, w, getHeight(), shade);
+        c.drawRect(0f, crop.top, crop.left, crop.bottom, shade);
+        c.drawRect(crop.right, crop.top, w, crop.bottom, shade);
+        c.drawRect(crop, border);
+        for (int h : HANDLES) {
+            float x = x(h), y = y(h);
+            boolean sideways = (h & (LEFT | RIGHT)) != 0, upright = (h & (TOP | BOTTOM)) != 0;
+            if (sideways && upright) {   // a corner: both arms point into the crop, so the screen's edge never cuts them
+                c.drawLine(x, y, x + ((h & LEFT) != 0 ? ARM : -ARM), y, handle);
+                c.drawLine(x, y, x, y + ((h & TOP) != 0 ? ARM : -ARM), handle);
+            } else if (upright) {
+                c.drawLine(x - HALF_DASH, y, x + HALF_DASH, y, handle);
+            } else {
+                c.drawLine(x, y - HALF_DASH, x, y + HALF_DASH, handle);
+            }
+        }
+        if (grip == 0 || crop.width() <= 10f || crop.height() <= 10f) return;
+        for (int i = 1; i <= 2; i++) {
+            float x = crop.left + i * crop.width() / 3f, y = crop.top + i * crop.height() / 3f;
+            c.drawLine(x, crop.top, x, crop.bottom, thirds);
+            c.drawLine(crop.left, y, crop.right, y, thirds);
         }
     }
 
-    /**
-     * Draw an L-shaped corner bracket.
-     *
-     * @param cx    corner x coordinate (on the crop rect edge)
-     * @param cy    corner y coordinate (on the crop rect edge)
-     * @param dirX  +1 for left corners (bracket extends right), -1 for right corners
-     * @param dirY  +1 for top corners (bracket extends down), -1 for bottom corners
-     */
-    private void drawCornerBracket(Canvas canvas, float cx, float cy, int dirX, int dirY) {
-        // Horizontal arm of the L
-        canvas.drawLine(cx, cy, cx + dirX * HANDLE_LENGTH_PX, cy, handlePaint);
-        // Vertical arm of the L
-        canvas.drawLine(cx, cy, cx, cy + dirY * HANDLE_LENGTH_PX, handlePaint);
+    private float x(int h) {
+        return (h & LEFT) != 0 ? crop.left : (h & RIGHT) != 0 ? crop.right : crop.centerX();
     }
 
-    /**
-     * Draw a short dash at an edge midpoint.
-     *
-     * @param cx         center x
-     * @param cy         center y
-     * @param horizontal true for top/bottom edges (draws horizontal dash),
-     *                   false for left/right edges (draws vertical dash)
-     */
-    private void drawEdgeDash(Canvas canvas, float cx, float cy, boolean horizontal) {
-        float halfLen = HANDLE_LENGTH_PX * 0.4f;
-        if (horizontal) {
-            canvas.drawLine(cx - halfLen, cy, cx + halfLen, cy, handlePaint);
-        } else {
-            canvas.drawLine(cx, cy - halfLen, cx, cy + halfLen, handlePaint);
-        }
+    private float y(int h) {
+        return (h & TOP) != 0 ? crop.top : (h & BOTTOM) != 0 ? crop.bottom : crop.centerY();
     }
 
-    // ── Touch handling ───────────────────────────────────────────────
+    // ── the finger ──
 
     @SuppressLint("ClickableViewAccessibility")
     @Override
-    public boolean onTouchEvent(MotionEvent event) {
+    public boolean onTouchEvent(MotionEvent e) {
         if (!active) return false;
-
-        float x = event.getX();
-        float y = event.getY();
-
-        switch (event.getActionMasked()) {
+        switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                activeHandle = detectHandle(x, y);
-                if (activeHandle == DragHandle.NONE) return false;
-                touchStartX = x;
-                touchStartY = y;
-                cropAtTouchStart.set(cropRect);
-                showGrid = true;
+                grip = under(e.getX(), e.getY());
+                if (grip == 0) return false;
+                downX = e.getX();
+                downY = e.getY();
+                held.set(crop);
                 invalidate();
                 return true;
-
             case MotionEvent.ACTION_MOVE:
-                if (activeHandle == DragHandle.NONE) return false;
-                float dx = x - touchStartX;
-                float dy = y - touchStartY;
-                applyDrag(dx, dy);
-                invalidate();
-                notifyCropChanged();
+                if (grip == 0) return false;
+                drag(e.getX() - downX, e.getY() - downY);
+                changed();
                 return true;
-
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                activeHandle = DragHandle.NONE;
-                showGrid = false;
-                invalidate();
-                notifyCropChanged();
+                grip = 0;
+                changed();
                 return true;
-        }
-        return super.onTouchEvent(event);
-    }
-
-    /**
-     * Detect which handle (corner, edge, or body) the touch landed on.
-     */
-    private DragHandle detectHandle(float x, float y) {
-        float r = HANDLE_TOUCH_RADIUS_PX;
-
-        // Corners first (highest priority)
-        if (dist(x, y, cropRect.left, cropRect.top) < r) return DragHandle.TOP_LEFT;
-        if (dist(x, y, cropRect.right, cropRect.top) < r) return DragHandle.TOP_RIGHT;
-        if (dist(x, y, cropRect.left, cropRect.bottom) < r) return DragHandle.BOTTOM_LEFT;
-        if (dist(x, y, cropRect.right, cropRect.bottom) < r) return DragHandle.BOTTOM_RIGHT;
-
-        // Edge midpoints
-        if (dist(x, y, cropRect.centerX(), cropRect.top) < r) return DragHandle.TOP_EDGE;
-        if (dist(x, y, cropRect.centerX(), cropRect.bottom) < r) return DragHandle.BOTTOM_EDGE;
-        if (dist(x, y, cropRect.left, cropRect.centerY()) < r) return DragHandle.LEFT_EDGE;
-        if (dist(x, y, cropRect.right, cropRect.centerY()) < r) return DragHandle.RIGHT_EDGE;
-
-        // Inside crop rect → move
-        if (cropRect.contains(x, y)) return DragHandle.MOVE;
-
-        return DragHandle.NONE;
-    }
-
-    private float dist(float x1, float y1, float x2, float y2) {
-        float dx = x1 - x2;
-        float dy = y1 - y2;
-        return (float) Math.sqrt(dx * dx + dy * dy);
-    }
-
-    /**
-     * Apply a drag delta to the active handle, enforcing bounds and minimum size.
-     */
-    private void applyDrag(float dx, float dy) {
-        switch (activeHandle) {
-            case TOP_LEFT:
-                cropRect.left = clamp(cropAtTouchStart.left + dx,
-                        videoRect.left, cropRect.right - MIN_CROP_SIZE_PX);
-                cropRect.top = clamp(cropAtTouchStart.top + dy,
-                        videoRect.top, cropRect.bottom - MIN_CROP_SIZE_PX);
-                break;
-            case TOP_RIGHT:
-                cropRect.right = clamp(cropAtTouchStart.right + dx,
-                        cropRect.left + MIN_CROP_SIZE_PX, videoRect.right);
-                cropRect.top = clamp(cropAtTouchStart.top + dy,
-                        videoRect.top, cropRect.bottom - MIN_CROP_SIZE_PX);
-                break;
-            case BOTTOM_LEFT:
-                cropRect.left = clamp(cropAtTouchStart.left + dx,
-                        videoRect.left, cropRect.right - MIN_CROP_SIZE_PX);
-                cropRect.bottom = clamp(cropAtTouchStart.bottom + dy,
-                        cropRect.top + MIN_CROP_SIZE_PX, videoRect.bottom);
-                break;
-            case BOTTOM_RIGHT:
-                cropRect.right = clamp(cropAtTouchStart.right + dx,
-                        cropRect.left + MIN_CROP_SIZE_PX, videoRect.right);
-                cropRect.bottom = clamp(cropAtTouchStart.bottom + dy,
-                        cropRect.top + MIN_CROP_SIZE_PX, videoRect.bottom);
-                break;
-            case TOP_EDGE:
-                cropRect.top = clamp(cropAtTouchStart.top + dy,
-                        videoRect.top, cropRect.bottom - MIN_CROP_SIZE_PX);
-                break;
-            case BOTTOM_EDGE:
-                cropRect.bottom = clamp(cropAtTouchStart.bottom + dy,
-                        cropRect.top + MIN_CROP_SIZE_PX, videoRect.bottom);
-                break;
-            case LEFT_EDGE:
-                cropRect.left = clamp(cropAtTouchStart.left + dx,
-                        videoRect.left, cropRect.right - MIN_CROP_SIZE_PX);
-                break;
-            case RIGHT_EDGE:
-                cropRect.right = clamp(cropAtTouchStart.right + dx,
-                        cropRect.left + MIN_CROP_SIZE_PX, videoRect.right);
-                break;
-            case MOVE:
-                float newLeft = cropAtTouchStart.left + dx;
-                float newTop = cropAtTouchStart.top + dy;
-                float w = cropAtTouchStart.width();
-                float h = cropAtTouchStart.height();
-
-                // Clamp within video bounds
-                newLeft = clamp(newLeft, videoRect.left, videoRect.right - w);
-                newTop = clamp(newTop, videoRect.top, videoRect.bottom - h);
-
-                cropRect.set(newLeft, newTop, newLeft + w, newTop + h);
-                break;
             default:
-                break;
-        }
-
-        // Enforce aspect ratio if locked
-        if (lockedAspectRatio > 0 && activeHandle != DragHandle.MOVE) {
-            enforceAspectRatio();
-        }
-        if (snapToCenter) {
-            snapCropCenterToVideoCenter();
-        }
-        if (lockedAspectRatio > 0 && activeHandle != DragHandle.MOVE) {
-            enforceAspectRatio();
-        }
-        if (snapToCenter) {
-            snapCropCenterToVideoCenter();
+                return super.onTouchEvent(e);
         }
     }
 
-    /** Snap the crop centre to the video centre when it is close. */
-    private void snapCropCenterToVideoCenter() {
-        float w = cropRect.width();
-        float h = cropRect.height();
-        float cx = videoRect.centerX();
-        float cy = videoRect.centerY();
-        if (Math.abs(cropRect.centerX() - cx) <= CENTER_SNAP_THRESHOLD_PX) {
-            cropRect.offsetTo(cx - w / 2f, cropRect.top);
+    /**
+     * What a finger there holds. A handle reaches as far as a fingertip does on this screen; on a small crop no further
+     * than a third of it, so its middle is still there to move.
+     */
+    private int under(float x, float y) {
+        float third = Math.min(crop.width(), crop.height()) / 3f;
+        float reach = Math.max(REACH, Math.min(REACH_DP * getResources().getDisplayMetrics().density, third));
+        for (int h : HANDLES) {
+            if (Math.hypot(x - x(h), y - y(h)) < reach) return h;
         }
-        if (Math.abs(cropRect.centerY() - cy) <= CENTER_SNAP_THRESHOLD_PX) {
-            cropRect.offsetTo(cropRect.left, cy - h / 2f);
-        }
-        cropRect.left = clamp(cropRect.left, videoRect.left, videoRect.right - w);
-        cropRect.top = clamp(cropRect.top, videoRect.top, videoRect.bottom - h);
-        cropRect.right = cropRect.left + w;
-        cropRect.bottom = cropRect.top + h;
+        return crop.contains(x, y) ? ALL : 0;
     }
 
-    /** Enforce the locked aspect ratio by adjusting height to match width. */
-    private void enforceAspectRatio() {
-        if (lockedAspectRatio <= 0) return;
-
-        float currentW = cropRect.width();
-        float desiredH = currentW / lockedAspectRatio;
-
-        // Ensure it fits within video bounds
-        if (cropRect.top + desiredH > videoRect.bottom) {
-            desiredH = videoRect.bottom - cropRect.top;
-            float desiredW = desiredH * lockedAspectRatio;
-            cropRect.right = cropRect.left + desiredW;
+    private void drag(float dx, float dy) {
+        if (grip == ALL) {
+            crop.set(held);
+            crop.offsetTo(within(held.left + dx, picture.left, picture.right - held.width()),
+                    within(held.top + dy, picture.top, picture.bottom - held.height()));
+        } else {
+            if ((grip & LEFT) != 0) crop.left = within(held.left + dx, picture.left, crop.right - LEAST);
+            if ((grip & RIGHT) != 0) crop.right = within(held.right + dx, crop.left + LEAST, picture.right);
+            if ((grip & TOP) != 0) crop.top = within(held.top + dy, picture.top, crop.bottom - LEAST);
+            if ((grip & BOTTOM) != 0) crop.bottom = within(held.bottom + dy, crop.top + LEAST, picture.bottom);
         }
-        cropRect.bottom = cropRect.top + desiredH;
+        // Twice, because each can undo a little of the other: the pull moves the top, and the ratio is measured from it.
+        for (int i = 0; i < 2; i++) {
+            if (ratio > 0f && grip != ALL) keepRatio();
+            if (centred) pullToCentre();
+        }
     }
 
-    private float clamp(float value, float min, float max) {
-        return Math.max(min, Math.min(value, max));
+    private static float within(float v, float least, float most) {
+        return Math.max(least, Math.min(v, most));
     }
 
-    private void notifyCropChanged() {
-        if (cropChangeListener != null && videoRect.width() > 0 && videoRect.height() > 0) {
-            float[] bounds = getNormalisedCropBounds();
-            cropChangeListener.onCropChanged(bounds[0], bounds[1], bounds[2], bounds[3]);
+    /** The height follows the width; where the picture ends first, the width follows the height. */
+    private void keepRatio() {
+        float tall = crop.width() / ratio, room = picture.bottom - crop.top;
+        if (tall > room) {
+            tall = room;
+            crop.right = crop.left + tall * ratio;
         }
+        crop.bottom = crop.top + tall;
+    }
+
+    private void pullToCentre() {
+        float w = crop.width(), h = crop.height();
+        float left = Math.abs(crop.centerX() - picture.centerX()) <= CENTRE_PULL ? picture.centerX() - w / 2f : crop.left;
+        float top = Math.abs(crop.centerY() - picture.centerY()) <= CENTRE_PULL ? picture.centerY() - h / 2f : crop.top;
+        left = within(left, picture.left, picture.right - w);
+        top = within(top, picture.top, picture.bottom - h);
+        crop.set(left, top, left + w, top + h);
     }
 }

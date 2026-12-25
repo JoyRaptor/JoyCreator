@@ -5,7 +5,7 @@ import android.net.Uri;
 
 import androidx.annotation.NonNull;
 
-import com.fadcam.ui.faditor.CanvasPickerBottomSheet;
+import com.fadcam.ui.faditor.model.CanvasShape;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.Timeline;
@@ -48,7 +48,7 @@ final class SheetToStudio {
             int[] film = BoardAttachPlan.canvas(cellW, cellH);
             item.setSizeFraction(at.sizeFraction * film[2] / film[1]);
             line.addClip(canvas(projectDir, item.getEndMs(), film[0], film[1]));
-            project.setCanvasPreset(CanvasPickerBottomSheet.customPresetKey(film[0], film[1]));
+            project.setCanvasPreset(CanvasShape.custom(film[0], film[1]));
         }
         line.addSpriteOverlay(item);
         return true;

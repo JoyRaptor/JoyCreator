@@ -245,7 +245,7 @@ public class StudioSoundHeardTest extends EdgeChecks {
         for (int i = 0; i < 8; i++) {
             ui(() -> call(a, sheet));
             Emu.sleep(1000);
-            Emu.clickText(a.getString(button), 15_000);
+            Emu.clickText("=" + a.getString(button), 15_000);
             if (until(5000, done)) return true;
         }
         return false;

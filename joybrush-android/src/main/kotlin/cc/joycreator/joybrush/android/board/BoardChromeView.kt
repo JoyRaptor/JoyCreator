@@ -38,6 +38,8 @@ class BoardChromeView(context: Context) : ViewGroup(context) {
         /** The live adapter may reserve a stylus gesture for painting even over a cell target. */
         fun acceptsPointer(id: String, event: MotionEvent): Boolean = true
         fun cancel(id: String) {}
+        /** Two fingers are a page gesture wherever they land: [event] (this view's coordinates) goes on to the page. */
+        fun passToPage(event: MotionEvent): Boolean = false
         fun drag(id: String, from: Chrome.Point, to: Chrome.Point, finished: Boolean) {}
         fun frame(frame: Int) {}
         fun stripScrollBy(pixels: Int) {}

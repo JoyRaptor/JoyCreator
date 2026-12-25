@@ -179,7 +179,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
         try {
             check(dir.setWritable(false, false), "the project's folder cannot be written");
             ui(() -> { ((EditText) get(a, "nameField")).setText("TEST named on a full phone"); return null; });
-            check(Emu.find("could not be saved just now", 8000) != null, "a save by itself that does not work is said");
+            check(Emu.find("This sheet could not be saved just now", 8000) != null, "a save by itself that does not work is said");
             shot("4-not-saved");
         } finally {
             dir.setWritable(true, false);
@@ -239,6 +239,29 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
         }
     }
 
+    /** The folder's own last room: the phone keeps some for its media writer when an app has none left. */
+    private void fillFolder() throws Exception {
+        io(() -> {
+            byte[] piece = new byte[1 << 20];
+            for (int k = 0; k < 40; k++) {
+                long wrote = 0;
+                try (java.io.OutputStream o = folder().fs.create("TEST_fill_" + k + ".bin")) {
+                    for (; ; wrote += piece.length) o.write(piece);
+                } catch (java.io.IOException full) {
+                    log.append("INFO  the folder took ").append(wrote >> 20).append(" MB more\n");
+                    if (wrote < piece.length * 2L) break;
+                }
+            }
+        });
+    }
+
+    private void folderRoomAgain() throws Exception {
+        io(() -> {
+            JoyFs fs = folder().fs;
+            for (JoyFs.Entry e : fs.list("")) if (e.name.startsWith("TEST_fill_")) fs.delete(e.name);
+        });
+    }
+
     private void roomAgain() {
         for (File f : fillers) f.delete();
         fillers.clear();
@@ -260,6 +283,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
             path[0] = (String) get(a, "characterPath");
             try {
                 fill();
+                fillFolder();
                 log.append("INFO  ").append(app.getExternalFilesDir(null).getUsableSpace() / 1024).append(" KB left\n");
                 ui(() -> ((RoomEdit) get(a, "edit")).apply("a change", x -> {
                     hold(x.json, "armL", LIME, 60);
@@ -267,7 +291,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
                     new java.util.Random(3).nextBytes(noise);
                     x.json.getJSONObject("pictures").put("iTESTnoise", "data:image/png;base64," + android.util.Base64.encodeToString(noise, android.util.Base64.NO_WRAP));
                 }));
-                check(Emu.find("could not be saved just now", 30_000) != null, "on a full phone the room says it could not save");
+                check(Emu.find("\u201c" + word + "\u201d could not be saved", 30_000) != null, "on a full phone the room says it could not save");
                 shot("5-full");
                 check(Boolean.TRUE.equals(get(a, "unsaved")) && Emu.resumed() == a, "the change stays on the stage, and the room goes on");
                 CharacterDoc[] file = {null};
@@ -275,6 +299,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
                 check(file[0] != null && byName(file[0]) == null, "the file is whole, as it was saved before (" + (file[0] == null ? "gone" : "opens") + ")");
             } finally {
                 roomAgain();
+                folderRoomAgain();
             }
             check(until(90_000, () -> { try { return Boolean.FALSE.equals(get(a, "unsaved")); } catch (Exception e) { return false; } }), "with room again, it is saved by itself");
             CharacterDoc[] file = {null};

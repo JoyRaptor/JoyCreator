@@ -29,6 +29,7 @@ final class SlideCalmCard extends ViewGroup {
 
     private final LinearLayout plate;
     @Nullable private final Button again;
+    private final TextView say;
 
     /** @param tryAgain null: the page is missing */
     SlideCalmCard(@NonNull Context c, @Nullable Runnable tryAgain) {
@@ -43,7 +44,7 @@ final class SlideCalmCard extends ViewGroup {
         ground.setColor(ContextCompat.getColor(c, R.color.s_panel));
         ground.setCornerRadius(12 * d);
         plate.setBackground(ground);
-        TextView say = new TextView(c);
+        say = new TextView(c);
         say.setText(tryAgain != null ? R.string.slide_not_drawn : R.string.slide_page_missing);
         say.setTextColor(ContextCompat.getColor(c, R.color.s_ink));
         say.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -83,10 +84,38 @@ final class SlideCalmCard extends ViewGroup {
         return r.contains(Math.round(screenX) - window[0], Math.round(screenY) - window[1]);
     }
 
+    private void measurePlate(int widest) {
+        plate.measure(MeasureSpec.makeMeasureSpec(widest, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+    }
+
+    /** How much smaller the plate is drawn to fit in this. */
+    private float shrunk(int w, int h) {
+        return Math.min(1f, Math.min(w * 0.94f / Math.max(1, plate.getMeasuredWidth()), h * 0.94f / Math.max(1, plate.getMeasuredHeight())));
+    }
+
     @Override
     protected void onMeasure(int ws, int hs) {
-        int widest = Math.round(260 * getResources().getDisplayMetrics().density);
-        plate.measure(MeasureSpec.makeMeasureSpec(widest, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        float d = getResources().getDisplayMetrics().density;
+        int w = MeasureSpec.getSize(ws), h = MeasureSpec.getSize(hs), best = Math.round(260 * d);
+        if (w > 0 && h > 0) {
+            // A small preview shrinks the plate: as wide as leaves its words the largest, and never so narrow that one breaks.
+            float word = 0, most = 0;
+            for (String one : say.getText().toString().split(" ")) word = Math.max(word, say.getPaint().measureText(one));
+            if (again != null) {
+                again.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                word = Math.max(word, again.getMeasuredWidth());
+            }
+            int least = Math.round(word + plate.getPaddingLeft() + plate.getPaddingRight()) + 1;
+            for (int wide = best; wide >= least; wide -= Math.round(10 * d)) {
+                measurePlate(wide);
+                float s = shrunk(w, h);
+                if (s > most) {
+                    most = s;
+                    best = wide;
+                }
+            }
+        }
+        measurePlate(best);
         setMeasuredDimension(View.getDefaultSize(plate.getMeasuredWidth(), ws), View.getDefaultSize(plate.getMeasuredHeight(), hs));
     }
 
@@ -94,7 +123,7 @@ final class SlideCalmCard extends ViewGroup {
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         int w = plate.getMeasuredWidth(), h = plate.getMeasuredHeight(), x = (r - l - w) / 2, y = (b - t - h) / 2;
         plate.layout(x, y, x + w, y + h);
-        float s = Math.min(1f, Math.min((r - l) * 0.94f / Math.max(1, w), (b - t) * 0.94f / Math.max(1, h)));
+        float s = shrunk(r - l, b - t);
         plate.setPivotX(w / 2f);
         plate.setPivotY(h / 2f);
         plate.setScaleX(s);

@@ -106,10 +106,9 @@ public class ToastOnTopTest extends EdgeChecks {
         View b = ui(() -> find(s.requireDialog().getWindow().getDecorView(), v -> v instanceof TextView && copy.contentEquals(((TextView) v).getText())));
         Emu.tap(b);
         check(until(3000, () -> up(said) != null), "(2) Copy all says it copied");
-        Emu.sleep(500);
-        shot("2-slide-code-copied");
-        check(onTop(said), "(2) and that stands above the sheet");
+        check(until(1000, () -> onTop(said)), "(2) and that stands above the sheet" + order());        // (it stays 2 s: the picture comes after)
         check(ui(() -> s.requireDialog().getWindow().getDecorView().hasWindowFocus()), "(2) the sheet keeps the focus");
+        shot("2-slide-code-copied");
         gone("(2)");
         check(Emu.ins().getUiAutomation().getRootInActiveWindow() != null && Emu.find(copy, 4000) != null, "(2) a screen reader still reads the sheet afterwards");
         ui(() -> { s.dismissAllowingStateLoss(); return null; });
@@ -158,7 +157,7 @@ public class ToastOnTopTest extends EdgeChecks {
         say("Over all three");
         Emu.sleep(300);
         Dialog three = ui(() -> StudioDialog.builder(a).setTitle("A question on top").setMessage("Both sheets are under it.").setPositiveButton("Fine", null).show());
-        check(until(2000, () -> onTop("Over all three")), "(6) the message is above two sheets and a question");
+        check(until(2000, () -> onTop("Over all three")), "(6) the message is above two sheets and a question" + order());
         Emu.sleep(400);
         shot("6-three-deep");
         close(three);
@@ -428,6 +427,16 @@ public class ToastOnTopTest extends EdgeChecks {
         List<View> l = windows();
         View b = up(words);
         return b != null && count() == 1 && !l.isEmpty() && b.getRootView() == l.get(l.size() - 1) && l.size() > 1;
+    }
+
+    /** The app's windows as they lie, lowest first, for a line that fails. */
+    private static String order() {
+        StringBuilder s = new StringBuilder(" [windows:");
+        for (View w : windows()) {
+            WindowManager.LayoutParams p = (WindowManager.LayoutParams) w.getLayoutParams();
+            s.append(' ').append(banner(w) != null ? "MESSAGE in " : "").append(p.getTitle()).append('/').append(p.type).append(w.isAttachedToWindow() ? "" : " (not attached)").append(';');
+        }
+        return s.append(']').toString();
     }
 
     private boolean inScreen() {

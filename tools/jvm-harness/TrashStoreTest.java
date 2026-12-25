@@ -1,9 +1,12 @@
+import com.fadcam.joyfolder.FileJoyFs;
 import com.fadcam.model.TrashItem;
 import com.fadcam.utils.TrashStore;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FilterOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -221,11 +224,179 @@ public class TrashStoreTest {
         s.list.renameTo(new File(s.list.getPath() + ".bak"));               // killed between "old list to .bak" and ".tmp into place"
         check("killed between the two renames: the backup holds the whole list", s.load().size() == 4);
 
+        undoOutside();
+
         System.out.println("hundreds in one go");
         manyAtOnce();
 
         System.out.println(fail == 0 ? "TrashStoreTest: all " + pass + " passed" : "TrashStoreTest: " + fail + " FAILED of " + (pass + fail));
         System.exit(fail == 0 ? 0 : 1);
+    }
+
+    /** A picked folder that is full after a few bytes, that will not rename, or that has been taken back. */
+    static class Picked extends FileJoyFs {
+        int room = Integer.MAX_VALUE;
+        boolean noRename, taken;
+        String appears;
+
+        Picked(File root) { super(root); }
+
+        private void ask() { if (taken) throw new IllegalStateException("permission taken back"); }
+
+        @Override public List<Entry> list(String d) { ask(); return super.list(d); }
+        @Override public Entry stat(String r) { ask(); return super.stat(r); }
+
+        @Override public boolean rename(String r, String n) {
+            if (noRename) throw new UnsupportedOperationException("Rename not supported");
+            if (appears != null) {
+                try {
+                    write(new File(root(), appears), "JUST FILMED");
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            return super.rename(r, n);
+        }
+
+        @Override public OutputStream create(String rel) throws IOException {
+            ask();
+            OutputStream o = super.create(rel);
+            return new FilterOutputStream(o) {
+                @Override public void write(byte[] b, int off, int len) throws IOException {
+                    int n = Math.min(len, room);
+                    o.write(b, off, n);
+                    room -= n;
+                    if (n < len) throw new IOException("ENOSPC");
+                }
+            };
+        }
+    }
+
+    static String names(File dir) {
+        String[] n = dir.list();
+        if (n == null) return "-";
+        Arrays.sort(n);
+        return String.join(",", n);
+    }
+
+    /** Undo of a Trash for a recording outside the Joy Creator folder (12-25): in the app's own folder, or in one the person picked. */
+    static void undoOutside() throws IOException {
+        System.out.println("undo, recordings outside the Joy Creator folder");
+        // the app's own old folder
+        File home = fresh("outside own"), old = new File(home, "FadCam/Camera/Back/FadCam_1.mp4"), app = new File(home, "Joy Creator");
+        long filmed = 1_600_000_000_000L;
+        for (boolean copied : new boolean[]{false, true}) {
+            TrashStore s = new TrashStore(new File(home, "Trash"), new File(home, "list.json"));
+            s.moveByCopy = copied;
+            write(old, "FILM");
+            old.setLastModified(filmed);
+            String in = s.moveIn(old, old.getName(), "VideoRecordings", null);
+            s.add(new TrashItem(old.toURI().toString(), old.getName(), in, NOW, false, 4));
+            List<String[]> else1 = new ArrayList<>();
+            TrashStore.Restored r = s.restoreCounted(s.load(), TrashStore.whereItWas(app, else1));
+            check("own: back in its place under its name" + (copied ? " (copied to the Trash)" : ""), r.back == 1 && "FILM".equals(text(old)) && else1.isEmpty());
+            check("own: with the date it was filmed" + (copied ? " (copied to the Trash)" : ""), old.lastModified() == filmed);
+            in = s.moveIn(old, old.getName(), "VideoRecordings", null);
+            s.add(new TrashItem(old.toURI().toString(), old.getName(), in, NOW, false, 4));
+            write(old, "NEW ONE");
+            r = s.restoreCounted(s.load(), TrashStore.whereItWas(app, else1));
+            check("own: a new file under its name is left as it is, both are there", r.back == 1 && "NEW ONE".equals(text(old)) && "FILM".equals(text(new File(old.getParentFile(), "FadCam_1 (1).mp4"))));
+            check("own: and the new name is told", else1.size() == 1 && else1.get(0)[1].endsWith("/FadCam_1 (1).mp4") && else1.get(0)[0].endsWith("/FadCam_1.mp4"));
+            new File(old.getParentFile(), "FadCam_1 (1).mp4").delete();
+        }
+
+        // a folder the person picked
+        File p = fresh("outside picked");
+        File card = new File(p, "card");
+        TrashStore s = new TrashStore(new File(p, "Trash"), new File(p, "list.json"));
+        String film = "0123456789", rel = "Camera/Back/a.mp4";
+        TrashItem older = new TrashItem("content://x/older.mp4", "older.mp4", "VideoRecordings/older.mp4", NOW - DAY, true, 5);
+        TrashItem it = new TrashItem("content://x/a.mp4", "a.mp4", "VideoRecordings/a.mp4", NOW, true, 10);
+        write(s.fileOf(older), "OLDER");
+        write(s.fileOf(it), film);
+        s.save(new ArrayList<>(Arrays.asList(older, it)));
+        List<TrashItem> one = Arrays.asList(it);
+        java.util.function.Function<TrashItem, String> was = x -> rel;
+        List<String[]> away = new ArrayList<>();
+        new File(card, "Camera/Back").mkdirs();
+
+        Picked fs = new Picked(card);
+        fs.room = 4;
+        TrashStore.Restored r = null;
+        r = tried(s, one, TrashStore.intoPicked(fs, was, away));
+        check("picked, phone full: not counted as back, told", r != null && r.back == 0 && !r.ok);
+        check("picked, phone full: no half film is left behind", names(card).equals("Camera") && names(new File(card, "Camera/Back")).isEmpty());
+        check("picked, phone full: the film and its row stay in the Trash", film.equals(text(s.fileOf(it))) && s.load().contains(it));
+
+        fs = new Picked(card);
+        fs.taken = true;
+        r = tried(s, one, TrashStore.intoPicked(fs, was, away));
+        check("picked, permission taken back: told, not a crash", r != null && r.back == 0 && !r.ok);
+        check("picked, permission taken back: the film and its row stay", film.equals(text(s.fileOf(it))) && s.load().contains(it));
+
+        for (boolean noRename : new boolean[]{false, true}) {
+            String how = noRename ? " (a folder that cannot rename)" : "";
+            delete(card);
+            new File(card, "Camera/Back").mkdirs();
+            write(new File(card, "Camera/Back/A.mp4"), "NEW ONE");
+            write(s.fileOf(it), film);
+            s.save(new ArrayList<>(Arrays.asList(older, it)));
+            away.clear();
+            fs = new Picked(card);
+            fs.noRename = noRename;
+            r = tried(s, one, TrashStore.intoPicked(fs, was, away));
+            check("picked: a new file under its name (A.mp4 for a.mp4) is left as it is, both are there" + how, r != null && r.back == 1
+                    && "NEW ONE".equals(text(new File(card, "Camera/Back/A.mp4"))) && film.equals(text(new File(card, "Camera/Back/a (1).mp4"))));
+            check("picked: the new name is told" + how, away.size() == 1 && away.get(0)[1].equals("Camera/Back/a (1).mp4"));
+            check("picked: only what was asked comes back, the older one stays" + how, s.load().equals(Arrays.asList(older)) && "OLDER".equals(text(s.fileOf(older))));
+        }
+
+        delete(card);
+        fs = new Picked(card);
+        fs.appears = rel;
+        write(s.fileOf(it), film);
+        s.save(new ArrayList<>(Arrays.asList(older, it)));
+        r = tried(s, one, TrashStore.intoPicked(fs, was, away));
+        check("picked: a file that takes the name while it is written is not written over; the film stays in the Trash", r != null && r.back == 0 && !r.ok
+                && "JUST FILMED".equals(text(new File(card, rel))) && film.equals(text(s.fileOf(it))) && s.load().contains(it));
+
+        delete(card);
+        write(s.fileOf(it), film);
+        s.save(new ArrayList<>(Arrays.asList(older, it)));
+        away.clear();
+        r = tried(s, one, TrashStore.intoPicked(new Picked(card), was, away));
+        check("picked: back in its own folder, made again, and nothing else to tell", r != null && r.back == 1 && film.equals(text(new File(card, rel))) && away.isEmpty()
+                && names(new File(card, "Camera/Back")).equals("a.mp4") && names(card).equals("Camera"));
+
+        write(s.fileOf(it), film);
+        s.save(new ArrayList<>(Arrays.asList(older, it)));
+        r = tried(s, one, TrashStore.intoPicked(new Picked(card), x -> null, away));
+        check("picked: from another folder than the one picked now: at its top, and that is told", r != null && r.back == 1 && film.equals(text(new File(card, "a.mp4")))
+                && away.size() == 1 && away.get(0)[0].contains("/") && away.get(0)[1].equals("a.mp4"));
+
+        // one that cannot come back does not take the others' rows with it
+        write(s.fileOf(it), film);
+        s.save(new ArrayList<>(Arrays.asList(older, it)));
+        r = tried(s, Arrays.asList(older, it), (x, f) -> {
+            if (x.equals(it)) throw new IllegalArgumentException("a provider's own trouble");
+            return f.delete();
+        });
+        check("of two, one fails oddly: the other is counted, and its row is gone", r != null && r.back == 1 && !r.ok && s.load().equals(Arrays.asList(it)));
+    }
+
+    /** What the restore said; null when it threw (the person then hears nothing true). */
+    static TrashStore.Restored tried(TrashStore s, List<TrashItem> items, TrashStore.Sink sink) {
+        try {
+            return s.restoreCounted(items, sink);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    static void delete(File f) {
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) delete(k);
+        f.delete();
     }
 
     static void manyAtOnce() throws IOException {

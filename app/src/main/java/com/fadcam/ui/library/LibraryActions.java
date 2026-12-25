@@ -401,11 +401,14 @@ final class LibraryActions {
         final Context app = c.getApplicationContext();
         sayMoving(c);
         JoyFolderHome.io().execute(() -> {
+            final long from = System.currentTimeMillis();
             final List<com.fadcam.model.TrashItem> before = trashNow(app);
             int moved = 0, failed = 0;
             String why = null;
             final List<LibraryItem> files = new ArrayList<>();
+            boolean late = false;
             for (LibraryItem it : its) {
+                late |= sendsLate(it);
                 if (!canTrash(it)) { failed++; continue; }
                 if (isFolderFile(it)) { files.add(it); continue; }
                 try {
@@ -430,7 +433,7 @@ final class LibraryActions {
             if (failed == 0) m = app.getResources().getQuantityString(R.plurals.library_batch_trashed, moved, moved);
             else if (moved == 0) m = why != null ? why : app.getString(R.string.library_trash_failed, "");
             else m = app.getString(R.string.library_batch_trashed_some, moved, failed, why != null ? why : "");
-            tellTrashed(app, before, m, moved > 0, done);
+            tellTrashed(app, before, from, late, m, moved > 0, done);
         });
     }
 
@@ -597,7 +600,7 @@ final class LibraryActions {
         final Context app = c.getApplicationContext();
         sayMoving(c);
         JoyFolderHome.io().execute(() -> {
-            final long t0 = android.os.SystemClock.elapsedRealtime();
+            final long t0 = android.os.SystemClock.elapsedRealtime(), from = System.currentTimeMillis();
             final List<com.fadcam.model.TrashItem> before = trashNow(app);
             final long t1 = android.os.SystemClock.elapsedRealtime();
             String msg;
@@ -614,23 +617,31 @@ final class LibraryActions {
                 msg = cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(app.getString(R.string.library_trash_failed, String.valueOf(e.getMessage())));
             }
             final String m = msg == null ? app.getString(R.string.library_trashed) : msg;
-            tellTrashed(app, before, m, changed, done);
+            tellTrashed(app, before, from, sendsLate(it), m, changed, done);
         });
     }
 
     /**
      * What the move added to the Trash, then the word to the person. In its own turn on the folder thread: a project's folder
      * copy is moved there by a job queued behind the delete (StudioMirror.onProjectDeleted), so looking at once found nothing
-     * and a project never got its Undo (12-22).
+     * and a project never got its Undo (12-22). Another move may have run by then, so only what went in while this one ran counts,
+     * and with {@code late} (a project was among them) what comes into the folder's Trash after it.
      */
-    private static void tellTrashed(@NonNull Context app, @NonNull List<com.fadcam.model.TrashItem> before, @NonNull String message,
-                                    boolean changed, @NonNull TrashDone done) {
+    private static void tellTrashed(@NonNull Context app, @NonNull List<com.fadcam.model.TrashItem> before, long from, boolean late,
+                                    @NonNull String message, boolean changed, @NonNull TrashDone done) {
+        final long to = System.currentTimeMillis();
         JoyFolderHome.io().execute(() -> {
             final long t = android.os.SystemClock.elapsedRealtime();
-            final List<com.fadcam.model.TrashItem> added = changed ? TrashUndo.added(before, trashNow(app)) : Collections.emptyList();
+            final List<com.fadcam.model.TrashItem> added = changed ? TrashUndo.added(before, trashNow(app), from, to,
+                    x -> late && com.fadcam.joyfolder.studio.JoyTrashBridge.isFolderItem(x)) : Collections.emptyList();
             FLog.i("LibraryActions", "trash timing: list after " + (android.os.SystemClock.elapsedRealtime() - t) + " ms");
             MAIN.post(() -> done.onTrashed(message, changed, added));
         });
+    }
+
+    /** Whether its copy goes to the folder's Trash only after the move itself is done. */
+    private static boolean sendsLate(@NonNull LibraryItem it) {
+        return it.kind == LibraryKind.PROJECTS || it.kind == LibraryKind.DRAWINGS;
     }
 
     /**
@@ -667,7 +678,7 @@ final class LibraryActions {
             TrashUndo.split(added, com.fadcam.joyfolder.studio.JoyTrashBridge::isFolderItem, folder, saf, own);
             int back = 0;
             final List<com.fadcam.model.TrashItem> gone = new java.util.ArrayList<>();
-            final List<String[]> elsewhere = new java.util.ArrayList<>();
+            final List<String[]> elsewhere = new java.util.ArrayList<>(), outside = new java.util.ArrayList<>();
             try {
                 if (!folder.isEmpty()) back += com.fadcam.joyfolder.studio.JoyTrashBridge.restore(app, folder, gone, elsewhere);
                 com.fadcam.utils.TrashStore.Restored s = TrashManager.restoreCounted(app, saf, TrashManager.RestoreDestination.SAF_STORAGE),
@@ -675,7 +686,10 @@ final class LibraryActions {
                 back += s.back + o.back;
                 gone.addAll(s.gone);
                 gone.addAll(o.gone);
+                outside.addAll(s.elsewhere);
+                outside.addAll(o.elsewhere);
                 if (!saf.isEmpty() || !own.isEmpty()) {
+                    VideoIndexRepository.getInstance(app).invalidateIndex();   // a picked folder is only looked through when told
                     app.sendBroadcast(new Intent(com.fadcam.Constants.ACTION_FILES_RESTORED).setPackage(app.getPackageName()));
                 }
             } catch (Exception e) {
@@ -684,7 +698,7 @@ final class LibraryActions {
             final int n = back;
             final int total = added.size() - gone.size();
             String lost = gone.isEmpty() ? "" : app.getResources().getQuantityString(R.plurals.trash_gone_undo, gone.size(), gone.size());
-            String msg = total == 0 ? lost : com.fadcam.joyfolder.studio.JoyTrashBridge.saidBack(app, n, total, elsewhere, saf.isEmpty() && own.isEmpty()) + (lost.isEmpty() ? "" : " " + lost);
+            String msg = total == 0 ? lost : com.fadcam.joyfolder.studio.JoyTrashBridge.saidBack(app, n, total, elsewhere, outside, saf.isEmpty() && own.isEmpty()) + (lost.isEmpty() ? "" : " " + lost);
             MAIN.post(() -> done.onDone(msg, n > 0));
         });
     }

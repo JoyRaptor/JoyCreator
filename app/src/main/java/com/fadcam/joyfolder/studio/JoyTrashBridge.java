@@ -129,21 +129,33 @@ public final class JoyTrashBridge {
      * With the folder out of reach it says that, and that nothing in it has gone ({@code folderOnly}: all of them were the folder's).
      */
     public static String saidBack(Context c, int back, int total, List<String[]> elsewhere, boolean folderOnly) {
+        return saidBack(c, back, total, elsewhere, new ArrayList<>(), folderOnly);
+    }
+
+    /** As above; {@code outside}: the same for recordings that are not the folder's ({@code TrashStore.Restored.elsewhere}). */
+    public static String saidBack(Context c, int back, int total, List<String[]> elsewhere, List<String[]> outside, boolean folderOnly) {
         if (back == 0 && folderOnly && JoyFolderHome.isChosen(c) && !JoyFolderHome.isReachable(c)) return c.getString(com.fadcam.R.string.library_empty_away);
         StringBuilder s = new StringBuilder(back == total
                 ? c.getResources().getQuantityString(com.fadcam.R.plurals.trash_done_restored, back, back)
                 : c.getString(com.fadcam.R.string.trash_done_restored_part, back, total));
-        int named = 0, top = 0;
+        int named = 0, top = 0, topOutside = 0;
         String name = "";
-        for (String[] e : elsewhere) {
+        List<String[]> all = new ArrayList<>(elsewhere);
+        all.addAll(outside);
+        for (int i = 0; i < all.size(); i++) {
+            String[] e = all.get(i);
             if (!com.fadcam.joyfolder.Placement.nameOf(e[0]).equals(com.fadcam.joyfolder.Placement.nameOf(e[1]))) {
                 named++;
                 name = com.fadcam.joyfolder.Placement.nameOf(e[1]);
             }
-            if (!com.fadcam.joyfolder.Placement.parentOf(e[0]).equals(com.fadcam.joyfolder.Placement.parentOf(e[1]))) top++;
+            if (!com.fadcam.joyfolder.Placement.parentOf(e[0]).equals(com.fadcam.joyfolder.Placement.parentOf(e[1]))) {
+                if (i < elsewhere.size()) top++;
+                else topOutside++;
+            }
         }
         if (named > 0) s.append(' ').append(c.getResources().getQuantityString(com.fadcam.R.plurals.trash_back_renamed, named, named, name));
         if (top > 0) s.append(' ').append(c.getResources().getQuantityString(com.fadcam.R.plurals.trash_back_top, top, top));
+        if (topOutside > 0) s.append(' ').append(c.getResources().getQuantityString(com.fadcam.R.plurals.trash_back_top_outside, topOutside, topOutside));
         return s.toString();
     }
 

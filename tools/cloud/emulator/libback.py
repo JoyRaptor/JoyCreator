@@ -119,8 +119,8 @@ def pick_folder(name, card=None):
         tap_xy(n.cx, n.cy)
         time.sleep(3)
         ok = j.tap("Change Custom Folder", wait=6) or j.tap("Select Custom Location", wait=6)
-    roots = False                   # the picker's list of places is open
-    for _ in range(18 if ok and n else 0):
+    roots = more = False            # the picker's list of places is open; its menu was asked for the phone's own storage
+    for _ in range(26 if ok and n else 0):
         if j.PKG in front():
             if picked().endswith(name):
                 break
@@ -132,6 +132,16 @@ def pick_folder(name, card=None):
         if not hit and roots:
             hit = next((x for x in (find(w, n) for w in (("Virtual", "SD card", card) if card else ("Android SDK", "AOSP", "sdk"))) if x), None)
             roots = False
+            if not hit and not more:        # it opens on Downloads, and lists the phone's own storage only when asked to (run 51796626806)
+                back()
+                time.sleep(2)
+                more = j.tap("More options", slow_ui(2), wait=2)
+                n = slow_ui(2)
+                hit = find("Show internal storage", n) or find("Show SD card", n)
+                say("INFO", "the picker's menu: " + " / ".join(x.text for x in n if x.text)[:300])
+                if not hit:
+                    back()
+                    continue
         elif not hit and not card:
             hit = find("Documents", n, True)
         if not hit:
@@ -275,9 +285,11 @@ def walk_full():
         check(free_kb("/data") > 600 * 1024, "full: the phone itself keeps its room (%d MB)" % (free_kb("/data") // 1024))
         name, top = "TESTcard", raw + "/TESTcard"
         sh("mkdir -p '%s/Camera/Back'" % top)
-        j.adb("push", big(12), top + "/" + FILM, timeout=120)
+        # by way of the phone: adb itself cannot give a file on a card an owner, and takes it away again
+        why = j.adb("push", big(12), "/data/local/tmp/film12.mp4", timeout=120)
+        why = "%s | %s" % (why, sh("cp /data/local/tmp/film12.mp4 '%s/%s'; rm /data/local/tmp/film12.mp4; sync; id -un; ls -lR '%s'" % (top, FILM, top), 120))
         was = md5(top + "/" + FILM)
-        if not check(was != "none", "full: the film is on the card") or not pick_folder(name, cid):
+        if not check(was != "none", "full: the film is on the card" + (" (%s)" % str(why)[-400:] if was == "none" else "")) or not pick_folder(name, cid):
             return
         # about 1 MB free now; the film gives 12 back as it goes, and all but 5 of those are taken at once: the way back begins, and cannot end
         sh("dd if=/dev/zero of='%s/filler1' bs=1048576 count=%d; sync" % (raw, free_kb(raw) // 1024 - 1), 300)

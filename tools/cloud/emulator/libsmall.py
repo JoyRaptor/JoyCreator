@@ -17,7 +17,23 @@ import jbout as j
 F, sh, say, check, find, tap_xy = m.F, m.sh, m.say, m.check, m.find, m.tap_xy
 VARIANT = sys.argv[1]
 SMALL, SIDE, TEXT = "tiny" in VARIANT, "side" in VARIANT, "2.0" if "tiny" in VARIANT else "1.0"
-shots = a.shot
+plain = a.shot
+
+
+def face():
+    """Sideways again if the app's fresh start put the screen upright (the emulator does; a hand does not)."""
+    if SIDE and j.size()[0] < j.size()[1]:
+        sh("settings put system user_rotation 0")
+        time.sleep(1.5)
+        j.turn(1)
+
+
+def shots(name):
+    face()
+    return plain(name)
+
+
+a.shot = shots
 
 
 def room():
@@ -47,6 +63,7 @@ def on_screen(n):
 
 def reach(what, *words):
     """The button with one of these words: on the screen, or there after scrolling as a person would. Its node, or None (a FAIL)."""
+    face()
     w, hh = j.size_now
     for i in range(9):
         ns = m.ui()
@@ -76,7 +93,7 @@ def library():
     for i in range(1, 7):
         h.photo("/tmp/small/Clips/Beach %d.jpg" % i, i)
     h.photo("/tmp/small/Clips/A very long name for a holiday film that nobody would ever type.jpg", 9)
-    sh("mkdir -p %s/Trip" % F)
+    sh("mkdir -p %s/Trip; echo x > %s/Trip/there.txt" % (F, F))
     j.adb("push", "/tmp/small/.", F + "/", timeout=120)
     m.door("")
     time.sleep(2)
@@ -156,6 +173,7 @@ def first_run():
     act = sh("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER " + j.PKG).strip().split("\n")[-1]
     sh("am start -W -n " + act)
     time.sleep(9)
+    face()
     last = None
     for step in range(1, 12):
         if "MainActivity" in j.front() or j.PKG not in j.front():

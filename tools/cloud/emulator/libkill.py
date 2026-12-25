@@ -19,7 +19,7 @@ MAIN = "am start -W -n %s/com.fadcam.MainActivity" % j.PKG
 
 def kill_when(test, press=""):
     """On the phone itself, so nothing is waited for: closes the app the moment the test holds. False when it never did."""
-    return "closed" in sh((press + " & " if press else "") + "i=0; while ! %s && [ $i -lt 4000 ]; do i=$((i+1)); done; %s && am force-stop %s && echo closed" % (test, test, j.PKG), 200)
+    return "closed" in sh((press + " & " if press else "") + "i=0; while ! %s && [ $i -lt 3000 ]; do i=$((i+1)); sleep 0.02; done; %s && am force-stop %s && echo closed" % (test, test, j.PKG), 200)
 
 
 def used_by():
@@ -89,7 +89,8 @@ def walk_rename():
     sh("input text Fox")
     time.sleep(1)
     shot("about to rename")
-    check(bool(find("=Rename".strip("="), None, True)), "rename: the name field and its button are still there after typing")
+    n = find("Rename", None, True)
+    check(bool(n) and n.b[3] < 1575, "rename: the field and its button stay above the keyboard while typing (button %s)" % (n.b if n else None,))
     ok = kill_when("[ -f %s/Clips/Fox.jpg ]" % F, "input keyevent 66")     # one shell: a press left behind in its own dies with it
     if not check(ok, "rename: the file got its new name and the app was closed that moment"):
         say("INFO", "folder: %s; says %s" % (sorted(x for x in h.files(F) if "ook" not in x), h.words()[:300]))

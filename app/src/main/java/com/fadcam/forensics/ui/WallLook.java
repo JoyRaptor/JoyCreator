@@ -45,8 +45,13 @@ final class WallLook {
         all.setLabHideThumbnailsEnabled(covered);
     }
 
-    /** Cards across on a wall this wide: as many as were asked for on a phone, more on a wide window. */
+    /** Cards across on a wall this wide. */
     int across(int widthDp) {
-        return Math.max(across, Math.round(across * widthDp / 411f));
+        return onAWall(across, widthDp);
+    }
+
+    /** What a choice of {@code n} comes to: just that on any phone held upright, more on a wide window. The menu names it so. */
+    static int onAWall(int n, int widthDp) {
+        return widthDp < 600 ? n : Math.max(n, Math.round(n * widthDp / 411f));
     }
 }

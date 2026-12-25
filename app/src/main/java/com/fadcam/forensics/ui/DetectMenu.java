@@ -136,7 +136,8 @@ public final class DetectMenu extends BottomSheetDialogFragment {
         ChipGroup across = chips(c);
         for (int i = 1; i <= WallLook.MOST_ACROSS; i++) {
             int n = i;
-            chip(across, String.format(Locale.getDefault(), "%d", n), w.across == n, () -> w.across = n);
+            int shown = WallLook.onAWall(n, getResources().getConfiguration().screenWidthDp);
+            chip(across, String.format(Locale.getDefault(), "%d", shown), w.across == n, () -> w.across = n);
         }
         look.addView(across);
         look.addView(SheetKit.sectionLabel(c, getString(R.string.detect_look_headings), 0));

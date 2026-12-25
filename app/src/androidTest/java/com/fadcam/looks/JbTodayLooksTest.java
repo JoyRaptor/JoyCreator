@@ -71,6 +71,7 @@ public class JbTodayLooksTest {
             line(canvas, r, .40f, .52f, .72f, .36f);
             Look.sleep(2500);
             look.shot("tiled-board-lines");
+            look.tree("tiled-board");
         }));
         look.step("document-board", () -> drawing((room, canvas, r) -> {
             Object boards = Look.get(room, "boardController");
@@ -150,6 +151,9 @@ public class JbTodayLooksTest {
         Look.main(() -> apply[0] = Look.first(v -> Look.says(v, "Apply", true)));
         if (apply[0] != null) look.tap(apply[0]);
         Look.sleep(2500);
+        Object doc = Look.get(boards, "doc");
+        int made = doc == null ? 0 : ((java.util.List<?>) doc.getClass().getMethod("getBoards").invoke(doc)).size();
+        if (made != 1) throw new AssertionError("placing made " + made + " boards, not 1");
     }
 
     private void columnClearOfStrip(Activity room) throws Exception {

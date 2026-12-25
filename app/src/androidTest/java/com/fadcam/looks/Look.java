@@ -76,7 +76,7 @@ final class Look {
     void step(String name, Body body) {
         // -e only <step>: one step of a class, for a phone entry with little time
         String only = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("only");
-        if (only != null && !only.equals(name)) return;
+        if (only != null && !java.util.Arrays.asList(only.split(",")).contains(name)) return;
         try {
             body.run();
             say("PASS  " + group + " " + name);

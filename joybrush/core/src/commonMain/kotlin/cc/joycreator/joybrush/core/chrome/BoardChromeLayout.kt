@@ -233,7 +233,7 @@ object BoardChromeLayout {
         val edge=over.maxOfOrNull { it.right }
         if(edge!=null && b.left+8*d>edge && b.right>edge) {
             val right=rect(b.right+10*d,b.top,34f,pillH)
-            column=if(right.right<=i.screen.right && i.covers.none { it.intersects(right) }) right.left else edge+2*d
+            column=if(right.right<=i.screen.right && i.covers.none { it.intersects(right) }) right.left else edge+3*d
         }
         add("pill",rect(column,b.top,34f,pillH),col=Colour.CHROME,a=CHROME_ALPHA*a,radius=17f)
         val cx=column+17*d

@@ -48,7 +48,7 @@ public final class ToolRouter {
         f.put("effects", "effect cards on pictures and sounds: blur, glow, vignette, VHS, shake, echo, reverb, equaliser, tones and noise; add, skip, order, strength, keys");
         f.put("organise", "layers and the rows they are on: order, duplicate, hide, lock, mute or hear only one row, delete a row, link, markers");
         f.put("sprites", "sprite sheets: grid, order, cell names and tags, baking, a character from one, pivot, background key, mouth shapes, animations, sequences, placing a sprite on the video");
-        f.put("avatar", "avatar puppet rigs");
+        f.put("avatar", "Avatar Studio, the character room: a part's settings, name and kind, stances, colour sets, looks, scenes, takes, sending to Studio; avatar puppet rigs");
         f.put("story", "the story: structure, best parts, B-roll and chapter proposals");
         f.put("project", "the whole project: its name, export, canvas shape, gap mode, true layer order, health check");
         f.put("library", "the Library's things: rename, move to a folder, Trash, pin to the Story Board, save to the gallery, tags, order, earlier copies");
@@ -82,7 +82,7 @@ public final class ToolRouter {
         w("organise", "layers?|order|in front|behind|bring .* front|send .* back|duplicate|copy of|lock|hide|"
                 + "unhide|markers?|marks?|bookmarks?|regions?|chapters?|link\\w*|unlink|follow\\w*|attach\\w*|stick to|detach|pins?|group|rows?|solo|only|tidy|empty");
         w("sprites", "sprites?|sprite sheet|sheet|cells?|frames?|walk cycle|character|expressions?|mouths?|visemes?|lip.?sync");
-        w("avatar", "avatar|puppet|rig");
+        w("avatar", "avatar|puppet|rig|characters?|stances?|pose|colou?r sets?|scenes?|breath\\w*|blink\\w*|sway\\w*|swing\\w*|wind|haze|(all )?fours|arms?|legs?|perform\\w*");
         w("story", "story|narrative|structure|best (part|bits|moments)|highlights?|b-?roll|chapters?");
         w("library", "library|rename|folders?|trash|bin|delete|throw away|pin|unpin|gallery|tags?|sort|order|(earlier|older|previous) (cop\\w*|versions?)|recordings?|exports?|drawings?|projects?");
         w("vislab", "music ?scape|vislab|vis lab|visuali[sz]er looks?|music visuali[sz]er");

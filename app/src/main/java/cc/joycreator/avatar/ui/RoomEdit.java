@@ -84,6 +84,12 @@ public final class RoomEdit {
         }
         String after = tree();
         if (after.equals(before)) return true;                      // nothing changed: no step, so Undo never needs an extra press
+        if (join && !undo.isEmpty()) {                              // one press, one step: it belongs to the step before it
+            Step first = undo.remove(undo.size() - 1);
+            before = first.before;
+            name = first.name;
+        }
+        join = false;
         undo.add(new Step(name, before, after, joybot));
         if (undo.size() > KEEP) {
             Step gone = undo.remove(0);
@@ -124,6 +130,13 @@ public final class RoomEdit {
     /** True when Undo and Redo have brought the stage back to the saved point: nothing is left to keep. */
     public boolean atSaved() {
         return savedReachable && (undo.isEmpty() ? saved == null : undo.get(undo.size() - 1) == saved);
+    }
+
+    private boolean join;
+
+    /** The next step belongs to the one on top: they are undone together, under its name. */
+    public void joinNext() {
+        join = true;
     }
 
     private boolean joybot;

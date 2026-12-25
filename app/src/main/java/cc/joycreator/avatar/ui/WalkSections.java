@@ -118,7 +118,7 @@ final class WalkSections {
             TooltipCompat.setTooltipText(row, hover);
             row.setContentDescription(label + ": " + hover);
         } else row.setContentDescription(label);
-        return row;
+        return CardHands.tick(row, label, on);
     }
 
     /** Two or three equals (a switch): the chosen one solid cyan. Each entry is {key, label, hover}. */

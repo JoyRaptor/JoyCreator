@@ -356,7 +356,7 @@ public final class MotionSections {
             box.setLayoutParams(new LinearLayout.LayoutParams(Math.round(320 * dp), ViewGroup.LayoutParams.WRAP_CONTENT));      // (the 320 dp cap holds)
         TooltipCompat.setTooltipText(box, hover);
         box.setContentDescription(label + ": " + hover);
-        return box;
+        return CardHands.slider(box, label, min, max, step, value, fmt.of(value), commit::to);
     }
 
     static View chip(Context c, String text, boolean on, String hover, float dp, View.OnClickListener tap) {

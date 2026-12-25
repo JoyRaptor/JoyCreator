@@ -200,8 +200,9 @@ public final class Scene {
 
     /** A snapshot before a drag (the finger changes the numbers as it goes); the drag is then one step. */
     public void snap(String label) {
-        past.add(new String[]{text(), label});
+        past.add(new String[]{text(), label, joybot ? "joybot" : ""});
         if (past.size() > 60) past.remove(0);
+        steps++;
         future.clear();
     }
 
@@ -209,6 +210,37 @@ public final class Scene {
     public Object topStep(boolean redo) {
         List<String[]> from = redo ? future : past;
         return from.isEmpty() ? null : from.get(from.size() - 1);
+    }
+
+    private long steps;
+
+    /** Whatever {@code change} does to the scene is one step, called {@code label}. */
+    public void asOne(String label, Runnable change) {
+        long had = steps;
+        change.run();
+        int made = (int) Math.min(steps - had, past.size());
+        if (made == 0) return;
+        String[] first = past.get(past.size() - made);
+        while (made-- > 0) past.remove(past.size() - 1);
+        past.add(new String[]{first[0], label, first[2]});
+    }
+
+    private boolean joybot;
+
+    /** Runs {@code change}: the steps it makes are Joybot's (his "undo that" may take them back without asking). */
+    public void asJoybot(Runnable change) {
+        joybot = true;
+        try {
+            change.run();
+        } finally {
+            joybot = false;
+        }
+    }
+
+    /** Whether Joybot made the step Undo (or Redo) would take now. */
+    public boolean byJoybot(boolean redo) {
+        Object top = topStep(redo);
+        return top != null && "joybot".equals(((String[]) top)[2]);
     }
 
     public String undoLabel() {
@@ -228,7 +260,7 @@ public final class Scene {
         List<String[]> from = redo ? future : past, to = redo ? past : future;
         if (from.isEmpty()) return null;
         String[] e = from.remove(from.size() - 1);
-        to.add(new String[]{text(), e[1]});
+        to.add(new String[]{text(), e[1], e[2]});
         try {
             String keep = uid();
             doc = new JSONObject(e[0]);

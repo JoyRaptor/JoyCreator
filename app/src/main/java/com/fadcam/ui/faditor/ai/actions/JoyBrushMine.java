@@ -20,6 +20,8 @@ final class JoyBrushMine {
 
     private final Drawing drawing;
     @Nullable private String after;
+    /** He made a step the drawing's history does not mark as his (guides, a trace), so an unmarked one may be his too. */
+    private boolean unmarked;
 
     JoyBrushMine(@NonNull Drawing drawing) { this.drawing = drawing; }
 
@@ -60,6 +62,20 @@ final class JoyBrushMine {
 
     /** The next Undo takes back Joybot's own newest change. */
     boolean newest() { return after != null && after.equals(now()); }
+
+    /** What he just did is a step without his mark. */
+    @NonNull
+    String unmarked(@NonNull String said) {
+        unmarked = true;
+        return said;
+    }
+
+    /** Whether the next Undo (or Redo) is about a change of his; null = can't tell. {@code marked}: the history says it is. */
+    @Nullable
+    Boolean whose(boolean redo, boolean marked) {
+        if (marked || !redo && newest()) return true;
+        return unmarked ? null : false;
+    }
 
     /** Undo would do something. */
     boolean any() {

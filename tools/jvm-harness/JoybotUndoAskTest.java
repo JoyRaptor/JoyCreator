@@ -57,6 +57,11 @@ public class JoybotUndoAskTest {
         r.steps.add("P ");
         ok(UndoAsk.press(false, "10", false, r).words.contains("can't be sure"), "a step with no name is not called theirs for certain");
 
+        s = UndoAsk.press(false, "11", false, gate -> gate.may("x", null, "3 lines on Sky") ? "3 lines on Sky" : null);
+        ok(s.asks && s.words.contains("“3 lines on Sky”") && s.words.contains("can't be sure") && !s.words.contains("yours, not mine"), "whose it is unknown: named, and not called theirs: " + s.words);
+        s = UndoAsk.press(false, "12", true, gate -> gate.may("x", null, "3 lines on Sky") ? "3 lines on Sky" : null);
+        ok(s.words.equals("Took back the last change: “3 lines on Sky”."), "and taken back as such: " + s.words);
+
         // whose the newest step of a drawing is
         final String[] d = {"5:1", "L1,|B|n1=0", "Undo available\n", "Guides: none."};   // paint, list, undo, guides
         JoyBrushMine m = new JoyBrushMine(new JoyBrushMine.Drawing() {
@@ -80,6 +85,13 @@ public class JoybotUndoAskTest {
         ok(m.newest(), "guides he sets are his");
         d[3] = "Guides: grid.";
         ok(!m.newest(), "guides the person sets after are theirs");
+
+        ok(Boolean.FALSE.equals(m.whose(false, false)) && Boolean.TRUE.equals(m.whose(false, true)), "every step of his is marked: the rest are theirs");
+        ok(Boolean.FALSE.equals(m.whose(true, false)), "for a Redo too");
+        m.setup(() -> { d[3] = "Guides: radial 8."; return m.unmarked(""); });
+        ok(Boolean.TRUE.equals(m.whose(false, false)) && m.whose(true, false) == null, "his guides are his; what a Redo brings back can't be told");
+        d[0] = "5:9";
+        ok(m.whose(false, false) == null, "after his guides, a step without a mark may be either's");
 
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

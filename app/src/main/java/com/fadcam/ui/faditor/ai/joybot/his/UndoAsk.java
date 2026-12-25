@@ -39,11 +39,11 @@ public final class UndoAsk {
     @NonNull
     public static <E extends Exception> Said press(boolean redo, @NonNull String request, boolean saidYes, @NonNull Room<E> room) throws E {
         final String[] ask = {null};
-        final boolean[] his = {false};
+        final Boolean[] his = {false};
         String what = room.press((step, mine, name) -> {
             his[0] = mine;
-            if (redo || mine || yes(step, request, saidYes)) return true;
-            ask[0] = question(name);
+            if (redo || Boolean.TRUE.equals(mine) || yes(step, request, saidYes)) return true;
+            ask[0] = question(mine, name);
             ask(step, request, ask[0]);
             return false;
         });
@@ -54,15 +54,16 @@ public final class UndoAsk {
     }
 
     @NonNull
-    static String question(@Nullable String name) {
-        // JoyBrush can't name its steps, nor always say whose they are: then he says that
+    static String question(@Nullable Boolean his, @Nullable String name) {
+        // JoyBrush can't name every step, nor always say whose it is: then he says that
         if (blank(name)) return "I can't be sure that change is mine; it may be yours. Take it back anyway?";
+        if (his == null) return "The last change here is “" + bare(name) + "”. I can't be sure it's mine; it may be yours. Take it back?";
         return "The last change here is yours, not mine: “" + bare(name) + "”. Take it back?";
     }
 
     @NonNull
-    static String done(boolean redo, boolean his, @NonNull String what) {
-        String whose = his ? "Joybot's change" : blank(what) ? "the last change" : "your change";
+    static String done(boolean redo, @Nullable Boolean his, @NonNull String what) {
+        String whose = Boolean.TRUE.equals(his) ? "Joybot's change" : his == null || blank(what) ? "the last change" : "your change";
         return (redo ? "Put back " : "Took back ") + whose + (blank(what) ? "." : ": “" + bare(what) + "”.");
     }
 

@@ -2951,15 +2951,15 @@ public class ProjectStorage {
                 stampedVersion = Math.max(stampedVersion,
                         com.fadcam.ui.faditor.transcript.TranscriptPoolCodec.MIN_SCHEMA_VERSION);
             }
-            // A Wikipedia card's record (see the constant): an older build would drop it without a word.
-            for (com.fadcam.ui.faditor.model.TextOverlayItem part : src.getTimeline().getTextOverlays()) {
-                if (part.getWikiSource() != null) stampedVersion = Math.max(stampedVersion, FaditorProject.WIKI_CARD_SCHEMA_VERSION);
-            }
             if (src.isTrueLayerOrder()) {
                 stampedVersion = Math.max(stampedVersion, FaditorProject.TRUE_LAYER_ORDER_SCHEMA_VERSION);
             }
             if (src.getTimeline().isClipsOverlapAtTransitions()) {
                 stampedVersion = Math.max(stampedVersion, FaditorProject.OVERLAP_SCHEMA_VERSION);
+            }
+            // A Wikipedia card's record (see the constant): an older build would drop it without a word.
+            for (com.fadcam.ui.faditor.model.TextOverlayItem part : src.getTimeline().getTextOverlays()) {
+                if (part.getWikiSource() != null) stampedVersion = Math.max(stampedVersion, FaditorProject.WIKI_CARD_SCHEMA_VERSION);
             }
             json.addProperty("schemaVersion", stampedVersion);
             json.addProperty("id", src.getId());

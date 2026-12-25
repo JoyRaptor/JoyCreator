@@ -136,6 +136,36 @@ final class PlayerVideo implements PlayerHands.Video {
         return new PlayerHands.Result(a.getString(R.string.player_move_asked), null);
     }
 
+    @Nullable @Override public com.fadcam.ui.library.LibraryItem inFolder() {
+        return LibraryVideoActions.canRenameOrMove(a.item) ? a.item : null;
+    }
+
+    @Override public void renameTo(@NonNull String name, @NonNull PlayerHands.Then then) {
+        final com.fadcam.ui.library.LibraryItem was = a.item;
+        if (inFolder() == null) { then.done(new PlayerHands.Result(a.getString(R.string.player_not_in_folder), null)); return; }
+        LibraryVideoActions.rename(a, was, name, (said, now) -> then.done(gone(was, said, now)));
+    }
+
+    @Override public void moveTo(@NonNull String dir, @NonNull PlayerHands.Then then) {
+        final com.fadcam.ui.library.LibraryItem was = a.item;
+        if (inFolder() == null) { then.done(new PlayerHands.Result(a.getString(R.string.player_not_in_folder), null)); return; }
+        LibraryVideoActions.move(a, was, dir, (said, now) -> then.done(gone(was, said, now)));
+    }
+
+    /** Renamed or moved: the player follows the file, and its Undo brings both back. */
+    @NonNull private PlayerHands.Result gone(@NonNull com.fadcam.ui.library.LibraryItem was, @NonNull String said,
+                                             @Nullable com.fadcam.ui.library.LibraryItem now) {
+        if (now == null) return new PlayerHands.Result(said, null);
+        if (a.item == was) a.became(now);
+        final android.content.Context app = a.getApplicationContext();
+        return new PlayerHands.Result(said, () -> LibraryVideoActions.back(app, was, now, (m, did) -> {
+            if (!a.isFinishing() && !a.isDestroyed()) {
+                a.say(m);
+                if (did && a.item == now) a.became(was);
+            }
+        }));
+    }
+
     @NonNull @Override public PlayerHands.Result showInLibrary() {
         LibraryVideoActions.showInLibrary(a, a.item);
         main.post(a::finish);
@@ -172,14 +202,39 @@ final class PlayerVideo implements PlayerHands.Video {
 
     /** LIB-m2: the exact frame at the playhead, full size, beside the video; the undo puts that file in Trash. */
     @Override public void saveFrame(@NonNull com.fadcam.ui.library.VideoKeep.Picture kind, @NonNull PlayerHands.Then then) {
-        com.fadcam.ui.library.VideoKeepRun.saveFrame(a, a.item.uri, nameWithEnding(), a.item.folderPath, positionMs(), kind,
-                (rel, said) -> then.done(kept(rel, said)));
+        final com.fadcam.ui.library.LibraryItem of = a.item;
+        final String name = nameWithEnding();
+        final long at = positionMs();
+        asSeen(then, (uri, done) -> com.fadcam.ui.library.VideoKeepRun.saveFrame(a.getApplicationContext(), uri, name, of.folderPath, at, kind,
+                (rel, said) -> { done.run(); then.done(kept(rel, said)); }));
     }
 
     /** LIB-m1: the video's sound as M4A or MP3, beside the video; the undo puts that file in Trash. */
     @Override public void saveSound(@NonNull com.fadcam.ui.library.VideoKeep.Sound kind, @NonNull PlayerHands.Then then) {
-        com.fadcam.ui.library.VideoKeepRun.saveSound(a, a.item.uri, nameWithEnding(), a.item.folderPath, kind,
-                (rel, said) -> then.done(kept(rel, said)));
+        final com.fadcam.ui.library.LibraryItem of = a.item;
+        final String name = nameWithEnding();
+        asSeen(then, (uri, done) -> com.fadcam.ui.library.VideoKeepRun.saveSound(a.getApplicationContext(), uri, name, of.folderPath, kind,
+                (rel, said) -> { done.run(); then.done(kept(rel, said)); }));
+    }
+
+    private interface From { void go(@NonNull String uri, @NonNull Runnable done); }
+
+    /** R-LI3: what is on the screen, so with the edits when they show: made whole first, and thrown away once read. */
+    private void asSeen(@NonNull PlayerHands.Then then, @NonNull From f) {
+        if (!a.showsEdits()) { f.go(a.item.uri, () -> { }); return; }
+        a.working(a.getString(R.string.ptk_your_edits), 0);
+        com.fadcam.ui.player.edit.QuickEditRunner.wholeFile(a, a.item, a.uri, new com.fadcam.ui.player.edit.QuickEditRunner.Listener() {
+            @Override public void progress(int percent) { a.working(a.getString(R.string.ptk_your_edits), percent); }
+
+            @Override public void done(@NonNull com.fadcam.ui.player.edit.QuickEditRunner.Outcome o) {
+                a.workingDone();
+                java.io.File whole = o.shareable;
+                if (whole == null) { then.done(new PlayerHands.Result(o.said, null)); return; }
+                f.go(android.net.Uri.fromFile(whole).toString(), () -> {
+                    if (!whole.delete()) FLog.w(TAG, "left behind: " + whole);
+                });
+            }
+        });
     }
 
     @NonNull private String nameWithEnding() {

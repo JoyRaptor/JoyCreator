@@ -47,14 +47,14 @@ public final class ToolRouter {
         f.put("looks", "how things look: colour grade, LUTs, blend modes, green screen, position and size of layers");
         f.put("effects", "effect cards on pictures and sounds: blur, glow, vignette, VHS, shake, echo, reverb, equaliser, tones and noise; add, skip, order, strength, keys");
         f.put("organise", "layers and the rows they are on: order, duplicate, hide, lock, mute or hear only one row, delete a row, link, markers");
-        f.put("sprites", "sprite sheets: grid, cell names and tags, pivot, background key, mouth shapes, animations, sequences, placing a sprite on the video");
+        f.put("sprites", "sprite sheets: grid, order, cell names and tags, baking, a character from one, pivot, background key, mouth shapes, animations, sequences, placing a sprite on the video");
         f.put("avatar", "avatar puppet rigs");
         f.put("story", "the story: structure, best parts, B-roll and chapter proposals");
         f.put("project", "the whole project: its name, export, canvas shape, gap mode, true layer order, health check");
         f.put("library", "the Library's things: rename, move to a folder, Trash, pin to the Story Board, save to the gallery, tags, order, earlier copies");
-        f.put("vislab", "MusicScape, the music visualiser room: its looks, their layers and knobs, music links, brand colours");
-        f.put("textlab", "TitleScreen, the film-poster words room: its looks, their sliders and pieces, words, font, background, saving a look");
-        f.put("capture", "Capture's camera recorder: start, pause, resume, stop, is it recording");
+        f.put("vislab", "MusicScape, the music visualiser room: its looks, their layers, saved parts and knobs, music links, brand colours, what plays, sending a look to Studio");
+        f.put("textlab", "TitleScreen, the film-poster words room: its looks, their sliders and pieces, words, font, background, light, saving, renaming or deleting a look, a picture or video of it, sending it to Studio");
+        f.put("capture", "Capture: record with the camera or the screen, take a photo, camera, lens, zoom, light, film quality and stamp, the voice recorder, the teleprompter");
         f.put("joybot", "your own tricks: sleep, hop, backflip, beg, roll over, shake");
         f.put("joybrush", "JoyBrush, the drawing room: the open drawing's layers (add, rename, hide, reorder), animation frames, brush and colour, tuning brushes and making new ones (each tried with a trial stroke), drawing simple shapes, symmetry and guides, paper, undo / redo, selecting and changing lines, tracing paint into lines, Send to Studio");
         f.put("pictures", "pictures themselves: cut a picture out of its plain background (a see-through PNG)");
@@ -87,7 +87,8 @@ public final class ToolRouter {
         w("library", "library|rename|folders?|trash|bin|delete|throw away|pin|unpin|gallery|tags?|sort|order|(earlier|older|previous) (cop\\w*|versions?)|recordings?|exports?|drawings?|projects?");
         w("vislab", "music ?scape|vislab|vis lab|visuali[sz]er looks?|music visuali[sz]er");
         w("textlab", "title ?screen|text ?lab|film (title|poster) (look|text|words)|poster (look|text|words)|chrome letters|neon letters|gold letters");
-        w("capture", "record(ing)?|film(ing)?|camera|webcam");
+        w("capture", "record(ing|er)?|film(ing)?|camera|webcam|photos?|selfie|snapshot|lens(es)?|zoom|torch|flashlight|light|mirror|brightness|exposure|focus|4k|1080p?|720p?|fps|stamp|"
+                + "watermark|date|time ?zone|compass|voice (note|memo|recorder)|bookmark|teleprompter|prompter|script|autocue");
         w("joybot", "tricks?|backflip|hop|beg|roll over|sleep|nap|dance|show off");
         w("joybrush", "joy ?brush|draw\\w*|paint\\w*|brush\\w*|sketch\\w*|strokes?|canvas|doodle|circle|rectangle|ellipse|"
                 + "symmetr\\w*|mandala|radial|trace|tracing");

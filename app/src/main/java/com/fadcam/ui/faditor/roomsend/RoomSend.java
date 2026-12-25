@@ -54,7 +54,7 @@ public final class RoomSend {
     }
 
     /** The work being sent: lands it in a loaded project and returns the new item's id. */
-    private interface Land {
+    public interface Land {
         @NonNull String into(@NonNull Context app, @NonNull ProjectStorage storage, @NonNull FaditorProject p) throws Exception;
     }
 
@@ -64,15 +64,7 @@ public final class RoomSend {
     /** VisLab: the look {@code lookId} as a visualiser on the chosen project's music. */
     public static void vislab(@NonNull Activity a, @NonNull View joybot, @NonNull String lookId, @NonNull String lookName,
                               @NonNull Song song) {
-        final String brand = brand(a);                       // (as it looks now; a change after this is not sent)
-        send(a, joybot, HandoffHost.MOVE_BALL, VIS_A, VIS_B, null, lookName, (app, storage, p) -> {
-            if (!RoomLanding.hasSound(p)) addSong(app, storage, p, song);
-            RoomLanding.Sound s = RoomLanding.soundAt(p.getTimeline(), 0L);
-            if (s == null) throw new IllegalStateException("no sound");
-            com.fadcam.ui.faditor.model.WaveformOverlayInstance wo = RoomLanding.addLook(p, lookId, s, null);
-            wo.setVisBrand(brand);
-            return wo.getId();
-        });
+        send(a, joybot, HandoffHost.MOVE_BALL, VIS_A, VIS_B, null, lookName, look(lookId, brand(a), song));   // (the brand as it is now)
     }
 
     /** MusicScape's brand colours when they are on, as a visualizer keeps them; else null. */
@@ -85,11 +77,8 @@ public final class RoomSend {
     /** TextLab: a title saying {@code words} in {@code look}, at the chosen project's last playhead. */
     public static void textlab(@NonNull Activity a, @NonNull View joybot, @NonNull cc.joycreator.textlab.TitleLook look,
                                @NonNull String words) {
-        String w = words.trim().isEmpty() ? look.name : words.trim();
-        send(a, joybot, HandoffHost.MOVE_BANNER, TEXT_A, TEXT_B, w, com.fadcam.joyfolder.ReadableNames.shortened(w.replace('\n', ' '), 60, 200), (app, storage, p) -> {
-            long at = LastPlayhead.get(app, p.getId());
-            return RoomLanding.addTitle(p, look, w, at, RoomLanding.titleMs(p.getTimeline(), look, w, at), titleSize(app, p, look, w)).getId();
-        });
+        String w = words(look, words);
+        send(a, joybot, HandoffHost.MOVE_BANNER, TEXT_A, TEXT_B, w, projectName(w), title(look, w));
     }
 
     /** The letter size {@code words} land at in {@code p}: small enough to be read whole. Off the main thread it can be measured. */
@@ -147,13 +136,27 @@ public final class RoomSend {
         if (host != null) host.present(d); else d.show();
     }
 
-    private static void deliver(@NonNull Activity a, @Nullable HandoffHost host, @Nullable String target, @NonNull String newName,
-                                @NonNull Land land) {
-        Context app = a.getApplicationContext();
-        String made = null;                                  // a project of this send's own: it goes again when the send fails
+    /** What was sent where, and how the project was before (null: it was made for this). */
+    public static final class Sent {
+        @NonNull public final String project, name, item;
+        @Nullable public final FaditorProject before;
+
+        Sent(@NonNull FaditorProject p, @NonNull String item, @Nullable FaditorProject before) {
+            project = p.getId();
+            name = p.getName();
+            this.item = item;
+            this.before = before;
+        }
+    }
+
+    /** Lands the work in the project {@code target} (null: a new one called {@code newName}), saved. A project made here goes again when it fails. */
+    @androidx.annotation.WorkerThread
+    @NonNull
+    public static Sent land(@NonNull Context app, @Nullable String target, @NonNull String newName, @NonNull Land land) throws Exception {
+        ProjectStorage storage = new ProjectStorage(app);
+        String made = null;
         try {
-            ProjectStorage storage = new ProjectStorage(app);
-            FaditorProject p = target == null ? null : storage.load(target);
+            FaditorProject before = target == null ? null : storage.load(target), p = target == null ? null : storage.load(target);
             if (target != null && p == null) throw new IllegalStateException("project gone");
             if (p == null) {
                 p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.newProject(app, storage.uniqueName(newName));
@@ -162,7 +165,53 @@ public final class RoomSend {
             }
             String item = land.into(app, storage, p);
             if (!storage.save(p)) throw new IllegalStateException("project not saved");
-            final String id = p.getId();
+            return new Sent(p, item, before);
+        } catch (Exception e) {
+            if (made != null) storage.delete(made);
+            throw e;
+        }
+    }
+
+    /** MusicScape's look as a visualiser on the project's sound; a project with none gets {@code song}. */
+    @NonNull
+    public static Land look(@NonNull String lookId, @Nullable String brand, @NonNull Song song) {
+        return (app, storage, p) -> {
+            if (!RoomLanding.hasSound(p)) addSong(app, storage, p, song);
+            RoomLanding.Sound s = RoomLanding.soundAt(p.getTimeline(), 0L);
+            if (s == null) throw new IllegalStateException("no sound");
+            com.fadcam.ui.faditor.model.WaveformOverlayInstance wo = RoomLanding.addLook(p, lookId, s, null);
+            wo.setVisBrand(brand);
+            return wo.getId();
+        };
+    }
+
+    /** TitleScreen's words in this look, at the project's last playhead. */
+    @NonNull
+    public static Land title(@NonNull cc.joycreator.textlab.TitleLook look, @NonNull String words) {
+        return (app, storage, p) -> {
+            long at = LastPlayhead.get(app, p.getId());
+            return RoomLanding.addTitle(p, look, words, at, RoomLanding.titleMs(p.getTimeline(), look, words, at), titleSize(app, p, look, words)).getId();
+        };
+    }
+
+    /** What a sent title says: the words typed, else the look's name. */
+    @NonNull
+    public static String words(@NonNull cc.joycreator.textlab.TitleLook look, @NonNull String typed) {
+        return typed.trim().isEmpty() ? look.name : typed.trim();
+    }
+
+    /** A new project's name for a title sent into it. */
+    @NonNull
+    public static String projectName(@NonNull String words) {
+        return com.fadcam.joyfolder.ReadableNames.shortened(words.replace('\n', ' '), 60, 200);
+    }
+
+    private static void deliver(@NonNull Activity a, @Nullable HandoffHost host, @Nullable String target, @NonNull String newName,
+                                @NonNull Land land) {
+        Context app = a.getApplicationContext();
+        try {
+            Sent sent = land(app, target, newName, land);
+            final String id = sent.project, item = sent.item;
             a.runOnUiThread(() -> {
                 free(a);
                 Intent room = new Intent(a, FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id);
@@ -171,7 +220,6 @@ public final class RoomSend {
             });
         } catch (Exception e) {
             android.util.Log.w("RoomSend", "not sent", e);
-            if (made != null) new ProjectStorage(app).delete(made);
             a.runOnUiThread(() -> {
                 free(a);
                 if (host != null) host.fail();

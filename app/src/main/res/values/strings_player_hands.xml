@@ -8,5 +8,4 @@
     <string name="player_hands_at">Now at %s.</string>
     <string name="player_hands_sound">The sound is on.</string>
     <string name="player_hands_sound_already">The player\'s sound is already on. If you hear nothing, the phone itself is turned down.</string>
-    <string name="player_hands_from_original">It comes from the original, without the edits you see on the player.</string>
 </resources>

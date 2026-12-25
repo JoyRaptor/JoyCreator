@@ -23611,6 +23611,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     long beforeDur = ctrl.getAdjustBeforeDurationMs();
                     long afterStart = a.getStartMs();
                     long afterDur = a.getDurationMs();
+                    final long keysFrom = ctrl.getAdjustBeforeKeysFromMs();
                     boolean changed = beforeStart != afterStart || beforeDur != afterDur;
                     // A move carries the sound cards' keys along; a trim leaves them on their sound (GEN-1).
                     final boolean moved = beforeDur == afterDur;
@@ -23622,7 +23623,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         undoManager.recordAction(mergedAction(desc,
                                 changed ? () -> { if (moved) a.setStartMs(afterStart); else a.trimStartMs(afterStart);
                                                   a.setDurationMs(afterDur); } : null,
-                                changed ? () -> { if (moved) a.setStartMs(beforeStart); else a.trimStartMs(beforeStart);
+                                changed ? () -> { if (moved) a.setStartMs(beforeStart); else a.restoreStartMs(beforeStart, keysFrom);
                                                   a.setDurationMs(beforeDur); } : null,
                                 trackChange));
                     }
@@ -38466,13 +38467,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         long total = Math.max(1L, project.getTimeline().getTotalDurationMs());
         final long beforeStart = layer.getStartMs();
         final long beforeDur = layer.getDurationMs();
+        final long keysFrom = layer.soundKeysFromMs();
         if (beforeStart == 0L && beforeDur == total) return;
         layer.trimStartMs(0L);
         layer.setDurationMs(total);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_span_whole_timeline),
                 () -> { layer.trimStartMs(0L); layer.setDurationMs(total);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
-                () -> { layer.trimStartMs(beforeStart); layer.setDurationMs(beforeDur);
+                () -> { layer.restoreStartMs(beforeStart, keysFrom); layer.setDurationMs(beforeDur);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         scheduleAutoSave();
@@ -38499,6 +38501,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         final long beforeStart = layer.getStartMs();
         final long beforeDur = layer.getDurationMs();
+        final long keysFrom = layer.soundKeysFromMs();
         if (cut == beforeStart) return;
         layer.trimStartMs(cut);
         layer.setDurationMs(layer.getDurationMs() > 0L ? end - cut : 0L);
@@ -38506,7 +38509,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 () -> { layer.trimStartMs(cut);
                         layer.setDurationMs(layer.getDurationMs() > 0L ? end - cut : 0L);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
-                () -> { layer.trimStartMs(beforeStart); layer.setDurationMs(beforeDur);
+                () -> { layer.restoreStartMs(beforeStart, keysFrom); layer.setDurationMs(beforeDur);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         scheduleAutoSave();

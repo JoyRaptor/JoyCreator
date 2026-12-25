@@ -34,6 +34,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
 import com.fadcam.ui.ImageViewerActivity;
+import com.fadcam.ui.library.LibraryVideoActions;
 
 import org.junit.After;
 import org.junit.Before;
@@ -205,6 +206,121 @@ public class PictureViewerTest {
         }
         sleep(1500);
         assertTrue("and it stands", shown(said("TEST hill.png")) && !open.isFinishing());
+    }
+
+    /** A file that will not open keeps its mark: a sound's is a note, a film's is still the film camera. */
+    @Test public void aSoundsDetailsHaveASoundsMark() throws Exception {
+        show(of(photo));
+        String[][] all = {{"TEST tone.m4a", "audio/mp4", "music_note", "videocam"}, {"TEST clip.mp4", "video/mp4", "videocam", "music_note"}};
+        for (String[] one : all) {
+            File f = new File(photo.getParentFile(), one[0]);
+            try (FileOutputStream o = new FileOutputStream(f)) { o.write("not a sound or a film".getBytes("UTF-8")); }
+            try {
+                main(() -> {
+                    LibraryVideoActions.showDetails(open, LibraryVideoActions.item(Uri.fromFile(f), one[0], null, one[1]));
+                    return null;
+                });
+                until(one[2], 5000, () -> shown(said(one[2])));
+                sleep(1500);
+                assertTrue("it stays: " + one[2], shown(said(one[2])));
+                assertNull(one[3], said(one[3]));
+                rig.shot("details_" + one[2]);
+                HoverRig.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+                until("closed", 5000, () -> open.hasWindowFocus());
+            } finally {
+                f.delete();
+            }
+        }
+    }
+
+    @Test public void copyAllIsReachedOnThisPhone() { copyAll("usual", null, 1f, false); }
+    @Test public void copyAllIsReachedOnASmallPhone() { copyAll("small", "720x1280", 1f, false); }
+    @Test public void copyAllIsReachedOnASmallPhoneWithTheLargestLetters() { copyAll("small_letters", "720x1280", 2f, false); }
+    @Test public void copyAllIsReachedSideways() { copyAll("sideways", null, 1f, true); }
+    @Test public void copyAllIsReachedSidewaysOnASmallPhoneWithTheLargestLetters() { copyAll("sideways_letters", "720x1280", 2f, true); }
+
+    /** Fingers only: the sheet is slid up until the button is whole, then the button is tapped and what it copied is read. */
+    private void copyAll(String how, String size, float letters, boolean sideways) {
+        String was = HoverRig.shell("settings get system font_scale").trim();
+        try {
+            if (size != null) {
+                HoverRig.shell("wm size " + size);
+                HoverRig.shell("wm density 320");       // 360 x 640 dp
+            }
+            if (letters != 1f) HoverRig.shell("settings put system font_scale " + letters);
+            if (sideways) HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_90);
+            sleep(3000);
+            rig = new HoverRig();
+            assertEquals("the screen lies as asked", sideways, rig.w > rig.h);
+            show(of(photo));
+            assertEquals("the letters", letters, open.getResources().getConfiguration().fontScale, 0.01f);
+            tap(details());
+            until("its size in dots", 8000, () -> holding("1200") != null);
+            sleep(2000);                                 // the sheet has come up and is still
+            rig.shot("copy_" + how);
+            View copy = said(rig.app.getString(R.string.details_copy));
+            assertNotNull("Copy all", copy);
+            int slides = 0;
+            while (!whole(copy) && slides < 8) {
+                HoverRig.quickDrag(rig.w / 2f, rig.h * 0.8f, rig.w / 2f, rig.h * 0.35f);
+                slides++;
+            }
+            rig.shot("copy_" + how + "_end");
+            android.util.Log.i("DetailsFit", how + ": " + rig.w + "x" + rig.h + " letters " + letters + ", whole after " + slides + " slides; cut: " + cut());
+            assertTrue("whole after " + slides + " slides", whole(copy));
+            Rect r = HoverRig.settled(copy);
+            HoverRig.tapAt(r.centerX(), r.centerY());
+            String has = main(() -> {
+                android.content.ClipData d = open.getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
+                return d == null ? "" : String.valueOf(d.getItemAt(0).getText());
+            });
+            assertTrue(has, has.contains("TEST hill.png") && has.contains("1200"));
+        } finally {
+            if (open != null) main(() -> { open.finish(); return null; });
+            if (sideways) {
+                HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_0);
+                sleep(1000);
+                HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
+            }
+            if (letters != 1f) HoverRig.shell(was.isEmpty() || was.equals("null") ? "settings delete system font_scale"
+                    : "settings put system font_scale " + was);
+            if (size != null) {
+                HoverRig.shell("wm size reset");
+                HoverRig.shell("wm density reset");
+            }
+            sleep(2500);
+        }
+    }
+
+    /** All of it on the screen, and none of it under the phone's own bar. */
+    private boolean whole(View v) {
+        return main(() -> {
+            Rect r = new Rect();
+            if (!v.isShown() || !v.getGlobalVisibleRect(r) || r.height() < v.getHeight() || r.width() < v.getWidth()) return false;
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            android.view.WindowInsets in = open.getWindow().getDecorView().getRootWindowInsets();
+            return at[1] >= 0 && at[1] + v.getHeight() <= rig.h - (in == null ? 0 : in.getSystemWindowInsetBottom());
+        });
+    }
+
+    /** Words in the sheet that do not fit their place: told in the log, not judged here. */
+    private String cut() {
+        return main(() -> {
+            StringBuilder b = new StringBuilder();
+            for (View w : HoverRig.windows()) if (w != open.getWindow().getDecorView()) cut(w, b);
+            return b.length() == 0 ? "none" : b.toString();
+        });
+    }
+
+    private static void cut(View v, StringBuilder b) {
+        if (v instanceof TextView && v.isShown() && ((TextView) v).getLayout() != null) {
+            TextView t = (TextView) v;
+            android.text.Layout l = t.getLayout();
+            boolean dots = l.getLineCount() > 0 && l.getEllipsisCount(l.getLineCount() - 1) > 0;
+            if (dots || l.getHeight() > t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom() + 1) b.append('[').append(t.getText()).append(']');
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) cut(((ViewGroup) v).getChildAt(i), b);
     }
 
     private int box() { return Math.round(132 * rig.app.getResources().getDisplayMetrics().density) + 1; }

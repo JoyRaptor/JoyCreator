@@ -66,7 +66,7 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
         super.onViewCreated(v, saved);
         ((TextView) v.findViewById(R.id.picker_title)).setText(R.string.debug_log_tools_title);
         TextView about = v.findViewById(R.id.picker_helper);
-        about.setText(R.string.debug_log_tools_helper);
+        about.setText(getString(R.string.debug_log_tools_helper) + "\n\n" + getString(R.string.debug_log_older));
         about.setVisibility(View.VISIBLE);
         View close = v.findViewById(R.id.picker_close_btn);
         TooltipCompat.setTooltipText(close, getString(R.string.close));
@@ -98,7 +98,9 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
         Context app = requireContext().getApplicationContext();
         aside(() -> {
             List<CharSequence> rows = LogView.read(LogRows.split(Log.readLogAsHtml(app), ROWS));
+            boolean left = Log.oldLogLeft(app);
             return () -> {
+                if (left) ((TextView) requireView().findViewById(R.id.picker_helper)).append("\n\n" + getString(R.string.debug_log_not_clean));
                 log.show(rows);
                 for (View r : needLog) enable(r, !rows.isEmpty());
             };

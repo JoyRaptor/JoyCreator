@@ -119,6 +119,35 @@ public class LogBookTest {
         assertEquals("and so is the file itself", now, LogFile.read(app, LogFile.find(app)));
     }
 
+    /** After an update the app is opened once, with the log off, and nobody looks at its page. */
+    @Test public void theFirstStartCleansAnOldLog() throws Exception {
+        Uri old = LogFile.make(app);
+        String dirty = "<font color=\"34495e\">2026-01-02 03:04:05 INFO: [RecordingService]Using location for SAF recording: 52.370216, 4.895168</font><br>"
+                + "<font color=\"34495e\">2026-01-02 03:04:06 INFO: [DocEdit]could not read /storage/emulated/0/Rosa/our trip.mp4</font><br>"
+                + "<font color=\"f1c40f\">2026-01-02 03:04:07 WARNING: [FragmentNav]" + LINE + "11</font><br>";
+        LogFile.write(app, old, dirty, false);
+        LogBook.app = new ContextWrapper(app) {               // as long as it cannot be cleaned ...
+            @Override public Context getApplicationContext() { return this; }
+
+            @Override public File getNoBackupFilesDir() { return new File(app.getNoBackupFilesDir(), "none/there"); }
+        };
+        assertNull("... Share does not offer it", Log.getSharableLogUri(app));
+        assertTrue("and the page is told", Log.oldLogLeft(app));
+        assertEquals("and it is as it was", dirty, LogFile.read(app, old));
+
+        setting(false);
+        restart(app);
+        long until = SystemClock.elapsedRealtime() + 20_000;
+        while (!LogFile.read(app, old).endsWith(LINE + "11</font><br>\n") && SystemClock.elapsedRealtime() < until) SystemClock.sleep(100);
+        String now = LogFile.read(app, old);
+        assertTrue(now, now.startsWith(LogLine.CLEAN) && now.contains("2026-01-02 03:04:05") && now.contains(LINE + 11));
+        for (String s : new String[]{"52.37", "4.89", "Rosa", "trip", "storage"}) assertFalse(s + " in " + now, now.contains(s));
+        assertFalse("nothing is left to tell", Log.oldLogLeft(app));
+        assertEquals("the same file, and now it can be shared", now, LogFile.read(app, Log.getSharableLogUri(app)));
+        String[] left = app.getNoBackupFilesDir().list((dir, name) -> name.startsWith("log-clean-"));
+        assertTrue("no second copy inside the app", left == null || left.length == 0);
+    }
+
     /** Someone clears Downloads while the log is on. */
     @Test public void aFileTakenAwayIsMadeAgain() throws Exception {
         LogBook.on(true);

@@ -20,6 +20,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Where the debug log lies: {@code Download/Joy Creator/JoyCreator_debug.html}, or in the app's own folder where Android is older
@@ -27,25 +29,36 @@ import java.nio.charset.StandardCharsets;
  */
 final class LogFile {
 
-    static final String NAME = "JoyCreator_debug.html";
+    static final String LOG = "JoyCreator_debug", NAME = LOG + ".html";
+    /** What the log was called before 13 November 2026. */
+    static final String FIRST = "FADCAM_debug";
 
     private LogFile() { }
 
-    /** The log that is there, or null. Makes nothing. */
+    /** The newest log of this app that is there, or null. Makes nothing. */
     static Uri find(Context c) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            Uri all = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
-            // after a new install the old file is not ours to see, and Android calls the next one "JoyCreator_debug (1).html"
-            try (Cursor found = c.getContentResolver().query(all, new String[]{MediaStore.MediaColumns._ID},
-                    MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ? AND " + MediaStore.MediaColumns.OWNER_PACKAGE_NAME + "=?",
-                    new String[]{"JoyCreator_debug%.html", c.getPackageName()}, MediaStore.MediaColumns._ID + " DESC")) {
-                if (found != null && found.moveToFirst()) return ContentUris.withAppendedId(all, found.getLong(0));
-            } catch (RuntimeException e) { /* the app's own folder, then */ }
-        }
-        File own = own(c);
-        return own != null && own.isFile() ? Uri.fromFile(own) : null;
+        List<Uri> all = own(c, LOG);
+        return all.isEmpty() ? null : all.get(0);
     }
 
+    /**
+     * This app's files whose name begins so, the newest first. Another app's file is not among them, nor one this app made before it
+     * was installed anew: Android then calls the next one "JoyCreator_debug (1).html".
+     */
+    static List<Uri> own(Context c, String name) {
+        List<Uri> out = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            Uri all = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+            try (Cursor found = c.getContentResolver().query(all, new String[]{MediaStore.MediaColumns._ID},
+                    MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ? AND " + MediaStore.MediaColumns.OWNER_PACKAGE_NAME + "=?",
+                    new String[]{name + "%.html", c.getPackageName()}, MediaStore.MediaColumns._ID + " DESC")) {
+                for (boolean more = found != null && found.moveToFirst(); more; more = found.moveToNext()) out.add(ContentUris.withAppendedId(all, found.getLong(0)));
+            } catch (RuntimeException e) { /* the app's own folder, then */ }
+        }
+        File inside = inside(c, name + ".html");
+        if (inside != null && inside.isFile()) out.add(Uri.fromFile(inside));
+        return out;
+    }
     static Uri make(Context c) throws IOException {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
@@ -57,26 +70,46 @@ final class LogFile {
                 if (made != null) return made;
             } catch (RuntimeException e) { /* some phones refuse */ }
         }
-        File own = own(c);
+        File own = inside(c, NAME);
         if (own == null) throw new IOException("no place for the log");
         File dir = own.getParentFile();
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("no folder for the log");
         return Uri.fromFile(own);
     }
 
-    private static File own(Context c) {
+    private static File inside(Context c, String name) {
         File ext = c.getExternalFilesDir(null);
-        return ext == null ? null : new File(new File(ext, "Download"), NAME);
+        return ext == null ? null : new File(new File(ext, "Download"), name);
     }
 
-    static String read(Context c, Uri log) throws IOException {
+    static String read(Context c, Uri log) throws IOException { return end(c, log, Integer.MAX_VALUE); }
+
+    /** The end of a file: at least its last {@code most} bytes if it has them, never more than twice as many. */
+    static String end(Context c, Uri log, int most) throws IOException {
         try (InputStream in = isFile(log) ? new FileInputStream(log.getPath()) : c.getContentResolver().openInputStream(log)) {
             if (in == null) throw new IOException("the log does not open");
-            ByteArrayOutputStream all = new ByteArrayOutputStream();
+            ByteArrayOutputStream before = new ByteArrayOutputStream(0), now = new ByteArrayOutputStream();
             byte[] some = new byte[16384];
-            for (int n; (n = in.read(some)) > 0; ) all.write(some, 0, n);
-            return new String(all.toByteArray(), StandardCharsets.UTF_8);
+            for (int n; (n = in.read(some)) > 0; ) {
+                if (now.size() > most - n) {
+                    before = now;
+                    now = new ByteArrayOutputStream();
+                }
+                now.write(some, 0, n);
+            }
+            now.writeTo(before);
+            return new String(before.toByteArray(), StandardCharsets.UTF_8);
         }
+    }
+
+    /** A file inside the app that is there whole or not at all. */
+    static void keep(File f, String words) throws IOException {
+        File half = new File(f.getPath() + ".half");
+        try (FileOutputStream out = new FileOutputStream(half)) {
+            out.write(words.getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
+        }
+        if (!half.renameTo(f)) throw new IOException("no room inside the app");
     }
 
     /** At the end of what is there, or ("wt": "w" alone leaves the old tail standing on Android 10 and later) in its place. */

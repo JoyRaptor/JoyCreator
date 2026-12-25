@@ -9245,6 +9245,7 @@ P	a built-in type is called 
 P	a piece of the wrong size
 P	a step has no "args" object
 P	a step is not an object
+P	an old log that cannot be cleaned lies in its place
 P	answer too long
 P	atMs says when an animation starts, so it goes with animation.
 P	bad GIF size
@@ -9323,6 +9324,7 @@ P	it has no id
 P	it holds too many files
 P	it is larger than 300 MB
 P	it is not a zip file
+P	it is not all there
 P	its list of contents could not be read
 P	key program link failed: 
 P	key shader compile failed: 
@@ -9376,6 +9378,7 @@ P	no place for the log
 P	no preview for 
 P	no room for the edit
 P	no room for the edit cache
+P	no room inside the app
 P	no room to receive
 P	no room to share
 P	no sound in 
@@ -9462,6 +9465,7 @@ P	the film ends at 
 P	the folder is out of reach
 P	the head has no place
 P	the log does not open
+P	the mark is not kept
 P	the new project couldn't be saved (is the phone full?), so nothing was made.
 P	the new project's first card couldn't be made (), so it isn't ready.
 P	the new version of the pack could not be put in place
@@ -9488,6 +9492,7 @@ P	unknown colour setting 
 P	unresolvable sheet uri 
 P	unsupported video rotation: 
 P	video track has no MIME type
+P	without the list every word would be lost
 P	write failed:  (Broken pipe)
 P	write failed:  (No space left on device)
 P	wrote  of  samples
@@ -11589,6 +11594,7 @@ P	Failed to set location metadata (may not be supported)
 P	Failed to write sample data
 P	Failed to write sample data
 P	FragmentedMp4MuxerWrapper(fd): fd.valid()=
+P	Location metadata set
 P	Location metadata set: , 
 P	Muxer already released
 P	Muxer already started
@@ -14063,7 +14069,8 @@ P	Location intent extras:
 P	METADATA_CHECK: Checking for location metadata in 
 P	METADATA_CHECK: Error checking metadata
 P	METADATA_CHECK: Error checking metadata
-P	METADATA_CHECK: Found location data in video: 
+P	METADATA_CHECK: Found location data in video
+P	METADATA_CHECK: Found location data in video: 
 P	METADATA_CHECK: No location metadata found in processed video!
 P	METADATA_CHECK: Other metadata - Duration: , Resolution: x
 P	METADATA_CHECK: Other metadata - Duration: , Resolution: x
@@ -14235,7 +14242,9 @@ P	Using experimental fps mode
 P	Using experimental fps mode for Samsung
 P	Using first available back camera as final fallback: 
 P	Using internal storage for segment rollover
+P	Using location for SAF recording
 P	Using location for SAF recording: , 
+P	Using location for internal recording
 P	Using location for internal recording: , 
 P	Using valid preview surface from UI
 P	Waiting for black frame renderer cleanup before reconnecting camera

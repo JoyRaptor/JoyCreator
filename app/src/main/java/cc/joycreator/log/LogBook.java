@@ -3,6 +3,7 @@ package cc.joycreator.log;
 import android.app.ActivityManager;
 import android.app.Application;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Process;
@@ -12,11 +13,16 @@ import com.fadcam.BuildConfig;
 import com.fadcam.SharedPreferencesManager;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -30,9 +36,9 @@ import java.util.concurrent.TimeUnit;
  */
 public final class LogBook {
 
-    static final int MOST_LINES = 5000, MOST_LETTERS = 2_000_000;
-    private static final int SPARE = 1000, WAITING = 5000, UNSURE = 400, SOON_MS = 250;
-    private static final String TAG = "LogBook";
+    static final int MOST_LINES = 5000, MOST_LETTERS = 2_000_000, MOST_BYTES = 4_000_000;
+    private static final int SPARE = 1000, WAITING = 5000, UNSURE = 400, SOON_MS = 250, STARTS = 3;
+    private static final String TAG = "LogBook", COPY = "log-clean-";
 
     private enum Now { OFF, UNSURE, ON }
 
@@ -62,7 +68,8 @@ public final class LogBook {
     // the worker's own
     private static Uri place;
     private static int lines, letters;
-    private static boolean opened, listRead;
+    private static boolean opened, listRead, haveList;
+    private static final Set<String> tried = new HashSet<>();         // since the app started
 
     private LogBook() { }
 
@@ -89,10 +96,12 @@ public final class LogBook {
             app = a;
             now = Now.UNSURE;                 // what is said until then is held, and kept or let go
             run(0, () -> {
-                boolean on = mainProcess(a) && SharedPreferencesManager.getInstance(a).isDebugLoggingEnabled();
+                boolean main = mainProcess(a), on = main && SharedPreferencesManager.getInstance(a).isDebugLoggingEnabled();
                 synchronized (waiting) {
                     if (now == Now.UNSURE) turn(on);
                 }
+                tried.clear();
+                if (main) cleanOld(false);            // what is said meanwhile waits in the queue
             });
         } catch (Throwable t) {
             now = Now.OFF;
@@ -222,24 +231,112 @@ public final class LogBook {
         letters = kept.length();
     }
 
-    /** Finds the log, or makes it. One an older version of the app wrote has private things in it: it is cleaned first. */
+    /** Finds the log, or makes it. Only a file known to be clean is ever added to, shown or shared. */
     private static void open(boolean make) throws Exception {
         if (opened) return;
-        place = LogFile.find(app);
-        String had = place == null ? "" : LogFile.read(app, place);
+        cleanOld(!make);
+        place = null;
+        String had = "";
+        for (Uri u : LogFile.own(app, LogFile.LOG)) {
+            if (!done().contains(u.toString())) continue;
+            try {
+                had = LogFile.end(app, u, MOST_BYTES);
+                if (!had.startsWith(LogLine.CLEAN) || OldLog.in(had)) {       // an older version was put back for a while, and wrote in it
+                    done(u, false);
+                    clean(u);
+                    had = LogFile.read(app, u);
+                }
+                place = u;
+                break;
+            } catch (Exception e) {
+                done(u, false);
+            }
+        }
         if (place == null) {
             if (!make) return;
-            place = LogFile.make(app);
-        }
-        if (!had.startsWith(LogLine.CLEAN)) {
-            readList();
-            LogFile.write(app, place, LogLine.CLEAN + "\n" + OldLog.cleaned(had), false);
-            had = LogFile.read(app, place);
+            Uri made = LogFile.make(app);
+            for (Uri u : LogFile.own(app, LogFile.LOG)) {
+                if (LogFile.isFile(made) && u.toString().equals(made.toString())) throw new IOException("an old log that cannot be cleaned lies in its place");
+            }
+            had = LogLine.CLEAN + "\n";
+            try {
+                LogFile.write(app, made, had, false);
+                done(made, true);
+            } catch (Exception e) {
+                LogFile.delete(app, made);           // the empty one just made
+                throw e;
+            }
+            place = made;
         }
         lines = LogLine.count(had);
         letters = had.length();
         opened = true;
         if (lines > MOST_LINES + SPARE || letters > MOST_LETTERS) shorten(had);
+    }
+
+    // ---- logs older versions wrote, with places and names in them
+
+    /**
+     * Each of this app's own old logs, once. One that cannot be cleaned (a full phone) stays as it is and is not shown or shared. It has
+     * its turn at the next starts, {@link #STARTS} in all, and after that only when the person opens the log's page.
+     */
+    private static void cleanOld(boolean asked) {
+        for (Uri u : old()) {
+            if (!asked && !tried.add(u.toString())) continue;
+            SharedPreferences kept = kept();
+            String times = "tried " + u;
+            int n = kept.getInt(times, 0);
+            if (!asked && n >= STARTS) continue;
+            try {
+                if (!asked) kept.edit().putInt(times, n + 1).commit();        // before it: a try that ends the app counts too
+                clean(u);
+                kept.edit().remove(times).commit();
+            } catch (Throwable t) {
+                Log.w(TAG, "an old log is not clean yet", t);
+            }
+        }
+        if (!old().isEmpty()) return;
+        File[] left = app.getNoBackupFilesDir().listFiles((dir, name) -> name.startsWith(COPY));       // of a log deleted by hand
+        if (left != null) for (File f : left) f.delete();
+    }
+
+    private static List<Uri> old() {
+        List<Uri> out = LogFile.own(app, LogFile.LOG);
+        out.addAll(LogFile.own(app, LogFile.FIRST));
+        Set<String> done = done();
+        out.removeIf(u -> done.contains(u.toString()));
+        return out;
+    }
+
+    /**
+     * First the whole clean text is put down inside the app, then it takes the place of the old one, and only when it stands there to the
+     * last letter is the file marked as clean. Whenever this is cut short, the next time begins from what is whole.
+     */
+    private static void clean(Uri u) throws Exception {
+        File copy = new File(app.getNoBackupFilesDir(), COPY + Integer.toHexString(u.toString().hashCode()) + ".html");
+        if (!copy.isFile()) {
+            readList();
+            if (!haveList) throw new IOException("without the list every word would be lost");
+            String own = OldLog.cleaned(LogFile.end(app, u, MOST_BYTES), MOST_LINES);
+            LogFile.keep(copy, LogLine.CLEAN + "\n" + LogLine.last(own, MOST_LINES, MOST_LETTERS * 3 / 4));
+        }
+        String whole = LogFile.read(app, Uri.fromFile(copy));
+        LogFile.write(app, u, whole, false);
+        if (!whole.equals(LogFile.read(app, u))) throw new IOException("it is not all there");
+        done(u, true);
+        copy.delete();
+    }
+
+    /** The files known to be clean from the first letter to the last. */
+    private static Set<String> done() { return kept().getStringSet("clean", Collections.emptySet()); }
+
+    private static SharedPreferences kept() { return app.getSharedPreferences("debug_log", Context.MODE_PRIVATE); }
+
+    private static void done(Uri u, boolean clean) throws IOException {
+        Set<String> all = new HashSet<>(done());
+        if (clean ? all.add(u.toString()) : all.remove(u.toString())) {
+            if (!kept().edit().putStringSet("clean", all).commit()) throw new IOException("the mark is not kept");
+        }
     }
 
     private static void readList() {
@@ -248,6 +345,7 @@ public final class LogBook {
         List<String> all = new ArrayList<>(16384);
         try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("log/lines.txt"), StandardCharsets.UTF_8))) {
             for (String w; (w = in.readLine()) != null; ) all.add(w);
+            haveList = true;
         } catch (Exception e) {
             Log.w(TAG, "no list of the lines the app can write: the log shows no words", e);
         }
@@ -272,6 +370,9 @@ public final class LogBook {
         });
     }
 
+    /** Whether a log of an older version is there that could not be cleaned, and so is not shared. */
+    public static boolean oldLeft(Context c) { return ask(c, false, () -> !old().isEmpty()); }
+
     public static boolean delete(Context c) {
         return ask(c, false, () -> {
             synchronized (waiting) {
@@ -279,6 +380,7 @@ public final class LogBook {
             }
             open(false);
             boolean gone = place != null && LogFile.delete(app, place);
+            if (gone) done(place, false);
             place = null;
             opened = false;
             return gone;

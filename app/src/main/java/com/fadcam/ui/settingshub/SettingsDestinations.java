@@ -4,12 +4,16 @@ package com.fadcam.ui.settingshub;
 import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.net.Uri;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentManager;
 
 import com.fadcam.FLog;
 import com.fadcam.MainActivity;
@@ -74,7 +78,7 @@ final class SettingsDestinations {
             case AUDIO:              over(a, new com.fadcam.ui.livepage.SoundPageFragment()); break;
             case SCREEN_RECORDING:   over(a, new com.fadcam.ui.livepage.ScreenPageFragment()); break;
             case WATERMARK:          over(a, new com.fadcam.ui.capture.StampPageFragment()); break;
-            case LOCATION_EMBED:     over(a, new com.fadcam.ui.LocationPrivacySettingsFragment()); break;
+            case LOCATION_EMBED:     overAt(a, new com.fadcam.ui.capture.CameraPageFragment(), R.id.camera_page_place); break;
             // ── appearance, notifications, security ──
             case APPEARANCE:         over(a, new com.fadcam.ui.livepage.LookPageFragment()); break;
             case NOTIFICATIONS:      over(a, new com.fadcam.ui.livepage.NoticePageFragment()); break;
@@ -105,6 +109,25 @@ final class SettingsDestinations {
     /** A settings screen over this one, tagged as the classic tab tags it; Back returns here. */
     private static void over(@NonNull FragmentActivity a, @NonNull Fragment screen) {
         OverlayNavUtil.show(a, screen, screen.getClass().getSimpleName());
+    }
+
+    /** The same, brought to one of its rows, which lights up for a moment. */
+    private static void overAt(@NonNull FragmentActivity a, @NonNull Fragment screen, int row) {
+        FragmentManager all = a.getSupportFragmentManager();
+        all.registerFragmentLifecycleCallbacks(new FragmentManager.FragmentLifecycleCallbacks() {
+            @Override public void onFragmentStarted(@NonNull FragmentManager fm, @NonNull Fragment f) {
+                if (f != screen) return;
+                fm.unregisterFragmentLifecycleCallbacks(this);
+                View v = f.requireView().findViewById(row);
+                if (v == null) return;
+                OneShotPreDrawListener.add(v, () -> v.post(() -> {
+                    v.requestRectangleOnScreen(new Rect(0, 0, v.getWidth(), v.getHeight()));
+                    v.setPressed(true);
+                    v.postDelayed(() -> v.setPressed(false), 700);
+                }));
+            }
+        }, false);
+        over(a, screen);
     }
 
     /** Close the hub and show one of the main screen's tabs (Remote, or the classic Settings tab). */

@@ -283,6 +283,7 @@ dependencies {
     testImplementation("org.json:json:20240303")
     
     // Android Instrumented Testing (runs on device/emulator)
+    androidTestImplementation("org.opencv:opencv:4.13.0")
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
 }

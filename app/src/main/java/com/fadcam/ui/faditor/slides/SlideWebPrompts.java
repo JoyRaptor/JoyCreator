@@ -194,25 +194,53 @@ public final class SlideWebPrompts implements SlideWeb.Asker {
         final Set<String> notAllowed = new LinkedHashSet<>();
         for (String url : from) if (!SlideWeb.allowed(activity, folder.getName(), SlideWeb.place(url))) notAllowed.add(SlideWeb.place(url));
         final boolean ask = !notAllowed.isEmpty();
-        final boolean[] chose = new boolean[1];
-        StudioDialog.builder(activity).kind(DialogKind.WARN_MISSING)
-                .setTitle(R.string.slide_web_missing_title)
-                .setMessage(activity.getString(ask ? R.string.slide_web_missing_not_allowed : R.string.slide_web_missing_no_answer,
-                        ask ? TextUtils.join(", ", notAllowed) : list(from)))
-                .setPositiveButton(ask ? R.string.slide_web_allow : R.string.slide_web_try_again, (d, w) -> {
-                    chose[0] = true;
+        missing(activity.getString(ask ? R.string.slide_web_missing_not_allowed : R.string.slide_web_missing_no_answer,
+                        ask ? TextUtils.join(", ", notAllowed) : list(from)),
+                ask ? R.string.slide_web_allow : R.string.slide_web_try_again, () -> {
                     if (ask) {
                         SlideWeb.allow(activity, folder.getName(), notAllowed);
                         GeneratedSlideView.reloadAll();
                     }
                     again.run();
-                })
-                .setNegativeButton(R.string.slide_web_export_anyway, (d, w) -> {
-                    chose[0] = true;
-                    goOn.run();
-                })
-                .setOnDismissListener(d -> handler.post(() -> { if (!chose[0]) stop.run(); }))
-                .show();
+                }, R.string.slide_web_export_anyway, goOn, stop);
         return true;
+    }
+
+    /**
+     * Cards that could not be drawn for the film, all in one question. True when it asks, and exactly one of {@code again},
+     * {@code goOn} (the film without them) or {@code stop} runs later; {@code stop} brings the person back to the card.
+     */
+    public boolean notDrawn(@NonNull FilmCards left, boolean soundOnly, @NonNull Runnable again, @NonNull Runnable goOn, @NonNull Runnable stop) {
+        FilmCards.Ask ask = left.ask(soundOnly);
+        if (gone() || ask == FilmCards.Ask.NOTHING) return false;
+        boolean without = ask == FilmCards.Ask.TRY_AGAIN_OR_WITHOUT;
+        StringBuilder b = new StringBuilder();
+        for (FilmCards.Card c : left.all) {
+            String at = com.fadcam.ui.faditor.ai.joybot.JoybotFiles.clock(c.atMs);
+            b.append(b.length() == 0 ? "" : "\n").append(c.name == null ? activity.getString(R.string.slide_film_card, at)
+                    : activity.getString(R.string.slide_film_card_named, c.name, at));
+        }
+        missing(activity.getString(without ? R.string.slide_film_without : R.string.slide_film_not_without, b),
+                R.string.slide_web_try_again, again, without ? R.string.slide_web_export_anyway : R.string.studio_ui_cancel,
+                without ? goOn : stop, stop);
+        return true;
+    }
+
+    /** "Something is missing", with two ways on. Exactly one of the three runs: closing it is {@code closed}. */
+    private void missing(@NonNull String message, int yes, @NonNull Runnable onYes, int no, @NonNull Runnable onNo, @NonNull Runnable closed) {
+        final boolean[] chose = new boolean[1];
+        StudioDialog.builder(activity).kind(DialogKind.WARN_MISSING)
+                .setTitle(R.string.slide_web_missing_title)
+                .setMessage(message)
+                .setPositiveButton(yes, (d, w) -> {
+                    chose[0] = true;
+                    onYes.run();
+                })
+                .setNegativeButton(no, (d, w) -> {
+                    chose[0] = true;
+                    onNo.run();
+                })
+                .setOnDismissListener(d -> handler.post(() -> { if (!chose[0]) closed.run(); }))
+                .show();
     }
 }

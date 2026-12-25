@@ -34,6 +34,66 @@ public class RoomEditTest {
         return e.doc().find(id).hidden;
     }
 
+    static long used() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            System.gc();
+            Thread.sleep(50);
+        }
+        return (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) >> 20;
+    }
+
+    static String voice(char c, int n) {
+        char[] w = new char[n];
+        java.util.Arrays.fill(w, c);
+        return new String(w);
+    }
+
+    static String heard(RoomEdit e) {
+        org.json.JSONObject t = e.doc().json.optJSONObject("take");
+        return t == null ? "none" : t.optJSONObject("voice").optString("wav").substring(0, 1) + t.optJSONObject("voice").optString("wav").length();
+    }
+
+    /** A take that talks carries its voice in the file, megabytes of it: the steps after it share one copy, and Undo still brings each voice back. */
+    static void talking(String text) throws Exception {
+        final int n = 3_000_000;                                    // (about 45 seconds; two minutes are 7.7 million)
+        CharacterDoc d = CharacterDoc.parse(text);
+        RoomEdit e = new RoomEdit(d, doc -> { });
+        e.reset(d);
+        final String[] id = {firstArt(e.doc())};
+        final String own = heard(e);                                // (the sample has a short take of its own)
+        e.apply("Record", doc -> doc.json.put("take", new org.json.JSONObject().put("n", 5).put("voice", new org.json.JSONObject().put("wav", voice('A', n)))));
+        long before = used();
+        for (int i = 0; i < 12; i++) {
+            final int k = i;
+            e.apply("Move " + i, doc -> doc.find(id[0]).json.put("x", 1000 + k));
+        }
+        long more = used() - before;
+        ok(more < 20, "twelve small steps on a character that talks keep no copies of its voice: " + more + " MB more");
+        e.apply("Record again", doc -> doc.json.put("take", new org.json.JSONObject().put("n", 6).put("voice", new org.json.JSONObject().put("wav", voice('B', n)))));
+        e.apply("Clear the take", doc -> doc.json.remove("take"));
+        ok("none".equals(heard(e)), "cleared: no voice");
+        e.undo();
+        ok(("B" + n).equals(heard(e)), "Undo brings the second voice back whole: " + heard(e));
+        e.undo();
+        ok(("A" + n).equals(heard(e)), "and once more the first: " + heard(e));
+        for (int i = 0; i < 12; i++) e.undo();
+        ok(("A" + n).equals(heard(e)) && e.doc().find(id[0]).json.optInt("x") < 1000, "the small steps go back, the voice stays");
+        e.undo();
+        ok(own.equals(heard(e)) && e.undoName() == null, "back to before the recording: " + heard(e) + ", Undo " + e.undoName());
+        for (int i = 0; i < 14; i++) e.redo();
+        ok(("B" + n).equals(heard(e)) && "Record again".equals(e.undoName()), "Redo to the second voice: " + heard(e));
+        // recorded over and over: the oldest steps go before the phone runs out of memory, the newest always stay
+        long start = used();
+        for (int i = 0; i < 30; i++) {
+            final char c = (char) ('a' + i % 26);
+            e.apply("Record " + i, doc -> doc.json.put("take", new org.json.JSONObject().put("n", 5).put("voice", new org.json.JSONObject().put("wav", voice(c, n)))));
+        }
+        long all = used() - start;
+        ok(all < 70, "thirty recordings one over another stay bounded: " + all + " MB");
+        e.undo();
+        ok(("c" + n).equals(heard(e)), "and Undo still goes back one recording: " + heard(e));
+    }
+
     public static void main(String[] a) throws Exception {
         String text = new String(Files.readAllBytes(new File("tasks/avatar/format-tests/v2-crest-hidden.character.json").toPath()), StandardCharsets.UTF_8);
         CharacterDoc d = CharacterDoc.parse(text);
@@ -166,6 +226,7 @@ public class RoomEditTest {
             e6.undo();
             ok(e6.byJoybot(false) && !e6.byJoybot(true) && e6.top(true) == mine, "whose: undone and to be redone, each keeps its maker");
         }
+        talking(text);
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

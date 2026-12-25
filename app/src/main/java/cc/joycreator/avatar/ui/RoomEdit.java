@@ -33,17 +33,39 @@ public final class RoomEdit {
     }
 
     private static final class Step {
-        final String name, before, after;
+        final String name;
+        final Kept before, after;
         /** Joybot made it: his "undo that" may take it back without asking. */
         final boolean joybot;
 
-        Step(String name, String before, String after, boolean joybot) {
+        Step(String name, Kept before, Kept after, boolean joybot) {
             this.joybot = joybot;
             this.name = name;
             this.before = before;
             this.after = after;
         }
     }
+
+    /**
+     * The character at one moment: the tree, and beside it the take. A take that talks holds its voice in the file, up to 8 MB of
+     * text; steps that leave the take alone share one copy of it (each held two: a two-minute take and some forty steps filled the
+     * phone's memory).
+     */
+    private static final class Kept {
+        final String tree, take;                                    // take: null when there is none
+
+        Kept(String tree, String take) {
+            this.tree = tree;
+            this.take = take;
+        }
+
+        boolean same(Kept o) {
+            return take == null ? o.take == null && tree.equals(o.tree) : tree.equals(o.tree) && take.equals(o.take);
+        }
+    }
+
+    /** All the different takes the steps hold, in characters, before the oldest steps go: about six two-minute voices. */
+    private static final long TAKES = 48_000_000;
 
     private CharacterDoc doc;
     private final List<Step> undo = new ArrayList<>(), redo = new ArrayList<>();
@@ -63,6 +85,7 @@ public final class RoomEdit {
         doc = d;
         undo.clear();
         redo.clear();
+        lastTake = null;
         saved = null;
         savedReachable = true;
         openReachable = true;
@@ -72,7 +95,7 @@ public final class RoomEdit {
     /** Runs the change as one named step. Returns false (and changes nothing) when it fails. */
     public boolean apply(String name, Change change) {
         if (doc == null) return false;
-        String before = tree();
+        Kept before = tree();
         try {
             change.run(doc);
             CharacterDoc.letGo(doc.json);                          // (a part taken away: nothing may go on naming it, or the file is refused)
@@ -82,19 +105,29 @@ public final class RoomEdit {
             restore(before);
             return false;
         }
-        String after = tree();
-        if (after.equals(before)) return true;                      // nothing changed: no step, so Undo never needs an extra press
+        Kept after = tree();
+        if (after.same(before)) return true;                      // nothing changed: no step, so Undo never needs an extra press
         undo.add(new Step(name, before, after, joybot));
-        if (undo.size() > KEEP) {
-            Step gone = undo.remove(0);
-            openReachable = false;
-            if (gone == saved) saved = null;                        // its result is now the bottom of the list
-            else if (saved == null) savedReachable = false;         // the state before it can no longer be reached
-        }
+        if (undo.size() > KEEP) dropOldest();
+        while (undo.size() > 1 && takesHeld() > TAKES) dropOldest();
         if (redo.contains(saved)) savedReachable = false;          // the saved point was undone past, and this step replaces it
         redo.clear();
         listener.changed(doc);
         return true;
+    }
+
+    private void dropOldest() {
+        Step gone = undo.remove(0);
+        openReachable = false;
+        if (gone == saved) saved = null;                            // its result is now the bottom of the list
+        else if (saved == null) savedReachable = false;             // the state before it can no longer be reached
+    }
+
+    private long takesHeld() {
+        java.util.Set<String> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        long sum = 0;
+        for (Step s : undo) for (Kept k : new Kept[]{s.before, s.after}) if (k.take != null && seen.add(k.take)) sum += k.take.length();
+        return sum;
     }
 
     /** The step on top of Undo when the file last matched the stage (null: none, the state it opened in). */
@@ -184,23 +217,34 @@ public final class RoomEdit {
      * settings, the stances, the colour sets, the buttons, the face pins). (The face session, 11-28: an undone face pin left its
      * record behind, and an undone setting stayed, while only the tree and the take were kept.)
      */
-    private String tree() {
+    private Kept tree() {
         try {
             JSONObject o = new JSONObject();
             for (java.util.Iterator<String> it = doc.json.keys(); it.hasNext(); ) {
                 String k = it.next();
-                if (!PICTURES.equals(k)) o.put(k, doc.json.get(k));
+                if (!PICTURES.equals(k) && !TAKE.equals(k)) o.put(k, doc.json.get(k));
             }
             if (!o.has("root")) o.put("root", new JSONObject());
-            return o.toString();
+            Object take = doc.json.opt(TAKE);
+            if (take == null) lastTake = null;
+            else {
+                String now = take.toString();
+                if (!now.equals(lastTake)) lastTake = now;          // (the same take: the copy the last step has)
+            }
+            return new Kept(o.toString(), lastTake);
         } catch (JSONException e) {
-            return "{}";
+            return new Kept("{}", null);
         }
     }
 
-    private void restore(String text) {
+    private static final String TAKE = "take";
+    private String lastTake;
+
+    private void restore(Kept was) {
         try {
-            JSONObject o = new JSONObject(text);
+            JSONObject o = new JSONObject(was.tree);
+            if (was.take != null) o.put(TAKE, was.take.startsWith("{") ? new JSONObject(was.take) : was.take);
+            lastTake = was.take;
             List<String> gone = new ArrayList<>();
             for (java.util.Iterator<String> it = doc.json.keys(); it.hasNext(); ) {
                 String k = it.next();

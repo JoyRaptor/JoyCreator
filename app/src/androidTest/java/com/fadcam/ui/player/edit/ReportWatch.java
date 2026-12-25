@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
+import android.app.UiAutomation;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
 import android.content.Context;
@@ -29,25 +30,33 @@ final class ReportWatch {
     private final Instrumentation ins = InstrumentationRegistry.getInstrumentation();
     private final Context app = ins.getTargetContext().getApplicationContext();
 
-    /** Takes a little over a minute; what was seen goes to the log before anything is judged. */
-    void nothingIsSent(long sentBefore) throws Exception {
+    private final long sentBefore = TrafficStats.getUidTxBytes(Process.myUid());
+    private final int keptBefore = kept();
+    private int kept, jobs, asked, nowhere;
+
+    /** After the last report was handed over: a little over a minute. What was seen goes to the log; nothing is judged yet. */
+    void watch() throws Exception {
         SystemClock.sleep(3000);
-        int kept = kept(), jobs = 0;
+        kept = kept();
         for (JobInfo j : ((JobScheduler) app.getSystemService(Context.JOB_SCHEDULER_SERVICE)).getAllPendingJobs()) {
             if (!j.getService().getClassName().startsWith(CARRIER)) continue;
             jobs++;
             // Half a minute is what it waits by itself; the system may take longer, so it is asked to start now.
             Log.i(TAG, "a job to send: waits " + j.getMinLatencyMillis() + " ms; " + shell("cmd jobscheduler run -f " + app.getPackageName() + " " + j.getId()).trim());
         }
-        int asked = 0;
         for (long end = SystemClock.uptimeMillis() + 60_000; SystemClock.uptimeMillis() < end && asked == 0; SystemClock.sleep(2000)) asked = lines("CctTransportBackend", "Making request to").length;
-        SystemClock.sleep(asked > 0 ? 8000 : 0);
-        for (String l : lines("CctTransportBackend", "Making request to")) Log.i(TAG, "carrier: " + l);
-        for (String l : lines("CctTransportBackend", "Status Code")) Log.i(TAG, "carrier: " + l);
-        int nowhere = lines("BackendRegistry", "").length;
-        long sent = TrafficStats.getUidTxBytes(Process.myUid()) - sentBefore;
-        Log.i(TAG, "usage reports: " + kept + " kept, " + jobs + " jobs to send them, " + asked + " requests made, " + sent
-                + " bytes sent by the app in all, " + kept() + " kept at the end, " + nowhere + " lines that there is nowhere to send");
+        String[] answers = {};
+        for (long end = SystemClock.uptimeMillis() + 30_000; asked > 0 && answers.length == 0 && SystemClock.uptimeMillis() < end; SystemClock.sleep(2000)) answers = lines("CctTransportBackend", "Status Code");
+        SystemClock.sleep(asked > 0 ? 3000 : 0);                // (the sent reports are taken out of the store)
+        for (String l : lines("CctTransportBackend", "Making request to")) Log.i(TAG, "carrier: " + l.replaceAll("\\?.*", ""));
+        for (String l : answers) Log.i(TAG, "carrier: " + l);
+        nowhere = lines("BackendRegistry", "").length;
+        Log.i(TAG, "usage reports: " + keptBefore + " kept before, " + kept + " kept after the detector, " + jobs + " jobs to send them, " + asked
+                + " requests made, " + answers.length + " answers, " + kept() + " kept at the end, " + nowhere + " lines that there is nowhere to send, "
+                + (TrafficStats.getUidTxBytes(Process.myUid()) - sentBefore) + " bytes sent by the app in all");
+    }
+
+    void nothingIsSent() {
         assertEquals("reports kept on the phone", 0, kept);
         assertEquals("jobs waiting to send them", 0, jobs);
         assertEquals("requests made by the carrier", 0, asked);
@@ -75,7 +84,7 @@ final class ReportWatch {
     }
 
     private String shell(String cmd) throws Exception {
-        try (ParcelFileDescriptor p = ins.getUiAutomation().executeShellCommand(cmd);
+        try (ParcelFileDescriptor p = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(cmd);
              InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(p)) {
             ByteArrayOutputStream o = new ByteArrayOutputStream();
             byte[] b = new byte[8192];

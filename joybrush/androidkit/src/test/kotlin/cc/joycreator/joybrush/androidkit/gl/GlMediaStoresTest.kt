@@ -40,6 +40,38 @@ class GlMediaStoresTest {
         assertEquals(2, told.size)
     }
 
+    /**
+     * The paint hunt (2026-12-24, Proto Pencil and 2B on the emulator): one stroke shaded tile 3's look only; the next gave it a payload
+     * without redrawing the look. Both undone and redone, the payload came back trusted by nothing, was dropped at the next
+     * load as a step of its own, and then Undo was a press short and Redo was gone.
+     */
+    @Test fun aPayloadThatCameWithoutALookIsStillTrustedAfterUndoAndRedo() {
+        val e = engine()
+        e.undo.push(UndoLog.Step(listOf(UndoLog.TileChange(layer, 3, before = null, after = 511))))
+        e.undo.push(UndoLog.Step(listOf(UndoLog.TileChange(MediaStores.id(layer, "p0"), 3, before = null, after = 512))))
+        repeat(2) { assertTrue(e.undoStep()) }
+        assertTrue(e.redoStep()); assertTrue(e.redoStep())
+        val depth = e.undo.undoDepth
+        assertEquals(emptySet(), e.dropStalePayload(layer, listOf(3L)), "the paint is what the look shows")
+        assertEquals(depth, e.undo.undoDepth, "no hidden step")
+        assertTrue(e.undoStep())
+        assertTrue(e.undo.canRedo, "redo is still there")
+    }
+
+    /** A payload that WAS dropped as stale is as stale when that drop is undone: it must not render over the pixels. */
+    @Test fun undoingADropOfStalePaintDoesNotMakeItTrusted() {
+        val e = engine()
+        e.undo.push(UndoLog.Step(listOf(
+            UndoLog.TileChange(layer, 3, before = null, after = 521),
+            UndoLog.TileChange(MediaStores.id(layer, "p0"), 3, before = null, after = 522))))
+        assertTrue(e.undoStep() && e.redoStep())
+        e.distrustLooks(layer, listOf(3L))
+        assertEquals(setOf(3L), e.dropStalePayload(layer, listOf(3L)))
+        assertTrue(e.undoStep())
+        assertEquals(522, e.mediaTile(layer, "p0", 3))
+        assertEquals(setOf(3L), e.dropStalePayload(layer, listOf(3L)), "still not what the look shows")
+    }
+
     @Test fun aPaintOnlyStepTellsNobody() {
         val e = engine()
         var calls = 0

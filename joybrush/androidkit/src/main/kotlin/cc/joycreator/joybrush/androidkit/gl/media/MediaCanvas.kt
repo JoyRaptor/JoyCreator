@@ -518,6 +518,13 @@ class MediaCanvas(
         return done
     }
 
+    /** Bench: water in the layer's own tiles (no wet sheet) dries where it lies, as before a new selection; by itself it takes minutes. */
+    fun benchDryInLayer() {
+        val e = engine ?: return
+        if (stroke != null || !e.wetActive) return
+        e.dryNow(paint.mediaPaper(), DOC_PX_PER_MM); (window as? MediaAtlas)?.flush(); waterAsleep = false
+    }
+
     /**
      * A save's readback with the wet sheet's wash in it and the wash left wet ([WetSheet.stamped]): [body] sees the layer
      * as a print this instant would leave it, and the layer is put back after. With no sheet in use it is just [body].

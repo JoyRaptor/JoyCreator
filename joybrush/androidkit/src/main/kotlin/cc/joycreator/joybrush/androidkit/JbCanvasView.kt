@@ -749,6 +749,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      */
     fun dryWashNow() { onGl { if (mediaCanvas.settleSheet()) reportHistory() }; requestRender() }
 
+    /** Bench: every wash dry now, on the wet sheet or (the old way) in the layer. */
+    fun benchDryWash() { dryWashNow(); onGl { mediaCanvas.benchDryInLayer() }; requestRender() }
+
     private val benchHog = ArrayList<Int>()
 
     /**

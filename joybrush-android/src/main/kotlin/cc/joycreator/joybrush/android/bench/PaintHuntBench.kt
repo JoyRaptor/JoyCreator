@@ -562,7 +562,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
 
     /** Dries a wash where it lies and waits until nothing runs. */
     private fun dry() {
-        fence(); onUi { canvas.dryWashNow() }
+        fence(); onUi { canvas.benchDryWash() }
         val t0 = SystemClock.elapsedRealtime(); var calm = 0
         while (calm < 2) {
             if (state().idle) calm++ else calm = 0

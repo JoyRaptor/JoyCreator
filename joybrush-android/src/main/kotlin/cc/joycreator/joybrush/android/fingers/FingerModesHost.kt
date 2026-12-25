@@ -42,6 +42,8 @@ class FingerModesHost(
         fun lastColour()
         /** The brush or tool used before the one in the hand. */
         fun lastTool()
+        /** All of the page on the screen, or back to where it was when it is there already. */
+        fun wholePage() {}
         /** The brush's size, doc px, or null with no brush; [sizeTo] shows it and keeps it at [done]. */
         fun size(): Float?
         fun sizeTo(px: Float, done: Boolean)
@@ -149,6 +151,7 @@ class FingerModesHost(
             FingerJob.NEXT_MODE -> { set(modes.next(stamp())); sayMode() }
             FingerJob.LAST_COLOUR -> screen.lastColour()
             FingerJob.LAST_TOOL -> screen.lastTool()
+            FingerJob.WHOLE_PAGE -> screen.wholePage()
             else -> {}
         }
     }

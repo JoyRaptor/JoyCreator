@@ -70,6 +70,10 @@ interface HostCanvas {
     fun selectLayer(id: String) {}
     /** EVD-c: the active layer's painted tiles as one rectangle (document px), on the UI thread; null = no paint. */
     fun activePaintBounds(done: (cc.joycreator.joybrush.core.doc.RectPx?) -> Unit) = done(null)
+    /** DAY-1: the picture seen at a point, its layer into the hand, and the page's size. */
+    fun paintAt(docX: Float, docY: Float, done: (cc.joycreator.joybrush.core.select.PaintHit?) -> Unit) = done(null)
+    fun pickPaintLayer(id: String) {}
+    fun page(): Pair<Int, Int> = 0 to 0
     /** G9: [clip] pasted onto the active layer through [h], ONE step, floating there. */
     fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography,
                    refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
@@ -127,6 +131,9 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
     override fun activePaintBounds(done: (cc.joycreator.joybrush.core.doc.RectPx?) -> Unit) = canvas.activePaintBounds(done)
     override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography, refused: (String) -> Unit) =
         canvas.pastePaint(clip, h, refused)
+    override fun paintAt(docX: Float, docY: Float, done: (cc.joycreator.joybrush.core.select.PaintHit?) -> Unit) = canvas.paintAt(docX, docY, done)
+    override fun pickPaintLayer(id: String) = canvas.pickPaintLayer(id)
+    override fun page(): Pair<Int, Int> = canvas.pageWidth to canvas.pageHeight
     override fun activeLayerId(): String = canvas.activeLayerId
     override fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<Homography>, from: Int, ours: Boolean, onLayer: String,
                            done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) = canvas.pasteLook(clip, moves, from, ours, onLayer, done)
@@ -646,6 +653,20 @@ class CanvasSelectionHost(
         if (!allHere(ids)) return refuse(GONE)
         return submit(LineEdit.Bake(ids.toSet()))
     }
+
+    override fun paintAt(docX: Float, docY: Float, done: (cc.joycreator.joybrush.core.select.PaintHit?) -> Unit) = canvas.paintAt(docX, docY, done)
+
+    override fun takePaint(hit: cc.joycreator.joybrush.core.select.PaintHit): Boolean {
+        val from = canvas.activeLayerId()
+        if (hit.layerId == from) return true
+        canvas.pickPaintLayer(hit.layerId)
+        if (canvas.activeLayerId() != hit.layerId) return false
+        paintLayerPicked(from, hit.layerId)
+        return true
+    }
+
+    override fun isBackdrop(hit: cc.joycreator.joybrush.core.select.PaintHit): Boolean = hit.layerId == canvas.activeLayerId() ||
+        canvas.page().let { (w, h) -> cc.joycreator.joybrush.core.select.PaintExtent.coversPage(hit.box, w, h) }
 
     /** The paint lifted now (Copy reads it). */
     var activePaint: cc.joycreator.joybrush.androidkit.select.PaintLift? = null

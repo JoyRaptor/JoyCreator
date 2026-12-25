@@ -8,6 +8,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FingerModesTest {
+    @Test fun aQuickPinchCanBeAskedOffAndIsKept() {
+        val off = FingerWords.read("quick pinch off", FingerModes(), 5)!!
+        assertEquals(false, off.modes.settings.quickPinch)
+        assertEquals(false, FingerModes.fromJson(off.modes.toJson())!!.settings.quickPinch)
+        assertEquals(true, FingerWords.read("quick pinch shows the whole page", off.modes, 6)!!.modes.settings.quickPinch)
+        assertEquals(FingerJob.WHOLE_PAGE, FingerWords.read("three fingers hold for the whole page", FingerModes(), 7)!!.modes.settings.job(FingerMove.THREE_HOLD))
+    }
+
     private val m = FingerModes()
 
     @Test fun drawIsTheDefaultAndKeepsTheGesturesPeopleKnow() {

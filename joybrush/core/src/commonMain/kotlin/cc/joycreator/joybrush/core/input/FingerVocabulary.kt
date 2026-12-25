@@ -12,6 +12,7 @@ internal object FingerVocabulary {
         FingerJob.LAST_TOOL to "\\b(last|previous|other|swap|swaps|switch|back)\\b.*\\b(tool|tools|brush|brushes)\\b(?! size)|\\b(tool|brush) (i (had|used) )?before\\b",
         FingerJob.NEXT_MODE to "\\b(next|switch|change|swap)( to)?( the| my)?( next)? modes?\\b",
         FingerJob.HIDE to "\\b(hide|hides|hiding|clear|clears|disappear|vanish)\\b|\\b(show|shows|toggle) (the |my )?(buttons|tools|menus?|ui|interface)\\b",
+        FingerJob.WHOLE_PAGE to "\\b(whole|entire|full|fit|fits)\\b.*\\b(page|canvas|picture|screen)\\b|\\bfit(s)? (it )?to (the )?screen\\b",
         FingerJob.UNDO to "\\bundo(es|ing)?\\b",
         FingerJob.REDO to "\\bredo(es|ing)?\\b",
         FingerJob.HISTORY to "\\b(history|time|undo|undoing|redo|redoing|back and forth|steps)\\b",
@@ -60,6 +61,7 @@ internal object FingerVocabulary {
         "pick picks picking picker take takes grab grabs sample samples eyedropper eye dropper color colour colors colours under undo undoes undoing redo redoes redoing hide hides hiding disappear vanish show shows toggle clear clears buttons button tools tool menu menus ui interface everything " +
         "next mode modes profile last previous swap swaps before size sizes bigger smaller thicker thinner thickness width wider narrower brush brushes brush's travel travels travelling traveling time history forth step steps forward forwards backward backwards " +
         "hard harder hardness soft softer softness crisp crispness edge edges sharpness blur blurry blurriness opacity opaque fade fades fading see transparency transparent layer layer's erase erases eraser erasing rub rubs end top " +
+        "whole entire full fit fits picture " +
         "rotate rotates rotating rotation twist twists twisting spin spins spinning zoom zooms zooming pinch pinches pinching " +
         "pen pen's stylus knife flip flips reset default defaults normal how came setting settings longer shorter quicker faster slower sooner later slow").split(' ').toSet()
 }

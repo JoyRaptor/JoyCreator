@@ -28,6 +28,21 @@ class SelectPreferences(context: Context) {
         get() = preferences.getBoolean("box_select", false)
         set(value) { preferences.edit().putBoolean("box_select", value).apply() }
 
+    /** DAY-1: a tap on a picture picks it up. Off: a tap finds only lines. */
+    var tapPicksPictures: Boolean
+        get() = preferences.getBoolean("tap_picks_pictures", true)
+        set(value) { preferences.edit().putBoolean("tap_picks_pictures", value).apply() }
+
+    /** DAY-1: a picture's row leads with colour, distort and bend. Off: fill and the flips, as any paint. */
+    var pictureRow: Boolean
+        get() = preferences.getBoolean("picture_row", true)
+        set(value) { preferences.edit().putBoolean("picture_row", value).apply() }
+
+    /** DAY-1: Duplicate puts a whole picture's copy on a layer of its own. Off: on the same layer. */
+    var copyOnNewLayer: Boolean
+        get() = preferences.getBoolean("copy_on_new_layer", true)
+        set(value) { preferences.edit().putBoolean("copy_on_new_layer", value).apply() }
+
     var dimRest: Boolean
         get() = preferences.getBoolean("dim_rest", true)
         set(value) { preferences.edit().putBoolean("dim_rest", value).apply() }

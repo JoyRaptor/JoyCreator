@@ -9,6 +9,7 @@ launch_app; settle 10
 for label in "Start creating" "Let me in" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 settle 3
 choose_folder || echo "choose_folder stopped early"
+adb shell "rm -f $F/.joycreator/boards/*"   # none left by a walk before this one on the same emulator
 
 make_test_png /tmp/board_pic.png
 adb push /tmp/board_pic.png "$F/Board test.png" >/dev/null

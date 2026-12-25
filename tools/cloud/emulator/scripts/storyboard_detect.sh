@@ -9,6 +9,7 @@ launch_app; settle 10
 for label in "Start creating" "Let me in" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 settle 3
 choose_folder || echo "choose_folder stopped early"
+adb shell "rm -f $F/.joycreator/boards/*"   # none left by a walk before this one on the same emulator
 dump_has() { dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv "^0$"; }
 board_files() { adb shell ls "$F/.joycreator/boards" | tr -d '\r' | grep 'board.json'; }
 resumed() { adb shell dumpsys activity activities | grep -m1 mResumedActivity; }

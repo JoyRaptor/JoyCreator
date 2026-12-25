@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.fadcam.R;
+import com.fadcam.SharedPreferencesManager;
 import com.fadcam.data.VideoIndexRepository;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.utils.RecordingStoragePaths;
@@ -46,7 +48,14 @@ public final class FilmSheetTest {
         beach = film(new File(dir, "TEST beach.mp4"), "clip/loud_middle.mp4");
         birthday = film(new File(dir, "TEST birthday.mp4"), "clip/bframes.mp4");
         assertTrue(beach.setLastModified(System.currentTimeMillis() - 3 * 86_400_000L));
-        VideoIndexRepository.getInstance(app).invalidateIndex();
+        VideoIndexRepository all = VideoIndexRepository.getInstance(app);
+        all.invalidateIndex();
+        if (Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish")) {
+            // FFmpeg's code is for ARM and takes the emulator's app down with it: here the lengths are known beforehand
+            for (cc.joycreator.takes.TakeFile v : all.getVideos(SharedPreferencesManager.getInstance(app))) {
+                if (all.getCachedDuration(v.uri.toString()) <= 0) all.persistDurationToDb(v.uri.toString(), 6000);
+            }
+        }
         studio = (FaditorEditorActivity) InstrumentationRegistry.getInstrumentation().startActivitySync(
                 new Intent(app, FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_START_BLANK_AUDIO, true)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

@@ -115,11 +115,13 @@ public final class SoundBarTest {
         for (String name : new String[]{"loud_middle.mp4", "loud_middle_pieces.mp4"}) {
             film(name);
             int[] steps = SoundShape.now(app, Uri.fromFile(film));
-            assertEquals(name + ", 90 s of steps", 90_000 / SoundShape.STEP_MS, steps.length, 5);
+            // in the one in pieces all but the very first moment of sound comes 0.4 s later; so it is in the file (ffprobe)
+            int late = name.contains("pieces") ? 400 / SoundShape.STEP_MS : 0;
+            assertEquals(name + ", 90 s of steps", 90_000 / SoundShape.STEP_MS + late, steps.length, 5);
             int at = -1, end = -1;
             for (int i = 0; i < steps.length; i++) if (steps[i] > 128) { if (at < 0) at = i; end = i; }
-            assertEquals(name + ", when it gets loud", 20_000 / SoundShape.STEP_MS, at, 3);
-            assertEquals(name + ", when it is over", 50_000 / SoundShape.STEP_MS, end, 3);
+            assertEquals(name + ", when it gets loud", 20_000 / SoundShape.STEP_MS + late, at, 3);
+            assertEquals(name + ", when it is over", 50_000 / SoundShape.STEP_MS + late, end, 3);
             assertTrue("kept", java.util.Arrays.equals(steps, SoundShape.kept(app, Uri.fromFile(film))));
             assertTrue(film.delete());
         }

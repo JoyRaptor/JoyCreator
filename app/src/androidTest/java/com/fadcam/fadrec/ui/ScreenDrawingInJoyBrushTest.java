@@ -407,7 +407,7 @@ public class ScreenDrawingInJoyBrushTest {
         android.graphics.Rect r = new android.graphics.Rect();
         n.refresh();
         n.getBoundsInScreen(r);
-        HoverRig.tapAt(r.exactCenterX(), r.exactCenterY());
+        shell("input tap " + r.centerX() + " " + r.centerY());     // a finger, as JoyBrush tells one: a made-up event has no kind
         sleep(1200);
     }
 }

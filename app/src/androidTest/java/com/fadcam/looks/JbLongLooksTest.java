@@ -367,4 +367,58 @@ public class JbLongLooksTest {
         android.os.Debug.getMemoryInfo(m);
         look.info("memory after the collage: " + m.getTotalPss() / 1024 + " MB");
     }
+
+    /** Android ending the app behind another and bringing it back runs the same save and restore as recreate(). */
+    @Test
+    public void thePlaceOnThePageComesBack() {
+        look.step("place-kept", () -> {
+            String before = DrawingLibrary.lastOpened(Look.app());
+            String file = DrawingLibrary.create(Look.app());
+            if (file == null || !DrawingLibrary.rename(Look.app(), file, "TEST place jbchecks " + System.currentTimeMillis()))
+                throw new AssertionError("no TEST drawing");
+            try {
+                Look.app().startActivity(DrawingLibrary.openIntent(Look.app(), file).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                android.app.Activity room = loaded(null);
+                Object canvas = Look.get(room, "canvas");
+                Object view = Look.call(canvas, "getView");
+                Look.main(() -> {
+                    try {
+                        Look.call(view, "setZoom", 2.5f);
+                        Look.call(view, "setPanX", -340f);
+                        Look.call(view, "setPanY", -910f);
+                    } catch (Exception e) {
+                        throw new AssertionError(e);
+                    }
+                });
+                Look.sleep(1000);
+                android.app.Activity old = room;
+                Look.main(old::recreate);
+                android.app.Activity again = loaded(old);
+                Object after = Look.call(Look.get(again, "canvas"), "getView");
+                String place = Look.call(after, "getZoom") + " at " + Look.call(after, "getPanX") + "," + Look.call(after, "getPanY");
+                look.info("came back at " + place);
+                if (!place.equals("2.5 at -340.0,-910.0")) throw new AssertionError("the place was lost: " + place);
+            } finally {
+                android.app.Activity a = Look.resumed();
+                if (a != null) Look.main(a::finish);
+                Look.sleep(5000);
+                DrawingLibrary.delete(Look.app(), file);
+                if (before != null) DrawingLibrary.fileToOpen(Look.app(), DrawingLibrary.openIntent(Look.app(), before));
+            }
+        });
+    }
+
+    private android.app.Activity loaded(android.app.Activity not) throws Exception {
+        long end = android.os.SystemClock.uptimeMillis() + 60_000;
+        while (android.os.SystemClock.uptimeMillis() < end) {
+            android.app.Activity a = Look.resumed();
+            if (a != null && a != not && a.getClass().getName().endsWith("JoyBrushActivity")
+                    && Boolean.FALSE.equals(Look.get(a, "loadingDrawing"))) {
+                Look.sleep(2500);
+                return a;
+            }
+            Look.sleep(100);
+        }
+        throw new AssertionError("the drawing did not open");
+    }
 }

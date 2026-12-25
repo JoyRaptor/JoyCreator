@@ -64,12 +64,13 @@ public final class OnlineLibraryWebTest {
             x.getResponseHeaders().add("Set-Cookie", "who=you");
             int code = 200;
             byte[] body = {};
-            if (p.endsWith("/joy-library.txt")) body = "a b.png = A\nmoved.png\naway.png\nhome.png\nno.png\ngone.png\nill.png\nhuge.css\n".getBytes(StandardCharsets.UTF_8);
+            if (p.endsWith("/joy-library.txt")) body = "a b.png = A\nmoved.png\naway.png\nhome.png\nno.png\ngone.png\nill.png\nhuge.css\nevil.png\n".getBytes(StandardCharsets.UTF_8);
             else if (p.endsWith("/a b.png") || p.endsWith("/new.png")) body = png;
             else if (p.endsWith("/huge.css")) body = new byte[600 * 1024];
             else if (p.endsWith("/no.png")) code = 403;
             else if (p.endsWith("/ill.png")) code = 500;
             else if (p.endsWith("/moved.png")) { code = 302; x.getResponseHeaders().add("Location", "new.png"); }
+            else if (p.endsWith("/evil.png")) { code = 302; x.getResponseHeaders().add("Location", "https://www.evil.example/x?token=SECRET"); }
             else if (p.endsWith("/away.png")) { code = 302; x.getResponseHeaders().add("Location", "https://other.example/x"); }
             else if (p.endsWith("/home.png")) { code = 302; x.getResponseHeaders().add("Location", "http://127.0.0.1:" + other.getAddress().getPort() + "/x"); }
             else code = 404;
@@ -99,6 +100,13 @@ public final class OnlineLibraryWebTest {
         trouble("not there any more", LibraryTrouble.Kind.NOT_THERE, () -> lib.pick(l.items.get(5), slides, card));
         trouble("the website is ill", LibraryTrouble.Kind.SITE_ERROR, () -> lib.pick(l.items.get(6), slides, card));
         trouble("too big for a style", LibraryTrouble.Kind.TOO_BIG, () -> lib.pick(l.items.get(7), slides, card));
+        try {
+            lib.pick(l.items.get(8), slides, card);
+            check("a stranger with www. stops it", false);
+        } catch (LibraryTrouble t) {
+            check("the stranger's name is known, and only its name: " + t.sentTo, t.kind == LibraryTrouble.Kind.SENT_ELSEWHERE && "www.evil.example".equals(t.sentTo));
+            check("and it is never offered", LibraryAddress.read("example.com/art?token=SECRET").twin(t.sentTo) == null);
+        }
         check("where it was sent on to never heard of it: " + elsewhere, elsewhere.isEmpty());
 
         TreeSet<String> headers = new TreeSet<>();

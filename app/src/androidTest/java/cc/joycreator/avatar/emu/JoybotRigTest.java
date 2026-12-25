@@ -1,6 +1,7 @@
 package cc.joycreator.avatar.emu;
 
 import android.graphics.Bitmap;
+import android.view.View;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -90,6 +91,7 @@ public class JoybotRigTest extends ImpatientChecks {
         try (ScriptedAi s = new ScriptedAi()) {
             ai = s;
             step("wiring", this::wiring);
+            step("by talking and by hand, mixed", this::mixed);
             step("in Perform", this::perform);
             step("what a layer is", this::roles);
         } finally {
@@ -167,6 +169,65 @@ public class JoybotRigTest extends ImpatientChecks {
         check(!shown().startsWith("1"), "with no pin left on the picture (" + shown() + ")");
         for (int i = 0; i < 8; i++) say("redo", "avatar_undo", "redo", true);
         check(now().equals(all), "redo brings all of it back (" + wired() + ")");
+    }
+
+    private interface Act { void run() throws Exception; }
+
+    /** What Undo would take back now, named by the room. */
+    private String top() throws Exception {
+        return ui(() -> ((cc.joycreator.avatar.ui.RoomEdit) get(a, "edit")).undoName());
+    }
+
+    /** Steps by talking and by hand in turn, all taken back the same way they came, then put back. */
+    private void mixed() throws Exception {
+        List<String> was = new ArrayList<>(), names = new ArrayList<>();
+        String body = ui(() -> byRole(doc().getJSONObject("root"), "torso").getString("id"));
+        Act[] steps = {
+                () -> say("name 1", "avatar_pin_name", "part", "torso", "pin", "1", "name", "Shoulder"),
+                () -> ui(() -> {                                              // by hand: a pin dragged on the picture
+                    org.json.JSONArray pins = byRole(doc().getJSONObject("root"), "torso").getJSONObject("mesh").getJSONArray("pins");
+                    JSONObject q = pins.getJSONObject(3);
+                    a.commit(body, q.getString("id"), q.getDouble("x") + 14, q.getDouble("y") + 9, null);
+                    return null;
+                }),
+                () -> say("hem follows my head", "avatar_pin_follow", "part", "torso", "pins", "right hem", "follow", "the head"),
+                () -> ui(() -> { a.eye(a.inHandNode()); return null; }),      // by hand: the body hidden
+                () -> ui(() -> { a.eye(a.inHandNode()); return null; }),      // and shown
+                () -> say("one more", "avatar_pin_add", "part", "torso", "at", "middle", "name", "Belly"),
+                () -> ui(() -> {                                              // by hand: posing a shape of a pin, as from its card
+                    JSONArray sh = byRole(doc().getJSONObject("root"), "torso").getJSONArray("shapes");
+                    a.poseShape(sh.getJSONObject(sh.length() - 1).getString("id"));
+                    return null;
+                }),
+                () -> say("belly breathes", "avatar_pin_follow", "part", "torso", "pins", "belly", "follow", "breathing")};
+        for (Act x : steps) {
+            String before = now();
+            x.run();
+            if (now().equals(before)) continue;                               // (posing a shape is no step)
+            was.add(before);
+            names.add(top());
+        }
+        String end = now();
+        check(was.size() == 7, "seven steps, each one step (" + names + ")");
+        check(shown().contains("Belly") && ui(() -> get(a, "posingShape")) == null, "talking while a shape is posed shows the pins again (" + shown() + ")");
+        // by talking, his own goes at once; the hand's is asked about first, and nothing changes meanwhile
+        String r = say("undo that", "avatar_undo");
+        check(now().equals(was.get(6)) && r.contains("Took back Joybot's change"), "his last step goes, by name (" + r + ")");
+        say("undo that", "avatar_undo");
+        check(now().equals(was.get(5)), "and the one before it");
+        String here = now();
+        r = say("undo that", "avatar_undo");
+        check(now().equals(here) && r.contains("is yours, not mine"), "the hand's step is asked about, not taken (" + r + ")");
+        for (int i = 4; i >= 0; i--) {
+            ui(() -> { ((View) get(a, "undoButton")).performClick(); return null; });
+            check(now().equals(was.get(i)) && Emu.resumed() == a, "Undo by hand: " + names.get(i));
+        }
+        check(shown().startsWith("1, 2, Holds still, Left hem, Right hem"), "the pins on the picture are the ones there are (" + shown() + ")");
+        shot("2-undone-mixed");
+        for (int i = 0; i < 7; i++) ui(() -> { ((View) get(a, "redoButton")).performClick(); return null; });
+        check(now().equals(end), "Redo brings all of it back");
+        for (int i = 0; i < 7; i++) ui(() -> { ((View) get(a, "undoButton")).performClick(); return null; });
+        check(now().equals(was.get(0)), "and Undo takes all of it back again");
     }
 
     /** The camera's body reading, both shoulders up by this much (as AvatarShoulderTest hands it in). */

@@ -404,7 +404,7 @@ Touches from the open page.
 Pictures, FadCam's beside ours: `tasks/screens/settings-pages-20261224/before_after.jpg`. FadCam's three stay one touch away, at the foot of each.
 
 **Proof (emulator):** SettingsPagesTest 5/5 and LivePagesTest 6/6 at be353d322, HoverMenuTest 18/18 and FanMenuTest 25/25 at 58c85af8a, all on joy-creator as of a514b90ae. The typing and player tests fail on the old code (339cb3568), the PIN keys at 205e59ae6. The hover widget tests now count the recorder's words in their own time only; a full phone log had failed a right one.
-**Left:** a look on a real phone. Not rebuilt: storage (three designs drawn for the owner: `tasks/screens/settings-pages-20261224/films-and-space-options.png`),
+**Left:** a look on a real phone. Storage was rebuilt 12-25 as design 3 (below, "12-25 Films and space"). Not rebuilt:
 shortcuts, appearance, motion lab, smart detection, place in films, settings backup.
 
 ## 12-24 Fill and Fit (owner: "I personally hate black bars")
@@ -519,7 +519,7 @@ Pictures: `tasks/screens/fadcam-pages-20261224/` (`intro_before_after`, `setting
 So `HomeFragment`, `FadRecHomeFragment`, `FullscreenPreviewActivity` and their helpers (about 18,000 lines) can go the day the owner says yes.
 
 ## Where it stands, 2026-12-24 (free1-ui1)
-**Waiting for the owner:** the films-and-space page (one home, pick a place, all in one; with it place in films and settings backup), the watermark
+**Waiting for the owner:** the watermark
 logo, the Fan or the small bar, and taking out the Classic screens. **Next that needs nobody:** the FR1 rows in POINTS, one block each.
 **Detect** is the Cloud jobs session's now (FR1-detect). The recorder tells it where each next file of a camera take begins, at the cut itself
 (`onNextFile`; `SlowCardTest`: within 0.6 s of the film with a card that needs 6 seconds).
@@ -703,3 +703,12 @@ Capture, Settings, search nor Joybot can turn them on or off. **So the grid must
    Same saved choices (`GadgetPrefs`, file `capture_gadgets`), so what a person has on stays on. The drawing (`com.fadcam.gadgets`) is not part of the grid and stays.
 2. Then the cards can leave the classic settings page, and with them the five that were never built.
 3. The side sheet waits: the old Home and the watch camera open it, and the watch app waits for the owner.
+
+## 12-25 Films and space (front door + files): design 3, "All in one", is the page
+Settings has one row, Films and space, where it had two (Space, and where recordings go). The page says how much film still fits, shows what takes
+the room as one bar, says where films go, and frees some up in place: empty the Trash, clear previews, move films no project uses.
+Nothing is deleted without asking, and unused films only go to the Trash. A film counts as used when a damaged project names it too.
+Designs 1 and 2 stay as drawings (`tasks/screens/settings-pages-20261224/films-and-space-options.png`): the owner says if they'd rather have one of
+those. The old page is one touch away at the foot. Before and after: `tasks/screens/settings-pages-20261224/films-and-space-built.jpg`.
+**Code:** `cc/joycreator/space/`, `SpaceParts`, `TrashRoom`. **Proof:** `space_page`, `owed_space_trash` on the emulator (51765118742).
+**Left:** a look on a real phone.

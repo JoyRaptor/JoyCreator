@@ -28,6 +28,7 @@ class SelectBarView(private val kit: ChromeKit, private val chips: Chips) : Line
         fun keepWeights(keep: Boolean)
         fun add(on: Boolean)
         fun cut(on: Boolean) {}
+        fun colourReach(reach: Float) {}
         fun ringSize(dp: Float)
         fun backToBox()
         /** Done: end the selection. Tapping empty paper does the same, but nobody finds that alone. */
@@ -46,6 +47,8 @@ class SelectBarView(private val kit: ChromeKit, private val chips: Chips) : Line
         val addArmed: Boolean,
         /** DAY-5: the − chip, for paint. */
         val cutArmed: Boolean = false,
+        /** DAY-9: how close a colour counts, while the selection came from a tap on one. */
+        val colourReach: Float? = null,
         /** P6 A: the ＋ chip is offered. */
         val offerAdd: Boolean,
         val nudging: Boolean,
@@ -91,7 +94,20 @@ class SelectBarView(private val kit: ChromeKit, private val chips: Chips) : Line
             repaint()
             return
         }
-        if (m.fromLoop) {
+        if (m.colourReach != null) {
+            text("Colour")
+            val seek = SeekBar(context).apply {
+                max = 49
+                progress = Math.round(m.colourReach * 100) - 1
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {}
+                    override fun onStartTrackingTouch(s: SeekBar) {}
+                    override fun onStopTrackingTouch(s: SeekBar) { chips.colourReach((s.progress + 1) / 100f) }
+                })
+            }
+            kit.label(seek, "How close a colour counts: further right takes more")
+            addView(seek, LayoutParams(kit.dpi(140f), kit.dpi(32f)))
+        } else if (m.fromLoop) {
             seg(
                 Chip(null, if (m.count > 0) "Lines ${m.count}" else "Lines", m.lines, "Take the lines in this loop") { chips.take(true) },
                 Chip(null, "Paint", !m.lines, "Take the paint inside the loop instead") { chips.take(false) },

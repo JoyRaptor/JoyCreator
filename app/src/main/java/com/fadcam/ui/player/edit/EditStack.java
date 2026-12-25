@@ -148,6 +148,14 @@ public final class EditStack {
 
     public void forget(String key) { bySource.remove(key); }
 
+    /** Two sets of recipes become one: a file in both keeps the recipe that was edited last. */
+    public void takeNewer(EditStack o) {
+        for (Map.Entry<String, Entry> me : o.bySource.entrySet()) {
+            Entry mine = bySource.get(me.getKey());
+            if (mine == null || mine.changed < me.getValue().changed) bySource.put(me.getKey(), me.getValue());
+        }
+    }
+
     /** Recent work only: the files least recently edited go past this many. */
     public void trim(int max) {
         while (bySource.size() > max) {

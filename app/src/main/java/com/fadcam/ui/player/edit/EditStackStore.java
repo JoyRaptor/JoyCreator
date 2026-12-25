@@ -16,6 +16,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 
 /**
  * Keeps the player toolkit's recipes ({@link EditStack}) and its render cache (PTK-r). The recipes live in the Joy
@@ -23,7 +24,11 @@ import java.nio.charset.StandardCharsets;
  * never loses an edit and the folder carries them to a new phone; with no folder they stay in the app. Renders live
  * in the app's cache ({@code cache/ptk-render}): any of them can be made again from the recipe.
  *
- * <p>Folder reads and writes run on the folder's one thread; call these from a worker, never the main thread.</p>
+ * <p>The recipes are read, joined and written on the folder's one thread, whole, so an edit and a Library rename can never
+ * wait for each other. Call these from a worker, never the main thread.</p>
+ *
+ * <p>The folder may be out of reach, chosen later, or fail to read once: its file is never written before it was read, and
+ * what is in it is joined with what was edited meanwhile ({@link EditStack#takeNewer}).</p>
  */
 public final class EditStackStore {
 
@@ -36,7 +41,9 @@ public final class EditStackStore {
         void apply(@NonNull EditStack s);
     }
 
-    private static EditStack memo;
+    private static volatile EditStack memo;
+    /** The folder whose recipes are in {@link #memo}; null while none was read. */
+    private static volatile String readFrom;
     /**
      * The files that play with edits, for the main thread; null before the first read. The class's lock is held while the
      * recipes wait for the folder's one thread, which may be copying a big recording: the Library asked under that lock for
@@ -57,12 +64,16 @@ public final class EditStackStore {
 
     @WorkerThread
     @NonNull
-    public static synchronized EditStack read(@NonNull Context c) {
-        if (memo == null) {
-            memo = EditStack.parse(load(c.getApplicationContext()));
-            publish();
-        }
-        return memo;
+    public static EditStack read(@NonNull Context c) {
+        final Context app = c.getApplicationContext();
+        EditStack now = memo;
+        if (now != null && Objects.equals(readFrom, chosen(app))) return now;
+        return onFolder(() -> {
+            synchronized (EditStackStore.class) {
+                meet(app, reach(app));
+                return memo;
+            }
+        });
     }
 
     /** True once the recipes were read this run (so {@link #peekEdited} can answer at once). */
@@ -95,12 +106,39 @@ public final class EditStackStore {
 
     /** Changes the recipes and writes them back, in one step. */
     @WorkerThread
-    public static synchronized void change(@NonNull Context c, @NonNull Change ch) {
-        EditStack s = read(c);
-        ch.apply(s);
-        s.trim(MAX_FILES);
-        publish();
-        store(c.getApplicationContext(), s.toJson());
+    public static void change(@NonNull Context c, @NonNull Change ch) {
+        final Context app = c.getApplicationContext();
+        onFolder(() -> {
+            synchronized (EditStackStore.class) {
+                JoyFolder jf = reach(app);
+                meet(app, jf);
+                ch.apply(memo);
+                memo.trim(MAX_FILES);
+                publish();
+                store(app, jf);
+                return null;
+            }
+        });
+    }
+
+    // ── a file renamed while an edit of it is being made ────────────────────
+
+    private static final java.util.Map<String, String> followed = new java.util.HashMap<>();
+
+    /** An edit begins: from here {@link #nowKey} knows where its file went. */
+    static void startFollowing() { synchronized (followed) { followed.clear(); } }
+
+    /** What this file is called now, if the Library renamed or moved it since the edit began. */
+    @NonNull
+    static String nowKey(@NonNull String key) {
+        synchronized (followed) { return followed.getOrDefault(key, key); }
+    }
+
+    private static void follow(String from, String to) {
+        synchronized (followed) {
+            for (java.util.Map.Entry<String, String> e : followed.entrySet()) if (e.getValue().equals(from)) e.setValue(to);
+            followed.put(from, to);
+        }
     }
 
     /** The one render cache of the app. */
@@ -134,20 +172,17 @@ public final class EditStackStore {
     public static void renamedOnFolder(@NonNull Context c, @NonNull JoyFolder jf, @NonNull String from, @NonNull String to) {
         if (from.equals(to)) return;
         Context app = c.getApplicationContext();
+        follow(from, to);
         synchronized (EditStackStore.class) {
             try {
-                if (memo == null) {
-                    memo = EditStack.parse(jf.fs.stat(FOLDER_FILE) == null ? null
-                            : new String(jf.readAll(FOLDER_FILE), StandardCharsets.UTF_8));
-                    publish();
-                }
+                meet(app, jf);
                 if (!memo.sources().contains(from)) return;
                 memo.renamed(from, to);
                 publish();
-                jf.writeAtomic(FOLDER_FILE, memo.toJson().getBytes(StandardCharsets.UTF_8));
+                store(app, jf);
                 cache(app).renamed(from, to);
                 FLog.i(TAG, "edits follow " + from + " -> " + to);
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 FLog.w(TAG, "edits did not follow the rename", e);
             }
         }
@@ -159,19 +194,61 @@ public final class EditStackStore {
         return new File(new File(app.getFilesDir(), "ptk"), "edits.json");
     }
 
-    private static String load(Context app) {
+    /** The folder the person chose, reachable or not; null = none. */
+    private static String chosen(Context app) {
+        Object tree = JoyFolderHome.treeUri(app);
+        return tree == null ? null : tree.toString();
+    }
+
+    /** On the folder's thread: the open folder, or null when it cannot be reached now. */
+    private static JoyFolder reach(Context app) {
         try {
-            if (JoyFolderHome.isReachable(app)) {
-                String text = JoyFolderHome.io().submit(() -> {
-                    JoyFolder jf = JoyFolderHome.open(app);
-                    if (jf == null || jf.fs.stat(FOLDER_FILE) == null) return null;
-                    return new String(jf.readAll(FOLDER_FILE), StandardCharsets.UTF_8);
-                }).get();
-                if (text != null) return text;
-            }
-        } catch (Exception e) {
-            FLog.w(TAG, "folder recipes not read", e);
+            return JoyFolderHome.isReachable(app) ? JoyFolderHome.open(app) : null;
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "folder not reached", e);
+            return null;
         }
+    }
+
+    private static <T> T onFolder(java.util.concurrent.Callable<T> work) {
+        java.util.concurrent.Future<T> f = JoyFolderHome.io().submit(work);
+        boolean stopped = false;
+        try {
+            while (true) {
+                try {
+                    return f.get();
+                } catch (InterruptedException e) {
+                    stopped = true;   // "Stop" on an edit: the recipes are still read and written whole
+                } catch (java.util.concurrent.ExecutionException e) {
+                    throw e.getCause() instanceof RuntimeException ? (RuntimeException) e.getCause() : new IllegalStateException(e.getCause());
+                }
+            }
+        } finally {
+            if (stopped) Thread.currentThread().interrupt();
+        }
+    }
+
+    /** On the folder's thread, the class's lock held: {@link #memo} holds the app's own recipes and, once it can be read, the folder's. */
+    private static void meet(Context app, JoyFolder jf) {
+        String now = chosen(app);
+        if (memo == null || readFrom != null && !readFrom.equals(now)) {   // another folder: the first one's are kept in it
+            memo = EditStack.parse(own(app));
+            readFrom = null;
+        }
+        if (jf != null && readFrom == null) {
+            try {
+                if (jf.fs.stat(FOLDER_FILE) != null)
+                    memo.takeNewer(EditStack.parse(new String(jf.readAll(FOLDER_FILE), StandardCharsets.UTF_8)));
+                readFrom = now;
+            } catch (Exception e) {
+                FLog.w(TAG, "folder recipes not read; not written either until they are", e);
+            }
+        }
+        publish();
+    }
+
+    /** The recipes kept in the app: those made while the folder was out of reach. */
+    private static String own(Context app) {
         File f = local(app);
         if (!f.isFile()) return null;
         try (InputStream in = new FileInputStream(f)) {
@@ -184,23 +261,19 @@ public final class EditStackStore {
         }
     }
 
-    private static void store(Context app, String text) {
-        byte[] data = text.getBytes(StandardCharsets.UTF_8);
-        boolean inFolder = false;
-        try {
-            if (JoyFolderHome.isReachable(app)) {
-                inFolder = JoyFolderHome.io().submit(() -> {
-                    JoyFolder jf = JoyFolderHome.open(app);
-                    if (jf == null) return false;
-                    jf.writeAtomic(FOLDER_FILE, data);
-                    return true;
-                }).get();
-            }
-        } catch (Exception e) {
-            FLog.w(TAG, "folder recipes not written; kept in the app", e);
-        }
+    /** On the folder's thread: into the folder once its own were read, else into the app. */
+    private static void store(Context app, JoyFolder jf) {
+        byte[] data = memo.toJson().getBytes(StandardCharsets.UTF_8);
         File f = local(app);
-        if (inFolder) { if (f.isFile()) f.delete(); return; }
+        if (jf != null && readFrom != null) {
+            try {
+                jf.writeAtomic(FOLDER_FILE, data);
+                if (f.isFile() && !f.delete()) FLog.w(TAG, "the app's own copy stays: " + f);
+                return;
+            } catch (Exception e) {
+                FLog.w(TAG, "folder recipes not written; kept in the app", e);
+            }
+        }
         try {
             File dir = f.getParentFile();
             if (dir != null && !dir.isDirectory()) dir.mkdirs();

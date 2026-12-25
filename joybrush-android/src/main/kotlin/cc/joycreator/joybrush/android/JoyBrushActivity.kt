@@ -958,6 +958,7 @@ open class JoyBrushActivity : Activity() {
         super.onCreate(savedInstanceState)
         touched = savedInstanceState?.getBoolean("touched") == true
         stagedToSave = savedInstanceState?.getString("staged_to_save")
+        keptView = savedInstanceState?.getFloatArray("view"); keptViewOf = savedInstanceState?.getString("view_of")
         pendingBoardExport = cc.joycreator.joybrush.android.board.BoardExportCoordinator.restore(savedInstanceState?.getBundle("board_export"))
         savedInstanceState?.getString("png_document")?.let { document ->
             val board = savedInstanceState.getString("png_board")
@@ -1397,6 +1398,10 @@ open class JoyBrushActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("touched", touched)
         outState.putString("staged_to_save", stagedToSave)
+        // The place on the page: Android may end the app while it is behind another, and coming back must not move it.
+        // A kept place not yet put back (still loading) is kept again.
+        val place = keptView ?: if (::canvas.isInitialized && !loadingDrawing) canvas.view.let { floatArrayOf(it.zoom, it.rotation, it.panX, it.panY) } else null
+        if (place != null) { outState.putFloatArray("view", place); outState.putString("view_of", keptViewOf ?: workingPath()) }
         pendingBoardExport?.let { outState.putBundle("board_export",cc.joycreator.joybrush.android.board.BoardExportCoordinator.save(it)) }
         pendingPng?.let { target ->
             outState.putString("png_document", target.documentId)
@@ -4671,7 +4676,19 @@ open class JoyBrushActivity : Activity() {
         strokeSaveClock.reset(android.os.SystemClock.elapsedRealtime())
         saves.drain()
         if (benchLifeFile != null) benchLifeStarted(loaded)
-        if (loaded) ui.post { if (!destroyed) { fitBigPage(); android.util.Log.i("JoyBrushPage", "page ${canvas.pageWidth}x${canvas.pageHeight} zoom ${canvas.view.zoom} at ${canvas.view.panX},${canvas.view.panY}"); debugImport() } }
+        if (loaded) ui.post { if (!destroyed) { fitBigPage(); putViewBack(); android.util.Log.i("JoyBrushPage", "page ${canvas.pageWidth}x${canvas.pageHeight} zoom ${canvas.view.zoom} at ${canvas.view.panX},${canvas.view.panY}"); debugImport() } }
+    }
+
+    private var keptView: FloatArray? = null
+    private var keptViewOf: String? = null
+
+    private fun putViewBack() {
+        val place = keptView ?: return
+        val same = keptViewOf == workingPath()
+        keptView = null; keptViewOf = null
+        if (!same || place.size != 4) return
+        canvas.view.let { it.zoom = place[0]; it.rotation = place[1]; it.panX = place[2]; it.panY = place[3] }
+        canvas.requestRender()
     }
 
     /**

@@ -71,7 +71,7 @@ public final class WikiCardDoor {
     }
 
     private static void putBack(@NonNull Context c, @NonNull Studio s) {
-        CardPlace p = CardPlace.putBack(s.timeline(), words(c), layout(s), c.getString(R.string.wiki_card_part_credit));
+        CardPlace p = CardPlace.putBack(s.timeline(), words(c), layout(s.frameWidth(), s.frameHeight()), c.getString(R.string.wiki_card_part_credit));
         if (p == null) return;
         List<TextOverlayItem> all = s.timeline().getTextOverlays();
         String select = "";
@@ -119,7 +119,7 @@ public final class WikiCardDoor {
         }
         WikiSource source = new WikiSource(UUID.randomUUID().toString(), WikiSource.CREDIT, a.source,
                 kept == null ? null : a.pictureSource(kept.file.getName()));
-        List<TextOverlayItem> card = layout(s).build(source, a.points, a.rightToLeft, panel.toString(),
+        List<TextOverlayItem> card = layout(s.frameWidth(), s.frameHeight()).build(source, a.points, a.rightToLeft, panel.toString(),
                 kept == null ? null : Uri.fromFile(kept.file).toString(), kept == null ? 0f : kept.aspect,
                 CardCredit.of(source, false, words(c)));
         long from = Math.max(0, s.playheadMs()), to = from + ExplainerCard.readingMs(a.points);
@@ -146,12 +146,12 @@ public final class WikiCardDoor {
         }
     }
 
-    private static ExplainerCard layout(Studio s) {
-        return new ExplainerCard(s.frameWidth(), s.frameHeight(),
+    static ExplainerCard layout(int frameWidth, int frameHeight) {
+        return new ExplainerCard(frameWidth, frameHeight,
                 (o, h, out) -> TextBoxRenderer.measure(o, o.getText(), o.getSizeFraction() * h, out));
     }
 
-    private static CardCredit.Words words(Context c) {
+    static CardCredit.Words words(Context c) {
         return new CardCredit.Words() {
             @NonNull @Override public String text(@NonNull String title) { return c.getString(R.string.wiki_card_credit_text, title); }
             @NonNull @Override public String picture(@NonNull String name, @NonNull String author) {

@@ -93,7 +93,7 @@
              Pulled up into the slideshow's fade, which is what makes the visual read
              as being BEHIND the title rather than as a banner above it.
 
-             paddingBottom is room for AppIntro's own bottom bar — the page dots and the
+             paddingBottom is room for IntroScreen's bar — the page dots and the
              chevron — which is drawn OVER this fragment and is not part of this file.
              While this block was weighted, the slack it carried happened to clear that bar;
              now that it is exactly as tall as its content, the clearance has to be asked

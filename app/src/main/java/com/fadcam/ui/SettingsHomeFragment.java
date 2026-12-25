@@ -376,7 +376,7 @@ public class SettingsHomeFragment extends Fragment {
         bindRow(root, R.id.group_widgets, () -> openSubFragment(new ShortcutsSettingsFragment()));
         bindRow(root, R.id.group_notifications, () -> openSubFragment(new com.fadcam.ui.livepage.NoticePageFragment()));
         bindRow(root, R.id.group_prefs_backup, () -> {
-            new PrefsBackupBottomSheetFragment().show(
+            new cc.joycreator.settings.SettingsFileSheet().show(
                 getParentFragmentManager(), "prefs_backup");
         });
         // App section rows (onboarding/auto-update/debug) are wired in wireAppInlineRows()

@@ -18,7 +18,6 @@ import com.fadcam.ui.DebugLogBottomSheetFragment;
 import com.fadcam.ui.DigitalForensicsSettingsFragment;
 import com.fadcam.ui.MotionLabSettingsFragment;
 import com.fadcam.ui.OverlayNavUtil;
-import com.fadcam.ui.PrefsBackupBottomSheetFragment;
 import com.fadcam.ui.StorageSettingsFragment;
 
 /**
@@ -96,7 +95,7 @@ final class SettingsDestinations {
             case SHOW_INTRO:         SettingsSwitchSheets.showIntro(host); break;
             case UPDATE_CHECK:       SettingsSwitchSheets.updateCheck(host); break;
             case DEBUG_LOG:          DebugLogBottomSheetFragment.newInstance().show(host.getParentFragmentManager(), "debug_log_tools"); break;
-            case SETTINGS_BACKUP:    new PrefsBackupBottomSheetFragment().show(host.getParentFragmentManager(), "prefs_backup"); break;
+            case SETTINGS_BACKUP:    new cc.joycreator.settings.SettingsFileSheet().show(host.getParentFragmentManager(), "prefs_backup"); break;
             // The new About page; the classic one stays reachable from its foot.
             case ABOUT:              com.fadcam.ui.about.AboutJoyFragment.open(a); break;
             case RATE:               rate(a); break;

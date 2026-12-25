@@ -21,10 +21,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.R;
-import com.fadcam.util.PreferencesBackupUtil;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
-import org.json.JSONObject;
 
 /**
  * InputActionBottomSheetFragment for previewing JSON and confirming destructive
@@ -34,7 +32,6 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
 
     private static final String ARG_MODE = "mode";
     private static final String ARG_TITLE = "title";
-    private static final String ARG_JSON = "json";
     private static final String ARG_REQUIRED_PHRASE = "phrase";
     private static final String ARG_ACTION_TITLE = "action_title";
     private static final String ARG_ACTION_SUBTITLE = "action_subtitle";
@@ -42,14 +39,14 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
     private static final String ARG_INPUT_VALUE = "input_value";
     private static final String ARG_INPUT_HINT = "input_hint";
     private static final String ARG_HELPER_TEXT = "helper_text";
-    private static final String MODE_PREVIEW = "preview";
     private static final String MODE_RESET = "reset";
     private static final String MODE_INPUT = "input";
     // Lightweight confirmation mode (no text input) for single-action confirms
     private static final String MODE_CONFIRM = "confirm";
 
     public interface Callbacks {
-        void onImportConfirmed(JSONObject json);
+        /** Nothing asks it any more; it stays while callers still name it. */
+        default void onImportConfirmed(org.json.JSONObject json) { }
 
         void onResetConfirmed();
 
@@ -75,16 +72,6 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
         }
         args.putString(ARG_HELPER_TEXT, helperText);
         return this;
-    }
-
-    public static InputActionBottomSheetFragment newPreview(String title, String json) {
-        InputActionBottomSheetFragment f = new InputActionBottomSheetFragment();
-        Bundle b = new Bundle();
-        b.putString(ARG_MODE, MODE_PREVIEW);
-        b.putString(ARG_TITLE, title);
-        b.putString(ARG_JSON, json);
-        f.setArguments(b);
-        return f;
     }
 
     public static InputActionBottomSheetFragment newReset(String title, String phrase) {
@@ -206,9 +193,7 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
         LinearLayout list = view.findViewById(R.id.picker_list_container);
         if (list != null) {
             list.removeAllViews();
-            if (MODE_PREVIEW.equals(mode)) {
-                buildPreview(list, args.getString(ARG_JSON));
-            } else if (MODE_RESET.equals(mode)) {
+            if (MODE_RESET.equals(mode)) {
                 buildReset(list, args.getString(ARG_REQUIRED_PHRASE));
             } else if (MODE_INPUT.equals(mode)) {
                 buildInput(list, args.getString(ARG_INPUT_VALUE), args.getString(ARG_INPUT_HINT));
@@ -270,112 +255,6 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
                 callbacks.onInputConfirmed(val);
             }
         }));
-    }
-
-    private void buildPreview(LinearLayout parent, String jsonStr) {
-        JSONObject json = null;
-        String pretty = "";
-        try {
-            if (jsonStr != null) {
-                json = new JSONObject(jsonStr);
-                pretty = json.toString(2); // standard pretty print
-            }
-        } catch (Exception e) {
-            JoyToast.error(requireContext(), getString(R.string.prefs_import_failed) + ": " + e.getMessage(),
-                    Toast.LENGTH_LONG).show();
-        }
-        String withLines = addLineNumbers(pretty);
-        CharSequence highlighted = colorizeJson(withLines);
-        HorizontalScrollView hsv = new HorizontalScrollView(requireContext());
-        hsv.setHorizontalScrollBarEnabled(true);
-        android.widget.ScrollView vScroll = new android.widget.ScrollView(requireContext());
-        vScroll.setVerticalScrollBarEnabled(true);
-        int fixedH = dp(240);
-        LinearLayout.LayoutParams hsvLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, fixedH);
-        TextView tv = new TextView(requireContext());
-        tv.setTypeface(android.graphics.Typeface.MONOSPACE);
-        tv.setTextSize(12f);
-        tv.setHorizontallyScrolling(true);
-        tv.setText(highlighted);
-        tv.setTextColor(getResources().getColor(android.R.color.white));
-        int pad = dp(12);
-        tv.setPadding(pad, pad, pad, pad);
-        tv.setBackgroundColor(0xFF121212);
-        vScroll.addView(tv,
-                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        hsv.addView(vScroll,
-                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        parent.addView(hsv, hsvLp);
-        parent.addView(makeDivider());
-        final JSONObject finalJson = json;
-        parent.addView(actionRow(R.drawable.ic_content_copy, getString(R.string.prefs_import_label),
-                getString(R.string.prefs_import_subtitle), v -> {
-                    if (finalJson == null) {
-                        JoyToast.warn(requireContext(), getString(R.string.prefs_preview_none), Toast.LENGTH_SHORT)
-                                .show();
-                        return;
-                    }
-                    if (callbacks != null) {
-                        callbacks.onImportConfirmed(finalJson);
-                    }
-                }));
-    }
-
-    /**
-     * Apply lightweight JSON syntax highlighting over line-numbered text using
-     * existing palette colors.
-     */
-    private CharSequence colorizeJson(String text) {
-        if (text == null || text.isEmpty())
-            return text;
-        SpannableStringBuilder sb = new SpannableStringBuilder(text);
-        int cKey = getResources().getColor(R.color.colorPrimary);
-        int cString = getResources().getColor(R.color.greenPastel);
-        int cNumber = getResources().getColor(R.color.gold);
-        int cBoolean = getResources().getColor(R.color.redPastel);
-        int cNull = getResources().getColor(R.color.gray500);
-        int cPunc = getResources().getColor(android.R.color.darker_gray);
-        int cLine = getResources().getColor(R.color.gray500);
-
-        // Line numbers: start of line up to pipe
-        applyRegex(sb, "(?m)^(\\s*\\d+\\s+\\|)", cLine);
-        // Keys: "...": (highlight just the quoted name)
-        applyRegex(sb, "\\\"[^\\\"\\n]*\\\"(?=\\s*:)", cKey);
-        // String values (quoted strings not followed by colon)
-        applyRegex(sb, "\\\"[^\\\"\\n]*\\\"(?!\\s*:)", cString);
-        // Numbers
-        applyRegex(sb, "(?<=:|,|\\\\[|\\\\{)\\s*-?\\d+(?:\\\\.\\d+)?(?=\\n|,|\\\\}|\\\\])", cNumber);
-        // Booleans
-        applyRegex(sb, "(?<=:|,|\\\\[|\\\\{)\\s*(true|false)(?=\\n|,|\\\\}|\\\\])", cBoolean);
-        // null
-        applyRegex(sb, "(?<=:|,|\\\\[|\\\\{)\\s*(null)(?=\\n|,|\\\\}|\\\\])", cNull);
-        // Braces/brackets/colons/commas
-        applyRegex(sb, "[{}\\\\[\\\\]:,]", cPunc);
-        return sb;
-    }
-
-    private void applyRegex(SpannableStringBuilder sb, String pattern, int color) {
-        try {
-            java.util.regex.Pattern p = java.util.regex.Pattern.compile(pattern);
-            java.util.regex.Matcher m = p.matcher(sb);
-            while (m.find()) {
-                sb.setSpan(new ForegroundColorSpan(color), m.start(), m.end(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-        } catch (Exception ignore) {
-        }
-    }
-
-    private String addLineNumbers(String text) {
-        if (text == null || text.isEmpty())
-            return "";
-        String[] lines = text.split("\n");
-        int digits = (int) Math.floor(Math.log10(Math.max(1, lines.length))) + 1;
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < lines.length; i++) {
-            int lineNo = i + 1;
-            sb.append(String.format(java.util.Locale.US, "%" + digits + "d | ", lineNo)).append(lines[i]).append('\n');
-        }
-        return sb.toString();
     }
 
     private void buildReset(LinearLayout parent, String phrase) {

@@ -669,24 +669,10 @@
     <string name="dialog_del_title">¿Eliminar para siempre?</string>
     <string name="dialog_del_notice">¿Estás seguro de que quieres eliminar este video?</string>
     <!-- Preferences Backup -->
-    <string name="prefs_backup_title">Respaldo de preferencias</string>
-    <string name="prefs_export_label">Exportar preferencias</string>
-    <string name="prefs_export_subtitle">Guardar todos los ajustes en JSON</string>
-    <string name="prefs_import_label">Importar preferencias</string>
-    <string name="prefs_import_subtitle">Cargar ajustes desde JSON</string>
     <string name="prefs_reset_label">Restablecer todas las preferencias</string>
     <string name="prefs_reset_subtitle">Valores predeterminados de fábrica (escribe DELETE)</string>
-    <string name="prefs_export_success">Exportación completada</string>
-    <string name="prefs_export_failed">Exportación fallida</string>
-    <string name="prefs_import_success">Importación completada</string>
-    <string name="prefs_import_failed">Importación fallida</string>
-    <string name="prefs_reset_done">Todas las preferencias restablecidas</string>
-    <string name="prefs_reset_failed">Restablecimiento fallido</string>
     <string name="prefs_reset_type_delete">Escribe DELETE (en mayúsculas) para confirmar el restablecimiento</string>
     <string name="prefs_reset_not_matched">La entrada no coincide con DELETE</string>
-    <string name="prefs_preview_label">Vista previa JSON</string>
-    <string name="prefs_preview_subtitle">Abrir y ver un archivo de preferencias</string>
-    <string name="prefs_preview_none">Aún no se ha cargado JSON</string>
     <string name="universal_confirm">Confirmar</string>
     <string name="universal_close">Cerrar</string>
     <string name="dialog_del_confirm">Eliminar</string>
@@ -1359,10 +1345,6 @@ Recomendado: 192000 bps, 48000 Hz para la mayoría de usuarios.</string>
     <string name="disable_battery_optimization">Desactivar optimización de batería</string>
 
     <string name="onboarding_human_title">Verifica si eres humano</string>
-    <string name="onboarding_human_desc">Hmmmm... está bien. Estas reglas son innegociables. Si no estás de acuerdo, por favor desinstala Joy Creator ahora mismo.</string>
-    <string name="onboarding_human_checkbox1">No usaré Joy Creator para violar leyes, invadir la privacidad de nadie o ser un creepy. El desarrollador no se hace responsable si me equivoco. (Eso es conmigo.)</string>
-    <string name="onboarding_human_checkbox2">Ya amo Joy Creator antes de usarla. (No opcional)</string>
-    <string name="onboarding_human_checkbox3">Acepto la Política de Privacidad</string>
     <string name="onboarding_human_button">¡Déjame entrar!</string>
 
     <string name="trash_select_all">Seleccionar todo</string>
@@ -1651,18 +1633,7 @@ Recomendado: 192000 bps, 48000 Hz para la mayoría de usuarios.</string>
     <string name="app_icon_minimal" translatable="false">Minimal</string>
 
     <!-- Onboarding Strings -->
-    <string name="onboarding_swipe_instruction">Desliza a la derecha para continuar</string>
-    <string name="onboarding_select_language">Selecciona tu idioma preferido para la app.</string>
-    <string name="onboarding_camera">Cámara</string>
-    <string name="onboarding_microphone">Micrófono</string>
-    <string name="onboarding_storage">Almacenamiento</string>
-    <string name="onboarding_or">O</string>
-    <string name="onboarding_and">Y</string>
-    <string name="onboarding_open_settings">Abrir ajustes</string>
     <string name="onboarding_intro_line1">una grabadora multimedia—</string>
-    <string name="onboarding_intro_line2">video en segundo plano, pantalla y transmisión en vivo,</string>
-    <string name="onboarding_intro_line3">control remoto de cámara,</string>
-    <string name="onboarding_intro_line4">código abierto. sin anuncios. tuyo.</string>
 
     <!-- Records Options and Empty State Strings -->
     <string name="sort_by">Ordenar por</string>
@@ -2753,8 +2724,6 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="lobby_a11y_hero">%1$s: %2$s. %3$s.</string>
     <string name="lobby_a11y_hero_empty">%1$s, aún no tiene nada</string>
     <string name="lobby_a11y_library">Abrir Library</string>
-    <string name="onboarding_a11y_checked">%1$s. Marcado.</string>
-    <string name="onboarding_a11y_unchecked">%1$s. Sin marcar.</string>
     <string name="lobby_a11y_recent">%1$s, %2$s, %3$s</string>
     <string name="faditor_tools_more">%1$d más</string>
     <string name="faditor_tools_more_desc">Mostrar todas las herramientas</string>

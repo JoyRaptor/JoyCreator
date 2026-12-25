@@ -6381,7 +6381,7 @@ public class ExportManager {
                         com.fadcam.vislab.room.VisLabSession.get(context);
                 for (String id : woi.getVisKeys().lookIds(woi.getVisLook())) {
                     String json = vis.lookJson(id);
-                    if (json != null) looks.put(id, json);
+                    if (json != null) looks.put(id, com.fadcam.vislab.studio.LooksCarried.worn(woi, json));
                     else missingLooks.add(id);
                 }
                 String fallbackLine = com.fadcam.vislab.studio.LookFallback.exportLine(missingLooks);

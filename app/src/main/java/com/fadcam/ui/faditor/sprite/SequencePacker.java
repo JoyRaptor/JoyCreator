@@ -147,7 +147,8 @@ public final class SequencePacker {
                 try (InputStream in = ctx.getContentResolver().openInputStream(Uri.parse(uri))) {
                     BitmapFactory.decodeStream(in, null, o);
                 }
-                if (o.outWidth > 0 && o.outHeight > 0) return new int[]{o.outWidth, o.outHeight};
+                boolean side = !"image/png".equals(o.outMimeType) && com.fadcam.ui.faditor.util.ArtReader.onItsSide(ctx, Uri.parse(uri));
+                if (o.outWidth > 0 && o.outHeight > 0) return side ? new int[]{o.outHeight, o.outWidth} : new int[]{o.outWidth, o.outHeight};
             } catch (Exception ignored) { }
         }
         return null;
@@ -168,7 +169,8 @@ public final class SequencePacker {
             opts.inSampleSize = sample;
             opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
             try (InputStream in = ctx.getContentResolver().openInputStream(Uri.parse(uri))) {
-                return BitmapFactory.decodeStream(in, null, opts);
+                Bitmap b = BitmapFactory.decodeStream(in, null, opts);
+                return b == null || "image/png".equals(bounds.outMimeType) ? b : com.fadcam.ui.faditor.util.ArtReader.upright(ctx, Uri.parse(uri), b);
             }
         } catch (Exception | OutOfMemoryError e) {
             return null;

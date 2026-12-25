@@ -54,12 +54,12 @@ import java.util.concurrent.TimeUnit;
  */
 @RunWith(AndroidJUnit4.class)
 public class MusicScapeImpatientTest extends EdgeChecks {
-    private static final int PCM = 1, FLOAT = 3;
+    static final int PCM = 1, FLOAT = 3;
 
-    private interface Loud { double at(double t); }
+    interface Loud { double at(double t); }
 
     /** A mono WAV of a 440 Hz tone, as loud as {@code loud} says second by second. */
-    private static File wav(File f, int rate, int bits, int kind, int seconds, Loud loud) throws Exception {
+    static File wav(File f, int rate, int bits, int kind, int seconds, Loud loud) throws Exception {
         long bytes = (long) rate * seconds * bits / 8;
         try (DataOutputStream o = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(f), 1 << 16))) {
             o.writeBytes("RIFF");
@@ -94,7 +94,7 @@ public class MusicScapeImpatientTest extends EdgeChecks {
     }
 
     /** The same tone as an HE-AAC song, the kind whose real rate is twice the one its decoder starts from. */
-    private static File heAac(File f, int seconds, Loud loud) throws Exception {
+    static File heAac(File f, int seconds, Loud loud) throws Exception {
         int rate = 44100;
         MediaFormat fmt = MediaFormat.createAudioFormat("audio/mp4a-latm", rate, 1);
         fmt.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectHE);
@@ -139,7 +139,7 @@ public class MusicScapeImpatientTest extends EdgeChecks {
 
     /** Studio's copy of a sound; null when it cannot be made, or read. */
     @Nullable
-    private PcmSidecar.Handle copy(File f, long ms) throws Exception {
+    PcmSidecar.Handle copy(File f, long ms) throws Exception {
         Uri u = Uri.fromFile(f);
         CountDownLatch done = new CountDownLatch(1);
         String[] bad = {null};
@@ -157,7 +157,7 @@ public class MusicScapeImpatientTest extends EdgeChecks {
     }
 
     /** Height and waves a second of the copy, between two moments. */
-    private static double[] tone(PcmSidecar.Handle h, double from, double to) {
+    static double[] tone(PcmSidecar.Handle h, double from, double to) {
         int a = (int) (from * PcmSidecar.RATE), b = (int) (to * PcmSidecar.RATE), up = 0;
         double sum = 0;
         for (int i = a; i < b; i++) {
@@ -182,17 +182,24 @@ public class MusicScapeImpatientTest extends EdgeChecks {
     // ---- films ---------------------------------------------------------------------------------------
 
     /** Four broad bars of one colour on grey: light to draw, and a film says at a glance which look it was made with. */
-    private static String look(String id, String colour) {
+    static String look(String id, String colour) {
         return "{\"format\":\"joy.vis/1\",\"id\":\"" + id + "\",\"name\":\"" + id + "\",\"family\":\"Mine\",\"description\":\"\",\"palette\":[\"" + colour + "\",\""
                 + colour + "\",\"" + colour + "\",\"" + colour + "\",\"" + colour + "\"],\"background\":\"#808080\",\"layers\":[{\"type\":\"spectrum\",\"name\":\"Bars\",\"p\":{\"mode\":0,"
                 + "\"count\":8,\"y\":-0.3,\"size\":0.9,\"height\":0.9,\"fill\":0.9,\"glow\":0,\"core\":1,\"peaks\":0,\"colorMode\":0,\"brightness\":1,\"gain\":2}}],"
                 + "\"post\":{\"p\":{\"bloom\":0,\"vignette\":0,\"grain\":0}}}";
     }
 
+    interface Change { void to(FaditorProject p) throws Exception; }
+
+    /** What another test does to the film's project before it is made. */
+    @Nullable Change change;
+
     private int corner;   // the last film's top left corner
 
-    private void wear(String id, String colour) throws Exception {
-        VisLabSession.ApplyResult r = VisLabSession.get(app).apply(look(id, colour), "test");
+    void wear(String id, String colour) throws Exception { wearJson(look(id, colour)); }
+
+    void wearJson(String json) throws Exception {
+        VisLabSession.ApplyResult r = VisLabSession.get(app).apply(json, "test");
         Assert.assertTrue(String.valueOf(r.warnings), r.ok);
         VisLabSession.get(app).flush();
         folderDone();
@@ -200,7 +207,7 @@ public class MusicScapeImpatientTest extends EdgeChecks {
     }
 
     /** The film Share a video asks the export's own process for, small: its middle's colour. {@code meanwhile} runs once it has begun. */
-    private String film(String id, File song, String name, @Nullable Step meanwhile) throws Throwable {
+    String film(String id, File song, String name, @Nullable Step meanwhile) throws Throwable {
         AudioClip music = new AudioClip(Uri.fromFile(song), 3000);
         Class<?> share = Class.forName("com.fadcam.vislab.room.ShareVideo");
         FaditorProject p = null;
@@ -209,6 +216,7 @@ public class MusicScapeImpatientTest extends EdgeChecks {
             p = (FaditorProject) (m.getParameterTypes().length == 5 ? m.invoke(null, app, music, id, name, "16_9") : m.invoke(null, app, music, id, name, "16_9",
                     Class.forName("com.fadcam.vislab.studio.LooksCarried").getMethod("backdrop", String.class).invoke(null, VisLabSession.get(app).lookJson(id))));
         }
+        if (change != null) change.to(p);
         p.getExportSettings().setResolution(ExportSettings.Resolution.SD_480P);
         String json = new ProjectStorage(app).toJson(p);
         try {                                                      // (as every export of the app writes it; none of it in older code)

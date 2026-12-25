@@ -210,7 +210,7 @@
     // margin = [left, top, right, bottom] em.
     layout(text, font, margin) {
       // "tube": letters drawn as a neon bender makes them, from the tube font's centre lines
-      if (font.family === 'tube' && this.tubefont) {
+      if (font.family === 'tube' && this.tubefont && !TL.strangeToTubes(this.tubefont, text)) {
         this.tubeCache = this.tubeCache || new Map();
         return TL.layoutTubes(this.glw, this.tubefont, this.tubeCache, text, font, margin);
       }
@@ -220,8 +220,10 @@
       const pitch = cap + (font.leading === undefined ? 0.42 : font.leading);
       const track = font.tracking || 0;
       const rows = lines.map((line) => {
-        // P043 weld: the whole line is one piece, so a script face's joined letters stay joined
-        const chars = font.weld && line.length ? [line] : Array.from(line), xs = [];
+        // P043 weld: the whole line is one piece, so a script face's joined letters stay joined. So is a line with Hebrew
+        // or Arabic in it, which the browser itself then sets from right to left (letter by letter it came out backwards).
+        const whole = font.weld || /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(line);
+        const chars = whole && line.length ? [line] : Array.from(line), xs = [];
         let acc = '';
         for (let i = 0; i < chars.length; i++) { xs.push(this.measure(font, acc).width / px + track * i); acc += chars[i]; }
         return { chars, xs, width: this.measure(font, acc).width / px + track * Math.max(chars.length - 1, 0) };

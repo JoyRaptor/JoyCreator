@@ -37,7 +37,7 @@ public class WaveformExtractor {
     private static final String TAG = "WaveformExtractor";
     private static final int BUCKETS_PER_SEC = 60;   // visual time resolution (default tier)
     private static final int FFT_SIZE = 1024;        // power of two
-    private static final int CACHE_VERSION = 3; // bumped: span-limited extraction (startOffset + bucketMs)
+    private static final int CACHE_VERSION = 4; // 4: songs once misread are read again (DecodedSound.stillHolds); 3: span-limited extraction
     /** Empty spectrum row used when a caller only needs amplitudes (timeline bars, W2). */
     private static final float[] NO_SPECTRUM = new float[0];
 
@@ -409,7 +409,7 @@ public class WaveformExtractor {
         if (!f.exists()) return null;
         try (DataInputStream in = new DataInputStream(
                 new java.io.BufferedInputStream(new FileInputStream(f)))) {
-            if (in.readInt() != CACHE_VERSION) return null;
+            if (!DecodedSound.stillHolds(context, uri, f, in.readInt(), CACHE_VERSION, 3)) return null;
             long durationMs = in.readLong();
             long startOffsetMs = in.readLong();
             long bucketMs = in.readLong();

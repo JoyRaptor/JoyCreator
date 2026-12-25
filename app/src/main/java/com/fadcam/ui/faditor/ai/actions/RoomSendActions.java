@@ -69,6 +69,7 @@ final class RoomSendActions {
             throw new ActionError("A MusicScape look moves with sound, and this project has nothing to hear yet. Add a song first.");
         }
         WaveformOverlayInstance wo = RoomLanding.addLook(ctx.project, vis[0], s, atArg);
+        wo.setVisBrand(com.fadcam.ui.faditor.roomsend.RoomSend.brand(ctx.app));   // as the room's Use in Studio sends it
         return ActionResult.changed("Brought the MusicScape look “" + vis[1] + "” in as a new visualizer from "
                 + StudioCtx.clock(wo.getStartMs()) + " to " + StudioCtx.clock(wo.getEndMs()) + ", moving with " + s.name
                 + " (a visualizer has its own row).", java.util.Collections.singletonList(wo.getId()));

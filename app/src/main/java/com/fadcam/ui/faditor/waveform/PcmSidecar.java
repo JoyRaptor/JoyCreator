@@ -14,6 +14,7 @@ import com.fadcam.FLog;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -70,7 +71,8 @@ public final class PcmSidecar {
 
     /** {@code 'P','S','C','1'} — guards against a truncated or foreign file. */
     private static final int MAGIC = 0x5044444F;
-    private static final int VERSION = 1;
+    /** 2: songs once misread are baked again ({@link DecodedSound#onceMisread}); the others' copies are kept ({@link #bring}). */
+    private static final int VERSION = 2;
     /** magic (4) + version (4). Frame count is derived from the file length, so it needs no field. */
     private static final int HEADER_BYTES = 8;
 
@@ -163,8 +165,10 @@ public final class PcmSidecar {
 
     /** The bake of a source that is about to go (a temporary copy) goes with it. Call while the source is still there: its bake is found by it. */
     public static void forget(@NonNull Context context, @NonNull Uri uri) {
-        File f = cacheFile(context, uri);
-        if (f.exists() && !f.delete()) FLog.w(TAG, "could not delete " + f);
+        for (int v = 1; v <= VERSION; v++) {
+            File f = cacheFile(context, uri, v);
+            if (f.exists() && !f.delete()) FLog.w(TAG, "could not delete " + f);
+        }
     }
 
     /**
@@ -176,6 +180,7 @@ public final class PcmSidecar {
         final Context app = context.getApplicationContext();
         BAKE_POOL.execute(() -> {
             File out = cacheFile(app, uri);
+            bring(app, uri, out);
             if (out.isFile() && out.length() > HEADER_BYTES) {
                 callback.onBaked(out);
                 return;
@@ -356,10 +361,34 @@ public final class PcmSidecar {
 
     // ── Cache location ───────────────────────────────────────────────────────────────
 
+    /** The copy an earlier version made becomes this one's when it was read right; else it goes, to be made again. */
+    private static void bring(@NonNull Context context, @NonNull Uri uri, @NonNull File out) {
+        File old = cacheFile(context, uri, VERSION - 1);
+        if (!old.isFile()) return;
+        try {
+            if (!out.isFile() && !DecodedSound.onceMisread(context, uri)) {
+                try (RandomAccessFile r = new RandomAccessFile(old, "rw")) {
+                    r.seek(4);
+                    r.writeInt(VERSION);
+                }
+                if (old.renameTo(out)) return;
+            }
+        } catch (IOException | RuntimeException e) {
+            FLog.w(TAG, "the sound cannot be looked at now; its copy waits", e);
+            return;
+        }
+        if (!old.delete()) FLog.w(TAG, "could not delete " + old);
+    }
+
     @NonNull
     private static File cacheFile(@NonNull Context context, @NonNull Uri uri) {
+        return cacheFile(context, uri, VERSION);
+    }
+
+    @NonNull
+    private static File cacheFile(@NonNull Context context, @NonNull Uri uri, int version) {
         File dir = com.fadcam.ui.faditor.util.DurableCache.dir(context, "pcmscrub");
-        String key = Integer.toHexString(uri.toString().hashCode()) + "_v" + VERSION;
+        String key = Integer.toHexString(uri.toString().hashCode()) + "_v" + version;
         return new File(dir, key + ".pcm");
     }
 

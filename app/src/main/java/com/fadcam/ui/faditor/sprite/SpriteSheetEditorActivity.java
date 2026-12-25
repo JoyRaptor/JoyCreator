@@ -427,7 +427,15 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 } finally {
                     b.recycle();
                 }
+            } else if (com.fadcam.ui.faditor.util.ArtReader.turned(raw)) {      // a photographed drawing: kept the right way up
+                android.graphics.Bitmap b = com.fadcam.ui.faditor.util.ArtReader.read(raw, 4096);
+                if (b == null || !SheetPng.write(b, dest)) throw new java.io.IOException("the turned picture could not be written");
+                b.recycle();
             } else {
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                if (o.outWidth <= 0) throw new java.io.IOException("no picture");      // (it became a sheet of nothing)
                 try (FileOutputStream out = new FileOutputStream(dest)) {
                     out.write(raw);
                 }
@@ -588,6 +596,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         if (!labSeq.isEmpty()) focusRoll(labCur, false);
     }
 
+    /** A save by itself that did not work (a full phone) is tried again after this long, and said once until one works. */
+    private static final long SAVE_AGAIN_MS = 15_000;
+    private boolean saveTroubleTold;
+
     private boolean save() { return save(false); }
 
     /**
@@ -609,9 +621,19 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         boolean ok = storage.save(project);
         if (ok) AIChatState.signalModified(project.getId());
         if (ok) { labDirty = false; syncSaveBtn(); writeUndoHistory(); writeDraftRoll(); }
-        if (!quiet) {
-            JoyToast.done(this, ok ? R.string.sprite_editor_saved : R.string.sprite_editor_save_failed,
-                    Toast.LENGTH_SHORT).show();
+        if (ok) {
+            saveTroubleTold = false;
+            if (!quiet) JoyToast.done(this, R.string.sprite_editor_saved, Toast.LENGTH_SHORT).show();
+        } else if (!quiet) {
+            JoyToast.error(this, R.string.sprite_editor_save_failed, Toast.LENGTH_SHORT).show();
+        } else {
+            labDirty = true;
+            if (!saveTroubleTold) JoyToast.error(getApplicationContext(), R.string.sprite_editor_not_saved_yet, Toast.LENGTH_LONG).show();
+            saveTroubleTold = true;
+            if (benchBody != null) {
+                benchBody.removeCallbacks(autoSave);
+                benchBody.postDelayed(autoSave, SAVE_AGAIN_MS);
+            }
         }
         return ok;
     }

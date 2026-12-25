@@ -84,6 +84,17 @@
     return { edge, fill, corner: edge.slice(0, 64) };
   }
 
+  // Most of these words are letters the tube font does not have (Hebrew, emoji): the look then draws them in the plain
+  // font, as the app does (TlTubes.strange). It drew nothing at all.
+  TL.strangeToTubes = (font, text) => {
+    let has = 0, not = 0;
+    for (const ch of Array.from(String(text).toUpperCase())) {
+      if (font.glyphs[ch]) has++;
+      else if (ch.trim()) not++;
+    }
+    return not > has;
+  };
+
   // Lay a line of tube letters out. Returns the same shape as Glyphs.layout.
   TL.layoutTubes = (glw, font, cache, text, spec, margin) => {
     const cap = font.cap, gap = (spec.tracking === undefined ? font.gap : spec.tracking) * cap;

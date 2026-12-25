@@ -164,7 +164,11 @@ public final class CharacterStore {
             jf.writeAtomic(rel, out.toString(2).replace("\\/", "/").getBytes(StandardCharsets.UTF_8));
             JoyFs.Entry e = jf.fs.stat(rel);
             if (e != null) jf.index.put(rel, e.size, e.modified, null, null);
-            jf.saveIndex();
+            try {
+                jf.saveIndex();
+            } catch (java.io.IOException noRoom) {      // (the character is in its file; called not saved, it was written again under another name)
+                Log.w(TAG, "the folder's list was not written", noRoom);
+            }
             return renamed ? RenamedFiles.rename(c, jf, rel, doc.name, FileKind.CHARACTER) : rel;
         } catch (Exception | OutOfMemoryError e) {
             Log.w(TAG, "character not saved", e);

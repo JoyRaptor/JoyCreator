@@ -157,6 +157,8 @@ public final class SequenceFrameCache {
             try (InputStream in = ctx.getContentResolver().openInputStream(uri)) {
                 bmp = BitmapFactory.decodeStream(in, null, opts);
             }
+            // (photographs taken one by one: the phone says how to turn them)
+            if (bmp != null && !"image/png".equals(bounds.outMimeType)) bmp = com.fadcam.ui.faditor.util.ArtReader.upright(ctx, uri, bmp);
             if (bmp != null && sheet.getBgKeyColor() != 0) {
                 SpriteSheetRenderer.applyColorKey(bmp, sheet.getBgKeyColor(),
                         sheet.getKeyTolerance());

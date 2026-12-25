@@ -50,6 +50,27 @@ public class WorkLossStorageTest {
         return p;
     }
 
+    /** A save that cannot be written (a full phone) is told, saved at once or queued, and so is the one that works again. */
+    static void fullPhone() throws Exception {
+        ProjectStorage storage = storage();
+        java.util.List<String> told = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        FaditorProject p = video("Full");
+        storage.setSaveWatcher((id, ok) -> told.add(id.equals(p.getId()) + " " + ok));
+        storage.save(p);
+        File inTheWay = new File(projectDir(p.getId()), "project.json.tmp/x");
+        inTheWay.mkdirs();                                                    // nothing can be written there now
+        String before = text(new File(projectDir(p.getId()), "project.json"));
+        check(!storage.save(p), "a save that cannot be written says so");
+        storage.saveAsync(p);
+        storage.flushPendingWrites();
+        check(before.equals(text(new File(projectDir(p.getId()), "project.json"))), "what was saved before is still there");
+        inTheWay.delete();
+        inTheWay.getParentFile().delete();
+        storage.saveAsync(p);
+        storage.flushPendingWrites();
+        check("[true true, true false, true false, true true]".equals(told.toString()), "each save is told: " + told);
+    }
+
     static String text(File f) throws Exception {
         return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
     }
@@ -407,6 +428,8 @@ public class WorkLossStorageTest {
             check(com.fadcam.ui.faditor.project.BundleRules.unsafePath("/absolute"), "an absolute path is refused");
             check(!com.fadcam.ui.faditor.project.BundleRules.unsafePath("media/my..clip.mp4"), "two dots in a NAME are fine");
         }
+
+        fullPhone();
 
         System.out.println("WorkLossStorageTest: " + passes + " passed, " + fails + " failed");
         // Always exit: each ProjectStorage keeps a writer thread, which would hold the JVM open.

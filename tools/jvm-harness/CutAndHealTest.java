@@ -1,7 +1,11 @@
+import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.SpaceLink;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.model.Transition;
+import com.fadcam.ui.faditor.pick.Copies;
+import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
 import com.fadcam.ui.faditor.undo.EditActions;
 
 import java.util.ArrayList;
@@ -83,6 +87,7 @@ public class CutAndHealTest {
         loops();
         nearATransition();
         silence();
+        copies();
         System.out.println(passes + " pass, " + fails + " fail");
         if (fails > 0) System.exit(1);
     }
@@ -209,5 +214,47 @@ public class CutAndHealTest {
         check("a silence cut: Redo", say(t), cut);
         a.undo();
         check("a silence cut: Undo again", say(t), was);
+    }
+
+    /** What a copy is: a sound comes after its original, things copied together keep following each other. */
+    static void copies() {
+        Timeline t = film(true, "A", "B");
+        AudioClip song = new AudioClip((android.net.Uri) null, 4000L), after = new AudioClip((android.net.Uri) null, 3000L);
+        song.setOffsetMs(1000);
+        after.setOffsetMs(20_000);
+        t.addAudioClip(song, false);
+        t.addAudioClip(after, false);
+        song.setLocked(true);
+        AudioClip copy = Copies.soundAfter(t, song);
+        check("a sound's copy starts where it ends", copy.getOffsetMs(), song.getEndOnTimelineMs());
+        check("on its lane, where there is room", copy.getLayerId(), song.getLayerId());
+        check("and can be moved", copy.isLocked(), false);
+        AudioClip second = Copies.soundAfter(t, song);
+        check("with something there, on a lane of its own", !String.valueOf(second.getLayerId()).equals(String.valueOf(song.getLayerId())), true);
+        check("four sounds now", t.getAudioClips().size(), 4);
+
+        TextOverlayItem leader = title(t, "leader", 500), follower = title(t, "follower", 500), other = title(t, "other", 500);
+        follower.setSpaceLink(SpaceLink.capture(leader, 500, 1.7f));
+        follower.getSpaceLink().scale = false;
+        follower.getSpaceLink().putSwitch(900, other.getId());
+        TextOverlayItem leader2 = leader.copyWithNewId(java.util.UUID.randomUUID().toString()), follower2 = follower.copyWithNewId(java.util.UUID.randomUUID().toString());
+        Map<String, String> copyOf = new java.util.HashMap<>();
+        copyOf.put(leader.getId(), leader2.getId());
+        copyOf.put(follower.getId(), follower2.getId());
+        Copies.followEachOther(java.util.Arrays.asList(leader2, follower2), copyOf);
+        check("the copy follows the copy", follower2.getSpaceLink().parentId, leader2.getId());
+        check("in the same things", follower2.getSpaceLink().scale + " " + follower2.getSpaceLink().position, "false true");
+        check("and hands over to the one not copied", follower2.getSpaceLink().switches.get(0).parentId, other.getId());
+        check("the original still follows the original", follower.getSpaceLink().parentId, leader.getId());
+        t.addTextOverlay(leader2);
+        t.addTextOverlay(follower2);
+        t.resolveSpaceLinks();
+        check("the new leader is found", follower2.getSpaceLink().parentRef == leader2, true);
+
+        SpriteOverlayItem[] s = new SpriteOverlayItem[3];
+        for (int i = 0; i < 3; i++) t.addSpriteOverlay(s[i] = SpriteOverlayItem.create("sheet"));
+        t.removeSpriteOverlay(s[1]);
+        t.addSpriteOverlayAt(s[1], 1);
+        check("a sprite put back is as far in front as it was", t.getSpriteOverlays().indexOf(s[1]), 1);
     }
 }

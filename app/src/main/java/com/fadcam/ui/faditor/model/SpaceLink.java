@@ -65,6 +65,25 @@ public final class SpaceLink {
         return c;
     }
 
+    /** This link with other leaders in place of its own: {@code instead} is leader id to the id of its copy. */
+    @NonNull
+    public SpaceLink led(@NonNull java.util.Map<String, String> instead) {
+        String leader = instead.get(parentId);
+        SpaceLink c = new SpaceLink(leader == null ? parentId : leader, baseX, baseY, baseSize, baseRot, baseOpacity, aspect);
+        c.position = position;
+        c.scale = scale;
+        c.rotation = rotation;
+        c.opacity = opacity;
+        c.parentRef = leader == null ? parentRef : null;    // found by resolveSpaceLinks
+        for (Switch sw : switches) {
+            String other = instead.get(sw.parentId);
+            Switch n = new Switch(sw.atMs, other == null ? sw.parentId : other);
+            if (other == null) n.ref = sw.ref;
+            c.switches.add(n);
+        }
+        return c;
+    }
+
     /** Is this link live (its parent was found, or it hands over later)? */
     public boolean active() { return parentRef != null || !switches.isEmpty(); }
 

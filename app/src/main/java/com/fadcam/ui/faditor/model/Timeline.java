@@ -1183,6 +1183,11 @@ public class Timeline {
         spriteOverlays.add(sprite);
     }
 
+    /** Back where it was: what comes later in the list is drawn in front. */
+    public void addSpriteOverlayAt(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem sprite, int index) {
+        spriteOverlays.add(index < 0 ? spriteOverlays.size() : Math.min(index, spriteOverlays.size()), sprite);
+    }
+
     public void removeSpriteOverlay(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem sprite) {
         spriteOverlays.remove(sprite);
     }

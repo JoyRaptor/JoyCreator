@@ -3812,6 +3812,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // report success. Keep what can still be honoured (the snapshots), drop
         // what cannot.
         undoManager.invalidateActionsForProjectSwap();
+        final long head = editorTimeline.getPlayheadPositionMs();
         project = reloaded;
         // A Joybot edit can repoint an in-line slide at new code under the SAME clip id; the
         // preview reloads only when the id differs, so forget which one it holds (2026-10-15).
@@ -3829,12 +3830,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             overlayLayer.setData(com.fadcam.ui.faditor.compositor.LayerPreviewController.visibleTextOverlaysAboveVideo(project.getTimeline()),
                     overlayLayerCallback());
         }
-        // The player goes on from its clip and moment in the new film; it kept playing the one just replaced.
-        if (playerManager != null && playerManager.isGapless()) {
-            playerManager.rebuildGaplessTimeline();
-            if (!playerManager.isGapless()) selectedClipId = null;   // one clip at a time from here: load it
+        // The player had the film just replaced. The clip under the playhead is the one selected and in the player.
+        if (playerManager != null && playerManager.isGapless() && !project.getTimeline().isEmpty()) {
+            lastPlayheadAbsoluteMs = Math.max(0L, Math.min(head, totalEffectiveMs() - 1));
+            seatFilmAt(project.getTimeline(), lastPlayheadAbsoluteMs, false);
+            refreshPreviewSurfaceAfterUndoRedo();
         }
         selectSegment(selectedClipIndex);
+        if (head > totalEffectiveMs()) goPastFilm(head);   // it stood where only the sound runs on
         updateEditorTitle();
         refreshTotalTimeDisplay();
         syncTimelineTranscript();
@@ -8956,7 +8959,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (demoted == null) { endStructuralEdit(anchorsBefore, "demoteToLayer:declined"); return null; }
         Timeline.AnchorShiftResult left = endStructuralEdit(anchorsBefore, "demoteToLayer");
 
-        final long landedAt = demoted.getOverlayStartMs();
         undoManager.recordAction(new EditActions.LambdaAction(
                 getString(R.string.faditor_m12_undo_to_layer),
                 () -> {
@@ -8978,7 +8980,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         enforceLaneInvariantUndoably();   // another layer may be in that lane at that time
 
         selectSegment(Math.min(idx, timeline.getClipCount() - 1));
-        afterSpineLayerMove(landedAt);
+        afterSpineLayerMove(editorTimeline.getPlayheadPositionMs());
         JoyToast.done(this, R.string.faditor_m12_moved_to_layer, Toast.LENGTH_SHORT).show();
         return demoted.getId();
     }
@@ -9071,7 +9073,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }));
 
         selectSegment(insertAt);
-        afterSpineLayerMove(timeline.getClipStartMs(insertAt));
+        afterSpineLayerMove(editorTimeline.getPlayheadPositionMs());
         JoyToast.done(this, R.string.faditor_m12_moved_to_main, Toast.LENGTH_SHORT).show();
     }
 
@@ -9084,9 +9086,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Clip home = selectedClipIndex >= 0
                 && selectedClipIndex < project.getTimeline().getClipCount()
                 ? project.getTimeline().getClip(selectedClipIndex) : null;
-        // homeMs is where the move landed; pass it through as the clip-local resume position so
-        // the playhead follows the clip instead of snapping to its head. (It was computed at both
-        // call sites and then discarded — adversarial review 2026-08-03.)
+        // homeMs is where the playhead stands, so the picture is the one of that moment. It was where the move landed:
+        // a layer put in front of the playhead showed its first frame with the playhead further on.
         // STU-8e: the resume position is the engine's unit, film ms (PreviewClock.clipMediaMs). The timeline offset was
         // passed as it was, so on a sped-up clip the film came back at the wrong moment (half-way at 2x).
         long localMs = 0L;
@@ -9569,7 +9570,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * same clip picked again, so it loads nothing.
      */
     private void showAddedClip(@NonNull Clip added) {
-        if (!added.isImageClip()) oldRecordings().cameIn(added.getSourceUri());
+        if (!added.isImageClip() && !added.isGeneratedSlide()) oldRecordings().cameIn(added.getSourceUri());
         if (playerManager == null) return;
         if (playerManager.isGapless()) {
             resyncGaplessAfterStructuralEdit(added.getId(), 0L, false);
@@ -59411,6 +59412,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             syncTimelineOverlays();
             editorTimeline.invalidate();
             refreshTotalTimeDisplay();
+            showAddedClip(slideClip);   // as for every other clip: Undo went back to where the playhead had been
             saveProjectNow();
             renderSlidesInBackground();
 

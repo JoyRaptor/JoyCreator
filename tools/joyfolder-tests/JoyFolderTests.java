@@ -15,6 +15,7 @@ import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.JoyFs;
 import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.ReadableNames;
+import com.fadcam.joyfolder.ShareInCopy;
 import com.fadcam.joyfolder.ShareInRoute;
 import com.fadcam.joyfolder.Suggestions;
 import com.fadcam.joyfolder.UsageMap;
@@ -85,6 +86,12 @@ public final class JoyFolderTests {
         run("pack manager: list, remove to Trash and put back, update wording, only pack folders", JoyFolderTests::packManager);
         run("pack folders: the contract (names, safe paths, homes, hidden staging)", JoyFolderTests::packFolders);
         run("large share-in: progress, no half file on failure, plain out-of-space words", JoyFolderTests::largeShareIn);
+        run("share-in: an empty file is said, and nothing is kept", JoyFolderTests::shareEmpty);
+        run("share-in: no size given: the same file twice is kept once", JoyFolderTests::shareNoSize);
+        run("share-in: the size given is wrong", JoyFolderTests::shareWrongSize);
+        run("share-in: no name, no type or the wrong type: named by what is in it", JoyFolderTests::shareNamedByBytes);
+        run("share-in: permission taken back part way", JoyFolderTests::shareTakenBack);
+        run("share-in: a name read off a link", JoyFolderTests::shareLinkNames);
         run("space: move unused to Trash (stale use, partial failure, plain summary)", JoyFolderTests::trashBatch);
         run("atomic write: two handles on one folder writing the same file never fail (index.json)", JoyFolderTests::twoWritersOneFile);
         run("placement: the three rules", JoyFolderTests::placement);
@@ -1368,6 +1375,13 @@ public final class JoyFolderTests {
         check(!SpaceErrors.plainHere(new IOException("ENOSPC")).contains("share"), "nothing was shared");
         eq("your Joy Creator folder can't be reached right now", SpaceErrors.plainHere(new SecurityException("Permission Denial")));
         eq("\u201Ca.jpg\u201D wasn't saved: why", ShareInRoute.notSavedWords(Arrays.asList("a.jpg"), "why"));
+        // files that failed for different reasons: each with its own, not all with the first one's
+        java.util.Map<String, java.util.List<String>> why = new java.util.LinkedHashMap<>();
+        why.put("it is empty", Arrays.asList("a.jpg"));
+        why.put("only part came", Arrays.asList("b.jpg", "c.jpg"));
+        eq("3 weren't saved. a.jpg: it is empty. b.jpg, c.jpg: only part came", ShareInRoute.notSavedWords(why));
+        why.remove("it is empty");
+        eq("2 weren't saved: b.jpg, c.jpg. Why: only part came", ShareInRoute.notSavedWords(why));
         eq("2 weren't saved: a.jpg, b.jpg. Why: why", ShareInRoute.notSavedWords(Arrays.asList("a.jpg", "b.jpg"), "why"));
         // a refused read says so in plain words, never the system's "has no access to content://..." (12-09)
         String refused = SpaceErrors.plain(new SecurityException("com.fadcam.beta has no access to content://media/external/images/media/1"));
@@ -1461,6 +1475,157 @@ public final class JoyFolderTests {
     /** A second, independent handle on the same directory (as a second screen or service gets). */
     private static FileJoyFs tempHandleOn(FileJoyFs fs) throws IOException {
         return new FileJoyFs(fs.root());
+    }
+
+    // ── one shared file, however it arrives (ShareInCopy, 12-25) ─────────
+
+    static byte[] fileOf(int size, int seed, int... head) {
+        byte[] b = new byte[size];
+        for (int i = 0; i < size; i++) b[i] = (byte) (i * 31 + seed);
+        for (int i = 0; i < head.length; i++) b[i] = (byte) head[i];
+        return b;
+    }
+
+    static ShareInCopy.Got shareIn(JoyFolder jf, String name, String typeEnding, long size, byte[] data) throws IOException {
+        return ShareInCopy.bring(jf, "", name, typeEnding, "Files", T, UTC, size,
+                () -> new java.io.ByteArrayInputStream(data), false, null);
+    }
+
+    static int filesIn(FileJoyFs fs) throws IOException {
+        int n = 0;
+        for (JoyFs.Entry e : fs.list("")) if (!e.dir) n++;
+        return n;
+    }
+
+    static void shareEmpty() throws IOException {
+        FileJoyFs fs = tempFs();
+        JoyFolder jf = JoyFolder.open(fs);
+        for (long said : new long[]{0, -1, 900}) {
+            String why = null;
+            try {
+                shareIn(jf, "Holiday.mp4", ".mp4", said, new byte[0]);
+            } catch (IOException e) {
+                why = SpaceErrors.plain(e);
+            }
+            check(why != null && why.contains("empty"), "said to be " + said + " bytes: says it is empty: " + why);
+            eq(0, filesIn(fs));
+        }
+        eq("Holiday.mp4", shareIn(jf, "Holiday.mp4", null, 0, fileOf(500, 1)).rel);   // said to be 0, but it is not
+    }
+
+    static void shareNoSize() throws IOException {
+        FileJoyFs fs = tempFs();
+        JoyFolder jf = JoyFolder.open(fs);
+        for (int size : new int[]{700, 400 * 1024}) {
+            byte[] data = fileOf(size, 7);
+            int before = filesIn(fs);
+            ShareInCopy.Got one = shareIn(jf, "Beach.jpg", ".jpg", -1, data), two = shareIn(jf, "Beach.jpg", ".jpg", -1, data);
+            check(!one.already && two.already, "the second is known (" + size + ")");
+            eq(one.rel, two.rel);
+            eq(before + 1, filesIn(fs));
+            check(jf.index.get(one.rel) != null, "still in the folder's list");
+            check(shareIn(jf, "Again.jpg", ".jpg", size, data).already, "and with a size too");
+            // the same size, one byte different (in the big one, between the parts that are sampled): another file, kept
+            byte[] near = data.clone();
+            near[size > 200 * 1024 ? 100 * 1024 : 5] ^= 1;
+            check(!shareIn(jf, "Near.jpg", ".jpg", -1, near).already, "nearly the same is another file (" + size + ")");
+            eq(before + 2, filesIn(fs));
+        }
+    }
+
+    static void shareWrongSize() throws IOException {
+        FileJoyFs fs = tempFs();
+        JoyFolder jf = JoyFolder.open(fs);
+        // more came than was said: all of it came, so it is kept
+        eq("Long.jpg", shareIn(jf, "Long.jpg", null, 100, fileOf(900, 1)).rel);
+        // less came than was said: half a file, and not kept
+        String why = null;
+        try {
+            shareIn(jf, "Short.jpg", null, 5000, fileOf(900, 2));
+        } catch (IOException e) {
+            why = SpaceErrors.plain(e);
+        }
+        check(why != null && why.contains("part of it"), "says only part came: " + why);
+        eq(1, filesIn(fs));
+        // an original that is to be removed goes only for a copy of exactly the size it said
+        boolean threw = false;
+        try {
+            ShareInCopy.bring(jf, "", "Move.jpg", null, null, T, UTC, 100,
+                    () -> new java.io.ByteArrayInputStream(fileOf(900, 3)), true, null);
+        } catch (IOException e) {
+            threw = true;
+        }
+        check(threw, "a move is stricter");
+        eq(1, filesIn(fs));
+    }
+
+    static final int[] PNG = {0x89, 'P', 'N', 'G', 13, 10, 26, 10}, JPG = {0xFF, 0xD8, 0xFF, 0xE0},
+            MP4 = {0, 0, 0, 24, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'}, M4A = {0, 0, 0, 24, 'f', 't', 'y', 'p', 'M', '4', 'A', ' '},
+            HEIC = {0, 0, 0, 24, 'f', 't', 'y', 'p', 'h', 'e', 'i', 'c'}, MP3 = {'I', 'D', '3', 4, 0},
+            WAV = {'R', 'I', 'F', 'F', 1, 1, 1, 1, 'W', 'A', 'V', 'E'}, WEBP = {'R', 'I', 'F', 'F', 1, 1, 1, 1, 'W', 'E', 'B', 'P'};
+
+    static void shareNamedByBytes() throws IOException {
+        JoyFolder jf = JoyFolder.open(tempFs());
+        eq("Holiday.mp4", shareIn(jf, "Holiday", null, -1, fileOf(600, 1, MP4)).rel);             // no type
+        eq("Holiday.png", shareIn(jf, "Holiday", ".jpg", -1, fileOf(600, 2, PNG)).rel);           // the wrong type
+        eq("Dr. Smith talk.mp4", shareIn(jf, "Dr. Smith talk", ".mp4", -1, fileOf(600, 3, MP4)).rel);   // a dot in the name is no ending
+        eq("Clip.jpg", shareIn(jf, "Clip.tmp", null, -1, fileOf(600, 4, JPG)).rel);               // an ending that says nothing
+        eq("Film.mp4", shareIn(jf, "Film.jpg", ".jpg", -1, fileOf(600, 5, MP4)).rel);             // a film called a picture
+        eq("Old.avi", shareIn(jf, "Old.avi", ".avi", -1, fileOf(600, 6)).rel);                    // nothing we know: left as it is
+        eq("Cat.JPEG", shareIn(jf, "Cat.JPEG", ".jpg", -1, fileOf(600, 7, PNG)).rel);         // a picture either way: its own name
+        eq("Tune.m4a", shareIn(jf, "Tune.m4a", ".mp4", -1, fileOf(600, 8, MP4)).rel);             // sound in a film's wrapping
+        eq("Mystery", shareIn(jf, "Mystery", null, -1, fileOf(600, 9)).rel);
+        eq("From Files 2026-10-13 14.32.jpg", shareIn(jf, "", null, -1, fileOf(600, 10, JPG)).rel);
+        eq("My. notes.md", shareIn(jf, "My. notes", ".md", -1, fileOf(600, 11)).rel);
+        Object[][] kinds = {{PNG, ".png"}, {JPG, ".jpg"}, {MP4, ".mp4"}, {M4A, ".m4a"}, {HEIC, ".heic"}, {MP3, ".mp3"}, {WAV, ".wav"}, {WEBP, ".webp"},
+                {new int[]{'G', 'I', 'F', '8', '9', 'a'}, ".gif"}, {new int[]{0x1A, 0x45, 0xDF, 0xA3}, ".mkv"}, {new int[]{'O', 'g', 'g', 'S'}, ".ogg"},
+                {new int[]{'f', 'L', 'a', 'C'}, ".flac"}, {new int[]{'%', 'P', 'D', 'F'}, null}, {new int[0], null}};
+        for (Object[] k : kinds) {
+            byte[] b = fileOf(64, 12, (int[]) k[0]);
+            eq(k[1], ShareInCopy.endingOf(b, b.length));
+            ShareInCopy.endingOf(b, 3);   // a very short file is no trouble
+        }
+        // and where it goes: a film with no ending, called just "a file", is not turned away
+        eq(ShareInRoute.Home.MEDIA, ShareInRoute.of("1000004521", "application/octet-stream", ".mp4"));
+        eq(ShareInRoute.Home.UNSUPPORTED, ShareInRoute.of("1000004521", "application/octet-stream", null));
+        eq(ShareInRoute.Home.UNSUPPORTED, ShareInRoute.of("Invoice.pdf", "application/pdf", null));
+    }
+
+    static void shareTakenBack() throws IOException {
+        FileJoyFs fs = tempFs();
+        JoyFolder jf = JoyFolder.open(fs);
+        byte[] data = fileOf(900 * 1024, 1, MP4);
+        for (int after : new int[]{0, 700 * 1024}) {      // before the first byte, and well into it
+            for (long said : new long[]{-1, data.length}) {
+                RuntimeException threw = null;
+                try {
+                    ShareInCopy.bring(jf, "", "Film.mp4", null, null, T, UTC, said, () -> new java.io.ByteArrayInputStream(data) {
+                        @Override public synchronized int read(byte[] b, int off, int len) {
+                            if (pos >= after) throw new SecurityException("Permission Denial: opening provider");
+                            return super.read(b, off, Math.min(len, after - pos));
+                        }
+                    }, false, null);
+                } catch (RuntimeException e) {
+                    threw = e;
+                }
+                check(threw != null && SpaceErrors.plain(threw).startsWith("the app it came from"), "said plainly, after " + after);
+                eq(0, filesIn(fs));
+            }
+        }
+        // the app closed the pipe under us, or the card can't hold it: no system words
+        for (String m : new String[]{"read failed: EIO (I/O error)", "write failed: EPIPE (Broken pipe)", "write failed: EFBIG (File too large)",
+                "Remote side detected error: permission taken back"}) {
+            String said = SpaceErrors.plain(new IOException(m));
+            check(!said.contains("failed: E") && !said.contains("Remote side"), "no system words: " + said);
+        }
+    }
+
+    static void shareLinkNames() {
+        eq("Beach.jpg", ShareInCopy.nameInLink("primary:DCIM/Camera/Beach.jpg"));
+        eq("Beach.jpg", ShareInCopy.nameInLink("Beach.jpg"));
+        eq("", ShareInCopy.nameInLink("image:1234"));
+        eq("", ShareInCopy.nameInLink("1234"));
+        eq("", ShareInCopy.nameInLink(null));
     }
 
     // ── share-in routes (DR4-c) ──────────────────────────────────────────

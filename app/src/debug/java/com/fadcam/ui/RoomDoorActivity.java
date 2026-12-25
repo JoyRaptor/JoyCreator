@@ -125,6 +125,20 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("share-awkward".equals(room)) {
+            // --es files noname,empty,...: files of AwkwardFilesProvider, a badly behaved app, shared in at once.
+            java.util.ArrayList<android.net.Uri> all = new java.util.ArrayList<>();
+            for (String f : String.valueOf(getIntent().getStringExtra("files")).split(",")) {
+                all.add(android.net.Uri.parse("content://" + getPackageName() + ".awkward/" + f));
+            }
+            Intent send = new Intent(all.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE)
+                    .setClass(this, com.fadcam.joyfolder.studio.ShareInActivity.class).setType("*/*");
+            if (all.size() == 1) send.putExtra(Intent.EXTRA_STREAM, all.get(0));
+            else send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, all);
+            startActivity(send);
+            finish();
+            return;
+        }
         if ("share-many".equals(room)) {
             // --es from <folder> --ei count <n>: its first n files shared into Joy Creator at once (a phone shell can only share one).
             // Its folders too (files of one name); --es missing <name> puts one that is not there in fourth place.

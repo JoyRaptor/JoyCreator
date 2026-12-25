@@ -537,23 +537,52 @@ final class LibraryActions {
                 com.fadcam.joyfolder.studio.ProjectSend.send((android.app.Activity) c, it.projectId, it.name);
             return;
         }
-        final Uri uri = LibraryOpener.shareable(c, it.uri);
         final Context app = c.getApplicationContext();
         JoyFolderHome.io().execute(() -> {
-            // LIB-MESS: a file that has gone was handed to the other app all the same, which then failed in its own way.
-            final boolean there = uri != null && fileIsThere(app, Uri.parse(it.uri));
+            final int[] whyNot = {0};
+            final Intent send = toSend(app, it, whyNot);
             MAIN.post(() -> {
                 if (c instanceof android.app.Activity && ((android.app.Activity) c).isFinishing()) return;
-                if (!there) {
-                    JoyToast.error(c, R.string.library_file_gone, android.widget.Toast.LENGTH_LONG).show();
-                    LibraryShelf.get().gone(it.key);
+                if (send == null) {
+                    JoyToast.error(c, whyNot[0], android.widget.Toast.LENGTH_LONG).show();
+                    if (whyNot[0] == R.string.library_file_gone) LibraryShelf.get().gone(it.key);
                     return;
                 }
-                Intent send = new Intent(Intent.ACTION_SEND).setType(LibraryOpener.mimeOf(it))
-                        .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 c.startActivity(Intent.createChooser(send, it.name));
             });
         });
+    }
+
+    /**
+     * What Android's share sheet is given for this file, or null with the words for why not. LIB-MESS: a file that has
+     * gone was handed to the other app all the same, which then failed in its own way; an empty one the same (12-25).
+     */
+    @Nullable
+    static Intent toSend(@NonNull Context app, @NonNull LibraryItem it, @NonNull int[] whyNot) {
+        Uri from = it.uri == null ? null : Uri.parse(it.uri), uri = LibraryOpener.shareable(app, it.uri);
+        whyNot[0] = R.string.library_file_gone;
+        if (from == null || uri == null || !fileIsThere(app, from)) return null;
+        try (android.os.ParcelFileDescriptor fd = app.getContentResolver().openFileDescriptor(from, "r")) {
+            if (fd != null && fd.getStatSize() == 0) {
+                whyNot[0] = R.string.library_file_empty;
+                return null;
+            }
+        } catch (Exception e) {
+            return null;   // it went between the two looks
+        }
+        String type = LibraryOpener.mimeOf(it);
+        if ("*/*".equals(type)) {   // no ending on its name: its own provider may still know
+            try {
+                String known = app.getContentResolver().getType(from);
+                if (known != null) type = known;
+            } catch (RuntimeException ignored) {
+                // any app may take it, as before
+            }
+        }
+        Intent send = new Intent(Intent.ACTION_SEND).setType(type)
+                .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(android.content.ClipData.newRawUri(it.name, uri));   // the grant reaches the chosen app
+        return send;
     }
 
     static void rename(@NonNull Context c, @NonNull LibraryItem it, @NonNull String newName, @NonNull Done done) {

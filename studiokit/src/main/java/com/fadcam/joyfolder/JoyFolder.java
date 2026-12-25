@@ -351,6 +351,17 @@ public final class JoyFolder {
      */
     public String addFile(String dir, String desiredName, InputStream in, String origin, Progress progress)
             throws IOException {
+        return addFile(dir, desiredName, in, origin, progress, null);
+    }
+
+    /** Asked once a new file has arrived, before the folder's list or the Library hear of it. */
+    interface Arrived {
+        /** Null to keep it, or the file that is it already (the new one goes). Throwing drops the new one too. */
+        String keepOr(String rel, long size) throws IOException;
+    }
+
+    String addFile(String dir, String desiredName, InputStream in, String origin, Progress progress, Arrived arrived)
+            throws IOException {
         String name, rel;
         synchronized (this) {
             name = freeName(dir, desiredName);
@@ -367,6 +378,19 @@ public final class JoyFolder {
         }
         JoyFs.Entry e = fs.stat(rel);
         if (e == null) throw new IOException("Could not save " + rel);
+        if (arrived != null) {
+            String there;
+            try {
+                there = arrived.keepOr(rel, e.size);
+            } catch (IOException | RuntimeException no) {
+                fs.delete(rel);
+                throw no;
+            }
+            if (there != null) {
+                fs.delete(rel);
+                return there;
+            }
+        }
         index.put(rel, e.size, e.modified, Fingerprint.of(fs, rel), origin);
         placed(rel, e.size, e.modified, origin);
         return rel;

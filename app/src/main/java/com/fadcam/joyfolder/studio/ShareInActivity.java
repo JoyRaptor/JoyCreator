@@ -26,11 +26,10 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.fadcam.R;
-import com.fadcam.joyfolder.Fingerprint;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.FileKind;
 import com.fadcam.joyfolder.Placement;
-import com.fadcam.joyfolder.ReadableNames;
+import com.fadcam.joyfolder.ShareInCopy;
 import com.fadcam.joyfolder.ShareInRoute;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.SafJoyFs;
@@ -172,7 +171,7 @@ public class ShareInActivity extends AppCompatActivity {
         if (shared.size() == 1 && homeOf(shared.get(0)) == ShareInRoute.Home.PACK) {
             Uri pack = shared.get(0);
             Intent toPacks = new Intent(Intent.ACTION_SEND, null, this, cc.joycreator.textlab.PackOpenActivity.class)
-                    .setType(getContentResolver().getType(pack))
+                    .setType(typeOf(pack))
                     .putExtra(Intent.EXTRA_STREAM, pack)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             toPacks.setClipData(ClipData.newRawUri("", pack));   // carries the read grant to the pack screen
@@ -212,7 +211,7 @@ public class ShareInActivity extends AppCompatActivity {
             for (Uri u : shared) {
                 long s = sizeOf(u);
                 all += Math.max(0, s);
-                if (homeOf(u) != ShareInRoute.Home.MEDIA) continue;   // a drawing or look is always copied in
+                if (homeByBytes(u) != ShareInRoute.Home.MEDIA) continue;   // a drawing or look is always copied in
                 if (s > LARGE_BYTES) {
                     big++;
                     bigBytes += s;
@@ -357,7 +356,44 @@ public class ShareInActivity extends AppCompatActivity {
 
     /** Which door a shared file goes through, from its name and declared type. */
     private ShareInRoute.Home homeOf(Uri u) {
-        return ShareInRoute.of(displayName(u), getContentResolver().getType(u));
+        return ShareInRoute.of(displayName(u), typeOf(u));
+    }
+
+    private final java.util.Map<Uri, ShareInRoute.Home> known = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The same, reading the start of a file whose name says nothing about it. Never on the main thread. */
+    private ShareInRoute.Home homeByBytes(Uri u) {
+        ShareInRoute.Home h = known.get(u);
+        if (h != null) return h;
+        String name = displayName(u), end = null;
+        if (ShareInRoute.isUnnamedKind(name)) {
+            byte[] head = new byte[ShareInCopy.HEAD];
+            int n = 0;
+            try (InputStream in = open(u)) {
+                for (int got; n < head.length && (got = in.read(head, n, head.length - n)) > 0; ) n += got;
+                end = ShareInCopy.endingOf(head, n);
+            } catch (Exception e) {
+                android.util.Log.w("ShareIn", "its start can't be read; the copy says why", e);
+            }
+        }
+        h = ShareInRoute.of(name, typeOf(u), end);
+        known.put(u, h);
+        return h;
+    }
+
+    /** The type its app declares, or null: also when that app no longer lets us ask. */
+    private String typeOf(Uri u) {
+        try {
+            return getContentResolver().getType(u);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private InputStream open(Uri u) throws java.io.IOException {
+        InputStream in = getContentResolver().openInputStream(u);
+        if (in == null) throw new java.io.IOException("couldn't read the shared file");
+        return in;
     }
 
     /** The shared words when a share carries text and no file; null when there are none. */
@@ -412,6 +448,7 @@ public class ShareInActivity extends AppCompatActivity {
         // LIB-HUNT (12-24): one file that can't be read used to end the whole share: the ones after it were not saved, and not named.
         List<String> notSaved = new ArrayList<>();
         String whyNot = null;
+        java.util.Map<String, List<String>> reasons = new java.util.LinkedHashMap<>();
         String projectId = ShareInbox.openProjectId();
         String projectName = ShareInbox.openProjectName();
         String dirShown = "";
@@ -425,21 +462,24 @@ public class ShareInActivity extends AppCompatActivity {
             java.util.Map<ShareInRoute.Home, String> dirs = new java.util.EnumMap<>(ShareInRoute.Home.class);
             java.util.LinkedHashSet<String> shownDirs = new java.util.LinkedHashSet<>();
             java.util.Map<Uri, ShareInRoute.Home> homes = new java.util.LinkedHashMap<>();
-            for (Uri u : shared) homes.put(u, homeOf(u));
-            long need = 0;
+            for (Uri u : shared) homes.put(u, homeByBytes(u));
+            jf.index.scan(jf.fs);
+            long need = 0, free = freeBytes();
+            java.util.Set<Uri> counted = new java.util.HashSet<>();
             for (Uri u : shared) {
                 if (homes.get(u) == ShareInRoute.Home.UNSUPPORTED || homes.get(u) == ShareInRoute.Home.PACK
                         || homes.get(u) == ShareInRoute.Home.PROJECT) continue;
                 long s = sizeOf(u);
                 if (homes.get(u) == ShareInRoute.Home.MEDIA && large == BringInDialog.Choice.LEAVE && s > LARGE_BYTES) continue;   // linked, not copied
+                if (!counted.add(u)) continue;   // the same file twice is copied once
+                // A film that is in the folder already takes no room: 3 GB of it was refused for want of 3 GB.
+                if (free >= 0 && s > 0 && need + s > free && isThere(jf, u, s)) continue;
                 need += Math.max(0, s);
             }
-            long free = freeBytes();
             if (free >= 0 && need > free) {
                 throw new java.io.IOException("there isn't room: it needs " + Formatter.formatShortFileSize(this, need)
                         + " and the phone has " + Formatter.formatShortFileSize(this, free) + " free. Free some space and share again");
             }
-            jf.index.scan(jf.fs);
             long now = System.currentTimeMillis();
             boolean over = false;   // no room, no folder, or stopped: the rest can't come in either
             int nth = 0;
@@ -447,20 +487,21 @@ public class ShareInActivity extends AppCompatActivity {
               nth++;
               if (stop && !over) {
                   over = true;
-                  if (whyNot == null) whyNot = getString(R.string.receive_stopped);
+                  whyNot = getString(R.string.receive_stopped);
               }
               if (over) {
-                  notSaved.add(displayName(u));
+                  notSaved.add(shownName(u));
+                  reasons.computeIfAbsent(whyNot, r -> new ArrayList<>()).add(shownName(u));
                   continue;
               }
               if (shared.size() > 1) sayNth(nth, shared.size(), u);
               try {
                 Saved s = new Saved();
-                s.mime = getContentResolver().getType(u);
+                s.mime = typeOf(u);
                 s.home = homes.get(u);
                 if (s.home == ShareInRoute.Home.UNSUPPORTED || s.home == ShareInRoute.Home.PACK
                         || s.home == ShareInRoute.Home.PROJECT) {   // a .joy among other files: share it on its own
-                    skipped.add(displayName(u));   // not a kind of file Joy Creator keeps; said in plain words below
+                    skipped.add(shownName(u));   // not a kind of file Joy Creator keeps; said in plain words below
                     continue;
                 }
                 String dir = dirs.get(s.home);
@@ -473,65 +514,41 @@ public class ShareInActivity extends AppCompatActivity {
                 shownDirs.add(dir.isEmpty() ? "your Joy Creator folder" : dir);
                 dirShown = android.text.TextUtils.join(", ", shownDirs);
                 long size = sizeOf(u);
-                String rel = null;
                 boolean isLarge = size > LARGE_BYTES && s.home == ShareInRoute.Home.MEDIA;
                 if (isLarge && large == BringInDialog.Choice.LEAVE) {
                     if (keepLink(u)) {
                         s.linked = true;
                         s.uri = u;
-                        s.name = displayName(u);
+                        s.name = shownName(u);
                         saved.add(s);
                         continue;
                     }
                     s.copiedInstead = true;   // its app only lent it: a link would die, so copy
                 }
-                if (size > 0) {
-                    try (InputStream in = getContentResolver().openInputStream(u)) {
-                        if (in != null) rel = jf.index.findThere(jf.fs, null, Fingerprint.of(in, size), new com.fadcam.joyfolder.FolderIndex.Look());
-                    }
-                }
-                // "Already in the folder" is judged by size plus three samples. Before a MOVE deletes the
-                // original on the strength of it, it has to be true byte for byte (work-loss audit 2026-11-10).
-                if (rel != null && isLarge && large == BringInDialog.Choice.MOVE) {
-                    try (InputStream in = getContentResolver().openInputStream(u)) {
-                        if (in == null || !StudioMirror.sameBytes(jf, in, rel)) rel = null;
-                    }
-                }
-                if (rel != null) {
-                    s.already = true;
-                } else {
-                    String ext = s.mime == null ? null : MimeTypeMap.getSingleton().getExtensionFromMimeType(s.mime);
-                    String name = ReadableNames.forShareIn(displayName(u), source, now, TimeZone.getDefault(),
-                            ext == null ? null : "." + ext);
-                    try (InputStream in = getContentResolver().openInputStream(u)) {
-                        if (in == null) throw new java.io.IOException("couldn't read the shared file");
-                        rel = jf.addFile(dir, name, in, "share-in", progressFor(name, size, shared.size() > 1));   // a big drawing shows its progress too
-                    }
-                    // A source that stops part-way just ends its stream: a short copy, and nothing threw.
-                    // A short copy is not a copy (work-loss audit 2026-11-10).
-                    com.fadcam.joyfolder.JoyFs.Entry made = jf.fs.stat(rel);
-                    if (size > 0 && (made == null || made.size != size)) {
-                        jf.fs.delete(rel);
-                        jf.index.remove(rel);
-                        throw new java.io.IOException("the copy of " + displayName(u) + " came out incomplete");
-                    }
-                }
+                String ext = s.mime == null ? null : MimeTypeMap.getSingleton().getExtensionFromMimeType(s.mime);
+                ShareInCopy.Got got = ShareInCopy.bring(jf, dir, displayName(u), ext == null ? null : "." + ext, source, now,
+                        TimeZone.getDefault(), size, () -> open(u), isLarge && large == BringInDialog.Choice.MOVE,
+                        progressFor(shownName(u), size));   // a big drawing shows its progress too
+                String rel = got.rel;
+                s.already = got.already;
                 s.name = Placement.nameOf(rel);
                 s.rel = rel;
                 s.uri = saf.documentUri(rel);
                 if (s.already && s.uri != null) StudioMirror.noteAlreadyThere(s.uri.toString());
-                if (s.mime == null && s.uri != null) s.mime = getContentResolver().getType(s.uri);
+                // What it is, not what its sender called it.
+                String own = MimeTypeMap.getSingleton().getMimeTypeFromExtension(FileKind.endingOf(s.name).replaceFirst("^\\.", "").toLowerCase(java.util.Locale.ROOT));
+                if (own != null) s.mime = own;
+                else if (s.mime == null && s.uri != null) s.mime = typeOf(s.uri);
                 saved.add(s);
                 HalfDone.shareCame(this, saved.size());
                 if (isLarge && large == BringInDialog.Choice.MOVE && s.uri != null) toRemove.put(u.toString(), s.uri.toString());
               } catch (Exception e) {
                   android.util.Log.w("ShareIn", "not saved: " + u, e);
-                  notSaved.add(displayName(u));
+                  notSaved.add(shownName(u));
                   boolean noRoom = com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e), noFolder = !JoyFolderHome.isReachable(this);
-                  if (whyNot == null || noRoom || noFolder) {
-                      whyNot = stop ? getString(R.string.receive_stopped)
-                              : noFolder ? "your Joy Creator folder can't be reached right now" : com.fadcam.joyfolder.SpaceErrors.plain(e);
-                  }
+                  whyNot = stop ? getString(R.string.receive_stopped)
+                          : noFolder ? "your Joy Creator folder can't be reached right now" : com.fadcam.joyfolder.SpaceErrors.plain(e);
+                  reasons.computeIfAbsent(whyNot, r -> new ArrayList<>()).add(shownName(u));
                   over = noRoom || noFolder || stop;
               }
             }
@@ -545,7 +562,7 @@ public class ShareInActivity extends AppCompatActivity {
             problem = com.fadcam.joyfolder.SpaceErrors.plain(e);   // "the phone ran out of room..." in plain words
         }
         if (!notSaved.isEmpty()) {
-            problem = saved.isEmpty() && notSaved.size() == 1 ? whyNot : ShareInRoute.notSavedWords(notSaved, whyNot);
+            problem = saved.isEmpty() && notSaved.size() == 1 ? whyNot : ShareInRoute.notSavedWords(reasons);
         }
         if (!skipped.isEmpty()) {
             problem = (problem == null ? "" : problem + ". ")
@@ -582,7 +599,7 @@ public class ShareInActivity extends AppCompatActivity {
         long now = System.nanoTime();
         if (now - lastNth < 250_000_000L) return;
         lastNth = now;
-        final String line = getString(R.string.receive_nth, nth, of, displayName(u));
+        final String line = getString(R.string.receive_nth, nth, of, shownName(u));
         runOnUiThread(() -> {
             if (!isFinishing() && !isDestroyed() && !stop) showBody(line);
         });
@@ -613,18 +630,20 @@ public class ShareInActivity extends AppCompatActivity {
      * FILE-1, large share-ins: a big copy shows how far it has got ("clip.mp4: 1.2 GB of 2.0 GB") instead of a bare
      * "Saving…" that looks hung. Only for files over the large-file line, and at most about four updates a second.
      */
-    private JoyFolder.Progress progressFor(String name, long total, boolean several) {
+    private JoyFolder.Progress progressFor(String name, long total) {
         final JoyFolder.Progress stopping = bytes -> {
             if (stop) throw new IllegalStateException(getString(R.string.receive_stopped));   // the half copy goes with it
         };
-        if (total <= LARGE_BYTES) return stopping;
+        if (total > 0 && total <= LARGE_BYTES) return stopping;
         final long[] lastPost = {0};
         return bytes -> {
             stopping.copied(bytes);
+            if (total <= 0 && bytes < LARGE_BYTES) return;   // its app didn't say how big it is
             long now = System.nanoTime();
-            if (now - lastPost[0] < 250_000_000L && bytes < total) return;
+            if (now - lastPost[0] < 250_000_000L && (total <= 0 || bytes < total)) return;
             lastPost[0] = now;
-            final String line = name + ": " + Formatter.formatShortFileSize(this, bytes) + " of "
+            final String line = total <= 0 ? getString(R.string.receive_so_far, name, Formatter.formatShortFileSize(this, bytes))
+                    : name + ": " + Formatter.formatShortFileSize(this, bytes) + " of "
                     + Formatter.formatShortFileSize(this, total);
             runOnUiThread(() -> {
                 if (!isFinishing() && !isDestroyed() && !stop) showBody(line);
@@ -655,6 +674,8 @@ public class ShareInActivity extends AppCompatActivity {
                 sb.append("   A look: find it in your Library under Supplies.\n");
             } else if (s.home == ShareInRoute.Home.PALETTE) {
                 sb.append("   A colour set: it shows under the colour wheel in JoyBrush.\n");
+            } else if (s.home == ShareInRoute.Home.MEDIA && !isMedia(s)) {
+                sb.append("   ").append(getString(R.string.receive_unknown_kind)).append('\n');
             }
             String line = sb.toString().trim();
             if (line.indexOf('\n') < 0) lines.add(line);
@@ -672,7 +693,7 @@ public class ShareInActivity extends AppCompatActivity {
         ArrayList<Uri> uris = new ArrayList<>();
         for (Saved s : saved) {
             // Only pictures, clips and sounds go into a project; a drawing or look has its own room.
-            if (s.uri != null && s.home == ShareInRoute.Home.MEDIA) uris.add(s.uri);
+            if (s.uri != null && s.home == ShareInRoute.Home.MEDIA && isMedia(s)) uris.add(s.uri);
         }
         // DR4-c: one drawing or look shared on its own offers its own room, through the Library's opener.
         boolean openOffered = false;
@@ -737,6 +758,14 @@ public class ShareInActivity extends AppCompatActivity {
             });
         }
         addButton("Done", projectId == null && uris.isEmpty() && !openOffered, v -> finish());
+    }
+
+    /** False for a file nothing here can open: neither its name, its type nor its bytes say what it is. */
+    private static boolean isMedia(Saved s) {
+        FileKind k = FileKind.of(s.name == null ? "" : s.name);
+        String m = s.mime == null ? "" : s.mime;
+        return k == FileKind.IMAGE || k == FileKind.VIDEO || k == FileKind.AUDIO
+                || m.startsWith("image/") || m.startsWith("video/") || m.startsWith("audio/");
     }
 
     /** The room a shared look opens in ("VisLab", "TextLab"), or null for a look with no room of its own. */
@@ -806,11 +835,25 @@ public class ShareInActivity extends AppCompatActivity {
 
     private String displayName(Uri u) {
         try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
+            if (c != null && c.moveToFirst() && !c.isNull(0) && !c.getString(0).trim().isEmpty()) return c.getString(0);
         } catch (RuntimeException ignored) {
         }
         String last = u.getLastPathSegment();
-        return last == null ? "" : last;
+        return "file".equals(u.getScheme()) && last != null ? last : ShareInCopy.nameInLink(last);
+    }
+
+    /** Its name for the person: never empty. */
+    private String shownName(Uri u) {
+        String n = displayName(u);
+        return n.isEmpty() ? getString(R.string.receive_no_name) : n;
+    }
+
+    private boolean isThere(JoyFolder jf, Uri u, long size) {
+        try {
+            return ShareInCopy.findThere(jf, size, () -> open(u)) != null;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private long sizeOf(Uri u) {
@@ -819,7 +862,7 @@ public class ShareInActivity extends AppCompatActivity {
             if (len > 0) return len;
         }
         try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.SIZE}, null, null, null)) {
-            if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getLong(0);
+            if (c != null && c.moveToFirst() && !c.isNull(0) && c.getLong(0) > 0) return c.getLong(0);
         } catch (RuntimeException ignored) {
         }
         // A provider that doesn't report a size: ask the file itself.

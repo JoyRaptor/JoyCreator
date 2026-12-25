@@ -68,6 +68,9 @@
     <string name="receive_many_app">An app</string>
     <string name="receive_many_yes">Save all %1$d</string>
     <!-- LIB-HUNT: many files coming in, and stopping part way -->
+    <string name="receive_so_far">%1$s: %2$s so far</string>
+    <string name="receive_no_name">a file with no name</string>
+    <string name="receive_unknown_kind">Joy Creator can\'t tell what kind of file this is, so it only keeps it for you.</string>
     <string name="receive_nth">%1$d of %2$d: %3$s</string>
     <string name="receive_stop">Stop here</string>
     <string name="receive_stopping">Stopping…</string>

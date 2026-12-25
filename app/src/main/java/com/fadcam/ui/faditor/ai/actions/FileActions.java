@@ -116,12 +116,11 @@ final class FileActions {
     @NonNull
     private static ActionResult share(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
         LibraryItem it = find(ctx, a.str("item"));
-        Uri u = Uri.parse(it.uri);
-        String type = ctx.app.getContentResolver().getType(u);
-        Intent send = new Intent(Intent.ACTION_SEND)
-                .setType(type == null ? "*/*" : type)
-                .putExtra(Intent.EXTRA_STREAM, u)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        // The same share as the card's: a recording kept by its path could not be handed over at all, and a file that
+        // had gone, or was empty, was offered to every app all the same.
+        int[] whyNot = {0};
+        Intent send = com.fadcam.ui.library.LibraryVideoActions.toSend(ctx.app, it, whyNot);
+        if (send == null) throw new ActionError("“" + it.name + "”: " + ctx.app.getString(whyNot[0]));
         Intent chooser = Intent.createChooser(send, it.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             ctx.app.startActivity(chooser);

@@ -1108,12 +1108,8 @@
     <string name="faditor_browse_device">Sirvi seadet</string>
     <string name="faditor_no_recordings">Salvestisi ei leitud. Alusta Joy Creator\'iga salvestamist, et oma videoid siin näha.</string>
     <string name="faditor_video_count">%1$d videot</string>
-    <string name="faditor_fadcam_source">Joy Creator</string>
-    <string name="faditor_fadrec_source">Ekraan</string>
     <string name="faditor_browse_device_desc">Vali mis tahes video oma seadmest</string>
-    <string name="faditor_scanning">Salvestiste skannimine…</string>
     <string name="faditor_source_chooser_desc">Vali video galeriist või vali Joy Creator\'i salvestistest</string>
-    <string name="faditor_recordings_helper">Joy Creator\'iga salvestatud videod sinu aktiivsest salvestusasukohast</string>
     <string name="setting_audio_title">Heli salvestamine</string>
     <string name="note_audio">Luba või keela video heli salvestamine.\n(vaikimisi: lubatud)</string>
     <string name="button_audio_settings">Heliseaded</string>

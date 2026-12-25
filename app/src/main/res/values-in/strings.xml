@@ -1135,12 +1135,8 @@
     <string name="faditor_browse_device">Browse Device</string>
     <string name="faditor_no_recordings">No recordings found yet. Start recording with Joy Creator to see your videos here.</string>
     <string name="faditor_video_count">%1$d video(s)</string>
-    <string name="faditor_fadcam_source">Joy Creator</string>
-    <string name="faditor_fadrec_source">Layar</string>
     <string name="faditor_browse_device_desc">Select any video from your device</string>
-    <string name="faditor_scanning">Scanning recordings…</string>
     <string name="faditor_source_chooser_desc">Choose a video from your gallery or pick one from your Joy Creator recordings</string>
-    <string name="faditor_recordings_helper">Videos recorded with Joy Creator from your active storage location</string>
     <string name="setting_audio_title">Perekaman Audio</string>
     <string name="note_audio">Aktifkan atau nonaktifkan perekaman audio untuk video.\n(Default: Diaktifkan)</string>
     <string name="button_audio_settings">Pengaturan Audio</string>

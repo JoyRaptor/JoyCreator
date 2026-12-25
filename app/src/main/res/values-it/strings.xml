@@ -1091,12 +1091,8 @@
     <string name="faditor_browse_device">Sfoglia archivio</string>
     <string name="faditor_no_recordings">Nessuna registrazione trovata sul dispositivo.</string>
     <string name="faditor_video_count">%1$d video</string>
-    <string name="faditor_fadcam_source">Registrazioni fotocamera</string>
-    <string name="faditor_fadrec_source">Registrazioni schermo</string>
     <string name="faditor_browse_device_desc">Seleziona video dall\'archivio del dispositivo</string>
-    <string name="faditor_scanning">Scansione...</string>
     <string name="faditor_source_chooser_desc">Scegli una fonte per selezionare il video</string>
-    <string name="faditor_recordings_helper">Scegli video dalle registrazioni Joy Creator o naviga l\'archivio del dispositivo.</string>
     <string name="setting_audio_title">Impostazioni audio</string>
     <string name="note_audio">Attiva o disattiva la registrazione dell\'audio nei video.\n(Predefinito: attivata)</string>
     <string name="button_audio_settings">Impostazioni audio</string>

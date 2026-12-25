@@ -30,7 +30,7 @@ import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.joyfolder.studio.SharedStart;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
-import com.fadcam.ui.faditor.VideoSourceBottomSheet;
+import com.fadcam.ui.library.FilmSheet;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.Timeline;
@@ -56,7 +56,7 @@ import com.fadcam.ui.dialogkit.DialogKind;
  * Projects view, so the two can never drift apart.
  *
  * <ol>
- *   <li>The source sheet ({@link VideoSourceBottomSheet}): photos and videos from the phone, a blank audio
+ *   <li>The source sheet ({@link FilmSheet}): photos and videos from the phone, a blank audio
  *       project, a ready-made template (P095, {@code templates/TemplateGallerySheet}), or one of
  *       your recordings.</li>
  *   <li>One video opens straight in the editor as a new project. Several ask for a name, are
@@ -101,16 +101,14 @@ public final class NewProjectFlow {
         // A sheet brought back with its host (the app was closed in the background while it was
         // up) has lost its callback; give it this one, so its rows still do something.
         Fragment open = host.getChildFragmentManager().findFragmentByTag(SHEET_TAG);
-        if (open instanceof VideoSourceBottomSheet) ((VideoSourceBottomSheet) open).setCallback(sheetCallback());
+        if (open instanceof FilmSheet) ((FilmSheet) open).tell(chosen());
     }
 
     /** Show the source sheet: the first step of every new project. */
     public void start() {
         FragmentManager fm = host.getChildFragmentManager();
         if (fm.isStateSaved() || fm.findFragmentByTag(SHEET_TAG) != null) return;
-        VideoSourceBottomSheet sheet = new VideoSourceBottomSheet();
-        sheet.setCallback(sheetCallback());
-        sheet.show(fm, SHEET_TAG);
+        FilmSheet.forNewProject().tell(chosen()).show(fm, SHEET_TAG);
     }
 
     /**
@@ -133,15 +131,15 @@ public final class NewProjectFlow {
     }
 
     @NonNull
-    private VideoSourceBottomSheet.Callback sheetCallback() {
-        return new VideoSourceBottomSheet.Callback() {
+    private FilmSheet.Chosen chosen() {
+        return new FilmSheet.Chosen() {
             @Override
-            public void onBrowseDevice() {
+            public void fromThePhone() {
                 openPicker();
             }
 
             @Override
-            public void onStartBlankAudioProject() {
+            public void sound() {
                 // G21/B9: no video pick — the editor opens an empty audio project.
                 launch(new Intent(host.requireContext(), FaditorEditorActivity.class)
                         .putExtra(FaditorEditorActivity.EXTRA_START_BLANK_AUDIO, true),
@@ -149,12 +147,12 @@ public final class NewProjectFlow {
             }
 
             @Override
-            public void onRecordingSelected(@NonNull Uri videoUri) {
+            public void film(@NonNull Uri videoUri) {
                 openEditor(videoUri, null);
             }
 
             @Override
-            public void onStartFromTemplate() {
+            public void template() {
                 // P095: a ready-made project; the gallery makes it and opens the editor itself.
                 if (host.isAdded()) com.fadcam.ui.studio.templates.TemplateGallerySheet.show(host.getChildFragmentManager());
             }

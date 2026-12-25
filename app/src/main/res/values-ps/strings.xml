@@ -770,8 +770,6 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="faditor_export_success">Video exported successfully</string>
     <string name="faditor_exporting">Export kigi…</string>
     <string name="faditor_exporting_percent">Exporting… %1$d%%</string>
-    <string name="faditor_fadcam_source">Joy Creator</string>
-    <string name="faditor_fadrec_source">Screen</string>
     <string name="faditor_feature_convert">Smart Convert</string>
     <string name="faditor_feature_convert_desc">Crash-safe recordings khpala seekable standard MP4 ke badal kai che smooth playback everywhere</string>
     <string name="faditor_feature_export">Quick Export ka</string>
@@ -804,11 +802,9 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="faditor_no_recordings">No recordings found yet. Recording shuru ka with Joy Creator to see sta / khpal videos here.</string>
     <string name="faditor_play_pause">Play or pause</string>
     <string name="faditor_recent_projects">Recent Projects</string>
-    <string name="faditor_recordings_helper">Joy Creator sara record shwi videos sta chalu storage location na</string>
     <string name="faditor_redo">Bela</string>
     <string name="faditor_remuxing">Optimizing for preview…</string>
     <string name="faditor_remuxing_percent">Optimizing… %1$ds processed</string>
-    <string name="faditor_scanning">Scanning recordings…</string>
     <string name="faditor_segment_deleted">Segment deleted</string>
     <string name="faditor_segment_duplicated">Segment duplicated</string>
     <string name="faditor_select_items">Intikhab Ka items</string>

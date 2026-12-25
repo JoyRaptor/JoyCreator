@@ -21,7 +21,7 @@ javac @"$ARGS" "$T/TemplateSpec.java" "$T/TemplatePlan.java" "$T/TemplateCopier.
 java @"$RUNARGS" TemplatesTest || exit 1
 
 # The door: Studio's "Start new project" sheet offers the gallery, and the new-project flow opens it.
-grep -q "onStartFromTemplate" app/src/main/java/com/fadcam/ui/faditor/VideoSourceBottomSheet.java \
+grep -q "chosen.template()" app/src/main/java/com/fadcam/ui/library/FilmSheet.java \
   || { echo "FAIL: the source sheet has no template row"; exit 1; }
 grep -q "TemplateGallerySheet.show" app/src/main/java/com/fadcam/ui/studio/NewProjectFlow.java \
   || { echo "FAIL: the new-project flow does not open the gallery"; exit 1; }

@@ -88,7 +88,7 @@ final class PlayerVideo implements PlayerHands.Video {
         if (p == null) return;
         androidx.media3.exoplayer.SeekParameters own = p.getSeekParameters();
         p.setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT);
-        com.fadcam.playback.PlayerHolder.getInstance().seekToPosition(ms);
+        cc.joycreator.playing.SharedPlayer.jump(ms);
         p.setSeekParameters(own);
     }
 

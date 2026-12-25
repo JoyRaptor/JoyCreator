@@ -22,7 +22,6 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.playback.PlayerHolder;
 import com.fadcam.ui.player.PlayerActivity;
 import com.fadcam.ui.player.PlayerHands;
 
@@ -77,7 +76,7 @@ public class PlayOnTest {
         Activity a = front();
         if (a != null) in.runOnMainSync(a::finish);
         ui(() -> {
-            if (PlayerHolder.getInstance().getCurrentUri() != null) PlayerHolder.getInstance().getOrCreate(c).pause();
+            if (SharedPlayer.film() != null) SharedPlayer.of(c).pause();
             return null;
         });
         assertTrue(sound.delete());
@@ -147,11 +146,11 @@ public class PlayOnTest {
     }
 
     private boolean playing() throws Exception {
-        return ui(() -> link.equals(PlayerHolder.getInstance().getCurrentUri()) && PlayerHolder.getInstance().getOrCreate(c).isPlaying());
+        return ui(() -> link.equals(SharedPlayer.film()) && SharedPlayer.of(c).isPlaying());
     }
 
     private long at() throws Exception {
-        return ui(() -> PlayerHolder.getInstance().getOrCreate(c).getCurrentPosition());
+        return ui(() -> SharedPlayer.of(c).getCurrentPosition());
     }
 
     private <T> T until(String what, Callable<T> ask) throws Exception {

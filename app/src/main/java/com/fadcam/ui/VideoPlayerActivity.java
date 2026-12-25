@@ -100,9 +100,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                     long pos = player.getCurrentPosition();
                     if (Math.abs(pos - lastSavedPos) > 1000) {
                         // only save if moved >1s
-                        com.fadcam.playback.PlayerHolder holder =
-                            com.fadcam.playback.PlayerHolder.getInstance();
-                        Uri cur = holder.getCurrentUri();
+                        Uri cur = cc.joycreator.playing.SharedPlayer.film();
                         String filename = null;
                         try {
                             filename = getFileName(cur);
@@ -419,9 +417,8 @@ public class VideoPlayerActivity extends AppCompatActivity {
                             // Slider value is in milliseconds (0..duration). Seek directly using value.
                             long clamped = Math.max(0L, Math.min(dur, (long) value));
                             lastSeekPositionMs = clamped; // Remember seek position to prevent reset
-                            // Use PlayerHolder's seekToPosition for fragmented MP4 compatibility
-                            com.fadcam.playback.PlayerHolder holder = com.fadcam.playback.PlayerHolder.getInstance();
-                            holder.seekToPosition(clamped);
+                            // the shared player's own jump
+                            cc.joycreator.playing.SharedPlayer.jump(clamped);
                             FLog.d(TAG, "Seeking to: " + clamped + "ms (slider value: " + value + ")");
                         } else {
                             FLog.w(TAG, "Cannot seek - no valid duration available");
@@ -1143,7 +1140,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
     // *** FIX: Modified method signature to accept Uri ***
     private void initializePlayer(Uri videoUri) {
         try {
-            // VLC-like fMP4 seeking is now handled automatically by PlayerHolder
+            // VLC-like fMP4 seeking is now handled by SharedPlayer
             // using RawFilm (no remuxing needed)
             // The factory pre-scans fMP4 files to build a fragment index for seeking
             actualPlaybackUri = videoUri;
@@ -1178,9 +1175,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
             }
             
             // Use shared player so service + activity stay in sync
-            com.fadcam.playback.PlayerHolder holder =
-                com.fadcam.playback.PlayerHolder.getInstance();
-            player = holder.getOrCreate(this);
+            player = cc.joycreator.playing.SharedPlayer.of(this);
             playerView.setPlayer(player);
             // Apply controller auto-hide timeout from prefs (0 = never hide) and register runtime listener
             try {
@@ -1229,7 +1224,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
             // Use the actual playback URI (may be remuxed version for seeking support)
             Uri uriForPlayer = actualPlaybackUri != null ? actualPlaybackUri : videoUri;
             FLog.i(TAG, "initializePlayer() calling holder.setMediaIfNeeded for URI=" + uriForPlayer);
-            holder.setMediaIfNeeded(uriForPlayer);
+            cc.joycreator.playing.SharedPlayer.open(uriForPlayer);
             // Set initial playback speed
             float initialSpeed = speedValues[currentSpeedIndex];
             FLog.d(TAG, "Setting initial playback speed to " + initialSpeed + "x");
@@ -1641,9 +1636,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
         try {
             if (player == null) return;
             long pos = player.getCurrentPosition();
-            com.fadcam.playback.PlayerHolder holder =
-                com.fadcam.playback.PlayerHolder.getInstance();
-            Uri cur = holder.getCurrentUri();
+            Uri cur = cc.joycreator.playing.SharedPlayer.film();
             if (cur != null) {
                 // Save both URI-keyed and filename-keyed fallback
                 SharedPreferencesManager spmLoc =
@@ -2921,9 +2914,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
         cc.joycreator.playing.PlayOn.backOnScreen();
         // Re-attach shared player to the view when coming to foreground
         if (playerView != null) {
-            com.fadcam.playback.PlayerHolder holder =
-                com.fadcam.playback.PlayerHolder.getInstance();
-            ExoPlayer p = holder.getOrCreate(this);
+            ExoPlayer p = cc.joycreator.playing.SharedPlayer.of(this);
             playerView.setPlayer(p);
         }
         // Optional: Resume playback if it was paused but ready (useful if app was

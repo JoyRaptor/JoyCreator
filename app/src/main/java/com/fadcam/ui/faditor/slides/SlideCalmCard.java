@@ -1,6 +1,7 @@
 package com.fadcam.ui.faditor.slides;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -45,7 +46,8 @@ final class SlideCalmCard extends ViewGroup {
         say.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         say.setTypeface(KitButtons.body(c, 500));
         say.setGravity(Gravity.CENTER);
-        plate.addView(say);
+        // As wide as its words: a column gives its children its own width, which then was the button's, and the words were cut.
+        plate.addView(say, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         String words = c.getString(R.string.slide_web_try_again);
         again = KitButtons.make(c, words, DialogKind.Tone.GO, KitButtons.Look.CHOSEN, words);
         KitButtons.shape(again, false, false, true);
@@ -62,6 +64,15 @@ final class SlideCalmCard extends ViewGroup {
         float left = plate.getX() + plate.getPivotX() * (1 - s) + again.getLeft() * s;
         float top = plate.getY() + plate.getPivotY() * (1 - s) + again.getTop() * s;
         return x >= left && y >= top && x <= left + again.getWidth() * s && y <= top + again.getHeight() * s;
+    }
+
+    /** The same, for a point of the screen. */
+    boolean buttonIsAt(float screenX, float screenY) {
+        Rect r = new Rect();
+        if (!again.isShown() || !again.getGlobalVisibleRect(r)) return false;
+        int[] window = new int[2];
+        getRootView().getLocationOnScreen(window);
+        return r.contains(Math.round(screenX) - window[0], Math.round(screenY) - window[1]);
     }
 
     @Override

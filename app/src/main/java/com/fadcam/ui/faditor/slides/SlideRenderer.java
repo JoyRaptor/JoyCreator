@@ -92,6 +92,13 @@ public final class SlideRenderer {
         return pending;
     }
 
+    /** A full-screen card whose own film is not made yet: there is nothing to play. */
+    public static boolean isUndrawn(@NonNull Clip clip) {
+        if (!clip.isGeneratedSlide()) return false;
+        File film = fileFromUri(clip.getSourceUri() == null ? null : clip.getSourceUri().toString());
+        return film == null || film.length() == 0;
+    }
+
     /**
      * Render every pending slide, blocking until done.
      *

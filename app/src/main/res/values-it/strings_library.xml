@@ -110,7 +110,6 @@
     <string name="library_action_save_gallery">Salva nella galleria</string>
     <string name="library_action_open_studio">Apri in Studio</string>
     <string name="library_action_details">Dettagli</string>
-    <string name="library_save_gallery_queued">Salvo una copia nella tua galleria. L\'avanzamento si vede in Registrazioni e nella notifica.</string>
     <string name="library_save_gallery_failed">Non sono riuscito a salvare questo nella galleria</string>
     <string name="library_action_trash">Sposta nel cestino</string>
     <string name="library_action_trash_confirm">Tocca di nuovo per spostare nel cestino</string>
@@ -157,10 +156,6 @@
     </plurals>
     <string name="library_batch_trash">Cestino</string>
     <string name="library_batch_trash_again">Tocca di nuovo</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="one">Salvo %d video nella galleria. L\'avanzamento si vede in Registrazioni e nella notifica.</item>
-        <item quantity="other">Salvo %d video nella galleria. L\'avanzamento si vede in Registrazioni e nella notifica.</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="one">Spostato %d elemento nel cestino. Lo puoi rimettere a posto dal cestino.</item>
         <item quantity="other">Spostati %d elementi nel cestino. Li puoi rimettere a posto dal cestino.</item>

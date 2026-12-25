@@ -502,6 +502,9 @@
         <!-- Batch media action service for Records automation flows -->
         <service android:name=".service.BatchMediaActionService" android:exported="false" android:foregroundServiceType="dataSync" />
 
+        <!-- Films and pictures saved into Downloads, for the Library and Detect -->
+        <service android:name="cc.joycreator.files.SaveFiles" android:exported="false" android:foregroundServiceType="dataSync" />
+
         <service android:name=".service.RecordsDeletionService" android:exported="false" android:foregroundServiceType="dataSync" />
 
         <!-- Accessibility screenshot service for FadRec screenshot shortcut -->

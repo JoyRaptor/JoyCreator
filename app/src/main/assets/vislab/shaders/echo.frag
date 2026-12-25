@@ -72,7 +72,7 @@ void main() {
 
     vec4 c = prevAt(p);
     if (BLUR > 0.0) {
-        vec2 d = vec2(BLUR * uPx);
+        vec2 d = vec2(BLUR * LOOK_PX);
         c = 0.4 * c + 0.15 * (prevAt(p + vec2(d.x, 0.0)) + prevAt(p - vec2(d.x, 0.0))
                               + prevAt(p + vec2(0.0, d.y)) + prevAt(p - vec2(0.0, d.y)));
     }

@@ -541,6 +541,77 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                 }
             }
         }
+        // 12-25: the More menu's Join, Smooth and Move to layer, each ONE undo step that Undo takes back exactly.
+        fun lineEdit(name: String, label: String, picture: String, then: (() -> Unit) -> Unit = { it() }, ok: (before: Int) -> Boolean) = step(name) { next ->
+            settingsAction(name, "Select every editable line", next) {
+                val home = canvas.activeLayerId
+                val before = activeLines().mapNotNull { record(it.address) }
+                undoDepth { d0 ->
+                    moreAction(name, label, next) {
+                        then {
+                            waitFor(500, 5000, { ok(before.size) }) {
+                                undoDepth { d1 ->
+                                    val pass = ok(before.size) && d1 == d0 + 1
+                                    val held = lines().size
+                                    shot(picture)
+                                    hold {
+                                        if (d1 > d0) canvas.undo()
+                                        waitFor(500, 5000, { canvas.lineSnapshot.planes.values.sumOf { it.size } == before.size }) {
+                                            if (canvas.activeLayerId != home) canvas.selectLayer(home)
+                                            val back = activeLines().mapNotNull { record(it.address) } == before
+                                            report(name, pass && back && held > 0, JSONObject().put("lines", before.size).put("steps", d1 - d0)
+                                                .put("stillSelected", held).put("undoExact", back))
+                                            ui.postDelayed(next, 400)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        lineEdit("join", "Make these lines one line", "12_joined") { activeLines().size == 1 }
+        lineEdit("smooth", "Take the bumps out of these lines", "13_straight", then = { go ->
+            val seek = g.find<android.widget.SeekBar>().lastOrNull { it.isShown }
+            if (seek == null) go() else g.stroke(run {
+                val at = IntArray(2).also(seek::getLocationInWindow); val root = IntArray(2).also(canvas::getLocationInWindow)
+                val y = (at[1] - root[1] + seek.height / 2).toFloat(); val x = (at[0] - root[0]).toFloat()
+                listOf(SelectGestures.P(x + seek.paddingLeft + 2f, y), SelectGestures.P(x + seek.width / 2f, y), SelectGestures.P(x + seek.width - 2f, y))
+            }, 500, pen = false, settleMs = 500) { go() }
+        }) { activeLines().all { l -> record(l.address)?.samples?.let { p ->
+            val a = p.first(); val b = p.last(); val len = kotlin.math.hypot(b.x - a.x, b.y - a.y)
+            len == 0f || p.all { kotlin.math.abs((it.x - a.x) * (b.y - a.y) - (it.y - a.y) * (b.x - a.x)) / len < 0.5f } } == true } }
+        step("moveToLayer") { next ->
+            val home = canvas.activeLayerId
+            if (!canvas.addLayer()) { report("moveToLayer", false, JSONObject().put("why", "no room for a layer")); next(); return@step }
+            val there = canvas.activeLayerId
+            val name = canvas.layers[there]?.name
+            canvas.selectLayer(home)
+            settingsAction("moveToLayer", "Select every editable line", next) {
+                val before = activeLines().size
+                undoDepth { d0 ->
+                    moreAction("moveToLayer", "Put these lines on another layer", next) {
+                        tapAction("moveToLayer", "Put these lines on $name", next) {
+                            waitFor(500, 5000, { canvas.activeLayerId == there && activeLines().size == before }) {
+                                undoDepth { d1 ->
+                                    val moved = canvas.activeLayerId == there && activeLines().size == before && lines().size == before && d1 == d0 + 1
+                                    shot("14_moved_to_layer")
+                                    hold {
+                                        canvas.undo(); if (canvas.activeLayerId != home) canvas.selectLayer(home)
+                                        waitFor(500, 5000, { activeLines().size == before }) {
+                                            report("moveToLayer", moved && activeLines().size == before, JSONObject().put("lines", before).put("steps", d1 - d0).put("home", activeLines().size))
+                                            canvas.undo()   // the layer made for this
+                                            ui.postDelayed(next, 650)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         step("tipDots") { next ->
             val l = activeLines().firstOrNull { it.address == ids.getOrNull(4) }
             val s = tool?.viewTransform

@@ -29,6 +29,15 @@ object PageFit {
         view.panY = 0f - y
     }
 
+    /**
+     * How a drawing's page is put in front as it opens, while nobody has moved the view: true when the page needs the
+     * whole-page fit. A page of the screen's own size whose corner is not at 0, 0 (cropped from the left or top) is
+     * gone to instead: left alone, the screen looked at empty paper.
+     */
+    fun open(view: ViewTransform, x: Int, y: Int, w: Int, h: Int, viewW: Int, viewH: Int): Boolean {
+        return wanted(w, h, viewW, viewH)
+    }
+
     /** The view a fit left the page in. */
     data class Held(val zoom: Float, val panX: Float, val panY: Float)
 

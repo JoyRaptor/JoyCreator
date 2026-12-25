@@ -61,7 +61,14 @@ class PaintMoveItems(val from: Any?, val to: Any?, val sourceCover: Map<Long, By
  * A copy of paint, held by Joy Brush's own clipboard: premultiplied tiles and their coverage, in document space. [words]:
  * the whole of a text layer was copied, so pasted it can be a text layer again (edge hunt 12-23).
  */
-class PaintClip(val tiles: Map<Long, ByteArray>, val cover: SelectionMask, val words: TextRecipe? = null) {
+class PaintClip(
+    val tiles: Map<Long, ByteArray>, val cover: SelectionMask, val words: TextRecipe? = null,
+    /**
+     * DAY-6: the picture is kept larger than it lies on the page, and lies there through this. While it is in the hand every
+     * size is made from the large one, so enlarging it stays sharp. Null = [tiles] are the page's own pixels.
+     */
+    val laid: Homography? = null,
+) {
     /**
      * The box of the paint itself. The lasso's own box ([cover]) can be far larger, and a paste placed by it could leave a
      * small mark out of sight. Worked out once, on the thread that asks first (the copy does, off the main thread).
@@ -147,7 +154,7 @@ class PaintLift private constructor(
         return true
     }
 
-    private fun startGl(make: () -> PaintFloat.Lifted, writeAtOnce: Boolean) {
+    private fun startGl(make: () -> PaintFloat.Lifted, writeAtOnce: Boolean, at: Homography = Homography.IDENTITY) {
         val lifted = try { make() }
             catch (e: OutOfMemoryError) { PaintFloat.Lifted.Refused(PaintFloat.MEMORY) }
             catch (e: Exception) { PaintFloat.Lifted.Refused(e.message ?: "That paint can't be picked up.") }
@@ -155,11 +162,11 @@ class PaintLift private constructor(
             is PaintFloat.Lifted.Refused -> { fail(lifted.reason); return }
             is PaintFloat.Lifted.Ok -> lifted.float
         }
-        val keys = f.floatingTiles.keys + f.written
+        val keys = if (at === Homography.IDENTITY) f.floatingTiles.keys + f.written else PaintFloat.reach(f.floatingTiles.keys, at).orEmpty()
         gl.refusal(layerId, keys)?.let { fail(it); return }
         try {
             if (writeAtOnce) {
-                when (val p = f.plan(Homography.IDENTITY) { gl.readTile(layerId, it) }) {
+                when (val p = f.plan(at) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return }
                     is PaintFloat.Plan.Changes -> {
                         gl.writeMove(layerId, p.changes, PaintMoveItems(f, f, f.sourceCover, p.placedPaint)); f.accept(p); gl.historyChanged()
@@ -480,11 +487,13 @@ class PaintLift private constructor(
         /** [clip] put down on [layerId] moved by [h] (Paste), written at once as ONE step and floating there. */
         fun paste(gl: PaintLiftGl, layerId: String, clip: PaintClip, h: Homography, refused: (String) -> Unit): PaintLift =
             PaintLift(gl, layerId, refused).also { l ->
+                val laid = clip.laid?.then(h)
+                if (laid != null) l.placed = laid
                 gl.onGl {
                     l.startGl({
                         if (!gl.roomFor(clip.tiles.size * PLAN_BYTES_PER_TILE)) PaintFloat.Lifted.Refused(PaintFloat.MEMORY)
-                        else PaintFloat.pasted(clip.tiles, clip.cover, h)
-                    }, writeAtOnce = true)
+                        else PaintFloat.pasted(clip.tiles, clip.cover, if (laid == null) h else Homography.IDENTITY)
+                    }, writeAtOnce = true, at = laid ?: Homography.IDENTITY)
                 }
             }
     }

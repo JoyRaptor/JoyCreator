@@ -191,6 +191,9 @@ class PaintFloat private constructor(
             return Lifted.Ok(PaintFloat(lifted, base, cover, if (keepSource) emptySet() else lifted.keys.toSet(), liftedFromLayer = !keepSource))
         }
 
+        /** The tiles [keys] land on through [h]; null = nowhere that can be written. */
+        fun reach(keys: Set<Long>, h: Homography): Set<Long>? = destinationTiles(keys, h)?.toSet()
+
         /** Paste: a copied [paint] and its [cover] put down through [to], floating over a layer it is not in yet. */
         fun pasted(paint: Map<Long, ByteArray>, cover: SelectionMask, to: Homography = Homography.IDENTITY): Lifted {
             val h = to.wholePixels()

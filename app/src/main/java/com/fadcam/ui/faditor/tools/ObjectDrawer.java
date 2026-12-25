@@ -492,7 +492,7 @@ public final class ObjectDrawer extends LinearLayout {
         header = new LinearLayout(ctx);
         header.setOrientation(HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(10), 0, dp(2), 0);
+        header.setPaddingRelative(dp(10), 0, dp(2), 0);
         // A MINIMUM, not a fixed height: the caption drawer's track pills ride in this row and
         // must not be clipped. The title is single-line, so nothing of ours can grow it.
         header.setMinimumHeight(dp(38));
@@ -501,7 +501,7 @@ public final class ObjectDrawer extends LinearLayout {
         dot = new View(ctx);
         dot.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         LayoutParams dotLp = new LayoutParams(dp(7), dp(7));
-        dotLp.rightMargin = dp(6);
+        dotLp.setMarginEnd(dp(6));
         header.addView(dot, dotLp);
         paintDot();
 
@@ -555,7 +555,7 @@ public final class ObjectDrawer extends LinearLayout {
         tabRow = new LinearLayout(ctx);
         tabRow.setOrientation(HORIZONTAL);
         tabRow.setGravity(Gravity.CENTER_VERTICAL);
-        tabRow.setPadding(dp(8), 0, dp(4), 0);
+        tabRow.setPaddingRelative(dp(8), 0, dp(4), 0);
         tabScroll = new android.widget.HorizontalScrollView(ctx);
         tabScroll.setHorizontalScrollBarEnabled(false);
         tabScroll.setOverScrollMode(OVER_SCROLL_NEVER);
@@ -899,7 +899,7 @@ public final class ObjectDrawer extends LinearLayout {
         if (middleView != null) {
             LayoutParams mlp = new LayoutParams(
                     LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-            mlp.rightMargin = dp(6);
+            mlp.setMarginEnd(dp(6));
             // Immediately after the title — indexOfChild again, since a leadingView (added
             // above) has shifted it; this keeps middleView before iconRow either way.
             header.addView(middleView, header.indexOfChild(pencilView) + 1, mlp);
@@ -1311,12 +1311,22 @@ public final class ObjectDrawer extends LinearLayout {
             boolean word = on && !(hasIcon && crowdsNextTab(i, label));
             label.setVisibility(word || !hasIcon ? VISIBLE : GONE);
             label.setTextColor(ink);
-            ((LayoutParams) label.getLayoutParams()).leftMargin = hasIcon && word ? dp(5) : 0;
+            ((LayoutParams) label.getLayoutParams()).setMarginStart(hasIcon && word ? dp(5) : 0);
             // 9 + 14 + 9 = the record's 32dp idle square; 11 is its active side padding.
             int side = on ? dp(11) : dp(9);
             v.setPadding(side, 0, side, 0);
             Kit.background(v, Kit.tabBackground(getContext(), on ? Kit.onFill(accent) : Kit.CTL));
             v.setSelected(on);
+        }
+        if (getLayoutDirection() == LAYOUT_DIRECTION_RTL && which >= 0 && which < tabViews.size()) {
+            // right to left the row starts at its far end and stays there when a pill grows its word, which pushed
+            // the chosen tab half out of sight
+            View chosen = tabViews.get(which);
+            tabScroll.post(() -> {
+                int l = chosen.getLeft() - dp(20), r = chosen.getRight() + dp(8), at = tabScroll.getScrollX();
+                if (r > at + tabScroll.getWidth()) tabScroll.scrollTo(r - tabScroll.getWidth(), 0);
+                else if (l < at) tabScroll.scrollTo(l, 0);
+            });
         }
     }
 
@@ -1373,7 +1383,7 @@ public final class ObjectDrawer extends LinearLayout {
             v.setOnClickListener(x -> toggleTab(idx));
             // Full row height for the finger (32dp), 24dp for the eye — the pill is inset.
             LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, dp(32));
-            if (i > 0) lp.leftMargin = dp(3);
+            if (i > 0) lp.setMarginStart(dp(3));
             tabRow.addView(v, lp);
             tabViews.add(v);
         }
@@ -1939,7 +1949,7 @@ public final class ObjectDrawer extends LinearLayout {
         @NonNull
         public static LayoutParams chipLp(@NonNull Context ctx) {
             LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = dp(ctx, 6);
+            lp.setMarginEnd(dp(ctx, 6));
             return lp;
         }
 

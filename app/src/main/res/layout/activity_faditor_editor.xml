@@ -115,8 +115,11 @@
         android:visibility="gone" />
 
     <!-- ─── Player section (fills available space) ───────────────── -->
+    <!-- The picture is left to right in every language: titles and pictures are placed from its left edge, and
+         in Arabic they stood in the wrong place. The panels over it go back to the language's own way. -->
     <FrameLayout
         android:id="@+id/player_container"
+        android:layoutDirection="ltr"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -288,6 +291,7 @@
         <!-- Caption style picker (chips) + keyframe-mode shortcut, shown while editing a caption -->
         <LinearLayout
             android:id="@+id/caption_style_bar"
+            android:layoutDirection="locale"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
@@ -347,6 +351,7 @@
         <!-- Transcript reopen tab (caret on right edge, shown when panel closed) -->
         <TextView
             android:id="@+id/transcript_reopen_tab"
+            android:layoutDirection="locale"
             android:layout_width="22dp"
             android:layout_height="64dp"
             android:layout_gravity="end|center_vertical"
@@ -363,6 +368,7 @@
              area so it never covers the play button / timeline below. -->
         <LinearLayout
             android:id="@+id/transcript_panel"
+            android:layoutDirection="locale"
             android:layout_width="260dp"
             android:layout_height="match_parent"
             android:layout_gravity="end"
@@ -782,8 +788,9 @@
         android:elevation="4dp"
         android:clipChildren="false"
         android:clipToPadding="false">
-        <!-- Time display + play/pause -->
+        <!-- Time display + play/pause. Left to right in every language, like the timeline under it. -->
         <RelativeLayout
+            android:layoutDirection="ltr"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingStart="12dp"

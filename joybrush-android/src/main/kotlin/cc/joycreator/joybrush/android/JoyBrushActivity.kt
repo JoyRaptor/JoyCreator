@@ -2012,7 +2012,7 @@ open class JoyBrushActivity : Activity() {
     private fun valueSlider(anchor: View, title: String, max: Int, start: Int, label: (Int) -> String, onValue: (Int, Boolean) -> Unit) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val name = drawerText(title, 13f)
+        val name = drawerText(title, 13f).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START }   // away from its number, right to left too
         val value = drawerText(label(start), 12f).apply { typeface = cc.joycreator.joybrush.android.chrome.JbType.mono(context) }
         head.addView(name, LinearLayout.LayoutParams(0, WRAP, 1f))
         head.addView(value, LinearLayout.LayoutParams(WRAP, WRAP))
@@ -3362,7 +3362,7 @@ open class JoyBrushActivity : Activity() {
         // Opacity: shown live while the finger is on it, ONE undo step when it lets go.
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val value = drawerText("${Math.round(layer.opacity * 100)}%", 12f).apply { typeface = cc.joycreator.joybrush.android.chrome.JbType.mono(context) }
-        head.addView(drawerText("Opacity", 13f), LinearLayout.LayoutParams(0, WRAP, 1f))
+        head.addView(drawerText("Opacity", 13f).apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_START }, LinearLayout.LayoutParams(0, WRAP, 1f))
         head.addView(value, LinearLayout.LayoutParams(WRAP, WRAP))
         box.addView(head, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(8), dp(4), dp(8), 0) })
         var before: LayerStack? = null

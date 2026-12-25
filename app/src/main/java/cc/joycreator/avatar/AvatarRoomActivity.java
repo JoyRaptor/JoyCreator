@@ -662,8 +662,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         paintStageAids();
         // the hint pill, top left of the stage (the pilot's #coach: 10 dp in, clear of the tools' column, 8 dp down)
         android.widget.FrameLayout.LayoutParams hl = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP);
-        hl.leftMargin = px(10);
-        hl.rightMargin = px(54);
+        hl.setMarginStart(px(10));
+        hl.setMarginEnd(px(54));
         hl.topMargin = px(8);
         stageBox.addView(buildHintPill(), hl);
         sceneUi = new cc.joycreator.avatar.ui.SceneUi(this, new cc.joycreator.avatar.ui.SceneHost(this, () -> stageIndex == 3, () -> character, this::characterName,
@@ -674,8 +674,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stageBox.addView(stageFoot.view(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         keysLooks = new cc.joycreator.avatar.ui.KeysLooks(this, () -> character, inputs, (n, ch) -> edit != null && edit.apply(n, ch), this::commitTake);
         android.widget.FrameLayout.LayoutParams looksLp = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.BOTTOM);
-        looksLp.leftMargin = px(10);
-        looksLp.rightMargin = px(54);
+        looksLp.setMarginStart(px(10));
+        looksLp.setMarginEnd(px(54));
         looksLp.bottomMargin = px(56);                         // (above the row on the picture)
         stageBox.addView(keysLooks.stageShelf(), looksLp);     // AVA-j: the saved looks, folded behind a caret (Perform only)
         final View looksShelf = keysLooks.stageShelf();

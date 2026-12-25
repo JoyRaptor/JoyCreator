@@ -96,6 +96,9 @@ public class FineSeekBar extends SeekBar {
 
     public FineSeekBar(@NonNull Context ctx) {
         super(ctx);
+        // least on the left in every language, as on the timeline: in Arabic the knob, its colour and the fine drag
+        // each ran their own way
+        setLayoutDirection(LAYOUT_DIRECTION_LTR);
         density = ctx.getResources().getDisplayMetrics().density;
         hintPaint.setTextSize(9f * density);
         hintPaint.setColor(Studio.ROOM_AVATAR_DEEP);

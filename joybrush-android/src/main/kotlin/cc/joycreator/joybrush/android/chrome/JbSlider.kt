@@ -31,7 +31,8 @@ object JbSlider {
             cornerRadius = r
             setSize(1, h)
         }
-        val layers = LayerDrawable(arrayOf(track, ClipDrawable(fill, Gravity.START, ClipDrawable.HORIZONTAL))).apply {
+        // LEFT, not START: right to left the slider turns its whole track over, and START turned the fill back again
+        val layers = LayerDrawable(arrayOf(track, ClipDrawable(fill, Gravity.LEFT, ClipDrawable.HORIZONTAL))).apply {
             setId(0, android.R.id.background)
             setId(1, android.R.id.progress)
             if (android.os.Build.VERSION.SDK_INT >= 23) {

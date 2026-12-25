@@ -231,6 +231,7 @@ final class TlKnobPanel extends LinearLayout {
         row.setPadding(0, dp(6), 0, 0);
         LinearLayout top = new LinearLayout(a);
         TextView l = label(k.label);
+        l.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);   // right to left, an English name ran into its number
         top.addView(l, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView out = label(fmt(value));
         out.setTextColor(INK);

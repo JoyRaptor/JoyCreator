@@ -59632,32 +59632,35 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // Their own words in their own card: no asking. A whole card pasted in may be anyone's, so it asks.
             if (!pastedWhole) com.fadcam.ui.faditor.slides.SlideWeb.personWrote(this, projectDir.getName(), html, oldHtml);
             int[] dims = com.fadcam.ui.faditor.slides.SlideFiles.dimensionsFor(project);
-            com.fadcam.ui.faditor.slides.SlideFiles.writeHtml(
-                    projectDir, oldClip.getId(), html);
             String hash = com.fadcam.ui.faditor.slides.SlideFiles
                     .contentHash(html, dims[0], dims[1], durationMs);
-            java.io.File renderMp4 = new com.fadcam.ui.faditor.slides.SlideCache(projectDir)
-                    .mp4ForState(hash, com.fadcam.ui.faditor.slides.SlideCache
-                            .initialRenderStateHash(hash, durationMs));
-            java.io.File htmlFile = new java.io.File(
-                    com.fadcam.ui.faditor.slides.SlideFiles.slidesDir(projectDir),
-                    oldClip.getId() + ".html");
+            // A file of its own, the old one stays: a copy of this card still shows the old page, and so does Undo.
+            java.io.File htmlFile = com.fadcam.ui.faditor.slides.SlideFiles.writeHtml(
+                    projectDir, oldClip.getId() + "-" + hash.substring(0, Math.min(10, hash.length())), html);
 
-            Clip fresh = new Clip(oldClip.getId(), Uri.fromFile(renderMp4),
-                    0, durationMs,
-                    com.fadcam.ui.faditor.slides.SlideContract.SLIDE_MAX_DURATION_MS,
-                    1.0f, false, 1.0f, 0, false, false, "none", 0f, 0f, 1f, 1f);
+            // The same clip with another page: its keyframes, effects, place, name and trim are the person's (until 12-25 they were lost).
+            Clip fresh = new Clip(oldClip, oldClip.getId());
             com.fadcam.ui.faditor.model.GeneratedSource oldGs = oldClip.getGeneratedSource();
-            com.fadcam.ui.faditor.model.GeneratedSource gs =
-                    new com.fadcam.ui.faditor.model.GeneratedSource(
-                            oldGs != null ? oldGs.mode
-                                    : com.fadcam.ui.faditor.slides.SlideContract.MODE_FULLSCREEN,
-                            Uri.fromFile(htmlFile).toString(), hash, durationMs,
-                            dims[0], dims[1]);
-            gs.renderCacheUri = Uri.fromFile(renderMp4).toString();
-            gs.styleHint = oldGs != null ? oldGs.styleHint : null;
+            com.fadcam.ui.faditor.model.GeneratedSource gs = oldGs.copy();
+            boolean sameLength = oldGs.authoredDurationMs == durationMs;
+            gs.htmlUri = Uri.fromFile(htmlFile).toString();
+            gs.contentHash = hash;
+            gs.authoredDurationMs = durationMs;
+            gs.width = dims[0];
+            gs.height = dims[1];
             gs.sourceModel = "user-edit";
+            gs.renderStateHash = null;   // drawn again from the new page
             fresh.setGeneratedSource(gs);
+            if (!sameLength) {
+                gs.freezeStartMs = 0;
+                gs.freezeEndMs = 0;
+                fresh.setInPointMs(0);
+                fresh.setOutPointMs(durationMs);
+            }
+            Uri renderMp4 = Uri.fromFile(new com.fadcam.ui.faditor.slides.SlideCache(projectDir)
+                    .mp4ForState(hash, com.fadcam.ui.faditor.slides.SlideRenderer.renderStateHash(fresh, gs)));
+            gs.renderCacheUri = renderMp4.toString();
+            fresh.repointGeneratedSlideSource(renderMp4);
 
             // STU-8 C-3: the edited slide's own duration replaces the old one, so the layers after it must move with
             // their footage (they stayed put before 12-16). The step is recorded inside the bracket below.
@@ -59666,14 +59669,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             timeline.removeClip(clipIndex);
             timeline.addClip(clipIndex, fresh);
 
-            final String finalHtml = html;
-            final java.io.File finalProjectDir = projectDir;
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_edit_slide_code),
                     () -> {
-                        try {
-                            com.fadcam.ui.faditor.slides.SlideFiles.writeHtml(
-                                    finalProjectDir, oldClip.getId(), finalHtml);
-                        } catch (Exception ignored) { }
                         timeline.removeClip(clipIndex);
                         timeline.addClip(clipIndex, fresh);
                         loadedSlideClipId = null;
@@ -59681,10 +59678,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         renderSlidesInBackground();
                     },
                     () -> {
-                        try {
-                            com.fadcam.ui.faditor.slides.SlideFiles.writeHtml(
-                                    finalProjectDir, oldClip.getId(), oldHtml);
-                        } catch (Exception ignored) { }
                         timeline.removeClip(clipIndex);
                         timeline.addClip(clipIndex, oldClip);
                         loadedSlideClipId = null;

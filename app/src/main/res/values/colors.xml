@@ -130,4 +130,11 @@
     <color name="faditor_drawer_label">#C4C4CE</color>
     <!-- The writing on the pinboard look's paper tape (Smart Detection). -->
     <color name="detect_tape_ink">#101114</color>
+    <!-- The rest of the pinboard look, drawn by PinArt: paper, tape, string, and the two binder clips with their wire. -->
+    <color name="detect_paper">#EFEBE2</color>
+    <color name="detect_tape">#E6E8D9A0</color>
+    <color name="detect_string">#A8D8C9A8</color>
+    <color name="detect_clip_black">#1C1C22</color>
+    <color name="detect_clip_red">#C6283A</color>
+    <color name="detect_clip_wire">#C4C4CE</color>
 </resources>

@@ -53,7 +53,7 @@ EXPORT_DIR = "com/fadcam/ui/faditor/export"
 # call sites themselves -- deleting either one is the bug this lint exists to catch.
 REQUIRED_CALLSITES = {
     "Clip.effectiveCropRectNdc": (
-        "app/src/main/java/com/fadcam/ui/faditor/export/ExportManager.java",
+        "app/src/main/java/com/fadcam/ui/faditor/export/ClipPicture.java",
         ["effectiveCropRectNdc"],
     ),
     "FxLivePreviewController -> Clip.effectiveCropFractions": (

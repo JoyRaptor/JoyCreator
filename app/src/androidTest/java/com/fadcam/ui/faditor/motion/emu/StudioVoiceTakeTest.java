@@ -372,7 +372,7 @@ public final class StudioVoiceTakeTest {
                 Thread.sleep(5500);
                 List<Long> lag = new ArrayList<>();
                 for (int i = 0; i < 20; i++) {   // the recording's own time less the film's
-                    onMain(() -> lag.add(recordedMs(a) - (head(a) - from)));
+                    onMain(() -> lag.add(saidMs(a) - (head(a) - from)));
                     Thread.sleep(50);
                 }
                 java.util.Collections.sort(lag);
@@ -460,6 +460,19 @@ public final class StudioVoiceTakeTest {
     private static long recordedMs(FaditorEditorActivity a) {
         Object r = peek(a, "voiceoverRecorder");   // older code
         return ((com.fadcam.ui.faditor.audio.VoiceoverRecorder) (r != null ? r : peek(peek(a, "voiceTake"), "recorder"))).getDurationMs();
+    }
+
+    /**
+     * How much has been said by now, by the microphone's own count at this moment. The file is always a little behind it
+     * (what is still on its way through the phone), so counting the file makes every take look 70 to 150 ms early.
+     */
+    private static long saidMs(FaditorEditorActivity a) {
+        android.media.AudioRecord mic = (android.media.AudioRecord) peek(peek(peek(a, "voiceTake"), "recorder"), "audioRecord");
+        android.media.AudioTimestamp t = new android.media.AudioTimestamp();
+        if (mic == null || mic.getTimestamp(t, android.media.AudioTimestamp.TIMEBASE_MONOTONIC) != android.media.AudioRecord.SUCCESS) return recordedMs(a);
+        long said = t.framePosition * 1000L / mic.getSampleRate() + (System.nanoTime() - t.nanoTime) / 1_000_000L, onFile = recordedMs(a);
+        assertTrue("the file is " + (said - onFile) + " ms behind the microphone", said >= onFile - 60 && said - onFile < 500);
+        return said;
     }
 
     private static AudioClip newest(FaditorEditorActivity a) {

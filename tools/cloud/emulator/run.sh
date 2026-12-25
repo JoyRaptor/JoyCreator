@@ -102,4 +102,6 @@ ADB_TIMEOUT=60 adb logcat -d -v time > "$OUT/logcat.txt" 2>&1 || true
 adb shell dumpsys battery | head -12 > "$OUT/battery.txt" 2>&1 || true
 # The crash list, if any.
 adb shell dumpsys dropbox --print data_app_crash 2>/dev/null | head -80 > "$OUT/crashes.txt" || true
+# A freeze: where the app's own threads stood.
+adb shell dumpsys dropbox --print data_app_anr 2>/dev/null | head -6000 > "$OUT/freezes.txt" || true
 exit $code

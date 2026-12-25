@@ -123,6 +123,7 @@
     <string name="studio_time_jump_unreadable">No se pudo leer ese tiempo</string>
     <string name="studio_dual_stream_prompt">“%1$s” tiene un archivo de webcam sincronizado (“%2$s”). ¿Agregar ambos como un par vinculado de pantalla + webcam?</string>
     <plurals name="studio_duplicate_undo_label">
+        <item quantity="one">Duplicar %1$d objeto</item>
         <item quantity="other">Duplicar %1$d objetos</item>
     </plurals>
     <string name="studio_duplicate_done">%1$d duplicados</string>

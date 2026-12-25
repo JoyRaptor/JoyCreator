@@ -84,6 +84,9 @@
     <string name="studio_export_missing_media">Экспорт невозможен: не хватает файлов (%1$d). Сначала свяжи их заново.</string>
     <string name="studio_export_preparing_slides">Готовлю анимированные слайды (%1$d)…</string>
     <plurals name="studio_marquee_objects_selected">
+        <item quantity="one">Выбрано объектов: %1$d</item>
+        <item quantity="few">Выбрано объектов: %1$d</item>
+        <item quantity="many">Выбрано объектов: %1$d</item>
         <item quantity="other">Выбрано объектов: %1$d</item>
     </plurals>
     <string name="studio_marquee_deleted">Удалено: %1$d</string>
@@ -122,6 +125,9 @@
     <string name="studio_time_jump_unreadable">Не удалось прочитать это время</string>
     <string name="studio_dual_stream_prompt">У «%1$s» есть синхронный файл с веб-камеры («%2$s»). Добавить оба как связанную пару «экран + веб-камера»?</string>
     <plurals name="studio_duplicate_undo_label">
+        <item quantity="one">Дублировать объекты (%1$d)</item>
+        <item quantity="few">Дублировать объекты (%1$d)</item>
+        <item quantity="many">Дублировать объекты (%1$d)</item>
         <item quantity="other">Дублировать объекты (%1$d)</item>
     </plurals>
     <string name="studio_duplicate_done">Дублировано: %1$d</string>

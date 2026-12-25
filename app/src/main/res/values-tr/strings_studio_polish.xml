@@ -135,6 +135,7 @@
     <string name="export_range_error">Bitişten önce bir başlangıç gir, örneğin 0:12.5 → 0:30, proje süresi içinde (%1$s).</string>
     <string name="drawer_frost">Buzlu cam: çekmecelerin arkasındaki resmi bulanıklaştır</string>
     <plurals name="group_move_undo">
+        <item quantity="one">%1$d öğeyi taşı</item>
         <item quantity="other">%1$d öğeyi taşı</item>
     </plurals>
     <string name="pip_sound_off">Bu bindirmenin sesi kapalı. Ses şeridini görmek için çekmecesinden aç.</string>

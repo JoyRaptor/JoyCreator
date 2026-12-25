@@ -137,6 +137,9 @@
     <string name="export_range_error">Введи начало раньше конца, например 0:12.5 → 0:30, в пределах проекта (%1$s).</string>
     <string name="drawer_frost">Матовое стекло: размыть картинку за панелями</string>
     <plurals name="group_move_undo">
+        <item quantity="one">Переместить элементы (%1$d)</item>
+        <item quantity="few">Переместить элементы (%1$d)</item>
+        <item quantity="many">Переместить элементы (%1$d)</item>
         <item quantity="other">Переместить элементы (%1$d)</item>
     </plurals>
     <string name="pip_sound_off">Звук этого наложения выключен. Включи его в панели наложения, чтобы увидеть полоску звука.</string>

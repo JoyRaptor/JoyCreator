@@ -139,7 +139,12 @@
     <string name="export_range_error">أدخل بداية قبل النهاية، مثل 0:12.5 ← 0:30، ضمن المشروع (%1$s).</string>
     <string name="drawer_frost">Frost: طمس الصورة خلف الأدراج</string>
     <plurals name="group_move_undo">
-        <item quantity="other">نقل %1$d عناصر</item>
+        <item quantity="zero">نقل %1$d عنصر</item>
+        <item quantity="one">نقل عنصر واحد</item>
+        <item quantity="two">نقل عنصرين</item>
+        <item quantity="few">نقل %1$d عناصر</item>
+        <item quantity="many">نقل %1$d عنصرًا</item>
+        <item quantity="other">نقل %1$d عنصر</item>
     </plurals>
     <string name="pip_sound_off">صوت هذا التراكب متوقف. شغّله من درجه لترى شريط صوته.</string>
     <string name="text_done">تم</string>

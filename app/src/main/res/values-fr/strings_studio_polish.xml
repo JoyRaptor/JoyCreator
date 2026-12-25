@@ -135,6 +135,7 @@
     <string name="export_range_error">Entre un début avant la fin, comme 0:12.5 → 0:30, dans le projet (%1$s).</string>
     <string name="drawer_frost">Dépoli : floute l\'image derrière les tiroirs</string>
     <plurals name="group_move_undo">
+        <item quantity="one">Déplacer %1$d élément</item>
         <item quantity="other">Déplacer %1$d éléments</item>
     </plurals>
     <string name="pip_sound_off">Le son de cette superposition est coupé. Active-le dans son tiroir pour voir sa bande de son.</string>

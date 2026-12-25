@@ -4,7 +4,8 @@
 Runs the label and word checks that already exist, one after another, and fails if any of them does:
   - every tappable view has a spoken name, so it gets a hover label        (check_hover_labels, check_hover_code)
   - no new hard-coded English on screen                                    (check_hardcoded_english)
-  - every translated string file is well formed                            (check_strings)
+  - every translated string file is well formed                            (check_strings, and test_check_strings:
+    words or plural forms not translated yet fall back and pass, a wrong one fails)
   - no new raw technical error shown to the person                         (check_plain_errors)
   - no new action that changes the work without an undo step               (check_undo_steps)
   - part previews stay where they were done                                (check_part_previews)
@@ -27,6 +28,7 @@ CHECKS = [
     ("hover labels (views built in code)", "check_hover_code.py"),
     ("hard-coded English", "check_hardcoded_english.py"),
     ("translation files", "check_strings.py"),
+    ("the translation check itself", "test_check_strings.py"),
     ("plain error words", "check_plain_errors.py"),
     ("undo steps", "check_undo_steps.py"),
     ("part previews", "check_part_previews.py"),

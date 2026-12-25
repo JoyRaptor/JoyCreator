@@ -135,6 +135,7 @@
     <string name="export_range_error">Sisesta algus enne lõppu, näiteks 0:12.5 → 0:30, projekti piires (%1$s).</string>
     <string name="drawer_frost">Härmatis: hägusta paneelide taga olevat pilti</string>
     <plurals name="group_move_undo">
+        <item quantity="one">Liiguta %1$d üksus</item>
         <item quantity="other">Liiguta %1$d üksust</item>
     </plurals>
     <string name="pip_sound_off">Selle pealiskihi heli on väljas. Lülita see sisse selle paneelis, et näha selle heliriba.</string>

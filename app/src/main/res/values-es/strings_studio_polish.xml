@@ -135,6 +135,7 @@
     <string name="export_range_error">Escribe un inicio anterior al final, como 0:12.5 → 0:30, dentro del proyecto (%1$s).</string>
     <string name="drawer_frost">Escarcha: desenfoca la imagen detrás de los paneles</string>
     <plurals name="group_move_undo">
+        <item quantity="one">Mover %1$d elemento</item>
         <item quantity="other">Mover %1$d elementos</item>
     </plurals>
     <string name="pip_sound_off">El sonido de esta superposición está apagado. Enciéndelo en su panel para ver su franja de sonido.</string>

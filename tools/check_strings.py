@@ -20,7 +20,8 @@ string files, and reports per language:
   MISSING  an English key (not translatable="false") the language lacks. Android falls
            back to English, so this is reported as a number, not a failure, unless
            --strict-missing is given.
-  PLURAL   a <plurals> missing a quantity the language needs (hard).
+  PLURAL   a <plurals> without "other" (hard: Android closes the app). Any other form the language needs
+           and does not have yet uses "other"'s words, so it only counts as missing.
 
 Only needs the Python standard library.
 """
@@ -105,6 +106,7 @@ def plural_need(lang):
 
 def check_lang(lang, en, tr, dups, verbose, strict_missing):
     hard = []
+    forms = []
     kept = 0
     for k in dups:
         hard.append(("DUPLICATE", k, "defined twice"))
@@ -129,8 +131,12 @@ def check_lang(lang, en, tr, dups, verbose, strict_missing):
         if e.tag == "plurals":
             have = {i.get("quantity") for i in e}
             need = plural_need(lang)
-            if need - have:
-                hard.append(("PLURAL", k, "missing " + ",".join(sorted(need - have))))
+            # Android closes the app when "other" is not there; any other form not written yet uses "other"'s words
+            # (untranslated words fall back and never fail the gate).
+            if "other" not in have:
+                hard.append(("PLURAL", k, "missing other"))
+            elif need - have:
+                forms.append("%s (%s)" % (k, ",".join(sorted(need - have))))
             # compare placeholders of the "other" item
             to = next((inner(i) for i in e if i.get("quantity") == "other"), "")
             eo = next((inner(i) for i in ee if i.get("quantity") == "other"), "")
@@ -155,7 +161,7 @@ def check_lang(lang, en, tr, dups, verbose, strict_missing):
                 hard.append(("ESCAPE", k, "different number of \\n"))
                 break
     missing = [k for k, e in en.items() if k not in tr and e.get("translatable") != "false"]
-    return hard, kept, missing
+    return hard, kept, missing + forms
 
 
 def main():

@@ -84,7 +84,12 @@
     <string name="studio_export_missing_media">تعذّر التصدير: %1$d من ملفات الوسائط مفقودة. أعد الربط أولًا من فضلك.</string>
     <string name="studio_export_preparing_slides">جارٍ تجهيز %1$d من الشرائح المتحركة…</string>
     <plurals name="studio_marquee_objects_selected">
-        <item quantity="other">تم تحديد %1$d عناصر</item>
+        <item quantity="zero">تم تحديد %1$d عنصر</item>
+        <item quantity="one">تم تحديد عنصر واحد</item>
+        <item quantity="two">تم تحديد عنصرين</item>
+        <item quantity="few">تم تحديد %1$d عناصر</item>
+        <item quantity="many">تم تحديد %1$d عنصرًا</item>
+        <item quantity="other">تم تحديد %1$d عنصر</item>
     </plurals>
     <string name="studio_marquee_deleted">تم حذف %1$d</string>
     <string name="studio_marquee_locked_kept">\" · %1$d مقفلة، أُبقيت\"</string>
@@ -122,7 +127,12 @@
     <string name="studio_time_jump_unreadable">تعذّرت قراءة هذا الوقت</string>
     <string name="studio_dual_stream_prompt">لدى “%1$s” ملف كاميرا ويب متزامن (“%2$s”). هل تضيف الاثنين كزوج مرتبط من الشاشة وكاميرا الويب؟</string>
     <plurals name="studio_duplicate_undo_label">
-        <item quantity="other">تكرار %1$d عناصر</item>
+        <item quantity="zero">تكرار %1$d عنصر</item>
+        <item quantity="one">تكرار عنصر واحد</item>
+        <item quantity="two">تكرار عنصرين</item>
+        <item quantity="few">تكرار %1$d عناصر</item>
+        <item quantity="many">تكرار %1$d عنصرًا</item>
+        <item quantity="other">تكرار %1$d عنصر</item>
     </plurals>
     <string name="studio_duplicate_done">تم تكرار %1$d</string>
     <string name="studio_duplicate_locked_skipped">\" · %1$d مقفلة، تُخطّيت\"</string>

@@ -135,6 +135,7 @@
     <string name="export_range_error">Inserisci un inizio prima della fine, come 0:12.5 → 0:30, dentro il progetto (%1$s).</string>
     <string name="drawer_frost">Frost: sfoca l\'immagine dietro i pannelli</string>
     <plurals name="group_move_undo">
+        <item quantity="one">Sposta %1$d elemento</item>
         <item quantity="other">Sposta %1$d elementi</item>
     </plurals>
     <string name="pip_sound_off">Il suono di questa sovrapposizione è spento. Accendilo nel suo pannello per vedere la sua barra del suono.</string>

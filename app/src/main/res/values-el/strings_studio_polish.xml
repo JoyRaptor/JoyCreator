@@ -135,6 +135,7 @@
     <string name="export_range_error">Βάλε αρχή πριν από το τέλος, π.χ. 0:12.5 → 0:30, μέσα στο έργο (%1$s).</string>
     <string name="drawer_frost">Θόλωμα: θολώνει την εικόνα πίσω από τα συρτάρια</string>
     <plurals name="group_move_undo">
+        <item quantity="one">Μετακίνηση %1$d στοιχείου</item>
         <item quantity="other">Μετακίνηση %1$d στοιχείων</item>
     </plurals>
     <string name="pip_sound_off">Ο ήχος αυτής της επικάλυψης είναι κλειστός. Άνοιξέ τον στο συρτάρι της για να δεις τη γραμμή ήχου της.</string>

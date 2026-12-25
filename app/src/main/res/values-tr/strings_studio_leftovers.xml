@@ -84,6 +84,7 @@
     <string name="studio_export_missing_media">Dışa aktarılamıyor: %1$d medya dosyası eksik. Lütfen önce yeniden bağla.</string>
     <string name="studio_export_preparing_slides">%1$d animasyonlu slayt hazırlanıyor…</string>
     <plurals name="studio_marquee_objects_selected">
+        <item quantity="one">%1$d nesne seçildi</item>
         <item quantity="other">%1$d nesne seçildi</item>
     </plurals>
     <string name="studio_marquee_deleted">%1$d silindi</string>
@@ -122,6 +123,7 @@
     <string name="studio_time_jump_unreadable">Bu zaman okunamadı</string>
     <string name="studio_dual_stream_prompt">“%1$s” klibinin eşzamanlı bir web kamerası dosyası var (“%2$s”). İkisi de bağlı ekran + web kamerası çifti olarak eklensin mi?</string>
     <plurals name="studio_duplicate_undo_label">
+        <item quantity="one">%1$d nesneyi çoğalt</item>
         <item quantity="other">%1$d nesneyi çoğalt</item>
     </plurals>
     <string name="studio_duplicate_done">%1$d çoğaltıldı</string>

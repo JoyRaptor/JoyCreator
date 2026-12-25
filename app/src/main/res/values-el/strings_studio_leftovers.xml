@@ -123,6 +123,7 @@
     <string name="studio_time_jump_unreadable">Δεν διαβάστηκε αυτή η ώρα</string>
     <string name="studio_dual_stream_prompt">Το “%1$s” έχει συγχρονισμένο αρχείο webcam (“%2$s”). Να προστεθούν και τα δύο ως συνδεδεμένο ζεύγος οθόνης + webcam;</string>
     <plurals name="studio_duplicate_undo_label">
+        <item quantity="one">Διπλασιασμός %1$d αντικειμένου</item>
         <item quantity="other">Διπλασιασμός %1$d αντικειμένων</item>
     </plurals>
     <string name="studio_duplicate_done">%1$d διπλασιάστηκαν</string>

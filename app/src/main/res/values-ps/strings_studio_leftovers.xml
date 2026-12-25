@@ -84,6 +84,7 @@
     <string name="studio_export_missing_media">صادرول نه شي کېدای: %1$d رسنیز فایل(ونه) ورک دي. مهرباني وکړئ لومړی یې بیا ونښلوئ.</string>
     <string name="studio_export_preparing_slides">%1$d انځورغورځنګ لرونکی سلاید(ونه) چمتو کېږي…</string>
     <plurals name="studio_marquee_objects_selected">
+        <item quantity="one">%1$d شی غوره شو</item>
         <item quantity="other">%1$d شیان غوره شول</item>
     </plurals>
     <string name="studio_marquee_deleted">%1$d ړنګ شول</string>
@@ -122,6 +123,7 @@
     <string name="studio_time_jump_unreadable">دا وخت ونه لوستل شو</string>
     <string name="studio_dual_stream_prompt">“%1$s” یو همغږی شوی د ویب کامرې فایل (“%2$s”) لري. دواړه د تړلې پردې + ویب کامرې جوړې په توګه زیات کړو؟</string>
     <plurals name="studio_duplicate_undo_label">
+        <item quantity="one">%1$d شی دوه چنده کړئ</item>
         <item quantity="other">%1$d شیان دوه چنده کړئ</item>
     </plurals>
     <string name="studio_duplicate_done">%1$d دوه چنده شول</string>

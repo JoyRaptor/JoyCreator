@@ -1,5 +1,5 @@
 # Two phones, one take (REM-fleet + FLD-e, 12-22): the workflow's emulator is the filming phone, a second one booted here
-# is the camera. Joining, the number on both, strangers refused, one record button, the file sent over, the angles cut
+# is the camera. Joining, the number on both and each owner's yes or no, strangers refused, one record button, the file sent over, the angles cut
 # in Studio. Emulators cannot find each other by name, so the number is typed. No sound here (-noaudio), so lining up by
 # sound is not proven by this. PASS/FAIL lines in result.txt.
 . "$HERE_LIB/lib_app.sh"
@@ -101,17 +101,47 @@ for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
         print(m.group(1).replace(' ', '')); break
 PY
 }
+SAME="Is it the same number on both phones?"
+# This phone's owner answers too (12-25). An older version does not ask here: then there is nothing to tap.
+here() { on $P1; sees "$SAME" && tap_text "=$1" >/dev/null 2>&1; settle 2; }
+
+# 1. Yes here, No there.
 join
 N1=$(figures number_base); shot number_on_base
+see "the filming phone asks its owner too" "$SAME"
 on $P2; wait_for "Let it in" 60 >/dev/null 2>&1
 N2=$(figures number_camera); shot number_on_camera
 [ -n "$N1" ] && [ "$N1" = "$N2" ]; ok "both phones show the same number ($N1, $N2)" $?
-tap_text "=No" >/dev/null 2>&1; settle 3
-on $P1
-sees "=This phone"; [ $? != 0 ]; ok "a No lets nobody in" $?
+here Yes; shot yes_here_waiting
+see "after its yes it waits for the other phone, the number in sight" "$N1"
+on $P2; tap_text "=No" >/dev/null 2>&1; settle 3
+on $P1; shot no_there
 key 4; settle 9; remote_tab           # it rests a little after a No
+sees "=This phone"; [ $? != 0 ]; ok "a No there lets nobody in" $?
 settle 6
+
+# 2. Yes there first, then No here.
 join
+on $P2; wait_for "Let it in" 60 >/dev/null 2>&1; tap_text "Let it in" >/dev/null 2>&1; settle 5
+shot yes_there_waiting
+see "the camera waits for the filming phone's yes" "Waiting for the other phone"
+on $P1; shot still_asked_here
+see "the other phone's yes alone joins nothing: this one is still asked" "$SAME"
+here No; shot no_here
+key 4; settle 2; remote_tab
+sees "=This phone"; [ $? != 0 ]; ok "a No here lets nobody in" $?
+on $P2; settle 2; see "and the camera keeps nobody" "Waiting for the other phone"
+
+# 3. No here while the camera is still asking: its question goes away.
+on $P1; join
+on $P2; wait_for "Let it in" 60 >/dev/null 2>&1
+here No; settle 3
+on $P2; sees "Let it in"; [ $? != 0 ]; ok "after a No here the camera stops asking" $?
+shot question_gone
+
+# 4. Yes on both.
+on $P1; key 4; settle 1; remote_tab; join
+here Yes
 on $P2; wait_for "Let it in" 60 >/dev/null 2>&1; tap_text "Let it in" >/dev/null 2>&1; settle 4
 see "the camera says who may film with it" "can film with this phone"
 if ! sees "can film with this phone"; then      # why it went away: Android's own words, and where it was stuck

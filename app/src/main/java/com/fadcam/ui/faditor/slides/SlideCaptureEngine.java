@@ -45,6 +45,8 @@ public class SlideCaptureEngine {
         volatile boolean ok;
         volatile String error;
         volatile int frameCount;
+        volatile boolean lost;
+        volatile boolean crashed;
     }
 
     public static final class Result {
@@ -52,6 +54,9 @@ public class SlideCaptureEngine {
         @Nullable public final String error;
         public final int frameCount;
         @NonNull public final File outDir;
+        /** Android took the page away while it was being drawn. */
+        boolean lost;
+        boolean crashed;
 
         Result(boolean ok, @Nullable String error, int frameCount, @NonNull File outDir) {
             this.ok = ok;
@@ -59,6 +64,15 @@ public class SlideCaptureEngine {
             this.frameCount = frameCount;
             this.outDir = outDir;
         }
+    }
+
+    /** Called by {@link SlideRenderActivity} when Android took the page away. */
+    static void publishLost(@Nullable String requestId, boolean crashed, @NonNull String error, int frameCount) {
+        Pending p = requestId == null ? null : PENDING.get(requestId);
+        if (p == null) return;
+        p.lost = true;
+        p.crashed = crashed;
+        publishResult(requestId, false, error, frameCount);
     }
 
     /** Called by {@link SlideRenderActivity} when a capture finishes. */
@@ -94,12 +108,36 @@ public class SlideCaptureEngine {
      * {@code 0..totalMs} of clip source time, the animation plays (stretched)
      * across {@code animStartMs..animEndMs}, and the first/last authored frames
      * hold outside that window.
+     *
+     * <p>When Android takes the page away meanwhile, it is drawn once more without a word ({@link PageLoss}). Whatever
+     * goes wrong, no picture is left: half a card would pass for a whole one.</p>
      */
     @NonNull
     public Result capturePngSequence(@NonNull Context context, @Nullable String htmlPath,
                                      int width, int height, int fps, long durationMs,
                                      long totalMs, long animStartMs, long animEndMs,
                                      @NonNull File outDir) {
+        String card = PageLoss.key(htmlPath == null ? null : new File(htmlPath));
+        PageLoss.FILM.askedFor(card);
+        while (true) {
+            Result r = captureOnce(context, htmlPath, width, height, fps, durationMs, totalMs, animStartMs, animEndMs, outDir);
+            if (r.ok) return r;
+            clearDir(outDir);
+            if (!r.lost || !PageLoss.FILM.goesOn(card, android.os.SystemClock.elapsedRealtime(), r.crashed)) return r;
+            try {
+                Thread.sleep(600);   // until the old process is gone
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return r;
+            }
+        }
+    }
+
+    @NonNull
+    private Result captureOnce(@NonNull Context context, @Nullable String htmlPath,
+                               int width, int height, int fps, long durationMs,
+                               long totalMs, long animStartMs, long animEndMs,
+                               @NonNull File outDir) {
         // Clear any stale frames so a short re-render can't leave old tail frames.
         clearDir(outDir);
         if (!outDir.exists() && !outDir.mkdirs()) {
@@ -137,7 +175,10 @@ public class SlideCaptureEngine {
             if (!completed) {
                 return new Result(false, "Capture timed out", 0, outDir);
             }
-            return new Result(pending.ok, pending.error, pending.frameCount, outDir);
+            Result r = new Result(pending.ok, pending.error, pending.frameCount, outDir);
+            r.lost = pending.lost;
+            r.crashed = pending.crashed;
+            return r;
         } catch (Exception e) {
             FLog.e(TAG, "capturePngSequence failed", e);
             return new Result(false, e.getMessage(), 0, outDir);

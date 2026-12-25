@@ -367,6 +367,14 @@ public class OutsideWorldTest {
     }
 
     /** What a line of script in the page comes to, as plain words. */
+    private static String js(GeneratedSlideView v, String line) throws Exception {
+        android.webkit.WebView[] page = new android.webkit.WebView[1];
+        MotionEmu.ins().runOnMainSync(() -> {
+            for (int i = 0; i < v.getChildCount(); i++) if (v.getChildAt(i) instanceof android.webkit.WebView) page[0] = (android.webkit.WebView) v.getChildAt(i);
+        });
+        return js(page[0], line);
+    }
+
     private static String js(android.webkit.WebView v, String line) throws Exception {
         java.util.concurrent.LinkedBlockingQueue<String> out = new java.util.concurrent.LinkedBlockingQueue<>();
         MotionEmu.ins().runOnMainSync(() -> v.evaluateJavascript(line, a -> out.add(String.valueOf(a))));

@@ -37729,6 +37729,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
                 private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
                 @Override public void refreshCards() { refreshClipSoundCards(clip); }
+                @Override public long soundFromMs(@NonNull com.fadcam.ui.faditor.model.AudioParams of) {
+                    return com.fadcam.ui.faditor.model.SoundClock.startOf(project.getTimeline(), of == clip ? clip : synth);
+                }
                 @Override public void runStudioVoice() { applyStudioVoice(clip, this); }
                 @Override public void onCleanSoundChanged() {
                     // AUD-1c: a PiP's players rebind on their next tick (they compare the clean copy they hold);

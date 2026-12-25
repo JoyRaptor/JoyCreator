@@ -4,4 +4,5 @@
     <string name="torch_press_on">Taschenlampe einschalten</string>
     <string name="torch_press_off">Taschenlampe ausschalten</string>
     <string name="torch_refused">Die Taschenlampe geht nicht an. Vielleicht nutzt sie gerade eine Kamera.</string>
+    <string name="torch_none">Dieses Telefon hat keine Taschenlampe</string>
 </resources>

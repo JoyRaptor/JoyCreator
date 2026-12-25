@@ -206,3 +206,10 @@ gone. The same checks pass on the fixed code.
 - [ ] Owner's taste: the note mark in the story strip is 3 dp wide and hard to tap; wider is recommended.
 - [x] A card just pinned in the Library showed no pin until the Library was opened again (`LibraryItem.sameShown` did not look at it); tested in `tools/library-tests`.
 - Known limit, older than this: with exact copies of a picture in the folder, a pin whose file is renamed outside the app can go to a copy. To see it: put the same picture in twice, pin one, rename that one in a file manager, open the Library. A fix: among files with the same content, take one that no card holds and that the index did not know before the rename.
+
+## 12-25 FLD-f, floating drawing on JoyBrush ([spec](../SPEC_FLOATING_DRAWING_JOYBRUSH.md))
+- [x] 1 JoyBrush opens a copy of a screen drawing.
+- [x] 2 The door: [plan and results](../PLAN_FLDF2_THE_DOOR.md).
+- [ ] 3 JoyBrush in the recorder's window, test build only: built, good on the emulator; Note 9 measures and the silent 20-minute take queued.
+- [ ] 4 Brushes in the Fan: waits for the owner's picks, and Undo must first outlive switching the drawing off.
+- [ ] By hand: one line with the S Pen over another app (D11).

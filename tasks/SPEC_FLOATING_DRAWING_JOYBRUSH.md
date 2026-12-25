@@ -37,11 +37,16 @@ with its layers. The buttons, the Fan, Layers, Pages and the project list stay a
 | Step | What a person gets | Points | Passes when |
 |---|---|---|---|
 | 1. Open in JoyBrush (LANDED 12-25, from JoyBrush's own Files menu; the button in the recorder's list is widget code and comes with step 2 or later) | A button in the drawing list: a copy opens in JoyBrush, one layer for each layer, see-through, right names and strengths; each page its own board | 1 | Every page compared picture to picture with the screen; the original's bytes unchanged |
-| 2. The door ([plan](PLAN_FLDF2_THE_DOOR.md)) | Nothing | 1 | Whole hover contract green, classic and Fan |
-| 3. JoyBrush in the window, in a test build | Nothing yet | 1 | On the Note 9, silent: the app shows through, the film holds its picture rate within 1 a second of today's, first mark no later than today's, memory back after drawing is switched off, a take of 20 minutes, JoyBrush itself open below |
+| 2. The door (LANDED 12-25; [results](PLAN_FLDF2_THE_DOOR.md)) | Nothing | 1 | Whole hover contract green, classic and Fan |
+| 3. JoyBrush in the window, in a test build (built 12-25, emulator only; Note 9 queued) | Nothing yet | 1 | On the Note 9, silent: the app shows through, the film holds its picture rate within 1 a second of today's, first mark no later than today's, memory back after drawing is switched off, a take of 20 minutes, JoyBrush itself open below |
 | 4. The choice in settings ([brush options](FLDF_BRUSH_OPTIONS.html)) | Pencil, ink pen, marker and highlighter with pressure and tilt | 2 | Whole contract on both canvases; killed app loses no more than today; turned phone; old drawings open |
 
 If step 3 fails its measures, steps 1 and 2 stand and the rest stops there.
+
+**Step 3 on the emulator (12-25, software graphics, so only the comparison counts), today's canvas against JoyBrush:** first mark 1570 and
+1800 ms, the next 1290 and 754, the third 1452 and 1034; screen refreshes while drawing 5.5 and 7.8 a second, while filming 1.7 and 2.1.
+The app shows through, JoyBrush open below is unharmed, and a drawing put away and taken up again is the same to the pixel.
+**Found, to solve before step 4:** JoyBrush's Undo list goes when drawing is switched off; today's canvas keeps it.
 
 ## For the owner, when awake
 

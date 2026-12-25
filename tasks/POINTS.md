@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 295 points**
+**Total open: 294 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 70 |
+| FadCam freedom | 74 |
 | Library/files/safety | 9 |
 | App-wide UI | 14 |
 | Play build | 3 |
 | Store and legal | 21 |
 | Wave 1 | 12 |
-| **Total** | **290** |
+| **Total** | **294** |
 
 **Owner (needs the owner): 169 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 121.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 125.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -204,7 +204,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (75)
+## FadCam freedom (74)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -238,7 +238,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | REM-fleet | Several phones on the Remote screen: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones on one Wi-Fi. Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | owner |
 | REM-overlay | The floating recorder's new look, the Fan (owner's picks, 12-23): built, landed, everything the classic menu does passes on it, on the emulator. Left: the owner's own use on their phone and the small bar in the new look (two real takes with the Fan, with sound, passed on the Note 9, queue 1451) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | REM-trust | Trust this Wi-Fi: built and landed 12-23 (67d6c6470). Owed: one try on a real phone and a browser on a secured Wi-Fi (an emulator cannot prove that trusting works there, only that it refuses). Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | owner |
-| FLD-f | Annotation becomes a JoyBrush layer. Step 1 landed 12-25 (JoyBrush opens a copy of a screen drawing). Left: 2 the door (1, [plan](PLAN_FLDF2_THE_DOOR.md), waits for the go-ahead), 3 JoyBrush in the window (1), 4 the brushes in the Fan (2, waits for the owner's [picks](FLDF_BRUSH_OPTIONS.html)): [SPEC_FLOATING_DRAWING_JOYBRUSH](SPEC_FLOATING_DRAWING_JOYBRUSH.md) | 4 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-f | Annotation becomes a JoyBrush layer. Landed 12-25: 1 JoyBrush opens a copy of a screen drawing, 2 the door ([plan and results](PLAN_FLDF2_THE_DOOR.md)). Left: 3 JoyBrush in the window (1: in the test build and good on the emulator; the Note 9's measures and 20-minute take are queued), 4 the brushes in the Fan (2, waits for the owner's [picks](FLDF_BRUSH_OPTIONS.html), and Undo must first outlive switching the drawing off): [SPEC_FLOATING_DRAWING_JOYBRUSH](SPEC_FLOATING_DRAWING_JOYBRUSH.md) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -1250,3 +1250,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 Sums checked by script after the total went 288 -> 290: the difference is FR1-pages re-scored 1 -> 3 (9ec6a3e8b5, FadCam freedom 68 -> 70). No adding error: the rows add to 290 and every section matches.
 - 2026-12-25 FLD-d3 opened on the owner's word: the Story Board in real materials, with an adversarial look at the pictures: +5
 - 2026-12-25 jb-paint (no row; found by the paint hunt): graphics memory running short while a drawing opened left holes or half a drawing, and a frame copied then failed unsaid. Room is made and it goes on, else it is said and nothing is half done. Emulator: old 0 of 4 (51771640772), new 4 of 4 (51778113355): 0
+- 2026-12-25 jb-lines: FLD-f step 2 landed (4 to 3): the recorder draws through a door that another canvas can stand behind; nothing looks or acts differently (104 contract tests green after, pictures laid beside yesterday's). Also landed, never rows: Join, Smooth and Move to layer for drawn lines; a 300-frame strip lays out only the frames that show; the cloud phone tests no longer call a run with a failure and a skip a pass. Emulator; not on a phone: -1

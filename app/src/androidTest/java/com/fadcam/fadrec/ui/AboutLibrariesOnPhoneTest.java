@@ -9,6 +9,8 @@ import static com.fadcam.fadrec.ui.HoverRig.until;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
@@ -64,20 +66,44 @@ public class AboutLibrariesOnPhoneTest extends CameraRoomCase {
         assertTrue("all its words can be read", HoverRig.whole(words) && words.getLayout().getEllipsisCount(words.getLineCount() - 1) == 0);
 
         // from the tap to the text, without the rests a test's finger takes
+        long[] still = {0, SystemClock.uptimeMillis()};              // the longest the app stood still, its last sign of life
+        Handler life = new Handler(Looper.getMainLooper());
+        Runnable beat = new Runnable() {
+            @Override public void run() {
+                long now = SystemClock.uptimeMillis();
+                still[0] = Math.max(still[0], now - still[1]);
+                still[1] = now;
+                life.postDelayed(this, 5);
+            }
+        };
+        life.post(beat);
         long t = SystemClock.uptimeMillis();
         main(() -> ((View) row.getParent()).performClick());
         while (!main(() -> shown(first()) && first().getHeight() > 0) && SystemClock.uptimeMillis() - t < 15_000) sleep(5);
         long took = SystemClock.uptimeMillis() - t;
-        Log.i("AvatarEmu", as + ": the licences were there after " + took + " ms");
+        long opening = main(() -> still[0]);
+        sleep(3000);
+        long longest = main(() -> {
+            life.removeCallbacks(beat);
+            return still[0];
+        });
+        Log.i("AvatarEmu", as + ": the licences were there after " + took + " ms; the app stood still for " + opening
+                + " ms at most until then, " + longest + " ms at most while the rest came in");
         assertTrue("the licences are there after " + took + " ms", shown(first()));
         HoverRig.shell("input keyevent 4");
         until("back closes them", 5000, () -> first() == null);
 
         tap(row);
         until("a tap opens them too", 8000, () -> shown(first()));
-        sleep(1200);
-        rig.shot(as + "_licences");
         RecyclerView list = (RecyclerView) first().getParent();
+        int[] had = {-1};
+        until("all of it has come in", 20_000, () -> {
+            int before = had[0];
+            had[0] = main(() -> list.getAdapter().getItemCount());
+            sleep(700);
+            return before == had[0];
+        });
+        rig.shot(as + "_licences");
         assertTrue("most of it waits its turn: " + list.getChildCount(), list.getChildCount() < list.getAdapter().getItemCount() / 3);
         int top = main(() -> list.computeVerticalScrollOffset());
         Rect at = HoverRig.place(list);
@@ -99,6 +125,40 @@ public class AboutLibrariesOnPhoneTest extends CameraRoomCase {
         assertTrue("to its last words", find(x -> x.trim().endsWith(LAST)) != null);
         HoverRig.shell("input keyevent 4");
         until("and closed again", 5000, () -> !shown(list));
+    }
+
+    /** The older notices open the same way, to their last words. */
+    @Test public void theOlderNoticesToo() throws Exception {
+        room();
+        main(() -> {
+            AboutJoyFragment.open(activity());
+            return null;
+        });
+        until("About", 8000, () -> shown(byId(R.id.aboutjoy_scroll)));
+        sleep(1500);
+        int[] rows = {R.string.aboutjoy_mediapipe_read, R.string.aboutjoy_deepfilternet_read, R.string.aboutjoy_localvqe_read};
+        String[] files = {"mediapipe-models", "deepfilternet3", "localvqe"};
+        for (int i = 0; i < rows.length; i++) {
+            String[] lines;
+            try (java.util.Scanner in = new java.util.Scanner(rig.app.getAssets().open("licenses/" + files[i] + ".txt"), "UTF-8")) {
+                lines = in.useDelimiter("\\A").next().trim().split("\n");
+            }
+            String begins = lines[0], ends = lines[lines.length - 1].trim();
+            TextView row = saying(rig.app.getString(rows[i]));
+            main(() -> ((View) row.getParent()).performClick());
+            until(files[i] + " is there", 8000, () -> find(x -> x.startsWith(begins)) != null);
+            sleep(1200);
+            rig.shot("about_" + files[i]);
+            RecyclerView list = (RecyclerView) find(x -> x.startsWith(begins)).getParent();
+            main(() -> {
+                list.scrollToPosition(list.getAdapter().getItemCount() - 1);
+                return null;
+            });
+            sleep(600);
+            assertTrue(files[i] + " to its last words", find(x -> x.trim().endsWith(ends)) != null);
+            HoverRig.shell("input keyevent 4");
+            until("and closed again", 5000, () -> !shown(list));
+        }
     }
 
     /** The first piece of the licences. */

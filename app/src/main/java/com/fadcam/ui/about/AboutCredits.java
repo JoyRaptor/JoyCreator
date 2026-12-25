@@ -36,9 +36,6 @@ final class AboutCredits {
     /** FFmpeg, x264 and the libraries with them in the ffmpeg kit: the kit's own licence texts (AboutLibrariesTest). */
     static final String FFMPEG_NOTICE = "licenses/ffmpeg-kit.txt";
 
-    /** Letters. Longer than this in one box, a notice would hold the screen up while it is laid out. */
-    private static final int LONG = 40_000;
-
     private AboutCredits() {}
 
     @NonNull
@@ -150,30 +147,11 @@ final class AboutCredits {
         return row;
     }
 
-    /** A licence notice in a plain scrolling box (read from the app itself: no internet needed). */
+    /** A licence notice in a plain scrolling box (read from the app itself: no internet needed). The box opens before the text is read. */
     private static void showNotice(@NonNull Context c, @NonNull String asset, int title, int fallback) {
-        StringBuilder text = new StringBuilder();
-        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
-                c.getAssets().open(asset), java.nio.charset.StandardCharsets.UTF_8))) {
-            for (String line; (line = r.readLine()) != null; ) text.append(line).append((char) 10);
-        } catch (java.io.IOException e) {
-            text.append(c.getString(fallback));
-        }
-        android.view.View page;
-        if (text.length() > LONG) {
-            page = new LongNotice(c, text.toString());
-        } else {
-            TextView body = noticeText(c);
-            body.setText(text);
-            int pad = AboutKit.dp(c, 16);
-            body.setPadding(pad, pad, pad, pad);
-            android.widget.ScrollView scroll = new android.widget.ScrollView(c);
-            scroll.addView(body);
-            page = scroll;
-        }
         com.fadcam.ui.faditor.StudioDialog.builder(c).kind(com.fadcam.ui.dialogkit.DialogKind.HELP)
                 .setTitle(title)
-                .setView(page)
+                .setView(new LongNotice(c, asset, fallback))
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
     }

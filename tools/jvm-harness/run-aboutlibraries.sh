@@ -7,5 +7,6 @@ cd "$(dirname "$0")/../.." || exit 1
 OUT=tools/jvm-harness/out-aboutlibraries
 rm -rf "$OUT"; mkdir -p "$OUT"
 
-javac -nowarn -encoding UTF-8 -d "$OUT" tools/jvm-harness/AboutLibrariesTest.java || exit 1
+javac -nowarn -encoding UTF-8 -d "$OUT" tools/jvm-harness/AboutLibrariesTest.java \
+    app/src/main/java/com/fadcam/ui/about/NoticeText.java || exit 1
 java -Dfile.encoding=UTF-8 -cp "$OUT" AboutLibrariesTest

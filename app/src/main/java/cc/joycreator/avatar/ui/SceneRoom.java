@@ -1568,9 +1568,7 @@ public final class SceneRoom {
                     java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
                     dir.mkdirs();
                     java.io.File f = new java.io.File(dir, name);
-                    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();     // (written straight to a full phone, half a picture was sent)
-                    if (!bm.compress(Bitmap.CompressFormat.PNG, 100, o)) throw new java.io.IOException("no picture");
-                    com.fadcam.joyfolder.WholeFile.write(f, o.toByteArray());
+                    com.fadcam.joyfolder.android.WholePicture.png(bm, f);
                     main.post(() -> share(f, "image/png"));
                 } catch (java.io.IOException | OutOfMemoryError e) {
                     notMade(e);

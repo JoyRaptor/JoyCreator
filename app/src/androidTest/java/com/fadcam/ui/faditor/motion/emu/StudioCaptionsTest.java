@@ -94,7 +94,7 @@ public final class StudioCaptionsTest {
             Transcript t = words(langs[l], 24, 0);
             t.words.get(2).bold = true;
             t.words.get(4).struck = true;
-            for (long ms : new long[]{90, 1300, 2900}) {
+            for (long ms : new long[]{90, 1250, 2900}) {
                 Bitmap seen = view(t, s, place % 3, place / 3, an, ms);
                 Bitmap film = film(t, s, place % 3, place / 3, an, ms);
                 double off = MotionFootageTransitionTest.differs(seen, film);
@@ -109,7 +109,7 @@ public final class StudioCaptionsTest {
                         MotionEmu.save(film, new File(dir, name + "-film.png"));
                     }
                 }
-                if (place == 1 && ms == 1300) MotionEmu.save(film, new File(dir, "ok-" + s.id + "-" + names[l] + ".png"));
+                if (place == 1 && ms == 1250) MotionEmu.save(film, new File(dir, "ok-" + s.id + "-" + names[l] + ".png"));
             }
         }
         MotionEmu.log("CAPTIONS drawers: " + cases + " cases, " + wrong.size() + " apart, worst " + pct(worst) + "%");

@@ -451,3 +451,6 @@ how do I make a podcast file	STUDIO	sound_send
 my guest is too quiet	STUDIO	sound_voices
 one person is louder than the other	STUDIO	sound_voices
 how do I even out two voices	STUDIO	sound_voices
+can you cut my mom out of a photo	LOBBY	photo_person
+draw hearts around a person in my picture	JOYBRUSH	photo_person
+how do I cut out someone in a photo	LIBRARY	photo_person

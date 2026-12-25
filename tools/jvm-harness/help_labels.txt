@@ -907,3 +907,4 @@ sound_voices	Voices	app/src/main/res/values/strings_sound.xml	<string name="soun
 sound_voices	Even out by itself	app/src/main/res/values/strings_sound.xml	<string name="sound_voices_even">Even out by itself<
 sound_voices	Say who talks	app/src/main/res/values/strings_sound.xml	<string name="sound_voices_name">Say who talks<
 sound_voices	Who	app/src/main/res/values/strings_sound.xml	<string name="sound_who">Who<
+photo_person	Library	app/src/main/res/values/strings.xml	<string name="records_title">Library<

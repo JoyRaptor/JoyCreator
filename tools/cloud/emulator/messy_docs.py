@@ -44,7 +44,7 @@ See [Mercury](https://en.wikipedia.org/wiki/Mercury_(planet)) and **never closed
 
 ![the harbour at night](Pictures/not there.png)
 
-A line with ![](gone.png) inside it.
+A line with ![](gone.png) inside it, and an address: https://en.wikipedia.org/wiki/Mercury_(planet).
 
 > ### Quoted
 > - a list

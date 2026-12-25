@@ -805,7 +805,7 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
 - A song moved or deleted since it was picked: the card names it, says it can't be read any more, and offers Pick a song.
 - Fine already: Android makes the screen again half way, Stop, another one at once.
 - The one FAIL on that run was the check's own (it looked for words in the middle of a sentence); the picture shows them. The
-  corrected check has not run on a phone again. On the emulator MusicScape stops answering before the end, so this runs on a phone only.
+  corrected check ran on the Note 9 on 12-24 (queue 1500): all 17 pass, pictures looked at. On the emulator MusicScape stops answering before the end, so this runs on a phone only.
 
 **MusicScape and TitleScreen in a hurry (12-24, cloud emulator, old code beside new):**
 - Fixed: two-hour songs were read as 44 minutes and the look went deaf; 8 and 16 kHz songs were cut short and played high; a film

@@ -398,12 +398,11 @@ under the 11-14 ruling.
 - Proof: emulator script `bars_rooms` (Android 10, given the Note 9's bar colour), the same card over 12 rooms, with the gesture line and
   with three buttons: old code 242 under every card (run 51605795949), new code 0 to 4 (run 51605829971).
   [Gesture line](../screens/dark-bars-20261224/rooms-line.png), [three buttons](../screens/dark-bars-20261224/rooms-three.png).
-- Not photographed: the QR scanner and the see-through screens. Owed: the Note 9 itself, queue entry 1500.
+- **Seen on the Note 9 (12-24, queue 1500, build ebb8375cb):** nine rooms bare and under a card, pictures looked at: no pale strip in
+  any. (JoyBrush's card reads "no picture" in the result; the picture is there and its last row measures 6 of 255.)
+- Not photographed: the QR scanner and the see-through screens.
 
 ### After the restart (edge-hunt, 12-24 10:55)
 - **Done and on joy-creator:** the pale strip (9c5c3f1b75, records 8b77f63367); Share a video, interrupted (b644b6a40b). Nothing half done in code.
-- **Waiting:** Note 9 queue entry `1500-edge-bars-note9` (silent; build ebb8375cb, APKs in `C:\Temp\phone-queue\apk\1500-edge-bars-note9`).
-  It photographs nine rooms bare and under a card, then runs the corrected `ShareInterruptedTest`. It needs the queue runner started again.
-- **Next step:** read `C:\Temp\phone-queue\results\1500-edge-bars-note9\result.txt`, look at `strip\*.png` and `pictures\`, write what was seen
-  here, in STATE and in the TEXT-1 card, then delete that APK folder. A bare JoyBrush page is white to the edge and that is right.
+- **Queue 1500 has run and is read** (above, and in the TEXT-1 card for Share a video, interrupted). Nothing waits.
 - **Branch:** `claude/edge-hunt`, same as joy-creator. **Cloud runs, all read:** 51605795949 (old), 51605829971 (new), 51610872302 (Studio suite, 437 passed).

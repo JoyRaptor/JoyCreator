@@ -172,6 +172,7 @@ public final class CharacterStore {
             return renamed ? RenamedFiles.rename(c, jf, rel, doc.name, FileKind.CHARACTER) : rel;
         } catch (Exception | OutOfMemoryError e) {
             Log.w(TAG, "character not saved", e);
+            cc.joycreator.avatar.file.PhoneFull.note(c, e);
             return null;
         }
     }

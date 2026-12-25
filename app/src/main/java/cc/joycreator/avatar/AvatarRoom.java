@@ -91,7 +91,8 @@ public final class AvatarRoom {
         });
         try {
             if (!saved.await(20, java.util.concurrent.TimeUnit.SECONDS) || where.get() == null)
-                throw new Refused("It could not be saved: the Joy Creator folder is not reachable.");       // never "saved" for a save that did not happen
+                throw new Refused(cc.joycreator.avatar.file.PhoneFull.was() ? "It could not be saved: the phone is full. Nothing is lost, it is still on the stage. Tell them to make some room (the Library's Trash is a good place to start); it is saved by itself once there is some and this room is open."
+                        : "It could not be saved: the Joy Creator folder is not reachable.");       // never "saved" for a save that did not happen
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new Refused("Saving was interrupted.");

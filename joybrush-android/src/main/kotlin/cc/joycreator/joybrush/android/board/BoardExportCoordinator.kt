@@ -225,13 +225,16 @@ class BoardExportCoordinator(private val activity: Activity,
             /** TWEEN-LIVE: the live engine's in-between tiles for this board; null exports no tweens (a tween clip is refused). */
             tweenTiles: ((cc.joycreator.joybrush.core.anim.TweenFrameSample) -> Map<Triple<String,String,String>,ByteArray?>)? = null,
             /** TWEEN-LIVE: Play all's in-betweens for every clip; null when no clip tweens. */
-            sceneTweenTiles: SceneTweenTiles? = null): List<String> =
+            sceneTweenTiles: SceneTweenTiles? = null,
+            /** Told when the bytes start and which folder was made, for an export the app is closed in the middle of. */
+            note: ExportNote? = null): List<String> =
             // One file: the save screen has already made it empty. A refusal (the drawing changed, a frame range gone,
             // content this export cannot draw) or a failed copy removes it, so no empty or cut-off picture is left
             // under the chosen name (EXP 12-16). A folder export removes its own half-made folder below.
-            if(request.folder) stageAndWrite(resolver,uri,contents,request,cache,progress,tweenTiles,sceneTweenTiles)
-            else ExportWrite.orRemove({ removeChosen(resolver,uri) }) {
-                stageAndWrite(resolver,uri,contents,request,cache,progress,tweenTiles,sceneTweenTiles)
+            // A file the person already had there and chose to write over is not empty: a refusal leaves it as it was.
+            if(request.folder) stageAndWrite(resolver,uri,contents,request,cache,progress,tweenTiles,sceneTweenTiles,note)
+            else ExportWrite.orRemove({ ExportNote.isEmpty(resolver,uri) && removeChosen(resolver,uri) }) {
+                stageAndWrite(resolver,uri,contents,request,cache,progress,tweenTiles,sceneTweenTiles,note)
             }
 
         /** Removes the single file at [uri] that the save screen made; true when it went. */
@@ -246,7 +249,7 @@ class BoardExportCoordinator(private val activity: Activity,
         private fun stageAndWrite(resolver: ContentResolver, uri: Uri, contents: JbContents, request: BoardExportRequest, cache: File,
             progress: (Int,Int) -> Unit,
             tweenTiles: ((cc.joycreator.joybrush.core.anim.TweenFrameSample) -> Map<Triple<String,String,String>,ByteArray?>)?,
-            sceneTweenTiles: SceneTweenTiles?): List<String> {
+            sceneTweenTiles: SceneTweenTiles?, note: ExportNote?): List<String> {
             val warnings=linkedSetOf<String>()
             val tween=tweenTiles?.let { TweenExportRenderer(it) { w -> warnings.add(w) } }
             // DOC-1h: a document board exports its page as shown, under the paint.
@@ -256,13 +259,15 @@ class BoardExportCoordinator(private val activity: Activity,
                 sceneTweens = sceneTweenTiles, pageUnderlay = page).use { staged ->
                 if(!request.folder) {
                     require(staged.files.size == 1)
-                    val output = resolver.openOutputStream(uri,"wt") ?: throw JbArchiveException("the export destination could not be opened")
-                    output.use { out -> staged.files.single().file.inputStream().use { it.copyTo(out) } }
+                    val made = staged.files.single().file
+                    ExportWrite.write(made, { resolver.openOutputStream(uri,"wt")?.also { note?.writing(uri,made.length()) } },
+                        { ExportNote.sizeOf(resolver,uri) }, { removeChosen(resolver,uri) })
                 } else {
                     val parent = DocumentsContract.buildDocumentUriUsingTree(uri,DocumentsContract.getTreeDocumentId(uri))
                     val base = if(request.scene) "Play all" else AnimExport.safeBaseName(contents.doc.boards.first { it.id == request.boardId }.name)
                     val folder = DocumentsContract.createDocument(resolver,parent,DocumentsContract.Document.MIME_TYPE_DIR,
                         "$base export ${UUID.randomUUID().toString().take(8)}") ?: throw JbArchiveException("the export folder could not be created")
+                    note?.folder(uri,folder)
                     var written = 0
                     try {
                         staged.files.forEach { file ->

@@ -984,6 +984,10 @@ open class JoyBrushActivity : Activity() {
         }
         kit = ChromeKit(this)
         prefs = getSharedPreferences(CHROME_PREFS, Context.MODE_PRIVATE)
+        if (!benchMode) fileIo.execute {   // an export the app was closed in the middle of
+            val cut = exportNote.leftOver()
+            if (cut.isNotEmpty()) ui.post { val say = { toast(cut.joinToString(" ")) }; if (inFront) say() else whenInFront += say }
+        }
         prefs.getString(PREF_STAGED, null)?.let { left ->
             prefs.edit().remove(PREF_STAGED).apply()
             if (stagedToSave == null && File(left).isFile) { stagedToSave = left; whenInFront += { askWhereForStaged("it could not be reached") } }
@@ -4110,13 +4114,27 @@ open class JoyBrushActivity : Activity() {
     }
 
     /** An export, a copy or a board hand-off the person asked for. */
+    /** The exports in hand, written down so one the app is closed in the middle of is cleaned up and said next time. */
+    private val exportNote by lazy { cc.joycreator.joybrush.android.board.ExportNote(applicationContext) }
+
+    /** The place the person can see [dest] in: a file or folder they chose, or the file bound for the Joy Creator folder. */
+    private fun chosenPlace(dest: SaveDest): Uri? = when (dest) {
+        is SaveDest.Copy -> dest.uri
+        is SaveDest.Png -> dest.uri.takeIf { it.scheme == "content" || stagedExport(dest) != null }
+        is SaveDest.BoardExport -> dest.uri
+        else -> null
+    }
+
     private fun requestExport(dest: SaveDest) {
+        chosenPlace(dest)?.let { place -> fileIo.execute { exportNote.begin(place, "Your export") } }
         exportsOwed++
         backWatch.sync()
         saves.request(SaveReason.EXPLICIT, dest)
     }
 
     private fun exportFinished(dest: SaveDest, problem: String?) {
+        // One bound for the folder is over once it is filed there ([exported]).
+        if (problem != null || stagedExport(dest) == null) chosenPlace(dest)?.let { place -> fileIo.execute { exportNote.end(place) } }
         exportsOwed--
         backWatch.sync()
         if (exportsOwed > 0 || !leaveAfterExport) return
@@ -4200,7 +4218,7 @@ open class JoyBrushActivity : Activity() {
                     // A COPY never touches the working file, so it says nothing about whether the
                     // working file is up to date: `changes` is left exactly as it was.
                     toast("Copy saved")
-                } else if (problem == null && dest is SaveDest.Png && !destroyed) {
+                } else if (problem == null && dest is SaveDest.Png && (!destroyed || stagedExport(dest) != null)) {
                     if (dest.target.toPart) {
                         sendPictureToPart(dest.uri)
                         if (dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
@@ -4214,7 +4232,7 @@ open class JoyBrushActivity : Activity() {
                         if (dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
                     }
                     else exported(dest, if (dest.target.svg) "Vector file exported" else if (dest.target.psd) "Photoshop file exported" else if (dest.target.layered) "Layered file exported" else "Picture exported", dest.warnings)
-                } else if (problem == null && dest is SaveDest.BoardExport && !destroyed) {
+                } else if (problem == null && dest is SaveDest.BoardExport && (!destroyed || stagedExport(dest) != null)) {
                     val saved=if(dest.target.folder) "Board files exported into a new folder" else "Board exported"
                     exported(dest, saved, dest.warnings)
                 } else if(problem == null && dest is SaveDest.BoardHandoff) {
@@ -4327,8 +4345,11 @@ open class JoyBrushActivity : Activity() {
                             val warned = ArrayList<String>()
                             val remove: () -> Boolean = { runCatching { android.provider.DocumentsContract.deleteDocument(contentResolver, dest.uri) }.getOrDefault(false) }
                             // A refusal (nothing drawn, the drawing changed) removes the empty file the save screen made.
-                            val removeEmpty: () -> Boolean = if (dest.uri.scheme == "content") remove else ({ false })
-                            val open = { contentResolver.openOutputStream(dest.uri, "wt") }
+                            // One the person already had there and chose to write over is not empty, and stays as it was.
+                            val removeEmpty: () -> Boolean = { dest.uri.scheme == "content" &&
+                                cc.joycreator.joybrush.android.board.ExportNote.isEmpty(contentResolver, dest.uri) && remove() }
+                            fun open(length: Long): () -> java.io.OutputStream? =
+                                { contentResolver.openOutputStream(dest.uri, "wt")?.also { exportNote.writing(dest.uri, length) } }
                             val writtenSize = { contentResolver.openFileDescriptor(dest.uri, "r")?.use { it.statSize }?.takeIf { it >= 0L } }
                             // A layered file holds every layer: it is built in a file of its own, never in memory (INT-psd-mem).
                             val part = if (dest.target.layered) cc.joycreator.joybrush.android.board.FolderExport.stage(cacheDir, "layers.part") else null
@@ -4338,8 +4359,8 @@ open class JoyBrushActivity : Activity() {
                                     if (part == null) exportBytes(contents, dest.target) { warned.add(it) }
                                     else { part.outputStream().buffered().use { writeLayered(it, contents, dest.target, part.parentFile) { w -> warned.add(w) } }; null }
                                 }
-                                if (bytes != null) cc.joycreator.joybrush.android.board.ExportWrite.write(bytes, open, writtenSize, remove)
-                                else cc.joycreator.joybrush.android.board.ExportWrite.write(part!!, open, writtenSize, remove)
+                                if (bytes != null) cc.joycreator.joybrush.android.board.ExportWrite.write(bytes, open(bytes.size.toLong()), writtenSize, remove)
+                                else cc.joycreator.joybrush.android.board.ExportWrite.write(part!!, open(part.length()), writtenSize, remove)
                             } finally { part?.let { cc.joycreator.joybrush.android.board.FolderExport.discard(it) } }
                             if (dest.target.paperTwin) dest.uri.path?.let { p ->
                                 File(p.removeSuffix(".png") + cc.joycreator.joybrush.android.handoff.StudioPaper.ON_PAPER)
@@ -4350,7 +4371,7 @@ open class JoyBrushActivity : Activity() {
                         is SaveDest.BoardExport -> dest.warnings = cc.joycreator.joybrush.android.board.BoardExportCoordinator.write(
                             contentResolver,dest.uri,cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents),dest.target,cacheDir,
                             tweenTiles = tweenTilesFor(contents, dest.target.boardId),
-                            sceneTweenTiles = if (dest.target.scene) sceneTweenTilesFor(contents) else null)
+                            sceneTweenTiles = if (dest.target.scene) sceneTweenTilesFor(contents) else null, note = exportNote)
                         is SaveDest.BoardHandoff -> {
                             val shown = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents)
                             val warned = linkedSetOf<String>()
@@ -4460,6 +4481,7 @@ open class JoyBrushActivity : Activity() {
             JbArchive.save(temp, contents)
             val out = contentResolver.openOutputStream(uri, "wt")
                 ?: throw JbArchiveException("the file you chose could not be opened for writing")
+            exportNote.writing(uri, temp.length())
             try {
                 out.use { stream -> temp.inputStream().use { source -> source.copyTo(stream) } }
             } catch (e: Exception) {
@@ -5469,6 +5491,7 @@ open class JoyBrushActivity : Activity() {
         com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
             val (rel, why) = try { cc.joycreator.joybrush.android.board.FolderExport.file(app, staged) to null }
                 catch (e: Exception) { android.util.Log.w("JoyBrushExport", "not filed into the folder", e); null to (e.message ?: "it could not be saved there") }
+            chosenPlace(dest)?.let(exportNote::end)
             ui.post {
                 if (rel == null) {
                     if (!staged.isFile) { cc.joycreator.joybrush.android.chrome.JbPopups.note(app, "Couldn't put the export in your Joy Creator folder: $why. Your drawing is safe."); return@post }

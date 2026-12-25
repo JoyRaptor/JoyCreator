@@ -95,6 +95,8 @@ final class FleetJoinTest {
         final Semaphore asleep = new Semaphore(0), go = new Semaphore(0);
         final LinkedBlockingQueue<Runnable> screen = new LinkedBlockingQueue<>();
         final List<String> kept = new ArrayList<>(), said = new ArrayList<>();
+        /** The cameras this phone has; three and itself make four. */
+        final List<String> cams = java.util.Collections.synchronizedList(new ArrayList<>());
         final FleetJoin join;
         FleetJoin question;
         String secret;
@@ -118,10 +120,15 @@ final class FleetJoinTest {
                     go.acquireUninterruptibly();
                     now += ms;
                 }
-            }, worker, screen::add, b -> new String(b).replaceAll(".*\"name\":\"(.*?)\".*", "$1"), (id, name, sec, host, p) -> {
-                kept.add(id + " " + name + " " + host + ":" + p);
-                secret = sec;
-                return true;
+            }, worker, screen::add, b -> new String(b).replaceAll(".*\"name\":\"(.*?)\".*", "$1"), new FleetJoin.Keep() {
+                public boolean room(String id) { return FleetJoin.room(cams, id, 3); }
+                public boolean keep(String id, String name, String sec, String host, int p) {
+                    if (!room(id)) return false;
+                    if (!cams.contains(id)) cams.add(id);
+                    kept.add(id + " " + name + " " + host + ":" + p);
+                    secret = sec;
+                    return true;
+                }
             }, this);
         }
 
@@ -161,6 +168,7 @@ final class FleetJoinTest {
         endedWithoutYes();
         cameraForgets();
         lastAnswerLost();
+        fourIsTheMost();
         earlierVersions();
     }
 
@@ -403,6 +411,39 @@ final class FleetJoinTest {
             check(!opens(cam, before) && opens(cam, again.secret), "and only the new secret opens it");
             cam.guard.setOpen(false);
             check(cam.guard.takeFresh() && cam.guard.known().size() == 1, "kept in the last moment before leaving, it is still there to store");
+        }
+    }
+
+    static void fourIsTheMost() throws Exception {
+        List<String> three = List.of("1".repeat(32), "2".repeat(32), "3".repeat(32));
+        try (Cam cam = new Cam("Kitchen phone")) {
+            Asker me = new Asker(cam.port());
+            me.cams.addAll(three);
+            me.begin();
+            check(me.said.equals(List.of("not full")), "a fifth phone: said before anybody compares numbers, got " + me.said);
+            cam.answer(true);
+            me.join.yes();
+            me.looks(3);
+            check(me.nothing() && cam.signed == 0 && cam.refusals == 1 && cam.guard.pending() == null && !cam.guard.waitsForOther()
+                    && cam.guard.known().isEmpty(), "and it leaves nothing on that phone");
+        }
+        try (Cam cam = new Cam("Kitchen phone")) {
+            Asker me = new Asker(cam.port()).begin();
+            cam.answer(true);
+            me.join.yes();
+            me.cams.addAll(three);
+            me.looks(3);
+            check(me.nothing() && me.said.contains("not full") && cam.signed == 0 && cam.refusals == 1 && cam.guard.known().isEmpty(),
+                    "the last place went after the number was shown: nothing stays on that phone, got " + me.said);
+        }
+        try (Cam cam = new Cam("Kitchen phone")) {
+            Asker me = new Asker(cam.port());
+            me.cams.addAll(List.of(CAM, three.get(0), three.get(1)));
+            me.begin();
+            cam.answer(true);
+            me.join.yes();
+            me.looks(3);
+            check(me.kept.size() == 1 && me.cams.size() == 3 && cam.guard.known().size() == 1, "one of the four is added again in its own place, got " + me.said);
         }
     }
 

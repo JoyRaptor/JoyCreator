@@ -12,6 +12,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -29,6 +30,7 @@ import android.util.Log;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -370,13 +372,20 @@ public class ScreenDrawingInJoyBrushTest {
         return null;
     }
 
-    private static AccessibilityNodeInfo find(String words, long ms) {
+    private AccessibilityNodeInfo find(String words, long ms) throws Exception {
+        AccessibilityServiceInfo info = ui().getServiceInfo();
+        info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        ui().setServiceInfo(info);
         long end = SystemClock.uptimeMillis() + ms;
         do {
-            AccessibilityNodeInfo n = search(ui().getRootInActiveWindow(), words);
-            if (n != null) return n;
+            // JoyBrush's menus are windows of their own, which the active one does not list.
+            for (AccessibilityWindowInfo w : ui().getWindows()) {
+                AccessibilityNodeInfo n = search(w.getRoot(), words);
+                if (n != null) return n;
+            }
             sleep(300);
         } while (SystemClock.uptimeMillis() < end);
+        save(HoverRig.screen(), "not_found");
         throw new AssertionError("nothing on the screen says \"" + words + "\"");
     }
 
@@ -391,7 +400,7 @@ public class ScreenDrawingInJoyBrushTest {
     }
 
     /** A finger on the thing that says so, brought into view first. */
-    private static void press(String words) {
+    private void press(String words) throws Exception {
         AccessibilityNodeInfo n = find(words, 20_000);
         n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
         sleep(700);

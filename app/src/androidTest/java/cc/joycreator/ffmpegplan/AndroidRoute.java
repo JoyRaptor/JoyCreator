@@ -44,8 +44,8 @@ final class AndroidRoute {
 
         /**
          * {@code baseUs}: where this file starts in the new one. A sound's run-up (what its encoder put in front, which the
-         * file's edit list hides) comes back from the extractor as a number; its packets go in that much before zero, and
-         * the writer then hides it again.
+         * file's edit list hides) belongs before zero, where the writer hides it again. Android 11's extractor already
+         * gives those packets a time below zero; one that starts at zero and only names the run-up is moved here.
          */
         Lane(File f, String kind, long baseUs, Mp4Muxer mux, int into) throws Exception {
             x.setDataSource(f.getPath());
@@ -54,13 +54,13 @@ final class AndroidRoute {
             x.selectTrack(t);
             long runUp = kind.startsWith("audio/") && format.containsKey(MediaFormat.KEY_ENCODER_DELAY)
                     ? format.getInteger(MediaFormat.KEY_ENCODER_DELAY) * 1_000_000L / format.getInteger(MediaFormat.KEY_SAMPLE_RATE) : 0;
-            shiftUs = baseUs - runUp;
+            shiftUs = baseUs - (x.getSampleTime() < 0 ? 0 : runUp);
             track = into >= 0 ? into : mux.addTrack(MediaFormatUtil.createFormatFromMediaFormat(format));
         }
 
         long next() {
-            long t = x.getSampleTime();
-            return t < 0 ? Long.MAX_VALUE : t + shiftUs;
+            // the end is told by the track, not by a time below zero: a run-up has those
+            return x.getSampleTrackIndex() < 0 ? Long.MAX_VALUE : x.getSampleTime() + shiftUs;
         }
 
         void copy(Mp4Muxer mux) throws Exception {

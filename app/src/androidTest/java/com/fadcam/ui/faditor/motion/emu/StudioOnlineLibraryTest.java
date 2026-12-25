@@ -134,10 +134,11 @@ public final class StudioOnlineLibraryTest {
         switch (path.substring(0, path.indexOf('?'))) {
             case "/art/joy-library.txt":
                 return ("warm.css = Warm paper\r\npictures/cat.png = Sleepy cat\r\nart.svg = Drawing\r\nbrush.ttf = Brush\r\n"
-                        + "bad.ttf = Broken font\r\n../up.png\r\n").getBytes(StandardCharsets.UTF_8);
+                        + "wave.gif = Waving cat\r\nbad.ttf = Broken font\r\n../up.png\r\n").getBytes(StandardCharsets.UTF_8);
             case "/art/warm.css": return evilStyle().getBytes(StandardCharsets.UTF_8);
             case "/art/pictures/cat.png": return png();
             case "/art/art.svg": return evilDrawing().getBytes(StandardCharsets.UTF_8);
+            case "/art/wave.gif": return gif();
             case "/art/brush.ttf": return Files.readAllBytes(brush().toPath());
             case "/art/bad.ttf": return "not a font".getBytes(StandardCharsets.UTF_8);
             default: return null;
@@ -185,6 +186,11 @@ public final class StudioOnlineLibraryTest {
             assertTrue(click("Pictures"));
             await("the pictures", "Sleepy cat");
             shot("7-pictures");
+            assertTrue(click("Waving cat"));
+            Thread.sleep(2500);
+            shot("7b-moving-picture");
+            assertTrue("a moving picture isn't taken, and the sheet says why",
+                    inSheet("That picture moves by itself, and that would flicker in your film. Pick a still one. Your card stays as it was.") && picked.get() == null);
             assertTrue(click("Sleepy cat"));
             html = wait(picked);
 
@@ -205,7 +211,7 @@ public final class StudioOnlineLibraryTest {
                 assertTrue("a plain GET: " + r, r.startsWith("GET /art/") && !r.toLowerCase().contains("cookie") && !r.toLowerCase().contains("referer"));
                 assertFalse("nothing of the project's: " + r, r.contains(p.getId()) || r.contains("TEST"));
             }
-            assertEquals("three lists, three picks and a broken font", 7, asked.size());
+            assertEquals("three lists, three picks, a moving picture and a broken font", 8, asked.size());
             assertEquals("three copies in the project", 3, new File(slides, "library").list().length);
 
             // From here there is no website and no internet, and the card is drawn for the first time.
@@ -293,28 +299,7 @@ public final class StudioOnlineLibraryTest {
         }
     }
 
-    /** A moving GIF, half a second red and half a second blue: which of the two each frame of the film gets. */
-    @Test public void aMovingGifInTheFilm() throws Exception {
-        FaditorProject p = project("TEST online library gif");
-        File lib = new File(SlideFiles.slidesDir(new ProjectStorage(app).projectDir(p.getId())), "library");
-        FaditorEditorActivity a = open(p);
-        try {
-            assertTrue(lib.isDirectory() || lib.mkdirs());
-            Files.write(new File(lib, "two.gif").toPath(), gif());
-            put(a, CardParts.with(card(), LibraryItem.Kind.PICTURE, "library/two.gif"));
-            drawn(a);
-            File dir = new File(Uri.parse(cardOf(now(a)).getGeneratedSource().renderSequenceDir).getPath());
-            StringBuilder said = new StringBuilder();
-            for (int i = 0; i < 30; i++) {
-                Bitmap b = BitmapFactory.decodeFile(new File(dir, String.format(java.util.Locale.ROOT, "frame%04d.png", i)).getPath());
-                said.append(b == null ? '-' : middle(b) == Color.RED ? 'R' : middle(b) == Color.BLUE ? 'B' : '?');
-            }
-            MotionEmu.log("the gif in the film, frame by frame: " + said + " (right would be 15 R, then 15 B)");
-        } finally {
-            close(a);
-        }
-    }
-
+    /** Half a second red, half a second blue. In a film it came out as RBRRBRRBB (run 51759449868), so it isn't taken. */
     private static byte[] gif() {
         int[] b = {'G', 'I', 'F', '8', '9', 'a', 1, 0, 1, 0, 0x80, 0, 0, 255, 0, 0, 0, 0, 255,
                 0x21, 0xff, 11, 'N', 'E', 'T', 'S', 'C', 'A', 'P', 'E', '2', '.', '0', 3, 1, 0, 0, 0,

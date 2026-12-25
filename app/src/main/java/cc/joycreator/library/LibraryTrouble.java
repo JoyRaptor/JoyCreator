@@ -32,6 +32,8 @@ public final class LibraryTrouble extends Exception {
         NO_HTTPS,
         /** The file is not the kind its name says, or is broken. */
         NOT_THAT_KIND,
+        /** A picture that moves by itself, which the film can't show rightly. */
+        MOVES,
         /** The copy couldn't be written. */
         NOT_SAVED
     }

@@ -4276,6 +4276,13 @@ public class ExportManager {
     /** Counts {@link #cancel} calls: an export's overlays watch it from where it stood at build. */
     private volatile int visCancels;
 
+    /** What a clip's music-linked effect cards hear at an editor time (R14), as an adjustment layer's do. */
+    @NonNull
+    private java.util.function.LongFunction<com.fadcam.ui.faditor.fx.FxMusic.Ears> clipEars(@NonNull Timeline timeline) {
+        final String owner = earsOwner();
+        return ms -> com.fadcam.vislab.studio.StudioEars.at(context, timeline, ms, owner);
+    }
+
     /**
      * Who walks the timeline for music-linked effects (R14): this manager, which runs one export
      * or one chunked part. All its effects hear one moment, so they share one clock (StudioEars).
@@ -5816,10 +5823,14 @@ public class ExportManager {
 
         Effect glTrans = null;
         try {
+            // The incoming clip's own clock reads 0 where the blend opens; the outgoing one is this piece's own footage.
+            ClipPicture incoming = !ClipPicture.treated(nextClip) ? null : new ClipPicture(context, nextClip, outW, outH,
+                    timelineCursorMs, editorTimeOffsetForChunk(project.getTimeline(), nextClip, timelineCursorMs),
+                    clipEars(project.getTimeline()));
             glTrans = new GlTransitionExportEffect(
                     context, transition, nextClip,
                     timelineDurMs, timelineCursorMs, canvasDims, nextClip.getSourceUri(),
-                    outW, outH);
+                    outW, outH, incoming);
         } catch (Exception e) {
             FLog.w(TAG, "Failed to create transition effect", e);
         }
@@ -7727,52 +7738,9 @@ public class ExportManager {
             }
         }
 
-        if (isVideo && !isTransitionItem) {
-            int rotation = clip.getRotationDegrees();
-            boolean flipH = clip.isFlipHorizontal();
-            boolean flipV = clip.isFlipVertical();
-            if (rotation != 0 || flipH || flipV) {
-                ScaleAndRotateTransformation.Builder tb = new ScaleAndRotateTransformation.Builder();
-                if (rotation != 0) tb.setRotationDegrees(rotation);
-                float sx = flipH ? -1f : 1f;
-                float sy = flipV ? -1f : 1f;
-                if (flipH || flipV) tb.setScale(sx, sy);
-                videoEffects.add(tb.build());
-            }
-        }
-
-        // Crop applies to TRANSITION items too (F12): it is added BEFORE preOverlayExtra
-        // (the GlTransitionExportEffect), so the outgoing leg's frames reach the blend
-        // already cropped — previously the exported transition popped from the cropped
-        // framing to the raw source + black bars for the transition's duration. The
-        // shader program's output size follows its input, so the segment's geometry
-        // class is unchanged (crop dims now, source dims before); the incoming leg is
-        // cropped inside GlTransitionFrameOverlay.
-        //
-        // The rect comes from Clip.effectiveCropRectNdc() — the ONE per-clip crop decision,
-        // which FxLivePreviewController reads for the GL preview from the same method. The
-        // inline custom-preset conversion that used to sit here was the second copy that let
-        // the preview drift to full-frame while the export stayed correct.
-        if (isVideo) {
-            float[] cr = clip.effectiveCropRectNdc();
-            if (cr != null) videoEffects.add(new Crop(cr[0], cr[1], cr[2], cr[3]));
-        }
-
-        if (!isTransitionItem && clip.getEffectStack().isActive()) {
-            videoEffects.addAll(clip.getEffectStack().toEffects(context, false));
-        }
-
-        if (preOverlayExtra != null) {
-            videoEffects.add(preOverlayExtra);
-        }
-
-        // overlayW/H is the AUTHORING CANVAS (outW/outH = canvasDims, or the first video
-        // clip's dims for the "original" preset — see buildComposition). Every overlay
-        // coordinate in the project is a fraction of THIS, never of a clip's own frame.
-        // The fallback below is a last resort for a timeline whose canvas cannot be
-        // resolved at all (inferSourceDims returned null); the 1080x1920 literal is the
-        // same portrait default inferSourceDims itself uses, deliberately kept identical
-        // so there is one "we have no idea" answer rather than two.
+        // overlayW/H is the AUTHORING CANVAS (outW/outH = canvasDims, or the first video clip's dims for the "original"
+        // preset, see buildComposition). Every overlay coordinate in the project is a fraction of THIS, never of a clip's
+        // own frame. The fallback is a last resort for a timeline whose canvas cannot be resolved at all.
         int overlayW = outW;
         int overlayH = outH;
         if (overlayW <= 0 || overlayH <= 0) {
@@ -7780,195 +7748,17 @@ public class ExportManager {
             overlayH = clip.isImageClip() ? 1920 : getSourceHeight(clip);
         }
 
-        // EXPORT-CANVAS-FIX: normalize an IMAGE clip's frame up to the authoring
-        // canvas (overlayW x overlayH) BEFORE the OverlayEffect composites.
-        //
-        // The OverlayEffect sizes its per-frame bitmap to the CURRENT decoded frame
-        // (CompositeExportOverlay.configure() receives that size). Overlays are
-        // authored in overlayW x overlayH coordinates and then scaled by
-        // frameW/overlayW onto that frame. For a video clip the decoded frame is the
-        // real source resolution (e.g. 1080x1920), so the scale is ~1:1 and overlays
-        // render full-size. But an IMAGE clip can decode to a tiny native size — the
-        // project's black "Gap" placeholder is a 16x16 PNG — so the overlay bitmap
-        // collapses to 16x16, the scale factor is 16/1080 ≈ 0.015, and EVERY overlay
-        // (captions, text, image-as-layer) shrinks to sub-pixel and vanishes; the
-        // image content itself is also left at 16x16 and upscaled to a blurry mess.
-        // (When canvasPreset != "original" the downstream Presentation at the end of
-        // this chain already normalized these clips — but for "original" preset
-        // canvasDims is null, so that Presentation is skipped and nothing rescued the
-        // 16x16 image. This is why the bug is preset-specific and pre-existing.)
-        //
-        // Inserting a Presentation here scales the decoded frame to the authoring
-        // canvas up front, so configure() sees overlayW x overlayH, the overlay scale
-        // is 1:1, and overlays composite correctly.
-        //
-        // ── 2026-09-01: THE GATE IS NO LONGER isImageClip(). ──────────────────────
-        // c8eae1eb added this for image clips and deliberately left the video branch
-        // untouched ("video path byte-identical") as a blast-radius choice, not because
-        // the video path was correct. It is not. CompositeExportOverlay.getBitmap does
-        //     canvas.scale(frameW / outW, frameH / outH)
-        // which is ANISOTROPIC whenever the frame's aspect differs from the canvas's,
-        // while the trailing Presentation (end of this method) scales frame+overlay
-        // together by a single UNIFORM factor. The two only cancel when the aspects
-        // match. Worked example — canvas 1080x1920, clip 1920x1080:
-        //     overlay pre-scale (1920/1080, 1080/1920) = (1.7778, 0.5625)
-        //     trailing SCALE_TO_FIT 1920x1080 -> 1080x1920 = uniform 0.5625
-        //     net (1.0000, 0.3164)  ← x survives by coincidence, y collapses to 31.6%
-        // i.e. every caption/text/sticker/waveform was squashed to a third of its
-        // height and pulled toward the frame's vertical centre on any clip whose
-        // aspect is not the canvas's. Normalising to the canvas BEFORE the overlay
-        // makes frameW==outW and frameH==outH, so that scale() is skipped entirely
-        // and the geometry is the identity the overlays were authored against.
-        //
-        // This also covers the CROPPED clip: a crop changes the frame's aspect even
-        // when the source matched the canvas, and it is applied above — which is why
-        // this must be a real Presentation here rather than a getSourceWidth() test.
-        //
-        // NO-OP PROOF (aspect already equal, i.e. essentially every project): let the
-        // frame be F = k*(outW,outH). LAYOUT_SCALE_TO_FIT to (outW,outH) is a uniform
-        // 1/k with zero letterbox, the overlay then draws at 1:1 instead of scale(k,k)
-        // followed by the trailing uniform 1/k, and the trailing Presentation becomes
-        // a same-size identity. Composed mapping before = (k)(1/k) = 1; after =
-        // (1)(1) = 1. The picture likewise takes exactly one resample by 1/k either
-        // way — only its position in the chain moves, and the overlay is now rastered
-        // at output resolution instead of being downscaled after the fact (strictly
-        // better, never different in geometry).
-        //
-        // TRANSITIONS TOO, since 2026-11-12 (E19). This runs AFTER the transition effect
-        // (preOverlayExtra, added above), so the GL transition program still sees its INPUT
-        // size and blends the incoming leg against it; only the finished blend is scaled to the
-        // canvas, which the overlay passes below need to place titles and pictures at 1:1.
-        if (overlayW > 0 && overlayH > 0) {
-            Presentation canvas = Presentation.createForWidthAndHeight(
-                    overlayW, overlayH, Presentation.LAYOUT_SCALE_TO_FIT);
-            // Keep the resize unless the registered decoder output matches this canvas.
-            videoEffects.add(recordedAvatarRun && isVideo && videoEffects.isEmpty()
-                    ? new FootageFrameProcessor.AvatarCanvas(canvas) : canvas);
-        }
+        // THE CLIP'S OWN PICTURE, up to and including its opacity (ClipPicture has the order and the reasons). A
+        // transition piece too, since 12-25: it is the outgoing clip's tail and looks as that clip does beside the blend.
+        // The blend then takes the finished picture, on the canvas; it does the same for the incoming clip itself.
+        // The cards' clock: a loop-before piece plays the clip's head again, before the head the transition took.
+        ClipPicture.effects(videoEffects, context, clip, overlayW, overlayH, clipLocalOriginMs,
+                editorTimeOffsetForChunk(project.getTimeline(), clip, timelineCursorMs)
+                        - (isLoopBeforeItem ? headTransitionMsFor(project.getTimeline(), clip) : 0L),
+                timelineCursorMs, shutterPieceDurationMs, recordedAvatarRun, clipEars(project.getTimeline()));
 
-        // ── M7: a MASTER (spine) clip's OWN FxStack ───────────────────────────────────
-        // Clip.getOrCreateFx() was written by the object drawer's Effects tab, badged by
-        // the timeline lane and persisted by ProjectStorage — and read by NOTHING on the
-        // spine. Every consumer was overlay-only: BlendModeGlEffect is emitted per entry
-        // of exportOverlayVideoClips, ImageBlendGlEffect/TextFxGlEffect per overlay item,
-        // AdjustmentLayerGlEffect per adjustment layer. So adding "Solid Color" to a spine
-        // clip drew a card, lit the badge, saved to the project and changed no pixel
-        // (JoyRaptor, 2026-09-01: "the white solid didn't apply").
-        //
-        // REUSED, not reimplemented. AdjustmentLayerGlEffect already is "run this FxStack
-        // over the frame I am handed" — multi-pass planner, separable kernels, sampler
-        // passes, per-frame keyframe resolution, degrade-to-passthrough on a driver
-        // failure. Its extra machinery is exactly the part that vanishes at its own
-        // defaults: with no masks and no chroma key MaskSdf coverage is 1, with no
-        // transform opacityAt() is 1, and NORMAL blend makes the final line
-        //     out = mix(base, blendNormal(base, graded), 1 * 1) = graded
-        // i.e. plain "apply the stack to the whole frame", which is the spine semantic.
-        // Writing a second shader host for that would be a second place for the FX
-        // vocabulary to drift.
-        //
-        // WHERE IN THE ORDER. After the canvas Presentation above, so the stack runs at
-        // canvas geometry — every spatial card (blur/RGB-shift radii, vignette, mask-less
-        // gradients) is quoted against the frame it is given, and the GL preview now
-        // stages the same clip on a canvas-aspect composite frame
-        // (FxLivePreviewController.compositeFrame), so this is what makes the two agree.
-        // Before the below-blend pass, the PiP loop, the adjustment-layer inserts and the
-        // caption/text OverlayEffect, all of which composite ON TOP of the spine picture —
-        // so an adjustment layer still grades "everything beneath it", this grade included.
-        //
-        // NO-OP PROOF: gated at BUILD time on active().isEmpty(). A spine clip with an
-        // empty (or null) stack — every clip in every project written before the Effects
-        // tab existed — appends nothing at all, so its List<Effect> is element-for-element
-        // the list it was before this block, and the export is byte-identical. The gate is
-        // active(), not isEmpty(), so a stack holding only DISABLED cards is equally free.
-        //
-        // TRANSITION items are excluded, matching the clip's legacy getEffectStack() above
-        // and the Presentation this rides behind; the seam segment is un-graded exactly as
-        // it is un-filtered today.
-        if (!isTransitionItem && clip.getFx() != null && !clip.getFx().active().isEmpty()) {
-            // R14: the clip's own effects can follow the music too, heard as a layer hears it.
-            final String spineEarsOwner = earsOwner();
-            final com.fadcam.ui.faditor.model.Timeline spineEarsTimeline = project.getTimeline();
-            videoEffects.add(new AdjustmentLayerGlEffect(
-                    context, spineFxLayer(clip),
-                    editorTimeOffsetForChunk(project.getTimeline(), clip, timelineCursorMs)
-                            - (isLoopBeforeItem
-                                    ? headTransitionMsFor(project.getTimeline(), clip) : 0L),
-                    clip.getFx().hearsMusic()
-                            ? ms -> com.fadcam.vislab.studio.StudioEars.at(context, spineEarsTimeline, ms, spineEarsOwner)
-                            : null));
-        }
-
-        // ── SPINE CANVAS TRANSFORM — where this clip's picture SITS on the canvas ─────
-        //
-        // JoyRaptor, 2026-09-04: a 9:16 clip on a 16:9 canvas is fit-CENTRED and there was no way to
-        // left-justify it, let alone move or rotate it, short of the crop tool. This places it.
-        //
-        // POSITION IN THE CHAIN IS THE WHOLE DESIGN. It rides immediately behind the canvas
-        // Presentation above (and behind the spine FxStack, so a vignette or a blur belongs to
-        // the CLIP and travels with it) and immediately AHEAD of OpacityExportEffect and
-        // everything that composites on top -- the below-blend pass, the PiP loop, the
-        // adjustment-layer inserts, the caption/text OverlayEffect. Chain order is paint order,
-        // so the clip's picture moves and every overlay above it stays exactly where the user put
-        // it on the canvas. That is the same ruling the opacity pass was moved for
-        // ("the opacity should fade the CLIP, not everything above it"), applied to geometry.
-        //
-        // CROP STILL WORKS, UNTOUCHED. Crop is applied far upstream (media3's Crop, on the
-        // decoded source) and the canvas Presentation turns whatever it produced into a
-        // canvas-shaped frame; this then places that frame. The two never share arithmetic, so
-        // the crop fixes landed today are not in this path at all.
-        //
-        // The sharp path shares the preview's shader and placement. The opt-in export shutter
-        // evaluates that same underlying transform at several instants within this piece.
-        //
-        // NO-OP PROOF: gated at BUILD time on Clip.hasSpineTransform(), which is false unless a
-        // static differs from the fit-centre identity or a keyframe track exists. Every clip in
-        // every project written before this feature answers false, so nothing at all is appended
-        // and the List<Effect> is element-for-element the list it was -- byte-identical export.
-        // TRANSITION items are excluded, matching the Presentation and the FxStack this rides
-        // behind: the seam segment is un-placed exactly as it is un-graded and un-filtered.
-        //
-        // THE OFFSET IS clipLocalOriginMs (timelineCursorMs, less how far into the clip a piece
-        // after a transition starts: STU-5 D6), NOT editorTimeOffsetFor(...). The two are different
-        // clocks and the choice follows the KEYFRAME TIME BASE: spine-transform keys are
-        // CLIP-LOCAL (Clip.spinePoseAt, same base as Clip.opacityAtClipMs), so the offset must be
-        // this EditedMediaItem's own start on the export timeline -- which is exactly what
-        // OpacityExportEffect is handed on the very next line. editorTimeOffsetFor maps to
-        // EDITOR-absolute time and is right for an adjustment layer, whose keys are authored
-        // against the whole timeline; using it here would shift a spine key by the clip's
-        // position in the project.
-        if (!isTransitionItem && clip.hasSpineTransform()) {
-            videoEffects.add(new SpineTransformExportEffect(clip, clipLocalOriginMs,
-                    timelineCursorMs, shutterPieceDurationMs));
-        }
-
-        // ── Clip opacity / master fade — the CLIP's picture only ──────────────────────
-        // OWNER RULING 2026-09-02 — "THE OPACITY SHOULD FADE THE CLIP, NOT EVERYTHING ABOVE
-        // IT." This pass used to sit at the very END of the chain, after the PiP composite,
-        // the adjustment layers and the caption/text OverlayEffect, so it multiplied the
-        // ALREADY-COMPOSITED frame: a spine clip fading out dragged every overlay the owner
-        // had placed above it — image layers, captions, stickers, visualiser — to black with
-        // it, and they snapped back at the seam.
-        //
-        // It now runs HERE: after the clip's own geometry, colour grade and spine FxStack,
-        // and BEFORE anything that composites on top. Chain order is paint order, so the
-        // clip's picture is scaled by (keyframe opacity x master fade) and every later pass
-        // draws over that at its own full strength. Arithmetic for a clip at fade factor f
-        // with a caption and a text overlay on top:
-        //     picture  = clipRGBA * f          (this pass)
-        //     result   = overlay OVER picture  (OverlayEffect, unscaled)
-        // which is exactly what the preview now does — FaditorEditorActivity puts
-        // opacity * masterFade on the video/image surface and leaves player_container (the
-        // shared parent of every overlay view) at alpha 1.
-        //
-        // SAME MOVE IS CORRECT FOR KEYFRAME OPACITY, the effect's other user: the live
-        // preview has ALWAYS applied clip opacity keyframes to the video surface alone, so
-        // moving the export pass pre-composite makes export match the preview it never did.
-        //
-        // NO-OP PROOF: the gate is unchanged. A clip with no opacity keyframes and no master
-        // fade appends nothing at all, so its List<Effect> is element-for-element what it was
-        // and its export is byte-identical.
-        if (!isTransitionItem && (clip.hasOpacityKeyframes() || clip.hasMasterFade())) {
-            videoEffects.add(new OpacityExportEffect(clip, clipLocalOriginMs));
+        if (preOverlayExtra != null) {
+            videoEffects.add(preOverlayExtra);
         }
 
         // TITLES, PICTURES, SPRITES, PiPs, ADJUSTMENT LAYERS AND CAPTIONS RIDE TRANSITION PIECES TOO
@@ -7976,8 +7766,7 @@ public class ExportManager {
         // those vanished from the file for the length of each transition and came back after:
         // seen on the Note 9 in a 9-minute export (a picture and a sprite gone for each
         // crosswarp). The preview stacks its overlay layers above the transition views, so it
-        // kept them on screen; the file now does too. The clip's OWN picture effects above
-        // (FxStack, placement, opacity and fade) stay off for the blend, as before.
+        // kept them on screen; the file now does too.
         if (overlayW > 0 && overlayH > 0) {
             // The overlay is added when the project has text overlays, this clip has captions, or a
             // visualizer rides this piece.
@@ -8732,34 +8521,6 @@ public class ExportManager {
             videoEffects.add(new LaneReadbackGlEffect(context, readbackOffsetMs, debugLaneSamples));
         }
         return videoEffects;
-    }
-
-    /**
-     * A spine clip's own {@link com.fadcam.ui.faditor.fx.FxStack}, dressed as the
-     * full-frame, always-on, unmasked adjustment layer it semantically is, so
-     * {@link AdjustmentLayerGlEffect} can host it.
-     *
-     * <p>Every field is left at its constructor default deliberately, and each default is
-     * load-bearing: {@code startMs=0} with {@code durationMs=0} means OPEN-ENDED, so
-     * {@code activeAt()} is true for every frame of the clip (the clip's own span already
-     * bounds the chain — a time gate here would be a second, redundant authority that could
-     * disagree with the trim); no masks and {@code keyEnabled=false} give mask coverage 1;
-     * a null {@code transform} gives {@code opacityAt()==1}; {@code blendMode="NORMAL"}
-     * makes the composite line the identity mix. The result is "apply the stack, keep
-     * nothing of the original", which is what a clip-level effect means.</p>
-     *
-     * <p>The stack is ATTACHED, not copied — the same object the drawer edits — so an
-     * export started while a slider is mid-drag reads the same values the preview does,
-     * and {@code resolveAt()} keyframe animation works identically to an adjustment
-     * layer's.</p>
-     */
-    @NonNull
-    private static com.fadcam.ui.faditor.model.AdjustmentLayer spineFxLayer(@NonNull Clip clip) {
-        com.fadcam.ui.faditor.model.AdjustmentLayer l =
-                new com.fadcam.ui.faditor.model.AdjustmentLayer();
-        l.setName("clip:" + clip.getId());
-        l.setFx(clip.getOrCreateFx());
-        return l;
     }
 
     /**

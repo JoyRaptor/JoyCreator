@@ -40,6 +40,8 @@ public class GlTransitionShaderProgram extends BaseGlShaderProgram {
     private final long timelineStartMs;
     private final TextureOverlay overlay;
     @Nullable private final int[] canvasDims;
+    /** The incoming clip's own look, run on its raw frame; null when the overlay already hands over the finished picture. */
+    @Nullable private final com.fadcam.ui.faditor.export.ClipPicture incoming;
     private int width = 1;
     private int height = 1;
     /**
@@ -55,7 +57,7 @@ public class GlTransitionShaderProgram extends BaseGlShaderProgram {
                                       long timelineStartMs,
                                       @NonNull TextureOverlay overlay)
             throws VideoFrameProcessingException {
-        this(context, fragmentShader, transition, durationMs, timelineStartMs, overlay, null);
+        this(context, fragmentShader, transition, durationMs, timelineStartMs, overlay, null, null);
     }
 
     public GlTransitionShaderProgram(@NonNull android.content.Context context,
@@ -64,13 +66,15 @@ public class GlTransitionShaderProgram extends BaseGlShaderProgram {
                                       long durationMs,
                                       long timelineStartMs,
                                       @NonNull TextureOverlay overlay,
-                                      @Nullable int[] canvasDims)
+                                      @Nullable int[] canvasDims,
+                                      @Nullable com.fadcam.ui.faditor.export.ClipPicture incoming)
             throws VideoFrameProcessingException {
         super(false, 2);
         this.transition = transition;
         this.durationMs = Math.max(1L, durationMs);
         this.timelineStartMs = timelineStartMs;
         this.overlay = overlay;
+        this.incoming = incoming;
         this.canvasDims = canvasDims == null ? null : new int[]{canvasDims[0], canvasDims[1]};
 
         try {
@@ -123,9 +127,13 @@ public class GlTransitionShaderProgram extends BaseGlShaderProgram {
             // composition start to recover the local transition progress 0..1.
             float localMs = (presentationTimeUs / 1000f) - timelineStartMs;
             float progress = clamp(localMs / durationMs, 0f, 1f);
+            int overlayTexId = overlay.getTextureId(presentationTimeUs);
+            if (incoming != null) {
+                Size raw = overlay.getTextureSize(presentationTimeUs);
+                overlayTexId = incoming.draw(overlayTexId, raw.getWidth(), raw.getHeight(), presentationTimeUs);
+            }
             glProgram.use();
             glProgram.setSamplerTexIdUniform("uVideoTexSampler0", inputTexId, 0);
-            int overlayTexId = overlay.getTextureId(presentationTimeUs);
             glProgram.setSamplerTexIdUniform("uOverlayTexSampler0", overlayTexId, 1);
             setFloatUniform("uOverlayAlphaScale0",
                     overlay.getOverlaySettings(presentationTimeUs).getAlphaScale());
@@ -171,6 +179,7 @@ public class GlTransitionShaderProgram extends BaseGlShaderProgram {
     public void release() throws VideoFrameProcessingException {
         try {
             overlay.release();
+            if (incoming != null) incoming.release();
             glProgram.delete();
             super.release();
         } catch (Exception e) {

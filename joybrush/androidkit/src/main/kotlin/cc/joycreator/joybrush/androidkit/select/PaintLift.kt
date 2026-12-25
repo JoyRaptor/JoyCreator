@@ -26,6 +26,11 @@ interface PaintLiftGl {
     /** EVD-c: draw the floating paint with this colour shift (hue degrees, saturation, brightness); null = as it is. */
     fun setLiftColour(hsb: FloatArray?) {}
     fun endLift()
+    /** DAY-8: as [beginLift], beside the lifts already shown (paint of several layers in one hand). */
+    fun beginLiftToo(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>, items: PaintMoveItems? = null) =
+        beginLift(layerId, shownInstead, floating, items)
+    /** DAY-8: the newest [count] undo steps become one. */
+    fun mergeNewest(count: Int) {}
     /** ONE undo step; throws with words when refused. [items] makes the move on tiles editable lines cross (SEL-b). */
     fun writeMove(layerId: String, changes: Map<Long, ByteArray?>, items: PaintMoveItems? = null): Int
     /** The fill pen's write for [mask] filled with [argb] (ONE undo step); false = nothing changed. */
@@ -105,9 +110,9 @@ class PaintLift private constructor(
     private val gl: PaintLiftGl,
     firstLayer: String,
     private val refused: (String) -> Unit,
-) : LiftedPixels {
+) : HeldPaint {
     /** The layer the paint is lifted from: set once on the GL thread before any work (EVD-m may pick another layer). */
-    @Volatile var layerId: String = firstLayer
+    @Volatile override var layerId: String = firstLayer
         private set
     @Volatile private var dead = false
     // UI thread
@@ -244,7 +249,7 @@ class PaintLift private constructor(
         previewAdjust(cc.joycreator.joybrush.core.select.ColourAdjust(hueDeg, saturation, brightness), on)
 
     /** GOTO-b: the whole Adjust colour previewed live (the GPU's JB_HSB + JB_TONE), no history. */
-    fun previewAdjust(adj: cc.joycreator.joybrush.core.select.ColourAdjust, on: Boolean) {
+    override fun previewAdjust(adj: cc.joycreator.joybrush.core.select.ColourAdjust, on: Boolean) {
         if (dead) return
         val v = if (on) adj.vector() else null
         gl.onGl { if (float != null && showing) gl.setLiftColour(v) }
@@ -255,7 +260,7 @@ class PaintLift private constructor(
         adjust(cc.joycreator.joybrush.core.select.ColourAdjust(hueDeg, saturation, brightness))
 
     /** GOTO-b: this paint adjusted where it is (all of Adjust colour), ONE undo step; it then floats as adjusted. */
-    fun adjust(adj: cc.joycreator.joybrush.core.select.ColourAdjust): Boolean {
+    override fun adjust(adj: cc.joycreator.joybrush.core.select.ColourAdjust): Boolean {
         if (dead) return false
         gl.onGl {
             val f = float ?: return@onGl
@@ -372,7 +377,7 @@ class PaintLift private constructor(
      * W1-P037 (Text look…): [clip] takes this paint's place, the old paint gone and the new written as ONE step, then
      * floating in the box as a paste does. Returns the new lift (this one is done); a refusal is said through [refused].
      */
-    fun replaceWith(clip: PaintClip): PaintLift? {
+    override fun replaceWith(clip: PaintClip): PaintLift? {
         if (dead) return null
         dead = true
         val next = PaintLift(gl, layerId, refused)
@@ -422,7 +427,7 @@ class PaintLift private constructor(
     }
 
     /** The paint as it is now, for the clipboard ([done] on the UI thread; null = nothing could be read). */
-    fun copy(done: (PaintClip?) -> Unit) {
+    override fun copy(done: (PaintClip?) -> Unit) {
         if (dead) { done(null); return }
         gl.onGl {
             val f = float

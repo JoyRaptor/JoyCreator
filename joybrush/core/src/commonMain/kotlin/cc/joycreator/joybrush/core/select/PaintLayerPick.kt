@@ -11,6 +11,9 @@ import cc.joycreator.joybrush.core.layers.LayerStack
  * list can be empty.
  */
 object PaintLayerPick {
+    /** DAY-8: the layers whose paint moves together, bottom to top: every one that can be seen and is not locked. */
+    fun everywhere(stack: LayerStack): List<String> = stack.layers.filter { stack.shows(it.id) && !it.locked }.map { it.id }
+
     fun candidates(stack: LayerStack): List<String> {
         val out = ArrayList<String>(stack.size)
         if (stack.shows(stack.activeId)) out += stack.activeId

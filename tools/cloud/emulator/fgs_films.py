@@ -265,13 +265,13 @@ def media_playback():
         j.shot("mediaPlayback_player")
         if f.press("Joybot", "They ask Joybot for what a video can do.", 4, exact=False):
             f.say("They look along his row for: Play with screen off.")
-            for turn in range(9):                            # his row of buttons is longer than the screen: along it, then back
+            for turn in range(12):                           # some twenty buttons along: ten slow slides, a look, two more; then back
+                for _ in range(10 if turn == 0 else 2 if turn < 6 else 1):
+                    j.swipe(*((1000, 2010, 220, 2010, 600) if turn < 6 else (300, 2010, 900, 2010, 600)))   # (a quick one counts as a tap)
+                    time.sleep(.3)
                 n = j.find("Play with screen off")
-                if n and 40 < n.cx < W - 40:
+                if n and 200 < n.cx < W - 40:
                     break
-                for _ in range(2 if turn < 4 else 1):
-                    j.swipe(*((1000, 2010, 200, 2010, 250) if turn < 4 else (400, 2010, 950, 2010, 500)))
-                    time.sleep(.7)
             f.press("Play with screen off", "They choose: keep playing with the screen off.", 4, exact=False)
             j.shot("mediaPlayback_chosen")
             j.back()
@@ -380,11 +380,10 @@ def special_use():
         if "visualiser" in spots:                            # before Draw: the fan holds other buttons while drawing
             f.tap(*spots["visualiser"], "They float a music picture over the screen.", 7)
             j.shot("specialUse_visualiser")
-            spots = fan_places()
-            if "draw" not in spots:                          # the fan shut meanwhile
+            if not any(200 < w[2] - w[0] < 400 and w[3] - w[1] > 400 for w in windows()):    # the fan shut meanwhile
                 where = tab_place()
                 f.tap(where[0], where[1], None, 3)
-                spots = fan_places()
+            # Its buttons stand where they stood: with the music picture moving, Android's reading of the screen comes back empty.
         if "draw" in spots:
             f.tap(*spots["draw"], "They choose Draw, and draw on the screen.", 3)
             f.say("The drawing sits on top of whatever is on the screen.")

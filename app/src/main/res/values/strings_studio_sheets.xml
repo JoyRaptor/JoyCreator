@@ -22,9 +22,6 @@
     <string name="studio_sheet_canvas_21_9">"21:9  Cinematic"</string>
     <string name="studio_sheet_canvas_custom">Custom…</string>
 
-    <!-- CropPickerBottomSheet -->
-    <string name="studio_sheet_crop_original">Original</string>
-    <string name="studio_sheet_crop_free">Free crop</string>
 
     <!-- FaditorSettingsBottomSheet -->
     <string name="studio_sheet_settings_waveform_title">Waveform visualizer</string>

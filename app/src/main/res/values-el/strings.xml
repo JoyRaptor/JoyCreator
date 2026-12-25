@@ -999,7 +999,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="faditor_delete_last_segment">Δεν είναι δυνατή η διαγραφή του μοναδικού τμήματος</string>
     <string name="faditor_segment_deleted">Το τμήμα διαγράφηκε</string>
     <string name="faditor_segment_duplicated">Το τμήμα αντιγράφηκε</string>
-    <string name="faditor_crop_title">Λόγος Πλευρών Περικοπής</string>
     <string name="faditor_crop_free">Ελεύθερο</string>
     <string name="faditor_crop_applied">Η περικοπή εφαρμόστηκε</string>
     <string name="faditor_crop_cancelled">Η περικοπή ακυρώθηκε</string>

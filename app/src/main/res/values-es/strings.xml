@@ -1057,7 +1057,6 @@
     <string name="faditor_delete_last_segment">No se puede eliminar el único segmento</string>
     <string name="faditor_segment_deleted">Segmento eliminado</string>
     <string name="faditor_segment_duplicated">Segmento duplicado</string>
-    <string name="faditor_crop_title">Relación de aspecto de recorte</string>
     <string name="faditor_crop_free">Libre</string>
     <string name="faditor_crop_applied">Recorte aplicado</string>
     <string name="faditor_crop_cancelled">Recorte cancelado</string>

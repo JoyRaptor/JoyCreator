@@ -1624,7 +1624,6 @@
 <string name="faditor_delete_last_segment">Tek parça silinemez</string>
 <string name="faditor_segment_deleted">Parça silindi</string>
 <string name="faditor_segment_duplicated">Parça çoğaltıldı</string>
-<string name="faditor_crop_title">Kırpma En Boy Oranı</string>
 <string name="faditor_crop_free">Serbest</string>
 <string name="faditor_crop_applied">Kırpma uygulandı</string>
 <string name="faditor_crop_cancelled">Kırpma iptal edildi</string>

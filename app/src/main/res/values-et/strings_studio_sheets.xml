@@ -16,8 +16,6 @@
     <string name="studio_sheet_canvas_4_5">\"4:5  Sotsiaalmeedia\"</string>
     <string name="studio_sheet_canvas_21_9">\"21:9  Kinolik\"</string>
     <string name="studio_sheet_canvas_custom">Oma…</string>
-    <string name="studio_sheet_crop_original">Originaal</string>
-    <string name="studio_sheet_crop_free">Vaba lõikus</string>
     <string name="studio_sheet_settings_waveform_title">Lainekuju visualiseerija</string>
     <string name="studio_sheet_settings_waveform_desc">Kohanda heli lainekuju välimust ja seda, millal klippe analüüsitakse.</string>
     <string name="studio_sheet_settings_selfcontained_title">Tee projekt iseseisvaks</string>

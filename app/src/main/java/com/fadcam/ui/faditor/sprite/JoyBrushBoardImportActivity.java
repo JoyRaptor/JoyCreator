@@ -11,7 +11,7 @@ import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder;
 import com.fadcam.ui.faditor.model.Clip;
-import com.fadcam.ui.faditor.CanvasPickerBottomSheet;
+import com.fadcam.ui.faditor.model.CanvasShape;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.google.gson.JsonObject;
@@ -175,7 +175,7 @@ public final class JoyBrushBoardImportActivity extends Activity {
                 clip.setSourceDurationMs(BoardAttachPlan.STILL_MAX_MS);
                 clip.setImageClip(true); clip.setAudioMuted(true); clip.setDisplayName(name);
                 project.getTimeline().addClip(clip);
-                project.setCanvasPreset(CanvasPickerBottomSheet.customPresetKey(bounds.outWidth,bounds.outHeight));
+                project.setCanvasPreset(CanvasShape.custom(bounds.outWidth,bounds.outHeight));
                 if(!storage.save(project)) throw new IllegalStateException("The board project could not be saved");
                 FaditorProject saved=storage.load(project.getId());
                 if(saved == null || saved.getTimeline().getClipCount() != 1) throw new IllegalStateException("The saved board could not be reopened");
@@ -342,7 +342,7 @@ public final class JoyBrushBoardImportActivity extends Activity {
                     canvasClip.setSourceDurationMs(Math.max(item.getEndMs(),BoardAttachPlan.STILL_MAX_MS));
                     canvasClip.setImageClip(true); canvasClip.setAudioMuted(true); canvasClip.setDisplayName("Canvas");
                     project.getTimeline().addClip(canvasClip);
-                    project.setCanvasPreset(CanvasPickerBottomSheet.customPresetKey(bounds.outWidth/sheet.getCols(),bounds.outHeight/sheet.getRows()));
+                    project.setCanvasPreset(CanvasShape.custom(bounds.outWidth/sheet.getCols(),bounds.outHeight/sheet.getRows()));
                 }
                 project.getTimeline().addSpriteOverlay(item);
                 arriving=item.getId();

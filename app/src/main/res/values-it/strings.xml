@@ -1021,7 +1021,6 @@
     <string name="faditor_delete_last_segment">Non puoi eliminare l\'ultimo segmento</string>
     <string name="faditor_segment_deleted">Segmento eliminato</string>
     <string name="faditor_segment_duplicated">Segmento duplicato</string>
-    <string name="faditor_crop_title">Ritaglia</string>
     <string name="faditor_crop_free">Libero</string>
     <string name="faditor_crop_applied">Ritaglio applicato</string>
     <string name="faditor_crop_cancelled">Ritaglio annullato</string>

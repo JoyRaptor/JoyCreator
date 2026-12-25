@@ -42,7 +42,7 @@ import androidx.media3.transformer.VideoEncoderSettings;
 import com.fadcam.Constants;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.playback.FragmentedMp4Remuxer;
-import com.fadcam.ui.faditor.CanvasPickerBottomSheet;
+import com.fadcam.ui.faditor.model.CanvasShape;
 import com.fadcam.ui.faditor.gltransitions.GlTransitionExportEffect;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.audio.LoudnessAnalyzer;
@@ -5500,7 +5500,7 @@ public class ExportManager {
         if ("original".equals(canvasPreset) || timeline.getClipCount() == 0) return null;
         int[] srcDims = inferSourceDims(timeline);
         if (srcDims == null) return null;
-        return CanvasPickerBottomSheet.resolveCanvasDimensions(canvasPreset, srcDims[0], srcDims[1]);
+        return CanvasShape.pixels(canvasPreset, srcDims[0], srcDims[1]);
     }
 
     /**

@@ -2,27 +2,16 @@ package com.fadcam.ui.faditor.undo;
 
 import androidx.annotation.NonNull;
 
-/**
- * Represents a single reversible edit action in the Faditor editor.
- *
- * <p>Each action knows how to undo and redo itself, enabling
- * full version-control-like history for all editing operations.</p>
- */
+/** One step on the undo list: something done to a project that can be taken back and done again. */
 public interface EditAction {
 
-    /**
-     * Execute the action (or re-execute for redo).
-     */
+    /** Does it, the first time and again on redo. */
     void execute();
 
-    /**
-     * Reverse the action.
-     */
+    /** Takes it back. */
     void undo();
 
-    /**
-     * Human-readable description for debugging/logging.
-     */
+    /** What it was, in a few words. */
     @NonNull
     String getDescription();
 }

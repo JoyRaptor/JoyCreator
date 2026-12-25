@@ -13320,7 +13320,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (rawPreset != null && rawPreset.startsWith("custom_")) {
             // Literal W×H custom resolution: resolve via the same parser the
             // export path uses, source dims don't matter here (already fixed).
-            int[] dims = CanvasPickerBottomSheet.resolveCanvasDimensions(rawPreset, 0, 0);
+            int[] dims = com.fadcam.ui.faditor.model.CanvasShape.pixels(rawPreset, 0, 0);
             if (dims != null && dims[0] > 0 && dims[1] > 0) {
                 return (float) dims[0] / dims[1];
             }

@@ -551,6 +551,7 @@ public class ExportService extends Service {
             remuxExecutor.shutdownNow();
             remuxExecutor = null;
         }
+        ExportManager.dropGroupSubmixes(this);
         releaseExportWakeLock();
         FLog.d(TAG, "Service destroyed");
     }

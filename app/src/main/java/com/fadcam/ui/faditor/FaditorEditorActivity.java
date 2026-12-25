@@ -19214,7 +19214,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             com.fadcam.ui.faditor.audio.bus.AudioBusPlan.stemGroups(tl.getAudioGroups()),
                             tl.getAudioGroups().routes());
             if (stems.isEmpty()) throw new IllegalArgumentException("no sound lane to split into stems");
-            final long lengthMs = tl.getTotalDurationMs();
+            // as long as the film they belong to: struck words and cut silences are not in it
+            final long lengthMs = com.fadcam.ui.faditor.model.TimeMap.of(tl).editorToFileMs(tl.getTotalDurationMs());
             if (!queued) prepareMemoryForExport();
             String json = new com.fadcam.ui.faditor.project.ProjectStorage(this).toJson(project);
             java.util.List<android.content.Intent> intents = new java.util.ArrayList<>();
@@ -19288,9 +19289,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return lanes;
     }
 
-    /** W1-P020: the film has its own sound to stem (spine clips or picture-in-picture clips). */
+    /** W1-P020: the film has a sound of its own that is heard. With a sound lane on solo it has none, and gets no silent file. */
     private static boolean hasFilmSound(@NonNull Timeline tl) {
-        return tl.getClipCount() > 0 || !tl.getOverlayClips().isEmpty();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            if (!tl.getClip(i).isImageClip() && !tl.getClip(i).isAudioMuted()) return true;
+        }
+        for (Clip c : com.fadcam.ui.faditor.compositor.LayerPreviewController.renderableOverlayVideoClips(tl)) {
+            if (!c.isImageClip() && com.fadcam.ui.faditor.compositor.LayerPreviewController.effectiveOverlayVolume(c, tl.getLayers()) > 0f) return true;
+        }
+        return false;
     }
 
     /**

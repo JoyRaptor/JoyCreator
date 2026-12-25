@@ -1053,6 +1053,7 @@ public class ExportManager {
         // same settings, same order; no behaviour changed.
         Transformer.Builder builder = new Transformer.Builder(context)
                 .setAssetLoaderFactory(hardwareFirstAssetLoaderFactory())
+                .setAudioMixerFactory(WholeSumMixer.FACTORY)   // many loud lanes: add up first, then see if it is too loud
                 // TEN SECONDS IS NOT ENOUGH ON AN OLD PHONE. media3 kills an export when
                 // the muxer goes DEFAULT_MAX_DELAY_BETWEEN_MUXER_SAMPLES_MS (10_000 on a
                 // real device) without receiving a sample, and reports it as the bare
@@ -1635,6 +1636,7 @@ public class ExportManager {
             }
             Transformer.Builder builder = new Transformer.Builder(context)
                     .setAssetLoaderFactory(hardwareFirstAssetLoaderFactory())
+                    .setAudioMixerFactory(WholeSumMixer.FACTORY)
                     // Same watchdog headroom as the video path above (300 s, 2026-09-22).
                     .setMaxDelayBetweenMuxerSamplesMs(300_000L)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
@@ -2565,8 +2567,10 @@ public class ExportManager {
 
     /** The most an export not made in parts writes. */
     long estimateBytes(@NonNull FaditorProject project, long durationMs, boolean audioOnly, boolean singleFrame) {
+        long groups = singleFrame ? 0L : com.fadcam.ui.faditor.audio.bus.AudioBusPlan.of(project.getTimeline().getAudioGroups(),
+                project.getExportSettings() == null ? null : project.getExportSettings().getStemKey()).submixGroups().size();
         return ExportSpace.estimateBytes(durationMs, audioOnly || singleFrame ? 0L : filmBitsPerSecond(project),
-                audioOnly, singleFrame);
+                audioOnly, singleFrame) + groups * (project.getTimeline().getTotalDurationMs() * ExportSpace.AUDIO_BPS / 8000L);
     }
 
     /** Is this export made in parts (which look at the room themselves, once they know which parts exist)? */
@@ -6859,49 +6863,13 @@ public class ExportManager {
      * @return one sequence per inhabited audio lane (possibly empty; never null)
      */
     /**
-     * The ONE sample rate every audio stream in this export is resampled to (A6).
-     *
-     * <p><b>Why this is centralised.</b> Three call sites each computed this for themselves and
-     * they did not agree: the two video paths read the master clip (48000 Hz on JoyRaptor's test
-     * project) while the audio-only path read the first AUDIO clip (44100 Hz). A rate derived
-     * from the very clip being resampled makes {@code clipSampleRate != projectSampleRate}
-     * false by construction, so the audio-only path installed no resampler AT ALL and A6 was a
-     * silent no-op — confirmed on device by two contradictory "A6: project sample rate" lines in
-     * one export and no "resampled" line at all.</p>
-     *
-     * <p><b>Order of preference.</b> Master video clips win, because the video's own audio track
-     * is the one stream that cannot be resampled without also touching the muxed video, and
-     * because it is what the viewer hears as "the recording". Added audio (music, voiceover) is
-     * the guest and moves to meet it. With no usable video audio we fall back to the first audio
-     * clip, and finally to 48000 Hz — the Android export default.</p>
+     * The one rate every sound of this export is brought to (A6): the file's own. Until 12-25 it was the rate of the first
+     * clip that sounds, and the file's rate came last. A film that began with a phone call or a voice memo (8 or 16 kHz) had
+     * all its music taken down to that and back up: everything above 4 or 8 kHz was gone from the whole film. An ordinary
+     * 44.1 kHz clip in front cost every other sound a second conversion.
      */
-    private int resolveProjectSampleRate(@NonNull Timeline timeline) {
-        for (int ci = 0; ci < timeline.getClipCount(); ci++) {
-            Clip probeClip = timeline.getClip(ci);
-            if (!probeClip.isAudioMuted() && !probeClip.isImageClip()) {
-                Uri src = resolveSeekableSourceUri(probeClip);
-                if (audioDurationMsOf(src) > 0) {
-                    int sr = sampleRateOf(src);
-                    if (sr > 0) {
-                        FLog.d(TAG, "A6: project sample rate = " + sr
-                                + " Hz (from master clip " + probeClip.getId() + ")");
-                        return sr;
-                    }
-                }
-            }
-        }
-        for (AudioClip ac : timeline.getAudioClips()) {
-            if (!ac.isMuted()) {
-                int sr = sampleRateOf(ac.getSourceUri());
-                if (sr > 0) {
-                    FLog.d(TAG, "A6: project sample rate = " + sr
-                            + " Hz (no master audio; from audio clip " + ac.getId() + ")");
-                    return sr;
-                }
-            }
-        }
-        FLog.d(TAG, "A6: project sample rate = 48000 Hz (default; nothing to probe)");
-        return 48000;
+    private static int resolveProjectSampleRate(@NonNull Timeline timeline) {
+        return EXPORT_AUDIO_SAMPLE_RATE;
     }
 
     @NonNull
@@ -7018,7 +6986,9 @@ public class ExportManager {
                 audioItems.add(laneAudioItem(ac, pieceIn, pieceOut, kr[0] - acEditorStart,
                         projectSampleRate, kr[1] - kr[0],
                         com.fadcam.ui.faditor.sound.SoftJoin.of(clips, ac, k == 0, k == keptLane.size() - 1)));
-                cursorMs = clipStartMs + (kr[1] - kr[0]);
+                // Where the lane has really got to. Two sounds that touch over a transition overlap in the file: the second
+                // is laid behind the first, and what follows a pause must not come late because of it, or later each time.
+                cursorMs = Math.max(cursorMs, clipStartMs) + (kr[1] - kr[0]);
             }
         }
 
@@ -7172,11 +7142,20 @@ public class ExportManager {
      */
     private void renderGroupSubmixes(@NonNull FaditorProject project, @NonNull Runnable then,
                                      @Nullable ExportListener errorTo) {
+        dropGroupSubmixes(context);
         fxBypassedSnapshot = com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed;
         List<com.fadcam.ui.faditor.audio.bus.AudioGroup> todo = new ArrayList<>(
                 com.fadcam.ui.faditor.audio.bus.AudioBusPlan
                         .of(project.getTimeline().getAudioGroups(), null).submixGroups());
         renderNextSubmix(project, todo, new LinkedHashMap<>(), then, errorTo);
+    }
+
+    private static final String SUBMIX = "group-submix-";
+
+    /** Two hours of one group are 230 MB, and nothing else ever took them away (12-25). */
+    static void dropGroupSubmixes(@NonNull Context app) {
+        File[] old = new File(app.getCacheDir(), "faditor_export").listFiles((d, n) -> n.startsWith(SUBMIX));
+        if (old != null) for (File f : old) deleteQuietly(f);
     }
 
     private void renderNextSubmix(@NonNull FaditorProject project,
@@ -7197,13 +7176,14 @@ public class ExportManager {
         File dir = new File(context.getCacheDir(), "faditor_export");
         if (!dir.isDirectory() && !dir.mkdirs()) FLog.w(TAG, "group sub-mix: no cache folder");
         final File out = new File(dir,
-                "group-submix-" + group.id.replaceAll("[^A-Za-z0-9_-]", "_") + ".m4a");
+                SUBMIX + group.id.replaceAll("[^A-Za-z0-9_-]", "_") + ".m4a");
         deleteQuietly(out);
         isExporting = true;
         currentStagingPath = out.getAbsolutePath();   // cancel() removes a half-written pass
         try {
             Transformer t = new Transformer.Builder(context)
                     .setAssetLoaderFactory(hardwareFirstAssetLoaderFactory())
+                    .setAudioMixerFactory(WholeSumMixer.FACTORY)
                     .setMaxDelayBetweenMuxerSamplesMs(300_000L)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .setEncoderFactory(exportEncoderFactory(project, null))
@@ -7226,7 +7206,8 @@ public class ExportManager {
                             isExporting = false;
                             discardStaging(currentStagingPath);
                             FLog.e(TAG, "group sub-mix failed: " + group.id, exception);
-                            if (errorTo != null) errorTo.onExportError(exception);
+                            if (errorTo != null) errorTo.onExportError(told(exception,
+                                    estimateBytes(project, project.getTimeline().getTotalDurationMs(), true, false), false));
                         }
                     })
                     .build();

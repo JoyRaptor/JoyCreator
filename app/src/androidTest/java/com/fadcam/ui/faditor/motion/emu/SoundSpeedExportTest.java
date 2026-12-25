@@ -96,7 +96,7 @@ public final class SoundSpeedExportTest {
     }
 
     /** The project through Studio's own sound-only export, to a file this test names. */
-    private static File export(Context app, FaditorProject p, String tag) throws Exception {
+    static File export(Context app, FaditorProject p, String tag) throws Exception {
         File out = new File(app.getCacheDir(), "TEST_soundspeed_" + tag + ".m4a");
         if (out.exists()) out.delete();
         HandlerThread thread = new HandlerThread("soundspeed-export");

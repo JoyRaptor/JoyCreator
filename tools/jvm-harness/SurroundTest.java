@@ -55,7 +55,7 @@ public class SurroundTest {
 
     static void matrices() {
         check(SurroundUpmix.OUT == 6, "5.1 output has six channels");
-        for (int n : SurroundUpmix.inputCounts()) {
+        for (int n : new int[]{1, 2, 3, 4, 5, 6}) {   // 6.1 and 7.1 share the back pair: MixSoundTest
             float[] c = SurroundUpmix.coefficients(n);
             check(c != null && c.length == n * 6, n + "ch: an n x 6 matrix");
             if (c == null || c.length != n * 6) continue;
@@ -95,8 +95,8 @@ public class SurroundTest {
         check(six != null && at(six, 0, FL) == 1f && at(six, 1, FR) == 1f && at(six, 2, FC) == 1f
                 && at(six, 3, LFE) == 1f && at(six, 4, BL) == 1f && at(six, 5, BR) == 1f,
                 "5.1 sources: every channel to its own speaker");
-        check(SurroundUpmix.coefficients(7) == null && SurroundUpmix.coefficients(0) == null,
-                "7 channels and 0 have no mapping (refused, as in stereo)");
+        check(SurroundUpmix.coefficients(9) == null && SurroundUpmix.coefficients(0) == null,
+                "9 channels and 0 have no mapping (refused, as in stereo)");
         check(SurroundUpmix.bitrate(-1) == 384_000 && SurroundUpmix.bitrate(0) == 384_000,
                 "5.1 asks for 384 kbps when the encoder top is unknown");
         check(SurroundUpmix.bitrate(320_000) == 320_000 && SurroundUpmix.bitrate(512_000) == 384_000,

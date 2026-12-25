@@ -20,8 +20,8 @@ package com.fadcam.ui.faditor.export;
  *   <li>5 channels (FL FR FC BL BR): everything but the LFE,</li>
  *   <li>5.1: every channel to its own speaker.</li>
  * </ul>
- * <p>7 channels and up have no mapping (null): the mixing processor refuses such a file, exactly
- * as the stereo export does.</p>
+ * <p>6.1 and 7.1 give their extra channels to the back pair. 9 channels and up have no mapping (null): the mixing processor
+ * refuses such a file, exactly as the stereo export does.</p>
  */
 public final class SurroundUpmix {
 
@@ -48,6 +48,21 @@ public final class SurroundUpmix {
 
     /** Per input channel, its six output gains; null when there is no mapping. */
     static float[][] gains(int inputChannels) {
+        if (inputChannels == 7 || inputChannels == 8) {   // 6.1 and 7.1: the first six as they are, the rest into the back pair
+            float[][] g = java.util.Arrays.copyOf(gains(6), inputChannels);
+            float h = 0.7071f;
+            if (inputChannels == 7) {
+                g[6] = new float[OUT];
+                g[6][BL] = g[6][BR] = h;
+            } else {
+                for (int side = 0; side < 2; side++) {   // back and side of one side share a speaker, together as loud as they were
+                    g[4 + side][BL + side] = h;
+                    g[6 + side] = new float[OUT];
+                    g[6 + side][BL + side] = h;
+                }
+            }
+            return g;
+        }
         int[] t = targets(inputChannels);
         if (t == null) return null;
         float[][] g = new float[t.length][OUT];
@@ -69,9 +84,9 @@ public final class SurroundUpmix {
         return c;
     }
 
-    /** The input channel counts that have a mapping (1 to 6). */
+    /** The input channel counts that have a mapping (1 to 8). */
     public static int[] inputCounts() {
-        return new int[]{1, 2, 3, 4, 5, 6};
+        return new int[]{1, 2, 3, 4, 5, 6, 7, 8};
     }
 
     /** AAC 5.1 bitrate asked for: 384 kbps, or the encoder's top when that is lower. */

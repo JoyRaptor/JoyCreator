@@ -25,8 +25,8 @@ public final class StereoDownmix {
     private static final float H = 0.7071f;   // minus 3 dB: a centre or surround shared or folded in
 
     /**
-     * Per input channel, its {left, right} gain. Null when there is no fold for that count
-     * (7 channels and up): the mixing processor then refuses that file, as before.
+     * Per input channel, its {left, right} gain. Null when there is no fold for that count (9 channels and up): the mixing
+     * processor then refuses that file. 6.1 and 7.1 have one since 12-25: a single such clip stopped the whole export.
      */
     @Nullable
     static float[][] gains(int inputChannels) {
@@ -37,6 +37,8 @@ public final class StereoDownmix {
             case 4: return new float[][]{{1, 0}, {0, 1}, {H, 0}, {0, H}};                // FL FR BL BR
             case 5: return new float[][]{{1, 0}, {0, 1}, {H, H}, {H, 0}, {0, H}};        // FL FR FC BL BR
             case 6: return new float[][]{{1, 0}, {0, 1}, {H, H}, {0.5f, 0.5f}, {H, 0}, {0, H}};
+            case 7: return new float[][]{{1, 0}, {0, 1}, {H, H}, {0.5f, 0.5f}, {H, 0}, {0, H}, {0.5f, 0.5f}};        // 5.1 and a back centre
+            case 8: return new float[][]{{1, 0}, {0, 1}, {H, H}, {0.5f, 0.5f}, {0.5f, 0}, {0, 0.5f}, {0.5f, 0}, {0, 0.5f}};   // 5.1 and a pair at the sides
             default: return null;
         }
     }
@@ -54,16 +56,16 @@ public final class StereoDownmix {
         return c;
     }
 
-    /** The fold to stereo for {@code inputChannels} (3 to 6), or null when there is none. */
+    /** The fold to stereo for {@code inputChannels} (3 to 8), or null when there is none. */
     @Nullable
     public static ChannelMixingMatrix matrix(int inputChannels) {
         float[] c = coefficients(inputChannels);
         return c == null ? null : new ChannelMixingMatrix(inputChannels, 2, c);
     }
 
-    /** Every fold this class has, for a mixing processor to hold (3 to 6 channels). */
+    /** Every fold this class has, for a mixing processor to hold (3 to 8 channels). */
     @NonNull
     public static ChannelMixingMatrix[] multichannelFolds() {
-        return new ChannelMixingMatrix[]{matrix(3), matrix(4), matrix(5), matrix(6)};
+        return new ChannelMixingMatrix[]{matrix(3), matrix(4), matrix(5), matrix(6), matrix(7), matrix(8)};
     }
 }

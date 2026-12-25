@@ -250,14 +250,8 @@ def walk_photo():
             back()
     time.sleep(4)
     seen("the photo on the page")
-    p.goal("choose an animation while the photo is still being placed")
-    if p.tap("boards, rulers and guides", wait=3):
-        first_of(p, ["Animation board"], wait=4)
-        seen("Animation board chosen with the photo still in hand")
-        if find("Cancel", exact=True):
-            p.tap("Cancel", exact=True, wait=3)
     p.goal("put the photo down, paint on it")
-    first_of(p, ["Done: let go"], wait=3)
+    p.at(783, 2157, "the tick that puts it down", wait=3)
     seen("photo put down")
     p.draw(.2, .35, .8, .55)
     p.draw(.3, .6, .7, .45)
@@ -266,7 +260,10 @@ def walk_photo():
     if p.tap("boards, rulers and guides", wait=3):
         seen("boards and guides")
         first_of(p, ["Animation board"], wait=4)
-        seen("after Animation board")
+        seen("after Animation board, before anything is dragged")
+        p.draw(.25, .3, .75, .65, ms=900)          # a board is dragged out where it goes
+        time.sleep(3)
+        seen("the board dragged out")
         first_of(p, ["Apply"], wait=4)
         seen("an animation board")
     for k in range(3):

@@ -11,7 +11,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.FLog;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.playback.FragmentedMp4Remuxer;
+import cc.joycreator.film.FlatCopies;
 import com.fadcam.ui.faditor.model.FaditorProject;
 
 import java.io.File;
@@ -101,9 +101,9 @@ public final class ComposedFrame {
     /** What ExportService does before a frame export: seekable sources, VisLab sound. */
     private static void warm(@NonNull Context app, @NonNull FaditorProject project) {
         try {
-            FragmentedMp4Remuxer remuxer = new FragmentedMp4Remuxer(app);
+            FlatCopies remuxer = new FlatCopies(app);
             for (File f : ExportService.collectSourcesNeedingRemux(app, project)) {
-                if (remuxer.remuxSync(f) == null) FLog.w(TAG, "remux failed for " + f.getName());
+                if (remuxer.make(f) == null) FLog.w(TAG, "remux failed for " + f.getName());
             }
         } catch (Exception e) {
             FLog.w(TAG, "remux warm-up threw (a trimmed recording may not open)", e);

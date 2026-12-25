@@ -41,7 +41,7 @@ import androidx.media3.transformer.VideoEncoderSettings;
 
 import com.fadcam.Constants;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.playback.FragmentedMp4Remuxer;
+import cc.joycreator.film.FlatCopies;
 import com.fadcam.ui.faditor.CanvasPickerBottomSheet;
 import com.fadcam.ui.faditor.gltransitions.GlTransitionExportEffect;
 import com.fadcam.ui.faditor.model.AudioClip;
@@ -404,7 +404,7 @@ public class ExportManager {
      * {@link ExportService} before export; this class never blocks on remuxing.
      */
     @Nullable
-    private FragmentedMp4Remuxer exportRemuxer;
+    private FlatCopies exportRemuxer;
 
     /**
      * L2: lazily-created cache of baked TRUE-reversed segments for PING_PONG loop legs. Used only
@@ -455,34 +455,14 @@ public class ExportManager {
      * Note 9 ZA_CONTROL, 2026-09-24) needs the remuxed copy the warm phase makes, exactly as a
      * video clip does. Non-file and non-fragmented sources come back unchanged.
      */
-    /**
-     * E18: whether a source is a fragmented recording, read once per file instead of at every
-     * lookup (each is a 64 KB read of the file, about six per clip per build, and a long export
-     * builds once per part). Keyed on path, size and time last changed, so a replaced file is
-     * read again. Whether a remuxed copy exists is NOT cached: the warm phase creates those.
-     */
-    private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> REMUX_NEED =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static boolean needsRemuxCached(@NonNull FragmentedMp4Remuxer remuxer,
-                                            @NonNull java.io.File f) {
-        String key = f.getPath() + '|' + f.length() + '|' + f.lastModified();
-        Boolean known = REMUX_NEED.get(key);
-        if (known != null) return known;
-        boolean needs = remuxer.needsRemux(f);
-        if (REMUX_NEED.size() > 512) REMUX_NEED.clear();
-        REMUX_NEED.put(key, needs);
-        return needs;
-    }
-
     @Nullable
     private android.net.Uri seekableUriFor(@Nullable android.net.Uri uri) {
         java.io.File f = com.fadcam.utils.SafPaths.fileOf(uri);
         if (f == null) return uri;
         try {
-            if (exportRemuxer == null) exportRemuxer = new FragmentedMp4Remuxer(context);
-            if (needsRemuxCached(exportRemuxer, f) && exportRemuxer.hasRemuxedVersion(f)) {
-                java.io.File r = exportRemuxer.getRemuxedFile(f);
+            if (exportRemuxer == null) exportRemuxer = new FlatCopies(context);
+            if (FlatCopies.needed(f) && exportRemuxer.ready(f)) {
+                java.io.File r = exportRemuxer.place(f);
                 if (r != null && r.exists()) return android.net.Uri.fromFile(r);
             }
         } catch (Exception e) {
@@ -500,11 +480,11 @@ public class ExportManager {
         }
         try {
             java.io.File f = src;
-            if (exportRemuxer == null) exportRemuxer = new FragmentedMp4Remuxer(context);
+            if (exportRemuxer == null) exportRemuxer = new FlatCopies(context);
             java.io.File input = f;
             boolean remuxed = false;
-            if (needsRemuxCached(exportRemuxer, f) && exportRemuxer.hasRemuxedVersion(f)) {
-                java.io.File remuxedFile = exportRemuxer.getRemuxedFile(f);
+            if (FlatCopies.needed(f) && exportRemuxer.ready(f)) {
+                java.io.File remuxedFile = exportRemuxer.place(f);
                 if (remuxedFile != null && remuxedFile.exists()) {
                     input = remuxedFile;
                     remuxed = true;

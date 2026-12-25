@@ -11,8 +11,9 @@ import androidx.media3.extractor.SeekMap;
 import androidx.media3.extractor.TrackOutput;
 import com.arthenica.ffmpegkit.FFmpegKit;
 import com.fadcam.FLog;
-import com.fadcam.playback.FragmentedMp4Remuxer;
-import com.fadcam.playback.SeekableFragmentedMp4MediaSourceFactory;
+
+import cc.joycreator.film.FlatCopies;
+import cc.joycreator.film.RawFilm;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -27,10 +28,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Opening a long raw recording in Studio: nothing scans it on the caller's (main) thread, and the background copy is
- * made once and never half. The real factory, index builder and remuxer. Uses only what existed before the fix, so the
- * same file runs against the old classes (run-fmp4open.sh BASE=sha), where the first checks fail.
+ * made once and never half. The real classes of cc.joycreator.film.
  */
-public class Fmp4OpenTest {
+public class RawFilmTest {
     static int failed = 0;
 
     static void check(String what, boolean ok) {
@@ -46,12 +46,12 @@ public class Fmp4OpenTest {
         // --- the open ---
         File rec = new File(root, "rec.mp4");
         Files.write(rec.toPath(), recording(3, 1));
-        SeekableFragmentedMp4MediaSourceFactory factory = new SeekableFragmentedMp4MediaSourceFactory(context);
-        MediaSource source = factory.createMediaSource(MediaItem.fromUri(Uri.fromFile(rec)));
+        RawFilm factory = new RawFilm(context);
+        MediaSource source = factory.source(MediaItem.fromUri(Uri.fromFile(rec)));
         // Written after the call: only a scan made later, when the player loads, can know these two
         Files.write(rec.toPath(), fragments(2, 1), StandardOpenOption.APPEND);
         SeekMap map = load(source);
-        check("createMediaSource does not scan: the index has the 5 fragments there at load time, got "
+        check("source() does not scan: the index has the 5 fragments there at load time, got "
                 + (map instanceof ChunkIndex ? ((ChunkIndex) map).length : -1), map instanceof ChunkIndex && ((ChunkIndex) map).length == 5);
         check("seekable, 10 s long", map.isSeekable() && map.getDurationUs() == 10_000_000L);
         ChunkIndex index = (ChunkIndex) map;
@@ -62,7 +62,7 @@ public class Fmp4OpenTest {
         File big = new File(root, "long.mp4");
         Files.write(big.toPath(), recording(1574, 1));
         FLog.lines.clear();
-        map = load(factory.createMediaSource(MediaItem.fromUri(Uri.fromFile(big))));
+        map = load(factory.source(MediaItem.fromUri(Uri.fromFile(big))));
         check("1,574 fragments indexed", ((ChunkIndex) map).length == 1574);
         check("a long recording's open writes a few log lines, got " + FLog.lines.size(), FLog.lines.size() <= 5);
 
@@ -72,21 +72,25 @@ public class Fmp4OpenTest {
         File dead = new File(remuxed, "killed.part.mp4");
         Files.write(dead.toPath(), new byte[1000]);
         dead.setLastModified(System.currentTimeMillis() - 3_600_000L);
-        FragmentedMp4Remuxer remuxer = new FragmentedMp4Remuxer(context);
-        FLog.lines.clear();
-        boolean needs = remuxer.needsRemux(big) && remuxer.needsRemux(big) && new FragmentedMp4Remuxer(context).needsRemux(big);
-        int probes = 0;
-        synchronized (FLog.lines) { for (String s : FLog.lines) if (s.startsWith("Detected fragmented")) probes++; }
-        check("the header is read once for three questions, got " + probes, needs && probes == 1);
+        FlatCopies remuxer = new FlatCopies(context);
+        check("a recording needs a copy, a film that is one already does not", FlatCopies.needed(big) && !FlatCopies.needed(flatFile(root)));
+        long time = big.lastModified();
+        byte[] film = Files.readAllBytes(big.toPath());
+        Files.write(big.toPath(), new byte[film.length]);
+        big.setLastModified(time);
+        check("its opening is read once, not at every question", FlatCopies.needed(big));
+        Files.write(big.toPath(), film);
+        big.setLastModified(time);
+        check("not one that is gone, or not a film", !FlatCopies.needed(new File(root, "nope.mp4")) && !FlatCopies.needed(root) && !FlatCopies.needed(null));
 
-        File out = remuxer.getRemuxedFile(big);
+        File out = remuxer.place(big);
         check("a half-done copy of a killed app is cleared away", !dead.exists());
 
         // A copy cut short after its moov went in must not be taken for the finished one
         byte[] whole = flat((int) big.length());
         Files.write(out.toPath(), java.util.Arrays.copyOf(whole, (int) (whole.length * 0.95)));
         out.setLastModified(System.currentTimeMillis() + 5000);
-        check("a cut-short copy is not used", !remuxer.hasRemuxedVersion(big));
+        check("a cut-short copy is not used", !remuxer.ready(big));
         Files.deleteIfExists(out.toPath());
 
         AtomicInteger runs = new AtomicInteger();
@@ -103,23 +107,23 @@ public class Fmp4OpenTest {
         };
         CountDownLatch both = new CountDownLatch(2);
         AtomicInteger good = new AtomicInteger();
-        FragmentedMp4Remuxer.RemuxCallback cb = new FragmentedMp4Remuxer.RemuxCallback() {
-            @Override public void onRemuxComplete(boolean ok, String path) { if (ok) good.incrementAndGet(); both.countDown(); }
-            @Override public void onRemuxProgress(int p) {}
+        FlatCopies.Asker cb = new FlatCopies.Asker() {
+            @Override public void copied(File copy) { if (copy != null) good.incrementAndGet(); both.countDown(); }
+            @Override public void percent(int p) {}
         };
-        remuxer.remuxAsync(big, cb);
+        remuxer.ask(big, cb);
         started.await(10, TimeUnit.SECONDS);
-        check("while it is being made the copy is not used", !out.exists() && !remuxer.hasRemuxedVersion(big));
-        new FragmentedMp4Remuxer(context).remuxAsync(big, cb);
+        check("while it is being made the copy is not used", !out.exists() && !remuxer.ready(big));
+        new FlatCopies(context).ask(big, cb);
         File[] sync = new File[1];
-        Thread export = new Thread(() -> sync[0] = new FragmentedMp4Remuxer(context).remuxSync(big));
+        Thread export = new Thread(() -> sync[0] = new FlatCopies(context).make(big));
         export.start();
         Thread.sleep(300);
         go.countDown();
         both.await(10, TimeUnit.SECONDS);
         export.join(10_000);
         check("three askers, one copy made, got " + runs.get(), runs.get() == 1);
-        check("all three got it", good.get() == 2 && out.equals(sync[0]) && remuxer.hasRemuxedVersion(big));
+        check("all three got it", good.get() == 2 && out.equals(sync[0]) && remuxer.ready(big));
 
         File other = new File(root, "other.mp4");
         Files.write(other.toPath(), recording(4, 1));
@@ -127,11 +131,26 @@ public class Fmp4OpenTest {
             try { Files.write(to.toPath(), new byte[500]); } catch (IOException e) { /* reported by the check */ }
             return 255;
         };
-        check("a failed copy leaves nothing behind", remuxer.remuxSync(other) == null
-                && !remuxer.getRemuxedFile(other).exists() && remuxed.listFiles().length == 1);
+        check("a failed copy leaves nothing behind", remuxer.make(other) == null
+                && !remuxer.place(other).exists() && remuxed.listFiles().length == 1);
+
+        check("the room a copy takes is found by its film", remuxer.bytes(Uri.fromFile(big)) == whole.length
+                && remuxer.bytes(Uri.fromFile(other)) == 0 && remuxer.bytes(null) == 0);
+        File old = new File(remuxed, "old-remuxed-1.mp4"), half = new File(remuxed, "x.part.mp4");
+        Files.write(old.toPath(), new byte[10]);
+        Files.write(half.toPath(), new byte[10]);
+        old.setLastModified(System.currentTimeMillis() - 31L * 86_400_000L);
+        check("a month old goes, a half being made and this week's stay", remuxer.tidy(30, 1L << 40) == 1 && !old.exists() && half.exists() && out.exists());
+        check("over the room given, the oldest go", remuxer.tidy(30, 100) == 1 && !out.exists() && half.exists());
 
         System.out.println(failed == 0 ? "ALL PASS" : failed + " FAILED");
         System.exit(failed == 0 ? 0 : 1);
+    }
+
+    static File flatFile(File root) throws IOException {
+        File f = new File(root, "flat.mp4");
+        Files.write(f.toPath(), flat(5000));
+        return f;
     }
 
     /** Runs the source the way the player's loading thread does. */

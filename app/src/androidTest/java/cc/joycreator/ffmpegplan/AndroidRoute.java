@@ -80,7 +80,7 @@ final class AndroidRoute {
         return new Mp4Muxer.Builder(new FileOutputStream(out)).build();
     }
 
-    /** A recording in fragments made an ordinary MP4 (playback/FragmentedMp4Remuxer), nothing encoded again. */
+    /** A recording in fragments made an ordinary MP4 (film/FlatCopies), nothing encoded again. */
     static void standardCopy(File in, File out) throws Exception {
         Mp4Muxer mux = mux(out);
         try (Lane v = new Lane(in, "video/", 0, mux, -1); Lane a = new Lane(in, "audio/", 0, mux, -1)) {

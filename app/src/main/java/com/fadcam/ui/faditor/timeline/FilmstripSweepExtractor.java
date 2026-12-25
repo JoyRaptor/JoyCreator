@@ -289,7 +289,7 @@ final class FilmstripSweepExtractor {
         // call that, on a 46-minute recording, does not return in any useful time (measured: >45s
         // for ONE seek, thread at 98%). No timeout can rescue us once that call starts, so the
         // decision has to be made BEFORE it. This read is a sequential 64KB sniff for a 'moof'
-        // box — the same definitive marker FragmentedMp4Remuxer.needsRemux uses.
+        // box — the same definitive marker FlatCopies.needed uses.
         if (isFragmentedMp4(ctx, uri)) {
             FLog.d(TAG, "Fragmented MP4 (no seek index) — linear sweep: "
                     + uri.getLastPathSegment());
@@ -478,7 +478,7 @@ final class FilmstripSweepExtractor {
 
     /**
      * True if {@code uri} is a fragmented MP4 — i.e. a {@code moof} box appears in its first 64KB.
-     * Mirrors {@code FragmentedMp4Remuxer.needsRemux}, but reads through the ContentResolver so it
+     * Mirrors {@code FlatCopies.needed}, but reads through the ContentResolver so it
      * works for {@code content://} sources too, and answers for a Uri rather than a File.
      *
      * <p>Deliberately fails CLOSED: any read error returns true, sending the caller to the linear

@@ -1,4 +1,4 @@
-package com.fadcam.playback;
+package cc.joycreator.film;
 
 import android.content.Context;
 import android.net.Uri;
@@ -18,11 +18,9 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InterruptedIOException;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -36,53 +34,57 @@ import java.util.concurrent.Future;
  * <p>Blocks while it scans: call it from a loading thread, never the main one. Players opening the same file at once
  * share one scan, and a player that gives up waiting does not stop it for the others.
  */
-final class FragmentedMp4IndexCache {
+final class PieceShelf {
 
     private static final String TAG = "Fmp4IndexCache";
-    private static final int MAGIC = 0x464D3433;   // "FM43": raise the last digit when the layout, or how it is measured, changes
+    private static final int MAGIC = 0x464D3434;   // "FM44": raise the last digit when the layout, or how it is measured, changes
     private static final int KEPT_IN_MEMORY = 8;
     private static final int KEPT_ON_DISK = 64;
 
-    private static FragmentedMp4IndexCache shared;
+    private static PieceShelf shared;
 
     private final File dir;
-    private final FragmentedMp4IndexBuilder builder = new FragmentedMp4IndexBuilder();
     private final ExecutorService scans = Executors.newFixedThreadPool(2, r -> {
         Thread t = new Thread(r, "fmp4-index");
         t.setDaemon(true);
         return t;
     });
-    private final Map<String, Future<FragmentedMp4IndexBuilder.FragmentIndex>> running = new HashMap<>();
-    private final Map<String, FragmentedMp4IndexBuilder.FragmentIndex> memory =
-            new LinkedHashMap<String, FragmentedMp4IndexBuilder.FragmentIndex>(16, 0.75f, true) {
-                @Override protected boolean removeEldestEntry(Map.Entry<String, FragmentedMp4IndexBuilder.FragmentIndex> e) {
+    private final Map<String, Future<FilmPieces>> running = new HashMap<>();
+    private final Map<String, FilmPieces> memory =
+            new LinkedHashMap<String, FilmPieces>(16, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(Map.Entry<String, FilmPieces> e) {
                     return size() > KEPT_IN_MEMORY;
                 }
             };
 
-    FragmentedMp4IndexCache(@NonNull File dir) {
+    PieceShelf(@NonNull File dir) {
         this.dir = dir;
     }
 
     @NonNull
-    static synchronized FragmentedMp4IndexCache get(@NonNull Context context) {
-        if (shared == null) shared = new FragmentedMp4IndexCache(new File(context.getCacheDir(), "fmp4-index"));
+    static synchronized PieceShelf get(@NonNull Context context) {
+        if (shared == null) shared = new PieceShelf(new File(context.getCacheDir(), "fmp4-index"));
         return shared;
     }
 
-    private interface Scan { @NonNull FragmentedMp4IndexBuilder.FragmentIndex run() throws IOException; }
+    private interface Scan { @NonNull FilmPieces run() throws IOException; }
 
     /** The index of {@code file}; null when it cannot be read. */
     @Nullable
-    FragmentedMp4IndexBuilder.FragmentIndex of(@NonNull File file) throws InterruptedIOException {
+    FilmPieces of(@NonNull File file) throws InterruptedIOException {
         if (!file.canRead()) return null;
-        String key = file.getPath() + '|' + file.length() + '|' + file.lastModified();
-        return of(key, () -> builder.buildIndex(file));
+        return of(version(file), () -> PieceScan.of(file));
+    }
+
+    /** Changes when the file does: what is known of a recording is known of one version of it. */
+    @NonNull
+    static String version(@NonNull File file) {
+        return file.getPath() + '|' + file.length() + '|' + file.lastModified();
     }
 
     /** The index of a content:// recording with no readable path; null when its provider has no seekable file. */
     @Nullable
-    FragmentedMp4IndexBuilder.FragmentIndex of(@NonNull Context context, @NonNull Uri uri) throws InterruptedIOException {
+    FilmPieces of(@NonNull Context context, @NonNull Uri uri) throws InterruptedIOException {
         String key;
         try (ParcelFileDescriptor fd = context.getContentResolver().openFileDescriptor(uri, "r")) {
             if (fd == null) return null;
@@ -96,17 +98,17 @@ final class FragmentedMp4IndexCache {
             try (ParcelFileDescriptor fd = context.getContentResolver().openFileDescriptor(uri, "r")) {
                 if (fd == null) throw new IOException("no descriptor");
                 try (FileInputStream in = new FileInputStream(fd.getFileDescriptor())) {
-                    return builder.buildIndex(in.getChannel());
+                    return PieceScan.of(in.getChannel());
                 }
             }
         });
     }
 
     @Nullable
-    private FragmentedMp4IndexBuilder.FragmentIndex of(String key, Scan scan) throws InterruptedIOException {
-        Future<FragmentedMp4IndexBuilder.FragmentIndex> job;
+    private FilmPieces of(String key, Scan scan) throws InterruptedIOException {
+        Future<FilmPieces> job;
         synchronized (this) {
-            FragmentedMp4IndexBuilder.FragmentIndex kept = memory.get(key);
+            FilmPieces kept = memory.get(key);
             if (kept != null) return kept;
             job = running.get(key);
             if (job == null) {
@@ -124,17 +126,17 @@ final class FragmentedMp4IndexCache {
         }
     }
 
-    private FragmentedMp4IndexBuilder.FragmentIndex loadOrScan(String key, Scan scan) throws IOException {
-        FragmentedMp4IndexBuilder.FragmentIndex index = null;
+    private FilmPieces loadOrScan(String key, Scan scan) throws IOException {
+        FilmPieces index = null;
         try {
             long start = System.nanoTime();
             index = readFromDisk(key);
             boolean kept = index != null;
             if (!kept) {
                 index = scan.run();
-                if (index.complete && index.isSeekable) writeToDisk(key, index);
+                if (index.complete && index.count > 0) writeToDisk(key, index);
             }
-            FLog.i(TAG, (kept ? "Index kept from before, " : "Index scanned, ") + index.fragments.size() + " fragments, "
+            FLog.i(TAG, (kept ? "Index kept from before, " : "Index scanned, ") + index.count + " fragments, "
                     + (index.durationUs / 1000000.0) + "s, in " + (System.nanoTime() - start) / 1000000 + "ms");
             return index;
         } finally {
@@ -152,36 +154,34 @@ final class FragmentedMp4IndexCache {
 
     /** Null when there is none, or it is damaged or another file's (both are scanned again). */
     @Nullable
-    private FragmentedMp4IndexBuilder.FragmentIndex readFromDisk(String key) {
+    private FilmPieces readFromDisk(String key) {
         File f = fileFor(key);
         if (!f.isFile()) return null;
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f)))) {
             if (in.readInt() != MAGIC || !key.equals(in.readUTF())) return null;
             long timescale = in.readLong();
-            long durationUs = in.readLong();
+            in.readLong();   // the whole length: the last piece tells it
             long oldDurationUs = in.readLong();
             int count = in.readInt();
             if (count <= 0 || count > f.length() / 32) return null;
-            List<FragmentedMp4IndexBuilder.FragmentEntry> list = new ArrayList<>(count);
+            long[] at = new long[count], bytes = new long[count], startUs = new long[count], lengthUs = new long[count];
             for (int i = 0; i < count; i++) {
-                FragmentedMp4IndexBuilder.FragmentEntry e =
-                        new FragmentedMp4IndexBuilder.FragmentEntry(in.readLong(), in.readLong(), in.readLong());
-                e.durationUs = in.readLong();
-                list.add(e);
+                at[i] = in.readLong();
+                bytes[i] = in.readLong();
+                startUs[i] = in.readLong();
+                lengthUs[i] = in.readLong();
             }
             if (in.readInt() != MAGIC) return null;
             //noinspection ResultOfMethodCallIgnored: only keeps it from being the oldest
             f.setLastModified(System.currentTimeMillis());
-            FragmentedMp4IndexBuilder.FragmentIndex index = new FragmentedMp4IndexBuilder.FragmentIndex(list, durationUs, timescale);
-            index.oldDurationUs = oldDurationUs;
-            return index;
+            return new FilmPieces(count, at, bytes, startUs, lengthUs, oldDurationUs, timescale, true);
         } catch (IOException e) {
             FLog.w(TAG, "Kept index unreadable, scanning again: " + e.getMessage());
             return null;
         }
     }
 
-    private void writeToDisk(String key, FragmentedMp4IndexBuilder.FragmentIndex index) {
+    private void writeToDisk(String key, FilmPieces index) {
         File to = fileFor(key);
         File part = new File(dir, to.getName() + "." + Long.toHexString(System.nanoTime()) + ".tmp");
         //noinspection ResultOfMethodCallIgnored
@@ -189,15 +189,15 @@ final class FragmentedMp4IndexCache {
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(part)))) {
             out.writeInt(MAGIC);
             out.writeUTF(key);
-            out.writeLong(index.timescale);
+            out.writeLong(index.ticks);
             out.writeLong(index.durationUs);
             out.writeLong(index.oldDurationUs);
-            out.writeInt(index.fragments.size());
-            for (FragmentedMp4IndexBuilder.FragmentEntry e : index.fragments) {
-                out.writeLong(e.position);
-                out.writeLong(e.size);
-                out.writeLong(e.timeUs);
-                out.writeLong(e.durationUs);
+            out.writeInt(index.count);
+            for (int i = 0; i < index.count; i++) {
+                out.writeLong(index.at[i]);
+                out.writeLong(index.bytes[i]);
+                out.writeLong(index.startUs[i]);
+                out.writeLong(index.lengthUs[i]);
             }
             out.writeInt(MAGIC);
         } catch (IOException e) {

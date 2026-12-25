@@ -16,8 +16,6 @@
     <string name="studio_sheet_canvas_4_5">\"4:5  Sosial\"</string>
     <string name="studio_sheet_canvas_21_9">\"21:9  Sinematik\"</string>
     <string name="studio_sheet_canvas_custom">Kustom…</string>
-    <string name="studio_sheet_crop_original">Asli</string>
-    <string name="studio_sheet_crop_free">Pangkas bebas</string>
     <string name="studio_sheet_settings_waveform_title">Visualizer gelombang</string>
     <string name="studio_sheet_settings_waveform_desc">Atur tampilan gelombang audio dan kapan klip dianalisis.</string>
     <string name="studio_sheet_settings_selfcontained_title">Jadikan proyek mandiri</string>

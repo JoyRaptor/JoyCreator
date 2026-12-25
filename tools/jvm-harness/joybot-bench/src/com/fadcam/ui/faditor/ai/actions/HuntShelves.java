@@ -55,7 +55,7 @@ public final class HuntShelves {
             String got = com.fadcam.ui.faditor.ai.joybot.Shape.canvasKey(p[0]);
             check("the shape " + p[0] + " is kept as " + p[1], java.util.Objects.equals(got, p[1]), got);
         }
-        int[] px = com.fadcam.ui.faditor.CanvasPickerBottomSheet.resolveCanvasDimensions("9:16", 1920, 1080);
+        int[] px = com.fadcam.ui.faditor.model.CanvasShape.pixels("9:16", 1920, 1080);
         check("a project he saved as 9:16 before today exports tall", px[0] == 1080 && px[1] == 1920, px[0] + "x" + px[1]);
         check("remove asks the way delete does", JoyBrushActions.plainDeletes(Arrays.asList(" Remove Sketch", "add Remove me")).toString()
                 .equals("[delete Sketch, add Remove me]"), "");

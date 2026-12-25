@@ -1038,7 +1038,6 @@
     <string name="faditor_delete_last_segments">Ainsat segmenti ei saa kustutada</string>
     <string name="faditor_segment_deleted">Segment kustutatud</string>
     <string name="faditor_segment_duplicated">Segment duplitseeritud</string>
-    <string name="faditor_crop_title">Lõika külgede suhe</string>
     <string name="faditor_crop_free">Vaba</string>
     <string name="faditor_crop_applied">Lõikamine rakendatud</string>
     <string name="faditor_crop_cancelled">Lõikamine tühistatud</string>

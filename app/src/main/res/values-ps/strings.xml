@@ -736,7 +736,6 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="faditor_crop_cancelled">Crop Ka cancelled</string>
     <string name="faditor_crop_free">Free</string>
     <string name="faditor_crop_reset">Crop Ka reset</string>
-    <string name="faditor_crop_title">Crop Ka Aspect Ratio</string>
     <string name="faditor_delete_confirm">Delete Ka</string>
     <string name="faditor_delete_last_segment">Cannot delete the only segment</string>
     <string name="faditor_delete_projects_message">Delete Ka Ka %1$d project(s)? This cannot be undone.</string>

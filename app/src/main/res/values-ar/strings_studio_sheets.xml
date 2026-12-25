@@ -16,8 +16,6 @@
     <string name="studio_sheet_canvas_4_5">\"4:5  اجتماعي\"</string>
     <string name="studio_sheet_canvas_21_9">\"21:9  سينمائي\"</string>
     <string name="studio_sheet_canvas_custom">مخصص…</string>
-    <string name="studio_sheet_crop_original">الأصلي</string>
-    <string name="studio_sheet_crop_free">اقتصاص حر</string>
     <string name="studio_sheet_settings_waveform_title">مرئي الموجة الصوتية</string>
     <string name="studio_sheet_settings_waveform_desc">خصّص شكل الموجة الصوتية ووقت تحليل المقاطع.</string>
     <string name="studio_sheet_settings_selfcontained_title">جعل المشروع مكتفيًا بذاته</string>

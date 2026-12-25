@@ -16,8 +16,6 @@
     <string name="studio_sheet_canvas_4_5">\"4:5  ټولنیز\"</string>
     <string name="studio_sheet_canvas_21_9">\"21:9  سینمايي\"</string>
     <string name="studio_sheet_canvas_custom">دلخواه…</string>
-    <string name="studio_sheet_crop_original">اصلي</string>
-    <string name="studio_sheet_crop_free">ازاد پرې کول</string>
     <string name="studio_sheet_settings_waveform_title">د غږ څپې ویژوالایزر</string>
     <string name="studio_sheet_settings_waveform_desc">د غږ څپې ښکارېدنه او د کلیپونو د تحلیل وخت خپل کړئ.</string>
     <string name="studio_sheet_settings_selfcontained_title">پروژه خپلواکه کړئ</string>

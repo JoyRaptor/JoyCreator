@@ -463,6 +463,7 @@ public final class TrashStore {
         }
         return n;
     }
+
     private static void drop(JoyFs fs, String rel) {
         try {
             fs.delete(rel);

@@ -171,7 +171,7 @@ and voiceovers beside its `.joyproject`). Real work lost on uninstall is only th
 | Root (under the app's own storage) | Holds | Work or cache | Wing | Fix / state |
 |---|---|---|---|---|
 | `files/faditor/projects/<id>/` | Studio project files | work | Studio | already mirrored by `StudioMirror` (4 s after each save) |
-| `files/faditor_audio/`, `files/images/` | voiceovers, extracted audio, solid colours, imported pictures | work | Studio | already copied beside the project by `StudioMirror`; an unattached voiceover (recorded, never put on a project) is only here: owed, small |
+| `files/faditor_audio/`, `files/images/` | voiceovers, extracted audio, solid colours, imported pictures | work | Studio | already copied beside the project by `StudioMirror`; no unattached voiceover is left (12-25, read from the code): a take goes on its project the moment it stops, and one cut off by a kill comes back when that project opens (`VoiceTake.leftBehind`, `run-voicetake.sh` 22/0) |
 | `files/avatar_library/`, `files/fonts/` | the person's characters, imported fonts | work | Studio / Avatar | already in `Supplies/` (F6) |
 | `files/textlab/` (looks), `Supplies/Looks` | TextLab looks | work | TextLab | already in the folder (`TlLookFiles`); `draft.json` here is only the unsaved room, transient |
 | VisLab looks/parts (`LookFiles`), Joybot recipes (`RecipeStore`) | VisLab looks, recipes | work | VisLab / Joybot | already in the folder, with an app-own fallback and `bringHome` for VisLab |
@@ -351,3 +351,27 @@ Walks: `libsmall_tiny` 31/31, `libsmall_tinyside` 31/31, `libsmall_side` 31/31 (
 - [x] Rename: the name box sat behind the keyboard in the pictures of three old-app runs (51691576189, 51691579675, 51694852438). `KitSheet` now opens the sheet only once it is laid out at its new height. **No test shows the fault on demand:** `libkill_field` passes on the old app too (51703623969, 51707216716), and on the new one 2/2 (51707744192). If the owner sees a hidden name box, it is this.
 - The first run was rebuilt by another session the same day (`cc/joycreator/intro`); it keeps clear of the phone's own buttons by itself.
 - Not seen on a real phone.
+
+## 12-25 Files shared in and out by apps that behave badly (front door + files)
+The steps for one shared file moved from `ShareInActivity` to `ShareInCopy` (studiokit, plain Java). Six new cases in `tools/joyfolder-tests` failed on the old steps and pass now (56/0).
+
+| The other app sends | What the person sees | What is kept |
+|---|---|---|
+| Several at once, some bad | "5 of 9 saved in ..."; each bad file by name with its own reason (before: all of them got the first one's reason) | every good one |
+| No name | "From <app> <date>.mp4" (before: a number out of the link, "msf 1000") | the file |
+| No type, the wrong type, or just "a file" | known by its first bytes: named .mp4, .jpg, .png and so on. Before, a film with no ending sent as "a file" was turned away, and one called a picture could not be opened | the file |
+| Nothing Joy Creator knows, no type | saved, and it says it can't tell what it is; not offered to a project | the file |
+| 0 bytes | "it is empty: the app it came from sent a file with nothing in it" (before: "Saved") | nothing |
+| Fewer bytes than it said | "only part of it came through. Share it again" | nothing half |
+| The same file twice, with no size given | the second one says it is already in the folder (before: two copies). Compared byte for byte | one |
+| 3 GB, size given | Copy, Move or Leave; "there isn't room" before anything is copied. One that is in the folder already is no longer refused for want of room | whole or nothing |
+| Very large, no size given | "Big film.mp4: 48 MB so far" (before: a bare "Saving...") | whole or nothing |
+| Permission taken back before or during the copy | "the app it came from didn't let Joy Creator read it" or "stopped part way", never the system's words | the files before and after it |
+
+Limit: an app that gives no size and simply stops sending, with no error, can't be told from one that finished; what came is kept.
+
+Shared out: an empty file is not offered to other apps and it says why; a file with no ending goes out under the type its provider knows; Joybot's share now
+runs the Library's own steps (it could not hand over an old recording kept by its path, and offered files that had gone); the watch screen's Share named a
+provider that does not exist, so it did nothing. The Library's selection bar has no Share for several files at once: that is a new button, so the owner's to choose.
+
+Emulator walk: `share_awkward` (debug-only `AwkwardFilesProvider` is the badly behaved app).

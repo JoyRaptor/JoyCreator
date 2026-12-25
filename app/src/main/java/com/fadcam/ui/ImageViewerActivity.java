@@ -1,22 +1,15 @@
 package com.fadcam.ui;
 
-
-import com.fadcam.ui.dialogkit.JoyToast;
-import android.net.Uri;
-import android.os.Build;
-import android.os.Bundle;
-import android.text.TextUtils;
-import android.view.View;
-import android.view.Window;
-import android.view.animation.AccelerateInterpolator;
-import android.view.animation.DecelerateInterpolator;
-import android.widget.TextView;
-import android.widget.ImageView;
-import android.widget.Toast;
+import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.TextView;
 
-import androidx.annotation.Nullable;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -25,21 +18,34 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
 import com.fadcam.Constants;
+import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.forensics.ui.ForensicsEvidenceInfoBottomSheet;
+import com.fadcam.forensics.ui.view.MomentStrip;
+import com.fadcam.ui.faditor.SheetKit;
+import com.fadcam.ui.library.LibraryItem;
+import com.fadcam.ui.library.LibraryVideoActions;
+import com.fadcam.ui.theme.ThemeChoices;
 
 import java.text.DateFormat;
 import java.util.Date;
-import java.util.Locale;
 
-public class ImageViewerActivity extends AppCompatActivity {
+import cc.joycreator.look.PictureCaption;
+import cc.joycreator.look.PictureView;
 
-    private static final int OVERLAY_ANIM_DURATION = 200;
+/**
+ * A picture on its own: the Library's photos and drawings, a scan, a picture Detect found, one another app hands over.
+ * It looks and moves like our video player ({@link com.fadcam.ui.player.PlayerActivity}). Its class name and extras are
+ * what every room, and the emulator scripts, call it by.
+ */
+public class ImageViewerActivity extends AppCompatActivity implements PictureView.Room {
 
     public static final String EXTRA_SOURCE_VIDEO_URI = "com.fadcam.extra.SOURCE_VIDEO_URI";
     public static final String EXTRA_OPEN_AT_MS = "com.fadcam.extra.OPEN_AT_MS";
@@ -51,307 +57,177 @@ public class ImageViewerActivity extends AppCompatActivity {
     public static final String EXTRA_MOMENT = "com.fadcam.extra.MOMENT";
     public static final String EXTRA_SOURCE_LABEL = "com.fadcam.extra.SOURCE_LABEL";
 
-    @Nullable private String itemCategory;
-    @Nullable private String itemDisplayName;
+    private static final String SHOWN = "shown";
+    /** Sharp when you come close, and still small enough for any phone to draw. */
+    private static final int MOST_DOTS = 3072;
 
-    @Nullable
-    private View topDock;
-    @Nullable
-    private View bottomDock;
-    private boolean overlayVisible = true;
-
-    /** The picture on screen. */
+    /** The picture on screen, and what Detect knows of it (another one of its moment brings its own). */
     private Uri shown;
-    @Nullable
-    private Uri sourceVideoUri;
-    private long openAtMs = 0L;
-    @Nullable
-    private String eventType;
-    @Nullable
-    private String className;
-    private float confidence = 0f;
-    private long capturedAt = 0L;
-    @Nullable
-    private String sourceLabel;
+    private float sure;
+    private long takenAt, atInFilm;
+
+    private String kind, event, name, category;
+    @Nullable private Uri film;
+    private View controls;
+    private boolean bare;
 
     @Override
-    protected void onCreate(@Nullable Bundle savedInstanceState) {
-        SharedPreferencesManager spm = SharedPreferencesManager.getInstance(this);
-        String savedTheme = spm.sharedPreferences.getString(
-                Constants.PREF_APP_THEME,
-                Constants.DEFAULT_APP_THEME
-        );
-        if ("Crimson Bloom".equals(savedTheme)) {
-            setTheme(R.style.Theme_FadCam_Red);
-        } else if ("Faded Night".equals(savedTheme)) {
-            setTheme(R.style.Theme_FadCam_Amoled);
-        } else if ("Joy Creator".equals(savedTheme)) {
-            setTheme(R.style.Theme_FadCam_JoyCreator);
-        } else {
-            setTheme(R.style.Base_Theme_FadCam);
-        }
-        super.onCreate(savedInstanceState);
-        enableEdgeToEdge();
-        setContentView(R.layout.activity_image_viewer);
-
-        ImageView back = findViewById(R.id.imageViewerBack);
-        ImageView more = findViewById(R.id.imageViewerMore);
-        ZoomableImageView imageView = findViewById(R.id.imageViewerImage);
-        TextView metaView = findViewById(R.id.imageViewerMeta);
-        topDock = findViewById(R.id.imageViewerTopDock);
-        bottomDock = findViewById(R.id.imageViewerBottomDock);
-        applySystemInsets();
-        if (back != null) {
-            androidx.appcompat.widget.TooltipCompat.setTooltipText(back, back.getContext().getString(R.string.back));
-            back.setOnClickListener(v -> finish());
-        }
-        if (imageView != null) {
-            imageView.setOnSingleTapListener(this::toggleOverlay);
-        }
-
-        Uri uri = getIntent() != null ? getIntent().getData() : null;
-        if (uri == null) {
-            JoyToast.error(this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+    protected void onCreate(@Nullable Bundle was) {
+        // the sheets it opens wear the app's theme
+        String theme = SharedPreferencesManager.getInstance(this).sharedPreferences.getString(Constants.PREF_APP_THEME, null);
+        setTheme(ThemeChoices.DARK.equals(ThemeChoices.migrate(theme)) ? R.style.Theme_FadCam_Amoled : R.style.Theme_FadCam_JoyCreator);
+        super.onCreate(was);
+        Intent asked = getIntent();
+        if (asked.getData() == null) {
+            FLog.w("Pictures", "opened without a picture");
+            com.fadcam.ui.dialogkit.JoyToast.error(this, R.string.look_cannot_open, android.widget.Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
-        sourceVideoUri = parseUri(getIntent().getStringExtra(EXTRA_SOURCE_VIDEO_URI));
-        openAtMs = Math.max(0L, getIntent().getLongExtra(EXTRA_OPEN_AT_MS, 0L));
-        eventType = getIntent().getStringExtra(EXTRA_EVENT_TYPE);
-        className = getIntent().getStringExtra(EXTRA_CLASS_NAME);
-        confidence = getIntent().getFloatExtra(EXTRA_CONFIDENCE, 0f);
-        capturedAt = getIntent().getLongExtra(EXTRA_CAPTURED_AT, 0L);
-        sourceLabel = getIntent().getStringExtra(EXTRA_SOURCE_LABEL);
-        itemCategory = getIntent().getStringExtra("item_category");
-        itemDisplayName = getIntent().getStringExtra("item_display_name");
-        if (!TextUtils.isEmpty(itemDisplayName)) ((android.widget.TextView) findViewById(R.id.imageViewerTitle)).setText(itemDisplayName);
+        read(asked, was != null ? was : Bundle.EMPTY);
+        setContentView(R.layout.activity_picture);
+        controls = findViewById(R.id.look_controls);
+        ((PictureView) findViewById(R.id.look_picture)).setRoom(this);
+        if (name != null && !name.isEmpty()) ((TextView) findViewById(R.id.look_name)).setText(name);
+        edges();
 
-        shown = uri;
-        TextView film = findViewById(R.id.imageViewerFilm);
-        if (film != null && sourceVideoUri != null && !TextUtils.isEmpty(getIntent().getStringExtra(EXTRA_MOMENT))) {
-            film.setVisibility(View.VISIBLE);
-            androidx.appcompat.widget.TooltipCompat.setTooltipText(film, getString(R.string.detect_play_from_here));
-            film.setOnClickListener(v -> startActivity(new android.content.Intent(this, VideoPlayerActivity.class)
-                    .setData(sourceVideoUri)
-                    .putExtra(EXTRA_OPEN_AT_MS, openAtMs)
-                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)));
+        button(R.id.look_close, R.string.universal_close, this::finish);
+        button(R.id.look_share, R.string.library_action_share, () -> LibraryVideoActions.share(this, card()));
+        button(R.id.look_details, R.string.library_action_details, this::details);
+        String moment = asked.getStringExtra(EXTRA_MOMENT);
+        if (film != null && moment != null && !moment.isEmpty()) {
+            button(R.id.look_film, R.string.detect_play_from_here, this::playFilm);
+            findViewById(R.id.look_film).setVisibility(View.VISIBLE);
         }
-        com.fadcam.forensics.ui.view.MomentStrip strip = findViewById(R.id.imageViewerMoment);
-        if (strip != null) {
-            strip.show(getIntent().getStringExtra(EXTRA_MOMENT), uri, picture -> {
-                shown = Uri.parse(picture.imageUri);
-                openAtMs = Math.max(0L, picture.timelineMs);
-                confidence = picture.confidence;
-                capturedAt = picture.capturedEpochMs;
-                if (metaView != null) metaView.setText(buildInlineMeta());
-                show(imageView);
-            });
-        }
-
-        if (metaView != null) {
-            String meta = buildInlineMeta();
-            metaView.setText(meta);
-            metaView.setVisibility(TextUtils.isEmpty(meta) ? android.view.View.GONE : android.view.View.VISIBLE);
-            android.view.View dock = findViewById(R.id.imageViewerBottomDock);
-            if (dock != null) dock.setVisibility(TextUtils.isEmpty(meta) ? android.view.View.GONE : android.view.View.VISIBLE);
-        }
-        if (more != null) {
-            androidx.appcompat.widget.TooltipCompat.setTooltipText(more, more.getContext().getString(R.string.video_menu_info));
-            more.setOnClickListener(v -> showInfoSheet(shown));
-        }
-
-        show(imageView);
-    }
-
-    private void show(@Nullable ZoomableImageView imageView) {
-        if (imageView == null) return;
-        Glide.with(this)
-                .load(shown)
-                .error(R.drawable.ic_video_placeholder)
-                .listener(new RequestListener<android.graphics.drawable.Drawable>() {
-                    @Override
-                    public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<android.graphics.drawable.Drawable> target, boolean isFirstResource) {
-                        JoyToast.error(ImageViewerActivity.this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
-                        return false;
-                    }
-
-                    @Override
-                    public boolean onResourceReady(android.graphics.drawable.Drawable resource, Object model, Target<android.graphics.drawable.Drawable> target, com.bumptech.glide.load.DataSource dataSource, boolean isFirstResource) {
-                        return false;
-                    }
-                })
-                .into(imageView);
-    }
-
-    /**
-     * Toggles the visibility of the top and bottom overlay docks with a fade animation.
-     * Called on single-tap of the image.
-     */
-    private void toggleOverlay() {
-        overlayVisible = !overlayVisible;
-        if (overlayVisible) {
-            showDock(topDock);
-            showDock(bottomDock);
-        } else {
-            hideDock(topDock);
-            hideDock(bottomDock);
-        }
-    }
-
-    private void showDock(@Nullable View dock) {
-        if (dock == null) return;
-        dock.setVisibility(View.VISIBLE);
-        dock.setAlpha(0f);
-        dock.animate()
-                .alpha(1f)
-                .setDuration(OVERLAY_ANIM_DURATION)
-                .setInterpolator(new DecelerateInterpolator())
-                .setListener(null)
-                .start();
-    }
-
-    private void hideDock(@Nullable View dock) {
-        if (dock == null) return;
-        dock.animate()
-                .alpha(0f)
-                .setDuration(OVERLAY_ANIM_DURATION)
-                .setInterpolator(new AccelerateInterpolator())
-                .withEndAction(() -> dock.setVisibility(View.GONE))
-                .start();
-    }
-
-    private void enableEdgeToEdge() {
-        Window window = getWindow();
-        if (window == null) return;
-        WindowCompat.setDecorFitsSystemWindows(window, false);
-        window.setStatusBarColor(Color.TRANSPARENT);
-        window.setNavigationBarColor(Color.TRANSPARENT);
-        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
-        if (controller != null) {
-            controller.setAppearanceLightStatusBars(false);
-            controller.setAppearanceLightNavigationBars(false);
-        }
-    }
-
-    private void applySystemInsets() {
-        final View root = findViewById(android.R.id.content);
-        if (root == null) {
-            return;
-        }
-        final View top = topDock;
-        final View bottom = bottomDock;
-        final int topBaseTopMargin = getTopMargin(top);
-        final int topBaseStartMargin = getStartMargin(top);
-        final int topBaseEndMargin = getEndMargin(top);
-        final int bottomBaseBottomMargin = getBottomMargin(bottom);
-        final int bottomBaseStartMargin = getStartMargin(bottom);
-        final int bottomBaseEndMargin = getEndMargin(bottom);
-
-        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            if (top != null && top.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
-                android.widget.FrameLayout.LayoutParams lp =
-                        (android.widget.FrameLayout.LayoutParams) top.getLayoutParams();
-                lp.topMargin = topBaseTopMargin + systemBars.top;
-                lp.leftMargin = topBaseStartMargin + systemBars.left;
-                lp.rightMargin = topBaseEndMargin + systemBars.right;
-                top.setLayoutParams(lp);
-            }
-            if (bottom != null && bottom.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
-                android.widget.FrameLayout.LayoutParams lp =
-                        (android.widget.FrameLayout.LayoutParams) bottom.getLayoutParams();
-                lp.bottomMargin = bottomBaseBottomMargin + systemBars.bottom;
-                lp.leftMargin = bottomBaseStartMargin + systemBars.left;
-                lp.rightMargin = bottomBaseEndMargin + systemBars.right;
-                bottom.setLayoutParams(lp);
-            }
-            return insets;
+        MomentStrip others = findViewById(R.id.look_moment);
+        others.show(moment, shown, p -> {
+            shown = Uri.parse(p.imageUri);
+            atInFilm = Math.max(0L, p.timelineMs);
+            sure = p.confidence;
+            takenAt = p.capturedEpochMs;
+            picture();
         });
-        ViewCompat.requestApplyInsets(root);
+        // the row comes in its own time, and the shade under it with it
+        controls.getViewTreeObserver().addOnGlobalLayoutListener(this::shade);
+        picture();
     }
 
-    private int getTopMargin(@Nullable View view) {
-        if (view == null) return 0;
-        if (view.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
-            return ((android.view.ViewGroup.MarginLayoutParams) view.getLayoutParams()).topMargin;
-        }
-        return 0;
+    private void read(Intent asked, Bundle was) {
+        kind = asked.getStringExtra(EXTRA_CLASS_NAME);
+        event = asked.getStringExtra(EXTRA_EVENT_TYPE);
+        name = asked.getStringExtra("item_display_name");
+        category = asked.getStringExtra("item_category");
+        String from = asked.getStringExtra(EXTRA_SOURCE_VIDEO_URI);
+        film = from == null || from.isEmpty() ? null : Uri.parse(from);
+        // the phone was turned: the one of the moment you had picked
+        Uri picked = was.getParcelable(SHOWN);
+        shown = picked != null ? picked : asked.getData();
+        sure = was.getFloat(EXTRA_CONFIDENCE, asked.getFloatExtra(EXTRA_CONFIDENCE, 0f));
+        takenAt = was.getLong(EXTRA_CAPTURED_AT, asked.getLongExtra(EXTRA_CAPTURED_AT, 0L));
+        atInFilm = was.getLong(EXTRA_OPEN_AT_MS, Math.max(0L, asked.getLongExtra(EXTRA_OPEN_AT_MS, 0L)));
     }
 
-    private int getBottomMargin(@Nullable View view) {
-        if (view == null) return 0;
-        if (view.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
-            return ((android.view.ViewGroup.MarginLayoutParams) view.getLayoutParams()).bottomMargin;
-        }
-        return 0;
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putParcelable(SHOWN, shown);
+        out.putFloat(EXTRA_CONFIDENCE, sure);
+        out.putLong(EXTRA_CAPTURED_AT, takenAt);
+        out.putLong(EXTRA_OPEN_AT_MS, atInFilm);
     }
 
-    private int getStartMargin(@Nullable View view) {
-        if (view == null) return 0;
-        if (view.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
-            return ((android.view.ViewGroup.MarginLayoutParams) view.getLayoutParams()).leftMargin;
-        }
-        return 0;
+    private void picture() {
+        ((TextView) findViewById(R.id.imageViewerMeta)).setText(caption());
+        trouble(false);
+        Glide.with(this).load(shown).override(MOST_DOTS).downsample(DownsampleStrategy.CENTER_INSIDE)
+                .listener(new RequestListener<Drawable>() {
+                    @Override public boolean onLoadFailed(@Nullable GlideException e, Object model, @NonNull Target<Drawable> target, boolean first) {
+                        FLog.w("Pictures", "not opened: " + model, e);
+                        trouble(true);
+                        return false;
+                    }
+
+                    @Override public boolean onResourceReady(@NonNull Drawable d, @NonNull Object model, Target<Drawable> target,
+                                                             @NonNull DataSource source, boolean first) {
+                        return false;
+                    }
+                }).into((PictureView) findViewById(R.id.look_picture));
     }
 
-    private int getEndMargin(@Nullable View view) {
-        if (view == null) return 0;
-        if (view.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
-            return ((android.view.ViewGroup.MarginLayoutParams) view.getLayoutParams()).rightMargin;
-        }
-        return 0;
+    private void trouble(boolean yes) {
+        findViewById(R.id.look_trouble).setVisibility(yes ? View.VISIBLE : View.GONE);
     }
 
-    @Nullable
-    private Uri parseUri(@Nullable String value) {
-        if (TextUtils.isEmpty(value)) {
-            return null;
-        }
-        try {
-            return Uri.parse(value);
-        } catch (Throwable t) {
-            return null;
-        }
+    private String caption() {
+        String when = takenAt <= 0L ? null
+                : DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(takenAt));
+        return PictureCaption.line(kind, event, sure, when, getString(R.string.look_found), getString(R.string.look_sure),
+                getString(R.string.forensics_unknown_time));
     }
 
-    @NonNull
-    private String buildInlineMeta() {
-        String when = capturedAt > 0L
-                ? DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault())
-                .format(new Date(capturedAt))
-                : null;
-        boolean detected = !TextUtils.isEmpty(className) || !TextUtils.isEmpty(eventType) || confidence > 0f;
-        if (!detected) return when != null ? when : "";
-        String classLabel = !TextUtils.isEmpty(className) ? className : eventType;
-        if (TextUtils.isEmpty(classLabel)) classLabel = "Found";
-        if (when == null) when = getString(R.string.forensics_unknown_time);
-        return String.format(
-                Locale.US,
-                "%s • %d%% sure • %s",
-                classLabel.toUpperCase(Locale.US),
-                Math.round(confidence * 100f),
-                when
-        );
+    // ---- the controls
+
+    private void button(int id, int words, Runnable does) {
+        View v = findViewById(id);
+        SheetKit.label(v, getString(words));
+        SheetKit.press(v);
+        v.setOnClickListener(x -> does.run());
     }
 
-    private void showInfoSheet(@NonNull Uri snapshotUri) {
-        if ("MINIAPPS".equals(itemCategory)) {
-            String name = itemDisplayName != null ? itemDisplayName
-                    : snapshotUri.getLastPathSegment();
-            ScanInfoBottomSheet.newInstance(snapshotUri.toString(), name)
+    /** Clear of the phone's own bars; the shades and the picture go under them. */
+    private void edges() {
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        bars.setAppearanceLightStatusBars(false);
+        bars.setAppearanceLightNavigationBars(false);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.look_edges), (v, w) -> {
+            Insets in = w.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(in.left, in.top, in.right, in.bottom);
+            return w;
+        });
+    }
+
+    /** The shade below is there for words or the row of pictures only. */
+    private void shade() {
+        boolean any = ((TextView) findViewById(R.id.imageViewerMeta)).length() > 0
+                || findViewById(R.id.look_moment).getVisibility() == View.VISIBLE;
+        View below = findViewById(R.id.look_shade);
+        int now = any ? View.VISIBLE : View.GONE;
+        if (below.getVisibility() != now) below.setVisibility(now);
+    }
+
+    @Override public void tapped() {
+        bare = !bare;
+        controls.animate().cancel();
+        if (!bare) controls.setVisibility(View.VISIBLE);
+        controls.animate().alpha(bare ? 0f : 1f).setDuration(bare ? 220 : 160).withEndAction(() -> {
+            if (bare) controls.setVisibility(View.INVISIBLE);
+        }).start();
+    }
+
+    @Override public void putAway() { finish(); }
+
+    // ---- what the buttons do
+
+    private LibraryItem card() { return LibraryVideoActions.item(shown, name, category, "image/*"); }
+
+    private void details() {
+        if ("MINIAPPS".equals(category)) {
+            ScanInfoBottomSheet.newInstance(shown.toString(), name != null ? name : shown.getLastPathSegment())
                     .show(getSupportFragmentManager(), "scan_info");
-            return;
+        } else if (film != null || PictureCaption.found(kind, event, sure)) {
+            ForensicsEvidenceInfoBottomSheet.newInstance(kind, event, sure, takenAt, atInFilm,
+                            getIntent().getStringExtra(EXTRA_SOURCE_LABEL), film == null ? null : film.toString(), shown.toString())
+                    .show(getSupportFragmentManager(), "ForensicsEvidenceInfoBottomSheet");
+        } else {
+            LibraryVideoActions.showDetails(this, card());
         }
-        ForensicsEvidenceInfoBottomSheet.newInstance(
-                className,
-                eventType,
-                confidence,
-                capturedAt,
-                openAtMs,
-                sourceLabel,
-                sourceVideoUri != null ? sourceVideoUri.toString() : null,
-                snapshotUri.toString()
-        ).show(getSupportFragmentManager(), "ForensicsEvidenceInfoBottomSheet");
     }
 
+    private void playFilm() {
+        startActivity(new Intent(this, VideoPlayerActivity.class).setData(film).putExtra(EXTRA_OPEN_AT_MS, atInFilm)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+    }
 }

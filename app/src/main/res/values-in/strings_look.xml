@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The picture viewer (FREE-1). -->
+<resources>
+    <string name="look_cannot_open">Gambar ini tidak bisa dibuka.</string>
+    <!-- %1$d: per cent, for a picture Detect found -->
+    <string name="look_sure">%1$d%% yakin</string>
+    <!-- Detect found something but does not say what -->
+    <string name="look_found">Ditemukan</string>
+</resources>

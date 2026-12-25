@@ -41,6 +41,9 @@ import okio.BufferedSource;
  * cookies, sign-in, or page they came from). An address may hold a secret, so it is never logged or put in a message:
  * {@code toString} gives the site's name at most, and nothing is thrown.
  *
+ * <p>Two ways home that cannot be told from the phone, so they are not refused: the home's own public IPv4 address (its router,
+ * seen from inside), and an IPv4 address wrapped by a network's own NAT64 prefix instead of the standard 64:ff9b::.
+ *
  * <p>Making one, or an {@link Ask}, opens nothing; only {@link #get} does, once, with no second try. It waits, so never
  * call it on the main thread. What comes back is only data: whoever asked still has to read it with care.
  *

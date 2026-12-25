@@ -445,12 +445,26 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         stroke(b, 0)
         fun copy() = onUi { canvas.editBoards { d -> RegionDocumentOps.addFrame(d, which, NewFrame.DUPLICATE, { "hf-${++id}" }) } }
         val before = picture(); val frames = board().frames.size
+        // Frames lie over each other, so the page's picture cannot tell a copied one: the copy is read from its own cel.
+        val had = contents().tiles.keys.map { it.second }.toSet()
+        fun copied(): Pair<Map<String, ByteArray>, Map<String, ByteArray>> {
+            val c = contents(); val cels = c.tiles.keys.map { it.second }.toSet() - had
+            return c.tiles.filter { (k, t) -> k.second in cels && t.any { it != 0.toByte() } }.entries.associate { (k, t) -> "${k.first}/${k.third}" to t } to
+                c.mediaTiles.filter { (k, t) -> k.celId in cels && t.any { it != 0.toByte() } }.entries.associate { (k, t) -> "${k.layerId}/${k.key}.${k.store}" to t }
+        }
+        val from = depth(); copy(); fence()
+        val whole = copied(); back(from)
+        if (whole.first.isEmpty()) problems += "frame: a copy with memory to spare holds nothing, so nothing was compared"
+        notes.put("frameTiles", whole.first.size).put("framePaintTiles", whole.second.size)
         for (n in listOf(0, 2)) {
             val d = depth(); refused.clear()
             onUi { canvas.benchFailLayerTile(n) }; copy(); fence(); onUi { canvas.benchFailLayerTile(-1) }; fence()
             if (board().frames.size != frames + 1) problems += "frame: one refused tile ($n) and no frame was made (said: ${refused.toList()})"
             else {
-                if (picture().size <= before.size) problems += "frame: the copy after a refused tile ($n) is empty"
+                val now = copied()
+                same("frame: the copy after a refused tile ($n)", whole.first, now.first)
+                val lost = differ(whole.second, now.second)
+                if (lost.isNotEmpty()) problems += "frame: the copy's paint after a refused tile ($n): ${lost.size} of ${whole.second.size} differ"
                 presses("frame", 1, back(d))
             }
             same("frame: undone after tile $n", before, picture())

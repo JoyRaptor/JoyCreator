@@ -1,5 +1,6 @@
 package cc.joycreator.torch;
 
+import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -11,9 +12,11 @@ import android.hardware.camera2.CameraManager;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.preference.PreferenceManager;
 
+import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -22,7 +25,6 @@ import androidx.core.content.ContextCompat;
 import com.fadcam.Constants;
 import com.fadcam.FLog;
 import com.fadcam.R;
-import com.fadcam.SharedPreferencesManager;
 import com.fadcam.dualcam.service.DualCameraRecordingService;
 import com.fadcam.services.RecordingService;
 import com.fadcam.services.TorchService;
@@ -31,8 +33,12 @@ import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.utils.ServiceUtils;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+
+import cc.joycreator.filming.Filming;
 
 /**
  * The phone's lamp, one for the whole app: the torch page, the home-screen button, the remote and the notification all
@@ -50,6 +56,7 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
     @VisibleForTesting @Nullable public static volatile TorchRun.Lamps pretend;
 
     private final Context app;
+    private final Filming filming;
     @Nullable private final CameraManager cameras;
     private final Handler hand, main = new Handler(Looper.getMainLooper());
     private final TorchRun run = new TorchRun(this, this, this);
@@ -57,6 +64,12 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
     /** The lamps that took it. */
     private final List<String> burning = new ArrayList<>();
     private final List<String> dark = new ArrayList<>();
+    /** The lamps that burn, as the phone tells it, whoever lit them. */
+    private final Set<String> lit = new HashSet<>();
+    private final Runnable whose = this::whose;
+    /** Lit by somebody else: Android's own switch, another app. */
+    private volatile boolean others;
+    private final PowerManager.WakeLock awake;
 
     @NonNull
     public static synchronized Lamp of(@NonNull Context c) {
@@ -66,7 +79,10 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
 
     private Lamp(Context app) {
         this.app = app;
+        filming = Filming.of(app);
         cameras = (CameraManager) app.getSystemService(Context.CAMERA_SERVICE);
+        awake = ((PowerManager) app.getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "JoyCreator:torch");
+        awake.setReferenceCounted(false);
         HandlerThread t = new HandlerThread("lamp");
         t.start();
         hand = new Handler(t.getLooper());
@@ -89,29 +105,36 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
     // ---- what the rooms ask
 
     public boolean on() {
-        return run.on() || filming()
-                && PreferenceManager.getDefaultSharedPreferences(app).getBoolean(Constants.PREF_TORCH_STATE, false);
+        return run.on() || others || PreferenceManager.getDefaultSharedPreferences(app).getBoolean(Constants.PREF_TORCH_STATE, false) && filming();
     }
 
     /** The torch itself, not the recorder's light. */
     public boolean burning() { return run.on(); }
 
     /** Light comes out of it at this moment. */
-    public boolean lit() { return run.lit(); }
+    public boolean lit() { return run.lit() || others; }
 
     @NonNull public TorchBeat beat() { return run.beat(); }
 
     /** Until it goes out by itself; 0 when it will not. */
-    public long left() { return run.left(); }
+    public long left() { return others ? 0 : run.left(); }
 
     /** The time that was picked for it; 0 for none. */
     public long burn() { return run.burn(); }
 
-    public void toggle() {
-        if (filming()) {
-            app.startService(new Intent(app, dual() ? DualCameraRecordingService.class : RecordingService.class)
-                    .setAction(Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH));
-        } else hand.post(() -> run.turn(!run.on()));
+    @MainThread public void toggle() { toggle(() -> { }); }
+
+    /** Told at the end whether it was the recorder's to do. */
+    @MainThread public void toggle(@NonNull Runnable then) {
+        filming.sure(() -> {
+            if (filming()) {
+                app.startService(new Intent(app, filming.two() ? DualCameraRecordingService.class : RecordingService.class)
+                        .setAction(Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH));
+            } else hand.post(() -> {
+                if (others && !run.on()) othersOut(); else run.turn(!run.on());
+            });
+            then.run();
+        });
     }
 
     /** Our own light out (the recorder's is the recorder's). */
@@ -121,6 +144,7 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
         own().edit().putInt(BEAT, b.ordinal()).apply();
         hand.post(() -> {
             run.beat(b);
+            keepAwake();
             main.post(this::tell);
         });
     }
@@ -128,17 +152,15 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
     public void offAfter(long ms) {
         hand.post(() -> {
             run.offAfter(ms);
+            keepAwake();
             main.post(this::tell);
         });
     }
 
     /** A camera is making a film, so the lamp is the recorder's. */
     public boolean filming() {
-        return SharedPreferencesManager.getInstance(app).isRecordingInProgress()
-                || RemoteStreamManager.getInstance().isStreamingEnabled() && (dual() || ServiceUtils.isServiceRunning(app, RecordingService.class));
+        return filming.hasLamp() || RemoteStreamManager.getInstance().isStreamingEnabled() && ServiceUtils.isServiceRunning(app, RecordingService.class);
     }
-
-    private boolean dual() { return ServiceUtils.isServiceRunning(app, DualCameraRecordingService.class); }
 
     /** Told on the main thread of every change. */
     public void listen(@NonNull Runnable r) { listeners.add(r); }
@@ -199,8 +221,47 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
     /** The phone tells how one of its lamps is. */
     @VisibleForTesting public void heard(@NonNull String id, boolean lit) {
         hand.post(() -> {
-            if (lit) dark.remove(id); else wentDark(id);
+            if (lit) {
+                dark.remove(id);
+                this.lit.add(id);
+            } else {
+                this.lit.remove(id);
+                wentDark(id);
+            }
+            // our own last flash is told of a moment after it, so whose it is shows only then
+            hand.removeCallbacks(whose);
+            hand.postDelayed(whose, SETTLED_MS);
         });
+    }
+
+    private void whose() {
+        boolean now = !run.on() && !lit.isEmpty();
+        if (now == others) return;
+        others = now;
+        main.post(this::tell);
+    }
+
+    private void othersOut() {
+        TorchRun.Lamps stand = pretend;
+        if (stand != null) {
+            stand.light(false);
+            return;
+        }
+        for (String id : new ArrayList<>(lit)) {
+            try {
+                cameras.setTorchMode(id, false);
+            } catch (CameraAccessException | RuntimeException e) {
+                FLog.w(TAG, "lamp " + id + ", lit by somebody else, would not go off: " + e.getMessage());
+            }
+        }
+    }
+
+    /** With the screen off the phone sleeps: nothing would blink, and nothing would put the lamp out when its time has come. */
+    @SuppressLint("WakelockTimeout")
+    private void keepAwake() {
+        boolean need = run.on() && (run.beat() != TorchBeat.STEADY || run.burn() > 0);
+        if (need && !awake.isHeld()) awake.acquire();
+        else if (!need && awake.isHeld()) awake.release();
     }
 
     /** The phone says so; when it still holds a moment later it was not one of our own flashes. */
@@ -224,6 +285,8 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
 
     @Override public void changed() {
         boolean on = run.on();
+        keepAwake();
+        if (on) others = false;
         PreferenceManager.getDefaultSharedPreferences(app).edit().putBoolean(Constants.PREF_TORCH_STATE, on).apply();
         own().edit().putBoolean(Constants.PREF_TORCH_STATE, on).apply();          // the old camera room reads it there
         main.post(() -> {
@@ -235,8 +298,9 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
     }
 
     @Override public void refused() {
+        boolean none = pretend == null && (cameras == null || chosen().isEmpty());
         main.post(() -> {
-            JoyToast.error(app, R.string.torch_refused, JoyToast.LENGTH_LONG).show();
+            JoyToast.error(app, none ? R.string.torch_none : R.string.torch_refused, JoyToast.LENGTH_LONG).show();
             tell();
         });
     }

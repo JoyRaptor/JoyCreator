@@ -11,4 +11,5 @@
     <string name="torch_press_on">Turn the torch on</string>
     <string name="torch_press_off">Turn the torch off</string>
     <string name="torch_refused">The torch won\'t light. A camera may be using it.</string>
+    <string name="torch_none">This phone has no torch</string>
 </resources>

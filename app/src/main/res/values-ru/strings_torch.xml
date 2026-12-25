@@ -4,4 +4,5 @@
     <string name="torch_press_on">Включить фонарик</string>
     <string name="torch_press_off">Выключить фонарик</string>
     <string name="torch_refused">Фонарик не включается. Возможно, его использует камера.</string>
+    <string name="torch_none">На этом телефоне нет фонарика</string>
 </resources>

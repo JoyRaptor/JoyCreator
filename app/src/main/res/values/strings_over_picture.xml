@@ -16,6 +16,7 @@
     <string name="over_page_no_compass">This phone has no compass, so it can\'t show one.</string>
     <string name="over_page_no_metal">This phone can\'t feel magnets, so it can\'t find metal.</string>
     <string name="over_page_no_level">This phone can\'t feel how it is held, so it can\'t show this.</string>
+    <string name="over_page_take">Filming now. What you tick here changes this film at once.</string>
     <string name="over_page_take_off">Take it off, or your films say "no sensor".</string>
     <string name="over_page_mic_no">The sound meter stays off: Joy Creator may not use the microphone. You can allow it in the phone\'s settings.</string>
     <string name="over_page_mic_gone">It hears nothing: Joy Creator may not use the microphone. You can allow it in the phone\'s settings.</string>

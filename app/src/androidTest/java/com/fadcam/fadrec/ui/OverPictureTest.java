@@ -53,6 +53,22 @@ public class OverPictureTest extends CameraRoomCase {
 
     private static final int[] ROWS = {R.id.over_page_sound, R.id.over_page_compass, R.id.over_page_level, R.id.over_page_metal};
 
+    /**
+     * This emulator translates the app's ARM code and dies on FFmpeg's first command (run 51788837623, 4 of 4). Coming back to the
+     * app in a take, the lobby's Library measures the films with it; that slow pass gives way while another load waits, so one
+     * waits here for good.
+     */
+    @Before public void noFfmpeg() throws Exception {
+        String libs = rig.app.getApplicationInfo().nativeLibraryDir;
+        if (held || !libs.contains("arm") || !android.os.Build.SUPPORTED_ABIS[0].startsWith("x86")) return;
+        Field waiting = Class.forName("com.fadcam.ui.library.LibrarySource").getDeclaredField("WAITING");
+        waiting.setAccessible(true);
+        ((java.util.concurrent.atomic.AtomicInteger) waiting.get(null)).incrementAndGet();
+        held = true;
+    }
+
+    private static boolean held;
+
     @Before public void none() {
         for (String g : GadgetPrefs.ALL) GadgetPrefs.setOn(rig.app, g, false);
     }
@@ -128,7 +144,7 @@ public class OverPictureTest extends CameraRoomCase {
     }
 
     /** During a take: opened, taken off, closed; one film, whole, the marks in its beginning and not at its end. */
-    @Test public void c_duringATake() throws Exception {
+    @Test public void i_duringATake() throws Exception {
         calm(true);
         GadgetPrefs.setOn(rig.app, GadgetPrefs.LEVEL, true);
         room();
@@ -142,6 +158,8 @@ public class OverPictureTest extends CameraRoomCase {
         until("the page", 6000, () -> shown(byId(R.id.over_page)));
         sleep(1500);
         rig.shot("over_6_in_a_take");
+        assertTrue("it says that a tick changes this film", main(() -> said((ViewGroup) byId(R.id.camera_page_words),
+                rig.app.getString(R.string.over_page_take))));
         assertTrue("still filming", prefs.isRecordingInProgress());
         row(R.id.over_page_level);
         turn("lock 1");         // the phone turned and turned back, the page still open
@@ -306,6 +324,14 @@ public class OverPictureTest extends CameraRoomCase {
 
     private static String words(int id) {
         return main(() -> String.valueOf(byId(id).getContentDescription()));
+    }
+
+    private static boolean said(ViewGroup g, String words) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i);
+            if (v instanceof TextView && v.isShown() && words.contentEquals(((TextView) v).getText())) return true;
+        }
+        return false;
     }
 
     private static void cut(ViewGroup g, StringBuilder b) {

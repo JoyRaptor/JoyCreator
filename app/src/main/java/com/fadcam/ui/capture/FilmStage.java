@@ -73,6 +73,8 @@ public final class FilmStage implements FilmLook.Host {
     /** How much wider than the stage the film is shown close up. */
     private final float closeUp;
     private boolean close;
+    /** What a pick does during a take: on most pages it waits for the next one. */
+    private int takeWords = R.string.camera_page_take;
     /** Lies on the live picture, exactly over all of it; null when a page puts nothing there. */
     @androidx.annotation.Nullable private View over;
     private long free = -1L;
@@ -80,7 +82,9 @@ public final class FilmStage implements FilmLook.Host {
     /** For a page about what stands along the film's top edge: all of its width, big enough to read. */
     @NonNull
     public static FilmStage nearTheTop(@NonNull Context c, @NonNull FrameLayout s, @NonNull Host host) {
-        return new FilmStage(c, s, new FilmChoices(c), host, true, 1f);
+        FilmStage stage = new FilmStage(c, s, new FilmChoices(c), host, true, 1f);
+        stage.takeWords = R.string.over_page_take;
+        return stage;
     }
 
     FilmStage(@NonNull Context c, @NonNull FrameLayout s, @NonNull FilmChoices film, @NonNull Host host, boolean stamp) {
@@ -322,7 +326,7 @@ public final class FilmStage implements FilmLook.Host {
         if (!take) covered(false);
         wordsIcon.setText(take ? "fiber_manual_record" : ask ? "no_photography" : "videocam_off");
         wordsIcon.setTextColor(take ? Studio.DANGER : Studio.INK_DIM);
-        wordsText.setText(take ? R.string.camera_page_take : ask ? R.string.camera_page_ask : R.string.camera_page_busy);
+        wordsText.setText(take ? takeWords : ask ? R.string.camera_page_ask : R.string.camera_page_busy);
         wordsDo.setVisibility(ask ? View.VISIBLE : View.GONE);
         big.animate().alpha(state == FilmLook.State.OPENING ? 0.35f : 1f).setDuration(120).start();
         lenses.setEnabled(!take);

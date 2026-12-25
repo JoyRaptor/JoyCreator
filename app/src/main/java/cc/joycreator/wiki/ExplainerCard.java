@@ -13,7 +13,8 @@ import java.util.Locale;
 /**
  * Lays an article out as ordinary Studio objects, back to front: a dark panel, the picture, the title, the points and the
  * credit. Wide frames put the picture beside the words (on the left for a right-to-left language), tall ones above them.
- * The words get smaller until they fit, and points that still do not fit are left out; nothing is laid over anything else.
+ * The words get smaller until they fit, points that still do not fit are left out, and what is left is cut after a word;
+ * nothing is laid over anything else.
  */
 public final class ExplainerCard {
 
@@ -85,18 +86,18 @@ public final class ExplainerCard {
         Locale locale = Locale.forLanguageTag(source.article.lang);
         // At most a third of the room for the title, however long it is.
         TextOverlayItem title = fit(source.article.title, WHITE, true, rightToLeft, locale, right - left, (bottom - top) * 0.34f, 0.075f, 0.036f);
-        if (title == null) {
-            title = fit(WikiRead.shorten(source.article.title, 60), WHITE, true, rightToLeft, locale, right - left, (bottom - top) * 0.34f, 0.05f, 0f);
-        }
+        if (title == null) title = fitOrCut("", WikiRead.shorten(source.article.title, 60), WHITE, true, rightToLeft, locale, right - left, (bottom - top) * 0.34f, 0.05f);
         place(title, left, right, top, rightToLeft);
         title.setWikiSource(source.as(WikiSource.TITLE));
         out.add(title);
         top += height(title) + gap * 0.5f;
 
         TextOverlayItem body = null;
-        for (int n = points.size(); n > 0 && body == null; n--) {
-            // Fewer points before words too small to read; one point alone may go down to the smallest there is.
-            body = fit(list(points.subList(0, n)), WORDS, false, rightToLeft, locale, right - left, bottom - top, 0.046f, n > 1 ? 0.034f : 0f);
+        for (int n = points.size(); n > 1 && body == null; n--) {   // fewer points before words too small to read
+            body = fit(list(points.subList(0, n)), WORDS, false, rightToLeft, locale, right - left, bottom - top, 0.046f, 0.034f);
+        }
+        if (body == null && !points.isEmpty()) {
+            body = fitOrCut("\u2022 ", points.get(0), WORDS, false, rightToLeft, locale, right - left, bottom - top, 0.046f);
         }
         if (body != null) {
             place(body, left, right, top, rightToLeft);
@@ -112,7 +113,8 @@ public final class ExplainerCard {
     public TextOverlayItem credit(@NonNull WikiSource source, boolean rightToLeft, @NonNull String words) {
         float room = w - 2 * margin;
         TextOverlayItem o = fit(words, QUIET, false, rightToLeft, Locale.ROOT, room, h * 0.3f, 0.022f, 0f);
-        if (o == null) throw new IllegalStateException("the smallest size always fits");
+        // Never cut: the rest of the card makes room for it. An address may stand a little into the margin rather than be split.
+        if (o == null) o = made(words, QUIET, false, rightToLeft, Locale.ROOT, room, SMALLEST, room + margin * 0.7f);
         place(o, margin, w - margin, h - margin * 0.6f - height(o), rightToLeft);
         o.setWikiSource(source.as(WikiSource.CREDIT));
         return o;
@@ -133,7 +135,7 @@ public final class ExplainerCard {
 
     /**
      * A text object no wider or taller than the room, at the largest size from {@code from} down (as parts of the frame's
-     * shorter side); null when it is still too tall at {@code least}. {@code least} 0 = the smallest there is, taken even if too tall.
+     * shorter side); null when it does not fit at {@code least} either. {@code least} 0 = the smallest there is.
      */
     @Nullable
     private TextOverlayItem fit(String words, int colour, boolean bold, boolean rightToLeft, Locale locale,
@@ -142,25 +144,52 @@ public final class ExplainerCard {
         float floor = Math.max(SMALLEST, least * side);
         float size = Math.max(floor, from * side);
         while (true) {
-            TextOverlayItem o = new TextOverlayItem(words, colour, 0.5f, 0.5f, size, 0f);
-            o.setBold(bold);
-            o.setTextAlign(rightToLeft ? TextOverlayItem.ALIGN_RIGHT : TextOverlayItem.ALIGN_LEFT);
-            o.setShadowColorInt(0);   // on its own dark panel a shadow only blurs small words
-            float wrap = roomW / (size * h) - 2 * PAD_EM;
-            o.setText(broken(o, words, wrap, locale));
-            o.setWrapEm(wrap);
-            boolean smallest = size <= floor * 1.0001f;
-            if (height(o) <= roomH || smallest && least == 0f) return o;
-            if (smallest) return null;
+            TextOverlayItem o = made(words, colour, bold, rightToLeft, locale, roomW, size, 0f);
+            float[] wh = size(o);
+            if (wh[0] <= roomW + 1f && wh[1] <= roomH) return o;
+            if (size <= floor * 1.0001f) return null;
             size = Math.max(floor, size * 0.94f);
         }
+    }
+
+    /** {@link #fit} down to the smallest size; what is still too long is cut after a word. */
+    private TextOverlayItem fitOrCut(String before, String words, int colour, boolean bold, boolean rightToLeft, Locale locale,
+                                     float roomW, float roomH, float from) {
+        TextOverlayItem o = fit(before + words, colour, bold, rightToLeft, locale, roomW, roomH, from, 0f);
+        BreakIterator at = BreakIterator.getLineInstance(locale);
+        at.setText(words);
+        for (int most = words.length() * 9 / 10; o == null && most > 0; most = most * 9 / 10) {
+            int end = at.isBoundary(most) ? most : at.preceding(most);
+            if (end <= 0) break;
+            o = fit(before + words.substring(0, end).trim() + "\u2026", colour, bold, rightToLeft, locale, roomW, roomH, from, 0f);
+        }
+        if (o != null) return o;
+        // One word wider than the box at the smallest size: it is split.
+        for (int most = words.length(); ; most = most * 9 / 10) {
+            int end = most == words.length() || at.isBoundary(most) ? most : Math.max(0, at.preceding(most));
+            String some = end == words.length() ? words : words.substring(0, end > 0 ? end : most).trim() + "\u2026";
+            o = made(before + some, colour, bold, rightToLeft, locale, roomW, SMALLEST, roomW);
+            if (height(o) <= roomH || most < 10) return o;
+        }
+    }
+
+    /** @param splitOver a word wider than this is split anywhere; 0 = never */
+    private TextOverlayItem made(String words, int colour, boolean bold, boolean rightToLeft, Locale locale, float roomW, float size, float splitOver) {
+        TextOverlayItem o = new TextOverlayItem(words, colour, 0.5f, 0.5f, size, 0f);
+        o.setBold(bold);
+        o.setTextAlign(rightToLeft ? TextOverlayItem.ALIGN_RIGHT : TextOverlayItem.ALIGN_LEFT);
+        o.setShadowColorInt(0);   // on its own dark panel a shadow only blurs small words
+        float wrap = roomW / (size * h) - 2 * PAD_EM;
+        o.setText(broken(o, words, wrap, locale, splitOver));
+        o.setWrapEm(wrap);
+        return o;
     }
 
     /**
      * Studio wraps words at spaces only. Chinese, Japanese and Thai have none, so a line break is put in where the language
      * allows one before a stretch without spaces would run out of the box.
      */
-    private String broken(TextOverlayItem o, String words, float wrapEm, Locale locale) {
+    private String broken(TextOverlayItem o, String words, float wrapEm, Locale locale, float splitOver) {
         StringBuilder out = new StringBuilder();
         float room = wrapEm * o.getSizeFraction() * h * (1f - 1.25f * WIDER);
         float bullet = inkWidth(o, "\u2022 x") - inkWidth(o, "x");
@@ -178,6 +207,11 @@ public final class ExplainerCard {
                 }
                 BreakIterator at = BreakIterator.getLineInstance(locale);
                 at.setText(word);
+                if (splitOver > 0f && inkWidth(o, word) > splitOver && at.following(0) == word.length()) {
+                    at = BreakIterator.getCharacterInstance(locale);
+                    at.setText(word);
+                }
+                at.first();
                 int from = 0, last = 0;
                 for (int b = at.next(); b != BreakIterator.DONE; b = at.next()) {
                     if (last > from && used + inkWidth(o, word.substring(from, b)) > room) {

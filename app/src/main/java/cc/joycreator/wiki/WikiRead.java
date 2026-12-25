@@ -9,11 +9,13 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.nio.charset.StandardCharsets;
+import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -153,13 +155,17 @@ final class WikiRead {
         return out.toString().replace("&amp;", "&").replaceAll("[\\s\u00a0]+", " ").trim();
     }
 
-    /** Whole words up to {@code most} letters, with "…" when something was left out. */
+    /** Whole words up to about {@code most} letters, with "…" when something was left out. */
     @NonNull
     static String shorten(@NonNull String s, int most) {
         if (s.codePointCount(0, s.length()) <= most) return s;
-        int end = s.offsetByCodePoints(0, most - 1);
-        int space = s.lastIndexOf(' ', end);
-        if (space > end / 2) end = space;
+        int room = s.offsetByCodePoints(0, most - 1);
+        BreakIterator at = BreakIterator.getLineInstance(Locale.ROOT);   // also for languages written without spaces
+        at.setText(s);
+        int end = at.isBoundary(room) ? room : at.preceding(room);
+        if (end <= room / 2) end = at.following(room);   // a very long word is kept whole
+        if (end == s.length()) return s;
+        if (end > 2 * room) end = room;
         return s.substring(0, end).trim() + "\u2026";
     }
 

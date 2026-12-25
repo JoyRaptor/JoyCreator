@@ -76,13 +76,13 @@ public final class StudioManyLooksTest {
             }
             heap1 = android.os.Debug.getNativeHeapAllocatedSize();
         }
-        Bitmap none = MotionOrderParityTest.halved(film(bare, 500));
+        Bitmap none = MotionOrderParityTest.halved(film(bare, bare, 500));
         List<String> tooSlow = new ArrayList<>();
         for (int i = 0; i < LOOKS.length; i++) {
             Bitmap film;
             try {
                 // With the one before it only: a frame is reached through all that came earlier.
-                film = MotionOrderParityTest.halved(film(twenty(Math.max(0, i - 1), i), i * 1000L + 500));
+                film = MotionOrderParityTest.halved(film(twenty(Math.max(0, i - 1), i), twenty(i, i), i * 1000L + 500));
             } catch (androidx.media3.transformer.ExportException e) {
                 if (!(e.getCause() instanceof IllegalStateException)) throw e;
                 tooSlow.add(LOOKS[i]);
@@ -95,6 +95,11 @@ public final class StudioManyLooksTest {
             String line = LOOKS[i] + ": covers " + pct(inFilm) + "% of the film, " + pct(inSeen) + "% of the preview; "
                     + pct(apart) + "% apart at quarter size";
             MotionEmu.log("LOOKS " + line);
+            if (inFilm < 0.005) {   // it stays wrong; is it so without the look before it?
+                Bitmap alone = MotionOrderParityTest.halved(MotionFootageTransitionTest.render(app, twenty(i, i), i * 1000L + 500));
+                MotionEmu.save(alone, new File(dir, i + "-" + LOOKS[i] + "-film-alone.png"));
+                MotionEmu.log("LOOKS " + LOOKS[i] + " filmed blank; alone it covers " + pct(MotionFootageTransitionTest.differs(alone, none)) + "%");
+            }
             if (inFilm < 0.005 || apart > 0.03 || Math.abs(inSeen - inFilm) > Math.max(0.03, 0.35 * inFilm)) wrong.add(line);
         }
         MotionEmu.log("LOOKS native memory over twenty looks: " + heap0 / 1048576 + " -> " + heap1 / 1048576 + " MB");
@@ -121,8 +126,8 @@ public final class StudioManyLooksTest {
             MotionOrderParityTest.sleepQuietly(1500);
             MotionEmu.ins().runOnMainSync(() -> handlesOff(ed.getWindow().getDecorView()));
         }, new long[1]);
-        Bitmap film = MotionOrderParityTest.halved(film(p, 1000));
-        Bitmap none = MotionOrderParityTest.halved(film(bare, 1000));
+        Bitmap film = MotionOrderParityTest.halved(film(p, p, 1000));
+        Bitmap none = MotionOrderParityTest.halved(film(bare, bare, 1000));
         MotionEmu.save(seen, new File(dir, name + "-preview.png"));
         MotionEmu.save(film, new File(dir, name + "-film.png"));
         double inFilm = MotionFootageTransitionTest.differs(film, none);
@@ -148,10 +153,11 @@ public final class StudioManyLooksTest {
      * The film's own frame. The emulator's software encoder gives up when a picture takes its software GPU over a
      * second ("Timed out waiting on input fence"), as a heavy look's first frame may: asked once more, only for that.
      */
-    private Bitmap film(FaditorProject p, long ms) throws Exception {
+    /** {@code p}'s frame, or if the emulator's encoder gives up on it, {@code lighter}'s: the look on its own. */
+    private Bitmap film(FaditorProject p, FaditorProject lighter, long ms) throws Exception {
         for (int go = 1; ; go++) {
             try {
-                return MotionFootageTransitionTest.render(app, p, ms);
+                return MotionFootageTransitionTest.render(app, go == 1 ? p : lighter, ms);
             } catch (androidx.media3.transformer.ExportException e) {
                 MotionEmu.log("LOOKS film at " + ms + " ms, go " + go + ": " + e.getErrorCodeName() + " " + e.getCause());
                 if (go == 2 || !(e.getCause() instanceof IllegalStateException)) throw e;

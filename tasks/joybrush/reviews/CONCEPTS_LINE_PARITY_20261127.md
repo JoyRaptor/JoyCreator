@@ -200,3 +200,17 @@ paint, More, Make editable lines, one Undo.
   failed first. jb-core 3057, jb-androidkit 1417, jb-android 646, and the app compiles. The GL tile work is not provable on
   the JVM. **Phone check owed** (Note 9).
 
+## 12-25: held against Concepts again (jb-lines)
+
+Read against `research/concepts-app-interaction-reference.md`. Slice, an erase that splits a line, paint selections, tracing, Same colour and Same brush, missing above, are all built since.
+What Concepts still did better, and what became of it:
+
+| Concepts can | JoyBrush now |
+|---|---|
+| Smooth a line after it is drawn, all the way to straight | **Built:** Select > More > Smooth. A little takes the bumps out, all the way is a straight line, a ring becomes an oval. The slider goes back too, to the line as it was drawn. `LineSmooth` |
+| Drag a selection onto another layer | **Built:** Select > More > Move to layer. On top there, in the order they had, still in the hand; one Undo. Not onto an animation's layer (it would have to ask which frame). `CanvasSelectionHost.moveLines` |
+| (Concepts cannot) make a cut line whole again | **Built:** Select > More > Join. Nearest end to nearest end; a line cut and joined has the pen's own readings back. `LineJoin` |
+| Type a line's exact length, width or angle | Not built. A drafting tool more than a drawing one; no row until somebody wants it |
+| Snap a line's ends to another line's ends | Not built, the same |
+
+Joybot does all three by asking (`join`, `smooth <percent>`, `straighten`, `layer <name>`).

@@ -55,6 +55,7 @@ public class ScreenPaintOnPhoneTest {
     private int marks;                       // strokes that went into today's own drawing, to be taken back
     // the pretend app below: a new colour on every refresh, so every refresh is a new picture for the film
     private boolean moving;
+    private int strokes;                     // each stroke at its own height, nine of them, then round again
     private volatile int refreshes;
     private volatile long longest, last;
     private final Choreographer.FrameCallback colours = new Choreographer.FrameCallback() {
@@ -183,9 +184,18 @@ public class ScreenPaintOnPhoneTest {
             rig.closeMenu();
             sleep(600);
             same(name + ": taken up again, the drawing looks the same", drawn, HoverRig.screen());
+            // one stroke of its own: Undo takes it away, and the next Undo should reach what was drawn before drawing was put away
+            HoverRig.drag(0.2f * rig.w, 0.78f * rig.h, 0.75f * rig.w, 0.78f * rig.h);
+            sleep(600);
+            assertTrue(name + ": a new stroke shows", rig.colourAt(RED, 0.5f, 0.78f));
             rig.press(C.UNDO);
             rig.closeMenu();
             sleep(600);
+            same(name + ": Undo takes only the new stroke", drawn, HoverRig.screen());
+            rig.press(C.UNDO);
+            rig.closeMenu();
+            sleep(600);
+            Log.i(TAG, "MEASURED " + name + " Undo reaches back past putting away: " + (differ(drawn, HoverRig.screen()) > 0));
             rig.shot("paint_" + name + "_4_undone");
             putAway();
         } else takeBack();
@@ -223,6 +233,7 @@ public class ScreenPaintOnPhoneTest {
     // ---- the steps
 
     private void begin(boolean joy) {
+        strokes = 0;
         ScreenCanvas.other = joy ? JoyScreenCanvas::new : null;
         rig.start();
         assertEquals("the surface asked for", joy, firstOf(AnnotationView.class) instanceof JoyScreenCanvas);
@@ -275,7 +286,7 @@ public class ScreenPaintOnPhoneTest {
         int was = refreshes;
         longest = 0;
         long t = SystemClock.uptimeMillis();
-        for (int i = 0; SystemClock.uptimeMillis() - t < ms; i++) if (draw) stroke(i); else sleep(500);
+        for (int i = 0; SystemClock.uptimeMillis() - t < ms; i++) if (draw) stroke(strokes++); else sleep(500);
         Log.i(TAG, "MEASURED " + name + " refreshes " + Math.round((refreshes - was) * 10000f / (SystemClock.uptimeMillis() - t)) / 10f
                 + " a second, longest " + longest / 1_000_000 + " ms, " + heat());
     }
@@ -324,6 +335,13 @@ public class ScreenPaintOnPhoneTest {
         if (v == null || marks == 0) return;
         for (; marks > 0; marks--) main(() -> { if (v.getUndoCount() > 0) v.undo(); return null; });
         sleep(1000);
+    }
+
+    private static int differ(Bitmap a, Bitmap b) {
+        int off = 0;
+        for (int y = a.getHeight() / 5; y < a.getHeight() * 4 / 5; y += 3) for (int x = a.getWidth() / 8; x < a.getWidth() * 3 / 4; x += 3)
+            if (!HoverRig.near(a.getPixel(x, y), b.getPixel(x, y))) off++;
+        return off;
     }
 
     private static void same(String what, Bitmap a, Bitmap b) {

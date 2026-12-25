@@ -9,9 +9,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.content.ContentValues;
 import android.database.Cursor;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.net.Uri;
 import android.provider.MediaStore;
 import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
@@ -45,6 +47,7 @@ import org.junit.rules.ErrorCollector;
 import org.junit.runner.RunWith;
 import org.junit.runners.MethodSorters;
 
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -156,38 +159,67 @@ public class LogOnPhoneTest extends CameraRoomCase {
         }
     }
 
-    /** The page says such a log can be deleted here: it asks by name, No keeps it, Yes takes it and no other file. */
-    @Test public void d_deleteTakesTheLogThatStays() throws Exception {
-        android.content.ContentValues v = new android.content.ContentValues();
-        v.put("_display_name", "log test notes.html");
-        v.put("mime_type", "text/html");
-        v.put("relative_path", "Download/Joy Creator");
-        android.net.Uri notes = rig.app.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+    /** The page says such logs can be deleted here: it asks by name, No keeps them, Yes takes them and no other file. */
+    @Test public void d_deleteTakesTheLogsThatStay() throws Exception {
+        String was = HoverRig.shell("settings get system font_scale").trim();
+        Uri notes = file("log test notes.html", "Download/Joy Creator"), first = null;
         try {
             StuckOldLog.lay(rig.app);
-            room();
-            sheet();
+            first = file("FADCAM_debug.html", "Download/FadCam");             // what it was called before
             String title = rig.app.getString(R.string.debug_log_delete_title);
-            step(() -> until("Delete is on, Share is not", 8000, () -> row(title).isEnabled() && !row(rig.app.getString(R.string.debug_log_share_title)).isEnabled()));
-            rig.shot("log_delete_on");
-            for (int button : new int[]{android.R.id.button2, android.R.id.button1}) {
+            for (String letters : new String[]{"1.0", "2.0"}) {
+                boolean yes = letters.equals("2.0");
+                HoverRig.shell("settings put system font_scale " + letters);
+                sleep(1500);
+                room();
+                sheet();
+                step(() -> until("Delete is on, Share is not", 8000, () -> row(title).isEnabled() && !row(rig.app.getString(R.string.debug_log_share_title)).isEnabled()));
+                rig.shot("log_delete_on_" + letters.charAt(0));
                 step(() -> tap(row(title)));
                 step(() -> until("it asks", 5000, () -> asked() != null));
-                step(() -> assertTrue("it names the file: " + asked(), asked().contains("Download/Joy Creator/JoyCreator_debug")));
-                step(() -> assertFalse("and only that", asked().contains("notes")));
-                if (button == android.R.id.button2) rig.shot("log_delete_ask");
-                step(() -> tap(HoverRig.byId(button)));
-                sleep(2000);
-                int left = button == android.R.id.button2 ? 1 : 0;
-                step(() -> assertEquals("logs left", left, files()));
+                sleep(800);
+                rig.shot("log_delete_ask_" + letters.charAt(0));
+                step(() -> assertTrue("it names both: " + asked(), asked().contains("Download/Joy Creator/JoyCreator_debug") && asked().contains("Download/FadCam/FADCAM_debug.html")));
+                step(() -> assertFalse("and only those", asked().contains("notes")));
+                step(() -> {        // however large the letters, the last line can be reached and both answers are on the screen
+                    TextView words = (TextView) HoverRig.byId(android.R.id.message);
+                    main(() -> words.requestRectangleOnScreen(new Rect(0, words.getHeight() - 2, words.getWidth(), words.getHeight()), true));
+                    sleep(800);
+                    rig.shot("log_delete_ask_end_" + letters.charAt(0));
+                    int[] of = lines(words);
+                    assertEquals("LOST: the last line of the question can be read", of[2], of[1]);
+                    assertTrue("LOST: Delete and Cancel are whole", HoverRig.whole(HoverRig.byId(android.R.id.button1)) && HoverRig.whole(HoverRig.byId(android.R.id.button2)));
+                });
+                step(() -> tap(HoverRig.byId(yes ? android.R.id.button1 : android.R.id.button2)));
+                sleep(2500);
+                step(() -> assertEquals(yes ? "Yes takes both" : "No keeps both", yes ? 0 : 2, Log.ownLogs(rig.app).size()));
+                if (!yes) step(this::close);
             }
             step(() -> assertFalse(Log.oldLogLeft(rig.app)));
-            try (Cursor c = rig.app.getContentResolver().query(notes, new String[]{"_id"}, null, null, null)) {
-                step(() -> assertEquals("the app's other file stays", 1, c.getCount()));
-            }
+            step(() -> assertTrue("the app's other file stays", there(notes)));
         } finally {
-            rig.app.getContentResolver().delete(notes, null, null);
+            HoverRig.shell("settings put system font_scale " + (was.isEmpty() || was.equals("null") ? "1.0" : was));
+            for (Uri u : new Uri[]{notes, first}) if (u != null) rig.app.getContentResolver().delete(u, null, null);
             StuckOldLog.free(rig.app);
+        }
+    }
+
+    /** A file this app made, with one old line in it. */
+    private Uri file(String name, String folder) throws Exception {
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        v.put(MediaStore.MediaColumns.MIME_TYPE, "text/html");
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, folder);
+        Uri u = rig.app.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+        try (OutputStream out = rig.app.getContentResolver().openOutputStream(u)) {
+            out.write("<font color=\"34495e\">2026-01-02 03:04:05 INFO: [Any]old</font><br>".getBytes("UTF-8"));
+        }
+        return u;
+    }
+
+    private boolean there(Uri u) {
+        try (Cursor c = rig.app.getContentResolver().query(u, new String[]{"_id"}, null, null, null)) {
+            return c != null && c.getCount() == 1;
         }
     }
 

@@ -74,9 +74,12 @@ public class RoomLeftoversTest extends EdgeChecks {
         step("brand colours", this::brand);
         step("slow titles", this::titles);
         Emu.sleep(3000);
-        if (look != null) VisLabSession.get(app).deleteLook(look, "test", null);
-        VisLabSession.get(app).setBrand(null);
-        VisLabSession.get(app).flush();
+        ui(() -> {
+            if (look != null) VisLabSession.get(app).deleteLook(look, "test", null);
+            VisLabSession.get(app).setBrand(null);
+            VisLabSession.get(app).flush();
+            return null;
+        });
         folderDone();
         Assert.assertEquals(log.toString() + music.log, 0, fails);
     }

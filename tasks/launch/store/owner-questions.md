@@ -57,3 +57,19 @@ public until these are answered and the drafts are approved.
     - Remote's page shows the camera only, never a recording of your screen.
     - A phone joining as a camera shows its make and model ("Samsung SM-N960U"), not the name you gave it.
     - Earlier versions go to Trash with their project or drawing, and come back with it.
+
+## Added 12-25, after the app's own words were compared with what it does
+
+18. **Old sentences about privacy inside the app.** About still answers questions the way FadCam did, and five answers are too narrow
+    now that Joybot, weather and Remote exist. Nothing is changed yet. May we use these words instead?
+
+    | Where it says now | Suggested |
+    |---|---|
+    | "...prioritizes privacy by not tracking or collecting any data. It is available exclusively on GitHub..." | "Joy Creator is ad-free and open source. Your work stays on your phone unless you use something that sends it, and it never comes to us." |
+    | Collects user data? "No, Joy Creator does not collect any user data." | "We receive none of your data: there is no account and we have no servers. If you use Joybot with your own AI key, weather, addresses or a website, what they need goes straight to them." |
+    | Location? "For adding location info to your watermarks." | "Only if you turn it on: for the place or weather on a recording's label, for saving the place in the video file, and for Remote's trusted Wi-Fi." |
+    | Internet permission? "For auto update checking." | "For what you choose to use online: Joybot with your AI key, speech models (fetched once), weather and addresses, cards and libraries from a website. Remote uses your own Wi-Fi." |
+    | External servers? "No, all data is stored on your device." | "Not on ours: we have none. A service you use, such as your AI, may keep what you send it; its own policy says what." |
+    | Share with third parties? "No... not even crash logs." | "Only what you send yourself. After a crash the app asks whether you want to send a report, and shows you what is in it." |
+
+    Suggestion: yes to all. The other languages get the same change afterwards.

@@ -94,10 +94,25 @@ final class WhatChanged {
                 }
             }
         }
+        if (cuts > 0) alongWith(pieces);
         if (cuts + trims > 0 && (cuts > 0 || trims > 1)) count("cut", cuts + trims, "", null);
         else if (trims == 1) count("trim", 1, "", null);
         if (splits > 0) count("split", splits, "", null);
         return pieces;
+    }
+
+    /** A picture-in-picture that talks is cut with the sound: its pieces are the same cut, not a picture added and one deleted. */
+    private void alongWith(Set<String> pieces) {
+        Map<String, JSONObject> was = ProjectDelta.byId(before.optJSONArray("overlayClips")), now = ProjectDelta.byId(after.optJSONArray("overlayClips"));
+        Map<String, List<long[]>> a = kept(was, null), b = kept(now, a.keySet());
+        for (Map.Entry<String, List<long[]>> e : b.entrySet()) {
+            if (minus(a.get(e.getKey()), e.getValue()).isEmpty() || !minus(e.getValue(), a.get(e.getKey())).isEmpty()) continue;   // nothing gone, or more of it
+            for (Map<String, JSONObject> side : java.util.Arrays.asList(was, now)) {
+                for (Map.Entry<String, JSONObject> c : side.entrySet()) {
+                    if (was.containsKey(c.getKey()) != now.containsKey(c.getKey()) && e.getKey().equals(c.getValue().optString("sourceUri"))) pieces.add(c.getKey());
+                }
+            }
+        }
     }
 
     /** How many clips of this film. */

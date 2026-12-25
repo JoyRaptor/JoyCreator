@@ -133,7 +133,7 @@ public final class JoyBanner {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClipChildren(false);
         row.setClipToPadding(false);    // Joybot rises above the row; a row clips at its padding even without clipChildren
-        row.setPadding(Math.round(DialogGeometry.BANNER_PAD_L * d), Math.round(8 * d), Math.round(DialogGeometry.BANNER_PAD_R * d), Math.round(8 * d));
+        row.setPaddingRelative(Math.round(DialogGeometry.BANNER_PAD_L * d), Math.round(8 * d), Math.round(DialogGeometry.BANNER_PAD_R * d), Math.round(8 * d));
 
         if (kind.act != null) {
             DialogJoybot bot = new DialogJoybot(a);
@@ -141,8 +141,10 @@ public final class JoyBanner {
             int s = Math.round(DialogGeometry.JOYBOT_BANNER * d);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(s, s);
             // Joybot's end margin comes from the kit: the words start a breath past his body, never under it.
-            lp.setMargins(Math.round(DialogGeometry.BANNER_BOT_START * d), Math.round(DialogGeometry.BANNER_BOT_TOP * d),
-                    Math.round(DialogGeometry.bannerBotEnd() * d), Math.round(DialogGeometry.BANNER_BOT_BOTTOM * d));
+            // (start and end, not left and right: read from right to left he stands at the right, and touched the words)
+            lp.setMargins(0, Math.round(DialogGeometry.BANNER_BOT_TOP * d), 0, Math.round(DialogGeometry.BANNER_BOT_BOTTOM * d));
+            lp.setMarginStart(Math.round(DialogGeometry.BANNER_BOT_START * d));
+            lp.setMarginEnd(Math.round(DialogGeometry.bannerBotEnd() * d));
             row.addView(bot, lp);
             bot.arrive(DialogKind.Arrival.POP, null, new android.graphics.Rect(), null);
         }

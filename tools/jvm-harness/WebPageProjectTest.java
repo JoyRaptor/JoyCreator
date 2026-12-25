@@ -163,5 +163,37 @@ public class WebPageProjectTest extends WorkLossStorageTest {
 
         Files.write(Paths.get(root.getPath(), "id"), p.getId().getBytes());
         Files.write(Paths.get(root.getPath(), "lowered"), less.getId().getBytes());
+        travels();
+    }
+
+    /** Given to somebody else as a zip: the page goes along whole, and this is what they get of it. */
+    static void travels() throws Exception {
+        android.content.ContentResolver files = new android.content.ContentResolver() {
+            @Override public java.io.InputStream openInputStream(android.net.Uri uri) {
+                try { return new java.io.FileInputStream(new File(uri.getPath())); } catch (Exception e) { return null; }
+            }
+        };
+        android.content.Context ctx = new android.content.Context() {
+            @Override public File getFilesDir() { return root; }
+            @Override public android.content.ContentResolver getContentResolver() { return files; }
+        };
+        FaditorProject p = new FaditorProject("Travels");
+        File dir = new com.fadcam.ui.faditor.project.ProjectStorage(ctx).projectDir(p.getId());
+        File page = new File(dir, "assets/web-7.joypage");
+        cc.joycreator.webpage.WebPageMade.of(page);
+        p.getTimeline().getTextOverlays().add(item(DocObject.webPage(dir, "web-7.joypage")));
+        check(new com.fadcam.ui.faditor.project.ProjectStorage(ctx).save(p), "a project with a page is saved");
+        File zip = new File(root, "travels.zip");
+        com.fadcam.ui.faditor.project.ProjectBundle.ExportResult out = com.fadcam.ui.faditor.project.ProjectBundle.exportToZip(ctx, p.getId(), zip);
+        check(out.ok, "it goes into a zip: " + out.error);
+        com.fadcam.ui.faditor.project.ProjectBundle.ImportResult in = com.fadcam.ui.faditor.project.ProjectBundle.importFromFile(ctx, zip);
+        check(in.ok && !p.getId().equals(in.newProjectId), "and comes out as another project: " + in.error);
+        if (!in.ok) return;
+        DocObject d = new com.fadcam.ui.faditor.project.ProjectStorage(ctx).load(in.newProjectId).getTimeline().getTextOverlays().get(0).getDocObject();
+        File there = d.webFile();
+        check(there != null && !there.equals(page) && there.getPath().contains(in.newProjectId), "with a page of its own");
+        check(java.util.Arrays.equals(Files.readAllBytes(page.toPath()), Files.readAllBytes(there.toPath())), "byte for byte");
+        cc.joycreator.webpage.WebPageFile f = new cc.joycreator.webpage.WebPageFile(there);
+        check(f.link.equals("https://example.com/made") && f.title.equals("Made") && f.sentences() == 3, "whoever gets it has the link, the title and the words: " + f.link + " " + f.title);
     }
 }

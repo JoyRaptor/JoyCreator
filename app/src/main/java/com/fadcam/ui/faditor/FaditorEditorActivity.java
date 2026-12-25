@@ -12269,6 +12269,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         clip.setRotationDegrees(newDeg);
         updateRotateUI(newDeg);
         updatePreviewTransforms();
+        syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));   // the effects chain draws a turned clip
         scheduleAutoSave();
     }
 
@@ -12310,6 +12311,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             clip.setFlipVertical(flipV);
             updateFlipUI(flipH, flipV);
             updatePreviewTransforms();
+            syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
             scheduleAutoSave();
         });
         sheet.show(getSupportFragmentManager(), "flipPicker");
@@ -12875,13 +12877,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (vs.width > 0 && vs.height > 0) {
                 lastDecodedVideoW = vs.width;
                 lastDecodedVideoH = vs.height;
-                return new int[]{vs.width, vs.height};
+                return asTurned(vs.width, vs.height);
             }
         }
         if (lastDecodedVideoW > 0 && lastDecodedVideoH > 0) {
-            return new int[]{lastDecodedVideoW, lastDecodedVideoH};
+            return asTurned(lastDecodedVideoW, lastDecodedVideoH);
         }
         return null;
+    }
+
+    /** The size of the picture shown: a clip turned by a quarter lies on its side, and its crop is cut from that. */
+    private int[] asTurned(int w, int h) {
+        Clip clip = clipUnderPlayhead();
+        return clip != null && com.fadcam.ui.faditor.export.ClipPicture.onItsSide(clip) ? new int[]{h, w} : new int[]{w, h};
     }
 
     private android.graphics.RectF computeVideoContentRect() {
@@ -15815,7 +15823,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 default:
                     // Warm a shader blend's two end pictures off the main thread before it opens.
                     // STU-8aa: as soon as the picture plays (a slow decoder took 3.5 s on an emulator).
-                    if (pictureTransition != null && pictureTransition.drawsWithShader()
+                    if (pictureTransition != null && shaderBlend(pictureTransition)
                             && glTransitionPrefetchSeam != pictureSeam && positionMs < pictureBlendStart) {
                         glTransitionPrefetchSeam = pictureSeam;
                         prefetchGlTransitionEndpoints(pictureSeam);
@@ -16115,7 +16123,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // time on a clip at 2x), and came back at the blend's end (STU-8d).
                 updateCurrentTimeDisplay(currentPos);
                 Transition activeTransition = getTransitionAtSeam(transitionPlaybackSeam);
-                if (activeTransition != null && activeTransition.drawsWithShader()) {
+                if (activeTransition != null && shaderBlend(activeTransition)) {
                     // Drawn on every display frame at the film's clock: rendering + completion belong to
                     // glBlendFrame (STU-8d).
                     // The poll only supplies the hard-cut fallback for a decode that never landed
@@ -16147,12 +16155,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // STU-8aa: the end pictures as soon as the clip plays, whatever is left of it: they took 1 to 3.5 s on
                 // an emulator, and the blend waited for them with the outgoing clip alone on screen. The incoming
                 // clip's player is held back to a few seconds ahead: a phone has few video decoders to spare.
-                if (seamTransition.drawsWithShader() && glEndsPrefetchSeam != selectedClipIndex
+                if (shaderBlend(seamTransition) && glEndsPrefetchSeam != selectedClipIndex
                         && blendOpensAt != Long.MAX_VALUE && currentPos < blendOpensAt) {
                     glEndsPrefetchSeam = selectedClipIndex;
                     prefetchGlTransitionEndpoints(selectedClipIndex);
                 }
-                if (seamTransition.drawsWithShader() && glTransitionPrefetchSeam != selectedClipIndex
+                if (shaderBlend(seamTransition) && glTransitionPrefetchSeam != selectedClipIndex
                         && blendOpensAt != Long.MAX_VALUE && currentPos >= blendOpensAt - GL_BLEND_WARM_MS) {
                     glTransitionPrefetchSeam = selectedClipIndex;
                     // Live tier: warm a muted player on B so the blend can composite B's real
@@ -16177,7 +16185,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         // it down here showed the outgoing clip bare for a moment in the middle of the blend.
                         glTransitionHold = false;
                         blendOverlayHold = false;
-                        if (seamTransition.drawsWithShader()) {
+                        if (shaderBlend(seamTransition)) {
                             clearDissolveFrame();
                             startGlTransitionAnimator(selectedClipIndex, true);
                         } else {
@@ -16191,7 +16199,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     blendOverlayHold = false;
                     if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
                     if (playerView != null) playerView.setAlpha(1f);
-                    if (seamTransition.drawsWithShader()) {
+                    if (shaderBlend(seamTransition)) {
                         startGlTransitionAnimator(selectedClipIndex);
                     }
                     return;
@@ -16585,6 +16593,66 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return Math.max(0L, com.fadcam.ui.faditor.model.PreviewClock.editorMs(project.getTimeline(), selectedClipIndex, relativePositionMs));
     }
 
+    // ── Clips with a look of their own inside a blend (12-25) ────────────────
+    //
+    // A turn, a grade, an effect card, a place on the canvas, an opacity, a fade: the film gives a clip all of them through
+    // a transition (export/ClipPicture), and so do both of the editor's routes, on the clips' raw frames.
+
+    /** Whether the blend at this transition is between clips of which one has a look of its own. */
+    private boolean treatedBlend(@NonNull Transition t) {
+        Timeline tl = project.getTimeline();
+        int seam = t.clipIndex;
+        return seam >= 0 && seam + 1 < tl.getClipCount()
+                && (com.fadcam.ui.faditor.export.ClipPicture.treated(tl.getClip(seam))
+                || com.fadcam.ui.faditor.export.ClipPicture.treated(tl.getClip(seam + 1)));
+    }
+
+    /**
+     * Whether the shader view draws this blend. A plain dissolve too when a clip in it has a look: the overlay that
+     * paints the others over the player knows only finished frames. Not while the effects chain has the picture, which
+     * mixes a dissolve itself.
+     */
+    private boolean shaderBlend(@NonNull Transition t) {
+        return t.drawsWithShader() || !(fxLivePreview != null && fxLivePreview.isRouted()) && treatedBlend(t);
+    }
+
+    /** The editor's time of the blend's picture at {@code progress}: it opens where the incoming clip starts. */
+    private long blendEditorMs(int seam, @NonNull Transition t, float progress) {
+        Timeline tl = project.getTimeline();
+        return tl.getClipStartMs(seam + 1)
+                + Math.round(progress * com.fadcam.ui.faditor.model.TimeMap.effectiveTransitionMs(tl, t, seam));
+    }
+
+    @Nullable private String blendLooksKey;
+    @Nullable private com.fadcam.ui.faditor.export.ClipPicture[] blendLooks;
+
+    /** Before each picture the shader view draws: the two clips' looks (taken again only when one changed), and the time. */
+    private void setBlendLooks(int seam, @NonNull Transition t, @NonNull Clip prev, @NonNull Clip next, float progress) {
+        if (glTransitionPreviewView == null) return;
+        if (!treatedBlend(t)) {
+            blendLooksKey = null;
+            blendLooks = null;
+            glTransitionPreviewView.setLooks(null, null);
+            return;
+        }
+        int[] d = glTransitionFrameDims();
+        long opens = blendEditorMs(seam, t, 0f);
+        long prevStarts = opens - com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(prev, prev.getInPointMs()
+                + com.fadcam.ui.faditor.model.PreviewClock.blendStartMediaMs(project.getTimeline(), seam));
+        String key = com.fadcam.ui.faditor.export.ClipPicture.key(prev, d[0], d[1], prevStarts) + "|"
+                + com.fadcam.ui.faditor.export.ClipPicture.key(next, d[0], d[1], opens);
+        if (!key.equals(blendLooksKey) || blendLooks == null) {
+            blendLooksKey = key;
+            blendLooks = new com.fadcam.ui.faditor.export.ClipPicture[]{
+                    com.fadcam.ui.faditor.export.ClipPicture.forEditor(this, prev, d[0], d[1], prevStarts),
+                    com.fadcam.ui.faditor.export.ClipPicture.forEditor(this, next, d[0], d[1], opens)};
+            glTransitionPreviewView.setLooks(blendLooks[0], blendLooks[1]);
+        }
+        long at = blendEditorMs(seam, t, progress);
+        for (com.fadcam.ui.faditor.export.ClipPicture look : blendLooks) look.hear(project.getTimeline(), at);
+        glTransitionPreviewView.setLookTime(at);
+    }
+
     private void renderTransitionPreview(float progress, long currentPos) {
         if (transitionPreviewOverlay == null || project == null) return;
         Timeline timeline = project.getTimeline();
@@ -16609,12 +16677,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // own shader for this transition, before those layers. Shader transitions only while
         // paused: playing, they run their own live two-decoder blend.
         if (fxLivePreview != null && fxLivePreview.isRouted()
-                && (!transition.drawsWithShader() || transitionExactFrames)) {
+                && (!shaderBlend(transition) || transitionExactFrames)) {
             transitionPreviewOverlay.setVisibility(View.GONE);
             if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
             if (playerView != null) playerView.setAlpha(1f);
-            Bitmap incoming = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
-                    previewWidth(), previewHeight());
+            boolean treated = com.fadcam.ui.faditor.export.ClipPicture.treated(next);
+            long at = transitionNextSourceMs(transition, next, progress);
+            Bitmap incoming = treated ? decodeRawFrame(next, at, previewWidth(), previewHeight())
+                    : decodeTransitionFrame(next, at, previewWidth(), previewHeight());
+            dissolveTreated = treated ? next : null;
+            dissolveClipStartMs = blendEditorMs(transitionPlaybackSeam, transition, 0f);
+            dissolveEditorMs = blendEditorMs(transitionPlaybackSeam, transition, progress);
             dissolveFrame = incoming;
             dissolveProgress = progress;
             dissolveTransition = transition;
@@ -16622,7 +16695,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         clearDissolveFrame();
-        if (transition.drawsWithShader()) {
+        if (shaderBlend(transition)) {
             transitionPreviewOverlay.setVisibility(View.GONE);
             if (playerView != null) playerView.setAlpha(1f);
             // currentPos is already the trim-relative SOURCE position inside A —
@@ -16639,10 +16712,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // here on the first paused frame (no width), so the shape comes from glTransitionFrameDims.
             int[] glDims = glTransitionFrameDims();
             int glW = glDims[0], glH = glDims[1];
-            Bitmap from = decodeTransitionFrame(previous, sourceMs, glW, glH, true);
-            Bitmap to = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
-                    glW, glH, true);
+            boolean raw = treatedBlend(transition);
+            Bitmap from = decodeBlendEnd(previous, sourceMs, glW, glH, raw);
+            Bitmap to = decodeBlendEnd(next, transitionNextSourceMs(transition, next, progress), glW, glH, raw);
             if (from != null && to != null && glTransitionPreviewView != null) {
+                setBlendLooks(transitionPlaybackSeam, transition, previous, next, progress);
                 glTransitionPreviewView.render(from, to, transition, progress);
             } else {
                 hideTransitionPreview();
@@ -16934,6 +17008,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void clearDissolveFrame() {
         if (dissolveFrame == null) return;
         dissolveFrame = null;
+        dissolveTreated = null;
         dissolveProgress = 0f;
         dissolveTransition = null;
         if (fxLivePreview != null && fxLivePreview.isRouted()) {
@@ -17039,15 +17114,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             blendOverlayHold = false;
             if (joined) {
                 // The paused picture of this blend stays up until the running one draws over it.
-                if (transition.drawsWithShader()) clearDissolveFrame();
+                if (shaderBlend(transition)) clearDissolveFrame();
             } else {
                 if (transitionPreviewOverlay != null) transitionPreviewOverlay.setVisibility(View.GONE);
                 if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
             }
-            if (transition.drawsWithShader()) startGlTransitionAnimator(seam, joined);
+            if (shaderBlend(transition)) startGlTransitionAnimator(seam, joined);
         }
         // A shader blend is drawn on every display frame at the timer's own position (glBlendFrame); the others here.
-        if (!transition.drawsWithShader()) {
+        if (!shaderBlend(transition)) {
             renderTransitionPreview(com.fadcam.ui.faditor.player.BlendRest.clockProgress(positionMs, start, length),
                     positionMs);
         }
@@ -17056,12 +17131,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** STU-5q: a picture's timer has reached the clip's end, with a blend at the seam: the next clip takes the picture. */
     private void pictureBlendOver(int seam, @NonNull Transition transition, long positionMs, long clipDuration) {
         final boolean running = transitionPlaybackActive && transitionPlaybackSeam == seam;
-        if (running && transition.drawsWithShader() && glTransitionAnimator != null && positionMs < clipDuration + 250L) {
+        if (running && shaderBlend(transition) && glTransitionAnimator != null && positionMs < clipDuration + 250L) {
             // A running shader blend draws its own last frame and hands over (glBlendFrame, a display frame from now).
             return;
         }
         stopImagePlayback();
-        if (running && !transition.drawsWithShader()) {
+        if (running && !shaderBlend(transition)) {
             renderTransitionPreview(1f, clipDuration);   // the incoming clip alone: the picture the hold keeps
             finishOverlayBlend(seam);
             return;
@@ -17145,12 +17220,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final int[] dims = glTransitionFrameDims();
         if (keptGlEnds(glEndsKey(prev, next, transition, dims[0], dims[1])) != null) return;   // made already
         final long askedAt = android.os.SystemClock.uptimeMillis();
+        final boolean raw = treatedBlend(transition);
         transitionDecodeExecutor.execute(() -> {
             long t0 = android.os.SystemClock.uptimeMillis();
             keepGlEnds(glEndsKey(prev, next, transition, dims[0], dims[1]),
-                    decodeTransitionFrame(prev, prev.getOutPointMs(), dims[0], dims[1], true),
-                    decodeTransitionFrame(next, transitionNextSourceMs(transition, next, 0f),
-                            dims[0], dims[1], true));
+                    decodeBlendEnd(prev, prev.getOutPointMs(), dims[0], dims[1], raw),
+                    decodeBlendEnd(next, transitionNextSourceMs(transition, next, 0f), dims[0], dims[1], raw));
             FLog.i(TIMING_TAG, "blend-prefetch seam=" + seam + " " + dims[0] + "x" + dims[1] + " waitMs=" + (t0 - askedAt)
                     + " decodeMs=" + (android.os.SystemClock.uptimeMillis() - t0));
         });
@@ -17264,6 +17339,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             int t = bW; bW = bH; bH = t;
         }
         int[] dims = glTransitionFrameDims();
+        glTransitionPreviewView.setLiveSizes(aW, aH, bW, bH);   // a clip with a look is drawn from its whole frame
         glTransitionPreviewView.setLiveGeometry(
                 liveLegGeometry(prev, aW, aH, dims[0], dims[1]),
                 liveLegGeometry(next, bW, bH, dims[0], dims[1]));
@@ -17301,14 +17377,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private float[] liveLegGeometry(@NonNull Clip clip, int videoW, int videoH,
                                     int viewW, int viewH) {
         float l = 0f, t = 0f, r = 1f, b = 1f;
-        // "custom" only, for the same reason as cropToClipBounds — see the note there.
-        if ("custom".equals(clip.getCropPreset())) {
-            float cl = clip.getCropLeft(), ct = clip.getCropTop();
-            float cr = clip.getCropRight(), cb = clip.getCropBottom();
-            float cwT = cr - cl, chT = cb - ct;
-            if (cwT > 0.01f && chT > 0.01f && !(cwT >= 0.99f && chT >= 0.99f)) {
-                l = cl; t = ct; r = cr; b = cb;
-            }
+        float[] crop = cropOf(clip);
+        if (crop != null) {
+            l = crop[0]; t = crop[1]; r = crop[2]; b = crop[3];
         }
         float cw = r - l, ch = b - t;
         float contentAspect = (videoW * cw) / Math.max(0.0001f, videoH * ch);
@@ -17334,7 +17405,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void startGlTransitionAnimator(final int seam, final boolean joined) {
         Timeline tl = project.getTimeline();
         final Transition transition = getTransitionAtSeam(seam);
-        if (transition == null || !transition.drawsWithShader() || seam + 1 >= tl.getClipCount()) return;
+        if (transition == null || !shaderBlend(transition) || seam + 1 >= tl.getClipCount()) return;
         final Clip prev = tl.getClip(seam);
         final Clip next = tl.getClip(seam + 1);
         cancelGlTransitionAnimator();
@@ -17352,11 +17423,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         final long askedAt = android.os.SystemClock.uptimeMillis();
+        final boolean raw = treatedBlend(transition);
         transitionDecodeExecutor.execute(() -> {
             long t0 = android.os.SystemClock.uptimeMillis();
-            Bitmap fromCached = decodeTransitionFrame(prev, prev.getOutPointMs(), outW, outH, true);
-            Bitmap toCached = decodeTransitionFrame(next,
-                    transitionNextSourceMs(transition, next, 0f), outW, outH, true);
+            Bitmap fromCached = decodeBlendEnd(prev, prev.getOutPointMs(), outW, outH, raw);
+            Bitmap toCached = decodeBlendEnd(next, transitionNextSourceMs(transition, next, 0f), outW, outH, raw);
             FLog.i(TIMING_TAG, "blend-ends seam=" + seam + " " + outW + "x" + outH + " exact=" + transitionExactFrames
                     + " waitMs=" + (t0 - askedAt) + " decodeMs=" + (android.os.SystemClock.uptimeMillis() - t0));
             final Bitmap[] made = keepGlEnds(endsKey, fromCached, toCached);
@@ -17392,10 +17463,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         final com.fadcam.ui.faditor.player.FramePump[] self = new com.fadcam.ui.faditor.player.FramePump[1];
         self[0] = new com.fadcam.ui.faditor.player.FramePump(() ->
-                glTransitionAnimator == self[0] && glBlendFrame(seam, transition, next, from, to));
+                glTransitionAnimator == self[0] && glBlendFrame(seam, transition, prev, next, from, to));
         glTransitionAnimator = self[0];
         // The first frame now: the GL view has to be up before the live tier is asked for.
-        if (!glBlendFrame(seam, transition, next, from, to)) return;
+        if (!glBlendFrame(seam, transition, prev, next, from, to)) return;
         // STU-8aa: one line per blend, read by the timing checks (emulator stu8_blend_pause, phone).
         FLog.i(TIMING_TAG, "blend-first-frame seam=" + seam + " lateMs="
                 + (android.os.SystemClock.uptimeMillis() - blendOpenedAtUptimeMs));
@@ -17414,7 +17485,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @NonNull
     private String glEndsKey(@NonNull Clip prev, @NonNull Clip next, @NonNull Transition transition, int w, int h) {
         return prev.getSourceUri() + cropKey(prev) + "@" + prev.getOutPointMs() + "|" + next.getSourceUri()
-                + cropKey(next) + "@" + transitionNextSourceMs(transition, next, 0f) + "|" + w + "x" + h;
+                + cropKey(next) + "@" + transitionNextSourceMs(transition, next, 0f) + "|" + w + "x" + h
+                + (treatedBlend(transition) ? "|raw" : "");
     }
 
     /** Keeps copies of a freshly decoded pair (the cache's own may be recycled) and returns them; null if one is missing. */
@@ -17438,7 +17510,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      *
      * @return false when the blend is over, resting or no longer this one: its frames stop
      */
-    private boolean glBlendFrame(int seam, @NonNull Transition transition, @NonNull Clip next,
+    private boolean glBlendFrame(int seam, @NonNull Transition transition, @NonNull Clip prev, @NonNull Clip next,
                                  @NonNull Bitmap from, @NonNull Bitmap to) {
         if (!transitionPlaybackActive || transitionPlaybackSeam != seam || playerManager == null) return false;
         // STU-5q: a picture clip has no player. Its own timer is the film's clock, and the film wants to play while
@@ -17456,13 +17528,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 return false;
             case OVER:
                 // The last frame is the incoming clip alone: it is held over the canvas while that clip loads.
-                if (glTransitionPreviewView != null) glTransitionPreviewView.render(from, to, transition, 1f);
+                if (glTransitionPreviewView != null) {
+                    setBlendLooks(seam, transition, prev, next, 1f);
+                    glTransitionPreviewView.render(from, to, transition, 1f);
+                }
                 finishGlBlend(seam, transition, next);
                 return false;
             default:
                 if (glTransitionPreviewView != null) {
                     float p = com.fadcam.ui.faditor.player.BlendRest.clockProgress(clock,
                             transitionPlaybackStartPositionMs, transitionPlaybackDurationMs);
+                    setBlendLooks(seam, transition, prev, next, p);
                     glTransitionPreviewView.render(from, to, transition, p);
                     glBlendShownProgress = p;
                 }
@@ -17549,6 +17625,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return decodeTransitionFrame(clip, sourceMs, outW, outH, false);
     }
 
+    /** One end picture of a shader blend: finished and boxed onto the canvas, or the clip's raw frame for its look. */
+    @Nullable
+    private Bitmap decodeBlendEnd(@NonNull Clip clip, long sourceMs, int outW, int outH, boolean raw) {
+        return raw ? decodeRawFrame(clip, sourceMs, outW, outH) : decodeTransitionFrame(clip, sourceMs, outW, outH, true);
+    }
+
+    /** The clip's whole frame, uncropped and unboxed, fine enough for the canvas even when the clip is cropped or turned. */
+    @Nullable
+    private Bitmap decodeRawFrame(@NonNull Clip clip, long sourceMs, int outW, int outH) {
+        float[] crop = cropOf(clip);
+        float seen = crop == null ? 1f : Math.max(0.25f, Math.min(crop[2] - crop[0], crop[3] - crop[1]));
+        int side = Math.min(2560, Math.round(Math.max(outW, outH) / seen));
+        return clip.isImageClip() ? decodeImageFrame(clip.getSourceUri(), side, side)
+                : decodeVideoFrame(clip, sourceMs, side, side, false, false);
+    }
+
+    /** The clip's crop as the film cuts it: any preset, films only. */
+    @Nullable
+    private static float[] cropOf(@NonNull Clip clip) {
+        return clip.isImageClip() ? null : clip.effectiveCropFractions();
+    }
+
     /**
      * @param letterbox when true (the GL shader path), the frame is composed
      *                  fit-centered onto a black {@code outW}×{@code outH} canvas —
@@ -17562,12 +17660,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (clip.isImageClip()) {
             Bitmap img = decodeImageFrame(clip.getSourceUri(), outW, outH);
             if (img == null) return null;
-            Bitmap cropped = cropToClipBounds(img, clip);
-            // (cropped == img when the clip has no crop; the shared decodeImageFrame cache entry
-            // must never be recycled, so only the crop-derived copy is transient.)
-            return letterbox ? letterboxCached(cropped, outW, outH,
-                    clip.getSourceUri().toString() + cropKey(clip)) : cropped;
+            return letterbox ? letterboxCached(img, outW, outH, clip.getSourceUri().toString()) : img;
         }
+        return decodeVideoFrame(clip, sourceMs, outW, outH, letterbox, true);
+    }
+
+    @Nullable
+    private Bitmap decodeVideoFrame(@NonNull Clip clip, long sourceMs, int outW, int outH, boolean letterbox,
+                                    boolean crop) {
         try {
             Uri playbackUri = resolvePlaybackUri(clip.getSourceUri());
             String uriString = playbackUri.toString();
@@ -17578,7 +17678,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // The crop is part of the key: clips SPLIT FROM THE SAME SOURCE share a
             // uri but can carry different crops (JoyRaptor's lecture project).
             String key = uriString + "@" + outW + "x" + outH
-                    + "@t" + (sourceMs / 50L) + (letterbox ? "@lb" : "") + cropKey(clip)
+                    + "@t" + (sourceMs / 50L) + (letterbox ? "@lb" : "") + (crop ? cropKey(clip) : "@raw")
                     + (transitionExactFrames ? "@x" : "");
             Bitmap cached = cachedTransitionFrame(key);
             if (cached != null) return cached;
@@ -17611,7 +17711,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // Crop BEFORE letterbox/scale so the transition legs match the player's
             // crop-zoomed framing — a raw decode here made the clip POP to the uncropped
             // frame (black bars around it) for the transition's duration (JoyRaptor 2026-07-18).
-            Bitmap cropped = cropToClipBounds(frame, clip);
+            Bitmap cropped = crop ? cropToClipBounds(frame, clip) : frame;
             if (cropped != frame) frame.recycle();
             Bitmap scaled = letterbox
                     ? composeLetterbox(cropped, outW, outH)
@@ -17627,26 +17727,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /**
-     * Crop {@code frame} to {@code clip}'s custom crop bounds; returns {@code frame} unchanged
-     * when the clip has no effective crop. The live preview crop-zooms via the PlayerView
-     * transform, which transition frames bypass entirely — this is the decode-side equivalent.
-     * (Rotation/flip are not applied here; none of the transition paths applied them before
-     * either, and crop is the visually glaring miss.)
+     * {@code frame} cut to the clip's crop ({@link #cropOf}: any preset, since the effects chain and the film both cut
+     * them; until 12-25 this knew only the custom one, and a 9:16 clip opened out for the length of a blend), or
+     * {@code frame} itself when it has none.
      */
     @NonNull
     private Bitmap cropToClipBounds(@NonNull Bitmap frame, @NonNull Clip clip) {
-        // DELIBERATELY "custom" only — do NOT switch this to Clip.effectiveCropFractions()
-        // on its own. The live preview does not render a NAMED preset crop at all
-        // (applyCropZoom is custom-only), so cropping presets here would make the preview
-        // snap the other way: cropped during the blend, uncropped the moment the cut lands.
-        // Whoever closes the preview-side gap has to change applyCropZoom in the same
-        // commit. Measured on the Note 9: identical crop as "custom" previews as a narrow
-        // strip, as "9:16" previews full-width.
-        if (!"custom".equals(clip.getCropPreset())) return frame;
-        float l = clip.getCropLeft(), t = clip.getCropTop();
-        float r = clip.getCropRight(), b = clip.getCropBottom();
-        float cw = r - l, ch = b - t;
-        if (cw <= 0.01f || ch <= 0.01f || (cw >= 0.99f && ch >= 0.99f)) return frame;
+        float[] c = cropOf(clip);
+        if (c == null) return frame;
+        float l = c[0], t = c[1], cw = c[2] - c[0], ch = c[3] - c[1];
         int w = frame.getWidth(), h = frame.getHeight();
         int x = Math.max(0, Math.min(w - 1, Math.round(l * w)));
         int y = Math.max(0, Math.min(h - 1, Math.round(t * h)));
@@ -17667,11 +17756,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     @NonNull
     private static String cropKey(@NonNull Clip clip) {
-        if (!"custom".equals(clip.getCropPreset())) return "";
-        return "@c" + Math.round(clip.getCropLeft() * 1000f)
-                + "," + Math.round(clip.getCropTop() * 1000f)
-                + "," + Math.round(clip.getCropRight() * 1000f)
-                + "," + Math.round(clip.getCropBottom() * 1000f);
+        float[] c = cropOf(clip);
+        return c == null ? "" : "@c" + Math.round(c[0] * 1000f) + "," + Math.round(c[1] * 1000f)
+                + "," + Math.round(c[2] * 1000f) + "," + Math.round(c[3] * 1000f);
     }
 
     @Nullable
@@ -17684,6 +17771,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (in == null) return null;
             Bitmap source = BitmapFactory.decodeStream(in);
             if (source == null) return null;
+            source = com.fadcam.ui.faditor.util.ArtReader.upright(this, uri, source);   // its camera's turn mark
             Bitmap scaled = scalePreservingAspect(source, outW, outH);
             if (scaled != source) source.recycle();
             transitionFrameCache.put(key, scaled);
@@ -37101,6 +37189,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * #dissolveIncoming}). Null outside a dissolve. The frame belongs to transitionFrameCache.
      */
     @Nullable private Bitmap dissolveFrame;
+    /** Set when {@link #dissolveFrame} is the raw frame of a clip with a look of its own (ClipPicture), and its times. */
+    @Nullable private Clip dissolveTreated;
+    private long dissolveClipStartMs, dissolveEditorMs;
     private float dissolveProgress;
     /** STU-5k: the transition {@link #dissolveFrame} belongs to; the chain runs its export shader. */
     @Nullable private Transition dissolveTransition;
@@ -37262,6 +37353,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                         @Override public Transition dissolveTransition() {
                             return dissolveTransition;
+                        }
+                        @Override public Clip dissolveTreatedClip() {
+                            return dissolveTreated;
+                        }
+                        @Override public long dissolveClipStartMs() {
+                            return dissolveClipStartMs;
+                        }
+                        @Override public long dissolveEditorMs() {
+                            return dissolveEditorMs;
                         }
                         @Override public float clipPictureAlphaAt(long absoluteMs) {
                             // segmentRelativeForAbsolute is the documented inverse of

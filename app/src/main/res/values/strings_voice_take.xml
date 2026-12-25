@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Recording a voice over a film in Studio: what is said when a take ends by itself, and when one comes back. -->
+<resources>
+    <string name="voice_take_not_allowed">Joy Creator isn\'t allowed to use the microphone. You can turn it on in your phone\'s settings.</string>
+    <string name="voice_take_no_room">Your phone is full. Make some room before you record.</string>
+    <string name="voice_take_full">Your phone is full, so the recording stopped. What you said is on the timeline.</string>
+    <string name="voice_take_mic_taken">A call or another app took the microphone, so the recording stopped. What you said is on the timeline.</string>
+    <string name="voice_take_mic_gone">The microphone stopped working. What you said is on the timeline.</string>
+    <string name="voice_take_headphones_out">Headphones are out, so the film is silent now. You\'re still recording.</string>
+    <plurals name="voice_take_back">
+        <item quantity="one">A recording that was cut short is back on the timeline.</item>
+        <item quantity="other">%1$d recordings that were cut short are back on the timeline.</item>
+    </plurals>
+</resources>

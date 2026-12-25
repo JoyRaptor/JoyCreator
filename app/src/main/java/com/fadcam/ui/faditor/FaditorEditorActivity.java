@@ -818,9 +818,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     // no second copy of the truth to go stale. See readyAudioPlayer(int).
 
     // ── Voiceover punch-in (B5) ───────────────────────────────────────
-    @Nullable private com.fadcam.ui.faditor.audio.VoiceoverRecorder voiceoverRecorder;
-    private long voiceoverStartMs = 0;
-    private boolean voiceoverKeepAudible = false;
+    @Nullable private com.fadcam.ui.faditor.audio.VoiceTake voiceTake;
+    /** The take sets the film going with the play button's own click, which else would mean Stop. */
+    private boolean voiceRollsFilm;
 
     /**
      * When ON (armed), changing the volume of the selected audio clip writes a volume
@@ -2001,7 +2001,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return getIntent() != null && getIntent().getBooleanExtra(EXTRA_START_BLANK_AUDIO, false);
     }
 
-    private boolean recordingVoice() { return voiceoverRecorder != null && voiceoverRecorder.isRecording(); }
+    private boolean recordingVoice() { return voiceTake != null && voiceTake.recording(); }
 
     /** Nothing but sounds: no film, and nothing else that would be seen. */
     private boolean onlySounds() {
@@ -2026,8 +2026,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     audioPickerLauncher.launch(openDocumentIntent("audio/*"));
                 }
                 @Override public boolean recording() { return recordingVoice(); }
-                @Override public long recordedMs() { return voiceoverRecorder == null ? 0 : voiceoverRecorder.getDurationMs(); }
-                @Override public float level() { return voiceoverRecorder == null ? 0f : voiceoverRecorder.getLevel(); }
+                @Override public long recordedMs() { return voiceTake == null ? 0 : voiceTake.recordedMs(); }
+                @Override public float level() { return voiceTake == null ? 0f : voiceTake.level(); }
             });
             stage.addView(soundStart, new android.widget.FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -2062,7 +2062,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             timeTotal.setTextColor(on ? Studio.LIVE : Studio.INK_FAINT);
             if (!on) { refreshTotalTimeDisplay(); return; }
             btnPlayPause.setText("stop");
-            timeTotal.setText("\u25CF" + TimeFormatter.formatAuto(voiceoverRecorder.getDurationMs()));
+            timeTotal.setText("\u25CF" + TimeFormatter.formatAuto(voiceTake.recordedMs()));
             btnPlayPause.postDelayed(this, 250);
         }
     };
@@ -3909,7 +3909,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // A puppet take cut off by leaving (a call, a turn of the phone) is closed and kept like a lift, so its old
         // keys are replaced and thinned and its undo step exists before the save below (W1-P004).
         puppetEndPose(true);
-        if (voiceoverRecorder != null && voiceoverRecorder.isRecording()) stopVoiceoverRecording();
+        if (recordingVoice()) stopVoiceoverRecording();
         hideTransitionPreview();
         // M-COMP-2: park the overlay decoder while backgrounded.
         if (overlayVideoLayer != null) overlayVideoLayer.pausePlayback();
@@ -5321,7 +5321,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         androidx.appcompat.widget.TooltipCompat.setTooltipText(btnVoiceover, "Record voiceover");
         if (btnVoiceover != null) {
             btnVoiceover.setOnClickListener(v -> {
-                if (voiceoverRecorder != null && voiceoverRecorder.isRecording()) stopVoiceoverRecording();
+                if (recordingVoice()) stopVoiceoverRecording();
                 else startVoiceoverRecording();
             });
             updateVoiceoverButton();
@@ -9680,7 +9680,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void initToolbar() {
         // Play/Pause button
         btnPlayPause.setOnClickListener(v -> {
-            if (recordingVoice()) { stopVoiceoverRecording(); return; }   // it says Stop then
+            if (recordingVoice() && !voiceRollsFilm) { stopVoiceoverRecording(); return; }   // it says Stop then
             Clip c = getSelectedClip();
             // MISSING source: show overlay and don't attempt playback
             // (in a film the one player serves, the missing clip is an empty stretch and play runs through it)
@@ -9816,24 +9816,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     // end, and pressing play there must ENTER the tail (the audioTailActive
                     // branch below), not rewind. In that case the true-end rewind is still
                     // covered by isEnded() (engine ran past the tail) or the position check.
-                    boolean hasAudioTail = timelineEndMs > videoEndMs;
-                    int lastSegIdx = (project != null && project.getTimeline() != null)
-                            ? project.getTimeline().getClipCount() - 1 : -1;
-                    int segAtPlayhead = editorTimeline.getSegmentAtPlayhead();
-                    boolean atTrimEndOfLast = !hasAudioTail
-                            && playerManager != null && playerManager.isAtTrimEnd()
-                            && lastSegIdx >= 0 && segAtPlayhead == lastSegIdx;
-                    boolean atTimelineEnd =
-                            atTrimEndOfLast
-                            || (playerManager != null && playerManager.isEnded())
-                            || (timelineEndMs > 0 && playheadMs >= timelineEndMs - END_REPLAY_EPSILON_MS);
-                    if (atTimelineEnd) {
+                    if (playStartsOver(playheadMs)) {
                         FLog.d(TAG, "Play at timeline end -> auto-rewind to 0 (was "
                                 + playheadMs + "ms, videoEnd=" + videoEndMs
-                                + ", timelineEnd=" + timelineEndMs + ", hasTail=" + hasAudioTail
-                                + ", ended=" + (playerManager != null && playerManager.isEnded())
-                                + ", atTrimEndOfLast=" + atTrimEndOfLast
-                                + ", seg=" + segAtPlayhead + "/" + lastSegIdx + ")");
+                                + ", timelineEnd=" + timelineEndMs
+                                + ", ended=" + (playerManager != null && playerManager.isEnded()) + ")");
                         playheadMs = 0;
                         editorTimeline.setPlayheadPositionMs(0);
                     }
@@ -26276,7 +26263,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     // G13 helpers
     private void updateVoiceoverButton() {
         if (btnVoiceover == null) return;
-        boolean rec = voiceoverRecorder != null && voiceoverRecorder.isRecording();
+        boolean rec = recordingVoice();
         if (rec) {
             btnVoiceover.setTextColor(STUDIO_LIVE);
             btnVoiceover.setAlpha(1f);
@@ -32781,7 +32768,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // SPEC_PIP_AUDIO: one authority shared with the export audio sequence.
                 // 0 for every PiP that has not opted in — the default, and exactly the
                 // silence this view hardcoded before.
-                if (project == null) return 0f;
+                if (project == null || com.fadcam.ui.faditor.compositor.PreviewMuteGate.hushed()) return 0f;
                 if (!clip.isOverlayAudioEnabled() || clip.isAudioMuted()) return 0f;
                 // W1-P015: the curve and the fade handles at the playhead, on the PiP's own
                 // clock (timeline ms minus its start), as the export reads them.
@@ -56942,7 +56929,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 new ActivityResultContracts.RequestPermission(),
                 granted -> {
                     if (granted) startVoiceoverRecordingInternal();
-                    else JoyToast.warn(this, R.string.studio_toast_microphone_permission_needed_for_voiceover, android.widget.Toast.LENGTH_SHORT).show();
+                    else if (shouldShowRequestPermissionRationale(android.Manifest.permission.RECORD_AUDIO))
+                        JoyToast.warn(this, R.string.studio_toast_microphone_permission_needed_for_voiceover, android.widget.Toast.LENGTH_SHORT).show();
+                    else   // the phone does not ask again: only its settings can let us
+                        JoyToast.warn(this, getString(R.string.voice_take_not_allowed), android.widget.Toast.LENGTH_LONG)
+                                .action(getString(R.string.access_open_settings), () -> startActivity(
+                                        new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))))
+                                .show();
                 });
 
         spriteRelinkPickerLauncher = registerForActivityResult(
@@ -57651,11 +57644,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.joyfolder.studio.ShareInbox.setOpenProject(project.getId(), project.getName());
         java.util.List<Uri> shared = com.fadcam.joyfolder.studio.ShareInbox.take(project.getId());
         // One share is one action, however many files: one Undo takes them all back out.
-        com.fadcam.ui.faditor.undo.OneStepInsert.run(shared, new com.fadcam.ui.faditor.undo.OneStepInsert.History() {
+        com.fadcam.ui.faditor.undo.OneStepInsert.run(shared, undoSteps(), this::insertSharedFile);
+        bringBackVoiceTakes();
+    }
+
+    @NonNull
+    private com.fadcam.ui.faditor.undo.OneStepInsert.History undoSteps() {
+        return new com.fadcam.ui.faditor.undo.OneStepInsert.History() {
             @Override public int version() { return undoManager.getHistoryVersion(); }
             @Override public void mergeNextIntoTop() { undoManager.mergeNextIntoTop(); }
             @Override public void clearMergeNextIntoTop() { undoManager.clearMergeNextIntoTop(); }
-        }, this::insertSharedFile);
+        };
     }
 
     private void insertSharedFile(@NonNull Uri uri) {
@@ -57882,6 +57881,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void seekForTheEditor(long ms) {
         editorSeeking = true;
         try { editorTimeline.seekToTimelineMs(ms); } finally { editorSeeking = false; }
+    }
+
+    /** The playhead stands at the very end, where play begins at the front again (the three signals are told at the play button). */
+    private boolean playStartsOver(long playheadMs) {
+        if (project == null || editorTimeline == null) return false;
+        long end = editorTimeline.getTimelineEndMs();
+        int last = project.getTimeline().getClipCount() - 1;
+        boolean atTrimEndOfLast = end <= totalEffectiveMs() && playerManager != null && playerManager.isAtTrimEnd()
+                && last >= 0 && editorTimeline.getSegmentAtPlayhead() == last;
+        return atTrimEndOfLast || (playerManager != null && playerManager.isEnded())
+                || (end > 0 && playheadMs >= end - END_REPLAY_EPSILON_MS);
     }
 
     /** The person pressed play, most likely to look at what they just added: that keeps its place while they stay on it. */
@@ -58894,7 +58904,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** B5.U entry: check permission then delegate to the engine. */
     private void startVoiceoverRecording() {
-        if (voiceoverRecorder != null && voiceoverRecorder.isRecording()) {
+        if (recordingVoice()) {
             stopVoiceoverRecording();
             return;
         }
@@ -58911,59 +58921,58 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         startVoiceoverRecordingInternal();
     }
 
-    /** Punch-in: timeline plays, mic records, new AudioClip lands at the start playhead. */
+    /** Punch-in: the microphone opens, the film plays along, and the take becomes a clip where the playhead was. */
     private void startVoiceoverRecordingInternal() {
         updateVoiceoverButton();
-        if (voiceoverRecorder != null && voiceoverRecorder.isRecording()) return;
-        if (project == null || editorTimeline == null) return;
-        long playheadMs = editorTimeline.getPlayheadPositionMs();
-        voiceoverStartMs = playheadMs;
+        if (recordingVoice() || project == null || editorTimeline == null) return;
+        if (!com.fadcam.ui.faditor.audio.VoiceTake.hasRoom(this)) {
+            JoyToast.error(this, getString(R.string.voice_take_no_room), android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!projectStorage.exists(project.getId())) saveProjectNow();   // a take the app is killed in is found again through its project
         // W1-P014: into an empty project there is nothing to mute, and nothing to say about it.
         final boolean somethingPlays = !project.getTimeline().hasNothing();
-        voiceoverKeepAudible = com.fadcam.ui.faditor.audio.VoiceoverRecorder.shouldKeepPlaybackAudible(this);
-        // Monitoring decision: mute output while armed unless headphones are connected.
-        // This prevents the speaker feedback loop where playback is re-recorded.
-        if (!voiceoverKeepAudible) {
-            // Mute live players
-            if (playerManager != null) playerManager.setVolume(0f);
-            if (liveLanes != null) liveLanes.silence();
-            for (int i = 0; i < audioPlayers.size(); i++) {
-                com.fadcam.ui.faditor.audio.live.LanePlayer mp = readyAudioPlayer(i);
-                if (mp != null) {
-                    try { mp.setVolume(0f, 0f); } catch (Exception ignored) {}
-                }
+        com.fadcam.ui.faditor.audio.VoiceTake take = new com.fadcam.ui.faditor.audio.VoiceTake(this, new com.fadcam.ui.faditor.audio.VoiceTake.Host() {
+            @Override public long filmMs() { return editorTimeline == null ? 0 : editorTimeline.getPlayheadPositionMs(); }
+
+            @Override public void hushChanged() {
+                if (project == null) return;
+                applyAudioTrackMuteLive(project.getTimeline());
+                if (playerManager != null && currentClipForVolume() == null) playerManager.setVolume(1f);
+                if (liveLanes != null) liveLanes.hushChanged();
             }
-            if (somethingPlays) JoyToast.makeText(this, R.string.studio_toast_playback_muted_to_prevent_feedback_use, android.widget.Toast.LENGTH_LONG).show();
-        } else if (somethingPlays) {
-            JoyToast.makeText(this, R.string.studio_toast_recording_voiceover_timeline_playing, android.widget.Toast.LENGTH_SHORT).show();
-        }
-        voiceoverRecorder = new com.fadcam.ui.faditor.audio.VoiceoverRecorder();
-        boolean started = voiceoverRecorder.start(this, playheadMs);
-        if (!started) {
-            voiceoverRecorder = null;
+
+            @Override public void headphonesOut() {
+                JoyToast.warn(FaditorEditorActivity.this, getString(R.string.voice_take_headphones_out), android.widget.Toast.LENGTH_LONG).show();
+            }
+
+            @Override public void ended(@NonNull com.fadcam.ui.faditor.audio.VoiceoverRecorder.End why) {
+                stopVoiceoverRecording(getString(why == com.fadcam.ui.faditor.audio.VoiceoverRecorder.End.FULL ? R.string.voice_take_full
+                        : why == com.fadcam.ui.faditor.audio.VoiceoverRecorder.End.TAKEN ? R.string.voice_take_mic_taken : R.string.voice_take_mic_gone));
+            }
+        });
+        // Out loud the film would be recorded again through the microphone: silent, unless there are headphones.
+        if (!take.start(project.getId())) {
             JoyToast.error(this, R.string.studio_toast_could_not_start_microphone, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
-        // Punch-in: start timeline playback if not already playing
-        if (playerManager != null && !playerManager.isPlaying() && !audioTailActive) {
-            // Reuse the existing play path: play() + audio sync. Recording is the user's own play (STU-8d).
-            playTapped(android.os.SystemClock.uptimeMillis());
-            playerManager.play();
-            syncAndPlayAudioPlayer();
-            if (!voiceoverKeepAudible) {
-                // Re-mute after syncAndPlayAudioPlayer restores volumes
-                if (playerManager != null) playerManager.setVolume(0f);
-                for (int i = 0; i < audioPlayers.size(); i++) {
-                    com.fadcam.ui.faditor.audio.live.LanePlayer mp =
-                            readyAudioPlayer(i);
-                    if (mp != null) {
-                        try { mp.setVolume(0f, 0f); } catch (Exception ignored) {}
-                    }
-                }
-            }
+        voiceTake = take;
+        if (somethingPlays) {
+            boolean silent = com.fadcam.ui.faditor.compositor.PreviewMuteGate.hushed();
+            JoyToast.makeText(this, silent ? R.string.studio_toast_playback_muted_to_prevent_feedback_use : R.string.studio_toast_recording_voiceover_timeline_playing,
+                    silent ? android.widget.Toast.LENGTH_LONG : android.widget.Toast.LENGTH_SHORT).show();
         }
-        // Show a simple stop affordance: reuse the play/pause button text as "Stop"
-        if (btnPlayPause != null) btnPlayPause.setText("stop");
+        // The film goes along by its own play button: photos, sounds alone and the stretch past the film's end move too.
+        // At the very end there is nothing left to play, and play would begin at the front.
+        if (somethingPlays && btnPlayPause != null && !puppetRollingOrStarting() && !playStartsOver(editorTimeline.getPlayheadPositionMs())) {
+            voiceRollsFilm = true;
+            try {
+                btnPlayPause.performClick();
+            } finally {
+                voiceRollsFilm = false;
+            }
+            take.rolling();
+        }
         voiceRecordingChanged();
     }
 
@@ -58983,56 +58992,68 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 android.widget.Toast.LENGTH_SHORT).show();
     }
 
-    private void stopVoiceoverRecording() {
+    private void stopVoiceoverRecording() { stopVoiceoverRecording(null); }
+
+    /** @param why it ended by itself: said instead of "added" */
+    private void stopVoiceoverRecording(@Nullable String why) {
         // G13: refresh mic button state when stopping
         if (btnVoiceover != null) btnVoiceover.postDelayed(this::updateVoiceoverButton, 100);
-        if (voiceoverRecorder == null) return;
-        java.io.File wavFile = voiceoverRecorder.stop();
-        long startMs = voiceoverStartMs;
-        voiceoverRecorder = null;
+        if (voiceTake == null) return;
+        com.fadcam.ui.faditor.audio.VoiceTake.Said said = voiceTake.stop();
+        voiceTake = null;
         voiceRecordingChanged();
-        // Stop timeline playback that we started for punch-in
-        if (playerManager != null && playerManager.isPlaying()) {
-            playerManager.pause();
-            pauseAudioPlayer();
-            updatePlayPauseButton(false);
+        if (btnPlayPause != null) {
+            btnPlayPause.setText("play_arrow");
+            if (puppetRollingOrStarting()) btnPlayPause.performClick();   // the film stops the way it was set going
         }
-        // Restore audible volumes (playback stopped, but prepare for next play)
-        if (!voiceoverKeepAudible) {
-            // Volumes will be restored on next play via syncAndPlayAudioPlayer; ensure UI reflects
-            if (playerManager != null) playerManager.setVolume(1f);
-            // audioPlayers volumes are per-clip gainAtPlayhead; no global restore needed
-        }
-        if (btnPlayPause != null) btnPlayPause.setText("play_arrow");
-        if (wavFile == null) {
+        if (said == null) {
             JoyToast.warn(this, R.string.studio_toast_voiceover_too_short_discarded, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
-        // Create AudioClip at the punch-in point — one undo step (§0 rule 7)
-        long durationMs = 0;
-        try {
-            android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
-            r.setDataSource(this, android.net.Uri.fromFile(wavFile));
-            String d = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
-            r.release();
-            if (d != null) durationMs = Long.parseLong(d);
-        } catch (Exception e) {
-            com.fadcam.FLog.w(TAG, "Voiceover duration probe failed", e);
-        }
-        if (durationMs <= 0) durationMs = 1000;
-        android.net.Uri uri = android.net.Uri.fromFile(wavFile);
-        final com.fadcam.ui.faditor.model.AudioClip ac = new com.fadcam.ui.faditor.model.AudioClip(uri, durationMs);
         final boolean first = project.getTimeline().hasNothing();   // the sound the project starts from
+        com.fadcam.ui.faditor.model.AudioClip ac = addVoiceTake(said, first);
+        long end = ac.getEndOnTimelineMs();
+        // it went on past everything there was: the playhead goes along, so the next take follows instead of lying on it
+        if (!first && end > editorTimeline.getPlayheadPositionMs() + 300) seekMarkerPosition(end);
+        saveVoiceTake(said.wav);
+        if (why != null) JoyToast.warn(this, why, android.widget.Toast.LENGTH_LONG).show();
+        else if (!first) JoyToast.done(this, getString(R.string.studio_d3_voiceover_added, said.ms / 1000f, ac.getOffsetMs() / 1000f), android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /** A take becomes a clip where it was spoken: one Undo. */
+    @NonNull
+    private com.fadcam.ui.faditor.model.AudioClip addVoiceTake(@NonNull com.fadcam.ui.faditor.audio.VoiceTake.Said said, boolean first) {
+        com.fadcam.ui.faditor.model.AudioClip ac = new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(said.wav), said.ms);
         ac.setLabel(first ? getString(R.string.sound_start_label) : "Voiceover");
-        ac.setOffsetMs(startMs);
+        ac.setInPointMs(Math.min(said.inMs, said.ms - 1));
+        ac.setOffsetMs(said.offsetMs);
         project.getTimeline().addAudioClip(ac);
         showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
-        // Waveform will be generated lazily; create a silent placeholder so the clip is visible
-        // One-undo whole clip: AddAudioClipAction is the existing door for audio adds
         undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
         prepareAudioPlayer();
-        scheduleAutoSave();
-        if (!first) JoyToast.done(this, getString(R.string.studio_d3_voiceover_added, durationMs / 1000f, startMs / 1000f), android.widget.Toast.LENGTH_SHORT).show();
+        return ac;
+    }
+
+    /** Saves at once; the note that would bring the take back goes when the project on the disk has it. */
+    private void saveVoiceTake(@NonNull java.io.File wav) {
+        saveProjectNow();
+        final ProjectStorage storage = projectStorage;
+        com.fadcam.ui.faditor.audio.VoiceTake.saved(wav, new java.io.File(storage.projectDir(project.getId()), ProjectStorage.PROJECT_FILE), storage::flushPendingWrites);
+    }
+
+    /** Takes that never came into this project, because the app was killed while somebody was talking, come back: one Undo. */
+    private void bringBackVoiceTakes() {
+        final FaditorProject of = project;
+        com.fadcam.ui.faditor.audio.VoiceTake.leftBehind(this, of.getId(), new java.io.File(projectStorage.projectDir(of.getId()), ProjectStorage.PROJECT_FILE), left -> {
+            if (isFinishing() || isDestroyed() || project != of || editorTimeline == null) return;
+            for (com.fadcam.ui.faditor.model.AudioClip c : of.getTimeline().getAudioClips())
+                left.removeIf(t -> android.net.Uri.fromFile(t.wav).equals(c.getSourceUri()));
+            if (left.isEmpty()) return;
+            com.fadcam.ui.faditor.undo.OneStepInsert.run(left, undoSteps(), t -> addVoiceTake(t, of.getTimeline().hasNothing()));
+            for (com.fadcam.ui.faditor.audio.VoiceTake.Said t : left) saveVoiceTake(t.wav);
+            placeSoundStart();
+            JoyToast.done(this, getResources().getQuantityString(R.plurals.voice_take_back, left.size(), left.size()), android.widget.Toast.LENGTH_LONG).show();
+        });
     }
 
     // ── AI slide: copy-a-prompt / paste-HTML import (API-less path) ──────

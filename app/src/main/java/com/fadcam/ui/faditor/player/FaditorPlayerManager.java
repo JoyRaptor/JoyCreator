@@ -920,6 +920,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
      * @param volume 0.0 = muted, 1.0 = normal, 2.0 = 200%
      */
     public void setVolume(float volume) {
+        if (com.fadcam.ui.faditor.compositor.PreviewMuteGate.hushed()) volume = 0f;   // the microphone is open
         // In gapless mode the engine owns the active player; route volume there. The
         // LoudnessEnhancer (>100% boost) still needs an audio session; for values ≤100% the
         // engine's native volume is enough. Boost >100% falls through to the legacy enhancer

@@ -1130,6 +1130,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         return listOf(LinePlane(layerId, shared)) + frames.map { LinePlane(layerId, it.celId) }
     }
 
+    /**
+     * [then] when the drawing's record holds the layer in hand: at once, or for a layer made this moment as soon as the GL
+     * thread has filed it. A paste in between found no place for lines and was refused. Main thread; dropped if another
+     * drawing was opened meanwhile.
+     */
+    fun whenLayerFiled(then: () -> Unit) {
+        val doc = boardDocument
+        if (doc == null || doc.layers.any { it.id == activeLayer }) { then(); return }
+        val epoch = lineEditEpoch
+        onGl(allowLost = true) { post { if (epoch == lineEditEpoch) then() } }
+    }
+
     private var pendingLineCopy: cc.joycreator.joybrush.androidkit.lines.LineCopyReply? = null // UI thread only
 
     /** Main thread. Copies only engine-proved source metadata and always resolves exactly one callback. */

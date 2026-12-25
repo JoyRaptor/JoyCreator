@@ -768,7 +768,9 @@ class SelectController(
     /** Paste from the "Lines copied" note's own button (11-27: Paste lived only in Settings and More, where nobody looked). */
     fun pasteCopiedLines() { if (LineSelectionClipboard.hasLines) pasteLines() }
 
-    private fun pasteLines() {
+    private fun pasteLines() = canvas.whenLayerFiled(::pasteLinesNow)
+
+    private fun pasteLinesNow() {
         val destination = try {
             if (host is CanvasSelectionHost) host.prepareWithBrushStaging { preparePastedLines() }
             else preparePastedLines()

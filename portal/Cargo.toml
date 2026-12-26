@@ -10,7 +10,9 @@ members = [
     "crates/pen-test",
     "crates/pretend",
     "crates/screen",
+    "crates/syncthing",
     "crates/trust",
+    "crates/wake",
 ]
 
 [workspace.package]

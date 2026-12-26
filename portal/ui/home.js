@@ -383,7 +383,7 @@
   const ACT = {
     up,
     home() { leaveAdd(); state.auto = !state.devices.length; go(state.devices.length ? 'room' : 'add'); },
-    omni() { leaveAdd(); real.data.said = ''; real.data.more = false; go('omni'); real.devices(state.devices); real.status(); real.auto(); real.clips(); },
+    omni() { leaveAdd(); real.data.said = ''; real.data.more = false; go('omni'); real.devices(state.devices); real.status(); real.auto(); real.alone(); real.clips(); },
     files() { leaveAdd(); go('files'); real.devices(state.devices); real.browse(real.data.path); },
     fresh() { leaveAdd(); go('fresh'); real.devices(state.devices); real.justNow(); },
     fix() {
@@ -391,7 +391,8 @@
       ACT.dismiss();
     },
     clipsend() { real.sendClip(); },
-    auto() { real.auto(!real.data.auto); },
+    way(id) { real.way(id); },
+    allow() { real.allow(); },
     clipto(id) { real.data.useOn = id || ''; draw(); },
     clipuse(id) { real.useClip(id, real.data.useOn); },
     clipread(id) { real.read(id); home.querySelector('.body').scrollTop = 0; },
@@ -445,6 +446,10 @@
     }
   };
 
+  // Back from Android's own settings: what was missing may be there now.
+  const again = () => { if (!document.hidden && state.view === 'omni' && real.data.more) real.alone(); };
+  addEventListener('focus', again);
+  document.addEventListener('visibilitychange', again);
   home.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
     const was = held;

@@ -149,6 +149,18 @@
   }
 
   // s: {devices, me (this phone's colour), clips (null until read), useOn, said, squares, reading, full, part, pics, undo, auto}
+  // When what is copied on this phone goes to the others: one choice of three. What is still missing for the third is said
+  // under it only once he wants it, with the one thing to press.
+  function waysHtml(s) {
+    if (s.auto === undefined) return '';
+    const a = s.alone && s.alone.supported ? s.alone : null, now = a && (a.on || s.wants) ? 'alone' : s.auto ? 'open' : 'hand';
+    const need = now === 'alone' && !(a.on && a.connected) ? a.say || '' : '', press = !need ? '' : !a.overlay ? 'Allow it' : a.logs && !a.connected ? 'Turn it on' : '';
+    return '<div class="copyway" role="radiogroup" aria-label="My copies go to my devices"><h3>My copies go to my devices</h3>'
+      + [['hand', 'When I add them'], ['open', 'When I open Joy Portal'], a && ['alone', 'By themselves']].filter(Boolean).map(([id, t]) =>
+        `<button type="button" class="cw" data-act="way" data-id="${id}" role="radio" aria-checked="${id === now}"><i></i>${t}</button>`).join('')
+      + (need ? `<div class="cneed"><p>${esc(need)}</p>${press ? `<button type="button" class="hb" data-act="allow">${press}</button>` : ''}</div>` : '') + '</div>';
+  }
+
   function omniView(s, now) {
     if (s.reading) return reading(s);
     const list = computers(s.devices), to = list.some(d => d.id === s.useOn) ? s.useOn : '';
@@ -164,8 +176,8 @@
     if (s.more) {
       for (const c of all) for (const d of dots(c.on, s.devices, s.me)) if (!named[d.name]) { named[d.name] = true; key.push(d); }
       out += '<section class="more">'
-        + (s.auto === undefined ? '' : `<button type="button" class="hb wide switch plain" data-act="auto" role="switch" aria-checked="${!!s.auto}"><span>Add what I copied when I open Joy Portal</span><b>${s.auto ? 'On' : 'Off'}</b></button>`)
-        + '<p class="dim pad">Android lets Portal read the clipboard only while Portal is in front. Clips marked secret are never read.</p>'
+        + waysHtml(s)
+        + '<p class="dim pad">A copy marked secret is never read.</p>'
         + (key.length ? `<p class="dim pad key">A dot is a device that has the clip: ${key.map(d => `<span class="who">${dotsHtml([d])}<span style="${paint.words(d.color)}">${esc(d.name)}</span></span>`).join(' ')}</p>` : '') + '</section>';
     }
     out += !s.clips ? '<p class="dim pad">Reading the clips…</p>'
@@ -273,6 +285,22 @@
   };
   api.clips = () => portal.cmd('clips').then(c => { data.clips = c || []; pictures(); changed(); }, e => api.say(words(e)));
   api.auto = on => portal.cmd('app_auto_copy', on === undefined ? {} : { on }).then(r => { data.auto = !!(r && r.on); changed(); }, () => {});
+  // "By themselves": before the app knows the command there is no such choice. What he chose is kept while a permission is
+  // still missing, so that it goes on by itself once he comes back with it.
+  api.alone = on => portal.cmd('app_auto_send', on === undefined ? {} : { on }).then(r => {
+    data.alone = r && 'supported' in r ? r : null;
+    if (data.alone && data.alone.on) data.wants = false;
+    changed();
+    if (on === undefined && data.wants && r.logs && r.overlay) return api.alone(true);
+  }, () => {});
+  api.way = way => {
+    data.wants = way === 'alone';
+    if (way === 'alone') return api.alone(true);
+    return Promise.all([data.alone && data.alone.on ? api.alone(false) : null, api.auto(way === 'open')]);
+  };
+  // The next thing that is missing: the permission, or staying connected.
+  api.allow = () => (data.alone && !data.alone.overlay ? portal.cmd('app_auto_send_allow') : portal.cmd('app_stay', { on: true }))
+    .then(() => api.alone(), e => { api.say(words(e)); return api.alone(); });
   api.status = () => portal.cmd('status').then(r => { data.me = r && r.color || null; changed(); }, () => {});
   api.sendClip = () => portal.cmd('app_send_clip').then(r => {
     api.say(r.sent ? (computers(data.devices).length ? 'Sent to your devices.' : 'Added to the list. No device of your own is reachable right now.')

@@ -83,7 +83,7 @@ test('a long copy gets smaller type, offers the whole text, and a very long one 
   assert.match(html, /12,400 characters/);
   assert.match(html, /two\nlines/);
   assert.match(html, /in oklch,#ff0000,#ffaa00,#ffff00/);
-  assert.match(html, /role="switch" aria-checked="true"/);
+  assert.match(html, /data-id="open" role="radio" aria-checked="true"/);
   const long = R.omniView({ devices, clips, reading: 'a', full: 'x'.repeat(5_000_000), part: 1 }, 0);
   assert.match(long, /Part 2 of 250/);
   assert.ok(long.length < 30000);
@@ -94,4 +94,17 @@ test('the limits of pinned clips: what is used said once, his own value always a
   assert.strictEqual(H.usedWords(l), '12 pins, 34 MB');
   assert.strictEqual(H.usedWords({ used: { pins: 0, megabytes: 0 } }), 'None yet');
   for (const t of ['value="75" selected', '1 GB', 'Until I unpin it', 'data-limit="list"']) assert.ok(html.includes(t), t);
+});
+
+test('copies that go by themselves: a choice only where the phone can, and what is missing is said once it is wanted', () => {
+  const show = (alone, more) => R.omniView({ devices: [], clips: [], auto: false, more: true, alone, ...more }, 0);
+  const can = { on: false, logs: true, overlay: false, connected: false, supported: true, say: 'Missing: "Display over other apps".' };
+  assert.doesNotMatch(show(undefined), /By themselves/);
+  assert.doesNotMatch(show({ ...can, supported: false }), /By themselves|Missing/);
+  assert.match(show(can), /By themselves/);
+  assert.doesNotMatch(show(can), /Missing/);
+  assert.match(show(can, { wants: true }), /data-id="alone" role="radio" aria-checked="true"[\s\S]*Missing: &quot;Display[\s\S]*Allow it/);
+  assert.match(show({ ...can, on: true, overlay: true, say: 'Turn on "Stay connected" for this to work.' }), /Turn it on/);
+  assert.doesNotMatch(show({ ...can, logs: false, overlay: true, say: 'Missing: log reading.' }, { wants: true }), /data-act="allow"/);
+  assert.doesNotMatch(show({ ...can, on: true, overlay: true, connected: true, say: 'Ready.' }), /Ready|class="cneed"/);
 });

@@ -110,3 +110,5 @@ section.more{margin:0 0 16px}
 /* Nothing paired yet. */
 .pair{display:block;width:min(300px,84%);margin:22px auto 8px;fill:#0b0916;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pair .link{stroke-dasharray:1 8;stroke-width:3}
 .lim{display:flex;align-items:center;gap:12px;min-height:48px;font-size:14.5px}.lim span{flex:1}.lim select{height:36px;padding:0 10px;border:0;border-radius:10px;background:#ffffff14;color:#f2f0fb;font:inherit;font-weight:600;color-scheme:dark}.joybot .dl2 [data-m=pins] span{flex:1}.joybot [data-m=pins] small{color:#a8a3c0;font-weight:400}.pins .lim{padding-left:14px}
+.copyway h3{margin:4px 4px 2px}.cw{display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:0 4px;background:none;border:0;color:inherit;font:inherit;font-weight:600;text-align:left}.cw i{flex:none;width:20px;height:20px;border-radius:50%;border:1.6px solid #a8a3c0}.cw[aria-checked=true] i{border:6px solid #f2f0fb}
+.cneed{display:flex;align-items:center;gap:12px;margin:0 4px 6px 38px}.cneed p{flex:1;margin:0;font-size:14px;color:#ffd166}.cneed .hb{flex:none}

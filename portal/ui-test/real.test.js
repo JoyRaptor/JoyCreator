@@ -15,11 +15,11 @@ test('a clip says how old it is; a picture is called by its size; an unknown id 
   assert.strictEqual(R.colourOf('me', devices, 'mine'), 'mine');
 });
 
-test('the omniclip says plainly what Android allows; text and pictures can be used', () => {
+test('the omniclip says that a secret copy is never read; text and pictures can be used', () => {
   const html = R.omniView({ devices, useOn: '', more: true, clips: [{ id: 'a', kind: 'files', preview: '<b>', on: ['pc'] }] }, now);
-  assert.match(html, /only while Portal is in front/);
+  assert.match(html, /marked secret is never read/);
   assert.match(html, /A tap on a clip puts it on.*data-act="clipto" data-id="pc"/s);
-  assert.doesNotMatch(R.omniView({ devices, clips: [] }, now), /only while Portal is in front/);
+  assert.doesNotMatch(R.omniView({ devices, clips: [] }, now), /marked secret is never read/);
   assert.match(html, /disabled/);
   assert.match(html, /&lt;b&gt;/);
 });

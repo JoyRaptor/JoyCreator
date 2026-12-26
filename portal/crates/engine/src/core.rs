@@ -74,6 +74,8 @@ pub(crate) struct Inner {
     pub data_dir: PathBuf,
     pub receive_dir: Mutex<PathBuf>,
     events: EventFn,
+    /// Where watched pictures go.
+    pub sink: Mutex<Option<Arc<dyn crate::VideoSink>>>,
     pub stop: AtomicBool,
     pub state: Mutex<State>,
     pub jobs: Mutex<Jobs>,
@@ -148,6 +150,19 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
     })?;
     let door = trust.shared_door();
     let me = trust.key().id();
+    // "Mine" gained the right to see the screen in 1.2: a saved list still holds what it was before.
+    {
+        let mut door = lock(&door);
+        let before = Rights::MINE.with(Right::Screen, false);
+        let mine: Vec<DeviceId> = door
+            .peers()
+            .filter(|(_, p)| p.rights == before)
+            .map(|(id, _)| *id)
+            .collect();
+        for id in mine {
+            door.allow(&id, Rights::MINE);
+        }
+    }
 
     let paired = door.clone();
     let options = NetOptions {
@@ -200,6 +215,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         data_dir: config.data_dir,
         receive_dir: Mutex::new(receive_dir),
         events: on_event,
+        sink: Mutex::default(),
         stop: AtomicBool::new(false),
         state: Mutex::default(),
         held: Mutex::default(),

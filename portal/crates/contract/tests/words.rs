@@ -146,6 +146,7 @@ fn every_choice_is_in_the_contract_as_it_is_in_the_code() {
     choice("Edge", Edge::ALL, |v| v as u8);
     choice("ClipKind", ClipKind::ALL, |v| v as u8);
     choice("Shelf", Shelf::ALL, |v| v as u8);
+    choice("VideoCodec", VideoCodec::ALL, |v| v as u8);
 }
 
 #[test]

@@ -338,5 +338,55 @@ pub fn all() -> Vec<Message> {
             last: true,
         }
         .into(),
+        WatchAsk {
+            req,
+            screen: 0,
+            max_width: 1920,
+            max_fps: 60,
+        }
+        .into(),
+        Watching {
+            req,
+            screen: 0,
+            codec: VideoCodec::H264,
+            width: 1920,
+            height: 1200,
+            config: good(Bytes::new(vec![0, 0, 0, 1, 0x67, 1])),
+        }
+        .into(),
+        Picture {
+            req,
+            seq: 3,
+            time_us: 1_000_000,
+            key: true,
+            size: 4,
+            at: 0,
+            bytes: good(Bytes::new(vec![0, 0, 1, 0x65])),
+        }
+        .into(),
+        PictureGot { req, seq: 3 }.into(),
+        KeyAsk { req }.into(),
+        WatchWishes {
+            req,
+            hide: true,
+            lock_after: true,
+        }
+        .into(),
+        PointerAt {
+            req,
+            x: 0x8000_0000,
+            y: 0x4000_0000,
+            visible: true,
+        }
+        .into(),
+        PointerShape {
+            req,
+            width: 1,
+            height: 1,
+            hot_x: 0,
+            hot_y: 0,
+            rgba: good(Bytes::new(vec![255, 0, 0, 255])),
+        }
+        .into(),
     ]
 }

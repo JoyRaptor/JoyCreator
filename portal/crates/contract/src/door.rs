@@ -2,7 +2,7 @@
 //! Code that acts takes an `Allowed`, so an action that skipped the door does not compile.
 
 use crate::choice;
-use crate::conn::State;
+use crate::conn::{State, of_a_watch};
 use crate::messages::{Class, DeviceKind, Kind, Message};
 use crate::pairing::Desk;
 use crate::wire::{Bad, DeviceId, Field, Id, Line, Reader};
@@ -27,6 +27,8 @@ choice! {
         Browse = 6,
         /// Know which program is in front.
         Focus = 7,
+        /// See a screen, live. Since 1.2.
+        Screen = 8,
     }
 }
 
@@ -40,7 +42,7 @@ impl Rights {
     /// What a newly paired device gets unless the owner says more: it may send files, and nothing else.
     pub const CAREFUL: Rights = Rights(1 << Right::SendFiles as u32);
     /// "This one is mine too": everything. Browsing still sees only folders the owner allowed.
-    pub const MINE: Rights = Rights(0xFF);
+    pub const MINE: Rights = Rights(0x1FF);
 
     /// With this right on or off.
     #[must_use]
@@ -341,6 +343,14 @@ impl Door {
                     && !message
                         .req()
                         .is_some_and(|r| conn.serving(&r, Kind::FileDone).is_some())
+                {
+                    return Err(Refusal::NotAsked);
+                }
+                // And what a watcher says only for a watch that runs.
+                if of_a_watch(kind)
+                    && !message
+                        .req()
+                        .is_some_and(|r| conn.serving(&r, Kind::Picture).is_some())
                 {
                     return Err(Refusal::NotAsked);
                 }

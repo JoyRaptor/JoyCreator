@@ -136,6 +136,13 @@ fn each_action_needs_exactly_its_own_right() {
                 };
                 t.say(&d, &offer.into());
             }
+            if matches!(m.kind(), Kind::PictureGot | Kind::KeyAsk | Kind::WatchWishes) {
+                let watch = samples::all()
+                    .into_iter()
+                    .find(|q| q.kind() == Kind::WatchAsk)
+                    .unwrap();
+                t.say(&d, &watch);
+            }
             if m.kind() == Kind::ClipHeld {
                 t.say(&d, &clip(THEM));
             }
@@ -147,7 +154,7 @@ fn each_action_needs_exactly_its_own_right() {
         }
     }
     assert_eq!(
-        actions, 29,
+        actions, 33,
         "an action was added: is its right the right one?"
     );
 }
@@ -229,7 +236,7 @@ fn an_answer_needs_a_question_that_is_still_open() {
             }
         }
     }
-    assert_eq!(answers, 25);
+    assert_eq!(answers, 30);
 }
 
 #[test]
@@ -536,7 +543,7 @@ fn an_open_request_cannot_be_opened_again_except_the_same_transfer() {
         .into_iter()
         .filter(|m| !m.kind().answers().is_empty())
         .collect();
-    assert_eq!(asks.len(), 11);
+    assert_eq!(asks.len(), 12);
     for first in &asks {
         for second in &asks {
             let mut t = Them::greeted(&d);

@@ -83,6 +83,11 @@ pub struct State {
     runs: VecDeque<(u64, Id)>,
 }
 
+/// What a watcher says about its watch.
+pub(crate) fn of_a_watch(k: Kind) -> bool {
+    matches!(k, Kind::PictureGot | Kind::KeyAsk | Kind::WatchWishes)
+}
+
 /// The messages of a transfer that open nothing by themselves.
 fn carries_file(k: Kind) -> bool {
     matches!(k, Kind::FileStart | Kind::FileData | Kind::FileEnd)
@@ -212,7 +217,10 @@ impl Conn {
         };
         match kind.class() {
             Class::Answer => self.state.serving(&req, kind).is_some(),
-            _ if carries_file(kind) || matches!(kind, Kind::Cancel | Kind::HopEnd) => {
+            _ if carries_file(kind)
+                || of_a_watch(kind)
+                || matches!(kind, Kind::Cancel | Kind::HopEnd) =>
+            {
                 self.state.asked.contains_key(&req)
             }
             _ => false,
@@ -461,7 +469,7 @@ impl Conn {
         if let Some(req) = message.req() {
             let answer = kind.class() == Class::Answer;
             if answer && self.state.asked_before.has(&req)
-                || carries_file(kind) && self.state.served_before.has(&req)
+                || (carries_file(kind) || of_a_watch(kind)) && self.state.served_before.has(&req)
             {
                 return None;
             }

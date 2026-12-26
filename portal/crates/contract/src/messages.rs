@@ -26,7 +26,7 @@ choice! {
         Talk = 1,
         /// Everything big.
         Files = 2,
-        /// Pictures of a screen. Part 2: no messages yet.
+        /// Pictures of a screen.
         Screen = 3,
     }
 }
@@ -176,6 +176,19 @@ choice! {
         Downloads = 2,
     }
 }
+
+choice! {
+    /// How a live screen's pictures are packed. Since 1.2.
+    VideoCodec {
+        /// H.264 as Annex B, one access unit to a picture.
+        H264 = 1,
+    }
+}
+
+/// The longest one picture of a live screen may be.
+pub const PICTURE_MAX: u32 = 8 * 1024 * 1024;
+/// The most bytes of a picture in one message.
+pub const SLICE_MAX: usize = 32 * 1024;
 
 record! {
     /// One screen of a computer, in that computer's own pixels.
@@ -937,6 +950,110 @@ messages! {
         /// Nothing follows. Ends the request.
         last: bool,
     } where |m| m.at.checked_add(m.bytes.as_slice().len() as u64).is_some_and(|end| end <= m.size && (!m.last || end == m.size));
+
+    // ---- 0x0400-0x04FF: the live screen ----
+
+    /// "Show me that screen." The answers go on until `Cancel` or `Failed`. Since 1.2.
+    0x0400 WatchAsk (Talk, Does(Right::Screen), 22) {
+        /// The request.
+        req: Id,
+        /// Which screen, as in `Screens`.
+        screen: u8,
+        /// The widest picture wanted. The height follows the screen's shape.
+        max_width: u32,
+        /// The most pictures a second wanted.
+        max_fps: u8,
+    } where |m| m.max_width >= 64 && (1..=120).contains(&m.max_fps);
+
+    /// The pictures that follow are like this. Sent first, and again when the size changes. Since 1.2.
+    0x0401 Watching (Screen, Answer, 1100) {
+        /// The request.
+        req: Id,
+        /// Which screen.
+        screen: u8,
+        /// How the pictures are packed.
+        codec: VideoCodec,
+        /// Picture width.
+        width: u32,
+        /// Picture height.
+        height: u32,
+        /// What a decoder needs before the first picture: for H.264 the parameter sets. May be empty.
+        config: Bytes<1024>,
+    } where |m| m.width > 0 && m.height > 0;
+
+    /// A slice of one picture. Since 1.2.
+    0x0402 Picture (Screen, Answer, 32805) {
+        /// The request.
+        req: Id,
+        /// The picture's number, rising.
+        seq: u32,
+        /// When it was on the screen, microseconds by the sender's clock.
+        time_us: u64,
+        /// A decoder may start here.
+        key: bool,
+        /// The whole picture's length.
+        size: u32,
+        /// Where this slice begins.
+        at: u32,
+        /// The bytes.
+        bytes: Bytes<32768>,
+    } where |m| {
+        let n = m.bytes.as_slice().len() as u64;
+        n > 0 && m.size <= PICTURE_MAX && u64::from(m.at) + n <= u64::from(m.size)
+    };
+
+    /// "That picture is here, whole." The sender judges the link by it. Since 1.2.
+    0x0403 PictureGot (Input, Does(Right::Screen), 20) {
+        /// The watch.
+        req: Id,
+        /// The picture.
+        seq: u32,
+    };
+
+    /// "I cannot go on from what I have: send a picture a decoder may start from." Since 1.2.
+    0x0404 KeyAsk (Input, Does(Right::Screen), 16) {
+        /// The watch.
+        req: Id,
+    };
+
+    /// What the watcher wishes of the far computer. Since 1.2.
+    0x0405 WatchWishes (Talk, Does(Right::Screen), 18) {
+        /// The watch.
+        req: Id,
+        /// Cover the screen there while we watch. Someone sitting there always has a way out.
+        hide: bool,
+        /// Lock that computer when the watch ends.
+        lock_after: bool,
+    };
+
+    /// Where the pointer is on the watched screen. It is not in the pictures. Since 1.2.
+    0x0406 PointerAt (Input, Answer, 25) {
+        /// The watch.
+        req: Id,
+        /// As in `PointerTo`.
+        x: u32,
+        /// As in `PointerTo`.
+        y: u32,
+        /// Whether it shows.
+        visible: bool,
+    };
+
+    /// What the pointer looks like now. Since 1.2.
+    0x0407 PointerShape (Talk, Answer, 65564) {
+        /// The watch.
+        req: Id,
+        /// Pixels.
+        width: u16,
+        /// Pixels.
+        height: u16,
+        /// The point that does the pointing.
+        hot_x: u16,
+        /// The point that does the pointing.
+        hot_y: u16,
+        /// Row by row, red, green, blue, how solid.
+        rgba: Bytes<65536>,
+    } where |m| m.width > 0 && m.height > 0
+        && u64::from(m.width) * u64::from(m.height) * 4 == m.rgba.as_slice().len() as u64;
 }
 
 impl Kind {
@@ -944,6 +1061,14 @@ impl Kind {
     pub fn since(self) -> u16 {
         match self {
             Kind::FieldNow => 1,
+            Kind::WatchAsk
+            | Kind::Watching
+            | Kind::Picture
+            | Kind::PictureGot
+            | Kind::KeyAsk
+            | Kind::WatchWishes
+            | Kind::PointerAt
+            | Kind::PointerShape => 2,
             _ => 0,
         }
     }
@@ -958,6 +1083,13 @@ impl Kind {
             Kind::FolderAsk | Kind::ClipFolder => &[Kind::Folder, Kind::Failed],
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
+            Kind::WatchAsk => &[
+                Kind::Watching,
+                Kind::Picture,
+                Kind::PointerAt,
+                Kind::PointerShape,
+                Kind::Failed,
+            ],
             Kind::FileOffer => &[Kind::FileFrom, Kind::FileKept, Kind::FileDone, Kind::Failed],
             _ => &[],
         }
@@ -997,6 +1129,14 @@ impl Message {
             Message::FreshList(m) => m.req,
             Message::SmallPicture(m) => m.req,
             Message::ReadFile(m) => m.req,
+            Message::WatchAsk(m) => m.req,
+            Message::Watching(m) => m.req,
+            Message::Picture(m) => m.req,
+            Message::PictureGot(m) => m.req,
+            Message::KeyAsk(m) => m.req,
+            Message::WatchWishes(m) => m.req,
+            Message::PointerAt(m) => m.req,
+            Message::PointerShape(m) => m.req,
             Message::FileOffer(m) => m.req,
             Message::FileStart(m) => m.req,
             Message::FileFrom(m) => m.req,
@@ -1015,7 +1155,11 @@ impl Message {
             Message::FocusNow(_)
             | Message::FieldNow(_)
             | Message::FileFrom(_)
-            | Message::FileKept(_) => false,
+            | Message::FileKept(_)
+            | Message::Watching(_)
+            | Message::Picture(_)
+            | Message::PointerAt(_)
+            | Message::PointerShape(_) => false,
             Message::Piece(p) => p.last,
             m => m.kind().class() == Class::Answer,
         }

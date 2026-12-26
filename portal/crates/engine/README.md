@@ -38,6 +38,70 @@ engine.stop();
 - `on` in clips is a list of device ids, `at` is milliseconds since 1970.
 - `input`: `move` in pixels (fractions count), `scroll` 120 a notch, `b` `"left"`…, `k` a key name or USB usage.
 
+## Live screen and pen (contract 1.2)
+
+**State:** the shapes below are settled. What is marked *not yet* answers "This version of Joy Portal cannot do that."
+until its push.
+
+### Watching a screen (the viewer: phone or PC)
+
+| Command | Args | Data |
+|---|---|---|
+| `screens` | `{to}` | `{screens:[{screen,x,y,width,height}]}` as known now; the fresh list follows as event `screens` |
+| `watch` | `{to, screen, width, fps, hide?, lock?}` | `{watch}`. `width`: widest picture wanted (pixels of your view), `fps` 1 to 120 (60). `hide` covers the far screen, `lock` locks it afterwards |
+| `watch_stop` | `{watch}` | `{}` |
+| `watch_key` | `{watch}` | `{}`. Your decoder lost its place (surface made anew, error): ask for a key picture |
+| `watch_wishes` | `{watch, hide, lock}` | `{}` |
+| `input` | `{to, ev:[{t:"to", screen, x, y}]}` | Put the far pointer there: `x`, `y` are 0 to 1 across **that screen** (the whole picture is the whole screen). Then `button` as before. This is "tap where you see" |
+
+| Event | Data |
+|---|---|
+| `screens` | `{to, screens:[…]}` |
+| `watch` | `{watch, to, state:"asking"｜"started"｜"ended", screen?, width?, height?, why?}` |
+| `cursor` | `{watch, x, y, visible}` 0 to 1 as above. **The pointer is not in the pictures: draw it yourself** |
+| `cursor_shape` | `{watch, width, height, hot_x, hot_y, rgba}` rgba is base64 |
+| `watched` | (on the computer being watched) `{from, name, on, hidden}`: show "X is watching" |
+
+**Video bytes never go through JSON.** The shell gives the engine a sink, once, any time:
+
+```rust
+engine.set_video_sink(Some(Arc::new(my_sink)));   // joyportal_engine::{VideoSink, VideoFormat, VideoPicture}
+```
+
+`started(watch, &VideoFormat{width,height,config})` comes before the first picture and again when the size changes;
+`picture(watch, &VideoPicture{seq,time_us,key,data})` is one whole H.264 access unit (Annex B), in order, never with a
+gap unless a `key` one follows; `ended(watch)`. All on engine threads: copy and return, do not decode there if it can
+block. Every key picture carries its parameter sets, so a decoder can start on any of them.
+
+- **Android (JNI crate):** implement `VideoSink` and call Java with `byte[]` (or a direct buffer) into
+  `MediaCodec` (`video/avc`, `csd-0` = `config` is optional). Set `KEY_LOW_LATENCY` where there is one,
+  `KEY_COLOR_STANDARD` BT.709 and `KEY_COLOR_RANGE` limited: the stream does not say BT.709 itself. Render each output
+  at once (`releaseOutputBuffer(i, true)`).
+- **Windows viewer:** `joyportal-screen` gets the decoder that turns these pictures into something a window shows
+  (*not yet*, next pushes; its README will say how).
+
+### Pen (the drawing side)
+
+| Command | Args | |
+|---|---|---|
+| `pen` | `{to, screen, pts:[[t_us, x, y, pressure, tilt_x, tilt_y, twist, flags], …]}` | `x`, `y`, `pressure` 0 to 1; tilts degrees (right and towards you are above 0); `twist` degrees 0 to 360; `flags`: 1 touching, 2 side button, 4 second side button, 8 eraser, 16 tilt known, 32 twist known. `t_us` any clock that never goes back (the event's own time). Send every point, several to a call. *Not yet* |
+| `pen` | `{to, leave:true}` | The pen left the glass's reach. *Not yet* |
+
+The engine numbers streams and points, and starts a new stream after a cut. A stroke that was lifted by the far side
+continues as a new one.
+
+### The computer being watched or drawn on
+
+`Host` gets two new methods with defaults ("not on this device"), so a shell adds one line each:
+
+```rust
+fn screens(&self) -> Option<Arc<dyn ScreenSource>> { joyportal_engine::windows_screens() }   // *not yet*
+fn pen(&self)     -> Option<Box<dyn PenOut>>       { joyportal_engine::windows_pen() }        // *not yet*
+```
+
+Without them the computer answers "cannot" to `watch` and draws nothing. Also `pointer_to(x, y)` (desktop pixels) is
+new; `win-host` gets it, and a shell forwards it like `input`.
+
 ## Not built
 
 Pen, edge hopping, screen arrangement, picture and file clips, folders inside clips, `fetch` of folders and resume of a

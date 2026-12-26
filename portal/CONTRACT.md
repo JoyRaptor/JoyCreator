@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.1
+# Joy Portal: the contract, version 1.2
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -25,14 +25,15 @@ pairing
 | 0 | Input | Pen, pointer, keys, hopping, and the tiny messages that keep a connection healthy |
 | 1 | Talk | Clipboard, focus, questions about folders and their lists |
 | 2 | Files | File bytes, pictures, big clips |
-| 3 | Screen | Reserved for Part 2 |
+| 3 | Screen | Pictures of a live screen |
 
 Each message kind belongs to one lane. On the wrong lane it ends the connection.
 
 **"Never waits behind" means, exactly:**
 
 1. Each lane is its own stream. A lost packet on one lane does not hold up another.
-2. When several lanes have something to send, the lane with the lower number goes first, always.
+2. When several lanes have something to send, the lane with the lower number goes first. Since 1.2 the Files and
+   Screen lanes are equals and take turns, so that neither starves the other.
 3. No message is longer than 65,584 bytes of content, so at most one such piece, already handed to the network, can be
    ahead of a key press *in Portal*. The network's own queues are outside this promise; Part 1 has to measure them.
 4. Sending never waits. A full lane says "full" and the sender keeps the message; the other lanes are not affected.
@@ -40,7 +41,7 @@ Each message kind belongs to one lane. On the wrong lane it ends the connection.
 **Order is kept within a lane and not between lanes.** So a Ctrl+V can overtake the clip it should paste. Whoever sends
 a paste after offering a clip must wait for the other side (see 8, omniclip).
 
-*Open for Part 2:* taken literally, a big file would starve the live screen. The screen piece must agree a share.
+The live screen holds itself back besides: see 8, live screen.
 
 ## 3. What a connection must guarantee
 
@@ -141,7 +142,8 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.1. 1.1 added `FieldNow`: a 1.0 device is never sent it, and all else is as before.
+A version is major.minor. Now 1.2. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`. An older device is
+never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
   version is judged before anything else in the message.
@@ -224,7 +226,7 @@ request of ours. *Paired* means any paired device. Max is the longest body in by
 | Choice | Numbers |
 |---|---|
 | Lane | 0 Input, 1 Talk, 2 Files, 3 Screen |
-| Right | 0 Control, 1 Pen, 2 Media, 3 SendFiles, 4 ClipGive, 5 ClipTake, 6 Browse, 7 Focus |
+| Right | 0 Control, 1 Pen, 2 Media, 3 SendFiles, 4 ClipGive, 5 ClipTake, 6 Browse, 7 Focus, 8 Screen |
 | DeviceKind | 1 Windows, 2 Android, 3 Mac, 4 Other |
 | Bye | 1 Sleeping, 2 Closing, 3 Removed |
 | PairEnd | 1 No, 2 Late, 3 Broken, 4 Version, 5 Gone |
@@ -236,9 +238,11 @@ request of ours. *Paired* means any paired device. Max is the longest body in by
 | Edge | 1 Left, 2 Right, 3 Top, 4 Bottom |
 | ClipKind | 1 Text, 2 Picture, 3 Files |
 | Shelf | 1 Screenshots, 2 Downloads |
+| VideoCodec | 1 H264 |
 
 **Rights** are one number of 4 bytes. Each right that is on adds 2 to the power of its number: Control 1, Pen 2, Media 4,
-SendFiles 8, ClipGive 16, ClipTake 32, Browse 64, Focus 128. A new device gets 8; "this one is mine too" is 255.
+SendFiles 8, ClipGive 16, ClipTake 32, Browse 64, Focus 128, Screen 256. A new device gets 8; "this one is mine too" is 511. (Before 1.2 it was 255; a saved
+255 is read as 511.)
 
 ### Records inside messages
 
@@ -399,9 +403,24 @@ together by name.
 
 `FileStart`, `FileData` and `FileEnd` are refused without a `FileOffer` on the same connection.
 
+### Live screen (since 1.2)
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0400 | WatchAsk | Talk | Screen | 22 | req id · screen 1 · max_width 4 · max_fps 1. Width at least 64, rate 1 to 120. Answered until `Cancel` or `Failed` |
+| 0x0401 | Watching | Screen | answer | 1100 | req id · screen 1 · codec VideoCodec · width 4 · height 4 · config bytes ≤ 1024. Before the first picture, and again when the size changes |
+| 0x0402 | Picture | Screen | answer | 32805 | req id · seq 4 · time_us 8 · key yes/no · size 4 · at 4 · bytes bytes ≤ 32768. A slice. At least 1 byte, `size` at most 8 MiB, the slice within it. Slices of one picture come in order, one after another |
+| 0x0403 | PictureGot | Input | Screen | 20 | req id · seq 4. The picture is here, whole |
+| 0x0404 | KeyAsk | Input | Screen | 16 | req id. Send a picture a decoder may start from |
+| 0x0405 | WatchWishes | Talk | Screen | 18 | req id · hide yes/no · lock_after yes/no |
+| 0x0406 | PointerAt | Input | answer | 25 | req id · x 4 · y 4 · visible yes/no. As in "Position". The pointer is not in the pictures |
+| 0x0407 | PointerShape | Talk | answer | 65564 | req id · width 2 · height 2 · hot_x 2 · hot_y 2 · rgba bytes ≤ 65536. Width x height x 4 bytes, red, green, blue, solidness |
+
+`PictureGot`, `KeyAsk` and `WatchWishes` are taken only for a watch that runs. None of these ends the request.
+
 ### Kept free
 
-0x0400 to 0x04FF live screen · 0x0500 to 0x05FF phone's clipboard and power · 0x0600 to 0x06FF links into art programs
+0x0500 to 0x05FF phone's clipboard and power · 0x0600 to 0x06FF links into art programs
 (Krita) · 0x0700 to 0x07FF agents. Nothing is designed for these yet.
 
 ## 8. How each piece uses them
@@ -461,6 +480,15 @@ item": in the code an offer cannot be made without `NotSecret::check`. It cannot
   Nothing outside the copied files and folders can be reached, also not through a shortcut, link or junction inside
   them: whoever opens a file follows none that leads out. More than 128 copied things are listed with `ClipFolder` and
   an empty path.
+
+**Live screen.** The watcher asks `ScreensAsk` for the arrangement, then `WatchAsk`. The computer answers `Watching`,
+then pictures. A decoder that lost its place sends `KeyAsk`. To act where it sees, the watcher sends `PointerTo` with
+the same fractions; `PointerAt` comes back. **Old pictures are never queued:** the computer makes the next picture only
+when the earlier ones have nearly gone (it judges by `PictureGot`), so a slow link gets fewer and softer pictures and
+never late ones, and lane 0 is never behind them. It binds to the connection that asked: there is no second path.
+`WatchWishes` hide covers the far screen; a key combination on that computer's own keyboard takes the cover away and
+ends the watch with `Failed` (stopped). `lock_after` locks it when the watch ends, however it ends, except by that
+local way out. Only the right `Screen` lets a device watch.
 
 **Controls and layouts.** A layout runs on the phone and sends only ordinary messages: `Key`, `PointerMove`,
 `PointerButton`, `Scroll`, `Type`, `Media`. There is no message that starts a program or runs a command, so a layout
@@ -555,6 +583,7 @@ device in" after three calls that ended at once.)
 | ClipTake | see and fetch this device's clips, copied files too | off | on |
 | Browse | see the folders the owner allowed | off | on, but no folder is allowed until the owner picks one |
 | Focus | know which program is in front | off | on |
+| Screen | see a screen live, cover it and lock it afterwards | off | on |
 
 Rights are kept per device, count from the very next message, and work in both directions: we also do not *tell* a
 device what it may no longer see, even if it asked before.

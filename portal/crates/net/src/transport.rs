@@ -33,6 +33,8 @@ use crate::{steady::SteadyConfig, store};
 pub const ALPN: &[u8] = b"joyportal/1";
 
 const LANES: [Lane; 4] = [Lane::Input, Lane::Talk, Lane::Files, Lane::Screen];
+/// Higher goes first.
+const PRIORITY: [i32; 4] = [2, 1, 0, 0];
 /// Bytes each lane may hold waiting to go out.
 const OUT_MAX: [usize; 4] = [INPUT_ROOM, 512 << 10, 1 << 20, 1 << 20];
 /// What `Link::room` says of the input lane when nothing waits in it.
@@ -567,8 +569,8 @@ impl IrohLink {
     ) -> Arc<IrohLink> {
         let shared = Arc::new(Queues::default());
         for (lane, (send, recv)) in lanes.into_iter().enumerate() {
-            // The lower the lane number, the sooner it goes.
-            let _ = send.set_priority(3 - lane as i32);
+            // The lower the lane number, the sooner it goes; files and pictures take turns (CONTRACT.md chapter 2).
+            let _ = send.set_priority(PRIORITY[lane]);
             let watch = (lane == Lane::Input as usize).then(|| conn.clone());
             tokio::spawn(write_lane(shared.clone(), send, lane, watch));
             tokio::spawn(read_lane(shared.clone(), recv, lane));

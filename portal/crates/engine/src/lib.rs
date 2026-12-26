@@ -8,6 +8,7 @@ mod jobs;
 mod keys;
 mod pair;
 mod remote;
+mod video;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -15,6 +16,7 @@ use std::sync::Arc;
 pub use host::{Button, FieldKind, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying};
 pub use joyportal_trust::{Vault, VaultError};
 pub use keys::key_name;
+pub use video::{VideoFormat, VideoPicture, VideoSink};
 
 /// What this device is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -77,6 +79,11 @@ impl Engine {
     /// One bridge command, `{"cmd":…,"args":{…}}`. Never waits for the network. Any thread.
     pub fn command(&self, json: &str) -> String {
         commands::command(&self.inner, json)
+    }
+
+    /// Who gets the pictures of screens we watch. They never go through JSON.
+    pub fn set_video_sink(&self, sink: Option<Arc<dyn VideoSink>>) {
+        *joyportal_link::lock(&self.inner.sink) = sink;
     }
 
     /// Say goodbye and stop.

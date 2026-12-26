@@ -134,6 +134,12 @@ fn every_action_is_done_when_it_is_allowed() {
         if matches!(m.kind(), Kind::FileStart | Kind::FileData | Kind::FileEnd) {
             raw.offer(samples::REQ);
         }
+        if matches!(m.kind(), Kind::PictureGot | Kind::KeyAsk | Kind::WatchWishes) {
+            let watch = samples::all().into_iter().find(|q| q.kind() == Kind::WatchAsk);
+            raw.say(&watch.unwrap());
+            // Its lane is slower than that of what follows.
+            settle(&mut [&mut b]);
+        }
         if m.kind() == Kind::ClipHeld {
             raw.say(&clip(trouble_id));
         }

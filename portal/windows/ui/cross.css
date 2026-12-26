@@ -1,15 +1,39 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#07060d;color:#fff;font:600 14px/1.35 "Segoe UI",sans-serif}
-body{display:flex;align-items:center;justify-content:center;text-align:center}
-p{margin:0;padding:0 18px}
+body{--c:#3fe0ff;--ease:cubic-bezier(.4,0,.3,1);display:flex;align-items:center;gap:16px;padding:0 18px;box-sizing:border-box}
+p{margin:0;flex:1;min-width:0;text-wrap:balance}
+/* This PC and the other one, and the arrow on its way between them. 104 wide, so the arrow travels 66. */
+.way{position:relative;flex:none;width:104px;height:40px;display:flex;align-items:center}
+.turned .way{flex-direction:row-reverse}
+.way b{box-sizing:border-box;width:38px;height:26px;flex:none;border:1.5px solid #8f8ab0;border-radius:6px}
+.way u{flex:1;height:2px;margin:0 4px;overflow:hidden;background:#8f8ab066;text-decoration:none}
+.way s{display:block;height:100%;background:#fff;box-shadow:0 0 6px var(--c)}
+.way svg{position:absolute;left:10px;top:11px;width:18px;height:18px;fill:#fff;filter:drop-shadow(0 0 5px var(--c))}
+.way .there{background:color-mix(in srgb,var(--c) 22%,#0000)}
+body.there .there{border-color:var(--c);box-shadow:0 0 12px -2px var(--c)}
+.home .here,.visit .here{border-color:#fff;box-shadow:0 0 12px -4px #fff}
+body.there svg{transform:translateX(66px);animation:go .52s var(--ease) both}
+.home svg{animation:back .52s var(--ease) both}
+.visit svg{animation:back .52s var(--ease) both}
+.turned svg{left:76px}
+.turned.there svg{transform:translateX(-66px);animation-name:goleft}
+.turned.home svg{animation-name:backleft}
+body.there s,.turned.home s{animation:runr .52s var(--ease) both}
+.home s,.visit s,.turned.there s{animation:runl .52s var(--ease) both}
+@keyframes go{from{transform:none}to{transform:translateX(66px)}}
+@keyframes back{from{transform:translateX(66px)}to{transform:none}}
+@keyframes goleft{from{transform:none}to{transform:translateX(-66px)}}
+@keyframes backleft{from{transform:translateX(-66px)}to{transform:none}}
+@keyframes runr{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes runl{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
 /* The designer's crossing: a light running along the edge that was crossed. */
 i{position:absolute;overflow:hidden;background:linear-gradient(180deg in oklch,#ff5fa2,#b15cff,#3fe0ff)}
 i::after{content:"";position:absolute;background:#fff;box-shadow:0 0 10px 3px #fff}
-body.left i,body.right i{top:0;bottom:0;width:6px}
+body.left i,body.right i{top:0;bottom:0;width:4px}
 body.left i{left:0}body.right i{right:0}
-body.left i::after,body.right i::after{left:0;right:0;height:26%;animation:down .52s cubic-bezier(.4,0,.3,1) both}
-body.top i,body.bottom i{left:0;right:0;height:6px;background:linear-gradient(90deg in oklch,#ff5fa2,#b15cff,#3fe0ff)}
+body.left i::after,body.right i::after{left:0;right:0;height:26%;animation:down .52s var(--ease) both}
+body.top i,body.bottom i{left:0;right:0;height:4px;background:linear-gradient(90deg in oklch,#ff5fa2,#b15cff,#3fe0ff)}
 body.top i{top:0}body.bottom i{bottom:0}
-body.top i::after,body.bottom i::after{top:0;bottom:0;width:26%;animation:along .52s cubic-bezier(.4,0,.3,1) both}
+body.top i::after,body.bottom i::after{top:0;bottom:0;width:26%;animation:along .52s var(--ease) both}
 @keyframes down{from{top:-26%}to{top:100%}}
 @keyframes along{from{left:-26%}to{left:100%}}
-@media(prefers-reduced-motion:reduce){i::after{display:none}}
+@media(prefers-reduced-motion:reduce){i::after,.way s{display:none}.way svg{animation:none!important}}

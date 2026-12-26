@@ -152,3 +152,8 @@ something else, what is playing, and keeps its own sign.
 - **A file on its way** flies over the row in an arc, on the phone as on the PC: from the device it is on to the one it goes to, which is
   why this phone stands in the row for as long. Color for what has gone, gray for what is left, slow pulses only while bytes really come,
   two bars in its head while it waits, a number for several at once.
+
+## Crossing to another PC (PC, 2026-12-26)
+
+- The notice shows both computers as they stand on the desk and the arrow flying across a light to the one that has the mouse; the edge
+  that was crossed lights up at the same moment, half a second in all. Home again, it flies back. The other computer wears its own color.

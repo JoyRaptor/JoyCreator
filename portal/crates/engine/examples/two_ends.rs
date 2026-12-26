@@ -14,6 +14,7 @@
 //! quit
 //! ```
 //! A whole command as JSON works too. No relay; devices on one network find each other.
+//! With JOYPORTAL_FAR set, the free public relays are used, so the two may be in different homes.
 
 use std::{fs, io::BufRead, path::PathBuf, sync::Arc};
 
@@ -63,6 +64,8 @@ fn main() {
         eprintln!("usage: two_ends <folder> <name>");
         return;
     };
+    // For two homes: the free public relays help the two sides meet. What passes is encrypted end to end.
+    let far = std::env::var_os("JOYPORTAL_FAR").is_some();
     let folder = std::path::absolute(folder).expect("a folder path");
     let config = Config {
         data_dir: folder.join("data"),
@@ -70,14 +73,20 @@ fn main() {
         name,
         kind: Kind::Computer,
         vault: Box::new(FileVault(folder.join("vault"))),
-        relay: Relay::Off,
+        relay: if far { Relay::Default } else { Relay::Off },
         host: None,
     };
     let print = Arc::new(|event: String| {
         // The picture of the code is long and of no use in a terminal.
         println!("< {event}");
     });
-    let engine = match Engine::start(config, print) {
+    // This computer only, for a test that must not show itself on the network.
+    let start = if std::env::var_os("JOYPORTAL_LOOPBACK").is_some() {
+        Engine::start_local(config, print)
+    } else {
+        Engine::start(config, print)
+    };
+    let engine = match start {
         Ok(engine) => engine,
         Err(why) => return eprintln!("{why}"),
     };

@@ -152,7 +152,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** The far computer's sound: off until asked for, each time this screen opens. */
     private boolean soundWanted;
     private PortalSound sound;
-    private Flag soundRow;
+    private android.widget.ImageButton ear;
 
     /** Pointer and wheel, merged while they wait: old movement never piles up behind a slow link. */
     private final PortalPad.Queue waiting = new PortalPad.Queue(work -> {
@@ -347,6 +347,12 @@ public final class PortalScreenActivity extends AppCompatActivity
         top.sign(R.drawable.ic_portal_back, R.string.portal_live_back, v -> finish());
         top.title();
         top.name.setText(computer);
+        ear = top.sign(R.drawable.ic_portal_ear_off, R.string.portal_live_sound_off, v -> {
+            list(false);
+            ear(!soundWanted);
+            if (soundWanted) hear();
+            else unhear();
+        });
         top.sign(R.drawable.ic_portal_keys, R.string.portal_live_type, v -> {
             list(false);
             if (typingOn) {
@@ -385,11 +391,6 @@ public final class PortalScreenActivity extends AppCompatActivity
         screenWords = (TextView) which.getChildAt(0);
         screenRow = which;
         screenRow.setVisibility(View.GONE);
-        soundRow = toggle(R.string.portal_live_sound, false, on -> {
-            soundWanted = on;
-            if (on) hear();
-            else unhear();
-        });
         toggle(R.string.portal_live_map, mapWanted, on -> {
             mapWanted = on;
             getPreferences(MODE_PRIVATE).edit().putBoolean("map", on).apply();
@@ -455,9 +456,17 @@ public final class PortalScreenActivity extends AppCompatActivity
         send("{\"cmd\":\"listen_stop\"}");
     }
 
+    /** Lit while it is heard here; gray and crossed out while not. */
+    private void ear(boolean on) {
+        soundWanted = on;
+        ear.setImageResource(on ? R.drawable.ic_portal_ear : R.drawable.ic_portal_ear_off);
+        String now = getString(on ? R.string.portal_live_sound_on : R.string.portal_live_sound_off);
+        ear.setContentDescription(now);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(ear, now);
+    }
+
     private void soundOff() {
-        soundWanted = false;
-        soundRow.set(false);
+        ear(false);
         unhear();
     }
 

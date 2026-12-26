@@ -7,7 +7,8 @@
     <string name="portal_live_turn">Turn</string>
     <string name="portal_live_whole">Whole picture</string>
     <string name="portal_live_screen">Screen %1$d</string>
-    <string name="portal_live_sound">Its sound here</string>
+    <string name="portal_live_sound_off">Its sound is off here. Hear it</string>
+    <string name="portal_live_sound_on">You hear its sound. Turn it off</string>
     <string name="portal_sound_asked">Say yes on %1$s to hear it.</string>
     <string name="portal_sound_not_allowed">%1$s does not let this phone listen.</string>
     <string name="portal_sound_none">%1$s has nothing to play sound with.</string>

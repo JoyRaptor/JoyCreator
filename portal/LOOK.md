@@ -12,12 +12,14 @@ One app, two sizes. A person who knows one side should recognise the other witho
    that same line, from where to where, with how far it has come. No line is decoration.
 5. **Colour means a device.** Its name, its line, its clips and its small dots wear its colour. The app's own colours (pink,
    violet, blue) are for the open tab and the one main action. Amber is only for "look at this": a low battery, a warning.
-6. **One frame, not two.** A drawer has an outline; what lies inside it does not get another. Double outlines belong to the
-   few real buttons: Left, Right, and one main action.
+6. **A frame is for what you touch without looking.** The trackpad has one, because the finger must know where it ends; so do
+   Left, Right and the one main action. A drawer, a picture and a row have none: they lie on a quiet ground.
 7. **An icon where everybody knows it, a word where they would guess.** Pin, bin, close, back, add: icon alone, with a spoken
    label. Trackpad, relay, "not mine": icon with a word, or the word. The same icon always means the same thing.
 8. **The things come first, the settings last.** Clips before switches, files before explanations. Settings and rarely used
    deeds sit behind one quiet control.
+   Each deed lives in one place: sending with the files, adding as the empty place after the last device. What is seldom done
+   (whose device it is, forgetting it, the settings) is Joybot's, who offers it for what is on the screen.
 9. **Only what is not visible gets a sentence.** Short, plain, and only when it helps: "Asleep. Files wait for it."
 10. **Movement explains.** A device glides to the middle, a file travels its line. Nothing moves just to move, and everything
     stands still when the system asks for less motion.

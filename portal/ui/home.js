@@ -42,13 +42,8 @@
   const short = d => d.state === 'asleep' ? 'Asleep. Files wait for it.' : d.state !== 'online' ? 'Not reachable. Files wait for it.'
     : d.slow ? 'Slow link' : d.path === 'relay' ? 'Through a relay' : d.mine ? '' : 'Can send you files';
 
-  // The row of icons for the one in the middle, as [act, word, icon]. The rest is behind More.
-  function quick(d, more, forgetting) {
-    if (forgetting) return [['keep', 'Keep it', 'undo'], ['forgetyes', 'Yes, forget', 'bin']];
-    if (more) return [['less', 'Back', 'undo'], ['mine', d.mine ? 'Not mine' : 'It is mine', 'link'], ['forget', 'Forget', 'bin']];
-    const can = d.kind === 'computer' && d.mine && d.state === 'online';
-    return [['send', 'Send files', 'send']].concat(can ? [['control', 'Trackpad', 'move']] : [], [['more', 'More', 'more'], ['add', 'Add', 'plus']]);
-  }
+  // What is seldom done to a device. Joybot has it, for the one in the middle.
+  const seldom = d => [['mine', d.name + ' is my own device'], ['forget', 'Forget ' + d.name]];
 
   // With nothing paired the app is the connection screen; the first pairing takes it home.
   function landing(devices, view, auto) {
@@ -145,7 +140,7 @@
 
   const fresh = () => ({ view: 'room', auto: false, typing: false, walls: {}, about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', message: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' } });
 
-  root.PortalHome = { render, fresh, parent, landing, actions, lineup, short, quick, subtitle, jobWords, where, esc };
+  root.PortalHome = { render, fresh, parent, landing, actions, lineup, short, seldom, subtitle, jobWords, where, esc };
   if (typeof module === 'object' && module.exports) module.exports = root.PortalHome;
   if (typeof document === 'undefined' || !root.__portalNative) return;
 
@@ -163,7 +158,7 @@
   $('stage').appendChild(back);
   const menu = document.createElement('dialog');
   menu.className = 'joybot';
-  menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this phone while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button></div>';
+  menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this phone while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button></div><div class="dl2 its"></div>';
   document.body.appendChild(menu);
   const room = root.PortalLive;
   // "Stay connected", as the phone has it.
@@ -174,7 +169,14 @@
       b.querySelector('b').textContent = is ? 'On' : 'Off';
     }, () => {});
   }
-  const joybot = () => { stay(); menu.showModal(); };
+  // The device in the middle: whose it is, and forgetting it, which asks once more.
+  function its(sure) {
+    const d = room.middle();
+    menu.querySelector('.its').innerHTML = !d ? '' : seldom(d).map(([act, words]) => act === 'mine'
+      ? `<button type="button" data-m="mine" data-id="${esc(d.id)}" class="stay" role="switch" aria-checked="${!!d.mine}"><span>${esc(words)}</span><b>${d.mine ? 'On' : 'Off'}</b></button>`
+      : `<button type="button" data-m="${sure ? 'forgetyes' : 'forget'}" data-id="${esc(d.id)}">${sure ? 'Tap again to forget ' + esc(d.name) : esc(words)}</button>`).join('');
+  }
+  const joybot = () => { stay(); its(); menu.showModal(); };
   const inDesign = () => !document.body.classList.contains('home') && !room.shown();
 
   let drawn = '';
@@ -406,7 +408,9 @@
     const at = e.target.closest('[data-m]'), m = at && at.dataset.m;
     if (!m) return;
     if (m === 'stay') { stay(at.getAttribute('aria-checked') !== 'true'); return; }
+    if (m === 'forget') { its(true); return; }
     menu.close();
+    if (m === 'mine' || m === 'forgetyes') ACT[m](at.dataset.id);
     if (m === 'design') design(true);
     if (m === 'texts') ask('app_texts').catch(fail);
     if (m === 'wall') ask('app_pick_wallpaper').catch(fail);

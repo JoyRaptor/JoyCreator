@@ -46,11 +46,9 @@ test('the lineup: yours in the middle, what is here beside it, asleep then away 
   assert.deepStrictEqual(H.lineup([], ''), []);
 });
 
-test('the row of icons keeps every deed reachable, and forgetting asks first', () => {
-  const all = d => [].concat(H.quick(d), H.quick(d, true), H.quick(d, true, true)).map(a => a[0]);
-  for (const act of ['send', 'control', 'mine', 'forget', 'forgetyes', 'add']) assert.ok(all(pc).includes(act), act);
-  assert.ok(!all(away).includes('control'));
-  assert.ok(!H.quick(pc, true).some(a => a[0] === 'forgetyes'));
+test('what is seldom done to a device is with Joybot, by its name', () => {
+  assert.deepStrictEqual(H.seldom(pc).map(a => a[0]), ['mine', 'forget']);
+  assert.ok(H.seldom(pc).every(a => a[1].includes(pc.name)));
   assert.strictEqual(H.short(pc), '');
   assert.match(H.short(away), /Files wait/);
 });

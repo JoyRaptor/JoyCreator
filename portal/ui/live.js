@@ -10,7 +10,7 @@
   let list = [];          // the computers that can be
   let shown_ = false, last = 1, drawnAs = '';   // the drawer to come back to     // the room is on screen (not one of the pages, not the mixer)
   let seen = { devices: [], jobs: [], walls: {}, message: '', problem: '', lost: false };
-  let sel = '', more_ = false, forgetting = false;   // the device brought to the middle of the lineup, and what its row of icons shows
+  let sel = '';           // the device brought to the middle of the lineup
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let volume = null, asking = false, wanted = null, heard = null, heardAt = 0;
   const real = window.PortalReal, data = real && real.data;
@@ -172,7 +172,7 @@
     return g;
   };
   const tone = d => { const s = PortalColour.stops(d.color); return s[Math.floor(s.length / 2)] || '#cfcbe4'; };
-  // A thing in a drawer: a soft ground and no line, because the drawer has one already.
+  // A thing in a drawer: a soft ground and no line.
   const ground = (c, x, y, w, h) => { c.fillStyle = '#ffffff0d'; c.beginPath(); c.roundRect(x, y, w, h, 13); c.fill(); };
   // An icon with its word below: no frame, so that a row of them stays quiet.
   const iconed = (c, ic, label, cx, y, act, name) => {
@@ -261,27 +261,49 @@
     }
   }
 
+  // The place for one more device: dotted, with a large thin cross.
+  const cross = (c, cx, cy, r) => { c.save(); c.strokeStyle = '#cfcbe4'; c.lineWidth = 1; c.beginPath(); c.moveTo(cx - r, cy); c.lineTo(cx + r, cy); c.moveTo(cx, cy - r); c.lineTo(cx, cy + r); c.stroke(); c.restore(); };
+  function ghost(c, x, y, w, h) {
+    c.save();
+    c.strokeStyle = '#cfcbe466';
+    c.lineWidth = 1.2;
+    c.setLineDash([2, 5]);
+    c.lineCap = 'round';
+    c.beginPath();
+    c.roundRect(x, y, w, h, Math.min(9, w * .1 + 2));
+    c.stroke();
+    c.restore();
+    cross(c, x + w / 2, y + h / 2, h * .27);
+  }
+
   function computers(c, x, y, w, h) {
     if (!seen.devices.length) {
-      note(c, 'No devices yet. Add your computer or another phone.', x, y, w, h - 60);
-      return iconed(c, 'plus', 'Add', x + w / 2, y + h - 56, () => page('add'), 'add');
+      const gh = Math.min(90, h - 60);
+      ghost(c, x + w / 2 - gh * .75, y + (h - gh - 34) / 2, gh * 1.5, gh);
+      T(c, 'Add your computer or another phone', x + w / 2, y + (h + gh - 34) / 2 + 24, 13, FAINT, 'center', 0, w - 40);
+      return tap('add', x, y, w, h, () => page('add'));
     }
     const mid = middle(), all = lineup(seen.devices, mid.id), at = all.indexOf(mid);
-    const jobs = seen.jobs.filter(going), job = jobs[jobs.length - 1], foot = h > 170 ? 56 : 0;
-    const strip = job && h > 230 ? 34 : 0, tall = h - foot - strip - 58;
+    const jobs = seen.jobs.filter(going), job = jobs[jobs.length - 1];
+    const strip = job && h > 170 ? 40 : 0, tall = h - strip - 58;
     // Sizes fall away from the middle; everything shrinks together when there are many.
     const ratio = d => d.kind === 'phone' ? .5 : 1.55, step = [1, .62, .46, .36], size_ = i => step[Math.min(3, Math.abs(i - at))];
-    let top = Math.max(26, Math.min(tall, w * .4 / 1.55));
+    let top = Math.max(26, Math.min(tall, w * .46 / 1.55));
     // With many, or in a narrow drawer, only the middle one is named; a tap brings another there.
     const crowd = all.length > 5 || w < 300, least = crowd ? 26 : 54, gap = crowd ? 9 : 14;
-    const wide = k => all.reduce((s, d, i) => s + Math.max(i === at ? 82 : least, ratio(d) * size_(i) * (d.kind === 'phone' ? 1.25 : 1) * k), 0) + (all.length - 1) * gap;
+    // Adding: with one or two devices the empty place for the next one, then a cross after the last, with many a cross in the corner.
+    const add = all.length < 3 ? 'ghost' : all.length < 5 && w >= 300 ? 'side' : 'corner';
+    const extra = k => add === 'ghost' ? Math.max(54, k * .62 * 1.4) + gap : add === 'side' ? 30 + gap : 0;
+    const wide = k => all.reduce((s, d, i) => s + Math.max(i === at ? 82 : least, ratio(d) * size_(i) * (d.kind === 'phone' ? 1.25 : 1) * k), 0) + (all.length - 1) * gap + extra(k);
     while (wide(top) > w - 20 && top > 26) top -= 2;
     const widths = all.map((d, i) => ratio(d) * size_(i) * (d.kind === 'phone' ? 1.25 : 1) * top), slots = widths.map((q, i) => Math.max(i === at ? 82 : least, q));
     // The middle one stays in the middle, unless that would push others out.
-    const before = slots.slice(0, at).reduce((s, q) => s + q + gap, 0), after = slots.slice(at + 1).reduce((s, q) => s + q + gap, 0);
+    const before = slots.slice(0, at).reduce((s, q) => s + q + gap, 0), after = slots.slice(at + 1).reduce((s, q) => s + q + gap, 0) + extra(top);
     let left = x + w / 2 - slots[at] / 2 - before;
     left = Math.max(x + 10, Math.min(left, x + w - 10 - (before + slots[at] + after)));
     const base = y + 14 + Math.max(0, (tall - top) / 2) + top;
+    // First, because a device's own tap area reaches up to the corner.
+    if (add === 'corner') { cross(c, x + w - 26, y + 24, 10); tap('add', x + w - 52, y, 52, 50, () => page('add')); }
     let moving = false;
     all.forEach((d, i) => {
       const sh_ = (d.kind === 'phone' ? 1.25 : 1) * size_(i) * top, want = [left + (slots[i] - widths[i]) / 2, base - Math.min(sh_, tall + 8), widths[i], Math.min(sh_, tall + 8)];
@@ -305,11 +327,17 @@
       tap(i === at ? 'mid' : 'dev:' + d.id, left - gap / 2, y, slots[i] + gap, base + 34 - y, i === at ? () => open_(d) : () => bring(d));
       left += slots[i] + gap;
     });
+    if (add !== 'corner') {
+      const aw = extra(top) - gap, ah = add === 'ghost' ? top * .62 : 0;
+      if (ah) { ghost(c, left, base - ah, aw, ah); T(c, 'Add', left + aw / 2, base + 22, 12, FAINT, 'center'); }
+      else cross(c, left + aw / 2, base - top * .31, 11);
+      tap('add', left - gap / 2, y, aw + gap, base + 34 - y, () => page('add'));
+    }
     const says = job ? strip ? '' : PortalHome.jobWords(job) : PortalHome.short(mid);
-    if (says && base + 48 < y + h - foot) T(c, says, x + w / 2, base + 42, 12, FAINT, 'center', 0, w - 40);
+    if (says && base + 48 < y + h) T(c, says, x + w / 2, base + 42, 12, FAINT, 'center', 0, w - 40);
     if (moving) requestAnimationFrame(touch);
     if (strip) {
-      const sy = y + h - foot - strip + 6;
+      const sy = y + h - strip + 2;
       T(c, (jobs.length > 1 ? jobs.length + ' moving. ' : '') + job.name, x + 16, sy + 8, 13, '#fff', 'left', 1, w - 76);
       c.fillStyle = '#ffffff26';
       c.fillRect(x + 16, sy + 20, w - 76, 2);
@@ -318,40 +346,22 @@
       icon(c, 'close', x + w - 30, sy + 13, 16, '#fff');
       tap('cancel', x + w - 56, sy - 10, 52, 48, () => window.PortalLive.left('cancel', job.job));
     }
-    if (!foot) return;
-    const fy = y + h - 52, n = PortalHome.quick(mid, more_, forgetting);
-    n.forEach(([act, label, ic], i) => iconed(c, ic, label, x + w * (i + .5) / n.length, fy, () => deviceAct(act, mid), act));
   }
 
   // Comes to the middle. A computer that can be controlled is then the one you are on.
   function bring(d) {
     sel = d.id;
-    more_ = forgetting = false;
     if (list.some(p => p.id === d.id) && on.id !== d.id) choose(d, 'room', 1); else touch();
   }
   // The middle one, tapped: a computer that is here shows its screen; for anything else, files are what can be sent.
-  const open_ = d => deviceAct(PortalHome.actions(d).some(a => a[0] === 'screen') ? 'screen' : 'send', d);
-
-  function deviceAct(act, d) {
-    if (act === 'more' || act === 'less') { more_ = act === 'more'; forgetting = false; touch(); return; }
-    if (act === 'forget' || act === 'keep') { forgetting = act === 'forget'; touch(); return; }
-    if (act === 'forgetyes') { more_ = forgetting = false; sel = ''; touch(); }
-    if (act === 'mine') more_ = false;
-    if (act === 'add') { page('add'); return; }
-    if (act === 'control') { choose(d, 'steer'); return; }
-    if (act === 'sound') { choose(d, 'room', 0); return; }
-    window.PortalLive.left(act, d.id);
-  }
+  const open_ = d => window.PortalLive.left(PortalHome.actions(d).some(a => a[0] === 'screen') ? 'screen' : 'send', d.id);
 
   const ask = name => { letGo(); portal.cmd(name, { to: on.id, name: on.name }).catch(x => problem(x.message)); };
   function controls(c, x, y, w, h) {
     if (!on.id) return note(c, none, x, y, w, h);
-    // Five signs with their words, in one row when the drawer is low and in two when there is room.
-    const all = [['Trackpad', 'move', () => screen('steer')], ['See screen', 'frame', () => ask('app_screen')], ['Type', 'keys', () => ask('app_type')],
-      ['Custom pad', 'pad', () => { screen('xpad'); follow(true); }], ['Orbit pad', 'cube', () => screen('orbit')]];
-    const two_ = h > 140, rows = two_ ? [all.slice(0, 3), all.slice(3)] : [all], step = Math.min(90, h / rows.length);
-    rows.forEach((r, k) => r.forEach(([label, ic, act], i) =>
-      iconed(c, ic, label, x + w * (i + .5) / r.length, y + h / 2 + (k - (rows.length - 1) / 2) * step - 24, act)));
+    // The other pads. Typing and seeing the screen are in the bar below, on every drawer.
+    const all = [['Big trackpad', 'move', () => screen('steer')], ['Custom pad', 'pad', () => { screen('xpad'); follow(true); }], ['Orbit pad', 'cube', () => screen('orbit')]];
+    all.forEach(([label, ic, act], i) => iconed(c, ic, label, x + w * (i + .5) / all.length, y + h / 2 - 24, act));
   }
 
   function sound(c, x, y, w, h, hot) {
@@ -378,13 +388,18 @@
   }
 
   function files(c, x, y, w, h) {
-    const X = x + 10, W1_ = w - 20, list = data.fresh, rows = Math.max(0, Math.floor((h - 62) / 54));
-    if (!on.id) return note(c, none, x, y, w, h);
-    if (data.error) note(c, data.error, x, y, w, h - 56);
+    const X = x + 10, W1_ = w - 20, d = middle(), its = on.id && (!d || d.id === on.id), list = data.fresh, head_ = its && h > 190 ? 34 : 0, rows = Math.max(0, Math.floor((h - 62 - head_) / 54));
+    if (!d) return note(c, none, x, y, w, h);
+    if (head_) {
+      T(c, 'Just now', X, y + 16, 12.5, FAINT, 'left', 0, W1_);
+      tap('fresh', X, y - 6, W1_, 40, () => page('fresh'));
+    }
+    if (!its) note(c, d.state === 'online' ? 'Send files to ' + d.name : 'Files for ' + d.name + ' wait until it is back', x, y, w, h - 56);
+    else if (data.error) note(c, data.error, x, y, w, h - 56);
     else if (!list) note(c, data.slow ? 'No answer from ' + on.name + ' yet' : 'Asking ' + on.name + '…', x, y, w, h - 56);
     else if (!list.length) note(c, 'Nothing new in the folders ' + on.name + ' shares', x, y, w, h - 56);
     else list.slice(0, rows).forEach((it, j) => {
-      const top = y + 6 + j * 54;
+      const top = y + 2 + head_ + j * 54;
       ground(c, X, top, W1_, 48);
       icon(c, 'file', X + 22, top + 24, 20, '#fff');
       T(c, it.name, X + 42, top + 16, 14, '#fff', 'left', 1, W1_ - 100);
@@ -393,8 +408,10 @@
       tap('get' + j, X, top, W1_, 48, () => { tell('Getting ' + it.name); real.get(it.path); });
     });
     if (h > 56) {
-      iconed(c, 'clock', 'Just now', x + w * .3, y + h - 52, () => page('fresh'), 'fresh');
-      iconed(c, 'folder', 'All folders', x + w * .7, y + h - 52, () => page('files'), 'all');
+      const r = [['send', 'Send files', 'send', () => window.PortalLive.left('send', d.id)]];
+      if (its && !head_) r.push(['clock', 'Just now', 'fresh', () => page('fresh')]);
+      if (its) r.push(['folder', 'All folders', 'all', () => page('files')]);
+      r.forEach(([ic, label, name, act], i) => iconed(c, ic, label, x + w * (i + .5) / r.length, y + h - 52, act, name));
     }
   }
 
@@ -822,7 +839,6 @@
 
   // One level up: from a pad or the trackpad to the room. False at the top.
   function up() {
-    if (shown_ && scr === 'room' && (more_ || forgetting)) { more_ = forgetting = false; touch(); return true; }
     if (!shown_ || scr === 'room') return false;
     screen('room', 1);
     return true;
@@ -859,5 +875,5 @@
     if (what === 'type' && on) { letGo(); portal.cmd('app_type', { to: on.id, name: on.name }).catch(x => problem(x.message)); }
   });
 
-  window.PortalLive = { hits: () => hits, open, hide, close, up, update, usable, shown: () => shown_, left: () => {} };
+  window.PortalLive = { hits: () => hits, middle: () => on && seen.devices.length ? middle() : null, open, hide, close, up, update, usable, shown: () => shown_, left: () => {} };
 })();

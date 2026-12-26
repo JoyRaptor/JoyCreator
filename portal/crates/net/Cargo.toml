@@ -16,6 +16,14 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 fs4 = "1.1"
 thiserror = "2"
+n0-watcher = { version = "1.0.1", optional = true }
+n0-future = { version = "0.3", optional = true }
+noq-udp = { version = "1.7.0", default-features = false, optional = true }
+iroh-base = { version = "1.7.0", default-features = false, features = ["key"], optional = true }
+
+[features]
+# Test only: a bad network in place of the real one. No app may turn it on.
+lab = ["iroh/unstable-custom-transports", "dep:n0-watcher", "dep:noq-udp", "dep:iroh-base", "dep:n0-future"]
 
 [dev-dependencies]
 joyportal-trust = { path = "../trust" }

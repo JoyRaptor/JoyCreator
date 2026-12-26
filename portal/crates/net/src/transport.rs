@@ -307,6 +307,8 @@ fn why(error: &str) -> LinkError {
 
 async fn bind(key: SecretKey, options: &NetOptions) -> Result<Endpoint, NetError> {
     let relay = relay_mode(&options.relay)?;
+    #[cfg(feature = "lab")]
+    let key_id = key.public();
     let start = |e: String| NetError::Start(e);
     let idle = IdleTimeout::try_from(Duration::from_secs(15)).map_err(|e| start(e.to_string()))?;
     // Four lanes of 2 MiB each fit inside the connection window, so a slow files lane
@@ -332,6 +334,8 @@ async fn bind(key: SecretKey, options: &NetOptions) -> Result<Endpoint, NetError
             .bind_addr(addr)
             .map_err(|e| start(e.to_string()))?;
     }
+    #[cfg(feature = "lab")]
+    let builder = crate::lab::apply(builder, &options.state_dir, key_id);
     let endpoint = builder.bind().await.map_err(|e| start(e.to_string()))?;
     if options.local_discovery
         // A network without multicast is not a reason to fail: tickets still work.

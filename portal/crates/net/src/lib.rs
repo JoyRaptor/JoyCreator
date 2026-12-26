@@ -5,6 +5,8 @@
 //! Pairing, rights and message meanings belong to the contract. See `README.md`.
 
 mod courier;
+#[cfg(feature = "lab")]
+pub mod lab;
 mod paths;
 mod store;
 mod transport;

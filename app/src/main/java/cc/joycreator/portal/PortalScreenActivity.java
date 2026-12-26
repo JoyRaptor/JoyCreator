@@ -24,10 +24,11 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityManager;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.ScrollView;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -35,7 +36,6 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -43,6 +43,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.fadcam.FLog;
+import com.fadcam.R;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -73,11 +74,28 @@ public final class PortalScreenActivity extends AppCompatActivity
     private FrameLayout stage;
     private SurfaceView surface;
     private Over over;
-    private View bar, menu;
+    private PortalBarView.Top top;
+    private PortalBarView.Menu menu;
+    /** Behind the list: a tap outside closes it and reaches nothing. */
+    private View outside;
+    private ImageButton moreSign;
+    private PortalBar bar;
+    private final PortalBar.Pull pull = new PortalBar.Pull();
+    private TextView hint, screenWords;
+    private View screenRow;
+    private boolean slow;
+    private final AccessibilityManager.TouchExplorationStateChangeListener reader = on -> {
+        bar.reader(on, SystemClock.uptimeMillis());
+        showBar();
+    };
+    private final Runnable barTime = () -> {
+        if (bar.tick(SystemClock.uptimeMillis())) gone();
+        showBar();
+    };
+    private final Runnable hintGone = () -> hint.setVisibility(View.GONE);
     /** The one quiet second try after an end nobody explained. */
     private boolean retried;
-    private Button showBar, screenKey;
-    private TextView state, note;
+    private TextView note;
     private LinearLayout panel;
     private PortalSight sight;
 
@@ -123,12 +141,17 @@ public final class PortalScreenActivity extends AppCompatActivity
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(false);
+        bar = new PortalBar(getPreferences(MODE_PRIVATE).getInt("bar_hints", 0), SystemClock.uptimeMillis());
         build();
+        AccessibilityManager spoken = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        if (spoken != null) {
+            spoken.addTouchExplorationStateChangeListener(reader);
+            bar.reader(spoken.isTouchExplorationEnabled(), SystemClock.uptimeMillis());
+        }
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
-                if (menu.getVisibility() == View.VISIBLE) menu.setVisibility(View.GONE);
-                else if (full) full(false);
-                else finish();
+                if (bar.back(SystemClock.uptimeMillis()) == PortalBar.Back.LEAVE) finish();
+                else showBar();
             }
         });
     }
@@ -154,48 +177,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             }
         }, density);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-
-        // One short row that fits a phone held upright; the rest is folded under More.
-        LinearLayout keys = new LinearLayout(this);
-        keys.setGravity(Gravity.CENTER_VERTICAL);
-        keys.setPadding(dp(6), dp(4), dp(6), dp(4));
-        keys.setBackground(PortalSkin.wall(this));
-        add(keys, "‹ Back", v -> finish());
-        state = new TextView(this);
-        state.setTypeface(PortalSkin.plex(this));
-        state.setTextColor(PortalSkin.DIM);
-        state.setTextSize(13);
-        state.setPadding(dp(8), 0, dp(8), 0);
-        state.setMaxLines(2);
-        state.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        keys.addView(state, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        add(keys, "Type", v -> startActivity(PortalTypeActivity.intent(this, to, computer)));
-        add(keys, "Full screen", v -> full(true));
-        add(keys, "More", v -> menu.setVisibility(menu.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
-        bar = keys;
-        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout more = new LinearLayout(this);
-        more.setOrientation(LinearLayout.VERTICAL);
-        more.setPadding(dp(8), dp(8), dp(8), dp(8));
-        screenKey = add(more, "Screen 1", v -> nextScreen());
-        screenKey.setVisibility(View.GONE);
-        add(more, "Turn", v -> setRequestedOrientation(
-                getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                        ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                        : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE));
-        add(more, "Whole picture", v -> sight.whole());
-        toggle(more, "Hide their screen", on -> hide = on);
-        toggle(more, "Lock it when done", on -> lock = on);
-        ScrollView folded = new ScrollView(this);      // a phone on its side is short
-        folded.setBackground(PortalSkin.wall(this));
-        folded.addView(more);
-        folded.setVisibility(View.GONE);
-        menu = folded;
 
         stage = new FrameLayout(this);
         surface = new SurfaceView(this);
@@ -224,15 +207,11 @@ public final class PortalScreenActivity extends AppCompatActivity
         });
         stage.addView(panel);
 
-        showBar = PortalSkin.button(this, "Menu", PortalSkin.Icon.NONE, false);
-        showBar.setAlpha(0.6f);
-        showBar.setVisibility(View.GONE);
-        showBar.setOnClickListener(v -> full(false));
-        stage.addView(showBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
-        stage.addView(menu, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
-        root.addView(stage, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        addBar();
+        root.addView(stage, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        // Only the strip over a camera cut-out or status bar is the root's own: a pull may start there.
+        root.setOnTouchListener((v, e) -> pullAbove(e));
         stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol || b - t != ob - ot) {
                 sight.view(r - l, b - t);
@@ -254,40 +233,177 @@ public final class PortalScreenActivity extends AppCompatActivity
     private Button add(LinearLayout to_, String words, View.OnClickListener act) {
         Button b = PortalSkin.button(this, words, PortalSkin.Icon.NONE, false);
         b.setOnClickListener(act);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.setMargins(dp(3), 0, dp(3), 0);
-        to_.addView(b, p);
+        to_.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         return b;
+    }
+
+    // ---------------------------------------------------------------- the bar and its list
+
+    /** Both lie over the picture: showing and hiding them never moves or resizes it. */
+    private void addBar() {
+        hint = PortalBarView.hint(this);
+        FrameLayout.LayoutParams h = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        h.setMargins(dp(12), dp(12), dp(12), 0);
+        stage.addView(hint, h);
+
+        top = new PortalBarView.Top(this, () -> {
+            bar.show(SystemClock.uptimeMillis());
+            showBar();
+        });
+        top.sign(R.drawable.ic_portal_back, R.string.portal_live_back, v -> finish());
+        top.title();
+        top.name.setText(computer);
+        top.sign(R.drawable.ic_portal_keys, R.string.portal_live_type, v -> {
+            list(false);
+            startActivity(PortalTypeActivity.intent(this, to, computer));
+        });
+        top.sign(R.drawable.ic_portal_frame, R.string.portal_live_full, v -> full(!full));
+        moreSign = top.sign(R.drawable.ic_portal_more, R.string.portal_live_more, v -> list(!bar.open()));
+        stage.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.TOP));
+
+        outside = new View(this);
+        outside.setContentDescription(getString(R.string.portal_live_close));
+        outside.setOnClickListener(v -> list(false));
+        outside.setVisibility(View.GONE);
+        stage.addView(outside);
+
+        menu = new PortalBarView.Menu(this);
+        menu.row(getString(R.string.portal_live_turn), null, v -> {
+            list(false);
+            setRequestedOrientation(getResources().getConfiguration().orientation
+                    == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                    ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        });
+        menu.row(getString(R.string.portal_live_whole), null, v -> {
+            list(false);
+            sight.whole();
+        });
+        LinearLayout which = menu.row(getString(R.string.portal_live_screen, 1), null, v -> {
+            list(false);
+            nextScreen();
+        });
+        screenWords = (TextView) which.getChildAt(0);
+        screenRow = which;
+        screenRow.setVisibility(View.GONE);
+        toggle(R.string.portal_live_hide, on -> hide = on);
+        toggle(R.string.portal_live_lock, on -> lock = on);
+        menu.setVisibility(View.GONE);
+        FrameLayout.LayoutParams m = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+        m.setMargins(0, dp(48), dp(4), dp(8));
+        stage.addView(menu, m);
     }
 
     private interface Flag {
         void set(boolean on);
     }
 
-    private void toggle(LinearLayout keys, String words, Flag flag) {
-        SwitchCompat s = new SwitchCompat(this);
-        s.setText(words);
-        s.setTypeface(PortalSkin.plex(this));
-        s.setTextColor(PortalSkin.INK);
-        s.setTextSize(14);
-        s.setSwitchPadding(dp(6));
-        s.setMinHeight(dp(44));
-        s.setPadding(dp(10), 0, dp(10), 0);
-        s.setOnCheckedChangeListener((v, on) -> {
-            flag.set(on);
+    /** A row with On or Off at the right; off each time this screen opens. */
+    private void toggle(int words, Flag flag) {
+        TextView right = PortalBarView.Menu.onOff(this);
+        right.setText(R.string.portal_live_off);
+        boolean[] on = {false};
+        LinearLayout row = menu.row(getString(words), right, v -> {
+            on[0] = !on[0];
+            String now = getString(on[0] ? R.string.portal_live_on : R.string.portal_live_off);
+            right.setText(now);
+            v.setContentDescription(getString(words) + ", " + now);
+            flag.set(on[0]);
+            list(false);
             String id = watch;
             if (id != null) send("{\"cmd\":\"watch_wishes\",\"args\":{\"watch\":" + JSONObject.quote(id)
                     + ",\"hide\":" + hide + ",\"lock\":" + lock + "}}");
         });
-        keys.addView(s);
+        row.setContentDescription(getString(words) + ", " + getString(R.string.portal_live_off));
+    }
+
+    private void list(boolean open) {
+        bar.open(open, SystemClock.uptimeMillis());
+        showBar();
+    }
+
+    /** Make what is seen match {@link PortalBar}, and set its clock. */
+    private void showBar() {
+        main.removeCallbacks(barTime);
+        boolean open = bar.open();
+        menu.setVisibility(open ? View.VISIBLE : View.GONE);
+        outside.setVisibility(open ? View.VISIBLE : View.GONE);
+        moreSign.setSelected(open);
+        long fade = android.provider.Settings.Global.getFloat(getContentResolver(),
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0 ? 0 : 160;
+        top.animate().cancel();
+        if (bar.shown()) {
+            if (top.getVisibility() != View.VISIBLE) {
+                top.setAlpha(0);
+                top.setVisibility(View.VISIBLE);
+            }
+            main.removeCallbacks(hintGone);
+            hint.setVisibility(View.GONE);
+            top.animate().alpha(1).setDuration(fade);
+        } else if (top.getVisibility() == View.VISIBLE) {
+            top.animate().alpha(0).setDuration(fade).withEndAction(() -> top.setVisibility(View.INVISIBLE));
+        }
+        long due = bar.dueIn(SystemClock.uptimeMillis());
+        if (due >= 0) main.postDelayed(barTime, due);
+    }
+
+    /** The bar just went: what was said once on it is over, and the first two times, say how to get it back. */
+    private void gone() {
+        if (!slow && panel.getVisibility() != View.VISIBLE) top.word.setText("");
+        if (!bar.hint()) return;
+        getPreferences(MODE_PRIVATE).edit().putInt("bar_hints", bar.hintsGiven()).apply();
+        main.post(() -> {
+            if (bar.shown()) return;
+            hint.setVisibility(View.VISIBLE);
+            main.postDelayed(hintGone, 2500);
+        });
+    }
+
+    /** The screen is being touched to work on it. */
+    private void work() {
+        if (bar.work()) {
+            gone();
+            showBar();
+        }
+    }
+
+    /** A word after the name, about something wrong; the bar comes out to show it. */
+    private void say(String words) {
+        top.word.setText(words);
+        bar.show(SystemClock.uptimeMillis());
+        showBar();
+    }
+
+    private void slow(boolean now) {
+        slow = now;
+        top.word.setText(now ? getString(R.string.portal_live_slow) : "");
+        bar.wrong(now, SystemClock.uptimeMillis());
+        showBar();
+    }
+
+    private PortalBar.Pull.Say pulled(float x, float y) {
+        PortalBar.Pull.Say said = pull.move(x, y, dp(8), dp(24));
+        if (said == PortalBar.Pull.Say.SHOW) {
+            bar.show(SystemClock.uptimeMillis());
+            showBar();
+        }
+        return said;
+    }
+
+    private boolean pullAbove(MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) pull.start(e.getX(), e.getY(), e.getY(), bar.shown());
+        else if (action == MotionEvent.ACTION_MOVE) pulled(e.getX(), e.getY());
+        return true;
     }
 
     private void full(boolean on) {
         full = on;
-        menu.setVisibility(View.GONE);
-        bar.setVisibility(on ? View.GONE : View.VISIBLE);
-        showBar.setVisibility(on ? View.VISIBLE : View.GONE);
+        list(false);
+        if (on) work();
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         if (on) bars.hide(WindowInsetsCompat.Type.systemBars());
@@ -327,7 +443,35 @@ public final class PortalScreenActivity extends AppCompatActivity
         hub.engine.addListener(events);
         PortalVideo.INSTANCE.show(this);
         send("{\"cmd\":\"screens\",\"args\":{\"to\":\"" + to + "\"}}", data -> screens(data.optJSONArray("screens")));
+        colour();
         if (ready) watchNow();
+    }
+
+    /** The computer's name wears its own colour. */
+    private void colour() {
+        PortalEngine engine = hub.engine;
+        out.execute(() -> {
+            try {
+                JSONArray list = new JSONObject(engine.command("{\"cmd\":\"devices\"}")).optJSONArray("data");
+                main.post(() -> {
+                    for (int i = 0; list != null && i < list.length(); i++) colour(list.optJSONObject(i));
+                });
+            } catch (JSONException | RuntimeException e) {
+                FLog.w("Portal", "the computer's colour could not be read");
+            }
+        });
+    }
+
+    private void colour(@Nullable JSONObject device) {
+        if (device == null || !to.equals(device.optString("id"))) return;
+        JSONObject colour = device.optJSONObject("color");
+        JSONArray stops = colour == null ? null : colour.optJSONArray("stops");
+        if (stops == null || stops.length() == 0) return;
+        try {
+            top.name.setTextColor(Color.parseColor(stops.optString(stops.length() / 2)));
+        } catch (IllegalArgumentException e) {
+            FLog.w("Portal", "not a colour");
+        }
     }
 
     @Override
@@ -339,6 +483,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             hub.engine.removeListener(events);
             PortalVideo.INSTANCE.gone(this);
             cover("Paused", false);
+            top.word.setText(R.string.portal_live_paused);
+            main.removeCallbacks(barTime);
         }
         super.onStop();
     }
@@ -347,6 +493,10 @@ public final class PortalScreenActivity extends AppCompatActivity
     protected void onDestroy() {
         out.shutdown();                             // what was handed over still goes
         closeDecoder();
+        AccessibilityManager spoken = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        if (spoken != null) spoken.removeTouchExplorationStateChangeListener(reader);
+        main.removeCallbacks(barTime);
+        main.removeCallbacks(hintGone);
         if (hub != null) hub.release();
         super.onDestroy();
     }
@@ -402,13 +552,16 @@ public final class PortalScreenActivity extends AppCompatActivity
         note.setText(words);
         panel.getChildAt(1).setVisibility(retry ? View.VISIBLE : View.GONE);
         panel.setVisibility(View.VISIBLE);
-        state.setText(computer);
+        slow = false;
+        top.word.setText("");
+        bar.wrong(true, SystemClock.uptimeMillis());
+        showBar();
     }
 
     private void screens(@Nullable JSONArray list) {
         if (list == null) return;
         screens = list;
-        screenKey.setVisibility(list.length() > 1 ? View.VISIBLE : View.GONE);
+        screenRow.setVisibility(list.length() > 1 ? View.VISIBLE : View.GONE);
     }
 
     private int screen() {
@@ -421,7 +574,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         letGo();
         stopWatch();
         at = (at + 1) % screens.length();
-        screenKey.setText("Screen " + (at + 1));
+        screenWords.setText(getString(R.string.portal_live_screen, at + 1));
         sight.whole();
         watchNow();
     }
@@ -471,8 +624,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             shown = true;
             main.postDelayed(() -> {
                 if (watch == null) return;
-                panel.setVisibility(View.GONE);
-                state.setText("Live · " + computer);
+                    panel.setVisibility(View.GONE);
+                slow(false);
             }, 80);                                 // long enough for that picture to be on the glass
         }
     }
@@ -553,12 +706,13 @@ public final class PortalScreenActivity extends AppCompatActivity
         for (int i = 0; list != null && i < list.length(); i++) {
             JSONObject d = list.optJSONObject(i);
             if (d == null || !to.equals(d.optString("id"))) continue;
+            colour(d);
             if (!"online".equals(d.optString("state"))) {
                 letGo();
                 stopWatch();
                 cover("Lost " + computer + ". Nothing is being sent.", true);
             } else if (watch != null && shown) {
-                state.setText((d.optBoolean("slow") ? "Slow link · " : "Live · ") + computer);
+                if (slow != d.optBoolean("slow")) slow(!slow);
             } else if (watch == null && !asking) {
                 watchNow();
             }
@@ -640,7 +794,9 @@ public final class PortalScreenActivity extends AppCompatActivity
         if (!penIsMouse) send(PortalStylus.leave(to));
     };
     private final Runnable holding = () -> {
-        if (sight.held(SystemClock.uptimeMillis())) over.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        if (!sight.held(SystemClock.uptimeMillis())) return;
+        pull.free();
+        over.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
     };
 
     private static boolean isPen(MotionEvent e, int index) {
@@ -670,6 +826,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             }
             boolean mineNow = index == pen;
             if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) && mineNow) {
+                pull.free();
+                work();
                 pen(e, pen, true, true, false);
             } else if (action == MotionEvent.ACTION_MOVE && penDown) {
                 pen(e, pen, true, false, false);
@@ -684,6 +842,23 @@ public final class PortalScreenActivity extends AppCompatActivity
         long t = e.getEventTime();
         if (action == MotionEvent.ACTION_DOWN) fingersSpoilt = penHover || t - penAway < 300;
         if (fingersSpoilt) return true;
+        if (action == MotionEvent.ACTION_DOWN) {
+            pull.start(e.getX(), e.getY(), dp(32), bar.shown());
+            work();
+        } else if (pull.taken()) {
+            if (action == MotionEvent.ACTION_MOVE) pulled(e.getX(), e.getY());
+            return true;
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            PortalBar.Pull.Say said = pulled(e.getX(), e.getY());
+            if (said == PortalBar.Pull.Say.WAIT) return true;
+            if (said != PortalBar.Pull.Say.PASS) {      // it is a pull: the computer hears no more of it
+                main.removeCallbacks(holding);
+                sight.cancel();
+                return true;
+            }
+        } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+            pull.free();
+        }
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             sight.down(e.getPointerId(index), e.getX(index), e.getY(index), t);
             main.removeCallbacks(holding);
@@ -769,13 +944,13 @@ public final class PortalScreenActivity extends AppCompatActivity
                         boolean never = PortalStylus.cannotDraw(why);
                         main.post(() -> {
                             if (!never) {
-                                state.setText("The pen did not arrive: " + why);
+                                say("The pen did not arrive: " + why);
                                 return;
                             }
                             if (penIsMouse) return;
                             penIsMouse = true;
                             penDown = false;
-                            state.setText("No pen pressure here: the pen works as a mouse");
+                            say("No pen pressure here: the pen works as a mouse");
                         });
                         return;
                     }

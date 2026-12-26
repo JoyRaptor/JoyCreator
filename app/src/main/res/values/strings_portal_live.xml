@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="portal_live_back">Back</string>
+    <string name="portal_live_type">Type</string>
+    <string name="portal_live_full">Full screen</string>
+    <string name="portal_live_more">More</string>
+    <string name="portal_live_turn">Turn</string>
+    <string name="portal_live_whole">Whole picture</string>
+    <string name="portal_live_screen">Screen %1$d</string>
+    <string name="portal_live_hide">Hide their screen</string>
+    <string name="portal_live_lock">Lock it when done</string>
+    <string name="portal_live_on">On</string>
+    <string name="portal_live_off">Off</string>
+    <string name="portal_live_slow">Slow link</string>
+    <string name="portal_live_paused">Paused</string>
+    <string name="portal_live_close">Close the list</string>
+    <string name="portal_live_hint">Pull down from the top for the bar</string>
+</resources>

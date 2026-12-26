@@ -192,6 +192,11 @@
             android:theme="@style/Theme.FadCam.JoyCreator"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|smallestScreenSize|uiMode|density"
             android:exported="false" />
+        <!-- A computer's screen, live (job 13). -->
+        <activity android:name="cc.joycreator.portal.PortalScreenActivity"
+            android:theme="@style/Theme.FadCam.JoyCreator"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|smallestScreenSize|uiMode|density"
+            android:exported="false" />
         <!-- Looks in again when a transfer was left unfinished (gap 1). -->
         <service android:name="cc.joycreator.portal.PortalReturnJob" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />

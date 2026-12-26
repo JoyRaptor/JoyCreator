@@ -1,0 +1,251 @@
+package cc.joycreator.portal;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * The far screen as it is seen here: how the picture sits in the view (fit, zoom, pan) and what fingers on it mean.
+ * One finger taps where you see (hold for a right click; drag pans a zoomed picture, else drags over there; tap
+ * then drag always drags over there); two fingers pinch to zoom, or slide to scroll. No Android: tested on the PC.
+ * View places are in pixels; far places are 0 to 1 across the far screen.
+ */
+final class PortalSight {
+
+    static final long HOLD_MS = 450, TAP_MS = 300, AGAIN_MS = 300;
+    private static final double MAX_ZOOM = 8, NOTCH = 5;
+
+    /** What the fingers ask for. */
+    interface Out {
+        /** Put the far pointer there. */
+        void point(double u, double v);
+
+        void button(String name, boolean down);
+
+        /** 120 a notch; positive y is away from the person, as the engine wants it. */
+        void scroll(int dx, int dy);
+
+        /** The zoom or the pan changed. */
+        void moved();
+    }
+
+    private final Out out;
+    private final double density;
+    private double viewW = 1, viewH = 1, picW = 16, picH = 9;
+    private double zoom = 1, panX, panY;
+
+    PortalSight(Out out, double density) {
+        this.out = out;
+        this.density = density;
+    }
+
+    // ---------------------------------------------------------------- where the picture is
+
+    void view(double w, double h) {
+        viewW = Math.max(1, w);
+        viewH = Math.max(1, h);
+        clamp();
+    }
+
+    void picture(double w, double h) {
+        picW = Math.max(1, w);
+        picH = Math.max(1, h);
+        clamp();
+    }
+
+    void whole() {
+        zoom = 1;
+        panX = panY = 0;
+        out.moved();
+    }
+
+    double zoom() {
+        return zoom;
+    }
+
+    double scale() {
+        return Math.min(viewW / picW, viewH / picH) * zoom;
+    }
+
+    double width() {
+        return picW * scale();
+    }
+
+    double height() {
+        return picH * scale();
+    }
+
+    double left() {
+        return (viewW - width()) / 2 + panX;
+    }
+
+    double top() {
+        return (viewH - height()) / 2 + panY;
+    }
+
+    double u(double x) {
+        return Math.max(0, Math.min(1, (x - left()) / width()));
+    }
+
+    double v(double y) {
+        return Math.max(0, Math.min(1, (y - top()) / height()));
+    }
+
+    boolean inside(double x, double y) {
+        return x >= left() && x <= left() + width() && y >= top() && y <= top() + height();
+    }
+
+    void zoomAt(double factor, double x, double y) {
+        double u = (x - left()) / width(), v = (y - top()) / height();
+        zoom = Math.max(1, Math.min(MAX_ZOOM, zoom * factor));
+        panX = x - u * width() - (viewW - width()) / 2;
+        panY = y - v * height() - (viewH - height()) / 2;
+        clamp();
+    }
+
+    void pan(double dx, double dy) {
+        panX += dx;
+        panY += dy;
+        clamp();
+    }
+
+    private void clamp() {
+        double rx = Math.max(0, (width() - viewW) / 2), ry = Math.max(0, (height() - viewH) / 2);
+        panX = Math.max(-rx, Math.min(rx, panX));
+        panY = Math.max(-ry, Math.min(ry, panY));
+    }
+
+    // ---------------------------------------------------------------- fingers
+
+    private enum Mode { NONE, ONE, PAN, DRAG, TWO, PINCH, SCROLL, SPENT }
+
+    private final Map<Integer, double[]> fingers = new HashMap<>();
+    private Mode mode = Mode.NONE;
+    private boolean moved, again;
+    private long started, tapAt = -1_000_000;
+    private double x0, y0, tapX, tapY, apart0, apart, midX, midY, scrollX, scrollY;
+
+    void down(int id, double x, double y, long t) {
+        if (fingers.isEmpty()) {
+            mode = Mode.ONE;
+            moved = false;
+            started = t;
+            x0 = x;
+            y0 = y;
+            again = t - tapAt < AGAIN_MS && Math.hypot(x - tapX, y - tapY) < 40 * density;
+        }
+        fingers.put(id, new double[]{x, y});
+        if (fingers.size() == 2 && (mode == Mode.ONE || mode == Mode.PAN)) {
+            mode = Mode.TWO;
+            measure();
+            apart0 = apart;
+            x0 = midX;
+            y0 = midY;
+            scrollX = scrollY = 0;
+        }
+    }
+
+    private void measure() {
+        double[][] two = fingers.values().toArray(new double[0][]);
+        if (two.length < 2) return;
+        apart = Math.hypot(two[0][0] - two[1][0], two[0][1] - two[1][1]);
+        midX = (two[0][0] + two[1][0]) / 2;
+        midY = (two[0][1] + two[1][1]) / 2;
+    }
+
+    /** Call when all of one event's fingers have been moved. */
+    void moveDone() {
+        if (fingers.size() < 2 || mode != Mode.TWO && mode != Mode.PINCH && mode != Mode.SCROLL) return;
+        double was = apart, wasX = midX, wasY = midY;
+        measure();
+        if (mode == Mode.TWO) {
+            if (Math.abs(apart - apart0) > 24 * density) {
+                mode = Mode.PINCH;
+            } else if (Math.hypot(midX - x0, midY - y0) > 10 * density) {
+                mode = Mode.SCROLL;
+                moved = true;
+                out.point(u(midX), v(midY));      // the wheel turns where the fingers are
+            }
+            return;
+        }
+        moved = true;
+        if (mode == Mode.PINCH) {
+            zoomAt(was > 0 ? apart / was : 1, midX, midY);
+            pan(midX - wasX, midY - wasY);
+            out.moved();
+        } else {
+            scrollX += -(midX - wasX) / density * NOTCH;
+            scrollY += (midY - wasY) / density * NOTCH;
+            int sx = (int) scrollX, sy = (int) scrollY;
+            scrollX -= sx;
+            scrollY -= sy;
+            if (sx != 0 || sy != 0) out.scroll(sx, sy);
+        }
+    }
+
+    void move(int id, double x, double y) {
+        double[] f = fingers.get(id);
+        if (f == null) return;
+        double dx = x - f[0], dy = y - f[1];
+        f[0] = x;
+        f[1] = y;
+        if (mode == Mode.ONE && Math.hypot(x - x0, y - y0) > 8 * density) {
+            moved = true;
+            if (again || zoom <= 1) {
+                mode = Mode.DRAG;
+                out.point(u(x0), v(y0));
+                out.button("left", true);
+                out.point(u(x), v(y));
+            } else {
+                mode = Mode.PAN;
+                pan(x - x0, y - y0);
+                out.moved();
+            }
+        } else if (mode == Mode.PAN) {
+            pan(dx, dy);
+            out.moved();
+        } else if (mode == Mode.DRAG) {
+            out.point(u(x), v(y));
+        }
+    }
+
+    /** Looked at by a timer: true when the finger has been held still long enough, and the right click went. */
+    boolean held(long t) {
+        if (mode != Mode.ONE || moved || t - started < HOLD_MS || !inside(x0, y0)) return false;
+        mode = Mode.SPENT;
+        out.point(u(x0), v(y0));
+        click("right");
+        return true;
+    }
+
+    void up(int id, double x, double y, long t) {
+        if (fingers.remove(id) == null) return;
+        if (!fingers.isEmpty()) return;
+        boolean quick = !moved && t - started < TAP_MS;
+        if (mode == Mode.DRAG) {
+            out.point(u(x), v(y));
+            out.button("left", false);
+        } else if (quick && mode == Mode.ONE && inside(x, y)) {
+            out.point(u(x), v(y));
+            click("left");
+            tapAt = t;
+            tapX = x;
+            tapY = y;
+        } else if (quick && mode == Mode.TWO) {
+            out.point(u(x0), v(y0));
+            click("right");
+        }
+        mode = Mode.NONE;
+    }
+
+    private void click(String b) {
+        out.button(b, true);
+        out.button(b, false);
+    }
+
+    /** The gesture was taken away (a pen came near, a call, the screen left): nothing stays held. */
+    void cancel() {
+        if (mode == Mode.DRAG) out.button("left", false);
+        mode = Mode.NONE;
+        fingers.clear();
+    }
+}

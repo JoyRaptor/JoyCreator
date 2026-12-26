@@ -12,7 +12,7 @@ use jni::{
     objects::{GlobalRef, JByteArray, JClass, JObject, JString, JValue},
     sys::jstring,
 };
-use joyportal_engine::{EventFn, Vault, VaultError};
+use joyportal_engine::{EventFn, Vault, VaultError, VideoFormat, VideoPicture, VideoSink};
 use zeroize::Zeroizing;
 
 use crate::engine::Slot;
@@ -86,6 +86,83 @@ impl Vault for JavaVault {
             Ok(())
         })
     }
+}
+
+/// `PortalVideo` in Java: the pictures of a watched screen, never as JSON.
+struct JavaVideo {
+    vm: JavaVM,
+    video: GlobalRef,
+}
+
+impl VideoSink for JavaVideo {
+    fn started(&self, watch: &str, format: &VideoFormat<'_>) {
+        let _ = in_java(&self.vm, |env| {
+            let watch = env.new_string(watch)?;
+            let config = env.byte_array_from_slice(format.config)?;
+            env.call_method(
+                &self.video,
+                "started",
+                "(Ljava/lang/String;II[B)V",
+                &[
+                    JValue::Object(&watch),
+                    JValue::Int(format.width as i32),
+                    JValue::Int(format.height as i32),
+                    JValue::Object(&config),
+                ],
+            )?;
+            Ok(())
+        });
+    }
+
+    fn picture(&self, watch: &str, picture: &VideoPicture<'_>) {
+        let _ = in_java(&self.vm, |env| {
+            let watch = env.new_string(watch)?;
+            let data = env.byte_array_from_slice(picture.data)?;
+            env.call_method(
+                &self.video,
+                "picture",
+                "(Ljava/lang/String;IJZ[B)V",
+                &[
+                    JValue::Object(&watch),
+                    JValue::Int(picture.seq as i32),
+                    JValue::Long(picture.time_us as i64),
+                    JValue::Bool(u8::from(picture.key)),
+                    JValue::Object(&data),
+                ],
+            )?;
+            Ok(())
+        });
+    }
+
+    fn ended(&self, watch: &str) {
+        let _ = in_java(&self.vm, |env| {
+            let watch = env.new_string(watch)?;
+            env.call_method(
+                &self.video,
+                "ended",
+                "(Ljava/lang/String;)V",
+                &[JValue::Object(&watch)],
+            )?;
+            Ok(())
+        });
+    }
+}
+
+/// `void video(Object sink)`: who gets the pictures of a watched screen.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_cc_joycreator_portal_PortalNative_video<'a>(
+    mut env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    sink: JObject<'a>,
+) {
+    let _ = catch_unwind(AssertUnwindSafe(|| -> jni::errors::Result<()> {
+        let video = JavaVideo {
+            vm: env.get_java_vm()?,
+            video: env.new_global_ref(&sink)?,
+        };
+        ENGINE.set_video_sink(Arc::new(video));
+        Ok(())
+    }));
 }
 
 /// The network parts of the engine ask Android for the DNS servers through this.

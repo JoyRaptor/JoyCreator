@@ -30,4 +30,7 @@ final class PortalNative {
     static native String command(String json);
 
     static native void stop();
+
+    /** Who gets the pictures of a watched screen ({@link PortalVideo}): its methods are called on engine threads. */
+    static native void video(PortalVideo sink);
 }

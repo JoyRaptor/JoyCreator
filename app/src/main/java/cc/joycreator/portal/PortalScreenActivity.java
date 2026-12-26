@@ -1,0 +1,786 @@
+package cc.joycreator.portal;
+
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.util.Base64;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+
+import com.fadcam.FLog;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.nio.ByteBuffer;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * A computer's screen, live: tap where you see, pinch and pan, scroll, long press for the right click, and draw with
+ * the S Pen. Its own screen, not the web page: the pictures go straight from the decoder to a surface, and the pen is
+ * read with every point the glass saw. Nothing is watched while this is not in sight, and a picture that has stopped
+ * being live is covered, never left looking live.
+ */
+public final class PortalScreenActivity extends AppCompatActivity
+        implements PortalVideo.Show, PortalDecoder.Lost, SurfaceHolder.Callback {
+
+    private static final String TO = "to";
+    private static final String NAME = "name";
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService out = Executors.newSingleThreadExecutor();
+    private final PortalEngine.Listener events = json -> main.post(() -> event(json));
+    private String to, computer;
+    private PortalHub hub;
+    private SharedPreferences prefs;
+
+    private FrameLayout stage;
+    private SurfaceView surface;
+    private Over over;
+    private View bar;
+    private Button showBar, screenKey;
+    private TextView state, note;
+    private LinearLayout panel;
+    private PortalSight sight;
+
+    private volatile PortalDecoder decoder;
+    /** The watch now running; pictures of any other are dropped. */
+    private volatile String watch;
+    private volatile boolean asking, shown;
+    private boolean started, ready, full;
+    private int picW, picH;
+    private JSONArray screens = new JSONArray();
+    private int at;
+
+    // the far pointer, as told
+    private double cursorU, cursorV;
+    private boolean cursorOn;
+    private Bitmap shape;
+    private int hotX, hotY;
+    private long clickedAt;
+
+    public static Intent intent(@NonNull Context c, @NonNull String to, @NonNull String name) {
+        return new Intent(c, PortalScreenActivity.class).putExtra(TO, to).putExtra(NAME, name);
+    }
+
+    // ---------------------------------------------------------------- setting up
+
+    @Override
+    protected void onCreate(@Nullable Bundle saved) {
+        super.onCreate(saved);
+        to = getIntent().getStringExtra(TO);
+        computer = getIntent().getStringExtra(NAME);
+        if (to == null || computer == null) {
+            finish();
+            return;
+        }
+        hub = PortalHub.of(this);
+        hub.acquire();
+        prefs = getSharedPreferences("portal", MODE_PRIVATE);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(false);
+        build();
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                if (full) full(false);
+                else finish();
+            }
+        });
+    }
+
+    private void build() {
+        float density = getResources().getDisplayMetrics().density;
+        sight = new PortalSight(new PortalSight.Out() {
+            @Override public void point(double u, double v) {
+                pointer(u, v);
+            }
+
+            @Override public void button(String name, boolean down) {
+                if (down && "left".equals(name)) clickedAt = SystemClock.elapsedRealtime();
+                input("{\"t\":\"button\",\"b\":\"" + name + "\",\"down\":" + down + "}");
+            }
+
+            @Override public void scroll(int dx, int dy) {
+                input("{\"t\":\"scroll\",\"dx\":" + dx + ",\"dy\":" + dy + "}");
+            }
+
+            @Override public void moved() {
+                place();
+            }
+        }, density);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.BLACK);
+
+        LinearLayout keys = new LinearLayout(this);
+        keys.setGravity(Gravity.CENTER_VERTICAL);
+        keys.setPadding(dp(6), dp(4), dp(6), dp(4));
+        add(keys, "‹ Back", v -> finish());
+        state = new TextView(this);
+        state.setTypeface(PortalSkin.plex(this));
+        state.setTextColor(PortalSkin.DIM);
+        state.setTextSize(13);
+        state.setPadding(dp(8), 0, dp(8), 0);
+        keys.addView(state);
+        screenKey = add(keys, "Screen 1", v -> nextScreen());
+        screenKey.setVisibility(View.GONE);
+        add(keys, "Turn", v -> setRequestedOrientation(
+                getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                        ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                        : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE));
+        add(keys, "Full screen", v -> full(true));
+        add(keys, "Whole picture", v -> sight.whole());
+        add(keys, "Type", v -> startActivity(PortalTypeActivity.intent(this, to, computer)));
+        toggle(keys, "Hide their screen", "hide");
+        toggle(keys, "Lock when done", "lock");
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setBackground(PortalSkin.wall(this));
+        scroll.addView(keys);
+        bar = scroll;
+        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        stage = new FrameLayout(this);
+        surface = new SurfaceView(this);
+        surface.getHolder().addCallback(this);
+        stage.addView(surface, new FrameLayout.LayoutParams(1, 1));
+        over = new Over(this);
+        stage.addView(over);
+
+        panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        panel.setBackgroundColor(PortalSkin.GROUND);
+        panel.setPadding(dp(24), dp(24), dp(24), dp(24));
+        panel.setClickable(true);                   // nothing behind it is tapped
+        note = new TextView(this);
+        note.setTypeface(PortalSkin.plex(this));
+        note.setTextColor(PortalSkin.INK);
+        note.setTextSize(17);
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(0, 0, 0, dp(16));
+        panel.addView(note);
+        add(panel, "Try again", v -> watchNow());
+        stage.addView(panel);
+
+        showBar = PortalSkin.button(this, "Menu", PortalSkin.Icon.NONE, false);
+        showBar.setAlpha(0.6f);
+        showBar.setVisibility(View.GONE);
+        showBar.setOnClickListener(v -> full(false));
+        stage.addView(showBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
+        root.addView(stage, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) {
+                sight.view(r - l, b - t);
+                place();
+                ready = r > l;
+                if (ready && watch == null && !asking) watchNow();
+            }
+        });
+        setContentView(root);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(i.left, i.top, i.right, i.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+        cover("Asking " + computer + "…", false);
+    }
+
+    private Button add(LinearLayout to_, String words, View.OnClickListener act) {
+        Button b = PortalSkin.button(this, words, PortalSkin.Icon.NONE, false);
+        b.setOnClickListener(act);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.setMargins(dp(3), 0, dp(3), 0);
+        to_.addView(b, p);
+        return b;
+    }
+
+    private void toggle(LinearLayout keys, String words, String key) {
+        Button b = add(keys, words, null);
+        b.setSelected(prefs.getBoolean(key, false));
+        b.setText(b.isSelected() ? words + ": on" : words);
+        b.setOnClickListener(v -> {
+            boolean on = !b.isSelected();
+            b.setSelected(on);
+            b.setText(on ? words + ": on" : words);
+            prefs.edit().putBoolean(key, on).apply();
+            String id = watch;
+            if (id != null) send("{\"cmd\":\"watch_wishes\",\"args\":{\"watch\":" + JSONObject.quote(id)
+                    + ",\"hide\":" + prefs.getBoolean("hide", false)
+                    + ",\"lock\":" + prefs.getBoolean("lock", false) + "}}");
+        });
+    }
+
+    private void full(boolean on) {
+        full = on;
+        bar.setVisibility(on ? View.GONE : View.VISIBLE);
+        showBar.setVisibility(on ? View.VISIBLE : View.GONE);
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        if (on) bars.hide(WindowInsetsCompat.Type.systemBars());
+        else bars.show(WindowInsetsCompat.Type.systemBars());
+    }
+
+    private int dp(int n) {
+        return PortalSkin.dp(this, n);
+    }
+
+    /** Put the surface where the picture sits now. */
+    private void place() {
+        double zoom = sight.zoom();
+        int w = (int) Math.round(sight.width() / zoom), h = (int) Math.round(sight.height() / zoom);
+        ViewGroup.LayoutParams p = surface.getLayoutParams();
+        if (p.width != w || p.height != h) {
+            p.width = w;
+            p.height = h;
+            surface.setLayoutParams(p);
+        }
+        surface.setPivotX(0);
+        surface.setPivotY(0);
+        surface.setScaleX((float) zoom);
+        surface.setScaleY((float) zoom);
+        surface.setTranslationX((float) sight.left());
+        surface.setTranslationY((float) sight.top());
+        over.invalidate();
+    }
+
+    // ---------------------------------------------------------------- watching
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (hub == null) return;
+        started = true;
+        hub.engine.addListener(events);
+        PortalVideo.INSTANCE.show(this);
+        send("{\"cmd\":\"screens\",\"args\":{\"to\":\"" + to + "\"}}", data -> screens(data.optJSONArray("screens")));
+        if (ready) watchNow();
+    }
+
+    @Override
+    protected void onStop() {
+        if (hub != null) {
+            started = false;
+            letGo();
+            stopWatch();
+            hub.engine.removeListener(events);
+            PortalVideo.INSTANCE.gone(this);
+            cover("Paused", false);
+        }
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        out.shutdown();                             // what was handed over still goes
+        closeDecoder();
+        if (hub != null) hub.release();
+        super.onDestroy();
+    }
+
+    private void watchNow() {
+        if (!started || !ready || asking || watch != null) return;
+        asking = true;
+        shown = false;
+        cover("Asking " + computer + "…", false);
+        PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+        boolean hot = Build.VERSION.SDK_INT >= 29 && power != null
+                && power.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE;
+        int wide = Math.min(1920, Math.max(stage.getWidth(), stage.getHeight()));
+        String command = "{\"cmd\":\"watch\",\"args\":{\"to\":\"" + to + "\",\"screen\":" + screen()
+                + ",\"width\":" + wide + ",\"fps\":" + (hot ? 30 : 60)
+                + ",\"hide\":" + prefs.getBoolean("hide", false) + ",\"lock\":" + prefs.getBoolean("lock", false) + "}}";
+        send(command, data -> {
+            asking = false;
+            String id = data.optString("watch");
+            if (!started) {
+                if (!id.isEmpty()) send(stop(id));
+                return;
+            }
+            watch = id.isEmpty() ? watch : id;
+        }, why -> {
+            asking = false;
+            cover(why, true);
+        });
+    }
+
+    private static String stop(String id) {
+        return "{\"cmd\":\"watch_stop\",\"args\":{\"watch\":" + JSONObject.quote(id) + "}}";
+    }
+
+    private void stopWatch() {
+        String id = watch;
+        watch = null;
+        asking = false;
+        if (id != null) send(stop(id));
+        closeDecoder();
+    }
+
+    private void closeDecoder() {
+        PortalDecoder d = decoder;
+        decoder = null;
+        if (d != null) d.close();
+    }
+
+    /** Cover the picture and say why: what is under it is not live. */
+    private void cover(String words, boolean retry) {
+        shown = false;
+        note.setText(words);
+        panel.getChildAt(1).setVisibility(retry ? View.VISIBLE : View.GONE);
+        panel.setVisibility(View.VISIBLE);
+        state.setText(computer);
+    }
+
+    private void screens(@Nullable JSONArray list) {
+        if (list == null) return;
+        screens = list;
+        screenKey.setVisibility(list.length() > 1 ? View.VISIBLE : View.GONE);
+    }
+
+    private int screen() {
+        JSONObject s = screens.optJSONObject(at);
+        return s == null ? 0 : s.optInt("screen");
+    }
+
+    private void nextScreen() {
+        if (screens.length() < 2) return;
+        letGo();
+        stopWatch();
+        at = (at + 1) % screens.length();
+        screenKey.setText("Screen " + (at + 1));
+        sight.whole();
+        watchNow();
+    }
+
+    @Override public void surfaceCreated(@NonNull SurfaceHolder holder) {
+        closeDecoder();
+        PortalDecoder made = new PortalDecoder(holder.getSurface(), this);
+        if (picW > 0) made.size(picW, picH);
+        decoder = made;
+        if (watch != null) needKey();
+    }
+
+    @Override public void surfaceChanged(@NonNull SurfaceHolder holder, int f, int w, int h) { }
+
+    @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
+        closeDecoder();
+    }
+
+    /** True when a picture of this watch is wanted. Before the answer to "watch" has come, its own id is taken. */
+    private boolean mine(String id) {
+        String w = watch;
+        if (w != null) return w.equals(id);
+        if (!asking) return false;
+        watch = id;
+        return true;
+    }
+
+    @Override public void started(String id, int width, int height) {
+        if (!mine(id)) return;
+        PortalDecoder d = decoder;
+        if (d != null) d.size(width, height);
+        main.post(() -> {
+            picW = width;
+            picH = height;
+            sight.picture(width, height);
+            place();
+        });
+    }
+
+    @Override public void picture(String id, boolean key, long timeUs, byte[] data) {
+        if (!mine(id)) return;
+        PortalDecoder d = decoder;
+        if (d == null) return;
+        d.picture(key, timeUs, data);
+        if (!shown && key) {
+            shown = true;
+            main.postDelayed(() -> {
+                if (watch == null) return;
+                panel.setVisibility(View.GONE);
+                state.setText("Live · " + computer);
+            }, 80);                                 // long enough for that picture to be on the glass
+        }
+    }
+
+    @Override public void ended(String id) {
+        main.post(() -> {
+            if (!id.equals(watch)) return;
+            watch = null;
+            cover("It stopped.", true);
+        });
+    }
+
+    @Override public void needKey() {
+        String id = watch;
+        if (id != null) send("{\"cmd\":\"watch_key\",\"args\":{\"watch\":" + JSONObject.quote(id) + "}}");
+    }
+
+    private void event(String json) {
+        if (isDestroyed() || !started) return;
+        try {
+            JSONObject in = new JSONObject(json);
+            String name = in.optString("name");
+            if ("devices".equals(name)) {
+                devices(in.optJSONArray("data"));
+                return;
+            }
+            JSONObject d = in.optJSONObject("data");
+            if (d == null) return;
+            if ("watch".equals(name) && d.optString("watch").equals(watch)) {
+                String s = d.optString("state");
+                if ("ended".equals(s)) {
+                    watch = null;
+                    String why = d.optString("why");
+                    cover(why.isEmpty() ? "It stopped." : why, true);
+                } else if ("asking".equals(s)) {
+                    cover("Waiting for " + computer + "…", false);
+                }
+            } else if ("screens".equals(name) && to.equals(d.optString("to"))) {
+                screens(d.optJSONArray("screens"));
+            } else if ("cursor".equals(name) && d.optString("watch").equals(watch)) {
+                cursorU = d.optDouble("x");
+                cursorV = d.optDouble("y");
+                cursorOn = d.optBoolean("visible");
+                over.invalidate();
+            } else if ("cursor_shape".equals(name) && d.optString("watch").equals(watch)) {
+                shape(d);
+            } else if ("field".equals(name) && to.equals(d.optString("id"))) {
+                String field = d.optString("field");
+                if (!"none".equals(field) && SystemClock.elapsedRealtime() - clickedAt < 2500) {
+                    clickedAt = 0;
+                    startActivity(PortalTypeActivity.forField(this, to, computer, "password".equals(field)));
+                }
+            }
+        } catch (JSONException | IllegalArgumentException e) {
+            FLog.w("Portal", "an event could not be read");
+        }
+    }
+
+    private void devices(@Nullable JSONArray list) {
+        for (int i = 0; list != null && i < list.length(); i++) {
+            JSONObject d = list.optJSONObject(i);
+            if (d == null || !to.equals(d.optString("id"))) continue;
+            if (!"online".equals(d.optString("state"))) {
+                letGo();
+                stopWatch();
+                cover("Lost " + computer + ". Nothing is being sent.", true);
+            } else if (watch != null && shown) {
+                state.setText((d.optBoolean("slow") ? "Slow link · " : "Live · ") + computer);
+            } else if (watch == null && !asking) {
+                watchNow();
+            }
+        }
+    }
+
+    private void shape(JSONObject d) {
+        int w = d.optInt("width"), h = d.optInt("height");
+        byte[] rgba = Base64.decode(d.optString("rgba"), Base64.DEFAULT);
+        if (w <= 0 || h <= 0 || w > 512 || h > 512 || rgba.length < w * h * 4) return;
+        Bitmap made = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        made.copyPixelsFromBuffer(ByteBuffer.wrap(rgba, 0, w * h * 4));
+        shape = made;
+        hotX = d.optInt("hot_x");
+        hotY = d.optInt("hot_y");
+        over.invalidate();
+    }
+
+    // ---------------------------------------------------------------- sending
+
+    private interface Then {
+        void with(JSONObject data);
+    }
+
+    private interface Else {
+        void with(String why);
+    }
+
+    private void send(String command) {
+        send(command, null, null);
+    }
+
+    private void send(String command, Then then) {
+        send(command, then, null);
+    }
+
+    private void send(String command, @Nullable Then then, @Nullable Else not) {
+        if (out.isShutdown()) return;
+        PortalEngine engine = hub.engine;
+        out.execute(() -> {
+            try {
+                JSONObject reply = new JSONObject(engine.command(command));
+                if (reply.optBoolean("ok")) {
+                    JSONObject data = reply.optJSONObject("data");
+                    if (then != null) main.post(() -> then.with(data == null ? new JSONObject() : data));
+                } else if (not != null) {
+                    main.post(() -> not.with(reply.optString("error")));
+                }
+            } catch (JSONException | RuntimeException e) {
+                FLog.w("Portal", "a command failed");
+            }
+        });
+    }
+
+    /** Pointer, button, wheel: in order, and a full link is waited for. */
+    private void input(String event) {
+        if (out.isShutdown()) return;
+        PortalEngine engine = hub.engine;
+        out.execute(() -> {
+            try {
+                PortalTyper.send(engine::command, to,
+                        java.util.Collections.singletonList(new JSONObject(event)), Thread::sleep);
+            } catch (JSONException e) {
+                FLog.w("Portal", "a pointer event could not be made");
+            }
+        });
+    }
+
+    private void pointer(double u, double v) {
+        input("{\"t\":\"to\",\"screen\":" + screen() + ",\"x\":" + u + ",\"y\":" + v + "}");
+    }
+
+    // ---------------------------------------------------------------- fingers and pen
+
+    private boolean penDown, penHover, penIsMouse, fingersSpoilt;
+    private long penAway;
+    private long penSince;
+    private final Runnable penLeft = () -> {
+        if (!penIsMouse) send(PortalStylus.leave(to));
+    };
+    private final Runnable holding = () -> {
+        if (sight.held(SystemClock.uptimeMillis())) over.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+    };
+
+    private static boolean isPen(MotionEvent e, int index) {
+        int tool = e.getToolType(index);
+        return tool == MotionEvent.TOOL_TYPE_STYLUS || tool == MotionEvent.TOOL_TYPE_ERASER;
+    }
+
+    /** Lifting everything: nothing stays held over there. */
+    private void letGo() {
+        main.removeCallbacks(holding);
+        sight.cancel();
+        if (penDown && penIsMouse) input("{\"t\":\"button\",\"b\":\"left\",\"down\":false}");
+        if (penDown || penHover) penLeft.run();
+        penDown = penHover = false;
+    }
+
+    private boolean touch(MotionEvent e) {
+        int action = e.getActionMasked(), index = e.getActionIndex();
+        int pen = -1;
+        for (int i = 0; i < e.getPointerCount(); i++) if (isPen(e, i)) pen = i;
+        if (pen >= 0) {
+            // A palm resting while drawing means nothing.
+            if (!fingersSpoilt) {
+                sight.cancel();
+                main.removeCallbacks(holding);
+                fingersSpoilt = true;
+            }
+            boolean mineNow = index == pen;
+            if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) && mineNow) {
+                pen(e, pen, true, true, false);
+            } else if (action == MotionEvent.ACTION_MOVE && penDown) {
+                pen(e, pen, true, false, false);
+            } else if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) && mineNow
+                    || action == MotionEvent.ACTION_CANCEL) {
+                if (penDown) pen(e, pen, false, false, true);
+                penAway = SystemClock.uptimeMillis();
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) fingersSpoilt = false;
+            return true;
+        }
+        long t = e.getEventTime();
+        if (action == MotionEvent.ACTION_DOWN) fingersSpoilt = penHover || t - penAway < 300;
+        if (fingersSpoilt) return true;
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+            sight.down(e.getPointerId(index), e.getX(index), e.getY(index), t);
+            main.removeCallbacks(holding);
+            if (action == MotionEvent.ACTION_DOWN) main.postDelayed(holding, PortalSight.HOLD_MS);
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            for (int i = 0; i < e.getPointerCount(); i++) sight.move(e.getPointerId(i), e.getX(i), e.getY(i));
+            sight.moveDone();
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
+            main.removeCallbacks(holding);
+            sight.up(e.getPointerId(index), e.getX(index), e.getY(index), t);
+        } else if (action == MotionEvent.ACTION_CANCEL) {
+            main.removeCallbacks(holding);
+            sight.cancel();
+        }
+        return true;
+    }
+
+    private boolean hover(MotionEvent e) {
+        if (!isPen(e, 0)) return false;
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_HOVER_EXIT) {
+            penHover = false;
+            penAway = SystemClock.uptimeMillis();
+            main.postDelayed(penLeft, 150);         // it also "leaves" just before it touches
+        } else {
+            penHover = true;
+            sight.cancel();
+            pen(e, 0, false, false, false);
+        }
+        return true;
+    }
+
+    /** Every point the glass saw, to the far screen. */
+    private void pen(MotionEvent e, int i, boolean touching, boolean first, boolean last) {
+        main.removeCallbacks(penLeft);
+        if (first) {
+            if (!sight.inside(e.getX(i), e.getY(i))) return;
+            penDown = true;
+            penSince = e.getDownTime();
+        }
+        boolean side = (e.getButtonState() & MotionEvent.BUTTON_STYLUS_PRIMARY) != 0;
+        if (penIsMouse) {
+            if (!touching && !last) return;         // a mouse does not hover over there
+            pointer(sight.u(e.getX(i)), sight.v(e.getY(i)));
+            if (first || last) {
+                if (first && "left".equals(side ? "right" : "left")) clickedAt = SystemClock.elapsedRealtime();
+                input("{\"t\":\"button\",\"b\":\"left\",\"down\":" + first + "}");
+            }
+        } else {
+            int flags = (touching ? PortalStylus.TOUCHING : 0) | (side ? PortalStylus.SIDE : 0)
+                    | ((e.getButtonState() & MotionEvent.BUTTON_STYLUS_SECONDARY) != 0 ? PortalStylus.SECOND : 0)
+                    | (e.getToolType(i) == MotionEvent.TOOL_TYPE_ERASER ? PortalStylus.ERASER : 0);
+            InputDevice device = e.getDevice();
+            boolean leans = device != null && device.getMotionRange(MotionEvent.AXIS_TILT) != null;
+            StringBuilder points = new StringBuilder();
+            for (int h = 0; h <= e.getHistorySize(); h++) {
+                boolean now = h == e.getHistorySize();
+                double x = now ? e.getX(i) : e.getHistoricalX(i, h), y = now ? e.getY(i) : e.getHistoricalY(i, h);
+                double[] tilt = !leans ? null : PortalStylus.tilt(
+                        now ? e.getAxisValue(MotionEvent.AXIS_TILT, i)
+                                : e.getHistoricalAxisValue(MotionEvent.AXIS_TILT, i, h),
+                        now ? e.getOrientation(i) : e.getHistoricalOrientation(i, h));
+                PortalStylus.point(points, (now ? e.getEventTime() : e.getHistoricalEventTime(h)) * 1000,
+                        sight.u(x), sight.v(y), now ? e.getPressure(i) : e.getHistoricalPressure(i, h), tilt, flags);
+            }
+            if (touching && first) clickedAt = SystemClock.elapsedRealtime();
+            penSend(PortalStylus.command(to, screen(), points));
+        }
+        if (last) penDown = false;
+    }
+
+    /** A pen point is never dropped: a full link is waited for. Where the pen lane is missing, it is a mouse. */
+    private void penSend(String command) {
+        if (out.isShutdown()) return;
+        PortalEngine engine = hub.engine;
+        out.execute(() -> {
+            try {
+                for (int tries = 0; tries < 150; tries++) {
+                    JSONObject reply = new JSONObject(engine.command(command));
+                    if (reply.optBoolean("ok")) return;
+                    String why = reply.optString("error");
+                    if (!why.contains("keeping up")) {
+                        main.post(() -> {
+                            if (penIsMouse) return;
+                            penIsMouse = true;
+                            penDown = false;
+                            state.setText("No pen pressure here: the pen works as a mouse");
+                        });
+                        return;
+                    }
+                    Thread.sleep(20);
+                }
+            } catch (JSONException e) {
+                FLog.w("Portal", "a pen point could not be sent");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+    }
+
+    /** The far pointer, drawn here (it is not in the pictures), and where fingers and the pen are read. */
+    private final class Over extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Path arrow = new Path();
+
+        Over(Context c) {
+            super(c);
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            return touch(e);
+        }
+
+        @Override public boolean onHoverEvent(MotionEvent e) {
+            return hover(e) || super.onHoverEvent(e);
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            if (!cursorOn || watch == null) return;
+            float x = (float) (sight.left() + cursorU * sight.width()), y = (float) (sight.top() + cursorV * sight.height());
+            JSONObject s = screens.optJSONObject(at);
+            float scale = s != null && s.optDouble("width") > 0 ? (float) (sight.width() / s.optDouble("width")) : 1;
+            if (shape != null) {
+                float size = Math.max(scale, dp(14) / (float) shape.getHeight());
+                c.save();
+                c.translate(x - hotX * size, y - hotY * size);
+                c.scale(size, size);
+                c.drawBitmap(shape, 0, 0, paint);
+                c.restore();
+                return;
+            }
+            float u = dp(1);
+            arrow.rewind();
+            arrow.moveTo(x, y);
+            arrow.lineTo(x, y + 17 * u);
+            arrow.lineTo(x + 5 * u, y + 13 * u);
+            arrow.lineTo(x + 12 * u, y + 12 * u);
+            arrow.close();
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.WHITE);
+            c.drawPath(arrow, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(u);
+            paint.setColor(Color.BLACK);
+            c.drawPath(arrow, paint);
+        }
+    }
+}

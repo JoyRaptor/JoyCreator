@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use joyportal_engine::{Config, Engine, EventFn, Host, Kind, Relay, Vault};
+use joyportal_engine::{Config, Engine, EventFn, Host, Kind, Relay, Vault, VideoSink};
 use serde_json::json;
 
 /// What [`Slot::start`] answers when the key that guards the paired devices is gone.
@@ -27,13 +27,21 @@ impl Host for Phone {
     }
 }
 
-/// Where the running engine is kept.
-pub struct Slot(Mutex<Option<Arc<Engine>>>);
+/// Where the running engine is kept, and who gets the pictures of a watched screen.
+pub struct Slot(Mutex<Option<Arc<Engine>>>, Mutex<Option<Arc<dyn VideoSink>>>);
 
 impl Slot {
     /// Empty.
     pub const fn new() -> Slot {
-        Slot(Mutex::new(None))
+        Slot(Mutex::new(None), Mutex::new(None))
+    }
+
+    /// Give the pictures to `sink`, now and after every new start.
+    pub fn set_video_sink(&self, sink: Arc<dyn VideoSink>) {
+        *self.1.lock().unwrap_or_else(PoisonError::into_inner) = Some(sink.clone());
+        if let Some(e) = self.lock().as_ref() {
+            e.set_video_sink(Some(sink));
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, Option<Arc<Engine>>> {
@@ -81,6 +89,7 @@ impl Slot {
         };
         match started {
             Ok(engine) => {
+                engine.set_video_sink(self.1.lock().unwrap_or_else(PoisonError::into_inner).clone());
                 *slot = Some(Arc::new(engine));
                 String::new()
             }

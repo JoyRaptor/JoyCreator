@@ -32,6 +32,7 @@ final class RustPortalEngine implements PortalEngine {
 
     RustPortalEngine(Context context) {
         app = context.getApplicationContext();
+        if (PortalNative.LOADED) PortalNative.video(PortalVideo.INSTANCE);
     }
 
     /** Engine data and vault: neither is ever backed up. */

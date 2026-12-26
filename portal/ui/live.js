@@ -21,7 +21,7 @@
 
   const bar_ = document.createElement('div');
   bar_.id = 'livebar';
-  bar_.innerHTML = '<button type="button" data-l="leave">‹ Devices</button><p role="status"></p><button type="button" data-l="type">Type</button>';
+  bar_.innerHTML = '<button type="button" data-l="leave">‹ Devices</button><p role="status"></p><button type="button" data-l="screen">Screen</button><button type="button" data-l="type">Type</button>';
   document.body.appendChild(bar_);
   const banner = bar_.querySelector('p');
   const problem = t => { banner.textContent = t; bar_.classList.add('bad'); };
@@ -543,6 +543,7 @@
   bar_.addEventListener('click', e => {
     const what = e.target.dataset.l;
     if (what === 'leave') { close(); window.PortalLive.left(); }
+    if (what === 'screen' && on) { letGo(); portal.cmd('app_screen', { to: on.id, name: on.name }).catch(x => problem(x.message)); }
     if (what === 'type' && on) { letGo(); portal.cmd('app_type', { to: on.id, name: on.name }).catch(x => problem(x.message)); }
   });
 

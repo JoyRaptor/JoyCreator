@@ -23,7 +23,7 @@
       + (forgetting === d.id
         // The app's web view shows no confirm box, so the question stands here.
         ? `<p>Forget it? You would have to pair it again.</p><div class="row">${button('keep', 'Keep', d.id)}${button('forgetyes', 'Yes, forget', d.id, 'main')}</div></li>`
-        : (d.kind === 'computer' && d.mine && d.state === 'online' ? `<div class="row">${button('control', 'Trackpad', d.id, 'main')}${button('sound', 'Sound', d.id)}${button('type', 'Type', d.id)}</div>` : '')
+        : (d.kind === 'computer' && d.mine && d.state === 'online' ? `<div class="row">${button('control', 'Trackpad', d.id, 'main')}${button('screen', 'See screen', d.id)}${button('sound', 'Sound', d.id)}${button('type', 'Type', d.id)}</div>` : '')
         + `<div class="row">${button('send', 'Send files', d.id, 'main')}${button('mine', d.mine ? 'My own device: yes' : 'My own device: no', d.id)}${button('forget', 'Forget', d.id)}</div></li>`);
   }
 
@@ -219,12 +219,17 @@
     add() { leaveAdd(); go('add'); },
     unbuilt(name) {
       leaveAdd();
+      if (name === 'Live screen') {
+        const pc = root.PortalLive && root.PortalLive.usable(state.devices)[0];
+        if (pc) return ACT.screen(pc.id);
+      }
       const live = { Trackpad: 'steer', 'Whole room': 'room', 'Custom pad': 'xpad', 'Orbit pad': 'orbit' }[name];
       if (live && root.PortalLive && root.PortalLive.open(state.devices, '', live)) return;
       state.screen = name;
       go('unbuilt');
       if (live) { state.message = 'This needs a computer marked as your own, and reachable now.'; draw(); }
     },
+    screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name }).catch(fail); },
     control(id) { leaveAdd(); root.PortalLive.open(state.devices, id, 'steer'); },
     sound(id) { leaveAdd(); root.PortalLive.open(state.devices, id, 'room'); },
     type(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_type', { to: id, name: d.name }).catch(fail); },

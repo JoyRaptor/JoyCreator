@@ -1,0 +1,65 @@
+// node --test portal/ui-test
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const B = require('../ui/padbook.js');
+
+const clean = o => JSON.parse(JSON.stringify(o));
+
+test('every ready pad and shape survives the way to the engine and back', () => {
+  const all = Object.keys(B.READY).map(B.ready).concat(B.SHAPES.map(([name, f]) => ({ name, programs: ['x'], sites: [], title: [], tabs: null, look: {}, parts: f() })));
+  for (const d of all) {
+    const sent = B.toPad(d), again = B.fromPad(clean(sent));
+    assert.deepStrictEqual(clean(B.toPad(again)), clean(sent), d.name);
+    assert.strictEqual(again.parts.length, d.parts.length);
+  }
+});
+
+test('what is sent keeps to the contract: names, places, limits', () => {
+  // The names portal/crates/engine/src/keys.rs knows, apart from letters, digits, f1 to f24 and numpad0 to 9.
+  const names = new Set(('enter escape backspace tab space minus equals leftbracket rightbracket backslash semicolon quote backquote comma period slash capslock '
+    + 'printscreen scrolllock pause insert home pageup delete end pagedown right left down up numlock divide multiply subtract add decimal menu '
+    + 'ctrl shift alt win rightctrl rightshift rightalt rightwin').split(' '));
+  const ok = k => names.has(k) || /^[a-z0-9]$/.test(k) || /^f([1-9]|1\d|2[0-4])$/.test(k) || /^numpad\d$/.test(k);
+  for (const row of Object.values(B.BOARD).flat()) for (const k of row) {
+    const s = B.toStep(k);
+    assert.ok(s.media ? ['play', 'next', 'prev', 'mute', 'louder', 'quieter'].includes(s.media) : ok(s.keys), k);
+  }
+  for (const m of B.MODS) assert.ok(ok(B.toStep(m).keys), m);
+  for (const key in B.READY) {
+    const d = B.toPad(B.ready(key));
+    assert.ok(JSON.stringify(d).length < 16000 && d.parts.length <= 48 && (d.tabs || []).length <= 8);
+    for (const p of d.parts) {
+      for (const k of ['x', 'y', 'w', 'h']) assert.ok(p[k] >= 0 && p[k] <= 1);
+      assert.ok(p.x + p.w <= 1.001 && p.y + p.h <= 1.001, `${key} ${p.label} is off the pad`);
+      const lists = [p.steps, p.onHold, p.onDouble, p.up, p.down, p.left, p.right, p.shifted && p.shifted.steps, ...(p.items || []).map(i => i && i.steps)].filter(Boolean);
+      for (const s of lists.flat()) for (const k of (s.keys || '').split('+').filter(Boolean)) assert.ok(ok(k), `${key}: ${k}`);
+      assert.ok([p.onHold, p.repeat, p.stays].filter(Boolean).length <= 1 && !(p.onDouble && (p.repeat || p.stays)));
+      assert.ok(p.tab == null || p.tab < d.tabs.length);
+    }
+  }
+});
+
+test('a dial keeps its shape and its color together', () => {
+  const p = { t: 'dial', x: 0, y: 0, w: .4, h: .4, s: [], up: [']'], look: { color: 'ocean', style: 'knurl' } };
+  const o = B.toPad({ name: 'a', parts: [p] }).parts[0];
+  assert.deepStrictEqual(o.look, { color: 'ocean', style: 'knurl', shape: 'dial' });
+  const back = B.fromPad({ name: 'a', parts: [o] }).parts[0];
+  assert.strictEqual(back.t, 'dial');
+  assert.deepStrictEqual(back.look, { color: 'ocean', style: 'knurl' });
+});
+
+test('steps other than keys, and fields not drawn yet, are never lost', () => {
+  const part = { kind: 'key', x: 0, y: 0, w: .2, h: .2, steps: [{ text: 'a:b\nc' }, { wheel: -3 }, { pause: 200 }, { hold: 'shift' }, { media: 'prev' }], turns: [{ steps: [{ keys: 'a' }], label: 'One' }], times: 3, every: 100,
+    shifted: [{ by: 's1', steps: [{ keys: 'b' }] }, { by: 's2', steps: [{ keys: 'c' }] }] };
+  assert.deepStrictEqual(clean(B.toPad(B.fromPad({ name: 'a', parts: [part] })).parts[0]), part);
+  assert.strictEqual(B.fromPad({ name: 'a', parts: [{ ...part, kind: 'something new' }] }), null);
+});
+
+test('the pad follows the site before the browser, and the program by its file name', () => {
+  const yt = B.ready('youtube'), kr = B.ready('krita'), web = { name: 'Browser', programs: ['chrome'], sites: [], title: [], parts: [] };
+  assert.strictEqual(B.match([web, yt, kr], 'chrome.exe', 'A song - YouTube - Google Chrome'), yt);
+  assert.strictEqual(B.match([web, yt, kr], 'chrome.exe', 'News'), web);
+  assert.strictEqual(B.match([web, yt, kr], 'Krita.exe', 'x'), kr);
+  assert.strictEqual(B.match([web, yt, kr], 'explorer.exe', 'Downloads'), null);
+});

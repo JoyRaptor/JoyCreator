@@ -372,7 +372,7 @@
   function controls(c, x, y, w, h) {
     if (!on.id) return note(c, none, x, y, w, h);
     // The other pads. Typing and seeing the screen are in the bar below, on every drawer.
-    const all = [['Big trackpad', 'move', () => screen('steer')], ['Custom pad', 'pad', () => { screen('xpad'); follow(true); }], ['Orbit pad', 'cube', () => screen('orbit')]];
+    const all = [['Big trackpad', 'move', () => screen('steer')], ['Pads', 'pad', () => screen('xpad')], ['Orbit pad', 'cube', () => screen('orbit')]];
     all.forEach(([label, ic, act], i) => iconed(c, ic, label, x + w * (i + .5) / all.length, y + h / 2 - 24, act));
   }
 
@@ -668,57 +668,11 @@
     };
   }
 
-  function hookPad(part_, b) {
-    const spec = Pads.find(V.preset, b.l);
-    if (!spec) {
-      joined(part_, () => tell(b.t === 'sw' ? 'The colours do not send anything yet' : b.l + ' does not send anything yet'));
-      return;
-    }
-    if (Array.isArray(spec)) {
-      joined(part_, () => Pads.chord(out, spec, true), null, () => Pads.chord(out, spec, false));
-    } else if (spec.steps) {
-      // A dial turns for ever (its angle), a bar has two ends (its value).
-      const value = () => b.t === 'dial' ? b.a / 5 : b.v, turn = Pads.steps(out, spec.per, spec.steps);
-      let was = 0;
-      joined(part_, () => { was = value(); }, () => { turn(value() - was); was = value(); });
-    } else if (spec.wheel) {
-      let was = 0, rest = 0;
-      joined(part_, () => { was = b.v; }, () => {
-        rest += (b.v - was) * spec.wheel;
-        was = b.v;
-        const n = Math.round(rest);
-        rest -= n;
-        sender.scroll(n, 0);
-      });
-    } else if (spec.hold) {
-      const hold = Pads.holder(out);
-      joined(part_, null, () => hold(b.v > .15 ? [spec.hold] : []), () => { b.v = 0; hold([]); });
-    } else if (spec.keys) {
-      const hold = Pads.holder(out);
-      joined(part_, null, () => hold(Pads.stick(b.dx, b.dy, spec.keys)), () => hold([]));
-    } else if (spec.pointer) {
-      let timer = 0;
-      joined(part_, () => {
-        timer = setInterval(() => sender.move(b.dx * spec.pointer, b.dy * spec.pointer), 30);
-        timers.add(timer);
-      }, null, () => { clearInterval(timer); timers.delete(timer); });
-    }
-  }
-
-  const xpad = SC.xpad;
-  SC.xpad = (W, H) => {
-    const L = xpad(W, H);
-    if (!on) return L;
-    quiet();
-    for (const name of Object.keys(PADS)) {
-      joined(part(L, 'p' + name), () => sender.release(), null,
-        () => { try { localStorage.setItem('portalPreset', name); } catch (e) { /* kept for this run */ } });
-    }
-    if (V.edit) return L;                        // arranging sends nothing
-    subtitle(L, 'Keys go to ' + on.name);
-    PADS[V.preset].forEach((b, i) => hookPad(part(L, 'k' + i), b));
-    return L;
-  };
+  // The custom pad is the pad room (padroom.js), over an empty screen. The mixer keeps its own demo of one.
+  const xpad = SC.xpad, room_ = window.PadRoom;
+  SC.xpad = (W, H) => on ? { html: '', play: null, parts: [], draw() {} } : xpad(W, H);
+  room_.left = () => up();
+  room_.orb = () => window.PortalLive.left('joybot');
 
   const orbit = SC.orbit;
   SC.orbit = (W, H) => {
@@ -756,27 +710,20 @@
   // ---------- the pads follow the program in front, never under a finger
   const fronts = {};
   let followT = 0;
-  function follow(now) {
+  function follow() {
     clearTimeout(followT);
     const front = on && fronts[on.id];
-    if (!front || (!now && scr !== 'xpad' && scr !== 'orbit')) return;
-    const layout = Pads.layoutFor(front.app, front.title);
-    if (!layout) return;
-    if (ptr.size || V.edit) { followT = setTimeout(follow, 500); return; }
-    if (layout === 'orbit') { if (scr !== 'orbit') screen('orbit'); return; }
-    if (V.preset === layout && scr === 'xpad') return;
-    V.preset = layout;
-    if (scr === 'xpad') { sender.release(); relay(); } else screen('xpad');
+    if (!front) return;
+    if (scr === 'xpad') { room_.front(front); return; }
+    if (scr !== 'orbit' || Pads.layoutFor(front.app, front.title) === 'orbit' || !room_.fits(front)) return;
+    if (ptr.size) { followT = setTimeout(follow, 500); return; }
+    screen('xpad');
   }
   portal.on('focus', d => {
     const was = fronts[d.id];
     fronts[d.id] = { app: d.app, title: d.title };
-    if (on && d.id === on.id && (!was || was.app !== d.app)) follow();
+    if (on && d.id === on.id && (!was || was.app !== d.app || was.title !== d.title)) follow();
   });
-  try {
-    const kept = localStorage.getItem('portalPreset');
-    if (PADS[kept]) V.preset = kept;
-  } catch (e) { /* the first layout */ }
 
   // A text field tapped over there, just after a click from here: the phone's keyboard comes up.
   portal.on('field', d => {
@@ -809,6 +756,7 @@
     relay();
     calm();
     if (key === 'room' && V.rt === 0 && on.id) speak();
+    if (key === 'xpad') room_.show(on, out, fronts[on.id]); else room_.hide();
   }
 
   function choose(d, key, drawerNo) {
@@ -820,7 +768,7 @@
     if (on.id) try { localStorage.setItem('portalPc', on.id); } catch (e) { /* kept for this run */ }
     fill();
     screen(key, drawerNo);
-    if (key === 'xpad' || key === 'orbit') follow(true);
+    if (key === 'orbit') follow();
     portal.cmd('app_live', { on: !!on.id }).catch(() => {});
   }
 
@@ -845,6 +793,7 @@
   // A page takes the room's place; nothing stays held on the computer.
   function hide() {
     if (on) { letGo(); quiet(); if (shown_ && scr === 'room') last = V.rt; }
+    room_.hide();
     shown_ = false;
     document.body.classList.remove('live', 'full');
     document.body.classList.add('home');
@@ -886,6 +835,7 @@
 
   // One level up: from a pad or the trackpad to the room. False at the top.
   function up() {
+    if (room_.up()) return true;
     if (!shown_ || scr === 'room') return false;
     screen('room', 1);
     return true;
@@ -913,8 +863,8 @@
 
   // A call, a locked screen, another app in front.
   document.addEventListener('pointercancel', () => fingers.cancel(), true);
-  document.addEventListener('visibilitychange', () => { if (on && document.hidden) letGo(); });
-  portal.on('app_release', () => { if (on) { quiet(); letGo(); } });
+  document.addEventListener('visibilitychange', () => { if (on && document.hidden) { room_.rest(); letGo(); } });
+  portal.on('app_release', () => { if (on) { room_.rest(); quiet(); letGo(); } });
   bar_.addEventListener('click', e => {
     const b = e.target.closest('[data-l]'), what = b && b.dataset.l;
     if (what === 'fix') window.PortalLive.left('fix');

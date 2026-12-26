@@ -62,6 +62,22 @@ Teaching a button means pressing its keys once on the computer. It is the only p
 - Removing a pad shows Undo for 8 seconds (`pad_restore`).
 - A part without steps shows only while the pad is being changed.
 
+## In the real app (2026-12-26)
+
+`portal/ui/padbook.js` holds the ready pads and turns a pad of the page into the engine's form and back; `padroom.js` is the screen and the
+one editor, drawn with the theme editor's own parts. It opens from the drawer (Pads) and follows the program in front.
+
+- A ready pad is written nowhere until he presses something on it. Its keys were not checked in the programs: each part stays marked until it
+  ran once. More than three such parts are said in one sentence, not with a mark on each.
+- What must be allowed is asked at the first press, with the engine's own words for the steps.
+- Every leaving sends `letgo`: another program, another pad, the editor, another screen, the app going away.
+- A stick holds its keys with `input` as long as it leans; one that must be allowed first runs through the engine.
+- A slider or dial says no value, because the program's own is not known. It goes back to its middle when let go.
+- A color or style on a slider: `look` is `{color, style, shape}` with `tall`, `wide` or `dial` as the shape.
+- Fields the page does not draw yet (`times`, `every`, `turns`, `when`, a list in `shifted`) are carried through unchanged.
+
+Wanted from the engine: a command that waits for one press on the computer itself (see "Listening"). Until then the page has its own keyboard only.
+
 ## The 3D handle: one element for every program
 
 `kind:"handle"`, no steps. It is the handle itself and never puts a program into a mode: arrows move, boxes scale, quarter rings turn on

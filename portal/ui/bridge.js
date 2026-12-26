@@ -12,7 +12,10 @@
     var m = read(json), w = waiting[m.id];
     if (!w) return;
     delete waiting[m.id];
-    if (m.ok) w.yes(m.data); else w.no(new Error(m.error || 'Joy Portal could not do that.'));
+    if (m.ok) { w.yes(m.data); return; }
+    var e = new Error(m.error || 'Joy Portal could not do that.');
+    if (m.pad) e.pad = m.pad;                  // a pad that was changed elsewhere comes back with the refusal
+    w.no(e);
   };
   window.__portalEvent = function (json) {
     var m = read(json);

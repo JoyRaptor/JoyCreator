@@ -1,0 +1,185 @@
+// What a pad is on this page, and how it becomes the engine's own form (CONTRACT.md, "Pads") and back. The ready pads
+// and what their keys are called are here too. No screen in it (tested in portal/ui-test).
+(function (root) {
+  'use strict';
+
+  // ---------- keys: short names on the page, the engine's names when saved
+  const TO = {
+    '[': 'leftbracket', ']': 'rightbracket', ';': 'semicolon', "'": 'quote', ',': 'comma', '.': 'period', '/': 'slash', '\\': 'backslash',
+    '-': 'minus', '=': 'equals', '`': 'backquote', esc: 'escape', numplus: 'add', numminus: 'subtract', numtimes: 'multiply',
+    numdivide: 'divide', numdot: 'decimal', rctrl: 'rightctrl', rshift: 'rightshift', ralt: 'rightalt', rwin: 'rightwin', print: 'printscreen'
+  };
+  for (let i = 0; i < 10; i++) TO['num' + i] = 'numpad' + i;
+  const FROM = Object.fromEntries(Object.entries(TO).map(([a, b]) => [b, a]));
+  const engineKeys = s => s.split('+').map(k => TO[k] || k);
+  const pageKeys = s => s.split('+').map(k => FROM[k] || k).join('+');
+
+  // A step is one short text here: "ctrl+j", "media play", "text:Hello", "wheel:-3", "pause:200", "hold:shift".
+  const toStep = s => {
+    const [, kind, rest] = /^(text|wheel|pause|hold):([^]*)$/.exec(s) || [];
+    if (s.startsWith('media ')) return { media: s === 'media back' ? 'prev' : s.slice(6) };
+    if (kind === 'text') return { text: rest };
+    if (kind === 'hold') return { hold: engineKeys(rest).join('+') };
+    if (kind) return { [kind]: +rest };
+    return { keys: engineKeys(s).join('+') };
+  };
+  const fromStep = o => o.media ? 'media ' + (o.media === 'prev' ? 'back' : o.media) : o.keys ? pageKeys(o.keys)
+    : o.hold ? 'hold:' + pageKeys(o.hold) : o.text != null ? 'text:' + o.text : o.wheel ? 'wheel:' + o.wheel : 'pause:' + o.pause;
+  const steps = L => (L || []).map(toStep), back = L => (L || []).map(fromStep);
+
+  // ---------- parts
+  const KIND = { btn: 'key', bar: 'slider', hbar: 'slider', dial: 'slider', stick: 'stick', ball: 'turn', ring: 'ring', shift: 'shift', giz: 'handle', txt: 'label' };
+  const LIES = { bar: 'tall', hbar: 'wide', dial: 'dial' }, STANDS = { tall: 'bar', wide: 'hbar', dial: 'dial' };
+  // Fields this page does not change yet: they are carried through as they came.
+  const OTHER = ['icon', 'id', 'times', 'every', 'turns', 'turnsBack', 'when'];
+  const near = n => Math.min(1, Math.max(0, +(+n).toFixed(4)));
+
+  function toPart(p) {
+    const o = { ...p.other, kind: p.held ? 'hold' : KIND[p.t], x: near(p.x), y: near(p.y), w: near(p.w), h: near(p.h), steps: steps(p.s) };
+    if (p.l) o.label = p.l;
+    if (p.tab != null) o.tab = p.tab;
+    if (p.guess) o.guess = true;
+    const look = p.look && Object.keys(p.look).length ? { ...p.look } : null;
+    if (LIES[p.t]) o.look = look ? { ...look, shape: LIES[p.t] } : LIES[p.t]; else if (look) o.look = look;
+    for (const [mine, theirs] of [['hold', 'onHold'], ['dbl', 'onDouble'], ['up', 'up'], ['down', 'down'], ['left', 'left'], ['right', 'right']]) {
+      if (p[mine] && p[mine].length) o[theirs] = steps(p[mine]);
+    }
+    if (p.t === 'btn') {
+      if (p.rep) o.repeat = p.rep > 1 ? p.rep : 8;
+      if (p.latch) o.stays = true;
+      if (p.s2 && p.s2.length) o.shifted = { steps: steps(p.s2), ...(p.l2 ? { label: p.l2 } : {}) };
+    }
+    if (p.t === 'shift' && p.stay) o.stays = true;
+    if (p.t === 'stick' && p.mouse) o.mouse = true;
+    if (p.t === 'ball') { o.button = p.button || 'right'; if (p.keys) o.keys = p.keys; }
+    if (p.t === 'ring') o.items = [0, 1, 2, 3, 4, 5].map(i => p.items && p.items[i] && p.items[i].length ? { steps: steps(p.items[i]) } : null);
+    return o;
+  }
+
+  function fromPart(o) {
+    const lies = typeof o.look === 'string' ? o.look : o.look && o.look.shape;
+    const t = o.kind === 'slider' ? STANDS[lies] || (o.w > o.h ? 'hbar' : 'bar') : o.kind === 'hold' ? 'btn' : Object.keys(KIND).find(k => KIND[k] === o.kind);
+    if (!t) return null;
+    const p = { t, x: o.x, y: o.y, w: o.w, h: o.h, s: back(o.steps) };
+    if (o.kind === 'hold') p.held = 1;
+    if (o.label) p.l = o.label;
+    if (o.tab != null) p.tab = o.tab;
+    if (o.guess) p.guess = 1;
+    if (o.look && typeof o.look === 'object') { p.look = { ...o.look }; if (LIES[t]) delete p.look.shape; }
+    for (const [mine, theirs] of [['hold', 'onHold'], ['dbl', 'onDouble'], ['up', 'up'], ['down', 'down'], ['left', 'left'], ['right', 'right']]) {
+      if (o[theirs] && o[theirs].length) p[mine] = back(o[theirs]);
+    }
+    if (o.repeat) p.rep = o.repeat;
+    if (o.stays) p[t === 'shift' ? 'stay' : 'latch'] = 1;
+    if (o.mouse) p.mouse = 1;
+    if (o.button) p.button = o.button;
+    if (o.keys) p.keys = o.keys;
+    if (o.items) p.items = o.items.map(i => i ? back(i.steps) : []);
+    const other = {};
+    for (const k of OTHER) if (o[k] != null) other[k] = o[k];
+    // More than one switch: this page draws one, so a list of them is carried through as it came.
+    if (Array.isArray(o.shifted)) other.shifted = o.shifted;
+    else if (o.shifted) { p.s2 = back(o.shifted.steps); if (o.shifted.label) p.l2 = o.shifted.label; }
+    if (Object.keys(other).length) p.other = other;
+    for (const k of ['ask', 'allowed', 'tried', 'say']) if (o[k] != null) p[k] = o[k];
+    return p;
+  }
+
+  const toPad = d => ({
+    format: 2, ...(d.id ? { id: d.id, version: d.version } : {}), name: d.name,
+    for: { programs: d.programs || [], sites: d.sites || [], title: d.title || [] }, parts: d.parts.map(toPart),
+    ...(d.tabs && d.tabs.length ? { tabs: d.tabs } : {}), ...(d.look && Object.keys(d.look).length ? { look: d.look } : {})
+  });
+
+  // Null when this version cannot draw it: such a pad is left alone, never saved over.
+  function fromPad(o) {
+    const parts = (o.parts || []).map(fromPart), f = o.for || {};
+    if (parts.includes(null)) return null;
+    return { id: o.id, version: o.version, name: o.name, programs: f.programs || [], sites: f.sites || [], title: f.title || [], parts, tabs: o.tabs || null, look: { ...o.look } };
+  }
+
+  // ---------- which pad belongs to what is in front: a site before its browser, then the program
+  const program = app => String(app || '').toLowerCase().replace(/^.*[\\/]/, '').replace(/\.exe$/, '');
+  function match(list, app, title) {
+    const prog = program(app), t = String(title || '').toLowerCase(), has = w => t.includes(String(w).toLowerCase());
+    return list.find(d => d.sites.some(has)) || list.find(d => d.programs.some(p => program(p) === prog) && (!d.title.length || d.title.every(has))) || null;
+  }
+
+  // ---------- what a key press is called: [name, icon]
+  const ALL = {
+    'ctrl+z': ['Undo', 'undo'], 'ctrl+shift+z': ['Redo', 'redo'], 'ctrl+c': ['Copy', 'clip'], 'ctrl+v': ['Paste'], 'ctrl+s': ['Save'],
+    'media play': ['Play', 'playpause'], 'media next': ['Next', 'next'], 'media back': ['Back', 'prev'], 'media mute': ['Mute', 'mute'], 'media louder': ['Louder'], 'media quieter': ['Quieter']
+  };
+  const BOOK = {
+    krita: { b: ['Brush', 'brush'], e: ['Eraser'], p: ['Pick color', 'drop'], insert: ['New layer'], t: ['Move', 'move'], '[': ['Smaller'], ']': ['Bigger'], i: ['Fainter'], o: ['Stronger'], 1: ['Full size', 'find'], m: ['Mirror'], f: ['Fill'], g: ['Gradient'], c: ['Crop'], 'ctrl+t': ['Transform', 'frame'], 'ctrl+r': ['Select'], 'ctrl+j': ['Copy layer'], delete: ['Clear'] },
+    photoshop: { b: ['Brush', 'brush'], e: ['Eraser'], i: ['Pick color', 'drop'], v: ['Move', 'move'], 'ctrl+shift+n': ['New layer'], 'ctrl+t': ['Transform', 'frame'], '[': ['Smaller'], ']': ['Bigger'], 'ctrl+0': ['Fit', 'find'] },
+    youtube: { k: ['Play', 'playpause'], j: ['10 s back'], l: ['10 s on'], f: ['Full screen', 'frame'], c: ['Captions', 'text'], m: ['Mute', 'mute'], 'shift+n': ['Next', 'next'], left: ['5 s back'], right: ['5 s on'], up: ['Louder'], down: ['Quieter'] },
+    zbrush: { q: ['Draw', 'pen'], w: ['Move', 'move'], f: ['Frame', 'frame'], 'shift+f': ['Wires', 'cube'], '[': ['Smaller'], ']': ['Bigger'], 'ctrl+d': ['Divide'], d: ['Finer'], 'shift+d': ['Coarser'], e: ['Scale'], r: ['Rotate'], x: ['Mirror'], l: ['Lazy mouse'], b: ['Brushes'], p: ['Perspective'], 'shift+p': ['Floor'], tab: ['Clean screen'], space: ['Quick menu'], c: ['Pick color', 'drop'], v: ['Swap colors'] },
+    blender: { tab: ['Edit mode'], g: ['Move', 'move'], r: ['Rotate'], s: ['Scale'], z: ['Shading'], e: ['Extrude'], i: ['Inset'], k: ['Knife'], 'ctrl+b': ['Bevel'], 'ctrl+r': ['Loop cut'], 'shift+a': ['Add'], 'shift+d': ['Duplicate'], h: ['Hide'], 'alt+h': ['Show all'], numdot: ['Frame', 'frame'], num5: ['Flat view'], num1: ['Front'], num3: ['Side'], num7: ['Top'], a: ['All'], '[': ['Smaller'], ']': ['Bigger'] }
+  };
+  const NAMES = { zbrush: 'ZBrush', photoshop: 'Photoshop', krita: 'Krita', youtube: 'YouTube', blender: 'Blender' };
+
+  // ---------- the ready pads. No key here was checked in its program yet, so every part is marked until it was tried once.
+  const P = (t, x, y, w, h, s = [], more) => ({ t, x, y, w, h, s, ...more }), two = (a, b, l) => ({ up: [a], down: [b], l });
+  const PLAY = () => [P('btn', .02, .1, .28, .22, ['media back']), P('btn', .33, .07, .34, .28, ['media play']), P('btn', .7, .1, .28, .22, ['media next']), P('hbar', .02, .46, .96, .14, [], two('media louder', 'media quieter', 'Volume'))];
+  const READY = {
+    krita: { parts: [P('dial', .02, .02, .46, .36, [], two(']', '[', 'Size')), P('bar', .53, .02, .17, .5, [], two('o', 'i', 'Strength')), P('btn', .76, .02, .22, .15, ['ctrl+z'], { rep: 8, s2: ['ctrl+s'] }), P('btn', .76, .19, .22, .15, ['ctrl+shift+z'], { rep: 8, s2: ['1'] }), P('btn', .76, .36, .22, .15, ['p'], { s2: ['m'] }), P('btn', .02, .42, .22, .14, ['b']), P('btn', .27, .42, .22, .14, ['e'], { s2: ['delete'] }), P('btn', .02, .6, .47, .14, ['insert', 'b'], { l: 'New ink layer', hold: ['ctrl+j'] }), P('shift', .02, .82, .47, .15), P('ring', .55, .58, .43, .4, [], { l: 'Tools', items: [['t'], ['ctrl+t'], ['ctrl+r'], ['f'], ['g'], ['c']] })] },
+    photoshop: { parts: [P('bar', .02, .02, .17, .74, [], two(']', '[', 'Size')), P('btn', .25, .02, .35, .23, ['b']), P('btn', .63, .02, .35, .23, ['e']), P('btn', .25, .275, .35, .23, ['i']), P('btn', .63, .275, .35, .23, ['v']), P('btn', .25, .53, .35, .23, ['ctrl+t']), P('btn', .63, .53, .35, .23, ['ctrl+shift+n']), P('btn', .02, .82, .3, .16, ['ctrl+z'], { rep: 8 }), P('btn', .35, .82, .3, .16, ['ctrl+shift+z'], { rep: 8 }), P('btn', .68, .82, .3, .16, ['ctrl+0'])] },
+    youtube: { sites: ['YouTube'], programs: [], parts: [P('btn', .02, .06, .28, .24, ['j']), P('btn', .33, .02, .34, .32, ['k']), P('btn', .7, .06, .28, .24, ['l']), P('hbar', .02, .42, .96, .14, [], two('right', 'left', 'Along the video')), P('hbar', .02, .62, .96, .14, [], two('up', 'down', 'Volume')), P('btn', .02, .82, .3, .16, ['m']), P('btn', .35, .82, .3, .16, ['c']), P('btn', .68, .82, .3, .16, ['f'])] },
+    zbrush: { tabs: ['Sculpt', 'Model', 'Materials'], parts: [P('ball', .2, .17, .6, .28), P('btn', .02, .02, .22, .13, ['f']), P('btn', .76, .02, .22, .13, ['shift+f']), P('btn', .265, .02, .22, .13, ['ctrl+z'], { rep: 8 }), P('btn', .515, .02, .22, .13, ['ctrl+shift+z'], { rep: 8 }), P('hbar', .02, .86, .96, .13, [], two(']', '[', 'Size')),
+      P('btn', .02, .48, .3, .16, ['q'], { tab: 0, s2: ['p'] }), P('btn', .35, .48, .3, .16, ['x'], { tab: 0, s2: ['shift+p'] }), P('btn', .68, .48, .3, .16, ['l'], { tab: 0, s2: ['tab'] }), P('shift', .02, .67, .47, .16, [], { tab: 0, stay: 1, l: 'View' }), P('btn', .51, .67, .47, .16, ['b'], { tab: 0 }),
+      P('btn', .02, .48, .3, .16, ['w'], { tab: 1 }), P('btn', .35, .48, .3, .16, ['e'], { tab: 1 }), P('btn', .68, .48, .3, .16, ['r'], { tab: 1 }), P('btn', .02, .67, .3, .16, ['shift+d'], { tab: 1 }), P('btn', .35, .67, .3, .16, ['d'], { tab: 1 }), P('btn', .68, .67, .3, .16, ['ctrl+d'], { tab: 1 }),
+      P('btn', .02, .48, .96, .16, ['space'], { tab: 2 }), P('btn', .02, .67, .47, .16, ['c'], { tab: 2 }), P('btn', .51, .67, .47, .16, ['v'], { tab: 2 })] },
+    blender: { tabs: ['Object', 'Edit', 'Sculpt'], parts: [P('btn', .02, .02, .22, .13, ['numdot']), P('btn', .265, .02, .22, .13, ['ctrl+z'], { rep: 8 }), P('btn', .515, .02, .22, .13, ['ctrl+shift+z'], { rep: 8 }), P('btn', .76, .02, .22, .13, ['tab']),
+      P('ball', .2, .17, .6, .3, [], { button: 'middle' }), P('btn', .02, .5, .3, .15, ['g'], { tab: 0 }), P('btn', .35, .5, .3, .15, ['r'], { tab: 0 }), P('btn', .68, .5, .3, .15, ['s'], { tab: 0 }), P('btn', .02, .67, .3, .15, ['shift+a'], { tab: 0 }), P('btn', .35, .67, .3, .15, ['shift+d'], { tab: 0 }), P('btn', .68, .67, .3, .15, ['h'], { tab: 0, hold: ['alt+h'] }), P('ring', .02, .17, .17, .3, [], { l: 'Views', items: [['num7'], ['num3'], [], ['num1'], [], ['num5']] }), P('btn', .02, .84, .96, .14, ['z'], { tab: 0 }),
+      P('btn', .02, .5, .3, .15, ['e'], { tab: 1 }), P('btn', .35, .5, .3, .15, ['i'], { tab: 1 }), P('btn', .68, .5, .3, .15, ['ctrl+b'], { tab: 1 }), P('btn', .02, .67, .3, .15, ['ctrl+r'], { tab: 1 }), P('btn', .35, .67, .3, .15, ['k'], { tab: 1 }), P('btn', .68, .67, .3, .15, ['a'], { tab: 1 }), P('btn', .02, .84, .3, .14, ['1'], { tab: 1, l: 'Points' }), P('btn', .35, .84, .3, .14, ['2'], { tab: 1, l: 'Edges' }), P('btn', .68, .84, .3, .14, ['3'], { tab: 1, l: 'Faces' }),
+      P('hbar', .02, .52, .96, .14, [], { ...two(']', '[', 'Brush size'), tab: 2 }), P('btn', .02, .7, .96, .15, ['ctrl'], { tab: 2, latch: 1, l: 'Carve the other way' })] }
+  };
+  const copy = o => JSON.parse(JSON.stringify(o));
+  // A ready pad for a program or site, as a new one of his own.
+  function ready(key) {
+    const r = READY[key];
+    return r ? { name: NAMES[key], programs: r.programs || [key], sites: r.sites || [], title: [], tabs: r.tabs ? r.tabs.slice() : null, look: {}, ready: key, parts: copy(r.parts).map(p => p.s.length || p.up || p.items ? { ...p, guess: 1 } : p) } : null;
+  }
+
+  // The shapes a new pad starts from. A part without steps waits to be taught.
+  const SHAPES = [
+    ['Big buttons', () => [0, 1, 2, 3, 4, 5].map(i => P('btn', .02 + .49 * (i % 2), .02 + .265 * (i >> 1), .47, .245)).concat(P('btn', .02, .82, .47, .16, ['ctrl+z']), P('btn', .51, .82, .47, .16, ['ctrl+shift+z']))],
+    ['Sliders and buttons', () => [P('bar', .02, .02, .17, .74), P('bar', .22, .02, .17, .74), ...[0, 1, 2, 3, 4, 5].map(i => P('btn', .45 + .27 * (i % 2), .02 + .25 * (i >> 1), .26, .235)), P('btn', .02, .82, .47, .16, ['ctrl+z']), P('btn', .51, .82, .47, .16, ['ctrl+shift+z'])]],
+    ['Play and volume', () => PLAY().concat(P('btn', .02, .72, .47, .18), P('btn', .51, .72, .47, .18))],
+    ['Turn and buttons', () => [P('ball', .1, .2, .8, .54), P('btn', .02, .02, .24, .15), P('btn', .74, .02, .24, .15), P('btn', .02, .82, .24, .16), P('btn', .74, .82, .24, .16), P('btn', .28, .82, .21, .16, ['ctrl+z']), P('btn', .51, .82, .21, .16, ['ctrl+shift+z'])]]
+  ];
+
+  // The keyboard, a group at a time, so that every key is big enough for a finger.
+  const many = (a, b, f) => Array.from({ length: b - a + 1 }, (_, i) => f(a + i));
+  const BOARD = {
+    Letters: [[...'1234567890'], [...'qwertyuiop'], [...'asdfghjkl;'], [...'zxcvbnm,./'], ['-', '=', '[', ']', '\\', "'", '`'], ['tab', 'space', 'enter', 'backspace']],
+    'F keys': [many(1, 4, i => 'f' + i), many(5, 8, i => 'f' + i), many(9, 12, i => 'f' + i), ['esc', 'tab', 'enter']],
+    Arrows: [['insert', 'home', 'pageup'], ['delete', 'end', 'pagedown'], ['left', 'up', 'down', 'right']],
+    Numbers: [['num7', 'num8', 'num9', 'numdivide'], ['num4', 'num5', 'num6', 'numtimes'], ['num1', 'num2', 'num3', 'numminus'], ['num0', 'numdot', 'numplus']],
+    Media: [['media back', 'media play', 'media next'], ['media quieter', 'media mute', 'media louder']],
+    Rare: [many(13, 18, i => 'f' + i), many(19, 24, i => 'f' + i), ['menu', 'pause', 'print'], ['capslock', 'numlock', 'scrolllock']]
+  };
+  const SIGN = {
+    ctrl: 'Ctrl', shift: 'Shift', alt: 'Alt', win: 'Win', rctrl: 'Right Ctrl', rshift: 'Right Shift', ralt: 'Right Alt', rwin: 'Right Win', left: '\u2190', right: '\u2192', up: '\u2191', down: '\u2193', esc: 'Esc', tab: 'Tab', space: 'Space', enter: 'Enter',
+    insert: 'Insert', delete: 'Delete', backspace: 'Backspace', home: 'Home', end: 'End', pageup: 'Page up', pagedown: 'Page down', numplus: 'Num +', numminus: 'Num \u2212', numtimes: 'Num \u00d7', numdivide: 'Num \u00f7', numdot: 'Num .',
+    menu: 'Menu', pause: 'Pause', print: 'Print', capslock: 'Caps lock', numlock: 'Num lock', scrolllock: 'Scroll lock'
+  };
+  for (let i = 0; i < 10; i++) SIGN['num' + i] = 'Num ' + i;
+  const MODS = ['ctrl', 'shift', 'alt', 'win', 'rctrl', 'rshift', 'ralt', 'rwin'];
+
+  const known = (book, s) => (BOOK[book] || {})[s] || ALL[s] || null;
+  const chord = s => s.split('+').map(k => SIGN[k] || k.toUpperCase()).join(' ');
+  function keysOf(s) {
+    const [, kind, rest] = /^(text|wheel|pause|hold):([^]*)$/.exec(s) || [];
+    return s.startsWith('media ') ? 'Media key' : kind === 'text' ? 'Types' : kind === 'wheel' ? 'Wheel' : kind === 'pause' ? 'Waits' : kind === 'hold' ? 'Holds ' + chord(rest) : chord(s);
+  }
+  function nameOf(book, s) {
+    const n = known(book, s), [, kind, rest] = /^(text|wheel|pause|hold):([^]*)$/.exec(s) || [];
+    return n ? n[0] : kind === 'text' ? rest : kind === 'pause' ? rest + ' ms' : kind === 'wheel' ? (rest > 0 ? 'Up ' : 'Down ') + Math.abs(rest) : keysOf(s);
+  }
+
+  const api = { toPad, fromPad, toStep, fromStep, engineKeys, match, program, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, known, keysOf, nameOf };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.PadBook = api;
+})(typeof window === 'undefined' ? globalThis : window);

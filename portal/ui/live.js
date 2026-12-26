@@ -1,19 +1,23 @@
-// The Trackpad and Sound screens, for real: the mixer's own "steer" and "room" screens, in the owner's look, with
-// their parts joined to the chosen computer. Only computers marked as his own are offered, and the other side
-// refuses anyone it does not count as its own. With no computer chosen the mixer is as it was.
+// The room, for real: Portal's first screen is the mixer's own "room", in the owner's look, with its drawers and
+// parts joined to real devices and the chosen computer. It works with no computer at all. Only computers marked as
+// his own are controlled, and the other side refuses anyone it does not count as its own.
 (function () {
   'use strict';
   if (!window.__portalNative || !window.PortalControl || typeof SC === 'undefined') return;
   const portal = window.portal, SCROLL = 5;
-  let on = null;          // { id, name } of the computer being controlled
+  let on = null;          // the computer being controlled, or NONE; null only while the mixer itself is shown
+  const NONE = { id: '', name: 'Joy Portal' };
   let list = [];          // the computers that can be
+  let shown_ = false, last = 1, drawnAs = '';   // the drawer to come back to     // the room is on screen (not one of the pages, not the mixer)
+  let seen = { devices: [], jobs: [], walls: {}, message: '', problem: '', lost: false };
+  let sel = '', forgetting = false, scroll = 0;   // the device opened in the Computers drawer, and how far its list is pulled
   let volume = null, asking = false, wanted = null, heard = null, heardAt = 0;
   const real = window.PortalReal, data = real && real.data;
   let clickedAt = 0;
   const sender = PortalControl.Sender(
     ev => {
       if (ev.t === 'button' && ev.down && ev.b === 'left') clickedAt = Date.now();
-      return portal.cmd('input', { to: on.id, ev: [ev] });
+      return on && on.id ? portal.cmd('input', { to: on.id, ev: [ev] }) : Promise.resolve();
     },
     f => requestAnimationFrame(f), (f, ms) => setTimeout(f, ms),
     e => problem(e.message));
@@ -21,11 +25,19 @@
 
   const bar_ = document.createElement('div');
   bar_.id = 'livebar';
-  bar_.innerHTML = '<button type="button" data-l="leave">‹ Devices</button><p role="status"></p><button type="button" data-l="screen">Screen</button><button type="button" data-l="type">Type</button>';
+  bar_.innerHTML = '<p role="status"></p><button type="button" data-l="fix"></button><button type="button" data-l="screen">Screen</button><button type="button" data-l="type">Type</button>';
   document.body.appendChild(bar_);
   const banner = bar_.querySelector('p');
-  const problem = t => { banner.textContent = t; bar_.classList.add('bad'); };
-  const calm = () => { banner.textContent = 'Controlling ' + on.name; bar_.classList.remove('bad'); };
+  const problem = t => { banner.textContent = t; bar_.classList.add('bad'); bar_.classList.remove('empty'); };
+  // One short line. A problem comes with one button.
+  const calm = () => {
+    const trouble = seen.problem || seen.message;
+    banner.textContent = trouble || (on.id ? 'Controlling ' + on.name : '');
+    bar_.classList.toggle('bad', !!trouble);
+    bar_.classList.toggle('none', !on.id);
+    bar_.classList.toggle('empty', !trouble && !on.id);
+    bar_.querySelector('[data-l="fix"]').textContent = seen.problem ? (seen.lost ? 'Start again' : 'Try again') : seen.message ? 'OK' : '';
+  };
   // Something that happened, for a moment, where it can be read.
   let toldT = 0;
   const tell = t => {
@@ -133,9 +145,119 @@
     tap(name || label, x, y, w, h, act);
   };
 
+  const none = 'No computer of your own can be reached. Open Computers to add one.';
+
+  // ---------- the Computers drawer: every device, its state, and the way to all that can be done with it
+  const dotOf = { online: '#4ff0d0', asleep: '#8f8ab0', offline: '#55516b' };
+  const pics = {};
+  function picture(id) {
+    const url = seen.walls[id];
+    if (!url) return null;
+    if (!pics[id] || pics[id].url !== url) {
+      const img = new Image();
+      img.onload = touch;
+      img.src = url;
+      pics[id] = { url, img };
+    }
+    return pics[id].img;
+  }
+  // Words in a device's own colour.
+  const inColour = (c, color, x, y, w) => {
+    const s = PortalColour.stops(color);
+    if (s.length < 2) return s[0];
+    const g = c.createLinearGradient(x, y, x + w, y);
+    s.forEach((q, i) => g.addColorStop(i / (s.length - 1), q));
+    return g;
+  };
+  // A row of the drawer: a picture or not, a name in the device's colour, what is known, and a dot.
+  function line(c, X, top, wide_, title, sub, o) {
+    btn(c, S.shape, S.finish, X, top, wide_, 48);
+    let left = X + 14;
+    if (o.img) { fitPic(c, o.img, X + 6, top + 5, 30, 38, 5); left = X + 44; }
+    const room_ = wide_ - (left - X) - (o.word ? 80 : 34);
+    T(c, title, left, top + 17, 15, o.color ? inColour(c, o.color, left, top, room_) : '#fff', 'left', 1, room_);
+    T(c, sub, left, top + 34, 12, FAINT, 'left', 0, room_);
+    if (o.dot) { c.beginPath(); c.arc(X + wide_ - 18, top + 24, 5, 0, TAU); c.fillStyle = o.dot; c.fill(); }
+    if (o.word) T(c, o.word, X + wide_ - 16, top + 24, 14, '#fff', 'right', 1);
+  }
+
+  // Everything that can be done with one device, where it was tapped.
+  function oneDevice(c, x, y, w, h, d) {
+    const X = x + 10, W1_ = w - 20, third = (W1_ - 16) / 3;
+    chip(c, '‹', X, y + 6, 48, 48, () => { sel = ''; forgetting = false; touch(); }, 'back');
+    line(c, X + 56, y + 6, W1_ - 56, d.name, PortalHome.where(d), { color: d.color, img: picture(d.id), dot: dotOf[d.state] || dotOf.offline });
+    let acts_ = PortalHome.actions(d);
+    if (forgetting) {
+      note(c, 'Forget ' + d.name + '? You would have to pair it again.', x, y + 56, w, 56);
+      acts_ = [['keep', 'Keep'], ['forgetyes', 'Yes, forget']];
+    }
+    const cols = forgetting ? 2 : 3, width = forgetting ? (W1_ - 8) / 2 : third;
+    acts_.forEach(([act, label], i) => {
+      const top = y + (forgetting ? 116 : 62) + Math.floor(i / cols) * 54;
+      if (top + 46 > y + h) return;
+      chip(c, label, X + (i % cols) * (width + 8), top, width, 46, () => deviceAct(act, d), act);
+    });
+  }
+
+  function deviceAct(act, d) {
+    if (act === 'forget' || act === 'keep') { forgetting = act === 'forget'; touch(); return; }
+    if (act === 'forgetyes') { forgetting = false; sel = ''; touch(); }
+    if (act === 'control') { choose(d, 'steer'); return; }
+    if (act === 'sound') { choose(d, 'room', 0); return; }
+    window.PortalLive.left(act, d.id);
+  }
+
+  function computers(c, x, y, w, h) {
+    const d = seen.devices.find(x_ => x_.id === sel);
+    if (d) return oneDevice(c, x, y, w, h, d);
+    sel = '';
+    const X = x + 10, W1_ = w - 20, foot = 54, view = h - foot - 6;
+    const jobs = seen.jobs.slice().reverse().slice(0, 8);
+    const tall = (seen.devices.length + jobs.length) * 54;
+    scroll = Math.max(0, Math.min(scroll, tall - view));
+    c.save();
+    c.beginPath();
+    c.rect(x, y, w, view + 4);
+    c.clip();
+    let top = y + 6 - scroll;
+    const put = (name, act, title, sub, o) => {
+      if (top + 48 > y && top < y + view) {
+        line(c, X, top, W1_, title, sub, o);
+        const from = Math.max(top, y), to = Math.min(top + 48, y + view + 6);
+        if (act && to - from > 20) tap(name, X, from, W1_, to - from, act);
+      }
+      top += 54;
+    };
+    seen.devices.forEach((q, i) => put('dev' + i, () => {
+      sel = q.id;
+      forgetting = false;
+      if (list.some(p => p.id === q.id) && on.id !== q.id) choose(q, 'room', 1); else touch();
+    }, q.name, PortalHome.where(q) + (q.mine ? '' : ' · not marked yours'), { dot: dotOf[q.state] || dotOf.offline, img: picture(q.id), color: q.color }));
+    jobs.forEach((j, i) => {
+      const moving = j.state === 'moving' || j.state === 'waiting';
+      put('job' + i, moving ? () => window.PortalLive.left('cancel', j.job) : null, j.name, PortalHome.jobWords(j), moving ? { word: 'Cancel' } : {});
+    });
+    c.restore();
+    if (!seen.devices.length) note(c, 'No devices yet. Add your computer or another phone.', x, y, w, view);
+    chip(c, 'Add a device', X, y + h - 54, W1_, 48, () => page('add'), 'add');
+  }
+
+  const ask = name => { letGo(); portal.cmd(name, { to: on.id, name: on.name }).catch(x => problem(x.message)); };
+  function controls(c, x, y, w, h) {
+    if (!on.id) return note(c, none, x, y, w, h);
+    const X = x + 10, W1_ = w - 20, half = (W1_ - 8) / 2;
+    [['Trackpad', () => screen('steer')], ['See screen', () => ask('app_screen')],
+      ['Custom pad', () => { screen('xpad'); follow(true); }], ['Orbit pad', () => screen('orbit')],
+      ['Type', () => ask('app_type')]].forEach(([label, act], i) => {
+      const top = y + 8 + Math.floor(i / 2) * 58;
+      if (top + 48 <= y + h) chip(c, label, X + (i % 2) * (half + 8), top, half, 48, act);
+    });
+  }
+
   function sound(c, x, y, w, h, hot) {
     const X = x + 12, W1_ = w - 24;
     if (h <= 56) return;
+    if (!on.id) return note(c, none, x, y, w, h);
     const s = Math.max(48, Math.min(60, h - 110, (W1_ - 24) / 4)), tall = h > 150, by = y + (tall ? 44 : 6);
     if (tall) {
       const says = PortalControl.playing(heard, Date.now() - heardAt, on.name);
@@ -157,6 +279,7 @@
 
   function files(c, x, y, w, h) {
     const X = x + 10, W1_ = w - 20, list = data.fresh, rows = Math.max(0, Math.floor((h - 62) / 54));
+    if (!on.id) return note(c, none, x, y, w, h);
     if (data.error) note(c, data.error, x, y, w, h - 56);
     else if (!list) note(c, data.slow ? 'No answer from ' + on.name + ' yet' : 'Asking ' + on.name + '…', x, y, w, h - 56);
     else if (!list.length) note(c, 'Nothing new in the folders ' + on.name + ' shares', x, y, w, h - 56);
@@ -169,26 +292,46 @@
       T(c, 'Get', X + W1_ - 16, top + 24, 14, '#fff', 'right', 1);
       tap('get' + j, X, top, W1_, 48, () => { tell('Getting ' + it.name); real.get(it.path); });
     });
-    if (h > 56) chip(c, 'All folders', X, y + h - 54, W1_, 48, () => leave('files'), 'all');
+    if (h > 56) {
+      const half = (W1_ - 8) / 2;
+      chip(c, 'Just now', X, y + h - 54, half, 48, () => page('fresh'), 'fresh');
+      chip(c, 'All folders', X + half + 8, y + h - 54, half, 48, () => page('files'), 'all');
+    }
   }
 
+  function two(c, text, width) {
+    c.font = SMALL[small](14);
+    const lines = [];
+    let line = '';
+    for (const word of String(text).slice(0, 200).split(/\s+/).filter(Boolean)) {
+      const next = line ? line + ' ' + word : word;
+      if (c.measureText(next).width <= width || !line) line = next;
+      else { lines.push(line); line = word; }
+      if (lines.length > 1) break;
+    }
+    lines.push(line);
+    return lines.slice(0, 2);
+  }
   function clips(c, x, y, w, h) {
     const X = x + 10, W1_ = w - 20, list = data.clips, head_ = h > 190 ? 22 : 0, rows = Math.max(0, Math.floor((h - 62 - head_) / 54));
-    if (head_) T(c, 'Tap a clip to put it on ' + on.name, X, y + 16, 12.5, FAINT, 'left', 0, W1_);
+    if (head_) T(c, on.id ? 'Tap a clip to put it on ' + on.name : 'Tap a clip to copy it here', X, y + 16, 12.5, FAINT, 'left', 0, W1_);
     if (!list) note(c, 'Reading the clips…', x, y, w, h - 56);
     else if (!list.length) note(c, 'No clips yet', x, y, w, h - 56);
     else real.ordered(list).slice(0, rows).forEach((q, j) => {
-      const top = y + 6 + head_ + j * 54, l = real.look(q, data.devices, Date.now());
-      as('c' + j, () => clip(c, S.clips == 'bands' ? 'flatrow' : S.clips, j + 1, 5, X, top, W1_, 48, l));
-      real.dots(q.on, data.devices).forEach((d, k) => {
-        c.beginPath();
-        c.arc(X + W1_ - 8 - k * 11, top + 8, 4, 0, TAU);
-        c.fillStyle = { me: '#ff7ab0', c0: '#b98aff', c1: '#4ff0d0', c2: '#6fb6ff', c3: '#ffd166', c4: '#9be564' }[d.cls];
-        c.fill();
-      });
-      if (q.kind === 'text') tap('clip' + j, X, top, W1_, 48, () => real.useClip(q.id, on.id).then(tell));
+      const top = y + 6 + head_ + j * 54, img = q.kind === 'picture' && real.picture(q.id);
+      btn(c, S.shape, S.finish, X, top, W1_, 48);
+      let left = X + 14;
+      if (img) { fitPic(c, img, X + 6, top + 5, 38, 38, 5); left = X + 52; }
+      const wide = W1_ - (left - X) - 20, lines = two(c, real.title(q), wide);
+      const paint = inColour(c, q.color, left, top, wide);
+      lines.forEach((t, k) => T(c, t, left, top + (lines.length > 1 ? 16 + k * 17 : 24), 14, paint, 'left', 0, wide));
+      if (q.kind !== 'files') tap('clip' + j, X, top, W1_, 48, () => real.useClip(q.id, on.id).then(tell));
     });
-    if (h > 56) chip(c, 'Send this phone’s clipboard', X, y + h - 54, W1_, 48, () => real.sendClip(), 'sendclip');
+    if (h > 56) {
+      const half = (W1_ - 8) / 2;
+      chip(c, 'Add my copy', X, y + h - 54, half, 48, () => real.sendClip().then(() => tell(data.said)), 'sendclip');
+      chip(c, 'Open Omniclip', X + half + 8, y + h - 54, half, 48, () => page('omni'), 'omni');
+    }
   }
 
   drawerIn = function (c, i, x, y, w, h, hot) {
@@ -199,17 +342,15 @@
     c.beginPath();
     c.rect(x, y, w, h);
     c.clip();
-    if (i === 0) sound(c, x, y, w, h, hot);
-    else if (i === 2) files(c, x, y, w, h);
-    else if (i === 3) clips(c, x, y, w, h);
-    else note(c, ['', 'Computers: tap Devices to choose one', '', '', 'Controls are not built yet', 'Agents are not built yet'][i], x, y, w, h);
+    if (i === 5) note(c, 'Agents are not built yet', x, y, w, h);
+    else [sound, computers, files, clips, controls][i](c, x, y, w, h, hot);
     c.restore();
   };
 
   // What a drawer needs is asked for when it opens.
   function wantDrawer(i) {
     if (!real) return;
-    if (i === 2) { if (data.from !== on.id) real.choose(on.id); real.justNow(); }
+    if (i === 2 && on.id) { if (data.from !== on.id) real.choose(on.id); real.justNow(); }
     if (i === 3) real.clips();
   }
   if (real) {
@@ -229,15 +370,21 @@
 
   // What a finger does in an open drawer. `open` says which drawer is showing, or -1.
   function fingerDrawer(drw) {
-    let what = null, x0 = 0, v0 = 0;
+    let what = null, x0 = 0, y0 = 0, v0 = 0, from = 0, pulled = false;
     const inside = (q, x, y) => q && x >= q[0] && x <= q[0] + q[2] && y >= q[1] && y <= q[1] + q[3];
     drw.down = (x, y) => {
       what = Object.keys(hits).find(k => inside(hits[k], x, y)) || null;
       x0 = x;
+      y0 = y;
+      from = scroll;
+      pulled = false;
       v0 = volume == null ? 0 : volume;
     };
-    drw.move = x => { if (what === 'vol' && Math.abs(x - x0) > 3) setVolume(v0 + (x - x0) / hits.vol[2]); };
-    drw.up = (x, y) => { if (what && what !== 'vol' && inside(hits[what], x, y)) acts[what](); what = null; };
+    drw.move = (x, y) => {
+      if (what === 'vol' && Math.abs(x - x0) > 3) setVolume(v0 + (x - x0) / hits.vol[2]);
+      if (V.rt === 1 && !sel && (pulled || Math.abs(y - y0) > 8)) { pulled = true; scroll = from + y0 - y; touch(); }
+    };
+    drw.up = (x, y) => { if (!pulled && what && what !== 'vol' && hits[what] && inside(hits[what], x, y)) acts[what](); what = null; };
   }
 
   // A drawer asks for its things when it is first shown, however it was opened.
@@ -260,7 +407,7 @@
     const sx = drawers ? [x, w * .5, w] : [x, w, w];
     const L = {
       // The name keeps to its own corner, clear of the touchpad and the Drawers button.
-      html: `<div style="position:absolute;left:0;top:0;height:${top}px;width:${drawers ? x - 4 : W - 194}px">${head(on.name, 'You are controlling this computer')}</div>`,
+      html: `<div style="position:absolute;left:0;top:0;height:${top}px;width:${drawers ? x - 4 : W - 194}px">${head(on.name, subtitle_())}</div>`,
       parts: [box('pad', 'pad', x, py, w - 40, ph),
         box('scr', 'bars', x + w - 30, py, 30, ph, {}, 4),
         box('bl', 'shape', x, by, w * .39, bh), box('bm', 'shape', x + w * .41, by, w * .18, bh),
@@ -303,13 +450,15 @@
     return L;
   }
 
+  const subtitle_ = () => PortalHome.subtitle(seen.devices, on.id);
+
   const room = SC.room;
   SC.room = (W, H) => {
     if (on && short(W, H)) return sideways(W, H, true);
     const L = room(W, H);
     if (!on) return L;
     wire_(L);
-    L.html = head(on.name, 'You are controlling this computer');
+    L.html = head(on.name, subtitle_());
     fingerDrawer(part(L, 'drw'));
     asks(L, () => V.open ? V.rt : -1);
     return L;
@@ -469,7 +618,9 @@
   // ---------- in and out
   function fill() {
     DEV.length = 0;
-    for (const d of list) DEV.push({ n: d.name, s: 'You are controlling this computer', a: 1.5, f: 'dusk', c: '#b14dff', k: 5 });
+    for (const d of list.length ? list : [NONE]) {
+      DEV.push({ n: d.name, s: subtitle_(), a: .9, f: 'dusk', u: seen.walls[d.id], c: '#b14dff', k: 5 });
+    }
     V.dev = V.ci = Math.max(0, list.findIndex(d => d.id === on.id));
   }
 
@@ -479,85 +630,127 @@
     // The orbit pad's undo arc starts in the middle, so that there is room both ways.
     if (key === 'orbit') { while (V.views.length < 12) V.views.push({ yaw: V.yaw, pitch: V.pitch }); V.vi = 6; }
     scr = key;
-    if (key === 'room') { V.rt = V.rtE = drawerNo || 0; V.open = 1; }
+    if (key === 'room') { V.rt = V.rtE = drawerNo == null ? last : drawerNo; V.open = V.openE = 1; }
     V.tab = V.tabE = key === 'room' ? 0 : 1;
     calc();
     stopDemo();
     ptr.clear();
     relay();
-    if (key === 'room') speak();
+    calm();
+    if (key === 'room' && V.rt === 0 && on.id) speak();
   }
 
-  function choose(d, key) {
+  function choose(d, key, drawerNo) {
     letGo();
-    on = { id: d.id, name: d.name };
-    window.portalLive = true;
+    on = d && d.id ? { id: d.id, name: d.name } : NONE;
+    window.portalLive = !!on.id;
     volume = wanted = null;
     heard = null;
-    if (real) { real.devices(devicesNow); }
+    if (on.id) try { localStorage.setItem('portalPc', on.id); } catch (e) { /* kept for this run */ }
     fill();
-    calm();
-    screen(key);
+    screen(key, drawerNo);
     if (key === 'xpad' || key === 'orbit') follow(true);
+    portal.cmd('app_live', { on: !!on.id }).catch(() => {});
   }
 
   const usable = devices => (devices || []).filter(d => d.kind === 'computer' && d.mine && d.state === 'online');
+  const preferred = () => {
+    let kept = '';
+    try { kept = localStorage.getItem('portalPc') || ''; } catch (e) { /* the first */ }
+    return list.find(d => on && d.id === on.id) || list.find(d => d.id === kept) || list[0] || NONE;
+  };
 
-  let devicesNow = [];
-  function open(devices, id, key, drawerNo) {
-    devicesNow = devices;
-    list = usable(devices);
-    const d = list.find(x => x.id === id) || list[0];
-    if (!d) return false;
+  // The room. With an id that computer is chosen; `key` picks the screen, `drawerNo` the drawer that is open.
+  function open(id, key, drawerNo) {
+    list = usable(seen.devices);
+    const d = list.find(x => x.id === id) || preferred();
     document.body.classList.add('live', 'full');
     document.body.classList.remove('home');
-    choose(d, key || 'steer');
-    if (drawerNo) screen('room', drawerNo);
-    portal.cmd('app_live', { on: true }).catch(() => {});
+    shown_ = true;
+    choose(d, d.id ? key || 'room' : 'room', drawerNo);
     requestAnimationFrame(() => { size(); relay(); });
-    return true;
   }
 
-  // From a drawer to the screen that has the rest of it.
-  function leave(view) {
-    close();
-    window.PortalLive.left(view);
-  }
-
-  function close() {
-    if (!on) return false;
-    letGo();
-    quiet();
-    on = null;
-    window.portalLive = false;
+  // A page takes the room's place; nothing stays held on the computer.
+  function hide() {
+    if (on) { letGo(); quiet(); if (shown_ && scr === 'room') last = V.rt; }
+    shown_ = false;
     document.body.classList.remove('live', 'full');
     document.body.classList.add('home');
+  }
+
+  // The mixer itself, behind Joybot.
+  function close() {
+    hide();
+    on = null;
+    window.portalLive = false;
     portal.cmd('app_live', { on: false }).catch(() => {});
+  }
+
+  // What the engine knows now.
+  function update(more) {
+    Object.assign(seen, more);
+    if (!on) return;
+    list = usable(seen.devices);
+    const next = preferred();
+    if (next.id !== on.id) {
+      const lost = on.id && !list.some(d => d.id === on.id) ? on.name : '';
+      if (!shown_) { on = next; return; }
+      if (on.id) { fingers.reset(); sender.drop(); }   // the computer lets go by itself when the link ends
+      const room_ = scr === 'room' || !next.id;
+      choose(next, room_ ? 'room' : scr, scr === 'room' ? V.rt : last);
+      if (lost) problem('Lost ' + lost + '. Nothing is being sent.');
+      return;
+    }
+    if (!shown_) return;
+    if (on.id) on.name = (list.find(d => d.id === on.id) || on).name;
+    fill();
+    if (!bar_.classList.contains('bad') || more.message !== undefined) calm();
+    const as_ = JSON.stringify([seen.devices, Object.keys(seen.walls)]);
+    if (as_ !== drawnAs && !ptr.size) { drawnAs = as_; relay(); }
+    touch();
+  }
+
+  const page = (view, id) => { hide(); window.PortalLive.left(view, id); };
+
+  // One level up: from a pad or the trackpad to the room. False at the top.
+  function up() {
+    if (shown_ && scr === 'room' && sel) { sel = ''; forgetting = false; touch(); return true; }
+    if (!shown_ || scr === 'room') return false;
+    screen('room', 1);
     return true;
   }
+
+  // The big title goes up a level and Joybot opens his menu: both are drawn under the touch layer.
+  const over = (e, q) => {
+    const el = document.querySelector('#txt ' + q);
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return e.clientX >= r.left - 10 && e.clientX <= r.right + 10 && e.clientY >= r.top - 10 && e.clientY <= r.bottom + 10;
+  };
+  let pressed = '';
+  $('stage').addEventListener('pointerdown', e => {
+    pressed = !shown_ ? '' : over(e, '.ti') ? 'title' : over(e, '.orb') ? 'orb' : '';
+    if (pressed) e.stopPropagation();
+  }, true);
+  $('stage').addEventListener('pointerup', e => {
+    const was = pressed;
+    pressed = '';
+    if (!was) return;
+    e.stopPropagation();
+    if (was === 'orb') window.PortalLive.left('joybot'); else up();
+  }, true);
 
   // A call, a locked screen, another app in front.
   document.addEventListener('pointercancel', () => fingers.cancel(), true);
   document.addEventListener('visibilitychange', () => { if (on && document.hidden) letGo(); });
   portal.on('app_release', () => { if (on) { quiet(); letGo(); } });
-  portal.on('devices', devices => {
-    devicesNow = devices;
-    if (!on) return;
-    list = usable(devices);
-    if (list.some(d => d.id === on.id)) { fill(); calm(); }
-    else {
-      fingers.reset();
-      sender.drop();       // the computer lets go by itself when the link ends
-      problem('Lost ' + on.name + '. Nothing is being sent.');
-    }
-  });
-
   bar_.addEventListener('click', e => {
     const what = e.target.dataset.l;
-    if (what === 'leave') { close(); window.PortalLive.left(); }
+    if (what === 'fix') window.PortalLive.left('fix');
     if (what === 'screen' && on) { letGo(); portal.cmd('app_screen', { to: on.id, name: on.name }).catch(x => problem(x.message)); }
     if (what === 'type' && on) { letGo(); portal.cmd('app_type', { to: on.id, name: on.name }).catch(x => problem(x.message)); }
   });
 
-  window.PortalLive = { open, close, usable, left: () => {} };
+  window.PortalLive = { open, hide, close, up, update, usable, shown: () => shown_, left: () => {} };
 })();

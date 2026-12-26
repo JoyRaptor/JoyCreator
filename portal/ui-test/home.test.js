@@ -1,0 +1,71 @@
+// node --test portal/ui-test
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const C = require('../ui/colour.js');
+const H = require('../ui/home.js');
+const R = require('../ui/real.js');
+
+const pc = { id: 'pc', name: 'Laptop', kind: 'computer', mine: true, state: 'online' };
+const away = Object.assign({}, pc, { state: 'offline' });
+const acts = d => H.actions(d).map(a => a[0]);
+
+test('nothing paired: the connection screen, one main action, back leaves', () => {
+  assert.strictEqual(H.landing([], 'room'), 'add');
+  const s = Object.assign(H.fresh(), { view: 'add', auto: true, about: { real: true, problem: '' } });
+  const html = H.render(s, 'black');
+  assert.match(html, />Joy Portal<\/h1>/);
+  assert.strictEqual((html.match(/class="hb main/g) || []).length, 1);
+  for (const act of ['show', 'scan', 'paste', 'joybot']) assert.match(html, new RegExp(`data-act="${act}"`));
+  assert.strictEqual(H.parent(s), 'leave');
+  assert.strictEqual(H.parent(Object.assign(s, { ticket: 'x' })), 'connect');
+  assert.strictEqual(H.landing([pc], 'add', true), 'room');
+});
+
+test('all away: home stays, with what can still be done and no control', () => {
+  assert.strictEqual(H.landing([away], 'room'), 'room');
+  assert.strictEqual(H.subtitle([away], ''), 'No computer of yours is reachable now');
+  assert.strictEqual(H.where(away), 'Not reachable right now');
+  assert.deepStrictEqual(acts(away), ['send', 'mine', 'forget']);
+});
+
+test('one online: home with everything for it', () => {
+  assert.strictEqual(H.landing([pc], 'room'), 'room');
+  assert.strictEqual(H.subtitle([pc], 'pc'), 'You are controlling this computer');
+  assert.deepStrictEqual(acts(pc), ['control', 'screen', 'type', 'sound', 'send', 'mine', 'forget']);
+});
+
+test('one level up: a clip and a folder first, then home; a problem is one line with one button', () => {
+  const s = Object.assign(H.fresh(), { devices: [pc] });
+  for (const view of ['add', 'omni', 'files', 'fresh']) assert.strictEqual(H.parent(Object.assign(s, { view, real: {} })), 'room');
+  assert.strictEqual(H.parent(Object.assign(s, { view: 'omni', real: { reading: 'a' } })), 'closeread');
+  assert.strictEqual(H.parent(Object.assign(s, { view: 'files', real: { path: 'Art' } })), 'folderup');
+  const html = H.render(Object.assign(s, { view: 'add', about: { real: true, problem: 'No network.' } }), '');
+  assert.match(html, /No network\..*data-act="retry"/);
+  assert.doesNotMatch(html, /design preview|pretend/i);
+});
+
+test('gradients keep their strength in the middle and take the short way round', () => {
+  const mid = C.mix('#ff0000', '#00ff00', .5), [, chroma] = C.toLch(C.parse(mid));
+  assert.ok(chroma > .15, mid);
+  assert.ok(C.toLch(C.parse(C.mix('#ffd200', '#2400ff', .5)))[1] > .1, 'nearly opposite ends stay vivid');
+  assert.strictEqual(C.mix('#cc27ff', '#5c43fd', 0), '#cc27ff');
+  assert.match(C.words({ stops: ['#ff0000', '#00ff00', '#0000ff'] }), /color:#00ff00;.*linear-gradient\(90deg,.*linear-gradient\(90deg in oklch,#ff0000,#00ff00,#0000ff\)/);
+  assert.strictEqual(C.words(undefined), 'color:#f2f0fb');
+});
+
+test('a long copy gets smaller type, offers the whole text, and a very long one is shown in parts', () => {
+  assert.ok(R.fontFor(10) > R.fontFor(150) && R.fontFor(150) > R.fontFor(5000));
+  assert.strictEqual(R.fontFor(5_000_000), 13);
+  assert.strictEqual(R.readAll({ chars: 12400 }), '12,400 characters, Read all');
+  const devices = [{ id: 'pc', name: 'Laptop', color: { stops: ['#ff0000', '#ffaa00', '#ffff00'] } }];
+  const clips = [{ id: 'a', kind: 'text', preview: 'two\nlines', chars: 12400, cut: true, color: devices[0].color, on: ['pc'] }];
+  const html = R.omniView({ devices, clips, auto: true }, 0);
+  assert.match(html, /clipcard more/);
+  assert.match(html, /two\nlines/);
+  assert.match(html, /in oklch,#ff0000,#ffaa00,#ffff00/);
+  assert.match(html, /role="switch" aria-checked="true"/);
+  const long = R.omniView({ devices, clips, reading: 'a', full: 'x'.repeat(5_000_000), part: 1 }, 0);
+  assert.match(long, /Part 2 of 250/);
+  assert.ok(long.length < 30000);
+});

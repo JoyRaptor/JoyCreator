@@ -2,6 +2,7 @@
 // their three screens. In a plain browser with no app it only offers the pure parts (tested in portal/ui-test).
 (function (root) {
   'use strict';
+  const paint = root.PortalColour || (typeof require === 'function' ? require('./colour.js') : null);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const size = n => n < 1e3 ? n + ' B' : n < 1e6 ? Math.round(n / 1e3) + ' KB' : n < 1e9 ? (n / 1e6).toFixed(1) + ' MB' : (n / 1e9).toFixed(2) + ' GB';
@@ -27,16 +28,22 @@
     return n.length ? 'On ' + n.join(', ') : '';
   };
 
-  function look(clip, devices, now) {
-    const text = String(clip.preview || ''), colour = /^#[0-9a-f]{6}$/i.test(text.trim());
-    const held = holders(clip.on, devices);
-    return {
-      title: text,
-      sub: [ago(clip.at, now), held.length ? 'On ' + held.join(', ') : ''].filter(Boolean).join(' · '),
-      ic: /^https?:\/\//i.test(text) ? 'link' : colour ? 'drop' : 'text',
-      sw: colour ? text.trim() : null
-    };
-  }
+  const bytes = n => n ? size(n) : '';
+  // What a clip is called where its words cannot be shown whole.
+  const title = clip => clip.kind === 'picture'
+    ? ['Picture', clip.width && clip.height ? clip.width + ' × ' + clip.height : '', bytes(clip.size)].filter(Boolean).join(' ')
+    : String(clip.preview || '');
+
+  // Short copies are big; longer ones get smaller so that they fit, never under 13 px.
+  const fontFor = chars => chars <= 40 ? 26 : chars <= 100 ? 21 : chars <= 220 ? 17 : chars <= 420 ? 15 : 13;
+  const count = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const readAll = clip => (clip.chars ? count(clip.chars) + ' characters, ' : '') + 'Read all';
+
+  // The colour of the device that has this id. An id the list does not know is this phone.
+  const colourOf = (id, devices, me) => {
+    const d = (devices || []).find(x => x.id === id);
+    return d ? d.color : me;
+  };
 
   const computers = devices => (devices || []).filter(d => d.kind === 'computer' && d.mine && d.state === 'online');
 
@@ -53,44 +60,63 @@
   const nobody = '<p class="dim pad">No computer of your own can be reached right now. On a computer you paired, both sides must say it is yours.</p>';
   const trouble = (text, act) => `<p class="note" role="alert">${esc(text)}</p>${button(act, 'Try again', '', 'main wide')}`;
 
-  // One small dot a holder: this phone has its own colour, the others keep theirs by their place among the devices.
-  function dots(on, devices) {
-    const ids = (devices || []).map(d => d.id).sort(), seen = {};
+  // One small dot a holder, in that device's own colour.
+  function dots(on, devices, me) {
+    const seen = {};
     return (on || []).map(id => {
-      const k = ids.indexOf(id), cls = k < 0 ? 'me' : 'c' + k % 5, name = k < 0 ? 'this phone' : devices.find(d => d.id === id).name;
+      const d = (devices || []).find(x => x.id === id), name = d ? d.name : 'this phone';
       if (seen[name]) return null;
       seen[name] = true;
-      return { cls, name };
+      return { name, color: d ? d.color : me };
     }).filter(Boolean);
   }
-  const dotsHtml = list => list.map(d => `<i class="d ${d.cls}" title="${esc(d.name)}"></i>`).join('');
+  const dotsHtml = list => list.map(d => `<i class="d" style="${paint.fill(d.color)}" title="${esc(d.name)}"></i>`).join('');
 
   // Pinned first, otherwise as the engine lists them.
   const ordered = clips => (clips || []).slice().sort((a, b) => !!b.pinned - !!a.pinned);
 
-  function clipRow(c, i, s, now) {
-    const l = look(c, s.devices, now), usable = c.kind === 'text', who = dots(c.on, s.devices);
-    const small = (act, label) => button(act, label, c.id, '', ` aria-label="${esc(label + ': ' + l.title)}"`);
-    return `<li><button type="button" class="clip" data-act="clipuse" data-id="${esc(c.id)}" data-i="${i}" aria-label="${esc(l.title + '. ' + l.sub + (usable ? '' : '. Cannot be used yet'))}"${usable ? '' : ' disabled'}><canvas></canvas></button>`
-      + `<div class="meta"><span class="dots" role="img" aria-label="${esc(held(c, s.devices))}">${dotsHtml(who)}</span>`
-      + (usable ? small('clipread', 'Read') : '') + small('clippin', c.pinned ? 'Unpin' : 'Pin') + small('clipbin', 'Bin') + '</div></li>';
+  function clipRow(c, s, now) {
+    const usable = c.kind === 'text' || c.kind === 'picture', who = dots(c.on, s.devices, s.me);
+    const when = [ago(c.at, now), held(c, s.devices)].filter(Boolean).join(' · ');
+    const label = c.kind === 'picture' ? title(c) : String(c.preview || '').slice(0, 80);
+    const small = (act, text) => button(act, text, c.id, '', ` aria-label="${esc(text + ': ' + label)}"`);
+    const pic = s.pics && s.pics[c.id];
+    const chars = c.chars || String(c.preview || '').length;
+    const inside = c.kind === 'picture'
+      ? `<span class="edge" style="${paint.fill(c.color)}">${pic ? `<img alt="" src="${esc(pic)}">` : '<span class="wait">Picture</span>'}</span><span class="cap" style="${paint.words(c.color)}">${esc(title(c))}</span>`
+      : `<span class="words" style="font-size:${fontFor(chars)}px;${paint.words(c.color)}">${esc(c.preview)}</span>`;
+    return `<li class="clipcard${c.cut ? ' more' : ''}"><button type="button" class="clip" data-act="clipuse" data-id="${esc(c.id)}" aria-label="${esc(label + '. ' + when + (usable ? '' : '. Cannot be used yet'))}"${usable ? '' : ' disabled'}>${inside}</button>`
+      + (c.kind === 'text' ? button('clipread', esc(readAll(c)), c.id, 'readall') : '')
+      + `<div class="meta"><span class="dots" role="img" aria-label="${esc(held(c, s.devices))}">${dotsHtml(who)}<small>${esc(ago(c.at, now))}</small></span>`
+      + (c.kind === 'text' ? small('clipread', 'Read') : '') + small('clippin', c.pinned ? 'Unpin' : 'Pin') + small('clipbin', 'Bin') + '</div></li>';
   }
 
-  // s: {devices, clips (null until read), useOn, said, squares, reading, full, undo}
+  // The whole text is shown a part at a time, so that even a very long one stays quick.
+  const PART = 20000;
+  function reading(s) {
+    if (s.full == null) return '<section class="card full"><p class="dim">Getting the whole text…</p>' + button('clipclose', 'Close', '', 'wide') + '</section>';
+    const parts = Math.max(1, Math.ceil(s.full.length / PART)), at = Math.min(parts - 1, Math.max(0, s.part || 0));
+    const clip = (s.clips || []).find(x => x.id === s.reading);
+    const turn = parts > 1 ? `<div class="row">${button('partback', '‹ Before', '')}<span class="grow dim mid">Part ${at + 1} of ${count(parts)}</span>${button('partnext', 'Next ›', '')}</div>` : '';
+    return `<section class="card full">${turn}<pre style="${paint.words(clip && clip.color)}">${esc(s.full.slice(at * PART, (at + 1) * PART))}</pre>${turn}${button('clipclose', 'Close', '', 'wide')}</section>`;
+  }
+
+  // s: {devices, me (this phone's colour), clips (null until read), useOn, said, squares, reading, full, part, pics, undo, auto}
   function omniView(s, now) {
+    if (s.reading) return reading(s);
     const list = computers(s.devices), to = list.some(d => d.id === s.useOn) ? s.useOn : '';
-    let out = button('clipsend', 'Send this phone’s clipboard', '', 'main wide')
-      + '<p class="dim pad">Android lets Portal read the clipboard only while Portal is open, so it goes when you tap. Clips marked secret are never read.</p>';
+    let out = button('clipsend', 'Add this phone’s clipboard', '', 'main wide')
+      + (s.auto === undefined ? '' : `<button type="button" class="hb wide switch" data-act="auto" role="switch" aria-checked="${!!s.auto}"><span>Add what I copied when I open Joy Portal</span><b>${s.auto ? 'On' : 'Off'}</b></button>`)
+      + '<p class="dim pad">Android lets Portal read the clipboard only while Portal is in front. Clips marked secret are never read.</p>';
     if (s.said) out += `<p class="note" role="status">${esc(s.said)}</p>`;
     if (s.undo) out += `<div class="row note" role="status"><span class="grow">Clip removed from this phone’s list.</span>${button('clipundo', 'Undo', '')}</div>`;
-    if (s.reading) out += `<section class="card full">${s.full == null ? '<p class="dim">Getting the whole text…</p>' : `<pre>${esc(s.full)}</pre>`}${button('clipclose', 'Close', '', 'wide')}</section>`;
     if (list.length) out += '<h2>A tap on a clip</h2>' + chooser(list, to, 'clipto', 'Copies it here').replace(/>([^<]+)<\/button>/g, (m, n) => `>${n === 'Copies it here' ? n : 'Puts it on ' + n}</button>`);
     if (!s.clips) return out + '<p class="dim pad">Reading the clips…</p>';
-    if (!s.clips.length) return out + '<p class="dim pad">No clips yet. Copy something on one of your own computers, or send this phone’s.</p>';
+    if (!s.clips.length) return out + '<p class="dim pad">No clips yet. Copy something on one of your own computers, or add this phone’s.</p>';
     const all = ordered(s.clips).slice(0, 40), key = [], named = {};
-    for (const c of all) for (const d of dots(c.on, s.devices)) if (!named[d.name]) { named[d.name] = true; key.push(d); }
-    out += `<div class="row keys"><span class="grow dim">${key.map(d => dotsHtml([d]) + ' ' + esc(d.name)).join(' &nbsp; ')}</span>${button('clipshape', s.squares ? 'Rows' : 'Squares', '')}</div>`;
-    return out + `<ul class="clips${s.squares ? ' squares' : ''}">${all.map((c, i) => clipRow(c, i, s, now)).join('')}</ul>`;
+    for (const c of all) for (const d of dots(c.on, s.devices, s.me)) if (!named[d.name]) { named[d.name] = true; key.push(d); }
+    out += `<div class="row keys"><span class="key">${key.map(d => dotsHtml([d]) + `<span style="${paint.words(d.color)}">${esc(d.name)}</span>`).join(' &nbsp; ')}</span>${button('clipshape', s.squares ? 'Rows' : 'Squares', '')}</div>`;
+    return out + `<ul class="clips${s.squares ? ' squares' : ''}">${all.map(c => clipRow(c, s, now)).join('')}</ul>`;
   }
 
   const row = (it, now, act) => `<li class="card"><div class="row"><div class="grow"><b>${esc(it.name)}</b><span class="dim">${[it.dir ? 'Folder' : size(it.size || 0), ago(it.at, now)].filter(Boolean).join(' · ')}</span></div>`
@@ -116,7 +142,7 @@
       + '<p class="dim pad">What you get is saved in Downloads, in Joy Portal.</p>';
   }
 
-  const api = { ago, holders, look, computers, omniView, filesView, size, dots, ordered };
+  const api = { ago, holders, title, fontFor, readAll, colourOf, computers, omniView, filesView, size, dots, ordered, PART };
   root.PortalReal = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined' || !root.__portalNative) return;
@@ -134,7 +160,7 @@
 
   // ---------- the store both the room and the first screen read
   const portal = root.portal;
-  const data = { devices: [], clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' };
+  const data = { devices: [], me: null, clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, part: 0, pics: {}, undo: '', auto: undefined };
   try { data.squares = localStorage.getItem('portalClips') === 'squares'; } catch (e) { /* rows */ }
   const watchers = [];
   const changed = () => watchers.forEach(f => f());
@@ -155,10 +181,36 @@
     if (!can.some(d => d.id === data.from)) Object.assign(data, { from: can.length ? can[0].id : '', path: '', items: null, fresh: null, error: '' });
     changed();
   };
-  api.clips = () => portal.cmd('clips').then(c => { data.clips = c || []; changed(); }, e => api.say(words(e)));
+  // The small pictures of the picture clips, asked once each.
+  const asked = {}, images = {};
+  const keep = (id, jpeg) => {
+    if (!jpeg) return;
+    data.pics[id] = 'data:image/jpeg;base64,' + jpeg;
+    changed();
+  };
+  const pictures = () => (data.clips || []).forEach(c => {
+    if (c.kind !== 'picture' || asked[c.id]) return;
+    asked[c.id] = true;
+    portal.cmd('clip_picture', { id: c.id, side: 360 }).then(r => { if (r && !r.pending) keep(c.id, r.jpeg); }, () => { asked[c.id] = false; });
+  });
+  portal.on('clip_picture', r => keep(r.id, r.jpeg));
+  api.picture = id => {
+    const url = data.pics[id];
+    if (!url) return null;
+    if (!images[id]) {
+      images[id] = new Image();
+      images[id].onload = changed;
+      images[id].src = url;
+    }
+    return images[id].complete ? images[id] : null;
+  };
+  api.clips = () => portal.cmd('clips').then(c => { data.clips = c || []; pictures(); changed(); }, e => api.say(words(e)));
+  api.auto = on => portal.cmd('app_auto_copy', on === undefined ? {} : { on }).then(r => { data.auto = !!(r && r.on); changed(); }, () => {});
+  api.status = () => portal.cmd('status').then(r => { data.me = r && r.color || null; changed(); }, () => {});
   api.sendClip = () => portal.cmd('app_send_clip').then(r => {
     api.say(r.sent ? (computers(data.devices).length ? 'Sent to your devices.' : 'Added to the list. No device of your own is reachable right now.')
-      : r.why === 'secret' ? 'This clipboard is marked secret, so it was not read.' : 'There is no text on this phone’s clipboard.');
+      : r.why === 'secret' ? 'This clipboard is marked secret, so it was not read.'
+        : r.why === 'bad' ? 'That copy could not be read.' : 'There is nothing on this phone’s clipboard to add.');
     return api.clips();
   }, e => api.say(words(e)));
   // A clip onto this phone's clipboard, or onto a computer's. Answers what was done, in plain words.
@@ -180,10 +232,14 @@
     });
   };
   api.read = id => {
-    Object.assign(data, { reading: id, full: null });
+    Object.assign(data, { reading: id, full: null, part: 0 });
     changed();
     portal.cmd('clip_text', { id }).then(r => { if (data.reading === id && !r.pending) { data.full = r.text; changed(); } },
       e => { data.reading = ''; api.say(words(e)); });
+  };
+  api.turn = by => {
+    data.part = Math.max(0, Math.min(Math.ceil((data.full || '').length / PART) - 1, data.part + by));
+    changed();
   };
   api.closeRead = () => { Object.assign(data, { reading: '', full: null }); changed(); };
   api.shape = () => {
@@ -237,7 +293,7 @@
   api.choose = id => { Object.assign(data, { from: id, path: '', items: null, fresh: null, error: '' }); changed(); };
   api.get = path => portal.cmd('fetch', { from: data.from, paths: [path] }).catch(e => api.say(words(e)));
 
-  portal.on('clips', c => { data.clips = c || []; changed(); });
+  portal.on('clips', c => { data.clips = c || []; pictures(); changed(); });
   portal.on('browse', d => {
     if (d.to !== data.from || d.path !== data.path) return;
     clearTimeout(waitT);

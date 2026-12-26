@@ -181,7 +181,7 @@ function start(d){let m=d&&d.s?d:null;if(!m)try{m=JSON.parse(localStorage.getIte
  if(!catsOf(scr).includes(cat))cat='touch';screens();setPal(S.color,LV.vivid);seedStrokes(380);ro.observe($('stage'));size();show(cat);keptList();
  Promise.all(['expanded 800 14px Archivo','500 13px Plex','700 13px Plex','condensed 600 13px Archivo','500 13px PlexMono'].map(f=>document.fonts.load(f).catch(()=>0))).then(()=>{relay();thumbs()});
  wallImg.onload=()=>{if(W){caches(W,H,Math.min(2,devicePixelRatio||1));dB=1;kick();if(cat=='touch'||cat=='back')thumbs()}};wallImg.src='art/wall.webp';for(const k in PIC)PIC[k].onload=()=>{dP=1;kick();if(cat=='clips'||cat=='where')thumbs()};
- if(!m)setTimeout(()=>{say('Tap any part, then pick its look below. Or change this screen, or everywhere.',6000);playDemo()},700);cloud()}
+ if(!m)setTimeout(()=>{if(window.__portalNative)return;say('Tap any part, then pick its look below. Or change this screen, or everywhere.',6000);playDemo()},700);cloud()}
 async function cloud(){try{db=window.claude&&claude.use?await claude.use('db'):null;if(!db)return;const c=await db.doc('mix/current').get(),m=c.exists?c.data():null;let mine=null;try{mine=JSON.parse(localStorage.getItem('portalmix'))}catch(e){}if(m&&m.s&&!moved&&(!mine||m.at>mine.at)){unpack(m);goScreen(scr);redo()}const k=await db.collection('kept').get(),seen=new Set(kept.map(q=>q.id));for(const q of k.docs){const v=q.data();if(v&&v.s&&!seen.has(q.id))kept.push({...v,id:q.id})}kept.sort((a,b)=>(a.n||0)-(b.n||0));keptList();if(moved)push()}catch(e){}}
 const hotr=window.claude&&claude.hot;hotr&&hotr.snapshot&&hotr.snapshot(pack);hotr&&hotr.ready?hotr.ready(start):start(hotr&&hotr.data);
 

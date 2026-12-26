@@ -1,8 +1,9 @@
-// The room's first screen inside the app: the real devices and transfers (portal/SPEC.md). The mixer stays as it
-// is, behind the Joybot button, as the design preview. In a plain browser this does nothing.
+// What the designed screens do not draw on the canvas: connecting a device, Omniclip and files, in the same design. The
+// room (live.js) is home, and is where devices and transfers live. In a plain browser this does nothing.
 (function () {
   'use strict';
   const root = typeof window === 'undefined' ? globalThis : window;
+  const paint = root.PortalColour || require('./colour.js');
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,31 +19,44 @@
   const button = (act, label, more, kind) =>
     `<button type="button" class="hb${kind ? ' ' + kind : ''}" data-act="${act}"${more ? ` data-id="${esc(more)}"` : ''}>${label}</button>`;
 
-  function device(d, forgetting) {
-    return `<li class="card"><div class="row"><div class="grow"><b>${esc(d.name)}</b><span class="dim">${d.kind === 'phone' ? 'Phone or tablet' : 'Computer'} · ${where(d)}</span></div><i class="dot ${esc(d.state)}"></i></div>`
-      + (forgetting === d.id
-        // The app's web view shows no confirm box, so the question stands here.
-        ? `<p>Forget it? You would have to pair it again.</p><div class="row">${button('keep', 'Keep', d.id)}${button('forgetyes', 'Yes, forget', d.id, 'main')}</div></li>`
-        : (d.kind === 'computer' && d.mine && d.state === 'online' ? `<div class="row">${button('control', 'Trackpad', d.id, 'main')}${button('screen', 'See screen', d.id)}${button('sound', 'Sound', d.id)}${button('type', 'Type', d.id)}</div>` : '')
-        + `<div class="row">${button('send', 'Send files', d.id, 'main')}${button('mine', d.mine ? 'My own device: yes' : 'My own device: no', d.id)}${button('forget', 'Forget', d.id)}</div></li>`);
+  // What can be done with one device, as [act, words].
+  function actions(d) {
+    const out = d.kind === 'computer' && d.mine && d.state === 'online'
+      ? [['control', 'Trackpad'], ['screen', 'See screen'], ['type', 'Type'], ['sound', 'Sound']] : [];
+    return out.concat([['send', 'Send files'], ['mine', d.mine ? 'Mine: yes' : 'Mine: no'], ['forget', 'Forget']]);
+  }
+
+  const subtitle = (devices, controlling) => controlling ? 'You are controlling this computer'
+    : devices.length ? 'No computer of yours is reachable now' : 'Add a device to begin';
+
+  // With nothing paired the app is the connection screen; the first pairing takes it home.
+  function landing(devices, view, auto) {
+    if (!devices.length && view === 'room') return 'add';
+    if (devices.length && view === 'add' && auto) return 'room';
+    return view;
+  }
+
+  function jobWords(j) {
+    const pct = j.total > 0 ? Math.min(100, Math.floor(j.done / j.total * 100)) : 0;
+    return j.state === 'done' ? (j.dir === 'in' ? 'Saved in Downloads, in Joy Portal' : 'Sent')
+      : j.state === 'failed' ? 'Stopped'
+        : j.state === 'waiting' ? 'Waiting for the other device'
+          : (j.dir === 'in' ? 'Arriving' : 'Sending') + (j.total > 0 ? `, ${pct}% of ${size(j.total)}` : '');
   }
 
   function job(j) {
     const active = j.state === 'moving' || j.state === 'waiting';
     const pct = j.total > 0 ? Math.min(100, Math.floor(j.done / j.total * 100)) : 0;
-    const words = j.state === 'done' ? (j.dir === 'in' ? 'Saved in Downloads, in Joy Portal' : 'Sent')
-      : j.state === 'failed' ? 'Stopped'
-        : j.state === 'waiting' ? (j.dir === 'in' ? 'Waiting for the other device. It goes on by itself while Portal stays open' : 'Waiting for the other device')
-          : (j.dir === 'in' ? 'Arriving' : 'Sending') + (j.total > 0 ? `, ${pct}% of ${size(j.total)}` : '');
-    return `<li class="card"><div class="row"><div class="grow"><b>${esc(j.name)}</b><span class="dim">${words}</span></div>${active ? button('cancel', 'Cancel', j.job) : ''}</div>`
+    return `<li class="card"><div class="row"><div class="grow"><b>${esc(j.name)}</b><span class="dim">${jobWords(j)}</span></div>${active ? button('cancel', 'Cancel', j.job) : ''}</div>`
       + (active ? `<div class="meter"><i style="width:${pct}%"></i></div>` : '') + '</li>';
   }
 
+  // A problem is one short line with one button.
   function notes(s) {
     let out = '';
     if (s.about && !s.about.real) out += '<p class="note">This build has no engine. The devices here are pretend and nothing is sent.</p>';
-    if (s.about && s.about.problem) out += `<p class="note">${esc(s.about.problem)}</p>` + (s.about.lost ? button('startover', 'Start again', '', 'main') : button('retry', 'Try again', '', 'main'));
-    if (s.message) out += `<p class="note" role="alert">${esc(s.message)} ${button('dismiss', 'OK', '')}</p>`;
+    if (s.about && s.about.problem) out += `<div class="row note" role="alert"><span class="grow">${esc(s.about.problem)}</span>${s.about.lost ? button('startover', 'Start again', '') : button('retry', 'Try again', '')}</div>`;
+    else if (s.message) out += `<div class="row note" role="alert"><span class="grow">${esc(s.message)}</span>${button('dismiss', 'OK', '')}</div>`;
     return out;
   }
 
@@ -51,23 +65,23 @@
     return mine.length ? `<h2>Coming to this phone</h2><ul>${mine.slice().reverse().slice(0, 5).map(job).join('')}</ul>` : '';
   }
 
+  const theirs = () => `<div class="row">${button('scan', 'Scan their code', '')}${button('paste', 'Paste their code', '')}</div>`;
+
   const VIEWS = {
-    devices(s) {
-      const list = s.devices.length ? `<ul>${s.devices.map(d => device(d, s.forgetting)).join('')}</ul>`
-        : '<p class="dim pad">No devices yet. Add your computer or another phone.</p>';
-      const jobs = s.jobs.length ? `<h2>Transfers</h2><ul>${s.jobs.slice().reverse().map(job).join('')}</ul>` : '';
-      return list + button('add', 'Add a device', '', 'main wide') + jobs
-        + '<p class="dim pad">This phone can be reached while this room is open, or while files are moving.</p>';
-    },
+    // The connection screen: one main action at a time.
     add(s) {
-      const mine = s.ticket
-        ? `<img class="qr" alt="Pairing code" src="data:image/svg+xml,${encodeURIComponent(s.qr)}"><textarea readonly rows="3" aria-label="This phone’s code">${esc(s.ticket)}</textarea>`
-          + `<div class="row">${button('copy', 'Copy', '')}${button('share', 'Send it', '')}</div><p class="dim">Keep this screen open until both show a number.</p>`
-        : button('show', 'Show my code', '', 'main wide');
-      return `<h2>On the other device, or here</h2>${mine}<h2>Or use the other device’s code</h2>`
-        + `<textarea id="theirs" rows="3" placeholder="Paste its code here" aria-label="The other device’s code">${esc(s.theirs)}</textarea>`
-        + `<div class="row">${button('paste', 'Paste', '')}${button('scan', 'Scan', '')}${button('join', s.joining ? 'Calling…' : 'Connect', '', 'main')}</div>`
-        + button('home', 'Cancel', '', 'wide');
+      if (s.typing) {
+        return `<textarea id="theirs" rows="4" placeholder="Paste their code here" aria-label="The other device’s code">${esc(s.theirs)}</textarea>`
+          + button('join', s.joining ? 'Calling…' : 'Connect', '', 'main wide');
+      }
+      if (s.ticket) {
+        return `<img class="qr" alt="Pairing code" src="data:image/svg+xml,${encodeURIComponent(s.qr)}">`
+          + `<p class="dim pad mid">Scan this with the other device. Keep it open until both show a number.</p>`
+          + `<textarea readonly rows="2" aria-label="This phone’s code">${esc(s.ticket)}</textarea>`
+          + `<div class="row">${button('copy', 'Copy', '')}${button('share', 'Send it', '')}</div>` + theirs();
+      }
+      return '<p class="lead">Connect your computer or another phone.</p><p class="dim pad">Open Joy Portal on it too.</p>'
+        + button('show', 'Show my code', '', 'main wide') + theirs();
     },
     number(s) {
       return `<p class="pad">Does <b>${esc(s.peer)}</b> show the same number?</p><p class="num">${esc(s.number)}</p>`
@@ -82,88 +96,110 @@
     },
     omni(s) { return root.PortalReal.omniView(Object.assign({}, s.real, { devices: s.devices }), Date.now()); },
     files(s) { return root.PortalReal.filesView(Object.assign({}, s.real, { devices: s.devices }), Date.now()) + transfers(s); },
-    fresh(s) { return root.PortalReal.filesView(Object.assign({}, s.real, { devices: s.devices, items: s.real.fresh }), Date.now(), true) + transfers(s); },
-    unbuilt(s) {
-      return `<p class="pad"><b>${esc(s.screen)}</b> is not built yet, so it does nothing for now.</p>`
-        + button('design', 'Look at its design', '', 'wide') + button('home', 'Back to devices', '', 'main wide');
-    }
+    fresh(s) { return root.PortalReal.filesView(Object.assign({}, s.real, { devices: s.devices, items: s.real.fresh }), Date.now(), true) + transfers(s); }
   };
 
-  const TITLES = { devices: 'Joy Portal', add: 'Add a device', number: 'Same number?', own: 'Your own device?', omni: 'Omniclip', files: 'Files', fresh: 'Just now', unbuilt: 'Not built yet' };
-  // Real screens with no design of their own in the mixer's list.
-  const REAL = [['omni', 'Omniclip'], ['files', 'Files'], ['fresh', 'Just now']];
+  const TITLES = { add: 'Add a device', number: 'Same number?', own: 'Your own device?', omni: 'Omniclip', files: 'Files', fresh: 'Just now' };
 
-  // screens: the mixer's [key, name] list.
-  function render(s, screens) {
-    const real = REAL.some(r => r[0] === s.view);
-    const nav = `<nav class="hnav">${button('home', 'Devices', '', s.view === 'unbuilt' || real ? '' : 'on')}${REAL.map(([k, n]) => button(k, n, '', s.view === k ? 'on' : '')).join('')}${(screens || []).filter(([k]) => k !== 'omni').map(([k, n]) =>
-      `<button type="button" class="hb${s.view === 'unbuilt' && s.screen === n ? ' on' : ''}" data-act="unbuilt" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</nav>`;
-    return `<header><h1 class="ti">${TITLES[s.view]}</h1><button type="button" class="orb" data-act="joybot" aria-label="Joybot: settings"><img src="art/bot.png" alt=""></button></header>`
-      + nav + `<div class="body">${notes(s)}${VIEWS[s.view](s)}</div>`;
+  // Where a tap on the big title, or Android's back, goes. 'room' is home; 'leave' is out of Joy Portal.
+  function parent(s) {
+    if (s.view === 'omni' && s.real.reading) return 'closeread';
+    if (s.view === 'files' && s.real.path) return 'folderup';
+    if (s.view === 'add' && (s.typing || s.ticket)) return 'connect';
+    if (s.view === 'number' || (s.view === 'own' && !s.devices.length)) return 'connect';
+    if (s.view === 'add' && !s.devices.length) return 'leave';
+    return 'room';
   }
 
-  const fresh = () => ({ view: 'devices', about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', screen: '', message: '', forgetting: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' } });
+  function render(s, style) {
+    const title = s.view === 'add' && !s.devices.length ? 'Joy Portal' : TITLES[s.view];
+    return `<header><h1 class="ti ${style || ''}" data-act="up" role="button" aria-label="Up a level">${title}</h1><button type="button" class="orb" data-act="joybot" aria-label="Joybot: settings"><img src="art/bot.png" alt=""></button></header>`
+      + `<div class="body">${notes(s)}${VIEWS[s.view](s)}</div>`;
+  }
 
-  root.PortalHome = { render, fresh, where, esc };
+  const fresh = () => ({ view: 'room', auto: false, typing: false, walls: {}, about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', message: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' } });
+
+  root.PortalHome = { render, fresh, parent, landing, actions, subtitle, jobWords, where, esc };
+  if (typeof module === 'object' && module.exports) module.exports = root.PortalHome;
   if (typeof document === 'undefined' || !root.__portalNative) return;
 
   const $ = id => document.getElementById(id), portal = root.portal;
   const state = fresh();
   const real = root.PortalReal;
   state.real = real.data;
-  const screens = typeof SCR === 'undefined' ? [] : SCR;
   const home = document.createElement('div');
   home.id = 'home';
   $('stage').appendChild(home);
   const back = document.createElement('button');
   back.type = 'button';
   back.id = 'leave';
-  back.textContent = '‹ Devices · design preview, nothing is sent';
+  back.textContent = '‹ Back to Joy Portal';
   $('stage').appendChild(back);
   const menu = document.createElement('dialog');
-  menu.innerHTML = '<h2>Joybot</h2><div class="dl2"><button type="button" data-m="design">Look and design</button><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="close">Close</button></div>';
+  menu.innerHTML = '<h2>Joybot</h2><div class="dl2"><button type="button" data-m="design">Look and design</button><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button><button type="button" data-m="close">Close</button></div>';
   document.body.appendChild(menu);
-  document.body.classList.add('home');
+  const room = root.PortalLive;
+  const inDesign = () => !document.body.classList.contains('home') && !room.shown();
 
   let drawn = '';
   function draw() {
-    const html = render(state, screens);
+    news();
+    if (state.view === 'room') return;
+    const html = render(state, typeof S === 'undefined' ? '' : S.title);
     if (html === drawn) return;
     drawn = html;
     const box = $('theirs'), had = box && document.activeElement === box, at = home.querySelector('.body');
-    const top = at ? at.scrollTop : 0;
+    const top = at && at.dataset.view === state.view ? at.scrollTop : 0;
     home.innerHTML = html;
-    requestAnimationFrame(paintClips);
+    home.querySelector('.body').dataset.view = state.view;
+    requestAnimationFrame(() => { clipLines(); dress(); });
     home.querySelector('.body').scrollTop = top;
     if (had && $('theirs')) $('theirs').focus();
   }
 
-  // The clips are drawn in the owner's chosen clip style, and each can have its own, as in the design.
-  function paintClips() {
-    const canvases = home.querySelectorAll('.clip canvas');
-    if (!canvases.length || typeof clip !== 'function') return;
-    const was = scr, q = Math.min(2.5, devicePixelRatio || 1);
-    scr = 'omni';
+  const news = () => room.update({ devices: state.devices, jobs: state.jobs, walls: state.walls, message: state.message,
+    problem: state.about && state.about.problem || '', lost: !!(state.about && state.about.lost) });
+
+  // Buttons and cards are drawn by the look's own painter, so these screens are the same design as the room.
+  const drawnAs = new Map();
+  function skin(w, h, kind, main) {
+    const key = [kind, w, h, main, S.shape, S.finish, S.pad, S.color].join();
+    if (!drawnAs.has(key)) {
+      const q = Math.min(2.5, devicePixelRatio || 1), k = document.createElement('canvas');
+      k.width = w * q;
+      k.height = h * q;
+      const c = k.getContext('2d');
+      c.scale(q, q);
+      if (kind === 'card') pad(c, S.pad, 3, 3, w - 6, h - 6, 0);
+      else btn(c, S.shape, S.finish, 3, 3, w - 6, h - 6, { on: main ? .85 : 0 });
+      drawnAs.set(key, `url(${k.toDataURL()})`);
+    }
+    return drawnAs.get(key);
+  }
+  function dress() {
+    if (typeof btn !== 'function') return;
+    const was = scr;
+    scr = 'room';
     calc();
     setPal(S.color, LV.vivid);
-    canvases.forEach((cv_, i) => {
-      const id = cv_.parentNode.dataset.id, item = (real.data.clips || []).find(x => x.id === id);
-      const w = cv_.parentNode.clientWidth, h = real.data.squares ? Math.min(w, 170) : 58;
-      if (!item || !w) return;
-      cv_.width = w * q;
-      cv_.height = h * q;
-      cv_.style.height = h + 'px';
-      const c = cv_.getContext('2d');
-      c.scale(q, q);
-      // Never the style's big first card: it is made for a picture, and squeezes words.
-      const l = real.look(item, state.devices, Date.now());
-      l.sub = real.ago(item.at, Date.now());
-      l.on = i ? 0 : .6;
-      as('c' + i, () => clip(c, S.clips, i + 1, canvases.length + 1, 3, 3, w - 6, h - 6, l));
-    });
+    for (const [q, kind] of [['.hb:not(.readall):not(.meta .hb)', 'button'], ['.card, .clips li', 'card']]) {
+      for (const el of home.querySelectorAll(q)) {
+        const w = el.offsetWidth, h = el.offsetHeight;
+        if (!w || !h || h > 600) continue;
+        el.style.background = `${skin(w, h, kind, el.classList.contains('main'))} center/100% 100% no-repeat`;
+        el.style.borderColor = 'transparent';
+      }
+    }
     scr = was;
     calc();
     setPal(S.color, LV.vivid);
+  }
+
+  // A clip with more than fits fades out at its last line and offers the whole text.
+  function clipLines() {
+    for (const w of home.querySelectorAll('.words')) {
+      if (w.scrollHeight > w.clientHeight + 2) w.closest('.clipcard').classList.add('more');
+    }
   }
   addEventListener('resize', () => { drawn = ''; draw(); });
 
@@ -171,7 +207,35 @@
   const ask = (name, args) => portal.cmd(name, args);
 
   function devices() {
-    return ask('devices').then(d => { state.devices = d || []; real.devices(state.devices); draw(); }, fail);
+    return ask('devices').then(seen, fail);
+  }
+
+  // Each own computer's wallpaper, small, asked once each time it can be reached.
+  const asked = new Set();
+  const wall = (id, jpeg) => {
+    if (jpeg) state.walls = Object.assign({}, state.walls, { [id]: 'data:image/jpeg;base64,' + jpeg });
+    else if (state.walls[id]) { state.walls = Object.assign({}, state.walls); delete state.walls[id]; }
+    draw();
+  };
+  function seen(d) {
+    state.devices = d || [];
+    real.devices(state.devices);
+    for (const x of state.devices) {
+      if (x.state !== 'online') asked.delete(x.id);
+      else if (x.mine && x.kind === 'computer' && !asked.has(x.id)) {
+        asked.add(x.id);
+        ask('wallpaper', { to: x.id }).then(r => { if (r && r.jpeg) wall(x.id, r.jpeg); }, () => {});
+      }
+    }
+    real.status();
+    land();
+  }
+  function land() {
+    const to = landing(state.devices, state.view, state.auto);
+    if (to === state.view) return draw();
+    state.auto = to === 'add';
+    if (to === 'room') leaveAdd();
+    go(to);
   }
 
   // Ask again for what the open screen shows.
@@ -184,8 +248,8 @@
   function refresh() {
     return ask('app_about').then(a => {
       state.about = a;
+      if (a.problem) return land();
       draw();
-      if (a.problem) return;
       ask('app_jobs').then(j => { state.jobs = j || []; draw(); }, fail);
       return devices().then(lookAgain);
     }, fail);
@@ -193,52 +257,70 @@
 
   function leaveAdd() {
     if (state.view === 'add' || state.view === 'number') ask('pair_close').catch(() => {});
-    Object.assign(state, { ticket: '', qr: '', theirs: '', joining: false, answered: false });
+    Object.assign(state, { ticket: '', qr: '', theirs: '', joining: false, answered: false, typing: false });
   }
 
-  function go(view) { state.view = view; state.message = ''; draw(); }
+  function go(view) {
+    state.view = view;
+    state.message = '';
+    if (view === 'room') {
+      drawn = '';
+      home.innerHTML = '';
+      news();
+      room.open('', 'room');
+      return;
+    }
+    room.hide();
+    draw();
+  }
 
   function design(on) {
-    document.body.classList.toggle('home', !on);
-    if (!on) draw();
+    if (on) {
+      room.close();
+      document.body.classList.remove('home');
+    } else go('room');
+  }
+
+  function up() {
+    const to = parent(state);
+    if (to === 'closeread') real.closeRead();
+    else if (to === 'folderup') ACT.up_folder();
+    else if (to === 'connect') { leaveAdd(); state.auto = !state.devices.length; go('add'); }
+    else if (to === 'room') { leaveAdd(); go('room'); }
+    else return false;
+    return true;
   }
 
   const ACT = {
-    home() { leaveAdd(); go('devices'); },
-    omni() { leaveAdd(); real.data.said = ''; go('omni'); real.devices(state.devices); real.clips(); },
+    up,
+    home() { leaveAdd(); state.auto = !state.devices.length; go(state.devices.length ? 'room' : 'add'); },
+    omni() { leaveAdd(); real.data.said = ''; go('omni'); real.devices(state.devices); real.status(); real.auto(); real.clips(); },
     files() { leaveAdd(); go('files'); real.devices(state.devices); real.browse(real.data.path); },
     fresh() { leaveAdd(); go('fresh'); real.devices(state.devices); real.justNow(); },
+    fix() {
+      if (state.about && state.about.problem) return state.about.lost ? ACT.startover() : refresh();
+      ACT.dismiss();
+    },
     clipsend() { real.sendClip(); },
+    auto() { real.auto(!real.data.auto); },
     clipto(id) { real.data.useOn = id || ''; draw(); },
     clipuse(id) { real.useClip(id, real.data.useOn); },
     clipread(id) { real.read(id); home.querySelector('.body').scrollTop = 0; },
     clipclose() { real.closeRead(); },
+    partback() { real.turn(-1); home.querySelector('.body').scrollTop = 0; },
+    partnext() { real.turn(1); home.querySelector('.body').scrollTop = 0; },
     clippin(id) { real.pin(id); },
     clipbin(id) { real.bin(id); },
     clipundo() { real.undo(); },
     clipshape() { real.shape(); },
     from(id) { real.choose(id); lookAgain(); },
     folder(path) { if (state.view !== 'files') go('files'); real.browse(path); },
-    up() { real.browse(real.data.path.split('/').slice(0, -1).join('/')); },
+    up_folder() { real.browse(real.data.path.split('/').slice(0, -1).join('/')); },
     again() { lookAgain(); },
     get(path) { real.get(path); },
     joybot() { menu.showModal(); },
-    add() { leaveAdd(); go('add'); },
-    unbuilt(name) {
-      leaveAdd();
-      if (name === 'Live screen') {
-        const pc = root.PortalLive && root.PortalLive.usable(state.devices)[0];
-        if (pc) return ACT.screen(pc.id);
-      }
-      const live = { Trackpad: 'steer', 'Whole room': 'room', 'Custom pad': 'xpad', 'Orbit pad': 'orbit' }[name];
-      if (live && root.PortalLive && root.PortalLive.open(state.devices, '', live)) return;
-      state.screen = name;
-      go('unbuilt');
-      if (live) { state.message = 'This needs a computer marked as your own, and reachable now.'; draw(); }
-    },
+    add() { leaveAdd(); state.auto = !state.devices.length; go('add'); },
     screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name }).catch(fail); },
-    control(id) { leaveAdd(); root.PortalLive.open(state.devices, id, 'steer'); },
-    sound(id) { leaveAdd(); root.PortalLive.open(state.devices, id, 'room'); },
     type(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_type', { to: id, name: d.name }).catch(fail); },
     design() { design(true); },
     dismiss() { state.message = ''; draw(); },
@@ -247,7 +329,7 @@
     show() { ask('pair_open').then(d => { state.ticket = d.ticket; state.qr = d.qr; draw(); }, fail); },
     copy() { ask('app_copy', { text: state.ticket }).catch(fail); },
     share() { ask('app_share_code', { text: state.ticket }).catch(fail); },
-    paste() { ask('app_paste').then(d => { state.theirs = d.text; draw(); }, fail); },
+    paste() { ask('app_paste').then(d => { state.theirs = d.text; state.typing = true; draw(); }, fail); },
     scan() { ask('app_scan').catch(fail); },
     join() {
       const ticket = state.theirs.trim();
@@ -259,13 +341,11 @@
     },
     yes() { state.answered = true; draw(); ask('pair_answer', { yes: true }).catch(fail); },
     no() { ask('pair_answer', { yes: false }).catch(fail); ACT.home(); },
-    ismine() { ask('set_mine', { id: state.ownId, mine: true }).then(devices, fail); go('devices'); },
-    notmine() { go('devices'); },
+    ismine() { ask('set_mine', { id: state.ownId, mine: true }).then(devices, fail); go('room'); },
+    notmine() { go('room'); },
     send(id) { ask('app_pick_send', { to: id }).catch(fail); },
     mine(id) { const d = state.devices.find(x => x.id === id); if (d) ask('set_mine', { id, mine: !d.mine }).then(devices, fail); },
-    forget(id) { state.forgetting = id; draw(); },
-    keep() { state.forgetting = ''; draw(); },
-    forgetyes(id) { state.forgetting = ''; ask('forget', { id }).then(devices, fail); },
+    forgetyes(id) { ask('forget', { id }).then(devices, fail); },
     cancel(id) {
       (String(id).startsWith('copy-') ? ask('app_stop') : ask('cancel', { job: id })).catch(fail);
     }
@@ -283,11 +363,14 @@
     menu.close();
     if (m === 'design') design(true);
     if (m === 'texts') ask('app_texts').catch(fail);
+    if (m === 'wall') ask('app_pick_wallpaper').catch(fail);
+    if (m === 'ownwall') ask('app_own_wallpaper').catch(fail);
   });
-
-  portal.on('devices', d => { state.devices = d || []; draw(); });
+  portal.on('devices', seen);
+  portal.on('wallpaper', d => wall(d.to, d.jpeg));
+  portal.on('app_copied', () => { real.say('Added what you copied.'); real.clips(); });
   real.watch(draw);
-  portal.on('pair_number', d => { Object.assign(state, { view: 'number', number: d.number, peer: d.name, answered: false, joining: false, message: '' }); draw(); });
+  portal.on('pair_number', d => { Object.assign(state, { number: d.number, peer: d.name, answered: false, joining: false }); go('number'); });
   portal.on('paired', d => { Object.assign(state, { ownId: d.id, ticket: '', qr: '', theirs: '' }); go('own'); devices(); });
   portal.on('job', j => {
     const i = state.jobs.findIndex(x => x.job === j.job);
@@ -295,7 +378,7 @@
     draw();
   });
   portal.on('app_jobs', j => { state.jobs = j || []; draw(); });
-  portal.on('app_scanned', code => { state.theirs = code; if (state.view === 'add') ACT.join(); else draw(); });
+  portal.on('app_scanned', code => { state.theirs = code; if (state.view === 'add') { state.typing = true; ACT.join(); } else draw(); });
   portal.on('app_resume', refresh);
   portal.on('error', d => {
     state.message = d.text;
@@ -304,17 +387,17 @@
     draw();
   });
 
-  // The phone's back button: true when the page used it.
+  // The phone's back button: true when the page used it. At the top it is not used, and Joy Portal is left.
   root.portalBack = () => {
-    if (root.PortalLive && root.PortalLive.close()) { go('devices'); return true; }
-    if (!document.body.classList.contains('home')) { design(false); return true; }
-    if (state.view === 'devices') return false;
-    ACT.home();
-    return true;
+    if (inDesign()) { design(false); return true; }
+    if (state.view !== 'room') return up();
+    return room.up();
   };
 
-  if (root.PortalLive) root.PortalLive.left = view => { go('devices'); if (view) ACT[view](); };
+  // The room's drawers, title and Joybot open the pages here.
+  room.left = (view, id) => { if (view === 'joybot') menu.showModal(); else ACT[view](id); };
+  room.hide();
 
-  draw();
-  refresh();
+  drawn = '';
+  refresh().then(() => { if (state.view === 'room' && !room.shown()) go(state.devices.length || !state.about || state.about.problem ? 'room' : 'add'); });
 })();

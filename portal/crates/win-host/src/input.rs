@@ -1,0 +1,437 @@
+//! Pointer and keyboard. An [`Input`] remembers what it holds down so that
+//! [`Input::release_all`] (also run on drop) can let go of it.
+//!
+//! Windows silently ignores injected input aimed at a program running as
+//! administrator unless this process is elevated too.
+
+use crate::{Error, Result};
+use windows::Win32::UI::Input::KeyboardAndMouse::*;
+
+/// A mouse button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Button {
+    Left,
+    Right,
+    Middle,
+    Back,
+    Forward,
+}
+
+impl Button {
+    /// `left`, `right`, `middle`, `back` or `forward`.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Some(match name.to_ascii_lowercase().as_str() {
+            "left" => Button::Left,
+            "right" => Button::Right,
+            "middle" => Button::Middle,
+            "back" => Button::Back,
+            "forward" => Button::Forward,
+            _ => return None,
+        })
+    }
+}
+
+/// A key: its virtual key code and whether it is an "extended" key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Key {
+    pub vk: u16,
+    pub extended: bool,
+}
+
+/// Looks a key up by name, ignoring case.
+///
+/// Letters `a`-`z`, digits `0`-`9`, `f1`-`f24`, `numpad0`-`numpad9`,
+/// `ctrl shift alt win` (each also with `left`/`right` in front),
+/// `up down left right home end pageup pagedown insert delete`,
+/// `enter escape tab space backspace capslock printscreen pause menu numlock
+/// scrolllock`, `minus equals comma period slash backslash semicolon quote
+/// backquote leftbracket rightbracket`, `multiply add subtract decimal divide`,
+/// `playpause nexttrack prevtrack stop volumeup volumedown mute`.
+pub fn key_from_name(name: &str) -> Option<Key> {
+    let n = name.to_ascii_lowercase();
+    let plain = |vk: VIRTUAL_KEY| {
+        Some(Key {
+            vk: vk.0,
+            extended: false,
+        })
+    };
+    let ext = |vk: VIRTUAL_KEY| {
+        Some(Key {
+            vk: vk.0,
+            extended: true,
+        })
+    };
+    if let [c] = n.as_bytes() {
+        if c.is_ascii_alphanumeric() {
+            return Some(Key {
+                vk: u16::from(c.to_ascii_uppercase()),
+                extended: false,
+            });
+        }
+    }
+    if let Some(num) = n.strip_prefix('f').and_then(|s| s.parse::<u16>().ok()) {
+        return (1..=24).contains(&num).then(|| Key {
+            vk: VK_F1.0 + num - 1,
+            extended: false,
+        });
+    }
+    if let Some(num) = n.strip_prefix("numpad").and_then(|s| s.parse::<u16>().ok()) {
+        return (num <= 9).then(|| Key {
+            vk: VK_NUMPAD0.0 + num,
+            extended: false,
+        });
+    }
+    match n.as_str() {
+        "ctrl" | "control" | "leftctrl" => plain(VK_LCONTROL),
+        "rightctrl" => ext(VK_RCONTROL),
+        "shift" | "leftshift" => plain(VK_LSHIFT),
+        "rightshift" => plain(VK_RSHIFT),
+        "alt" | "leftalt" => plain(VK_LMENU),
+        "rightalt" => ext(VK_RMENU),
+        "win" | "meta" | "leftwin" => ext(VK_LWIN),
+        "rightwin" => ext(VK_RWIN),
+        "up" => ext(VK_UP),
+        "down" => ext(VK_DOWN),
+        "left" => ext(VK_LEFT),
+        "right" => ext(VK_RIGHT),
+        "home" => ext(VK_HOME),
+        "end" => ext(VK_END),
+        "pageup" => ext(VK_PRIOR),
+        "pagedown" => ext(VK_NEXT),
+        "insert" => ext(VK_INSERT),
+        "delete" => ext(VK_DELETE),
+        "enter" => plain(VK_RETURN),
+        "escape" | "esc" => plain(VK_ESCAPE),
+        "tab" => plain(VK_TAB),
+        "space" => plain(VK_SPACE),
+        "backspace" => plain(VK_BACK),
+        "capslock" => plain(VK_CAPITAL),
+        "printscreen" => ext(VK_SNAPSHOT),
+        "pause" => plain(VK_PAUSE),
+        "menu" => ext(VK_APPS),
+        "numlock" => ext(VK_NUMLOCK),
+        "scrolllock" => plain(VK_SCROLL),
+        "minus" => plain(VK_OEM_MINUS),
+        "equals" => plain(VK_OEM_PLUS),
+        "comma" => plain(VK_OEM_COMMA),
+        "period" => plain(VK_OEM_PERIOD),
+        "slash" => plain(VK_OEM_2),
+        "backslash" => plain(VK_OEM_5),
+        "semicolon" => plain(VK_OEM_1),
+        "quote" => plain(VK_OEM_7),
+        "backquote" => plain(VK_OEM_3),
+        "leftbracket" => plain(VK_OEM_4),
+        "rightbracket" => plain(VK_OEM_6),
+        "multiply" => plain(VK_MULTIPLY),
+        "add" => plain(VK_ADD),
+        "subtract" => plain(VK_SUBTRACT),
+        "decimal" => plain(VK_DECIMAL),
+        "divide" => ext(VK_DIVIDE),
+        "playpause" => ext(VK_MEDIA_PLAY_PAUSE),
+        "nexttrack" => ext(VK_MEDIA_NEXT_TRACK),
+        "prevtrack" => ext(VK_MEDIA_PREV_TRACK),
+        "stop" => ext(VK_MEDIA_STOP),
+        "volumeup" => ext(VK_VOLUME_UP),
+        "volumedown" => ext(VK_VOLUME_DOWN),
+        "mute" => ext(VK_VOLUME_MUTE),
+        _ => None,
+    }
+}
+
+/// One thing to be injected, before it becomes a Win32 structure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Raw {
+    Move(i32, i32),
+    Button(Button, bool),
+    /// Vertical wheel units; positive is away from the user.
+    Wheel(i32),
+    /// Horizontal wheel units; positive is right.
+    HWheel(i32),
+    Key(Key, bool),
+    /// One UTF-16 unit, down or up.
+    Unit(u16, bool),
+}
+
+/// Turns text into events. Line breaks become Enter and tabs become Tab, since
+/// many programs ignore them as characters; other control codes are dropped.
+fn text_events(text: &str) -> Vec<Raw> {
+    let mut out = Vec::new();
+    let text = text.replace("\r\n", "\n");
+    for c in text.chars() {
+        let named = match c {
+            '\n' | '\r' => key_from_name("enter"),
+            '\t' => key_from_name("tab"),
+            '\u{8}' => key_from_name("backspace"),
+            _ => None,
+        };
+        if let Some(k) = named {
+            out.extend([Raw::Key(k, true), Raw::Key(k, false)]);
+        } else if !c.is_control() {
+            let mut buf = [0u16; 2];
+            for &u in c.encode_utf16(&mut buf).iter() {
+                out.extend([Raw::Unit(u, true), Raw::Unit(u, false)]);
+            }
+        }
+    }
+    out
+}
+
+/// What is down, in the order it was pressed.
+#[derive(Default)]
+struct Held {
+    buttons: Vec<Button>,
+    keys: Vec<Key>,
+}
+
+impl Held {
+    fn note(&mut self, ev: Raw) {
+        fn set<T: PartialEq>(v: &mut Vec<T>, item: T, down: bool) {
+            v.retain(|x| *x != item);
+            if down {
+                v.push(item);
+            }
+        }
+        match ev {
+            Raw::Button(b, down) => set(&mut self.buttons, b, down),
+            Raw::Key(k, down) => set(&mut self.keys, k, down),
+            _ => {}
+        }
+    }
+
+    /// Releases for everything held, newest first.
+    fn releases(&self) -> Vec<Raw> {
+        let buttons = self.buttons.iter().rev().map(|&b| Raw::Button(b, false));
+        let keys = self.keys.iter().rev().map(|&k| Raw::Key(k, false));
+        buttons.chain(keys).collect()
+    }
+}
+
+fn mouse(dx: i32, dy: i32, data: i32, flags: MOUSE_EVENT_FLAGS) -> INPUT {
+    INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 {
+            mi: MOUSEINPUT {
+                dx,
+                dy,
+                mouseData: data as u32,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    }
+}
+
+fn keyboard(vk: u16, scan: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(vk),
+                wScan: scan,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    }
+}
+
+fn to_input(ev: Raw) -> INPUT {
+    let up = |down: bool| {
+        if down {
+            KEYBD_EVENT_FLAGS(0)
+        } else {
+            KEYEVENTF_KEYUP
+        }
+    };
+    match ev {
+        Raw::Move(dx, dy) => mouse(dx, dy, 0, MOUSEEVENTF_MOVE),
+        Raw::Wheel(n) => mouse(0, 0, n, MOUSEEVENTF_WHEEL),
+        Raw::HWheel(n) => mouse(0, 0, n, MOUSEEVENTF_HWHEEL),
+        Raw::Button(b, down) => {
+            let (d, u, data) = match b {
+                Button::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, 0),
+                Button::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, 0),
+                Button::Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, 0),
+                // XBUTTON1 and XBUTTON2.
+                Button::Back => (MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, 1),
+                Button::Forward => (MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, 2),
+            };
+            mouse(0, 0, data, if down { d } else { u })
+        }
+        Raw::Key(k, down) => {
+            let scan = unsafe { MapVirtualKeyW(u32::from(k.vk), MAPVK_VK_TO_VSC) } as u16;
+            let ext = if k.extended {
+                KEYEVENTF_EXTENDEDKEY
+            } else {
+                KEYBD_EVENT_FLAGS(0)
+            };
+            keyboard(k.vk, scan, up(down) | ext)
+        }
+        Raw::Unit(u, down) => keyboard(0, u, up(down) | KEYEVENTF_UNICODE),
+    }
+}
+
+/// The virtual pointer and keyboard.
+#[derive(Default)]
+pub struct Input {
+    held: Held,
+}
+
+impl Input {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Moves the pointer by this many mickeys (Windows' own speed and
+    /// acceleration settings apply).
+    pub fn move_by(&mut self, dx: i32, dy: i32) -> Result<()> {
+        self.send(&[Raw::Move(dx, dy)])
+    }
+
+    /// Presses or releases a mouse button.
+    pub fn button(&mut self, button: Button, down: bool) -> Result<()> {
+        self.send(&[Raw::Button(button, down)])
+    }
+
+    /// Scrolls. 120 units is one wheel notch; positive `dx` is right and
+    /// positive `dy` is up (away from the user).
+    pub fn scroll(&mut self, dx: i32, dy: i32) -> Result<()> {
+        let mut ev = Vec::new();
+        if dy != 0 {
+            ev.push(Raw::Wheel(dy));
+        }
+        if dx != 0 {
+            ev.push(Raw::HWheel(dx));
+        }
+        self.send(&ev)
+    }
+
+    /// Presses or releases a key named as in [`key_from_name`].
+    pub fn key(&mut self, name: &str, down: bool) -> Result<()> {
+        let k =
+            key_from_name(name).ok_or_else(|| Error::Invalid(format!("unknown key: {name}")))?;
+        self.send(&[Raw::Key(k, down)])
+    }
+
+    /// Types any Unicode text, independent of the keyboard layout.
+    pub fn type_text(&mut self, text: &str) -> Result<()> {
+        self.send(&text_events(text))
+    }
+
+    /// True when no button or key is held.
+    pub fn is_idle(&self) -> bool {
+        self.held.buttons.is_empty() && self.held.keys.is_empty()
+    }
+
+    /// Lets go of everything still held.
+    pub fn release_all(&mut self) -> Result<()> {
+        let ev = self.held.releases();
+        self.send(&ev)
+    }
+
+    fn send(&mut self, events: &[Raw]) -> Result<()> {
+        if events.is_empty() {
+            return Ok(());
+        }
+        let inputs: Vec<INPUT> = events.iter().map(|&e| to_input(e)).collect();
+        let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) } as usize;
+        // Remember exactly what got through, so a partial send can be undone.
+        for &e in events.iter().take(sent) {
+            self.held.note(e);
+        }
+        if sent < inputs.len() {
+            return Err(windows::core::Error::from_thread().into());
+        }
+        Ok(())
+    }
+}
+
+impl Drop for Input {
+    fn drop(&mut self) {
+        let _ = self.release_all();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn key_names() {
+        assert_eq!(
+            key_from_name("A"),
+            Some(Key {
+                vk: 0x41,
+                extended: false
+            })
+        );
+        assert_eq!(key_from_name("7").map(|k| k.vk), Some(0x37));
+        assert_eq!(key_from_name("f").map(|k| k.vk), Some(0x46));
+        assert_eq!(key_from_name("F12").map(|k| k.vk), Some(VK_F12.0));
+        assert!(key_from_name("left").is_some_and(|k| k.extended));
+        assert!(key_from_name("playpause").is_some());
+        for bad in ["f0", "f25", "numpad10", "", "é", "banana"] {
+            assert_eq!(key_from_name(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn text_uses_surrogates_and_enter() {
+        assert_eq!(text_events("😀").len(), 4);
+        let enter = key_from_name("enter").unwrap();
+        assert_eq!(
+            text_events("\r\n"),
+            vec![Raw::Key(enter, true), Raw::Key(enter, false)]
+        );
+        assert!(text_events("\u{1}").is_empty());
+    }
+
+    #[test]
+    fn held_is_tracked_and_released_newest_first() {
+        let ctrl = key_from_name("ctrl").unwrap();
+        let c = key_from_name("c").unwrap();
+        let mut h = Held::default();
+        for e in [
+            Raw::Key(ctrl, true),
+            Raw::Key(c, true),
+            Raw::Key(c, true),
+            Raw::Button(Button::Left, true),
+        ] {
+            h.note(e);
+        }
+        assert_eq!(
+            h.releases(),
+            vec![
+                Raw::Button(Button::Left, false),
+                Raw::Key(c, false),
+                Raw::Key(ctrl, false)
+            ]
+        );
+        for e in h.releases() {
+            h.note(e);
+        }
+        assert!(h.releases().is_empty());
+    }
+
+    #[test]
+    #[ignore = "moves the real pointer and presses Shift"]
+    fn real_input() {
+        let mut i = Input::new();
+        i.move_by(10, 0).unwrap();
+        i.move_by(-10, 0).unwrap();
+        i.key("shift", true).unwrap();
+        i.release_all().unwrap();
+        assert!(i.is_idle());
+    }
+
+    #[test]
+    #[ignore = "types into whatever is in front"]
+    fn real_typing() {
+        let mut i = Input::new();
+        i.type_text("Joy Portal é 😀").unwrap();
+        i.scroll(0, -120).unwrap();
+        i.scroll(0, 120).unwrap();
+    }
+}

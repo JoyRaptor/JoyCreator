@@ -89,7 +89,7 @@ final class PortalBarView {
         Menu(Context c) {
             super(c);
             GradientDrawable ground = new GradientDrawable();
-            ground.setColor(PortalSkin.GROUND);
+            ground.setColor(0xFF171322);            // stands off the wall behind it
             ground.setCornerRadius(PortalSkin.dp(c, 24));
             setBackground(ground);
             setClipToOutline(true);
@@ -100,7 +100,7 @@ final class PortalBarView {
             thin.setSize(1, Math.max(1, PortalSkin.dp(c, 1)));
             rows.setDividerDrawable(thin);
             rows.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
-            addView(rows, new FrameLayout.LayoutParams(PortalSkin.dp(c, 240), ViewGroup.LayoutParams.WRAP_CONTENT));
+            addView(rows, new FrameLayout.LayoutParams(PortalSkin.dp(c, 264), ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
         /** A row; a switch passes its On or Off view to stand at the right. */
@@ -116,7 +116,7 @@ final class PortalBarView {
             row.setFocusable(true);
             row.setOnClickListener(act);
             TextView text = line(c, PortalSkin.INK, 15);
-            text.setTypeface(PortalSkin.plex(c));
+            text.setTypeface(ResourcesCompat.getFont(c, R.font.archivo_variable));
             text.setText(words);
             row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             if (right != null) row.addView(right);
@@ -126,7 +126,7 @@ final class PortalBarView {
 
         static TextView onOff(Context c) {
             TextView v = line(c, PortalSkin.DIM, 14);
-            v.setTypeface(PortalSkin.plex(c));
+            v.setTypeface(ResourcesCompat.getFont(c, R.font.archivo_variable));
             v.setPadding(PortalSkin.dp(c, 8), 0, 0, 0);
             return v;
         }

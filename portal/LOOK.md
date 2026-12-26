@@ -70,7 +70,7 @@ The picture is the whole screen; the bar lies over it and is not there most of t
   picture says so. Only what is wrong gets a word after the name ("Slow link", "Paused"), in the dim colour.
 - **Right, as signs without words, 48 by 48:** `keys` (Type), `frame` (Full screen), `more`. Each keeps its spoken label.
 - **More** opens a plain list below its sign, right-aligned, like Joybot's: near-black ground, corners of 24, rows of 50, a
-  thin line between. Actions first (Turn, Whole picture, which screen), then the two switches (Hide their screen, Lock it when
+  thin line between. Actions first (Rotate, See the whole screen, which screen), then the switches (Mini map, Black out its monitor, Lock it when I leave; was Hide their screen, Lock it when
   done) with On and Off at the right. It closes on a choice, on a tap outside, and on Back.
 - **It hides by itself** 3 seconds after the last touch of the bar, and at once when the screen is touched to work on it. It
   stays while the list is open, while something is wrong, and always when a screen reader is on.

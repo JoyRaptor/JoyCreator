@@ -429,6 +429,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         show[0] = now -> {
             on[0] = now;
             right.setText(now ? R.string.portal_live_on : R.string.portal_live_off);
+            right.setTextColor(now ? PortalSkin.PINK : PortalSkin.DIM);
             row.setContentDescription(getString(words) + ", " + right.getText());
         };
         show[0].set(first);

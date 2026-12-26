@@ -4,8 +4,8 @@
     <string name="portal_live_type">Type</string>
     <string name="portal_live_full">Full screen</string>
     <string name="portal_live_more">More</string>
-    <string name="portal_live_turn">Turn</string>
-    <string name="portal_live_whole">Whole picture</string>
+    <string name="portal_live_turn">Rotate</string>
+    <string name="portal_live_whole">See the whole screen</string>
     <string name="portal_live_screen">Screen %1$d</string>
     <string name="portal_live_sound_off">Its sound is off here. Hear it</string>
     <string name="portal_live_sound_on">You hear its sound. Turn it off</string>
@@ -16,8 +16,8 @@
     <string name="portal_sound_busy">Another device is listening to %1$s.</string>
     <string name="portal_sound_lost">The sound from %1$s stopped.</string>
     <string name="portal_live_map">Mini map</string>
-    <string name="portal_live_hide">Hide their screen</string>
-    <string name="portal_live_lock">Lock it when done</string>
+    <string name="portal_live_hide">Black out its monitor</string>
+    <string name="portal_live_lock">Lock it when I leave</string>
     <string name="portal_live_on">On</string>
     <string name="portal_live_off">Off</string>
     <string name="portal_live_slow">Slow link</string>

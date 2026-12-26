@@ -9,8 +9,8 @@ function blender() {
   const waits = [], keys = [];
   let line = null, done = null;
   const out = {
-    key(k, down) {
-      if (!down) return;
+    many(events) { events.forEach(e => { if (e.down) out.key(e.k); }); return { then: f => { f(); } }; },
+    key(k) {
       keys.push(k);
       if (/^[gsr]$/.test(k) && !line) { line = { deed: k, axis: '', text: '', neg: false }; return; }
       if (!line) { done = 'stray ' + k; return; }

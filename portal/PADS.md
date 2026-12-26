@@ -115,8 +115,8 @@ program's own letter. A part that is missing is not drawn. A program without a p
 A plug from elsewhere is data: what it types or presses asks first, by the same rules as a pad.
 
 In the real app: `padhandle.js` is the handle, `padplugs.js` holds the plugs and the one function that reads them. The first plug is
-Blender's, with `way: "value"`: it presses G, S or R and the axis, types the amount again as it changes (at most every 60 ms, only the
-digits that differ), then Enter or Esc. All of it goes through `input`; it asks once for each computer. **Not tried in Blender yet.** To
+Blender's, with `way: "value"`: it presses G, S or R and the axis, types the amount again as it changes (each amount as one message, the next
+after its answer, only the digits that differ), then Enter or Esc. All of it goes through `input`; it asks once for each computer. **Not tried in Blender yet.** To
 check there: that the mouse must rest over the 3D view, that the minus key turns the sign over, and which way a turn about the screen goes
 (`flip`). ZBrush has no plug yet, so its Model tab has Move, Scale and Rotate buttons. The playable page still shows a stand-in cube there.
 

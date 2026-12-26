@@ -20,14 +20,16 @@
   // All the handle is told: which way is up there, and which parts there are.
   const told = plug => ({ up: plug.up, ...Object.fromEntries(['move', 'scale', 'turn'].map(k => [k, Object.keys(plug[k] || {}).join('')])) });
 
-  // out.key(name, down) presses keys on the computer. Gives back the one function that hears the handle.
+  // out.many(events) sends key events together and gives a promise. Gives back the one function that hears the handle.
   function carry(plug, out, later) {
-    let typed = '', minus = false, busy = 0, next = null, open = false;
-    const tap = k => { const L = k.split('+'); L.forEach(q => out.key(q, true)); L.slice().reverse().forEach(q => out.key(q, false)); };
+    let typed = '', minus = false, busy = 0, next = null, open = false, deed = '', turn = 0, batch = [];
+    const tap = k => { const L = k.split('+'); L.forEach(q => batch.push({ t: 'key', k: q, down: true })); L.slice().reverse().forEach(q => batch.push({ t: 'key', k: q, down: false })); };
+    // Each amount travels as one: a digit at a time would fall behind the finger.
+    const send = () => { const now = batch; batch = []; return now.length ? out.many(now) : Promise.resolve(); };
     const KEY = { '.': 'period' };
     // Only what differs is typed again. The minus key changes the sign wherever the typing stands.
     function type(n) {
-      const text = String(+Math.abs(n).toFixed(2)), neg = n < 0 && text !== '0';
+      const text = String(+Math.abs(n).toFixed(deed === 'turn' ? 0 : 2)), neg = n < 0 && text !== '0';
       let same = 0;
       while (same < typed.length && typed[same] === text[same]) same++;
       if (same === typed.length && same === text.length && neg === minus) return;
@@ -36,12 +38,13 @@
       if (neg !== minus) tap('minus');
       typed = text; minus = neg;
     }
-    const flush = () => { busy = 0; if (next != null && open) { const n = next; next = null; type(n); pace(); } };
-    const pace = () => { busy = 1; later(flush, 60); };
+    const flush = mine => { if (mine !== turn) return; busy = 0; if (next != null && open) { const n = next; next = null; type(n); pace(); } };
+    // The next one waits for the answer to this one, and a moment more.
+    const pace = () => { const mine = turn, on = () => later(() => flush(mine), 40); busy = 1; send().then(on, on); };
     return said => {
       const part = (plug[said.handle] || {})[axis(said.axis)];
       if (!part) return;
-      if (said.phase === 'start') { typed = ''; minus = false; next = null; open = true; part.start.forEach(tap); return; }
+      if (said.phase === 'start') { typed = ''; minus = false; next = null; open = true; deed = said.handle; busy = 0; turn++; part.start.forEach(tap); send(); return; }
       if (!open) return;
       const n = said.by * (part.flip ? -1 : 1) * (part.per || 1);
       if (said.phase === 'go') { if (busy) next = n; else { type(n); pace(); } return; }
@@ -51,6 +54,7 @@
       if (keeps) type(n);
       open = false;
       plug[keeps ? 'keep' : 'undo'].forEach(tap);
+      send();
     };
   }
 

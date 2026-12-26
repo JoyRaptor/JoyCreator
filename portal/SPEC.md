@@ -4,7 +4,7 @@
 
 ## Working rules
 - Branch `joy-portal`, worktree `C:/Temp/joy-portal`. Never work in the main Joy Creator folder. No pull request or merge into `joy-creator` without the owner's yes.
-- PUBLIC repository. No real names, emails, device serials, home addresses. `ui/art/` stays untracked until the owner says it may be public; its source is `C:\+Projects\Joy Portal demos\mixer\art`.
+- PUBLIC repository. No real names, emails, device serials, home addresses. `ui/art/` is public with the owner's yes, 2026-12-25.
 - Commit only your own paths. `git push origin joy-portal`, never force. Build output: `CARGO_TARGET_DIR=C:/Temp/portal-target`, one build at a time per crate; the disk is nearly full.
 - Never uninstall the app or clear its data on a phone. No Windows drivers, firewall ports or system settings without the owner's yes.
 - Tests must not send real keys, move the real pointer or replace the real clipboard while the owner may be at the computer. Mark those `#[ignore]`.
@@ -86,7 +86,7 @@ A yes on both devices when pairing. A new device may only send files until marke
 |---|---|
 | 1 | Waiting: the Surface asks the owner there before sending. Its newest is 51aeef5 plus branches pen-test 07c2e02 and trust b3298ba. The four gaps are mended but not independently checked |
 | 3 | Built, 0fb524f8fd. 18 tests pass. Seven ignored tests (pointer, keys, typing, volume, media, clipboard, program switches) have never been run for real |
-| 4 | Built on a pretend engine, 1f34884756 and f9c11d1071. 7 bridge tests pass; the app builds in the cloud. Nothing tried on a phone. The cloud build has no `ui/art`, so fonts and pictures are missing from it. Opened by a new "Portal" word on the lobby's bottom row. **Gap:** nothing keeps a transfer alive after Share closes; needs a foreground service with job 6 |
+| 4 | Built on a pretend engine, 1f34884756 and f9c11d1071. 7 bridge tests pass; the app builds in the cloud. Nothing tried on a phone. Builds before the art was added lack fonts and pictures. Opened by a new "Portal" word on the lobby's bottom row. **Gap:** nothing keeps a transfer alive after Share closes; needs a foreground service with job 6 |
 | 2 | `portal/crates/net` (connection and resumable files, no pairing) being built. Pairing waits for job 1 |
 | 5 | Built on a stub engine, 4826bd85cc. 6 tests pass. A real drag, the tray menu, the pickers and start-with-Windows are untried; the QR is a placeholder. Swap the engine in `make_engine`, `src/engine.rs` |
 | others | Not started |

@@ -1,6 +1,6 @@
 # joyportal-pen
 
-The pen on Windows. Not yet wired into the engine or either app.
+The pen on Windows. Wired into the engine (Host::pen); the apps still have to give it and send it.
 
 ## For the engine's Host
 

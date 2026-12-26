@@ -1,6 +1,6 @@
 # joyportal-screen
 
-The live screen, not wired in yet. Measured 2026-12-26 on one laptop (Intel Iris Xe, 2880x1800 at 60 Hz).
+The live screen, served by the engine (src/source.rs, src/win/serve.rs; the curtain is src/win/curtain.rs, never shown in any test run; its way out is Ctrl+Alt+Shift+Q). Measured 2026-12-26 on one laptop (Intel Iris Xe, 2880x1800 at 60 Hz).
 
     cargo test -p joyportal-screen --release
     cargo test -p joyportal-screen --release -- --ignored        # needs a hardware encoder

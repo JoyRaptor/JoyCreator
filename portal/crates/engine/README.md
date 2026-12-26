@@ -147,7 +147,7 @@ an open folder window, a folder icon, or the desktop; anything else is not certa
 
 ## Not built
 
-Edge hopping, screen arrangement, picture and file clips, folders inside clips,thumbnails in lists (they are served, not asked for). A device reached only by the ticket (relay off, no home
+Edge hopping, screen arrangement, picture and file clips, folders inside clips, thumbnails in lists (they are served, not asked for). A device reached only by the ticket (relay off, no home
 discovery) is found again only while the side that showed the code keeps its address; the other side calls it.
 
 ## Try two computers

@@ -42,6 +42,12 @@ fn sound_comes_in_order_and_ends_when_told_or_the_link_goes() {
     assert_eq!(last(&nb, "sound").unwrap()["on"], true);
     nb.ok("listen_stop", json!({}));
     until("the computer to stop", || (last(&na, "listened")?["on"] == false).then_some(()));
+    nb.ok("listen", ask.clone());
+    until("heard once more", || (last(&na, "listened")?["on"] == true).then_some(()));
+    until("the phone to know", || (last(&nb, "sound")?["on"] == true).then_some(()));
+    na.ok("listened_stop", json!({}));
+    until("the computer to end it", || (last(&na, "listened")?["on"] == false).then_some(()));
+    until("the phone to hear so", || (last(&nb, "sound")?["on"] == false).then_some(()));
     nb.ok("listen", ask);
     until("on again", || (last(&na, "listened")?["on"] == true).then_some(()));
     drop(nb);

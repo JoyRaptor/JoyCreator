@@ -154,6 +154,14 @@ pub(crate) fn stopped(inner: &Inner, talk: &Arc<Talk>, m: &SoundStop) {
     }
 }
 
+/// The device listened to ends it itself.
+pub(crate) fn refuse(inner: &Inner) -> Result<Value, String> {
+    if let Some((_, _, end, _)) = &inner.state().remote.sounds.serving {
+        end.store(true, Ordering::SeqCst);
+    }
+    Ok(json!({}))
+}
+
 /// Listen to an own device, or stop.
 pub(crate) fn listen(inner: &Inner, to: DeviceId, on: bool, quiet: bool) -> Result<Value, String> {
     stop(inner)?;

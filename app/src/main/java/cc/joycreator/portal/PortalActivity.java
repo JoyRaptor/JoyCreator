@@ -206,6 +206,9 @@ public final class PortalActivity extends AppCompatActivity {
                 case "app_texts":
                     startActivity(new Intent(this, PortalTextsActivity.class));
                     break;
+                case "app_color":
+                    color(args.optString("title"), args.getString("color"));
+                    break;
                 case "app_scan":
                     scanner.launch(new Intent(this, QRScannerActivity.class)
                             .putExtra(QRScannerActivity.EXTRA_WANT_CODE, true));
@@ -278,6 +281,26 @@ public final class PortalActivity extends AppCompatActivity {
     }
 
     /** One tap: what is on this phone's clipboard joins the omniclip. */
+    /** Joy Creator's one colour drawer over the page, which follows it with every move. Cancel gives the first one back. */
+    private void color(@NonNull String title, @NonNull String first) {
+        int start = android.graphics.Color.parseColor(first);
+        int[] now = {start};
+        com.fadcam.ui.faditor.tools.ColorPickerDialog.showSolid(this, title, start, c -> {
+            if (c == null || c == now[0]) return;
+            now[0] = c;
+            colorEvent(c, false);
+        }, c -> { }, null, () -> colorEvent(now[0], true));
+    }
+
+    private void colorEvent(int color, boolean done) {
+        try {
+            event("color", new JSONObject().put("done", done)
+                    .put("color", String.format(java.util.Locale.ROOT, "#%06x", color & 0xFFFFFF)));
+        } catch (JSONException e) {
+            com.fadcam.FLog.w("Portal", "color: " + e);
+        }
+    }
+
     private void sendClip(long id) throws JSONException {
         PortalCopy.Found found = PortalCopy.read(this, false);
         if (!found.sendable()) {

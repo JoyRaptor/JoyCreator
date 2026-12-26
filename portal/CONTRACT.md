@@ -840,7 +840,7 @@ too, so that Escape never goes into a program that was not being worked.
 
 `listen {to, on?, quiet_there?}` and `listen_stop` hear an own device's speakers. It answers with the event
 `sound {to, on, why}`; the device listened to emits `listened {on, id}` and must show it. `why` on the wire and as a
-word: 0 `on`, 1 `asked`, 2 `not_allowed`, 3 `no_sound`, 4 `not_direct` (never through a relay), 5 `busy` (one listener
+word (`listened_stop {}` on that device ends it, whoever listens): 0 `on`, 1 `asked`, 2 `not_allowed`, 3 `no_sound`, 4 `not_direct` (never through a relay), 5 `busy` (one listener
 at a time); the phone also says `link`. The sound is plain: 48 kHz, two channels, 16 bit, 960 bytes (5 ms) in a
 datagram, about 1.7 Mbit/s with the headers; no coding library. A lost or late piece is left out. On Android the engine
 calls `void sound(int seq, byte[] pcm)` on the object given to `PortalNative.video`, in rising `seq`; nothing comes

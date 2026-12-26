@@ -192,6 +192,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             args["quiet_there"].as_bool().unwrap_or(false),
         ),
         "listen_stop" => crate::sound::stop(inner),
+        "listened_stop" => crate::sound::refuse(inner),
         "controllers" => Ok(crate::hub::list(inner)),
         "controller_map" => crate::hub::map(inner, text(args, "key")?, &args["map"]),
         "apps" => match args["to"].as_str() {

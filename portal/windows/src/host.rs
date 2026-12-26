@@ -42,7 +42,7 @@ pub struct WinHost {
     pointer: OnceLock<Pointer>,
     dry: Option<PathBuf>,
     /// Dry run only: stands in for the clipboard watcher, to show nothing echoes.
-    pub echo: OnceLock<std::sync::mpsc::Sender<String>>,
+    pub echo: OnceLock<std::sync::mpsc::Sender<win_host::clipboard::Content>>,
 }
 
 impl WinHost {
@@ -368,11 +368,21 @@ impl Host for WinHost {
     fn set_clipboard(&self, text: &str) -> Result<(), String> {
         if self.would("set_clipboard") {
             if let Some(echo) = self.echo.get() {
-                let _ = echo.send(text.to_owned());
+                let _ = echo.send(win_host::clipboard::Content::Text(text.to_owned()));
             }
             return Ok(());
         }
         win_host::clipboard::write_text(text).map_err(said)
+    }
+
+    fn set_clipboard_picture(&self, png: &[u8]) -> Result<(), String> {
+        if self.would("set_clipboard_picture") {
+            if let Some(echo) = self.echo.get() {
+                let _ = echo.send(win_host::clipboard::Content::Image(png.to_vec()));
+            }
+            return Ok(());
+        }
+        win_host::clipboard::write_image(png).map_err(said)
     }
 
     fn browse(&self, path: &str) -> Result<Vec<Item>, String> {

@@ -30,6 +30,7 @@ engine.stop();
 | `set_mine` | `{id, mine}` | A new device may only send files until this. Both sides must set it to share clips |
 | `pair_close` | | The owner left the pairing screen. `pair_answer {yes:false}` does it too |
 | `copied` | `{text, private}` | The shell's clipboard watcher. `private` items are dropped |
+| `copied` | `{picture, private}` | `picture`: path of a PNG or JPEG, read at once; the shell may delete it after the answer |
 | `front` | `{app, title, full}` | The program in front, for devices that watch it |
 | `sleeping` | | Before the device sleeps, so that others show "asleep" |
 
@@ -138,6 +139,24 @@ the app is restarted.
 `fetch` takes files and folders. A folder arrives whole under a new name, never over another; a cut goes on by itself
 when the device is back (`job` state `waiting`, then `moving`), but not across a restart of the app.
 
+## Pictures, long texts, colours (no wire change)
+
+| Command or event | |
+|---|---|
+| `clips` | Every item: `preview` (line breaks kept, at most 600 characters), `cut: true` when there is more, `chars` when the whole text is here, `color` of the device it was copied on. A picture: `kind:"picture"`, `width`, `height` (0 until it has been here), `size` |
+| `clip_picture` `{id, side}` | `{jpeg}` (base64, longest side at most `side`, up to 1024), or `{pending:true}` and then the event `clip_picture` `{id, jpeg}` |
+| `clip_use` `{id, to?}` | Pictures too. A shell with `Host::set_clipboard_picture` gets the PNG; without it (Android) the event `paste_picture` `{path}`: a PNG in the engine's own folder, deleted when the clip leaves the list |
+| `devices`, `status` | `color: {name, stops:[3 of "#rrggbb"]}`; `devices` is sent again when colours change |
+
+Limits: a text up to 16 MB (above it the person is told and it stays on the device), a picture up to 32 MB as PNG and
+40 million pixels, 128 MB of pictures held, all in memory. The newest copy is fetched at once when it did not come with
+the offer.
+
+A colour is chosen from the main colourful hue of the device's wallpaper (`set_wallpaper`), ten in all, none twice
+among the owner's own devices while there are ten or fewer. It is a pure function of those devices and their wishes;
+two devices agree when they know the same own devices and have seen their wallpapers. A wish is remembered in
+`colors.json` while a device is away.
+
 ## Drop onto the far screen (contract 1.4)
 
 `drop {to, screen, x, y, paths}` (`x`, `y` 0 to 1 across that screen) gives `{drop}`, then the event `drop`
@@ -168,7 +187,7 @@ computer needs `Host::pointer_at`. A shell gives its picture with `Engine::set_w
 
 ## Not built
 
-Screen arrangement, picture and file clips, folders inside clips, thumbnails in lists (they are served, not asked for). A device reached only by the ticket (relay off, no home
+Screen arrangement, file clips, folders inside clips, thumbnails in lists (they are served, not asked for). A device reached only by the ticket (relay off, no home
 discovery) is found again only while the side that showed the code keeps its address; the other side calls it.
 
 ## Try two computers

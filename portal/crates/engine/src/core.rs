@@ -83,6 +83,7 @@ pub(crate) struct Inner {
     pub pens: crate::pen::Pens,
     pub media: Mutex<crate::media::Media>,
     pub walls: Mutex<crate::walls::Walls>,
+    pub colors: Mutex<crate::colors::Colors>,
     pub hops: Mutex<crate::hop::Hops>,
     pub texts: Mutex<crate::texts::Texts>,
     pub drops: Mutex<crate::dropping::Drops>,
@@ -209,6 +210,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         Kind::Computer => DeviceKind::Windows,
     };
     let (fetcher, fetching) = mpsc::channel();
+    let colors = crate::colors::Colors::load(&config.data_dir);
     let inner = Arc::new(Inner {
         me,
         card: Card {
@@ -230,6 +232,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         pens: Default::default(),
         media: Mutex::default(),
         walls: Mutex::default(),
+        colors: Mutex::new(colors),
         hops: Mutex::default(),
         texts: Mutex::default(),
         drops: Mutex::default(),
@@ -334,11 +337,25 @@ impl Inner {
         self.talk_for(peer, &m).is_some_and(|t| t.send(&m).is_ok())
     }
 
+    /// Which colour each device has, this one too.
+    pub(crate) fn colors_now(&self) -> HashMap<DeviceId, usize> {
+        let (mut own, mut others) = (vec![self.me], Vec::new());
+        for (id, p) in lock(&self.door).peers() {
+            if p.rights == Rights::MINE {
+                own.push(*id);
+            } else {
+                others.push(*id);
+            }
+        }
+        crate::colors::all(self, &own, &others)
+    }
+
     pub(crate) fn devices(&self) -> Value {
         let peers: Vec<(DeviceId, Peer)> = lock(&self.door)
             .peers()
             .map(|(id, p)| (*id, p.clone()))
             .collect();
+        let colors = self.colors_now();
         let state = self.state();
         let list = peers.into_iter().map(|(id, p)| {
             let talk = state
@@ -364,7 +381,8 @@ impl Inner {
                 _ => "computer",
             };
             json!({"id": hex(&id.0), "name": p.name.as_str(), "kind": kind,
-                   "state": presence, "path": path, "slow": slow, "mine": p.rights == Rights::MINE})
+                   "state": presence, "path": path, "slow": slow, "mine": p.rights == Rights::MINE,
+                   "color": crate::colors::value(colors.get(&id))})
         });
         Value::Array(list.collect())
     }
@@ -372,7 +390,8 @@ impl Inner {
     /// Say `devices` when the list is not what was said last.
     pub(crate) fn list_changed(&self) {
         let list = self.devices();
-        let text = list.to_string();
+        let mine = self.colors_now().get(&self.me).copied();
+        let text = format!("{mine:?}{list}");
         let changed = {
             let mut state = self.state();
             let changed = state.listed != text && !(state.listed.is_empty() && text == "[]");
@@ -381,6 +400,8 @@ impl Inner {
         };
         if changed {
             self.emit("devices", list);
+            // Clips wear their device's colour.
+            crate::clips::changed(self);
         }
     }
 
@@ -447,6 +468,8 @@ impl Inner {
                     state.calls.remove(&peer);
                 }
                 crate::clips::offer_all(self, talk);
+                // Its wallpaper gives it its colour. Refused unless each calls the other its own.
+                crate::walls::listen(self, peer);
                 self.list_changed();
             }
             Heard::Do(allowed) => {
@@ -515,6 +538,7 @@ impl Inner {
             self.state().you_may.insert(peer, rights);
             crate::remote::watch_focus(self, talk, rights);
             if matches!(a.message(), Message::YouMay(_)) {
+                crate::walls::listen(self, peer);
                 crate::clips::offer_all(self, talk);
             }
             return;

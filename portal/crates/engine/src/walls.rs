@@ -34,14 +34,17 @@ pub(crate) fn own(inner: &Inner) -> Value {
 
 /// The shell has this computer's picture, or a changed one; empty takes it away.
 pub(crate) fn set(inner: &Inner, jpeg: Vec<u8>) {
-    let mut walls = lock(&inner.walls);
-    if jpeg.len() > 64 * 1024 || walls.mine == jpeg {
-        return;
+    {
+        let mut walls = lock(&inner.walls);
+        if jpeg.len() > 64 * 1024 || walls.mine == jpeg {
+            return;
+        }
+        walls.mine = jpeg.clone();
+        for (talk, req) in &walls.watchers {
+            tell(talk, *req, &walls.mine);
+        }
     }
-    walls.mine = jpeg;
-    for (talk, req) in &walls.watchers {
-        tell(talk, *req, &walls.mine);
-    }
+    crate::colors::wallpaper(inner, inner.me, &jpeg);
 }
 
 pub(crate) fn asked(inner: &Inner, talk: &Arc<Talk>, req: Id) {
@@ -95,6 +98,7 @@ pub(crate) fn came(inner: &Inner, peer: DeviceId, m: &WallNow) {
         _ => return,
     }
     inner.emit("wallpaper", json!({"to": hex(&peer.0), "jpeg": jpeg}));
+    crate::colors::wallpaper(inner, peer, m.jpeg.as_slice());
 }
 
 /// `Failed` for our question. True when it was about a wallpaper.

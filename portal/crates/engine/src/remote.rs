@@ -555,13 +555,13 @@ fn fresh_of(inner: &Inner, req: Id) -> Result<Message, Fail> {
 }
 
 /// Bytes from memory, as pieces.
-fn pieces(inner: &Inner, talk: &Talk, req: Id, bytes: &[u8]) {
+fn pieces(inner: &Inner, talk: &Talk, req: Id, bytes: &[u8]) -> bool {
     let size = bytes.len() as u64;
     let mut at = 0;
     loop {
         let end = bytes.len().min(at + PIECE_MAX);
         let Ok(chunk) = Bytes::new(bytes[at..end].to_vec()) else {
-            return;
+            return false;
         };
         let piece = Piece {
             req,
@@ -571,24 +571,29 @@ fn pieces(inner: &Inner, talk: &Talk, req: Id, bytes: &[u8]) {
             bytes: chunk,
             last: end == bytes.len(),
         };
-        if !push(inner, talk, &piece.into()) || end == bytes.len() {
-            return;
+        if !push(inner, talk, &piece.into()) {
+            return false;
+        }
+        if end == bytes.len() {
+            return true;
         }
         at = end;
     }
 }
 
 fn serve_clip(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &ClipWant) {
-    let text = crate::clips::text_of(inner, m.clip).filter(|_| m.path.names().is_empty());
-    let Some(text) = text else {
+    let bytes = crate::clips::bytes_of(inner, m.clip).filter(|_| m.path.names().is_empty());
+    let Some(bytes) = bytes else {
         return refuse(talk, m.req, Fail::NotFound);
     };
-    let (t, req, from) = (talk.clone(), m.req, m.from);
+    let (t, req, from, clip) = (talk.clone(), m.req, m.from, m.clip);
     serve_long(inner, talk, m.req, move |inner| {
         if from != 0 {
             return Err(Fail::Unable);
         }
-        pieces(inner, &t, req, text.as_bytes());
+        if pieces(inner, &t, req, &bytes) {
+            crate::clips::served(inner, clip, t.peer());
+        }
         Ok(())
     });
 }
@@ -1002,11 +1007,19 @@ fn failed(inner: &Inner, talk: &Arc<Talk>, req: Id, why: Fail) {
 
 /// A conversation ended: what was asked over it will get no answer.
 pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
+    // Clips that were on their way over this conversation will not come.
+    let mut clips = Vec::new();
     {
         let mut state = inner.state();
         let remote = &mut state.remote;
         remote.watching.retain(|(t, _)| !Arc::ptr_eq(t, talk));
-        remote.wants.retain(|_, (t, _)| !Arc::ptr_eq(t, talk));
+        remote.wants.retain(|_, (t, want)| {
+            let kept = !Arc::ptr_eq(t, talk);
+            if let (false, Want::Clip { clip, .. }) = (kept, want) {
+                clips.push(*clip);
+            }
+            kept
+        });
         if !state.talks.iter().any(|t| t.peer() == talk.peer()) {
             state.remote.watchers.retain(|(p, _)| *p != talk.peer());
             state.remote.fine.remove(&talk.peer());
@@ -1014,6 +1027,9 @@ pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
         }
     }
     let _ = inner.fetcher.send(Fetching::Closed(key_of(talk)));
+    for clip in clips {
+        crate::clips::gave_up(inner, clip);
+    }
 }
 
 fn piece_came(inner: &Inner, talk: &Arc<Talk>, m: Piece) {
@@ -1021,7 +1037,9 @@ fn piece_came(inner: &Inner, talk: &Arc<Talk>, m: Piece) {
         let mut state = inner.state();
         match state.remote.wants.get_mut(&m.req.0) {
             Some((t, Want::Clip { clip, bytes })) if Arc::ptr_eq(t, talk) => {
-                let fits = m.at == bytes.len() as u64 && m.size <= crate::clips::TEXT_MAX as u64;
+                let fits = m.at == bytes.len() as u64
+                    && m.size <= crate::clips::FETCH_MAX
+                    && m.at + m.bytes.as_slice().len() as u64 <= m.size;
                 if fits {
                     bytes.extend_from_slice(m.bytes.as_slice());
                 }

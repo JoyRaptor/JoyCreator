@@ -186,6 +186,12 @@ pub trait Host: Send + Sync {
         let _ = text;
         not_here()
     }
+    /// Put a picture, given as PNG, on the clipboard. A shell that leaves this out (Android) gets the event
+    /// `paste_picture {path}` instead.
+    fn set_clipboard_picture(&self, png: &[u8]) -> Result<(), String> {
+        let _ = png;
+        not_here()
+    }
     /// List a folder. An empty path lists the allowed folders. Refuse everything outside them.
     fn browse(&self, path: &str) -> Result<Vec<Item>, String> {
         let _ = path;

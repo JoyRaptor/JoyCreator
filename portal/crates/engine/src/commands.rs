@@ -40,7 +40,8 @@ pub(crate) fn command(inner: &Arc<Inner>, json: &str) -> String {
 
 fn run_json(inner: &Arc<Inner>, text: &str) -> Result<Value, String> {
     let unreadable = || "The app sent a request that could not be read.".to_owned();
-    if text.len() > 8 << 20 {
+    // The largest copied text, written as JSON, and room to spare.
+    if text.len() > 100 << 20 {
         return Err(unreadable());
     }
     let request: Value = serde_json::from_str(text).map_err(|_| unreadable())?;
@@ -91,6 +92,7 @@ fn paths(args: &Value) -> Result<Vec<String>, String> {
 fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
     match cmd {
         "devices" => Ok(inner.devices()),
+        "status" => Ok(json!({"color": crate::colors::value(inner.colors_now().get(&inner.me))})),
         "pair_open" => {
             let (ticket, qr) = crate::pair::open(inner)?;
             Ok(json!({"ticket": ticket, "qr": qr}))
@@ -163,6 +165,10 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             .map(|()| json!({}))
         }
         "clip_text" => crate::clips::full_text(inner, text(args, "id")?),
+        "clip_picture" => {
+            let side = args["side"].as_u64().ok_or("\"side\" is missing.")?;
+            crate::clips::small_picture(inner, text(args, "id")?, side)
+        }
         "clip_pin" => {
             let pinned = args["pinned"].as_bool().ok_or("\"pinned\" is missing.")?;
             crate::clips::pin(inner, text(args, "id")?, pinned).map(|()| json!({}))
@@ -171,7 +177,11 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "clip_restore" => crate::clips::restore(inner, text(args, "id")?).map(|()| json!({})),
         "copied" => {
             let private = args["private"].as_bool().ok_or("\"private\" is missing.")?;
-            crate::clips::copied(inner, text(args, "text")?, private);
+            if args["picture"].is_string() {
+                crate::clips::copied_picture(inner, text(args, "picture")?, private)?;
+            } else {
+                crate::clips::copied(inner, text(args, "text")?, private);
+            }
             Ok(json!({}))
         }
         "front" => {
@@ -280,6 +290,9 @@ fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, Strin
         if mine {
             crate::clips::offer_all(inner, &talk);
         }
+    }
+    if mine {
+        crate::walls::listen(inner, id);
     }
     inner.list_changed();
     Ok(json!({}))

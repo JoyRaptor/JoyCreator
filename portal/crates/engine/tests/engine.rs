@@ -160,17 +160,9 @@ fn clips_merge_and_private_ones_stay() {
     });
     assert_eq!(list(&nb).len(), 2);
 
+    // A long one does not travel with the offer: it is fetched, and pastes as the newest.
     let long = "long ".repeat(10_000);
     na.ok("copied", json!({"text": long, "private": false}));
-    let id = until("the long one", || {
-        let l = list(&nb);
-        let first = l.first()?;
-        first["preview"]
-            .as_str()?
-            .starts_with("Long text")
-            .then(|| first["id"].clone())
-    });
-    nb.ok("clip_use", json!({"id": id}));
     until("its paste", || {
         (b.shell.clipboard.lock().unwrap().last() == Some(&long)).then_some(())
     });

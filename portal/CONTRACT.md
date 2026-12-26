@@ -466,7 +466,9 @@ on after a cut it must carry those of the `Piece`s already here. If the file is 
 **Omniclip.** The newest copy anywhere is what pastes. An offer says *how long ago* the thing was copied, worked out at
 the moment of sending; the receiver counts back from its own clock, so no two clocks have to agree. Equal content (same
 `hash`) is shown once, with all devices that hold it, at the newest time; ties go to the higher clip id. Text up to
-16 KiB comes with the offer; the rest shows at once and is fetched with `ClipWant` when pasted. Offers go only to
+16 KiB comes with the offer; the rest shows at once and is fetched with `ClipWant`: at once when it is the newest copy
+(so that it pastes), else when asked for. A picture is a PNG, at most 32 MiB and 40 million pixels, fetched the same way;
+a text at most 16 MiB. Nothing is used unless its `hash` is the offered one. Offers go only to
 devices that have the ClipTake right here. Something marked as a password is **never** offered, not even as "a hidden
 item": in the code an offer cannot be made without `NotSecret::check`. It cannot recognise a password nobody marked.
 

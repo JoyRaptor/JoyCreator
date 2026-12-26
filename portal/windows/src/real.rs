@@ -6,6 +6,7 @@ use crate::host::WinHost;
 use joyportal_engine::{Config, Kind, Relay};
 use joyportal_trust::WindowsVault;
 use serde_json::{json, Value};
+use win_host::clipboard::Content;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
@@ -52,10 +53,27 @@ impl Setup {
     }
 }
 
+/// Tell the engine what was copied. A picture goes as a file, deleted as soon as the engine has read it.
+fn copy(data: &std::path::Path, content: Content, tell: impl FnOnce(Value)) {
+    match content {
+        Content::Text(text) => tell(json!({"text": text, "private": false})),
+        Content::Image(png) => {
+            let file = data.join("copied.png");
+            if std::fs::write(&file, png).is_ok() {
+                tell(json!({"picture": file.to_string_lossy(), "private": false}));
+                let _ = std::fs::remove_file(&file);
+            }
+        }
+        // Copied files are not in the omniclip yet.
+        Content::Files(_) => {}
+    }
+}
+
 pub struct Real {
     /// Empty once the app is closing.
     engine: RwLock<Option<joyportal_engine::Engine>>,
     host: Arc<WinHost>,
+    data: PathBuf,
     /// Errors said before the page was there to show them.
     early: Arc<Mutex<Option<Vec<String>>>>,
     clipboard: Mutex<Option<win_host::clipboard::Watcher>>,
@@ -98,6 +116,7 @@ impl Real {
         let real = Arc::new(Self {
             engine: RwLock::new(Some(engine)),
             host: host.clone(),
+            data: setup.data.clone(),
             early,
             clipboard: Mutex::default(),
             front: Mutex::default(),
@@ -129,10 +148,12 @@ impl Real {
     /// `win-host`, and our own writes are not reported back.
     fn watch(self: &Arc<Self>) {
         let weak: Weak<Self> = Arc::downgrade(self);
+        let data = self.data.clone();
         let clips = win_host::clipboard::Watcher::start(move |content| {
-            use win_host::clipboard::Content;
-            if let (Content::Text(text), Some(me)) = (content, weak.upgrade()) {
-                me.ask("copied", json!({"text": text, "private": false}));
+            if let Some(me) = weak.upgrade() {
+                copy(&data, content, |args| {
+                    me.ask("copied", args);
+                });
             }
         });
         let weak: Weak<Self> = Arc::downgrade(self);
@@ -156,13 +177,15 @@ impl Real {
 
     /// Dry run: what is put on the "clipboard" comes back as a copy, as a watcher would see it.
     fn echo(self: &Arc<Self>) {
-        let (tx, rx) = std::sync::mpsc::channel::<String>();
+        let (tx, rx) = std::sync::mpsc::channel::<Content>();
         let _ = self.host.echo.set(tx);
         let weak = Arc::downgrade(self);
         std::thread::spawn(move || {
-            for text in rx {
+            for content in rx {
                 let Some(me) = weak.upgrade() else { break };
-                me.ask("copied", json!({"text": text, "private": false}));
+                copy(&me.data, content, |args| {
+                    me.ask("copied", args);
+                });
             }
         });
     }
@@ -202,13 +225,18 @@ impl Real {
         let _ = joyportal_engine::Host::release_all(&*self.host);
     }
 
+    fn engine_status(&self) -> Value {
+        self.ask("status", json!({}))
+    }
+
     /// The window's own commands. `None` for the engine's.
     fn own(&self, cmd: &str, args: &Value) -> Option<Result<Value, String>> {
         let text = |k: &str| args[k].as_str().unwrap_or_default();
         Some(match cmd {
             "status" => {
                 let early = self.early.lock().unwrap_or_else(|e| e.into_inner()).take();
-                Ok(json!({"failed": null, "errors": early.unwrap_or_default(), "far": true}))
+                let color = self.engine_status()["data"]["color"].clone();
+                Ok(json!({"failed": null, "errors": early.unwrap_or_default(), "far": true, "color": color}))
             }
             "shared" => Ok(self.host.shared()),
             "share_add" => self
@@ -274,5 +302,26 @@ impl Engine for Real {
 
     fn shut_down(&self) {
         Real::shut_down(self);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A screenshot puts only a picture on the clipboard: it must reach the engine.
+    #[test]
+    fn a_copied_picture_goes_to_the_engine_and_leaves_no_file() {
+        let data = std::env::temp_dir().join(format!("joyportal-copy-{}", std::process::id()));
+        std::fs::create_dir_all(&data).unwrap();
+        let mut told = None;
+        copy(&data, Content::Image(vec![1, 2, 3]), |args| {
+            let file = args["picture"].as_str().unwrap().to_owned();
+            told = Some((file.clone(), std::fs::read(file).unwrap()));
+        });
+        let (file, bytes) = told.expect("the picture was dropped");
+        assert_eq!(bytes, [1, 2, 3]);
+        assert!(!std::path::Path::new(&file).exists());
+        let _ = std::fs::remove_dir(&data);
     }
 }

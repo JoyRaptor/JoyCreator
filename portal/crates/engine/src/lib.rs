@@ -1,6 +1,8 @@
 //! Joy Portal's engine: one library for both apps. It draws nothing and never touches the system itself.
 
 mod clips;
+mod colors;
+mod pictures;
 mod commands;
 mod core;
 mod hop;

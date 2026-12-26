@@ -42,6 +42,10 @@ impl Vault for Memory {
 pub struct Shell {
     pub inputs: Mutex<Vec<(Input, Instant)>>,
     pub clipboard: Mutex<Vec<String>>,
+    /// Pictures put on the clipboard.
+    pub pictures: Mutex<Vec<Vec<u8>>>,
+    /// Like a phone: no picture clipboard of its own, so the engine sends `paste_picture`.
+    pub like_a_phone: AtomicBool,
     pub share: PathBuf,
     pub field: Mutex<Option<(FieldKind, u64)>>,
     pub screens: Mutex<Option<Arc<FakeScreens>>>,
@@ -222,6 +226,13 @@ impl Host for Shell {
     }
     fn media_position(&self) -> Option<(u32, u32)> {
         Some((5_000, 200_000))
+    }
+    fn set_clipboard_picture(&self, png: &[u8]) -> Result<(), String> {
+        if self.like_a_phone.load(Ordering::SeqCst) {
+            return Err(NOT_HERE.into());
+        }
+        self.pictures.lock().unwrap().push(png.to_vec());
+        Ok(())
     }
     fn set_clipboard(&self, text: &str) -> Result<(), String> {
         self.clipboard.lock().unwrap().push(text.into());

@@ -16,6 +16,8 @@ serde_json = "1"
 getrandom = "0.2.17"
 sha2.workspace = true
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+# Pictures in the omniclip and wallpaper colours: the same code on Windows and Android.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 
 [dev-dependencies]
 portal-net = { path = "../net", features = ["lab"] }

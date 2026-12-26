@@ -742,6 +742,16 @@ is no time in which both ways are open for the same phone.
 
 Not built yet: numbers 0x0018 to 0x001F are kept for it, because the Android room comes last.
 
+## What was played (Omniplay)
+
+Each device keeps its own list, at most 50, of what played on it and what its own devices told it by `MediaWatch`
+(it asks each own device that is online while it is not resting). Nothing else is sent, and nothing leaves the device.
+`plays {}` gives `[{id, device ('' is this one), title, artist, at, position, length, here}]`, times in ms, newest
+first; the event `plays` carries the same list when something starts or stops. `here`: this device has that very title
+and artist paused right now, so `play_on {id}` can go on with it; nothing is ever opened or searched for. `plays_clear {}`
+empties the list here; removing a device drops its rows. A browser that hides a private window's title ("... is playing
+media") is not listed; the system does not otherwise say that a window is private.
+
 ## Introducing own devices (since 1.16; off until the setting is on)
 
 The command `introduce {on?}` gives `{on}`; it must be on, on every device concerned. **Who is believed:** a device we

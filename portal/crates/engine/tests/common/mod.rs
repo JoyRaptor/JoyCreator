@@ -48,6 +48,7 @@ pub struct Shell {
     /// Pictures put on the clipboard.
     pub pictures: Mutex<Vec<Vec<u8>>>,
     /// Like a phone: no picture clipboard of its own, so the engine sends `paste_picture`.
+    pub playing: AtomicBool,
     pub like_a_phone: AtomicBool,
     pub share: PathBuf,
     pub field: Mutex<Option<(FieldKind, u64)>>,
@@ -255,11 +256,14 @@ impl Host for Shell {
         }])
     }
 
+    fn media(&self, _: joyportal_engine::MediaAction) -> Result<(), String> {
+        Ok(())
+    }
     fn now_playing(&self) -> Result<NowPlaying, String> {
         Ok(NowPlaying {
             title: "Song".into(),
             artist: "Band".into(),
-            playing: false,
+            playing: self.playing.load(Ordering::SeqCst),
             volume: 40,
         })
     }

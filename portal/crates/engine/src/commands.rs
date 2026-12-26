@@ -177,6 +177,9 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             Ok(Value::Null)
         }
         "media" => media(inner, args),
+        "plays" => Ok(crate::plays::list(inner)),
+        "plays_clear" => Ok(crate::plays::clear(inner)),
+        "play_on" => crate::plays::go_on(inner, args["id"].as_str().unwrap_or_default()),
         // Without `to`: our own, as the shell gave it.
         "wallpaper" if args["to"].is_null() => Ok(crate::walls::own(inner)),
         "wallpaper" => Ok(crate::walls::listen(inner, online(inner, args, "to")?)),
@@ -336,6 +339,7 @@ pub(crate) fn forget(inner: &Arc<Inner>, id: DeviceId) -> Result<Value, String> 
     }
     let _ = inner.net.forget(&id);
     crate::clips::forget_device(inner, id);
+    crate::plays::forget_device(inner, id);
     inner.list_changed();
     Ok(json!({}))
 }

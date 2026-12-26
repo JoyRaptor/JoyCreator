@@ -99,6 +99,7 @@ pub(crate) struct Inner {
     pub pads: Mutex<crate::pads::Pads>,
     pub hub: Mutex<crate::hub::Hub>,
     pub intro: Mutex<crate::intro::Intro>,
+    pub plays: Mutex<crate::plays::Plays>,
     pub hops: Mutex<crate::hop::Hops>,
     pub texts: Mutex<crate::texts::Texts>,
     pub drops: Mutex<crate::dropping::Drops>,
@@ -233,6 +234,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
     crate::clips::mine_too(&mut clips, me);
     let pads = crate::pads::load(&config.data_dir);
     let intro = crate::intro::load(&config.data_dir);
+    let plays = crate::plays::load(&config.data_dir);
     let inner = Arc::new(Inner {
         me,
         card: Card {
@@ -261,6 +263,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         pads: Mutex::new(pads),
         hub: Mutex::default(),
         intro: Mutex::new(intro),
+        plays: Mutex::new(plays),
         watch: Mutex::default(),
         pens: Default::default(),
         media: Mutex::default(),
@@ -713,6 +716,7 @@ impl Inner {
             }
             self.call_absent();
             crate::intro::pass(self);
+            crate::plays::pass(self, self.resting.load(Ordering::SeqCst));
             crate::remote::look_at_field(self);
             crate::power::pass(self);
             let look = {

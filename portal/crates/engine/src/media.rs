@@ -178,6 +178,7 @@ pub(crate) fn came(inner: &Inner, peer: DeviceId, m: &MediaNow) {
         Some((_, req, last)) if *req == m.req => *last = Some(now.clone()),
         _ => return,
     }
+    crate::plays::heard(inner, peer, m);
     let mut event = now;
     event["to"] = json!(hex(&peer.0));
     inner.emit("media", event);

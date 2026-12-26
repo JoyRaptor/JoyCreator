@@ -9,6 +9,7 @@ mod pictures;
 mod pins;
 mod hub;
 mod intro;
+mod plays;
 mod quiet;
 mod sound;
 mod power;

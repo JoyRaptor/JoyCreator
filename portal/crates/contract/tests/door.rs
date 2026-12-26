@@ -154,7 +154,7 @@ fn each_action_needs_exactly_its_own_right() {
         }
     }
     assert_eq!(
-        actions, 35,
+        actions, 37,
         "an action was added: is its right the right one?"
     );
 }
@@ -236,7 +236,7 @@ fn an_answer_needs_a_question_that_is_still_open() {
             }
         }
     }
-    assert_eq!(answers, 32);
+    assert_eq!(answers, 34);
 }
 
 #[test]
@@ -543,7 +543,7 @@ fn an_open_request_cannot_be_opened_again_except_the_same_transfer() {
         .into_iter()
         .filter(|m| !m.kind().answers().is_empty())
         .collect();
-    assert_eq!(asks.len(), 13);
+    assert_eq!(asks.len(), 14);
     for first in &asks {
         for second in &asks {
             let mut t = Them::greeted(&d);

@@ -82,6 +82,7 @@ pub(crate) struct Inner {
     pub watch: Mutex<crate::watch::Watches>,
     pub pens: crate::pen::Pens,
     pub media: Mutex<crate::media::Media>,
+    pub drops: Mutex<crate::dropping::Drops>,
     pub jobs: Mutex<Jobs>,
     /// Held back input of each conversation, to let go of exactly that.
     pub held: Mutex<HashMap<usize, Held>>,
@@ -225,6 +226,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         watch: Mutex::default(),
         pens: Default::default(),
         media: Mutex::default(),
+        drops: Mutex::default(),
         held: Mutex::default(),
         pending: Mutex::default(),
         fetcher,

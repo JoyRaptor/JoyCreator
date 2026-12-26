@@ -328,6 +328,9 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
             });
         }
         Message::FocusWatch(m) => watched(inner, talk, m.req),
+        Message::DropAsk(m) => crate::dropping::asked(inner, talk, &m),
+        Message::DropAt(m) => crate::dropping::answered(inner, talk, &m),
+        Message::DropInto(m) => crate::dropping::into(inner, peer, &m),
         Message::MediaWatch(m) => crate::media::asked(inner, talk, m.req),
         Message::MediaNow(m) => crate::media::came(inner, peer, &m),
         Message::ClipPaste(m) => crate::clips::paste_asked(inner, m.clip, m.hash),
@@ -348,7 +351,9 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::FreshList(m) => fresh_came(inner, talk, &m),
         Message::Piece(m) => piece_came(inner, talk, m),
         Message::Failed(m) => {
-            if !crate::watch::ended(inner, m.req, Some(m.why)) && !crate::media::ended(inner, m.req) {
+            if !crate::watch::ended(inner, m.req, Some(m.why))
+                && !crate::media::ended(inner, m.req)
+                && !crate::dropping::ended(inner, m.req) {
                 failed(inner, talk, m.req, m.why);
             }
         }
@@ -356,6 +361,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
             if let Some(req) = about
                 && !crate::watch::ended(inner, req, None)
                 && !crate::media::ended(inner, req)
+                && !crate::dropping::ended(inner, req)
             {
                 failed(inner, talk, req, Fail::Unable);
             }

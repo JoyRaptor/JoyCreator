@@ -225,6 +225,9 @@ pub(crate) fn follow(inner: &Arc<Inner>, news: &mpsc::Receiver<JobUpdate>) {
         let event = match u.direction {
             Direction::Outgoing => lock(&inner.jobs).heard(&u),
             Direction::Incoming => {
+                if matches!(u.state, JobState::Done) {
+                    crate::dropping::landed(inner, &u.job, u.peer, &u.saved);
+                }
                 let state = match u.state {
                     JobState::Waiting => State::Waiting,
                     JobState::Moving => State::Moving,

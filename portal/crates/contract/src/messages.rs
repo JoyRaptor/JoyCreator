@@ -983,6 +983,36 @@ messages! {
         last: bool,
     } where |m| m.at.checked_add(m.bytes.as_slice().len() as u64).is_some_and(|end| end <= m.size && (!m.last || end == m.size));
 
+    /// Since 1.4. A file is being dragged to this place on your screen: which folder is there?
+    0x0308 DropAsk (Talk, Does(Right::SendFiles), 25) {
+        /// Names the drop.
+        req: Id,
+        /// Which screen.
+        screen: u8,
+        /// The place, as `PointerTo` says it.
+        x: u32,
+        /// The place, down.
+        y: u32,
+    };
+
+    /// Since 1.4. The folder there.
+    0x0309 DropAt (Talk, Answer, 280) {
+        /// The drop.
+        req: Id,
+        /// False when not certain: then nothing is to be sent there.
+        sure: bool,
+        /// The folder's name, to show. Empty when not sure.
+        name: Line<256>,
+    };
+
+    /// Since 1.4. This transfer, once it has arrived, belongs in the folder of that drop.
+    0x030A DropInto (Talk, Does(Right::SendFiles), 32) {
+        /// The drop.
+        drop: Id,
+        /// The transfer (its `FileOffer`'s `req`).
+        job: Id,
+    };
+
     // ---- 0x0400-0x04FF: the live screen ----
 
     /// "Show me that screen." The answers go on until `Cancel` or `Failed`. Since 1.2.
@@ -1094,6 +1124,7 @@ impl Kind {
         match self {
             Kind::FieldNow => 1,
             Kind::MediaWatch | Kind::MediaNow | Kind::ClipPaste => 3,
+            Kind::DropAsk | Kind::DropAt | Kind::DropInto => 4,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture
@@ -1113,6 +1144,7 @@ impl Kind {
             Kind::ScreensAsk => &[Kind::Screens, Kind::Failed],
             Kind::FocusWatch => &[Kind::FocusNow, Kind::FieldNow, Kind::Failed],
             Kind::RootsAsk => &[Kind::Roots, Kind::Failed],
+            Kind::DropAsk => &[Kind::DropAt, Kind::Failed],
             Kind::MediaWatch => &[Kind::MediaNow, Kind::Failed],
             Kind::FolderAsk | Kind::ClipFolder => &[Kind::Folder, Kind::Failed],
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
@@ -1155,6 +1187,8 @@ impl Message {
             Message::FieldNow(m) => m.req,
             Message::MediaWatch(m) => m.req,
             Message::MediaNow(m) => m.req,
+            Message::DropAsk(m) => m.req,
+            Message::DropAt(m) => m.req,
             Message::ClipWant(m) => m.req,
             Message::ClipFolder(m) => m.req,
             Message::RootsAsk(m) => m.req,

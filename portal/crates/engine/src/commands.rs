@@ -142,6 +142,11 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             Ok(Value::Null)
         }
         "media" => media(inner, args),
+        "drop" => {
+            let to = online(inner, args, "to")?;
+            let paths = paths(args)?.into_iter().map(Into::into).collect();
+            crate::dropping::command(inner, to, args, paths)
+        }
         "pen" => crate::pen::command(inner, online(inner, args, "to")?, args),
         "clips" => Ok(crate::clips::list(inner)),
         "clip_use" => {

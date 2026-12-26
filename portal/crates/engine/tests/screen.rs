@@ -173,3 +173,31 @@ fn a_computer_that_cannot_show_its_screen_says_so() {
     let end = state(&nb, &watch, "ended");
     assert_eq!(end["why"], "that computer cannot show its screen");
 }
+
+#[test]
+fn a_file_dropped_on_the_far_screen_lands_in_the_folder_there_and_over_nothing() {
+    let s = set();
+    let target = s.computer.dir.path().join("Target");
+    std::fs::create_dir_all(&target).unwrap();
+    std::fs::write(target.join("note.txt"), b"already here").unwrap();
+    *s.computer.shell.folder.lock().unwrap() = Some(target.clone());
+    let mine_file = s.phone.dir.path().join("note.txt");
+    std::fs::write(&mine_file, b"dragged").unwrap();
+    let (desk, phone) = (s.computer.start(), s.phone.start());
+    pair(&desk, &phone);
+    mine(&desk, &phone);
+    let to = phone.other();
+    let drop = |x: f64| {
+        let args = json!({"to": to, "screen": 0, "x": x, "y": 0.5, "paths": [mine_file]});
+        let id = phone.ok("drop", args)["drop"].clone();
+        phone.event("drop", |d| d["drop"] == id)
+    };
+    // Not certain there: nothing is sent.
+    assert_eq!(drop(0.1)["sure"], false);
+    let sure = drop(0.9);
+    assert_eq!((&sure["sure"], &sure["name"]), (&json!(true), &json!("Target")));
+    desk.event("dropped", |d| d["ok"] == true);
+    assert_eq!(std::fs::read(target.join("note.txt")).unwrap(), b"already here");
+    assert_eq!(std::fs::read(target.join("note (2).txt")).unwrap(), b"dragged");
+    assert!(!s.computer.inbox().join("note.txt").exists());
+}

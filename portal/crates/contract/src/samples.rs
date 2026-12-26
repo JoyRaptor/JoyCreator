@@ -354,6 +354,24 @@ pub fn all() -> Vec<Message> {
             last: true,
         }
         .into(),
+        DropAsk {
+            req,
+            screen: 0,
+            x: 1,
+            y: 2,
+        }
+        .into(),
+        DropAt {
+            req,
+            sure: true,
+            name: Line::tidy("Pictures"),
+        }
+        .into(),
+        DropInto {
+            drop: req,
+            job: req,
+        }
+        .into(),
         WatchAsk {
             req,
             screen: 0,

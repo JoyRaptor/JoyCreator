@@ -137,10 +137,17 @@ the app is restarted.
 `fetch` takes files and folders. A folder arrives whole under a new name, never over another; a cut goes on by itself
 when the device is back (`job` state `waiting`, then `moving`), but not across a restart of the app.
 
+## Drop onto the far screen (contract 1.4)
+
+`drop {to, screen, x, y, paths}` (`x`, `y` 0 to 1 across that screen) gives `{drop}`, then the event `drop`
+`{drop, to, sure, name?, job?}`. Not sure: nothing was sent; offer the ordinary send instead. Sure: the files are on
+their way (`job`) into the folder `name`. The receiver gets `dropped {from, folder, ok}`; `ok` false leaves the file
+in its receive folder. A Windows shell gives `Host::folder_at` = `win_host::dropzone::folder_at(x, y).ok().flatten()`:
+an open folder window, a folder icon, or the desktop; anything else is not certain.
+
 ## Not built
 
-Edge hopping, screen arrangement, picture and file clips, folders inside clips, dropping onto a chosen place of another
-screen, thumbnails in lists (they are served, not asked for). A device reached only by the ticket (relay off, no home
+Edge hopping, screen arrangement, picture and file clips, folders inside clips,thumbnails in lists (they are served, not asked for). A device reached only by the ticket (relay off, no home
 discovery) is found again only while the side that showed the code keeps its address; the other side calls it.
 
 ## Try two computers

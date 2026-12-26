@@ -147,6 +147,12 @@ pub trait Host: Send + Sync {
     fn pen(&self) -> Option<Box<dyn crate::PenOut>> {
         None
     }
+    /// The folder a file dropped at this pixel of the desktop is meant for. `None`: not certain, and then nothing
+    /// is put anywhere. May take a moment; never called on a conversation's thread.
+    fn folder_at(&self, x: i32, y: i32) -> Option<PathBuf> {
+        let _ = (x, y);
+        None
+    }
     /// What has the keyboard, and a number the shell raises at every move of the focus and every click or key the
     /// person at this computer makes (not the ones [`Host::input`] makes). Never what is in the field. Asked about ten
     /// times a second while a device watches: answer from what is at hand.

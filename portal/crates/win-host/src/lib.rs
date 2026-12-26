@@ -8,6 +8,7 @@
 pub mod audio;
 pub mod browse;
 pub mod clipboard;
+pub mod dropzone;
 pub mod field;
 pub mod focus;
 mod image;

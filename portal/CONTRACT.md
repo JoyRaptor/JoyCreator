@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.3
+# Joy Portal: the contract, version 1.4
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.3. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`. An older device is
+A version is major.minor. Now 1.4. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -403,6 +403,9 @@ together by name.
 | 0x0305 | FileKept | Files | answer | 21 | req id · item 4 · ok yes/no. Kept, or send it again from the start |
 | 0x0306 | FileDone | Files | answer | 16 | req id. Ends the transfer |
 | 0x0307 | Piece | Files | answer | 65584 | req id · size 8 · changed_ms 8 · at 8 · bytes bytes ≤ 65536 · last yes/no. `size` is the whole size. `changed_ms` is that of the file, or of the file a small picture was made from; 0 for text and pictures of a clip. No piece reaches beyond `size`, and the last one reaches exactly to it. The last ends the request |
+| 0x0308 | DropAsk | Talk | SendFiles | 25 | req id · screen 1 · x 4 · y 4. Since 1.4. Which folder is at this place of your screen? |
+| 0x0309 | DropAt | Talk | answer | 280 | req id · sure yes/no · name text ≤ 256. Since 1.4. Not sure: nothing is to be sent there |
+| 0x030A | DropInto | Talk | SendFiles | 32 | drop id · job id. Since 1.4. When that transfer has arrived it goes to the folder of that drop, never over another file |
 
 `FileStart`, `FileData` and `FileEnd` are refused without a `FileOffer` on the same connection.
 

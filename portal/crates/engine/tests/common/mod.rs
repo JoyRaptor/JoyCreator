@@ -46,6 +46,8 @@ pub struct Shell {
     pub field: Mutex<Option<(FieldKind, u64)>>,
     pub screens: Mutex<Option<Arc<FakeScreens>>>,
     pub pointed: Mutex<Vec<(i32, i32)>>,
+    /// The folder "under" the right half of the main screen; elsewhere it is not certain.
+    pub folder: Mutex<Option<PathBuf>>,
     /// What the pens here were told; `None`: this device cannot draw.
     pub pen: Mutex<Option<Arc<Mutex<Vec<String>>>>>,
 }
@@ -190,6 +192,9 @@ impl Host for Shell {
     fn pen(&self) -> Option<Box<dyn PenOut>> {
         let said = self.pen.lock().unwrap().clone()?;
         Some(Box::new(FakePen(said)))
+    }
+    fn folder_at(&self, x: i32, _: i32) -> Option<PathBuf> {
+        self.folder.lock().unwrap().clone().filter(|_| x >= 1440)
     }
     fn pointer_to(&self, x: i32, y: i32) -> Result<(), String> {
         self.pointed.lock().unwrap().push((x, y));

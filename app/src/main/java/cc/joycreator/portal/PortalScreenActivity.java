@@ -27,7 +27,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
+import android.widget.ScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -73,7 +73,9 @@ public final class PortalScreenActivity extends AppCompatActivity
     private FrameLayout stage;
     private SurfaceView surface;
     private Over over;
-    private View bar;
+    private View bar, menu;
+    /** The one quiet second try after an end nobody explained. */
+    private boolean retried;
     private Button showBar, screenKey;
     private TextView state, note;
     private LinearLayout panel;
@@ -124,7 +126,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         build();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
-                if (full) full(false);
+                if (menu.getVisibility() == View.VISIBLE) menu.setVisibility(View.GONE);
+                else if (full) full(false);
                 else finish();
             }
         });
@@ -155,34 +158,44 @@ public final class PortalScreenActivity extends AppCompatActivity
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
 
+        // One short row that fits a phone held upright; the rest is folded under More.
         LinearLayout keys = new LinearLayout(this);
         keys.setGravity(Gravity.CENTER_VERTICAL);
         keys.setPadding(dp(6), dp(4), dp(6), dp(4));
+        keys.setBackground(PortalSkin.wall(this));
         add(keys, "‹ Back", v -> finish());
         state = new TextView(this);
         state.setTypeface(PortalSkin.plex(this));
         state.setTextColor(PortalSkin.DIM);
         state.setTextSize(13);
         state.setPadding(dp(8), 0, dp(8), 0);
-        keys.addView(state);
-        screenKey = add(keys, "Screen 1", v -> nextScreen());
+        state.setMaxLines(2);
+        state.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        keys.addView(state, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        add(keys, "Type", v -> startActivity(PortalTypeActivity.intent(this, to, computer)));
+        add(keys, "Full screen", v -> full(true));
+        add(keys, "More", v -> menu.setVisibility(menu.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+        bar = keys;
+        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout more = new LinearLayout(this);
+        more.setOrientation(LinearLayout.VERTICAL);
+        more.setPadding(dp(8), dp(8), dp(8), dp(8));
+        screenKey = add(more, "Screen 1", v -> nextScreen());
         screenKey.setVisibility(View.GONE);
-        add(keys, "Turn", v -> setRequestedOrientation(
+        add(more, "Turn", v -> setRequestedOrientation(
                 getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                         ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
                         : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE));
-        add(keys, "Full screen", v -> full(true));
-        add(keys, "Whole picture", v -> sight.whole());
-        add(keys, "Type", v -> startActivity(PortalTypeActivity.intent(this, to, computer)));
-        toggle(keys, "Hide their screen", on -> hide = on);
-        toggle(keys, "Lock it when done", on -> lock = on);
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        scroll.setBackground(PortalSkin.wall(this));
-        scroll.addView(keys);
-        bar = scroll;
-        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        add(more, "Whole picture", v -> sight.whole());
+        toggle(more, "Hide their screen", on -> hide = on);
+        toggle(more, "Lock it when done", on -> lock = on);
+        ScrollView folded = new ScrollView(this);      // a phone on its side is short
+        folded.setBackground(PortalSkin.wall(this));
+        folded.addView(more);
+        folded.setVisibility(View.GONE);
+        menu = folded;
 
         stage = new FrameLayout(this);
         surface = new SurfaceView(this);
@@ -206,6 +219,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         panel.addView(note);
         add(panel, "Try again", v -> {
             stopped = false;
+            retried = false;
             watchNow();
         });
         stage.addView(panel);
@@ -215,6 +229,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         showBar.setVisibility(View.GONE);
         showBar.setOnClickListener(v -> full(false));
         stage.addView(showBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
+        stage.addView(menu, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
         root.addView(stage, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -269,6 +285,7 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private void full(boolean on) {
         full = on;
+        menu.setVisibility(View.GONE);
         bar.setVisibility(on ? View.GONE : View.VISIBLE);
         showBar.setVisibility(on ? View.VISIBLE : View.GONE);
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
@@ -427,6 +444,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private boolean mine(String id) {
         String w = watch;
         if (w != null) return w.equals(id);
+        if (id.equals(dead)) return false;
         if (!asking) return false;
         watch = id;
         return true;
@@ -471,7 +489,19 @@ public final class PortalScreenActivity extends AppCompatActivity
         watch = null;
         asking = false;
         stopped = true;
-        cover(PortalSight.ended(why, computer), true);
+        boolean seen = shown;
+        FLog.w("Portal", "the watch ended " + (seen ? "after" : "before") + " a picture: "
+                + (why.isEmpty() ? "no reason given" : why));
+        if (!retried && PortalSight.askAgain(why, seen)) {
+            retried = true;
+            cover("Asking " + computer + " again…", false);
+            main.postDelayed(() -> {
+                stopped = false;
+                watchNow();
+            }, 1000);                               // long enough for a replaced connection to settle
+        } else {
+            cover(PortalSight.ended(why, computer), true);
+        }
     }
 
     @Override public void needKey() {

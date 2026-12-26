@@ -140,5 +140,13 @@ public class PortalSightTest {
         jobs.put("a", "Art", 1, 10, "done", "in", 2000);
         assertFalse(jobs.fetchWaiting(2000));
     }
-}
 
+    @Test
+    public void onlyAnUnexplainedEndBeforeAnyPictureIsAskedAgain() {
+        assertTrue(PortalSight.askAgain("", false));
+        assertTrue(PortalSight.askAgain("connection lost", false));
+        assertFalse(PortalSight.askAgain("", true));
+        assertFalse(PortalSight.askAgain("stopped there", false));
+        assertFalse(PortalSight.askAgain("not allowed", false));
+    }
+}

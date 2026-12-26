@@ -13,6 +13,14 @@ final class PortalSight {
 
     static final long HOLD_MS = 450, TAP_MS = 300, AGAIN_MS = 300;
 
+    /**
+     * Whether to ask once more by itself: only before any picture, and only when nobody there decided it (no reason,
+     * or the connection was replaced or lost).
+     */
+    static boolean askAgain(String why, boolean seen) {
+        return !seen && (why.isEmpty() || "connection lost".equals(why));
+    }
+
     /** Why a watch ended, in plain words. "stopped there" is someone at that computer taking it back. */
     static String ended(String why, String computer) {
         if ("stopped there".equals(why)) return "Someone at " + computer + " took it back.";

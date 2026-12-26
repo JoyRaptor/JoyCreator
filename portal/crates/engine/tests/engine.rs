@@ -280,3 +280,47 @@ fn the_watcher_hears_what_has_the_keyboard_and_can_let_go() {
             .then_some(())
     });
 }
+
+#[test]
+fn a_folder_is_fetched_whole_and_never_over_another() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let album = a.dir.path().join("share/album");
+    fs::create_dir_all(album.join("inner/deeper")).unwrap();
+    fs::create_dir_all(album.join("nothing")).unwrap();
+    let one = write_random(&album.join("one.bin"), 100_000);
+    let two = write_random(&album.join("inner/deeper/two.bin"), 70_000);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let desk = nb.other();
+    for name in ["album", "album (2)"] {
+        let args = json!({"from": desk, "paths": ["Share/album"]});
+        let job = nb.ok("fetch", args)["job"].clone();
+        done(&nb, &job);
+        let got = b.inbox().join(name);
+        assert_eq!(fs::read(got.join("one.bin")).unwrap(), one, "{name}");
+        assert_eq!(fs::read(got.join("inner/deeper/two.bin")).unwrap(), two);
+        assert!(got.join("nothing").is_dir());
+    }
+}
+
+#[test]
+fn a_cut_fetch_goes_on_when_the_device_is_back() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let data = write_random(&a.dir.path().join("share/big.bin"), 150 << 20);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let args = json!({"from": nb.other(), "paths": ["Share/big.bin"]});
+    let job = nb.ok("fetch", args)["job"].clone();
+    nb.event("job", |d| {
+        d["job"] == job && d["done"].as_u64() > Some(20 << 20)
+    });
+    drop(na);
+    let cut = nb.event("job", |d| d["job"] == job && d["state"] == "waiting" && d["done"] != 0);
+    assert!(cut["done"].as_u64() < Some(150 << 20), "the cut came too late");
+    let na = a.start();
+    done(&nb, &job);
+    assert!(fs::read(b.inbox().join("big.bin")).unwrap() == data);
+    drop(na);
+}

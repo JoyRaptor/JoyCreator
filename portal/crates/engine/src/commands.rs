@@ -215,6 +215,7 @@ fn forget(inner: &Arc<Inner>, id: DeviceId) -> Result<Value, String> {
         }
     }
     inner.courier.forget(id);
+    let _ = inner.fetcher.send(crate::remote::Fetching::Forget(id));
     let ended = lock(&inner.jobs).forget(id);
     for job in ended {
         inner.emit("job", job);

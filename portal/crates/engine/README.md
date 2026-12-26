@@ -113,10 +113,13 @@ smoothing of relative movement first). In a dry run, only say what would happen.
 The engine makes the pictures itself: one thread a watch, nothing encoded while the link is behind (so a picture is
 never old; a slow link gets fewer and softer ones), bitrate from what the far side reports.
 
+`fetch` takes files and folders. A folder arrives whole under a new name (never over another); a cut goes on by itself
+when the device is back (`job` state `waiting`, then `moving`), but not across a restart of the app.
+
 ## Not built
 
-Pen, edge hopping, screen arrangement, picture and file clips, folders inside clips, `fetch` of folders and resume of a
-cut fetch, thumbnails in lists (they are served, not asked for). A `media` reply has no title or artist for another
+Pen, edge hopping, screen arrangement, picture and file clips, folders inside clips, 
+thumbnails in lists (they are served, not asked for). A `media` reply has no title or artist for another
 device: the contract has no message for it. A device reached only by the ticket (relay off, no home discovery) is found
 again only while the side that showed the code keeps its address; the other side calls it.
 

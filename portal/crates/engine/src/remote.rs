@@ -4,10 +4,10 @@ use std::{
     collections::{BTreeSet, HashMap, VecDeque},
     fs,
     io::{self, Read, Seek, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, atomic::Ordering, mpsc},
     thread,
-    time::{Duration, UNIX_EPOCH},
+    time::{Duration, Instant, UNIX_EPOCH},
 };
 
 use joyportal_contract::{
@@ -15,7 +15,7 @@ use joyportal_contract::{
     messages::{
         Button as Which, Cancel, ClipWant, Entry, Fail, Failed, FocusNow, FieldNow, FocusWatch, Folder,
         FolderAsk, Fresh, FreshAsk, FreshList, Key, LetGo, MediaKey, PIECE_MAX, Piece,
-        PointerButton, ReadFile, Root, Roots, RootsAsk, Shelf, TextField,
+        PointerButton, ReadFile, Root, Roots, RootsAsk, Seen, Shelf, TextField,
     },
     names::{Name, RelPath},
     wire::{Bytes, Line, List},
@@ -878,14 +878,20 @@ fn roots_came(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &Roots) {
 }
 
 fn folder_came(inner: &Inner, talk: &Arc<Talk>, m: &Folder) {
-    let Some(Want::Folder {
-        path,
-        root,
-        rel,
-        mut items,
-    }) = take(inner, talk, m.req)
-    else {
-        return;
+    let (path, root, rel, mut items) = match take(inner, talk, m.req) {
+        Some(Want::Folder {
+            path,
+            root,
+            rel,
+            items,
+        }) => (path, root, rel, items),
+        Some(_) => return,
+        // Not one of the screen's: a folder being fetched.
+        None => {
+            let part = Fetching::Folder(talk.clone(), Box::new(m.clone()));
+            let _ = inner.fetcher.send(part);
+            return;
+        }
     };
     let entries = m.entries.as_slice();
     items.extend(
@@ -954,7 +960,7 @@ fn failed(inner: &Inner, talk: &Arc<Talk>, req: Id, why: Fail) {
         }),
         // Not one of these: perhaps a file being fetched, or a watch on the program in front.
         None => {
-            let _ = inner.fetcher.send(Fetching::Failed(req));
+            let _ = inner.fetcher.send(Fetching::Failed(req, why));
         }
     }
 }
@@ -1016,7 +1022,9 @@ pub(crate) enum Fetching {
         files: Vec<(u32, RelPath)>,
     },
     Piece(Arc<Talk>, Box<Piece>),
-    Failed(Id),
+    Folder(Arc<Talk>, Box<Folder>),
+    Failed(Id, Fail),
+    Forget(DeviceId),
     Closed(usize),
     Cancel(String),
 }
@@ -1051,86 +1059,151 @@ fn start_fetch(inner: &Inner, from: DeviceId, job: String, paths: &[String]) {
     let _ = inner.fetcher.send(Fetching::Start { job, from, files });
 }
 
+/// The deepest a fetched folder goes, and the most things one job takes on.
+const DEPTH: usize = 32;
+const QUEUE: usize = 100_000;
+
+/// A file or a folder still to come.
+struct Want1 {
+    root: u32,
+    path: RelPath,
+    /// Where it goes under the receive folder. Empty: a thing chosen itself, which takes a free name there.
+    under: Vec<String>,
+    folder: bool,
+}
+
 struct Incoming {
     job: String,
     from: DeviceId,
-    left: VecDeque<(u32, RelPath)>,
+    left: VecDeque<Want1>,
     name: String,
     /// Bytes of the files already in place.
     before: u64,
-    now: Option<Reading>,
+    now: Option<Asking>,
+    /// Something could not be had; the rest still comes.
+    missed: bool,
+}
+
+/// What is being asked for now.
+struct Asking {
+    what: Want1,
+    req: Id,
+    /// `None` after a cut: it is asked again, from where it stopped, when the device is back.
+    talk: Option<Arc<Talk>>,
+    reading: Option<Reading>,
+    /// The entries of a folder, as far as they came.
+    entries: Vec<(String, bool)>,
 }
 
 struct Reading {
-    req: Id,
-    talk: Arc<Talk>,
-    name: String,
     part: PathBuf,
     file: fs::File,
     at: u64,
-    size: u64,
+    /// The file as the first piece showed it: size, and when it was changed.
+    seen: Option<(u64, u64)>,
 }
 
 fn job_event(inner: &Inner, f: &Incoming, state: &str) {
-    let (at, size) = f.now.as_ref().map_or((0, 0), |r| (r.at, r.size));
+    let reading = f.now.as_ref().and_then(|a| a.reading.as_ref());
+    let (at, size) = reading.map_or((0, 0), |r| (r.at, r.seen.map_or(0, |s| s.0)));
     inner.emit(
         "job",
         json!({"job": f.job, "name": f.name, "done": f.before + at, "total": f.before + size,
-               "state": state, "dir": "in"}),
+               "state": state, "dir": "in", "from": hex(&f.from.0)}),
     );
 }
 
-/// Ask for the next file. False when the job is over, well or badly.
-fn next_file(inner: &Inner, f: &mut Incoming) -> bool {
-    let Some((root, path)) = f.left.pop_front() else {
-        job_event(inner, f, "done");
+/// Say what is being asked for, when there is a way. A new request each time.
+fn send_ask(inner: &Inner, f: &mut Incoming) -> bool {
+    let Some(a) = f.now.as_mut() else {
         return false;
     };
-    let started = (|| {
-        let name = path.names().last()?.as_str().to_owned();
-        let req = Id(random());
-        let m: Message = ReadFile {
+    let req = Id(random());
+    let (root, path) = (a.what.root, a.what.path.clone());
+    let m: Message = if a.what.folder {
+        let skip = a.entries.len() as u32;
+        FolderAsk {
             req,
             root,
-            path: path.clone(),
-            from: 0,
-            seen: None,
+            path,
+            skip,
         }
-        .into();
-        let talk = inner.talk_for(f.from, &m)?;
-        let dir = lock(&inner.receive_dir).join(".portal-part");
-        fs::create_dir_all(&dir).ok()?;
-        let part = dir.join(format!("fetch-{}", hex(&req.0)));
-        let file = fs::File::create_new(&part).ok()?;
-        talk.send(&m).ok()?;
-        Some(Reading {
+        .into()
+    } else {
+        let at = a.reading.as_ref().map_or(0, |r| r.at);
+        let seen = a.reading.as_ref().and_then(|r| r.seen).filter(|_| at > 0);
+        ReadFile {
             req,
-            talk,
-            name,
+            root,
+            path,
+            from: at,
+            seen: seen.map(|(size, changed_ms)| Seen { size, changed_ms }),
+        }
+        .into()
+    };
+    let Some(talk) = inner.talk_for(f.from, &m) else {
+        return false;
+    };
+    if talk.send(&m).is_err() {
+        return false;
+    }
+    (a.req, a.talk) = (req, Some(talk));
+    true
+}
+
+fn part_file(inner: &Inner) -> Option<(PathBuf, fs::File)> {
+    let dir = lock(&inner.receive_dir).join(".portal-part");
+    fs::create_dir_all(&dir).ok()?;
+    let part = dir.join(format!("fetch-{}", hex(&random::<16>())));
+    let file = fs::File::create_new(&part).ok()?;
+    Some((part, file))
+}
+
+/// Ask for the next thing. False when the job is over.
+fn next(inner: &Inner, f: &mut Incoming) -> bool {
+    let Some(what) = f.left.pop_front() else {
+        let state = if f.missed { "failed" } else { "done" };
+        job_event(inner, f, state);
+        return false;
+    };
+    if let Some(name) = what.path.names().last() {
+        name.as_str().clone_into(&mut f.name);
+    }
+    let reading = if what.folder {
+        None
+    } else {
+        let Some((part, file)) = part_file(inner) else {
+            f.missed = true;
+            job_event(inner, f, "failed");
+            return false;
+        };
+        Some(Reading {
             part,
             file,
             at: 0,
-            size: 0,
+            seen: None,
         })
-    })();
-    match started {
-        Some(reading) => {
-            f.name.clone_from(&reading.name);
-            f.now = Some(reading);
-            true
-        }
-        None => {
-            job_event(inner, f, "failed");
-            false
-        }
+    };
+    f.now = Some(Asking {
+        what,
+        req: Id([0; 16]),
+        talk: None,
+        reading,
+        entries: Vec::new(),
+    });
+    if !send_ask(inner, f) {
+        job_event(inner, f, "waiting");
     }
+    true
 }
 
-/// Move a finished part to a free name, never over something else.
-fn place_file(inner: &Inner, r: &Reading) -> io::Result<()> {
-    r.file.sync_data()?;
-    let dir = lock(&inner.receive_dir).clone();
-    let name = Name::tidy(&r.name);
+/// A name in `dir` that nothing has: the one wanted, or with a number. `make` must refuse an existing one.
+fn free_name(
+    dir: &Path,
+    wanted: &str,
+    make: impl Fn(&Path) -> io::Result<()>,
+) -> io::Result<PathBuf> {
+    let name = Name::tidy(wanted);
     let (stem, ext) = match name.as_str().rfind('.') {
         Some(i) if i > 0 => name.as_str().split_at(i),
         _ => (name.as_str(), ""),
@@ -1142,9 +1215,8 @@ fn place_file(inner: &Inner, r: &Reading) -> io::Result<()> {
             format!("{stem} ({n}){ext}")
         };
         let to = dir.join(free);
-        match fs::File::create_new(&to) {
-            // This replaces only the empty file just made.
-            Ok(_) => return fs::rename(&r.part, to),
+        match make(&to) {
+            Ok(()) => return Ok(to),
             Err(_) if to.exists() => {}
             Err(e) => return Err(e),
         }
@@ -1152,42 +1224,166 @@ fn place_file(inner: &Inner, r: &Reading) -> io::Result<()> {
     Err(io::Error::other("no free name"))
 }
 
-fn drop_reading(f: &mut Incoming) {
-    if let Some(r) = f.now.take() {
-        let _ = r.talk.send(&Cancel { req: r.req }.into());
+/// Move a finished part to a free name, never over something else.
+fn place_file(inner: &Inner, what: &Want1, r: &Reading) -> io::Result<()> {
+    r.file.sync_data()?;
+    let mut dir = lock(&inner.receive_dir).clone();
+    let mut name = what
+        .path
+        .names()
+        .last()
+        .map(|n| n.as_str().to_owned())
+        .unwrap_or_default();
+    if let Some((last, folders)) = what.under.split_last() {
+        dir.extend(folders);
+        name.clone_from(last);
+    }
+    fs::create_dir_all(&dir)?;
+    let to = free_name(&dir, &name, |p| fs::File::create_new(p).map(drop))?;
+    // This replaces only the empty file just made.
+    fs::rename(&r.part, to)
+}
+
+/// What was asked for turned out to be a folder: make it here and ask what is in it.
+fn open_folder(inner: &Inner, a: &mut Asking) -> bool {
+    if let Some(r) = a.reading.take() {
         let _ = fs::remove_file(&r.part);
     }
+    a.what.folder = true;
+    let Some(name) = a.what.path.names().last() else {
+        return false;
+    };
+    let mut dir = lock(&inner.receive_dir).clone();
+    if a.what.under.is_empty() {
+        if fs::create_dir_all(&dir).is_err() {
+            return false;
+        }
+        let Ok(made) = free_name(&dir, name.as_str(), |p| fs::create_dir(p)) else {
+            return false;
+        };
+        let Some(made) = made.file_name() else {
+            return false;
+        };
+        a.what.under = vec![made.to_string_lossy().into_owned()];
+        true
+    } else {
+        dir.extend(&a.what.under);
+        fs::create_dir_all(&dir).is_ok()
+    }
+}
+
+/// A part of a folder's list came. True when the job is over.
+fn folder_part(inner: &Inner, f: &mut Incoming, m: &Folder) -> bool {
+    let Some(a) = f.now.as_mut() else {
+        return false;
+    };
+    let entries = m.entries.as_slice();
+    a.entries.extend(
+        entries
+            .iter()
+            .map(|e| (e.name.as_str().to_owned(), e.folder)),
+    );
+    if m.more && !entries.is_empty() && a.entries.len() < QUEUE {
+        send_ask(inner, f);
+        return false;
+    }
+    let what = &a.what;
+    // An empty folder is a folder too.
+    let mut here = lock(&inner.receive_dir).clone();
+    here.extend(&what.under);
+    f.missed |= fs::create_dir_all(here).is_err();
+    let mut inside = Vec::new();
+    for (name, folder) in &a.entries {
+        let mut names: Vec<&str> = what.path.names().iter().map(Name::as_str).collect();
+        names.push(name);
+        let path = RelPath::parse(&names.join("/"));
+        match path {
+            Ok(path) if names.len() <= DEPTH && f.left.len() + inside.len() < QUEUE => {
+                let mut under = what.under.clone();
+                under.push(Name::tidy(name).as_str().to_owned());
+                inside.push(Want1 {
+                    root: what.root,
+                    path,
+                    under,
+                    folder: *folder,
+                });
+            }
+            _ => f.missed = true,
+        }
+    }
+    // What a folder holds comes before what was chosen after it.
+    for w in inside.into_iter().rev() {
+        f.left.push_front(w);
+    }
+    f.now = None;
+    !next(inner, f)
+}
+
+/// Give up on what is asked for now.
+fn drop_asking(f: &mut Incoming) {
+    if let Some(a) = f.now.take() {
+        if let Some(talk) = a.talk {
+            let _ = talk.send(&Cancel { req: a.req }.into());
+        }
+        if let Some(r) = a.reading {
+            let _ = fs::remove_file(&r.part);
+        }
+    }
+}
+
+fn asked_by<'a>(jobs: &'a [Incoming], req: Id, talk: Option<&Arc<Talk>>) -> Option<(usize, &'a Asking)> {
+    jobs.iter().enumerate().find_map(|(i, f)| {
+        let a = f.now.as_ref()?;
+        let over = a.talk.as_ref()?;
+        (a.req == req && talk.is_none_or(|t| Arc::ptr_eq(over, t))).then_some((i, a))
+    })
 }
 
 /// The thread that writes what is fetched, so that a slow disk never holds up a conversation.
 pub(crate) fn write_fetched(inner: &Arc<Inner>, work: &mpsc::Receiver<Fetching>) {
     let mut jobs: Vec<Incoming> = Vec::new();
-    // What a crash left half fetched cannot be taken up again.
+    // What a crash or an exit left half fetched cannot be taken up again.
     let left = lock(&inner.receive_dir).join(".portal-part");
     for file in fs::read_dir(left).into_iter().flatten().flatten() {
         if file.file_name().to_string_lossy().starts_with("fetch-") {
             let _ = fs::remove_file(file.path());
         }
     }
+    let mut looked = Instant::now();
     loop {
-        let next = match work.recv_timeout(Duration::from_millis(200)) {
+        if looked.elapsed() >= Duration::from_millis(500) {
+            looked = Instant::now();
+            for f in &mut jobs {
+                if f.now.as_ref().is_some_and(|a| a.talk.is_none()) && send_ask(inner, f) {
+                    job_event(inner, f, "moving");
+                }
+            }
+        }
+        let next_work = match work.recv_timeout(Duration::from_millis(200)) {
             Ok(w) => w,
             Err(mpsc::RecvTimeoutError::Timeout) if !inner.stopping() => continue,
             Err(_) => break,
         };
-        match next {
+        match next_work {
             Fetching::Start { job, from, files } => {
+                let left = files.into_iter().map(|(root, path)| Want1 {
+                    root,
+                    path,
+                    under: Vec::new(),
+                    folder: false,
+                });
                 let mut f = Incoming {
                     job,
                     from,
-                    left: files.into(),
+                    left: left.collect(),
                     name: String::new(),
                     before: 0,
                     now: None,
+                    missed: false,
                 };
                 if f.left.is_empty() {
                     job_event(inner, &f, "failed");
-                } else if next_file(inner, &mut f) {
+                } else if next(inner, &mut f) {
                     job_event(inner, &f, "waiting");
                     jobs.push(f);
                 }
@@ -1195,20 +1391,22 @@ pub(crate) fn write_fetched(inner: &Arc<Inner>, work: &mpsc::Receiver<Fetching>)
             Fetching::Piece(talk, piece) => {
                 let waiting = inner.fetch_waiting.fetch_sub(1, Ordering::SeqCst) - 1;
                 inner.fetch_full.store(waiting >= BEHIND, Ordering::SeqCst);
-                let found = jobs.iter().position(|f| {
-                    f.now
-                        .as_ref()
-                        .is_some_and(|r| r.req == piece.req && Arc::ptr_eq(&r.talk, &talk))
-                });
-                let Some(i) = found else { continue };
+                let Some((i, _)) = asked_by(&jobs, piece.req, Some(&talk)) else {
+                    continue;
+                };
                 let f = &mut jobs[i];
-                let Some(r) = f.now.as_mut() else { continue };
-                r.size = piece.size;
+                let Some(a) = f.now.as_mut() else { continue };
+                let Some(r) = a.reading.as_mut() else {
+                    continue;
+                };
+                r.seen = Some((piece.size, piece.changed_ms));
                 let ok = piece.at == r.at && r.file.write_all(piece.bytes.as_slice()).is_ok();
                 if !ok {
-                    drop_reading(f);
-                    job_event(inner, f, "failed");
-                    jobs.remove(i);
+                    drop_asking(f);
+                    f.missed = true;
+                    if !next(inner, f) {
+                        jobs.remove(i);
+                    }
                     continue;
                 }
                 let before = r.at / (1 << 20);
@@ -1219,33 +1417,67 @@ pub(crate) fn write_fetched(inner: &Arc<Inner>, work: &mpsc::Receiver<Fetching>)
                     }
                     continue;
                 }
-                let placed = place_file(inner, r).is_ok();
-                f.before += r.at;
-                if !placed {
+                let at = r.at;
+                if place_file(inner, &a.what, r).is_err() {
                     let _ = fs::remove_file(&r.part);
+                    f.missed = true;
                 }
+                f.before += at;
                 f.now = None;
-                if !placed {
-                    job_event(inner, f, "failed");
-                    jobs.remove(i);
-                } else if !next_file(inner, f) {
+                if !next(inner, f) {
                     jobs.remove(i);
                 }
             }
-            Fetching::Failed(req) => jobs.retain_mut(|f| {
-                if f.now.as_ref().is_none_or(|r| r.req != req) {
+            Fetching::Folder(talk, m) => {
+                let found = asked_by(&jobs, m.req, Some(&talk)).filter(|(_, a)| a.what.folder);
+                if let Some((i, _)) = found
+                    && folder_part(inner, &mut jobs[i], &m)
+                {
+                    jobs.remove(i);
+                }
+            }
+            Fetching::Failed(req, why) => {
+                let Some((i, _)) = asked_by(&jobs, req, None) else {
+                    continue;
+                };
+                let f = &mut jobs[i];
+                let Some(a) = f.now.as_mut() else { continue };
+                let empty = a.reading.as_ref().is_some_and(|r| r.at == 0);
+                let changed = why == Fail::Changed && a.reading.as_ref().is_some_and(|r| r.at > 0);
+                // Not a file: perhaps a folder. A file that changed is begun again.
+                if why == Fail::NotFound && !a.what.folder && empty && open_folder(inner, a) {
+                    send_ask(inner, f);
+                } else if changed && let Some(r) = a.reading.as_mut() {
+                    if r.file.set_len(0).and_then(|()| r.file.rewind()).is_ok() {
+                        (r.at, r.seen) = (0, None);
+                        send_ask(inner, f);
+                    }
+                } else {
+                    a.talk = None;
+                    drop_asking(f);
+                    f.missed = true;
+                    if !next(inner, f) {
+                        jobs.remove(i);
+                    }
+                }
+            }
+            Fetching::Closed(talk) => {
+                for f in &mut jobs {
+                    let cut = f.now.as_ref().and_then(|a| a.talk.as_ref());
+                    if cut.is_some_and(|t| key_of(t) == talk) {
+                        if let Some(a) = f.now.as_mut() {
+                            a.talk = None;
+                        }
+                        job_event(inner, f, "waiting");
+                    }
+                }
+            }
+            Fetching::Forget(device) => jobs.retain_mut(|f| {
+                if f.from != device {
                     return true;
                 }
                 job_event(inner, f, "failed");
-                drop_reading(f);
-                false
-            }),
-            Fetching::Closed(talk) => jobs.retain_mut(|f| {
-                if f.now.as_ref().is_none_or(|r| key_of(&r.talk) != talk) {
-                    return true;
-                }
-                job_event(inner, f, "failed");
-                drop_reading(f);
+                drop_asking(f);
                 false
             }),
             Fetching::Cancel(job) => jobs.retain_mut(|f| {
@@ -1253,12 +1485,12 @@ pub(crate) fn write_fetched(inner: &Arc<Inner>, work: &mpsc::Receiver<Fetching>)
                     return true;
                 }
                 job_event(inner, f, "failed");
-                drop_reading(f);
+                drop_asking(f);
                 false
             }),
         }
     }
     for f in &mut jobs {
-        drop_reading(f);
+        drop_asking(f);
     }
 }

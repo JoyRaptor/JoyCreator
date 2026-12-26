@@ -1,10 +1,15 @@
-//! The two Windows things: one copy only, and the start-with-Windows switch.
+//! The Windows things: one copy only, the start-with-Windows switch, and sleep.
 
-use std::ptr::null;
+use std::ffi::c_void;
+use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HANDLE};
+use windows_sys::Win32::System::Power::{
+    PowerRegisterSuspendResumeNotification, DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS,
+};
 use windows_sys::Win32::System::Threading::{
     CreateEventW, SetEvent, WaitForSingleObject, INFINITE,
 };
+use windows_sys::Win32::UI::WindowsAndMessaging::{DEVICE_NOTIFY_CALLBACK, PBT_APMSUSPEND};
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 const NAME: &str = "Local\\JoyPortal.Open";
@@ -14,8 +19,10 @@ const VALUE: &str = "Joy Portal";
 /// Returns None, after asking the running copy to open, if there is one.
 /// Otherwise calls `open` each time a later copy asks. The handle lives as long
 /// as the program.
-pub fn single_instance(open: impl Fn() + Send + 'static) -> Option<()> {
-    let name: Vec<u16> = NAME.encode_utf16().chain([0]).collect();
+pub fn single_instance(other: &str, open: impl Fn() + Send + 'static) -> Option<()> {
+    // A test's own data folder (`other`) must not be answered by the owner's copy.
+    let name = format!("{NAME}{other}");
+    let name: Vec<u16> = name.encode_utf16().chain([0]).collect();
     // SAFETY: `name` is zero-terminated and outlives the call.
     let event: HANDLE = unsafe { CreateEventW(null(), 0, 0, name.as_ptr()) };
     if event.is_null() {
@@ -36,6 +43,36 @@ pub fn single_instance(open: impl Fn() + Send + 'static) -> Option<()> {
         open();
     });
     Some(())
+}
+
+/// Calls `sleeping` just before the computer sleeps.
+pub fn on_sleep(sleeping: impl Fn() + Send + Sync + 'static) {
+    type Call = Box<dyn Fn() + Send + Sync>;
+    unsafe extern "system" fn told(context: *const c_void, what: u32, _: *const c_void) -> u32 {
+        if what == PBT_APMSUSPEND {
+            // SAFETY: `context` is the box leaked below, which lives as long as the program.
+            let call = unsafe { &*(context as *const Call) };
+            call();
+            // Give the goodbye a moment to leave.
+            std::thread::sleep(std::time::Duration::from_millis(300));
+        }
+        0
+    }
+    let call: &'static mut Call = Box::leak(Box::new(Box::new(sleeping)));
+    // Leaked too: Windows keeps the pointer.
+    let ask = Box::leak(Box::new(DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS {
+        Callback: Some(told),
+        Context: (call as *mut Call).cast(),
+    }));
+    let mut handle = null_mut();
+    // SAFETY: both pointers stay valid for the life of the program.
+    unsafe {
+        PowerRegisterSuspendResumeNotification(
+            DEVICE_NOTIFY_CALLBACK,
+            (ask as *mut DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS).cast(),
+            &mut handle,
+        );
+    }
 }
 
 fn command_line() -> std::io::Result<String> {

@@ -34,12 +34,17 @@ const run = (name, args) => cmd(name, args).catch(e => { showError(e.message); r
 // ---------- devices
 let devices = [];
 const seenState = new Map();
-const STATE = { online: 'Online', asleep: 'Asleep. Files wait until it wakes.', offline: 'Not reachable' };
-const takes = d => d && d.state !== 'offline';
+const STATE = { asleep: 'Asleep. Files wait until it wakes.', offline: 'Not reachable. Files wait until it is back.' };
+const PATH = { direct: 'Online, direct', relay: 'Online, through a relay', none: 'Online' };
+const stateWord = d => d.state === 'online' ? PATH[d.path] || 'Online' : STATE[d.state] || d.state;
+// Files for a device that is away wait in line, so every paired device takes them.
+const takes = d => !!d;
 
 function drawDevices(list) {
   if (!Array.isArray(list)) return;
   devices = list;
+  $('first').hidden = list.length > 0;
+  $('draghint').hidden = list.length === 0;
   $('devices').replaceChildren(...list.map(d => {
     const send = (label, folder) => el('button', {
       textContent: label, disabled: !takes(d),
@@ -47,15 +52,36 @@ function drawDevices(list) {
       onclick: () => sent(d, cmd('pick_send', { to: d.id, folder })),
     });
     const li = el('li', { className: `dev ${d.kind === 'phone' ? 'phone' : 'computer'} ${d.state}` },
-      el('div', {}, el('strong', { textContent: d.name }), el('small', { textContent: STATE[d.state] || d.state })),
-      el('div', { className: 'row' }, send('Files', false), send('Folder', true)));
+      el('div', {}, el('strong', { textContent: d.name }), el('small', { textContent: stateWord(d) })),
+      el('div', { className: 'row' }, send('Files', false), send('Folder', true)),
+      own(d), forget(d));
     li.dataset.id = d.id;
     if (seenState.has(d.id) && seenState.get(d.id) !== d.state) li.classList.add('changed');
     seenState.set(d.id, d.state);
     return li;
   }));
-  if (!list.length) $('devices').append(el('li', { className: 'empty', textContent: 'No devices yet. Choose “Add a device” to pair one.' }));
 }
+
+function own(d) {
+  const box = el('input', { type: 'checkbox', checked: !!d.mine, ariaLabel: `${d.name} is my own device`,
+    onchange: async () => {
+      if (await run('set_mine', { id: d.id, mine: box.checked }) === null) box.checked = !box.checked;
+    } });
+  return el('label', { className: 'row own', title: 'Tick on both devices to share what you copy and to allow control.' }, box, 'My own device');
+}
+
+// Two presses, so that a slip does not unpair.
+function forget(d) {
+  const b = el('button', { className: 'forget', textContent: 'Forget', ariaLabel: `Forget ${d.name}` });
+  b.onclick = () => {
+    if (b.dataset.sure) { run('forget', { id: d.id }).then(refresh); return; }
+    b.dataset.sure = '1';
+    b.textContent = 'Press again to forget';
+    setTimeout(() => { delete b.dataset.sure; b.textContent = 'Forget'; }, 4000);
+  };
+  return b;
+}
+const refresh = () => run('devices').then(drawDevices);
 
 // ---------- transfers
 const jobs = new Map();
@@ -77,7 +103,8 @@ function drawJobs(changed) {
   $('jobs').replaceChildren(...[...jobs.values()].reverse().map(j => {
     const pct = j.total ? Math.round(j.done / j.total * 100) : 0;
     const word = cancelled.has(j.job) && j.state === 'failed' ? 'Cancelled' : WORD[j.state] || j.state;
-    const to = target.has(j.job) ? ` to ${target.get(j.job)}` : '';
+    const incoming = j.dir === 'in';
+    const to = target.has(j.job) ? ` to ${target.get(j.job)}` : incoming ? ' from another device' : '';
     const row = el('div', { className: 'row' }, el('div', { className: 'grow' },
       el('b', { textContent: j.name }), el('br'),
       el('small', { textContent: `${word}${to}${j.state === 'moving' ? `, ${pct}%` : ''}` })));
@@ -85,6 +112,10 @@ function drawJobs(changed) {
       const b = el('button', { textContent: 'Cancel', ariaLabel: `Cancel ${j.name}`, onclick: () => { cancelled.add(j.job); run('cancel', { job: j.job }); } });
       b.dataset.job = j.job;
       row.append(b);
+    }
+    if (incoming && j.state === 'done') {
+      row.append(el('button', { textContent: 'Open folder', ariaLabel: `Open the folder with ${j.name}`,
+        onclick: () => run('open_folder', { name: j.name }) }));
     }
     const fill = el('i');
     fill.style.width = `${pct}%`;
@@ -115,13 +146,19 @@ window.__portalDrag = ({ type, x, y, paths }) => {
 };
 
 // ---------- omniclip
+const ago = at => {
+  if (typeof at !== 'number') return at;
+  const min = Math.floor((Date.now() - at) / 60000);
+  return min < 1 ? 'just now' : min < 60 ? `${min} min ago` : min < 1440 ? `${Math.floor(min / 60)} h ago` : `${Math.floor(min / 1440)} d ago`;
+};
+const who = id => devices.find(d => d.id === id)?.name || (/^[0-9a-f]{64}$/.test(id) ? 'This computer' : id);
 async function loadClips() {
   const list = await run('clips');
   if (!list) return;
   $('noclips').hidden = list.length > 0;
   $('clips').replaceChildren(...list.map(c => el('li', {}, el('div', { className: 'row' },
     el('div', { className: 'grow' }, el('b', { textContent: c.preview }), el('br'),
-      el('small', { textContent: [c.kind, c.at, (c.on || []).join(', ')].filter(Boolean).join(' · ') })),
+      el('small', { textContent: [c.kind, ago(c.at), [...new Set((c.on || []).map(who))].join(', ')].filter(Boolean).join(' · ') })),
     el('button', { textContent: 'Use', ariaLabel: `Use ${c.preview}`, onclick: () => run('clip_use', { id: c.id }) })))));
 }
 
@@ -129,22 +166,63 @@ async function loadClips() {
 function showPair(open) {
   $('pair').hidden = !open;
   $('waiting').hidden = false;
-  $('confirm').hidden = true;
+  for (const id of ['confirm', 'done', 'half']) $(id).hidden = true;
+  $('yes').disabled = false;
 }
+const closePair = () => { showPair(false); run('pair_close'); };
+window.__portalHidden = () => { if (!$('pair').hidden) showPair(false); };
 $('add').onclick = async () => {
   showPair(true);
   $('ticket').textContent = '…';
+  $('qr').textContent = 'Making the code…';
+  $('other').value = '';
   const data = await run('pair_open');
-  if (!data) return;
+  if (!data) { showPair(false); return; }
   $('ticket').textContent = data.ticket;
-  if (/^data:image\//.test(data.qr)) $('qr').replaceChildren(el('img', { src: data.qr, alt: 'Pairing QR code' }));
+  if (data.qr.startsWith('data:image/') || data.qr.includes('<svg')) {
+    const src = data.qr.startsWith('data:') ? data.qr : `data:image/svg+xml,${encodeURIComponent(data.qr)}`;
+    $('qr').replaceChildren(el('img', { src, alt: 'Pairing QR code' }));
+  } else {
+    $('qr').textContent = 'No picture. Use the ticket.';
+  }
   $('other').focus();
 };
-$('pairclose').onclick = () => showPair(false);
-$('join').onsubmit = e => { e.preventDefault(); run('pair_join', { ticket: $('other').value }); };
-const answer = yes => () => { showPair(false); run('pair_answer', { yes }); };
-$('yes').onclick = answer(true);
-$('no').onclick = answer(false);
+$('pairclose').onclick = closePair;
+$('pairdone').onclick = () => showPair(false);
+$('join').onsubmit = async e => {
+  e.preventDefault();
+  await run('pair_join', { ticket: $('other').value });
+};
+$('yes').onclick = async () => {
+  $('yes').disabled = true;
+  if (await run('pair_answer', { yes: true }) === null) { showPair(false); return; }
+  $('half').hidden = false;
+};
+$('no').onclick = () => { showPair(false); run('pair_answer', { yes: false }); };
+let newId = '';
+async function paired({ id }) {
+  await refresh();
+  newId = id;
+  showPair(true);
+  $('waiting').hidden = true;
+  $('done').hidden = false;
+  $('newname').textContent = devices.find(d => d.id === id)?.name || 'The new device';
+  $('newmine').checked = !!devices.find(d => d.id === id)?.mine;
+}
+$('newmine').onchange = async () => {
+  if (await run('set_mine', { id: newId, mine: $('newmine').checked }) === null) $('newmine').checked = !$('newmine').checked;
+  refresh();
+};
+
+// ---------- shared folders
+function drawShared(list) {
+  if (!Array.isArray(list)) return;
+  $('shared').replaceChildren(...list.map(f => el('li', { className: 'row' },
+    el('span', { className: 'grow', textContent: f.path + (f.fixed ? ' (where files arrive)' : '') }),
+    ...(f.fixed ? [] : [el('button', { textContent: 'Stop sharing', ariaLabel: `Stop sharing ${f.path}`,
+      onclick: () => run('share_remove', { path: f.path }).then(drawShared) })]))));
+}
+$('share').onclick = () => run('pick_share').then(drawShared);
 
 // ---------- settings and folder
 $('gear').onclick = () => {
@@ -155,7 +233,7 @@ $('startup').onchange = async () => {
   const data = await run('startup', { on: $('startup').checked });
   if (!data) $('startup').checked = !$('startup').checked;
 };
-const showFolder = data => { if (data?.path) $('folder').textContent = data.path; };
+const showFolder = data => { if (data?.path) { $('folder').textContent = data.path; run('shared').then(drawShared); } };
 $('choose').onclick = () => run('pick_folder').then(showFolder);
 
 const on = {
@@ -168,13 +246,25 @@ const on = {
     $('pairname').textContent = name;
     $('pair').scrollIntoView({ block: 'nearest' });
   },
-  paired: () => run('devices').then(drawDevices),
+  paired,
   job: j => { jobs.set(j.job, j); drawJobs(j.job); },
   clips: loadClips,
-  error: ({ text }) => showError(text),
+  error: ({ text }) => {
+    showError(text);
+    if (!$('half').hidden) showPair(false);
+  },
 };
 
-run('devices').then(drawDevices);
-run('receive_folder').then(showFolder);
-run('startup').then(d => { if (d) $('startup').checked = d.on; });
-loadClips();
+run('status').then(s => {
+  if (s?.failed) {
+    $('why').textContent = s.failed;
+    $('failed').hidden = false;
+    document.querySelector('main').hidden = true;
+    $('add').disabled = $('gear').disabled = true;
+    return;
+  }
+  s?.errors?.forEach(showError);
+  refresh().then(loadClips);
+  run('receive_folder').then(showFolder);
+  run('startup').then(d => { if (d) $('startup').checked = d.on; });
+});

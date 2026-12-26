@@ -48,3 +48,10 @@ code{display:block;user-select:all;overflow-wrap:anywhere;color:var(--blue)}
 #join{margin:12px 0}
 #number{font-size:44px;font-weight:700;letter-spacing:.08em;text-align:center}
 #confirm button{flex:1}
+.own{font-size:13px;gap:6px;cursor:pointer}
+.dev .forget{min-height:30px;font-size:13px}
+#failed{background:var(--panel);border:1px solid var(--pink);border-radius:12px;padding:12px}
+#first{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+#first ol{margin:0;padding-left:20px}
+#first li{margin:4px 0}
+#shared li{margin:6px 0}

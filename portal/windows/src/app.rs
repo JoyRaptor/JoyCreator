@@ -3,9 +3,11 @@
 use crate::win;
 use joy_portal::engine::{make_engine, Engine, EventFn};
 use joy_portal::page;
+use joy_portal::real::Setup;
 use serde_json::{json, Value};
 use std::borrow::Cow;
 use std::error::Error;
+use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tao::dpi::LogicalSize;
@@ -96,12 +98,28 @@ fn request(text: &str, engine: &Arc<dyn Engine>, proxy: &EventLoopProxy<Msg>) {
                 },
             ));
         }
-        "pick_folder" | "pick_send" => {
+        "open_folder" => {
+            let reply = answer_value(&**engine, &cmd, args);
+            let shown = open_arrived(&reply["data"]["open"]);
+            send(with_id(
+                &id,
+                match shown {
+                    Ok(()) => reply,
+                    Err(e) => json!({"ok": false, "error": e}),
+                },
+            ));
+        }
+        "pick_folder" | "pick_send" | "pick_share" => {
             let (engine, proxy) = (engine.clone(), proxy.clone());
             std::thread::spawn(move || {
                 let dialog = rfd::FileDialog::new();
                 let text = |p: PathBuf| p.to_string_lossy().into_owned();
-                let script = if cmd == "pick_folder" {
+                let script = if cmd == "pick_share" {
+                    match dialog.pick_folder() {
+                        Some(p) => answer(&*engine, &id, "share_add", json!({"path": text(p)})),
+                        None => with_id(&id, json!({"ok": true, "data": null})),
+                    }
+                } else if cmd == "pick_folder" {
                     let args = dialog
                         .pick_folder()
                         .map_or(json!({}), |p| json!({"path": text(p)}));
@@ -126,6 +144,34 @@ fn request(text: &str, engine: &Arc<dyn Engine>, proxy: &EventLoopProxy<Msg>) {
         }
         _ => send(answer(&**engine, &id, &cmd, args)),
     }
+}
+
+fn answer_value(engine: &dyn Engine, cmd: &str, args: Value) -> Value {
+    serde_json::from_str(&engine.command(&json!({"cmd": cmd, "args": args}).to_string()))
+        .unwrap_or_default()
+}
+
+/// Opens Explorer on what arrived. A dry run only reports it.
+fn open_arrived(open: &Value) -> Result<(), String> {
+    let folder = open["folder"].as_str().ok_or("That folder is not known.")?;
+    if Setup::from_env().dry {
+        return Ok(());
+    }
+    let mut explorer = std::process::Command::new("explorer");
+    match open["file"].as_str() {
+        Some(file) => {
+            use std::os::windows::process::CommandExt;
+            explorer.raw_arg(format!("/select,\"{file}\""));
+        }
+        None => {
+            std::fs::create_dir_all(folder).map_err(|_| "That folder cannot be opened.")?;
+            explorer.arg(folder);
+        }
+    }
+    explorer
+        .spawn()
+        .map(|_| ())
+        .map_err(|_| "Explorer did not start.".into())
 }
 
 fn open_receive_folder(engine: &dyn Engine) {
@@ -174,7 +220,15 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let proxy = event_loop.create_proxy();
 
     let opener = proxy.clone();
-    if win::single_instance(move || {
+    let data = Setup::from_env().data;
+    let other = if std::env::var_os("JOYPORTAL_DATA").is_some() {
+        let mut h = std::hash::DefaultHasher::new();
+        data.hash(&mut h);
+        format!(".{:x}", h.finish())
+    } else {
+        String::new()
+    };
+    if win::single_instance(&other, move || {
         let _ = opener.send_event(Msg::Open);
     })
     .is_none()
@@ -187,6 +241,12 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         let _ = events.send_event(Msg::Script(call("__portalEvent", &Value::String(json))));
     });
     let engine = make_engine(events);
+    let sleeper = Arc::downgrade(&engine);
+    win::on_sleep(move || {
+        if let Some(engine) = sleeper.upgrade() {
+            engine.sleeping();
+        }
+    });
 
     let hidden = std::env::args().any(|a| a == "--hidden");
     let window = WindowBuilder::new()
@@ -197,8 +257,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         .with_visible(!hidden)
         .build(&event_loop)?;
 
-    let data = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("JoyPortal"));
-    let mut context = WebContext::new(data);
+    let mut context = WebContext::new(Some(data.join("webview")));
     let ipc = proxy.clone();
     let drag = proxy.clone();
     let webview = WebViewBuilder::new_with_web_context(&mut context)
@@ -259,7 +318,12 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 ..
-            } => window.set_visible(false),
+            } => {
+                // Leaving the window leaves the pairing screen.
+                engine.command(r#"{"cmd":"pair_close"}"#);
+                let _ = webview.evaluate_script("window.__portalHidden&&window.__portalHidden()");
+                window.set_visible(false);
+            }
             Event::UserEvent(Msg::Script(script)) => {
                 let _ = webview.evaluate_script(&script);
             }
@@ -270,6 +334,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 "folder" => open_receive_folder(&*engine),
                 "quit" => {
                     tray.take();
+                    engine.shut_down();
                     *flow = ControlFlow::Exit;
                 }
                 _ => {}

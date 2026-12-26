@@ -22,6 +22,8 @@ pub struct Focus {
     /// say (some protected programs).
     pub exe: String,
     pub title: String,
+    /// The window covers its whole screen.
+    pub full: bool,
 }
 
 /// The facts that decide whether a window counts.
@@ -143,6 +145,7 @@ pub fn front() -> Option<Focus> {
         Some(Focus {
             exe: exe_name(pid).unwrap_or_default(),
             title: String::from_utf16_lossy(&title[..n]),
+            full: facts.fills_monitor,
         })
     }
 }

@@ -151,10 +151,11 @@ impl Open {
     }
 
     fn content(&self) -> Option<Content> {
+        // Text before pictures: a spreadsheet copy offers both, and means the text.
         self.files()
             .map(Content::Files)
+            .or_else(|| self.text().filter(|t| !t.is_empty()).map(Content::Text))
             .or_else(|| self.image_png().map(Content::Image))
-            .or_else(|| self.text().map(Content::Text))
     }
 
     fn put(&self, format: u32, bytes: &[u8]) -> Result<()> {

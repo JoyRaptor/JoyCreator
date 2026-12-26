@@ -1,0 +1,379 @@
+//! What this computer lets paired devices do, built on `win-host`.
+//!
+//! In a dry run (`JOYPORTAL_DRY=1`, for tests) nothing real is touched: no pointer,
+//! keys, volume or clipboard. What would have happened is written to `effects.log`.
+
+use joyportal_engine::{Button, Host, Input, Item, MediaAction, NowPlaying};
+use serde_json::{json, Value};
+use std::io::Write;
+use std::path::{Component, Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, OnceLock};
+use win_host::browse::{Browser, Entry, Format};
+
+/// Files still arriving live here; nobody else should see them.
+const PART: &str = ".portal-part";
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn said(e: win_host::Error) -> String {
+    e.to_string()
+}
+
+pub struct WinHost {
+    /// Where received files land. Always shared.
+    receive: Mutex<PathBuf>,
+    /// Folders the owner added.
+    added: Mutex<Vec<PathBuf>>,
+    file: PathBuf,
+    input: Mutex<win_host::input::Input>,
+    dry: Option<PathBuf>,
+    /// Dry run only: stands in for the clipboard watcher, to show nothing echoes.
+    pub echo: OnceLock<std::sync::mpsc::Sender<String>>,
+}
+
+impl WinHost {
+    pub fn new(data: &Path, receive: PathBuf, dry: bool) -> Self {
+        let file = data.join("shared.json");
+        let added = std::fs::read(&file)
+            .ok()
+            .and_then(|b| serde_json::from_slice::<Vec<String>>(&b).ok())
+            .unwrap_or_default()
+            .into_iter()
+            .map(PathBuf::from)
+            .collect();
+        Self {
+            receive: Mutex::new(receive),
+            added: Mutex::new(added),
+            file,
+            input: Mutex::default(),
+            dry: dry.then(|| data.join("effects.log")),
+            echo: OnceLock::new(),
+        }
+    }
+
+    fn would(&self, what: &str) -> bool {
+        let Some(log) = &self.dry else { return false };
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(log)
+        {
+            let _ = writeln!(f, "{what}");
+        }
+        true
+    }
+
+    pub fn set_receive(&self, path: PathBuf) {
+        *lock(&self.receive) = path;
+    }
+
+    pub fn receive(&self) -> PathBuf {
+        lock(&self.receive).clone()
+    }
+
+    /// The owner's list, for the settings page. The receive folder comes first.
+    pub fn shared(&self) -> Value {
+        let receive = self.receive();
+        let mut list = vec![json!({"path": receive.to_string_lossy(), "fixed": true})];
+        list.extend(
+            lock(&self.added)
+                .iter()
+                .map(|p| json!({"path": p.to_string_lossy(), "fixed": false})),
+        );
+        Value::Array(list)
+    }
+
+    fn save(&self, added: &[PathBuf]) -> Result<(), String> {
+        let text: Vec<String> = added
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
+        std::fs::write(&self.file, json!(text).to_string())
+            .map_err(|e| format!("The choice could not be saved: {e}"))
+    }
+
+    pub fn share(&self, path: PathBuf) -> Result<(), String> {
+        if !path.is_absolute() || !path.is_dir() {
+            return Err("That folder cannot be found.".into());
+        }
+        let mut added = lock(&self.added);
+        if path != self.receive() && !added.contains(&path) {
+            added.push(path);
+            self.save(&added)?;
+        }
+        Ok(())
+    }
+
+    pub fn unshare(&self, path: &str) -> Result<(), String> {
+        let mut added = lock(&self.added);
+        added.retain(|p| p.to_string_lossy() != path);
+        self.save(&added)
+    }
+
+    /// The allowed folders that exist, each under a name of its own.
+    fn roots(&self) -> Vec<(String, PathBuf)> {
+        let mut all = vec![self.receive()];
+        all.extend(lock(&self.added).iter().cloned());
+        let mut named: Vec<(String, PathBuf)> = Vec::new();
+        for path in all.into_iter().filter(|p| p.is_dir()) {
+            // A whole drive has no name of its own: "D:\" is shown as "D".
+            let base = path.file_name().map_or_else(
+                || {
+                    path.to_string_lossy()
+                        .trim_end_matches(['\\', ':'])
+                        .to_string()
+                },
+                |n| n.to_string_lossy().into_owned(),
+            );
+            let mut name = base.clone();
+            let mut n = 2;
+            while named.iter().any(|(o, _)| o.eq_ignore_ascii_case(&name)) {
+                name = format!("{base} ({n})");
+                n += 1;
+            }
+            named.push((name, path));
+        }
+        named
+    }
+
+    /// The browser and the full path behind `Name/a/b`.
+    fn place(&self, path: &str) -> Result<(Browser, PathBuf), String> {
+        let (top, rest) = path.split_once('/').unwrap_or((path, ""));
+        let (_, root) = self
+            .roots()
+            .into_iter()
+            .find(|(name, _)| name == top)
+            .ok_or("that folder is not shared")?;
+        let rest = Path::new(rest);
+        if !rest.components().all(|c| matches!(c, Component::Normal(_)))
+            || rest.components().any(|c| c.as_os_str() == PART)
+        {
+            return Err("that folder is not shared".into());
+        }
+        let browser = Browser::new(&[&root]).map_err(said)?;
+        let full = root.join(rest);
+        Ok((browser, full))
+    }
+}
+
+fn item(path: String, e: Entry) -> Item {
+    Item {
+        name: e.name,
+        path,
+        dir: e.dir,
+        size: e.size,
+        at_ms: u64::try_from(e.modified).unwrap_or(0),
+    }
+}
+
+impl Host for WinHost {
+    fn input(&self, event: &Input) -> Result<(), String> {
+        // Never the text or the key: only that something came.
+        if self.would("input") {
+            return Ok(());
+        }
+        let mut input = lock(&self.input);
+        match event {
+            Input::Move { dx, dy } => input.move_by(*dx, *dy),
+            Input::Button { button, down } => {
+                use win_host::input::Button as B;
+                let b = match button {
+                    Button::Left => B::Left,
+                    Button::Right => B::Right,
+                    Button::Middle => B::Middle,
+                    Button::Back => B::Back,
+                    Button::Forward => B::Forward,
+                };
+                input.button(b, *down)
+            }
+            Input::Scroll { dx, dy } => input.scroll(*dx, *dy),
+            Input::Key { usage, down } => match joyportal_engine::key_name(*usage) {
+                Some(name) => input.key(&name, *down),
+                None => return Err("that key is not known here".into()),
+            },
+            Input::Text(text) => input.type_text(text),
+        }
+        .map_err(said)
+    }
+
+    fn release_all(&self) -> Result<(), String> {
+        if self.would("release_all") {
+            return Ok(());
+        }
+        lock(&self.input).release_all().map_err(said)
+    }
+
+    fn media(&self, action: MediaAction) -> Result<(), String> {
+        if self.would("media") {
+            return Ok(());
+        }
+        use win_host::{audio, media};
+        let step = |by: f32| audio::get().and_then(|v| audio::set_level(v.level + by));
+        let key = |name: &str| {
+            let mut input = lock(&self.input);
+            input.key(name, true)?;
+            input.key(name, false)
+        };
+        match action {
+            MediaAction::Play => match media::play_pause() {
+                Ok(true) => Ok(()),
+                _ => key("playpause"),
+            },
+            MediaAction::Next => match media::next() {
+                Ok(true) => Ok(()),
+                _ => key("nexttrack"),
+            },
+            MediaAction::Previous => match media::previous() {
+                Ok(true) => Ok(()),
+                _ => key("prevtrack"),
+            },
+            MediaAction::Stop => key("stop"),
+            MediaAction::Louder => step(0.05),
+            MediaAction::Quieter => step(-0.05),
+            MediaAction::Mute => audio::get().and_then(|v| audio::set_muted(!v.muted)),
+        }
+        .map_err(said)
+    }
+
+    fn now_playing(&self) -> Result<NowPlaying, String> {
+        if self.dry.is_some() {
+            return Ok(NowPlaying::default());
+        }
+        let volume = win_host::audio::get().map_err(said)?;
+        let now = win_host::media::now_playing().ok().flatten();
+        let level = (volume.level * 100.0).round() as u8;
+        let mut out = NowPlaying {
+            volume: if volume.muted { 0 } else { level },
+            ..NowPlaying::default()
+        };
+        if let Some(n) = now {
+            (out.title, out.artist, out.playing) = (n.title, n.artist, n.playing);
+        }
+        Ok(out)
+    }
+
+    fn volume(&self, level: u8) -> Result<(), String> {
+        if self.would("volume") {
+            return Ok(());
+        }
+        win_host::audio::set_level(f32::from(level) / 100.0).map_err(said)
+    }
+
+    fn set_clipboard(&self, text: &str) -> Result<(), String> {
+        if self.would("set_clipboard") {
+            if let Some(echo) = self.echo.get() {
+                let _ = echo.send(text.to_owned());
+            }
+            return Ok(());
+        }
+        win_host::clipboard::write_text(text).map_err(said)
+    }
+
+    fn browse(&self, path: &str) -> Result<Vec<Item>, String> {
+        if path.is_empty() {
+            return Ok(self
+                .roots()
+                .into_iter()
+                .map(|(name, _)| Item {
+                    path: name.clone(),
+                    name,
+                    dir: true,
+                    size: 0,
+                    at_ms: 0,
+                })
+                .collect());
+        }
+        let (browser, full) = self.place(path)?;
+        Ok(browser
+            .list(full)
+            .map_err(said)?
+            .into_iter()
+            .filter(|e| e.name != PART)
+            .map(|e| item(format!("{path}/{}", e.name), e))
+            .collect())
+    }
+
+    fn just_now(&self) -> Result<Vec<Item>, String> {
+        let roots = self.roots();
+        let folders: Vec<&PathBuf> = roots.iter().map(|(_, p)| p).collect();
+        let browser = Browser::new(&folders).map_err(said)?;
+        let real: Vec<PathBuf> = browser.roots().map(Path::to_path_buf).collect();
+        Ok(browser
+            .just_now(64)
+            .into_iter()
+            .filter_map(|e| {
+                let (i, rest) = real
+                    .iter()
+                    .enumerate()
+                    .find_map(|(i, r)| Some((i, e.path.strip_prefix(r).ok()?.to_path_buf())))?;
+                if rest.components().any(|c| c.as_os_str() == PART) {
+                    return None;
+                }
+                let rest = rest.to_string_lossy().replace('\\', "/");
+                Some(item(format!("{}/{rest}", roots[i].0), e))
+            })
+            .collect())
+    }
+
+    fn file(&self, path: &str) -> Result<PathBuf, String> {
+        let (browser, full) = self.place(path)?;
+        browser.resolve(full).map_err(said)
+    }
+
+    fn preview(&self, path: &str, side: u16) -> Result<Vec<u8>, String> {
+        let (browser, full) = self.place(path)?;
+        browser
+            .preview(full, u32::from(side), Format::Jpeg)
+            .map_err(said)?
+            .ok_or_else(|| "no picture for that".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_allowed_folders_and_a_dry_run_touches_nothing() {
+        let top = std::env::temp_dir().join(format!("portal-host-{}", std::process::id()));
+        let receive = top.join("received");
+        std::fs::create_dir_all(receive.join(PART)).unwrap();
+        std::fs::create_dir_all(top.join("secret")).unwrap();
+        std::fs::write(receive.join("a.txt"), "a").unwrap();
+        std::fs::write(receive.join(PART).join("half"), "h").unwrap();
+        let host = WinHost::new(&top, receive.clone(), true);
+        let roots = host.browse("").unwrap();
+        assert_eq!(roots.len(), 1);
+        let inside: Vec<_> = host
+            .browse("received")
+            .unwrap()
+            .into_iter()
+            .map(|i| i.path)
+            .collect();
+        assert_eq!(inside, ["received/a.txt"]);
+        let new: Vec<_> = host
+            .just_now()
+            .unwrap()
+            .into_iter()
+            .map(|i| i.path)
+            .collect();
+        assert_eq!(new, ["received/a.txt"]);
+        for bad in [
+            "secret",
+            "received/../secret",
+            "received/.portal-part/half",
+            "received/C:/x",
+        ] {
+            assert!(host.file(bad).is_err(), "{bad}");
+        }
+        host.share(top.join("secret")).unwrap();
+        assert_eq!(host.browse("").unwrap().len(), 2);
+        host.unshare(&top.join("secret").to_string_lossy()).unwrap();
+        assert!(host.browse("secret").is_err());
+        host.set_clipboard("x").unwrap();
+        host.volume(1).unwrap();
+        let _ = std::fs::remove_dir_all(top);
+    }
+}

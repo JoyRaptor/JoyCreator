@@ -14,14 +14,19 @@
   <button id="gear" aria-expanded="false">Settings</button>
 </header>
 <p id="error" role="alert" hidden></p>
+<section id="failed" role="alert" hidden>
+  <h2>Joy Portal could not start</h2>
+  <p id="why"></p>
+  <p class="hint">Close it from the tray icon and open it again. Nothing can be sent or received until it starts.</p>
+</section>
 <main>
   <section id="pair" hidden aria-label="Add a device">
     <h2>Add a device</h2>
     <div id="waiting">
       <div class="ticket">
-        <div id="qr">QR code appears here</div>
+        <div id="qr">Making the code&hellip;</div>
         <div class="grow">
-          <p>Scan the code on the other device, or copy this ticket to it.</p>
+          <p>On the other device choose &ldquo;Add a device&rdquo;. Scan this picture there, or copy this long code (the ticket) and paste it there.</p>
           <code id="ticket">&hellip;</code>
         </div>
       </div>
@@ -35,17 +40,37 @@
       <p>Does <b id="pairname"></b> show this same number?</p>
       <p id="number"></p>
       <div class="row"><button id="yes">Yes</button><button id="no">No</button></div>
+      <p id="half" class="hint" hidden>Waiting for the other device to say yes&hellip;</p>
+    </div>
+    <div id="done" hidden>
+      <p><b id="newname"></b> is paired.</p>
+      <label class="row"><input type="checkbox" id="newmine"> This is my own device</label>
+      <p class="hint">Tick it on both devices and they share what you copy and can control each other. Without it, they can only send each other files.</p>
+      <button id="pairdone">Done</button>
     </div>
   </section>
 
   <section id="settings" hidden aria-label="Settings">
     <h2>Settings</h2>
     <label class="row"><input type="checkbox" id="startup"> Start with Windows</label>
+    <p class="hint">Folders your own devices may look at. They can read them, not change them.</p>
+    <ul id="shared"></ul>
+    <button id="share">Share another folder</button>
   </section>
 
   <section aria-label="Devices">
-    <p class="hint">Drag files or folders onto a device to send them.</p>
+    <p class="hint" id="draghint">Drag files or folders onto a device to send them.</p>
     <ul id="devices"></ul>
+    <div id="first" hidden>
+      <h2>Add your first device</h2>
+      <ol>
+        <li>Open Joy Portal on the other device: this app on a computer, or Portal in Joy Creator on a phone.</li>
+        <li>Put both on the same Wi-Fi.</li>
+        <li>Press <b>Add a device</b> at the top here, and on the other device too.</li>
+        <li>On one of them, paste the other&rsquo;s long code (the ticket), or scan its picture.</li>
+        <li>Both show a number. If it is the same, press <b>Yes</b> on both.</li>
+      </ol>
+    </div>
   </section>
 
   <section aria-labelledby="h-jobs">

@@ -1,5 +1,5 @@
-//! The bridge from the spec. The real engine replaces `StubEngine` in one place:
-//! `make_engine` below.
+//! The bridge from the spec. `make_engine` gives the real engine; with
+//! `JOYPORTAL_STUB=1` a stand-in that only fills the page, for looking at it.
 
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
@@ -12,10 +12,44 @@ pub trait Engine: Send + Sync {
     /// Takes `{"cmd":…,"args":{…}}`, returns `{"ok":true,"data":…}` or
     /// `{"ok":false,"error":"plain words"}`.
     fn command(&self, json: &str) -> String;
+    /// The computer is about to sleep.
+    fn sleeping(&self) {}
+    /// The app is closing.
+    fn shut_down(&self) {}
 }
 
-/// The one place to swap in the real engine.
+/// The engine could not start: the window stays, and says why.
+struct Failed(String);
+
+impl Engine for Failed {
+    fn command(&self, json: &str) -> String {
+        let request: Value = serde_json::from_str(json).unwrap_or_default();
+        if request["cmd"] == "status" {
+            json!({"ok": true, "data": {"failed": self.0, "errors": []}})
+        } else {
+            json!({"ok": false, "error": self.0})
+        }
+        .to_string()
+    }
+}
+
+#[cfg(windows)]
 pub fn make_engine(events: EventFn) -> Arc<dyn Engine> {
+    if std::env::var_os("JOYPORTAL_STUB").is_some() {
+        return stub(events);
+    }
+    match crate::real::Real::start(crate::real::Setup::from_env(), events) {
+        Ok(engine) => engine,
+        Err(why) => Arc::new(Failed(why)),
+    }
+}
+
+#[cfg(not(windows))]
+pub fn make_engine(events: EventFn) -> Arc<dyn Engine> {
+    stub(events)
+}
+
+fn stub(events: EventFn) -> Arc<dyn Engine> {
     let stub = Arc::new(StubEngine::new(events));
     let ticker = Arc::downgrade(&stub);
     std::thread::spawn(move || {
@@ -224,6 +258,8 @@ impl StubEngine {
             // The pretend engine never touches the real clipboard.
             "clip_use" => Ok(json!({})),
             "forget" => Err("The pretend devices cannot be forgotten.".into()),
+            "status" => Ok(json!({"failed": null, "errors": []})),
+            "shared" => Ok(json!([])),
             _ => Err(format!("This app cannot do \"{cmd}\" yet.")),
         }
     }

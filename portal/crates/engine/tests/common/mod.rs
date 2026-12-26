@@ -217,7 +217,7 @@ impl Host for Shell {
         Ok(())
     }
     /// Made sound: a rising count, 10 ms at a time.
-    fn sound(&self, _quiet: bool) -> Result<Box<dyn joyportal_engine::Sound>, String> {
+    fn sound(&self) -> Result<Box<dyn joyportal_engine::Sound>, String> {
         struct Made(u8, std::time::Instant);
         impl joyportal_engine::Sound for Made {
             fn read(&mut self, out: &mut Vec<u8>) -> Result<(), String> {

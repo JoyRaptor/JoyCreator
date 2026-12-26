@@ -39,6 +39,22 @@ pub trait Sound {
     fn read(&mut self, out: &mut Vec<u8>) -> Result<(), String>;
 }
 
+struct Quieted<'a>(Box<dyn crate::Speaker>, &'a Inner);
+
+impl<'a> Quieted<'a> {
+    fn new(inner: &'a Inner) -> Option<Self> {
+        let speaker = inner.host.speaker()?;
+        crate::quiet::mute(&*speaker, &inner.data_dir);
+        Some(Quieted(speaker, inner))
+    }
+}
+
+impl Drop for Quieted<'_> {
+    fn drop(&mut self) {
+        crate::quiet::give_back(&*self.0, &self.1.data_dir);
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Sounds {
     /// Ours, going out: to whom, and how to end it.
@@ -87,9 +103,11 @@ fn serve(inner: &Inner, talk: &Arc<Talk>, req: Id, quiet: bool, end: &AtomicBool
     if talk.link_route() != Route::Direct {
         return tell(talk, req, NOT_DIRECT);
     }
-    let Ok(mut sound) = inner.host.sound(quiet) else {
+    let Ok(mut sound) = inner.host.sound() else {
         return tell(talk, req, NO_SOUND);
     };
+    // Held until this returns, however it returns.
+    let _quiet = quiet.then(|| Quieted::new(inner)).flatten();
     tell(talk, req, ON);
     let from = json!({"on": true, "id": hex(&talk.peer().0)});
     inner.emit("listened", from);
@@ -121,8 +139,8 @@ fn serve(inner: &Inner, talk: &Arc<Talk>, req: Id, quiet: bool, end: &AtomicBool
         buf.drain(..sent);
         std::thread::sleep(Duration::from_millis(3));
     };
-    // Gives the speakers back before anything else.
     drop(sound);
+    drop(_quiet);
     tell(talk, req, reason);
     inner.emit("listened", json!({"on": false, "id": hex(&talk.peer().0)}));
 }

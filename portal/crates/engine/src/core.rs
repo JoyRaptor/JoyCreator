@@ -273,6 +273,10 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         threads: Mutex::default(),
         start: Instant::now(),
     });
+    // Muted by us when we were killed: given back now.
+    if let Some(speaker) = inner.host.speaker() {
+        crate::quiet::give_back(&*speaker, &inner.data_dir);
+    }
 
     let (moved, bell) = (inner.moved.clone(), inner.bell.clone());
     inner.net.on_move(Arc::new(move || {

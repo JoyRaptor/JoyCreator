@@ -1,6 +1,6 @@
 //! What the speakers play, by WASAPI loopback: no driver and nothing installed. 48 kHz, two channels, 16 bit.
 
-use crate::{Result, audio};
+use crate::Result;
 use windows::Win32::Media::Audio::{
     AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
     AUDCLNT_STREAMFLAGS_LOOPBACK, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, IAudioCaptureClient, IAudioClient,
@@ -15,13 +15,11 @@ const FRAME: usize = 4;
 pub struct Loopback {
     client: IAudioClient,
     capture: IAudioCaptureClient,
-    /// The speakers were made silent by us, and are given back when this goes.
-    muted: bool,
 }
 
 impl Loopback {
-    /// Start listening. `quiet` mutes the speakers meanwhile, unless they are muted already.
-    pub fn start(quiet: bool) -> Result<Loopback> {
+    /// Start listening.
+    pub fn start() -> Result<Loopback> {
         crate::com_init();
         let format = WAVEFORMATEX {
             wFormatTag: 1,
@@ -45,8 +43,7 @@ impl Loopback {
             client.Start()?;
             (client, capture)
         };
-        let muted = quiet && audio::get().is_ok_and(|v| !v.muted) && audio::set_muted(true).is_ok();
-        Ok(Loopback { client, capture, muted })
+        Ok(Loopback { client, capture })
     }
 
     /// Add what has played since the last call. Nothing while nothing plays.
@@ -73,8 +70,5 @@ impl Drop for Loopback {
     fn drop(&mut self) {
         // SAFETY: stopping a started client.
         let _ = unsafe { self.client.Stop() };
-        if self.muted {
-            let _ = audio::set_muted(false);
-        }
     }
 }

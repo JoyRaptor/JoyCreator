@@ -7,6 +7,7 @@ mod listen;
 mod pads;
 mod pictures;
 mod pins;
+mod quiet;
 mod sound;
 mod power;
 mod commands;
@@ -38,6 +39,7 @@ pub use joyportal_screen::{
 pub use joyportal_contract::pen::Point as PenPoint;
 pub use keys::key_name;
 pub use pen::PenOut;
+pub use quiet::Speaker;
 pub use sound::Sound;
 pub use video::{VideoFormat, VideoPicture, VideoSink};
 

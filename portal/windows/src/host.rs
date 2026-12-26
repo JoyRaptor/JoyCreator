@@ -341,14 +341,27 @@ impl Host for WinHost {
         .map_err(said)
     }
 
-    fn sound(&self, quiet: bool) -> Result<Box<dyn joyportal_engine::Sound>, String> {
+    fn speaker(&self) -> Option<Box<dyn joyportal_engine::Speaker>> {
+        struct Speakers;
+        impl joyportal_engine::Speaker for Speakers {
+            fn get(&self) -> Option<(f32, bool)> {
+                audio::get().ok().map(|v| (v.level, v.muted))
+            }
+            fn set_muted(&self, muted: bool) -> bool {
+                audio::set_muted(muted).is_ok()
+            }
+        }
+        Some(Box::new(Speakers))
+    }
+
+    fn sound(&self) -> Result<Box<dyn joyportal_engine::Sound>, String> {
         struct Heard(win_host::loopback::Loopback);
         impl joyportal_engine::Sound for Heard {
             fn read(&mut self, out: &mut Vec<u8>) -> Result<(), String> {
                 self.0.read(out).map_err(|e| e.to_string())
             }
         }
-        let heard = win_host::loopback::Loopback::start(quiet).map_err(|e| e.to_string())?;
+        let heard = win_host::loopback::Loopback::start().map_err(|e| e.to_string())?;
         Ok(Box::new(Heard(heard)))
     }
 

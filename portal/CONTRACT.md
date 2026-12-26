@@ -819,7 +819,8 @@ at a time); the phone also says `link`. The sound is plain: 48 kHz, two channels
 datagram, about 1.7 Mbit/s with the headers; no coding library. A lost or late piece is left out. On Android the engine
 calls `void sound(int seq, byte[] pcm)` on the object given to `PortalNative.video`, in rising `seq`; nothing comes
 while nothing plays there. `quiet_there` mutes the speakers, unless they are muted, and gives them back when it ends;
-a killed app leaves them muted.
+a killed app gives them back at its next start, unless he
+changed the volume or mute meanwhile.
 
 ## Programs (since 1.12)
 

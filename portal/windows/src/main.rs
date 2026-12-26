@@ -7,6 +7,8 @@ mod crossing;
 #[cfg(windows)]
 mod hooks;
 #[cfg(windows)]
+mod power;
+#[cfg(windows)]
 mod hotkey;
 #[cfg(windows)]
 mod shell;

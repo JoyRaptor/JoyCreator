@@ -17,6 +17,8 @@ pub trait Engine: Send + Sync {
     fn set_video_sink(&self, _sink: Arc<dyn joyportal_engine::VideoSink>) {}
     /// This computer's wallpaper, small.
     fn set_wallpaper(&self, _jpeg: Vec<u8>) {}
+    /// Whether this computer is on mains power, and its battery from 0 to 100 (`None`: it has none, or unknown).
+    fn set_power(&self, _plugged: bool, _charge: Option<u8>) {}
     /// The computer is about to sleep.
     fn sleeping(&self) {}
     /// The app is closing.

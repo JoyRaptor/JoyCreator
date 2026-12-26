@@ -235,8 +235,9 @@ impl Real {
         Some(match cmd {
             "status" => {
                 let early = self.early.lock().unwrap_or_else(|e| e.into_inner()).take();
-                let color = self.engine_status()["data"]["color"].clone();
-                Ok(json!({"failed": null, "errors": early.unwrap_or_default(), "far": true, "color": color}))
+                let data = self.engine_status()["data"].clone();
+                Ok(json!({"failed": null, "errors": early.unwrap_or_default(), "far": true,
+                          "color": data["color"], "power": data["power"]}))
             }
             "shared" => Ok(self.host.shared()),
             "share_add" => self
@@ -287,6 +288,12 @@ impl Engine for Real {
     fn set_video_sink(&self, sink: Arc<dyn joyportal_engine::VideoSink>) {
         if let Some(engine) = &*self.engine.read().unwrap_or_else(|e| e.into_inner()) {
             engine.set_video_sink(Some(sink));
+        }
+    }
+
+    fn set_power(&self, plugged: bool, charge: Option<u8>) {
+        if let Some(engine) = &*self.engine.read().unwrap_or_else(|e| e.into_inner()) {
+            engine.set_power(joyportal_engine::Power { plugged, charge });
         }
     }
 

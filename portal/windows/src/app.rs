@@ -1,5 +1,6 @@
 //! The windows (Shelf, the edge strip, another computer's screen), the tray icon and the bridge to the page.
 
+use crate::power;
 use crate::hotkey::Hotkey;
 use crate::crossing::Crossing;
 use crate::{shell, win};
@@ -685,6 +686,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let feed = Arc::new(Feed::default());
     engine.set_video_sink(feed.clone());
     keep_wallpaper(Arc::downgrade(&engine));
+    power::follow(Arc::downgrade(&engine));
     let sleeper = Arc::downgrade(&engine);
     win::on_sleep(move || {
         if let Some(engine) = sleeper.upgrade() {

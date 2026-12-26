@@ -106,3 +106,4 @@ svg.wires path.flown{stroke:var(--c)}
 @keyframes run{from{offset-distance:0%}to{offset-distance:100%;opacity:.2}}
 @media(prefers-reduced-motion:reduce){.pulse{display:none}}
 #note{position:fixed;left:8px;right:8px;bottom:64px;padding:9px 12px;border:1px solid var(--p0);border-radius:10px;background:#1a0c18;font-size:13px;overflow-wrap:anywhere;z-index:9}
+.pw{flex:none;height:9px;width:17px;color:var(--dim)}.pw.plug{width:10px;height:12px}.pw.low{color:#ffb14a}.pwn{font-size:11px;font-weight:600;color:#ffb14a}.nm{display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

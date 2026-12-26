@@ -80,17 +80,30 @@ const ago = at => {
 };
 const size = n => n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n > 1e3 ? `${Math.round(n / 1e3)} KB` : `${n} B`;
 
+// Power, as Halo draws it: a plug, or a battery as full as it is, with the number when it runs low.
+// d.power = {plugged: true|false, charge: 0 to 100, or null without a battery}. Unknown, or a device that is away, shows nothing.
+const LOW = 20;
+const powerWord = d => { const p = d.state === 'online' && d.power; return !p ? '' : p.plugged ? p.charge == null || p.charge > 99 ? 'plugged in' : `plugged in, ${p.charge}%` : p.charge == null ? '' : `on battery, ${p.charge}%`; };
+const power = d => { const w = powerWord(d), p = d.power; if (!w) return ''; if (p.plugged) return '<svg class="pw plug" viewBox="0 0 10 12" aria-hidden="true"><path d="M3 .8v2.600M7 .8v2.600M5 8.500v2.700" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/><path d="M1.400 3.400h7.200v1.900a3.600 3.600 0 0 1-7.200 0z" fill="currentColor"/></svg>'; const low = p.charge <= LOW; return `<svg class="pw ${low ? 'low' : ''}" viewBox="0 0 19 10" aria-hidden="true"><rect x=".7" y=".7" width="15.600" height="8.600" rx="2.500" fill="none" stroke="currentColor" stroke-width="1.300"/><rect x="2.500" y="2.500" width="${(12 * Math.max(.08, p.charge / 100)).toFixed(1)}" height="5" rx="1.200" fill="currentColor"/><path d="M17.900 3.600v2.800" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/></svg>${low ? `<span class="pwn">${p.charge}</span>` : ''}`; };
+const spokenPower = d => powerWord(d) ? `, ${powerWord(d)}` : '';
+// Numbers and fixed shapes only: nothing a device chose goes in as markup.
+function named(d) {
+  const row = el('span', { class: 'nm' }, el('b', { textContent: d.name }));
+  row.insertAdjacentHTML('afterbegin', power(d));
+  return row;
+}
+
 // ---------- devices as screens
 function device(d, o = {}) {
   const p = busy(d.id);
   return el('button', {
     class: `dev ${d.state} ${d.path} ${S.sel === d.id ? 'sel' : ''}`, 'data-id': d.id, 'data-p': p === null ? undefined : '1',
-    style: `--c:${color(d)};--p:${p ?? 0}`, title: `${d.name}: ${stateWord(d)}`, 'aria-label': `${d.name}, ${stateWord(d)}`,
+    style: `--c:${color(d)};--p:${p ?? 0}`, title: `${d.name}: ${stateWord(d)}${spokenPower(d)}`, 'aria-label': `${d.name}, ${stateWord(d)}${spokenPower(d)}`,
     onclick: () => open('dev', d.id),
   },
   el('span', { class: `pic ${d.kind}` }, d.state === 'asleep' ? ic('moon') : null),
   el('span', { class: 'link' }),
-  el('b', { textContent: d.name }),
+  named(d),
   o.words ? el('small', { textContent: stateWord(d) }) : null);
 }
 

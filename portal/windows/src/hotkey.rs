@@ -63,9 +63,26 @@ impl Drop for Hotkey {
 #[cfg(test)]
 mod tests {
     use super::*;
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    #[test]
+    fn the_message_windows_sends_for_the_shortcut_opens() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        let (tell, told) = mpsc::channel();
+        let Some(key) = Hotkey::register(move || {
+            let _ = tell.send(());
+        }) else {
+            return;
+        };
+        // No keys are pressed: the thread is handed what Windows would hand it.
+        // SAFETY: our own thread's queue.
+        unsafe { PostThreadMessageW(key.thread, WM_HOTKEY, 1, 0) };
+        assert!(told.recv_timeout(std::time::Duration::from_secs(5)).is_ok());
+    }
 
     #[test]
     fn a_shortcut_in_use_is_said_and_it_is_given_back() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
         // Some other program may hold it on this PC: then there is nothing to check.
         let Some(first) = Hotkey::register(|| {}) else {
             return;

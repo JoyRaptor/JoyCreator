@@ -104,42 +104,37 @@ fn apart(a: u16, b: u16) -> u32 {
     d.min(360 - d)
 }
 
-/// Which gradient each device gets: none twice (up to ten), the wishes met as closely as they can be all together,
-/// the devices without a wish taking what is left. The order given does not matter.
+/// How far apart, in hue degrees, two devices' gradients are to lie where that can be had.
+const APART: u32 = 70;
+
+/// The gradient for one more device, given those already taken (not all ten). Of those at least [`APART`] from each,
+/// the nearest to its wish; if none is that far, the one farthest from them.
+fn next(wish: Option<u16>, taken: &[usize]) -> usize {
+    let far = |n: usize| taken.iter().map(|t| apart(WHEEL[n].1, WHEEL[*t].1)).min().unwrap_or(360);
+    let miss = |n: usize| wish.map_or(0, |w| apart(w, WHEEL[n].1));
+    let free = || (0..WHEEL.len()).filter(|n| !taken.contains(n));
+    free()
+        .filter(|n| far(*n) >= APART)
+        .min_by_key(|n| (miss(*n), *n))
+        .or_else(|| free().min_by_key(|n| (360 - far(*n), miss(*n), *n)))
+        .unwrap_or_default()
+}
+
+/// Which gradient each device gets: none twice (up to ten), far enough apart to tell them from each other, and as
+/// near its wallpaper's hue as that leaves. Devices are served by id, those without a wish after the others. The
+/// order given does not matter.
 pub(crate) fn assign(devices: &[(DeviceId, Option<u16>)]) -> HashMap<DeviceId, usize> {
     let mut sorted = devices.to_vec();
     sorted.sort_by_key(|(id, _)| id.0);
     sorted.dedup_by_key(|(id, _)| id.0);
     let mut out = HashMap::new();
     for ten in sorted.chunks(WHEEL.len()) {
-        let wishes: Vec<(DeviceId, u16)> = ten.iter().filter_map(|(id, h)| Some((*id, (*h)?))).collect();
-        // best[used]: the least distance for the devices not yet placed, when those colours are taken. The number
-        // of colours taken says which device is next.
-        let mut best = vec![0u32; 1 << WHEEL.len()];
-        let mut pick = vec![0usize; 1 << WHEEL.len()];
-        for used in (0..1usize << WHEEL.len()).rev() {
-            let Some(&(_, wish)) = wishes.get(used.count_ones() as usize) else {
-                continue;
-            };
-            let mut least = u32::MAX;
-            for (n, (_, hue)) in WHEEL.iter().enumerate().filter(|(n, _)| used & (1 << n) == 0) {
-                let cost = apart(wish, *hue) + best[used | (1 << n)];
-                if cost < least {
-                    (least, pick[used]) = (cost, n);
-                }
-            }
-            best[used] = least;
-        }
-        let mut used = 0usize;
-        for (id, _) in &wishes {
-            out.insert(*id, pick[used]);
-            used |= 1 << pick[used];
-        }
-        let mut left = (0..WHEEL.len()).filter(|n| used & (1 << n) == 0);
-        for (id, _) in ten.iter().filter(|(_, h)| h.is_none()) {
-            if let Some(n) = left.next() {
-                out.insert(*id, n);
-            }
+        let mut taken = Vec::new();
+        let wishing = ten.iter().filter(|(_, h)| h.is_some());
+        for (id, wish) in wishing.chain(ten.iter().filter(|(_, h)| h.is_none())) {
+            let n = next(*wish, &taken);
+            taken.push(n);
+            out.insert(*id, n);
         }
     }
     out
@@ -266,24 +261,47 @@ mod tests {
         }
     }
 
+    fn closest(of: &HashMap<DeviceId, usize>) -> u32 {
+        let hues: Vec<u16> = of.values().map(|n| WHEEL[*n].1).collect();
+        let pairs = (0..hues.len()).flat_map(|i| (i + 1..hues.len()).map(move |j| (i, j)));
+        pairs.map(|(i, j)| apart(hues[i], hues[j])).min().unwrap()
+    }
+
     #[test]
-    fn no_two_alike_the_same_in_any_order_and_gray_takes_what_is_left() {
+    fn no_two_alike_the_same_in_any_order_and_gray_is_served_last() {
         let devices = [(id(1), Some(260)), (id(2), Some(260)), (id(3), None), (id(4), Some(15))];
         let got = assign(&devices);
         let mut back = devices;
         back.reverse();
         assert_eq!(got, assign(&back));
-        let mut all: Vec<usize> = got.values().copied().collect();
-        all.sort();
-        all.dedup();
-        assert_eq!(all.len(), 4, "no colour twice");
-        // Both blue ones get the two nearest blues; rose gets rose; gray the first colour nobody has.
-        let mut blues = [got[&id(1)], got[&id(2)]];
-        blues.sort();
-        assert_eq!(blues, [6, 7]);
-        assert_eq!((got[&id(4)], got[&id(3)]), (0, 1));
-        let many: Vec<_> = (0..23).map(|n| (id(n), Some(100))).collect();
-        assert_eq!(assign(&many).len(), 23);
+        // Blue, the next blue that can be told from it, rose itself, and gray what is farthest from those three.
+        assert_eq!((got[&id(1)], got[&id(2)], got[&id(4)]), (7, 5, 0));
+        assert!(closest(&got) >= APART, "{}", closest(&got));
+        for count in [10, 23] {
+            let many: Vec<_> = (0..count).map(|n| (id(n), Some(100))).collect();
+            let got = assign(&many);
+            assert_eq!(got.len(), usize::from(count));
+            let first: std::collections::HashSet<_> = (0..10).map(|n| got[&id(n)]).collect();
+            assert_eq!(first.len(), 10, "no colour twice among ten");
+        }
+    }
+
+    #[test]
+    fn a_few_devices_with_one_wallpaper_can_be_told_apart() {
+        for wish in 0..360 {
+            let least = |count: u8| closest(&assign(&(0..count).map(|n| (id(n), Some(wish))).collect::<Vec<_>>()));
+            for count in 2..=5 {
+                assert!(least(count) >= APART, "{count} devices, hue {wish}: {}", least(count));
+            }
+        }
+        for count in 2..=5 {
+            let same: Vec<_> = (0..count).map(|n| (id(n), Some(265))).collect();
+            let worst = (0..360u16)
+                .map(|w| closest(&assign(&(0..count).map(|n| (id(n), Some(w))).collect::<Vec<_>>())))
+                .min()
+                .unwrap();
+            println!("{count} blue devices: {} degrees apart at least; any one hue: {worst}", closest(&assign(&same)));
+        }
     }
 
     fn lch(hex: &str) -> (f64, f64, f64) {

@@ -154,8 +154,10 @@ Limits: a text up to 16 MB (above it the person is told and it stays on the devi
 the offer.
 
 A colour is chosen from the main colourful hue of the device's wallpaper (`set_wallpaper`), ten in all, none twice
-among the owner's own devices while there are ten or fewer. It is a pure function of those devices and their wishes;
-two devices agree when they know the same own devices and have seen their wallpapers. A wish is remembered in
+among the owner's own devices while there are ten or fewer. Own devices are served by id (those with a gray wallpaper
+last): each gets the gradient nearest its hue among those at least 70 degrees from every one already given, and if
+none is that far, the one farthest from them. So up to five devices are always at least 72 degrees apart, also with
+one wallpaper on all. It is a pure function of those devices and their wishes; two devices agree when they know the same own devices and have seen their wallpapers. A wish is remembered in
 `colors.json` while a device is away.
 
 ## Drop onto the far screen (contract 1.4)

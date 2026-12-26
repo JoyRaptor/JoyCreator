@@ -5,6 +5,7 @@ members = [
     "crates/engine",
     "crates/link",
     "crates/net",
+    "crates/pen",
     "crates/pen-test",
     "crates/pretend",
     "crates/trust",

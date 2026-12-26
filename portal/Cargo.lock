@@ -1521,6 +1521,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "joyportal-pen"
+version = "0.1.0"
+dependencies = [
+ "joyportal-contract",
+ "windows-sys 0.60.2",
+]
+
+[[package]]
 name = "joyportal-pen-test"
 version = "0.1.0"
 dependencies = [

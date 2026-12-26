@@ -78,6 +78,8 @@ pub(crate) struct Inner {
     pub sink: Mutex<Option<Arc<dyn crate::VideoSink>>>,
     pub stop: AtomicBool,
     pub state: Mutex<State>,
+    /// Screens watched, both ways. Never held together with `state`.
+    pub watch: Mutex<crate::watch::Watches>,
     pub jobs: Mutex<Jobs>,
     /// Held back input of each conversation, to let go of exactly that.
     pub held: Mutex<HashMap<usize, Held>>,
@@ -218,6 +220,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         sink: Mutex::default(),
         stop: AtomicBool::new(false),
         state: Mutex::default(),
+        watch: Mutex::default(),
         held: Mutex::default(),
         pending: Mutex::default(),
         fetcher,
@@ -443,6 +446,9 @@ impl Inner {
             Heard::LetGo(grip) => crate::remote::release_grip(self, talk, &grip),
             Heard::Lost(rights) => {
                 self.courier.lost(talk, rights);
+                if rights.has(Right::Screen) {
+                    crate::watch::lost(self, peer);
+                }
                 if rights.has(Right::Focus) {
                     self.state().remote.watchers.retain(|(p, _)| *p != peer);
                 }
@@ -459,6 +465,7 @@ impl Inner {
                     lock(&self.pending).remove(&peer);
                 }
                 crate::remote::closed(self, talk);
+                crate::watch::closed(self, talk);
                 crate::pair::closed(self, peer);
                 self.list_changed();
                 return true;

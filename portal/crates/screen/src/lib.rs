@@ -1,15 +1,20 @@
-//! The live screen (contract lane 3, not wired in yet).
+//! The live screen (contract lane 3).
 //!
 //! The pure pieces ([`annexb`], [`chunk`], [`queue`], [`rate`]) build everywhere and are tested.
 //! Everything that touches Windows is in [`win`], the only place with `unsafe`.
 
 pub mod annexb;
 pub mod chunk;
+pub mod pace;
+pub mod pointer;
 pub mod queue;
 pub mod rate;
+pub mod source;
 pub mod stats;
 #[cfg(windows)]
 pub mod win;
+
+pub use source::{LiveSource, PointerImage, PointerNews, ScreenInfo, ScreenSource, SourceStep};
 
 /// One encoded picture: an Annex B access unit.
 #[derive(Debug, Clone, PartialEq, Eq)]

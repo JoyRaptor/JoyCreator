@@ -9,7 +9,8 @@ use std::{
 use joyportal_contract::{
     DeviceId, Id, Message, Rights,
     messages::{
-        Button, Bye, Going, Key, LetGo, Media, MediaKey, PointerButton, PointerMove, Scroll, Type, Volume,
+        Button, Bye, Going, Key, LetGo, Media, MediaKey, PointerButton, PointerMove, PointerTo, Scroll,
+        Type, Volume,
     },
     wire::Private,
 };
@@ -164,6 +165,29 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             }
             Ok(json!({}))
         }
+        "screens" => crate::watch::screens(inner, online(inner, args, "to")?),
+        "watch" => {
+            let to = online(inner, args, "to")?;
+            let number = |key: &str, default: u64| args[key].as_u64().unwrap_or(default);
+            let wanted = crate::watch::Wanted {
+                screen: u8::try_from(number("screen", 0)).map_err(|_| "No such screen.")?,
+                width: u32::try_from(number("width", 1920)).unwrap_or(u32::MAX),
+                fps: u8::try_from(number("fps", 60)).unwrap_or(120),
+                hide: args["hide"].as_bool().unwrap_or(false),
+                lock: args["lock"].as_bool().unwrap_or(false),
+            };
+            crate::watch::watch(inner, to, &wanted)
+        }
+        "watch_stop" => crate::watch::stop(inner, text(args, "watch")?),
+        "watch_key" => crate::watch::want_key(inner, text(args, "watch")?),
+        "watch_wishes" => {
+            let flag = |key: &str| {
+                args[key]
+                    .as_bool()
+                    .ok_or_else(|| format!("\"{key}\" is missing."))
+            };
+            crate::watch::wish(inner, text(args, "watch")?, flag("hide")?, flag("lock")?)
+        }
         "browse" => {
             let to = online(inner, args, "to")?;
             crate::remote::browse(inner, to, args["path"].as_str().unwrap_or_default())
@@ -259,6 +283,14 @@ fn messages(event: &Value, out: &mut Vec<Message>) -> Option<()> {
                 .into(),
             );
         }
+        "to" => out.push(
+            PointerTo {
+                screen: u8::try_from(event["screen"].as_u64().unwrap_or(0)).ok()?,
+                x: crate::watch::position(event["x"].as_f64()?),
+                y: crate::watch::position(event["y"].as_f64()?),
+            }
+            .into(),
+        ),
         "button" => out.push(
             PointerButton {
                 button: button(&event["b"])?,

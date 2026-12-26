@@ -1516,6 +1516,7 @@ dependencies = [
  "getrandom 0.2.17",
  "joyportal-contract",
  "joyportal-link",
+ "joyportal-screen",
  "joyportal-trust",
  "portal-net",
  "qrcode",

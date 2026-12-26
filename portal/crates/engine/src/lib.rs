@@ -9,14 +9,24 @@ mod keys;
 mod pair;
 mod remote;
 mod video;
+mod watch;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use host::{Button, FieldKind, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying};
 pub use joyportal_trust::{Vault, VaultError};
+pub use joyportal_screen::{
+    Frame, LiveSource, PointerImage, PointerNews, ScreenInfo, ScreenSource, SourceStep,
+};
 pub use keys::key_name;
 pub use video::{VideoFormat, VideoPicture, VideoSink};
+
+/// The screens of this Windows computer, for [`Host::screens`].
+#[cfg(windows)]
+pub fn windows_screens() -> Arc<dyn ScreenSource> {
+    Arc::new(joyportal_screen::win::WindowsScreens)
+}
 
 /// What this device is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

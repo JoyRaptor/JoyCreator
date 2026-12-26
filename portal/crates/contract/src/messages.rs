@@ -982,7 +982,7 @@ messages! {
     } where |m| m.width > 0 && m.height > 0;
 
     /// A slice of one picture. Since 1.2.
-    0x0402 Picture (Screen, Answer, 32805) {
+    0x0402 Picture (Screen, Answer, 32809) {
         /// The request.
         req: Id,
         /// The picture's number, rising.

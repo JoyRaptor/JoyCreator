@@ -225,6 +225,11 @@ impl Encoder {
         }
     }
 
+    /// The parameter sets, once a picture has been made.
+    pub fn headers(&self) -> &[u8] {
+        &self.headers
+    }
+
     /// Changes the bitrate of the running stream. On Intel the next frame is then a key frame (seen in the
     /// test), so call it for real changes only; see [`super::LiveScreen::set_bitrate`].
     pub fn set_bitrate(&self, bps: u32) -> Result<()> {

@@ -186,6 +186,12 @@ const BEHIND_BYTES: usize = 200;
 /// Add a movement to the one before it, when that is what it is.
 fn merged(last: &mut Message, m: &Message) -> bool {
     let sum = |a: i32, b: i32| a.checked_add(b).filter(|s| s.unsigned_abs() <= 1_000_000);
+    if let (Message::PointerTo(a), Message::PointerTo(b)) = (&mut *last, m)
+        && a.screen == b.screen
+    {
+        *a = b.clone();
+        return true;
+    }
     let (a, b) = match (last, m) {
         (Message::PointerMove(a), Message::PointerMove(b)) => ((&mut a.dx, &mut a.dy), (b.dx, b.dy)),
         (Message::Scroll(a), Message::Scroll(b)) => ((&mut a.dx, &mut a.dy), (b.dx, b.dy)),
@@ -199,7 +205,10 @@ fn merged(last: &mut Message, m: &Message) -> bool {
 }
 
 fn moves(m: &Message) -> bool {
-    matches!(m, Message::PointerMove(_) | Message::Scroll(_))
+    matches!(
+        m,
+        Message::PointerMove(_) | Message::Scroll(_) | Message::PointerTo(_)
+    )
 }
 
 /// Send input in order. While the link is behind, movement waits and adds up, so that old movement never piles up in
@@ -252,6 +261,17 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
     let peer = talk.peer();
     let about = a.about();
     match a.into_message() {
+        Message::PointerTo(m) => crate::watch::point_to(inner, &m),
+        Message::ScreensAsk(m) => crate::watch::screens_asked(inner, talk, &m),
+        Message::Screens(m) => crate::watch::screens_came(inner, talk, &m),
+        Message::WatchAsk(m) => crate::watch::asked(inner, talk, &m),
+        Message::Watching(m) => crate::watch::watching(inner, &m),
+        Message::Picture(m) => crate::watch::picture(inner, talk, &m),
+        Message::PictureGot(m) => crate::watch::got(inner, &m),
+        Message::KeyAsk(m) => crate::watch::key_asked(inner, &m),
+        Message::WatchWishes(m) => crate::watch::wished(inner, &m),
+        Message::PointerAt(m) => crate::watch::pointer_at(inner, &m),
+        Message::PointerShape(m) => crate::watch::pointer_shape(inner, &m),
         Message::PointerMove(m) => {
             let (dx, dy) = {
                 let mut state = inner.state();
@@ -306,23 +326,29 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         }
         Message::FocusWatch(m) => watched(inner, talk, m.req),
         Message::Cancel(m) => {
+            crate::watch::cancelled(inner, talk, m.req);
             inner
                 .state()
                 .remote
                 .watchers
                 .retain(|w| *w != (peer, m.req));
         }
-        // Edge hopping, screens and folders inside clips are not built.
+        // Edge hopping and folders inside clips are not built.
         Message::HopIn(m) => refuse(talk, m.req, Fail::Unable),
-        Message::ScreensAsk(m) => refuse(talk, m.req, Fail::Unable),
         Message::ClipFolder(m) => refuse(talk, m.req, Fail::Unable),
         Message::Roots(m) => roots_came(inner, talk, &m),
         Message::Folder(m) => folder_came(inner, talk, &m),
         Message::FreshList(m) => fresh_came(inner, talk, &m),
         Message::Piece(m) => piece_came(inner, talk, m),
-        Message::Failed(m) => failed(inner, talk, m.req, m.why),
+        Message::Failed(m) => {
+            if !crate::watch::ended(inner, m.req, Some(m.why)) {
+                failed(inner, talk, m.req, m.why);
+            }
+        }
         Message::Refused(_) | Message::NotUnderstood(_) => {
-            if let Some(req) = about {
+            if let Some(req) = about
+                && !crate::watch::ended(inner, req, None)
+            {
                 failed(inner, talk, req, Fail::Unable);
             }
         }

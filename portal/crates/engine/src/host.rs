@@ -3,7 +3,9 @@
 //! Every method has a default that says "not on this device", so a shell writes only what it has.
 //! Methods are called from engine threads; `input` and `release_all` must return quickly.
 
-use std::path::PathBuf;
+use std::{path::PathBuf, sync::Arc};
+
+use joyportal_screen::ScreenSource;
 
 /// What a device that lacks an ability answers.
 pub const NOT_HERE: &str = "not on this device";
@@ -129,6 +131,16 @@ pub trait Host: Send + Sync {
     }
     /// Let go of every key and button that [`Host::input`] holds down.
     fn release_all(&self) -> Result<(), String> {
+        not_here()
+    }
+    /// The screens, to be watched and pointed at. `None`: this device's screen cannot be seen.
+    fn screens(&self) -> Option<Arc<dyn ScreenSource>> {
+        None
+    }
+    /// Put the pointer at this place of the desktop, in real pixels (a screen left of the main one is below 0).
+    /// Must return quickly, and keep its order with [`Host::input`].
+    fn pointer_to(&self, x: i32, y: i32) -> Result<(), String> {
+        let _ = (x, y);
         not_here()
     }
     /// What has the keyboard, and a number the shell raises at every move of the focus and every click or key the

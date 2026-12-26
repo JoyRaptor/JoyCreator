@@ -166,3 +166,43 @@ fn the_bits_of_the_rights_are_what_the_contract_says() {
         "A new device gets {new}; \"this one is mine too\" is {mine}."
     )));
 }
+
+/// The declared largest body is one the largest message fits in.
+#[test]
+fn a_full_slice_picture_setup_and_pointer_can_be_said() {
+    use joyportal_contract::{Id, Message, messages::*, wire::Bytes};
+    let req = Id([1; 16]);
+    let full: [Message; 3] = [
+        Picture {
+            req,
+            seq: 1,
+            time_us: 2,
+            key: true,
+            size: PICTURE_MAX,
+            at: 0,
+            bytes: Bytes::new(vec![0; SLICE_MAX]).unwrap(),
+        }
+        .into(),
+        Watching {
+            req,
+            screen: 0,
+            codec: VideoCodec::H264,
+            width: 1,
+            height: 1,
+            config: Bytes::new(vec![0; 1024]).unwrap(),
+        }
+        .into(),
+        PointerShape {
+            req,
+            width: 128,
+            height: 128,
+            hot_x: 0,
+            hot_y: 0,
+            rgba: Bytes::new(vec![0; 65536]).unwrap(),
+        }
+        .into(),
+    ];
+    for m in full {
+        assert!(m.frame(1).is_ok(), "{:?}", m.kind());
+    }
+}

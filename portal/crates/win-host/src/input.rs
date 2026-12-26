@@ -5,7 +5,13 @@
 //! administrator unless this process is elevated too.
 
 use crate::{Error, Result};
+use windows::Win32::UI::HiDpi::{
+    SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+};
 
 /// A mouse button.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -142,6 +148,8 @@ pub fn key_from_name(name: &str) -> Option<Key> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Raw {
     Move(i32, i32),
+    /// An absolute place, as Windows counts it over the whole desktop: 0 to 65535 each way.
+    To(i32, i32),
     Button(Button, bool),
     /// Vertical wheel units; positive is away from the user.
     Wheel(i32),
@@ -247,6 +255,12 @@ fn to_input(ev: Raw) -> INPUT {
     };
     match ev {
         Raw::Move(dx, dy) => mouse(dx, dy, 0, MOUSEEVENTF_MOVE),
+        Raw::To(x, y) => mouse(
+            x,
+            y,
+            0,
+            MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
+        ),
         Raw::Wheel(n) => mouse(0, 0, n, MOUSEEVENTF_WHEEL),
         Raw::HWheel(n) => mouse(0, 0, n, MOUSEEVENTF_HWHEEL),
         Raw::Button(b, down) => {
@@ -273,6 +287,30 @@ fn to_input(ev: Raw) -> INPUT {
     }
 }
 
+/// Windows' 0 to 65535 for pixel `p` counted from the desktop's left or top edge, `size` pixels long. It names the
+/// pixel's middle, so Windows' rounding lands on it.
+fn normalized(p: i32, size: i32) -> i32 {
+    let size = i64::from(size.max(1));
+    let p = i64::from(p).clamp(0, size - 1);
+    ((p * 65536 + 32768) / size) as i32
+}
+
+/// Left, top, width and height of the whole desktop in real pixels, whatever the scaling.
+fn desktop() -> (i32, i32, i32, i32) {
+    // SAFETY: reads only; the thread's awareness is put back.
+    unsafe {
+        let before = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let at = (
+            GetSystemMetrics(SM_XVIRTUALSCREEN),
+            GetSystemMetrics(SM_YVIRTUALSCREEN),
+            GetSystemMetrics(SM_CXVIRTUALSCREEN),
+            GetSystemMetrics(SM_CYVIRTUALSCREEN),
+        );
+        SetThreadDpiAwarenessContext(before);
+        at
+    }
+}
+
 /// The virtual pointer and keyboard.
 #[derive(Default)]
 pub struct Input {
@@ -288,6 +326,15 @@ impl Input {
     /// acceleration settings apply).
     pub fn move_by(&mut self, dx: i32, dy: i32) -> Result<()> {
         self.send(&[Raw::Move(dx, dy)])
+    }
+
+    /// Puts the pointer at this pixel of the desktop, in real pixels (below 0 left of or above the main screen).
+    pub fn move_to(&mut self, x: i32, y: i32) -> Result<()> {
+        let (left, top, width, height) = desktop();
+        self.send(&[Raw::To(
+            normalized(x - left, width),
+            normalized(y - top, height),
+        )])
     }
 
     /// Presses or releases a mouse button.
@@ -413,6 +460,16 @@ mod tests {
             h.note(e);
         }
         assert!(h.releases().is_empty());
+    }
+
+    #[test]
+    fn every_pixel_is_named_exactly() {
+        for size in [1366, 2880, 4800] {
+            for p in 0..size {
+                // Windows turns the number back like this.
+                assert_eq!(normalized(p, size) * size / 65536, p, "{p} of {size}");
+            }
+        }
     }
 
     #[test]

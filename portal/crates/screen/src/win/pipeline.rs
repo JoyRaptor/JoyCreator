@@ -38,6 +38,8 @@ pub struct LiveScreen {
     pub size: (u32, u32),
     bitrate: u32,
     key_wanted: bool,
+    /// The screen changed and the change is not encoded yet.
+    dirty: bool,
     /// Wait this long before encoding. Only for proving that the ruler sees a delay.
     pub test_delay: std::time::Duration,
 }
@@ -59,6 +61,7 @@ impl LiveScreen {
             size,
             bitrate,
             key_wanted: false,
+            dirty: false,
             test_delay: Default::default(),
         };
         s.open()?;
@@ -100,12 +103,22 @@ impl LiveScreen {
     /// Waits up to `ms` for a change. An error is worth a later retry: after a lock or a mode change the
     /// capture is opened again by the next call.
     pub fn step(&mut self, ms: u32) -> Result<Step> {
+        self.step_when(ms, true)
+    }
+
+    /// As [`LiveScreen::step`]; with `picture` false the pointer is read and changes are remembered, but nothing is
+    /// encoded: for when the link cannot take another picture yet. What changed meanwhile is in the next one.
+    pub fn step_when(&mut self, ms: u32, picture: bool) -> Result<Step> {
         if self.capture.is_none() {
             self.open()?;
             self.key_wanted = true;
         }
         let mut step = Step::default();
-        let ms = if self.key_wanted { ms.min(16) } else { ms };
+        let ms = if picture && (self.key_wanted || self.dirty) {
+            0
+        } else {
+            ms
+        };
         let got = match self
             .capture
             .as_mut()
@@ -128,8 +141,13 @@ impl LiveScreen {
             step.cursor = g.cursor;
             presented = g.presented_us;
         }
+        if !picture {
+            self.dirty |= presented.is_some();
+            return Ok(step);
+        }
+        let changed = std::mem::take(&mut self.dirty).then(now_us);
         let converter = self.converter.as_mut().expect("open");
-        let (picture, at) = match presented {
+        let (picture, at) = match presented.or(changed) {
             Some(t) => (converter.run()?, t),
             None if self.key_wanted => (converter.last(), now_us()),
             None => return Ok(step),

@@ -409,7 +409,7 @@ together by name.
 |---|---|---|---|---|---|
 | 0x0400 | WatchAsk | Talk | Screen | 22 | req id · screen 1 · max_width 4 · max_fps 1. Width at least 64, rate 1 to 120. Answered until `Cancel` or `Failed` |
 | 0x0401 | Watching | Screen | answer | 1100 | req id · screen 1 · codec VideoCodec · width 4 · height 4 · config bytes ≤ 1024. Before the first picture, and again when the size changes |
-| 0x0402 | Picture | Screen | answer | 32805 | req id · seq 4 · time_us 8 · key yes/no · size 4 · at 4 · bytes bytes ≤ 32768. A slice. At least 1 byte, `size` at most 8 MiB, the slice within it. Slices of one picture come in order, one after another |
+| 0x0402 | Picture | Screen | answer | 32809 | req id · seq 4 · time_us 8 · key yes/no · size 4 · at 4 · bytes bytes ≤ 32768. A slice. At least 1 byte, `size` at most 8 MiB, the slice within it. Slices of one picture come in order, one after another |
 | 0x0403 | PictureGot | Input | Screen | 20 | req id · seq 4. The picture is here, whole |
 | 0x0404 | KeyAsk | Input | Screen | 16 | req id. Send a picture a decoder may start from |
 | 0x0405 | WatchWishes | Talk | Screen | 18 | req id · hide yes/no · lock_after yes/no |

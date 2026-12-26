@@ -6,7 +6,10 @@ use std::{
     collections::HashMap,
     fs,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -41,6 +44,122 @@ pub struct Shell {
     pub clipboard: Mutex<Vec<String>>,
     pub share: PathBuf,
     pub field: Mutex<Option<(FieldKind, u64)>>,
+    pub screens: Mutex<Option<Arc<FakeScreens>>>,
+    pub pointed: Mutex<Vec<(i32, i32)>>,
+}
+
+/// Two made-up screens: a scaled laptop as the main one and a second left of it. Its pictures are numbered bytes.
+#[derive(Default)]
+pub struct FakeScreens {
+    /// The length of each made-up picture.
+    pub picture_len: AtomicUsize,
+    pub made: AtomicUsize,
+    pub keys: AtomicUsize,
+    pub locked: AtomicUsize,
+    pub closed: AtomicUsize,
+    pub hidden: AtomicBool,
+    pub take_back: AtomicBool,
+}
+
+pub fn made_up(n: usize, len: usize) -> Vec<u8> {
+    (0..len).map(|i| (i * 7 + n) as u8).collect()
+}
+
+struct FakeLive {
+    of: Arc<FakeScreens>,
+    size: (u32, u32),
+    key: bool,
+    first: bool,
+}
+
+struct Fakes(Arc<FakeScreens>);
+
+impl ScreenSource for Fakes {
+    fn screens(&self) -> Vec<ScreenInfo> {
+        let screen = |screen, x, width, height| ScreenInfo {
+            screen,
+            x,
+            y: 0,
+            width,
+            height,
+        };
+        vec![screen(0, 0, 2880, 1800), screen(1, -1920, 1920, 1080)]
+    }
+    fn open(
+        &self,
+        screen: u8,
+        max_width: u32,
+        _fps: u32,
+        _bitrate: u32,
+    ) -> Result<Box<dyn LiveSource>, String> {
+        let info = self.screens().into_iter().find(|s| s.screen == screen);
+        let info = info.ok_or("There is no screen with that number.")?;
+        let width = max_width.min(info.width);
+        Ok(Box::new(FakeLive {
+            of: self.0.clone(),
+            size: (width, width * info.height / info.width),
+            key: true,
+            first: true,
+        }))
+    }
+    fn lock(&self) {
+        self.0.locked.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+impl LiveSource for FakeLive {
+    fn size(&self) -> (u32, u32) {
+        self.size
+    }
+    fn headers(&self) -> Vec<u8> {
+        vec![0, 0, 0, 1, 0x67, 9]
+    }
+    fn step(&mut self, wait_ms: u32, picture: bool) -> Result<SourceStep, String> {
+        thread::sleep(Duration::from_millis(wait_ms.into()));
+        let mut step = SourceStep::default();
+        if std::mem::take(&mut self.first) {
+            step.pointer = Some(PointerNews {
+                x: 1 << 31,
+                y: 1 << 30,
+                visible: true,
+                image: Some(PointerImage {
+                    width: 1,
+                    height: 1,
+                    hot_x: 0,
+                    hot_y: 0,
+                    rgba: vec![1, 2, 3, 4],
+                }),
+            });
+        }
+        if picture {
+            let n = self.of.made.fetch_add(1, Ordering::SeqCst);
+            step.frames.push(Frame {
+                id: n as u32,
+                key: std::mem::take(&mut self.key),
+                capture_us: n as u64 * 1000,
+                data: made_up(n, self.of.picture_len.load(Ordering::SeqCst)),
+            });
+        }
+        Ok(step)
+    }
+    fn set_bitrate(&mut self, _bps: u32) {}
+    fn request_key(&mut self) {
+        self.key = true;
+        self.of.keys.fetch_add(1, Ordering::SeqCst);
+    }
+    fn hide(&mut self, on: bool) -> Result<(), String> {
+        self.of.hidden.store(on, Ordering::SeqCst);
+        Ok(())
+    }
+    fn taken_back(&self) -> bool {
+        self.of.take_back.load(Ordering::SeqCst)
+    }
+}
+
+impl Drop for FakeLive {
+    fn drop(&mut self) {
+        self.of.closed.fetch_add(1, Ordering::SeqCst);
+    }
 }
 
 impl Shell {
@@ -60,6 +179,14 @@ impl Host for Shell {
             .lock()
             .unwrap()
             .push((event.clone(), Instant::now()));
+        Ok(())
+    }
+    fn screens(&self) -> Option<Arc<dyn ScreenSource>> {
+        let fake = self.screens.lock().unwrap().clone()?;
+        Some(Arc::new(Fakes(fake)))
+    }
+    fn pointer_to(&self, x: i32, y: i32) -> Result<(), String> {
+        self.pointed.lock().unwrap().push((x, y));
         Ok(())
     }
     fn field(&self) -> Result<(FieldKind, u64), String> {

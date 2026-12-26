@@ -40,8 +40,8 @@ engine.stop();
 
 ## Live screen and pen (contract 1.2)
 
-**State:** the shapes below are settled. What is marked *not yet* answers "This version of Joy Portal cannot do that."
-until its push.
+**State:** watching works end to end in the engine (tests/screen.rs, made-up screens). What is marked *not yet* is
+still to come.
 
 ### Watching a screen (the viewer: phone or PC)
 
@@ -95,12 +95,18 @@ continues as a new one.
 `Host` gets two new methods with defaults ("not on this device"), so a shell adds one line each:
 
 ```rust
-fn screens(&self) -> Option<Arc<dyn ScreenSource>> { joyportal_engine::windows_screens() }   // *not yet*
+fn screens(&self) -> Option<Arc<dyn ScreenSource>> { Some(joyportal_engine::windows_screens()) }
 fn pen(&self)     -> Option<Box<dyn PenOut>>       { joyportal_engine::windows_pen() }        // *not yet*
 ```
 
-Without them the computer answers "cannot" to `watch` and draws nothing. Also `pointer_to(x, y)` (desktop pixels) is
-new; `win-host` gets it, and a shell forwards it like `input`.
+Without them the computer answers "cannot" to `watch` and draws nothing.
+
+`fn pointer_to(&self, x: i32, y: i32)` (desktop pixels) puts the pointer for "tap where you see". Forward it to
+`win_host::input::Input::move_to(x, y)`, on the same thread and in the same order as the other input (flush any
+smoothing of relative movement first). In a dry run, only say what would happen.
+
+The engine makes the pictures itself: one thread a watch, nothing encoded while the link is behind (so a picture is
+never old; a slow link gets fewer and softer ones), bitrate from what the far side reports.
 
 ## Not built
 

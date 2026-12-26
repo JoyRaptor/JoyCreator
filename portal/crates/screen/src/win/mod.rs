@@ -3,17 +3,21 @@
 
 mod capture;
 mod convert;
+mod curtain;
 mod decoder;
 mod encoder;
 mod lock;
 mod pipeline;
+mod serve;
 mod testwin;
 
 pub use capture::{Cursor, CursorShape};
 pub use decoder::{Decoded, Decoder};
 pub use encoder::{EncodeSettings, Encoder};
+pub use curtain::Curtain;
 pub use lock::lock;
 pub use pipeline::{LiveScreen, Step, Target};
+pub use serve::WindowsScreens;
 pub use testwin::{TestWindow, WindowKind};
 
 use windows::Win32::Foundation::HMODULE;

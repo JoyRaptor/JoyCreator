@@ -7,6 +7,7 @@ pub mod host;
 #[cfg(windows)]
 pub mod presence;
 pub mod smooth;
+pub mod strip;
 pub mod page;
 #[cfg(windows)]
 pub mod real;

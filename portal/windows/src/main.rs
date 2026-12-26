@@ -3,6 +3,8 @@
 #[cfg(windows)]
 mod app;
 #[cfg(windows)]
+mod shell;
+#[cfg(windows)]
 mod win;
 
 #[cfg(windows)]

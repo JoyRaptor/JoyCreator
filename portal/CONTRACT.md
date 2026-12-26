@@ -783,6 +783,14 @@ only format 1 does not take a format 2 pad, and keeps the version it has.
 actions. `pad_run {to, id, part, act?, down?}`: `act` is `steps` (default), one of the list names, `shifted` or `item0`
 to `item5`. For a part that stays down, `down` true presses its keys and false lets them go.
 
+Also since format 2: `tabs` on the pad (at most 8 names) and `tab` on a part (the place in that list); `look`
+`{color, shape, style}` on the pad or a part; `id` on a part; `shifted` as a list of at most 4 `{by, steps, label}`,
+`by` the `id` of a `shift` part; `turns` (at most 6 `{steps, label}`) and `turnsBack`; `when` (at most 4
+`{is, value, steps, label}`, `is` one of `switch`, `tab`, `program`, `mode`); `times` 1 to 50 and `every` 10 to
+5000 ms, together at most a minute; the kind `handle`. `pad_run`'s `act` also takes `shifted0`, `turn0`, `when0` and
+so on. The engine decides no condition and runs no loop: the page chooses the list and calls `pad_run` for each time,
+so that it all stops when the page does. Every list counts for `ask`; with `times` above 3, one letter counts as text.
+
 Turning a model is the page's own: it holds `button` and `keys` with `input` while the finger moves, and the computer
 lets them go like all else it holds.
 

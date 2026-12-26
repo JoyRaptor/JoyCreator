@@ -147,3 +147,39 @@ fn second_actions_are_judged_like_the_first_and_only_new_things_raise_the_format
     let pad = nb.ok("pad_save", save(part(json!({"onHold": [{"keys": "delete"}]}))));
     nb.refused("pad_run", json!({"to": nb.other(), "id": pad["id"], "part": 0, "down": false}));
 }
+
+#[test]
+fn what_a_switch_or_a_condition_leads_to_asks_and_limits_hold() {
+    let a = Device::new("Desk");
+    let na = a.start();
+    let key = |extra: serde_json::Value| {
+        let mut p = json!({"kind": "key", "x": 0, "y": 0, "w": 1, "h": 1, "steps": [{"keys": "b"}]});
+        for (k, v) in extra.as_object().unwrap() {
+            p[k] = v.clone();
+        }
+        p
+    };
+    let switch = json!({"kind": "shift", "id": "s", "x": 0, "y": 0, "w": 1, "h": 1});
+    let save = |p| json!({"pad": {"format": 2, "name": "Ink", "for": {}, "tabs": ["One"], "parts": [switch, p]}});
+    let delete = json!([{"keys": "delete"}]);
+    for extra in [
+        json!({"shifted": [{"by": "s", "steps": delete}]}),
+        json!({"when": [{"is": "tab", "value": "One", "steps": delete}]}),
+        json!({"turns": [{"steps": [{"keys": "c"}]}, {"steps": delete}]}),
+        json!({"times": 4}),
+        json!({"steps": [{"keys": "rctrl+w"}]}),
+    ] {
+        let pad = na.ok("pad_save", save(key(extra.clone())));
+        assert_eq!(pad["parts"][1]["ask"], true, "{extra}");
+    }
+    assert_eq!(na.ok("pad_save", save(key(json!({"tab": 0, "times": 3}))))["parts"][1]["ask"], false);
+    for bad in [
+        json!({"tab": 1}),
+        json!({"times": 51}),
+        json!({"times": 50, "every": 5000}),
+        json!({"shifted": [{"by": "gone", "steps": []}]}),
+        json!({"when": [{"is": "moon", "value": "full", "steps": []}]}),
+    ] {
+        na.refused("pad_save", save(key(bad)));
+    }
+}

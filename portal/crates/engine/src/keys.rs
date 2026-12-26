@@ -75,5 +75,14 @@ pub fn key_name(usage: u16) -> Option<String> {
 /// The usage number of a named key.
 pub(crate) fn key_usage(name: &str) -> Option<u16> {
     let name = name.to_ascii_lowercase();
-    (0x04..=0xE7).find(|u| key_name(*u).as_deref() == Some(name.as_str()))
+    // The short names the pad page writes.
+    let name = match name.as_str() {
+        "rctrl" => "rightctrl",
+        "rshift" => "rightshift",
+        "ralt" => "rightalt",
+        "rwin" => "rightwin",
+        "print" => "printscreen",
+        _ => &name,
+    };
+    (0x04..=0xE7).find(|u| key_name(*u).as_deref() == Some(name))
 }

@@ -21,13 +21,16 @@ const FORMAT: u64 = 2;
 /// Steps of each action beside `steps`.
 const MORE_STEPS: usize = 4;
 const ITEMS_MAX: usize = 6;
+/// Lists chosen by a switch or a condition.
+const CASES_MAX: usize = 4;
+const TABS_MAX: usize = 8;
 const PADS_MAX: usize = 200;
 /// A record as it travels.
 const RECORD_MAX: usize = 16_000;
 const PARTS_MAX: usize = 48;
 const STEPS_MAX: usize = 16;
 const LINEAGE: usize = 32;
-const KINDS: [&str; 8] = ["key", "hold", "stick", "slider", "label", "ring", "shift", "turn"];
+const KINDS: [&str; 9] = ["key", "hold", "stick", "slider", "label", "ring", "shift", "turn", "handle"];
 /// The lists of steps a part may have beside `steps`.
 const ACTIONS: [&str; 6] = ["onHold", "onDouble", "up", "down", "left", "right"];
 const MEDIA: [&str; 6] = ["play", "next", "prev", "mute", "louder", "quieter"];
@@ -130,6 +133,18 @@ fn steps_of(v: &Value, max: usize) -> Result<Vec<Value>, String> {
     list.iter().map(step).collect()
 }
 
+/// The names a theme gives a look. Unknown ones are the theme's to ignore.
+fn look(v: &Value) -> Result<Value, String> {
+    let mut out = Map::new();
+    for key in ["color", "shape", "style"] {
+        if let Some(s) = v[key].as_str() {
+            let s = line(s, 24).ok_or("This is not a pad: a name is too long.")?;
+            out.insert(key.into(), s.into());
+        }
+    }
+    Ok(out.into())
+}
+
 /// What else a part has since format 2.
 fn more(p: &Value, part: &mut Map<String, Value>) -> Result<(), String> {
     let no = |what: &str| format!("This is not a pad: {what}.");
@@ -148,6 +163,52 @@ fn more(p: &Value, part: &mut Map<String, Value>) -> Result<(), String> {
     if p["shifted"].is_object() {
         part.insert("shifted".into(), labelled(&p["shifted"])?);
     }
+    let text = |v: &Value, max: usize| v.as_str().and_then(|s| line(s, max)).ok_or_else(|| no("a name is not one"));
+    // What it does while a switch is on (`by`), or if something is so (`is`, `value`).
+    for (key, names) in [("shifted", ["by", ""]), ("when", ["is", "value"])] {
+        if let Some(cases) = p[key].as_array() {
+            if cases.len() > CASES_MAX {
+                return Err(no("too many cases"));
+            }
+            let case = |v: &Value| -> Result<Value, String> {
+                let mut out = labelled(v)?;
+                for name in names.into_iter().filter(|n| !n.is_empty()) {
+                    out[name] = text(&v[name], 64)?.into();
+                }
+                if key == "when" && !["switch", "tab", "program", "mode"].into_iter().any(|k| out["is"] == k) {
+                    return Err(no("an unknown condition"));
+                }
+                Ok(out)
+            };
+            part.insert(key.into(), cases.iter().map(case).collect::<Result<Vec<_>, _>>()?.into());
+        }
+    }
+    if let Some(turns) = p["turns"].as_array() {
+        if turns.len() > ITEMS_MAX {
+            return Err(no("too many turns"));
+        }
+        part.insert("turns".into(), turns.iter().map(labelled).collect::<Result<Vec<_>, _>>()?.into());
+    }
+    if !p["id"].is_null() {
+        part.insert("id".into(), text(&p["id"], 16)?.into());
+    }
+    if p["look"].is_object() {
+        part.insert("look".into(), look(&p["look"])?);
+    }
+    // A sequence that runs more than once: the page counts and stops, so that it ends when the page does.
+    let number = |key: &str, least: u64, most: u64| match &p[key] {
+        Value::Null => Ok(None),
+        v => v.as_u64().filter(|n| (least..=most).contains(n)).map(Some).ok_or_else(|| no("a number is off its limits")),
+    };
+    let (times, every) = (number("times", 1, 50)?, number("every", 10, 5000)?);
+    if times.unwrap_or(1) * every.unwrap_or(0) > 60_000 {
+        return Err(no("it would run for more than a minute"));
+    }
+    for (key, n) in [("times", times), ("every", every)] {
+        if let Some(n) = n {
+            part.insert(key.into(), n.into());
+        }
+    }
     if let Some(items) = p["items"].as_array() {
         if items.len() > ITEMS_MAX {
             return Err(no("too many places in a ring"));
@@ -159,7 +220,7 @@ fn more(p: &Value, part: &mut Map<String, Value>) -> Result<(), String> {
         let n = p["repeat"].as_u64().filter(|n| (2..=20).contains(n)).ok_or_else(|| no("it repeats too fast"))?;
         part.insert("repeat".into(), n.into());
     }
-    for key in ["stays", "mouse", "guess"] {
+    for key in ["stays", "mouse", "guess", "turnsBack"] {
         if p[key] == true {
             part.insert(key.into(), true.into());
         }
@@ -189,15 +250,28 @@ fn more(p: &Value, part: &mut Map<String, Value>) -> Result<(), String> {
 /// The lists of steps of a part: `steps` first, then the others by name. A place in a ring is `item0` to `item5`.
 fn actions(part: &Value) -> Vec<(String, &Vec<Value>)> {
     let named = ["steps"].into_iter().chain(ACTIONS).map(|n| (n.to_owned(), &part[n]));
+    // `get` by name on a list is nothing, and by number on an object too: the two forms of `shifted` do not mix.
     let shifted = std::iter::once(("shifted".to_owned(), &part["shifted"]["steps"]));
-    let items = (0..ITEMS_MAX).map(|i| (format!("item{i}"), &part["items"][i]["steps"]));
-    let all = named.chain(shifted).chain(items);
+    let numbered = |key: &'static str, name: &'static str, n: usize| {
+        (0..n).map(move |i| (format!("{name}{i}"), &part[key][i]["steps"]))
+    };
+    let all = named
+        .chain(shifted)
+        .chain(numbered("items", "item", ITEMS_MAX))
+        .chain(numbered("turns", "turn", ITEMS_MAX))
+        .chain(numbered("shifted", "shifted", CASES_MAX))
+        .chain(numbered("when", "when", CASES_MAX));
     all.filter_map(|(n, v)| v.as_array().filter(|l| !l.is_empty()).map(|l| (n, l))).collect()
 }
 
 /// Whether any action of the part needs the owner's word.
 fn part_asks(part: &Value) -> bool {
-    actions(part).iter().any(|(_, list)| asks(list))
+    // Run often enough, one letter is typing too.
+    let often = part["times"].as_u64().is_some_and(|n| n > 3);
+    let typing = |s: &Value| {
+        ["keys", "hold"].iter().any(|k| s[*k].as_str().and_then(chord).is_some_and(|c| types(&c)))
+    };
+    actions(part).iter().any(|(_, list)| asks(list) || often && list.iter().any(typing))
 }
 
 /// A pad with only what a pad has, within the limits. Whatever else a file says about itself is left out.
@@ -230,6 +304,17 @@ fn clean(v: &Value) -> Result<Value, String> {
         more(p, &mut part)?;
         out.push(Value::Object(part));
     }
+    let tabs = words(&v["tabs"], TABS_MAX, 24).map_err(|_| no("too many tabs, or a long name"))?;
+    for (p, part) in parts.iter().zip(&mut out) {
+        if !p["tab"].is_null() {
+            let tab = p["tab"].as_u64().filter(|t| (*t as usize) < tabs.len()).ok_or_else(|| no("a tab is not there"))?;
+            part["tab"] = tab.into();
+        }
+    }
+    let switch = |id: &Value| out.iter().any(|p| p["kind"] == "shift" && p["id"] == *id);
+    if out.iter().flat_map(|p| p["shifted"].as_array().into_iter().flatten()).any(|c| !switch(&c["by"])) {
+        return Err(no("a switch is not there"));
+    }
     let follows = &v["for"];
     // Format 2 only when something needs it, so that an older app still reads a plain pad.
     let new = |p: &Value| {
@@ -239,10 +324,17 @@ fn clean(v: &Value) -> Result<Value, String> {
             || p.as_object().is_some_and(|o| o.keys().any(|k| !plain.contains(&k.as_str())))
             || p["steps"].as_array().into_iter().flatten().any(|s| s["media"] == "louder" || s["media"] == "quieter")
     };
-    let format = if out.iter().any(new) { 2 } else { 1 };
-    Ok(json!({"format": format, "name": name, "parts": out,
+    let format = if out.iter().any(new) || !tabs.is_empty() || v["look"].is_object() { 2 } else { 1 };
+    let mut pad = json!({"format": format, "name": name, "parts": out,
         "for": {"programs": words(&follows["programs"], 8, 64)?, "sites": words(&follows["sites"], 8, 40)?,
-                "title": words(&follows["title"], 8, 40)?}}))
+                "title": words(&follows["title"], 8, 40)?}});
+    if !tabs.is_empty() {
+        pad["tabs"] = tabs.into();
+    }
+    if v["look"].is_object() {
+        pad["look"] = look(&v["look"])?;
+    }
+    Ok(pad)
 }
 
 /// Keys that open, close, cut, paste, print, delete or send, or reach Windows itself.

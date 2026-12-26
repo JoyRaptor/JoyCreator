@@ -5,6 +5,7 @@ const col=(h,a=1)=>{const c=hx(h);return`rgba(${c[0]},${c[1]},${c[2]},${clamp(a)
 const blend=(a,b,t)=>{const p=hx(a),q=hx(b);return'#'+p.map((v,i)=>Math.round(mix(v,q[i],t)).toString(16).padStart(2,'0')).join('')};
 
 const COLORS={miami:['#ff4f9a','#b14dff','#38c8ff'],sunset:['#ffb14a','#ff4f86','#b23cff'],ocean:['#4ff0d0','#36b8ff','#7a5cff'],joybot:['#f06bff','#b04dff','#6a4cff'],flamingo:['#ffd0a0','#ff7a6b','#ff3f93'],lagoon:['#c4ffd9','#4ff0d0','#22b8d8'],moon:['#ffffff','#cfcbe4','#8f8ab0']};
+let TABS=6;/* the app has one fewer: Agents holds nothing yet */
 const DRAWER=[['note','Sound','#ff3f5f'],['laptop','Computers','#ff4fa0'],['folder','Files','#38f0c0'],['clip','Omniclip','#6f63ff'],['pad','Controls','#ffa53f'],['spark','Agents','#cc4dff']];
 const LV={}; // levels, filled by the page
 let PAL=COLORS.miami;const setPal=(id,vivid=1)=>{PAL=COLORS[id].map(c=>blend('#b9b6cc',c,vivid))};
@@ -99,7 +100,7 @@ function pad(c,kind,x,y,w,h,on=0,px=x+w/2,py=y+h/2){const pr=Math.min(14,h*.3),P
  c.restore()}
 
 // ---------- drawers: sel is where the highlight is right now, and may be between two
-function tabs(c,kind,x,y,w,h,sel,o={}){const n=o.n||6,cw=w/n,s=Math.round(sel),lab=!o.bare,ih=lab?h-19:h,E=.2+LV.edge,near=i=>clamp(1-Math.abs(i-sel)),fl=S.flipT=='on',SL=fl?mir(SH.slant):SH.slant;c.save();c.lineJoin='round';
+function tabs(c,kind,x,y,w,h,sel,o={}){const n=o.n||TABS,cw=w/n,s=Math.round(sel),lab=!o.bare,ih=lab?h-19:h,E=.2+LV.edge,near=i=>clamp(1-Math.abs(i-sel)),fl=S.flipT=='on',SL=fl?mir(SH.slant):SH.slant;c.save();c.lineJoin='round';
  const lb=(i,k)=>{if(lab)T(c,DRAWER[i][1],x+cw*(i+.5),y+h-7,11.5,k>.5?'#fff':'rgba(196,192,220,.86)','center',k>.5)};
  if(kind=='slant'){for(let i=0;i<n;i++){const k=near(i),q=DRAWER[i][2],a=x+cw*i+1.5,P=SL(a,y,cw-3,ih);c.fillStyle='rgba(255,255,255,.07)';c.fill(P);c.save();c.beginPath();c.rect(a-3,y+ih*.72,cw+6,ih);c.clip();c.lineWidth=2.2;c.strokeStyle=col(q,.95*(1-k));c.stroke(P);c.restore();if(k){const g=gr(c,a,y,a+cw,y+ih);halo(c,P,g,k*.8);c.fillStyle=g(k);c.fill(P)}icon(c,DRAWER[i][0],a+cw/2-1.5,y+ih/2,ih*.5,k>.5?'#0b0714':q,k>.5?PAL[1]:'#0b0a12');lb(i,k)}}
  if(kind=='line'||kind=='lit'){for(let i=0;i<n;i++){const k=near(i),a=x+cw*(i+.5);if(kind=='lit'&&k)glowAt(c,a,y+ih/2,ih*.9,PAL[1],.55*k*LV.glow*1.3);icon(c,DRAWER[i][0],a,y+ih/2-1,ih*(.48+(kind=='lit'?.14*k:0)),kind=='lit'&&k>.5?gr(c,2,2,22,22)(1):k>.5?'#fff':'rgba(206,202,230,.72)');lb(i,k)}if(kind=='line'){const a=x+cw*sel+cw*.18,L=new Path2D();L.moveTo(a,y+ih-1);L.lineTo(a+cw*.64,y+ih-1);const g=gr(c,a,0,a+cw*.64,0);c.lineCap='round';halo(c,L,g,.9);c.lineWidth=3;c.strokeStyle=g(1);c.stroke(L)}}

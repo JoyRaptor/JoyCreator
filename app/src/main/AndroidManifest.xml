@@ -242,6 +242,12 @@
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Keeps Portal alive while files move (progress + Cancel). -->
         <service android:name="cc.joycreator.portal.PortalService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <!-- "Stay connected": off until the owner turns it on in Joy Portal. -->
+        <service android:name="cc.joycreator.portal.PortalStayService" android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="The user turns on a switch so that their own paired devices can reach this phone at any time over an end-to-end encrypted link." />
+        </service>
         <activity android:name="cc.joycreator.space.FilmsSpaceActivity"
             android:theme="@style/Theme.FadCam.JoyCreator"
             android:exported="false" />

@@ -225,6 +225,10 @@ public final class PortalActivity extends AppCompatActivity {
                     if (args.has("on")) PortalCopy.setAuto(this, args.getBoolean("on"));
                     answer(r.id, new JSONObject().put("on", PortalCopy.auto(this)));
                     return;
+                case "app_stay":
+                    if (args.has("on")) PortalStayService.set(this, args.getBoolean("on"));
+                    answer(r.id, new JSONObject().put("on", PortalStayService.on(this)));
+                    return;
                 case "app_pick_wallpaper":
                     wallPicker.launch(new String[]{"image/*"});
                     break;
@@ -377,6 +381,7 @@ public final class PortalActivity extends AppCompatActivity {
         super.onStart();
         if (hub != null) {
             hub.acquire();
+            PortalStayService.begin(this);        // back after a restart or a force stop
             event("app_resume", new JSONObject());
         }
     }

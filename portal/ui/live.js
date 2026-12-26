@@ -173,7 +173,23 @@
   function line(c, X, top, wide_, title, sub, o) {
     btn(c, S.shape, S.finish, X, top, wide_, 48);
     let left = X + 14;
-    if (o.img) { fitPic(c, o.img, X + 6, top + 5, 30, 38, 5); left = X + 44; }
+    if (o.picture) {   // its wallpaper; dimmed while it is away; a plain drawn one when none was ever seen
+      c.save();
+      if (o.away) c.globalAlpha = .4;
+      if (o.img && o.img.naturalWidth) fitPic(c, o.img, X + 6, top + 5, 30, 38, 5);
+      else {
+        const g = c.createLinearGradient(X + 6, top + 5, X + 36, top + 43);
+        g.addColorStop(0, '#3a3266');
+        g.addColorStop(1, '#141026');
+        c.fillStyle = g;
+        c.beginPath();
+        c.roundRect(X + 6, top + 5, 30, 38, 5);
+        c.fill();
+        icon(c, 'laptop', X + 21, top + 24, 18, '#cfcbe4');
+      }
+      c.restore();
+      left = X + 44;
+    }
     const room_ = wide_ - (left - X) - (o.word ? 80 : 34);
     T(c, title, left, top + 17, 15, o.color ? inColour(c, o.color, left, top, room_) : '#fff', 'left', 1, room_);
     T(c, sub, left, top + 34, 12, FAINT, 'left', 0, room_);
@@ -185,7 +201,7 @@
   function oneDevice(c, x, y, w, h, d) {
     const X = x + 10, W1_ = w - 20, third = (W1_ - 16) / 3;
     chip(c, '‹', X, y + 6, 48, 48, () => { sel = ''; forgetting = false; touch(); }, 'back');
-    line(c, X + 56, y + 6, W1_ - 56, d.name, PortalHome.where(d), { color: d.color, img: picture(d.id), dot: dotOf[d.state] || dotOf.offline });
+    line(c, X + 56, y + 6, W1_ - 56, d.name, PortalHome.where(d), { color: d.color, picture: 1, away: d.state !== 'online', img: picture(d.id), dot: dotOf[d.state] || dotOf.offline });
     let acts_ = PortalHome.actions(d);
     if (forgetting) {
       note(c, 'Forget ' + d.name + '? You would have to pair it again.', x, y + 56, w, 56);
@@ -232,7 +248,7 @@
       sel = q.id;
       forgetting = false;
       if (list.some(p => p.id === q.id) && on.id !== q.id) choose(q, 'room', 1); else touch();
-    }, q.name, PortalHome.where(q) + (q.mine ? '' : ' · not marked yours'), { dot: dotOf[q.state] || dotOf.offline, img: picture(q.id), color: q.color }));
+    }, q.name, PortalHome.where(q) + (q.mine ? '' : ' · not marked yours'), { dot: dotOf[q.state] || dotOf.offline, picture: 1, away: q.state !== 'online', img: picture(q.id), color: q.color }));
     jobs.forEach((j, i) => {
       const moving = j.state === 'moving' || j.state === 'waiting';
       put('job' + i, moving ? () => window.PortalLive.left('cancel', j.job) : null, j.name, PortalHome.jobWords(j), moving ? { word: 'Cancel' } : {});
@@ -433,7 +449,7 @@
     scr_.move = (x_, y) => { sender.scroll(0, Math.round((y - last) * SCROLL)); last = y; };
     if (drawers) {
       const tabs_ = box('tabs', 'tabs', 8, top, dw, 52, {
-        down(x_) { V.rt = V.tab = Math.max(0, Math.min(5, Math.floor((x_ - 8) / dw * 6))); }
+        down(x_) { V.rt = V.tab = Math.max(0, Math.min(TABS - 1, Math.floor((x_ - 8) / dw * TABS))); }
       });
       const drw = box('drw', 'nest', 8, dy, dw, dh);
       fingerDrawer(drw);

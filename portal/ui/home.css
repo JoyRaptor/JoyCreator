@@ -41,7 +41,7 @@ body.live #say{display:none}
 /* The real Omniclip, Files and Just now, and quiet pictures where no wallpaper is known yet. */
 .held{display:block;padding:0 14px 4px;font-size:12.5px}
 .chips{margin:0 0 10px}.chips .hb{flex:1 1 130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.home #say,body.live #say{display:none}.chips .hb[aria-pressed=true]{background:linear-gradient(120deg,#cc27ff,#5c43fd);background:linear-gradient(120deg in oklch,#cc27ff,#5c43fd);color:#fff}
+body.home #say,body.live #say{display:none}.keys .who{display:inline-block;white-space:nowrap;margin-right:10px}.chips .hb[aria-pressed=true]{background:linear-gradient(120deg,#cc27ff,#5c43fd);background:linear-gradient(120deg in oklch,#cc27ff,#5c43fd);color:#fff}
 #home .hb{min-height:52px}
 body.real .dev:not(.shot),body.real .art{background-image:var(--quiet)!important}
 /* Clips: the words wrap, in the colour of the device they were copied on. */
@@ -66,3 +66,20 @@ body.real .dev:not(.shot),body.real .art{background-image:var(--quiet)!important
 #home .hb{border:3px double #6f63ff;border-radius:14px}
 #home .hb.main{border-color:transparent;background:linear-gradient(120deg,#cc27ff,#5c43fd);background:linear-gradient(120deg in oklch,#cc27ff,#5c43fd);color:#fff}
 #home .switch{padding:10px 18px}
+
+/* The same frames and type as the room's drawers: the wide face, a double line, small faint headings. */
+#home,#home button,#home textarea{font-family:Archivo,system-ui,sans-serif;font-stretch:112%}
+#home .full pre{font-family:Plex,system-ui,sans-serif;font-stretch:100%}
+#home h2{font-size:13px;font-weight:600;color:#c3bfda;margin:16px 6px 8px}
+#home .dim{font-size:12.5px}
+#home .card,#home .clips li,#home .note,#home textarea{border:3px double #c8c4e647;border-radius:22px;background:#0b0916b3}
+#home .card{padding:10px 14px}
+#home .clips li{padding:4px 6px 8px}
+#home .clips .meta{padding:2px 8px 0}
+#home .note{padding:10px 16px}
+#home .hb{font-weight:700;font-size:14px}
+#home .hb.readall{border:0;background:none}
+#home .squares .meta{padding:2px 4px 0}
+dialog .dl2 button{width:100%;border:3px double #6f63ff;border-radius:14px;background:none;font-family:Archivo,system-ui,sans-serif;font-stretch:112%}
+dialog .dl2 .stay{display:flex;align-items:center;gap:10px;width:100%;padding:0 14px;text-align:left}.stay span{flex:1}.stay b{padding:4px 12px;border-radius:12px;background:#3a3749}.stay[aria-checked=true] b{background:#f2f0fb;color:#14111f}
+.stayw{margin:0 4px 6px;font-size:13px}

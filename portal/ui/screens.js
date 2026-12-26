@@ -36,7 +36,7 @@ SC.steer=(W,H)=>{let top=70,bot=H-8,ty;if(S.tabsAt=='top'){ty=top;top+=70}else{t
    box('pad','pad',px,py,pw,ph,{tie:()=>[{x:W/2+(V.cur[0]-.5)*DEV[V.dev].a*ch,y:top+V.cur[1]*ch}],down(x,y){this.x=x;this.y=y;this.p=[x,y]},move(x,y){V.cur=[clamp(V.cur[0]+(x-this.x)/pw*1.3,.02,.96),clamp(V.cur[1]+(y-this.y)/ph*1.3,.02,.92)];this.x=x;this.y=y;this.p=[x,y]}}),
    box('scr','bars',W-14-30,py,30,ph,{tie:()=>{const[x,y]=M(V.scroll,0);return[{x,y}]},down(x,y){V.scroll=clamp((y-py)/ph)},move(x,y){V.scroll=clamp((y-py)/ph)}},4),
    ...B.map(([i,,a,w])=>box('b'+i,'shape',14+bw*a,by,bw*w,bh)),
-   box('tabs','tabs',10,ty,W-20,58,{tie:()=>[{x:10+(W-20)/6*(V.tab+.5),y:ty+20}],down(x){this.move(x)},move(x){V.tab=clamp(Math.floor((x-10)/(W-20)*6),0,5)}})],
+   box('tabs','tabs',10,ty,W-20,58,{tie:()=>[{x:10+(W-20)/TABS*(V.tab+.5),y:ty+20}],down(x){this.move(x)},move(x){V.tab=clamp(Math.floor((x-10)/(W-20)*TABS),0,TABS-1)}})],
   tick(dt){let b=0;const q=1-Math.exp(-dt/70);if(!V.hold&&Math.abs(V.ci-V.dev)>.001){V.ci=mix(V.ci,V.dev,q);b=1}if(Math.abs(V.tabE-V.tab)>.002){V.tabE=mix(V.tabE,V.tab,1-Math.exp(-dt/60));b=1}else V.tabE=V.tab;return b},
   draw(c){const f=1-.55*Math.min(1,Math.abs(V.ci-V.dev)*2);DEV.forEach((d,i)=>{const o=i-V.ci;if(Math.abs(o)>1.6)return;const m=Math.abs(o)<.5,a=m?f:.72*(1-clamp(Math.abs(o)-1)*1.6),x=W/2+o*step;wire(c,S.wires,route([W/2+o*W*.27-(m?26:0),py-5],[x,cy+(m?5:26)]),{n:d.k,a,p:m?[PAL[2],PAL[1],PAL[0]]:[PAL[1],d.c,d.c],dash:!!d.z})});
    const p=this.parts[1].p||[];if(ph>16)pad(c,S.pad,px,py,pw,ph,h('pad'),...p);as('scr',()=>bar(c,S.bars,M,ph-8,S.bars=='glow'?20:18,V.scroll,h('scr')));

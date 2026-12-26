@@ -19,6 +19,12 @@ public final class PortalTextsListener extends NotificationListenerService {
 
     private String lastSaid = "";
 
+    /** Android binds this by itself, also after a restart: a chance to bring "Stay connected" back. */
+    @Override
+    public void onListenerConnected() {
+        PortalStayService.begin(this);
+    }
+
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         if (sbn == null || getPackageName().equals(sbn.getPackageName())) return;

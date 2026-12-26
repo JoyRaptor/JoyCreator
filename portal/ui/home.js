@@ -136,9 +136,18 @@
   back.textContent = '‹ Back to Joy Portal';
   $('stage').appendChild(back);
   const menu = document.createElement('dialog');
-  menu.innerHTML = '<h2>Joybot</h2><div class="dl2"><button type="button" data-m="design">Look and design</button><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button><button type="button" data-m="close">Close</button></div>';
+  menu.innerHTML = '<h2>Joybot</h2><div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this phone while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button><button type="button" data-m="close">Close</button></div>';
   document.body.appendChild(menu);
   const room = root.PortalLive;
+  // "Stay connected", as the phone has it.
+  function stay(on) {
+    ask('app_stay', on === undefined ? {} : { on }).then(r => {
+      const b = menu.querySelector('.stay'), is = !!(r && r.on);
+      b.setAttribute('aria-checked', is);
+      b.querySelector('b').textContent = is ? 'On' : 'Off';
+    }, () => {});
+  }
+  const joybot = () => { stay(); menu.showModal(); };
   const inDesign = () => !document.body.classList.contains('home') && !room.shown();
 
   let drawn = '';
@@ -160,7 +169,7 @@
   const news = () => room.update({ devices: state.devices, jobs: state.jobs, walls: state.walls, message: state.message,
     problem: state.about && state.about.problem || '', lost: !!(state.about && state.about.lost) });
 
-  // Buttons and cards are drawn by the look's own painter, so these screens are the same design as the room.
+  // Buttons are drawn by the look's own painter, so these screens are the same design as the room.
   const drawnAs = new Map();
   function skin(w, h, kind, main) {
     const key = [kind, w, h, main, S.shape, S.finish, S.pad, S.color].join();
@@ -170,8 +179,7 @@
       k.height = h * q;
       const c = k.getContext('2d');
       c.scale(q, q);
-      if (kind === 'card') pad(c, S.pad, 3, 3, w - 6, h - 6, 0);
-      else btn(c, S.shape, S.finish, 3, 3, w - 6, h - 6, { on: main ? .85 : 0 });
+      btn(c, S.shape, S.finish, 3, 3, w - 6, h - 6, { on: main ? .85 : 0 });
       drawnAs.set(key, `url(${k.toDataURL()})`);
     }
     return drawnAs.get(key);
@@ -182,7 +190,7 @@
     scr = 'room';
     calc();
     setPal(S.color, LV.vivid);
-    for (const [q, kind] of [['.hb:not(.readall):not(.meta .hb)', 'button'], ['.card, .clips li', 'card']]) {
+    for (const [q, kind] of [['.hb:not(.readall):not(.meta .hb)', 'button']]) {
       for (const el of home.querySelectorAll(q)) {
         const w = el.offsetWidth, h = el.offsetHeight;
         if (!w || !h || h > 600) continue;
@@ -212,17 +220,24 @@
 
   // Each own computer's wallpaper, small, asked once each time it can be reached.
   const asked = new Set();
+  try { state.walls = JSON.parse(localStorage.getItem('portalWalls')) || {}; } catch (e) { /* none kept */ }
+  const keepWalls = walls => {
+    state.walls = walls;
+    try { localStorage.setItem('portalWalls', JSON.stringify(walls)); } catch (e) { /* kept for this run */ }
+  };
   const wall = (id, jpeg) => {
-    if (jpeg) state.walls = Object.assign({}, state.walls, { [id]: 'data:image/jpeg;base64,' + jpeg });
-    else if (state.walls[id]) { state.walls = Object.assign({}, state.walls); delete state.walls[id]; }
+    if (jpeg) keepWalls(Object.assign({}, state.walls, { [id]: 'data:image/jpeg;base64,' + jpeg }));
+    else if (state.walls[id]) { const left = Object.assign({}, state.walls); delete left[id]; keepWalls(left); }
     draw();
   };
   function seen(d) {
     state.devices = d || [];
+    const gone = Object.keys(state.walls).filter(id => !state.devices.some(x => x.id === id));
+    if (gone.length) keepWalls(Object.fromEntries(Object.entries(state.walls).filter(([id]) => !gone.includes(id))));
     real.devices(state.devices);
     for (const x of state.devices) {
       if (x.state !== 'online') asked.delete(x.id);
-      else if (x.mine && x.kind === 'computer' && !asked.has(x.id)) {
+      else if (x.mine && !asked.has(x.id)) {
         asked.add(x.id);
         ask('wallpaper', { to: x.id }).then(r => { if (r && r.jpeg) wall(x.id, r.jpeg); }, () => {});
       }
@@ -318,7 +333,7 @@
     up_folder() { real.browse(real.data.path.split('/').slice(0, -1).join('/')); },
     again() { lookAgain(); },
     get(path) { real.get(path); },
-    joybot() { menu.showModal(); },
+    joybot,
     add() { leaveAdd(); state.auto = !state.devices.length; go('add'); },
     screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name }).catch(fail); },
     type(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_type', { to: id, name: d.name }).catch(fail); },
@@ -358,8 +373,9 @@
   home.addEventListener('input', e => { if (e.target.id === 'theirs') state.theirs = e.target.value; });
   back.addEventListener('click', () => design(false));
   menu.addEventListener('click', e => {
-    const m = e.target.dataset.m;
+    const at = e.target.closest('[data-m]'), m = at && at.dataset.m;
     if (!m) return;
+    if (m === 'stay') { stay(at.getAttribute('aria-checked') !== 'true'); return; }
     menu.close();
     if (m === 'design') design(true);
     if (m === 'texts') ask('app_texts').catch(fail);
@@ -395,7 +411,7 @@
   };
 
   // The room's drawers, title and Joybot open the pages here.
-  room.left = (view, id) => { if (view === 'joybot') menu.showModal(); else ACT[view](id); };
+  room.left = (view, id) => { if (view === 'joybot') joybot(); else ACT[view](id); };
   room.hide();
 
   drawn = '';

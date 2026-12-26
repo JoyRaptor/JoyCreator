@@ -86,7 +86,7 @@
       ? `<span class="edge" style="${paint.fill(c.color)}">${pic ? `<img alt="" src="${esc(pic)}">` : '<span class="wait">Picture</span>'}</span><span class="cap" style="${paint.words(c.color)}">${esc(title(c))}</span>`
       : `<span class="words" style="font-size:${fontFor(chars)}px;${paint.words(c.color)}">${esc(c.preview)}</span>`;
     return `<li class="clipcard${c.cut ? ' more' : ''}"><button type="button" class="clip" data-act="clipuse" data-id="${esc(c.id)}" aria-label="${esc(label + '. ' + when + (usable ? '' : '. Cannot be used yet'))}"${usable ? '' : ' disabled'}>${inside}</button>`
-      + (c.kind === 'text' ? button('clipread', esc(readAll(c)), c.id, 'readall') : '')
+      + (c.kind === 'text' ? button('clipread', s.squares ? 'Read all' : esc(readAll(c)), c.id, 'readall') : '')
       + `<div class="meta"><span class="dots" role="img" aria-label="${esc(held(c, s.devices))}">${dotsHtml(who)}<small>${esc(ago(c.at, now))}</small></span>`
       + (c.kind === 'text' ? small('clipread', 'Read') : '') + small('clippin', c.pinned ? 'Unpin' : 'Pin') + small('clipbin', 'Bin') + '</div></li>';
   }
@@ -115,7 +115,7 @@
     if (!s.clips.length) return out + '<p class="dim pad">No clips yet. Copy something on one of your own computers, or add this phone’s.</p>';
     const all = ordered(s.clips).slice(0, 40), key = [], named = {};
     for (const c of all) for (const d of dots(c.on, s.devices, s.me)) if (!named[d.name]) { named[d.name] = true; key.push(d); }
-    out += `<div class="row keys"><span class="key">${key.map(d => dotsHtml([d]) + `<span style="${paint.words(d.color)}">${esc(d.name)}</span>`).join(' &nbsp; ')}</span>${button('clipshape', s.squares ? 'Rows' : 'Squares', '')}</div>`;
+    out += `<div class="row keys"><span class="key">${key.map(d => `<span class="who">${dotsHtml([d])}<span style="${paint.words(d.color)}">${esc(d.name)}</span></span>`).join(' ')}</span>${button('clipshape', s.squares ? 'Rows' : 'Squares', '')}</div>`;
     return out + `<ul class="clips${s.squares ? ' squares' : ''}">${all.map(c => clipRow(c, s, now)).join('')}</ul>`;
   }
 
@@ -152,6 +152,7 @@
   if (typeof PIC !== 'undefined') for (const k of Object.keys(PIC)) PIC[k].src = quiet;
   document.documentElement.style.setProperty('--quiet', `url("${quiet}")`);
   document.body.classList.add('real');
+  if (typeof TABS !== 'undefined') TABS = 5;
   if (typeof desk === 'function') {
     const picture = new Image();
     picture.src = quiet;

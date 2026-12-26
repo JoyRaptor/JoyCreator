@@ -42,6 +42,8 @@ final class PortalHub {
     private int users;
     private WifiManager.MulticastLock multicast;
     boolean serviceRunning;
+    /** "Stay connected" is running. */
+    private boolean staying;
 
     static synchronized PortalHub of(Context context) {
         if (hub == null) hub = new PortalHub(context.getApplicationContext());
@@ -121,6 +123,13 @@ final class PortalHub {
         main.postDelayed(idle, IDLE_STOP_MS);
     }
 
+    /** Main thread. While on, the engine outlives everyone who looked. No lock is taken for it. */
+    void stay(boolean on) {
+        staying = on;
+        main.removeCallbacks(idle);
+        if (users <= 0) main.postDelayed(idle, IDLE_STOP_MS);
+    }
+
     private void stopIfIdle() {
         if (users > 0) return;
         if (jobs.busy(now()) || jobs.fetchWaiting(now())) {   // a cut fetch goes on only while the engine lives
@@ -129,7 +138,7 @@ final class PortalHub {
         }
         if (multicast != null) multicast.release();
         multicast = null;
-        if (engine instanceof RustPortalEngine) files.execute(((RustPortalEngine) engine)::stop);
+        if (PortalStayRules.stopEngine(users, false, staying) && engine instanceof RustPortalEngine) files.execute(((RustPortalEngine) engine)::stop);
     }
 
     static long now() {

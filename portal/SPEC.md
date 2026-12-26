@@ -86,6 +86,7 @@ A yes on both devices when pairing. A new device may only send files until marke
 |---|---|
 | 1 | Waiting: the Surface asks the owner there before sending. Its newest is 51aeef5 plus branches pen-test 07c2e02 and trust b3298ba. The four gaps are mended but not independently checked |
 | 3 | Built, 0fb524f8fd. 18 tests pass. Seven ignored tests (pointer, keys, typing, volume, media, clipboard, program switches) have never been run for real |
-| 4 | Being built |
+| 4 | Built on a pretend engine, 1f34884756 and f9c11d1071. 7 bridge tests pass; the app builds in the cloud. Nothing tried on a phone. The cloud build has no `ui/art`, so fonts and pictures are missing from it. Opened by a new "Portal" word on the lobby's bottom row. **Gap:** nothing keeps a transfer alive after Share closes; needs a foreground service with job 6 |
+| 2 | `portal/crates/net` (connection and resumable files, no pairing) being built. Pairing waits for job 1 |
 | 5 | Built on a stub engine, 4826bd85cc. 6 tests pass. A real drag, the tray menu, the pickers and start-with-Windows are untried; the QR is a placeholder. Swap the engine in `make_engine`, `src/engine.rs` |
 | others | Not started |

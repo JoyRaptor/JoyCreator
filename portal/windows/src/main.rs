@@ -5,6 +5,8 @@ mod app;
 #[cfg(windows)]
 mod crossing;
 #[cfg(windows)]
+mod dragpause;
+#[cfg(windows)]
 mod hooks;
 #[cfg(windows)]
 mod power;

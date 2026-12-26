@@ -55,6 +55,17 @@ pub fn mouse_held() -> bool {
         .any(|k| unsafe { GetAsyncKeyState(i32::from(*k)) } < 0)
 }
 
+/// Whether the pointer is within this window's rectangle.
+pub fn pointer_over(window: isize) -> bool {
+    use windows_sys::Win32::Foundation::{POINT, RECT};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect};
+    let (mut at, mut r) = (POINT { x: 0, y: 0 }, RECT { left: 0, top: 0, right: 0, bottom: 0 });
+    // SAFETY: plain reads into locals.
+    let read = unsafe { GetCursorPos(&mut at) != 0 && GetWindowRect(window as RawHwnd, &mut r) != 0 };
+    read && (r.left..r.right).contains(&at.x)
+        && (r.top..r.bottom).contains(&at.y)
+}
+
 /// Whether a click or a drop on this window may give it the keyboard.
 pub fn may_activate(window: isize, yes: bool) {
     // SAFETY: our own window.

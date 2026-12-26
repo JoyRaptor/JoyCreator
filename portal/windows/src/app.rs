@@ -1,5 +1,6 @@
 //! The windows (Shelf, the edge strip, another computer's screen), the tray icon and the bridge to the page.
 
+use crate::dragpause::{Drag, DragPause};
 use crate::power;
 use crate::hotkey::Hotkey;
 use crate::crossing::Crossing;
@@ -47,6 +48,8 @@ pub(crate) enum Msg {
     Open,
     /// Halo's shortcut was pressed.
     Halo,
+    /// Something dragged has paused, or that drag is over.
+    Drag(Drag),
     /// What the engine told that crossing needs.
     Cross(Value),
 }
@@ -486,6 +489,10 @@ impl Strip {
 struct Halo {
     ui: Option<(WebView, Window)>,
     key: Option<Hotkey>,
+    /// Watches for a dragged thing that pauses.
+    drag: Option<DragPause>,
+    /// Open because of that, not by the shortcut.
+    by_drag: bool,
     /// Another program has the shortcut.
     taken: bool,
     shown: bool,
@@ -514,7 +521,13 @@ impl Halo {
             });
         }
         self.taken = self.key.is_none();
-        if self.ui.is_none() && !self.taken {
+        if self.drag.is_none() {
+            let paused = proxy.clone();
+            self.drag = DragPause::start(move |d| {
+                let _ = paused.send_event(Msg::Drag(d));
+            });
+        }
+        if self.ui.is_none() {
             let window = WindowBuilder::new()
                 .with_title("Joy Portal halo")
                 .with_decorations(false)
@@ -578,7 +591,22 @@ impl Halo {
         self.shown = true;
     }
 
+    /// A pause opens it where the thing is held. The drag ending elsewhere takes it away again.
+    fn drag(&mut self, what: Drag) {
+        match what {
+            Drag::Paused if !self.shown => {
+                self.toggle();
+                self.by_drag = self.shown;
+            }
+            Drag::Over if self.shown && self.by_drag && !self.ui.as_ref().is_some_and(|u| shell::pointer_over(u.1.hwnd())) => {
+                self.hide()
+            }
+            _ => {}
+        }
+    }
+
     fn hide(&mut self) {
+        self.by_drag = false;
         if let Some((_, window)) = &self.ui {
             window.set_visible(false);
             shell::place(window.hwnd(), None);
@@ -605,7 +633,8 @@ fn desk(window: &Window, strip: &Strip, halo: &Halo) -> Value {
         })
         .collect();
     json!({"strip": strip.config.json(), "screens": screens, "mode": strip.mode.name(),
-           "halo_taken": halo.taken})
+           "halo_taken": halo.taken,
+           "halo_drag": "Hold a dragged file still for a moment and Halo opens there."})
 }
 
 /// Whether to say, once, that Windows may ask about the network. Never when Windows already holds a rule
@@ -818,6 +847,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 }
             }
             Event::UserEvent(Msg::Halo) => halo.toggle(),
+            Event::UserEvent(Msg::Drag(what)) => halo.drag(what),
             Event::WindowEvent {
                 window_id,
                 event: WindowEvent::Focused(false),

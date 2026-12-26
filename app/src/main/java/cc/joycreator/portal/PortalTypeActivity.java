@@ -332,7 +332,14 @@ public final class PortalTypeActivity extends AppCompatActivity {
             changed();
             if (!hidden && !composingNow()) send(settler.flush());
         }
+        main.removeCallbacks(look);             // no ticking while nobody looks
         super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (box != null) changed();
     }
 
     private boolean composingNow() {

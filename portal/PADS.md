@@ -45,10 +45,12 @@ four steps for one thing; the engine's 16 may stay. Sliders for sound need media
 Teaching a button means pressing its keys once on the computer. It is the only part of the pads that listens to the keyboard.
 
 - It starts only by his tap on "Press the keys", never by choosing a button or a place in the ring.
-- It ends with the first press (keys held together count as one), after 10 seconds, when the phone cancels, or when the link breaks.
+- It ends with the first press (keys held together count as one), after 15 seconds, when the phone cancels, or when the link breaks.
   The page cancels as soon as he touches anything else on it.
 - The computer shows that it listens. Nothing before or after that press is taken, and mouse clicks never are.
-- Better if the press does not reach the program in front. If that needs something heavy, say so first: the choice is open.
+- Only Portal's own window listens: it comes forward with "Press the keys for ..." and a Cancel, and afterwards the program that was in
+  front comes back to the front. Chords Windows keeps for itself come from a list.
+- Mostly it is not needed: the page has a whole keyboard of its own, and one tap on it is enough.
 - There is no command for it yet. The page needs: start, cancel, and the answer (`{"keys":"ctrl+j"}`, or that nothing came).
 
 ## Following the program in front
@@ -59,6 +61,42 @@ Teaching a button means pressing its keys once on the computer. It is the only p
 - Adding shows the programs of `apps` by their icons, the one in front first, without those that have a pad.
 - Removing a pad shows Undo for 8 seconds (`pad_restore`).
 - A part without steps shows only while the pad is being changed.
+
+## The editor, as the owner described it (2026-12-26)
+
+In the playable page now:
+
+- A small pencil beside the program's icon makes the pad live. Then there are only undo, add and a tick.
+- Add, Button, a key: done. An empty button opens the keyboard by itself.
+- Each part has one panel with two words, **Does** and **Looks**. Chosen over a hand and an eye on every part, which would put two more
+  signs on each of them.
+- Looks: color, shape and style, for this part, this pad or all pads. The real page takes them from the theme editor.
+- The keyboard shows one group at a time: letters, F keys, arrows, numbers, media, rare (F13 to F24, Menu, Pause and so on). Left and
+  right Ctrl, Shift, Alt and Win are always there, apart from each other.
+- Tabs for modes. A part is on one tab or on every tab; an empty tab goes away by itself.
+- A switch changes what other buttons do, while it is held or until it is tapped again. While it is set up, a line is drawn to each button
+  it changes; he taps a button and picks what it becomes. Changing the tab or the program always ends it.
+
+Engine fields for these (proposals):
+
+| Field | Meaning |
+|---|---|
+| `tabs: ["Sculpt", "Model"]` on the pad, `parts[].tab` | at most 8 names; the part's place in that list, left out when it is on every tab |
+| `kind:"shift"`, `stays:true` | a switch that stays on until it is tapped again |
+| `parts[].id`, `shifted: [{by, steps, label}]` | for more than one switch on a tab: `by` is the id of the switch. The page has one a tab so far |
+| `parts[].look`, `look` on the pad: `{color, shape, style}` | names from the theme editor, unknown ones ignored |
+| Key names | `rctrl rshift ralt rwin win`, `f13` to `f24`, `menu pause print capslock numlock scrolllock`, the number pad apart from the digits, media louder, quieter and stop, web back, forward and reload |
+
+Not in the page yet, to be drawn next:
+
+- **Steps and a limit:** a sequence that runs once for each tap, a set number of times, or until he lets go. `steps`, `times` (1 to 50),
+  and one `every` (ms) for the time between them, never a list of time slots.
+- **First this, then that:** each tap does the next thing and comes round again, shown as small dots on the button.
+  `turns: [{steps, label}]`, at most 6, and `turnsBack: true` when the program in front changes.
+- **If, then:** only for what is truly known: which program or site is in front, which tab is open, whether a switch is on, and later what a
+  program's own add-on tells (its tool or mode). `when: [{is:"switch"|"tab"|"program"|"mode", value, steps, label}]`, at most 4, the first that
+  is true wins, and `steps` is what happens otherwise. Drawn as a line from the thing it depends on, like a switch.
+- **A tab that follows the program's own mode,** once an add-on can tell it: `tabs: [{name, mode}]`.
 
 ## Not drawn yet
 

@@ -1,0 +1,258 @@
+//! Pairing, files, rights, clips and browsing between real engines.
+
+mod common;
+
+use std::fs;
+
+use common::*;
+use joyportal_engine::Input;
+use serde_json::json;
+
+fn done(n: &Node, job: &serde_json::Value) {
+    n.event("job", |d| &d["job"] == job && d["state"] == "done");
+}
+
+#[test]
+fn pairing_and_files_both_ways() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    let list = na.devices();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0]["name"], "Phone");
+    assert_eq!(list[0]["mine"], false);
+    assert_eq!(list[0]["path"], "direct");
+
+    let folder = a.dir.path().join("photos");
+    fs::create_dir_all(folder.join("deep")).unwrap();
+    let inside = write_random(&folder.join("deep/x.bin"), 300_000);
+    let single = write_random(&a.dir.path().join("one.bin"), 100_000);
+    let paths = json!([folder, a.dir.path().join("one.bin")]);
+    let job = na.ok("send_files", json!({"to": na.other(), "paths": paths}))["job"].clone();
+    done(&na, &job);
+    until("the files", || {
+        (b.inbox().join("one.bin").exists() && b.inbox().join("photos/deep/x.bin").exists())
+            .then_some(())
+    });
+    assert_eq!(fs::read(b.inbox().join("one.bin")).unwrap(), single);
+    assert_eq!(
+        fs::read(b.inbox().join("photos/deep/x.bin")).unwrap(),
+        inside
+    );
+    let end = na.event("job", |d| d["job"] == job && d["state"] == "done");
+    assert_eq!(end["total"], 400_000);
+    assert_eq!(end["dir"], "out");
+    nb.event("job", |d| d["dir"] == "in" && d["state"] == "done");
+
+    // Back again, into a folder chosen while running.
+    let other = a.dir.path().join("elsewhere");
+    na.ok("receive_folder", json!({"path": other}));
+    let back = write_random(&b.dir.path().join("back.bin"), 50_000);
+    let paths = json!([b.dir.path().join("back.bin")]);
+    let job = nb.ok("send_files", json!({"to": nb.other(), "paths": paths}))["job"].clone();
+    done(&nb, &job);
+    assert_eq!(fs::read(other.join("back.bin")).unwrap(), back);
+
+    na.ok("forget", json!({"id": na.other()}));
+    assert!(na.devices().is_empty());
+    nb.event("error", |_| true);
+}
+
+#[test]
+fn a_no_or_one_yes_pairs_nothing() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    na.refused("pair_answer", json!({"yes": true}));
+    numbers(&na, &nb);
+    na.ok("pair_answer", json!({"yes": true}));
+    assert!(na.devices().is_empty() && nb.devices().is_empty());
+    nb.ok("pair_answer", json!({"yes": false}));
+    na.event("error", |_| true);
+    assert!(na.devices().is_empty() && nb.devices().is_empty());
+}
+
+#[test]
+fn a_stranger_is_refused() {
+    let (a, b) = (Device::new("Desk"), Device::new("Stranger"));
+    let (na, nb) = (a.start(), b.start());
+    let ticket = na.ok("pair_open", json!({}))["ticket"].clone();
+    na.ok("pair_close", json!({}));
+    nb.ok("pair_join", json!({"ticket": ticket}));
+    nb.event("error", |_| true);
+    assert!(na.devices().is_empty() && nb.devices().is_empty());
+    assert!(
+        !na.events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| e["name"] == "pair_number")
+    );
+}
+
+#[test]
+fn nothing_but_files_before_mine_then_keys_are_let_go() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    let desk = nb.other();
+    let press = json!({"to": desk, "ev": [{"t": "key", "k": "ctrl", "down": true},
+                                          {"t": "button", "b": "left", "down": true}]});
+    nb.refused("input", press.clone());
+    nb.refused("browse", json!({"to": desk, "path": ""}));
+    nb.refused("just_now", json!({"to": desk}));
+    nb.refused("fetch", json!({"from": desk, "paths": ["Share/a"]}));
+    nb.refused("media", json!({"to": desk, "do": "play"}));
+    assert!(a.shell.inputs.lock().unwrap().is_empty());
+
+    mine(&na, &nb);
+    nb.ok("input", press);
+    let has = |want: &Input| {
+        a.shell
+            .inputs
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|(i, _)| i == want)
+    };
+    let up = Input::Key {
+        usage: 0xE0,
+        down: false,
+    };
+    until("the key", || {
+        has(&Input::Key {
+            usage: 0xE0,
+            down: true,
+        })
+        .then_some(())
+    });
+    assert!(!has(&up));
+    drop(nb);
+    until("the release", || has(&up).then_some(()));
+    until("the button", || {
+        has(&Input::Button {
+            button: joyportal_engine::Button::Left,
+            down: false,
+        })
+        .then_some(())
+    });
+}
+
+#[test]
+fn clips_merge_and_private_ones_stay() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    na.ok("copied", json!({"text": "a password", "private": true}));
+    na.ok("copied", json!({"text": "hello", "private": false}));
+    let list = |n: &Node| n.ok("clips", json!({})).as_array().unwrap().clone();
+    until("the clip", || (list(&nb).len() == 1).then_some(()));
+    until("the paste", || {
+        (*b.shell.clipboard.lock().unwrap() == ["hello"]).then_some(())
+    });
+    // The same words copied there as well are one clip.
+    nb.ok("copied", json!({"text": "other", "private": false}));
+    until("the second", || (list(&na).len() == 2).then_some(()));
+    nb.ok("copied", json!({"text": "hello", "private": false}));
+    until("one again", || {
+        let l = list(&na);
+        (l.len() == 2 && l[0]["preview"] == "hello").then_some(())
+    });
+    assert_eq!(list(&nb).len(), 2);
+
+    let long = "long ".repeat(10_000);
+    na.ok("copied", json!({"text": long, "private": false}));
+    let id = until("the long one", || {
+        let l = list(&nb);
+        let first = l.first()?;
+        first["preview"]
+            .as_str()?
+            .starts_with("Long text")
+            .then(|| first["id"].clone())
+    });
+    nb.ok("clip_use", json!({"id": id}));
+    until("its paste", || {
+        (b.shell.clipboard.lock().unwrap().last() == Some(&long)).then_some(())
+    });
+    assert!(
+        !b.shell
+            .clipboard
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|t| t.contains("password"))
+    );
+}
+
+#[test]
+fn browse_and_fetch() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let data = write_random(&a.dir.path().join("share/pic.bin"), 500_000);
+    fs::write(a.dir.path().join("share/empty"), b"").unwrap();
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let desk = nb.other();
+    nb.ok("browse", json!({"to": desk, "path": ""}));
+    nb.event("browse", |d| d["items"][0]["name"] == "Share");
+    nb.ok("browse", json!({"to": desk, "path": "Share"}));
+    let seen = nb.event("browse", |d| d["path"] == "Share");
+    assert_eq!(seen["items"].as_array().unwrap().len(), 2);
+    let job = nb.ok(
+        "fetch",
+        json!({"from": desk, "paths": ["Share/pic.bin", "Share/empty"]}),
+    )["job"]
+        .clone();
+    done(&nb, &job);
+    assert_eq!(fs::read(b.inbox().join("pic.bin")).unwrap(), data);
+    assert!(b.inbox().join("empty").exists());
+}
+
+#[test]
+fn a_cut_resumes_and_a_queued_job_survives_restarts() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    let data = write_random(&a.dir.path().join("big.bin"), 150 << 20);
+    let to = na.other();
+    let paths = json!([a.dir.path().join("big.bin")]);
+    let job = na.ok("send_files", json!({"to": to, "paths": paths}))["job"].clone();
+    na.event("job", |d| {
+        d["state"] == "moving" && d["done"].as_u64() > Some(20 << 20)
+    });
+    drop(nb);
+    until("asleep or gone", || {
+        (na.devices()[0]["state"] != "online").then_some(())
+    });
+    assert!(!b.inbox().join("big.bin").exists(), "the cut came too late");
+
+    // The sender restarts with the job queued; the receiver comes back after that.
+    drop(na);
+    let na = a.start();
+    let nb = b.start();
+    done(&na, &job);
+    assert!(fs::read(b.inbox().join("big.bin")).unwrap() == data);
+    drop(nb);
+}
+
+#[test]
+fn garbage_is_answered_not_suffered() {
+    let a = Device::new("Desk");
+    let na = a.start();
+    for junk in [
+        "",
+        "null",
+        "[]",
+        "{",
+        "{\"cmd\":5}",
+        "{\"cmd\":\"nope\"}",
+        "{\"cmd\":\"input\"}",
+        "{\"cmd\":\"send_files\",\"args\":{\"to\":\"zz\"}}",
+        "{\"cmd\":\"pair_join\",\"args\":{\"ticket\":\"x\"}}",
+        "{\"cmd\":\"cancel\",\"args\":{\"job\":\"é\"}}",
+        "{\"cmd\":\"forget\",\"args\":{\"id\":\"ééé\"}}",
+    ] {
+        let reply: serde_json::Value = serde_json::from_str(&na.engine.command(junk)).unwrap();
+        assert_eq!(reply["ok"], false, "{junk}");
+    }
+}

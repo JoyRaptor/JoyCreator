@@ -8,7 +8,7 @@ messages, limits and file rules; this crate carries them. Pairing and rights are
 | | |
 |---|---|
 | `IrohNetwork::start(secret, NetOptions)` | `joyportal_link::Network` over iroh, ALPN `joyportal/1`. The key is used, never written or logged |
-| `.ticket()`, `.add_peer(ticket)`, `.forget(id)` | How devices are reached away from the local network; known addresses are kept in `peers.json` |
+| `.ticket()`, `.ticket_now()`, `.add_peer(ticket)`, `.forget(id)`, `.add_gate(flag)` | How devices are reached away from the local network; known addresses are kept in `peers.json` |
 | `NetOptions` | `relay` (`Default`, `Custom { url, key }`, `Off`), `bind`, `local_discovery` (mDNS), `state_dir`, `paired(id)` |
 | `Courier::start(Options)` | The file queue, on its own thread. Returns it and a stream of `JobUpdate` |
 | `.send_files(peer, paths)` | One job for each file or folder |
@@ -63,9 +63,10 @@ One Windows 11 PC, two real nodes, loopback, relay off, debug build with optimis
 | Input round trip during 1 GiB | median 1.2 to 3.7 ms, 99th 7 to 20 ms |
 | Worst input round trip during 1 GiB | usually 10 to 15 ms; 170 ms in the last full run |
 
-**The worst case is not solved.** One `Talk` thread hands out all lanes. When the disk falls behind, the
-courier's bounded queue fills, `heard` waits, and input waits with it. Periodic disk syncs made this 0.5 to
-0.8 s; without them it is as above. `Link` has no way to hold back only the files lane.
+**With `Options::full` and `IrohNetwork::add_gate`** (the engine uses both) `heard` does not wait: while the disk
+thread is behind, `recv` hands out nothing of the files lane, the sender is held back by QUIC flow control, and the other
+lanes go on. Without them `heard` waits when the courier's bounded queue fills, and input waits with it: the source of
+the 170 ms above. Numbers with the gate are in `../engine/README.md`.
 
 ## What the contract's file messages do not carry
 

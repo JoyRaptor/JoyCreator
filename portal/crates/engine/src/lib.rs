@@ -1,12 +1,20 @@
 //! Joy Portal's engine: one library for both apps. It draws nothing and never touches the system itself.
 
+mod clips;
+mod commands;
+mod core;
 mod host;
+mod jobs;
+mod keys;
+mod pair;
+mod remote;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use host::{Button, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying};
 pub use joyportal_trust::{Vault, VaultError};
+pub use keys::key_name;
 
 /// What this device is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -50,21 +58,33 @@ pub struct Config {
 pub type EventFn = Arc<dyn Fn(String) + Send + Sync>;
 
 /// The running engine.
-pub struct Engine {}
+pub struct Engine {
+    inner: Arc<core::Inner>,
+}
 
 impl Engine {
     /// Start. Events arrive on engine threads.
     pub fn start(config: Config, on_event: EventFn) -> Result<Engine, String> {
-        let _ = (config, on_event);
-        Ok(Engine {})
+        core::start(config, on_event, false).map(|inner| Engine { inner })
+    }
+
+    /// For tests: this computer only, nothing announced on the network.
+    #[doc(hidden)]
+    pub fn start_local(config: Config, on_event: EventFn) -> Result<Engine, String> {
+        core::start(config, on_event, true).map(|inner| Engine { inner })
     }
 
     /// One bridge command, `{"cmd":…,"args":{…}}`. Never waits for the network. Any thread.
     pub fn command(&self, json: &str) -> String {
-        let _ = json;
-        r#"{"ok":false,"error":"not built yet"}"#.to_owned()
+        commands::command(&self.inner, json)
     }
 
     /// Say goodbye and stop.
     pub fn stop(self) {}
+}
+
+impl Drop for Engine {
+    fn drop(&mut self) {
+        self.inner.shut_down();
+    }
 }

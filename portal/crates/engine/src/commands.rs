@@ -1,0 +1,382 @@
+//! The bridge commands of `portal/SPEC.md`, and the few the shells need besides.
+
+use std::{
+    panic::{AssertUnwindSafe, catch_unwind},
+    path::PathBuf,
+    sync::Arc,
+};
+
+use joyportal_contract::{
+    DeviceId, Id, Message, Rights,
+    messages::{
+        Button, Bye, Going, Key, Media, MediaKey, PointerButton, PointerMove, Scroll, Type, Volume,
+    },
+    wire::Private,
+};
+use joyportal_link::lock;
+use serde_json::{Value, json};
+
+use crate::{
+    core::{Inner, hex, unhex},
+    host::MediaAction,
+    keys::key_usage,
+};
+
+/// The most events one `input` command may carry.
+const EVENTS_MAX: usize = 512;
+/// The most bytes of text in one `Type` message.
+const TEXT_PIECE: usize = 4000;
+
+pub(crate) fn command(inner: &Arc<Inner>, json: &str) -> String {
+    let answer = catch_unwind(AssertUnwindSafe(|| run_json(inner, json)))
+        .unwrap_or_else(|_| Err("Joy Portal could not do that.".to_owned()));
+    match answer {
+        Ok(data) => json!({"ok": true, "data": data}),
+        Err(error) => json!({"ok": false, "error": error}),
+    }
+    .to_string()
+}
+
+fn run_json(inner: &Arc<Inner>, text: &str) -> Result<Value, String> {
+    let unreadable = || "The app sent a request that could not be read.".to_owned();
+    if text.len() > 8 << 20 {
+        return Err(unreadable());
+    }
+    let request: Value = serde_json::from_str(text).map_err(|_| unreadable())?;
+    let cmd = request["cmd"].as_str().ok_or_else(unreadable)?;
+    if inner.stopping() {
+        return Err("Joy Portal is closing.".into());
+    }
+    run(inner, cmd, &request["args"])
+}
+
+fn text<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {
+    args[key]
+        .as_str()
+        .ok_or_else(|| format!("\"{key}\" is missing."))
+}
+
+/// A device id that is in our list.
+fn device(inner: &Inner, args: &Value, key: &str) -> Result<DeviceId, String> {
+    let id = unhex::<32>(text(args, key)?).map(DeviceId);
+    id.filter(|id| inner.peer(id).is_some())
+        .ok_or_else(|| "That device is not paired.".to_owned())
+}
+
+/// A paired device that is connected now.
+fn online(inner: &Inner, args: &Value, key: &str) -> Result<DeviceId, String> {
+    let id = device(inner, args, key)?;
+    if inner.talks(id).iter().any(|t| t.is_ready()) {
+        Ok(id)
+    } else {
+        Err("That device cannot be reached right now.".into())
+    }
+}
+
+fn paths(args: &Value) -> Result<Vec<String>, String> {
+    let list: Vec<String> = args["paths"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| p.as_str().map(str::to_owned))
+        .collect();
+    if list.is_empty() {
+        return Err("Nothing was chosen.".into());
+    }
+    Ok(list)
+}
+
+fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
+    match cmd {
+        "devices" => Ok(inner.devices()),
+        "pair_open" => {
+            let (ticket, qr) = crate::pair::open(inner)?;
+            Ok(json!({"ticket": ticket, "qr": qr}))
+        }
+        "pair_join" => crate::pair::join(inner, text(args, "ticket")?).map(|()| json!({})),
+        "pair_answer" => {
+            let yes = args["yes"].as_bool().ok_or("\"yes\" is missing.")?;
+            crate::pair::answer(inner, yes).map(|()| json!({}))
+        }
+        "pair_close" => {
+            crate::pair::shut(inner);
+            Ok(json!({}))
+        }
+        "forget" => forget(inner, device(inner, args, "id")?),
+        "set_mine" => {
+            let id = device(inner, args, "id")?;
+            let mine = args["mine"].as_bool().ok_or("\"mine\" is missing.")?;
+            set_mine(inner, id, mine)
+        }
+        "send_files" => {
+            let to = device(inner, args, "to")?;
+            let paths = paths(args)?.into_iter().map(PathBuf::from).collect();
+            let job = crate::jobs::send(inner, to, paths)?;
+            Ok(json!({ "job": job }))
+        }
+        "cancel" => {
+            let job = text(args, "job")?;
+            let parts = lock(&inner.jobs).parts(job);
+            match parts {
+                Some(parts) => parts.iter().for_each(|p| inner.courier.cancel(p)),
+                None if unhex::<16>(job).is_some() => {
+                    inner.courier.cancel(job);
+                    let _ = inner
+                        .fetcher
+                        .send(crate::remote::Fetching::Cancel(job.to_owned()));
+                }
+                None => return Err("That transfer is not known.".into()),
+            }
+            Ok(json!({}))
+        }
+        "receive_folder" => receive_folder(inner, args["path"].as_str()),
+        "input" => {
+            input(inner, args)?;
+            Ok(Value::Null)
+        }
+        "media" => media(inner, args),
+        "clips" => Ok(crate::clips::list(inner)),
+        "clip_use" => crate::clips::use_clip(inner, text(args, "id")?).map(|()| json!({})),
+        "copied" => {
+            let private = args["private"].as_bool().ok_or("\"private\" is missing.")?;
+            crate::clips::copied(inner, text(args, "text")?, private);
+            Ok(json!({}))
+        }
+        "front" => {
+            crate::remote::front(
+                inner,
+                text(args, "app")?,
+                args["title"].as_str().unwrap_or_default(),
+                args["full"].as_bool().unwrap_or(false),
+            );
+            Ok(json!({}))
+        }
+        "sleeping" => {
+            let talks = inner.state().talks.clone();
+            for t in talks {
+                let _ = t.send(&Going { why: Bye::Sleeping }.into());
+            }
+            Ok(json!({}))
+        }
+        "browse" => {
+            let to = online(inner, args, "to")?;
+            crate::remote::browse(inner, to, args["path"].as_str().unwrap_or_default())
+        }
+        "just_now" => crate::remote::just_now(inner, online(inner, args, "to")?),
+        "fetch" => {
+            let from = online(inner, args, "from")?;
+            let job = crate::remote::fetch(inner, from, paths(args)?)?;
+            Ok(json!({ "job": job }))
+        }
+        _ => Err("This version of Joy Portal cannot do that.".into()),
+    }
+}
+
+fn forget(inner: &Arc<Inner>, id: DeviceId) -> Result<Value, String> {
+    lock(&inner.door).remove(&id);
+    // Each conversation tells the device it was removed, lets go of what it held and closes.
+    for talk in inner.talks(id) {
+        for heard in talk.tick(inner.now_ms()) {
+            if let joyportal_link::Heard::LetGo(grip) = heard {
+                crate::remote::release_grip(inner, &talk, &grip);
+            }
+        }
+    }
+    inner.courier.forget(id);
+    let ended = lock(&inner.jobs).forget(id);
+    for job in ended {
+        inner.emit("job", job);
+    }
+    let _ = inner.net.forget(&id);
+    crate::clips::forget_device(inner, id);
+    inner.list_changed();
+    Ok(json!({}))
+}
+
+fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, String> {
+    let rights = if mine { Rights::MINE } else { Rights::CAREFUL };
+    lock(&inner.door).allow(&id, rights);
+    // The conversation tells the device at its next look, and stops what needed a lost right.
+    for talk in inner.talks(id) {
+        if mine {
+            crate::clips::offer_all(inner, &talk);
+        }
+    }
+    inner.list_changed();
+    Ok(json!({}))
+}
+
+fn receive_folder(inner: &Inner, path: Option<&str>) -> Result<Value, String> {
+    if let Some(path) = path.filter(|p| !p.is_empty()) {
+        let dir = PathBuf::from(path);
+        if !dir.is_absolute() {
+            return Err("Choose a whole folder path.".into());
+        }
+        inner
+            .courier
+            .set_receive_dir(dir.clone())
+            .map_err(|_| "That folder cannot be used.")?;
+        *lock(&inner.receive_dir) = dir;
+        let saved = json!({"receive_dir": path}).to_string();
+        std::fs::write(inner.data_dir.join("settings.json"), saved)
+            .map_err(|_| "The choice could not be saved.")?;
+    }
+    Ok(json!({"path": lock(&inner.receive_dir).to_string_lossy()}))
+}
+
+fn number(v: &Value) -> i32 {
+    // Saturates, and the contract refuses what is too far.
+    v.as_f64().unwrap_or(0.0).round() as i32
+}
+
+fn button(v: &Value) -> Option<Button> {
+    Some(match (v.as_str(), v.as_u64()) {
+        (Some("left"), _) | (_, Some(1)) => Button::Left,
+        (Some("right"), _) | (_, Some(2)) => Button::Right,
+        (Some("middle"), _) | (_, Some(3)) => Button::Middle,
+        (Some("back"), _) | (_, Some(4)) => Button::Back,
+        (Some("forward"), _) | (_, Some(5)) => Button::Forward,
+        _ => return None,
+    })
+}
+
+fn messages(event: &Value, out: &mut Vec<Message>) -> Option<()> {
+    let near = |v: f64| v.clamp(-1_000_000.0, 1_000_000.0) as i32;
+    match event["t"].as_str()? {
+        "move" => {
+            let fine = |v: &Value| near((v.as_f64().unwrap_or(0.0) * 256.0).round());
+            out.push(
+                PointerMove {
+                    dx: fine(&event["dx"]),
+                    dy: fine(&event["dy"]),
+                }
+                .into(),
+            );
+        }
+        "button" => out.push(
+            PointerButton {
+                button: button(&event["b"])?,
+                down: event["down"].as_bool()?,
+            }
+            .into(),
+        ),
+        "scroll" => out.push(
+            Scroll {
+                dx: number(&event["dx"]).clamp(-1_000_000, 1_000_000),
+                dy: number(&event["dy"]).clamp(-1_000_000, 1_000_000),
+            }
+            .into(),
+        ),
+        "key" => {
+            let usage = match &event["k"] {
+                Value::String(name) => key_usage(name)?,
+                k => u16::try_from(k.as_u64()?).ok()?,
+            };
+            if !(0x04..=0xE7).contains(&usage) {
+                return None;
+            }
+            out.push(
+                Key {
+                    usage,
+                    down: event["down"].as_bool()?,
+                }
+                .into(),
+            );
+        }
+        "text" => {
+            let mut left = event["s"].as_str()?;
+            while !left.is_empty() {
+                let mut end = left.len().min(TEXT_PIECE);
+                while !left.is_char_boundary(end) {
+                    end -= 1;
+                }
+                let text = Private::new(&left[..end]).ok()?;
+                out.push(Type { text }.into());
+                left = &left[end..];
+            }
+        }
+        _ => return None,
+    }
+    Some(())
+}
+
+fn input(inner: &Inner, args: &Value) -> Result<(), String> {
+    let to = online(inner, args, "to")?;
+    let events = args["ev"].as_array().ok_or("\"ev\" is missing.")?;
+    if events.len() > EVENTS_MAX {
+        return Err("Too much input at once.".into());
+    }
+    let mut out = Vec::new();
+    for event in events {
+        messages(event, &mut out).ok_or("That input could not be read.")?;
+    }
+    if !inner
+        .state()
+        .you_may
+        .get(&to)
+        .is_some_and(|r| r.has(joyportal_contract::Right::Control))
+    {
+        return Err("That device does not let this one control it.".into());
+    }
+    for m in out {
+        if !inner.tell(to, m) {
+            return Err("That device is not keeping up.".into());
+        }
+    }
+    Ok(())
+}
+
+fn media(inner: &Arc<Inner>, args: &Value) -> Result<Value, String> {
+    let action = match args["do"].as_str() {
+        Some("play") => Some((MediaAction::Play, MediaKey::PlayPause)),
+        Some("next") => Some((MediaAction::Next, MediaKey::Next)),
+        Some("prev") => Some((MediaAction::Previous, MediaKey::Previous)),
+        Some("mute") => Some((MediaAction::Mute, MediaKey::Mute)),
+        None => None,
+        Some(_) => return Err("That button is not known.".into()),
+    };
+    let volume = args["volume"]
+        .as_f64()
+        .map(|v| v.round().clamp(0.0, 100.0) as u8);
+    if args["to"].as_str() == Some(hex(&inner.me.0).as_str()) {
+        if let Some((action, _)) = action {
+            inner.host.media(action)?;
+        }
+        if let Some(v) = volume {
+            inner.host.volume(v)?;
+        }
+        let now = inner.host.now_playing()?;
+        return Ok(json!({"title": now.title, "artist": now.artist,
+                         "playing": now.playing, "volume": now.volume}));
+    }
+    let to = online(inner, args, "to")?;
+    if (action.is_some() || volume.is_some())
+        && !inner
+            .state()
+            .you_may
+            .get(&to)
+            .is_some_and(|r| r.has(joyportal_contract::Right::Media))
+    {
+        return Err("That device does not let this one control it.".into());
+    }
+    if let Some((_, key)) = action {
+        inner.tell(to, Media { key });
+    }
+    if let Some(v) = volume {
+        inner.tell(
+            to,
+            Volume {
+                level: u16::from(v) * 10,
+            },
+        );
+        inner.state().remote.volumes.insert(to, v);
+    }
+    // The contract has no message that says what plays over there: title and artist stay empty.
+    let volume = inner.state().remote.volumes.get(&to).copied();
+    Ok(json!({"title": "", "artist": "", "playing": false, "volume": volume}))
+}
+
+/// Ids in commands are hex.
+pub(crate) fn id_of(s: &str) -> Option<Id> {
+    unhex::<16>(s).map(Id)
+}

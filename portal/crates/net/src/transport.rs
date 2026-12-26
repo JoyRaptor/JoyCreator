@@ -9,7 +9,7 @@ use std::{
     str::FromStr,
     sync::{
         Arc, Condvar, Mutex,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         mpsc,
     },
     time::{Duration, Instant},
@@ -38,6 +38,12 @@ const OUT_MAX: [usize; 4] = [256 << 10, 512 << 10, 1 << 20, 1 << 20];
 /// Bytes each lane holds that `recv` has not taken yet. Then the sender is held back.
 const IN_MAX: usize = 256 << 10;
 const UNPAIRED_MAX: usize = 8;
+/// How often a held files lane is looked at again.
+const GATE_LOOK: Duration = Duration::from_millis(1);
+
+/// The reasons to hold back the files lane: it waits while any of them is true.
+type Gates = Arc<Mutex<Vec<Arc<AtomicBool>>>>;
+
 const UNPAIRED_PATIENCE: Duration = Duration::from_secs(10);
 const SETUP: Duration = Duration::from_secs(10);
 
@@ -121,6 +127,7 @@ struct Shared {
     book: PathBuf,
     unpaired: AtomicUsize,
     handshakes: AtomicUsize,
+    gates: Gates,
 }
 
 /// This device on the network. Do not use or drop it from inside an async runtime.
@@ -157,6 +164,7 @@ impl IrohNetwork {
             book,
             unpaired: AtomicUsize::new(0),
             handshakes: AtomicUsize::new(0),
+            gates: Gates::default(),
         });
         let (tx, incoming) = mpsc::sync_channel(16);
         runtime.spawn(listen(shared.clone(), tx));
@@ -183,6 +191,23 @@ impl IrohNetwork {
             addr.addrs.extend(local.into_iter().map(TransportAddr::Ip));
         }
         EndpointTicket::new(addr).to_string()
+    }
+
+    /// As [`IrohNetwork::ticket`], but never waits: without a relay address if none is chosen yet.
+    pub fn ticket_now(&self) -> String {
+        let endpoint = &self.shared.endpoint;
+        let local = endpoint.bound_sockets();
+        let mut addr = endpoint.addr();
+        if local.iter().all(|a| a.ip().is_loopback()) {
+            addr.addrs.extend(local.into_iter().map(TransportAddr::Ip));
+        }
+        EndpointTicket::new(addr).to_string()
+    }
+
+    /// While `full` is true, `recv` on every link hands out nothing of the files lane, so the sender is held back
+    /// and the other lanes go on. For whoever writes files away on a thread of its own.
+    pub fn add_gate(&self, full: Arc<AtomicBool>) {
+        lock(&self.shared.gates).push(full);
     }
 
     /// Remembers how to reach a device. Connecting is up to the caller.
@@ -242,7 +267,7 @@ impl Network for IrohNetwork {
                         .map_err(|_| LinkError::Closed)?;
                     lanes.push((send, recv));
                 }
-                Ok(IrohLink::start(conn, lanes) as Arc<dyn Link>)
+                Ok(IrohLink::start(conn, lanes, self.shared.gates.clone()) as Arc<dyn Link>)
             })
             .await
             .unwrap_or(Err(LinkError::NoAnswer))
@@ -381,7 +406,7 @@ async fn welcome(
         conn.close(VarInt::from_u32(2), b"bad lanes");
         return;
     };
-    let link = IrohLink::start(conn.clone(), lanes);
+    let link = IrohLink::start(conn.clone(), lanes, shared.gates.clone());
     if let Some(place) = place {
         tokio::spawn(patience(place, peer, conn.clone(), link.shared.clone()));
     }
@@ -443,10 +468,15 @@ struct IrohLink {
     conn: Connection,
     shared: Arc<Queues>,
     runtime: tokio::runtime::Handle,
+    gates: Gates,
 }
 
 impl IrohLink {
-    fn start(conn: Connection, lanes: Vec<(SendStream, RecvStream)>) -> Arc<IrohLink> {
+    fn start(
+        conn: Connection,
+        lanes: Vec<(SendStream, RecvStream)>,
+        gates: Gates,
+    ) -> Arc<IrohLink> {
         let shared = Arc::new(Queues::default());
         for (lane, (send, recv)) in lanes.into_iter().enumerate() {
             // The lower the lane number, the sooner it goes.
@@ -463,6 +493,7 @@ impl IrohLink {
             conn,
             shared,
             runtime: tokio::runtime::Handle::current(),
+            gates,
         })
     }
 }
@@ -555,7 +586,11 @@ impl Link for IrohLink {
         let until = Instant::now() + wait;
         let mut s = lock(&self.shared.state);
         loop {
+            let held_back = lock(&self.gates).iter().any(|g| g.load(Ordering::SeqCst));
             for (i, lane) in LANES.into_iter().enumerate() {
+                if held_back && lane == Lane::Files {
+                    continue;
+                }
                 if let Some(bytes) = s.came[i].pop_front() {
                     s.held[i] -= bytes.len();
                     drop(s);
@@ -569,6 +604,8 @@ impl Link for IrohLink {
             let Some(left) = until.checked_duration_since(Instant::now()) else {
                 return Ok(None);
             };
+            // Nobody says when a gate opens, so look again soon.
+            let left = if held_back { left.min(GATE_LOOK) } else { left };
             s = self
                 .shared
                 .arrived

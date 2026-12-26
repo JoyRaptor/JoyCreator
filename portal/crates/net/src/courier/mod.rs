@@ -10,7 +10,7 @@ use std::{
     path::PathBuf,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
         mpsc,
     },
     thread,
@@ -95,6 +95,25 @@ pub struct Options {
     pub receive_dir: PathBuf,
     /// Says whether to take an offer. The door has already checked the right.
     pub accept: Arc<dyn Fn(&Offer) -> bool + Send + Sync>,
+    /// Set while the disk thread is behind. Give it to [`crate::IrohNetwork::add_gate`]: then
+    /// handing over never waits, and only the files lane is held back. Without it, `heard` waits.
+    pub full: Option<Arc<AtomicBool>>,
+}
+
+/// Messages waiting for the disk thread at which the gate shuts.
+const BEHIND: usize = 64;
+
+/// How far the disk thread is behind.
+#[derive(Default)]
+struct Backlog {
+    waiting: AtomicUsize,
+    full: Arc<AtomicBool>,
+}
+
+impl Backlog {
+    fn look(&self, waiting: usize) {
+        self.full.store(waiting >= BEHIND, Ordering::SeqCst);
+    }
 }
 
 impl Options {
@@ -104,6 +123,7 @@ impl Options {
             state_dir: state_dir.into(),
             receive_dir: receive_dir.into(),
             accept: Arc::new(|_| true),
+            full: None,
         }
     }
 }
@@ -223,6 +243,7 @@ pub struct Courier {
     /// Devices with queued work.
     waiting: Arc<Mutex<Vec<DeviceId>>>,
     counts: Arc<Counts>,
+    backlog: Arc<Backlog>,
 }
 
 impl Courier {
@@ -232,7 +253,13 @@ impl Courier {
         let (events, news) = mpsc::channel();
         // Bounded (8 MiB of pieces at most), so a slow disk holds the sender back instead
         // of filling memory, and long enough that a short pause of the disk does not.
-        let (commands, inbox) = mpsc::sync_channel(128);
+        // With a gate the sender is held back before this fills: room for one link's worth of
+        // small messages beyond the point where the gate shuts.
+        let (commands, inbox) = mpsc::sync_channel(if options.full.is_some() { 4096 } else { 128 });
+        let backlog = Arc::new(Backlog {
+            waiting: AtomicUsize::new(0),
+            full: options.full.clone().unwrap_or_default(),
+        });
         let waiting = Arc::new(Mutex::new(Vec::new()));
         let counts = Arc::new(Counts::default());
         let mut worker = Worker {
@@ -245,6 +272,7 @@ impl Courier {
                 counts: counts.clone(),
             },
             waiting: waiting.clone(),
+            backlog: backlog.clone(),
         };
         worker.note_waiting();
         let thread = thread::Builder::new()
@@ -255,11 +283,14 @@ impl Courier {
             thread: Mutex::new(Some(thread)),
             waiting,
             counts,
+            backlog,
         };
         Ok((courier, news))
     }
 
     fn command(&self, c: Cmd) {
+        self.backlog
+            .look(self.backlog.waiting.fetch_add(1, Ordering::SeqCst) + 1);
         let _ = self.commands.send(c);
     }
 
@@ -365,6 +396,7 @@ struct Worker {
     inc: recv::Incoming,
     post: Post,
     waiting: Arc<Mutex<Vec<DeviceId>>>,
+    backlog: Arc<Backlog>,
 }
 
 impl Worker {
@@ -373,8 +405,15 @@ impl Worker {
         loop {
             match inbox.recv_timeout(pause) {
                 Ok(Cmd::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => return,
-                Ok(c) => self.obey(c),
-                Err(mpsc::RecvTimeoutError::Timeout) => {}
+                Ok(c) => {
+                    self.obey(c);
+                    self.backlog
+                        .look(self.backlog.waiting.fetch_sub(1, Ordering::SeqCst) - 1);
+                }
+                // Also puts right a flag that two threads set the wrong way round.
+                Err(mpsc::RecvTimeoutError::Timeout) => self
+                    .backlog
+                    .look(self.backlog.waiting.load(Ordering::SeqCst)),
             }
             self.post.flush();
             pause = match self.out.pump(&self.talks, &mut self.post) {

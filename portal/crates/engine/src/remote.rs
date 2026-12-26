@@ -1,0 +1,1116 @@
+//! What another device asks of this one (input, browsing, clips, focus), and what we ask of it.
+
+use std::{
+    collections::{BTreeSet, HashMap, VecDeque},
+    fs,
+    io::{self, Read, Seek, Write},
+    path::PathBuf,
+    sync::{Arc, atomic::Ordering, mpsc},
+    thread,
+    time::{Duration, UNIX_EPOCH},
+};
+
+use joyportal_contract::{
+    Allowed, DeviceId, Id, Message, Right, Rights,
+    messages::{
+        Button as Which, Cancel, ClipWant, Entry, Fail, Failed, FocusNow, FocusWatch, Folder,
+        FolderAsk, Fresh, FreshAsk, FreshList, Key, LetGo, MediaKey, PIECE_MAX, Piece,
+        PointerButton, ReadFile, Root, Roots, RootsAsk, Shelf,
+    },
+    names::{Name, RelPath},
+    wire::{Bytes, Line, List},
+};
+use joyportal_link::{Grip, LinkError, SendError, Talk, lock};
+use serde_json::{Value, json};
+
+use crate::{
+    core::{Inner, hex, random},
+    host::{Button, Input, Item, MediaAction},
+};
+
+/// Listings of one folder stop here.
+const ENTRIES_MAX: usize = 2048;
+/// The most files and pictures being read for others at once.
+const SERVING_MAX: usize = 8;
+/// Fetched pieces waiting to be written at which the files lane is held back.
+const BEHIND: usize = 64;
+
+/// What a request of ours is for, once the allowed folders are known.
+enum Then {
+    Browse(String),
+    Fresh,
+    Fetch(String, Vec<String>),
+}
+
+enum Want {
+    Roots(Then),
+    Folder {
+        path: String,
+        root: u32,
+        rel: RelPath,
+        items: Vec<Value>,
+    },
+    Fresh,
+    Clip {
+        clip: Id,
+        bytes: Vec<u8>,
+    },
+}
+
+#[derive(Default)]
+pub(crate) struct Remote {
+    /// Devices that asked to know the program in front.
+    pub watchers: Vec<(DeviceId, Id)>,
+    front: Option<(String, String, bool)>,
+    /// Conversations over which we watch their program in front.
+    watching: Vec<(Arc<Talk>, Id)>,
+    wants: HashMap<[u8; 16], (Arc<Talk>, Want)>,
+    roots: HashMap<DeviceId, Vec<(u32, String)>>,
+    listed: HashMap<(DeviceId, String), Value>,
+    fresh: HashMap<DeviceId, Value>,
+    /// What is left of pointer movement smaller than a pixel.
+    fine: HashMap<DeviceId, (i32, i32)>,
+    /// The volume we last asked for there.
+    pub volumes: HashMap<DeviceId, u8>,
+    serving: usize,
+}
+
+// ---------------------------------------------------------------- input
+
+fn host_button(b: Which) -> Button {
+    match b {
+        Which::Left => Button::Left,
+        Which::Right => Button::Right,
+        Which::Middle => Button::Middle,
+        Which::Back => Button::Back,
+        Which::Forward => Button::Forward,
+    }
+}
+
+fn key_of(talk: &Arc<Talk>) -> usize {
+    Arc::as_ptr(talk) as usize
+}
+
+/// Let go of the keys and buttons in `keys` and `buttons` on this computer.
+fn let_go(inner: &Inner, keys: BTreeSet<u16>, buttons: BTreeSet<Which>) {
+    if keys.is_empty() && buttons.is_empty() {
+        return;
+    }
+    for usage in keys {
+        let _ = inner.host.input(&Input::Key { usage, down: false });
+    }
+    for b in buttons {
+        let button = host_button(b);
+        let _ = inner.host.input(&Input::Button {
+            button,
+            down: false,
+        });
+    }
+    // Only when nobody else holds anything.
+    if lock(&inner.held)
+        .values()
+        .all(|(k, b)| k.is_empty() && b.is_empty())
+    {
+        let _ = inner.host.release_all();
+    }
+}
+
+/// Let go of all that was pressed here over this conversation.
+pub(crate) fn release(inner: &Inner, talk: &Arc<Talk>) {
+    let held = lock(&inner.held).remove(&key_of(talk));
+    if let Some((keys, buttons)) = held {
+        let_go(inner, keys, buttons);
+    }
+}
+
+pub(crate) fn release_grip(inner: &Inner, talk: &Arc<Talk>, grip: &Grip) {
+    let (mut keys, mut buttons) = lock(&inner.held).remove(&key_of(talk)).unwrap_or_default();
+    keys.extend(&grip.keys);
+    buttons.extend(&grip.buttons);
+    let_go(inner, keys, buttons);
+}
+
+fn press(inner: &Inner, event: &Input) {
+    // The other side has no use for the reason; a shell without input has none to give.
+    let _ = inner.host.input(event);
+}
+
+fn key(inner: &Inner, talk: &Arc<Talk>, k: &Key) {
+    {
+        let mut held = lock(&inner.held);
+        let entry = held.entry(key_of(talk)).or_default();
+        if k.down {
+            entry.0.insert(k.usage);
+        } else {
+            entry.0.remove(&k.usage);
+        }
+    }
+    press(
+        inner,
+        &Input::Key {
+            usage: k.usage,
+            down: k.down,
+        },
+    );
+}
+
+fn click(inner: &Inner, talk: &Arc<Talk>, b: &PointerButton) {
+    {
+        let mut held = lock(&inner.held);
+        let entry = held.entry(key_of(talk)).or_default();
+        if b.down {
+            entry.1.insert(b.button);
+        } else {
+            entry.1.remove(&b.button);
+        }
+    }
+    let button = host_button(b.button);
+    press(
+        inner,
+        &Input::Button {
+            button,
+            down: b.down,
+        },
+    );
+}
+
+// ---------------------------------------------------------------- what they ask
+
+pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
+    let peer = talk.peer();
+    let about = a.about();
+    match a.into_message() {
+        Message::PointerMove(m) => {
+            let (dx, dy) = {
+                let mut state = inner.state();
+                let left = state.remote.fine.entry(peer).or_default();
+                let (x, y) = (left.0 + m.dx, left.1 + m.dy);
+                *left = (x % 256, y % 256);
+                (x / 256, y / 256)
+            };
+            if dx != 0 || dy != 0 {
+                press(inner, &Input::Move { dx, dy });
+            }
+        }
+        Message::PointerButton(b) => click(inner, talk, &b),
+        Message::Scroll(s) => press(inner, &Input::Scroll { dx: s.dx, dy: s.dy }),
+        Message::Key(k) => key(inner, talk, &k),
+        Message::Type(t) => press(inner, &Input::Text(t.text.reveal().to_owned())),
+        Message::LetGo(LetGo {}) => release(inner, talk),
+        Message::Media(m) => {
+            let action = match m.key {
+                MediaKey::PlayPause => MediaAction::Play,
+                MediaKey::Next => MediaAction::Next,
+                MediaKey::Previous => MediaAction::Previous,
+                MediaKey::Stop => MediaAction::Stop,
+                MediaKey::Louder => MediaAction::Louder,
+                MediaKey::Quieter => MediaAction::Quieter,
+                MediaKey::Mute => MediaAction::Mute,
+            };
+            let _ = inner.host.media(action);
+        }
+        Message::Volume(v) => {
+            let _ = inner.host.volume((v.level / 10) as u8);
+        }
+        Message::ClipOffer(m) => crate::clips::offered(inner, &m),
+        Message::ClipHeld(m) => crate::clips::held(inner, m.clip, m.held_by.as_slice()),
+        Message::ClipForget(m) => crate::clips::forget(inner, m.clip),
+        Message::ClipWant(m) => serve_clip(inner, talk, &m),
+        Message::RootsAsk(m) => serve(inner, talk, m.req, move |inner| roots_of(inner, m.req)),
+        Message::FolderAsk(m) => serve(inner, talk, m.req, move |inner| folder_of(inner, &m)),
+        Message::FreshAsk(m) => serve(inner, talk, m.req, move |inner| fresh_of(inner, m.req)),
+        Message::ReadFile(m) => serve_file(inner, talk, m),
+        Message::SmallPicture(m) => {
+            let talk2 = talk.clone();
+            serve_long(inner, talk, m.req, move |inner| {
+                let path = place(inner, m.root, &m.path)?;
+                let jpeg = inner
+                    .host
+                    .preview(&path, m.side)
+                    .map_err(|_| Fail::Unable)?;
+                pieces(inner, &talk2, m.req, &jpeg);
+                Ok(())
+            });
+        }
+        Message::FocusWatch(m) => watched(inner, talk, m.req),
+        Message::Cancel(m) => {
+            inner
+                .state()
+                .remote
+                .watchers
+                .retain(|w| *w != (peer, m.req));
+        }
+        // Edge hopping, screens and folders inside clips are not built.
+        Message::HopIn(m) => refuse(talk, m.req, Fail::Unable),
+        Message::ScreensAsk(m) => refuse(talk, m.req, Fail::Unable),
+        Message::ClipFolder(m) => refuse(talk, m.req, Fail::Unable),
+        Message::Roots(m) => roots_came(inner, talk, &m),
+        Message::Folder(m) => folder_came(inner, talk, &m),
+        Message::FreshList(m) => fresh_came(inner, talk, &m),
+        Message::Piece(m) => piece_came(inner, talk, m),
+        Message::Failed(m) => failed(inner, talk, m.req, m.why),
+        Message::Refused(_) | Message::NotUnderstood(_) => {
+            if let Some(req) = about {
+                failed(inner, talk, req, Fail::Unable);
+            }
+        }
+        Message::FocusNow(f) => inner.emit(
+            "focus",
+            json!({"id": hex(&peer.0), "app": f.program.as_str(), "title": f.title.as_str()}),
+        ),
+        _ => {}
+    }
+}
+
+fn refuse(talk: &Arc<Talk>, req: Id, why: Fail) {
+    let _ = talk.send(&Failed { req, why }.into());
+}
+
+/// Send, waiting while the lane is full. False when it can never go.
+fn push(inner: &Inner, talk: &Talk, m: &Message) -> bool {
+    loop {
+        match talk.send(m) {
+            Ok(()) => return true,
+            Err(SendError::Link(LinkError::Full)) if !inner.stopping() => {
+                thread::sleep(Duration::from_millis(2));
+            }
+            Err(_) => return false,
+        }
+    }
+}
+
+/// Run work that reads the disk away from the conversation's thread.
+fn serve_long(
+    inner: &Arc<Inner>,
+    talk: &Arc<Talk>,
+    req: Id,
+    work: impl FnOnce(&Arc<Inner>) -> Result<(), Fail> + Send + 'static,
+) {
+    {
+        let mut state = inner.state();
+        if state.remote.serving >= SERVING_MAX {
+            drop(state);
+            return refuse(talk, req, Fail::Busy);
+        }
+        state.remote.serving += 1;
+    }
+    let (me, t) = (inner.clone(), talk.clone());
+    let started = inner.spawn("portal-serve", move || {
+        if let Err(why) = work(&me) {
+            refuse(&t, req, why);
+        }
+        me.state().remote.serving -= 1;
+    });
+    if !started {
+        inner.state().remote.serving -= 1;
+        refuse(talk, req, Fail::Busy);
+    }
+}
+
+/// The same, for work with one message as its answer.
+fn serve(
+    inner: &Arc<Inner>,
+    talk: &Arc<Talk>,
+    req: Id,
+    work: impl FnOnce(&Arc<Inner>) -> Result<Message, Fail> + Send + 'static,
+) {
+    let t = talk.clone();
+    serve_long(inner, talk, req, move |inner| {
+        let answer = work(inner)?;
+        push(inner, &t, &answer);
+        Ok(())
+    });
+}
+
+fn allowed_folders(inner: &Inner) -> Result<Vec<Item>, Fail> {
+    let mut roots = inner.host.browse("").map_err(|_| Fail::Unable)?;
+    roots.retain(|r| r.dir);
+    roots.truncate(64);
+    Ok(roots)
+}
+
+/// The shell's path for a folder or file below one of the allowed folders.
+fn place(inner: &Inner, root: u32, rel: &RelPath) -> Result<String, Fail> {
+    let roots = allowed_folders(inner)?;
+    let root = roots.get(root as usize).ok_or(Fail::NotFound)?;
+    let mut path = root.path.clone();
+    for name in rel.names() {
+        path.push('/');
+        path.push_str(name.as_str());
+    }
+    Ok(path)
+}
+
+fn roots_of(inner: &Inner, req: Id) -> Result<Message, Fail> {
+    let roots = allowed_folders(inner)?
+        .iter()
+        .enumerate()
+        .map(|(i, r)| Root {
+            root: i as u32,
+            name: Line::tidy(&r.name),
+        })
+        .collect();
+    let roots = List::new(roots).map_err(|_| Fail::Unable)?;
+    Ok(Roots { req, roots }.into())
+}
+
+fn folder_of(inner: &Inner, m: &FolderAsk) -> Result<Message, Fail> {
+    let path = place(inner, m.root, &m.path)?;
+    let items = inner.host.browse(&path).map_err(|_| Fail::NotFound)?;
+    let mut left_out = 0;
+    let safe: Vec<Entry> = items
+        .into_iter()
+        .filter_map(|i| match Name::new(i.name) {
+            Ok(name) => Some(Entry {
+                name,
+                folder: i.dir,
+                size: if i.dir { 0 } else { i.size },
+                changed_ms: i.at_ms,
+            }),
+            Err(_) => {
+                left_out += 1;
+                None
+            }
+        })
+        .skip(m.skip as usize)
+        .collect();
+    let more = safe.len() > 128;
+    let entries = safe.into_iter().take(128).collect();
+    let entries = List::new(entries).map_err(|_| Fail::Unable)?;
+    Ok(Folder {
+        req: m.req,
+        entries,
+        more,
+        left_out,
+    }
+    .into())
+}
+
+fn fresh_of(inner: &Inner, req: Id) -> Result<Message, Fail> {
+    let roots = allowed_folders(inner)?;
+    let items = inner.host.just_now().map_err(|_| Fail::Unable)?;
+    let fresh = items
+        .iter()
+        .filter(|i| !i.dir)
+        .filter_map(|i| {
+            let (top, rest) = i.path.split_once('/')?;
+            Some(Fresh {
+                root: roots.iter().position(|r| r.path == top)? as u32,
+                path: RelPath::parse(rest).ok()?,
+                size: i.size,
+                changed_ms: i.at_ms,
+            })
+        })
+        .take(32)
+        .collect();
+    let items = List::new(fresh).map_err(|_| Fail::Unable)?;
+    Ok(FreshList { req, items }.into())
+}
+
+/// Bytes from memory, as pieces.
+fn pieces(inner: &Inner, talk: &Talk, req: Id, bytes: &[u8]) {
+    let size = bytes.len() as u64;
+    let mut at = 0;
+    loop {
+        let end = bytes.len().min(at + PIECE_MAX);
+        let Ok(chunk) = Bytes::new(bytes[at..end].to_vec()) else {
+            return;
+        };
+        let piece = Piece {
+            req,
+            size,
+            changed_ms: 0,
+            at: at as u64,
+            bytes: chunk,
+            last: end == bytes.len(),
+        };
+        if !push(inner, talk, &piece.into()) || end == bytes.len() {
+            return;
+        }
+        at = end;
+    }
+}
+
+fn serve_clip(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &ClipWant) {
+    let text = crate::clips::text_of(inner, m.clip).filter(|_| m.path.names().is_empty());
+    let Some(text) = text else {
+        return refuse(talk, m.req, Fail::NotFound);
+    };
+    let (t, req, from) = (talk.clone(), m.req, m.from);
+    serve_long(inner, talk, m.req, move |inner| {
+        if from != 0 {
+            return Err(Fail::Unable);
+        }
+        pieces(inner, &t, req, text.as_bytes());
+        Ok(())
+    });
+}
+
+fn serve_file(inner: &Arc<Inner>, talk: &Arc<Talk>, m: ReadFile) {
+    let t = talk.clone();
+    serve_long(inner, talk, m.req, move |inner| {
+        let path = place(inner, m.root, &m.path)?;
+        let real = inner.host.file(&path).map_err(|_| Fail::NotFound)?;
+        let mut file = fs::File::open(real).map_err(|_| Fail::NotFound)?;
+        let meta = file.metadata().map_err(|_| Fail::NotFound)?;
+        if !meta.is_file() {
+            return Err(Fail::NotFound);
+        }
+        let size = meta.len();
+        let changed_ms = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(0));
+        if m.seen
+            .as_ref()
+            .is_some_and(|s| s.size != size || s.changed_ms != changed_ms)
+        {
+            return Err(Fail::Changed);
+        }
+        file.seek(io::SeekFrom::Start(m.from))
+            .map_err(|_| Fail::Unable)?;
+        let mut at = m.from;
+        let mut buf = vec![0; PIECE_MAX];
+        loop {
+            let want = (size - at).min(PIECE_MAX as u64) as usize;
+            file.read_exact(&mut buf[..want])
+                .map_err(|_| Fail::Changed)?;
+            let piece = Piece {
+                req: m.req,
+                size,
+                changed_ms,
+                at,
+                bytes: Bytes::new(buf[..want].to_vec()).map_err(|_| Fail::Unable)?,
+                last: at + want as u64 == size,
+            };
+            let last = piece.last;
+            // A cancel or a lost right closes the request, and then nothing more goes out.
+            if !push(inner, &t, &piece.into()) || last {
+                return Ok(());
+            }
+            at += want as u64;
+        }
+    });
+}
+
+// ---------------------------------------------------------------- focus
+
+fn watched(inner: &Inner, talk: &Arc<Talk>, req: Id) {
+    let front = {
+        let mut state = inner.state();
+        state.remote.watchers.push((talk.peer(), req));
+        state.remote.front.clone()
+    };
+    if let Some(front) = front {
+        let _ = talk.send(&focus_now(req, &front));
+    }
+}
+
+fn focus_now(req: Id, (app, title, full): &(String, String, bool)) -> Message {
+    FocusNow {
+        req,
+        program: Line::tidy(app),
+        title: Line::tidy(title),
+        full_screen: *full,
+    }
+    .into()
+}
+
+/// The shell says which program is in front here.
+pub(crate) fn front(inner: &Inner, app: &str, title: &str, full: bool) {
+    let front = (app.to_owned(), title.to_owned(), full);
+    let watchers = {
+        let mut state = inner.state();
+        state.remote.front = Some(front.clone());
+        state.remote.watchers.clone()
+    };
+    for (peer, req) in watchers {
+        inner.tell(peer, focus_now(req, &front));
+    }
+}
+
+/// Watch their program in front, when they let us.
+pub(crate) fn watch_focus(inner: &Inner, talk: &Arc<Talk>, you_may: Rights) {
+    let has = inner
+        .state()
+        .remote
+        .watching
+        .iter()
+        .any(|(t, _)| Arc::ptr_eq(t, talk));
+    if you_may.has(Right::Focus) && !has {
+        let req = Id(random());
+        if talk.send(&FocusWatch { req }.into()).is_ok() {
+            inner.state().remote.watching.push((talk.clone(), req));
+        }
+    } else if !you_may.has(Right::Focus) && has {
+        inner
+            .state()
+            .remote
+            .watching
+            .retain(|(t, _)| !Arc::ptr_eq(t, talk));
+    }
+}
+
+// ---------------------------------------------------------------- what we ask
+
+/// Open a request over this device's conversation and remember what it is for.
+fn ask(inner: &Inner, to: DeviceId, req: Id, m: Message, want: Want) -> bool {
+    let Some(talk) = inner.talk_for(to, &m) else {
+        return false;
+    };
+    // Remembered first: the answer may be quicker than we are.
+    inner
+        .state()
+        .remote
+        .wants
+        .insert(req.0, (talk.clone(), want));
+    let sent = talk.send(&m).is_ok();
+    if !sent {
+        inner.state().remote.wants.remove(&req.0);
+    }
+    sent
+}
+
+fn may_browse(inner: &Inner, to: DeviceId) -> Result<(), String> {
+    let may = inner
+        .state()
+        .you_may
+        .get(&to)
+        .is_some_and(|r| r.has(Right::Browse));
+    may.then_some(())
+        .ok_or_else(|| "That device does not let this one look at its files.".to_owned())
+}
+
+/// Ask for the allowed folders, and go on from there.
+fn need_roots(inner: &Inner, to: DeviceId, then: Then) -> Result<(), String> {
+    let req = Id(random());
+    ask(inner, to, req, RootsAsk { req }.into(), Want::Roots(then))
+        .then_some(())
+        .ok_or_else(|| "That device cannot be reached right now.".to_owned())
+}
+
+/// What is known now comes back at once; what is there comes as the event `browse`.
+pub(crate) fn browse(inner: &Inner, to: DeviceId, path: &str) -> Result<Value, String> {
+    may_browse(inner, to)?;
+    let path = path.trim_matches('/').to_owned();
+    let known = inner
+        .state()
+        .remote
+        .listed
+        .get(&(to, path.clone()))
+        .cloned();
+    if path.is_empty() {
+        need_roots(inner, to, Then::Browse(String::new()))?;
+    } else {
+        ask_folder(inner, to, path.clone())?;
+    }
+    let pending = known.is_none();
+    Ok(json!({"path": path, "items": known.unwrap_or_else(|| json!([])), "pending": pending}))
+}
+
+fn split(roots: &[(u32, String)], path: &str) -> Option<(u32, RelPath)> {
+    let (top, rest) = path.split_once('/').unwrap_or((path, ""));
+    let (root, _) = roots.iter().find(|(_, name)| name == top)?;
+    Some((*root, RelPath::parse(rest).ok()?))
+}
+
+fn ask_folder(inner: &Inner, to: DeviceId, path: String) -> Result<(), String> {
+    let roots = inner.state().remote.roots.get(&to).cloned();
+    let Some(roots) = roots else {
+        return need_roots(inner, to, Then::Browse(path));
+    };
+    let (root, rel) = split(&roots, &path).ok_or("That folder is not shared.")?;
+    let req = Id(random());
+    let m = FolderAsk {
+        req,
+        root,
+        path: rel.clone(),
+        skip: 0,
+    };
+    let want = Want::Folder {
+        path,
+        root,
+        rel,
+        items: Vec::new(),
+    };
+    ask(inner, to, req, m.into(), want)
+        .then_some(())
+        .ok_or_else(|| "That device cannot be reached right now.".to_owned())
+}
+
+pub(crate) fn just_now(inner: &Inner, to: DeviceId) -> Result<Value, String> {
+    may_browse(inner, to)?;
+    let known = inner.state().remote.fresh.get(&to).cloned();
+    if inner.state().remote.roots.contains_key(&to) {
+        ask_fresh(inner, to);
+    } else {
+        need_roots(inner, to, Then::Fresh)?;
+    }
+    Ok(known.unwrap_or_else(|| json!([])))
+}
+
+fn ask_fresh(inner: &Inner, to: DeviceId) {
+    let req = Id(random());
+    let m = FreshAsk {
+        req,
+        shelf: Shelf::Downloads,
+    };
+    ask(inner, to, req, m.into(), Want::Fresh);
+}
+
+pub(crate) fn want_clip(inner: &Inner, from: DeviceId, want: ClipWant) -> bool {
+    let (req, clip) = (want.req, want.clip);
+    let bytes = Vec::new();
+    ask(inner, from, req, want.into(), Want::Clip { clip, bytes })
+}
+
+fn take(inner: &Inner, talk: &Arc<Talk>, req: Id) -> Option<Want> {
+    let mut state = inner.state();
+    let ours = state
+        .remote
+        .wants
+        .get(&req.0)
+        .is_some_and(|(t, _)| Arc::ptr_eq(t, talk));
+    ours.then(|| state.remote.wants.remove(&req.0).map(|(_, w)| w))?
+}
+
+fn listing(inner: &Inner, peer: DeviceId, path: String, items: Vec<Value>) {
+    let items = Value::Array(items);
+    {
+        let mut state = inner.state();
+        if state.remote.listed.len() > 64 {
+            state.remote.listed.clear();
+        }
+        state
+            .remote
+            .listed
+            .insert((peer, path.clone()), items.clone());
+    }
+    inner.emit(
+        "browse",
+        json!({"to": hex(&peer.0), "path": path, "items": items}),
+    );
+}
+
+fn item(path: &str, name: &str, dir: bool, size: u64, at: u64) -> Value {
+    let path = if path.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{path}/{name}")
+    };
+    json!({"name": name, "dir": dir, "size": size, "at": at, "path": path})
+}
+
+fn roots_came(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &Roots) {
+    let Some(Want::Roots(then)) = take(inner, talk, m.req) else {
+        return;
+    };
+    let peer = talk.peer();
+    let roots: Vec<(u32, String)> = m
+        .roots
+        .as_slice()
+        .iter()
+        .map(|r| (r.root, r.name.as_str().to_owned()))
+        .collect();
+    inner.state().remote.roots.insert(peer, roots.clone());
+    match then {
+        Then::Browse(path) if path.is_empty() => {
+            let items = roots.iter().map(|(_, n)| item("", n, true, 0, 0)).collect();
+            listing(inner, peer, path, items);
+        }
+        Then::Browse(path) => {
+            if let Err(why) = ask_folder(inner, peer, path) {
+                inner.error(&why);
+            }
+        }
+        Then::Fresh => ask_fresh(inner, peer),
+        Then::Fetch(job, paths) => start_fetch(inner, peer, job, &paths),
+    }
+}
+
+fn folder_came(inner: &Inner, talk: &Arc<Talk>, m: &Folder) {
+    let Some(Want::Folder {
+        path,
+        root,
+        rel,
+        mut items,
+    }) = take(inner, talk, m.req)
+    else {
+        return;
+    };
+    let entries = m.entries.as_slice();
+    items.extend(
+        entries
+            .iter()
+            .map(|e| item(&path, e.name.as_str(), e.folder, e.size, e.changed_ms)),
+    );
+    if m.more && !entries.is_empty() && items.len() < ENTRIES_MAX {
+        let req = Id(random());
+        let skip = items.len() as u32;
+        let next = FolderAsk {
+            req,
+            root,
+            path: rel.clone(),
+            skip,
+        };
+        let want = Want::Folder {
+            path,
+            root,
+            rel,
+            items,
+        };
+        ask(inner, talk.peer(), req, next.into(), want);
+    } else {
+        listing(inner, talk.peer(), path, items);
+    }
+}
+
+fn fresh_came(inner: &Inner, talk: &Arc<Talk>, m: &FreshList) {
+    let Some(Want::Fresh) = take(inner, talk, m.req) else {
+        return;
+    };
+    let peer = talk.peer();
+    let roots = inner
+        .state()
+        .remote
+        .roots
+        .get(&peer)
+        .cloned()
+        .unwrap_or_default();
+    let items = m.items.as_slice().iter().filter_map(|f| {
+        let (_, top) = roots.iter().find(|(r, _)| *r == f.root)?;
+        let names: Vec<&str> = f.path.names().iter().map(Name::as_str).collect();
+        let (name, folders) = names.split_last()?;
+        let mut path = top.clone();
+        for folder in folders {
+            path = format!("{path}/{folder}");
+        }
+        Some(item(&path, name, false, f.size, f.changed_ms))
+    });
+    let items = Value::Array(items.collect());
+    inner.state().remote.fresh.insert(peer, items.clone());
+    inner.emit("just_now", json!({"to": hex(&peer.0), "items": items}));
+}
+
+fn failed(inner: &Inner, talk: &Arc<Talk>, req: Id, why: Fail) {
+    match take(inner, talk, req) {
+        Some(Want::Clip { clip, .. }) => {
+            inner.state().clips.wanted.remove(&clip.0);
+            inner.error("The clip could not be fetched.");
+        }
+        Some(_) => inner.error(match why {
+            Fail::NotAllowed => "That device does not allow this.",
+            Fail::NotFound => "It is not there any more.",
+            _ => "That device could not answer.",
+        }),
+        // Not one of these: perhaps a file being fetched, or a watch on the program in front.
+        None => {
+            let _ = inner.fetcher.send(Fetching::Failed(req));
+        }
+    }
+}
+
+/// A conversation ended: what was asked over it will get no answer.
+pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
+    {
+        let mut state = inner.state();
+        let remote = &mut state.remote;
+        remote.watching.retain(|(t, _)| !Arc::ptr_eq(t, talk));
+        remote.wants.retain(|_, (t, _)| !Arc::ptr_eq(t, talk));
+        if !state.talks.iter().any(|t| t.peer() == talk.peer()) {
+            state.remote.watchers.retain(|(p, _)| *p != talk.peer());
+            state.remote.fine.remove(&talk.peer());
+            state.you_may.remove(&talk.peer());
+        }
+    }
+    let _ = inner.fetcher.send(Fetching::Closed(key_of(talk)));
+}
+
+fn piece_came(inner: &Inner, talk: &Arc<Talk>, m: Piece) {
+    let clip = {
+        let mut state = inner.state();
+        match state.remote.wants.get_mut(&m.req.0) {
+            Some((t, Want::Clip { clip, bytes })) if Arc::ptr_eq(t, talk) => {
+                let fits = m.at == bytes.len() as u64 && m.size <= crate::clips::TEXT_MAX as u64;
+                if fits {
+                    bytes.extend_from_slice(m.bytes.as_slice());
+                }
+                let done = (m.last || !fits).then(|| (*clip, std::mem::take(bytes), fits));
+                if done.is_some() {
+                    state.remote.wants.remove(&m.req.0);
+                }
+                Some(done)
+            }
+            _ => None,
+        }
+    };
+    match clip {
+        Some(Some((clip, bytes, true))) => crate::clips::fetched(inner, clip, bytes),
+        Some(_) => {}
+        None => {
+            let waiting = inner.fetch_waiting.fetch_add(1, Ordering::SeqCst) + 1;
+            inner.fetch_full.store(waiting >= BEHIND, Ordering::SeqCst);
+            let _ = inner
+                .fetcher
+                .send(Fetching::Piece(talk.clone(), Box::new(m)));
+        }
+    }
+}
+
+// ---------------------------------------------------------------- fetching files
+
+/// Work for the thread that writes fetched files.
+pub(crate) enum Fetching {
+    Start {
+        job: String,
+        from: DeviceId,
+        files: Vec<(u32, RelPath)>,
+    },
+    Piece(Arc<Talk>, Box<Piece>),
+    Failed(Id),
+    Closed(usize),
+    Cancel(String),
+}
+
+pub(crate) fn fetch(inner: &Inner, from: DeviceId, paths: Vec<String>) -> Result<String, String> {
+    may_browse(inner, from)?;
+    let job = hex(&random::<16>());
+    if inner.state().remote.roots.contains_key(&from) {
+        start_fetch(inner, from, job.clone(), &paths);
+    } else {
+        need_roots(inner, from, Then::Fetch(job.clone(), paths))?;
+    }
+    Ok(job)
+}
+
+fn start_fetch(inner: &Inner, from: DeviceId, job: String, paths: &[String]) {
+    let roots = inner
+        .state()
+        .remote
+        .roots
+        .get(&from)
+        .cloned()
+        .unwrap_or_default();
+    let files: Vec<(u32, RelPath)> = paths
+        .iter()
+        .filter_map(|p| split(&roots, p.trim_matches('/')))
+        .filter(|(_, rel)| !rel.names().is_empty())
+        .collect();
+    if files.len() < paths.len() {
+        inner.error("Some of these cannot be fetched.");
+    }
+    let _ = inner.fetcher.send(Fetching::Start { job, from, files });
+}
+
+struct Incoming {
+    job: String,
+    from: DeviceId,
+    left: VecDeque<(u32, RelPath)>,
+    name: String,
+    /// Bytes of the files already in place.
+    before: u64,
+    now: Option<Reading>,
+}
+
+struct Reading {
+    req: Id,
+    talk: Arc<Talk>,
+    name: String,
+    part: PathBuf,
+    file: fs::File,
+    at: u64,
+    size: u64,
+}
+
+fn job_event(inner: &Inner, f: &Incoming, state: &str) {
+    let (at, size) = f.now.as_ref().map_or((0, 0), |r| (r.at, r.size));
+    inner.emit(
+        "job",
+        json!({"job": f.job, "name": f.name, "done": f.before + at, "total": f.before + size,
+               "state": state, "dir": "in"}),
+    );
+}
+
+/// Ask for the next file. False when the job is over, well or badly.
+fn next_file(inner: &Inner, f: &mut Incoming) -> bool {
+    let Some((root, path)) = f.left.pop_front() else {
+        job_event(inner, f, "done");
+        return false;
+    };
+    let started = (|| {
+        let name = path.names().last()?.as_str().to_owned();
+        let req = Id(random());
+        let m: Message = ReadFile {
+            req,
+            root,
+            path: path.clone(),
+            from: 0,
+            seen: None,
+        }
+        .into();
+        let talk = inner.talk_for(f.from, &m)?;
+        let dir = lock(&inner.receive_dir).join(".portal-part");
+        fs::create_dir_all(&dir).ok()?;
+        let part = dir.join(format!("fetch-{}", hex(&req.0)));
+        let file = fs::File::create_new(&part).ok()?;
+        talk.send(&m).ok()?;
+        Some(Reading {
+            req,
+            talk,
+            name,
+            part,
+            file,
+            at: 0,
+            size: 0,
+        })
+    })();
+    match started {
+        Some(reading) => {
+            f.name.clone_from(&reading.name);
+            f.now = Some(reading);
+            true
+        }
+        None => {
+            job_event(inner, f, "failed");
+            false
+        }
+    }
+}
+
+/// Move a finished part to a free name, never over something else.
+fn place_file(inner: &Inner, r: &Reading) -> io::Result<()> {
+    r.file.sync_data()?;
+    let dir = lock(&inner.receive_dir).clone();
+    let name = Name::tidy(&r.name);
+    let (stem, ext) = match name.as_str().rfind('.') {
+        Some(i) if i > 0 => name.as_str().split_at(i),
+        _ => (name.as_str(), ""),
+    };
+    for n in 1..1000 {
+        let free = if n == 1 {
+            name.as_str().to_owned()
+        } else {
+            format!("{stem} ({n}){ext}")
+        };
+        let to = dir.join(free);
+        match fs::File::create_new(&to) {
+            // This replaces only the empty file just made.
+            Ok(_) => return fs::rename(&r.part, to),
+            Err(_) if to.exists() => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Err(io::Error::other("no free name"))
+}
+
+fn drop_reading(f: &mut Incoming) {
+    if let Some(r) = f.now.take() {
+        let _ = r.talk.send(&Cancel { req: r.req }.into());
+        let _ = fs::remove_file(&r.part);
+    }
+}
+
+/// The thread that writes what is fetched, so that a slow disk never holds up a conversation.
+pub(crate) fn write_fetched(inner: &Arc<Inner>, work: &mpsc::Receiver<Fetching>) {
+    let mut jobs: Vec<Incoming> = Vec::new();
+    // What a crash left half fetched cannot be taken up again.
+    let left = lock(&inner.receive_dir).join(".portal-part");
+    for file in fs::read_dir(left).into_iter().flatten().flatten() {
+        if file.file_name().to_string_lossy().starts_with("fetch-") {
+            let _ = fs::remove_file(file.path());
+        }
+    }
+    loop {
+        let next = match work.recv_timeout(Duration::from_millis(200)) {
+            Ok(w) => w,
+            Err(mpsc::RecvTimeoutError::Timeout) if !inner.stopping() => continue,
+            Err(_) => break,
+        };
+        match next {
+            Fetching::Start { job, from, files } => {
+                let mut f = Incoming {
+                    job,
+                    from,
+                    left: files.into(),
+                    name: String::new(),
+                    before: 0,
+                    now: None,
+                };
+                if f.left.is_empty() {
+                    job_event(inner, &f, "failed");
+                } else if next_file(inner, &mut f) {
+                    job_event(inner, &f, "waiting");
+                    jobs.push(f);
+                }
+            }
+            Fetching::Piece(talk, piece) => {
+                let waiting = inner.fetch_waiting.fetch_sub(1, Ordering::SeqCst) - 1;
+                inner.fetch_full.store(waiting >= BEHIND, Ordering::SeqCst);
+                let found = jobs.iter().position(|f| {
+                    f.now
+                        .as_ref()
+                        .is_some_and(|r| r.req == piece.req && Arc::ptr_eq(&r.talk, &talk))
+                });
+                let Some(i) = found else { continue };
+                let f = &mut jobs[i];
+                let Some(r) = f.now.as_mut() else { continue };
+                r.size = piece.size;
+                let ok = piece.at == r.at && r.file.write_all(piece.bytes.as_slice()).is_ok();
+                if !ok {
+                    drop_reading(f);
+                    job_event(inner, f, "failed");
+                    jobs.remove(i);
+                    continue;
+                }
+                let before = r.at / (1 << 20);
+                r.at += piece.bytes.as_slice().len() as u64;
+                if !piece.last {
+                    if r.at / (1 << 20) != before {
+                        job_event(inner, f, "moving");
+                    }
+                    continue;
+                }
+                let placed = place_file(inner, r).is_ok();
+                f.before += r.at;
+                if !placed {
+                    let _ = fs::remove_file(&r.part);
+                }
+                f.now = None;
+                if !placed {
+                    job_event(inner, f, "failed");
+                    jobs.remove(i);
+                } else if !next_file(inner, f) {
+                    jobs.remove(i);
+                }
+            }
+            Fetching::Failed(req) => jobs.retain_mut(|f| {
+                if f.now.as_ref().is_none_or(|r| r.req != req) {
+                    return true;
+                }
+                job_event(inner, f, "failed");
+                drop_reading(f);
+                false
+            }),
+            Fetching::Closed(talk) => jobs.retain_mut(|f| {
+                if f.now.as_ref().is_none_or(|r| key_of(&r.talk) != talk) {
+                    return true;
+                }
+                job_event(inner, f, "failed");
+                drop_reading(f);
+                false
+            }),
+            Fetching::Cancel(job) => jobs.retain_mut(|f| {
+                if f.job != job {
+                    return true;
+                }
+                job_event(inner, f, "failed");
+                drop_reading(f);
+                false
+            }),
+        }
+    }
+    for f in &mut jobs {
+        drop_reading(f);
+    }
+}

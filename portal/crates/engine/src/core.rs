@@ -1,0 +1,588 @@
+//! The running engine: connections, the threads that serve them, and the list of devices.
+
+use std::{
+    collections::{BTreeSet, HashMap, HashSet},
+    fmt::Write as _,
+    fs,
+    path::PathBuf,
+    sync::{
+        Arc, Mutex, MutexGuard, Weak,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        mpsc,
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+use joyportal_contract::{
+    Allowed, DeviceId, Door, Message, Right, Rights,
+    door::Peer,
+    engine::Route,
+    messages::{Button, Bye, DeviceKind, Going},
+    pairing::Card,
+    wire::Line,
+};
+use joyportal_link::{Heard, Link, Network, Talk, lock, pick, spares};
+use joyportal_trust::{Place, Trouble, Trust};
+use portal_net::{Courier, IrohNetwork, NetOptions, Options, RelayChoice};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+use crate::{
+    Config, EventFn, Host, Kind, Relay, clips::Clips, jobs::Jobs, pair::Pairing, remote::Remote,
+};
+
+/// The first pause after a failed call, and the longest.
+const PAUSE: Duration = Duration::from_millis(500);
+const PAUSE_MAX: Duration = Duration::from_secs(30);
+/// The longest pause while files wait for that device.
+const PAUSE_WAITING: Duration = Duration::from_secs(5);
+
+struct NoHost;
+impl Host for NoHost {}
+
+/// Everything that changes while running. Never held while calling out to the shell.
+#[derive(Default)]
+pub(crate) struct State {
+    /// Conversations, oldest first.
+    pub talks: Vec<Arc<Talk>>,
+    /// Devices that said they were going to sleep.
+    asleep: HashSet<DeviceId>,
+    /// When to call again, and the pause after that.
+    calls: HashMap<DeviceId, (Instant, Duration)>,
+    calling: HashSet<DeviceId>,
+    pub pairing: Pairing,
+    pub clips: Clips,
+    pub remote: Remote,
+    /// What each may be asked to do there.
+    pub you_may: HashMap<DeviceId, Rights>,
+    listed: String,
+}
+
+/// The keys and buttons one conversation holds down here.
+pub(crate) type Held = (BTreeSet<u16>, BTreeSet<Button>);
+
+pub(crate) struct Inner {
+    pub me: DeviceId,
+    pub card: Card,
+    pub door: Arc<Mutex<Door>>,
+    pub net: Arc<IrohNetwork>,
+    pub courier: Courier,
+    pub host: Arc<dyn Host>,
+    pub data_dir: PathBuf,
+    pub receive_dir: Mutex<PathBuf>,
+    events: EventFn,
+    pub stop: AtomicBool,
+    pub state: Mutex<State>,
+    pub jobs: Mutex<Jobs>,
+    /// Held back input of each conversation, to let go of exactly that.
+    pub held: Mutex<HashMap<usize, Held>>,
+    pub fetcher: mpsc::Sender<crate::remote::Fetching>,
+    pub fetch_full: Arc<AtomicBool>,
+    /// Pieces handed to the fetch writer and not yet written.
+    pub fetch_waiting: AtomicUsize,
+    threads: Mutex<Vec<thread::JoinHandle<()>>>,
+    start: Instant,
+}
+
+pub(crate) fn hex(b: &[u8]) -> String {
+    b.iter().fold(String::new(), |mut s, x| {
+        let _ = write!(s, "{x:02x}");
+        s
+    })
+}
+
+pub(crate) fn unhex<const N: usize>(s: &str) -> Option<[u8; N]> {
+    let s = s.as_bytes();
+    if s.len() != N * 2 || !s.iter().all(u8::is_ascii_hexdigit) {
+        return None;
+    }
+    let mut out = [0; N];
+    for (byte, pair) in out.iter_mut().zip(s.chunks(2)) {
+        *byte = u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok()?;
+    }
+    Some(out)
+}
+
+pub(crate) fn random<const N: usize>() -> [u8; N] {
+    let mut out = [0; N];
+    // Only ids come from here; keys and pairing words come from `trust`.
+    if getrandom::getrandom(&mut out).is_err() {
+        let n = std::time::SystemTime::UNIX_EPOCH
+            .elapsed()
+            .unwrap_or_default();
+        for (o, b) in out
+            .iter_mut()
+            .zip(n.as_nanos().to_le_bytes().iter().cycle())
+        {
+            *o = *b;
+        }
+    }
+    out
+}
+
+pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Arc<Inner>, String> {
+    fs::create_dir_all(&config.data_dir).map_err(|e| format!("cannot use the data folder: {e}"))?;
+    // Two data folders must never share entries in one vault.
+    let folder = config.data_dir.to_string_lossy().to_lowercase();
+    let place = Place {
+        folder: config.data_dir.join("trust"),
+        name: format!(
+            "Joy Portal {}",
+            hex(&Sha256::digest(folder.as_bytes())[..4])
+        ),
+    };
+    let mut trust = Trust::open(&place, config.vault).map_err(|e| {
+        use joyportal_trust::NotOpen;
+        match e {
+            NotOpen::AlreadyRunning => "Joy Portal is already running.".to_owned(),
+            NotOpen::KeyGone | NotOpen::KeyDamaged => {
+                "This device's key is lost. Delete Portal's data folder and pair again.".to_owned()
+            }
+            other => format!("Cannot open the list of devices: {other:?}"),
+        }
+    })?;
+    let door = trust.shared_door();
+    let me = trust.key().id();
+
+    let paired = door.clone();
+    let options = NetOptions {
+        relay: match config.relay {
+            Relay::Default => RelayChoice::Default,
+            Relay::Custom(url) => RelayChoice::Custom { url, key: None },
+            Relay::Off => RelayChoice::Off,
+        },
+        bind: local.then(|| local_address(&config.data_dir)),
+        local_discovery: !local,
+        state_dir: config.data_dir.join("net"),
+        paired: Arc::new(move |id| lock(&paired).peer(id).is_some()),
+    };
+    let net = IrohNetwork::start(trust.key().secret(), options)
+        .map_err(|e| format!("The network did not start: {e}"))?;
+
+    let receive_dir = fs::read(config.data_dir.join("settings.json"))
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        .and_then(|v| v["receive_dir"].as_str().map(PathBuf::from))
+        .filter(|p| fs::create_dir_all(p).is_ok())
+        .unwrap_or(config.receive_dir);
+
+    let files_full = Arc::new(AtomicBool::new(false));
+    let fetch_full = Arc::new(AtomicBool::new(false));
+    net.add_gate(files_full.clone());
+    net.add_gate(fetch_full.clone());
+    let mut files = Options::new(config.data_dir.join("files"), receive_dir.clone());
+    files.full = Some(files_full);
+    let (courier, news) =
+        Courier::start(files).map_err(|e| format!("Cannot use the receive folder: {e}"))?;
+
+    let kind = match config.kind {
+        Kind::Phone => DeviceKind::Android,
+        Kind::Computer if cfg!(target_os = "macos") => DeviceKind::Mac,
+        Kind::Computer => DeviceKind::Windows,
+    };
+    let (fetcher, fetching) = mpsc::channel();
+    let inner = Arc::new(Inner {
+        me,
+        card: Card {
+            device: kind,
+            name: Line::tidy(&config.name),
+        },
+        door,
+        net: Arc::new(net),
+        courier,
+        host: config.host.unwrap_or_else(|| Arc::new(NoHost)),
+        jobs: Mutex::new(Jobs::load(&config.data_dir)),
+        data_dir: config.data_dir,
+        receive_dir: Mutex::new(receive_dir),
+        events: on_event,
+        stop: AtomicBool::new(false),
+        state: Mutex::default(),
+        held: Mutex::default(),
+        fetcher,
+        fetch_full,
+        fetch_waiting: AtomicUsize::new(0),
+        threads: Mutex::default(),
+        start: Instant::now(),
+    });
+
+    if let Some(trouble) = trust.trouble() {
+        let text = match trouble {
+            Trouble::Missing => "The list of paired devices is gone.",
+            _ => "The list of paired devices could not be trusted.",
+        };
+        inner.error(&format!("{text} Pair your devices again."));
+    }
+
+    let me = inner.clone();
+    inner.spawn("portal-accept", move || me.accept());
+    let me = inner.clone();
+    inner.spawn("portal-keeper", move || me.keep(&mut trust));
+    let me = inner.clone();
+    inner.spawn("portal-news", move || crate::jobs::follow(&me, &news));
+    let me = inner.clone();
+    inner.spawn("portal-fetch", move || {
+        crate::remote::write_fetched(&me, &fetching)
+    });
+    Ok(inner)
+}
+
+/// For tests: the same port again after a restart, since nothing on loopback can look a device up.
+fn local_address(data_dir: &std::path::Path) -> std::net::SocketAddr {
+    let file = data_dir.join("local-port");
+    let saved = fs::read_to_string(&file).ok().and_then(|p| p.parse().ok());
+    let port = saved.unwrap_or_else(|| {
+        let free = std::net::UdpSocket::bind("127.0.0.1:0").and_then(|s| s.local_addr());
+        let port = free.map_or(0, |a| a.port());
+        let _ = fs::write(&file, port.to_string());
+        port
+    });
+    std::net::SocketAddr::from(([127, 0, 0, 1], port))
+}
+
+impl Inner {
+    pub(crate) fn now_ms(&self) -> u64 {
+        u64::try_from(self.start.elapsed().as_millis()).unwrap_or(u64::MAX - 1_000_000) + 1
+    }
+
+    pub(crate) fn state(&self) -> MutexGuard<'_, State> {
+        lock(&self.state)
+    }
+
+    pub(crate) fn stopping(&self) -> bool {
+        self.stop.load(Ordering::SeqCst)
+    }
+
+    /// Tell the shell. Call it with no lock held.
+    pub(crate) fn emit(&self, name: &str, data: Value) {
+        (self.events)(json!({"name": name, "data": data}).to_string());
+    }
+
+    pub(crate) fn error(&self, text: &str) {
+        self.emit("error", json!({ "text": text }));
+    }
+
+    pub(crate) fn spawn(&self, name: &str, work: impl FnOnce() + Send + 'static) -> bool {
+        let Ok(handle) = thread::Builder::new().name(name.into()).spawn(work) else {
+            return false;
+        };
+        let mut threads = lock(&self.threads);
+        threads.retain(|t| !t.is_finished());
+        threads.push(handle);
+        true
+    }
+
+    pub(crate) fn peer(&self, id: &DeviceId) -> Option<Peer> {
+        lock(&self.door).peer(id).cloned()
+    }
+
+    pub(crate) fn talks(&self, peer: DeviceId) -> Vec<Arc<Talk>> {
+        let state = self.state();
+        state
+            .talks
+            .iter()
+            .filter(|t| t.peer() == peer)
+            .cloned()
+            .collect()
+    }
+
+    /// The conversation a message to this device goes over, once greeted.
+    pub(crate) fn talk_for(&self, peer: DeviceId, m: &Message) -> Option<Arc<Talk>> {
+        let talks = self.talks(peer);
+        pick(talks.iter(), m).filter(|t| t.is_ready()).cloned()
+    }
+
+    /// Send, if there is a way. False when it did not go.
+    pub(crate) fn tell(&self, peer: DeviceId, m: impl Into<Message>) -> bool {
+        let m = m.into();
+        self.talk_for(peer, &m).is_some_and(|t| t.send(&m).is_ok())
+    }
+
+    pub(crate) fn devices(&self) -> Value {
+        let peers: Vec<(DeviceId, Peer)> = lock(&self.door)
+            .peers()
+            .map(|(id, p)| (*id, p.clone()))
+            .collect();
+        let state = self.state();
+        let list = peers.into_iter().map(|(id, p)| {
+            let talk = state
+                .talks
+                .iter()
+                .rev()
+                .find(|t| t.peer() == id && t.is_ready());
+            let (presence, path) = match talk {
+                Some(t) => (
+                    "online",
+                    match t.link().route() {
+                        Route::Direct => "direct",
+                        Route::Relayed => "relay",
+                        Route::Unknown => "none",
+                    },
+                ),
+                None if state.asleep.contains(&id) => ("asleep", "none"),
+                None => ("offline", "none"),
+            };
+            let kind = match p.device {
+                DeviceKind::Android => "phone",
+                _ => "computer",
+            };
+            json!({"id": hex(&id.0), "name": p.name.as_str(), "kind": kind,
+                   "state": presence, "path": path, "mine": p.rights == Rights::MINE})
+        });
+        Value::Array(list.collect())
+    }
+
+    /// Say `devices` when the list is not what was said last.
+    pub(crate) fn list_changed(&self) {
+        let list = self.devices();
+        let text = list.to_string();
+        let changed = {
+            let mut state = self.state();
+            let changed = state.listed != text && !(state.listed.is_empty() && text == "[]");
+            state.listed = text;
+            changed
+        };
+        if changed {
+            self.emit("devices", list);
+        }
+    }
+
+    fn accept(self: &Arc<Self>) {
+        while !self.stopping() {
+            match self.net.accept(Duration::from_millis(100)) {
+                Ok(Some(link)) => {
+                    self.converse(link);
+                }
+                Ok(None) => {}
+                Err(_) => return,
+            }
+        }
+    }
+
+    /// Start a conversation over a new link, with a thread that listens to it.
+    pub(crate) fn converse(self: &Arc<Self>, link: Arc<dyn Link>) -> Option<Arc<Talk>> {
+        if self.stopping() {
+            link.close();
+            return None;
+        }
+        let talk = Arc::new(Talk::new(link, self.door.clone(), self.card.clone()));
+        self.state().talks.push(talk.clone());
+        let (me, t) = (self.clone(), talk.clone());
+        if !self.spawn("portal-talk", move || me.listen(&t)) {
+            talk.link().close();
+            self.state().talks.retain(|x| !Arc::ptr_eq(x, &talk));
+            return None;
+        }
+        Some(talk)
+    }
+
+    fn listen(self: &Arc<Self>, talk: &Arc<Talk>) {
+        loop {
+            if self.stopping() {
+                let _ = talk.send(&Going { why: Bye::Closing }.into());
+                talk.link().close();
+                crate::remote::release(self, talk);
+                return;
+            }
+            for heard in talk.listen(Duration::from_millis(50), self.now_ms()) {
+                if self.heard(talk, heard) {
+                    return;
+                }
+            }
+            for spare in spares(&self.me, self.talks(talk.peer()).iter()) {
+                spare.link().close();
+            }
+        }
+    }
+
+    /// True when the conversation is over.
+    fn heard(self: &Arc<Self>, talk: &Arc<Talk>, heard: Heard) -> bool {
+        let peer = talk.peer();
+        match heard {
+            Heard::Ready => {
+                self.courier.ready(talk);
+                {
+                    let mut state = self.state();
+                    state.asleep.remove(&peer);
+                    state.calls.remove(&peer);
+                }
+                crate::clips::offer_all(self, talk);
+                self.list_changed();
+            }
+            Heard::Do(allowed) => {
+                if let Some(a) = self.courier.heard(talk, allowed) {
+                    self.act(talk, a);
+                }
+            }
+            Heard::Pairing(step) => crate::pair::step(self, step),
+            Heard::LetGo(grip) => crate::remote::release_grip(self, talk, &grip),
+            Heard::Lost(rights) => {
+                self.courier.lost(talk, rights);
+                if rights.has(Right::Focus) {
+                    self.state().remote.watchers.retain(|(p, _)| *p != peer);
+                }
+                if rights.has(Right::Control) {
+                    crate::remote::release(self, talk);
+                }
+            }
+            Heard::Closed(_) => {
+                self.courier.closed(talk);
+                crate::remote::release(self, talk);
+                self.state().talks.retain(|t| !Arc::ptr_eq(t, talk));
+                crate::remote::closed(self, talk);
+                crate::pair::closed(self, peer);
+                self.list_changed();
+                return true;
+            }
+            Heard::LetGoThere(_) | Heard::Refused(_) | Heard::Unknown(_) => {}
+        }
+        false
+    }
+
+    fn act(self: &Arc<Self>, talk: &Arc<Talk>, a: Allowed) {
+        let peer = talk.peer();
+        let may = match a.message() {
+            Message::HelloBack(m) => Some(m.you_may),
+            Message::YouMay(m) => Some(m.rights),
+            _ => None,
+        };
+        if let Some(rights) = may {
+            self.state().you_may.insert(peer, rights);
+            crate::remote::watch_focus(self, talk, rights);
+            if matches!(a.message(), Message::YouMay(_)) {
+                crate::clips::offer_all(self, talk);
+            }
+            return;
+        }
+        match a.message() {
+            Message::Going(g) => {
+                let name = self.peer(&peer).map(|p| p.name.as_str().to_owned());
+                match g.why {
+                    Bye::Sleeping => {
+                        self.state().asleep.insert(peer);
+                    }
+                    Bye::Removed => {
+                        let name = name.unwrap_or_default();
+                        self.error(&format!(
+                            "{name} has removed this device. Forget it here, or pair again."
+                        ));
+                    }
+                    Bye::Closing => {}
+                }
+            }
+            Message::NotPaired(_) => {
+                self.error(
+                    "A device says it is not paired with this one. Forget it and pair again.",
+                );
+            }
+            _ => crate::remote::act(self, talk, a),
+        }
+    }
+
+    /// The one thread that saves the list, keeps the clock and calls absent devices.
+    fn keep(self: &Arc<Self>, trust: &mut Trust) {
+        let mut complained = false;
+        while !self.stopping() {
+            let steps = lock(&self.door).desk.tick(self.now_ms());
+            crate::pair::steps(self, steps);
+            match trust.save() {
+                Ok(_) => complained = false,
+                Err(e) if !complained => {
+                    complained = true;
+                    self.error(&format!(
+                        "The list of devices could not be saved: {}",
+                        e.why
+                    ));
+                }
+                Err(_) => {}
+            }
+            self.call_absent();
+            self.list_changed();
+            thread::sleep(Duration::from_millis(100));
+        }
+        let _ = trust.save();
+    }
+
+    fn call_absent(self: &Arc<Self>) {
+        let peers: Vec<DeviceId> = lock(&self.door).peers().map(|(id, _)| *id).collect();
+        let waiting = self.courier.waiting_for();
+        let now = Instant::now();
+        for peer in peers {
+            {
+                let mut state = self.state();
+                if state.talks.iter().any(|t| t.peer() == peer) || state.calling.contains(&peer) {
+                    continue;
+                }
+                if state.calls.get(&peer).is_some_and(|(at, _)| now < *at) {
+                    continue;
+                }
+                state.calling.insert(peer);
+            }
+            let longest = if waiting.contains(&peer) {
+                PAUSE_WAITING
+            } else {
+                PAUSE_MAX
+            };
+            let (net, me) = (self.net.clone(), Arc::downgrade(self));
+            // Not joined at the end: a call to an absent device can take ten seconds.
+            let call = move || call(&net, &me, peer, longest);
+            if thread::Builder::new()
+                .name("portal-call".into())
+                .spawn(call)
+                .is_err()
+            {
+                self.state().calling.remove(&peer);
+            }
+        }
+    }
+
+    pub(crate) fn shut_down(&self) {
+        if self.stop.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let here = thread::current().id();
+        let mut news = None;
+        // Threads may start a few more while ending.
+        loop {
+            let next = lock(&self.threads).pop();
+            let Some(t) = next else { break };
+            if t.thread().id() == here {
+                continue;
+            }
+            if t.thread().name() == Some("portal-news") {
+                news = Some(t);
+                continue;
+            }
+            let _ = t.join();
+        }
+        // Ends the news thread too: its sender goes with the courier's thread.
+        self.courier.stop();
+        if let Some(t) = news {
+            let _ = t.join();
+        }
+        self.state().talks.clear();
+    }
+}
+
+fn call(net: &IrohNetwork, me: &Weak<Inner>, peer: DeviceId, longest: Duration) {
+    let link = net.connect(&peer);
+    let Some(me) = me.upgrade() else { return };
+    let ok = link.is_ok();
+    if let Ok(link) = link {
+        me.converse(link);
+    }
+    let mut state = me.state();
+    state.calling.remove(&peer);
+    let pause = state
+        .calls
+        .get(&peer)
+        .map_or(PAUSE, |(_, p)| *p)
+        .min(longest);
+    // A call that got through still waits a little before the next, in case the other side hangs up at once.
+    let (wait, next) = if ok {
+        (PAUSE, PAUSE)
+    } else {
+        (pause, pause * 2)
+    };
+    state.calls.insert(peer, (Instant::now() + wait, next));
+}

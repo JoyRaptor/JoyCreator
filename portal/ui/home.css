@@ -41,25 +41,23 @@ body.live #say{display:none}
 /* The real Omniclip, Files and Just now, and quiet pictures where no wallpaper is known yet. */
 .held{display:block;padding:0 14px 4px;font-size:12.5px}
 .chips{margin:0 0 10px}.chips .hb{flex:1 1 130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.home #say,body.live #say{display:none}.keys .who{display:inline-block;white-space:nowrap;margin-right:10px}.chips .hb[aria-pressed=true]{background:linear-gradient(120deg,#cc27ff,#5c43fd);background:linear-gradient(120deg in oklch,#cc27ff,#5c43fd);color:#fff}
+body.home #say,body.live #say{display:none}.key .who{display:inline-block;margin:0 8px 0 2px}.chips .hb[aria-pressed=true]{background:linear-gradient(120deg,#cc27ff,#5c43fd);background:linear-gradient(120deg in oklch,#cc27ff,#5c43fd);color:#fff}
 #home .hb{min-height:52px}
 body.real .dev:not(.shot),body.real .art{background-image:var(--quiet)!important}
 /* Clips: the words wrap, in the colour of the device they were copied on. */
-.clips li{margin:0 0 10px;background:#0d0a19e0;border:1px solid #2b2938;border-radius:14px;min-width:0}
-.clip{display:block;width:100%;min-height:52px;padding:10px 12px 4px;text-align:left}.clip:disabled{opacity:.45}
+.clips li{margin:0 0 8px;background:#120e20d9;border-radius:18px;min-width:0}
+.clip{display:block;width:100%;min-height:52px;padding:14px 16px 4px;text-align:left}.clip:disabled{opacity:.45}
 .words{display:block;line-height:1.35;max-height:8.1em;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600}
 .clipcard.more .words{-webkit-mask-image:linear-gradient(#000 calc(100% - 1.5em),transparent);mask-image:linear-gradient(#000 calc(100% - 1.5em),transparent)}
-#home .readall{display:none;min-height:40px;background:none;border:0;margin:0 0 0 2px;color:#f2f0fb;font-size:13.5px;text-decoration:underline}
-#home .clipcard.more .readall{display:block}
 .edge{display:block;padding:2px;border-radius:11px}.edge img{display:block;width:100%;max-height:180px;object-fit:cover;border-radius:9px}
 .wait{display:block;padding:26px;border-radius:9px;background:#0d0a19;text-align:center}
 .cap{display:block;margin-top:6px;font-size:13.5px;font-weight:600}
-.d{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
-.clips .meta{display:flex;align-items:center;gap:4px;padding:2px 6px}.meta .dots{flex:1}.dots small{margin-left:4px;color:#c3bfda}#home .meta .hb{min-height:36px;padding:0 10px;font-size:12.5px;background:none;border:0;color:#c3bfda}
+.d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.clips .meta{display:flex;align-items:center;padding:0 6px 2px 16px}.meta small{flex:1;margin-left:4px;color:#a8a3c0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta .dots{white-space:nowrap}
 .clips.squares{display:grid;grid-template-columns:1fr 1fr;gap:8px}.squares li{margin:0;display:flex;flex-direction:column}
 .squares .clip{flex:1;height:150px;overflow:hidden}.squares .words{max-height:136px;font-size:13px!important}.squares .edge img{height:96px}
-.squares .meta{flex-wrap:wrap}.squares .meta .dots{flex-basis:100%}#home .squares .meta .hb{flex:1;padding:0 4px}#home .squares .readall{font-size:12.5px;padding:0 8px;line-height:1.2}
-.keys{margin:4px 0 10px;flex-wrap:nowrap}.key{flex:1}.key span{display:inline-block;margin-right:4px}.full pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font:14px/1.45 Plex,system-ui,sans-serif;user-select:text;-webkit-user-select:text}
+.squares .meta{flex-wrap:wrap;padding:0 4px 2px 14px}.squares .meta small{flex:1 0 calc(100% - 48px)}.squares .meta .ib{flex:1 0 44px}.squares .meta .ib:first-of-type{margin-left:-10px}
+.full pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font:14px/1.45 Plex,system-ui,sans-serif;user-select:text;-webkit-user-select:text}
 .mid{text-align:center}
 .switch{display:flex!important;align-items:center;gap:10px;text-align:left}.switch span{flex:1}.switch b{padding:4px 12px;border-radius:12px;background:#3a3749}.switch[aria-checked=true] b{background:#f2f0fb;color:#14111f}
 /* Buttons as in the chosen look: a double outline, lit in its colours. */
@@ -69,17 +67,28 @@ body.real .dev:not(.shot),body.real .art{background-image:var(--quiet)!important
 
 /* The same frames and type as the room's drawers: the wide face, a double line, small faint headings. */
 #home,#home button,#home textarea{font-family:Archivo,system-ui,sans-serif;font-stretch:112%}
+#home section.full{border:0;background:none;padding:0 6px}#home .foot .row{flex-wrap:nowrap}
 #home .full pre{font-family:Plex,system-ui,sans-serif;font-stretch:100%}
 #home h2{font-size:13px;font-weight:600;color:#c3bfda;margin:16px 6px 8px}
 #home .dim{font-size:12.5px}
-#home .card,#home .clips li,#home .note,#home textarea{border:3px double #c8c4e647;border-radius:22px;background:#0b0916b3}
+#home .card,#home .note,#home textarea{border:3px double #c8c4e647;border-radius:22px;background:#0b0916b3}
 #home .card{padding:10px 14px}
-#home .clips li{padding:4px 6px 8px}
-#home .clips .meta{padding:2px 8px 0}
 #home .note{padding:10px 16px}
 #home .hb{font-weight:700;font-size:14px}
-#home .hb.readall{border:0;background:none}
-#home .squares .meta{padding:2px 4px 0}
 dialog .dl2 button{width:100%;border:3px double #6f63ff;border-radius:14px;background:none;font-family:Archivo,system-ui,sans-serif;font-stretch:112%}
 dialog .dl2 .stay{display:flex;align-items:center;gap:10px;width:100%;padding:0 14px;text-align:left}.stay span{flex:1}.stay b{padding:4px 12px;border-radius:12px;background:#3a3749}.stay[aria-checked=true] b{background:#f2f0fb;color:#14111f}
 .stayw{margin:0 4px 6px;font-size:13px}
+/* A sign alone: gray until it is lit. */
+.ib{display:grid;place-items:center;flex:none;width:44px;height:44px;background:none;border:0;color:#8d88a6}.ib.lit{color:#fff}
+.ic{width:20px;height:20px;fill:currentColor}.ic .s{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.ic .k{fill:#0b0a12}.ic .ks{fill:none;stroke:#0b0a12;stroke-width:1.8}
+/* Omniclip: where a tap goes, then the clips, then the one main action at the bottom. */
+#home .clipbar{display:flex;align-items:flex-end;margin:0 -4px 12px 4px}
+.goes{flex:1;min-width:0}.goes small,small.goes{color:#a8a3c0;font-size:12px}small.goes{align-self:center}
+.goes>div{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;padding-right:18px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}
+.go{position:relative;flex:none;max-width:40vw;height:44px;padding:0;background:none;border:0;font-size:15px;font-weight:700;opacity:.62}.go span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.go i{position:absolute;left:0;right:0;bottom:5px;height:2px;border-radius:2px;opacity:0}.go[aria-pressed=true]{opacity:1}.go[aria-pressed=true] i{opacity:1}
+.more{margin:0 0 16px}
+.foot{position:sticky;bottom:-24px;margin:0 -12px -24px;padding:26px 12px 16px;background:linear-gradient(transparent,#07060d 30%)}#home .body:has(.foot){display:flex;flex-direction:column}#home .body:has(.foot)>*{flex:none}#home .body>.foot{margin-top:auto}
+#home .more .hb.switch{border:0;background:none;text-decoration:none;padding:0 4px;margin:0;font-weight:600}#home .more .pad{margin:6px 4px}
+.foot p{display:flex;align-items:center;margin:0 8px 2px;min-height:32px;font-size:13.5px}
+#home .hb.plain{border:0;background:none;text-decoration:underline;text-underline-offset:3px}

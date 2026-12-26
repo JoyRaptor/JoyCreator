@@ -80,8 +80,9 @@ test('a long copy gets smaller type, offers the whole text, and a very long one 
   assert.strictEqual(R.readAll({ chars: 12400 }), '12,400 characters, Read all');
   const devices = [{ id: 'pc', name: 'Laptop', color: { stops: ['#ff0000', '#ffaa00', '#ffff00'] } }];
   const clips = [{ id: 'a', kind: 'text', preview: 'two\nlines', chars: 12400, cut: true, color: devices[0].color, on: ['pc'] }];
-  const html = R.omniView({ devices, clips, auto: true }, 0);
+  const html = R.omniView({ devices, clips, auto: true, more: true }, 0);
   assert.match(html, /clipcard more/);
+  assert.match(html, /12,400 characters/);
   assert.match(html, /two\nlines/);
   assert.match(html, /in oklch,#ff0000,#ffaa00,#ffff00/);
   assert.match(html, /role="switch" aria-checked="true"/);

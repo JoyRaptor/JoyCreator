@@ -172,10 +172,12 @@
     return g;
   };
   const tone = d => { const s = PortalColour.stops(d.color); return s[Math.floor(s.length / 2)] || '#cfcbe4'; };
+  // A thing in a drawer: a soft ground and no line, because the drawer has one already.
+  const ground = (c, x, y, w, h) => { c.fillStyle = '#ffffff0d'; c.beginPath(); c.roundRect(x, y, w, h, 13); c.fill(); };
   // An icon with its word below: no frame, so that a row of them stays quiet.
   const iconed = (c, ic, label, cx, y, act, name) => {
     icon(c, ic, cx, y + 15, 21, '#fff');
-    T(c, label, cx, y + 38, 12, FAINT, 'center', 0, 76);
+    T(c, label, cx, y + 38, 12, FAINT, 'center', 0, 88);
     tap(name || label, cx - 36, y - 4, 72, 54, act);
   };
   // Power, left of the name: a plug when plugged in, otherwise a battery as full as it is, with its number once it is low.
@@ -384,17 +386,16 @@
     else if (!list.length) note(c, 'Nothing new in the folders ' + on.name + ' shares', x, y, w, h - 56);
     else list.slice(0, rows).forEach((it, j) => {
       const top = y + 6 + j * 54;
-      btn(c, S.shape, S.finish, X, top, W1_, 48);
+      ground(c, X, top, W1_, 48);
       icon(c, 'file', X + 22, top + 24, 20, '#fff');
       T(c, it.name, X + 42, top + 16, 14, '#fff', 'left', 1, W1_ - 100);
       T(c, real.size(it.size || 0) + ' · ' + real.ago(it.at, Date.now()), X + 42, top + 33, 12, FAINT, 'left', 0, W1_ - 100);
-      T(c, 'Get', X + W1_ - 16, top + 24, 14, '#fff', 'right', 1);
+      icon(c, 'get', X + W1_ - 24, top + 24, 20, '#fff');
       tap('get' + j, X, top, W1_, 48, () => { tell('Getting ' + it.name); real.get(it.path); });
     });
     if (h > 56) {
-      const half = (W1_ - 8) / 2;
-      chip(c, 'Just now', X, y + h - 54, half, 48, () => page('fresh'), 'fresh');
-      chip(c, 'All folders', X + half + 8, y + h - 54, half, 48, () => page('files'), 'all');
+      iconed(c, 'clock', 'Just now', x + w * .3, y + h - 52, () => page('fresh'), 'fresh');
+      iconed(c, 'folder', 'All folders', x + w * .7, y + h - 52, () => page('files'), 'all');
     }
   }
 
@@ -418,7 +419,7 @@
     else if (!list.length) note(c, 'No clips yet', x, y, w, h - 56);
     else real.ordered(list).slice(0, rows).forEach((q, j) => {
       const top = y + 6 + head_ + j * 54, img = q.kind === 'picture' && real.picture(q.id);
-      btn(c, S.shape, S.finish, X, top, W1_, 48);
+      ground(c, X, top, W1_, 48);
       let left = X + 14;
       if (img) { fitPic(c, img, X + 6, top + 5, 38, 38, 5); left = X + 52; }
       const wide = W1_ - (left - X) - 20, lines = two(c, real.title(q), wide);
@@ -427,9 +428,8 @@
       if (q.kind !== 'files') tap('clip' + j, X, top, W1_, 48, () => real.useClip(q.id, on.id).then(tell));
     });
     if (h > 56) {
-      const half = (W1_ - 8) / 2;
-      chip(c, 'Add my copy', X, y + h - 54, half, 48, () => real.sendClip().then(() => tell(data.said)), 'sendclip');
-      chip(c, 'Open Omniclip', X + half + 8, y + h - 54, half, 48, () => page('omni'), 'omni');
+      iconed(c, 'plus', 'Add my copy', x + w * .3, y + h - 52, () => real.sendClip().then(() => tell(data.said)), 'sendclip');
+      iconed(c, 'clip', 'All clips', x + w * .7, y + h - 52, () => page('omni'), 'omni');
     }
   }
 

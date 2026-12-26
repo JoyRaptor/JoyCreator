@@ -211,7 +211,7 @@
     scr = 'room';
     calc();
     setPal(S.color, LV.vivid);
-    for (const [q, kind] of [['.hb:not(.readall):not(.meta .hb)', 'button']]) {
+    for (const [q, kind] of [['.hb:not(.plain)', 'button']]) {
       for (const el of home.querySelectorAll(q)) {
         const w = el.offsetWidth, h = el.offsetHeight;
         if (!w || !h || h > 600) continue;
@@ -226,8 +226,10 @@
 
   // A clip with more than fits fades out at its last line and offers the whole text.
   function clipLines() {
+    const to = home.querySelector('.go[aria-pressed=true]');
+    if (to) to.parentNode.scrollLeft = to.offsetLeft - to.parentNode.offsetLeft - 24;
     for (const w of home.querySelectorAll('.words')) {
-      if (w.scrollHeight > w.clientHeight + 2) w.closest('.clipcard').classList.add('more');
+      if (w.scrollHeight > w.clientHeight + 4) w.closest('.clipcard').classList.add('more');
     }
   }
   addEventListener('resize', () => { drawn = ''; draw(); });
@@ -330,7 +332,7 @@
   const ACT = {
     up,
     home() { leaveAdd(); state.auto = !state.devices.length; go(state.devices.length ? 'room' : 'add'); },
-    omni() { leaveAdd(); real.data.said = ''; go('omni'); real.devices(state.devices); real.status(); real.auto(); real.clips(); },
+    omni() { leaveAdd(); real.data.said = ''; real.data.more = false; go('omni'); real.devices(state.devices); real.status(); real.auto(); real.clips(); },
     files() { leaveAdd(); go('files'); real.devices(state.devices); real.browse(real.data.path); },
     fresh() { leaveAdd(); go('fresh'); real.devices(state.devices); real.justNow(); },
     fix() {
@@ -349,6 +351,7 @@
     clipbin(id) { real.bin(id); },
     clipundo() { real.undo(); },
     clipshape() { real.shape(); },
+    clipmore() { real.more(); },
     from(id) { real.choose(id); lookAgain(); },
     folder(path) { if (state.view !== 'files') go('files'); real.browse(path); },
     up_folder() { real.browse(real.data.path.split('/').slice(0, -1).join('/')); },

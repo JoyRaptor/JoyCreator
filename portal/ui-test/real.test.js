@@ -16,9 +16,10 @@ test('a clip says how old it is; a picture is called by its size; an unknown id 
 });
 
 test('the omniclip says plainly what Android allows; text and pictures can be used', () => {
-  const html = R.omniView({ devices, useOn: '', clips: [{ id: 'a', kind: 'files', preview: '<b>', on: ['pc'] }] }, now);
+  const html = R.omniView({ devices, useOn: '', more: true, clips: [{ id: 'a', kind: 'files', preview: '<b>', on: ['pc'] }] }, now);
   assert.match(html, /only while Portal is in front/);
-  assert.match(html, /Puts it on Laptop/);
+  assert.match(html, /A tap on a clip puts it on.*data-act="clipto" data-id="pc"/s);
+  assert.doesNotMatch(R.omniView({ devices, clips: [] }, now), /only while Portal is in front/);
   assert.match(html, /disabled/);
   assert.ok(!html.includes('<b>'));
 });
@@ -43,8 +44,10 @@ test('the omniclip: a dot a holder, pin, bin with undo, whole text, rows or squa
   assert.deepStrictEqual(R.dots(['pc', 'me'], devices).map(d => d.name), ['Laptop', 'this phone']);
   assert.deepStrictEqual(R.ordered(clips).map(c => c.id), ['b', 'a']);
   for (const act of ['clipundo', 'clipread', 'clippin', 'clipbin', 'clipshape']) assert.match(html, new RegExp(`data-act="${act}"`));
-  assert.match(html, /Unpin/);
-  assert.match(html, />Squares</);
+  assert.match(html, /aria-label="Unpin: two"/);
+  assert.match(html, /data-act="clipshape" aria-label="Squares"/);
+  for (const [, label] of html.matchAll(/class="ib[^>]*aria-label="([^"]*)"/g)) assert.ok(label);
+  assert.match(html, /data-act="clipmore"/);
   assert.match(whole, /data-act="clipclose"/);
   assert.match(whole, /&lt;i&gt;all of it/);
   assert.match(R.omniView({ devices, clips, squares: true }, now), /class="clips squares"/);

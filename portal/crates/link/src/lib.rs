@@ -52,6 +52,16 @@ pub trait Link: Send + Sync {
     fn route(&self) -> Route;
     /// Make a waiting [`Link::recv`], or the next one, come back at once with nothing: something else changed.
     fn wake(&self) {}
+    /// Whether datagrams can go to the other end: unordered, never sent again.
+    fn loose(&self) -> bool {
+        false
+    }
+    /// Send one, if that can be done at once; it may be lost.
+    fn send_loose(&self, _bytes: &[u8]) {}
+    /// The next one that has come.
+    fn take_loose(&self) -> Option<Vec<u8>> {
+        None
+    }
     /// End it. What was queued just before should still be sent if that is quick.
     fn close(&self);
 }
@@ -391,6 +401,19 @@ impl Talk {
         conn.carries(m)
     }
 
+    /// Whether movement can go to them as datagrams.
+    pub fn tracks(&self) -> bool {
+        self.link.loose() && lock(&self.conn).version().is_some_and(|v| v.minor >= Kind::PointerTrack.since())
+    }
+
+    /// Send as a datagram; it may be lost, and nothing says so.
+    pub fn send_loose(&self, message: &Message) {
+        let frame = lock(&self.conn).loose(&lock(&self.door), message);
+        if let Ok(frame) = frame {
+            self.link.send_loose(&frame);
+        }
+    }
+
     /// Send one message. Never waits: when a lane is full it says so and nothing was sent.
     pub fn send(&self, message: &Message) -> Result<(), SendError> {
         let mut conn = lock(&self.conn);
@@ -440,6 +463,16 @@ impl Talk {
         let mut out = self.tick(now_ms);
         if matches!(out.last(), Some(Heard::Closed(_))) {
             return out;
+        }
+        while let Some(bytes) = self.link.take_loose() {
+            let event = lock(&self.conn).came_loose(&lock(&self.door), &bytes);
+            if let Some(Event::Do(ok)) = event {
+                lock(&self.watch).heard_ms = now_ms;
+                if self.take(ok, now_ms, &mut out) {
+                    self.over(None, &mut out);
+                    return out;
+                }
+            }
         }
         match came {
             Ok(Some((lane, bytes))) => {

@@ -521,7 +521,9 @@ async fn bind(key: SecretKey, options: &NetOptions) -> Result<Endpoint, NetError
         .max_concurrent_uni_streams(VarInt::from_u32(0))
         .stream_receive_window(VarInt::from_u32(2 << 20))
         .receive_window(VarInt::from_u32(16 << 20))
-        .datagram_receive_buffer_size(None)
+        .datagram_receive_buffer_size(Some(4096))
+        // A few movements at most wait to go: when the link is behind, the old ones are dropped.
+        .datagram_send_buffer_size(128)
         // Not the default Cubic, which halves at lost packets: see `steady`.
         .congestion_controller_factory(Arc::new(SteadyConfig))
         .max_idle_timeout(Some(idle))
@@ -639,6 +641,9 @@ async fn patience(place: Unpaired, peer: DeviceId, conn: Connection, link: Arc<Q
     }
 }
 
+/// Datagrams held for the engine; past this the oldest goes.
+const LOOSE_MAX: usize = 64;
+
 #[derive(Default)]
 struct State {
     out: [VecDeque<Vec<u8>>; 4],
@@ -654,6 +659,8 @@ struct State {
     dead: bool,
     /// `recv` is to come back once although nothing came.
     woken: bool,
+    /// Datagrams not yet taken.
+    loose: VecDeque<Vec<u8>>,
     /// The first message on some lane was a pairing message.
     pairing: bool,
 }
@@ -698,6 +705,19 @@ impl IrohLink {
             tokio::spawn(write_lane(shared.clone(), send, lane, watch));
             tokio::spawn(read_lane(shared.clone(), recv, lane));
         }
+        let (queues, from) = (shared.clone(), conn.clone());
+        tokio::spawn(async move {
+            while let Ok(datagram) = from.read_datagram().await {
+                let mut s = lock(&queues.state);
+                if s.loose.len() >= LOOSE_MAX {
+                    s.loose.pop_front();
+                }
+                s.loose.push_back(datagram.to_vec());
+                s.woken = true;
+                drop(s);
+                queues.arrived.notify_all();
+            }
+        });
         let (queues, watched) = (shared.clone(), conn.clone());
         tokio::spawn(async move {
             watched.closed().await;
@@ -869,6 +889,18 @@ impl Link for IrohLink {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .0;
         }
+    }
+
+    fn loose(&self) -> bool {
+        self.conn.max_datagram_size().is_some()
+    }
+
+    fn send_loose(&self, bytes: &[u8]) {
+        let _ = self.conn.send_datagram(bytes.to_vec().into());
+    }
+
+    fn take_loose(&self) -> Option<Vec<u8>> {
+        lock(&self.shared.state).loose.pop_front()
     }
 
     fn wake(&self) {

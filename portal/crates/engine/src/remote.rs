@@ -12,7 +12,7 @@ use std::{
 
 use joyportal_contract::{
     Allowed, DeviceId, Id, Lane, Message, Right, Rights,
-    messages::{
+    messages::{PointerTrack, PointerTo, 
         Button as Which, Cancel, ClipWant, Entry, Fail, Failed, FocusNow, FieldNow, FocusWatch, Folder,
         FolderAsk, Fresh, FreshAsk, FreshList, Key, LetGo, MediaKey, PIECE_MAX, Piece,
         PointerButton, ReadFile, Root, Roots, RootsAsk, Seen, Shelf, TextField,
@@ -72,6 +72,9 @@ pub(crate) struct Remote {
     fresh: HashMap<DeviceId, Value>,
     /// What is left of pointer movement smaller than a pixel.
     fine: HashMap<DeviceId, (i32, i32)>,
+    /// Movement as datagrams: what we have sent, and what of theirs we have applied.
+    sent: HashMap<DeviceId, Sent>,
+    got: HashMap<DeviceId, Got>,
     /// The volume we last asked for there.
     pub volumes: HashMap<DeviceId, u8>,
     serving: usize,
@@ -218,6 +221,132 @@ fn moves(m: &Message) -> bool {
     )
 }
 
+/// Movement we send as datagrams, on one connection.
+#[derive(Default)]
+pub(crate) struct Sent {
+    talk: usize,
+    seq: u32,
+    mark: u32,
+    /// The screen and place, or 255 and the movement so far.
+    at: (u8, u32, u32),
+    /// The movement so far, also while `at` is a place.
+    total: (u32, u32),
+    /// Since when the last movement has not been said on the stream.
+    unsettled: Option<Instant>,
+}
+
+/// Theirs, as far as applied.
+#[derive(Default)]
+pub(crate) struct Got {
+    talk: usize,
+    seq: u32,
+    mark: u32,
+    x: u32,
+    y: u32,
+}
+
+/// A datagram may be the last one and be lost: this long after a movement, where it got to is said on the stream.
+const SETTLE: Duration = Duration::from_millis(40);
+
+impl Sent {
+    fn message(&mut self, stays: bool) -> Message {
+        self.seq += 1;
+        let (screen, x, y) = self.at;
+        PointerTrack { seq: self.seq, mark: self.mark, stays, screen, x, y }.into()
+    }
+
+    /// Put a movement in. `Some`: what has to go on the stream first, because the kind of movement changed.
+    fn moved(&mut self, m: &Message) -> Option<Message> {
+        let new = match m {
+            Message::PointerTo(p) => (p.screen, p.x, p.y),
+            Message::PointerMove(p) => {
+                let (x, y) = self.total;
+                (255, x.wrapping_add_signed(p.dx), y.wrapping_add_signed(p.dy))
+            }
+            _ => return None,
+        };
+        let before = (self.unsettled.is_some() && (self.at.0 == 255) != (new.0 == 255)).then(|| self.message(true));
+        if new.0 == 255 {
+            self.total = (new.1, new.2);
+        }
+        self.at = new;
+        self.unsettled = Some(Instant::now());
+        before
+    }
+}
+
+/// Put what is to go into the queue, sending movement as datagrams where that can be done.
+fn track(sent: &mut Sent, talk: &Arc<Talk>, queue: &mut VecDeque<Message>, out: Vec<Message>) {
+    let id = Arc::as_ptr(talk) as usize;
+    if sent.talk != id {
+        *sent = Sent { talk: id, at: (255, 0, 0), ..Sent::default() };
+    }
+    let mut loose = false;
+    for m in out {
+        if matches!(m, Message::PointerMove(_) | Message::PointerTo(_)) {
+            queue.extend(sent.moved(&m));
+            loose = true;
+            continue;
+        }
+        // A click or key waits for the movement before it, and movement after it waits for it: the mark says so.
+        if sent.seq > 0 || loose {
+            sent.mark += 1;
+            queue.push_back(sent.message(true));
+            (sent.unsettled, loose) = (None, false);
+        }
+        queue.push_back(m);
+    }
+    if loose {
+        talk.send_loose(&sent.message(false));
+    }
+}
+
+/// Apply a movement that came as a datagram or, in front of a click, on the stream.
+fn tracked(inner: &Inner, talk: &Arc<Talk>, m: &PointerTrack) {
+    let (peer, id) = (talk.peer(), Arc::as_ptr(talk) as usize);
+    let (dx, dy) = {
+        let mut state = inner.state();
+        let got = state.remote.got.entry(peer).or_default();
+        if got.talk != id {
+            *got = Got { talk: id, ..Got::default() };
+        }
+        if m.stays {
+            got.mark = got.mark.max(m.mark);
+        }
+        if m.seq <= got.seq || m.mark > got.mark {
+            return;
+        }
+        got.seq = m.seq;
+        if m.screen != 255 {
+            (0, 0)
+        } else {
+            let moved = (m.x.wrapping_sub(got.x) as i32, m.y.wrapping_sub(got.y) as i32);
+            (got.x, got.y) = (m.x, m.y);
+            moved
+        }
+    };
+    if m.screen == 255 {
+        nudge(inner, talk, dx, dy);
+    } else {
+        crate::watch::point_to(inner, &PointerTo { screen: m.screen, x: m.x, y: m.y });
+    }
+}
+
+/// Move by this much, in 1/256 of a pixel; what is less than a pixel waits for more.
+fn nudge(inner: &Inner, talk: &Arc<Talk>, dx: i32, dy: i32) {
+    let (dx, dy) = {
+        let mut state = inner.state();
+        let left = state.remote.fine.entry(talk.peer()).or_default();
+        let (x, y) = (left.0.saturating_add(dx), left.1.saturating_add(dy));
+        *left = (x % 256, y % 256);
+        (x / 256, y / 256)
+    };
+    if dx != 0 || dy != 0 {
+        press(inner, &Input::Move { dx, dy });
+        crate::hop::moved(inner, talk, dx, dy);
+    }
+}
+
 /// Send input in order. While the link is behind, movement waits and adds up, so that old movement never piles up in
 /// front of what comes next. Clicks, keys and text go as they are, in their order, and none is dropped.
 pub(crate) fn send_input(inner: &Inner, to: DeviceId, out: Vec<Message>) -> Result<(), String> {
@@ -226,9 +355,23 @@ pub(crate) fn send_input(inner: &Inner, to: DeviceId, out: Vec<Message>) -> Resu
     if queue.len() + out.len() > PENDING_MAX {
         return Err("That device is not keeping up.".into());
     }
-    for m in out {
-        if !queue.back_mut().is_some_and(|last| merged(last, &m)) {
-            queue.push_back(m);
+    let probe: Message = PointerTrack { seq: 0, mark: 0, stays: false, screen: 255, x: 0, y: 0 }.into();
+    match inner.talk_for(to, &probe).filter(|t| t.tracks()) {
+        Some(talk) => {
+            let mut state = inner.state();
+            let sent = state.remote.sent.entry(to).or_default();
+            // Not under the state's lock: sending takes the door's.
+            let mut mine = std::mem::take(sent);
+            drop(state);
+            track(&mut mine, &talk, queue, out);
+            inner.state().remote.sent.insert(to, mine);
+        }
+        None => {
+            for m in out {
+                if !queue.back_mut().is_some_and(|last| merged(last, &m)) {
+                    queue.push_back(m);
+                }
+            }
         }
     }
     drain(inner, to, queue);
@@ -239,6 +382,11 @@ pub(crate) fn send_input(inner: &Inner, to: DeviceId, out: Vec<Message>) -> Resu
 pub(crate) fn flush(inner: &Inner, to: DeviceId) {
     let mut pending = lock(&inner.pending);
     if let Some(queue) = pending.get_mut(&to) {
+        let settle = inner.state().remote.sent.get_mut(&to).and_then(|s| {
+            s.unsettled.take_if(|at| at.elapsed() >= SETTLE)?;
+            Some(s.message(true))
+        });
+        queue.extend(settle);
         drain(inner, to, queue);
     }
 }
@@ -282,19 +430,8 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::WatchWishes(m) => crate::watch::wished(inner, &m),
         Message::PointerAt(m) => crate::watch::pointer_at(inner, &m),
         Message::PointerShape(m) => crate::watch::pointer_shape(inner, &m),
-        Message::PointerMove(m) => {
-            let (dx, dy) = {
-                let mut state = inner.state();
-                let left = state.remote.fine.entry(peer).or_default();
-                let (x, y) = (left.0 + m.dx, left.1 + m.dy);
-                *left = (x % 256, y % 256);
-                (x / 256, y / 256)
-            };
-            if dx != 0 || dy != 0 {
-                press(inner, &Input::Move { dx, dy });
-                crate::hop::moved(inner, talk, dx, dy);
-            }
-        }
+        Message::PointerMove(m) => nudge(inner, talk, m.dx, m.dy),
+        Message::PointerTrack(m) => tracked(inner, talk, &m),
         Message::PointerButton(b) => click(inner, talk, &b),
         Message::Scroll(s) => press(inner, &Input::Scroll { dx: s.dx, dy: s.dy }),
         Message::Key(k) => key(inner, talk, &k),

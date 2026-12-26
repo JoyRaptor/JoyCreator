@@ -308,6 +308,35 @@ impl Conn {
         Ok((lane, frame))
     }
 
+    /// A frame for a datagram: it has no place in a lane's numbering, so it may be lost or come late. Only for what
+    /// is made for that.
+    pub fn loose(&mut self, door: &Door, message: &Message) -> Result<Vec<u8>, Refusal> {
+        let kind = message.kind();
+        if self.closed || !self.is_ready() {
+            return Err(Refusal::NotPaired);
+        }
+        door.check_out(&self.peer, &self.state, message)?;
+        if kind != Kind::PointerTrack || self.version().is_none_or(|v| v.minor < kind.since()) {
+            return Err(Refusal::Version);
+        }
+        message.frame(0).map_err(|_| Refusal::Malformed)
+    }
+
+    /// A datagram of theirs. Anything else than what may come that way, or before the hellos, is dropped unsaid.
+    pub fn came_loose(&mut self, door: &Door, bytes: &[u8]) -> Option<Event> {
+        if self.closed || !self.is_ready() || bytes.len() < HEAD {
+            return None;
+        }
+        let mut r = Reader::new(&bytes[..HEAD]);
+        let (kind, len) = (u16::take(&mut r).ok()?, u32::take(&mut r).ok()? as usize);
+        if kind != Kind::PointerTrack as u16 || len != bytes.len() - HEAD || len > Kind::PointerTrack.max_body() {
+            return None;
+        }
+        door.may_knock(&self.peer, Some(Kind::PointerTrack)).ok()?;
+        self.body(door, Kind::PointerTrack, 0, &bytes[HEAD..])
+            .filter(|e| matches!(e, Event::Do(_)))
+    }
+
     /// Their open requests that needed a right they no longer have. Answer each with `Failed` (not allowed).
     pub fn no_longer_allowed(&self, door: &Door) -> Vec<Id> {
         let rights = door.peer(&self.peer).map(|p| p.rights).unwrap_or_default();

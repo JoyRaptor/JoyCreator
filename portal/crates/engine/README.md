@@ -119,6 +119,11 @@ never old; a slow link gets fewer and softer ones), bitrate from what the far si
 `fetch` takes files and folders. A folder arrives whole under a new name (never over another); a cut goes on by itself
 when the device is back (`job` state `waiting`, then `moving`), but not across a restart of the app.
 
+## Movement (contract 1.10, no command changed)
+
+Between 1.10 devices, `move` and `to` in `input` go as datagrams (CONTRACT.md, "Movement that may be lost"): one a call,
+newest wins, clicks and keys still wait for the movement before them. Send one `input` per frame with all its events.
+
 ## Clips, what plays, fetching (contract 1.3)
 
 | Command | Data |

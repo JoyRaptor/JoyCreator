@@ -620,6 +620,23 @@ messages! {
         stream: Option<u32>,
     };
 
+    /// Where the pointer has got to, made to be lost: the newest one says it all.
+    0x010A PointerTrack (Input, Does(Right::Control), 18) {
+        /// Goes up with each one. The receiver ignores a number it has passed.
+        seq: u32,
+        /// How many of those sent on the stream came before clicks and keys, this one included.
+        mark: u32,
+        /// Sent on the stream. One that is not is ignored while its mark is ahead of the stream's.
+        stays: bool,
+        /// Which screen `x` and `y` are a place on, as in `PointerTo`; 255: they are not a place but the movement so
+        /// far on this connection, in 1/256 of a pixel, wrapping around.
+        screen: u8,
+        /// Across.
+        x: u32,
+        /// Down.
+        y: u32,
+    };
+
     // ---- 0x0140-0x017F: pen ----
 
     /// Pen points, on the glass or hovering, in order.
@@ -1216,6 +1233,7 @@ impl Kind {
             Kind::PowerWatch | Kind::PowerNow => 7,
             Kind::Whereabouts => 8,
             Kind::Rest => 9,
+            Kind::PointerTrack => 10,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture

@@ -392,3 +392,106 @@ fn pointer_delay() {
         }
     }
 }
+
+/// How long each pixel of movement took: one pixel every 8 ms; a pixel has arrived when that many have, in all.
+fn moving(from: &Node, to: &Device, id: &str, mut more: impl FnMut() -> bool) -> Vec<f64> {
+    to.shell.inputs.lock().unwrap().clear();
+    let mut sent: Vec<Instant> = Vec::new();
+    while more() {
+        sent.push(Instant::now());
+        let _ = from.ask("input", json!({"to": id, "ev": [{"t": "move", "dx": 1.0, "dy": 0.0}]}));
+        thread::sleep(ms(8));
+    }
+    thread::sleep(ms(3000));
+    let got = to.shell.inputs.lock().unwrap();
+    let (mut total, mut next, mut late) = (0, 0usize, Vec::new());
+    for (input, at) in got.iter() {
+        if let Input::Move { dx, .. } = input {
+            total += dx;
+            while next < sent.len() && next < total.max(0) as usize {
+                late.push((*at - sent[next]).as_secs_f64() * 1e3);
+                next += 1;
+            }
+        }
+    }
+    assert_eq!(next, sent.len(), "every pixel arrives in the end");
+    late
+}
+
+fn four(v: Vec<f64>) -> String {
+    let mean = v.iter().sum::<f64>() / v.len() as f64;
+    let jitter = v.windows(2).map(|w| (w[1] - w[0]).abs()).sum::<f64>() / (v.len() - 1) as f64;
+    let mut s = v.clone();
+    s.sort_by(f64::total_cmp);
+    let at = |p: f64| s[((s.len() - 1) as f64 * p).round() as usize];
+    format!(
+        "median {:.1}, 95th {:.1}, 99th {:.1}, jitter {jitter:.1}, mean {mean:.1} ms ({})",
+        at(0.5),
+        at(0.95),
+        at(0.99),
+        v.len()
+    )
+}
+
+#[test]
+#[ignore = "a measurement, not a check"]
+fn movement() {
+    for p in profiles().into_iter().filter(|p| p.name != "awful") {
+        let (a, b, na, _nb, _net) = joined(p.out, p.back);
+        let to = na.other();
+        let n = Instant::now();
+        println!("LAB {} | idle: {}", p.name, four(moving(&na, &b, &to, || n.elapsed() < ms(6000))));
+        let file = a.dir.path().join("big.bin");
+        write_random(&file, p.bytes);
+        na.ok("send_files", json!({"to": to, "paths": [file]}));
+        thread::sleep(ms(1000));
+        let n = Instant::now();
+        println!("LAB {} | file moving: {}", p.name, four(moving(&na, &b, &to, || n.elapsed() < ms(8000))));
+    }
+}
+
+#[test]
+fn a_click_lands_where_the_movement_before_it_put_the_pointer_also_when_packets_are_lost() {
+    let lossy = Path1 {
+        delay: ms(20),
+        jitter: ms(15),
+        loss: 0.2,
+        reorder: 0.1,
+        ..CLEAN
+    };
+    let (_a, b, na, _nb, _net) = joined(lossy, lossy);
+    let to = na.other();
+    let step = json!({"t": "move", "dx": 1.0, "dy": 0.0});
+    let click = |down: bool| json!({"t": "button", "b": "left", "down": down});
+    // Before each press, a number of single pixels that says which press it is.
+    for n in 1..=30 {
+        for _ in 0..n % 7 + 1 {
+            let _ = na.ask("input", json!({"to": to, "ev": [step]}));
+            thread::sleep(ms(5));
+        }
+        na.ok("input", json!({"to": to, "ev": [click(true), step, click(false)]}));
+    }
+    let want: Vec<i32> = (1..=30)
+        .scan(0, |at, n| {
+            *at += n % 7 + 1;
+            let down = *at;
+            *at += 1;
+            Some([down, *at])
+        })
+        .flatten()
+        .collect();
+    let got = until("the clicks", || {
+        let got = b.shell.inputs.lock().unwrap();
+        let mut at = 0;
+        let mut clicks = Vec::new();
+        for (input, _) in got.iter() {
+            match input {
+                Input::Move { dx, .. } => at += dx,
+                Input::Button { .. } => clicks.push(at),
+                _ => {}
+            }
+        }
+        (clicks.len() >= want.len()).then_some(clicks)
+    });
+    assert_eq!(got, want);
+}

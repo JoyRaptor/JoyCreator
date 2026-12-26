@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.9
+# Joy Portal: the contract, version 1.10
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.9. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`. An older device is
+A version is major.minor. Now 1.10. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -181,6 +181,15 @@ never sent what it does not know, and all else is as before.
    then the sender presses again what is still held (a "down" for something that is down already does nothing), and begins a new stream *if the named one is
    still its present one*. A `HaveLetGo` that comes late, for a stream already replaced, does nothing to the new one.
 6. **Fifteen silent seconds:** the device is asleep or gone, and the connection ends. `Going` says it sooner.
+**Movement that may be lost (since 1.10).** `PointerTrack` says where movement has got to: with `screen` 255 the
+sum of all relative movement on this connection so far (both ends start at 0), else a place on that screen. It goes as a
+QUIC datagram (one frame, number 0), which is never sent again; the receiver applies only a higher `seq` than the last,
+so a lost one costs nothing. Nothing else is accepted from a datagram, nor anything before the hellos. Clicks, keys and
+the wheel stay on the stream, and each run of them is preceded there by a `PointerTrack` with `stays` and a `mark` one
+higher, so they happen where the pointer was then; a datagram whose mark is ahead of the stream's waits to be said
+again. 40 ms after movement stops, where it got to is said once on the stream. Toward an older version, `PointerMove`
+and `PointerTo` as before.
+
 **Resting (since 1.9).** A phone with "Stay connected" sends `Rest` (yes) when its screen is left, and `Rest` (no) when
 it opens. While either of the two has said yes and nothing is held down over the connection, neither sends `Ping` and
 rule 6 does not run: the transport keeps the path (by iroh, a ping every 5 seconds, which it allows no rarer) and says
@@ -321,6 +330,7 @@ the owner's layout says so. The point is still drawn. The same holds for the era
 
 | Number | Name | Lane | Needs | Max | Fields and limits |
 |---|---|---|---|---|---|
+| 0x010A | PointerTrack | Input | Control | 18 | seq 4 · mark 4 · stays yes/no · screen 1 · x 4 · y 4. Since 1.10. See "Movement that may be lost" |
 | 0x0140 | Pen | Input | Pen | 1400 | stream 4 · first 8 · screen 1 · points up to 64 Point. At least 1. `first` is the number of the first point here; `first` plus the number of points must fit in 8 bytes, or it is refused |
 | 0x0141 | PenGone | Input | Pen | 12 | stream 4 · points 8. How many points it had. For any stream but the present one it does nothing |
 

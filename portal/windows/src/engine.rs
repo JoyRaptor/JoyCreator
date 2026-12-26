@@ -12,6 +12,9 @@ pub trait Engine: Send + Sync {
     /// Takes `{"cmd":…,"args":{…}}`, returns `{"ok":true,"data":…}` or
     /// `{"ok":false,"error":"plain words"}`.
     fn command(&self, json: &str) -> String;
+    /// Who gets the pictures of screens we watch.
+    #[cfg(windows)]
+    fn set_video_sink(&self, _sink: Arc<dyn joyportal_engine::VideoSink>) {}
     /// The computer is about to sleep.
     fn sleeping(&self) {}
     /// The app is closing.

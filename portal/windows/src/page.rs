@@ -12,6 +12,11 @@ const EDGE_JS: &str = include_str!("../ui/edge.js");
 
 include!("pack.rs");
 
+const FAR: &str = include_str!("../ui/far.html");
+const FAR_CSS: &str = include_str!("../ui/far.css");
+const FAR_JS: &str = include_str!("../ui/far.js");
+const VIDEO_JS: &str = include_str!("../ui/far-video.js");
+
 const HTML_TYPE: &str = "text/html; charset=utf-8";
 const JS_TYPE: &str = "text/javascript; charset=utf-8";
 
@@ -21,6 +26,9 @@ pub fn file(path: &str) -> Option<(&'static str, Vec<u8>)> {
     Some(match path {
         "/" => page(SHELF, SHELF_CSS),
         "/edge" => page(EDGE, EDGE_CSS),
+        "/far" => page(FAR, FAR_CSS),
+        "/far.js" => (JS_TYPE, FAR_JS.into()),
+        "/far-video.js" => (JS_TYPE, VIDEO_JS.into()),
         "/app.js" => (JS_TYPE, SHELF_JS.into()),
         "/edge.js" => (JS_TYPE, EDGE_JS.into()),
         "/art/archivo.woff2" => ("font/woff2", include_bytes!("../../ui/art/archivo.woff2").to_vec()),
@@ -38,7 +46,12 @@ pub fn file(path: &str) -> Option<(&'static str, Vec<u8>)> {
 mod tests {
     #[test]
     fn the_pages_are_whole_ask_nothing_from_outside_and_run_no_inline_script() {
-        for (path, script) in [("/", "/app.js"), ("/edge", "/edge.js")] {
+        for (path, script) in [
+            ("/", "/app.js"),
+            ("/edge", "/edge.js"),
+            ("/far", "/far.js"),
+            ("/far", "/far-video.js"),
+        ] {
             let page = String::from_utf8(super::file(path).unwrap().1).unwrap();
             assert!(!page.contains("/*STYLE*/"));
             assert!(page.contains("script-src 'self';"));

@@ -208,7 +208,7 @@ impl Real {
         Some(match cmd {
             "status" => {
                 let early = self.early.lock().unwrap_or_else(|e| e.into_inner()).take();
-                Ok(json!({"failed": null, "errors": early.unwrap_or_default()}))
+                Ok(json!({"failed": null, "errors": early.unwrap_or_default(), "far": true}))
             }
             "shared" => Ok(self.host.shared()),
             "share_add" => self
@@ -254,6 +254,12 @@ impl Engine for Real {
             }
         }
         reply
+    }
+
+    fn set_video_sink(&self, sink: Arc<dyn joyportal_engine::VideoSink>) {
+        if let Some(engine) = &*self.engine.read().unwrap_or_else(|e| e.into_inner()) {
+            engine.set_video_sink(Some(sink));
+        }
     }
 
     fn sleeping(&self) {

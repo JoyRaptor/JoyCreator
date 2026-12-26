@@ -1,7 +1,8 @@
-//! The two windows (the Shelf window and the edge strip), the tray icon and the bridge to the page.
+//! The windows (Shelf, the edge strip, another computer's screen), the tray icon and the bridge to the page.
 
 use crate::{shell, win};
 use joy_portal::engine::{make_engine, Engine, EventFn};
+use joy_portal::feed::Feed;
 use joy_portal::page;
 use joy_portal::real::Setup;
 use joy_portal::strip::{self, Mode};
@@ -14,10 +15,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, StartCause, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
+use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget};
 use tao::monitor::MonitorHandle;
 use tao::platform::windows::{MonitorHandleExtWindows, WindowBuilderExtWindows, WindowExtWindows};
-use tao::window::{Icon, Window, WindowBuilder};
+use tao::window::{Fullscreen, Icon, Window, WindowBuilder};
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem};
 use tray_icon::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use wry::{DragDropEvent, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows};
@@ -27,6 +28,7 @@ use wry::{DragDropEvent, WebContext, WebView, WebViewBuilder, WebViewBuilderExtW
 enum Page {
     Strip,
     Main,
+    Far,
 }
 
 enum Msg {
@@ -222,6 +224,10 @@ fn serve(req: wry::http::Request<Vec<u8>>) -> wry::http::Response<Cow<'static, [
         Some((kind, body)) => (200, kind, body),
         None => (404, "text/plain", Vec::new()),
     };
+    response(status, kind, body)
+}
+
+fn response(status: u16, kind: &str, body: Vec<u8>) -> wry::http::Response<Cow<'static, [u8]>> {
     wry::http::Response::builder()
         .status(status)
         .header("Content-Type", kind)
@@ -242,15 +248,30 @@ fn webview(
     context: &mut WebContext,
     proxy: &EventLoopProxy<Msg>,
     page: Page,
+    feed: &Arc<Feed>,
+    path: &str,
 ) -> Result<WebView, wry::Error> {
     let ipc = proxy.clone();
     let drag = proxy.clone();
-    let path = if page == Page::Strip { "edge" } else { "" };
+    let feed = feed.clone();
     let mut builder = WebViewBuilder::new_with_web_context(context)
-        .with_custom_protocol("portal".into(), |_, req| serve(req))
+        .with_asynchronous_custom_protocol("portal".into(), move |_, req, responder| {
+            let watch = req.uri().query().and_then(|q| q.strip_prefix("watch="));
+            match watch.filter(|_| page == Page::Far && req.uri().path() == "/video") {
+                Some(watch) => feed.take(
+                    watch,
+                    Box::new(move |bytes| {
+                        responder.respond(response(200, "application/octet-stream", bytes));
+                    }),
+                ),
+                None => responder.respond(serve(req)),
+            }
+        })
         .with_url(format!("portal://localhost/{path}"))
         .with_background_color((7, 6, 13, 255))
-        .with_focused(false)
+        .with_focused(page == Page::Far)
+        // Keys go to the other computer: the browser's own shortcuts would reload or print the page.
+        .with_browser_accelerator_keys(false)
         // Our own page only, and only it may talk to the program.
         .with_navigation_handler(|url| url.starts_with(PAGE_URL))
         .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny)
@@ -271,9 +292,54 @@ fn webview(
     builder.build(window)
 }
 
-struct Strip {
+/// The window that shows another computer's screen.
+struct Far {
     window: Window,
     view: WebView,
+    to: String,
+    /// The watch the page opened last, to be ended if the window goes without saying.
+    watch: Option<String>,
+}
+
+impl Far {
+    fn open(
+        target: &EventLoopWindowTarget<Msg>,
+        context: &mut WebContext,
+        proxy: &EventLoopProxy<Msg>,
+        feed: &Arc<Feed>,
+        to: &str,
+    ) -> Result<Self, String> {
+        let window = WindowBuilder::new()
+            .with_title("Joy Portal, far screen")
+            .with_inner_size(LogicalSize::new(1180.0, 760.0))
+            .with_min_inner_size(LogicalSize::new(480.0, 360.0))
+            .with_window_icon(Icon::from_rgba(ring(64), 64, 64).ok())
+            .with_theme(Some(tao::window::Theme::Dark))
+            .build(target)
+            .map_err(|_| "A window for that screen could not be opened.")?;
+        let view = webview(&window, context, proxy, Page::Far, feed, &format!("far#to={to}"))
+            .map_err(|_| "A window for that screen could not be opened.")?;
+        Ok(Self {
+            window,
+            view,
+            to: to.to_owned(),
+            watch: None,
+        })
+    }
+
+    /// Ends the watch and lets go of anything held there.
+    fn close(self, engine: &dyn Engine) {
+        if let Some(watch) = &self.watch {
+            reply_of(engine, "watch_stop", json!({"watch": watch}));
+        }
+        reply_of(engine, "input", json!({"to": self.to, "ev": [{"t": "letgo"}]}));
+        reply_of(engine, "pen", json!({"to": self.to, "leave": true}));
+    }
+}
+
+struct Strip {
+    /// The window and its page: there only while Edge is chosen.
+    ui: Option<(WebView, Window)>,
     config: strip::Config,
     mode: Mode,
     data: PathBuf,
@@ -283,16 +349,50 @@ struct Strip {
 
 impl Strip {
     fn monitor(&self) -> Option<MonitorHandle> {
-        self.window
+        let window = &self.ui.as_ref()?.1;
+        window
             .available_monitors()
             .find(|m| !self.config.screen.is_empty() && m.name().as_deref() == Some(&self.config.screen))
-            .or_else(|| self.window.primary_monitor())
-            .or_else(|| self.window.available_monitors().next())
+            .or_else(|| window.primary_monitor())
+            .or_else(|| window.available_monitors().next())
     }
 
-    /// Puts it where it belongs, or hides it when off or when a program covers the screen.
+    /// Makes the window when Edge is chosen and takes it away when not.
+    fn build(
+        &mut self,
+        target: &EventLoopWindowTarget<Msg>,
+        context: &mut WebContext,
+        proxy: &EventLoopProxy<Msg>,
+        feed: &Arc<Feed>,
+    ) {
+        if !self.config.on {
+            self.ui = None;
+            self.at = None;
+            self.mode = Mode::Rest;
+        } else if self.ui.is_none() {
+            let Ok(window) = WindowBuilder::new()
+                .with_title("Joy Portal edge")
+                .with_decorations(false)
+                .with_undecorated_shadow(false)
+                .with_resizable(false)
+                .with_always_on_top(true)
+                .with_skip_taskbar(true)
+                .with_focused(false)
+                .with_visible(false)
+                .build(target)
+            else {
+                return;
+            };
+            shell::never_focus(window.hwnd());
+            if let Ok(view) = webview(&window, context, proxy, Page::Strip, feed, "edge") {
+                self.ui = Some((view, window));
+            }
+        }
+    }
+
+    /// Puts it where it belongs, or hides it when a program covers the screen.
     fn settle(&mut self) {
-        let rect = self.monitor().filter(|_| self.config.on).and_then(|m| {
+        let rect = self.monitor().and_then(|m| {
             let handle = m.hmonitor();
             // Someone dragging onto it, or using it, is not hidden from.
             if self.mode == Mode::Rest && shell::covered(handle) {
@@ -303,7 +403,9 @@ impl Strip {
         });
         if self.at != Some(rect) {
             self.at = Some(rect);
-            shell::place(self.window.hwnd(), rect);
+            if let Some((_, window)) = &self.ui {
+                shell::place(window.hwnd(), rect);
+            }
         }
     }
 
@@ -320,15 +422,16 @@ impl Strip {
     }
 
     fn say(&self, script: &str) {
-        let _ = self.view.evaluate_script(script);
+        if let Some((view, _)) = &self.ui {
+            let _ = view.evaluate_script(script);
+        }
     }
 }
 
 /// What the pages need to know about this computer's screens and the strip.
-fn desk(strip: &Strip) -> Value {
-    let main = strip.window.primary_monitor().and_then(|m| m.name());
-    let screens: Vec<Value> = strip
-        .window
+fn desk(window: &Window, strip: &Strip) -> Value {
+    let main = window.primary_monitor().and_then(|m| m.name());
+    let screens: Vec<Value> = window
         .available_monitors()
         .map(|m| {
             let (p, s) = (m.position(), m.size());
@@ -397,6 +500,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         let _ = events.send_event(Msg::Event(call("__portalEvent", &Value::String(json))));
     });
     let engine = make_engine(events);
+    let feed = Arc::new(Feed::default());
+    engine.set_video_sink(feed.clone());
     let sleeper = Arc::downgrade(&engine);
     win::on_sleep(move || {
         if let Some(engine) = sleeper.upgrade() {
@@ -413,30 +518,17 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         .with_theme(Some(tao::window::Theme::Dark))
         .with_visible(false)
         .build(&event_loop)?;
-    let strip_window = WindowBuilder::new()
-        .with_title("Joy Portal edge")
-        .with_decorations(false)
-        .with_undecorated_shadow(false)
-        .with_resizable(false)
-        .with_always_on_top(true)
-        .with_skip_taskbar(true)
-        .with_focused(false)
-        .with_visible(false)
-        .build(&event_loop)?;
-    shell::never_focus(strip_window.hwnd());
-
     let mut context = WebContext::new(Some(data.join("webview")));
-    let main_view = webview(&main, &mut context, &proxy, Page::Main)?;
-    let strip_view = webview(&strip_window, &mut context, &proxy, Page::Strip)?;
+    let main_view = webview(&main, &mut context, &proxy, Page::Main, &feed, "")?;
 
     let mut strip = Strip {
-        window: strip_window,
-        view: strip_view,
+        ui: None,
         config: strip::Config::load(&data),
         mode: Mode::Rest,
         data: data.clone(),
         at: None,
     };
+    strip.build(&event_loop, &mut context, &proxy, &feed);
     let mut hint_until = strip.introduce(HINTS).then(|| Instant::now() + HINT_FOR);
     strip.settle();
     if !hidden {
@@ -473,7 +565,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             .build()?,
     );
 
-    event_loop.run(move |event_, _, flow| {
+    let mut far: Option<Far> = None;
+    event_loop.run(move |event_, target, flow| {
         if *flow != ControlFlow::Exit {
             *flow = ControlFlow::WaitUntil(Instant::now() + LOOK);
         }
@@ -498,7 +591,19 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 let _ = main_view.evaluate_script(&event("hidden", json!({})));
                 main.set_visible(false);
             }
+            Event::WindowEvent {
+                window_id,
+                event: WindowEvent::CloseRequested,
+                ..
+            } if far.as_ref().is_some_and(|f| f.window.id() == window_id) => {
+                if let Some(f) = far.take() {
+                    f.close(&*engine);
+                }
+            }
             Event::UserEvent(Msg::Event(script)) => {
+                if let Some(f) = &far {
+                    let _ = f.view.evaluate_script(&script);
+                }
                 let _ = main_view.evaluate_script(&script);
                 strip.say(&script);
             }
@@ -506,6 +611,11 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 Page::Strip => strip.say(&script),
                 Page::Main => {
                     let _ = main_view.evaluate_script(&script);
+                }
+                Page::Far => {
+                    if let Some(f) = &far {
+                        let _ = f.view.evaluate_script(&script);
+                    }
                 }
             },
             Event::UserEvent(Msg::Request(page, text)) => {
@@ -516,7 +626,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 let args = &msg["args"];
                 let ok = |data: Value| with_id(id, json!({"ok": true, "data": data}));
                 let reply = match msg["cmd"].as_str().unwrap_or_default() {
-                    "desk" => Some(ok(desk(&strip))),
+                    "desk" => Some(ok(desk(&main, &strip))),
                     "strip" => {
                         if let Some(mode) = args["mode"].as_str().and_then(Mode::named) {
                             strip.mode = mode;
@@ -534,14 +644,60 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                         let was = strip.config.on;
                         strip.config.change(args);
                         strip.config.save(&strip.data);
+                        strip.build(target, &mut context, &proxy, &feed);
                         if !was && strip.introduce(HINTS) {
                             hint_until = Some(Instant::now() + HINT_FOR);
                         }
                         edge.set_checked(strip.config.on);
                         strip.settle();
-                        let now = desk(&strip);
+                        let now = desk(&main, &strip);
                         strip.say(&event("desk", now.clone()));
                         Some(ok(now))
+                    }
+                    "far_open" => {
+                        let to = args["to"].as_str().unwrap_or_default();
+                        // It goes into the page's address: an id is 64 letters and digits, nothing else.
+                        let fits = !to.is_empty() && to.bytes().all(|b| b.is_ascii_hexdigit());
+                        let same = far.as_ref().is_some_and(|f| f.to == to);
+                        let opened = match fits {
+                            false => Err("That device is not known.".to_owned()),
+                            true if same => Ok(()),
+                            true => {
+                                if let Some(f) = far.take() {
+                                    f.close(&*engine);
+                                }
+                                Far::open(target, &mut context, &proxy, &feed, to)
+                                    .map(|f| far = Some(f))
+                            }
+                        };
+                        if let Some(f) = &far {
+                            show(&f.window);
+                        }
+                        Some(match opened {
+                            Ok(()) => ok(json!({})),
+                            Err(e) => with_id(id, json!({"ok": false, "error": e})),
+                        })
+                    }
+                    "far_close" => {
+                        if let Some(f) = far.take() {
+                            f.close(&*engine);
+                        }
+                        None
+                    }
+                    "far_full" => {
+                        if let Some(f) = &far {
+                            let on = args["on"].as_bool() == Some(true);
+                            f.window
+                                .set_fullscreen(on.then_some(Fullscreen::Borderless(None)));
+                        }
+                        Some(ok(json!({})))
+                    }
+                    "watch" if page == Page::Far => {
+                        let reply = reply_of(&*engine, "watch", args.clone());
+                        if let Some(f) = &mut far {
+                            f.watch = reply["data"]["watch"].as_str().map(str::to_owned);
+                        }
+                        Some(with_id(id, reply))
                     }
                     "open_main" => {
                         show(&main);
@@ -554,7 +710,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                         Some(match file {
                             Some(file) if !Setup::from_env().dry => {
                                 let window = if page == Page::Strip {
-                                    strip.window.hwnd()
+                                    strip.ui.as_ref().map_or(main.hwnd(), |u| u.1.hwnd())
                                 } else {
                                     main.hwnd()
                                 };
@@ -577,6 +733,11 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                     (Some(script), Page::Main) => {
                         let _ = main_view.evaluate_script(&script);
                     }
+                    (Some(script), Page::Far) => {
+                        if let Some(f) = &far {
+                            let _ = f.view.evaluate_script(&script);
+                        }
+                    }
                     (None, _) => {}
                 }
             }
@@ -589,8 +750,9 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 "strip" => {
                     strip.config.on = edge.is_checked();
                     strip.config.save(&strip.data);
+                    strip.build(target, &mut context, &proxy, &feed);
                     strip.settle();
-                    let now = event("desk", desk(&strip));
+                    let now = event("desk", desk(&main, &strip));
                     let _ = main_view.evaluate_script(&now);
                     strip.say(&now);
                 }

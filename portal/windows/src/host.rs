@@ -246,6 +246,14 @@ impl Host for WinHost {
         Some(std::sync::Arc::new(crate::screens::DryScreens { real, log }))
     }
 
+    fn pen(&self) -> Option<Box<dyn joyportal_engine::PenOut>> {
+        // A dry run has no pen: the other side is told so, and nothing is drawn.
+        if self.dry.is_some() {
+            return None;
+        }
+        joyportal_engine::windows_pen()
+    }
+
     fn pointer_to(&self, x: i32, y: i32) -> Result<(), String> {
         let detail = self.dry.is_some() && std::env::var_os("JOYPORTAL_DRY_DETAIL").is_some();
         let seen = if detail {

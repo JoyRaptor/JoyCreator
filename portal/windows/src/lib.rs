@@ -3,6 +3,8 @@
 
 pub mod engine;
 #[cfg(windows)]
+pub mod feed;
+#[cfg(windows)]
 pub mod host;
 #[cfg(windows)]
 pub mod presence;

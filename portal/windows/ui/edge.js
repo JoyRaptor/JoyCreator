@@ -239,7 +239,7 @@ async function media(id, args = {}) {
   const d = await run('media', { to: id, ...args });
   if (d) { S.media.set(id, d); draw(); }
 }
-const showFolder = d => { if (d?.path) { S.folder = d.path; draw(); } };
+const showFolder = d => { if (d?.path) { S.folder = d.path.replaceAll('/', '\\'); draw(); } };
 
 function sent(d, promise) {
   promise.then(data => {

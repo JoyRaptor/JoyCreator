@@ -8,6 +8,7 @@ mod courier;
 #[cfg(feature = "lab")]
 pub mod lab;
 mod paths;
+mod pace;
 mod steady;
 mod store;
 mod transport;

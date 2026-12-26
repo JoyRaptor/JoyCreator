@@ -2,6 +2,7 @@
 //!
 //! `Talk` is not async, so each link keeps small queues that tokio tasks fill and empty.
 
+use crate::pace::{Busy, Pace, SIP};
 use std::{
     collections::{HashMap, VecDeque},
     net::SocketAddr,
@@ -154,6 +155,7 @@ pub enum NetError {
 }
 
 struct Shared {
+    busy: Arc<crate::pace::Busy>,
     endpoint: Endpoint,
     paired: Arc<dyn Fn(&DeviceId) -> bool + Send + Sync>,
     addresses: Mutex<HashMap<DeviceId, EndpointAddr>>,
@@ -260,6 +262,7 @@ impl IrohNetwork {
             handshakes: AtomicUsize::new(0),
             gates: Gates::default(),
             watched: Mutex::default(),
+            busy: Arc::default(),
         });
         let (tx, incoming) = mpsc::sync_channel(16);
         let wake = tx.clone();
@@ -435,7 +438,7 @@ impl Network for IrohNetwork {
                         .map_err(|_| LinkError::Closed)?;
                     lanes.push((send, recv));
                 }
-                let link = IrohLink::start(conn.clone(), lanes, self.shared.gates.clone());
+                let link = IrohLink::start(conn.clone(), lanes, self.shared.gates.clone(), self.shared.busy.clone());
                 watch(&self.shared, *to, conn, link.shared.clone());
                 Ok(link as Arc<dyn Link>)
             })
@@ -616,7 +619,7 @@ async fn welcome(
         conn.close(VarInt::from_u32(2), b"bad lanes");
         return;
     };
-    let link = IrohLink::start(conn.clone(), lanes, shared.gates.clone());
+    let link = IrohLink::start(conn.clone(), lanes, shared.gates.clone(), shared.busy.clone());
     watch(shared, peer, conn.clone(), link.shared.clone());
     if let Some(place) = place {
         tokio::spawn(patience(place, peer, conn.clone(), link.shared.clone()));
@@ -667,6 +670,8 @@ struct State {
 
 #[derive(Default)]
 struct Queues {
+    /// When input was last used on this device.
+    busy: Arc<Busy>,
     state: Mutex<State>,
     arrived: Condvar,
     to_write: [Notify; 4],
@@ -696,13 +701,17 @@ impl IrohLink {
         conn: Connection,
         lanes: Vec<(SendStream, RecvStream)>,
         gates: Gates,
+        busy: Arc<Busy>,
     ) -> Arc<IrohLink> {
-        let shared = Arc::new(Queues::default());
+        let shared = Arc::new(Queues {
+            busy,
+            ..Queues::default()
+        });
         for (lane, (send, recv)) in lanes.into_iter().enumerate() {
             // The lower the lane number, the sooner it goes; files and pictures take turns (CONTRACT.md chapter 2).
             let _ = send.set_priority(PRIORITY[lane]);
             let watch = (lane == Lane::Input as usize).then(|| conn.clone());
-            tokio::spawn(write_lane(shared.clone(), send, lane, watch));
+            tokio::spawn(write_lane(shared.clone(), send, lane, watch, conn.clone()));
             tokio::spawn(read_lane(shared.clone(), recv, lane));
         }
         let (queues, from) = (shared.clone(), conn.clone());
@@ -712,6 +721,7 @@ impl IrohLink {
                 if s.loose.len() >= LOOSE_MAX {
                     s.loose.pop_front();
                 }
+                queues.busy.mark();
                 s.loose.push_back(datagram.to_vec());
                 s.woken = true;
                 drop(s);
@@ -760,12 +770,19 @@ impl Answer {
     }
 }
 
-async fn write_lane(q: Arc<Queues>, mut send: SendStream, lane: usize, watch: Option<Connection>) {
+async fn write_lane(
+    q: Arc<Queues>,
+    mut send: SendStream,
+    lane: usize,
+    watch: Option<Connection>,
+    from: Connection,
+) {
     let mut answer = watch.map(|conn| Answer {
         conn,
         heard: 0,
         unanswered: None,
     });
+    let mut pace = Pace::default();
     loop {
         if let Some(answer) = &mut answer
             && !lock(&q.state).closing
@@ -779,7 +796,12 @@ async fn write_lane(q: Arc<Queues>, mut send: SendStream, lane: usize, watch: Op
         };
         match next {
             Some(bytes) => {
-                if send.write_all(&bytes).await.is_err() {
+                let sent = if lane == Lane::Files as usize {
+                    paced(&q.busy, &mut pace, &from, &mut send, &bytes).await
+                } else {
+                    send.write_all(&bytes).await.is_ok()
+                };
+                if !sent {
                     q.die();
                     break;
                 }
@@ -795,6 +817,21 @@ async fn write_lane(q: Arc<Queues>, mut send: SendStream, lane: usize, watch: Op
     if q.written.fetch_add(1, Ordering::SeqCst) == 3 {
         q.all_written.notify_one();
     }
+}
+
+/// Write a file's bytes, at the pace input leaves them.
+async fn paced(busy: &Busy, pace: &mut Pace, conn: &Connection, send: &mut SendStream, bytes: &[u8]) -> bool {
+    for sip in bytes.chunks(SIP) {
+        let wait = pace.wait(busy, sip.len(), Instant::now());
+        if wait > Duration::from_millis(1) {
+            tokio::time::sleep(wait).await;
+        }
+        if send.write_all(sip).await.is_err() {
+            return false;
+        }
+        pace.wrote(busy, || conn.stats().udp_tx.bytes, Instant::now());
+    }
+    true
 }
 
 async fn read_lane(q: Arc<Queues>, mut recv: RecvStream, lane: usize) {
@@ -847,6 +884,9 @@ impl Link for IrohLink {
             s.queued[lane] += bytes.len();
             s.out[lane].push_back(bytes.to_vec());
         }
+        if lane == Lane::Input as usize {
+            self.shared.busy.heard(bytes);
+        }
         self.shared.to_write[lane].notify_one();
         Ok(())
     }
@@ -896,6 +936,7 @@ impl Link for IrohLink {
     }
 
     fn send_loose(&self, bytes: &[u8]) {
+        self.shared.busy.mark();
         let _ = self.conn.send_datagram(bytes.to_vec().into());
     }
 

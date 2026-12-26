@@ -268,14 +268,21 @@ fn types(codes: &[u16]) -> bool {
 /// Whether these steps need the owner's word. Decided here from the steps themselves, never taken from the file.
 fn asks(steps: &[Value]) -> bool {
     let mut typed = 0;
+    // What earlier steps still hold counts with each later one: hold Ctrl, then W, is Ctrl+W.
+    let mut held: Vec<u16> = Vec::new();
     steps.iter().any(|s| {
-        let chords = ["keys", "hold"].iter().filter_map(|k| s[*k].as_str().and_then(chord));
-        s.get("text").is_some()
-            || chords.into_iter().any(|c| {
-                typed += usize::from(types(&c));
-                // Letter by letter is typing too.
-                weighty(&c) || typed > 3
-            })
+        ["keys", "hold"].iter().any(|k| {
+            let Some(c) = s[*k].as_str().and_then(chord) else {
+                return false;
+            };
+            typed += usize::from(types(&c));
+            let together: Vec<u16> = held.iter().chain(&c).copied().collect();
+            if *k == "hold" {
+                held.extend(&c);
+            }
+            // Letter by letter is typing too.
+            weighty(&together) || typed > 3
+        }) || s.get("text").is_some()
     })
 }
 
@@ -684,5 +691,23 @@ mod tests {
         assert!(!asks(&keys(&["r", "m", "shift+4"])));
         assert!(asks(&keys(&["r", "m", "shift+4", "d"])), "typing");
         assert!(!asks(&keys(&["ctrl+a", "ctrl+b", "ctrl+d", "ctrl+e", "f5", "f6"])));
+    }
+}
+
+#[cfg(test)]
+mod ask_tests {
+    use super::asks;
+    use serde_json::json;
+
+    #[test]
+    fn a_held_key_counts_with_the_steps_after_it() {
+        let a = |v: serde_json::Value| asks(v.as_array().unwrap());
+        assert!(a(json!([{"hold": "ctrl"}, {"keys": "w"}])));
+        assert!(a(json!([{"hold": "alt"}, {"pause": 10}, {"keys": "f4"}])));
+        assert!(a(json!([{"hold": "ctrl"}, {"hold": "shift"}, {"keys": "escape"}])));
+        assert!(a(json!([{"hold": "shift"}, {"hold": "ctrl"}, {"hold": "v"}])));
+        assert!(!a(json!([{"keys": "w"}, {"hold": "ctrl"}])));
+        assert!(!a(json!([{"hold": "ctrl"}, {"keys": "z"}])));
+        assert!(!a(json!([{"hold": "shift"}, {"keys": "b"}])));
     }
 }

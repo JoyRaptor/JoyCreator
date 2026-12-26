@@ -102,6 +102,7 @@ function fit() { for (const e of $$('[data-fit]')) e.closest('.clip,.tile')?.cla
 
 // The drawings and their words are in ways.js.
 const HALO_KEY = 'Ctrl+Alt+J';
+const NAMES = { shelf: 'Shelf', edge: 'Edge', halo: 'Halo' };
 const opens = () => {
   const t = S.desk?.strip;
   if (!t) return '';

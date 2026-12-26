@@ -1,5 +1,6 @@
 //! Game controllers that Windows knows by itself (XInput: Xbox pads and those that pass as one). No driver.
 
+use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 use windows::Win32::UI::Input::XboxController::{
     XINPUT_CAPABILITIES, XINPUT_FLAG_GAMEPAD, XINPUT_STATE, XInputGetCapabilities, XInputGetState,
 };
@@ -43,4 +44,12 @@ pub fn read(slot: u32) -> Option<Gamepad> {
             trigger(pad.bRightTrigger),
         ],
     })
+}
+
+/// Whether a window of this program is in front, where nothing runs for a controller.
+pub fn own_in_front() -> bool {
+    let mut pid = 0;
+    // SAFETY: plain reads.
+    unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid)) };
+    pid == std::process::id()
 }

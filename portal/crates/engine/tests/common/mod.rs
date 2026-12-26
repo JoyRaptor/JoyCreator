@@ -40,6 +40,7 @@ impl Vault for Memory {
 /// A shell that only writes down what it is asked. It shares one folder, called `Share`.
 #[derive(Default)]
 pub struct Shell {
+    pub own_front: std::sync::atomic::AtomicBool,
     /// Pretend controllers.
     pub pads: Mutex<Vec<joyportal_engine::Controller>>,
     pub inputs: Mutex<Vec<(Input, Instant)>>,
@@ -238,6 +239,10 @@ impl Host for Shell {
 
     fn controllers(&self) -> Option<Vec<joyportal_engine::Controller>> {
         Some(self.pads.lock().unwrap().clone())
+    }
+
+    fn own_in_front(&self) -> bool {
+        self.own_front.load(std::sync::atomic::Ordering::SeqCst)
     }
 
     fn programs(&self) -> Result<Vec<joyportal_engine::Program>, String> {

@@ -195,6 +195,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "controllers" => Ok(crate::hub::list(inner)),
         "controller_map" => crate::hub::map(inner, text(args, "key")?, &args["map"]),
         "apps" => match args["to"].as_str() {
+            None => Ok(json!({"apps": crate::remote::programs(inner)?})),
             Some(to) if to == hex(&inner.me.0) => Ok(json!({"apps": crate::remote::programs(inner)?})),
             _ => crate::remote::apps(inner, online(inner, args, "to")?),
         },

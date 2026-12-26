@@ -141,6 +141,10 @@ pub struct Item {
 
 /// The shell's abilities.
 pub trait Host: Send + Sync {
+    /// Whether this app's own window is in front. Controllers then only show what they press.
+    fn own_in_front(&self) -> bool {
+        false
+    }
     /// The game controllers plugged in here, as they are now. `None`: this device reads none.
     fn controllers(&self) -> Option<Vec<crate::Controller>> {
         None

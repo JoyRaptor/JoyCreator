@@ -365,6 +365,10 @@ impl Host for WinHost {
         Ok(Box::new(Heard(heard)))
     }
 
+    fn own_in_front(&self) -> bool {
+        win_host::gamepad::own_in_front()
+    }
+
     fn controllers(&self) -> Option<Vec<joyportal_engine::Controller>> {
         // An empty place is slow to ask: once a second is enough to find a new one.
         static LOOKED: Mutex<(u8, Option<std::time::Instant>)> = Mutex::new((0, None));

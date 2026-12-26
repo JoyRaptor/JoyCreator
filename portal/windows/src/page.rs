@@ -31,6 +31,33 @@ const VIDEO_JS: &str = include_str!("../ui/far-video.js");
 
 const HTML_TYPE: &str = "text/html; charset=utf-8";
 const JS_TYPE: &str = "text/javascript; charset=utf-8";
+const CSS_TYPE: &str = "text/css; charset=utf-8";
+
+/// The Controls frame: the pads' editor of the phone, in the PC's window. A fixed list, no path from the request.
+const HUB: &[(&str, &str, &[u8])] = &[
+    ("/pad/hub.html", HTML_TYPE, include_bytes!("../ui/hub.html")),
+    ("/pad/hub.js", JS_TYPE, include_bytes!("../ui/hub.js")),
+    ("/pad/hubbridge.js", JS_TYPE, include_bytes!("../ui/hubbridge.js")),
+    ("/pad/hub.css", CSS_TYPE, include_bytes!("../ui/hub.css")),
+    ("/pad/mixer.css", CSS_TYPE, include_bytes!("../../ui/mixer.css")),
+    ("/pad/home.css", CSS_TYPE, include_bytes!("../../ui/home.css")),
+    ("/pad/padroom.css", CSS_TYPE, include_bytes!("../../ui/padroom.css")),
+    ("/pad/colour.js", JS_TYPE, include_bytes!("../../ui/colour.js")),
+    ("/pad/icons.js", JS_TYPE, include_bytes!("../../ui/icons.js")),
+    ("/pad/kit.js", JS_TYPE, include_bytes!("../../ui/kit.js")),
+    ("/pad/screens.js", JS_TYPE, include_bytes!("../../ui/screens.js")),
+    ("/pad/screens2.js", JS_TYPE, include_bytes!("../../ui/screens2.js")),
+    ("/pad/app.js", JS_TYPE, include_bytes!("../../ui/app.js")),
+    ("/pad/padbook.js", JS_TYPE, include_bytes!("../../ui/padbook.js")),
+    ("/pad/padplugs.js", JS_TYPE, include_bytes!("../../ui/padplugs.js")),
+    ("/pad/padhandle.js", JS_TYPE, include_bytes!("../../ui/padhandle.js")),
+    ("/pad/padroom.js", JS_TYPE, include_bytes!("../../ui/padroom.js")),
+    ("/pad/art/bot.png", "image/png", include_bytes!("../../ui/art/bot.png")),
+    ("/pad/art/wall.webp", "image/webp", include_bytes!("../../ui/art/wall.webp")),
+    ("/pad/art/archivo.woff2", "font/woff2", include_bytes!("../../ui/art/archivo.woff2")),
+    ("/pad/art/plex.woff2", "font/woff2", include_bytes!("../../ui/art/plex.woff2")),
+    ("/pad/art/plexmono.woff2", "font/woff2", include_bytes!("../../ui/art/plexmono.woff2")),
+];
 
 /// What is at this path: its type and bytes. `/` is the main window, `/edge` the strip.
 pub fn file(path: &str) -> Option<(&'static str, Vec<u8>)> {
@@ -55,7 +82,7 @@ pub fn file(path: &str) -> Option<(&'static str, Vec<u8>)> {
         "/art/bot.png" => ("image/png", include_bytes!("../../ui/art/bot.png").to_vec()),
         "/art/wall.webp" => ("image/webp", include_bytes!("../../ui/art/wall.webp").to_vec()),
         _ => {
-            let &(_, kind, body) = PACK.iter().find(|p| p.0 == path)?;
+            let &(_, kind, body) = PACK.iter().chain(HUB).find(|p| p.0 == path)?;
             (kind, body.to_vec())
         }
     })
@@ -63,6 +90,20 @@ pub fn file(path: &str) -> Option<(&'static str, Vec<u8>)> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn every_file_the_controls_frame_names_is_served_and_nothing_else_is() {
+        let page = String::from_utf8(super::file("/pad/hub.html").unwrap().1).unwrap();
+        for part in page.split("src=\"").chain(page.split("href=\"")).skip(1) {
+            let name = part.split('"').next().unwrap();
+            if name.ends_with(".js") || name.ends_with(".css") {
+                assert!(super::file(&format!("/pad/{name}")).is_some(), "{name}");
+            }
+        }
+        for no in ["/pad/index.html", "/pad/../app.js", "/pad/art/paint.jpg", "/pad/"] {
+            assert!(super::file(no).is_none(), "{no}");
+        }
+    }
+
     #[test]
     fn the_pages_are_whole_ask_nothing_from_outside_and_run_no_inline_script() {
         for (path, script) in [

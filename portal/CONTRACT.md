@@ -821,6 +821,14 @@ one chord holds it while the button is held; a longer one runs at once, without 
 controller goes, a map or pad changes, another program comes to the front, or the app closes. `key` is the kind and
 place: XInput tells no serial number, so two like controllers swap maps if they swap places.
 
+Nothing runs while Portal's own window is in front; the events still come.
+
+Designed, not built: a map entry may get `hold` and `double`, each `{pad, part}`. With either, the plain target runs on
+release (before 380 ms, and after 260 ms without a second press when there is `double`), so it can no longer be held;
+`hold` runs at 380 ms and lets go on release. Sticks: `map.sticks.left|right` = `{as: "mouse", speed}`, `{as: "wheel",
+speed}` or `{as: "keys", pad, part}` (the part's `up down left right`); dead zone 0.2; mouse and wheel move every 8 ms by
+`speed` times the tilt squared; a key is down past 0.5 and up under 0.4. All stop where a button's keys come up.
+
 ## Giving a scrub up (since 1.15)
 
 The event `{"t":"iflost","on":true}` of `input` arms the computer: if it then loses this device (link closed or silent

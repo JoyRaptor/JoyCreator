@@ -49,6 +49,19 @@ fn a_mapped_button_holds_its_keys_and_leaving_lets_go() {
     there(true);
     plug(&a, Some(A));
     until("down once more", || (count(&a, true) == 3).then_some(()));
+    // In Portal's own window nothing runs, and what was held comes up.
+    a.shell.own_front.store(true, std::sync::atomic::Ordering::SeqCst);
+    until("let go in our window", || (count(&a, false) == 3).then_some(()));
+    plug(&a, Some(0));
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    plug(&a, Some(A));
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    assert_eq!(count(&a, true), 3, "nothing runs there");
+    a.shell.own_front.store(false, std::sync::atomic::Ordering::SeqCst);
+    plug(&a, Some(0));
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    plug(&a, Some(A));
+    until("down elsewhere", || (count(&a, true) == 4).then_some(()));
     drop(na);
-    assert_eq!(count(&a, false), 3, "let go when Portal closes");
+    assert_eq!(count(&a, false), 4, "let go when Portal closes");
 }

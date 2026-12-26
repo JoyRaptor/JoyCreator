@@ -129,6 +129,11 @@ fn press(inner: &Inner, who: &str, bit: u32, name: &str) {
 /// One look: tell what changed and do what is mapped. False when nothing is plugged in.
 fn look(inner: &Inner) -> bool {
     let now = inner.host.controllers().unwrap_or_default();
+    // His own window is where controllers are set up: nothing runs for them there.
+    let own = !now.is_empty() && inner.host.own_in_front();
+    if own {
+        release(inner);
+    }
     let mut events = Vec::new();
     let mut pressed = Vec::new();
     let mut let_go = Vec::new();
@@ -180,7 +185,7 @@ fn look(inner: &Inner) -> bool {
             key(inner, usage, false);
         }
     }
-    for (who, bit, name) in pressed {
+    for (who, bit, name) in pressed.into_iter().filter(|_| !own) {
         press(inner, &who, bit, name);
     }
     for e in events {

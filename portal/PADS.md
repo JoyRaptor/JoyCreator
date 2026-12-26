@@ -62,6 +62,19 @@ Teaching a button means pressing its keys once on the computer. It is the only p
 - Removing a pad shows Undo for 8 seconds (`pad_restore`).
 - A part without steps shows only while the pad is being changed.
 
+## The 3D handle
+
+`kind:"handle"`, no steps. It is the handle itself and never puts the program into a mode: arrows move, boxes scale, quarter rings turn on
+X, Y and Z, the outer ring turns about the screen. In the playable page it is on ZBrush's Model tab, with a stand-in shape.
+
+- While a finger holds one: `{"handle":"move"|"scale"|"turn", "axis":"x"|"y"|"z"|"view", "by":number, "phase":"start"|"go"|"keep"|"undo"}`.
+  `by` is always the whole change since `start`, never a step, so a lost message does no harm: units for move, a factor for scale, degrees for turn.
+- `keep` on letting go. `undo` when he slides onto the cross, the link breaks, or the phone goes away: the thing goes back as it was.
+- `snap` (kept on the phone) rounds `by`: 0.25 units, 0.1, 15 degrees. The page rounds, the program only receives.
+- The finger may leave the element. The touched part lights up, the others step back, the amount is shown.
+- What carries it out in each program is open: it needs the program's own add-on or door, keys alone do not give a live amount on one axis.
+  Where there is none, the page should not offer the handle.
+
 ## The editor, as the owner described it (2026-12-26)
 
 In the playable page now:

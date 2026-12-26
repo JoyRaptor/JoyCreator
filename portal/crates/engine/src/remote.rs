@@ -543,11 +543,13 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         }
         Message::Introduce(m) => crate::intro::introduced(inner, talk, &m),
         Message::ForgetKey(m) => {
-            if let Some((who, by)) = crate::intro::forget_key(inner, talk, &m) {
-                let name = inner.peer(&who).map(|p| p.name.as_str().to_owned());
-                if let Some(name) = name {
-                    let _ = crate::commands::forget(inner, who);
-                    inner.emit("removed_by", serde_json::json!({"id": crate::core::hex(&who.0), "name": name, "by": by}));
+            if let Some(t) = crate::intro::forget_key(inner, talk, &m) {
+                t.also.iter().for_each(|g| crate::commands::cleanup(inner, g.0));
+                if t.name.is_some() || !t.also.is_empty() {
+                    crate::commands::cleanup(inner, t.who);
+                    let data = serde_json::json!({"id": crate::core::hex(&t.who.0), "name": t.name, "by": t.by,
+                                                  "also": crate::intro::names(&t.also)});
+                    inner.emit("removed_by", data);
                 }
             }
         }

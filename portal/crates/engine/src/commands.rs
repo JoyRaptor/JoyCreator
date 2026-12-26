@@ -124,8 +124,10 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "forget" => {
             let id = device(inner, args, "id")?;
             let everywhere = args["everywhere"].as_bool().unwrap_or(true) && crate::intro::on(inner);
-            crate::intro::removed(inner, id, everywhere);
-            forget(inner, id)
+            let also = crate::intro::removed(inner, id, everywhere);
+            also.iter().for_each(|g| cleanup(inner, g.0));
+            cleanup(inner, id);
+            Ok(json!({"also": crate::intro::names(&also)}))
         }
         "introduce" => Ok(crate::intro::setting(inner, args["on"].as_bool())),
         "background" => {
@@ -320,8 +322,8 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
     }
 }
 
-pub(crate) fn forget(inner: &Arc<Inner>, id: DeviceId) -> Result<Value, String> {
-    lock(&inner.door).remove(&id);
+/// All that goes with a device that is out of the door already.
+pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
     // Each conversation tells the device it was removed, lets go of what it held and closes.
     for talk in inner.talks(id) {
         for heard in talk.tick(inner.now_ms()) {
@@ -341,7 +343,6 @@ pub(crate) fn forget(inner: &Arc<Inner>, id: DeviceId) -> Result<Value, String> 
     crate::clips::forget_device(inner, id);
     crate::plays::forget_device(inner, id);
     inner.list_changed();
-    Ok(json!({}))
 }
 
 fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, String> {

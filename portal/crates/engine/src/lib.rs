@@ -117,6 +117,14 @@ impl Engine {
         core::start(config, on_event, true).map(|inner| Engine { inner })
     }
 
+    /// For tests only: say a message as it is to a paired device, as a device that lies would. The doors on both
+    /// sides still judge it.
+    #[doc(hidden)]
+    pub fn send_as_is(&self, to: [u8; 32], m: &joyportal_contract::Message) -> bool {
+        let talk = self.inner.talk_for(joyportal_contract::DeviceId(to), m);
+        talk.is_some_and(|t| t.send(m).is_ok())
+    }
+
     /// One bridge command, `{"cmd":…,"args":{…}}`. Never waits for the network. Any thread.
     pub fn command(&self, json: &str) -> String {
         commands::command(&self.inner, json)

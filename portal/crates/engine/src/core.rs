@@ -301,6 +301,10 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         inner.error(&format!("{text} Pair your devices again."));
     }
 
+    // Before anybody is answered: finish a removal that a stop interrupted.
+    for id in crate::intro::sweep(&inner) {
+        crate::commands::cleanup(&inner, id);
+    }
     let me = inner.clone();
     inner.spawn("portal-accept", move || me.accept());
     let me = inner.clone();

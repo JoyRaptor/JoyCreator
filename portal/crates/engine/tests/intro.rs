@@ -3,6 +3,12 @@
 mod common;
 
 use common::*;
+use joyportal_contract::{
+    DeviceId, Message, Rights,
+    door::{Door, Peer},
+    messages::{DeviceKind, Introduce},
+    wire::{Line, List},
+};
 use serde_json::{Value, json};
 
 fn has(n: &Node, name: &str) -> Option<Value> {
@@ -63,4 +69,139 @@ fn own_devices_are_introduced_only_with_the_setting_on_and_removals_reach_one_th
     assert_eq!(nb.event("removed_by", |_| true)["by"], "Desk");
     std::thread::sleep(std::time::Duration::from_secs(1));
     assert!(has(&nb, "Laptop").is_none(), "it does not come back");
+}
+
+fn bytes(id: &str) -> [u8; 32] {
+    std::array::from_fn(|i| u8::from_str_radix(&id[i * 2..i * 2 + 2], 16).unwrap())
+}
+
+fn id_of(n: &Node, name: &str) -> String {
+    until(name, || has(n, name))["id"].as_str().unwrap().to_owned()
+}
+
+/// `liar` says to the device it knows as `to` that `who` is one of the owner's.
+fn lie(liar: &Node, to: &str, who: [u8; 32], name: &str) {
+    let to = bytes(&id_of(liar, to));
+    let m: Message = Introduce {
+        who: DeviceId(who),
+        name: Line::tidy(name),
+        device: DeviceKind::Windows,
+        relay: Line::tidy(""),
+        addrs: List::new(Vec::new()).unwrap(),
+    }
+    .into();
+    until("the lie is sent", || liar.engine.send_as_is(to, &m).then_some(()));
+}
+
+fn pair_fresh(a: &Node, b: &Node, b_name: &str) {
+    a.events.lock().unwrap().clear();
+    b.events.lock().unwrap().clear();
+    pair_more(a, b, b_name);
+}
+
+fn settle() {
+    std::thread::sleep(std::time::Duration::from_secs(1));
+}
+
+fn names_of(n: &Node) -> Vec<String> {
+    let mut out: Vec<String> = n.devices().iter().map(|d| d["name"].as_str().unwrap().to_owned()).collect();
+    out.sort();
+    out
+}
+
+#[test]
+fn a_device_that_lies_gets_nowhere_and_what_it_brought_goes_with_it() {
+    let (a, b, f, c) = (Device::new("Desk"), Device::new("Liar"), Device::new("Friend"), Device::new("Laptop"));
+    let (na, nb, nf, nc) = (a.start(), b.start(), f.start(), c.start());
+    pair(&na, &nb);
+    own(&na, &nb, "Desk", "Liar");
+    pair_fresh(&na, &nf, "Friend");
+    pair_fresh(&nb, &nc, "Laptop");
+    for n in [&na, &nb] {
+        n.ok("introduce", json!({"on": true}));
+    }
+    settle();
+    let friend = bytes(&id_of(&na, "Friend"));
+    let me = bytes(&id_of(&nb, "Desk"));
+    let liar = bytes(&id_of(&na, "Liar"));
+    // Itself, the desk, and a friend the desk knows: nothing changes, and the friend is not raised.
+    lie(&nb, "Desk", liar, "Self");
+    lie(&nb, "Desk", me, "Me");
+    lie(&nb, "Desk", friend, "Raised");
+    settle();
+    assert_eq!(names_of(&na), ["Friend", "Liar"]);
+    assert_eq!(has(&na, "Friend").unwrap()["mine"], false);
+    // A removed key does not come back.
+    lie(&nb, "Desk", [1; 32], "One");
+    let one = id_of(&na, "One");
+    na.ok("forget", json!({"id": one}));
+    lie(&nb, "Desk", [1; 32], "One");
+    // One by hand: the laptop, introduced first, then paired.
+    let laptop = bytes(&id_of(&nb, "Laptop"));
+    lie(&nb, "Desk", laptop, "Laptop");
+    until("introduced", || has(&na, "Laptop").map(drop));
+    assert_eq!(has(&na, "Laptop").unwrap()["added_by"], "Liar");
+    pair_fresh(&na, &nc, "Laptop");
+    until("by hand", || has(&na, "Laptop").filter(|d| d["added_by"].is_null() && d["mine"] == false).map(drop));
+    // Five an hour: two are used.
+    for n in 2..=8 {
+        lie(&nb, "Desk", [n; 32], &format!("Extra {n}"));
+    }
+    settle();
+    assert_eq!(names_of(&na), ["Extra 2", "Extra 3", "Extra 4", "Friend", "Laptop", "Liar"]);
+    // Removing the liar takes what it brought, and says so.
+    let answer = na.ok("forget", json!({"id": id_of(&na, "Liar")}));
+    let mut also: Vec<&str> = answer["also"].as_array().unwrap().iter().map(|g| g["name"].as_str().unwrap()).collect();
+    also.sort();
+    assert_eq!(also, ["Extra 2", "Extra 3", "Extra 4"]);
+    assert_eq!(names_of(&na), ["Friend", "Laptop"]);
+    // A removed one paired by hand again stays, also after a restart.
+    na.ok("forget", json!({"id": id_of(&na, "Friend")}));
+    nf.ok("forget", json!({"id": id_of(&nf, "Desk")}));
+    pair_fresh(&na, &nf, "Friend");
+    settle();
+    drop(na);
+    let na = a.start();
+    assert_eq!(names_of(&na), ["Friend", "Laptop"]);
+}
+
+#[test]
+fn a_removal_takes_what_was_brought_on_a_device_that_was_away() {
+    let (a, b, d) = (Device::new("Desk"), Device::new("Liar"), Device::new("Tablet"));
+    let (na, nb, nd) = (a.start(), b.start(), d.start());
+    pair(&na, &nb);
+    own(&na, &nb, "Desk", "Liar");
+    pair_fresh(&na, &nd, "Tablet");
+    own(&na, &nd, "Desk", "Tablet");
+    pair_fresh(&nd, &nb, "Liar");
+    own(&nd, &nb, "Tablet", "Liar");
+    for n in [&na, &nb, &nd] {
+        n.ok("introduce", json!({"on": true}));
+    }
+    settle();
+    lie(&nb, "Tablet", [9; 32], "Stranger");
+    until("introduced", || has(&nd, "Stranger").map(drop));
+    drop(nd);
+    na.ok("forget", json!({"id": id_of(&na, "Liar")}));
+    let nd = d.start();
+    let told = nd.event("removed_by", |_| true);
+    assert_eq!((&told["name"], &told["also"][0]["name"]), (&json!("Liar"), &json!("Stranger")));
+    assert_eq!(names_of(&nd), ["Desk"]);
+}
+
+#[test]
+fn the_door_decides_and_only_what_was_introduced_can_be_taken_back() {
+    let id = |n: u8| DeviceId([n; 32]);
+    let peer = |rights| Peer { name: Line::tidy("x"), device: DeviceKind::Windows, rights };
+    let mut door = Door::new(id(0));
+    door.restore(id(1), peer(Rights::MINE));
+    door.restore(id(2), peer(Rights::CAREFUL));
+    // Paired already, also as a friend: left alone. Only an own device brings others.
+    assert!(!door.introduce(&id(1), id(2), peer(Rights::MINE)));
+    assert_eq!(door.peer(&id(2)).unwrap().rights, Rights::CAREFUL);
+    assert!(!door.introduce(&id(2), id(3), peer(Rights::MINE)));
+    assert!(door.introduce(&id(1), id(3), peer(Rights::MINE)));
+    // Then paired by hand: no longer one that was brought.
+    door.restore(id(3), peer(Rights::CAREFUL));
+    assert!(door.remove_introduced(&id(3)).is_none() && door.peer(&id(3)).is_some());
 }

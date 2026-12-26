@@ -6,7 +6,7 @@ use crate::conn::{State, of_a_watch};
 use crate::messages::{Class, DeviceKind, Kind, Message};
 use crate::pairing::Desk;
 use crate::wire::{Bad, DeviceId, Field, Id, Line, Reader};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 choice! {
     /// One kind of thing a paired device may do on this device.
@@ -196,6 +196,8 @@ pub struct Peer {
 pub struct Door {
     me: DeviceId,
     peers: BTreeMap<DeviceId, Peer>,
+    /// Those of `peers` that no pairing by hand stands behind.
+    brought: BTreeSet<DeviceId>,
     /// The place where a new pairing happens.
     pub desk: Desk,
     /// A setting, on at first: whether a device that greets us, but is not in our list, hears `NotPaired`. When it is
@@ -218,6 +220,7 @@ impl Door {
         Door {
             me,
             peers: BTreeMap::new(),
+            brought: BTreeSet::new(),
             desk: Desk::new(me),
             answer_unknown: true,
             told: Vec::new(),
@@ -233,14 +236,39 @@ impl Door {
     /// Put back what was saved on this device. Never call this with something another device said.
     pub fn restore(&mut self, id: DeviceId, peer: Peer) {
         if id != self.me {
+            self.brought.remove(&id);
             self.peers.insert(id, peer);
         }
     }
 
-    /// A device another of the owner's devices introduced. Only for the engine's introduction rules.
-    pub fn introduced(&mut self, id: DeviceId, peer: Peer) {
+    /// Add a device that `from` introduces: only while `from` is an own device here and `id` is not paired, decided
+    /// in one step, so that a pairing by hand is never raised or lowered by it.
+    pub fn introduce(&mut self, from: &DeviceId, id: DeviceId, peer: Peer) -> bool {
+        let own = self.peers.get(from).is_some_and(|p| p.rights == Rights::MINE);
+        if !own || id == self.me || self.peers.contains_key(&id) {
+            return false;
+        }
         self.removed.retain(|r| *r != id);
         self.restore(id, peer);
+        self.brought.insert(id);
+        true
+    }
+
+    /// After a restart: this saved device was introduced, not paired by hand.
+    pub fn mark_introduced(&mut self, id: DeviceId) {
+        if self.peers.contains_key(&id) {
+            self.brought.insert(id);
+        }
+    }
+
+    /// Remove a device only if no pairing by hand stands behind it.
+    pub fn remove_introduced(&mut self, id: &DeviceId) -> Option<Peer> {
+        if !self.brought.contains(id) {
+            return None;
+        }
+        let peer = self.peers.get(id).cloned()?;
+        self.remove(id);
+        Some(peer)
     }
 
     /// The paired devices.
@@ -266,6 +294,7 @@ impl Door {
     /// everything and closes the connection.
     pub fn remove(&mut self, id: &DeviceId) -> Option<Rights> {
         let had = self.peers.remove(id)?;
+        self.brought.remove(id);
         self.remember_removed(*id);
         Some(had.rights)
     }

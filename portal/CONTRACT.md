@@ -777,6 +777,12 @@ takes it (sender believed, `who` neither itself nor the sender, not paired by ha
 it as removed, tells its own others, and emits `removed_by {id, name, by}`. Only pairing by hand brings a removed key
 back.
 
+**What a removed device brought goes with it**, on every device where it is removed (by hand, with the setting on
+or off, or by `ForgetKey`): its connections close and its keys come up. A device paired by hand is never taken this
+way. `forget` answers `{also: [{id, name, mark}]}` and `removed_by` carries the same list. A removal that a restart
+interrupted is finished at the next start. Those taken this way are not kept as removed: another device that paired
+one by hand may introduce it again.
+
 **What it does not stop.** A stolen device that is still `mine` and was paired by hand can introduce a thief's device,
 or remove your devices, until it is removed; "added by" and the mark are how the owner sees it.
 

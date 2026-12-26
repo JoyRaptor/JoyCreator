@@ -111,11 +111,55 @@ pub(crate) fn paired(inner: &Inner, id: DeviceId) {
     keep(inner, &intro);
 }
 
-/// Removed by the owner here. `everywhere`: tell the other own devices too.
-pub(crate) fn removed(inner: &Inner, id: DeviceId, everywhere: bool) {
+/// Removed by the owner here. `everywhere`: tell the other own devices too. Gives who else went: those it brought.
+pub(crate) fn removed(inner: &Inner, id: DeviceId, everywhere: bool) -> Vec<(DeviceId, String)> {
     let mut intro = lock(&inner.intro);
     forget(&mut intro, id, now_ms(), everywhere);
+    // Written before the list of devices is: after a stop in between, `sweep` finishes it.
     keep(inner, &intro);
+    drop_brought(inner, &intro, id)
+}
+
+/// Take `id` and all it introduced out of the door, under the lock that introductions are taken under. The `by` entries
+/// stay, so that a restart can finish what was not saved.
+fn drop_brought(inner: &Inner, intro: &Intro, id: DeviceId) -> Vec<(DeviceId, String)> {
+    let mut door = lock(&inner.door);
+    door.remove(&id);
+    let (mut from, mut gone) = (vec![id], Vec::new());
+    let mut seen = HashSet::from([id]);
+    while let Some(adder) = from.pop() {
+        for (who, _) in intro.by.iter().filter(|e| *e.1 == adder) {
+            if seen.insert(*who) {
+                from.push(*who);
+                if let Some(peer) = door.remove_introduced(who) {
+                    gone.push((*who, peer.name.as_str().to_owned()));
+                }
+            }
+        }
+    }
+    gone
+}
+
+/// At the start: mark who was introduced, and finish any removal that a stop interrupted.
+pub(crate) fn sweep(inner: &Inner) -> Vec<DeviceId> {
+    let intro = lock(&inner.intro);
+    {
+        let mut door = lock(&inner.door);
+        intro.by.keys().for_each(|k| door.mark_introduced(*k));
+    }
+    let mut gone = Vec::new();
+    let removed: Vec<DeviceId> = intro.forgotten.keys().copied().collect();
+    for id in removed {
+        let had = lock(&inner.door).peer(&id).is_some();
+        let brought = drop_brought(inner, &intro, id);
+        gone.extend(had.then_some(id));
+        gone.extend(brought.into_iter().map(|g| g.0));
+    }
+    gone
+}
+
+pub(crate) fn names(gone: &[(DeviceId, String)]) -> Value {
+    gone.iter().map(|(id, name)| json!({"id": hex(&id.0), "name": name, "mark": mark(id)})).collect()
 }
 
 fn forget(intro: &mut Intro, id: DeviceId, at: u64, everywhere: bool) {
@@ -238,12 +282,15 @@ pub(crate) fn introduced(inner: &Inner, talk: &Arc<Talk>, m: &Introduce) {
         if taken.len() >= PER_HOUR {
             return;
         }
+        let peer = Peer { name: m.name.clone(), device: m.device, rights: Rights::MINE };
+        // Whether it is still ours and `who` still unknown is decided by the door itself.
+        if !lock(&inner.door).introduce(&from, m.who, peer) {
+            return;
+        }
         taken.push(Instant::now());
         intro.by.insert(m.who, from);
         keep(inner, &intro);
     }
-    let peer = Peer { name: m.name.clone(), device: m.device, rights: Rights::MINE };
-    lock(&inner.door).introduced(m.who, peer);
     let at = Whereabouts {
         relay: Some(m.relay.as_str().to_owned()).filter(|r| !r.is_empty()),
         addrs: m.addrs.as_slice().iter().filter_map(|a| a.as_str().parse().ok()).collect(),
@@ -259,8 +306,16 @@ pub(crate) fn introduced(inner: &Inner, talk: &Arc<Talk>, m: &Introduce) {
     inner.list_changed();
 }
 
-/// An own device says one key was removed. `Some`: it is to be removed here now; the adder's name.
-pub(crate) fn forget_key(inner: &Inner, talk: &Arc<Talk>, m: &ForgetKey) -> Option<(DeviceId, String)> {
+/// What a removal told by another device took here.
+pub(crate) struct Taken {
+    pub who: DeviceId,
+    pub name: Option<String>,
+    pub also: Vec<(DeviceId, String)>,
+    pub by: String,
+}
+
+/// An own device says one key was removed: remove it here, and all it brought.
+pub(crate) fn forget_key(inner: &Inner, talk: &Arc<Talk>, m: &ForgetKey) -> Option<Taken> {
     let from = talk.peer();
     if !speaker(inner, from).believed() || m.who == from || m.who == inner.me {
         return None;
@@ -273,11 +328,11 @@ pub(crate) fn forget_key(inner: &Inner, talk: &Arc<Talk>, m: &ForgetKey) -> Opti
     }
     forget(&mut intro, m.who, at, true);
     keep(inner, &intro);
-    drop(intro);
+    let name = inner.peer(&m.who).map(|p| p.name.as_str().to_owned());
     let by = inner.peer(&from).map(|p| p.name.as_str().to_owned()).unwrap_or_default();
-    Some((m.who, by))
+    let also = drop_brought(inner, &intro, m.who);
+    Some(Taken { who: m.who, name, also, by })
 }
-
 
 #[cfg(test)]
 mod tests {

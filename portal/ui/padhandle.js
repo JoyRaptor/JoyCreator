@@ -24,7 +24,7 @@
       if (has('s', n)) s += `<g data-g="s:${a}"><circle class="hit dot" cx="${f(k)}" cy="${f(l)}" r="8.500"/><path class="th" d="M50 50 ${f(k)} ${f(l)}" stroke="${HUE[n]}"/><rect x="${f(k - 4.2)}" y="${f(l - 4.2)}" width="8.400" height="8.400" rx="1.500" fill="${HUE[n]}"/></g>`;
       if (has('m', n)) s += `<g data-g="m:${a}"><circle class="hit dot" cx="${f(x - AT[a][0] * 3 * g)}" cy="${f(y - AT[a][1] * 3 * g)}" r="9"/><path class="ln" d="M50 50 ${f(u)} ${f(v)}" stroke="${HUE[n]}"/><path d="M${f(x + AT[a][0] * 3 * g)} ${f(y + AT[a][1] * 3 * g)} ${f(u + side[0])} ${f(v + side[1])} ${f(u - side[0])} ${f(v - side[1])}Z" fill="${HUE[n]}" stroke="${HUE[n]}" stroke-width="1.500" stroke-linejoin="round"/></g>`;
     }
-    return `<svg class="gz" viewBox="0 0 100 100">${s}</svg><span class="snap ${snap ? 'on' : ''}">Snap</span><span class="amt"></span><span class="no"><svg class="ic" viewBox="0 0 24 24"><path class="s" d="M6 6l12 12M18 6 6 18"/></svg></span>`;
+    return `<svg class="gz" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#100d19"/>${s}</svg><span class="snap ${snap ? 'on' : ''}">Snap</span><span class="amt"></span><span class="no"><svg class="ic" viewBox="0 0 24 24"><path class="s" d="M6 6l12 12M18 6 6 18"/></svg></span>`;
   }
 
   const $ = (q, e) => e.querySelector(q);

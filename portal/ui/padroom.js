@@ -33,8 +33,16 @@
   const cur = () => S.mode === 'use' ? (S.held && all().find(d => keyOf(d) === S.held)) || (S.held = null, follow()) : S.pad;
   const book = d => { const k = (d.programs.map(B.program).concat(d.sites.map(s => s.toLowerCase()))).find(k => B.NAMES[k]); return k || ''; };
   const appOf = d => apps.find(a => d.sites.includes(a.site)) || apps.find(a => d.programs.some(p => B.program(p) === B.program(a.id)));
-  const frontName = () => { const a = apps.find(a => a.front && a.site) || apps.find(a => B.program(a.id) === B.program(front.app)), k = B.program(front.app); return (a && (a.site || a.name)) || B.NAMES[k] || k.replace(/^./, c => c.toUpperCase()); };
-  const sign = (a, name) => a && a.icon ? `<img class="app" src="data:image/png;base64,${X(a.icon)}" alt="">` : `<span class="app">${X((name || '?').slice(0, 2))}</span>`;
+  // Portal's own window is no program to make a pad for, and nobody knows a program by its file.
+  const self = () => /^(joy-?portal|cc\.joycreator)/i.test(B.program(front.app)), NAMED = { explorer: 'File Explorer', chrome: 'Chrome', msedge: 'Edge', firefox: 'Firefox', code: 'VS Code', winword: 'Word', excel: 'Excel', powerpnt: 'PowerPoint', cmd: 'Command Prompt', windowsterminal: 'Terminal', applicationframehost: 'Windows app' };
+  const frontName = () => { if (self()) return ''; const a = apps.find(a => a.front && a.site) || apps.find(a => B.program(a.id) === B.program(front.app)), k = B.program(front.app); return (a && (a.site || a.name)) || B.NAMES[k] || NAMED[k] || k.replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase()); };
+  // The program's own picture where the computer sent one; else a sign of ours for what it is for, in its colors.
+  const SIGNS = { krita: ['brush', '#ff5fa8', '#5b6cff'], photoshop: ['rows', '#0a2f55', '#31a8ff'], youtube: ['play', '#ff2d2d', '#b80f2a'], zbrush: ['drop', '#4a4a52', '#d9722e'], blender: ['cube', '#e87d0d', '#24579b'] };
+  const sign = (a, name) => {
+    if (a && a.icon) return `<img class="app" src="data:image/png;base64,${X(a.icon)}" alt="">`;
+    const k = Object.keys(SIGNS).find(k => k === String(name || '').toLowerCase()), [i, c1, c2] = SIGNS[k] || ['squares', '#3a3354', '#241e38'];
+    return `<span class="app" style="background:linear-gradient(135deg,${c1},${c2})">${ic(i, 24)}</span>`;
+  };
 
   // ---------- a part's look: the theme everywhere, then this pad's, then its own
   const STYLE = { btn: 'finish', shift: 'finish', bar: 'bars', hbar: 'bars', dial: 'dials', stick: 'sticks' };
@@ -62,12 +70,19 @@
     c.setTransform(dpr, 0, 0, dpr, PAD * dpr, PAD * dpr);
     c.clearRect(-PAD, -PAD, w + PAD * 2, h + PAD * 2);
     if (!taught(p)) return;
+    // A body of its own, so that the drawing on the wall never runs through a key or its name.
+    const solid = P => { c.fillStyle = '#100d19'; c.fill(P); }, round = (x, y, w_, h_) => { const P = new Path2D(); P.roundRect(x, y, w_, h_, Math.min(w_, h_) / 2); solid(P); };
     dressed(l, STYLE[p.t], T_ => {
       if (p.t === 'btn' || p.t === 'shift') {
-        btn(c, p.t === 'shift' && !(o.look && o.look.shape) ? 'pill' : T_.shape, T_.finish, 3, 3, w - 6, h - 6, { hot, on: p.alt ? .5 : 0 });
+        const form = p.t === 'shift' && !(o.look && o.look.shape) ? 'pill' : T_.shape;
+        solid(shp(form)(3, 3, w - 6, h - 6));
+        btn(c, form, T_.finish, 3, 3, w - 6, h - 6, { hot, on: p.alt ? .5 : 0 });
         el.classList.toggle('dk', T_.finish === 'full' || T_.finish === 'flat' && !!hot);
       }
       const low = mini ? 4 : 24, v = vOf(o);
+      if (p.t === 'bar') round(w / 2 - Math.min(26, w * .5) / 2, 6, Math.min(26, w * .5), h - low - 4);
+      if (p.t === 'hbar') round(4, h / 2 - (mini ? 0 : 8) - Math.min(24, h * .42) / 2, w - 8, Math.min(24, h * .42));
+      if (p.t === 'dial' || p.t === 'stick') { const q = Math.min(w, h - (mini ? 0 : 20)) / 2 - 3; round(w / 2 - q, 3, q * 2, q * 2); }
       if (p.t === 'bar') bar(c, T_.bars, (t, n) => [w / 2 + n, h - low - t * (h - low - 8)], h - low - 8, Math.min(26, w * .5), v, hot);
       if (p.t === 'hbar') bar(c, T_.bars, (t, n) => [6 + t * (w - 12), h / 2 - (mini ? 0 : 8) + n], w - 12, Math.min(24, h * .42), v, hot);
       const r = Math.min(w, h - (mini ? 0 : 20)) / 2 - 3;
@@ -110,7 +125,7 @@
     if (p.t === 'txt') return `<span class="f"><span>${l}</span></span>`;
     if (p.t === 'btn') return `${cv}<span class="f">${i ? ic(i, p.h > .22 ? 34 : 24) : ''}${i && (tight || p.h < .17) ? '' : `<span>${l || (S.mode === 'edit' ? 'Tap' : '')}</span>`}${p.hold && p.hold.length && !tight && p.h > .13 ? `<small>Hold: ${X(B.nameOf(b, p.hold[0]).toLowerCase())}</small>` : ''}</span>${p.turns && p.turns.length ? `<span class="tn">${[0].concat(p.turns).map((c, i) => `<i class="${i === (p.at || 0) ? 'on' : ''}"></i>`).join('')}</span>` : ''}`;
     if (p.t === 'ring') return `<svg class="rd" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#0f0c19" stroke="#ffffff66"/>${spots(31).map(([x, y], i) => `<circle cx="${50 + x}" cy="${50 + y}" r="${itemsOf(p)[i] && itemsOf(p)[i].length ? 6 : 2.5}" fill="${itemsOf(p)[i] && itemsOf(p)[i].length ? 'var(--c1)' : '#ffffff59'}"/>`).join('')}</svg><span class="lb">${l}</span>`;
-    if (p.t === 'ball') return `<svg class="rd ball" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0f0c19" stroke="#ffffff66"/><g class="gl" fill="none" stroke="#ffffff3d">${globe()}</g></svg>`;
+    if (p.t === 'ball') return `<svg class="rd ball${p.l ? ' named' : ''}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0f0c19" stroke="#ffffff66"/><g class="gl" fill="none" stroke="#ffffff3d">${globe()}</g></svg>${p.l ? `<span class="lb">${X(p.l)}</span>` : ''}`;
     if (p.t === 'giz') { const g = plugOf(d); return anyOf(g) ? window.PadHandle.draw(window.PadPlugs.told(g)) : S.mode === 'edit' ? window.PadHandle.draw(ANY) : ''; }
     return `${cv}<span class="lb">${l}</span>`;
   }
@@ -128,7 +143,7 @@
   const sq = (a, i, t, x = '') => `<button type="button" class="sq" data-act="${a}" aria-label="${t}" title="${t}" ${x}>${i}</button>`;
   const head = (t, right, line, orb) => `<header><h1 data-act="up" class="${t.length > 11 ? 'long' : t.length > 7 ? 'mid' : ''}">${X(t)}</h1>${right}${orb ? '<button type="button" class="orb" data-act="orb" aria-label="Joybot"><img src="art/bot.png" alt=""></button>' : ''}</header>${line == null ? '' : `<p class="say" role="status">${X(line)}</p>`}`;
   const lit = d => d && d.parts.find(p => p.t === 'shift' && p.stay && here(d, p));
-  const useLine = d => S.layer ? lit(d) ? `${label('', lit(d))} is on. Tap it again to go back.` : S.once ? 'On for the next tap.' : 'Held.' : S.next ? 'The next pad comes when you let go.' : S.held && follow() !== d ? `Stays here. ${frontName() || 'Another program'} is in front.` : '';
+  const useLine = d => S.layer ? lit(d) ? `${label('', lit(d))} is on. Tap it again to go back.` : S.once ? 'On for the next tap.' : 'Held.' : S.next ? 'The next pad comes when you let go.' : S.held && follow() !== d ? `Stays on ${d.name}.` : '';
   const say = () => { const e = $('.say'); if (e && S.mode === 'use') e.textContent = useLine(cur()); };
   const listOf = (p, k) => k.startsWith('giz-') ? gizOf(k).start : /^(turns|when)\d$/.test(k) ? p[k.slice(0, -1)][+k.slice(-1)].s : k === 'item' ? (p.items = p.items || [])[S.wedge] = (p.items[S.wedge] || []) : p[k] = p[k] || [];
   function slot(b, k, words, L, big) {
@@ -221,12 +236,13 @@
     if (!shown) return;
     const ph = $('#phone'), d = cur(), typing = root.activeElement && root.activeElement.id;
     let h;
+    document.body.classList.toggle('choosing', S.mode === 'add' || S.mode === 'shape');
     ph.className = (S.mode === 'edit' ? 'ed' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
     if (S.mode === 'add') {
       const free = apps.filter(a => !all().some(d => a.site ? d.sites.includes(a.site) : d.programs.some(p => B.program(p) === B.program(a.id))));
       h = head('Add a pad', sq('cancel', ic('close'), 'Close'), free.length ? `Open on ${on.name} now:` : `Every program open on ${on.name} has a pad.`) + `<div class="grid pick">${free.map(a => `<button type="button" data-act="choose:${apps.indexOf(a)}">${sign(a, a.site || a.name)}${X(a.site || a.name)}</button>`).join('')}</div>`;
     } else if (S.mode === 'shape') {
-      h = head(S.make.name, sq('cancel', ic('close'), 'Close'), 'Start with') + `<div class="shapes">${shapes().map(([n], i) => `<button type="button" data-act="shape:${i}"><span class="mini" data-shape="${i}"></span>${n}</button>`).join('')}</div>`;
+      h = head('Choose a layout', sq('cancel', ic('close'), 'Close'), `For ${S.make.name}`) + `<div class="shapes">${shapes().map(([n], i) => `<button type="button" data-act="shape:${i}"><span class="mini" data-shape="${i}"></span>${n}</button>`).join('')}</div>`;
     } else if (S.mode === 'edit') {
       const p = d.parts[S.sel];
       h = head(d.name, (S.layer ? '' : (api.hub && S.sel < 0 && (d.id || d.ready) ? sq('bin', ic('bin'), d.controller ? 'Forget this set' : 'Remove this pad', 'style="color:var(--dim)"') : '') + sq('undo', ic('undo'), 'Undo', S.past.length ? '' : 'disabled') + (d.controller ? '' : sq('plus', ic(S.plus ? 'close' : 'plus'), 'Add a part'))) + `<button type="button" class="sq tick" data-act="${S.layer ? 'layer' : 'done'}" aria-label="Done" title="Done">${ic('tick')}</button>`, S.layer ? `What ${switchName(d)} changes: tap a button and choose.` : S.hint || (d.controller && api.hub ? api.hub.line(d) : untried(d).length > 3 ? `Not tried in ${d.name} yet: try each part once.` : 'Drag to move, pull the dot to resize, tap to teach.'))
@@ -235,9 +251,9 @@
       h = api.hub.home() + (S.ask ? askHtml(S.askOf, S.ask) : '') + (S.toast ? toastHtml() : '');
     } else {
       const a = d && appOf(d), name = d ? d.name : frontName() || 'Pads';
-      h = head(name, (d ? sq('edit', ic('pen', 19), 'Change this pad', 'style="color:var(--dim)"') : '') + sq('sheet', `${sign(a || apps.find(a => a.front), name)}${S.held ? `<span class="lock">${ic('lock', 13)}</span>` : ''}`, 'Pads', 'style="--s:34px"'), d ? useLine(d) : null, true);
+      h = head(name, (d ? sq('edit', ic('pen', 19), 'Change this pad', 'style="color:var(--dim)"') : '') + (!d ? '' : sq('sheet', `${sign(a || apps.find(a => a.front), name)}${S.held ? `<span class="lock">${ic('lock', 13)}</span>` : ''}`, 'Pads', 'style="--s:34px"').replace('class="sq"', 'class="sq opener"').replace('</button>', ic('down', 14) + '</button>')), d ? useLine(d) : null, true);
       if (d) h += tabsHtml(d) + `<div id="pad" class="${fresh ? 'in' : ''}">${partsHtml(d)}</div>`;
-      else h += (front.app && !away.offer.includes(B.program(front.app)) ? `<div class="offer"><button type="button" class="o" data-act="choose">${cross}Make a pad for ${X(name)}</button>${sq('wave', ic('close', 18), 'Not for this program')}</div>` : '') + '<div id="tp">Touchpad</div>';
+      else h += `<div class="grid big">${all().map(p => `<button type="button" data-act="show:${keyOf(p)}">${sign(appOf(p), p.name)}${X(p.name)}</button>`).join('')}<button type="button" data-act="${front.app && !self() ? 'choose' : 'add'}">${cross}${front.app && !self() ? `For ${X(name)}` : 'Add'}</button></div><div id="tp">Touchpad</div>`;
       if (S.sheet) h += menu(d);
       if (S.ask && d) h += askHtml(d, S.ask);
       if (S.toast) h += toastHtml();

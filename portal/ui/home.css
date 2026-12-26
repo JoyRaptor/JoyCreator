@@ -123,3 +123,4 @@ section.more{margin:0 0 16px}
 @media(prefers-reduced-motion:reduce){.hk *{transition:none!important}}
 /*KEYS END*/
 #home .hk{display:flex;flex-direction:column;min-height:calc(100dvh - 118px - env(safe-area-inset-bottom) - env(safe-area-inset-top));box-sizing:border-box}#home .hk .lock{flex:none;margin-top:auto}#home .hk ul{flex:none}
+body.live.choosing #livebar{visibility:hidden}

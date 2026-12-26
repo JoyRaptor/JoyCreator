@@ -382,8 +382,20 @@
   function controls(c, x, y, w, h) {
     if (!on.id) return note(c, none, x, y, w, h);
     // The other pads. Typing and seeing the screen are in the bar below, on every drawer.
-    const all = [['Big trackpad', 'move', () => screen('steer')], ['Pads', 'pad', () => screen('xpad')], ['Orbit pad', 'cube', () => screen('orbit')]];
-    all.forEach(([label, ic, act], i) => iconed(c, ic, label, x + w * (i + .5) / all.length, y + h / 2 - 24, act));
+    const all = [['Trackpad', () => screen('steer')], ['Pads', () => screen('xpad')], ['Orbit', () => screen('orbit')]];
+    const gap = 10, tw = Math.min(124, (w - 24 - gap * 2) / 3), th = Math.min(132, h - 16), x0 = x + (w - tw * 3 - gap * 2) / 2, y0 = y + (h - th) / 2, box_ = (X, Y, W_, H_, r, fill) => { c.beginPath(); c.roundRect(X, Y, W_, H_, r); c.fillStyle = fill; c.fill(); };
+    all.forEach(([label, act], i) => {
+      const X = x0 + i * (tw + gap), pw = Math.min(tw - 24, 92), ph = th - 48, px = X + (tw - pw) / 2, py = y0 + 13, lit = c.createLinearGradient(px, py, px + pw, py + ph), key = '#3a3154';
+      lit.addColorStop(0, '#ff2f8f'); lit.addColorStop(1, '#8f7bff');
+      box_(X, y0, tw, th, 20, '#171226');
+      if (ph > 24) {
+        if (i === 0) { box_(px, py, pw, ph - 15, 9, key); box_(px, py + ph - 11, pw * .48, 11, 5.500, key); box_(px + pw * .52, py + ph - 11, pw * .48, 11, 5.500, key); c.beginPath(); c.arc(px + pw * .6, py + ph * .4, 5.500, 0, 7); c.fillStyle = lit; c.fill(); }
+        if (i === 1) { const u = (ph - 8) / 2; box_(px, py, 13, ph, 6.500, key); box_(px, py + ph * .42, 13, ph * .58, 6.500, lit); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) box_(px + 21 + a * ((pw - 21) / 2 + 2), py + b * (u + 8), (pw - 21) / 2 - 2, u, 8, key); }
+        if (i === 2) { const r = ph / 2, cx = X + tw / 2, cy = py + r; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = key; c.fill(); c.lineWidth = 1.800; c.strokeStyle = lit; c.beginPath(); c.ellipse(cx, cy, r * .42, r - 1, 0, 0, 7); c.moveTo(cx - r + 1, cy); c.lineTo(cx + r - 1, cy); c.moveTo(cx + r - 1, cy); c.arc(cx, cy, r - 1, 0, 7); c.stroke(); }
+      }
+      T(c, label, X + tw / 2, y0 + th - 14, 14, '#fff', 'center', 1, tw - 8);
+      tap('ctl' + i, X, y0, tw, th, act);
+    });
   }
 
   function sound(c, x, y, w, h, hot) {
@@ -598,7 +610,7 @@
       draw(c) {
         const p = this.parts[0].p || [];
         pad(c, S.pad, x, py, w - 40, ph, h('pad'), ...p);
-        if (!h('pad')) T(c, 'Touchpad', x + (w - 40) / 2, py + ph / 2, 13.5, W1(.42), 'center');
+        if (!h('pad')) T(c, 'Touchpad', x + (w - 40) / 2, py + ph / 2, 13.5, '#a9a3bc', 'center');
         bar(c, S.bars, (t, n) => [x + w - 15 + n, py + 4 + (ph - 8) * t], ph - 8, 20, .5, h('scr'));
         [['bl', 0, .39, 'Left'], ['bm', .41, .18, ''], ['br', .61, .39, 'Right']].forEach(([id, a, b, t]) =>
           as(id, () => btn(c, S.shape, S.finish, x + w * a, by, w * b, bh, { t, hot: h(id) })));

@@ -321,7 +321,9 @@
       oneScreen(c, d, ...now, i === at);
       const cx = now[0] + now[2] / 2, room_ = i === at ? (crowd || all.length < 2 ? w * .7 : slots[i] + 14) : slots[i] + 12, size__ = i === at ? 15 : 12;
       const names = i === at || !crowd;
-      if (names) {
+      if (i === at && d.id === on.id) {
+        if (d.power) { const probe = d.power.plugged ? 10 : d.power.charge <= 20 ? 36 : 19; power(c, d, cx - probe / 2, base + 24); }
+      } else if (names) {
         c.font = SMALL[small](size__);
         const pw = d.state === 'online' && d.power ? i === at || (!d.power.plugged && d.power.charge <= 20) ? 1 : 0 : 0;
         const pad_ = pw ? (d.power.plugged ? 14 : d.power.charge <= 20 ? 39 : 23) : 0, tw = Math.min(room_ - (i === at ? pad_ : 0), c.measureText(d.name).width);
@@ -384,15 +386,26 @@
       T(c, says.title, X, y + (says.sub ? 17 : 22), says.sub ? 15 : 16, '#fff', 'left', 1, W1_);
       if (says.sub) T(c, says.sub, X, y + 34, 12, FAINT, 'left', 0, W1_);
     }
-    [['prev', 'prev'], ['play', 'playpause'], ['next', 'next'], ['mute', null]].forEach(([name, ic], j) => {
+    [['prev', 'prev'], ['play', 'playpause'], ['next', 'next'], ['mute', 'mute']].forEach(([name, ic], j) => {
       const bx = X + j * (W1_ - s) / 3;
-      btn(c, S.shape, S.finish, bx, by, s, s, ic ? { ic, s: s * .46 } : { t: 'Mute' });
+      btn(c, S.shape, S.finish, bx, by, s, s, { ic, s: s * .46 });
       tap(name, bx, by, s, s, () => speak(name));
     });
     const vy = Math.min(y + h - 24, by + s + 46);
     if (vy - (by + s) > 20) {
-      T(c, volume == null ? 'Volume: drag to set it' : 'Volume ' + Math.round(volume * 100), X, vy - 18, 12.5, FAINT, 'left', 0, W1_);
-      bar(c, S.bars, (t, n) => [X + t * W1_, vy + n], W1_, 20, volume == null ? 0 : volume, hot);
+      T(c, volume == null ? 'Volume unknown. Slide to set it.' : 'Volume ' + Math.round(volume * 100), X, vy - 18, 12.5, FAINT, 'left', 0, W1_);
+      if (volume == null) {        // not known: a dotted way without a knob, so that it never looks like silence
+        c.save();
+        c.strokeStyle = '#cfcbe48c';
+        c.lineWidth = 3;
+        c.lineCap = 'round';
+        c.setLineDash([.1, 9]);
+        c.beginPath();
+        c.moveTo(X + 2, vy);
+        c.lineTo(X + W1_ - 2, vy);
+        c.stroke();
+        c.restore();
+      } else bar(c, S.bars, (t, n) => [X + t * W1_, vy + n], W1_, 20, volume, hot);
       hits.vol = [X, vy - 24, W1_, 48];
     }
   }
@@ -422,18 +435,18 @@
     }
   }
 
-  function two(c, text, width) {
+  function two(c, text, width, most = 2) {
     c.font = SMALL[small](14);
     const lines = [];
     let line = '';
-    for (const word of String(text).slice(0, 200).split(/\s+/).filter(Boolean)) {
+    for (const word of String(text).slice(0, 100 * most).split(/\s+/).filter(Boolean)) {
       const next = line ? line + ' ' + word : word;
       if (c.measureText(next).width <= width || !line) line = next;
       else { lines.push(line); line = word; }
-      if (lines.length > 1) break;
+      if (lines.length >= most) break;
     }
     lines.push(line);
-    return lines.slice(0, 2);
+    return lines.slice(0, most);
   }
   function clips(c, x, y, w, h) {
     const X = x + 10, W1_ = w - 20, list = data.clips, head_ = h > 190 ? 42 : 0, end = y + h - 60;
@@ -441,15 +454,28 @@
     if (head_) strip(c, X, y, W1_);
     if (!list) note(c, 'Reading the clips…', x, y, w, h - 56);
     else if (!list.length) note(c, 'No clips yet', x, y, w, h - 56);
-    else real.ordered(list).every((q, j) => {
+    else real.ordered(list).every((q, j, all) => {
+      // What is left, shared among the clips still to come: at least a line, at most six, and a picture as tall as that.
+      const share = (end - top) / Math.min(all.length - j, Math.max(1, Math.floor((end - top) / 54))), most = Math.max(2, Math.min(6, Math.floor((share - 20) / 17)));
       const img = q.kind === 'picture' && real.picture(q.id), ink = q.kind === 'text' && real.colourIn(q.preview);
       let left = X + (ink ? 34 : 14);
-      if (img) left = X + 52;
-      const wide = W1_ - (left - X) - 20, lines = two(c, real.title(q), wide);
-      const tall = img || lines.length > 1 ? 48 : 40;
+      if (img) {
+        const ih = Math.max(48, Math.min(150, share - 6)), iw = Math.min(W1_, ih * Math.min(16 / 9, Math.max(9 / 16, (q.width || 16) / (q.height || 10))));
+        if (top + ih > end) return false;
+        const P = new Path2D();
+        P.roundRect(X, top, iw, ih, 11);
+        fitPic(c, img, X, top, iw, ih, 11);
+        c.lineWidth = 1.3;
+        c.strokeStyle = tone(q);
+        c.stroke(P);
+        tap('clip' + j, X, top, W1_, ih + 4, () => real.useClip(q.id, on.id).then(tell));
+        top += ih + 6;
+        return true;
+      }
+      const wide = W1_ - (left - X) - 20, lines = two(c, real.title(q), wide, most);
+      const tall = lines.length > 1 ? 14 + lines.length * 17 : 40;
       if (top + tall > end) return false;
       ground(c, X, top, W1_, tall);
-      if (img) fitPic(c, img, X + 6, top + 5, 38, 38, 5);
       if (ink) { c.fillStyle = ink; c.strokeStyle = '#ffffff40'; c.lineWidth = 1; c.beginPath(); c.arc(X + 20, top + tall / 2, 6, 0, TAU); c.fill(); c.stroke(); }
       const paint = inColour(c, q.color, left, top, wide);
       lines.forEach((t, k) => T(c, t, left, top + (lines.length > 1 ? 16 + k * 17 : tall / 2), 14, paint, 'left', 0, wide));
@@ -507,7 +533,7 @@
       x0 = x;
       y0 = y;
       pulled = 0;
-      v0 = volume == null ? 0 : volume;
+      v0 = volume == null ? hits.vol ? Math.max(0, Math.min(1, (x - hits.vol[0]) / hits.vol[2])) : 0 : volume;
       // Holding a device opens what can be done with it.
       clearTimeout(held);
       const id = what === 'mid' ? middle().id : /^dev:/.test(what || '') ? what.slice(4) : '';

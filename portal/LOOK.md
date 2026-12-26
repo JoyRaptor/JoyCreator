@@ -59,3 +59,21 @@ A file on its way. The phone on its side.
 | Joybot's menu | A stack of outlined buttons in another style | Done, its look only |
 | Trackpad | The computer's picture is cropped to a square | Done |
 | Controls | Five framed buttons inside a frame | Done: signs with words |
+
+## The live screen's bar (drawn by Android, for the builder)
+
+The picture is the whole screen; the bar lies over it and is not there most of the time.
+
+- **One line, 48 high, along the top edge:** no box and no frames, only a ground that fades from 80% black at the edge to
+  nothing. Under a camera cut-out it starts below it.
+- **Left:** `back`, then the computer's name in Archivo, one line, cut with "…", in its own colour. No "Live": the moving
+  picture says so. Only what is wrong gets a word after the name ("Slow link", "Paused"), in the dim colour.
+- **Right, as signs without words, 48 by 48:** `keys` (Type), `frame` (Full screen), `more`. Each keeps its spoken label.
+- **More** opens a plain list below its sign, right-aligned, like Joybot's: near-black ground, corners of 24, rows of 50, a
+  thin line between. Actions first (Turn, Whole picture, which screen), then the two switches (Hide their screen, Lock it when
+  done) with On and Off at the right. It closes on a choice, on a tap outside, and on Back.
+- **It hides by itself** 3 seconds after the last touch of the bar, and at once when the screen is touched to work on it. It
+  stays while the list is open, while something is wrong, and always when a screen reader is on.
+- **It comes back** with a pull down from the top edge, and with Back (first Back shows it, the next leaves). The first two
+  times it hides, one dim line says "Pull down from the top for the bar". There is no floating Menu button.
+- Fades take 160 ms, or none when the system asks for less motion. The bar never moves or shrinks the picture.

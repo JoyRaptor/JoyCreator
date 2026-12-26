@@ -842,7 +842,7 @@ Document versions in the JoyBrush file: 11 captured physical domain, **12 clip e
 
 ## 5.7 JOY PORTAL — your devices, joined (2026-12-25 to 12-26)
 
-**Where it is:** branch `joy-portal` (read at `b9612ff492`, 12-26 13:52), not merged into `joy-creator`; it waits for the owner's yes. A room in the phone app plus an app for Windows.
+**Where it is:** branch `joy-portal` (Note 9 and PC run `5cf83673c5`; building stopped 12-26 at 97% of the week, goes on after 12-29), not merged into `joy-creator`; it waits for the owner's yes. A room in the phone app plus an app for Windows.
 **For whom:** a computer without a pen gets the phone's or tablet's pen; a computer that has a pen gets a pad of shortcuts that follows the program in front; both get their files, copies and screens joined.
 **Levels here:** "seen" = seen by an agent on the Note 9 and the owner's Windows PC. No row is LIVE until the owner says it works for him. The live truth is `portal/SPEC.md` on that branch; bring this section up to date when Portal is merged.
 
@@ -852,14 +852,14 @@ Document versions in the JoyBrush file: 11 captured physical domain, **12 clip e
 | Send files and whole folders both ways; a cut transfer goes on where it stopped | 🟡 seen | 5 MB over 4G and folders arrived whole; a 3 MB file matched exactly. Dragging a real file by hand and 5 GB are owed |
 | Browse allowed folders on the other device and fetch from them | 🟡 seen | Read only |
 | Omniclip: what is copied on one device pastes on the others; text and pictures, one list, a color per device, pins, trash with undo | 🟡 seen | Text and a picture crossed both ways; deleted copies came back. Copies made in any phone app come by themselves only with two permissions the person gives; one of them (reading logs) can only be given by computer on a test build, so a store version needs "Add my copy" |
-| Live screen: see and use the PC from the phone; zoom, mini map, keyboard over the picture | 🟡 seen, newest parts not | About 38 pictures a second at home, taps land on the exact spot. Delay not measured. Keyboard, mini map and zooming in from the computer's picture are built, not seen |
-| Hear the far computer | 🟡 built | Off each time it opens. Not tried with real sound |
+| Live screen: see and use the PC from the phone; zoom, mini map, keyboard over the picture | 🟡 seen | About 38 pictures a second at home, taps land on the exact spot; the tapped computer grows into its screen and shrinks back on Back; typing under the live picture works. Delay not measured. Owed by hand: the mini map under two fingers, the one-finger mouse while zoomed in |
+| Hear the far computer | 🟡 built | Off each time it opens. About a second of sound arrived; nobody has listened yet |
 | Hide the far screen while it is used, lock it afterwards | 🟡 built | Not tried by hand; someone sitting there always has a way out |
 | Touchpad, mouse buttons, typing, sound and playback keys for the PC | 🟡 seen | Swipe, tap, button and typed text each arrived once |
 | The phone's pen draws on the PC with pressure, tilt and its side button | 🟡 built | Lab only. **Not to be promised until the owner has drawn with it in Krita** |
 | Control pads that follow the program in front: Krita and other painters, video, games, ZBrush | 🟡 built | The program's name reaches the phone and one of four pads comes up |
-| Your own pads: buttons, sliders, dials, sticks, rings, tabs, second actions, repeat; learned by pressing the key on the PC | 🟡 in work | Pad files and the programs list are in; the editor is being built |
-| A 3D handle on the phone: move, turn and scale on each axis; one touch, one undo; a small plug per program | 🟡 in work | Blender first; not tried in it |
+| Your own pads: buttons, sliders, dials, sticks, rings, tabs, second actions, repeat; learned by pressing the key on the PC | 🟡 built, page seen | The pads page opens on the Note 9. Not made and used by a person yet; a color drawer from a pad is untried. Owed: a saved pad that was never changed takes the newer layout; hold, double tap and sticks to finish |
+| A 3D handle on the phone: move, turn and scale on each axis; one touch, one undo; a small plug per program | 🟡 built, look seen | Blender first; not dragged in Blender yet |
 | Game controllers plugged into the PC, their buttons mapped to anything | 🟡 in work | Only against a pretend controller; no real one at hand |
 | The Windows app: a shelf that slides in, or an edge line, or a halo; drop files on a device's picture; the mouse crosses to the next computer | 🟡 seen, crossing not | Shelf seen with the real phone |
 | Texts from the phone on the PC | 🟡 built, off | Only apps the person ticks; not tried |

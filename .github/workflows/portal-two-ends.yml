@@ -12,10 +12,17 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          sparse-checkout: portal
+      # Plain git, no login: actions/checkout stops on an old wiki submodule that has no address.
+      - name: Fetch portal only
+        shell: pwsh
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+          git sparse-checkout set portal
+          git fetch -q --depth 1 --filter=blob:none origin $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git checkout -q FETCH_HEAD
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build
         working-directory: portal
         shell: pwsh

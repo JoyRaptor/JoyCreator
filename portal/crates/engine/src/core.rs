@@ -809,6 +809,8 @@ impl Inner {
         self.stir_if_resting();
         self.net.wake_accept();
         let _ = self.fetcher.send(crate::remote::Fetching::Stop);
+        // Before anything that can take long: our speakers are given back.
+        crate::sound::shut_down(self);
         let here = thread::current().id();
         let mut news = None;
         // Threads may start a few more while ending.

@@ -465,5 +465,9 @@ pub fn all() -> Vec<Message> {
             rgba: good(Bytes::new(vec![255, 0, 0, 255])),
         }
         .into(),
+        SoundAsk { req, quiet: false }.into(),
+        SoundStop { req }.into(),
+        SoundState { req, why: 0 }.into(),
+        SoundPiece { req, seq: 1, pcm: good(Bytes::new(vec![0; 4])) }.into(),
     ]
 }

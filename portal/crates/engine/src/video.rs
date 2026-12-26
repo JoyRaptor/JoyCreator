@@ -24,6 +24,9 @@ pub struct VideoPicture<'a> {
 
 /// What a shell does with a watched screen. Called on engine threads: take what is needed and return.
 pub trait VideoSink: Send + Sync {
+    /// The next 5 ms of the sound we listen to: 48 kHz, two channels, 16 bit little endian. `seq` rises; a gap is
+    /// a lost piece.
+    fn sound(&self, _seq: u32, _pcm: &[u8]) {}
     /// Before the first picture, and when the size changes.
     fn started(&self, watch: &str, format: &VideoFormat<'_>);
     /// The next picture.

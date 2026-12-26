@@ -95,6 +95,19 @@ struct JavaVideo {
 }
 
 impl VideoSink for JavaVideo {
+    fn sound(&self, seq: u32, pcm: &[u8]) {
+        let _ = in_java(&self.vm, |env| {
+            let pcm = env.byte_array_from_slice(pcm)?;
+            env.call_method(
+                &self.video,
+                "sound",
+                "(I[B)V",
+                &[JValue::Int(seq as i32), JValue::Object(&pcm)],
+            )?;
+            Ok(())
+        });
+    }
+
     fn started(&self, watch: &str, format: &VideoFormat<'_>) {
         let _ = in_java(&self.vm, |env| {
             let watch = env.new_string(watch)?;

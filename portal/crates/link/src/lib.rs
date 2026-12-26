@@ -401,6 +401,11 @@ impl Talk {
         conn.carries(m)
     }
 
+    /// Straight or through a relay, now.
+    pub fn link_route(&self) -> Route {
+        self.link.route()
+    }
+
     /// Whether movement can go to them as datagrams.
     pub fn tracks(&self) -> bool {
         self.link.loose() && lock(&self.conn).version().is_some_and(|v| v.minor >= Kind::PointerTrack.since())

@@ -1263,6 +1263,38 @@ messages! {
         rgba: Bytes<65536>,
     } where |m| m.width > 0 && m.height > 0
         && u64::from(m.width) * u64::from(m.height) * 4 == m.rgba.as_slice().len() as u64;
+
+    /// Send me what your speakers play; `quiet` keeps them silent meanwhile. Since 1.14.
+    0x040A SoundAsk (Talk, Does(Right::Screen), 20) {
+        /// Names this listening.
+        req: Id,
+        /// Mute the speakers there while it lasts.
+        quiet: bool,
+    };
+
+    /// No more sound.
+    0x040B SoundStop (Talk, Does(Right::Screen), 16) {
+        /// The listening.
+        req: Id,
+    };
+
+    /// 0: sound is coming. Else it has ended, and why.
+    0x040C SoundState (Talk, Does(Right::Screen), 20) {
+        /// The listening.
+        req: Id,
+        /// CONTRACT.md, "Sound".
+        why: u8,
+    };
+
+    /// 5 ms of sound, made to be lost: goes as a datagram.
+    0x040D SoundPiece (Screen, Does(Right::Screen), 1000) {
+        /// The listening.
+        req: Id,
+        /// Goes up with each one.
+        seq: u32,
+        /// 48 kHz, two channels, 16 bit little endian.
+        pcm: Bytes<960>,
+    };
 }
 
 impl Kind {
@@ -1281,6 +1313,7 @@ impl Kind {
             Kind::PadIs => 11,
             Kind::AppsAsk | Kind::Apps => 12,
             Kind::KeyListen | Kind::KeyListenStop | Kind::KeyHeard => 13,
+            Kind::SoundAsk | Kind::SoundStop | Kind::SoundState | Kind::SoundPiece => 14,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture

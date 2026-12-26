@@ -707,6 +707,10 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 }
                 watched.store(on, std::sync::atomic::Ordering::Relaxed);
             }
+            // Sound going out must show, as the screen does.
+            if v["name"] == "listened" && v["data"]["on"] == true {
+                let _ = events.send_event(Msg::Open);
+            }
             if v["name"] == "key_listen" {
                 let _ = events.send_event(Msg::Listen(v["data"]["on"] == true));
             }

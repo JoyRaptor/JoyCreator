@@ -453,6 +453,10 @@ together by name.
 | 0x0405 | WatchWishes | Talk | Screen | 18 | req id · hide yes/no · lock_after yes/no |
 | 0x0406 | PointerAt | Input | answer | 25 | req id · x 4 · y 4 · visible yes/no. As in "Position". The pointer is not in the pictures |
 | 0x0407 | PointerShape | Talk | answer | 65564 | req id · width 2 · height 2 · hot_x 2 · hot_y 2 · rgba bytes ≤ 65536. Width x height x 4 bytes, red, green, blue, solidness |
+| 0x040A | SoundAsk | Talk | Screen | 20 | req id · quiet yes/no. Since 1.14. Own devices only |
+| 0x040B | SoundStop | Talk | Screen | 16 | req id |
+| 0x040C | SoundState | Talk | Screen | 20 | req id · why 1 |
+| 0x040D | SoundPiece | Screen | Screen | 1000 | req id · seq 4 · pcm bytes ≤ 960. A datagram |
 
 `PictureGot`, `KeyAsk` and `WatchWishes` are taken only for a watch that runs. None of these ends the request.
 
@@ -805,6 +809,17 @@ window comes forward, its page takes the chord while it has the focus and answer
 given up, also on losing focus or Escape held a second). No keyboard hook; nothing is logged. It ends at the first
 answer, on stop, on a lost link or after 15 s; it is refused while a device that is not one's own is connected. While it
 runs, the program in front is told as it was before.
+
+## Sound (since 1.14)
+
+`listen {to, on?, quiet_there?}` and `listen_stop` hear an own device's speakers. It answers with the event
+`sound {to, on, why}`; the device listened to emits `listened {on, id}` and must show it. `why` on the wire and as a
+word: 0 `on`, 1 `asked`, 2 `not_allowed`, 3 `no_sound`, 4 `not_direct` (never through a relay), 5 `busy` (one listener
+at a time); the phone also says `link`. The sound is plain: 48 kHz, two channels, 16 bit, 960 bytes (5 ms) in a
+datagram, about 1.7 Mbit/s with the headers; no coding library. A lost or late piece is left out. On Android the engine
+calls `void sound(int seq, byte[] pcm)` on the object given to `PortalNative.video`, in rising `seq`; nothing comes
+while nothing plays there. `quiet_there` mutes the speakers, unless they are muted, and gives them back when it ends;
+a killed app leaves them muted.
 
 ## Programs (since 1.12)
 

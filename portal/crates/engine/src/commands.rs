@@ -185,6 +185,13 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "key_listen" => crate::listen::ask(inner, online(inner, args, "to")?, args["label"].as_str().unwrap_or_default()),
         "key_listen_stop" => crate::listen::stop(inner),
         "key_listened" => crate::listen::pressed(inner, args["keys"].as_str().unwrap_or_default()),
+        "listen" => crate::sound::listen(
+            inner,
+            online(inner, args, "to")?,
+            args["on"].as_bool().unwrap_or(true),
+            args["quiet_there"].as_bool().unwrap_or(false),
+        ),
+        "listen_stop" => crate::sound::stop(inner),
         "apps" => match args["to"].as_str() {
             Some(to) if to == hex(&inner.me.0) => Ok(json!({"apps": crate::remote::programs(inner)?})),
             _ => crate::remote::apps(inner, online(inner, args, "to")?),

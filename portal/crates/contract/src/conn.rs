@@ -316,7 +316,7 @@ impl Conn {
             return Err(Refusal::NotPaired);
         }
         door.check_out(&self.peer, &self.state, message)?;
-        if kind != Kind::PointerTrack || self.version().is_none_or(|v| v.minor < kind.since()) {
+        if !matches!(kind, Kind::PointerTrack | Kind::SoundPiece) || self.version().is_none_or(|v| v.minor < kind.since()) {
             return Err(Refusal::Version);
         }
         message.frame(0).map_err(|_| Refusal::Malformed)
@@ -329,11 +329,13 @@ impl Conn {
         }
         let mut r = Reader::new(&bytes[..HEAD]);
         let (kind, len) = (u16::take(&mut r).ok()?, u32::take(&mut r).ok()? as usize);
-        if kind != Kind::PointerTrack as u16 || len != bytes.len() - HEAD || len > Kind::PointerTrack.max_body() {
+        let may = [Kind::PointerTrack, Kind::SoundPiece];
+        let kind = may.into_iter().find(|k| *k as u16 == kind)?;
+        if len != bytes.len() - HEAD || len > kind.max_body() {
             return None;
         }
-        door.may_knock(&self.peer, Some(Kind::PointerTrack)).ok()?;
-        self.body(door, Kind::PointerTrack, 0, &bytes[HEAD..])
+        door.may_knock(&self.peer, Some(kind)).ok()?;
+        self.body(door, kind, 0, &bytes[HEAD..])
             .filter(|e| matches!(e, Event::Do(_)))
     }
 

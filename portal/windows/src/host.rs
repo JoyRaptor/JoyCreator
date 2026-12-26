@@ -341,6 +341,17 @@ impl Host for WinHost {
         .map_err(said)
     }
 
+    fn sound(&self, quiet: bool) -> Result<Box<dyn joyportal_engine::Sound>, String> {
+        struct Heard(win_host::loopback::Loopback);
+        impl joyportal_engine::Sound for Heard {
+            fn read(&mut self, out: &mut Vec<u8>) -> Result<(), String> {
+                self.0.read(out).map_err(|e| e.to_string())
+            }
+        }
+        let heard = win_host::loopback::Loopback::start(quiet).map_err(|e| e.to_string())?;
+        Ok(Box::new(Heard(heard)))
+    }
+
     fn programs(&self) -> Result<Vec<joyportal_engine::Program>, String> {
         let list = win_host::programs::list();
         Ok(list

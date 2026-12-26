@@ -216,6 +216,24 @@ impl Host for Shell {
     fn release_all(&self) -> Result<(), String> {
         Ok(())
     }
+    /// Made sound: a rising count, 10 ms at a time.
+    fn sound(&self, _quiet: bool) -> Result<Box<dyn joyportal_engine::Sound>, String> {
+        struct Made(u8, std::time::Instant);
+        impl joyportal_engine::Sound for Made {
+            fn read(&mut self, out: &mut Vec<u8>) -> Result<(), String> {
+                if self.1.elapsed() >= std::time::Duration::from_millis(10) {
+                    self.1 = std::time::Instant::now();
+                    for _ in 0..2 {
+                        out.extend(std::iter::repeat_n(self.0, 960));
+                        self.0 = self.0.wrapping_add(1);
+                    }
+                }
+                Ok(())
+            }
+        }
+        Ok(Box::new(Made(0, std::time::Instant::now())))
+    }
+
     fn programs(&self) -> Result<Vec<joyportal_engine::Program>, String> {
         Ok(vec![joyportal_engine::Program {
             id: "krita".into(),

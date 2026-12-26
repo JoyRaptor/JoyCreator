@@ -13,6 +13,7 @@ pub mod field;
 pub mod focus;
 mod image;
 pub mod input;
+pub mod loopback;
 pub mod media;
 pub mod programs;
 pub mod wallpaper;

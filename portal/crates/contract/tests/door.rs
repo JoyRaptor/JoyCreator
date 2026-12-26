@@ -154,7 +154,7 @@ fn each_action_needs_exactly_its_own_right() {
         }
     }
     assert_eq!(
-        actions, 47,
+        actions, 51,
         "an action was added: is its right the right one?"
     );
 }

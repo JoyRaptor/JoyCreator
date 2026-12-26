@@ -524,9 +524,9 @@ async fn bind(key: SecretKey, options: &NetOptions) -> Result<Endpoint, NetError
         .max_concurrent_uni_streams(VarInt::from_u32(0))
         .stream_receive_window(VarInt::from_u32(2 << 20))
         .receive_window(VarInt::from_u32(16 << 20))
-        .datagram_receive_buffer_size(Some(4096))
-        // A few movements at most wait to go: when the link is behind, the old ones are dropped.
-        .datagram_send_buffer_size(128)
+        .datagram_receive_buffer_size(Some(16 << 10))
+        // Two pieces of sound or some movements wait to go: when the link is behind, the old ones are dropped.
+        .datagram_send_buffer_size(2048)
         // Not the default Cubic, which halves at lost packets: see `steady`.
         .congestion_controller_factory(Arc::new(SteadyConfig))
         .max_idle_timeout(Some(idle))
@@ -721,7 +721,7 @@ impl IrohLink {
                 if s.loose.len() >= LOOSE_MAX {
                     s.loose.pop_front();
                 }
-                queues.busy.mark();
+                queues.busy.heard(&datagram);
                 s.loose.push_back(datagram.to_vec());
                 s.woken = true;
                 drop(s);
@@ -936,7 +936,7 @@ impl Link for IrohLink {
     }
 
     fn send_loose(&self, bytes: &[u8]) {
-        self.shared.busy.mark();
+        self.shared.busy.heard(bytes);
         let _ = self.conn.send_datagram(bytes.to_vec().into());
     }
 

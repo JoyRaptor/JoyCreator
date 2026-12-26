@@ -141,6 +141,11 @@ pub struct Item {
 
 /// The shell's abilities.
 pub trait Host: Send + Sync {
+    /// What this device plays, from now on; `quiet` keeps its speakers silent until it is dropped.
+    fn sound(&self, _quiet: bool) -> Result<Box<dyn crate::Sound>, String> {
+        Err("This device cannot send its sound.".into())
+    }
+
     /// Do one input event.
     fn input(&self, event: &Input) -> Result<(), String> {
         let _ = event;

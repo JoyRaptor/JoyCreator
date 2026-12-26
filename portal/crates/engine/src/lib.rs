@@ -7,6 +7,7 @@ mod listen;
 mod pads;
 mod pictures;
 mod pins;
+mod sound;
 mod power;
 mod commands;
 mod core;
@@ -37,6 +38,7 @@ pub use joyportal_screen::{
 pub use joyportal_contract::pen::Point as PenPoint;
 pub use keys::key_name;
 pub use pen::PenOut;
+pub use sound::Sound;
 pub use video::{VideoFormat, VideoPicture, VideoSink};
 
 /// The screens of this Windows computer, for [`Host::screens`].

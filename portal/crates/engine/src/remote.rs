@@ -66,6 +66,7 @@ pub(crate) struct Remote {
     pub listening: Option<(Arc<Talk>, Id, Option<(String, String, bool)>)>,
     /// A press we asked for elsewhere.
     pub asked_keys: Option<(Arc<Talk>, Id)>,
+    pub sounds: crate::sound::Sounds,
     front: Option<(String, String, bool)>,
     /// What had the keyboard at the last look, and our own count of its changes.
     field: Option<((FieldKind, u64), u64)>,
@@ -517,6 +518,10 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::KeyListen(m) => crate::listen::asked(inner, talk, &m),
         Message::KeyListenStop(m) => crate::listen::stopped(inner, talk, &m),
         Message::KeyHeard(m) => crate::listen::answered(inner, talk, &m),
+        Message::SoundAsk(m) => crate::sound::asked(inner, talk, &m),
+        Message::SoundStop(m) => crate::sound::stopped(inner, talk, &m),
+        Message::SoundState(m) => crate::sound::state(inner, talk, &m),
+        Message::SoundPiece(m) => crate::sound::piece(inner, talk, &m),
         Message::TextsWatch(m) => crate::texts::asked(inner, talk, m.req),
         Message::TextNotice(m) => crate::texts::came(inner, peer, &m),
         Message::TextReply(m) => crate::texts::reply_came(inner, talk, &m),
@@ -1240,6 +1245,7 @@ fn failed(inner: &Inner, talk: &Arc<Talk>, req: Id, why: Fail) {
 /// A conversation ended: what was asked over it will get no answer.
 pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
     crate::listen::closed(inner, talk);
+    crate::sound::closed(inner, talk);
     // Clips that were on their way over this conversation will not come.
     let mut clips = Vec::new();
     {

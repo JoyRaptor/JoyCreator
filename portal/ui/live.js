@@ -9,8 +9,12 @@
   let list = [];          // the computers that can be
   let volume = null, asking = false, wanted = null, title = '';
   const real = window.PortalReal, data = real && real.data;
+  let clickedAt = 0;
   const sender = PortalControl.Sender(
-    ev => portal.cmd('input', { to: on.id, ev: [ev] }),
+    ev => {
+      if (ev.t === 'button' && ev.down && ev.b === 'left') clickedAt = Date.now();
+      return portal.cmd('input', { to: on.id, ev: [ev] });
+    },
     f => requestAnimationFrame(f), (f, ms) => setTimeout(f, ms),
     e => problem(e.message));
   const fingers = PortalControl.Trackpad(sender);
@@ -299,6 +303,157 @@
     return L;
   };
 
+  // ---------- the custom pad and the orbit pad: the same parts, now pressing keys on the computer
+  const Pads = window.PortalPads;
+  const out = { key: sender.key, scroll: sender.scroll, move: sender.move, button: sender.button };
+  const timers = new Set();
+  function quiet() {
+    timers.forEach(clearInterval);
+    timers.clear();
+  }
+  const subtitle = (L, text) => {
+    L.html = L.html.replace(/(<p class="su" id="su">)[^<]*/, (m, open_) => open_ + text.replace(/[&<>]/g, ' '));
+  };
+  // Puts "after" behind what a part already does, and only for a real finger (the design's demo has none).
+  function joined(part_, begin, change, end) {
+    if (!part_) return;
+    const down = part_.down, move = part_.move, up = part_.up;
+    let real_ = false;
+    part_.down = function (x, y, e) {
+      real_ = !!e;
+      if (real_ && begin) begin(x, y);
+      if (down) down.call(this, x, y, e);
+      if (real_ && change) change(x, y);
+    };
+    part_.move = function (x, y, e) {
+      if (move) move.call(this, x, y, e);
+      if (real_ && change) change(x, y);
+    };
+    part_.up = function (x, y, e) {
+      if (up) up.call(this, x, y, e);
+      if (real_ && end) end(x, y);
+      real_ = false;
+    };
+  }
+
+  function hookPad(part_, b) {
+    const spec = Pads.find(V.preset, b.l);
+    if (!spec) {
+      joined(part_, () => tell(b.t === 'sw' ? 'The colours do not send anything yet' : b.l + ' does not send anything yet'));
+      return;
+    }
+    if (Array.isArray(spec)) {
+      joined(part_, () => Pads.chord(out, spec, true), null, () => Pads.chord(out, spec, false));
+    } else if (spec.steps) {
+      // A dial turns for ever (its angle), a bar has two ends (its value).
+      const value = () => b.t === 'dial' ? b.a / 5 : b.v, turn = Pads.steps(out, spec.per, spec.steps);
+      let was = 0;
+      joined(part_, () => { was = value(); }, () => { turn(value() - was); was = value(); });
+    } else if (spec.wheel) {
+      let was = 0, rest = 0;
+      joined(part_, () => { was = b.v; }, () => {
+        rest += (b.v - was) * spec.wheel;
+        was = b.v;
+        const n = Math.round(rest);
+        rest -= n;
+        sender.scroll(n, 0);
+      });
+    } else if (spec.hold) {
+      const hold = Pads.holder(out);
+      joined(part_, null, () => hold(b.v > .15 ? [spec.hold] : []), () => { b.v = 0; hold([]); });
+    } else if (spec.keys) {
+      const hold = Pads.holder(out);
+      joined(part_, null, () => hold(Pads.stick(b.dx, b.dy, spec.keys)), () => hold([]));
+    } else if (spec.pointer) {
+      let timer = 0;
+      joined(part_, () => {
+        timer = setInterval(() => sender.move(b.dx * spec.pointer, b.dy * spec.pointer), 30);
+        timers.add(timer);
+      }, null, () => { clearInterval(timer); timers.delete(timer); });
+    }
+  }
+
+  const xpad = SC.xpad;
+  SC.xpad = (W, H) => {
+    const L = xpad(W, H);
+    if (!on) return L;
+    quiet();
+    for (const name of Object.keys(PADS)) {
+      joined(part(L, 'p' + name), () => sender.release(), null,
+        () => { try { localStorage.setItem('portalPreset', name); } catch (e) { /* kept for this run */ } });
+    }
+    if (V.edit) return L;                        // arranging sends nothing
+    subtitle(L, 'Keys go to ' + on.name);
+    PADS[V.preset].forEach((b, i) => hookPad(part(L, 'k' + i), b));
+    return L;
+  };
+
+  const orbit = SC.orbit;
+  SC.orbit = (W, H) => {
+    const L = orbit(W, H);
+    if (!on) return L;
+    quiet();
+    subtitle(L, 'ZBrush keys, sent to ' + on.name);
+    // A drag turns the model: the right button, held while the finger moves.
+    const turning = (part_, moved) => {
+      let held = false, at = null;
+      joined(part_, (x, y) => { at = moved.from(x, y); }, (x, y) => {
+        const [dx, dy, next] = moved.by(at, x, y);
+        at = next;
+        if (!dx && !dy) return;
+        if (!held) { sender.button('right', true); held = true; }
+        sender.move(dx, dy);
+      }, () => { if (held) sender.button('right', false); held = false; });
+    };
+    turning(part(L, 'ball'), { from: (x, y) => [x, y], by: (a, x, y) => [(x - a[0]) * 2, (y - a[1]) * 2, [x, y]] });
+    const spin = () => V.yaw, around = { from: spin, by: a => [Math.atan2(Math.sin(V.yaw - a), Math.cos(V.yaw - a)) * 180, 0, V.yaw] };
+    turning(part(L, 'ring'), around);
+    turning(part(L, 'w-turn'), around);
+    for (const id of ['arcL', 'w-size']) {
+      const turn = Pads.steps(out, 1 / 12, ['leftbracket', 'rightbracket']);
+      let was = 0;
+      joined(part(L, id), () => { was = V.size; }, () => { turn(V.size - was); was = V.size; });
+    }
+    const history = Pads.steps(out, 1, [['ctrl', 'z'], ['ctrl', 'shift', 'z']]);
+    let step = 0;
+    joined(part(L, 'arcR'), () => { step = V.vi; }, () => { history(V.vi - step); step = V.vi; });
+    for (const id in Pads.CORNER) joined(part(L, id), null, null, () => Pads.tap(out, Pads.CORNER[id]));
+    return L;
+  };
+
+  // ---------- the pads follow the program in front, never under a finger
+  const fronts = {};
+  let followT = 0;
+  function follow(now) {
+    clearTimeout(followT);
+    const front = on && fronts[on.id];
+    if (!front || (!now && scr !== 'xpad' && scr !== 'orbit')) return;
+    const layout = Pads.layoutFor(front.app, front.title);
+    if (!layout) return;
+    if (ptr.size || V.edit) { followT = setTimeout(follow, 500); return; }
+    if (layout === 'orbit') { if (scr !== 'orbit') screen('orbit'); return; }
+    if (V.preset === layout && scr === 'xpad') return;
+    V.preset = layout;
+    if (scr === 'xpad') { sender.release(); relay(); } else screen('xpad');
+  }
+  portal.on('focus', d => {
+    const was = fronts[d.id];
+    fronts[d.id] = { app: d.app, title: d.title };
+    if (on && d.id === on.id && (!was || was.app !== d.app)) follow();
+  });
+  try {
+    const kept = localStorage.getItem('portalPreset');
+    if (PADS[kept]) V.preset = kept;
+  } catch (e) { /* the first layout */ }
+
+  // A text field tapped over there, just after a click from here: the phone's keyboard comes up.
+  portal.on('field', d => {
+    if (!on || d.id !== on.id || d.field === 'none' || Date.now() - clickedAt > 2500) return;
+    clickedAt = 0;
+    letGo();
+    portal.cmd('app_type', { to: on.id, name: on.name, field: d.field }).catch(x => problem(x.message));
+  });
+
   // ---------- in and out
   function fill() {
     DEV.length = 0;
@@ -308,6 +463,9 @@
 
   function screen(key, drawerNo) {
     letGo();
+    quiet();
+    // The orbit pad's undo arc starts in the middle, so that there is room both ways.
+    if (key === 'orbit') { while (V.views.length < 12) V.views.push({ yaw: V.yaw, pitch: V.pitch }); V.vi = 6; }
     scr = key;
     if (key === 'room') { V.rt = V.rtE = drawerNo || 0; V.open = 1; }
     V.tab = V.tabE = key === 'room' ? 0 : 1;
@@ -328,6 +486,7 @@
     fill();
     calm();
     screen(key);
+    if (key === 'xpad' || key === 'orbit') follow(true);
   }
 
   const usable = devices => (devices || []).filter(d => d.kind === 'computer' && d.mine && d.state === 'online');
@@ -356,6 +515,7 @@
   function close() {
     if (!on) return false;
     letGo();
+    quiet();
     on = null;
     window.portalLive = false;
     document.body.classList.remove('live', 'full');
@@ -367,7 +527,7 @@
   // A call, a locked screen, another app in front.
   document.addEventListener('pointercancel', () => fingers.cancel(), true);
   document.addEventListener('visibilitychange', () => { if (on && document.hidden) letGo(); });
-  portal.on('app_release', () => { if (on) letGo(); });
+  portal.on('app_release', () => { if (on) { quiet(); letGo(); } });
   portal.on('devices', devices => {
     devicesNow = devices;
     if (!on) return;

@@ -178,7 +178,11 @@ public final class PortalActivity extends AppCompatActivity {
                     about(r.id);
                     return;
                 case "app_type":
-                    startActivity(PortalTypeActivity.intent(this, args.getString("to"), args.getString("name")));
+                    String field = args.optString("field");
+                    startActivity(field.isEmpty()
+                            ? PortalTypeActivity.intent(this, args.getString("to"), args.getString("name"))
+                            : PortalTypeActivity.forField(this, args.getString("to"), args.getString("name"),
+                                    "password".equals(field)));
                     break;
                 case "app_live":              // the page is, or stops, controlling a computer
                     live = args.getBoolean("on");

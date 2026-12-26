@@ -55,6 +55,29 @@ final class PortalHub {
         unfinished = new PortalUnfinished(new File(app.getNoBackupFilesDir(), "portal/unfinished"));
         engine = PortalEngines.get(app);
         engine.addListener(this::onEvent);
+        watchNetwork();
+    }
+
+    /** The engine cannot see on Android that the phone went from Wi-Fi to mobile or back: it is told. */
+    private void watchNetwork() {
+        if (!(engine instanceof RustPortalEngine)) return;
+        android.net.ConnectivityManager net =
+                (android.net.ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (net == null) return;
+        Runnable tell = () -> files.execute(((RustPortalEngine) engine)::networkChanged);
+        try {
+            net.registerDefaultNetworkCallback(new android.net.ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(android.net.Network n) {
+                    tell.run();
+                }
+
+                @Override public void onLost(android.net.Network n) {
+                    tell.run();
+                }
+            });
+        } catch (RuntimeException e) {
+            FLog.w("Portal", "the network is not watched: " + e);
+        }
     }
 
     /** Transfers not finished, on disk: what {@link PortalReturnJob} comes back for. */

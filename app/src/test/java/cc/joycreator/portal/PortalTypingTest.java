@@ -14,12 +14,29 @@ import java.util.List;
 /** Dictation and typing revised over and over: the computer gets exactly the phone's final sentence, once. */
 public class PortalTypingTest {
 
-    /** The other end: applies the events, and counts how often anything was typed. */
+    /** The other end: applies the events, keeps a cursor and a selection, and counts how often anything was typed. */
     private static final class Computer implements PortalTyper.Out {
         final StringBuilder field = new StringBuilder();
         final List<String> typed = new ArrayList<>();
         final List<String> keys = new ArrayList<>();
-        int full;
+        int cursor, mark, full;
+        private boolean shift;
+
+        void has(String words) {
+            field.append(words);
+            cursor = mark = field.length();
+        }
+
+        private void replace(String with) {
+            int lo = Math.min(cursor, mark), hi = Math.max(cursor, mark);
+            field.replace(lo, hi, with);
+            cursor = mark = lo + with.length();
+        }
+
+        /** Where the cursor is, shown as "|". */
+        String at() {
+            return field.substring(0, cursor) + "|" + field.substring(cursor);
+        }
 
         @Override public String command(String json) {
             try {
@@ -29,14 +46,30 @@ public class PortalTypingTest {
                 }
                 JSONObject ev = new JSONObject(json).getJSONObject("args").getJSONArray("ev").getJSONObject(0);
                 if ("text".equals(ev.getString("t"))) {
-                    field.append(ev.getString("s"));
+                    replace(ev.getString("s"));
                     typed.add(ev.getString("s"));
+                } else if ("shift".equals(ev.getString("k"))) {
+                    shift = ev.getBoolean("down");
                 } else if (ev.getBoolean("down")) {
                     String k = ev.getString("k");
                     keys.add(k);
-                    if ("backspace".equals(k) && field.length() > 0) {
-                        List<String> l = TextSettler.letters(field.toString());
-                        field.setLength(field.length() - l.get(l.size() - 1).length());
+                    if ("backspace".equals(k)) {
+                        if (cursor == mark && cursor > 0) {
+                            List<String> l = TextSettler.letters(field.substring(0, cursor));
+                            mark = cursor - l.get(l.size() - 1).length();
+                        }
+                        replace("");
+                    } else if ("left".equals(k) || "right".equals(k)) {
+                        boolean right = "right".equals(k);
+                        if (!shift && cursor != mark) {
+                            cursor = right ? Math.max(cursor, mark) : Math.min(cursor, mark);
+                        } else if (right && cursor < field.length()) {
+                            cursor += TextSettler.letters(field.substring(cursor)).get(0).length();
+                        } else if (!right && cursor > 0) {
+                            List<String> l = TextSettler.letters(field.substring(0, cursor));
+                            cursor -= l.get(l.size() - 1).length();
+                        }
+                        if (!shift) mark = cursor;
                     }
                 }
                 return "{\"ok\":true}";
@@ -103,7 +136,7 @@ public class PortalTypingTest {
     @Test
     public void aCorrectionInTheMiddleAfterSendingReplacesExactlyThat() {
         Phone p = new Phone();
-        p.pc.field.append("Dear all, ");                     // was there before
+        p.pc.has("Dear all, ");                     // was there before
         p.say("The cat sat on the mat", false, 100);
         p.wait_(2000);
         p.say("The dog sat on the mat", false, 500);
@@ -201,5 +234,127 @@ public class PortalTypingTest {
         p.say("abc", false, 100);
         p.wait_(2000);
         assertEquals("abc", p.pc.field.toString());
+    }
+
+    // ---------------------------------------------------------------- the space bar as a cursor
+
+    private static final String LEAD = "          ", TAIL = "\n\n\n\n\n\n\n\n\n\n";
+
+    /** A padded box with a cursor, changed the ways keyboards change it. */
+    private static final class Keyboard {
+        final Phone p = new Phone();
+        final StringBuilder box = new StringBuilder();
+        int from, to;
+
+        Keyboard(String there) {
+            p.settler.pad(LEAD, TAIL);
+            box.append(LEAD).append(TAIL);
+            from = to = LEAD.length();
+            p.pc.has(there);
+        }
+
+        private void tell(boolean composing, long after) {
+            p.wait_(after);
+            p.settler.feed(box.toString(), from, to, composing, p.now);
+        }
+
+        void type(String words, boolean composing, long after) {
+            int lo = Math.min(from, to), hi = Math.max(from, to);
+            box.replace(lo, hi, words);
+            from = to = lo + words.length();
+            tell(composing, after);
+        }
+
+        /** The space bar slid: the selection moves, or an arrow key is reported and the box moves it. */
+        void slide(int by) {
+            from = to = to + by;
+            tell(false, 40);
+            p.send(p.settler.poll(p.now));
+        }
+
+        void select(int by) {
+            to += by;
+            tell(false, 40);
+            p.send(p.settler.poll(p.now));
+        }
+
+        void backspace() {
+            if (from == to) from--;
+            type("", false, 100);
+            p.send(p.settler.poll(p.now));
+        }
+    }
+
+    @Test
+    public void slidingTheSpaceBarMovesTheCursorThereAtOnceAndSendsNoFiller() {
+        Keyboard k = new Keyboard("old words ");
+        k.type("hello world", false, 100);
+        k.p.wait_(2000);
+        for (int i = 0; i < 5; i++) k.slide(-1);
+        assertEquals("old words hello |world", k.p.pc.at());
+        k.slide(2);
+        assertEquals("old words hello wo|rld", k.p.pc.at());
+        for (int i = 0; i < 12; i++) k.slide(-1);              // on past the words, through the filler
+        assertEquals("old wo|rds hello world", k.p.pc.at());
+        assertEquals(1, k.p.pc.typed.size());
+    }
+
+    @Test
+    public void wordsTypedAfterACursorMoveGoWhereTheCursorIs() {
+        Keyboard k = new Keyboard("");
+        k.type("I the dog", false, 100);
+        k.p.wait_(2000);
+        k.slide(-7);
+        k.type("saw ", true, 100);
+        k.from -= 4;                                           // the guess is replaced
+        k.type("see ", true, 100);
+        k.from -= 4;
+        k.type("saw ", false, 100);
+        k.p.wait_(2000);
+        assertEquals("I saw |the dog", k.p.pc.at());
+        assertEquals(2, k.p.pc.typed.size());
+    }
+
+    @Test
+    public void theCursorWaitsWhileWordsAreUnsettled() {
+        Keyboard k = new Keyboard("");
+        k.type("one", true, 100);
+        k.slide(-2);
+        assertTrue(k.p.pc.keys.isEmpty());
+        assertTrue(k.p.pc.typed.isEmpty());
+        k.tell(false, 100);
+        k.p.wait_(2000);
+        assertEquals("o|ne", k.p.pc.at());
+    }
+
+    @Test
+    public void aSelectionIsShiftArrowsAndTypingReplacesIt() {
+        Keyboard k = new Keyboard("");
+        k.type("good dog", false, 100);
+        k.p.wait_(2000);
+        k.select(-1);
+        k.select(-2);
+        k.type("cat", false, 100);
+        k.p.wait_(2000);
+        assertEquals("good cat|", k.p.pc.at());
+    }
+
+    @Test
+    public void backspaceIntoTheFillerTakesAwayWhatIsThereAtOnce() {
+        Keyboard k = new Keyboard("abc");
+        k.backspace();
+        k.backspace();
+        assertEquals("a|", k.p.pc.at());
+        assertTrue(k.p.pc.typed.isEmpty());
+    }
+
+    @Test
+    public void aWornBoxIsSetUpAgainAndNothingGoesOut() {
+        Keyboard k = new Keyboard("a long line of older words");
+        k.slide(-9);
+        k.p.wait_(800);
+        assertTrue(k.p.settler.worn(k.p.now));
+        assertEquals(LEAD + TAIL, k.p.settler.lock());
+        assertNull(k.p.settler.flush());
     }
 }

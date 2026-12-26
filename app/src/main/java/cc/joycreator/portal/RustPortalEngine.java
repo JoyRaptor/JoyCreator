@@ -65,6 +65,11 @@ final class RustPortalEngine implements PortalEngine {
         return said == null ? app.getString(com.fadcam.R.string.portal_share_failed) : said;
     }
 
+    /** The default network is another one now. Never starts a stopped engine. */
+    synchronized void networkChanged() {
+        if (running) PortalNative.command("{\"cmd\":\"network_changed\",\"args\":{}}");
+    }
+
     synchronized void stop() {
         if (!running) return;
         running = false;

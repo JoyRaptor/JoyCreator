@@ -219,11 +219,11 @@
     add() { leaveAdd(); go('add'); },
     unbuilt(name) {
       leaveAdd();
-      const live = { Trackpad: 'steer', 'Whole room': 'room' }[name];
+      const live = { Trackpad: 'steer', 'Whole room': 'room', 'Custom pad': 'xpad', 'Orbit pad': 'orbit' }[name];
       if (live && root.PortalLive && root.PortalLive.open(state.devices, '', live)) return;
       state.screen = name;
       go('unbuilt');
-      if (live) { state.message = 'Trackpad and Sound need a computer marked as your own, and reachable now.'; draw(); }
+      if (live) { state.message = 'This needs a computer marked as your own, and reachable now.'; draw(); }
     },
     control(id) { leaveAdd(); root.PortalLive.open(state.devices, id, 'steer'); },
     sound(id) { leaveAdd(); root.PortalLive.open(state.devices, id, 'room'); },

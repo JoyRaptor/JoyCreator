@@ -49,7 +49,13 @@ public final class PortalTypeActivity extends AppCompatActivity {
 
     private static final String TO = "to";
     private static final String NAME = "name";
+    /** Opened because a text field was tapped over there; and that field is a password. */
+    private static final String AUTO = "auto";
+    private static final String SECRET = "secret";
     private static final long LOOK_MS = 150;
+    /** What a keyboard's cursor can move through: it is never sent (see {@link TextSettler}). */
+    private static final String LEAD = "                                        ";
+    private static final String TAIL = "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n";
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService out = Executors.newSingleThreadExecutor();
@@ -66,6 +72,8 @@ public final class PortalTypeActivity extends AppCompatActivity {
     private TextView status;
     private boolean quiet;
     private boolean hidden;
+    private boolean auto, hiddenByField;
+    private Button secretKey;
     private String front = "";
     private final PortalEngine.Listener events = json -> main.post(() -> event(json));
 
@@ -73,10 +81,51 @@ public final class PortalTypeActivity extends AppCompatActivity {
         return new Intent(c, PortalTypeActivity.class).putExtra(TO, to).putExtra(NAME, name);
     }
 
+    /** The same, for when a field over there asked for the keyboard. */
+    static Intent forField(@NonNull Context c, @NonNull String to, @NonNull String name, boolean password) {
+        return intent(c, to, name).putExtra(AUTO, true).putExtra(SECRET, password);
+    }
+
     /** Says what the keyboard does that a text watcher does not hear. */
     private final class Box extends AppCompatEditText {
         Box(Context c) {
             super(c);
+        }
+
+        @Override
+        protected void onSelectionChanged(int from, int to_) {
+            super.onSelectionChanged(from, to_);
+            if (box != null) changed();
+        }
+
+        /** Up and down mean the computer's own lines; so does a sideways move that runs out of room here. */
+        @Override
+        public boolean onKeyDown(int code, KeyEvent e) {
+            if (!hidden) {
+                if (code == KeyEvent.KEYCODE_DPAD_UP) return arrow("up");
+                if (code == KeyEvent.KEYCODE_DPAD_DOWN) return arrow("down");
+                if (code == KeyEvent.KEYCODE_DPAD_LEFT && getSelectionEnd() <= 0) return arrow("left");
+                if (code == KeyEvent.KEYCODE_DPAD_RIGHT && getSelectionEnd() >= length()) return arrow("right");
+            }
+            return super.onKeyDown(code, e);
+        }
+
+        private boolean arrow(String name) {
+            PortalTypeActivity.this.key(name);
+            return true;
+        }
+
+        /** The box is never empty (filler), so its own hint would not show. */
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            super.onDraw(c);
+            CharSequence text = getText();
+            if (hidden || text == null || !text.toString().equals(settler.start()) || getScrollY() != 0) return;
+            android.graphics.Paint p = getPaint();
+            int was = p.getColor();
+            p.setColor(PortalSkin.FAINT);
+            c.drawText(getString(R.string.portal_type_box), getPaddingLeft(), getPaddingTop() - p.ascent(), p);
+            p.setColor(was);
         }
 
         @Override
@@ -132,7 +181,10 @@ public final class PortalTypeActivity extends AppCompatActivity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         computer = name;
+        auto = getIntent().getBooleanExtra(AUTO, false);
         build(name);
+        hiddenByField = getIntent().getBooleanExtra(SECRET, false);
+        hide(hiddenByField);
         box.requestFocus();
         hub.engine.addListener(events);
     }
@@ -158,7 +210,6 @@ public final class PortalTypeActivity extends AppCompatActivity {
         box.setTypeface(PortalSkin.plex(this));
         box.setTextColor(PortalSkin.INK);
         box.setHintTextColor(PortalSkin.FAINT);
-        box.setHint(R.string.portal_type_box);
         box.setGravity(Gravity.TOP | Gravity.START);
         box.setTextSize(18);
         PortalSkin.Lines edge = new PortalSkin.Lines(this, PortalSkin.Icon.NONE, false);
@@ -166,7 +217,6 @@ public final class PortalTypeActivity extends AppCompatActivity {
         box.setBackground(edge);
         box.setPadding(dp(16), dp(10), dp(16), dp(10));
         box.setSaveEnabled(false);              // never written to a saved state
-        kind();
         box.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
@@ -188,13 +238,10 @@ public final class PortalTypeActivity extends AppCompatActivity {
                 key(R.string.portal_key_backspace, PortalSkin.Icon.BACKSPACE, v -> backspace())};
         Button secret = PortalSkin.button(this, getString(R.string.portal_type_hidden), PortalSkin.Icon.NONE, false);
         secret.setContentDescription(getString(R.string.portal_type_hidden_long));
+        secretKey = secret;
         secret.setOnClickListener(v -> {
-            lock();
-            hidden = !hidden;
-            v.setSelected(hidden);
-            secret.setText(hidden ? R.string.portal_type_hidden_on : R.string.portal_type_hidden);
-            status.setText(hidden ? R.string.portal_type_hint_hidden : R.string.portal_type_hint);
-            kind();
+            hiddenByField = false;
+            hide(!hidden);
         });
         Button enterKey = PortalSkin.button(this, getString(R.string.portal_type_enter), PortalSkin.Icon.NONE, false);
         enterKey.setOnClickListener(v -> enter());
@@ -294,6 +341,37 @@ public final class PortalTypeActivity extends AppCompatActivity {
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
 
+    /** Switch between the ordinary box and the hidden one. Words not yet sent stay in the box. */
+    private void hide(boolean on) {
+        String words = words(settler.lock());
+        hidden = on;
+        secretKey.setSelected(on);
+        secretKey.setText(on ? R.string.portal_type_hidden_on : R.string.portal_type_hidden);
+        status.setText(on ? R.string.portal_type_hint_hidden : R.string.portal_type_hint);
+        kind();
+        settler.pad(on ? "" : LEAD, on ? "" : TAIL);
+        show((on ? "" : LEAD) + words + (on ? "" : TAIL), settler.startCaret() + words.length());
+        changed();
+    }
+
+    /** The words in a locked box, without the filler around them. */
+    private String words(String locked) {
+        int from = settler.startCaret(), to = locked.length() - (settler.start().length() - from);
+        return locked.substring(Math.min(from, to), to);
+    }
+
+    /** Put this in the box without it counting as typing. The filler before is drawn all but flat. */
+    private void show(String text, int cursor) {
+        android.text.SpannableString s = new android.text.SpannableString(text);
+        int lead = Math.min(settler.startCaret(), text.length());
+        if (lead > 0) s.setSpan(new android.text.style.ScaleXSpan(0.02f), 0, lead, 0);
+        quiet = true;
+        box.setText(s);
+        box.setSelection(Math.min(cursor, text.length()));
+        quiet = false;
+        box.invalidate();
+    }
+
     /** Read the box as it really is, composing or not. */
     private void changed() {
         if (quiet) return;
@@ -301,7 +379,9 @@ public final class PortalTypeActivity extends AppCompatActivity {
         if (text == null) return;
         int from = BaseInputConnection.getComposingSpanStart(text);
         int end = BaseInputConnection.getComposingSpanEnd(text);
-        settler.feed(text.toString(), from >= 0 && end > from, SystemClock.elapsedRealtime());
+        int anchor = android.text.Selection.getSelectionStart(text), cursor = android.text.Selection.getSelectionEnd(text);
+        if (anchor < 0 || cursor < 0) anchor = cursor = text.length();
+        settler.feed(text.toString(), anchor, cursor, from >= 0 && end > from, SystemClock.elapsedRealtime());
         if (!hidden && settler.pending()) status.setText(R.string.portal_type_hint);
         main.removeCallbacks(look);
         main.postDelayed(look, LOOK_MS);
@@ -311,7 +391,7 @@ public final class PortalTypeActivity extends AppCompatActivity {
         changed();
         long now = SystemClock.elapsedRealtime();
         if (!hidden) send(settler.poll(now));
-        if (settler.stale(now)) lock();
+        if (settler.stale(now) || settler.worn(now)) lock();
     }
 
     private void enter() {
@@ -324,8 +404,13 @@ public final class PortalTypeActivity extends AppCompatActivity {
             key("backspace");
             return;
         }
-        List<String> letters = TextSettler.letters(text.toString());
-        text.delete(text.length() - letters.get(letters.size() - 1).length(), text.length());
+        int a = box.getSelectionStart(), b = box.getSelectionEnd();
+        if (a != b) {
+            text.delete(Math.min(a, b), Math.max(a, b));
+        } else if (b > 0) {
+            List<String> letters = TextSettler.letters(text.subSequence(0, b).toString());
+            text.delete(b - letters.get(letters.size() - 1).length(), b);
+        }
     }
 
     /** A key that goes through: what stands in the box goes first, and nothing before it is corrected after. */
@@ -355,24 +440,19 @@ public final class PortalTypeActivity extends AppCompatActivity {
     private void failed(String words, String why) {
         if (isDestroyed()) return;
         status.setText(getString(R.string.portal_type_failed, why));
-        Editable text = box.getText();
-        String now = text == null ? "" : text.toString();
+        String now = words(settler.lock());
         String keep = now.contains(words) ? now : words + now;
-        quiet = true;
-        box.setText(keep);
-        box.setSelection(keep.length());
-        quiet = false;
         settler.failed(keep);
+        String lead = hidden ? "" : LEAD;
+        show(lead + keep + (hidden ? "" : TAIL), lead.length() + keep.length());
     }
 
     private void lock() {
         String rest = settler.lock();
+        int cursor = settler.startCaret() + words(rest).length();
         Editable text = box.getText();
-        if (text == null || text.toString().equals(rest)) return;
-        quiet = true;
-        box.setText(rest);
-        box.setSelection(rest.length());
-        quiet = false;
+        if (text == null || text.toString().equals(rest) && box.getSelectionEnd() == cursor) return;
+        show(rest, cursor);
         changed();
     }
 
@@ -381,7 +461,20 @@ public final class PortalTypeActivity extends AppCompatActivity {
         if (isDestroyed()) return;
         try {
             JSONObject in = new JSONObject(json);
-            if ("focus".equals(in.optString("name"))) {
+            if ("field".equals(in.optString("name"))) {
+                JSONObject d = in.getJSONObject("data");
+                if (!to.equals(d.optString("id"))) return;
+                String field = d.optString("field");
+                if ("password".equals(field) && !hidden) {
+                    hiddenByField = true;
+                    hide(true);
+                } else if ("text".equals(field) && hiddenByField) {
+                    hiddenByField = false;
+                    hide(false);
+                } else if ("none".equals(field) && auto && !settler.pending()) {
+                    finish();                   // the field was left: the keyboard goes too
+                }
+            } else if ("focus".equals(in.optString("name"))) {
                 JSONObject d = in.getJSONObject("data");
                 if (!to.equals(d.optString("id"))) return;
                 String app = d.optString("app");

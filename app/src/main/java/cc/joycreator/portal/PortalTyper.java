@@ -34,6 +34,8 @@ final class PortalTyper {
 
     static List<JSONObject> events(TextSettler.Edit edit) {
         List<JSONObject> out = new ArrayList<>();
+        if (edit.collapse) out.addAll(key("right"));
+        arrows(out, edit.before);
         for (int i = 0; i < edit.backspaces; i++) out.addAll(key("backspace"));
         String left = edit.text;
         while (!left.isEmpty()) {
@@ -42,7 +44,17 @@ final class PortalTyper {
             out.add(event("text", "s", left.substring(0, end), null, false));
             left = left.substring(end);
         }
+        arrows(out, edit.move);
+        if (edit.select != 0) {
+            out.add(event("key", "k", "shift", "down", true));
+            arrows(out, edit.select);
+            out.add(event("key", "k", "shift", "down", false));
+        }
         return out;
+    }
+
+    private static void arrows(List<JSONObject> out, int n) {
+        for (int i = 0; i < Math.abs(n); i++) out.addAll(key(n > 0 ? "right" : "left"));
     }
 
     private static JSONObject event(String t, String k, String v, String k2, boolean v2) {

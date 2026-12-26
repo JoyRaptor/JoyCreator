@@ -149,6 +149,11 @@ public final class PortalScreenActivity extends AppCompatActivity
     private PortalMiniMap map;
     private boolean mapWanted;
 
+    /** The far computer's sound: off until asked for, each time this screen opens. */
+    private boolean soundWanted;
+    private PortalSound sound;
+    private Flag soundRow;
+
     /** Pointer and wheel, merged while they wait: old movement never piles up behind a slow link. */
     private final PortalPad.Queue waiting = new PortalPad.Queue(work -> {
         if (!out.isShutdown()) out.execute(work);
@@ -380,6 +385,11 @@ public final class PortalScreenActivity extends AppCompatActivity
         screenWords = (TextView) which.getChildAt(0);
         screenRow = which;
         screenRow.setVisibility(View.GONE);
+        soundRow = toggle(R.string.portal_live_sound, false, on -> {
+            soundWanted = on;
+            if (on) hear();
+            else unhear();
+        });
         toggle(R.string.portal_live_map, mapWanted, on -> {
             mapWanted = on;
             getPreferences(MODE_PRIVATE).edit().putBoolean("map", on).apply();
@@ -404,20 +414,65 @@ public final class PortalScreenActivity extends AppCompatActivity
         void set(boolean on);
     }
 
-    /** A row with On or Off at the right. */
-    private void toggle(int words, boolean first, Flag flag) {
+    /** A row with On or Off at the right. Returns what shows a change that came from elsewhere. */
+    private Flag toggle(int words, boolean first, Flag flag) {
         TextView right = PortalBarView.Menu.onOff(this);
         right.setText(first ? R.string.portal_live_on : R.string.portal_live_off);
         boolean[] on = {first};
+        Flag[] show = {null};
         LinearLayout row = menu.row(getString(words), right, v -> {
-            on[0] = !on[0];
-            String now = getString(on[0] ? R.string.portal_live_on : R.string.portal_live_off);
-            right.setText(now);
-            v.setContentDescription(getString(words) + ", " + now);
+            show[0].set(!on[0]);
             flag.set(on[0]);
             list(false);
         });
-        row.setContentDescription(getString(words) + ", " + right.getText());
+        show[0] = now -> {
+            on[0] = now;
+            right.setText(now ? R.string.portal_live_on : R.string.portal_live_off);
+            row.setContentDescription(getString(words) + ", " + right.getText());
+        };
+        show[0].set(first);
+        return show[0];
+    }
+
+    // ---------------------------------------------------------------- its sound
+
+    private void hear() {
+        if (!started) return;
+        if (sound == null) sound = new PortalSound(this, () -> main.post(this::soundOff));
+        sound.start();
+        PortalVideo.INSTANCE.sound = sound;
+        send("{\"cmd\":\"listen\",\"args\":{\"to\":" + JSONObject.quote(to) + "}}", null, why -> {
+            if (!soundWanted) return;
+            soundOff();
+            say(why);
+        });
+    }
+
+    private void unhear() {
+        if (sound == null || PortalVideo.INSTANCE.sound != sound) return;
+        PortalVideo.INSTANCE.sound = null;
+        sound.stop();
+        send("{\"cmd\":\"listen_stop\"}");
+    }
+
+    private void soundOff() {
+        soundWanted = false;
+        soundRow.set(false);
+        unhear();
+    }
+
+    private void sound(boolean on, String why) {
+        if (on || !soundWanted) return;
+        if ("asked".equals(why)) {
+            say(getString(R.string.portal_sound_asked, computer));
+            return;
+        }
+        soundOff();
+        int words = "not_allowed".equals(why) ? R.string.portal_sound_not_allowed
+                : "no_sound".equals(why) ? R.string.portal_sound_none
+                : "not_direct".equals(why) ? R.string.portal_sound_not_direct
+                : "busy".equals(why) ? R.string.portal_sound_busy : R.string.portal_sound_lost;
+        say(getString(words, computer));
     }
 
     private void wishes() {
@@ -756,6 +811,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         send("{\"cmd\":\"screens\",\"args\":{\"to\":\"" + to + "\"}}", data -> screens(data.optJSONArray("screens")));
         colour();
         if (ready) watchNow();
+        if (soundWanted) hear();
     }
 
     /** The computer's name wears its own colour. */
@@ -791,6 +847,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             started = false;
             typeEnd();
             letGo();
+            unhear();
             stopWatch();
             hub.engine.removeListener(events);
             place();
@@ -1017,6 +1074,8 @@ public final class PortalScreenActivity extends AppCompatActivity
                 shape(d);
             } else if ("field".equals(name) && to.equals(d.optString("id"))) {
                 field(d.optString("field"));
+            } else if ("sound".equals(name) && to.equals(d.optString("to"))) {
+                sound(d.optBoolean("on"), d.optString("why"));
             }
         } catch (JSONException | IllegalArgumentException e) {
             FLog.w("Portal", "an event could not be read");

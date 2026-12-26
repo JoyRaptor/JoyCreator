@@ -19,6 +19,8 @@ final class PortalVideo {
     static final PortalVideo INSTANCE = new PortalVideo();
 
     @Nullable private volatile Show show;
+    /** Who plays the far computer's sound, while somebody listens. */
+    @Nullable volatile PortalSound sound;
 
     private PortalVideo() { }
 
@@ -47,5 +49,11 @@ final class PortalVideo {
     public void ended(String watch) {
         Show s = show;
         if (s != null) s.ended(watch);
+    }
+
+    @Keep
+    public void sound(int seq, byte[] pcm) {
+        PortalSound s = sound;
+        if (s != null) s.piece(pcm);
     }
 }

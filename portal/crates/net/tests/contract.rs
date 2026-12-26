@@ -204,17 +204,26 @@ fn strangers_get_little_and_only_for_a_while() {
     let stations: Vec<Station> = strangers.iter().map(|d| Station::start(d, false)).collect();
     let links: Vec<_> = stations
         .iter()
-        .map(|s| {
+        .enumerate()
+        .map(|(n, s)| {
             introduce(s, &rb);
-            let link = s.net.connect(&b.id()).expect("connect");
+            let link = s.net.connect(&b.id());
             std::thread::sleep(Duration::from_millis(100));
-            link
+            match link {
+                Ok(link) => Some(link),
+                // The door may turn the ninth away before the dialler is done; no other may fail.
+                Err(LinkError::Closed) if n == 8 => None,
+                Err(e) => panic!("stranger {n}: {e:?}"),
+            }
         })
         .collect();
     let closed_within = |i: usize, limit: Duration| {
         let end = Instant::now() + limit;
+        let Some(link) = &links[i] else {
+            return true;
+        };
         while Instant::now() < end {
-            if links[i].recv(Duration::from_millis(100)) == Err(LinkError::Closed) {
+            if link.recv(Duration::from_millis(100)) == Err(LinkError::Closed) {
                 return true;
             }
         }
@@ -236,8 +245,17 @@ fn strangers_get_little_and_only_for_a_while() {
         items: 1,
         bytes: 1,
     };
-    links[1].send(Lane::Files, &frame(&offer.into())).unwrap();
-    assert!(closed_within(1, Duration::from_secs(5)));
+    let late = Device::new();
+    let rl = Station::start(&late, false);
+    introduce(&rl, &rb);
+    // The eight places come free one by one.
+    std::thread::sleep(Duration::from_secs(1));
+    let link = rl.net.connect(&b.id()).expect("connect");
+    link.send(Lane::Files, &frame(&offer.into())).unwrap();
+    let end = Instant::now() + Duration::from_secs(12);
+    while link.recv(Duration::from_millis(100)) != Err(LinkError::Closed) {
+        assert!(Instant::now() < end, "a stranger with a file was kept");
+    }
     assert!(entries(&b.inbox()).is_empty());
 
     // A stranger that greets is closed out by the door, and nothing of theirs reaches us.

@@ -77,7 +77,7 @@ The picture is the whole screen; the bar lies over it and is not there most of t
 - **It comes back** with a tap on the black around the picture, and another tap there hides it. Only a short tap that starts and
   ends on the black, at least 16 away from the picture: a near miss at its edge does nothing, and none of it reaches the
   computer. Where the picture fills the screen, a pull down that starts just below the status bar brings it (one from the very
-  edge is Android's). Back brings it too: the first Back shows it, the next leaves.
+  edge is Android's). Back leaves at once (the lead, 2026-12-26: into a computer and out again is one movement).
 - The first two times it hides, one dim line says how to get it back: "Tap the black for the bar", or "Pull down from the top for
   the bar" where there is no black. There is no floating Menu button.
 - Fades take 160 ms, or none when the system asks for less motion. The bar never moves or shrinks the picture.

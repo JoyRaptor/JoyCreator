@@ -33,12 +33,11 @@ public class PortalBarTest {
         assertTrue(bar.work());
     }
 
-    @Test public void backClosesTheListThenShowsThenLeaves() {
+    @Test public void backClosesTheListThenLeavesEvenWithTheBarAway() {
         PortalBar bar = new PortalBar(0, 0);
         bar.open(true, 0);
         assertEquals(PortalBar.Back.CLOSED, bar.back(0));
         bar.work();
-        assertEquals(PortalBar.Back.SHOWED, bar.back(0));
         assertEquals(PortalBar.Back.LEAVE, bar.back(1));
     }
 

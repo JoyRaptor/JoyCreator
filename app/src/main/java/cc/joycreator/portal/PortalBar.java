@@ -7,7 +7,7 @@ final class PortalBar {
     private static final int HINTS = 2;
 
     /** What Back did: closed the list, brought the bar out, or nothing is left but to leave. */
-    enum Back { CLOSED, SHOWED, LEAVE }
+    enum Back { CLOSED, LEAVE }
 
     private boolean shown = true, open, wrong, reader;
     private long due;
@@ -79,10 +79,6 @@ final class PortalBar {
         if (open) {
             open(false, now);
             return Back.CLOSED;
-        }
-        if (!shown) {
-            show(now);
-            return Back.SHOWED;
         }
         return Back.LEAVE;
     }

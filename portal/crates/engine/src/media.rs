@@ -15,7 +15,10 @@ use joyportal_contract::{
 use joyportal_link::{Talk, lock};
 use serde_json::{Value, json};
 
-use crate::core::{Inner, hex, random};
+use crate::{
+    core::{Inner, hex, random},
+    host::NowPlaying,
+};
 
 #[derive(Default)]
 pub(crate) struct Media {
@@ -24,6 +27,8 @@ pub(crate) struct Media {
     looking: bool,
     /// The shell says when players change (`playing_changed`): nothing is asked by the clock.
     pub told: bool,
+    /// What the shell last said plays (`playing_is`), where the engine cannot read it: player, place, length.
+    pub given: Option<(NowPlaying, u32, u32)>,
     /// A change is waiting to be looked at.
     due: bool,
     /// What we listen to: the conversation, our request, and what it last said.
@@ -100,9 +105,16 @@ pub(crate) fn woke(inner: &Arc<Inner>) {
 
 /// What plays now: into this device's own list, and to those who listen.
 fn sample(inner: &Inner) {
-    match inner.host.now_playing() {
-        Ok(now) => {
-            let (position, length_ms) = inner.host.media_position().unwrap_or((0, 0));
+    let given = lock(&inner.media).given.clone();
+    let read = match given {
+        Some(g) => Ok(g),
+        None => inner.host.now_playing().map(|n| {
+            let (position, length) = inner.host.media_position().unwrap_or((0, 0));
+            (n, position, length)
+        }),
+    };
+    match read {
+        Ok((now, position, length_ms)) => {
             crate::plays::local(inner, &now, position, length_ms);
             let heard = Heard {
                 title: now.title,
@@ -198,6 +210,10 @@ pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
     let mut media = lock(&inner.media);
     media.watchers.retain(|w| !Arc::ptr_eq(&w.talk, talk));
     media.theirs.retain(|_, (t, ..)| !Arc::ptr_eq(t, talk));
+}
+
+pub(crate) fn listening(inner: &Inner, to: &DeviceId) -> bool {
+    lock(&inner.media).theirs.contains_key(to)
 }
 
 /// Listen to what plays on their side, if not already, and give what is known.

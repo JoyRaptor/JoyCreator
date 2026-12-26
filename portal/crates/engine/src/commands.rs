@@ -187,6 +187,24 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             crate::media::changed(inner);
             Ok(crate::plays::list(inner))
         }
+        "playing_is" => {
+            let text = |n: &str| args[n].as_str().unwrap_or_default().chars().take(256).collect::<String>();
+            let ms = |n: &str| args[n].as_u64().and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
+            let now = crate::host::NowPlaying {
+                title: text("title"),
+                artist: text("artist"),
+                playing: args["playing"].as_bool() == Some(true),
+                volume: args["volume"].as_u64().and_then(|v| u8::try_from(v.min(100)).ok()).unwrap_or(100),
+            };
+            {
+                let mut media = lock(&inner.media);
+                media.told = true;
+                media.given = Some((now, ms("position"), ms("length")));
+            }
+            lock(&inner.plays).given = true;
+            crate::media::changed(inner);
+            Ok(json!({}))
+        }
         "playing_changed" => {
             lock(&inner.media).told = true;
             crate::media::changed(inner);

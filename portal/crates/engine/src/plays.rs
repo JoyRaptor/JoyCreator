@@ -6,11 +6,11 @@ use std::{
     fs,
     path::Path,
     sync::Arc,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 use joyportal_contract::{DeviceId, Rights};
-use joyportal_link::lock;
+use joyportal_link::{Talk, lock};
 use serde_json::{Value, json};
 
 use crate::{
@@ -20,8 +20,6 @@ use crate::{
 
 const FILE: &str = "plays.json";
 const MOST: usize = 50;
-/// Before an own device that did not answer is asked again.
-const AGAIN: Duration = Duration::from_secs(20);
 
 #[derive(Default)]
 pub(crate) struct Plays {
@@ -30,7 +28,10 @@ pub(crate) struct Plays {
     /// What this device has now: title, artist, and whether it plays.
     here: Option<(String, String, bool)>,
     first: bool,
-    asked: HashMap<DeviceId, Instant>,
+    /// What this device has is only what its shell says: the engine cannot start it.
+    pub given: bool,
+    /// The conversation over which each own device was asked: once each, so that one that cannot say is let be.
+    asked: HashMap<DeviceId, Arc<Talk>>,
 }
 
 pub(crate) fn load(dir: &Path) -> Plays {
@@ -47,6 +48,9 @@ fn keep(inner: &Inner, plays: &Plays) {
 }
 
 fn can_go_on(plays: &Plays, p: &Value) -> bool {
+    if plays.given {
+        return false;
+    }
     plays.here.as_ref().is_some_and(|(t, a, playing)| !playing && p["title"] == t.as_str() && p["artist"] == a.as_str())
 }
 
@@ -134,19 +138,19 @@ pub(crate) fn pass(inner: &Arc<Inner>, resting: bool) {
     if !std::mem::replace(&mut lock(&inner.plays).first, true) {
         crate::media::changed(inner);
     }
-    let online: Vec<DeviceId> = inner.state().talks.iter().filter(|t| t.is_ready()).map(|t| t.peer()).collect();
-    for peer in online {
-        if !inner.peer(&peer).is_some_and(|p| p.rights == Rights::MINE) {
+    let online: Vec<Arc<Talk>> = inner.state().talks.iter().filter(|t| t.is_ready()).cloned().collect();
+    for talk in online {
+        let peer = talk.peer();
+        if !inner.peer(&peer).is_some_and(|p| p.rights == Rights::MINE)
+            || lock(&inner.plays).asked.get(&peer).is_some_and(|t| Arc::ptr_eq(t, &talk))
+        {
             continue;
         }
-        {
-            let mut plays = lock(&inner.plays);
-            if plays.asked.get(&peer).is_some_and(|t| t.elapsed() < AGAIN) {
-                continue;
-            }
-            plays.asked.insert(peer, Instant::now());
-        }
         crate::media::listen(inner, peer);
+        // Not asked yet while it has not said that we are its own: looked at again.
+        if crate::media::listening(inner, &peer) {
+            lock(&inner.plays).asked.insert(peer, talk);
+        }
     }
 }
 

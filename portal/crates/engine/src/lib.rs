@@ -8,6 +8,7 @@ mod jobs;
 mod keys;
 mod pair;
 mod remote;
+mod pen;
 mod video;
 mod watch;
 
@@ -19,13 +20,21 @@ pub use joyportal_trust::{Vault, VaultError};
 pub use joyportal_screen::{
     Frame, LiveSource, PointerImage, PointerNews, ScreenInfo, ScreenSource, SourceStep,
 };
+pub use joyportal_contract::pen::Point as PenPoint;
 pub use keys::key_name;
+pub use pen::PenOut;
 pub use video::{VideoFormat, VideoPicture, VideoSink};
 
 /// The screens of this Windows computer, for [`Host::screens`].
 #[cfg(windows)]
 pub fn windows_screens() -> Arc<dyn ScreenSource> {
     Arc::new(joyportal_screen::win::WindowsScreens)
+}
+
+/// A pen on this Windows computer, for [`Host::pen`]; one is asked for each device that draws.
+#[cfg(windows)]
+pub fn windows_pen() -> Option<Box<dyn PenOut>> {
+    pen::windows::pen()
 }
 
 /// What this device is.

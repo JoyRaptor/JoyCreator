@@ -40,8 +40,8 @@ engine.stop();
 
 ## Live screen and pen (contract 1.2)
 
-**State:** watching works end to end in the engine (tests/screen.rs, made-up screens). What is marked *not yet* is
-still to come.
+**State:** watching and the pen work end to end in the engine (tests/screen.rs and tests/pen.rs, made-up screens and
+a made-up pen).
 
 ### Watching a screen (the viewer: phone or PC)
 
@@ -89,8 +89,8 @@ block. Every key picture carries its parameter sets, so a decoder can start on a
 
 | Command | Args | |
 |---|---|---|
-| `pen` | `{to, screen, pts:[[t_us, x, y, pressure, tilt_x, tilt_y, twist, flags], …]}` | `x`, `y`, `pressure` 0 to 1; tilts degrees (right and towards you are above 0); `twist` degrees 0 to 360; `flags`: 1 touching, 2 side button, 4 second side button, 8 eraser, 16 tilt known, 32 twist known. `t_us` any clock that never goes back (the event's own time). Send every point, several to a call. *Not yet* |
-| `pen` | `{to, leave:true}` | The pen left the glass's reach. *Not yet* |
+| `pen` | `{to, screen, pts:[[t_us, x, y, pressure, tilt_x, tilt_y, twist, flags], …]}` | `x`, `y`, `pressure` 0 to 1; tilts degrees (right and towards you are above 0); `twist` degrees 0 to 360; `flags`: 1 touching, 2 side button, 4 second side button, 8 eraser, 16 tilt known, 32 twist known. `t_us` any clock that never goes back (the event's own time). Send every point, several to a call. |
+| `pen` | `{to, leave:true}` | The pen left the glass's reach. |
 
 The engine numbers streams and points, and starts a new stream after a cut. A stroke that was lifted by the far side
 continues as a new one.
@@ -101,7 +101,7 @@ continues as a new one.
 
 ```rust
 fn screens(&self) -> Option<Arc<dyn ScreenSource>> { Some(joyportal_engine::windows_screens()) }
-fn pen(&self)     -> Option<Box<dyn PenOut>>       { joyportal_engine::windows_pen() }        // *not yet*
+fn pen(&self)     -> Option<Box<dyn PenOut>>       { joyportal_engine::windows_pen() }   // None in a dry run
 ```
 
 Without them the computer answers "cannot" to `watch` and draws nothing.

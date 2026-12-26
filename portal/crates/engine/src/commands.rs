@@ -142,6 +142,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             Ok(Value::Null)
         }
         "media" => media(inner, args),
+        "pen" => crate::pen::command(inner, online(inner, args, "to")?, args),
         "clips" => Ok(crate::clips::list(inner)),
         "clip_use" => crate::clips::use_clip(inner, text(args, "id")?).map(|()| json!({})),
         "copied" => {
@@ -208,6 +209,7 @@ fn forget(inner: &Arc<Inner>, id: DeviceId) -> Result<Value, String> {
     for talk in inner.talks(id) {
         for heard in talk.tick(inner.now_ms()) {
             if let joyportal_link::Heard::LetGo(grip) = heard {
+                inner.pens.closed(id);
                 crate::remote::release_grip(inner, &talk, &grip);
             }
         }

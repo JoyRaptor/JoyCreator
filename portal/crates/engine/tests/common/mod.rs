@@ -46,6 +46,8 @@ pub struct Shell {
     pub field: Mutex<Option<(FieldKind, u64)>>,
     pub screens: Mutex<Option<Arc<FakeScreens>>>,
     pub pointed: Mutex<Vec<(i32, i32)>>,
+    /// What the pens here were told; `None`: this device cannot draw.
+    pub pen: Mutex<Option<Arc<Mutex<Vec<String>>>>>,
 }
 
 /// Two made-up screens: a scaled laptop as the main one and a second left of it. Its pictures are numbered bytes.
@@ -184,6 +186,10 @@ impl Host for Shell {
     fn screens(&self) -> Option<Arc<dyn ScreenSource>> {
         let fake = self.screens.lock().unwrap().clone()?;
         Some(Arc::new(Fakes(fake)))
+    }
+    fn pen(&self) -> Option<Box<dyn PenOut>> {
+        let said = self.pen.lock().unwrap().clone()?;
+        Some(Box::new(FakePen(said)))
     }
     fn pointer_to(&self, x: i32, y: i32) -> Result<(), String> {
         self.pointed.lock().unwrap().push((x, y));
@@ -377,4 +383,47 @@ pub fn write_random(path: &Path, size: usize) -> Vec<u8> {
     }
     fs::write(path, &data).unwrap();
     data
+}
+
+/// A pen that writes down what it is told.
+pub struct FakePen(pub Arc<Mutex<Vec<String>>>);
+
+impl FakePen {
+    fn say(&self, word: String) {
+        self.0.lock().unwrap().push(word);
+    }
+}
+
+impl PenOut for FakePen {
+    fn begin(&self, _: u32, _: u8) -> Result<(), String> {
+        Ok(())
+    }
+    fn points(&self, stream: u32, first: u64, points: &[PenPoint]) -> Result<(), String> {
+        for (i, p) in points.iter().enumerate() {
+            self.say(format!(
+                "{stream}.{} {} {} {} {} {} {}",
+                first + i as u64,
+                p.at_us,
+                p.x >> 16,
+                p.pressure,
+                p.tilt_x,
+                p.twist,
+                p.flags
+            ));
+        }
+        Ok(())
+    }
+    fn end(&self, stream: u32) {
+        self.say(format!("end {stream}"));
+    }
+    fn release_all(&self) {
+        self.say("release".into());
+    }
+    fn alive(&self) {}
+}
+
+impl Drop for FakePen {
+    fn drop(&mut self) {
+        self.say("dropped".into());
+    }
 }

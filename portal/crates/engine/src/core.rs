@@ -80,6 +80,7 @@ pub(crate) struct Inner {
     pub state: Mutex<State>,
     /// Screens watched, both ways. Never held together with `state`.
     pub watch: Mutex<crate::watch::Watches>,
+    pub pens: crate::pen::Pens,
     pub jobs: Mutex<Jobs>,
     /// Held back input of each conversation, to let go of exactly that.
     pub held: Mutex<HashMap<usize, Held>>,
@@ -221,6 +222,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         stop: AtomicBool::new(false),
         state: Mutex::default(),
         watch: Mutex::default(),
+        pens: Default::default(),
         held: Mutex::default(),
         pending: Mutex::default(),
         fetcher,
@@ -438,12 +440,18 @@ impl Inner {
                 self.list_changed();
             }
             Heard::Do(allowed) => {
+                self.pens.alive(peer);
                 if let Some(a) = self.courier.heard(talk, allowed) {
                     self.act(talk, a);
                 }
             }
             Heard::Pairing(step) => crate::pair::step(self, step),
-            Heard::LetGo(grip) => crate::remote::release_grip(self, talk, &grip),
+            Heard::LetGo(grip) => {
+                if grip.pen.is_some() {
+                    self.pens.release(peer);
+                }
+                crate::remote::release_grip(self, talk, &grip);
+            }
             Heard::Lost(rights) => {
                 self.courier.lost(talk, rights);
                 if rights.has(Right::Screen) {
@@ -466,6 +474,7 @@ impl Inner {
                 }
                 crate::remote::closed(self, talk);
                 crate::watch::closed(self, talk);
+                self.pens.closed(peer);
                 crate::pair::closed(self, peer);
                 self.list_changed();
                 return true;

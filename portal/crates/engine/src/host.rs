@@ -143,6 +143,10 @@ pub trait Host: Send + Sync {
         let _ = (x, y);
         not_here()
     }
+    /// A pen for one other device to draw here with. `None`: this device cannot.
+    fn pen(&self) -> Option<Box<dyn crate::PenOut>> {
+        None
+    }
     /// What has the keyboard, and a number the shell raises at every move of the focus and every click or key the
     /// person at this computer makes (not the ones [`Host::input`] makes). Never what is in the field. Asked about ten
     /// times a second while a device watches: answer from what is at hand.

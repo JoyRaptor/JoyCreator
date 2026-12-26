@@ -10,6 +10,7 @@ joyportal-contract.workspace = true
 joyportal-link.workspace = true
 joyportal-trust = { path = "../trust" }
 joyportal-screen = { path = "../screen" }
+joyportal-pen = { path = "../pen" }
 portal-net = { path = "../net" }
 serde_json = "1"
 getrandom = "0.2.17"

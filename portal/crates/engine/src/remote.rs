@@ -261,6 +261,9 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
     let peer = talk.peer();
     let about = a.about();
     match a.into_message() {
+        Message::Pen(m) => crate::pen::came(inner, talk, &m),
+        Message::PenGone(m) => crate::pen::gone(inner, peer, m.stream),
+        Message::HaveLetGo(m) => crate::pen::they_let_go(inner, peer, &m),
         Message::PointerTo(m) => crate::watch::point_to(inner, &m),
         Message::ScreensAsk(m) => crate::watch::screens_asked(inner, talk, &m),
         Message::Screens(m) => crate::watch::screens_came(inner, talk, &m),

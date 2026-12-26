@@ -24,6 +24,7 @@
   function carry(plug, out, later) {
     let typed = '', minus = false, busy = 0, next = null, open = false, deed = '', turn = 0, batch = [];
     const tap = k => { const L = k.split('+'); L.forEach(q => batch.push({ t: 'key', k: q, down: true })); L.slice().reverse().forEach(q => batch.push({ t: 'key', k: q, down: false })); };
+    // From the first key to the last, the computer presses Escape by itself should it lose this phone.
     // Each amount travels as one: a digit at a time would fall behind the finger.
     const send = () => { const now = batch; batch = []; return now.length ? out.many(now) : Promise.resolve(); };
     const KEY = { '.': 'period' };
@@ -44,7 +45,7 @@
     return said => {
       const part = (plug[said.handle] || {})[axis(said.axis)];
       if (!part) return;
-      if (said.phase === 'start') { typed = ''; minus = false; next = null; open = true; deed = said.handle; busy = 0; turn++; part.start.forEach(tap); send(); return; }
+      if (said.phase === 'start') { typed = ''; minus = false; next = null; open = true; deed = said.handle; busy = 0; turn++; batch.push({ t: 'iflost', on: true }); part.start.forEach(tap); send(); return; }
       if (!open) return;
       const n = said.by * (part.flip ? -1 : 1) * (part.per || 1);
       if (said.phase === 'go') { if (busy) next = n; else { type(n); pace(); } return; }
@@ -54,6 +55,7 @@
       if (keeps) type(n);
       open = false;
       plug[keeps ? 'keep' : 'undo'].forEach(tap);
+      batch.push({ t: 'iflost', on: false });
       send();
     };
   }

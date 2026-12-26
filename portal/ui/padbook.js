@@ -179,7 +179,7 @@
     return n ? n[0] : kind === 'text' ? rest : kind === 'pause' ? rest + ' ms' : kind === 'wheel' ? (rest > 0 ? 'Up ' : 'Down ') + Math.abs(rest) : keysOf(s);
   }
 
-  const api = { toPad, fromPad, toStep, fromStep, engineKeys, match, program, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, known, keysOf, nameOf };
+  const api = { toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, known, keysOf, nameOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadBook = api;
 })(typeof window === 'undefined' ? globalThis : window);

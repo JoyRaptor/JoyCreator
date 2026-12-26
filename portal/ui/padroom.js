@@ -162,8 +162,9 @@
     root.querySelectorAll('.opts').forEach(e => { const b = $('[aria-pressed=true]', e); if (b) e.scrollLeft = b.offsetLeft - e.clientWidth / 2 + b.offsetWidth / 2; });
   }
   function board(d, o) {
+    if (S.rec.hear) return `<div class="sheet low board"><div class="row slim"><b class="g">Press the keys on ${X(on.name)} now</b>${sq('norec', ic('close', 19), 'Close')}</div><p class="way hear wait">Listening. Portal\u2019s window came forward there.</p></div>`;
     const mods = B.MODS.filter(m => S.mods[m]), nm = k => k.startsWith('media') ? B.nameOf('', k) : (B.SIGN[k] || k.toUpperCase()).replace(/^Num (?=\S+$)(?!lock)/, ''), key = k => `<button type="button" data-k="${X(k)}">${X(nm(k))}</button>`, mod = m => `<button type="button" data-k="${m}" aria-pressed="${!!S.mods[m]}">${B.SIGN[m].replace('Right ', '')}</button>`;
-    return `<div class="sheet low board"><div class="row slim"><b class="g">${mods.length ? X(mods.map(m => B.SIGN[m]).join(' ')) + ' and\u2026' : `Keys for ${X(label(book(d), eff(o)) || 'this part')}`}</b>${mods.length ? `<button type="button" class="pk" data-act="just">Only ${mods.length > 1 ? 'these' : 'this'}</button>` : ''}${sq('norec', ic('close', 19), 'Close')}</div><div class="groups">${Object.keys(B.BOARD).map(g => `<button type="button" data-act="group:${g}" aria-pressed="${S.kb === g}">${g}</button>`).join('')}</div><div class="kbd">${B.BOARD[S.kb].map(r => `<div>${r.map(key).join('')}</div>`).join('')}</div><div class="kbd mods"><div><small>Left</small>${B.MODS.slice(0, 4).map(mod).join('')}</div><div><small>Right</small>${B.MODS.slice(4).map(mod).join('')}</div></div></div>`;
+    return `<div class="sheet low board"><div class="row slim"><b class="g">${mods.length ? X(mods.map(m => B.SIGN[m]).join(' ')) + ' and\u2026' : X(label(book(d), eff(o)) || 'Keys')}</b>${mods.length ? `<button type="button" class="pk" data-act="just">Only ${mods.length > 1 ? 'these' : 'this'}</button>` : on.id ? `<button type="button" class="quiet" data-act="hear">Press them on ${X(on.name)}</button>` : ''}${sq('norec', ic('close', 19), 'Close')}</div><div class="groups">${Object.keys(B.BOARD).map(g => `<button type="button" data-act="group:${g}" aria-pressed="${S.kb === g}">${g}</button>`).join('')}</div><div class="kbd">${B.BOARD[S.kb].map(r => `<div>${r.map(key).join('')}</div>`).join('')}</div><div class="kbd mods"><div><small>Left</small>${B.MODS.slice(0, 4).map(mod).join('')}</div><div><small>Right</small>${B.MODS.slice(4).map(mod).join('')}</div></div></div>`;
   }
   // A line from the switch to every button it changes.
   function wires(d) {
@@ -229,6 +230,7 @@
     if (S.mode === 'use' && !fingers && (JSON.stringify(list) !== was)) draw();
   }
   portal.on('pads', took);
+  portal.on('key_heard', m => { if (!S.rec || !S.rec.hear || m.to !== on.id) return; if (m.keys) pressed(B.pageKeys(m.keys)); else { S.rec = { k: S.rec.k }; draw(); } });
   portal.on('apps', d => { if (d.to && d.to !== on.id) return; apps = d.apps || []; if (S.mode !== 'edit' && !fingers) draw(); });
   const look4 = () => portal.cmd('apps', { to: on.id }).then(r => { if (r && r.apps) { apps = r.apps; if (S.mode !== 'edit' && !fingers) draw(); } }).catch(() => { /* the names are enough */ });
 
@@ -320,7 +322,13 @@
     just() { pressed(B.MODS.filter(m => S.mods[m]).join('+')); },
     unsel() { S.sel = -1; S.rec = null; },
     drop() { mark(); S.pad.parts.splice(S.sel, 1); act.unsel(); },
-    rec(k) { S.rec = { k }; S.mods = {}; if (root.activeElement) root.activeElement.blur(); }, norec() { S.rec = null; },
+    rec(k) { S.rec = { k }; S.mods = {}; if (root.activeElement) root.activeElement.blur(); }, norec() { if (S.rec && S.rec.hear) portal.cmd('key_listen_stop', { to: on.id }).catch(() => { /* it ends by itself */ }); S.rec = null; },
+    // The keys may also be pressed where they will be used.
+    hear() {
+      const r = S.rec, d = S.pad;
+      r.hear = 1;
+      portal.cmd('key_listen', { to: on.id, label: label(book(d), eff(d.parts[S.sel])).slice(0, 24) }).catch(x => { if (S.rec !== r) return; S.rec = { k: r.k }; S.hint = x.message; draw(); });
+    },
     unstep(k, j) { mark(); listOf(S.pad.parts[S.sel], k).splice(+j, 1); },
     wedge(i) { S.wedge = +i; }, extra() { S.extra = !S.extra; }, layer() { S.layer = 1 - S.layer; S.sel = -1; S.rec = null; },
     mb(k) { mark(); S.pad.parts[S.sel].button = k; },
@@ -371,7 +379,7 @@
   function tap(t) {
     if (t.dataset.k) { const k = t.dataset.k; if (B.MODS.includes(k)) { S.mods[k] = !S.mods[k]; draw(); } else pressed(B.MODS.filter(m => S.mods[m]).concat(k).join('+')); return; }
     const [n, ...a] = t.dataset.act.split(':');
-    if (!['rec', 'group', 'just'].includes(n)) S.rec = null;
+    if (!['rec', 'group', 'just', 'hear'].includes(n)) act.norec();
     if (S.toast && n !== 'back' && n !== 'remove') S.toast = null;
     act[n](...a);
     draw();
@@ -566,7 +574,7 @@
     // One level up inside this room; false when there is none.
     up() {
       if (!shown) return false;
-      if (S.ask) S.ask = null; else if (S.rec) S.rec = null; else if (S.sheet) S.sheet = ''; else if (S.mode === 'add' || S.mode === 'shape') act.cancel();
+      if (S.ask) S.ask = null; else if (S.rec) act.norec(); else if (S.sheet) S.sheet = ''; else if (S.mode === 'add' || S.mode === 'shape') act.cancel();
       else if (S.mode === 'edit') { if (S.sel >= 0) act.unsel(); else if (S.plus) S.plus = false; else if (S.layer) act.layer(); else act.done(); } else return false;
       draw();
       return true;

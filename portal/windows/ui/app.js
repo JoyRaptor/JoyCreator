@@ -212,7 +212,7 @@ function view() {
   ${messages()}
   ${S.visited ? `<p class="err seen" role="status" data-key="visit">${ic('frame', 18)} ${X(S.visited.name)} has your mouse. ${btn('Stop', 'endvisit', { c: 'hot' })}</p>` : ''}
   ${S.watched ? `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(S.watched.name)} is using this screen${S.watched.hidden ? ', and it is hidden from the room' : ''}. ${btn('Stop', 'stopwatch:' + S.watched.from, { c: 'hot' })}</p>` : ''}
-  ${first ? `<div class="first" data-key="first">${PAIR}<h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''}" style="--n:${lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>`;
+  ${first ? `<div class="first" data-key="first">${PAIR}<h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''}" style="--n:${lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>${listenCover()}`;
 }
 
 // ---------- doing things
@@ -303,6 +303,35 @@ window.__portalDrag = ({ type, x, y, paths }) => {
 };
 window.__portalHidden = () => { if (S.pair) { S.pair = null; draw(); } };
 
+// ---------- one press, taken in this window while it is in front. Named as the engine names keys.
+const CODES = { BracketLeft: 'leftbracket', BracketRight: 'rightbracket', Semicolon: 'semicolon', Quote: 'quote', Comma: 'comma', Period: 'period', Slash: 'slash', Backslash: 'backslash', IntlBackslash: 'backslash', Minus: 'minus', Equal: 'equals', Backquote: 'backquote', NumpadAdd: 'add', NumpadSubtract: 'subtract', NumpadMultiply: 'multiply', NumpadDivide: 'divide', NumpadDecimal: 'decimal', NumpadEnter: 'enter', ContextMenu: 'menu',
+  ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ControlLeft: 'ctrl', ControlRight: 'rightctrl', ShiftLeft: 'shift', ShiftRight: 'rightshift', AltLeft: 'alt', AltRight: 'rightalt', MetaLeft: 'win', MetaRight: 'rightwin' };
+const keyName = c => CODES[c] || (/^(Key|Digit).$/.test(c) ? c.slice(-1).toLowerCase() : /^Numpad\d$|^F\d+$|^(Escape|Tab|Space|Enter|Backspace|Insert|Delete|Home|End|PageUp|PageDown|Pause|CapsLock|NumLock|ScrollLock|PrintScreen)$/.test(c) ? c.toLowerCase() : '');
+const MODS = /^(right)?(ctrl|shift|alt|win)$/;
+// says(keys so far), done(keys) once: a key ends it, or the first one let go. Escape held for a second gives up: ''.
+window.takeChord = (win, says, done) => {
+  let down = [], escT = 0, over = false;
+  const end = k => { if (over) return; over = true; stop(); done(k); };
+  const dn = e => {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const k = keyName(e.code);
+    if (!k || e.repeat) return;
+    if (k === 'rightalt' && e.key === 'AltGraph') down = down.filter(m => m !== 'ctrl');      // Windows adds a Ctrl of its own
+    if (k === 'escape' && !down.length) { escT = setTimeout(() => end(''), 1000); return; }
+    if (!down.includes(k)) down.push(k);
+    says(down.join('+'));
+    if (!MODS.test(k)) end(down.join('+'));
+  };
+  const up = e => { e.preventDefault(); e.stopImmediatePropagation(); if (escT && e.code === 'Escape') end('escape'); else if (down.length) end(down.join('+')); };
+  const blur = () => end('');
+  const stop = () => { clearTimeout(escT); win.removeEventListener('keydown', dn, true); win.removeEventListener('keyup', up, true); win.removeEventListener('blur', blur); };
+  win.addEventListener('keydown', dn, true); win.addEventListener('keyup', up, true); win.addEventListener('blur', blur);
+  return () => { over = true; stop(); };
+};
+const KEYWORD = { ctrl: 'Ctrl', rightctrl: 'Right Ctrl', rightshift: 'Right Shift', rightalt: 'Right Alt', win: 'Windows', rightwin: 'Right Windows', leftbracket: '[', rightbracket: ']', semicolon: ';', quote: "'", comma: ',', period: '.', slash: '/', backslash: '\\', minus: '-', equals: '=', backquote: '`', escape: 'Esc', pageup: 'Page up', pagedown: 'Page down' };
+const keyWords = s => s.split('+').map(k => KEYWORD[k] || (/^numpad/.test(k) ? 'Num ' + k.slice(6) : k[0].toUpperCase() + k.slice(1)));
+const listenCover = () => S.listen ? `<div class="hear" data-key="hear" role="dialog" aria-modal="true" aria-label="Press the keys"><h2>${S.listen.label ? `Press the keys for ${X(S.listen.label)}` : 'Press the keys'}</h2><p class="caps">${S.listen.keys ? keyWords(S.listen.keys).map(k => `<kbd>${X(k)}</kbd>`).join('') : '<kbd class="wait">&nbsp;</kbd>'}</p><p>${X(byId(S.listen.from)?.name || 'Your phone')} will learn them. Hold Esc to stop.</p></div>` : '';
+
 // ---------- what the program tells us
 const lostT = new Map();
 function devicesCame(list) {
@@ -316,6 +345,15 @@ const loadClips = l => (Array.isArray(l) ? Promise.resolve(l) : run('clips')).th
 const on = {
   devices: devicesCame, clips: loadClips,
   desk(d) { S.desk = d; draw(); },
+  key_listen(m) {
+    S.listen?.stop(); clearTimeout(S.heardT);
+    // What was heard stays to be read for a moment.
+    if (!m.on) { if (S.listen?.keys) S.heardT = setTimeout(() => { S.listen = null; draw(); }, 700); else S.listen = null; return draw(); }
+    document.activeElement?.blur(); window.focus();
+    const now = S.listen = { label: m.label, from: m.from, keys: '' };
+    now.stop = window.takeChord(window, k => { now.keys = k; draw(); }, k => { now.keys = k; draw(); cmd('key_listened', { keys: k }).catch(() => {}); });
+    draw();
+  },
   show({ panel, id }) { if (panel === 'add') act.add(); else if (panel === 'dev' && byId(id)) act.dev(id); else if (panel) act.panel(panel); draw(); },
   job(j) { const o = S.jobs.get(j.job) || { beat: 0 }, moved = j.done > (o.done || 0) || j.state === 'moving' && !o.beat; S.jobs.set(j.job, { ...o, ...j, name: o.from && o.name || j.name, beat: moved ? performance.now() : o.beat, end: live(j) ? 0 : o.end || performance.now() }); if (o.state === j.state) { for (const e of $$('[data-jp]')) if (e.dataset.jp === String(j.job)) e.textContent = pct(j); for (const e of $$('[data-jl]')) if (e.dataset.jl === String(j.job)) e.style.setProperty('--p', part(j)); const k = o.to || o.from, e = k && $(`.dev[data-id="${k}"]`); if (e) { e.style.setProperty('--p', part(j)); const i = $('[data-pct]', e); if (i) i.textContent = pct(j); else draw(); } } else draw(); },
   pair_number({ number, name }) { S.pair = { step: 'number', number, name }; draw(); },

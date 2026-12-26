@@ -9,7 +9,7 @@ function blender() {
   const waits = [], keys = [];
   let line = null, done = null;
   const out = {
-    many(events) { events.forEach(e => { if (e.down) out.key(e.k); }); return { then: f => { f(); } }; },
+    many(events) { events.forEach(e => { if (e.t === 'iflost') out.armed = e.on; else if (e.down) out.key(e.k); }); return { then: f => { f(); } }; },
     key(k) {
       keys.push(k);
       if (/^[gsr]$/.test(k) && !line) { line = { deed: k, axis: '', text: '', neg: false }; return; }
@@ -21,17 +21,18 @@ function blender() {
       else line.text += k === 'period' ? '.' : k;
     }
   };
-  return { out, later: f => waits.push(f), tick: () => waits.splice(0).forEach(f => f()), keys, done: () => done, now: () => line && (line.neg ? '-' : '') + line.text };
+  return { armed: () => out.armed, out, later: f => waits.push(f), tick: () => waits.splice(0).forEach(f => f()), keys, done: () => done, now: () => line && (line.neg ? '-' : '') + line.text };
 }
 const says = (hear, handle, axis) => (phase, by) => hear({ handle, axis, by, phase });
 
 test('scale along Y: the amount is typed as it changes and kept', () => {
   const b = blender(), s = says(carry(PLUGS.blender, b.out, b.later), 'scale', 'y');
-  s('start', 1); s('go', 1.1); assert.strictEqual(b.now(), '1.1');
+  s('start', 1); assert.strictEqual(b.armed(), true); s('go', 1.1); assert.strictEqual(b.now(), '1.1');
   s('go', 1.2); s('go', 1.25); assert.strictEqual(b.now(), '1.1');       // paced: the newest waits
   b.tick(); assert.strictEqual(b.now(), '1.25');
   b.tick(); s('go', 1.3); s('keep', 1.31);
   assert.strictEqual(b.done(), 'sy 1.31');
+  assert.strictEqual(b.armed(), false);
 });
 
 test('the sign turns over without typing it all again', () => {

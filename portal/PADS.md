@@ -76,7 +76,8 @@ one editor, drawn with the theme editor's own parts. It opens from the drawer (P
 - A color or style on a slider: `look` is `{color, style, shape}` with `tall`, `wide` or `dial` as the shape.
 - Fields the page does not draw yet (`times`, `every`, `turns`, `when`, a list in `shifted`) are carried through unchanged.
 
-Wanted from the engine: a command that waits for one press on the computer itself (see "Listening"). Until then the page has its own keyboard only.
+The keys can also be pressed on the computer (`key_listen`): the phone says it is waiting, the PC window shows what it hears. While the 3D
+handle scrubs, `iflost` is on: a computer that loses the phone in the middle gives the change up with Escape.
 
 ## The 3D handle: one element for every program
 

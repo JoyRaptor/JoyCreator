@@ -1,0 +1,140 @@
+// The trackpad's rules, with no screen in them (tested in portal/ui-test): what fingers mean, and the queue
+// that carries it to the computer. Movement is merged while it waits, never stacked up; clicks and keys are
+// never dropped or reordered.
+(function (root) {
+  'use strict';
+
+  // send(ev) gives a promise that fails with "keeping up" when the link is full. soon(fn) runs at the next
+  // frame, later(fn, ms) after a while. lost(error) is told when the computer cannot be reached.
+  function Sender(send, soon, later, lost) {
+    let queue = [], busy = false, waiting = false;
+    const held = { button: new Set(), key: new Set() };
+    const merges = t => t === 'move' || t === 'scroll';
+
+    function push(ev) {
+      const last = queue[queue.length - 1];
+      if (merges(ev.t) && last && last.t === ev.t) { last.dx += ev.dx; last.dy += ev.dy; }
+      else queue.push(ev);
+      if (ev.t === 'button' || ev.t === 'key') {
+        const set = held[ev.t], id = ev.t === 'button' ? ev.b : ev.k;
+        if (ev.down) set.add(id); else set.delete(id);
+      }
+      wake();
+    }
+
+    function wake() {
+      if (busy || waiting || !queue.length) return;
+      waiting = true;
+      soon(flush);
+    }
+
+    function flush() {
+      waiting = false;
+      if (busy || !queue.length) return;
+      const ev = queue.shift();
+      busy = true;
+      send(ev).then(() => {
+        busy = false;
+        // A click goes at once; movement waits for the next frame and gathers meanwhile.
+        if (queue.length && !merges(queue[0].t)) flush(); else wake();
+      }, e => {
+        busy = false;
+        if (/keeping up/.test(e && e.message)) {
+          const next = queue[0];
+          if (merges(ev.t) && next && next.t === ev.t) { next.dx += ev.dx; next.dy += ev.dy; }
+          else queue.unshift(ev);
+          waiting = true;
+          later(flush, 30);
+        } else {
+          drop();
+          lost(e);
+        }
+      });
+    }
+
+    // The link is gone: nothing old may arrive later. The computer lets go by itself when a link ends.
+    function drop() {
+      queue = [];
+      held.button.clear();
+      held.key.clear();
+    }
+
+    return {
+      move: (dx, dy) => (dx || dy) && push({ t: 'move', dx, dy }),
+      scroll: (dx, dy) => (dx || dy) && push({ t: 'scroll', dx, dy }),
+      button: (b, down) => push({ t: 'button', b, down }),
+      key: (k, down) => push({ t: 'key', k, down }),
+      click(b) { push({ t: 'button', b, down: true }); push({ t: 'button', b, down: false }); },
+      // Leaving the screen, or a call: unsent movement is forgotten and everything held comes up.
+      release() {
+        queue = queue.filter(e => !merges(e.t));
+        for (const b of [...held.button]) push({ t: 'button', b, down: false });
+        for (const k of [...held.key]) push({ t: 'key', k, down: false });
+      },
+      drop,
+      held: () => held.button.size + held.key.size,
+      waiting: () => queue.length
+    };
+  }
+
+  const SPEED = 1.6, NOTCH = 5, SLOP = 8, TAP_MS = 260, AGAIN_MS = 300;
+
+  // out is a Sender. One finger moves; tap clicks; two-finger tap right-clicks; two fingers scroll;
+  // tap, then press and move, drags.
+  function Trackpad(out) {
+    const f = new Map();
+    let most = 0, moved = false, started = 0, lastTap = -1e9, lastAt = null, drag = 'no';
+
+    function end() {
+      if (drag === 'yes') out.button('left', false);
+      drag = 'no';
+      f.clear();
+      most = 0;
+    }
+
+    return {
+      down(id, x, y, t) {
+        if (!f.size) {
+          started = t;
+          moved = false;
+          most = 0;
+          drag = t - lastTap < AGAIN_MS && lastAt && Math.hypot(x - lastAt[0], y - lastAt[1]) < 40 ? 'ready' : 'no';
+        }
+        f.set(id, { x, y, x0: x, y0: y });
+        most = Math.max(most, f.size);
+        if (f.size > 1 && drag === 'ready') drag = 'no';
+      },
+      move(id, x, y) {
+        const p = f.get(id);
+        if (!p) return;
+        const dx = x - p.x, dy = y - p.y;
+        p.x = x;
+        p.y = y;
+        if (!moved) {
+          if (Math.hypot(x - p.x0, y - p.y0) < SLOP) return;
+          moved = true;
+          if (drag === 'ready') { out.button('left', true); drag = 'yes'; }
+          return;                                  // the slop itself does not move anything
+        }
+        if (most === 1) out.move(dx * SPEED, dy * SPEED);
+        // Fingers up shows what is further down, as on the phone.
+        else if (most === 2) out.scroll(Math.round(-dx * NOTCH / f.size), Math.round(dy * NOTCH / f.size));
+      },
+      up(id, x, y, t) {
+        if (!f.delete(id) || f.size) return;
+        const quick = !moved && t - started < TAP_MS;
+        if (drag === 'yes') out.button('left', false);
+        else if (quick && most === 1) { out.click('left'); lastTap = t; lastAt = [x, y]; }
+        else if (quick && most === 2) out.click('right');
+        drag = 'no';
+        most = 0;
+      },
+      cancel: end,
+      reset: end
+    };
+  }
+
+  const api = { Sender, Trackpad };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.PortalControl = api;
+})(typeof window === 'undefined' ? globalThis : window);

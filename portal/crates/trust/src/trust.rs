@@ -370,3 +370,19 @@ fn aside(disk: &dyn Disk, why: &str) -> io::Result<String> {
     disk.swap(LIST, &name)?;
     Ok(name)
 }
+
+impl Trust {
+    /// A second secret kept where the device key is, for sealing other files of this Portal (`what` names it). Made
+    /// the first time, and again if it is gone or is not one: what an older one sealed then stays shut.
+    pub fn side_key(&self, what: &str) -> Result<Zeroizing<[u8; 32]>, VaultError> {
+        let name = format!("{} {what} key", self.place.name);
+        if let Some(kept) = self.vault.read(&name)?
+            && let Ok(key) = <[u8; 32]>::try_from(kept.as_slice())
+        {
+            return Ok(Zeroizing::new(key));
+        }
+        let key = random().map_err(|_| VaultError("no random numbers".into()))?;
+        self.vault.write(&name, key.as_slice())?;
+        Ok(key)
+    }
+}

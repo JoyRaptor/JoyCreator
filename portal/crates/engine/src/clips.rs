@@ -1,4 +1,5 @@
-//! The omniclip: one list, newest first, no content twice. Held in memory only.
+//! The omniclip: one list, newest first, no content twice. Held in memory; what is pinned here is also on disk (see
+//! `pins`) and comes back after a restart.
 
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -14,21 +15,20 @@ use joyportal_contract::{
     names::RelPath,
     wire::{List, Private},
 };
-use joyportal_link::Talk;
+use joyportal_link::{Talk, lock};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::{
     colors,
     commands::id_of,
-    core::{Inner, hex, random},
+    core::{Inner, hex, random, unhex},
     host::NOT_HERE,
     pictures,
+    pins::{self, Limits, Store},
     watch::base64,
 };
 
-/// The most clips kept.
-const KEPT: usize = 100;
 /// Text up to this travels with the offer; the rest is fetched on use.
 const INLINE: usize = 16 * 1024;
 /// The largest text the omniclip carries.
@@ -65,6 +65,8 @@ struct Clip {
     shape: (u32, u32),
     /// Kept on this device however many come after it.
     pinned: bool,
+    /// When it was pinned or last used here, by this device's clock.
+    used_ms: u64,
 }
 
 /// How long a deleted clip can be brought back.
@@ -86,6 +88,7 @@ pub(crate) struct Clips {
     small: HashMap<[u8; 16], u32>,
     /// Deleted a moment ago, for undo.
     deleted: Vec<(Instant, Clip)>,
+    pub limits: Limits,
 }
 
 impl Clips {
@@ -105,7 +108,10 @@ impl Clips {
             let Some(bytes) = c.picture.as_ref().map(|p| p.len()) else {
                 return true;
             };
-            held += bytes;
+            // Pins have room of their own, the owner's limit.
+            if !c.pinned {
+                held += bytes;
+            }
             if held <= PICTURES_HELD || c.pinned {
                 return true;
             }
@@ -120,7 +126,7 @@ impl Clips {
         let mut loose = 0;
         self.list.retain(|c| {
             loose += usize::from(!c.pinned);
-            c.pinned || loose <= KEPT
+            c.pinned || loose as u64 <= self.limits.list
         });
     }
 }
@@ -221,6 +227,7 @@ pub(crate) fn copied_picture(inner: &Inner, path: &str, private: bool) -> Result
 
 fn own(inner: &Inner, what: ClipKind, size: usize, hash: [u8; 32]) -> Clip {
     Clip {
+        used_ms: 0,
         pinned: false,
         id: Id(random()),
         origin: inner.me,
@@ -239,6 +246,9 @@ fn own(inner: &Inner, what: ClipKind, size: usize, hash: [u8; 32]) -> Clip {
 /// On top of the list, once: the same content copied again moves up.
 fn add(inner: &Inner, clips: &mut Clips, mut clip: Clip) -> Option<ClipOffer> {
     clip.pinned = clips.list.iter().any(|c| c.hash == clip.hash && c.pinned);
+    if clip.pinned {
+        clip.used_ms = now_ms();
+    }
     clips.list.retain(|c| c.hash != clip.hash);
     let offer = offer_of(&clip, inner.me);
     clips.list.push(clip);
@@ -262,6 +272,7 @@ fn tell(inner: &Inner, message: Option<Message>) {
 
 /// The list changed: say so, and keep no picture file that the list no longer names.
 pub(crate) fn changed(inner: &Inner) {
+    keep(inner);
     sweep(inner);
     inner.emit("clips", list(inner));
 }
@@ -364,6 +375,7 @@ fn holders(c: &Clip) -> Vec<DeviceId> {
 
 pub(crate) fn use_clip(inner: &Inner, id: &str) -> Result<(), String> {
     let id = id_of(id).ok_or(GONE)?;
+    used(inner, id);
     let (what, text, picture, hash, holders) = {
         let state = inner.state();
         let c = state.clips.list.iter().find(|c| c.id == id).ok_or(GONE)?;
@@ -464,6 +476,7 @@ pub(crate) fn use_there(inner: &Inner, id: &str, to: DeviceId) -> Result<(), Str
     if !may {
         return Err("That device does not take clips from this one.".into());
     }
+    used(inner, id);
     let (offer, hash) = {
         let state = inner.state();
         let c = state.clips.list.iter().find(|c| c.id == id).ok_or(gone)?;
@@ -498,18 +511,183 @@ pub(crate) fn paste_asked(inner: &Inner, id: Id, hash: [u8; 32]) {
 pub(crate) fn pin(inner: &Inner, id: &str, pinned: bool) -> Result<(), String> {
     let gone = "That clip is not there any more.";
     let id = id_of(id).ok_or(gone)?;
-    {
+    let missing = {
         let mut state = inner.state();
         let clips = &mut state.clips;
-        if pinned && clips.list.iter().filter(|c| c.pinned).count() >= KEPT {
-            return Err("That many are pinned already. Unpin one first.".into());
+        let at = clips.list.iter().position(|c| c.id == id).ok_or(gone)?;
+        if pinned && !clips.list[at].pinned {
+            let held = clips.list.iter().filter(|c| c.pinned);
+            let (count, bytes) = held.fold((0, 0), |(n, b), c| (n + 1, b + c.size));
+            if count >= clips.limits.pins || bytes + clips.list[at].size > clips.limits.megabytes << 20 {
+                return Err(pins::FULL.into());
+            }
         }
-        clips.list.iter_mut().find(|c| c.id == id).ok_or(gone)?.pinned = pinned;
+        let c = &mut clips.list[at];
+        c.pinned = pinned;
+        c.used_ms = if pinned { now_ms() } else { 0 };
+        let missing = (pinned && c.text.is_none() && c.picture.is_none() && c.what != ClipKind::Files)
+            .then(|| holders(c));
         clips.sort();
         clips.trim_pictures(inner.me);
+        missing
+    };
+    changed(inner);
+    if pinned && !inner.pins_work() {
+        inner.error("This device cannot keep pins: they will be gone when Joy Portal ends.");
     }
-    inner.emit("clips", list(inner));
+    // To be there after a restart it has to be here: ask for it, if anybody who has it can be reached.
+    if let Some(holders) = missing {
+        let _ = fetch(inner, id, holders, |_, _| {});
+    }
     Ok(())
+}
+
+/// A pin that is used starts its time again.
+fn used(inner: &Inner, id: Id) {
+    let mut state = inner.state();
+    let Some(c) = state.clips.list.iter_mut().find(|c| c.id == id && c.pinned) else {
+        return;
+    };
+    c.used_ms = now_ms();
+    drop(state);
+    keep(inner);
+}
+
+/// Make the disk hold exactly what is pinned: write what is new or has changed, remove what is not pinned any more.
+fn keep(inner: &Inner) {
+    struct Want {
+        name: String,
+        mark: String,
+        head: Value,
+        text: Option<Arc<str>>,
+        picture: Option<Arc<Vec<u8>>>,
+    }
+    // Held throughout, so that two changes cannot undo each other on the disk. Never taken while `state` is held.
+    let mut store = lock(&inner.pins);
+    let pinned: Vec<Want> = {
+        let state = inner.state();
+        let list = state.clips.list.iter().filter(|c| c.pinned);
+        list.map(|c| {
+            let whole = c.text.is_some() || c.picture.is_some();
+            Want {
+                name: hex(&c.id.0),
+                mark: format!("{whole} {} {} {}", c.used_ms, c.at_ms, hex(&c.hash)),
+                head: json!({"origin": hex(&c.origin.0), "at": c.at_ms, "used": c.used_ms,
+                             "picture": c.what == ClipKind::Picture, "size": c.size, "hash": hex(&c.hash),
+                             "width": c.shape.0, "height": c.shape.1, "whole": whole}),
+                text: c.text.clone(),
+                picture: c.picture.clone(),
+            }
+        })
+        .collect()
+    };
+    store.keep_only(&|name| pinned.iter().any(|w| w.name == name));
+    for w in pinned.iter().filter(|w| !store.has(&w.name, &w.mark)).collect::<Vec<_>>() {
+        let body = match (&w.picture, &w.text) {
+            (Some(png), _) => png.as_slice(),
+            (_, Some(text)) => text.as_bytes(),
+            _ => &[],
+        };
+        if store.write(&w.name, w.mark.clone(), &w.head, body).is_err() {
+            inner.error("A pinned clip could not be saved on this device.");
+        }
+    }
+}
+
+/// What was pinned before the app ended, put back. What has had its time since is removed.
+pub(crate) fn load(store: &mut Store, limits: Limits) -> Clips {
+    let mut clips = Clips { limits, ..Clips::default() };
+    let now = now_ms();
+    let mut kept = HashSet::new();
+    for (name, head, body) in store.read() {
+        let clip = (|| {
+            let used_ms = head["used"].as_u64()?;
+            let what = if head["picture"].as_bool()? { ClipKind::Picture } else { ClipKind::Text };
+            let origin = DeviceId(unhex::<32>(head["origin"].as_str()?)?);
+            let whole = head["whole"].as_bool()?;
+            let text: Option<Arc<str>> = (whole && what == ClipKind::Text)
+                .then(|| String::from_utf8(body.clone()).ok().map(Into::into))
+                .flatten();
+            Some(Clip {
+                id: Id(unhex::<16>(&name)?),
+                origin,
+                at_ms: head["at"].as_u64()?,
+                what,
+                size: head["size"].as_u64()?,
+                hash: unhex::<32>(head["hash"].as_str()?)?,
+                held_by: vec![origin],
+                chars: text.as_ref().map_or(0, |t| t.chars().count()),
+                text,
+                picture: (whole && what == ClipKind::Picture).then(|| Arc::new(body.clone())),
+                shape: (head["width"].as_u64()?.try_into().ok()?, head["height"].as_u64()?.try_into().ok()?),
+                pinned: true,
+                used_ms,
+            })
+        })();
+        match clip {
+            Some(c) if limits.lapsed(c.used_ms, now) => {}
+            Some(c) => {
+                kept.insert(name);
+                clips.list.push(c);
+            }
+            None => {
+                kept.insert(name);
+            }
+        }
+    }
+    store.keep_only(&|name| kept.contains(name));
+    clips.sort();
+    clips
+}
+
+/// Hold what was loaded here by ourselves too, when it is whole.
+pub(crate) fn mine_too(clips: &mut Clips, me: DeviceId) {
+    for c in &mut clips.list {
+        if (c.text.is_some() || c.picture.is_some()) && !c.held_by.contains(&me) {
+            c.held_by.push(me);
+        }
+    }
+}
+
+/// Unpin what has had its time. It stays in the ordinary list while the app runs.
+pub(crate) fn lapse(inner: &Inner) {
+    let over = {
+        let mut state = inner.state();
+        let clips = &mut state.clips;
+        let (limits, now) = (clips.limits, now_ms());
+        let mut over = false;
+        for c in clips.list.iter_mut().filter(|c| c.pinned && limits.lapsed(c.used_ms, now)) {
+            (c.pinned, c.used_ms, over) = (false, 0, true);
+        }
+        clips.sort();
+        over
+    };
+    if over {
+        changed(inner);
+    }
+}
+
+/// `clip_limits`: set what is named, then say what holds and how much is used.
+pub(crate) fn limits(inner: &Inner, args: &Value) -> Result<Value, String> {
+    let change = args.as_object().is_some_and(|a| !a.is_empty());
+    let (limits, count, bytes) = {
+        let mut state = inner.state();
+        let clips = &mut state.clips;
+        if change {
+            let new = clips.limits.changed(args, now_ms())?;
+            new.save(&inner.data_dir).map_err(|_| "The limits could not be saved.")?;
+            clips.limits = new;
+            clips.sort();
+        }
+        let held = clips.list.iter().filter(|c| c.pinned);
+        let (count, bytes) = held.fold((0u64, 0), |(n, b), c| (n + 1, b + c.size));
+        (clips.limits, count, bytes)
+    };
+    if change {
+        changed(inner);
+    }
+    Ok(json!({"pins": limits.pins, "megabytes": limits.megabytes, "days": limits.days, "list": limits.list,
+              "used": {"pins": count, "megabytes": bytes.div_ceil(1 << 20)}}))
 }
 
 /// Off this device's list; the others keep theirs.
@@ -690,6 +868,7 @@ pub(crate) fn offered(inner: &Inner, m: &ClipOffer) {
             picture: None,
             shape: (0, 0),
             pinned: false,
+            used_ms: 0,
         };
         let mut news = true;
         if let Some(mut old) = old {
@@ -704,7 +883,7 @@ pub(crate) fn offered(inner: &Inner, m: &ClipOffer) {
             if old.picture.is_some() {
                 (clip.picture, clip.shape) = (old.picture.take(), old.shape);
             }
-            clip.pinned = old.pinned;
+            (clip.pinned, clip.used_ms) = (old.pinned, old.used_ms);
             // The same content is shown once, at the newest time. Offered again, its age wanders a little.
             if old.id == clip.id || old.at_ms >= clip.at_ms {
                 news = false;
@@ -758,6 +937,11 @@ pub(crate) fn forget(inner: &Inner, id: Id) {
 }
 
 pub(crate) fn forget_device(inner: &Inner, device: DeviceId) {
-    inner.state().clips.list.retain(|c| c.origin != device);
+    {
+        let mut state = inner.state();
+        state.clips.list.retain(|c| c.origin != device);
+        state.clips.deleted.retain(|(_, c)| c.origin != device);
+    }
+    keep(inner);
     sweep(inner);
 }

@@ -155,6 +155,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         }
         "pen" => crate::pen::command(inner, online(inner, args, "to")?, args),
         "clips" => Ok(crate::clips::list(inner)),
+        "clip_limits" => crate::clips::limits(inner, args),
         "clip_use" => {
             let id = text(args, "id")?;
             let there = args["to"].as_str().is_some_and(|to| to != hex(&inner.me.0));

@@ -489,6 +489,9 @@ item": in the code an offer cannot be made without `NotSecret::check`. It cannot
   `ClipForget` again each time it meets a device that lets it, before its own offers. So a device that was asleep hears
   it too. Whoever was told keeps the id as well (the last 128) and ignores a late offer of it, but does not pass it on:
   only the device where the owner did it says so.
+- **What outlives the app.** Only a clip its owner pinned on this device may be written to disk, sealed with a key kept
+  where the device key is, and removed at once when unpinned, deleted or forgotten. A secret is never written. Nothing of
+  this is on the wire: limits and lapsing are each device's own.
 - The fingerprint of a text or picture fetched with `ClipWant` **must** be checked before it is pasted.
 - **Copied files** are read like an allowed folder that holds just the copied things: `ClipFolder` lists, at most 128
   entries in one answer, with `more` when there are others; `ClipWant` reads one file. Both need the same right as the

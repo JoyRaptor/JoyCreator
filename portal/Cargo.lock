@@ -1862,6 +1862,7 @@ dependencies = [
  "joyportal-trust",
  "portal-net",
  "qrcode",
+ "ring",
  "serde_json",
  "sha2",
  "tempfile",

@@ -3,6 +3,7 @@
 mod clips;
 mod colors;
 mod pictures;
+mod pins;
 mod power;
 mod commands;
 mod core;

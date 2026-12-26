@@ -88,6 +88,7 @@ pub(crate) struct Inner {
     pub walls: Mutex<crate::walls::Walls>,
     pub power: Mutex<crate::power::Powers>,
     pub colors: Mutex<crate::colors::Colors>,
+    pub pins: Mutex<crate::pins::Store>,
     pub hops: Mutex<crate::hop::Hops>,
     pub texts: Mutex<crate::texts::Texts>,
     pub drops: Mutex<crate::dropping::Drops>,
@@ -215,6 +216,11 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
     };
     let (fetcher, fetching) = mpsc::channel();
     let colors = crate::colors::Colors::load(&config.data_dir);
+    // Without the key pins are not kept, and the person is told when pinning.
+    let key = trust.side_key("clips").ok();
+    let mut pins = crate::pins::Store::new(&config.data_dir, key.as_ref());
+    let mut clips = crate::clips::load(&mut pins, crate::pins::Limits::load(&config.data_dir));
+    crate::clips::mine_too(&mut clips, me);
     let inner = Arc::new(Inner {
         me,
         card: Card {
@@ -233,7 +239,11 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         moved: Arc::default(),
         told: Mutex::default(),
         stop: AtomicBool::new(false),
-        state: Mutex::default(),
+        state: Mutex::new(State {
+            clips,
+            ..State::default()
+        }),
+        pins: Mutex::new(pins),
         watch: Mutex::default(),
         pens: Default::default(),
         media: Mutex::default(),
@@ -298,6 +308,10 @@ impl Inner {
 
     pub(crate) fn state(&self) -> MutexGuard<'_, State> {
         lock(&self.state)
+    }
+
+    pub(crate) fn pins_work(&self) -> bool {
+        lock(&self.pins).works()
     }
 
     pub(crate) fn stopping(&self) -> bool {
@@ -617,6 +631,17 @@ impl Inner {
             self.call_absent();
             crate::remote::look_at_field(self);
             crate::power::pass(self);
+            let look = {
+                let mut pins = lock(&self.pins);
+                let due = pins.looked.elapsed() >= crate::pins::LAPSE_LOOK;
+                if due {
+                    pins.looked = Instant::now();
+                }
+                due
+            };
+            if look {
+                crate::clips::lapse(self);
+            }
             if self.moved.swap(false, Ordering::SeqCst) {
                 crate::whereabouts::pass(self);
             }

@@ -15,6 +15,9 @@ portal-net = { path = "../net" }
 serde_json = "1"
 getrandom = "0.2.17"
 sha2.workspace = true
+# Seals the pinned clips on disk; already in the tree for the connection's encryption.
+ring = "0.17"
+zeroize = "1.9.2"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 # Pictures in the omniclip and wallpaper colours: the same code on Windows and Android.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
@@ -22,7 +25,6 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 [dev-dependencies]
 portal-net = { path = "../net", features = ["lab"] }
 tempfile = "3"
-zeroize = "1.9.2"
 
 [lints]
 workspace = true

@@ -127,8 +127,20 @@ when the device is back (`job` state `waiting`, then `moving`), but not across a
 | `clip_pin` `{id, pinned}` | Each item of `clips` has `pinned`; a pinned one is never pushed out by newer ones |
 | `clip_delete` `{id}`, `clip_restore` `{id}` | Off this device's list only; it can be brought back for 60 seconds |
 
-`clips` items say in `on` which devices hold the whole clip. The list, pins included, is in memory: it is gone when
-the app is restarted.
+`clips` items say in `on` which devices hold the whole clip. The list is in memory and ends with the app, except what
+is pinned on this device.
+
+## Pins on disk, and limits (no wire change)
+
+| Command | |
+|---|---|
+| `clip_limits` `{}` or `{pins, megabytes, days, list}` | Sets what is named, for this device, and returns `{pins, megabytes, days, list, used: {pins, megabytes}}`. `pins` 20 to 500 (50), `megabytes` 50 to 2000 (200), `days` 0, 30, 90 or 365 (0: until unpinned; else counted from when it was pinned or last used, and never from before the choice was made), `list` 25 to 500 (100) unpinned clips. Anything else is refused and nothing changes. Lowering a limit on pins deletes nothing; only new pins are refused. A lower `list` trims the ordinary list at once |
+
+Each pinned clip is one file in `pins/` under the data folder, sealed with AES-256-GCM by a key kept where the device
+key is (Windows' Credential Manager, the Android Keystore). Unpinning, deleting and forgetting remove the file at once
+(an undo writes it again); a damaged file is passed over. A clip marked private is never kept at all. A full store
+refuses the new pin: "Pins are full. Unpin something, or allow more room in Joybot's settings." A pin whose content
+is not here yet is asked for; if the app ends first it comes back as an entry that is fetched from its owner on use.
 
 `media {to}` answers with what is known and starts listening; each change then comes as the event `media`
 `{to, title, artist, playing, volume, position, length}` (milliseconds; `volume` null when unknown). A shell gives
@@ -150,7 +162,7 @@ when the device is back (`job` state `waiting`, then `moving`), but not across a
 | `devices`, `status` | `power: {plugged, charge: 0..100 or null}` or `null` when not known; on `devices` only for own devices that are online. The shell tells its own with `Engine::set_power` |
 
 Limits: a text up to 16 MB (above it the person is told and it stays on the device), a picture up to 32 MB as PNG and
-40 million pixels, 128 MB of pictures held, all in memory. The newest copy is fetched at once when it did not come with
+40 million pixels, 128 MB of unpinned pictures held in memory (pins have their own limit). The newest copy is fetched at once when it did not come with
 the offer.
 
 A colour is chosen from the main colourful hue of the device's wallpaper (`set_wallpaper`), ten in all, none twice

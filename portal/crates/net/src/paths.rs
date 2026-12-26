@@ -1,4 +1,5 @@
-//! What a path from another device may look like, and placing files without overwriting.
+//! Placing received files: never through a link, never over something else.
+//! Which names are safe is the contract's `Name`.
 
 use std::{
     fs, io,
@@ -7,71 +8,7 @@ use std::{
 
 /// Folder inside the receive folder where unfinished files wait.
 pub(crate) const STAGING: &str = ".portal-part";
-const MAX_DEPTH: usize = 64;
-const MAX_PATH: usize = 4096;
 const MAX_NAME: usize = 255;
-
-/// One path component that is safe to create on Windows and Android.
-pub(crate) fn check_name(name: &str) -> Result<(), &'static str> {
-    if name.is_empty() || name == "." || name == ".." {
-        return Err("empty or dot name");
-    }
-    if name.len() > MAX_NAME {
-        return Err("name too long");
-    }
-    if name
-        .chars()
-        .any(|c| c.is_control() || "<>:\"/\\|?*".contains(c))
-    {
-        return Err("forbidden character");
-    }
-    if name.ends_with('.') || name.ends_with(' ') {
-        return Err("trailing dot or space");
-    }
-    let stem = name
-        .split('.')
-        .next()
-        .unwrap_or("")
-        .trim_end()
-        .to_ascii_uppercase();
-    let numbered = |p: &str| {
-        stem.strip_prefix(p).is_some_and(|n| {
-            let mut c = n.chars();
-            matches!(
-                (c.next(), c.next()),
-                (Some('0'..='9' | '¹' | '²' | '³'), None)
-            )
-        })
-    };
-    if matches!(
-        stem.as_str(),
-        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$"
-    ) || numbered("COM")
-        || numbered("LPT")
-    {
-        return Err("reserved Windows name");
-    }
-    Ok(())
-}
-
-/// A relative `/`-separated path: no root, no drive, no `..`, no streams.
-pub(crate) fn check_relative(path: &str) -> Result<(), &'static str> {
-    if path.len() > MAX_PATH {
-        return Err("path too long");
-    }
-    let mut depth = 0;
-    for (i, part) in path.split('/').enumerate() {
-        check_name(part)?;
-        if i == 0 && part.eq_ignore_ascii_case(STAGING) {
-            return Err("reserved folder name");
-        }
-        depth += 1;
-    }
-    if depth > MAX_DEPTH {
-        return Err("path too deep");
-    }
-    Ok(())
-}
 
 /// `name`, `name (2)`, `name (3)` ... keeping the extension of a file.
 pub(crate) fn numbered(name: &str, n: u32, is_dir: bool) -> String {
@@ -143,51 +80,6 @@ pub(crate) fn claim(dir: &Path, name: &str, is_dir: bool) -> io::Result<String> 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn hostile_paths_are_rejected() {
-        for bad in [
-            "",
-            "/etc/x",
-            "\\\\host\\share",
-            "C:/x",
-            "c:x",
-            "a/../b",
-            "..",
-            "a//b",
-            "a/",
-            "./a",
-            "a\\..\\b",
-            "CON",
-            "con.txt",
-            "a/NUL",
-            "COM1",
-            "LPT9.log",
-            "COM¹",
-            "aux .txt",
-            "trail.",
-            "trail ",
-            "file.txt:stream",
-            "a*b",
-            "a?b",
-            "a|b",
-            "a\u{0}b",
-            "a\nb",
-            ".portal-part/x",
-        ] {
-            assert!(check_relative(bad).is_err(), "{bad:?} got through");
-        }
-        for good in [
-            "a",
-            "a/b c/d (2).txt",
-            ".hidden",
-            "COM10",
-            "console",
-            "é 日本 🎨.png",
-        ] {
-            assert!(check_relative(good).is_ok(), "{good:?} was refused");
-        }
-    }
 
     #[test]
     fn numbering() {

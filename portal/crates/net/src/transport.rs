@@ -1,0 +1,662 @@
+//! `Link` and `Network` over iroh: `CONTRACT.md` chapter 3.
+//!
+//! `Talk` is not async, so each link keeps small queues that tokio tasks fill and empty.
+
+use std::{
+    collections::{HashMap, VecDeque},
+    net::SocketAddr,
+    path::PathBuf,
+    str::FromStr,
+    sync::{
+        Arc, Condvar, Mutex,
+        atomic::{AtomicUsize, Ordering},
+        mpsc,
+    },
+    time::{Duration, Instant},
+};
+
+use iroh::{
+    Endpoint, EndpointAddr, EndpointId, RelayConfig, RelayMode, RelayUrl, SecretKey, TransportAddr,
+    endpoint::{
+        Connection, IdleTimeout, QuicTransportConfig, RecvStream, SendStream, VarInt, presets,
+    },
+};
+use iroh_mdns_address_lookup::MdnsAddressLookup;
+use iroh_tickets::endpoint::EndpointTicket;
+use joyportal_contract::{Class, DeviceId, Kind, Lane, engine::Route};
+use joyportal_link::{CHUNK_MAX, Link, LinkError, Network, lock};
+use tokio::{runtime::Runtime, sync::Notify};
+
+use crate::store;
+
+/// The protocol name. It stays the same across Portal versions.
+pub const ALPN: &[u8] = b"joyportal/1";
+
+const LANES: [Lane; 4] = [Lane::Input, Lane::Talk, Lane::Files, Lane::Screen];
+/// Bytes each lane may hold waiting to go out.
+const OUT_MAX: [usize; 4] = [256 << 10, 512 << 10, 1 << 20, 1 << 20];
+/// Bytes each lane holds that `recv` has not taken yet. Then the sender is held back.
+const IN_MAX: usize = 256 << 10;
+const UNPAIRED_MAX: usize = 8;
+const UNPAIRED_PATIENCE: Duration = Duration::from_secs(10);
+const SETUP: Duration = Duration::from_secs(10);
+
+/// Which relay carries traffic when a direct path cannot be made.
+#[derive(Clone, PartialEq, Eq)]
+pub enum RelayChoice {
+    /// The free relays of the iroh project.
+    Default,
+    /// Your own relay.
+    Custom {
+        /// Its `https://` address.
+        url: String,
+        /// The access key, if it wants one. Kept like a password.
+        key: Option<String>,
+    },
+    /// No relay: direct connections only.
+    Off,
+}
+
+impl std::fmt::Debug for RelayChoice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Default => f.write_str("Default"),
+            // The address and key stay out of logs.
+            Self::Custom { .. } => f.write_str("Custom"),
+            Self::Off => f.write_str("Off"),
+        }
+    }
+}
+
+fn relay_mode(choice: &RelayChoice) -> Result<RelayMode, NetError> {
+    Ok(match choice {
+        RelayChoice::Default => RelayMode::Default,
+        RelayChoice::Custom { url, key } => {
+            let url = RelayUrl::from_str(url).map_err(|_| NetError::BadRelay)?;
+            let mut relay = RelayConfig::from(url);
+            if let Some(key) = key {
+                relay = relay.with_auth_token(key.clone());
+            }
+            RelayMode::Custom(relay.into())
+        }
+        RelayChoice::Off => RelayMode::Disabled,
+    })
+}
+
+/// How to start the network.
+pub struct NetOptions {
+    /// The relay to use.
+    pub relay: RelayChoice,
+    /// Listen on this address only. `None` listens on every interface.
+    pub bind: Option<SocketAddr>,
+    /// Find and be found on the local network (mDNS).
+    pub local_discovery: bool,
+    /// Where addresses of known devices are kept.
+    pub state_dir: PathBuf,
+    /// Whether this device is paired. Unpaired callers get very little (8 at once, 10 seconds each).
+    pub paired: Arc<dyn Fn(&DeviceId) -> bool + Send + Sync>,
+}
+
+/// What can go wrong when starting or adding an address.
+#[derive(Debug, thiserror::Error)]
+pub enum NetError {
+    /// The endpoint could not start.
+    #[error("could not start: {0}")]
+    Start(String),
+    /// The relay address is not a URL.
+    #[error("bad relay address")]
+    BadRelay,
+    /// The ticket could not be read.
+    #[error("bad ticket")]
+    BadTicket,
+    /// A file problem.
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+}
+
+struct Shared {
+    endpoint: Endpoint,
+    paired: Arc<dyn Fn(&DeviceId) -> bool + Send + Sync>,
+    addresses: Mutex<HashMap<DeviceId, EndpointAddr>>,
+    book: PathBuf,
+    unpaired: AtomicUsize,
+    handshakes: AtomicUsize,
+}
+
+/// This device on the network. Do not use or drop it from inside an async runtime.
+pub struct IrohNetwork {
+    runtime: Option<Runtime>,
+    shared: Arc<Shared>,
+    incoming: Mutex<mpsc::Receiver<Arc<dyn Link>>>,
+}
+
+impl IrohNetwork {
+    /// Starts listening. The key is used and never written or logged.
+    pub fn start(secret: &[u8; 32], options: NetOptions) -> Result<Self, NetError> {
+        std::fs::create_dir_all(&options.state_dir)?;
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .thread_name("portal-net")
+            .enable_all()
+            .build()?;
+        let endpoint = runtime.block_on(bind(SecretKey::from_bytes(secret), &options))?;
+        let book = options.state_dir.join("peers.json");
+        let addresses = store::load::<Vec<String>>(&book)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|t| EndpointTicket::from_str(t).ok())
+            .map(|t| {
+                let addr = t.endpoint_addr().clone();
+                (DeviceId(*addr.id.as_bytes()), addr)
+            })
+            .collect();
+        let shared = Arc::new(Shared {
+            endpoint,
+            paired: options.paired,
+            addresses: Mutex::new(addresses),
+            book,
+            unpaired: AtomicUsize::new(0),
+            handshakes: AtomicUsize::new(0),
+        });
+        let (tx, incoming) = mpsc::sync_channel(16);
+        runtime.spawn(listen(shared.clone(), tx));
+        Ok(Self {
+            runtime: Some(runtime),
+            shared,
+            incoming: Mutex::new(incoming),
+        })
+    }
+
+    /// A string another device can use to reach this one.
+    pub fn ticket(&self) -> String {
+        let endpoint = &self.shared.endpoint;
+        let local = endpoint.bound_sockets();
+        let loopback = local.iter().all(|a| a.ip().is_loopback());
+        if !loopback && let Some(rt) = &self.runtime {
+            // Gives the relay a moment to be chosen; without one this just times out.
+            rt.block_on(async {
+                let _ = tokio::time::timeout(Duration::from_secs(3), endpoint.online()).await;
+            });
+        }
+        let mut addr = endpoint.addr();
+        if loopback {
+            addr.addrs.extend(local.into_iter().map(TransportAddr::Ip));
+        }
+        EndpointTicket::new(addr).to_string()
+    }
+
+    /// Remembers how to reach a device. Connecting is up to the caller.
+    pub fn add_peer(&self, ticket: &str) -> Result<DeviceId, NetError> {
+        let ticket = EndpointTicket::from_str(ticket.trim()).map_err(|_| NetError::BadTicket)?;
+        let addr = ticket.endpoint_addr().clone();
+        let id = DeviceId(*addr.id.as_bytes());
+        lock(&self.shared.addresses).insert(id, addr);
+        self.save_book()?;
+        Ok(id)
+    }
+
+    /// Forgets a device's address.
+    pub fn forget(&self, id: &DeviceId) -> Result<(), NetError> {
+        lock(&self.shared.addresses).remove(id);
+        self.save_book()
+    }
+
+    fn save_book(&self) -> Result<(), NetError> {
+        let addresses = lock(&self.shared.addresses);
+        let tickets: Vec<String> = addresses
+            .values()
+            .map(|a| EndpointTicket::new(a.clone()).to_string())
+            .collect();
+        Ok(store::save(&self.shared.book, &tickets)?)
+    }
+}
+
+impl Network for IrohNetwork {
+    fn me(&self) -> DeviceId {
+        DeviceId(*self.shared.endpoint.id().as_bytes())
+    }
+
+    fn connect(&self, to: &DeviceId) -> Result<Arc<dyn Link>, LinkError> {
+        let runtime = self.runtime.as_ref().ok_or(LinkError::Closed)?;
+        let id = EndpointId::from_bytes(&to.0).map_err(|_| LinkError::NoAnswer)?;
+        let addr = lock(&self.shared.addresses)
+            .get(to)
+            .cloned()
+            .unwrap_or_else(|| EndpointAddr::new(id));
+        runtime.block_on(async {
+            tokio::time::timeout(SETUP, async {
+                let conn = self
+                    .shared
+                    .endpoint
+                    .connect(addr, ALPN)
+                    .await
+                    .map_err(|e| why(&format!("{e:?}")))?;
+                if conn.remote_id() != id {
+                    return Err(LinkError::WrongKey);
+                }
+                let mut lanes = Vec::with_capacity(4);
+                for lane in LANES {
+                    let (mut send, recv) = conn.open_bi().await.map_err(|_| LinkError::Closed)?;
+                    send.write_all(&[lane as u8])
+                        .await
+                        .map_err(|_| LinkError::Closed)?;
+                    lanes.push((send, recv));
+                }
+                Ok(IrohLink::start(conn, lanes) as Arc<dyn Link>)
+            })
+            .await
+            .unwrap_or(Err(LinkError::NoAnswer))
+        })
+    }
+
+    fn accept(&self, wait: Duration) -> Result<Option<Arc<dyn Link>>, LinkError> {
+        match lock(&self.incoming).recv_timeout(wait) {
+            Ok(link) => Ok(Some(link)),
+            Err(mpsc::RecvTimeoutError::Timeout) => Ok(None),
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(LinkError::Closed),
+        }
+    }
+}
+
+impl Drop for IrohNetwork {
+    fn drop(&mut self) {
+        if let Some(runtime) = self.runtime.take() {
+            let endpoint = self.shared.endpoint.clone();
+            runtime.block_on(async {
+                let _ = tokio::time::timeout(Duration::from_secs(2), endpoint.close()).await;
+            });
+            runtime.shutdown_timeout(Duration::from_secs(1));
+        }
+    }
+}
+
+/// A failed handshake: did somebody answer with another key, or nobody at all?
+fn why(error: &str) -> LinkError {
+    let lower = error.to_ascii_lowercase();
+    if lower.contains("certificate") || lower.contains("badsignature") || lower.contains("crypto") {
+        LinkError::WrongKey
+    } else {
+        LinkError::NoAnswer
+    }
+}
+
+async fn bind(key: SecretKey, options: &NetOptions) -> Result<Endpoint, NetError> {
+    let relay = relay_mode(&options.relay)?;
+    let start = |e: String| NetError::Start(e);
+    let idle = IdleTimeout::try_from(Duration::from_secs(15)).map_err(|e| start(e.to_string()))?;
+    // Four lanes of 2 MiB each fit inside the connection window, so a slow files lane
+    // can never use up the room the input lane needs.
+    let transport = QuicTransportConfig::builder()
+        .max_concurrent_bidi_streams(VarInt::from_u32(4))
+        .max_concurrent_uni_streams(VarInt::from_u32(0))
+        .stream_receive_window(VarInt::from_u32(2 << 20))
+        .receive_window(VarInt::from_u32(16 << 20))
+        .datagram_receive_buffer_size(None)
+        .keep_alive_interval(Duration::from_secs(4))
+        .max_idle_timeout(Some(idle))
+        .build();
+    // `Minimal` uses no server of anybody's: no look-up, and only the relay chosen above.
+    let mut builder = Endpoint::builder(presets::Minimal)
+        .secret_key(key)
+        .alpns(vec![ALPN.to_vec()])
+        .relay_mode(relay)
+        .transport_config(transport);
+    if let Some(addr) = options.bind {
+        builder = builder
+            .clear_ip_transports()
+            .bind_addr(addr)
+            .map_err(|e| start(e.to_string()))?;
+    }
+    let endpoint = builder.bind().await.map_err(|e| start(e.to_string()))?;
+    if options.local_discovery
+        // A network without multicast is not a reason to fail: tickets still work.
+        && let Ok(mdns) = MdnsAddressLookup::builder().build(endpoint.id())
+        && let Ok(lookups) = endpoint.address_lookup()
+    {
+        lookups.add(mdns);
+    }
+    Ok(endpoint)
+}
+
+/// One of the eight places for callers we do not know.
+struct Unpaired(Arc<Shared>);
+
+impl Drop for Unpaired {
+    fn drop(&mut self) {
+        self.0.unpaired.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+async fn listen(shared: Arc<Shared>, ready: mpsc::SyncSender<Arc<dyn Link>>) {
+    while let Some(incoming) = shared.endpoint.accept().await {
+        if shared.handshakes.load(Ordering::SeqCst) >= 32 {
+            incoming.refuse();
+            continue;
+        }
+        shared.handshakes.fetch_add(1, Ordering::SeqCst);
+        let (shared, ready) = (shared.clone(), ready.clone());
+        tokio::spawn(async move {
+            welcome(&shared, incoming, ready).await;
+            shared.handshakes.fetch_sub(1, Ordering::SeqCst);
+        });
+    }
+}
+
+async fn welcome(
+    shared: &Arc<Shared>,
+    incoming: iroh::endpoint::Incoming,
+    ready: mpsc::SyncSender<Arc<dyn Link>>,
+) {
+    let handshake = async { incoming.accept().ok()?.await.ok() };
+    let Ok(Some(conn)) = tokio::time::timeout(SETUP, handshake).await else {
+        return;
+    };
+    let peer = DeviceId(*conn.remote_id().as_bytes());
+    let place = if (shared.paired)(&peer) {
+        None
+    } else {
+        if shared.unpaired.fetch_add(1, Ordering::SeqCst) >= UNPAIRED_MAX {
+            shared.unpaired.fetch_sub(1, Ordering::SeqCst);
+            conn.close(VarInt::from_u32(1), b"busy");
+            return;
+        }
+        Some(Unpaired(shared.clone()))
+    };
+    // The caller opens one stream per lane and names it with its first byte.
+    let lanes = tokio::time::timeout(SETUP, async {
+        let mut lanes: [Option<(SendStream, RecvStream)>; 4] = Default::default();
+        for _ in 0..4 {
+            let (send, mut recv) = conn.accept_bi().await.ok()?;
+            let mut number = [0u8; 1];
+            recv.read_exact(&mut number).await.ok()?;
+            let slot = lanes.get_mut(usize::from(number[0]))?;
+            if slot.replace((send, recv)).is_some() {
+                return None;
+            }
+        }
+        lanes.into_iter().collect::<Option<Vec<_>>>()
+    })
+    .await;
+    let Ok(Some(lanes)) = lanes else {
+        conn.close(VarInt::from_u32(2), b"bad lanes");
+        return;
+    };
+    let link = IrohLink::start(conn.clone(), lanes);
+    if let Some(place) = place {
+        tokio::spawn(patience(place, peer, conn.clone(), link.shared.clone()));
+    }
+    if ready.try_send(link).is_err() {
+        conn.close(VarInt::from_u32(1), b"busy");
+    }
+}
+
+/// Closes an unpaired connection that says nothing about pairing in time.
+async fn patience(place: Unpaired, peer: DeviceId, conn: Connection, link: Arc<Queues>) {
+    let since = Instant::now();
+    while !(place.0.paired)(&peer) {
+        if since.elapsed() >= UNPAIRED_PATIENCE && !lock(&link.state).pairing {
+            conn.close(VarInt::from_u32(3), b"not paired");
+            return;
+        }
+        tokio::select! {
+            _ = conn.closed() => return,
+            () = tokio::time::sleep(Duration::from_millis(250)) => {}
+        }
+    }
+}
+
+#[derive(Default)]
+struct State {
+    out: [VecDeque<Vec<u8>>; 4],
+    /// Bytes queued or being written, per lane.
+    queued: [usize; 4],
+    came: [VecDeque<Vec<u8>>; 4],
+    held: [usize; 4],
+    /// Lanes the other side has finished.
+    finished: usize,
+    /// We closed: nothing more may be queued.
+    closing: bool,
+    /// Nothing more will arrive.
+    dead: bool,
+    /// The first message on some lane was a pairing message.
+    pairing: bool,
+}
+
+#[derive(Default)]
+struct Queues {
+    state: Mutex<State>,
+    arrived: Condvar,
+    to_write: [Notify; 4],
+    space: [Notify; 4],
+    written: AtomicUsize,
+    all_written: Notify,
+}
+
+impl Queues {
+    fn die(&self) {
+        lock(&self.state).dead = true;
+        self.arrived.notify_all();
+    }
+}
+
+struct IrohLink {
+    conn: Connection,
+    shared: Arc<Queues>,
+    runtime: tokio::runtime::Handle,
+}
+
+impl IrohLink {
+    fn start(conn: Connection, lanes: Vec<(SendStream, RecvStream)>) -> Arc<IrohLink> {
+        let shared = Arc::new(Queues::default());
+        for (lane, (send, recv)) in lanes.into_iter().enumerate() {
+            // The lower the lane number, the sooner it goes.
+            let _ = send.set_priority(3 - lane as i32);
+            tokio::spawn(write_lane(shared.clone(), send, lane));
+            tokio::spawn(read_lane(shared.clone(), recv, lane));
+        }
+        let (queues, watched) = (shared.clone(), conn.clone());
+        tokio::spawn(async move {
+            watched.closed().await;
+            queues.die();
+        });
+        Arc::new(IrohLink {
+            conn,
+            shared,
+            runtime: tokio::runtime::Handle::current(),
+        })
+    }
+}
+
+async fn write_lane(q: Arc<Queues>, mut send: SendStream, lane: usize) {
+    loop {
+        let (next, closing) = {
+            let mut s = lock(&q.state);
+            (s.out[lane].pop_front(), s.closing)
+        };
+        match next {
+            Some(bytes) => {
+                if send.write_all(&bytes).await.is_err() {
+                    q.die();
+                    break;
+                }
+                lock(&q.state).queued[lane] -= bytes.len();
+            }
+            None if closing => {
+                let _ = send.finish();
+                break;
+            }
+            None => q.to_write[lane].notified().await,
+        }
+    }
+    if q.written.fetch_add(1, Ordering::SeqCst) == 3 {
+        q.all_written.notify_one();
+    }
+}
+
+async fn read_lane(q: Arc<Queues>, mut recv: RecvStream, lane: usize) {
+    let mut buf = vec![0u8; CHUNK_MAX];
+    let mut first = true;
+    loop {
+        while lock(&q.state).held[lane] >= IN_MAX {
+            q.space[lane].notified().await;
+        }
+        match recv.read(&mut buf).await {
+            Ok(Some(n)) => {
+                let mut s = lock(&q.state);
+                if std::mem::take(&mut first) && n >= 2 {
+                    let kind = Kind::from_number(u16::from_be_bytes([buf[0], buf[1]]));
+                    s.pairing |= kind.is_some_and(|k| k.class() == Class::Pairing);
+                }
+                s.held[lane] += n;
+                s.came[lane].push_back(buf[..n].to_vec());
+                drop(s);
+                q.arrived.notify_all();
+            }
+            Ok(None) => {
+                let mut s = lock(&q.state);
+                s.finished += 1;
+                s.dead |= s.finished == 4;
+                drop(s);
+                q.arrived.notify_all();
+                return;
+            }
+            Err(_) => return q.die(),
+        }
+    }
+}
+
+impl Link for IrohLink {
+    fn peer(&self) -> DeviceId {
+        DeviceId(*self.conn.remote_id().as_bytes())
+    }
+
+    fn send(&self, lane: Lane, bytes: &[u8]) -> Result<(), LinkError> {
+        let lane = lane as usize;
+        {
+            let mut s = lock(&self.shared.state);
+            if s.closing || s.dead {
+                return Err(LinkError::Closed);
+            }
+            if s.queued[lane] + bytes.len() > OUT_MAX[lane] {
+                return Err(LinkError::Full);
+            }
+            s.queued[lane] += bytes.len();
+            s.out[lane].push_back(bytes.to_vec());
+        }
+        self.shared.to_write[lane].notify_one();
+        Ok(())
+    }
+
+    fn room(&self, lane: Lane) -> usize {
+        OUT_MAX[lane as usize].saturating_sub(lock(&self.shared.state).queued[lane as usize])
+    }
+
+    fn recv(&self, wait: Duration) -> Result<Option<(Lane, Vec<u8>)>, LinkError> {
+        let until = Instant::now() + wait;
+        let mut s = lock(&self.shared.state);
+        loop {
+            for (i, lane) in LANES.into_iter().enumerate() {
+                if let Some(bytes) = s.came[i].pop_front() {
+                    s.held[i] -= bytes.len();
+                    drop(s);
+                    self.shared.space[i].notify_one();
+                    return Ok(Some((lane, bytes)));
+                }
+            }
+            if s.dead || s.closing {
+                return Err(LinkError::Closed);
+            }
+            let Some(left) = until.checked_duration_since(Instant::now()) else {
+                return Ok(None);
+            };
+            s = self
+                .shared
+                .arrived
+                .wait_timeout(s, left)
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .0;
+        }
+    }
+
+    fn route(&self) -> Route {
+        let paths = self.conn.paths();
+        match paths.iter().find(|p| p.is_selected()) {
+            Some(p) if p.is_relay() => Route::Relayed,
+            Some(_) => Route::Direct,
+            None => Route::Unknown,
+        }
+    }
+
+    fn close(&self) {
+        if std::mem::replace(&mut lock(&self.shared.state).closing, true) {
+            return;
+        }
+        self.shared.arrived.notify_all();
+        for n in &self.shared.to_write {
+            n.notify_one();
+        }
+        let (conn, q) = (self.conn.clone(), self.shared.clone());
+        self.runtime.spawn(async move {
+            // What was queued goes first. The other side closes when it has it all.
+            let _ = tokio::time::timeout(Duration::from_millis(500), async {
+                q.all_written.notified().await;
+                conn.closed().await;
+            })
+            .await;
+            conn.close(VarInt::from_u32(0), b"bye");
+        });
+    }
+}
+
+impl Drop for IrohLink {
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `CONTRACT.md` chapter 9: with the relay off or our own, nothing may reach the iroh
+    /// project's servers. Shown from what the endpoint is given: no look-up service at all,
+    /// and no relay but ours.
+    #[test]
+    fn nothing_points_at_the_iroh_project() {
+        let own = "https://relay.example.invalid/";
+        let choices = [
+            (RelayChoice::Off, vec![]),
+            (
+                RelayChoice::Custom {
+                    url: own.into(),
+                    key: Some("secret".into()),
+                },
+                vec![own.to_string()],
+            ),
+        ];
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        for (relay, expected) in choices {
+            assert!(!format!("{relay:?}").contains("secret"));
+            let urls: Vec<String> = relay_mode(&relay)
+                .unwrap()
+                .relay_map()
+                .urls::<Vec<RelayUrl>>()
+                .iter()
+                .map(ToString::to_string)
+                .collect();
+            assert_eq!(urls, expected);
+            let options = NetOptions {
+                relay,
+                bind: Some("127.0.0.1:0".parse().unwrap()),
+                local_discovery: false,
+                state_dir: PathBuf::new(),
+                paired: Arc::new(|_| false),
+            };
+            runtime.block_on(async {
+                let endpoint = bind(SecretKey::generate(), &options).await.unwrap();
+                assert!(endpoint.address_lookup().unwrap().is_empty());
+                endpoint.close().await;
+            });
+        }
+    }
+}

@@ -108,3 +108,42 @@ fn an_own_device_hears_the_programs_and_no_other_does() {
     let got = nb.event("apps", |d| d["to"] == to);
     assert_eq!((&got["apps"][0]["id"], &got["apps"][0]["icon"]), (&json!("krita"), &json!("")), "too large an icon");
 }
+
+#[test]
+fn second_actions_are_judged_like_the_first_and_only_new_things_raise_the_format() {
+    let a = Device::new("Desk");
+    let na = a.start();
+    let part = |extra: serde_json::Value| {
+        let mut p = json!({"kind": "key", "x": 0, "y": 0, "w": 1, "h": 1, "steps": [{"keys": "b"}]});
+        for (k, v) in extra.as_object().unwrap() {
+            p[k] = v.clone();
+        }
+        p
+    };
+    let save = |p| json!({"pad": {"format": 2, "name": "Ink", "for": {}, "parts": [p]}});
+    let plain = na.ok("pad_save", save(part(json!({"nonsense": 1}))));
+    assert_eq!(plain["format"], 1);
+    for extra in [
+        json!({"onHold": [{"keys": "ctrl+v"}]}),
+        json!({"shifted": {"steps": [{"keys": "delete"}]}}),
+        json!({"items": [null, {"steps": [{"text": "hi"}]}]}),
+    ] {
+        let pad = na.ok("pad_save", save(part(extra.clone())));
+        assert_eq!((&pad["format"], &pad["parts"][0]["ask"]), (&json!(2), &json!(true)), "{extra}");
+    }
+    for bad in [
+        json!({"repeat": 50}),
+        json!({"stays": true, "onDouble": [{"keys": "c"}]}),
+        json!({"keys": "win"}),
+        json!({"up": [{"keys": "a"}, {"keys": "a"}, {"keys": "a"}, {"keys": "a"}, {"keys": "a"}]}),
+    ] {
+        na.refused("pad_save", save(part(bad)));
+    }
+    // Saying "let go" is no way round the permission.
+    let b = Device::new("Phone");
+    let nb = b.start();
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let pad = nb.ok("pad_save", save(part(json!({"onHold": [{"keys": "delete"}]}))));
+    nb.refused("pad_run", json!({"to": nb.other(), "id": pad["id"], "part": 0, "down": false}));
+}

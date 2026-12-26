@@ -770,6 +770,22 @@ apart, introductions are refused.
 a replayed, altered, foreign-signed or expired introduction; an old key of a device; an introduced device trying to
 introduce or forget; a friend's device introducing; the setting off.
 
+### Format 2
+
+A part may also have: `onHold`, `onDouble`, `up`, `down`, `left`, `right` (lists of at most 4 steps), `shifted`
+`{steps, label}`, `items` (a ring: at most 6 of `{steps, label}` or null), `repeat` 2 to 20, `stays`, `mouse`, `guess`
+(true), `look` `tall`/`wide`/`dial`, `button` `left`/`middle`/`right`, and `keys` (held while turning: only Ctrl, Shift,
+Alt, Space). Kinds `ring`, `shift`, `turn` and media `louder`, `quieter` are new. Of `onHold`, `repeat` and `stays` at
+most one; `repeat` and `stays` exclude `onDouble`. A pad using none of this is written as format 1. An app that knows
+only format 1 does not take a format 2 pad, and keeps the version it has.
+
+`ask` is true when any action of the part would ask; one `pad_allow` covers the part and is undone by any change to its
+actions. `pad_run {to, id, part, act?, down?}`: `act` is `steps` (default), one of the list names, `shifted` or `item0`
+to `item5`. For a part that stays down, `down` true presses its keys and false lets them go.
+
+Turning a model is the page's own: it holds `button` and `keys` with `input` while the finger moves, and the computer
+lets them go like all else it holds.
+
 ## Programs (since 1.12)
 
 An own device may ask which programs have a window open (`Apps`, JSON): for each `id` (the program file's name without

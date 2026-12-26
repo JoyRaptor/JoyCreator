@@ -446,7 +446,8 @@ fn messages(event: &Value, out: &mut Vec<Message>) -> Option<()> {
 fn pad_run(inner: &Arc<Inner>, args: &Value) -> Result<Value, String> {
     let to = online(inner, args, "to")?;
     let part = args["part"].as_u64().ok_or("\"part\" is missing.")?;
-    let runs = crate::pads::run(inner, text(args, "id")?, part)?;
+    let act = args["act"].as_str().unwrap_or("steps");
+    let runs = crate::pads::run(inner, text(args, "id")?, part, act, args["down"].as_bool())?;
     let to = crate::core::hex(&to.0);
     for (events, pause) in runs {
         let mut now = Vec::new();
@@ -492,6 +493,8 @@ fn media(inner: &Arc<Inner>, args: &Value) -> Result<Value, String> {
         Some("next") => Some((MediaAction::Next, MediaKey::Next)),
         Some("prev") => Some((MediaAction::Previous, MediaKey::Previous)),
         Some("mute") => Some((MediaAction::Mute, MediaKey::Mute)),
+        Some("louder") => Some((MediaAction::Louder, MediaKey::Louder)),
+        Some("quieter") => Some((MediaAction::Quieter, MediaKey::Quieter)),
         None => None,
         Some(_) => return Err("That button is not known.".into()),
     };

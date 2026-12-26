@@ -16,15 +16,21 @@ use sha2::{Digest, Sha256};
 
 use crate::core::{Inner, hex, random, unhex};
 
-const FORMAT: u64 = 1;
+/// 2: the second actions, rings, shift, turning and louder and quieter. A pad without them stays 1, for older apps.
+const FORMAT: u64 = 2;
+/// Steps of each action beside `steps`.
+const MORE_STEPS: usize = 4;
+const ITEMS_MAX: usize = 6;
 const PADS_MAX: usize = 200;
 /// A record as it travels.
 const RECORD_MAX: usize = 16_000;
 const PARTS_MAX: usize = 48;
 const STEPS_MAX: usize = 16;
 const LINEAGE: usize = 32;
-const KINDS: [&str; 5] = ["key", "hold", "stick", "slider", "label"];
-const MEDIA: [&str; 4] = ["play", "next", "prev", "mute"];
+const KINDS: [&str; 8] = ["key", "hold", "stick", "slider", "label", "ring", "shift", "turn"];
+/// The lists of steps a part may have beside `steps`.
+const ACTIONS: [&str; 6] = ["onHold", "onDouble", "up", "down", "left", "right"];
+const MEDIA: [&str; 6] = ["play", "next", "prev", "mute", "louder", "quieter"];
 const GONE: &str = "That pad is not there any more.";
 
 #[derive(Clone, Default)]
@@ -115,10 +121,89 @@ fn step(v: &Value) -> Result<Value, String> {
     good.then(|| json!({ name.as_str(): value })).ok_or_else(bad)
 }
 
+/// One list of steps, within `max`.
+fn steps_of(v: &Value, max: usize) -> Result<Vec<Value>, String> {
+    let list = v.as_array().map(Vec::as_slice).unwrap_or_default();
+    if list.len() > max {
+        return Err("This is not a pad: too many steps.".into());
+    }
+    list.iter().map(step).collect()
+}
+
+/// What else a part has since format 2.
+fn more(p: &Value, part: &mut Map<String, Value>) -> Result<(), String> {
+    let no = |what: &str| format!("This is not a pad: {what}.");
+    for key in ACTIONS {
+        if !p[key].is_null() {
+            part.insert(key.into(), steps_of(&p[key], MORE_STEPS)?.into());
+        }
+    }
+    let labelled = |v: &Value| -> Result<Value, String> {
+        let mut out = json!({"steps": steps_of(&v["steps"], MORE_STEPS)?});
+        if let Some(s) = v["label"].as_str() {
+            out["label"] = line(s, 24).ok_or_else(|| no("a label is too long"))?.into();
+        }
+        Ok(out)
+    };
+    if p["shifted"].is_object() {
+        part.insert("shifted".into(), labelled(&p["shifted"])?);
+    }
+    if let Some(items) = p["items"].as_array() {
+        if items.len() > ITEMS_MAX {
+            return Err(no("too many places in a ring"));
+        }
+        let items = items.iter().map(|i| if i.is_null() { Ok(Value::Null) } else { labelled(i) });
+        part.insert("items".into(), items.collect::<Result<Vec<_>, _>>()?.into());
+    }
+    if !p["repeat"].is_null() {
+        let n = p["repeat"].as_u64().filter(|n| (2..=20).contains(n)).ok_or_else(|| no("it repeats too fast"))?;
+        part.insert("repeat".into(), n.into());
+    }
+    for key in ["stays", "mouse", "guess"] {
+        if p[key] == true {
+            part.insert(key.into(), true.into());
+        }
+    }
+    for (key, among) in [("look", ["tall", "wide", "dial"]), ("button", ["left", "middle", "right"])] {
+        if let Some(s) = p[key].as_str() {
+            let s = among.into_iter().find(|a| *a == s).ok_or_else(|| no("an unknown look or button"))?;
+            part.insert(key.into(), s.into());
+        }
+    }
+    // Held while turning, by the page itself and so without asking: modifiers and Space only.
+    if let Some(keys) = p["keys"].as_str() {
+        let harmless = |k: &str| ["ctrl", "shift", "alt", "space"].contains(&k);
+        if !keys.split('+').all(harmless) || chord(keys).is_none() {
+            return Err(no("only Ctrl, Shift, Alt and Space are held while turning"));
+        }
+        part.insert("keys".into(), keys.into());
+    }
+    let has = |k: &str| part.contains_key(k);
+    let (hold, repeat, stays) = (has("onHold"), has("repeat"), has("stays"));
+    if u8::from(hold) + u8::from(repeat) + u8::from(stays) > 1 || (repeat || stays) && has("onDouble") {
+        return Err(no("a control cannot do all of that at once"));
+    }
+    Ok(())
+}
+
+/// The lists of steps of a part: `steps` first, then the others by name. A place in a ring is `item0` to `item5`.
+fn actions(part: &Value) -> Vec<(String, &Vec<Value>)> {
+    let named = ["steps"].into_iter().chain(ACTIONS).map(|n| (n.to_owned(), &part[n]));
+    let shifted = std::iter::once(("shifted".to_owned(), &part["shifted"]["steps"]));
+    let items = (0..ITEMS_MAX).map(|i| (format!("item{i}"), &part["items"][i]["steps"]));
+    let all = named.chain(shifted).chain(items);
+    all.filter_map(|(n, v)| v.as_array().filter(|l| !l.is_empty()).map(|l| (n, l))).collect()
+}
+
+/// Whether any action of the part needs the owner's word.
+fn part_asks(part: &Value) -> bool {
+    actions(part).iter().any(|(_, list)| asks(list))
+}
+
 /// A pad with only what a pad has, within the limits. Whatever else a file says about itself is left out.
 fn clean(v: &Value) -> Result<Value, String> {
     let no = |what: &str| format!("This is not a pad: {what}.");
-    if v["format"] != FORMAT {
+    if !v["format"].as_u64().is_some_and(|f| (1..=FORMAT).contains(&f)) {
         return Err(no("its format is not one this version knows"));
     }
     let name = v["name"].as_str().and_then(|n| line(n, 40)).filter(|n| !n.is_empty()).ok_or_else(|| no("no name"))?;
@@ -142,10 +227,20 @@ fn clean(v: &Value) -> Result<Value, String> {
             return Err(no("too many steps"));
         }
         part.insert("steps".into(), steps.iter().map(step).collect::<Result<Vec<_>, _>>()?.into());
+        more(p, &mut part)?;
         out.push(Value::Object(part));
     }
     let follows = &v["for"];
-    Ok(json!({"format": FORMAT, "name": name, "parts": out,
+    // Format 2 only when something needs it, so that an older app still reads a plain pad.
+    let new = |p: &Value| {
+        let kind = p["kind"].as_str().unwrap_or_default();
+        let plain = ["kind", "label", "icon", "x", "y", "w", "h", "steps"];
+        !KINDS[..5].contains(&kind)
+            || p.as_object().is_some_and(|o| o.keys().any(|k| !plain.contains(&k.as_str())))
+            || p["steps"].as_array().into_iter().flatten().any(|s| s["media"] == "louder" || s["media"] == "quieter")
+    };
+    let format = if out.iter().any(new) { 2 } else { 1 };
+    Ok(json!({"format": format, "name": name, "parts": out,
         "for": {"programs": words(&follows["programs"], 8, 64)?, "sites": words(&follows["sites"], 8, 40)?,
                 "title": words(&follows["title"], 8, 40)?}}))
 }
@@ -209,18 +304,29 @@ fn said(steps: &[Value]) -> Vec<String> {
         .collect()
 }
 
-fn mark_key(id: &str, steps: &Value) -> String {
-    let hash = Sha256::digest(steps.to_string().as_bytes());
-    format!("{id} {}", hex(&hash[..8]))
+/// What was tried or allowed is the actions as they are: change one and it asks again.
+fn mark_key(id: &str, part: &Value) -> String {
+    let lists = actions(part);
+    let text = match lists.as_slice() {
+        // As before there were other actions, so that what was allowed stays allowed.
+        [(n, l)] if n == "steps" => json!(l).to_string(),
+        [] => json!([]).to_string(),
+        _ => json!(lists).to_string(),
+    };
+    format!("{id} {}", hex(&Sha256::digest(text.as_bytes())[..8]))
 }
 
 fn view(pads: &Pads, id: &str, r: &Record) -> Value {
     let mut pad = r.pad.clone();
     for part in pad["parts"].as_array_mut().into_iter().flatten() {
-        let steps = part["steps"].as_array().cloned().unwrap_or_default();
-        let (tried, allowed) = pads.marks.get(&mark_key(id, &part["steps"])).copied().unwrap_or_default();
-        part["say"] = said(&steps).into();
-        part["ask"] = asks(&steps).into();
+        let (tried, allowed) = pads.marks.get(&mark_key(id, part)).copied().unwrap_or_default();
+        let mut say = Vec::new();
+        for (name, list) in actions(part) {
+            let of = if name == "steps" { String::new() } else { format!("{name}: ") };
+            say.extend(said(list).into_iter().map(|w| format!("{of}{w}")));
+        }
+        part["ask"] = part_asks(part).into();
+        part["say"] = say.into();
         part["tried"] = tried.into();
         part["allowed"] = allowed.into();
     }
@@ -404,12 +510,12 @@ pub(crate) fn turn(inner: &Inner, id: &str, bring: bool) -> Result<Value, String
 fn part_of(pads: &Pads, id: &str, part: u64) -> Result<Value, String> {
     let r = pads.all.get(id).filter(|r| !r.deleted).ok_or(GONE)?;
     let part = usize::try_from(part).ok().and_then(|i| r.pad["parts"].get(i));
-    Ok(part.ok_or("That control is not on the pad.")?["steps"].clone())
+    Ok(part.ok_or("That control is not on the pad.")?.clone())
 }
 
-fn mark(inner: &Inner, id: &str, steps: &Value, allowed: bool) {
+fn mark(inner: &Inner, id: &str, part: &Value, allowed: bool) {
     let mut pads = lock(&inner.pads);
-    let entry = pads.marks.entry(mark_key(id, steps)).or_default();
+    let entry = pads.marks.entry(mark_key(id, part)).or_default();
     let new = (entry.0 || !allowed, entry.1 || allowed);
     if *entry != new {
         *entry = new;
@@ -418,31 +524,46 @@ fn mark(inner: &Inner, id: &str, steps: &Value, allowed: bool) {
     }
 }
 
-/// The owner allows this control, as its steps are now.
+/// The owner allows this control, as its actions are now.
 pub(crate) fn allow(inner: &Inner, id: &str, part: u64) -> Result<Value, String> {
-    let steps = part_of(&lock(&inner.pads), id, part)?;
-    mark(inner, id, &steps, true);
+    let part = part_of(&lock(&inner.pads), id, part)?;
+    mark(inner, id, &part, true);
     inner.emit("pads", list(inner));
     Ok(json!({}))
 }
 
-/// The events of `input` for a control, with the pauses between them. Refused while it waits to be allowed.
-pub(crate) fn run(inner: &Inner, id: &str, part: u64) -> Result<Vec<(Vec<Value>, u64)>, String> {
-    let steps = part_of(&lock(&inner.pads), id, part)?;
-    let list = steps.as_array().map(Vec::as_slice).unwrap_or_default();
-    {
+/// The events of `input` for one action of a control, with the pauses between them. Refused while the control waits
+/// to be allowed. `down`: for a control that stays down, `Some(true)` presses and `Some(false)` lets go.
+pub(crate) fn run(
+    inner: &Inner,
+    id: &str,
+    part: u64,
+    act: &str,
+    down: Option<bool>,
+) -> Result<Vec<(Vec<Value>, u64)>, String> {
+    let part = part_of(&lock(&inner.pads), id, part)?;
+    let list = actions(&part).into_iter().find(|(n, _)| n == act).map(|(_, l)| l.clone()).unwrap_or_default();
+    let stays = part["stays"] == true && down.is_some();
+    // Only letting go of what stays down needs no permission.
+    if !(stays && down == Some(false)) {
         let pads = lock(&inner.pads);
-        if asks(list) && !pads.marks.get(&mark_key(id, &steps)).is_some_and(|m| m.1) {
+        if part_asks(&part) && !pads.marks.get(&mark_key(id, &part)).is_some_and(|m| m.1) {
             return Err("Allow this control first: it types, opens, closes, deletes or sends.".into());
         }
     }
     let key = |k: u16, down: bool| json!({"t": "key", "k": k, "down": down});
     let mut held = Vec::new();
     let mut runs = vec![(Vec::new(), 0)];
-    for s in list {
+    for s in &list {
         let last = runs.len() - 1;
         let events: &mut Vec<Value> = &mut runs[last].0;
-        if let Some(codes) = s["keys"].as_str().and_then(chord) {
+        if stays {
+            // Only keys can stay down. Letting go needs no permission.
+            if let Some(codes) = s["keys"].as_str().or(s["hold"].as_str()).and_then(chord) {
+                let down = down == Some(true);
+                events.extend(codes.iter().map(|c| key(*c, down)));
+            }
+        } else if let Some(codes) = s["keys"].as_str().and_then(chord) {
             events.extend(codes.iter().map(|c| key(*c, true)));
             events.extend(codes.iter().rev().map(|c| key(*c, false)));
         } else if let Some(codes) = s["hold"].as_str().and_then(chord) {
@@ -461,7 +582,7 @@ pub(crate) fn run(inner: &Inner, id: &str, part: u64) -> Result<Vec<(Vec<Value>,
     }
     let last = runs.len() - 1;
     runs[last].0.extend(held.into_iter().rev().map(|c| key(c, false)));
-    mark(inner, id, &steps, false);
+    mark(inner, id, &part, false);
     Ok(runs)
 }
 

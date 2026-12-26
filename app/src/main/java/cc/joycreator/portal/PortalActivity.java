@@ -201,6 +201,9 @@ public final class PortalActivity extends AppCompatActivity {
                 case "app_stop":              // the copies being made are the service's to stop
                     hub.startService(PortalService.cancel(this));
                     break;
+                case "app_texts":
+                    startActivity(new Intent(this, PortalTextsActivity.class));
+                    break;
                 case "app_scan":
                     scanner.launch(new Intent(this, QRScannerActivity.class)
                             .putExtra(QRScannerActivity.EXTRA_WANT_CODE, true));

@@ -150,6 +150,7 @@ final class PortalHub {
     }
 
     private void onEvent(String json) {
+        if (PortalTexts.answered(app, engine, json)) return;
         if (PortalClip.isClipboard(json)) {
             String text = PortalClip.text(json);
             if (text != null) clipboard(text);

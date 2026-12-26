@@ -71,6 +71,11 @@ final class RustPortalEngine implements PortalEngine {
         if (running) PortalNative.command("{\"cmd\":\"network_changed\",\"args\":{}}");
     }
 
+    /** For what must never start a stopped engine. */
+    synchronized void commandIfRunning(String json) {
+        if (running) PortalNative.command(json);
+    }
+
     synchronized void stop() {
         if (!running) return;
         running = false;

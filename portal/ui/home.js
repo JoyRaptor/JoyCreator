@@ -121,7 +121,7 @@
   back.textContent = '‹ Devices · design preview, nothing is sent';
   $('stage').appendChild(back);
   const menu = document.createElement('dialog');
-  menu.innerHTML = '<h2>Joybot</h2><div class="dl2"><button type="button" data-m="design">Look and design</button><button type="button" data-m="close">Close</button></div>';
+  menu.innerHTML = '<h2>Joybot</h2><div class="dl2"><button type="button" data-m="design">Look and design</button><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="close">Close</button></div>';
   document.body.appendChild(menu);
   document.body.classList.add('home');
 
@@ -282,6 +282,7 @@
     if (!m) return;
     menu.close();
     if (m === 'design') design(true);
+    if (m === 'texts') ask('app_texts').catch(fail);
   });
 
   portal.on('devices', d => { state.devices = d || []; draw(); });

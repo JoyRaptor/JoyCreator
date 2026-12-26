@@ -50,6 +50,10 @@ final class PortalSound {
                 manager.requestAudioFocus(focus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
             }
         }
+        if (manager != null && manager.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
+            // turned all the way down: show the slider, else it seems broken
+            manager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI);
+        }
         thread = new Thread(this::play, "portal-sound");
         thread.start();
     }

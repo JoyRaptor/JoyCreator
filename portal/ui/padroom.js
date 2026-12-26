@@ -79,6 +79,11 @@
 
   // ---------- parts
   const WAYS = { btn: [['s', '']], bar: [['up', 'Sliding up'], ['down', 'Sliding down']], hbar: [['up', 'Sliding right'], ['down', 'Sliding left']], dial: [['up', 'Turning right'], ['down', 'Turning left']], stick: [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']], ball: [], shift: [], ring: [], giz: [], txt: [] };
+  // The 3D handle is offered only where a program has a plug. Its keys ask once for each computer, like a pad's.
+  const plugOf = d => window.PadPlugs && window.PadPlugs.PLUGS[d.programs.map(B.program).find(p => window.PadPlugs.PLUGS[p])];
+  let plugs = {};
+  try { plugs = JSON.parse(localStorage.getItem('portalPlugs')) || {}; } catch (e) { /* none allowed yet */ }
+  const plugKey = plug => `${on.id} ${plug.program} ${JSON.stringify([plug.move, plug.scale, plug.turn, plug.keep, plug.undo]).length}`;
   const KIND = { btn: 'Button', bar: 'Slider', dial: 'Dial', stick: 'Stick', ring: 'Ring', ball: 'Ball', shift: 'Switch' };
   const itemsOf = p => p.items || [];
   const eff = p => !S.layer || p.t !== 'btn' ? p : p.s2 && p.s2.length || S.mode === 'edit' ? { ...p, s: p.s2 || [], l: p.l2, hold: 0, dbl: 0, rep: 0, latch: 0, alt: p.s2 && p.s2.length } : p;
@@ -97,7 +102,7 @@
     if (p.t === 'btn') return `${cv}<span class="f">${i ? ic(i, p.h > .22 ? 34 : 24) : ''}${i && (tight || p.h < .17) ? '' : `<span>${l || (S.mode === 'edit' ? 'Tap' : '')}</span>`}${p.hold && p.hold.length && !tight && p.h > .13 ? `<small>Hold: ${X(B.nameOf(b, p.hold[0]).toLowerCase())}</small>` : ''}</span>`;
     if (p.t === 'ring') return `<svg class="rd" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#0f0c19" stroke="#ffffff66"/>${spots(31).map(([x, y], i) => `<circle cx="${50 + x}" cy="${50 + y}" r="${itemsOf(p)[i] && itemsOf(p)[i].length ? 6 : 2.5}" fill="${itemsOf(p)[i] && itemsOf(p)[i].length ? 'var(--c1)' : '#ffffff59'}"/>`).join('')}</svg><span class="lb">${l}</span>`;
     if (p.t === 'ball') return `<svg class="rd ball" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0f0c19" stroke="#ffffff66"/><g class="gl" fill="none" stroke="#ffffff3d">${globe()}</g></svg>`;
-    if (p.t === 'giz') return window.PadHandle ? window.PadHandle.draw(d, p) : '';
+    if (p.t === 'giz') { const g = plugOf(d); return g ? window.PadHandle.draw(window.PadPlugs.told(g)) : ''; }
     return `${cv}<span class="lb">${l}</span>`;
   }
   const colorOf = (d, p) => { const l = lookOf(d, p), was = PAL; setPal(l.color, LV.vivid); const c = PAL; PAL = was; return c; };
@@ -173,7 +178,7 @@
   }
   // What a control does, said by the engine, before it may do it for the first time.
   const ASK = { onHold: 'Hold', onDouble: 'Double tap', shifted: 'With the switch', up: 'Up', down: 'Down', left: 'Left', right: 'Right' };
-  const askHtml = (d, p) => `<button type="button" class="veil" data-act="noask" aria-label="Not now"></button><div class="sheet low"><b class="big">${X(label(book(d), p) || 'This part')}</b><p class="way">May it do this on ${X(on.name)}?</p>${(p.say || []).map(s => { const [, k, r] = /^(\w+): ([^]*)$/.exec(s) || []; return `<div class="row st"><b class="g">${X(k && (ASK[k] || /^item/.test(k)) ? r : s)}</b>${k && ASK[k] ? `<small>${ASK[k]}</small>` : ''}</div>`; }).join('')}<div class="two"><button type="button" class="press" data-act="noask">Not now</button><button type="button" class="press main" data-act="allow">Allow</button></div></div>`;
+  const askHtml = (d, p) => `<button type="button" class="veil" data-act="noask" aria-label="Not now"></button><div class="sheet low"><b class="big">${X(label(book(d), p) || 'This part')}</b><p class="way">May it do this on ${X(on.name)}?</p>${(p.say || []).map(s => { const [, k, r] = /^(\w+): ([^]*)$/.exec(s) || []; return `<div class="row st"><b class="g">${X(k && (ASK[k] || /^item/.test(k)) ? r : s)}</b>${k && ASK[k] ? `<small>${ASK[k]}</small>` : ''}</div>`; }).join('')}${p.note ? `<p class="way">${X(p.note)}</p>` : ''}<div class="two"><button type="button" class="press" data-act="noask">Not now</button><button type="button" class="press main" data-act="allow">Allow</button></div></div>`;
 
   function draw(fresh) {
     if (!shown) return;
@@ -188,7 +193,7 @@
     } else if (S.mode === 'edit') {
       const p = d.parts[S.sel];
       h = head(d.name, (S.layer ? '' : sq('undo', ic('undo'), 'Undo', S.past.length ? '' : 'disabled') + sq('plus', ic(S.plus ? 'close' : 'plus'), 'Add a part')) + `<button type="button" class="sq tick" data-act="${S.layer ? 'layer' : 'done'}" aria-label="Done" title="Done">${ic('tick')}</button>`, S.layer ? `What ${switchName(d)} changes: tap a button and choose.` : S.hint || (untried(d).length > 3 ? `Not tried in ${d.name} yet: try each part once.` : 'Drag to move, pull the dot to resize, tap to teach.'))
-        + tabsHtml(d, !S.layer) + `<div id="pad">${partsHtml(d, true)}${S.layer ? wires(d) : ''}</div><div class="tools" ${S.plus ? '' : 'hidden'}>${S.plus ? Object.keys(KIND).concat(window.PadHandle && window.PadHandle.can(d) ? 'giz' : []).map(k => `<button type="button" class="kind" data-act="new:${k}">${KIND[k] || '3D handle'}</button>`).join('') + '<button type="button" class="kind" data-act="newtab">Tab</button>' : ''}</div>${p ? S.rec ? board(d, p) : sheetHtml(d, p) : ''}`;
+        + tabsHtml(d, !S.layer) + `<div id="pad">${partsHtml(d, true)}${S.layer ? wires(d) : ''}</div><div class="tools" ${S.plus ? '' : 'hidden'}>${S.plus ? Object.keys(KIND).concat(plugOf(d) ? 'giz' : []).map(k => `<button type="button" class="kind" data-act="new:${k}">${KIND[k] || '3D handle'}</button>`).join('') + '<button type="button" class="kind" data-act="newtab">Tab</button>' : ''}</div>${p ? S.rec ? board(d, p) : sheetHtml(d, p) : ''}`;
     } else {
       const a = d && appOf(d), name = d ? d.name : frontName() || 'Pads';
       h = head(name, (d ? sq('edit', ic('pen', 19), 'Change this pad', 'style="color:var(--dim)"') : '') + sq('sheet', `${sign(a || apps.find(a => a.front), name)}${S.held ? `<span class="lock">${ic('lock', 13)}</span>` : ''}`, 'Pads', 'style="--s:34px"'), d ? useLine(d) : null, true);
@@ -339,7 +344,12 @@
     },
     back() { const t = S.toast; S.toast = null; if (t && t.f) t.f(); },
     noask() { S.ask = null; },
-    allow() { const p = S.ask, d = S.askOf; S.ask = null; portal.cmd('pad_allow', { id: d.id, part: p.i }).then(() => { p.allowed = true; toast(`${label(book(d), p) || 'It'} is ready.`); }).catch(bad); }
+    allow() {
+      const p = S.ask, d = S.askOf;
+      S.ask = null;
+      if (p.plug) { plugs[p.plug] = 1; try { localStorage.setItem('portalPlugs', JSON.stringify(plugs)); } catch (e) { /* for this run */ } toast('The 3D handle is ready.'); return; }
+      portal.cmd('pad_allow', { id: d.id, part: p.i }).then(() => { p.allowed = true; toast(`${label(book(d), p) || 'It'} is ready.`); }).catch(bad);
+    }
   };
   function pressed(s) {
     if (!S.rec) return;
@@ -454,7 +464,11 @@
     if (p.t === 'shift' && p.stay) shift(!S.layer);
     else if (p.t === 'shift') { q.since = Date.now(); q.was = S.once; shift(1); }
     if (p.t === 'ring') openRing(q, e);
-    if (p.t === 'giz' && window.PadHandle) window.PadHandle.down(q, e, out, ink);
+    if (p.t === 'giz' && plugOf(d)) {
+      const g = plugOf(d);
+      if (!plugs[plugKey(g)] && e.target.closest('[data-g]')) { S.ask = { l: '3D handle', say: g.say, note: g.note, plug: plugKey(g) }; S.late = 1; return; }
+      window.PadHandle.down(q, e, window.PadPlugs.told(g), window.PadPlugs.carry(g, out, (f, ms) => setTimeout(f, ms)));
+    }
     if (p.t === 'ball') { for (const k of p.keys ? B.engineKeys(p.keys) : []) out.key(k, true); out.button(p.button || 'right', true); }
     if (p.mouse) q.t = setInterval(() => roam(q), 30);
     if (p.t === 'dial') q.a = Math.atan2(e.clientY - b.top - (b.height - 20) / 2, e.clientX - b.left - b.width / 2);
@@ -481,7 +495,7 @@
     q.lx = e.clientX; q.ly = e.clientY;
     if (p.t === 'bar' || p.t === 'hbar') { const v = vOf(o); o.v = clamp(v + (p.t === 'bar' ? -my / (q.b.height - 32) : mx / (q.b.width - 12)), 0, 1); turn(q, o.v - v); ink(el); }
     if (p.t === 'dial') { const a = Math.atan2(e.clientY - q.b.top - (q.b.height - 20) / 2, e.clientX - q.b.left - q.b.width / 2), d = Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a)); q.a = a; o.a = (o.a || 0) + d; o.v = clamp(vOf(o) + d / 6, 0, 1); turn(q, d / 6); ink(el); }
-    if (p.t === 'giz' && window.PadHandle) window.PadHandle.move(q, e);
+    if (p.t === 'giz') window.PadHandle.move(q, e);
     if (p.t === 'ball') { V_.ang += mx / 90; V_.tilt = clamp(V_.tilt + my / 4, -60, 60); $('.gl', el).innerHTML = globe(); out.move(mx * 2, my * 2); }
     if (p.t === 'ring') { const x = e.clientX - q.cx, y = e.clientY - q.cy, i = Math.hypot(x, y) < 38 ? -1 : (Math.round(Math.atan2(x, -y) / (Math.PI / 3)) + 6) % 6; if (i !== q.pick) { q.pick = i; [...q.menu.children].forEach((c, j) => c.classList.toggle('cur', j === i && !!(itemsOf(p)[i] || []).length)); } }
     if (p.t === 'stick') { const R = q.b.width / 2, m = Math.max(1, Math.hypot(dx, dy) / R); q.u = el.u = dx / R / m; q.v = el.v = dy / R / m; ink(el); if (!p.mouse) lean(q, q.u, q.v); }
@@ -502,7 +516,7 @@
     fingers = Math.max(0, fingers - 1);
     if (q.tp) { if (up && !q.go && Date.now() - q.t < 350) { out.button('left', true); out.button('left', false); } } else {
       const { p, el } = q;
-      if (p.t === 'giz' && window.PadHandle) window.PadHandle.up(q, up);
+      if (p.t === 'giz') window.PadHandle.up(q, up);
       if (p.t === 'btn') lifted(q, up); else clearInterval(q.t);
       if (p.t === 'ball') { out.button(p.button || 'right', false); for (const k of p.keys ? B.engineKeys(p.keys).reverse() : []) out.key(k, false); }
       if (p.t === 'stick' && !p.mouse) lean(q, 0, 0);

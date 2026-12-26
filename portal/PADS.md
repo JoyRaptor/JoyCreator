@@ -97,14 +97,15 @@ What it says, and all it says: `{"handle":"move"|"scale"|"turn", "axis":"x"|"y"|
 - `snap` stays on the phone and rounds `by`: 0.25 units, 0.1, 15 degrees.
 - The finger may leave the element. The touched part lights up, the others step back, the amount is shown.
 
-What it is told: only which parts the plug has, `{"move":"xyz", "scale":"xyz", "turn":"xyzv"}` (`v` is the screen). A part that is missing
-is not drawn. A program without a plug is not offered the handle at all.
+What it is told: which way is up in the program, and which parts the plug has: `{"up":"z", "move":"xyz", "scale":"xyz", "turn":"xyzv"}`
+(`v` is the screen). It names and colors its axes for that itself, so with Z up the arrow that points away is Y, and `axis` is always the
+program's own letter. A part that is missing is not drawn. A program without a plug is not offered the handle at all.
 
 ### The plug's fields (proposal: a file for each program, filled in without code)
 
 | Field | Meaning |
 |---|---|
-| `program`, `up` (`y` or `z`) | which program, and which way is up there. The plug swaps the axes, the handle never does |
+| `program`, `up` (`y` or `z`) | which program, and which way is up there; `up` is passed on to the handle |
 | `move`, `scale`, `turn`, each with `x y z` (`turn` also `v`) | one entry for each part the program can do; the list the handle is told is read from these |
 | in an entry: `way` (`pointer`, `value` or `addon`) | how the scrub is carried: keys and pointer movement, typing a value, or an add-on that sets values |
 | in an entry: `start`, `keep`, `undo` | steps, as on a pad |
@@ -113,8 +114,13 @@ is not drawn. A program without a plug is not offered the handle at all.
 
 A plug from elsewhere is data: what it types or presses asks first, by the same rules as a pad.
 
-In the playable page: on ZBrush's Model tab with a stand-in cube. Its plug list is pretend and nothing was tried in a program. The teaching
-screens ("how do you scale along Y here?") are not drawn yet.
+In the real app: `padhandle.js` is the handle, `padplugs.js` holds the plugs and the one function that reads them. The first plug is
+Blender's, with `way: "value"`: it presses G, S or R and the axis, types the amount again as it changes (at most every 60 ms, only the
+digits that differ), then Enter or Esc. All of it goes through `input`; it asks once for each computer. **Not tried in Blender yet.** To
+check there: that the mouse must rest over the 3D view, that the minus key turns the sign over, and which way a turn about the screen goes
+(`flip`). ZBrush has no plug yet, so its Model tab has Move, Scale and Rotate buttons. The playable page still shows a stand-in cube there.
+
+The teaching screens ("how do you scale along Y here?") are not drawn yet.
 
 ## The editor, as the owner described it (2026-12-26)
 

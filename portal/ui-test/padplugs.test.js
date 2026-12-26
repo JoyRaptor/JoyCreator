@@ -1,0 +1,63 @@
+// node --test portal/ui-test
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { PLUGS, told, carry } = require('../ui/padplugs.js');
+
+// A Blender that only knows its own typing: what is on its line, and what became of it.
+function blender() {
+  const waits = [], keys = [];
+  let line = null, done = null;
+  const out = {
+    key(k, down) {
+      if (!down) return;
+      keys.push(k);
+      if (/^[gsr]$/.test(k) && !line) { line = { deed: k, axis: '', text: '', neg: false }; return; }
+      if (!line) { done = 'stray ' + k; return; }
+      if (/^[xyz]$/.test(k)) line.axis = k;
+      else if (k === 'backspace') line.text = line.text.slice(0, -1);
+      else if (k === 'minus') line.neg = !line.neg;
+      else if (k === 'enter' || k === 'escape') { done = k === 'enter' ? `${line.deed}${line.axis} ${line.neg ? '-' : ''}${line.text}` : 'as it was'; line = null; }
+      else line.text += k === 'period' ? '.' : k;
+    }
+  };
+  return { out, later: f => waits.push(f), tick: () => waits.splice(0).forEach(f => f()), keys, done: () => done, now: () => line && (line.neg ? '-' : '') + line.text };
+}
+const says = (hear, handle, axis) => (phase, by) => hear({ handle, axis, by, phase });
+
+test('scale along Y: the amount is typed as it changes and kept', () => {
+  const b = blender(), s = says(carry(PLUGS.blender, b.out, b.later), 'scale', 'y');
+  s('start', 1); s('go', 1.1); assert.strictEqual(b.now(), '1.1');
+  s('go', 1.2); s('go', 1.25); assert.strictEqual(b.now(), '1.1');       // paced: the newest waits
+  b.tick(); assert.strictEqual(b.now(), '1.25');
+  b.tick(); s('go', 1.3); s('keep', 1.31);
+  assert.strictEqual(b.done(), 'sy 1.31');
+});
+
+test('the sign turns over without typing it all again', () => {
+  const b = blender(), s = says(carry(PLUGS.blender, b.out, b.later), 'move', 'z');
+  s('start', 0); s('go', .5); b.tick(); s('go', -.5);
+  assert.strictEqual(b.now(), '-0.5');
+  assert.strictEqual(b.keys.filter(k => k === 'backspace').length, 0);
+  s('keep', -.5);
+  assert.strictEqual(b.done(), 'gz -0.5');
+});
+
+test('given up, or touched without a change: as it was, and nothing comes after', () => {
+  for (const end of [['undo', 2], ['keep', 0]]) {
+    const b = blender(), s = says(carry(PLUGS.blender, b.out, b.later), 'move', 'x');
+    s('start', 0); s('go', end[1]); s('go', end[1] / 2); s(...end); b.tick();
+    assert.strictEqual(b.done(), 'as it was');
+  }
+});
+
+test('turning about the screen has no axis key', () => {
+  const b = blender(), s = says(carry(PLUGS.blender, b.out, b.later), 'turn', 'view');
+  s('start', 0); s('go', 30); s('keep', 30);
+  assert.strictEqual(b.done(), 'r -30');
+});
+
+test('the handle is told only which way is up and which parts there are', () => {
+  assert.deepStrictEqual(told(PLUGS.blender), { up: 'z', move: 'xyz', scale: 'xyz', turn: 'xyzv' });
+  assert.deepStrictEqual(told({ up: 'y', scale: { y: {} } }), { up: 'y', move: '', scale: 'y', turn: '' });
+});

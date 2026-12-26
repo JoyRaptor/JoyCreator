@@ -50,6 +50,8 @@ pub fn file(path: &str) -> Option<(&'static str, Vec<u8>)> {
         "/edge.js" => (JS_TYPE, EDGE_JS.into()),
         "/art/archivo.woff2" => ("font/woff2", include_bytes!("../../ui/art/archivo.woff2").to_vec()),
         "/art/plex.woff2" => ("font/woff2", include_bytes!("../../ui/art/plex.woff2").to_vec()),
+        // Asked for by the page engine itself; without it every page logs a miss.
+        "/favicon.ico" => ("image/png", include_bytes!("../../ui/art/bot.png").to_vec()),
         "/art/bot.png" => ("image/png", include_bytes!("../../ui/art/bot.png").to_vec()),
         "/art/wall.webp" => ("image/webp", include_bytes!("../../ui/art/wall.webp").to_vec()),
         _ => {

@@ -9,6 +9,7 @@ members = [
     "crates/pen",
     "crates/pen-test",
     "crates/pretend",
+    "crates/screen",
     "crates/trust",
 ]
 

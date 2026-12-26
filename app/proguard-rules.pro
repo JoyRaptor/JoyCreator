@@ -188,3 +188,9 @@
 -keep class androidx.media3.** { *; }
 # AppLockLibrary (app lock screen)
 -keep class com.guardanis.applock.** { *; }
+
+# Joy Portal: the engine library calls these by name (portal/crates/android).
+-keep class cc.joycreator.portal.PortalNative { *; }
+-keep interface cc.joycreator.portal.PortalNative$Events { *; }
+-keepclassmembers class * implements cc.joycreator.portal.PortalNative$Events { void onEvent(java.lang.String); }
+-keepclassmembers class cc.joycreator.portal.PortalVault { byte[] read(java.lang.String); void write(java.lang.String, byte[]); void delete(java.lang.String); }

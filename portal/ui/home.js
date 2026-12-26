@@ -1,5 +1,48 @@
 // What the designed screens do not draw on the canvas: connecting a device, Omniclip and files, in the same design. The
 // room (live.js) is home, and is where devices and transfers live. In a plain browser this does nothing.
+/*KEYS: the same lines on the phone's page (portal/ui/home.js) and the PC's (portal/windows/ui/app.js); a test compares them.
+Handing over the keys. "Mine" opens this device to another one, so it is asked in plain words and given with the hand: a key is slid
+across, and what it opens lights up on its way. `here` is this device: only what it really gives is named (door.rs, Rights::MINE;
+a phone can be neither seen nor controlled). Files stay lit: a device that is not his may send those too. */
+const HandKeys = (() => {
+  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const I = {
+    file: '<path d="M6 3.500h7.500L18.500 8.500v12H6z"/><path d="M13.500 3.500v5h5"/>', copies: '<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 5.500V5A1.500 1.500 0 0 0 14 3.500H5.500A2 2 0 0 0 3.500 5.500V14a1.500 1.500 0 0 0 1.500 1.500h.5"/>',
+    screen: '<rect x="3" y="4.500" width="18" height="12" rx="2"/><path d="M8.500 20h7"/>', keys: '<rect x="2.500" y="6.500" width="19" height="11.500" rx="2.500"/><path d="M6.500 10.200h.01M10.200 10.200h.01M13.900 10.200h.01M17.500 10.200h.01M8 14.200h8"/>',
+    sound: '<path d="M4 9.500v5h3.200l4.300 3.700V5.800L7.200 9.500z"/><path d="M15 9.300a4 4 0 0 1 0 5.400M17.700 6.700a7.600 7.600 0 0 1 0 10.600"/>', words: '<path d="M4 5h16v11h-8.500L7 19.800V16H4z"/>',
+    key: '<circle cx="7.500" cy="12" r="4"/><path d="M11.500 12h9.500M17.500 12v3.500M21 12v2.500"/>', computer: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 18.800h19"/>', phone: '<rect x="7" y="2.800" width="10" height="18.400" rx="2.500"/><path d="M10.700 18.300h2.600"/>'
+  };
+  const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['copies', 'Copies'], ['words', 'Messages']] };
+  const html = (d, here) => `<div class="hk" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> yours?</h2><p>${here === 'phone' ? 'Say yes and it gets the keys to this phone: what you copy and your messages.' : 'Say yes and it gets the keys to everything here: your screen, your keyboard and mouse, your sound, what you copy.'}</p>`
+    + `<ul>${GIVES[here].map(([i, w], n) => `<li class="${n ? '' : 'lit'}">${ic(i)}<span>${w}</span></li>`).join('')}</ul><p class="magic">Magic when it’s yours. A very bad day when it isn’t.</p>`
+    + `<p class="scam"><b>Did somebody call or message you and ask you to do this?</b> Stop. Nobody honest needs it.</p>`
+    + `<div class="lock"><i></i><span>It’s mine: slide the key</span>${ic(d.kind === 'phone' ? 'phone' : 'computer')}<button type="button" class="key" aria-label="It’s mine, hand over the keys">${ic('key')}</button></div>`
+    + `<button type="button" class="nope" data-act="notmine"><b>Not mine</b><small>It can only send you files</small></button></div>`;
+  // done(id) once the key has arrived. A slide let go before the end gives nothing: the key goes home and the lights go out.
+  function listen(done) {
+    let q = null;
+    const at = (box, v) => { box.style.setProperty('--k', v); const L = [...box.querySelectorAll('li')]; L.forEach((e, i) => e.classList.toggle('lit', !i || v >= i / (L.length - 1) * .96)); };
+    const home = box => { box.classList.add('glide'); at(box, 0); setTimeout(() => box.classList.remove('glide'), 320); };
+    const give = box => { if (box.classList.contains('given')) return; box.classList.add('glide', 'given'); at(box, 1); setTimeout(() => done(box.dataset.id), 700); };
+    addEventListener('pointerdown', e => {
+      const lock = e.target.closest && e.target.closest('.hk .lock'), box = lock && lock.closest('.hk');
+      if (!box || e.button || box.classList.contains('given')) return;
+      const key = lock.querySelector('.key');
+      if (!e.target.closest('.key')) { box.classList.add('glide'); at(box, .12); setTimeout(() => home(box), 200); return; }   // a tap shows how it goes
+      q = { box, x: e.clientX, w: lock.clientWidth - key.offsetWidth - 8, id: e.pointerId, v: 0 };
+      try { key.setPointerCapture(e.pointerId); } catch (x) { /* followed on the window all the same */ }
+    });
+    addEventListener('pointermove', e => { if (!q || e.pointerId !== q.id) return; q.v = Math.max(0, Math.min(1, (e.clientX - q.x) / q.w)); at(q.box, q.v); });
+    const up = e => { if (!q || e.pointerId !== q.id) return; const { box, v } = q; q = null; if (e.type === 'pointerup' && v > .94) give(box); else home(box); };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    // From a keyboard or a screen reader there is nothing to slide.
+    addEventListener('click', e => { const k = !e.detail && e.target.closest && e.target.closest('.hk .key'); if (k) give(k.closest('.hk')); });
+  }
+  return { html, listen };
+})();
+/*KEYS END*/
+
 (function () {
   'use strict';
   const root = typeof window === 'undefined' ? globalThis : window;
@@ -119,9 +162,7 @@
     },
     own(s) {
       const d = s.devices.find(x => x.id === s.ownId);
-      return `<p class="pad">Paired. Is <b>${esc(d ? d.name : 'that device')}</b> your own device?</p>`
-        + '<p class="dim pad">Say yes on both devices to share more than files. Until then it may only send files.</p>'
-        + `<div class="row">${button('notmine', 'Not mine', '', 'wide')}${button('ismine', 'It is mine', '', 'main wide')}</div>`;
+      return HandKeys.html(d || { id: s.ownId, name: 'that device' }, 'phone');
     },
     omni(s) { return root.PortalReal.omniView(Object.assign({}, s.real, seen_(s), tiles()), Date.now()); },
     files(s) { return root.PortalReal.filesView(Object.assign({}, s.real, seen_(s)), Date.now()) + transfers(s); },
@@ -130,7 +171,7 @@
 
   // How many columns of squares fit, and how wide one is.
   const tiles = () => { const w = Math.min(root.innerWidth || 412, 900), n = Math.max(2, Math.min(6, Math.floor(w / 114))); return { columns: n, column: (w - 24 - (n - 1) * 8) / n }; };
-  const TITLES = { add: 'Add a device', number: 'Same number?', own: 'Your own device?', omni: 'Omniclip', files: 'Files', fresh: 'Just now' };
+  const TITLES = { add: 'Add a device', number: 'Same number?', own: 'The keys', omni: 'Omniclip', files: 'Files', fresh: 'Just now' };
 
   // Where a tap on the big title, or Android's back, goes. 'room' is home; 'leave' is out of Joy Portal.
   function parent(s) {
@@ -444,10 +485,9 @@
     },
     yes() { state.answered = true; draw(); ask('pair_answer', { yes: true }).catch(fail); },
     no() { ask('pair_answer', { yes: false }).catch(fail); ACT.home(); },
-    ismine() { ask('set_mine', { id: state.ownId, mine: true }).then(devices, fail); go('room'); },
     notmine() { go('room'); },
     send(id) { ask('app_pick_send', { to: id }).catch(fail); },
-    mine(id) { const d = state.devices.find(x => x.id === id); if (d) ask('set_mine', { id, mine: !d.mine }).then(devices, fail); },
+    mine(id) { const d = state.devices.find(x => x.id === id); if (!d) return; if (!d.mine) { state.ownId = id; go('own'); return; } ask('set_mine', { id, mine: false }).then(devices, fail); },
     forgetyes(id) { ask('forget', { id }).then(devices, fail); },
     cancel(id) {
       (String(id).startsWith('copy-') ? ask('app_stop') : ask('cancel', { job: id })).catch(fail);
@@ -494,6 +534,7 @@
     if (m === 'wall') ask('app_pick_wallpaper').catch(fail);
     if (m === 'ownwall') ask('app_own_wallpaper').catch(fail);
   });
+  HandKeys.listen(id => { ask('set_mine', { id, mine: true }).then(devices, fail); if (state.view === 'own') go('room'); });
   portal.on('devices', seen);
   portal.on('wallpaper', d => wall(d.to, d.jpeg));
   portal.on('app_copied', () => { real.say('Added what you copied.'); real.clips(); });

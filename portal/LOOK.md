@@ -81,3 +81,11 @@ The picture is the whole screen; the bar lies over it and is not there most of t
 - The first two times it hides, one dim line says how to get it back: "Tap the black for the bar", or "Pull down from the top for
   the bar" where there is no black. There is no floating Menu button.
 - Fades take 160 ms, or none when the system asks for less motion. The bar never moves or shrinks the picture.
+
+## Handing over the keys
+
+"Is NAME yours?" after pairing, and again whenever "my own device" is switched on. One question, nothing else on the page. The key is
+slid across by hand; what it opens lights up on its way, and let go early it goes home. Files are lit from the start: a device that is
+not his may send those too. Only what this device really gives is named: a PC its screen, keyboard, sound and copies, a phone its copies
+and messages. The amber lines about a caller are never folded away. "Not mine", Back and Esc give nothing. The words and the drawing are
+one block, the same in `ui/home.js` and `windows/ui/app.js` (a test compares them).

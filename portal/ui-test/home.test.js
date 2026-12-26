@@ -108,3 +108,8 @@ test('copies that go by themselves: a choice only where the phone can, and what 
   assert.doesNotMatch(show({ ...can, logs: false, overlay: true, say: 'Missing: log reading.' }, { wants: true }), /data-act="allow"/);
   assert.doesNotMatch(show({ ...can, on: true, overlay: true, connected: true, say: 'Ready.' }), /Ready|class="cneed"/);
 });
+test('handing over the keys: the phone and the PC say and draw the same', () => {
+  const fs = require('fs'), path = require('path'), part = f => { const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r/g, ''), i = s.indexOf('/*KEYS'), j = s.indexOf('/*KEYS END*/'); assert.ok(i >= 0 && j > i, f); return s.slice(i, j); };
+  assert.strictEqual(part('ui/home.js'), part('windows/ui/app.js'));
+  assert.strictEqual(part('ui/home.css'), part('windows/ui/style.css'));
+});

@@ -81,6 +81,49 @@ function drawNow() { const r = document.documentElement.style; COLORS[C.color].f
 
 const sw = (t, act, v) => `<button type="button" class="sw" role="switch" aria-checked="${!!v}" data-act="${X(act)}"><span>${X(t)}</span><i></i></button>`;
 /*SHARED END*/
+/*KEYS: the same lines on the phone's page (portal/ui/home.js) and the PC's (portal/windows/ui/app.js); a test compares them.
+Handing over the keys. "Mine" opens this device to another one, so it is asked in plain words and given with the hand: a key is slid
+across, and what it opens lights up on its way. `here` is this device: only what it really gives is named (door.rs, Rights::MINE;
+a phone can be neither seen nor controlled). Files stay lit: a device that is not his may send those too. */
+const HandKeys = (() => {
+  const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const I = {
+    file: '<path d="M6 3.500h7.500L18.500 8.500v12H6z"/><path d="M13.500 3.500v5h5"/>', copies: '<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 5.500V5A1.500 1.500 0 0 0 14 3.500H5.500A2 2 0 0 0 3.500 5.500V14a1.500 1.500 0 0 0 1.500 1.500h.5"/>',
+    screen: '<rect x="3" y="4.500" width="18" height="12" rx="2"/><path d="M8.500 20h7"/>', keys: '<rect x="2.500" y="6.500" width="19" height="11.500" rx="2.500"/><path d="M6.500 10.200h.01M10.200 10.200h.01M13.900 10.200h.01M17.500 10.200h.01M8 14.200h8"/>',
+    sound: '<path d="M4 9.500v5h3.200l4.300 3.700V5.800L7.200 9.500z"/><path d="M15 9.300a4 4 0 0 1 0 5.400M17.700 6.700a7.600 7.600 0 0 1 0 10.600"/>', words: '<path d="M4 5h16v11h-8.500L7 19.800V16H4z"/>',
+    key: '<circle cx="7.500" cy="12" r="4"/><path d="M11.500 12h9.500M17.500 12v3.500M21 12v2.500"/>', computer: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 18.800h19"/>', phone: '<rect x="7" y="2.800" width="10" height="18.400" rx="2.500"/><path d="M10.700 18.300h2.600"/>'
+  };
+  const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['copies', 'Copies'], ['words', 'Messages']] };
+  const html = (d, here) => `<div class="hk" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> yours?</h2><p>${here === 'phone' ? 'Say yes and it gets the keys to this phone: what you copy and your messages.' : 'Say yes and it gets the keys to everything here: your screen, your keyboard and mouse, your sound, what you copy.'}</p>`
+    + `<ul>${GIVES[here].map(([i, w], n) => `<li class="${n ? '' : 'lit'}">${ic(i)}<span>${w}</span></li>`).join('')}</ul><p class="magic">Magic when it’s yours. A very bad day when it isn’t.</p>`
+    + `<p class="scam"><b>Did somebody call or message you and ask you to do this?</b> Stop. Nobody honest needs it.</p>`
+    + `<div class="lock"><i></i><span>It’s mine: slide the key</span>${ic(d.kind === 'phone' ? 'phone' : 'computer')}<button type="button" class="key" aria-label="It’s mine, hand over the keys">${ic('key')}</button></div>`
+    + `<button type="button" class="nope" data-act="notmine"><b>Not mine</b><small>It can only send you files</small></button></div>`;
+  // done(id) once the key has arrived. A slide let go before the end gives nothing: the key goes home and the lights go out.
+  function listen(done) {
+    let q = null;
+    const at = (box, v) => { box.style.setProperty('--k', v); const L = [...box.querySelectorAll('li')]; L.forEach((e, i) => e.classList.toggle('lit', !i || v >= i / (L.length - 1) * .96)); };
+    const home = box => { box.classList.add('glide'); at(box, 0); setTimeout(() => box.classList.remove('glide'), 320); };
+    const give = box => { if (box.classList.contains('given')) return; box.classList.add('glide', 'given'); at(box, 1); setTimeout(() => done(box.dataset.id), 700); };
+    addEventListener('pointerdown', e => {
+      const lock = e.target.closest && e.target.closest('.hk .lock'), box = lock && lock.closest('.hk');
+      if (!box || e.button || box.classList.contains('given')) return;
+      const key = lock.querySelector('.key');
+      if (!e.target.closest('.key')) { box.classList.add('glide'); at(box, .12); setTimeout(() => home(box), 200); return; }   // a tap shows how it goes
+      q = { box, x: e.clientX, w: lock.clientWidth - key.offsetWidth - 8, id: e.pointerId, v: 0 };
+      try { key.setPointerCapture(e.pointerId); } catch (x) { /* followed on the window all the same */ }
+    });
+    addEventListener('pointermove', e => { if (!q || e.pointerId !== q.id) return; q.v = Math.max(0, Math.min(1, (e.clientX - q.x) / q.w)); at(q.box, q.v); });
+    const up = e => { if (!q || e.pointerId !== q.id) return; const { box, v } = q; q = null; if (e.type === 'pointerup' && v > .94) give(box); else home(box); };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    // From a keyboard or a screen reader there is nothing to slide.
+    addEventListener('click', e => { const k = !e.detail && e.target.closest && e.target.closest('.hk .key'); if (k) give(k.closest('.hk')); });
+  }
+  return { html, listen };
+})();
+/*KEYS END*/
+HandKeys.listen(() => { if (S.pair) act.own('1'); draw(); });
 const devW = { phone: .47, computer: 1.6 };
 // Its own wallpaper when it has sent one; the drawn picture otherwise.
 const walls = {};
@@ -203,7 +246,7 @@ const P = {
   pair() {
     const p = S.pair || {};
     if (p.step === 'number') return `<h2>Same number on ${X(p.name)}?</h2><p class="num">${X(p.number)}</p><div class="row">${p.said ? `<p>Waiting for ${X(p.name)} to say yes…</p>` : btn('Yes, the same', 'yes', { c: 'hot' }) + btn('No', 'no')}</div>`;
-    if (p.step === 'done') return `<h2>Whose is ${X(p.name)}?</h2><div class="own">${btn('This is my own device', 'own:1', { c: 'hot' })}<p>Files, clipboard and control. Say yes on both devices.</p>${btn('Someone else’s', 'own:0')}<p>It may only send files. You can change this later.</p></div>`;
+    if (p.step === 'done') return `<div data-key="hk-${X(p.id)}" data-keep>${HandKeys.html({ ...byId(p.id), id: p.id, name: p.name }, 'computer')}</div>`;
     return `<h2>Add a device</h2><div class="pair"><span class="qr">${p.qr ? `<img src="${X(p.qr)}" alt="Code to scan with the other device">` : 'Making the code…'}</span><div><p>Open Joy Portal on the other device, choose Add a device, and point it here.</p><p class="tip">No camera? Paste one device’s ticket into the other.</p>${p.ticket ? btn(p.copied ? 'Ticket copied' : 'Copy my ticket', 'ticket') : ''}<form id="join"><label for="other">The other device’s ticket</label><div class="row"><input id="other" autocomplete="off" spellcheck="false" placeholder="Paste it here"><button class="b"><span>Join</span></button></div></form></div></div><div class="row">${btn('Close', 'unpair')}</div>`;
   },
 };
@@ -212,7 +255,7 @@ const PAIR = '<svg class="pairart" viewBox="0 0 300 120" aria-hidden="true"><rec
 function view() {
   if (S.failed) return `<div class="wall"></div><header><h1>Joy Portal</h1></header><div class="first"><h2>Joy Portal could not start</h2><p>${X(S.failed)}</p><p>Close it from the clock and open it again. Nothing can be sent until it starts.</p></div>`;
   const first = S.ready && !S.devices.length && !S.pair && S.panel !== 'set';
-  return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1>${S.devices.length && !roomy() ? `<button type="button" class="addb" data-act="add" aria-label="Add a device" title="Add a device">${CROSS}</button>` : ''}<button type="button" class="orb" data-act="joybot" aria-label="Joybot"><span></span></button></header>${watchSign()}${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}
+  return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1>${S.devices.length && !roomy() ? `<button type="button" class="addb" data-act="add" aria-label="Add a device" title="Add a device">${CROSS}</button>` : ''}<button type="button" class="orb" data-act="joybot" aria-label="Joybot"><span></span></button></header>${watchSign()}${hearSign()}${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}
   ${S.netNote ? `<p class="err seen" role="status" data-key="net">Windows may ask whether Joy Portal may use your network. Choose Allow, so that your own devices can find this computer directly. ${btn('OK', 'netok')}</p>` : ''}
   ${messages()}
   ${S.visited ? `<p class="err seen" role="status" data-key="visit">${ic('frame', 18)} ${X(S.visited.name)} has your mouse. ${btn('Stop', 'endvisit', { c: 'hot' })}</p>` : ''}
@@ -249,7 +292,7 @@ const act = {
   folder(j) { const v = [...S.jobs.values()].find(v => String(v.job) === j); if (v) run('open_folder', { name: v.name }); },
   landed: () => run('open_folder', { name: '' }),
   where: () => run('pick_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); } }),
-  mine(id) { const d = byId(id); run('set_mine', { id, mine: !d.mine }).then(refresh); },
+  mine(id) { const d = byId(id); if (d.mine) { run('set_mine', { id, mine: false }).then(refresh); return; } S.pair = { id, name: d.name, step: 'done', later: 1 }; }, notmine() { act.own('0'); },
   sure(id) { S.sure = id; }, keep() { S.sure = ''; }, forget(id) { S.sure = ''; run('forget', { id }).then(refresh); },
   use: id => run('clip_use', { id }), pick(id) { S.pick[id] ? delete S.pick[id] : S.pick[id] = 1; }, unpick() { S.pick = {}; },
   pin() { const L = picks(), on = !L.every(c => c.pinned); S.pick = {}; for (const c of L) run('clip_pin', { id: c.id, pinned: on }); },
@@ -263,7 +306,7 @@ const act = {
   add() { S.pair = { step: 'code' }; run('pair_open').then(d => { if (!S.pair || S.pair.step !== 'code') return; if (!d) { S.pair = null; return draw(); } S.pair.ticket = d.ticket; S.pair.qr = d.qr.startsWith('data:image/') ? d.qr : d.qr.includes('<svg') ? 'data:image/svg+xml,' + encodeURIComponent(d.qr) : ''; draw(); }); },
   ticket() { const t = document.createElement('textarea'); t.value = S.pair.ticket; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); S.pair.copied = 1; },
   yes() { S.pair.said = 1; run('pair_answer', { yes: true }).then(r => { if (r === null) { S.pair = null; draw(); } }); }, no() { S.pair = null; run('pair_answer', { yes: false }); },
-  unpair() { const p = S.pair; S.pair = null; if (p && p.step !== 'done') run('pair_close'); }, own(v) { const id = S.pair.id; S.pair = null; run('set_mine', { id, mine: v === '1' }).then(refresh); S.sel = id; S.panel = 'dev'; },
+  unpair() { const p = S.pair; S.pair = null; if (p && p.step !== 'done') run('pair_close'); }, own(v) { if (!S.pair) return; const { id, later } = S.pair; S.pair = null; run('set_mine', { id, mine: v === '1' }).then(refresh); if (!later) { S.sel = id; S.panel = 'dev'; } },
   far: id => run('far_open', { to: id }),
   open: v => strip({ on: v === 'edge', halo: v === 'halo' }), side: v => strip({ side: v }), screen: v => strip({ screen: v }),
   unmsg(k) { const i = texts.findIndex(m => m.key === +k); if (i >= 0) texts.splice(i, 1); },
@@ -282,7 +325,7 @@ document.addEventListener('change', e => { const id = e.target.dataset.vol; if (
 addEventListener('resize', draw);
 // The right button chooses a clip, or opens a device; Escape chooses nothing.
 document.addEventListener('contextmenu', e => { const c = e.target.closest('[data-clip]')?.dataset.clip, d = e.target.closest('.dev')?.dataset.id; if (c) act.pick(c); else if (d && d !== 'here') act.about(d); else return; e.preventDefault(); draw(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && picks().length) { act.unpick(); draw(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.hk')) { act.own('0'); draw(); return; } if (e.key === 'Escape' && picks().length) { act.unpick(); draw(); } });
 // The clip under the mouse, or the one the keys are on, shows with lines which devices have it.
 const inHand = e => { const c = e.target.closest?.('[data-clip]')?.dataset.clip || ''; if (c !== S.hand) { S.hand = c; wires(performance.now()); } };
 document.addEventListener('mouseover', inHand); document.addEventListener('focusin', inHand); document.documentElement.addEventListener('mouseleave', () => { S.hand = ''; });
@@ -311,6 +354,9 @@ window.__portalHidden = () => { if (S.pair) { S.pair = null; draw(); } };
 
 // ---------- "Watch me": while Joybot learns from this keyboard, the sign stands on top of everything, on both screens.
 const leftOf = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+// As long as another device hears this PC's sound (CONTRACT.md, "Sound"), it says so.
+const EAR = '<svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path class="s" d="M6.300 9.300a5.700 5.700 0 0 1 11.400 0c0 2.500-1.300 3.700-2.500 4.900-1.100 1.100-1.200 2-1.600 3.500a3.200 3.200 0 0 1-6.100.4"/><path class="s" d="M9.300 9.400a2.700 2.700 0 0 1 5.400 0c0 1.700-2.100 1.900-2.100 3.700"/><path class="s" d="M20.200 6.200a7 7 0 0 1 0 6.200" stroke="#ff4f9a"/></svg>';
+const hearSign = () => S.heardBy ? `<p class="heard" role="status" data-key="heard" style="${tint(S.heardBy)}">${EAR}<b>${X(byId(S.heardBy)?.name || 'A device')} hears this PC</b></p>` : '';
 const watchSign = () => S.keysOn ? `<p class="err keys" role="alert" data-key="keys"><i></i><b>Joybot is watching your keys</b><span class="left">${leftOf(Math.max(0, (S.keysOn.end - Date.now()) / 1000))}</span>${btn('Stop', 'unwatch', { c: 'hot' })}</p>` : '';
 setInterval(() => { const e = S.keysOn && $('.keys .left'); if (e) e.textContent = leftOf(Math.max(0, (S.keysOn.end - Date.now()) / 1000)); }, 1000);
 
@@ -432,6 +478,7 @@ const on = {
   devices: devicesCame, clips: loadClips,
   desk(d) { S.desk = d; draw(); },
   joybot(m) { Joy.came(m); },
+  listened(m) { S.heardBy = m.on ? m.id : ''; draw(); },
   keys_watch(m) { S.keysOn = m.on ? { end: Date.now() + (m.left ?? 120) * 1000 } : null; draw(); },
   key_listen(m) {
     S.listen?.stop(); clearTimeout(S.heardT);

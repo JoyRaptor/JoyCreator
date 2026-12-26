@@ -56,7 +56,6 @@ public final class PortalActivity extends AppCompatActivity {
     private static final String HOST = WebViewAssetLoader.DEFAULT_DOMAIN;
     private static final String ORIGIN = "https://" + HOST;
     private static final String START = ORIGIN + "/index.html";
-    private static final int GROUND = Color.rgb(5, 3, 15);
 
     private PortalHub hub;
     private PortalEngine engine;
@@ -113,9 +112,9 @@ public final class PortalActivity extends AppCompatActivity {
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(false);
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(GROUND);
+        root.setBackground(PortalSkin.wall(this));  // until the page is there: plain black would look like a fault
         web = new WebView(this);
-        web.setBackgroundColor(GROUND);
+        web.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);

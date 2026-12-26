@@ -234,7 +234,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setGravity(Gravity.CENTER);
-        panel.setBackgroundColor(PortalSkin.GROUND);
+        panel.setBackground(PortalSkin.wall(this));  // plain black would look like a fault
         panel.setPadding(dp(24), dp(24), dp(24), dp(24));
         panel.setClickable(true);                   // nothing behind it is tapped
         note = new TextView(this);
@@ -498,7 +498,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         map = new PortalMiniMap(this, surface, (u, v) -> sight.center(u, v));
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(132) + 2 * PortalMiniMap.room(this), dp(74),
                 Gravity.BOTTOM | Gravity.END);
-        p.setMargins(0, 0, dp(4), dp(4));
+        p.setMargins(0, 0, 0, 0);                   // the room for its light is its margin
         stage.addView(map, p);
     }
 

@@ -4,6 +4,8 @@ One app, two sizes. A person who knows one side should recognise the other witho
 
 ## The rules
 
+0. **Never plain black** (the owner, his design philosophy). The graffiti is the signature that ties the rooms together, it advertises our mascot and what the app can do, and it says that a dark place is on purpose: plain black looks like a fault, a page that does not load, or being off the page. So it also stands on waiting, empty and error pages and around pictures. Under single keys a dark backing is his to set, clear to solid black.
+
 1. **Quiet first.** Every element costs attention. Before adding one, ask what it replaces. Empty space is a part of the design.
 2. **Say it once.** If the title names the computer, nothing else on the screen names it again.
 3. **Devices are pictures, never list rows.** Each shows its own wallpaper and its own colour. The one in use is large and in

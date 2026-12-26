@@ -92,3 +92,19 @@ fn two_changes_made_apart_are_both_kept() {
     assert_eq!(both(&na), both(&nb));
     assert!(both(&na).iter().any(|s| s.starts_with("\"Ink (from ")), "{:?}", both(&na));
 }
+
+#[test]
+fn an_own_device_hears_the_programs_and_no_other_does() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    let desk = nb.other();
+    nb.ok("apps", json!({"to": desk}));
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    assert!(!nb.events.lock().unwrap().iter().any(|e| e["name"] == "apps"), "told a device not marked own");
+    mine(&na, &nb);
+    let to = nb.other();
+    until("asked", || (nb.ask("apps", json!({"to": to}))["ok"] == true).then_some(()));
+    let got = nb.event("apps", |d| d["to"] == to);
+    assert_eq!((&got["apps"][0]["id"], &got["apps"][0]["icon"]), (&json!("krita"), &json!("")), "too large an icon");
+}

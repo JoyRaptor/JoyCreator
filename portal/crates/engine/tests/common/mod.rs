@@ -216,6 +216,16 @@ impl Host for Shell {
     fn release_all(&self) -> Result<(), String> {
         Ok(())
     }
+    fn programs(&self) -> Result<Vec<joyportal_engine::Program>, String> {
+        Ok(vec![joyportal_engine::Program {
+            id: "krita".into(),
+            name: "Krita".into(),
+            icon: vec![7; 90_000],
+            front: true,
+            ..Default::default()
+        }])
+    }
+
     fn now_playing(&self) -> Result<NowPlaying, String> {
         Ok(NowPlaying {
             title: "Song".into(),

@@ -341,6 +341,21 @@ impl Host for WinHost {
         .map_err(said)
     }
 
+    fn programs(&self) -> Result<Vec<joyportal_engine::Program>, String> {
+        let list = win_host::programs::list();
+        Ok(list
+            .into_iter()
+            .map(|p| joyportal_engine::Program {
+                id: p.id,
+                name: p.name,
+                version: p.version,
+                icon: p.icon,
+                front: p.front,
+                site: p.site,
+            })
+            .collect())
+    }
+
     fn now_playing(&self) -> Result<NowPlaying, String> {
         if self.dry.is_some() {
             return Ok(NowPlaying::default());

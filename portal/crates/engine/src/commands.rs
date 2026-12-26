@@ -174,6 +174,10 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "pen" => crate::pen::command(inner, online(inner, args, "to")?, args),
         "clips" => Ok(crate::clips::list(inner)),
         "clip_limits" => crate::clips::limits(inner, args),
+        "apps" => match args["to"].as_str() {
+            Some(to) if to == hex(&inner.me.0) => Ok(json!({"apps": crate::remote::programs(inner)?})),
+            _ => crate::remote::apps(inner, online(inner, args, "to")?),
+        },
         "pads" => Ok(crate::pads::list(inner)),
         "pad_get" => crate::pads::get(inner, text(args, "id")?),
         "pad_delete" => crate::pads::turn(inner, text(args, "id")?, false),

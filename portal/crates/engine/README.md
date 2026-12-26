@@ -128,6 +128,7 @@ newest wins, clicks and keys still wait for the movement before them. Send one `
 
 | Command | |
 |---|---|
+| `apps` `{to}` | Programs with a window there (own devices): `{pending:true}`, then the event `apps` `{to, apps:[{id, name, version, icon, front, site}]}`; for this device `{apps}` at once |
 | `pads` `{}` | The list; also the event `pads` |
 | `pad_get` `{id}` | One pad, with `say`, `ask`, `tried`, `allowed` on each part |
 | `pad_save` `{pad}` | New without `id`; else with the `version` it was made from. Refused: `{ok:false, error, pad}` with the newer one |

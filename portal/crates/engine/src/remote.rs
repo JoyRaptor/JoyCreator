@@ -12,13 +12,13 @@ use std::{
 
 use joyportal_contract::{
     Allowed, DeviceId, Id, Lane, Message, Right, Rights,
-    messages::{PointerTrack, PointerTo, 
+    messages::{Apps, AppsAsk, PointerTrack, PointerTo, 
         Button as Which, Cancel, ClipWant, Entry, Fail, Failed, FocusNow, FieldNow, FocusWatch, Folder,
         FolderAsk, Fresh, FreshAsk, FreshList, Key, LetGo, MediaKey, PIECE_MAX, Piece,
         PointerButton, ReadFile, Root, Roots, RootsAsk, Seen, Shelf, TextField,
     },
     names::{Name, RelPath},
-    wire::{Bytes, Line, List},
+    wire::{Private, Bytes, Line, List},
 };
 use joyportal_link::{Grip, LinkError, SendError, Talk, lock};
 use serde_json::{Value, json};
@@ -51,6 +51,7 @@ enum Want {
         items: Vec<Value>,
     },
     Fresh,
+    Apps,
     Clip {
         clip: Id,
         bytes: Vec<u8>,
@@ -484,6 +485,8 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::PowerNow(m) => crate::power::came(inner, peer, &m),
         Message::Whereabouts(m) => crate::whereabouts::came(inner, peer, &m),
         Message::PadIs(m) => crate::pads::came(inner, peer, &m),
+        Message::AppsAsk(m) => serve(inner, talk, m.req, move |inner| apps_of(inner, peer, m.req)),
+        Message::Apps(m) => apps_came(inner, talk, &m),
         Message::TextsWatch(m) => crate::texts::asked(inner, talk, m.req),
         Message::TextNotice(m) => crate::texts::came(inner, peer, &m),
         Message::TextReply(m) => crate::texts::reply_came(inner, talk, &m),
@@ -980,6 +983,51 @@ pub(crate) fn just_now(inner: &Inner, to: DeviceId) -> Result<Value, String> {
         need_roots(inner, to, Then::Fresh)?;
     }
     Ok(known.unwrap_or_else(|| json!([])))
+}
+
+/// How large the list of programs may be on the wire.
+const APPS_MAX: usize = 64_000;
+
+/// The list of this computer's programs. Icons go first when there is no room for all.
+pub(crate) fn programs(inner: &Inner) -> Result<Value, String> {
+    let list = inner.host.programs()?;
+    let mut room = APPS_MAX - 2;
+    let items = list.iter().take(40).filter_map(|p| {
+        let mut item = json!({"id": p.id, "name": p.name, "version": p.version, "front": p.front,
+                              "site": p.site, "icon": crate::watch::base64(&p.icon)});
+        if item.to_string().len() + 1 > room {
+            item["icon"] = "".into();
+        }
+        room = room.checked_sub(item.to_string().len() + 1)?;
+        Some(item)
+    });
+    Ok(Value::Array(items.collect()))
+}
+
+/// Ask an own device for its programs; they come as the event `apps`.
+pub(crate) fn apps(inner: &Inner, to: DeviceId) -> Result<Value, String> {
+    let req = Id(random());
+    ask(inner, to, req, AppsAsk { req }.into(), Want::Apps)
+        .then(|| json!({"pending": true}))
+        .ok_or_else(|| "That device cannot tell its programs.".to_owned())
+}
+
+fn apps_of(inner: &Inner, peer: DeviceId, req: Id) -> Result<Message, Fail> {
+    if !inner.peer(&peer).is_some_and(|p| p.rights == Rights::MINE) {
+        return Err(Fail::NotAllowed);
+    }
+    let list = programs(inner).map_err(|_| Fail::Unable)?;
+    let list = Private::new(list.to_string()).map_err(|_| Fail::Unable)?;
+    Ok(Apps { req, list }.into())
+}
+
+fn apps_came(inner: &Inner, talk: &Arc<Talk>, m: &Apps) {
+    let Some(Want::Apps) = take(inner, talk, m.req) else {
+        return;
+    };
+    if let Ok(list @ Value::Array(_)) = serde_json::from_str(m.list.reveal()) {
+        inner.emit("apps", json!({"to": hex(&talk.peer().0), "apps": list}));
+    }
 }
 
 fn ask_fresh(inner: &Inner, to: DeviceId) {

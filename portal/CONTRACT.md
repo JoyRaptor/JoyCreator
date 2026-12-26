@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.11
+# Joy Portal: the contract, version 1.12
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.11. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`. An older device is
+A version is major.minor. Now 1.12. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -388,6 +388,8 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x0205 | MediaWatch | Talk | Media | 16 | req id. Since 1.3. Runs until `Cancel` |
 | 0x0206 | MediaNow | Talk | answer | 540 | req id · title text ≤ 256 · artist text ≤ 128 · playing yes/no · volume 1 · position_ms 4 · length_ms 4. Since 1.3. Answers `MediaWatch`: at its start and at each change. `volume` 0 to 100, 255 unknown. Does not end the request |
 | 0x0210 | PadIs | Talk | Screen | 16400 | pad id · record private text ≤ 16_384. Since 1.11. Own devices only; see "Pads" |
+| 0x0211 | AppsAsk | Talk | Screen | 16 | req id. Since 1.12. Own devices only |
+| 0x0212 | Apps | Talk | answer | 64100 | req id · list private text ≤ 64_000. Since 1.12. See "Programs" |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -729,6 +731,13 @@ and (d) no longer starts the old server. Phones that were never updated show "up
 is no time in which both ways are open for the same phone.
 
 Not built yet: numbers 0x0018 to 0x001F are kept for it, because the Android room comes last.
+
+## Programs (since 1.12)
+
+An own device may ask which programs have a window open (`Apps`, JSON): for each `id` (the program file's name without
+`.exe`, never a path), `name` and `version` as the file gives them, `icon` (a PNG in base64, empty when there is none or
+no room), `front`, and `site`. No window title is sent. `site` is set only for a browser showing one of the sites the
+computer itself knows, and is that site's name alone. A pad's `for.programs` holds ids, `for.sites` site names.
 
 ## Pads (format 1, since 1.11)
 

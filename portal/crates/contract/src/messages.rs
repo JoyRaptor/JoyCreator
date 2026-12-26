@@ -842,6 +842,20 @@ messages! {
         record: Private<16_384>,
     };
 
+    /// Which programs have a window open there?
+    0x0211 AppsAsk (Talk, Does(Right::Screen), 16) {
+        /// Names this request.
+        req: Id,
+    };
+
+    /// The programs, as JSON; CONTRACT.md, "Programs".
+    0x0212 Apps (Talk, Answer, 64_100) {
+        /// The request.
+        req: Id,
+        /// A list of programs.
+        list: Private<64_000>,
+    };
+
     // ---- 0x0240-0x027F: omniclip ----
 
     /// Something was copied. The same clip may be offered again when more is known.
@@ -1243,6 +1257,7 @@ impl Kind {
             Kind::Rest => 9,
             Kind::PointerTrack => 10,
             Kind::PadIs => 11,
+            Kind::AppsAsk | Kind::Apps => 12,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture
@@ -1270,6 +1285,7 @@ impl Kind {
             Kind::PowerWatch => &[Kind::PowerNow, Kind::Failed],
             Kind::FolderAsk | Kind::ClipFolder => &[Kind::Folder, Kind::Failed],
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
+            Kind::AppsAsk => &[Kind::Apps, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
             Kind::WatchAsk => &[
                 Kind::Watching,
@@ -1326,6 +1342,8 @@ impl Message {
             Message::FolderAsk(m) => m.req,
             Message::Folder(m) => m.req,
             Message::FreshAsk(m) => m.req,
+            Message::AppsAsk(m) => m.req,
+            Message::Apps(m) => m.req,
             Message::FreshList(m) => m.req,
             Message::SmallPicture(m) => m.req,
             Message::ReadFile(m) => m.req,

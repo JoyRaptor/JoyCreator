@@ -14,6 +14,7 @@ pub mod focus;
 mod image;
 pub mod input;
 pub mod media;
+pub mod programs;
 pub mod wallpaper;
 
 /// What can go wrong.

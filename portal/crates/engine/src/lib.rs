@@ -28,7 +28,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use power::Power;
-pub use host::{Button, FieldKind, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying};
+pub use host::{Button, FieldKind, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying, Program};
 pub use joyportal_trust::{Vault, VaultError};
 pub use joyportal_screen::{
     Frame, LiveSource, PointerImage, PointerNews, ScreenInfo, ScreenSource, SourceStep,

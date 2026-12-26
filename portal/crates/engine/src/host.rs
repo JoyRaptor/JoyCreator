@@ -107,6 +107,23 @@ pub struct NowPlaying {
     pub volume: u8,
 }
 
+/// A program with a window open.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Program {
+    /// Stable and nothing personal: the program file's name without its ending.
+    pub id: String,
+    /// As the program calls itself.
+    pub name: String,
+    /// Its version, or empty.
+    pub version: String,
+    /// A small PNG, or empty.
+    pub icon: Vec<u8>,
+    /// The one in front.
+    pub front: bool,
+    /// For a browser: the name of a known site it shows, or empty. Never a title or address.
+    pub site: String,
+}
+
 /// A file or folder in an allowed place.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Item {
@@ -166,6 +183,10 @@ pub trait Host: Send + Sync {
     /// Press a media key.
     fn media(&self, action: MediaAction) -> Result<(), String> {
         let _ = action;
+        not_here()
+    }
+    /// The programs with a window open.
+    fn programs(&self) -> Result<Vec<Program>, String> {
         not_here()
     }
     /// What plays now.

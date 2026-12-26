@@ -13,6 +13,7 @@ use windows_sys::Win32::Foundation::{HWND as RawHwnd, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
 };
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 fn monitor_info(monitor: isize) -> Option<MONITORINFO> {
@@ -42,6 +43,29 @@ pub fn never_focus(window: isize) {
         let hwnd = window as RawHwnd;
         let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
         let style = (style | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST) & !WS_EX_APPWINDOW;
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style as isize);
+    }
+}
+
+/// Whether a mouse button is down now: a drag may be under way. One look at the buttons, no hook.
+pub fn mouse_held() -> bool {
+    // SAFETY: plain reads of two keys' state.
+    [VK_LBUTTON, VK_RBUTTON]
+        .iter()
+        .any(|k| unsafe { GetAsyncKeyState(i32::from(*k)) } < 0)
+}
+
+/// Whether a click or a drop on this window may give it the keyboard.
+pub fn may_activate(window: isize, yes: bool) {
+    // SAFETY: our own window.
+    unsafe {
+        let hwnd = window as RawHwnd;
+        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+        let style = if yes {
+            style & !WS_EX_NOACTIVATE
+        } else {
+            style | WS_EX_NOACTIVATE
+        };
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style as isize);
     }
 }

@@ -562,9 +562,12 @@ impl Halo {
             w: side,
             h: side,
         };
+        // With a button down a file may be in the hand: taking the keyboard could end the drag.
+        let dragging = shell::mouse_held();
+        shell::may_activate(window.hwnd(), !dragging);
         shell::place(window.hwnd(), Some(place));
         // A test copy never takes the keyboard from the person at this computer.
-        if !Setup::from_env().dry {
+        if !dragging && !Setup::from_env().dry {
             // The window library must know it is there, or it will not give it the keyboard.
             window.set_visible(true);
             window.set_focus();

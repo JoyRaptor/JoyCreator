@@ -106,3 +106,43 @@ fn stream_is_plain_and_controllable() {
         std::fs::write(path, stream).unwrap();
     }
 }
+
+/// Captures and encodes the real main screen for three seconds, decodes it again and prints counts and times. No
+/// picture is kept or written anywhere.
+#[test]
+#[ignore = "looks at the real screen"]
+fn the_real_screen_is_served() {
+    use crate::ScreenSource;
+    let screens = WindowsScreens.screens();
+    println!("{screens:?}");
+    let mut live = WindowsScreens.open(0, 1920, 60, 8_000_000).unwrap();
+    let size = live.size();
+    let chip = open_screen(0).unwrap();
+    let mut decoder = Decoder::new(&chip, size).unwrap();
+    let (mut ages, mut bytes, mut pictures, mut decoded, mut pointer) = (Vec::new(), 0, 0, 0, 0);
+    let start = std::time::Instant::now();
+    let mut asked = start;
+    live.request_key();
+    while start.elapsed().as_secs() < 3 {
+        // A still screen gives nothing by itself.
+        if asked.elapsed().as_millis() > 100 {
+            live.request_key();
+            asked = std::time::Instant::now();
+        }
+        let step = live.step(8, true).unwrap();
+        pointer += usize::from(step.pointer.is_some());
+        for f in step.frames {
+            ages.push(now_us().saturating_sub(f.capture_us) as f64 / 1000.0);
+            bytes += f.data.len();
+            pictures += 1;
+            decoded += decoder.decode(&f.data, f.capture_us).unwrap().len();
+        }
+    }
+    println!(
+        "{size:?}: {pictures} pictures, {decoded} decoded, {} bytes each, pointer news {pointer}, age ms {:?}",
+        bytes / pictures.max(1),
+        crate::stats::spread(&ages)
+    );
+    assert!(!live.headers().is_empty());
+    assert!(pictures > 0 && decoded > 0);
+}

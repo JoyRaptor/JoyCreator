@@ -77,8 +77,13 @@ block. Every key picture carries its parameter sets, so a decoder can start on a
   `MediaCodec` (`video/avc`, `csd-0` = `config` is optional). Set `KEY_LOW_LATENCY` where there is one,
   `KEY_COLOR_STANDARD` BT.709 and `KEY_COLOR_RANGE` limited: the stream does not say BT.709 itself. Render each output
   at once (`releaseOutputBuffer(i, true)`).
-- **Windows viewer:** `joyportal-screen` gets the decoder that turns these pictures into something a window shows
-  (*not yet*, next pushes; its README will say how).
+- **Windows viewer:** the page decodes with WebCodecs, which WebView2 does on the graphics chip. The sink queues each
+  access unit and the page takes it as bytes (a custom protocol answer, not JSON). `VideoDecoder.configure({codec,
+  optimizeForLatency: true, colorSpace: {primaries: "bt709", transfer: "bt709", matrix: "bt709", fullRange: false}})`,
+  no `description` (the stream is Annex B). `codec` is `"avc1."` and, in hex, the three bytes after the header byte of
+  the SPS unit (the unit whose first byte & 31 is 7) in `config` or in the first key picture. Feed
+  `EncodedVideoChunk({type: key ? "key" : "delta", timestamp: time_us, data})`, starting at a key one; draw each frame
+  as it comes and close it. After an error, configure again and call `watch_key`.
 
 ### Pen (the drawing side)
 

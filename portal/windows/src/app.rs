@@ -822,17 +822,17 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                     Some("devices") => crossing.devices(data),
                     Some("crossing") if on => {
                         let text = crossing.there();
-                        crossing.show(&side, along, &text, None);
+                        crossing.show(&side, along, &text, "there", None, None);
                     }
                     Some("crossing") => {
                         crossing.home(along);
                         let until = Some(Instant::now() + Duration::from_millis(900));
-                        crossing.show(&side, along, "The mouse is back on this PC.", until);
+                        crossing.show(&side, along, "The mouse is back on this PC.", "home", None, until);
                     }
                     Some("visited") if on => {
                         let who = data["name"].as_str().unwrap_or("Another computer");
                         let text = format!("{who} has your mouse. Open Joy Portal to stop it.");
-                        crossing.show("top", 0.5, &text, None);
+                        crossing.show("top", 0.5, &text, "visit", data["from"].as_str(), None);
                     }
                     _ => crossing.hide(),
                 }

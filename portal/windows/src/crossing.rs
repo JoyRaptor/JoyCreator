@@ -25,6 +25,7 @@ pub struct Crossing {
     data: PathBuf,
     /// The other computer's name.
     name: String,
+    colors: std::collections::HashMap<String, String>,
     hooked: bool,
     /// The notice window, made when first needed.
     pub notice: Option<(WebView, Window)>,
@@ -87,6 +88,7 @@ impl Crossing {
             config: Config::load(&data),
             data,
             name: "the other computer".into(),
+            colors: Default::default(),
             hooked: false,
             notice: None,
             hide_at: None,
@@ -126,6 +128,13 @@ impl Crossing {
     }
 
     pub fn devices(&mut self, list: &Value) {
+        // Each computer's own color, for the notice.
+        self.colors = list
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|d| Some((d["id"].as_str()?.to_owned(), d["color"]["stops"][1].as_str()?.to_owned())))
+            .collect();
         let found = list
             .as_array()
             .into_iter()
@@ -156,7 +165,9 @@ impl Crossing {
     }
 
     /// Where the notice goes: at `side` of the desktop, `along` it.
-    pub fn show(&mut self, side: &str, along: f64, text: &str, hide_at: Option<Instant>) {
+    /// `mode`: our mouse went `there`, came `home`, or another's is on a `visit`; `of` is whose color, when not the
+    /// computer we cross to.
+    pub fn show(&mut self, side: &str, along: f64, text: &str, mode: &str, of: Option<&str>, hide_at: Option<Instant>) {
         let Some((view, window)) = &self.notice else {
             return;
         };
@@ -169,7 +180,8 @@ impl Crossing {
             w,
             h,
         };
-        let script = call("__cross", &json!({"side": side, "text": text}));
+        let color = self.colors.get(of.unwrap_or(&self.config.to));
+        let script = call("__cross", &json!({"side": side, "text": text, "mode": mode, "color": color}));
         let _ = view.evaluate_script(&script);
         shell::place(window.hwnd(), Some(rect));
         self.hide_at = hide_at;

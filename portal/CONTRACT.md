@@ -752,6 +752,12 @@ and artist paused right now, so `play_on {id}` can go on with it; nothing is eve
 empties the list here; removing a device drops its rows. A browser that hides a private window's title ("... is playing
 media") is not listed; the system does not otherwise say that a window is private.
 
+## The crossing notice (Windows app)
+
+The program calls the notice page's `__cross({side, text, mode, color})`: `mode` is `there` (our mouse is on the other
+computer), `home` (it is back) or `visit` (another's mouse is here); `color` is that other computer's own color
+(`#rrggbb`, the middle of its gradient), left out when it has none.
+
 ## Introducing own devices (since 1.16; off until the setting is on)
 
 The command `introduce {on?}` gives `{on}`; it must be on, on every device concerned. **Who is believed:** a device we

@@ -141,6 +141,11 @@ public final class PortalScreenActivity extends AppCompatActivity
         }
     };
 
+    @Nullable private PortalZoom zoom;
+    private boolean leaving;
+    /** Too long without a picture: say what is going on. */
+    private final Runnable patience = this::tooLong;
+
     private PortalMiniMap map;
     private boolean mapWanted;
 
@@ -265,7 +270,51 @@ public final class PortalScreenActivity extends AppCompatActivity
                     insets.isVisible(WindowInsetsCompat.Type.ime()));
             return WindowInsetsCompat.CONSUMED;
         });
+        PortalZoom.Door door = PortalZoom.take();
+        if (door != null) {
+            zoom = new PortalZoom(this, door, () -> picW > 0 ? pictureNow() : null);
+            addContentView(zoom, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            zoom.grow();
+        }
         cover("Asking " + computer + "…", false);
+    }
+
+    private void tooLong() {
+        if (shown || leaving) return;
+        if (zoom != null) zoom.drop();
+        panel.setVisibility(View.VISIBLE);
+    }
+
+    /** Where the live picture is, in the window. */
+    private android.graphics.RectF pictureNow() {
+        int[] at_ = new int[2];
+        stage.getLocationInWindow(at_);
+        float l = at_[0] + (float) sight.left(), t = at_[1] + (float) sight.top();
+        return new android.graphics.RectF(l, t, l + (float) sight.width(), t + (float) sight.height());
+    }
+
+    /** Leaving goes back the way it came, when the page it came from still fits. */
+    @Override public void finish() {
+        if (zoom == null || leaving || !shown || !zoom.fits() || !surface.getHolder().getSurface().isValid()) {
+            boolean own = leaving;
+            super.finish();
+            if (own) overridePendingTransition(0, 0);
+            return;
+        }
+        leaving = true;
+        letGo();
+        typeEnd();
+        android.graphics.RectF from = pictureNow();
+        Bitmap last = Bitmap.createBitmap(Math.max(1, picW / 2), Math.max(1, picH / 2), Bitmap.Config.RGB_565);
+        try {
+            android.view.PixelCopy.request(surface, last, result -> {
+                if (isDestroyed()) return;
+                zoom.shrink(result == android.view.PixelCopy.SUCCESS ? last : null, from, this::finish);
+            }, main);
+        } catch (IllegalArgumentException e) {
+            finish();
+        }
     }
 
     private Button add(LinearLayout to_, String words, View.OnClickListener act) {
@@ -818,7 +867,14 @@ public final class PortalScreenActivity extends AppCompatActivity
         shown = false;
         note.setText(words);
         panel.getChildAt(1).setVisibility(retry ? View.VISIBLE : View.GONE);
-        panel.setVisibility(View.VISIBLE);
+        main.removeCallbacks(patience);
+        if (zoom != null && !retry && zoom.getVisibility() == View.VISIBLE) {
+            panel.setVisibility(View.GONE);         // its own picture stands there, darkened, until the live one comes
+            main.postDelayed(patience, 6000);
+        } else {
+            if (zoom != null) zoom.drop();
+            panel.setVisibility(View.VISIBLE);
+        }
         slow = false;
         top.word.setText("");
         bar.wrong(true, SystemClock.uptimeMillis());
@@ -891,7 +947,9 @@ public final class PortalScreenActivity extends AppCompatActivity
             shown = true;
             main.postDelayed(() -> {
                 if (watch == null) return;
-                    panel.setVisibility(View.GONE);
+                panel.setVisibility(View.GONE);
+                main.removeCallbacks(patience);
+                if (zoom != null) zoom.live();
                 slow(false);
             }, 80);                                 // long enough for that picture to be on the glass
         }

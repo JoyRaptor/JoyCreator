@@ -187,7 +187,8 @@ public final class PortalActivity extends AppCompatActivity {
                                     "password".equals(field)));
                     break;
                 case "app_screen":
-                    startActivity(PortalScreenActivity.intent(this, args.getString("to"), args.getString("name")));
+                    screen(PortalScreenActivity.intent(this, args.getString("to"), args.getString("name")),
+                            args.optJSONObject("from"));
                     break;
                 case "app_live":              // the page is, or stops, controlling a computer
                     live = args.getBoolean("on");
@@ -439,6 +440,24 @@ public final class PortalActivity extends AppCompatActivity {
         if (live) event("app_release", new JSONObject());
         calls.removeCallbacks(callLook);
         super.onPause();
+    }
+
+    /** Into a computer's live screen; from its picture on the page, when the page says where that is. */
+    private void screen(Intent go, @androidx.annotation.Nullable org.json.JSONObject from) {
+        if (from == null) {
+            startActivity(go);
+            return;
+        }
+        float px = getResources().getDisplayMetrics().density;
+        int[] at = new int[2];
+        web.getLocationInWindow(at);
+        float x = at[0] + (float) from.optDouble("x") * px, y = at[1] + (float) from.optDouble("y") * px;
+        PortalZoom.open(this, new android.graphics.RectF(x, y, x + (float) from.optDouble("w") * px,
+                y + (float) from.optDouble("h") * px), () -> {
+            if (isFinishing() || isDestroyed()) return;
+            startActivity(go);
+            overridePendingTransition(0, 0);
+        });
     }
 
     @Override

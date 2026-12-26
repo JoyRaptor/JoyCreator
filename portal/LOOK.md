@@ -89,3 +89,34 @@ slid across by hand; what it opens lights up on its way, and let go early it goe
 not his may send those too. Only what this device really gives is named: a PC its screen, keyboard, sound and copies, a phone its copies
 and messages. The amber lines about a caller are never folded away. "Not mine", Back and Esc give nothing. The words and the drawing are
 one block, the same in `ui/home.js` and `windows/ui/app.js` (a test compares them).
+
+## Mini map (live screen)
+
+Judged from the code of a0eade158b, not yet from a real picture. The rounded corners, the computer's color and the glow are right and stay.
+It is the picture from the chooser, small; what differs is that it can be held.
+
+| Part | As it should be | Now |
+|---|---|---|
+| Size and place | 132 dp wide, corner 9 dp, 12 dp from the right, 12 dp above the typing strip or keyboard, never under them | 132 dp, 9 dp |
+| Edge | 1.8 dp, the computer's color at 95 %, as in the chooser | 2 dp, 100 % |
+| Glow | three lines of 20, 12 and 6 dp at 5, 8 and 12 %, outside only; under it a soft shadow, black 45 %, 14 dp, 4 dp down, so that it stands off a bright wallpaper | 18, 12, 6 dp at 8 % |
+| Frame of what is in sight | white, 2 dp, corner 4 dp, with a 1 dp line of #05030F at 60 % just outside it, or it is lost on a white page; never smaller than 16 x 12 dp, however far he is zoomed in | 1.5 dp, no dark line, no least size |
+| The rest | #05030F at 45 %: he looks at the map to find what he does *not* see, so it must stay readable | 60 % |
+| Coming | from 5 % zoom on: 0 to 100 % and 92 to 100 % in size, out of its lower right corner, 160 ms, slowing down | at once |
+| Going | 400 ms after the whole picture is back, then 120 ms; so it does not blink while he pinches | at once |
+| Resting | 3 s after the last move it steps back to 60 %; any move brings it back in 80 ms | always full |
+| Finger on it | grows to 125 % out of its lower right corner in 120 ms, for the finger covers it; edge 2.4 dp, glow half as strong again, the rest only 25 % dark; back 250 ms after he lets go | nothing |
+| Holding the frame | a touch inside the frame carries it from where he took it, with no jump; a touch outside glides there in 160 ms, and can then be dragged | always jumps to the finger |
+
+The touch reaches 8 dp past the edge. Where Android's own "remove animations" is on, all of it changes at once.
+
+**The ear** stays: gray and crossed out, or lit with the pink wave. The PC shows the same ear while it is heard. The note in the drawers is
+something else, what is playing, and keeps its own sign.
+
+## Pads, after the first design review (2026-12-26)
+
+- A key, slider, dial, ball and the 3D handle have a solid body, #100D19, under the double outline. The wall never runs through a name.
+- With no pad for the program in front, the pads themselves lie there as tiles (56 dp), the first free place is "For NAME", and the
+  touchpad fills the rest. The small opener at the top is there only on a pad, with a chevron.
+- A program shows its own picture where the computer sent one, else a sign for what it is for in its colors, never two letters. Its name
+  is never the file's name; Portal's own window is "Pads" and gets no offer.

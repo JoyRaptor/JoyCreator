@@ -80,6 +80,10 @@ A yes on both devices when pairing. A new device may only send files until marke
 | 12 | Pen proof, then pen lane | pressure and tilt draw in Krita | lead, owner tries |
 | 13 | Live screen proof, then lane | numbers for delay and load | lead |
 | 14 | Edge hopping; agents drawer; phone file picker | after 7 to 11 | later |
+| 15 | Remote PC in a window on another PC (owner, 2026-12-25) | after 13: far screen in the Windows app, pointer and keys go through |
+| 16 | Drop into the far screen | far side finds the folder under the point (Explorer window, folder icon, desktop) and the file lands there; if unsure, a window shows the path to confirm or change first. Never guess, never overwrite |
+| 17 | Pen on that window | the PC's own pen sends pressure, tilt and button through the same pen lane as the phone |
+| 18 | Wake a computer | a paired device awake on the same home network sends the wake signal, asked from anywhere; prove sleep first, fully off second; no system setting changed without the owner's yes |
 
 ## Status
 | # | State |

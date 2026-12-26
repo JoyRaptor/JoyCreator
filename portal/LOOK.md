@@ -74,6 +74,10 @@ The picture is the whole screen; the bar lies over it and is not there most of t
   done) with On and Off at the right. It closes on a choice, on a tap outside, and on Back.
 - **It hides by itself** 3 seconds after the last touch of the bar, and at once when the screen is touched to work on it. It
   stays while the list is open, while something is wrong, and always when a screen reader is on.
-- **It comes back** with a pull down from the top edge, and with Back (first Back shows it, the next leaves). The first two
-  times it hides, one dim line says "Pull down from the top for the bar". There is no floating Menu button.
+- **It comes back** with a tap on the black around the picture, and another tap there hides it. Only a short tap that starts and
+  ends on the black, at least 16 away from the picture: a near miss at its edge does nothing, and none of it reaches the
+  computer. Where the picture fills the screen, a pull down that starts just below the status bar brings it (one from the very
+  edge is Android's). Back brings it too: the first Back shows it, the next leaves.
+- The first two times it hides, one dim line says how to get it back: "Tap the black for the bar", or "Pull down from the top for
+  the bar" where there is no black. There is no floating Menu button.
 - Fades take 160 ms, or none when the system asks for less motion. The bar never moves or shrinks the picture.

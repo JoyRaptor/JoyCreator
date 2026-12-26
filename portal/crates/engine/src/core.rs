@@ -98,6 +98,7 @@ pub(crate) struct Inner {
     pub pins: Mutex<crate::pins::Store>,
     pub pads: Mutex<crate::pads::Pads>,
     pub hub: Mutex<crate::hub::Hub>,
+    pub intro: Mutex<crate::intro::Intro>,
     pub hops: Mutex<crate::hop::Hops>,
     pub texts: Mutex<crate::texts::Texts>,
     pub drops: Mutex<crate::dropping::Drops>,
@@ -231,6 +232,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
     let mut clips = crate::clips::load(&mut pins, crate::pins::Limits::load(&config.data_dir));
     crate::clips::mine_too(&mut clips, me);
     let pads = crate::pads::load(&config.data_dir);
+    let intro = crate::intro::load(&config.data_dir);
     let inner = Arc::new(Inner {
         me,
         card: Card {
@@ -258,6 +260,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         pins: Mutex::new(pins),
         pads: Mutex::new(pads),
         hub: Mutex::default(),
+        intro: Mutex::new(intro),
         watch: Mutex::default(),
         pens: Default::default(),
         media: Mutex::default(),
@@ -433,6 +436,8 @@ impl Inner {
             json!({"id": hex(&id.0), "name": p.name.as_str(), "kind": kind,
                    "power": crate::power::value(power),
                    "state": presence, "path": path, "slow": slow, "mine": p.rights == Rights::MINE,
+                   "mark": crate::intro::mark(&id),
+                   "added_by": crate::intro::by(self, &id).and_then(|b| self.peer(&b)).map(|p| p.name.as_str().to_owned()),
                    "color": crate::colors::value(colors.get(&id))})
         });
         Value::Array(list.collect())
@@ -671,6 +676,8 @@ impl Inner {
                     Bye::Closing => {}
                 }
             }
+            // One we were only just told of may not have been told of us yet.
+            Message::NotPaired(_) if crate::intro::by(self, &peer).is_some() => {}
             Message::NotPaired(_) => {
                 self.error(
                     "A device says it is not paired with this one. Forget it and pair again.",
@@ -705,6 +712,7 @@ impl Inner {
                 Err(_) => {}
             }
             self.call_absent();
+            crate::intro::pass(self);
             crate::remote::look_at_field(self);
             crate::power::pass(self);
             let look = {

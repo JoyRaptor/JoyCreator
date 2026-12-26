@@ -884,6 +884,28 @@ messages! {
         keys: Line<64>,
     };
 
+    /// Another device of the owner's, for a device that does not know it yet. CONTRACT.md, "Introducing". Since 1.16.
+    0x0216 Introduce (Talk, Does(Right::Control), 1500) {
+        /// Its key.
+        who: DeviceId,
+        /// What it calls itself.
+        name: Line<64>,
+        /// What it is.
+        device: DeviceKind,
+        /// Its relay's address; empty when none.
+        relay: Line<256>,
+        /// Its direct addresses, as "address:port".
+        addrs: List<Line<64>, 12>,
+    };
+
+    /// The owner removed this key; remove it too.
+    0x0217 ForgetKey (Talk, Does(Right::Control), 40) {
+        /// The key.
+        who: DeviceId,
+        /// How long ago, in milliseconds.
+        age_ms: u64,
+    };
+
     // ---- 0x0240-0x027F: omniclip ----
 
     /// Something was copied. The same clip may be offered again when more is known.
@@ -1317,6 +1339,7 @@ impl Kind {
             Kind::Rest => 9,
             Kind::PointerTrack => 10,
             Kind::IfLost => 15,
+            Kind::Introduce | Kind::ForgetKey => 16,
             Kind::PadIs => 11,
             Kind::AppsAsk | Kind::Apps => 12,
             Kind::KeyListen | Kind::KeyListenStop | Kind::KeyHeard => 13,

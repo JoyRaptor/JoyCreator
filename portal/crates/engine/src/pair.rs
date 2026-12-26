@@ -66,6 +66,7 @@ pub(crate) fn step(inner: &Arc<Inner>, s: Step) {
                 let mut state = inner.state();
                 state.pairing = Pairing::default();
             }
+            crate::intro::paired(inner, id);
             inner.emit("paired", json!({"id": hex(&id.0)}));
             inner.list_changed();
         }

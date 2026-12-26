@@ -8,6 +8,7 @@ mod pads;
 mod pictures;
 mod pins;
 mod hub;
+mod intro;
 mod quiet;
 mod sound;
 mod power;

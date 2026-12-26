@@ -237,6 +237,12 @@ impl Door {
         }
     }
 
+    /// A device another of the owner's devices introduced. Only for the engine's introduction rules.
+    pub fn introduced(&mut self, id: DeviceId, peer: Peer) {
+        self.removed.retain(|r| *r != id);
+        self.restore(id, peer);
+    }
+
     /// The paired devices.
     pub fn peers(&self) -> impl Iterator<Item = (&DeviceId, &Peer)> {
         self.peers.iter()

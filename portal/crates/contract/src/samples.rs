@@ -246,6 +246,15 @@ pub fn all() -> Vec<Message> {
         KeyListen { req, label: Line::tidy("Undo") }.into(),
         KeyListenStop { req }.into(),
         KeyHeard { req, keys: Line::tidy("ctrl+z") }.into(),
+        Introduce {
+            who: me,
+            name: Line::tidy("Laptop"),
+            device: DeviceKind::Windows,
+            relay: Line::tidy(""),
+            addrs: List::new(vec![Line::tidy("192.0.2.1:4000")]).expect("short"),
+        }
+        .into(),
+        ForgetKey { who: me, age_ms: 1500 }.into(),
         ClipOffer {
             clip: req,
             origin: me,

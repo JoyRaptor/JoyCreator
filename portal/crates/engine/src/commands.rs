@@ -121,7 +121,13 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             crate::pair::shut(inner);
             Ok(json!({}))
         }
-        "forget" => forget(inner, device(inner, args, "id")?),
+        "forget" => {
+            let id = device(inner, args, "id")?;
+            let everywhere = args["everywhere"].as_bool().unwrap_or(true) && crate::intro::on(inner);
+            crate::intro::removed(inner, id, everywhere);
+            forget(inner, id)
+        }
+        "introduce" => Ok(crate::intro::setting(inner, args["on"].as_bool())),
         "background" => {
             let on = args["on"].as_bool().ok_or("\"on\" is missing.")?;
             // The screen is left: nothing stays held where nobody can let it go.
@@ -311,7 +317,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
     }
 }
 
-fn forget(inner: &Arc<Inner>, id: DeviceId) -> Result<Value, String> {
+pub(crate) fn forget(inner: &Arc<Inner>, id: DeviceId) -> Result<Value, String> {
     lock(&inner.door).remove(&id);
     // Each conversation tells the device it was removed, lets go of what it held and closes.
     for talk in inner.talks(id) {

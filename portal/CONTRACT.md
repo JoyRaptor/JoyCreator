@@ -394,6 +394,8 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x0213 | KeyListen | Talk | Control | 256 | req id · label text ≤ 64. Since 1.13. Own devices only |
 | 0x0214 | KeyListenStop | Talk | Control | 16 | req id |
 | 0x0215 | KeyHeard | Talk | answer | 256 | req id · keys text ≤ 64 |
+| 0x0216 | Introduce | Talk | Control | 1500 | who key · name text ≤ 64 · device DeviceKind · relay text ≤ 256 · addrs up to 12 text ≤ 64 |
+| 0x0217 | ForgetKey | Talk | Control | 40 | who key · age_ms 8 |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -740,43 +742,27 @@ is no time in which both ways are open for the same phone.
 
 Not built yet: numbers 0x0018 to 0x001F are kept for it, because the Android room comes last.
 
-## Introducing own devices (design only: not built, no messages yet)
+## Introducing own devices (since 1.16; off until the setting is on)
 
-**Aim.** The owner pairs a new device once and his other own devices know it. Off unless the setting `introduce` is on,
-on every device concerned; it stays off until reviewed.
+The command `introduce {on?}` gives `{on}`; it must be on, on every device concerned. **Who is believed:** a device we
+hold as `mine`, that has said over this connection that we are `mine` to it, and that we did not ourselves learn of by
+introduction. A telling B of C needs B and C both so held by A. Nothing is signed: each statement goes only over the
+speaker's own authenticated connection, is never passed on in its words, and so cannot be replayed or said by another.
 
-**Who may.** A may introduce B and C to each other only when A holds both as `mine`, and both have said over their
-present connection that A is `mine` to them. B accepts only from a sender that is `mine` in both directions at that
-moment, and C likewise. A device that is paired but not `mine` can neither introduce nor be introduced.
+`Introduce {who, name, device, relay, addrs}`: B takes it when the sender is believed, `who` is neither B nor the
+sender nor already paired nor on B's removed list, and the sender has had fewer than 5 taken in the last hour. B lists
+`who` with the rights of an own device, keeps who added it, and emits `introduced {id, name, mark, by}`; `mark` is
+8 letters made from the key, also in `devices` with `added_by`. They connect and prove their keys as paired devices do.
+A device known only through an introduction introduces nobody and removes nobody.
 
-**What is sent.** One introduction per pair and direction, over the authenticated connection with its subject's peer:
-`{for: B's key, who: C's key, name, kind, where C is, made, serial}`, signed with A's device key (the signature of the
-trust crate; the signed bytes begin with a label of their own, so no other signature can pass as one). B checks: `for`
-is its own key; the signature is that of the key of this connection; `made` is at most 10 minutes from B's clock;
-`serial` is higher than the last one taken from A (kept on disk); `who` is not B, not already paired, not on B's list
-of forgotten or refused keys. Anything else is dropped without an answer that tells why.
+`forget {id, everywhere?}` (`everywhere` true by default while the setting is on) removes here and keeps the key as
+removed; `ForgetKey {who, age_ms}` tells each own device at its next meeting, however long it was away. A device that
+takes it (sender believed, `who` neither itself nor the sender, not paired by hand there since) removes the key, keeps
+it as removed, tells its own others, and emits `removed_by {id, name, by}`. Only pairing by hand brings a removed key
+back.
 
-**What follows.** B lists C as introduced, with exactly the rights of an own device, and records `added by A`. C does
-the same for B from its own introduction. They then connect; each proves its key in the handshake as after a pairing,
-so A's word alone never lets anybody speak as C. Both ends show "Added by <name>" with one tap to remove, which also
-puts the key on the refused list so the same introduction cannot bring it back.
-
-**No chains.** A device known only through an introduction is never `mine` for introducing: it introduces nobody, and
-its pairing by hand is what would change that. So one bad device can add only itself to what its owner already gave it.
-
-**Forget everywhere.** An own device that was paired by hand may say `forget key K`, signed the same way. Every own
-device removes K, ends its connections and keeps K as forgotten; K is not accepted by introduction again until the
-owner pairs it by hand on that device. A device that was asleep hears it at its next meeting with any own device that
-has it, which repeats it (as clips are forgotten). Forgetting is accepted from a sender that is `mine` in both
-directions, never from an introduced-only one.
-
-**What it does not stop.** A stolen device that is still `mine` and was paired by hand can introduce a device of the
-thief's until it is forgotten; the "Added by" line is how the owner sees it. With the clocks more than 10 minutes
-apart, introductions are refused.
-
-**Attack tests to write with it:** sender or subject not `mine`; one direction only; forgotten and removed subjects;
-a replayed, altered, foreign-signed or expired introduction; an old key of a device; an introduced device trying to
-introduce or forget; a friend's device introducing; the setting off.
+**What it does not stop.** A stolen device that is still `mine` and was paired by hand can introduce a thief's device,
+or remove your devices, until it is removed; "added by" and the mark are how the owner sees it.
 
 ### Format 2
 

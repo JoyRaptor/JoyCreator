@@ -541,6 +541,16 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::IfLost(m) => {
             arm(inner, talk, m.on);
         }
+        Message::Introduce(m) => crate::intro::introduced(inner, talk, &m),
+        Message::ForgetKey(m) => {
+            if let Some((who, by)) = crate::intro::forget_key(inner, talk, &m) {
+                let name = inner.peer(&who).map(|p| p.name.as_str().to_owned());
+                if let Some(name) = name {
+                    let _ = crate::commands::forget(inner, who);
+                    inner.emit("removed_by", serde_json::json!({"id": crate::core::hex(&who.0), "name": name, "by": by}));
+                }
+            }
+        }
         Message::KeyHeard(m) => crate::listen::answered(inner, talk, &m),
         Message::SoundAsk(m) => crate::sound::asked(inner, talk, &m),
         Message::SoundStop(m) => crate::sound::stopped(inner, talk, &m),

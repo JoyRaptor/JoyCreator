@@ -187,6 +187,34 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <!-- "Joy Portal" in the text selection menu: adds the selected text to the omniclip without opening the room. -->
+        <activity android:name="cc.joycreator.portal.PortalAddActivity"
+            android:label="@string/portal_title"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <!-- The same, reading the clipboard, for the Quick Settings tile only. -->
+        <activity android:name="cc.joycreator.portal.PortalAddActivity$Read"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="false" />
+        <service android:name="cc.joycreator.portal.PortalCopyTile"
+            android:label="@string/portal_tile"
+            android:icon="@android:drawable/ic_menu_add"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <!-- Typing and dictating on the phone into a computer (job 19). -->
         <activity android:name="cc.joycreator.portal.PortalTypeActivity"
             android:theme="@style/Theme.FadCam.JoyCreator"

@@ -62,6 +62,7 @@ public final class PortalActivity extends AppCompatActivity {
     private PortalEngine engine;
     private ActivityResultLauncher<String[]> picker;
     private ActivityResultLauncher<Intent> scanner;
+    private ActivityResultLauncher<String[]> wallPicker;
     /** The device the files being picked are for. */
     @Nullable private String sendTo;
     private final Runnable jobsChanged = () -> event("app_jobs", hub.jobs.json());
@@ -70,7 +71,7 @@ public final class PortalActivity extends AppCompatActivity {
     private final ExecutorService work = Executors.newCachedThreadPool();
     private final PortalEngine.Listener events = json -> {
         // Clipboard text stays in the app (PortalHub puts it on the clipboard); the page never gets it.
-        if (!PortalClip.isClipboard(json)) runOnUiThread(() -> post(json));
+        if (!PortalClip.isClipboard(json) && !PortalClip.isPicture(json)) runOnUiThread(() -> post(json));
     };
 
     /** True while the page controls a computer. UI thread, like the next three. */
@@ -105,6 +106,7 @@ public final class PortalActivity extends AppCompatActivity {
             String code = data == null ? null : data.getStringExtra(QRScannerActivity.EXTRA_CODE);
             if (result.getResultCode() == Activity.RESULT_OK && code != null) event("app_scanned", code);
         });
+        wallPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::chose);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
@@ -213,12 +215,23 @@ public final class PortalActivity extends AppCompatActivity {
                             .putExtra(Intent.EXTRA_TEXT, args.getString("text")), null));
                     break;
                 case "app_copy":
-                    clipboard().setPrimaryClip(ClipData.newPlainText("Joy Portal", args.getString("text")));
+                    clipboard().setPrimaryClip(ClipData.newPlainText(PortalCopyRules.OWN_LABEL, args.getString("text")));
                     break;
                 case "app_paste":
                     String pasted = readClipboard();
                     answer(r.id, new JSONObject().put("text", pasted == null ? "" : pasted));
                     return;
+                case "app_auto_copy":
+                    if (args.has("on")) PortalCopy.setAuto(this, args.getBoolean("on"));
+                    answer(r.id, new JSONObject().put("on", PortalCopy.auto(this)));
+                    return;
+                case "app_pick_wallpaper":
+                    wallPicker.launch(new String[]{"image/*"});
+                    break;
+                case "app_own_wallpaper":
+                    PortalWallpaper.forgetChosen(this);
+                    pictureAgain();
+                    break;
                 case "app_send_clip":
                     sendClip(r.id);
                     return;
@@ -253,19 +266,60 @@ public final class PortalActivity extends AppCompatActivity {
         return text == null ? "" : text.toString();
     }
 
-    /** One tap: what is on this phone's clipboard joins the omniclip. Android lets us read it only while open. */
+    /** One tap: what is on this phone's clipboard joins the omniclip. */
     private void sendClip(long id) throws JSONException {
-        String text = readClipboard();
-        if (text == null || text.isEmpty()) {
-            answer(id, new JSONObject().put("sent", false).put("why", text == null ? "secret" : "empty"));
+        PortalCopy.Found found = PortalCopy.read(this, false);
+        if (!found.sendable()) {
+            answer(id, new JSONObject().put("sent", false)
+                    .put("why", found.kind == PortalCopyRules.Kind.SECRET ? "secret" : "empty"));
             return;
         }
-        String command = new JSONObject().put("cmd", "copied")
-                .put("args", new JSONObject().put("text", text).put("private", false)).toString();
         work.execute(() -> {
-            String reply = PortalWire.reply(id, engine.command(command));
-            runOnUiThread(() -> post(reply));
+            String said = PortalCopy.give(getApplicationContext(), engine, found);
+            runOnUiThread(() -> {
+                try {
+                    if (said == null) answer(id, new JSONObject().put("sent", false).put("why", "bad"));
+                    else post(PortalWire.reply(id, sent(said)));
+                } catch (JSONException e) {
+                    post(PortalWire.reply(id, null));
+                }
+            });
         });
+    }
+
+    /** The engine's answer to a copy, saying for the page that it went. */
+    private static String sent(String answer) throws JSONException {
+        JSONObject a = new JSONObject(answer);
+        if (a.optBoolean("ok")) a.put("data", new JSONObject().put("sent", true));
+        return a.toString();
+    }
+
+    /** Android lets an app read the clipboard only while it is in front: then a new copy joins by itself. */
+    @Override
+    public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (!focused || hub == null || work.isShutdown() || !PortalCopy.auto(this)) return;
+        PortalCopy.Found found = PortalCopy.read(this, true);
+        if (!found.sendable()) return;
+        work.execute(() -> {
+            String said = PortalCopy.give(getApplicationContext(), engine, found);
+            if (said != null && said.contains("\"ok\":true")) {
+                runOnUiThread(() -> event("app_copied", new JSONObject()));
+            }
+        });
+    }
+
+    private void chose(@Nullable Uri uri) {
+        if (uri == null || work.isShutdown()) return;
+        work.execute(() -> {
+            if (PortalWallpaper.choose(getApplicationContext(), uri)) runOnUiThread(this::pictureAgain);
+            else runOnUiThread(() -> com.fadcam.ui.dialogkit.JoyToast.error(getApplicationContext(),
+                    R.string.portal_bad_picture, android.widget.Toast.LENGTH_LONG).show());
+        });
+    }
+
+    private void pictureAgain() {
+        if (engine instanceof RustPortalEngine) ((RustPortalEngine) engine).picture();
     }
 
     private void answer(long id, Object data) throws JSONException {
@@ -352,6 +406,7 @@ public final class PortalActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         watchForCall();
+        if (engine != null) pictureAgain();           // the wallpaper may have changed meanwhile
     }
 
     @Override

@@ -142,15 +142,56 @@ final class PortalHub {
             try {
                 android.content.ClipboardManager board =
                         (android.content.ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
-                board.setPrimaryClip(android.content.ClipData.newPlainText("Joy Portal", text));
+                board.setPrimaryClip(android.content.ClipData.newPlainText(PortalCopyRules.OWN_LABEL, text));
             } catch (RuntimeException e) {
                 FLog.w("Portal", "the clipboard was not set");
             }
         });
     }
 
+    /**
+     * A picture onto the clipboard, as a content address other apps may read. It is our own copy: the engine deletes
+     * its file when the clip leaves the list, and the clipboard may hold it longer.
+     */
+    private void clipboardPicture(String path) {
+        files.execute(() -> {
+            try {
+                File folder = new File(app.getCacheDir(), "portal-paste");
+                if (!folder.isDirectory() && !folder.mkdirs()) throw new java.io.IOException("no folder");
+                File[] old = folder.listFiles();
+                File out = new File(folder, "picture-" + System.currentTimeMillis() + ".png");
+                try (java.io.InputStream in = new java.io.FileInputStream(path);
+                     java.io.OutputStream to = new java.io.FileOutputStream(out)) {
+                    PortalFiles.copy(in, to, n -> { });
+                }
+                if (old != null) for (File f : old) {
+                    if (!f.delete()) FLog.w("Portal", "an old picture stayed");
+                }
+                android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(app,
+                        app.getPackageName() + ".provider", out);
+                main.post(() -> {
+                    try {
+                        android.content.ClipboardManager board = (android.content.ClipboardManager)
+                                app.getSystemService(Context.CLIPBOARD_SERVICE);
+                        board.setPrimaryClip(android.content.ClipData.newUri(app.getContentResolver(),
+                                PortalCopyRules.OWN_LABEL, uri));
+                    } catch (RuntimeException e) {
+                        FLog.w("Portal", "the clipboard was not set");
+                    }
+                });
+            } catch (java.io.IOException | RuntimeException e) {
+                FLog.w("Portal", "the picture was not copied: " + e.getClass().getSimpleName());
+            }
+        });
+    }
+
     private void onEvent(String json) {
         if (PortalTexts.answered(app, engine, json)) return;
+        if (PortalClip.isPicture(json)) {
+            String path = PortalClip.picture(json);
+            if (path != null) clipboardPicture(path);
+            return;
+        }
         if (PortalClip.isClipboard(json)) {
             String text = PortalClip.text(json);
             if (text != null) clipboard(text);

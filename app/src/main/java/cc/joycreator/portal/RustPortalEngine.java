@@ -60,10 +60,32 @@ final class RustPortalEngine implements PortalEngine {
                 new PortalVault(new File(base(), "vault"), new PortalVault.AndroidKeys()), events);
         lost = "LOST".equals(said);
         running = said != null && said.isEmpty();
-        if (running) return "";
+        if (running) {
+            picture();
+            return "";
+        }
         FLog.e("Portal", "engine did not start: " + said);
         if (lost) return app.getString(com.fadcam.R.string.portal_key_lost);
         return said == null ? app.getString(com.fadcam.R.string.portal_share_failed) : said;
+    }
+
+    private String pictureMark = "";
+
+    /** Tell the engine this phone's picture, if it changed since it was last told. Any thread. */
+    void picture() {
+        new Thread(() -> {
+            synchronized (this) {
+                if (!running) return;
+                String mark = PortalWallpaper.mark(app);
+                if (mark.equals(pictureMark)) return;
+                try {
+                    PortalNative.wallpaper(PortalWallpaper.jpeg(app));
+                    pictureMark = mark;
+                } catch (UnsatisfiedLinkError e) {
+                    FLog.w("Portal", "this engine takes no picture yet");
+                }
+            }
+        }, "portal-picture").start();
     }
 
     /** The default network is another one now. Never starts a stopped engine. */
@@ -79,6 +101,7 @@ final class RustPortalEngine implements PortalEngine {
     synchronized void stop() {
         if (!running) return;
         running = false;
+        pictureMark = "";
         PortalNative.stop();
     }
 

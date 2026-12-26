@@ -15,14 +15,28 @@ final class PortalClip {
         return event.contains("\"name\":\"app_clipboard\"");
     }
 
-    /** The text of a clipboard event, or null. */
-    static String text(String event) {
-        if (!isClipboard(event)) return null;
+    /** The engine asks for a picture on the clipboard. Its path stays in the app too. */
+    static boolean isPicture(String event) {
+        return event.contains("\"name\":\"paste_picture\"");
+    }
+
+    /** The PNG of a picture event, or null. */
+    static String picture(String event) {
+        return field(event, isPicture(event), "path");
+    }
+
+    private static String field(String event, boolean is, String name) {
+        if (!is) return null;
         try {
-            return new JSONObject(event).getJSONObject("data").getString("text");
+            return new JSONObject(event).getJSONObject("data").getString(name);
         } catch (org.json.JSONException e) {
             return null;
         }
+    }
+
+    /** The text of a clipboard event, or null. */
+    static String text(String event) {
+        return field(event, isClipboard(event), "text");
     }
 
 }

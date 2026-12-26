@@ -35,6 +35,14 @@
     <string name="portal_type_enter">Enter</string>
     <string name="portal_type_sent">Sent</string>
     <string name="portal_type_failed">It did not all arrive: %1$s</string>
+    <string name="portal_tile">Add my copy</string>
+    <string name="portal_add_done">Added to the omniclip.</string>
+    <string name="portal_add_alone">Added. No device of your own is reachable right now.</string>
+    <string name="portal_add_secret">That is marked secret, so it was not read.</string>
+    <string name="portal_add_nothing">There is nothing copied to add.</string>
+    <string name="portal_add_failed">Joy Portal could not add that.</string>
+    <string name="portal_add_no_start">Joy Portal could not start: %1$s</string>
+    <string name="portal_bad_picture">That picture could not be used.</string>
     <string name="portal_key_left">Left arrow</string>
     <string name="portal_key_right">Right arrow</string>
     <string name="portal_key_up">Up arrow</string>

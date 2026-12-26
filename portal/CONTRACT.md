@@ -823,11 +823,15 @@ place: XInput tells no serial number, so two like controllers swap maps if they 
 
 Nothing runs while Portal's own window is in front; the events still come.
 
-Designed, not built: a map entry may get `hold` and `double`, each `{pad, part}`. With either, the plain target runs on
-release (before 380 ms, and after 260 ms without a second press when there is `double`), so it can no longer be held;
-`hold` runs at 380 ms and lets go on release. Sticks: `map.sticks.left|right` = `{as: "mouse", speed}`, `{as: "wheel",
-speed}` or `{as: "keys", pad, part}` (the part's `up down left right`); dead zone 0.2; mouse and wheel move every 8 ms by
-`speed` times the tilt squared; a key is down past 0.5 and up under 0.4. All stop where a button's keys come up.
+A button's entry may also have `hold` and `double`, each `{pad, part}` (the plain `pad` and `part` may then be left out).
+A button with neither acts the moment it goes down. With either, the plain target is a tap on release: at once without
+`double`, else after 260 ms without a second press. `hold` starts at 380 ms and lets go on release; `double` starts at
+the second press and lets go on release.
+
+`map.sticks` is `{left?, right?}`, each one of: `{as: "keys", pad, part}`, the part's `up down left right` lists, a way
+down past half tilt and up under 0.4, two at once on a diagonal (the stick goes back to the middle after anything let
+all go); `{as: "mouse", speed?}`, pixels each 8 ms at full tilt, 1 to 50, usual 12; `{as: "wheel", speed?}`, 120ths of
+a notch each 8 ms, 1 to 120, usual 8. Dead zone 0.2; mouse and wheel go with the tilt squared.
 
 ## Giving a scrub up (since 1.15)
 

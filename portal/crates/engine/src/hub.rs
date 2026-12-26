@@ -3,11 +3,11 @@
 //! controller goes, its map or a pad changes, another program comes to the front, or the app closes.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs,
     sync::{Arc, atomic::Ordering},
     thread::JoinHandle,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use joyportal_link::lock;
@@ -37,6 +37,17 @@ const BUTTONS: [(&str, u32); 16] = [
     ("lt", 16),
     ("rt", 17),
 ];
+/// Held this long, a button with `hold` does that instead.
+const HOLD: Duration = Duration::from_millis(380);
+/// A second press within this is a double.
+const DOUBLE: Duration = Duration::from_millis(260);
+/// A stick at rest may sit this far off the middle.
+const DEAD: f32 = 0.2;
+const STICKS: [&str; 2] = ["left", "right"];
+/// The four ways of a stick, and the axis and sign of each.
+const WAYS: [(&str, usize, f32); 4] = [("up", 1, 1.0), ("down", 1, -1.0), ("left", 0, -1.0), ("right", 0, 1.0)];
+/// `held` numbers of the stick ways, after the buttons.
+const WAY_BITS: u32 = 100;
 const CONTROLLERS_MAX: usize = 16;
 const FILE: &str = "controller_maps.json";
 
@@ -61,6 +72,12 @@ pub(crate) struct Hub {
     maps: Map<String, Value>,
     /// Keys held for a button of a controller.
     held: HashMap<(String, u32), Vec<u16>>,
+    /// Buttons with `hold` or `double` whose meaning is not decided yet: when, and whether let go since.
+    waiting: HashMap<(String, u32), (Instant, bool)>,
+    /// Stick ways that are pushed. Kept through a release: the stick goes back to the middle before it counts again.
+    tilted: HashSet<(String, u32)>,
+    /// What mouse and wheel still owe of a whole step.
+    rest: HashMap<(String, usize), (f32, f32)>,
     work: Option<JoinHandle<()>>,
 }
 
@@ -75,7 +92,15 @@ fn key(inner: &Inner, usage: u16, down: bool) {
 
 /// Let go of all that controllers hold down here.
 pub(crate) fn release(inner: &Inner) {
-    let held: Vec<Vec<u16>> = lock(&inner.hub).held.drain().map(|(_, k)| k).collect();
+    let held: Vec<Vec<u16>> = {
+        let mut hub = lock(&inner.hub);
+        hub.waiting.clear();
+        hub.held.drain().map(|(_, k)| k).collect()
+    };
+    up(inner, held);
+}
+
+fn up(inner: &Inner, held: Vec<Vec<u16>>) {
     for keys in held {
         for usage in keys.into_iter().rev() {
             key(inner, usage, false);
@@ -83,13 +108,16 @@ pub(crate) fn release(inner: &Inner) {
     }
 }
 
+fn target(inner: &Inner, who: &str, name: &str) -> Value {
+    lock(&inner.hub).maps.get(who).map(|m| m[name].clone()).unwrap_or_default()
+}
+
 /// A mapped button went down. What types, deletes or sends still waits for `pad_allow`.
-fn press(inner: &Inner, who: &str, bit: u32, name: &str) {
-    let target = lock(&inner.hub).maps.get(who).map(|m| m[name].clone()).unwrap_or_default();
+fn press(inner: &Inner, who: &str, bit: u32, name: &str, target: &Value, act: &str) {
     let (Some(pad), Some(part)) = (target["pad"].as_str(), target["part"].as_u64()) else {
         return;
     };
-    let Ok(runs) = crate::pads::run(inner, pad, part, "steps", None) else {
+    let Ok(runs) = crate::pads::run(inner, pad, part, act, None) else {
         inner.emit("controller", json!({"key": who, "refused": name}));
         return;
     };
@@ -126,6 +154,99 @@ fn press(inner: &Inner, who: &str, bit: u32, name: &str) {
     }
 }
 
+/// Press and let go at once.
+fn tap(inner: &Inner, who: &str, bit: u32, name: &str, target: &Value) {
+    press(inner, who, bit, name, target, "steps");
+    let held = lock(&inner.hub).held.remove(&(who.to_owned(), bit));
+    up(inner, held.into_iter().collect());
+}
+
+/// A button with `hold` or `double` went down or up, or time passed (`edge` none).
+fn wait(inner: &Inner, who: &str, bit: u32, name: &str, edge: Option<bool>) {
+    let t = target(inner, who, name);
+    let id = (who.to_owned(), bit);
+    let waiting = lock(&inner.hub).waiting.get(&id).copied();
+    let forget = || lock(&inner.hub).waiting.remove(&id);
+    match (waiting, edge) {
+        (None, Some(true)) => {
+            lock(&inner.hub).waiting.insert(id.clone(), (Instant::now(), false));
+        }
+        (Some((_, true)), Some(true)) => {
+            forget();
+            press(inner, who, bit, name, &t["double"], "steps");
+        }
+        (Some((_, false)), Some(false)) => {
+            if t["double"].is_null() {
+                forget();
+                tap(inner, who, bit, name, &t);
+            } else {
+                lock(&inner.hub).waiting.insert(id.clone(), (Instant::now(), true));
+            }
+        }
+        (Some((since, false)), None) if !t["hold"].is_null() && since.elapsed() >= HOLD => {
+            forget();
+            press(inner, who, bit, name, &t["hold"], "steps");
+        }
+        (Some((since, true)), None) if since.elapsed() >= DOUBLE => {
+            forget();
+            tap(inner, who, bit, name, &t);
+        }
+        _ => {}
+    }
+}
+
+/// One stick, as it stands now.
+fn stick(inner: &Inner, c: &Controller, n: usize) {
+    let t = target(inner, &c.key, "sticks")[STICKS[n]].clone();
+    let at = [c.axes[n * 2], c.axes[n * 2 + 1]];
+    let speed = |usual: f64| t["speed"].as_f64().unwrap_or(usual) as f32;
+    match t["as"].as_str() {
+        Some("keys") => {
+            for (i, (act, axis, sign)) in WAYS.into_iter().enumerate() {
+                let bit = WAY_BITS + (n * 4 + i) as u32;
+                let id = (c.key.clone(), bit);
+                let tilt = at[axis] * sign;
+                let was = lock(&inner.hub).tilted.contains(&id);
+                if !was && tilt > 0.5 {
+                    lock(&inner.hub).tilted.insert(id);
+                    press(inner, &c.key, bit, act, &t, act);
+                } else if was && tilt < 0.4 {
+                    let held = {
+                        let mut hub = lock(&inner.hub);
+                        hub.tilted.remove(&id);
+                        hub.held.remove(&id)
+                    };
+                    up(inner, held.into_iter().collect());
+                }
+            }
+        }
+        Some(kind @ ("mouse" | "wheel")) => {
+            let far = at[0].hypot(at[1]);
+            if far <= DEAD {
+                return;
+            }
+            let push = ((far - DEAD) / (1.0 - DEAD)).min(1.0);
+            let step = push * push * speed(if kind == "mouse" { 12.0 } else { 8.0 }) / far;
+            let (dx, dy) = {
+                let mut hub = lock(&inner.hub);
+                let owed = hub.rest.entry((c.key.clone(), n)).or_default();
+                (owed.0, owed.1) = (owed.0 + at[0] * step, owed.1 + at[1] * step);
+                let whole = (owed.0.trunc(), owed.1.trunc());
+                (owed.0, owed.1) = (owed.0 - whole.0, owed.1 - whole.1);
+                (whole.0 as i32, whole.1 as i32)
+            };
+            if dx != 0 || dy != 0 {
+                // The stick's up is above 0; the pointer's is below, the wheel's "away" above.
+                let _ = inner.host.input(&match kind {
+                    "mouse" => Input::Move { dx, dy: -dy },
+                    _ => Input::Scroll { dx, dy },
+                });
+            }
+        }
+        _ => {}
+    }
+}
+
 /// One look: tell what changed and do what is mapped. False when nothing is plugged in.
 fn look(inner: &Inner) -> bool {
     let now = inner.host.controllers().unwrap_or_default();
@@ -137,11 +258,14 @@ fn look(inner: &Inner) -> bool {
     let mut events = Vec::new();
     let mut pressed = Vec::new();
     let mut let_go = Vec::new();
+    let mut released = Vec::new();
     {
         let mut hub = lock(&inner.hub);
         let gone: Vec<String> = hub.seen.keys().filter(|k| !now.iter().any(|c| c.key == **k)).cloned().collect();
         for who in gone {
             hub.seen.remove(&who);
+            hub.waiting.retain(|w, _| w.0 != who);
+            hub.tilted.retain(|w| w.0 != who);
             let held: Vec<(String, u32)> = hub.held.keys().filter(|h| h.0 == who).cloned().collect();
             let_go.extend(held.iter().filter_map(|h| hub.held.remove(h)));
             events.push(json!({"key": who, "on": false}));
@@ -163,10 +287,14 @@ fn look(inner: &Inner) -> bool {
                     continue;
                 }
                 events.push(json!({"key": c.key, "button": name, "down": is == 1}));
+                let slow = hub.maps.get(&c.key).is_some_and(|m| !m[name]["hold"].is_null() || !m[name]["double"].is_null());
                 if is == 1 {
-                    pressed.push((c.key.clone(), bit, name));
+                    pressed.push((c.key.clone(), bit, name, slow));
                 } else {
                     let_go.extend(hub.held.remove(&(c.key.clone(), bit)));
+                    if slow {
+                        released.push((c.key.clone(), bit, name));
+                    }
                 }
             }
             let moved = old.axes.iter().zip(c.axes).any(|(a, b)| (a - b).abs() > 0.05);
@@ -180,13 +308,28 @@ fn look(inner: &Inner) -> bool {
             hub.seen.insert(c.key.clone(), (keep, new));
         }
     }
-    for keys in let_go {
-        for usage in keys.into_iter().rev() {
-            key(inner, usage, false);
+    up(inner, let_go);
+    for (who, bit, name, slow) in pressed.into_iter().filter(|_| !own) {
+        if slow {
+            wait(inner, &who, bit, name, Some(true));
+        } else {
+            press(inner, &who, bit, name, &target(inner, &who, name), "steps");
         }
     }
-    for (who, bit, name) in pressed.into_iter().filter(|_| !own) {
-        press(inner, &who, bit, name);
+    for (who, bit, name) in released.into_iter().filter(|_| !own) {
+        wait(inner, &who, bit, name, Some(false));
+    }
+    if !own {
+        let due: Vec<(String, u32)> = lock(&inner.hub).waiting.keys().cloned().collect();
+        for (who, bit) in due {
+            if let Some((name, _)) = BUTTONS.iter().find(|b| b.1 == bit) {
+                wait(inner, &who, bit, name, None);
+            }
+        }
+        for c in &now {
+            stick(inner, c, 0);
+            stick(inner, c, 1);
+        }
     }
     for e in events {
         inner.emit("controller", e);
@@ -229,15 +372,56 @@ pub(crate) fn list(inner: &Inner) -> Value {
 /// Set the map of one controller; an empty one takes it away.
 pub(crate) fn map(inner: &Inner, who: &str, map: &Value) -> Result<Value, String> {
     let bad = || "That is not a map for a controller.".to_owned();
-    let given = map.as_object().filter(|m| m.len() <= BUTTONS.len() && who.len() <= 64).ok_or_else(bad)?;
+    let given = map.as_object().filter(|m| m.len() <= BUTTONS.len() + 1 && who.len() <= 64).ok_or_else(bad)?;
+    let part = |to: &Value| -> Option<Value> {
+        let pad = to["pad"].as_str().filter(|p| unhex::<16>(p).is_some())?;
+        let part = to["part"].as_u64().filter(|p| *p < 48)?;
+        Some(json!({"pad": pad, "part": part}))
+    };
     let mut clean = Map::new();
     for (button, to) in given {
-        let pad = to["pad"].as_str().filter(|p| unhex::<16>(p).is_some());
-        let part = to["part"].as_u64().filter(|p| *p < 48);
-        let (true, Some(pad), Some(part)) = (BUTTONS.iter().any(|b| b.0 == button), pad, part) else {
+        if button == "sticks" {
+            let mut sticks = Map::new();
+            for (side, to) in to.as_object().ok_or_else(bad)? {
+                let kind = to["as"].as_str().filter(|_| STICKS.contains(&side.as_str())).ok_or_else(bad)?;
+                let out = match kind {
+                    "keys" => {
+                        let mut out = part(to).ok_or_else(bad)?;
+                        out["as"] = "keys".into();
+                        out
+                    }
+                    "mouse" | "wheel" => {
+                        let most = if kind == "mouse" { 50.0 } else { 120.0 };
+                        match to["speed"].as_f64() {
+                            Some(v) if (1.0..=most).contains(&v) => json!({"as": kind, "speed": v}),
+                            None if to["speed"].is_null() => json!({"as": kind}),
+                            _ => return Err(bad()),
+                        }
+                    }
+                    _ => return Err(bad()),
+                };
+                sticks.insert(side.clone(), out);
+            }
+            clean.insert(button.clone(), sticks.into());
+            continue;
+        }
+        if !BUTTONS.iter().any(|b| b.0 == button) {
             return Err(bad());
+        }
+        let mut entry = match (to["pad"].is_null(), part(to)) {
+            (false, Some(plain)) => plain,
+            (false, None) => return Err(bad()),
+            (true, _) => json!({}),
         };
-        clean.insert(button.clone(), json!({"pad": pad, "part": part}));
+        for more in ["hold", "double"] {
+            if !to[more].is_null() {
+                entry[more] = part(&to[more]).ok_or_else(bad)?;
+            }
+        }
+        if entry.as_object().is_none_or(Map::is_empty) {
+            return Err(bad());
+        }
+        clean.insert(button.clone(), entry);
     }
     release(inner);
     let mut hub = lock(&inner.hub);

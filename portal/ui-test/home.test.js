@@ -31,8 +31,28 @@ test('all away: home stays, with what can still be done and no control', () => {
 
 test('one online: home with everything for it', () => {
   assert.strictEqual(H.landing([pc], 'room'), 'room');
-  assert.strictEqual(H.subtitle([pc], 'pc'), 'You are controlling this computer');
+  assert.strictEqual(H.subtitle([pc], 'pc'), '');
   assert.deepStrictEqual(acts(pc), ['control', 'screen', 'type', 'sound', 'send', 'mine', 'forget']);
+});
+
+test('the lineup: yours in the middle, what is here beside it, asleep then away at the edges, nobody missing', () => {
+  const d = (id, state) => ({ id, name: id, kind: 'computer', mine: true, state });
+  const five = [d('away', 'offline'), d('nap', 'asleep'), d('a', 'online'), d('b', 'online'), d('c', 'online')];
+  const ids = H.lineup(five, 'b').map(x => x.id);
+  assert.strictEqual(ids[2], 'b');
+  assert.deepStrictEqual([ids[1], ids[3]].sort(), ['a', 'c']);
+  assert.deepStrictEqual([ids[0], ids[4]].sort(), ['away', 'nap']);
+  assert.deepStrictEqual(H.lineup([five[0]], '').map(x => x.id), ['away']);
+  assert.deepStrictEqual(H.lineup([], ''), []);
+});
+
+test('the row of icons keeps every deed reachable, and forgetting asks first', () => {
+  const all = d => [].concat(H.quick(d), H.quick(d, true), H.quick(d, true, true)).map(a => a[0]);
+  for (const act of ['send', 'control', 'mine', 'forget', 'forgetyes', 'add']) assert.ok(all(pc).includes(act), act);
+  assert.ok(!all(away).includes('control'));
+  assert.ok(!H.quick(pc, true).some(a => a[0] === 'forgetyes'));
+  assert.strictEqual(H.short(pc), '');
+  assert.match(H.short(away), /Files wait/);
 });
 
 test('one level up: a clip and a folder first, then home; a problem is one line with one button', () => {

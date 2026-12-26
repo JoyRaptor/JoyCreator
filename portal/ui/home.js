@@ -26,8 +26,29 @@
     return out.concat([['send', 'Send files'], ['mine', d.mine ? 'Mine: yes' : 'Mine: no'], ['forget', 'Forget']]);
   }
 
-  const subtitle = (devices, controlling) => controlling ? 'You are controlling this computer'
+  const subtitle = (devices, controlling) => controlling ? ''
     : devices.length ? 'No computer of yours is reachable now' : 'Add a device to begin';
+
+  // The devices from left to right: `mid` in the middle, those that are here next to it, then asleep, then away at the edges.
+  function lineup(devices, mid) {
+    const rank = d => d.id === mid ? -1 : d.state === 'online' ? (d.mine ? 0 : 1) : d.state === 'asleep' ? 2 : 3;
+    const line = [];
+    devices.map((d, i) => [d, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1])
+      .forEach(([d], i) => { if (i % 2) line.unshift(d); else line.push(d); });
+    return line;
+  }
+
+  // Under the one in the middle, only what the picture does not say.
+  const short = d => d.state === 'asleep' ? 'Asleep. Files wait for it.' : d.state !== 'online' ? 'Not reachable. Files wait for it.'
+    : d.slow ? 'Slow link' : d.path === 'relay' ? 'Through a relay' : d.mine ? '' : 'Can send you files';
+
+  // The row of icons for the one in the middle, as [act, word, icon]. The rest is behind More.
+  function quick(d, more, forgetting) {
+    if (forgetting) return [['keep', 'Keep it', 'undo'], ['forgetyes', 'Yes, forget', 'bin']];
+    if (more) return [['less', 'Back', 'undo'], ['mine', d.mine ? 'Not mine' : 'It is mine', 'link'], ['forget', 'Forget', 'bin']];
+    const can = d.kind === 'computer' && d.mine && d.state === 'online';
+    return [['send', 'Send files', 'send']].concat(can ? [['control', 'Trackpad', 'move']] : [], [['more', 'More', 'more'], ['add', 'Add', 'plus']]);
+  }
 
   // With nothing paired the app is the connection screen; the first pairing takes it home.
   function landing(devices, view, auto) {
@@ -119,7 +140,7 @@
 
   const fresh = () => ({ view: 'room', auto: false, typing: false, walls: {}, about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', message: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' } });
 
-  root.PortalHome = { render, fresh, parent, landing, actions, subtitle, jobWords, where, esc };
+  root.PortalHome = { render, fresh, parent, landing, actions, lineup, short, quick, subtitle, jobWords, where, esc };
   if (typeof module === 'object' && module.exports) module.exports = root.PortalHome;
   if (typeof document === 'undefined' || !root.__portalNative) return;
 

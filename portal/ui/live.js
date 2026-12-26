@@ -10,7 +10,8 @@
   let list = [];          // the computers that can be
   let shown_ = false, last = 1, drawnAs = '';   // the drawer to come back to     // the room is on screen (not one of the pages, not the mixer)
   let seen = { devices: [], jobs: [], walls: {}, message: '', problem: '', lost: false };
-  let sel = '', forgetting = false, scroll = 0;   // the device opened in the Computers drawer, and how far its list is pulled
+  let sel = '', more_ = false, forgetting = false;   // the device brought to the middle of the lineup, and what its row of icons shows
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let volume = null, asking = false, wanted = null, heard = null, heardAt = 0;
   const real = window.PortalReal, data = real && real.data;
   let clickedAt = 0;
@@ -25,14 +26,14 @@
 
   const bar_ = document.createElement('div');
   bar_.id = 'livebar';
-  bar_.innerHTML = '<p role="status"></p><button type="button" data-l="fix"></button><button type="button" data-l="screen">Screen</button><button type="button" data-l="type">Type</button>';
+  bar_.innerHTML = '<p role="status"></p><button type="button" data-l="fix"></button>' + [['type', 'keys', 'Type'], ['screen', 'frame', 'Screen']].map(([k, ic, t]) => `<button type="button" data-l="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[ic]}</svg>${t}</button>`).join('');
   document.body.appendChild(bar_);
   const banner = bar_.querySelector('p');
   const problem = t => { banner.textContent = t; bar_.classList.add('bad'); bar_.classList.remove('empty'); };
   // One short line. A problem comes with one button.
   const calm = () => {
     const trouble = seen.problem || seen.message;
-    banner.textContent = trouble || (on.id ? 'Controlling ' + on.name : '');
+    banner.textContent = trouble;
     bar_.classList.toggle('bad', !!trouble);
     bar_.classList.toggle('none', !on.id);
     bar_.classList.toggle('empty', !trouble && !on.id);
@@ -147,8 +148,9 @@
 
   const none = 'No computer of your own can be reached. Open Computers to add one.';
 
-  // ---------- the Computers drawer: every device, its state, and the way to all that can be done with it
-  const dotOf = { online: '#4ff0d0', asleep: '#8f8ab0', offline: '#55516b' };
+  // ---------- the Computers drawer: the devices as pictures in a line. The one you are on is big and in the middle, what is
+  // here stands next to it, what sleeps or is away stands at the edges. The line under a picture is the link: whole is
+  // straight to it, dashed goes through a relay, none is not here. A tap brings one to the middle; a tap on the middle one opens it.
   const pics = {};
   function picture(id) {
     const url = seen.walls[id];
@@ -169,93 +171,174 @@
     s.forEach((q, i) => g.addColorStop(i / (s.length - 1), q));
     return g;
   };
-  // A row of the drawer: a picture or not, a name in the device's colour, what is known, and a dot.
-  function line(c, X, top, wide_, title, sub, o) {
-    btn(c, S.shape, S.finish, X, top, wide_, 48);
-    let left = X + 14;
-    if (o.picture) {   // its wallpaper; dimmed while it is away; a plain drawn one when none was ever seen
+  const tone = d => { const s = PortalColour.stops(d.color); return s[Math.floor(s.length / 2)] || '#cfcbe4'; };
+  // An icon with its word below: no frame, so that a row of them stays quiet.
+  const iconed = (c, ic, label, cx, y, act, name) => {
+    icon(c, ic, cx, y + 15, 21, '#fff');
+    T(c, label, cx, y + 38, 12, FAINT, 'center', 0, 76);
+    tap(name || label, cx - 36, y - 4, 72, 54, act);
+  };
+  // Power, left of the name: a plug when plugged in, otherwise a battery as full as it is, with its number once it is low.
+  function power(c, d, x, y) {
+    const p = d.state === 'online' && d.power;
+    if (!p || (!p.plugged && p.charge == null)) return 0;
+    const low = !p.plugged && p.charge <= 20;
+    c.save();
+    c.strokeStyle = c.fillStyle = low ? '#ffb14a' : FAINT;
+    c.lineWidth = 1.3;
+    c.lineCap = 'round';
+    c.beginPath();
+    if (p.plugged) {
+      c.moveTo(x + 3, y - 5.5); c.lineTo(x + 3, y - 3); c.moveTo(x + 7, y - 5.5); c.lineTo(x + 7, y - 3); c.moveTo(x + 5, y + 2.5); c.lineTo(x + 5, y + 5.5);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(x + 1.4, y - 2.6); c.lineTo(x + 8.6, y - 2.6); c.lineTo(x + 8.6, y - .8); c.arc(x + 5, y - .8, 3.6, 0, Math.PI); c.closePath();
+      c.fill();
+    } else {
+      c.roundRect(x + .6, y - 4.4, 15, 8.8, 2.5);
+      c.stroke();
+      c.beginPath();
+      c.roundRect(x + 2.6, y - 2.4, 11 * Math.max(.1, p.charge / 100), 4.8, 1.2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(x + 17.4, y - 1.2); c.lineTo(x + 17.4, y + 1.2);
+      c.stroke();
+    }
+    c.restore();
+    if (!low) return p.plugged ? 14 : 23;
+    T(c, String(p.charge), x + 21, y + .5, 11.5, '#ffb14a', 'left', 1);
+    return 23 + (p.charge > 9 ? 16 : 9);
+  }
+
+  // Who stands where, from left to right. `mid` is the one in the middle.
+  const lineup = (devices, mid) => PortalHome.lineup(devices, mid);
+  const places = {};               // where each picture is now, on its way to where it belongs
+  const going = j => j.state === 'moving' || j.state === 'waiting';
+  const jobOf = d => seen.jobs.find(j => going(j) && (j.to === d.id || j.from === d.id));
+  const middle = () => seen.devices.find(d => d.id === sel) || seen.devices.find(d => d.id === on.id) || lineup(seen.devices, '')[0];
+
+  function oneScreen(c, d, x, y, w, h, big) {
+    const here = d.state === 'online', img = picture(d.id), r = Math.min(9, w * .1 + 2), P = new Path2D(), job = jobOf(d), col_ = tone(d);
+    P.roundRect(x, y, w, h, r);
+    c.save();
+    c.globalAlpha = here ? 1 : d.state === 'asleep' ? .5 : .3;
+    if (img && img.naturalWidth) fitPic(c, img, x, y, w, h, r);
+    else {
+      const g = c.createLinearGradient(x, y, x + w, y + h);
+      g.addColorStop(0, blend(col_, '#0b0916', .55));
+      g.addColorStop(1, '#0b0916');
+      c.fillStyle = g;
+      c.fill(P);
+    }
+    c.restore();
+    if (d.state === 'asleep') icon(c, 'moon', x + w / 2, y + h / 2, big ? 26 : 15, '#cfcbe4');
+    if (big && here) halo(c, P, a => col(col_, a), .8);
+    c.save();
+    c.lineWidth = big ? 1.8 : 1.2;
+    if (!here && d.state !== 'asleep') c.setLineDash([3, 4]);
+    c.strokeStyle = col(col_, here ? .95 : .4);
+    c.stroke(P);
+    c.restore();
+    if (here) {
       c.save();
-      if (o.away) c.globalAlpha = .4;
-      if (o.img && o.img.naturalWidth) fitPic(c, o.img, X + 6, top + 5, 30, 38, 5);
-      else {
-        const g = c.createLinearGradient(X + 6, top + 5, X + 36, top + 43);
-        g.addColorStop(0, '#3a3266');
-        g.addColorStop(1, '#141026');
-        c.fillStyle = g;
-        c.beginPath();
-        c.roundRect(X + 6, top + 5, 30, 38, 5);
-        c.fill();
-        icon(c, 'laptop', X + 21, top + 24, 18, '#cfcbe4');
-      }
+      c.strokeStyle = col_;
+      c.lineWidth = 2;
+      c.lineCap = 'round';
+      if (d.path === 'relay') c.setLineDash([3, 5]);
+      c.beginPath();
+      c.moveTo(x - 2, y + h + 8);
+      c.lineTo(x + w + 2, y + h + 8);
+      c.stroke();
       c.restore();
-      left = X + 44;
     }
-    const room_ = wide_ - (left - X) - (o.word ? 80 : 34);
-    T(c, title, left, top + 17, 15, o.color ? inColour(c, o.color, left, top, room_) : '#fff', 'left', 1, room_);
-    T(c, sub, left, top + 34, 12, FAINT, 'left', 0, room_);
-    if (o.dot) { c.beginPath(); c.arc(X + wide_ - 18, top + 24, 5, 0, TAU); c.fillStyle = o.dot; c.fill(); }
-    if (o.word) T(c, o.word, X + wide_ - 16, top + 24, 14, '#fff', 'right', 1);
-  }
-
-  // Everything that can be done with one device, where it was tapped.
-  function oneDevice(c, x, y, w, h, d) {
-    const X = x + 10, W1_ = w - 20, third = (W1_ - 16) / 3;
-    chip(c, '‹', X, y + 6, 48, 48, () => { sel = ''; forgetting = false; touch(); }, 'back');
-    line(c, X + 56, y + 6, W1_ - 56, d.name, PortalHome.where(d), { color: d.color, picture: 1, away: d.state !== 'online', img: picture(d.id), dot: dotOf[d.state] || dotOf.offline });
-    let acts_ = PortalHome.actions(d);
-    if (forgetting) {
-      note(c, 'Forget ' + d.name + '? You would have to pair it again.', x, y + 56, w, 56);
-      acts_ = [['keep', 'Keep'], ['forgetyes', 'Yes, forget']];
+    if (job) {                       // what has gone, along the same line, in white
+      c.fillStyle = '#fff';
+      c.beginPath();
+      c.arc(x - 2 + (w + 4) * (job.total > 0 ? Math.min(1, job.done / job.total) : 0), y + h + 8, 4, 0, TAU);
+      c.fill();
     }
-    const cols = forgetting ? 2 : 3, width = forgetting ? (W1_ - 8) / 2 : third;
-    acts_.forEach(([act, label], i) => {
-      const top = y + (forgetting ? 116 : 62) + Math.floor(i / cols) * 54;
-      if (top + 46 > y + h) return;
-      chip(c, label, X + (i % cols) * (width + 8), top, width, 46, () => deviceAct(act, d), act);
-    });
-  }
-
-  function deviceAct(act, d) {
-    if (act === 'forget' || act === 'keep') { forgetting = act === 'forget'; touch(); return; }
-    if (act === 'forgetyes') { forgetting = false; sel = ''; touch(); }
-    if (act === 'control') { choose(d, 'steer'); return; }
-    if (act === 'sound') { choose(d, 'room', 0); return; }
-    window.PortalLive.left(act, d.id);
   }
 
   function computers(c, x, y, w, h) {
-    const d = seen.devices.find(x_ => x_.id === sel);
-    if (d) return oneDevice(c, x, y, w, h, d);
-    sel = '';
-    const X = x + 10, W1_ = w - 20, foot = 54, view = h - foot - 6;
-    const jobs = seen.jobs.slice().reverse().slice(0, 8);
-    const tall = (seen.devices.length + jobs.length) * 54;
-    scroll = Math.max(0, Math.min(scroll, tall - view));
-    c.save();
-    c.beginPath();
-    c.rect(x, y, w, view + 4);
-    c.clip();
-    let top = y + 6 - scroll;
-    const put = (name, act, title, sub, o) => {
-      if (top + 48 > y && top < y + view) {
-        line(c, X, top, W1_, title, sub, o);
-        const from = Math.max(top, y), to = Math.min(top + 48, y + view + 6);
-        if (act && to - from > 20) tap(name, X, from, W1_, to - from, act);
+    if (!seen.devices.length) {
+      note(c, 'No devices yet. Add your computer or another phone.', x, y, w, h - 60);
+      return iconed(c, 'plus', 'Add', x + w / 2, y + h - 56, () => page('add'), 'add');
+    }
+    const mid = middle(), all = lineup(seen.devices, mid.id), at = all.indexOf(mid);
+    const jobs = seen.jobs.filter(going), job = jobs[jobs.length - 1], foot = h > 170 ? 56 : 0;
+    const strip = job && h > 230 ? 34 : 0, tall = h - foot - strip - 58;
+    // Sizes fall away from the middle; everything shrinks together when there are many.
+    const ratio = d => d.kind === 'phone' ? .5 : 1.55, step = [1, .62, .46, .36], size_ = i => step[Math.min(3, Math.abs(i - at))];
+    let top = Math.max(26, Math.min(tall, w * .4 / 1.55));
+    // With many, or in a narrow drawer, only the middle one is named; a tap brings another there.
+    const crowd = all.length > 5 || w < 300, least = crowd ? 26 : 54, gap = crowd ? 9 : 14;
+    const wide = k => all.reduce((s, d, i) => s + Math.max(i === at ? 82 : least, ratio(d) * size_(i) * (d.kind === 'phone' ? 1.25 : 1) * k), 0) + (all.length - 1) * gap;
+    while (wide(top) > w - 20 && top > 26) top -= 2;
+    const widths = all.map((d, i) => ratio(d) * size_(i) * (d.kind === 'phone' ? 1.25 : 1) * top), slots = widths.map((q, i) => Math.max(i === at ? 82 : least, q));
+    // The middle one stays in the middle, unless that would push others out.
+    const before = slots.slice(0, at).reduce((s, q) => s + q + gap, 0), after = slots.slice(at + 1).reduce((s, q) => s + q + gap, 0);
+    let left = x + w / 2 - slots[at] / 2 - before;
+    left = Math.max(x + 10, Math.min(left, x + w - 10 - (before + slots[at] + after)));
+    const base = y + 14 + Math.max(0, (tall - top) / 2) + top;
+    let moving = false;
+    all.forEach((d, i) => {
+      const sh_ = (d.kind === 'phone' ? 1.25 : 1) * size_(i) * top, want = [left + (slots[i] - widths[i]) / 2, base - Math.min(sh_, tall + 8), widths[i], Math.min(sh_, tall + 8)];
+      const now = places[d.id] = places[d.id] && !still ? places[d.id].map((q, k) => Math.abs(want[k] - q) < .5 ? want[k] : (moving = true, q + (want[k] - q) * .24)) : want;
+      oneScreen(c, d, ...now, i === at);
+      const cx = now[0] + now[2] / 2, room_ = i === at ? (crowd || all.length < 2 ? w * .7 : slots[i] + 14) : slots[i] + 12, size__ = i === at ? 15 : 12;
+      const names = i === at || !crowd;
+      if (names) {
+        c.font = SMALL[small](size__);
+        const pw = d.state === 'online' && d.power ? i === at || (!d.power.plugged && d.power.charge <= 20) ? 1 : 0 : 0;
+        const pad_ = pw ? (d.power.plugged ? 14 : d.power.charge <= 20 ? 39 : 23) : 0, tw = Math.min(room_ - (i === at ? pad_ : 0), c.measureText(d.name).width);
+        if (i === at) {
+          const sx = cx - (tw + pad_) / 2, ny = base + 24;
+          if (pw) power(c, d, sx, ny);
+          T(c, d.name, sx + pad_, ny, 15, inColour(c, d.color, sx + pad_, ny, tw), 'left', 1, room_ - pad_);
+        } else {
+          T(c, d.name, cx, base + 22, 12, d.state === 'online' ? inColour(c, d.color, cx - tw / 2, base, tw) : FAINT, 'center', 0, room_);
+          if (pw && base + 44 < y + h) power(c, d, cx - 18, base + 38);
+        }
       }
-      top += 54;
-    };
-    seen.devices.forEach((q, i) => put('dev' + i, () => {
-      sel = q.id;
-      forgetting = false;
-      if (list.some(p => p.id === q.id) && on.id !== q.id) choose(q, 'room', 1); else touch();
-    }, q.name, PortalHome.where(q) + (q.mine ? '' : ' · not marked yours'), { dot: dotOf[q.state] || dotOf.offline, picture: 1, away: q.state !== 'online', img: picture(q.id), color: q.color }));
-    jobs.forEach((j, i) => {
-      const moving = j.state === 'moving' || j.state === 'waiting';
-      put('job' + i, moving ? () => window.PortalLive.left('cancel', j.job) : null, j.name, PortalHome.jobWords(j), moving ? { word: 'Cancel' } : {});
+      tap(i === at ? 'mid' : 'dev:' + d.id, left - gap / 2, y, slots[i] + gap, base + 34 - y, i === at ? () => open_(d) : () => bring(d));
+      left += slots[i] + gap;
     });
-    c.restore();
-    if (!seen.devices.length) note(c, 'No devices yet. Add your computer or another phone.', x, y, w, view);
-    chip(c, 'Add a device', X, y + h - 54, W1_, 48, () => page('add'), 'add');
+    const says = job ? strip ? '' : PortalHome.jobWords(job) : PortalHome.short(mid);
+    if (says && base + 48 < y + h - foot) T(c, says, x + w / 2, base + 42, 12, FAINT, 'center', 0, w - 40);
+    if (moving) requestAnimationFrame(touch);
+    if (strip) {
+      const sy = y + h - foot - strip + 6;
+      T(c, (jobs.length > 1 ? jobs.length + ' moving. ' : '') + job.name, x + 16, sy + 8, 13, '#fff', 'left', 1, w - 76);
+      c.fillStyle = '#ffffff26';
+      c.fillRect(x + 16, sy + 20, w - 76, 2);
+      c.fillStyle = '#fff';
+      c.fillRect(x + 16, sy + 20, (w - 76) * (job.total > 0 ? Math.min(1, job.done / job.total) : 0), 2);
+      icon(c, 'close', x + w - 30, sy + 13, 16, '#fff');
+      tap('cancel', x + w - 56, sy - 10, 52, 48, () => window.PortalLive.left('cancel', job.job));
+    }
+    if (!foot) return;
+    const fy = y + h - 52, n = PortalHome.quick(mid, more_, forgetting);
+    n.forEach(([act, label, ic], i) => iconed(c, ic, label, x + w * (i + .5) / n.length, fy, () => deviceAct(act, mid), act));
+  }
+
+  // Comes to the middle. A computer that can be controlled is then the one you are on.
+  function bring(d) {
+    sel = d.id;
+    more_ = forgetting = false;
+    if (list.some(p => p.id === d.id) && on.id !== d.id) choose(d, 'room', 1); else touch();
+  }
+  // The middle one, tapped: a computer that is here shows its screen; for anything else, files are what can be sent.
+  const open_ = d => deviceAct(PortalHome.actions(d).some(a => a[0] === 'screen') ? 'screen' : 'send', d);
+
+  function deviceAct(act, d) {
+    if (act === 'more' || act === 'less') { more_ = act === 'more'; forgetting = false; touch(); return; }
+    if (act === 'forget' || act === 'keep') { forgetting = act === 'forget'; touch(); return; }
+    if (act === 'forgetyes') { more_ = forgetting = false; sel = ''; touch(); }
+    if (act === 'mine') more_ = false;
+    if (act === 'add') { page('add'); return; }
+    if (act === 'control') { choose(d, 'steer'); return; }
+    if (act === 'sound') { choose(d, 'room', 0); return; }
+    window.PortalLive.left(act, d.id);
   }
 
   const ask = name => { letGo(); portal.cmd(name, { to: on.id, name: on.name }).catch(x => problem(x.message)); };
@@ -386,21 +469,30 @@
 
   // What a finger does in an open drawer. `open` says which drawer is showing, or -1.
   function fingerDrawer(drw) {
-    let what = null, x0 = 0, y0 = 0, v0 = 0, from = 0, pulled = false;
+    let what = null, x0 = 0, y0 = 0, v0 = 0, pulled = 0;
     const inside = (q, x, y) => q && x >= q[0] && x <= q[0] + q[2] && y >= q[1] && y <= q[1] + q[3];
     drw.down = (x, y) => {
       what = Object.keys(hits).find(k => inside(hits[k], x, y)) || null;
       x0 = x;
       y0 = y;
-      from = scroll;
-      pulled = false;
+      pulled = 0;
       v0 = volume == null ? 0 : volume;
     };
     drw.move = (x, y) => {
       if (what === 'vol' && Math.abs(x - x0) > 3) setVolume(v0 + (x - x0) / hits.vol[2]);
-      if (V.rt === 1 && !sel && (pulled || Math.abs(y - y0) > 8)) { pulled = true; scroll = from + y0 - y; touch(); }
+      if (V.rt === 1 && Math.abs(x - x0) > 36 && Math.abs(x - x0) > Math.abs(y - y0)) pulled = x < x0 ? 1 : -1;
     };
-    drw.up = (x, y) => { if (!pulled && what && what !== 'vol' && hits[what] && inside(hits[what], x, y)) acts[what](); what = null; };
+    drw.up = (x, y) => {
+      // A swipe along the lineup brings the next one to the middle.
+      if (pulled) {
+        const all = lineup(seen.devices, middle() ? middle().id : ''), next = all[all.indexOf(middle()) + pulled];
+        if (next) bring(next);
+        what = null;
+        return;
+      }
+      if (what && what !== 'vol' && hits[what] && inside(hits[what], x, y)) acts[what]();
+      what = null;
+    };
   }
 
   // A drawer asks for its things when it is first shown, however it was opened.
@@ -423,7 +515,7 @@
     const sx = drawers ? [x, w * .5, w] : [x, w, w];
     const L = {
       // The name keeps to its own corner, clear of the touchpad and the Drawers button.
-      html: `<div style="position:absolute;left:0;top:0;height:${top}px;width:${drawers ? x - 4 : W - 194}px">${head(on.name, subtitle_())}</div>`,
+      html: `<div style="position:absolute;left:0;top:0;height:${top}px;width:${drawers ? x - 4 : W - 194}px">${head(PortalHome.esc(on.name), subtitle_())}</div>`,
       parts: [box('pad', 'pad', x, py, w - 40, ph),
         box('scr', 'bars', x + w - 30, py, 30, ph, {}, 4),
         box('bl', 'shape', x, by, w * .39, bh), box('bm', 'shape', x + w * .41, by, w * .18, bh),
@@ -474,7 +566,7 @@
     const L = room(W, H);
     if (!on) return L;
     wire_(L);
-    L.html = head(on.name, subtitle_());
+    L.html = head(PortalHome.esc(on.name), subtitle_());
     fingerDrawer(part(L, 'drw'));
     asks(L, () => V.open ? V.rt : -1);
     return L;
@@ -731,7 +823,7 @@
 
   // One level up: from a pad or the trackpad to the room. False at the top.
   function up() {
-    if (shown_ && scr === 'room' && sel) { sel = ''; forgetting = false; touch(); return true; }
+    if (shown_ && scr === 'room' && (more_ || forgetting)) { more_ = forgetting = false; touch(); return true; }
     if (!shown_ || scr === 'room') return false;
     screen('room', 1);
     return true;
@@ -762,11 +854,11 @@
   document.addEventListener('visibilitychange', () => { if (on && document.hidden) letGo(); });
   portal.on('app_release', () => { if (on) { quiet(); letGo(); } });
   bar_.addEventListener('click', e => {
-    const what = e.target.dataset.l;
+    const b = e.target.closest('[data-l]'), what = b && b.dataset.l;
     if (what === 'fix') window.PortalLive.left('fix');
     if (what === 'screen' && on) { letGo(); portal.cmd('app_screen', { to: on.id, name: on.name }).catch(x => problem(x.message)); }
     if (what === 'type' && on) { letGo(); portal.cmd('app_type', { to: on.id, name: on.name }).catch(x => problem(x.message)); }
   });
 
-  window.PortalLive = { open, hide, close, up, update, usable, shown: () => shown_, left: () => {} };
+  window.PortalLive = { hits: () => hits, open, hide, close, up, update, usable, shown: () => shown_, left: () => {} };
 })();

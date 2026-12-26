@@ -246,6 +246,21 @@ impl Host for WinHost {
         Some(std::sync::Arc::new(crate::screens::DryScreens { real, log }))
     }
 
+    fn folder_at(&self, x: i32, y: i32) -> Option<PathBuf> {
+        // A dry run never puts a file into one of this computer's own folders.
+        if self.dry.is_some() {
+            return None;
+        }
+        win_host::dropzone::folder_at(x, y).ok().flatten()
+    }
+
+    fn media_position(&self) -> Option<(u32, u32)> {
+        if self.dry.is_some() {
+            return None;
+        }
+        win_host::media::position().ok().flatten()
+    }
+
     fn pen(&self) -> Option<Box<dyn joyportal_engine::PenOut>> {
         // A dry run has no pen: the other side is told so, and nothing is drawn.
         if self.dry.is_some() {

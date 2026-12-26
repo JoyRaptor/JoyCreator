@@ -55,6 +55,17 @@ s = must(s, "if (n - beat > 1500) { beat = n; if ([...S.jobs.values()].some(live
 # Windows paths are shown the Windows way.
 s = must(s, "X(S.folder)}", "X(S.folder.replaceAll('/', '\\\\'))}")
 s = must(s, "<b>${X(f.path)}</b>", "<b>${X(f.path.replaceAll('/', '\\\\'))}</b>")
+# What a copy on this PC can do on another device, what is playing there, and taking back a deleted copy.
+s = must(s, "${btn('Send a folder', 'sendf:' + d.id, { i: 'folder' })}", "${btn('Send a folder', 'sendf:' + d.id, { i: 'folder' })}${d.mine && d.state === 'online' && S.clips.length ? btn('Paste my copy there', 'paste:' + d.id, { i: 'clip' }) : ''}")
+s = must(s, "bin: id => run('clip_delete', { id }),", """bin(id) { run('clip_delete', { id }); S.binned = id; clearTimeout(binT); binT = setTimeout(() => { S.binned = ''; draw(); }, 8000); }, restore() { run('clip_restore', { id: S.binned }); S.binned = ''; },
+  paste(id) { run('clip_use', { id: S.clips[0].id, to: id }).then(d => { if (d) showError('It is on the clipboard of ' + nameOf(id) + '.'); }); },""")
+s = must(s, "const act = {", "let binT;\nconst act = {")
+s = must(s, """const head = `<div class="ph"><h3>Omniclip</h3>${S.clips.length ? flip() : ''}</div>`;""", """const head = `<div class="ph"><h3>Omniclip</h3>${S.clips.length ? flip() : ''}</div>${S.binned ? `<div class="row">${btn('Undo delete', 'restore', { i: 'undo' })}</div>` : ''}`;""")
+s = must(s, """<h3>Sound on ${X(d.name)}</h3></div>""", """<h3>Sound on ${X(d.name)}</h3></div>${playing(S.now?.[d.id])}""")
+s = must(s, "const P = {", """const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+const playing = m => !m?.title ? '' : `<p><b>${X(m.title)}</b>${m.artist ? '<br>' + X(m.artist) : ''}<br><small>${m.playing ? 'Playing' : 'Paused'}${m.length ? `, ${clock(m.position || 0)} of ${clock(m.length)}` : ''}</small></p>`;
+const P = {""")
+s = must(s, "  watched(m) { S.watched", "  media(m) { (S.now ||= {})[m.to] = m; if (m.volume != null) S.vol[m.to] = m.volume; draw(); },\n  watched(m) { S.watched")
 write("app.js", s)
 write("style.css", read("ui/style.css"))
 page("ui", "index.html", '<script src="/app.js"></script>')
@@ -65,6 +76,18 @@ s = read("ui-far/app.js")
 s = must(s, "C = { hide: true, lock: true, ...C };", """C = { ...C, hide: false, lock: false };
 try { C = { ...C, ...JSON.parse(localStorage.getItem('joyportal-far') || '{}') }; } catch { /* first run */ }""")
 s = must(s, "wish(k) { C[k] = !C[k]; keep(); ", "wish(k) { C[k] = !C[k]; try { localStorage.setItem('joyportal-far', JSON.stringify({ hide: C.hide, lock: C.lock })); } catch { /* not kept */ } ")
+# A file let go over the far screen goes into the folder under it, when the other computer is sure which.
+s = must(s, "cmd('send_files', { to, paths: dragPaths }).then(d => { S.jobs.set(d.job, { job: d.job, name: n, to, done: 0, total: 0, state: 'waiting', beat: 0, ...S.jobs.get(d.job), mine: 1 }); draw(); }, e => showError(e.message));",
+         "const [px, py] = spot({ clientX: x / z, clientY: y / z }); const paths = dragPaths; cmd('drop', { to, screen: S.screen, x: px, y: py, paths }).then(d => { drops.set(d.drop, { n, paths }); }, () => sendPlain(n, paths));")
+s = must(s, "let dragPaths = [];", """let dragPaths = [], unsure = null;
+const drops = new Map();
+const follow = (job, name) => { S.jobs.set(job, { job, name, to, done: 0, total: 0, state: 'waiting', beat: 0, ...S.jobs.get(job), mine: 1 }); draw(); };
+const sendPlain = (n, paths) => cmd('send_files', { to, paths }).then(d => follow(d.job, n), e => showError(e.message));
+const askPath = () => { const p = $('#path'); if (p) p.innerHTML = unsure ? `<div class="hint"><p>Not sure which folder is under there. Nothing was sent.</p>${btn('Send to its Joy Portal folder', 'pathsend', { c: 'hot' })}${btn('Cancel', 'pathno')}</div>` : ''; };""")
+s = must(s, "const on = {", """const on = {
+  drop(m) { const d = drops.get(m.drop); if (!d || m.to !== to) return; drops.delete(m.drop); if (m.sure) { if (m.job !== undefined) follow(m.job, d.n); note(`${d.n} goes into ${m.name || 'that folder'}.`); } else { unsure = d; askPath(); } },""")
+s = must(s, "const act = {", "const act = {\n  pathsend() { const d = unsure; unsure = null; askPath(); if (d) sendPlain(d.n, d.paths); }, pathno() { unsure = null; askPath(); },")
+s = must(s, "It lands in its Joy Portal folder.", "Over a folder there, it goes into that folder.")
 write("far.js", s)
 write("far.css", read("ui-far/style.css"))
 page("ui-far", "far.html", '<script src="/far.js"></script>\n<script src="/far-video.js"></script>', "; connect-src 'self'")

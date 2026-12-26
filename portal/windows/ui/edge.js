@@ -319,7 +319,7 @@ function drawStrip() {
     el('div', { class: 'slots' }, S.devices.length ? S.devices.map(d => device(d)) : el('button', { class: 'dev', onclick: () => open('add') }, ic('plus'), el('b', { textContent: 'Add a device' }))),
     dragging ? null : [
       el('button', { class: 'tool', 'aria-label': 'Add a device', title: 'Add a device', onclick: () => open('add') }, ic('plus')),
-      TOOLS.map(([key, icon, label]) => {
+      ...TOOLS.map(([key, icon, label]) => {
         const n = key === 'moving' ? [...S.jobs.values()].filter(j => j.state === 'moving' || j.state === 'waiting').length : 0;
         return el('button', { class: 'tool', 'aria-label': label, title: label, 'aria-pressed': String(S.panel === key), onclick: () => open(key) }, ic(icon), n ? el('span', { class: 'n', textContent: n }) : null);
       })]);

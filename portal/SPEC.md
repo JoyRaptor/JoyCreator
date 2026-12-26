@@ -1,0 +1,88 @@
+# Joy Portal: the build spec
+
+**If you have no other context, this page is enough to carry on.** Joy Portal is a room in Joy Creator: one window into all of the owner's devices. Fuller design history is in the owner's notes ("Joy Portal - one window into all my devices"); where they differ, the later owner decision wins. Update the Status table in the same commit as the work.
+
+## Working rules
+- Branch `joy-portal`, worktree `C:/Temp/joy-portal`. Never work in the main Joy Creator folder. No pull request or merge into `joy-creator` without the owner's yes.
+- PUBLIC repository. No real names, emails, device serials, home addresses. `ui/art/` stays untracked until the owner says it may be public; its source is `C:\+Projects\Joy Portal demos\mixer\art`.
+- Commit only your own paths. `git push origin joy-portal`, never force. Build output: `CARGO_TARGET_DIR=C:/Temp/portal-target`, one build at a time per crate; the disk is nearly full.
+- Never uninstall the app or clear its data on a phone. No Windows drivers, firewall ports or system settings without the owner's yes.
+- Tests must not send real keys, move the real pointer or replace the real clipboard while the owner may be at the computer. Mark those `#[ignore]`.
+- Say plainly what was not tried on real devices. "Built" and "works" are different words.
+- Do not run `crates/trust/tests/windows.rs`: it has a clean-up fault in the real Windows key store. Find the cause first.
+- Usage: the owner allowed about 5% of the weekly limit for the first night (start 92%, stop at 97%).
+
+## Shape
+| Part | Where | What |
+|---|---|---|
+| Contract and engine groundwork | `portal/crates/{contract,link,pretend,trust,pen-test}` | From the Surface. Messages, pairing, pretend device. Read `CONTRACT.md` first |
+| Engine | `portal/crates/engine` | One Rust library: iroh connection, pairing, files, clips. Used by both apps. Draws nothing |
+| Windows abilities | `portal/crates/win-host` | Pointer, keys, scroll, volume, media, clipboard, program in front, folders, small pictures |
+| Android door | `portal/crates/android` | JNI wrapper of the engine, arm64 only, 16 KB aligned |
+| Phone room | `app/src/main/java/cc/joycreator/portal` | One activity holding a WebView that shows `portal/ui`, plus Share, notifications, keep-alive |
+| Look | `portal/ui` | The owner's mixer: seven screens and the settings page. `default-look.json` is the default |
+| Windows app | `portal/windows` | Tray icon and a small window: device tiles, drop files, progress, omniclip |
+
+**Why a WebView for the room:** the approved look is already drawn there and becomes the real settings page. Pen drawing can move to a native surface later if delay shows.
+
+## The bridge (both apps, same JSON)
+The page calls `portal.cmd(name, args)` and gets a promise; the app calls `portal.on(name, data)`. Rust: `Engine::command(&self, json: &str) -> String` and an event callback taking a JSON string. Replies are `{"ok":true,"data":…}` or `{"ok":false,"error":"plain words"}`.
+
+| Command | Args | Data |
+|---|---|---|
+| `devices` | | `[{id,name,kind:"phone|computer",state:"online|asleep|offline",path:"direct|relay|none",mine}]` |
+| `pair_open` | | `{ticket, qr}`: the waiting side shows it |
+| `pair_join` | `{ticket}` | `{}`: then both get event `pair_number` |
+| `pair_answer` | `{yes}` | `{}` |
+| `forget` | `{id}` | `{}` |
+| `send_files` | `{to, paths[]}` | `{job}` |
+| `cancel` | `{job}` | `{}` |
+| `receive_folder` | `{path?}` | `{path}` |
+| `input` | `{to, ev:[…]}` | none. `{t:"move",dx,dy}` `{t:"button",b,down}` `{t:"scroll",dx,dy}` `{t:"key",k,down}` `{t:"text",s}` |
+| `media` | `{to, do:"play|next|prev|mute", volume?}` | `{title,artist,playing,volume}` |
+| `clips` / `clip_use` | `{id}` | `[{id,kind,preview,at,on:[device]}]` |
+| `browse` | `{to, path}` | `{path, items:[{name,dir,size,at,thumb?}]}` |
+| `just_now` | `{to}` | same items |
+| `fetch` | `{from, paths[]}` | `{job}` |
+
+Events: `devices`, `pair_number {number,name}`, `paired {id}`, `job {job,name,done,total,state:"waiting|moving|done|failed",dir}`, `clips`, `focus {id,app,title}`, `media`, `error {text}`.
+
+## Decided by the owner
+- Pairing shows the same number on both devices. No questions asked for files between paired devices.
+- Newest copy anywhere is what pastes. One list, no duplicates, ordered by time: the omniclip.
+- Drawers: Sound, Computers, Files, Omniclip, Controls, Agents. Default Slides open. Drawers share space with the touchpad, never cover it, can be pulled to size and remember it. Left and right hand setting.
+- Three ways in: Beside (touchpad), Inside (live screen), Browse (just now). The main area is a slot.
+- Tap a computer to jump to it: pointer, keyboard, files and clipboard follow. Hold to arrange. Edge hopping is a switch.
+- Pen: pressure, tilt, side button. Every point numbered and in order. The heart of the product.
+- Controllers: made by the user, presets offered, shift with the program in front, never change while a finger is down. Sticks smooth, 4 or 8 way. Tap, hold, let-go steps, turbo, sticky, sets.
+- Every style option stays in the app; looks export and import. Joybot runs settings, top right.
+- Lines and flashes only show what is truly in control or truly changed.
+- Files: Share from the phone; drag onto a device's picture on the computer. Resume after a cut. Wait if asleep. Land where he chooses.
+- A Mac later. Windows first.
+
+## Careful defaults until the owner answers
+A yes on both devices when pairing. A new device may only send files until marked as his own. Browsing only allowed folders, read only. Relay address is a setting (iroh's free relays are for hobby use).
+
+## Jobs, in order
+| # | Job | Done when | Who |
+|---|---|---|---|
+| 1 | Bring in the Surface code | merged, tests run here, trust fault found | lead |
+| 2 | Engine: connect, pair, send files both ways, resume | two engines on one PC pass a 1 GB file with a cut in the middle, same checksum | lead |
+| 3 | `win-host` | unit tests pass; ignored tests listed for a person | Sonnet |
+| 4 | Phone room shell: WebView, bridge, Share, entry | app builds; room opens and shows the look | Sonnet |
+| 5 | Windows app: tray, window, drop | builds; dropping calls `send_files`; works on a stub engine | Sonnet |
+| 6 | Android door: engine in the app | arm64 library loads in the room | Sonnet, after 2 |
+| 7 | **First goal:** drop on Windows, lands on phone, and back | done between the Samsung and a real phone | lead |
+| 8 | Touchpad, keys, media live | the Trackpad and Sound screens move the PC | Sonnet |
+| 9 | Omniclip | copy on one, paste on the other, no duplicates | Sonnet |
+| 10 | Files and Just now drawers | allowed folders browse, fetch works | Haiku |
+| 11 | Program in front, controller layouts, runner | layout shifts with Krita and ZBrush | Sonnet |
+| 12 | Pen proof, then pen lane | pressure and tilt draw in Krita | lead, owner tries |
+| 13 | Live screen proof, then lane | numbers for delay and load | lead |
+| 14 | Edge hopping; agents drawer; phone file picker | after 7 to 11 | later |
+
+## Status
+| # | State |
+|---|---|
+| 1 | Waiting: the Surface asks the owner there before sending. Its newest is 51aeef5 plus branches pen-test 07c2e02 and trust b3298ba. The four gaps are mended but not independently checked |
+| others | Not started |

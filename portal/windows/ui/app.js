@@ -103,6 +103,7 @@ function view() {
   if (S.failed) return `<div class="wall"></div><header><h1>Joy Portal</h1></header><div class="first"><h2>Joy Portal could not start</h2><p>${X(S.failed)}</p><p>Close it from the clock and open it again. Nothing can be sent until it starts.</p></div>`;
   const first = S.ready && !S.devices.length && !S.pair && S.panel !== 'set';
   return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1><button type="button" class="addb" data-act="add">${ic('plus', 22)}<span>Add</span></button><button type="button" class="orb" data-act="panel:set" aria-label="Joybot, settings"><span></span></button></header>${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}
+  ${S.netNote ? `<p class="err seen" role="status" data-key="net">Windows may ask whether Joy Portal may use your network. Choose Allow, so that your own devices can find this computer directly. ${btn('OK', 'netok')}</p>` : ''}
   ${S.watched ? `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(S.watched.name)} is using this screen${S.watched.hidden ? ', and it is hidden from the room' : ''}. ${btn('Stop, and no longer my device', 'stopwatch:' + S.watched.from, { c: 'hot' })}</p>` : ''}
   ${first ? `<div class="first" data-key="first"><h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''}" style="--n:${lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>`;
 }
@@ -135,6 +136,7 @@ const act = {
   far: id => run('far_open', { to: id }),
   edge: v => strip({ on: v === '1' }), side: v => strip({ side: v }), screen: v => strip({ screen: v }),
   stopwatch(id) { run('set_mine', { id, mine: false }).then(refresh); },
+  netok() { S.netNote = false; run('firewall_noted'); },
   hush() { if (S.gag) S.gag.hush = 1; },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const s = b.dataset.act, i = s.indexOf(':'), k = i < 0 ? s : s.slice(0, i), a = i < 0 ? '' : s.slice(i + 1); k === 'media' ? act.media(...a.split(':')) : act[k](a); draw(); });
@@ -272,5 +274,6 @@ run('status').then(s => {
   refresh().then(() => loadClips());
   run('receive_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); } });
   run('desk').then(d => { if (d) { S.desk = d; draw(); } });
+  run('firewall_note').then(d => { if (d?.show) { S.netNote = true; draw(); } });
   run('startup').then(d => { if (d) { S.startup = d.on; draw(); } });
 });

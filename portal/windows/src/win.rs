@@ -98,3 +98,40 @@ pub fn set_starts_with_windows(on: bool) -> std::io::Result<()> {
         Ok(())
     }
 }
+
+const FIREWALL: &str =
+    r"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules";
+
+/// Whether Windows already holds a rule for this program, allowing or blocking. Reads only.
+pub fn firewall_rule_for(exe: &std::path::Path) -> bool {
+    let Ok(rules) = RegKey::predef(winreg::enums::HKEY_LOCAL_MACHINE).open_subkey(FIREWALL) else {
+        return false;
+    };
+    let wanted = exe.to_string_lossy();
+    rules
+        .enum_values()
+        .filter_map(Result::ok)
+        .any(|(_, v)| rule_names(&v.to_string(), &wanted))
+}
+
+fn rule_names(rule: &str, exe: &str) -> bool {
+    let exe = exe.to_lowercase();
+    rule.split('|')
+        .filter_map(|part| part.strip_prefix("App="))
+        .any(|app| app.to_lowercase() == exe)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_rule_is_found_by_its_whole_path() {
+        let rule = r"v2.31|Action=Allow|Dir=In|App=C:\A\Joy-Portal.exe|Name=x|";
+        assert!(super::rule_names(rule, r"c:\a\joy-portal.exe"));
+        assert!(!super::rule_names(rule, r"c:\b\joy-portal.exe"));
+    }
+
+    #[test]
+    fn this_test_program_has_no_rule() {
+        assert!(!super::firewall_rule_for(std::path::Path::new(r"C:\nowhere\x.exe")));
+    }
+}

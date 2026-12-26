@@ -125,6 +125,20 @@ fn request(msg: &Value, page: Page, engine: &Arc<dyn Engine>, proxy: &EventLoopP
                 },
             ));
         }
+        "firewall_note" => {
+            let proxy = proxy.clone();
+            std::thread::spawn(move || {
+                let show = firewall_note_due(&Setup::from_env().data);
+                let script = with_id(&id, json!({"ok": true, "data": {"show": show}}));
+                let _ = proxy.send_event(Msg::Script(page, script));
+            });
+        }
+        "firewall_noted" => {
+            let data = Setup::from_env().data;
+            let _ = std::fs::create_dir_all(&data);
+            let _ = std::fs::write(data.join("told-firewall"), "");
+            send(with_id(&id, json!({"ok": true, "data": {}})));
+        }
         "open_folder" => {
             let reply = reply_of(&**engine, &cmd, args);
             let shown = open_arrived(&reply["data"]["open"]);
@@ -442,18 +456,12 @@ fn desk(window: &Window, strip: &Strip) -> Value {
     json!({"strip": strip.config.json(), "screens": screens, "mode": strip.mode.name()})
 }
 
-/// Said once, before Windows asks its own question.
-fn tell_about_the_firewall(data: &std::path::Path) {
-    let told = data.join("told-firewall");
-    if std::env::var_os("JOYPORTAL_DATA").is_some() || told.exists() {
-        return;
-    }
-    rfd::MessageDialog::new()
-        .set_title("Joy Portal")
-        .set_description("Windows may now ask whether Joy Portal may use your network. Choose Allow, so that your own devices can find this computer directly.")
-        .show();
-    let _ = std::fs::create_dir_all(data);
-    let _ = std::fs::write(told, "");
+/// Whether to say, once, that Windows may ask about the network. Never when Windows already holds a rule
+/// for this exe: then it will not ask.
+fn firewall_note_due(data: &std::path::Path) -> bool {
+    std::env::var_os("JOYPORTAL_DATA").is_none()
+        && !data.join("told-firewall").exists()
+        && !std::env::current_exe().is_ok_and(|exe| win::firewall_rule_for(&exe))
 }
 
 fn show(window: &Window) {
@@ -483,7 +491,6 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
 
-    tell_about_the_firewall(&data);
     let events = proxy.clone();
     // Someone starting to watch this screen brings the window up: it must never go unseen.
     let watched = std::sync::atomic::AtomicBool::new(false);

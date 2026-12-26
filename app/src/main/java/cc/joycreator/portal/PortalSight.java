@@ -12,6 +12,13 @@ import java.util.Map;
 final class PortalSight {
 
     static final long HOLD_MS = 450, TAP_MS = 300, AGAIN_MS = 300;
+
+    /** Why a watch ended, in plain words. "stopped there" is someone at that computer taking it back. */
+    static String ended(String why, String computer) {
+        if ("stopped there".equals(why)) return "Someone at " + computer + " took it back.";
+        if (why == null || why.isEmpty()) return "It stopped.";
+        return "It ended: " + why + (why.endsWith(".") ? "" : ".");
+    }
     private static final double MAX_ZOOM = 8, NOTCH = 5;
 
     /** What the fingers ask for. */

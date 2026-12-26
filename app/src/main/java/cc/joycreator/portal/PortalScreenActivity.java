@@ -3,7 +3,6 @@ package cc.joycreator.portal;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -36,6 +35,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -69,7 +69,6 @@ public final class PortalScreenActivity extends AppCompatActivity
     private final PortalEngine.Listener events = json -> main.post(() -> event(json));
     private String to, computer;
     private PortalHub hub;
-    private SharedPreferences prefs;
 
     private FrameLayout stage;
     private SurfaceView surface;
@@ -85,6 +84,11 @@ public final class PortalScreenActivity extends AppCompatActivity
     private volatile String watch;
     private volatile boolean asking, shown;
     private boolean started, ready, full;
+    /** It ended over there: nothing is asked again until the owner taps Try again. */
+    private boolean stopped;
+    private String dead = "";
+    /** Both off each time this screen opens. */
+    private boolean hide, lock;
     private int picW, picH;
     private JSONArray screens = new JSONArray();
     private int at;
@@ -113,7 +117,6 @@ public final class PortalScreenActivity extends AppCompatActivity
         }
         hub = PortalHub.of(this);
         hub.acquire();
-        prefs = getSharedPreferences("portal", MODE_PRIVATE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
@@ -171,8 +174,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         add(keys, "Full screen", v -> full(true));
         add(keys, "Whole picture", v -> sight.whole());
         add(keys, "Type", v -> startActivity(PortalTypeActivity.intent(this, to, computer)));
-        toggle(keys, "Hide their screen", "hide");
-        toggle(keys, "Lock when done", "lock");
+        toggle(keys, "Hide their screen", on -> hide = on);
+        toggle(keys, "Lock it when done", on -> lock = on);
         HorizontalScrollView scroll = new HorizontalScrollView(this);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setBackground(PortalSkin.wall(this));
@@ -201,7 +204,10 @@ public final class PortalScreenActivity extends AppCompatActivity
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, 0, 0, dp(16));
         panel.addView(note);
-        add(panel, "Try again", v -> watchNow());
+        add(panel, "Try again", v -> {
+            stopped = false;
+            watchNow();
+        });
         stage.addView(panel);
 
         showBar = PortalSkin.button(this, "Menu", PortalSkin.Icon.NONE, false);
@@ -239,20 +245,26 @@ public final class PortalScreenActivity extends AppCompatActivity
         return b;
     }
 
-    private void toggle(LinearLayout keys, String words, String key) {
-        Button b = add(keys, words, null);
-        b.setSelected(prefs.getBoolean(key, false));
-        b.setText(b.isSelected() ? words + ": on" : words);
-        b.setOnClickListener(v -> {
-            boolean on = !b.isSelected();
-            b.setSelected(on);
-            b.setText(on ? words + ": on" : words);
-            prefs.edit().putBoolean(key, on).apply();
+    private interface Flag {
+        void set(boolean on);
+    }
+
+    private void toggle(LinearLayout keys, String words, Flag flag) {
+        SwitchCompat s = new SwitchCompat(this);
+        s.setText(words);
+        s.setTypeface(PortalSkin.plex(this));
+        s.setTextColor(PortalSkin.INK);
+        s.setTextSize(14);
+        s.setSwitchPadding(dp(6));
+        s.setMinHeight(dp(44));
+        s.setPadding(dp(10), 0, dp(10), 0);
+        s.setOnCheckedChangeListener((v, on) -> {
+            flag.set(on);
             String id = watch;
             if (id != null) send("{\"cmd\":\"watch_wishes\",\"args\":{\"watch\":" + JSONObject.quote(id)
-                    + ",\"hide\":" + prefs.getBoolean("hide", false)
-                    + ",\"lock\":" + prefs.getBoolean("lock", false) + "}}");
+                    + ",\"hide\":" + hide + ",\"lock\":" + lock + "}}");
         });
+        keys.addView(s);
     }
 
     private void full(boolean on) {
@@ -323,8 +335,9 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void watchNow() {
-        if (!started || !ready || asking || watch != null) return;
+        if (!started || !ready || asking || watch != null || stopped) return;
         asking = true;
+        penIsMouse = false;                         // what it takes may have changed
         shown = false;
         cover("Asking " + computer + "…", false);
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
@@ -333,7 +346,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         int wide = Math.min(1920, Math.max(stage.getWidth(), stage.getHeight()));
         String command = "{\"cmd\":\"watch\",\"args\":{\"to\":\"" + to + "\",\"screen\":" + screen()
                 + ",\"width\":" + wide + ",\"fps\":" + (hot ? 30 : 60)
-                + ",\"hide\":" + prefs.getBoolean("hide", false) + ",\"lock\":" + prefs.getBoolean("lock", false) + "}}";
+                + ",\"hide\":" + hide + ",\"lock\":" + lock + "}}";
         send(command, data -> {
             asking = false;
             String id = data.optString("watch");
@@ -341,7 +354,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 if (!id.isEmpty()) send(stop(id));
                 return;
             }
-            watch = id.isEmpty() ? watch : id;
+            if (!id.isEmpty() && !id.equals(dead)) watch = id;
         }, why -> {
             asking = false;
             cover(why, true);
@@ -446,12 +459,19 @@ public final class PortalScreenActivity extends AppCompatActivity
         }
     }
 
+    /** The pictures stopped; the "watch" event that follows says why. This is only for when none comes. */
     @Override public void ended(String id) {
-        main.post(() -> {
-            if (!id.equals(watch)) return;
-            watch = null;
-            cover("It stopped.", true);
-        });
+        main.postDelayed(() -> {
+            if (id.equals(watch)) finished(id, "");
+        }, 500);
+    }
+
+    private void finished(String id, String why) {
+        dead = id;
+        watch = null;
+        asking = false;
+        stopped = true;
+        cover(PortalSight.ended(why, computer), true);
     }
 
     @Override public void needKey() {
@@ -470,12 +490,11 @@ public final class PortalScreenActivity extends AppCompatActivity
             }
             JSONObject d = in.optJSONObject("data");
             if (d == null) return;
-            if ("watch".equals(name) && d.optString("watch").equals(watch)) {
+            if ("watch".equals(name) && (d.optString("watch").equals(watch)
+                    || watch == null && asking && to.equals(d.optString("to")))) {
                 String s = d.optString("state");
                 if ("ended".equals(s)) {
-                    watch = null;
-                    String why = d.optString("why");
-                    cover(why.isEmpty() ? "It stopped." : why, true);
+                    finished(d.optString("watch"), d.optString("why"));
                 } else if ("asking".equals(s)) {
                     cover("Waiting for " + computer + "…", false);
                 }
@@ -717,7 +736,12 @@ public final class PortalScreenActivity extends AppCompatActivity
                     if (reply.optBoolean("ok")) return;
                     String why = reply.optString("error");
                     if (!why.contains("keeping up")) {
+                        boolean never = PortalStylus.cannotDraw(why);
                         main.post(() -> {
+                            if (!never) {
+                                state.setText("The pen did not arrive: " + why);
+                                return;
+                            }
                             if (penIsMouse) return;
                             penIsMouse = true;
                             penDown = false;

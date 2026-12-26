@@ -1,6 +1,7 @@
 package cc.joycreator.portal;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -114,4 +115,30 @@ public class PortalSightTest {
         PortalStylus.point(pts, 5, 0.5, 0.25, 0.7, null, PortalStylus.ERASER);
         assertEquals("[5,0.50000,0.25000,0.0000,0.00,0.00,0,8]", pts.toString());
     }
+
+    @Test
+    public void aPenBecomesAMouseOnlyWhenTheFarSideCannotDraw() {
+        assertTrue(PortalStylus.cannotDraw("That device does not let this one draw on it."));
+        assertTrue(PortalStylus.cannotDraw("This version of Joy Portal cannot do that."));
+        assertFalse(PortalStylus.cannotDraw("That device cannot be reached right now."));
+        assertFalse(PortalStylus.cannotDraw("That device is not keeping up."));
+    }
+
+    @Test
+    public void anEndedWatchSaysWhoEndedIt() {
+        assertEquals("Someone at Laptop took it back.", PortalSight.ended("stopped there", "Laptop"));
+        assertEquals("It stopped.", PortalSight.ended("", "Laptop"));
+        assertEquals("It ended: not allowed.", PortalSight.ended("not allowed", "Laptop"));
+    }
+
+    @Test
+    public void aCutFetchKeepsTheEngineForHalfAnHour() {
+        PortalJobs jobs = new PortalJobs();
+        jobs.put("a", "Art", 1, 10, "waiting", "in", 1000);
+        assertTrue(jobs.fetchWaiting(1000 + PortalJobs.WAIT_GRACE_MS * 2));
+        assertFalse(jobs.fetchWaiting(1000 + PortalJobs.FETCH_HELD_MS));
+        jobs.put("a", "Art", 1, 10, "done", "in", 2000);
+        assertFalse(jobs.fetchWaiting(2000));
+    }
 }
+

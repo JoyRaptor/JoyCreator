@@ -34,6 +34,11 @@ final class PortalStylus {
         return "{\"cmd\":\"pen\",\"args\":{\"to\":\"" + to + "\",\"screen\":" + screen + ",\"pts\":[" + points + "]}}";
     }
 
+    /** The far side says it takes no pen from this device; anything else (a lost link) is not that. */
+    static boolean cannotDraw(String why) {
+        return why.contains("does not let this one draw") || why.contains("cannot do that");
+    }
+
     static String leave(String to) {
         return "{\"cmd\":\"pen\",\"args\":{\"to\":\"" + to + "\",\"leave\":true}}";
     }

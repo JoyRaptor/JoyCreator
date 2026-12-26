@@ -10,6 +10,10 @@ const EDGE: &str = include_str!("../ui/edge.html");
 const EDGE_CSS: &str = include_str!("../ui/edge.css");
 const EDGE_JS: &str = include_str!("../ui/edge.js");
 
+// The little drawings of "How it opens".
+const WAYS_CSS: &str = include_str!("../ui/ways.css");
+const WAYS_JS: &str = include_str!("../ui/ways.js");
+
 const CROSS: &str = include_str!("../ui/cross.html");
 const CROSS_CSS: &str = include_str!("../ui/cross.css");
 const CROSS_JS: &str = include_str!("../ui/cross.js");
@@ -32,7 +36,8 @@ const JS_TYPE: &str = "text/javascript; charset=utf-8";
 pub fn file(path: &str) -> Option<(&'static str, Vec<u8>)> {
     let page = |html: &str, css: &str| (HTML_TYPE, html.replace("/*STYLE*/", css).into_bytes());
     Some(match path {
-        "/" => page(SHELF, SHELF_CSS),
+        "/" => page(SHELF, &[SHELF_CSS, WAYS_CSS].concat()),
+        "/ways.js" => (JS_TYPE, WAYS_JS.into()),
         "/edge" => page(EDGE, EDGE_CSS),
         "/far" => page(FAR, FAR_CSS),
         "/cross" => page(CROSS, CROSS_CSS),
@@ -59,7 +64,9 @@ mod tests {
     #[test]
     fn the_pages_are_whole_ask_nothing_from_outside_and_run_no_inline_script() {
         for (path, script) in [
+            ("/", "/ways.js"),
             ("/", "/app.js"),
+            ("/halo", "/halo.js"),
             ("/edge", "/edge.js"),
             ("/far", "/far.js"),
             ("/far", "/far-video.js"),

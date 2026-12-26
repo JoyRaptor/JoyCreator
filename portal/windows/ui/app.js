@@ -93,22 +93,14 @@ const readAll = c => c.kind === 'picture' || c.kind === 'files' ? '' : `<button 
 const thumb = c => { const j = S.thumbs[c.id]; if (!j && !(Date.now() - S.asked[c.id] < 30000)) { S.asked[c.id] = Date.now(); cmd('clip_picture', { id: c.id, side: 480 }).then(d => { if (d?.jpeg) { S.thumbs[c.id] = d.jpeg; draw(); } }).catch(() => {}); } return j ? `<img class="thumb" alt="${X(words(c))}" src="data:image/jpeg;base64,${j}">` : `<span class="thumb wait">${ic('pic', 26)}</span>`; };
 function fit() { for (const e of $$('[data-fit]')) e.closest('.clip,.tile')?.classList.toggle('more', e.dataset.fit === '1' || e.scrollHeight > e.clientHeight + 1); }
 
-// Three little pictures of this PC's screen: what each way of opening looks like.
+// The drawings and their words are in ways.js.
 const HALO_KEY = 'Ctrl+Alt+J';
-const screenArt = inner => `<svg viewBox="0 0 120 76" width="120" height="76" aria-hidden="true"><rect x="1" y="1" width="118" height="74" rx="7" class="scr"/><rect x="1" y="66" width="118" height="9" class="bar"/>${inner}</svg>`;
-const mini = (x, y, w, h, n) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" class="d${n}"/>`;
-const ART = {
-  shelf: screenArt(`<rect x="26" y="10" width="68" height="50" rx="5" class="win"/><rect x="31" y="15" width="24" height="3" rx="1.5" class="ink"/>${mini(33, 27, 19, 13, 0)}${mini(57, 24, 10, 16, 1)}${mini(72, 27, 19, 13, 2)}<path d="M33 43h19M57 43h10M72 43h19" class="under"/><path d="M36 52h48" class="tabs-art"/>`),
-  edge: screenArt(`<rect x="88" y="5" width="28" height="59" rx="6" class="win"/>${mini(94, 11, 16, 11, 0)}${mini(98, 27, 8, 13, 1)}${mini(94, 45, 16, 11, 2)}<path d="M117.5 18v34" class="line"/><path d="M38 30h24v16H38z" class="file"/><path d="M66 38h14m-5-5 5 5-5 5" class="arrow"/>`),
-  halo: screenArt(`<circle cx="60" cy="34" r="25" class="ring"/>${mini(51, 3, 18, 12, 0)}${mini(83, 27, 9, 14, 1)}${mini(28, 27, 18, 12, 2)}<circle cx="60" cy="34" r="9" class="core"/><path d="M60 34v13l3.6-3.400 2.400 5.400 2.800-1.200-2.400-5.200 4.800-.4z" class="ptr"/>`),
-};
-const NAMES = { shelf: 'Shelf', edge: 'Edge', halo: 'Halo' };
 const opens = () => {
   const t = S.desk?.strip;
   if (!t) return '';
   const now = t.halo ? 'halo' : t.on ? 'edge' : 'shelf';
-  const tip = { shelf: 'Everything in this one window.', edge: 'A thin line at the side of the screen; it opens when you drag a file to it.', halo: `Nothing on screen. Press ${HALO_KEY} and your devices bloom around the pointer.` };
-  return `<div class="opens" role="radiogroup" aria-label="How it opens">${['shelf', 'edge', 'halo'].map(k => `<button type="button" role="radio" class="way" aria-checked="${now === k}" tabindex="${now === k ? 0 : -1}" data-act="open:${k}" data-key="way-${k}">${ART[k]}<b>${NAMES[k]}</b>${k === 'halo' ? `<small>${HALO_KEY}</small>` : ''}</button>`).join('')}</div><p class="tip">${tip[now]}</p>${t.halo && S.desk.halo_taken ? `<p class="err" role="alert">${HALO_KEY} is already used by another program, so Halo cannot open. Free it there, then choose Halo again.</p>` : ''}${t.on ? `<div class="row">${btn('Left side', 'side:left', { p: t.side === 'left' })}${btn('Right side', 'side:right', { p: t.side === 'right' })}${S.desk.screens.length > 1 ? S.desk.screens.map((m, n) => btn('Screen ' + (n + 1), 'screen:' + m.name, { p: t.screen ? t.screen === m.name : m.main })).join('') : ''}</div>` : ''}`;
+  const tip = WAY_SAY[now].join('. ') + (now === 'halo' ? ` Press ${HALO_KEY}.` : '');
+  return `<div class="opens" role="radiogroup" aria-label="How it opens">${['shelf', 'edge', 'halo'].map(k => `<button type="button" role="radio" class="way" aria-checked="${now === k}" tabindex="${now === k ? 0 : -1}" data-act="open:${k}" data-key="way-${k}">${WAY_ART[k]}<b>${NAMES[k]}</b>${k === 'halo' ? `<small>${HALO_KEY}</small>` : ''}</button>`).join('')}</div><p class="tip">${tip}</p>${t.halo && S.desk.halo_taken ? `<p class="err" role="alert">${HALO_KEY} is already used by another program, so Halo cannot open. Free it there, then choose Halo again.</p>` : ''}${t.on ? `<div class="row">${btn('Left side', 'side:left', { p: t.side === 'left' })}${btn('Right side', 'side:right', { p: t.side === 'right' })}${S.desk.screens.length > 1 ? S.desk.screens.map((m, n) => btn('Screen ' + (n + 1), 'screen:' + m.name, { p: t.screen ? t.screen === m.name : m.main })).join('') : ''}</div>` : ''}`;
 };
 document.addEventListener('keydown', e => { const w = e.target.closest?.('.way'), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!w || !d) return; e.preventDefault(); const L = $$('.way'), n = L[(L.indexOf(w) + d + L.length) % L.length]; n.focus(); n.click(); });
 const strip = change => run('strip_config', change).then(d => { if (d) { S.desk = d; draw(); } });

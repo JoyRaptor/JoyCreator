@@ -1,0 +1,24 @@
+/* the drawings of the three ways to open. The open moment is the resting look; the keyframes tell the story */
+.wa{display:block;width:100%;height:auto;overflow:hidden;border-radius:9px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ws{fill:#121022;stroke:#ffffff52;stroke-width:1.2}.wb{fill:#ffffff1c}.wg{fill:#ffffff0d;stroke:#ffffff26}.wl{stroke:#ffffff26;stroke-width:1.4}.ww{fill:#07060d;stroke:#ffffff85;stroke-width:1.2}.wt{stroke:#f2f0fb;stroke-width:3.4}
+.wd{stroke:#ffffff59;stroke-width:.8;transform-box:fill-box;transform-origin:center}.wd0{fill:var(--p1)}.wd1{fill:var(--p0)}.wd2{fill:var(--p2)}.wu{stroke:#ffffff8c;stroke-width:1.4}
+.we{stroke:var(--p0);stroke-width:3.4}.wh{fill:#07060dd9}.wr{stroke:#ffffff8c;stroke-width:2.6;stroke-dasharray:.1 5}
+.wf path{fill:#f2f0fb;stroke:#14111f;stroke-width:.8}.wf .wp{fill:#fff;stroke:#000}
+.wf-s{transform:translate(95px,42px)}.wf-e{transform:translate(112px,46px)}.wf-h{transform:translate(82px,43px)}
+.wslide{transform-box:fill-box}.wbloom{transform-origin:82px 45px}
+:is([aria-checked=true],[aria-pressed=true],:hover,:focus-visible)>.wa :is(.wf,.wslide,.wbloom,.wgot,.we){animation:4.8s cubic-bezier(.4,0,.2,1) infinite}
+:is([aria-checked=true],[aria-pressed=true],:hover,:focus-visible)>.wa .wf-s{animation-name:wfs}
+:is([aria-checked=true],[aria-pressed=true],:hover,:focus-visible)>.wa .wf-e{animation-name:wfe}
+:is([aria-checked=true],[aria-pressed=true],:hover,:focus-visible)>.wa .wf-h{animation-name:wfh}
+:is([aria-checked=true],[aria-pressed=true],:hover,:focus-visible)>.wa .wslide{animation-name:wsl}
+:is([aria-checked=true],[aria-pressed=true],:hover,:focus-visible)>.wa .wbloom{animation-name:wbl}
+:is([aria-checked=true],[aria-pressed=true],:hover,:focus-visible)>.wa .wgot{animation-name:wgo}
+:is([aria-checked=true],[aria-pressed=true],:hover,:focus-visible)>.wa .we{animation-name:wed}
+@keyframes wfs{0%,14%{transform:translate(24px,66px)}46%,56%{transform:translate(95px,42px);opacity:1}64%,92%{transform:translate(95px,42px);opacity:0}93%{transform:translate(24px,66px);opacity:0}100%{transform:translate(24px,66px);opacity:1}}
+@keyframes wfe{0%,14%{transform:translate(46px,44px)}34%{transform:translate(112px,46px)}50%,57%{transform:translate(139px,48px);opacity:1}64%,92%{transform:translate(139px,48px);opacity:0}93%{transform:translate(46px,44px);opacity:0}100%{transform:translate(46px,44px);opacity:1}}
+@keyframes wfh{0%,8%{transform:translate(40px,58px)}24%,40%{transform:translate(82px,43px)}53%,58%{transform:translate(111px,57px);opacity:1}64%,92%{transform:translate(111px,57px);opacity:0}93%{transform:translate(40px,58px);opacity:0}100%{transform:translate(40px,58px);opacity:1}}
+@keyframes wsl{0%,25%{transform:translateX(48px)}36%,76%{transform:none}87%,100%{transform:translateX(48px)}}
+@keyframes wbl{0%,27%{transform:scale(.3);opacity:0}36%,76%{transform:none;opacity:1}85%,100%{transform:scale(.3);opacity:0}}
+@keyframes wgo{0%,54%{transform:none}62%{transform:scale(1.28)}72%,100%{transform:none}}
+@keyframes wed{0%,25%{opacity:1}34%,78%{opacity:0}88%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.wa *{animation:none!important}}

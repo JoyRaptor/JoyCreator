@@ -535,6 +535,21 @@ const HandKeys = (() => {
     if (m === 'ownwall') ask('app_own_wallpaper').catch(fail);
   });
   HandKeys.listen(id => { ask('set_mine', { id, mine: true }).then(devices, fail); if (state.view === 'own') go('room'); });
+  // The backing's color comes from Joy Creator's own picker, the one of the whole app. Without it the browser's opens, as on a PC.
+  let swatch = null;
+  document.addEventListener('click', e => {
+    const b = e.target.id === 'behind' && e.target;
+    if (!b || !window.__portalNative || b.dataset.plain) return;
+    e.preventDefault();
+    swatch = b;
+    portal.cmd('app_color', { title: 'Backing', color: b.value }).catch(() => { swatch = null; b.dataset.plain = 1; });
+  });
+  portal.on('color', d => {
+    const b = swatch && (document.getElementById('behind') || swatch);
+    if (!b) return;
+    if (/^#[0-9a-f]{6}$/i.test(d.color || '')) { b.value = d.color; b.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (d.done) { b.dispatchEvent(new Event('change', { bubbles: true })); swatch = null; }
+  });
   portal.on('devices', seen);
   portal.on('wallpaper', d => wall(d.to, d.jpeg));
   portal.on('app_copied', () => { real.say('Added what you copied.'); real.clips(); });

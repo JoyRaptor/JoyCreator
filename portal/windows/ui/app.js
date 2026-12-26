@@ -312,7 +312,7 @@ const act = {
   unmsg(k) { const i = texts.findIndex(m => m.key === +k); if (i >= 0) texts.splice(i, 1); },
   endvisit() { run('hop_end'); },
   cross(v) { const [side, to] = v.split(':'); run('cross_config', side === 'off' ? { on: false } : { on: true, to, side }).then(d => { if (d) { S.cross = d; if (to) run('screens', { to }); draw(); } }); },
-  stopwatch(id) { run('watch_end', { from: id }); },
+  stopwatch(id) { run('watch_end', { from: id }); }, unhear() { run('listened_stop'); },
   read(id) { S.pick = {}; S.reading = { id }; S.panel = 'read'; run('clip_text', { id }).then(d => { if (d?.text !== undefined) wholeText(id, d.text); }); },
   more() { S.reading && (S.reading.n += 1); },
   netok() { S.netNote = false; run('firewall_noted'); },
@@ -356,7 +356,7 @@ window.__portalHidden = () => { if (S.pair) { S.pair = null; draw(); } };
 const leftOf = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 // As long as another device hears this PC's sound (CONTRACT.md, "Sound"), it says so.
 const EAR = '<svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path class="s" d="M6.300 9.300a5.700 5.700 0 0 1 11.400 0c0 2.500-1.300 3.700-2.500 4.900-1.100 1.100-1.200 2-1.600 3.500a3.200 3.200 0 0 1-6.100.4"/><path class="s" d="M9.300 9.400a2.700 2.700 0 0 1 5.400 0c0 1.700-2.100 1.900-2.100 3.700"/><path class="s" d="M20.200 6.200a7 7 0 0 1 0 6.200" stroke="#ff4f9a"/></svg>';
-const hearSign = () => S.heardBy ? `<p class="heard" role="status" data-key="heard" style="${tint(S.heardBy)}">${EAR}<b>${X(byId(S.heardBy)?.name || 'A device')} hears this PC</b></p>` : '';
+const hearSign = () => S.heardBy ? `<p class="heard" role="status" data-key="heard" style="${tint(S.heardBy)}">${EAR}<b>${X(byId(S.heardBy)?.name || 'A device')} hears this PC</b>${btn('Stop', 'unhear')}</p>` : '';
 const watchSign = () => S.keysOn ? `<p class="err keys" role="alert" data-key="keys"><i></i><b>Joybot is watching your keys</b><span class="left">${leftOf(Math.max(0, (S.keysOn.end - Date.now()) / 1000))}</span>${btn('Stop', 'unwatch', { c: 'hot' })}</p>` : '';
 setInterval(() => { const e = S.keysOn && $('.keys .left'); if (e) e.textContent = leftOf(Math.max(0, (S.keysOn.end - Date.now()) / 1000)); }, 1000);
 

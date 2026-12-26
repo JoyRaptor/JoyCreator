@@ -342,7 +342,7 @@
       if (S.ask && d) h += askHtml(d, S.ask);
       if (S.toast) h += toastHtml();
     }
-    ph.style.setProperty('--body', LV.under == null ? .6 : LV.under); ph.style.setProperty('--behind', G.s && G.s.behind || '#000');
+    ph.style.setProperty('--body', LV.under == null ? .6 : LV.under); ph.style.setProperty('--behind', THEME.behind || '#000');
     ph.innerHTML = h + KINS();
     S.fell = '';
     if (S.mode === 'shape') {

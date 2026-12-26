@@ -7,7 +7,10 @@
   // send(ev) gives a promise that fails with "keeping up" when the link is full. soon(fn) runs at the next
   // frame, later(fn, ms) after a while. lost(error) is told when the computer cannot be reached.
   function Sender(send, soon, later, lost) {
-    let queue = [], busy = false, waiting = false;
+    // Movement does not wait for each answer (the phone can be slow to give one): a few may be on their way.
+    // A click or key goes only when all before it are answered, so it always lands where the pointer was.
+    const ABROAD = 6;
+    let queue = [], abroad = 0, click = false, resting = false, waiting = false, life = 0;
     const held = { button: new Set(), key: new Set() };
     const merges = t => t === 'move' || t === 'scroll';
 
@@ -22,39 +25,46 @@
       wake();
     }
 
+    const may = () => queue.length && !click && !resting && (merges(queue[0].t) ? abroad < ABROAD : !abroad);
+
     function wake() {
-      if (busy || waiting || !queue.length) return;
+      if (waiting || !may()) return;
       waiting = true;
       soon(flush);
     }
 
     function flush() {
       waiting = false;
-      if (busy || !queue.length) return;
-      const ev = queue.shift();
-      busy = true;
+      if (!may()) return;
+      const ev = queue.shift(), mine = life;
+      abroad++;
+      click = !merges(ev.t);
+      const back = () => { if (mine === life) { abroad--; click = false; } return mine === life; };
       send(ev).then(() => {
-        busy = false;
+        if (!back()) return;
         // A click goes at once; movement waits for the next frame and gathers meanwhile.
         if (queue.length && !merges(queue[0].t)) flush(); else wake();
       }, e => {
-        busy = false;
+        if (!back()) return;
         if (/keeping up/.test(e && e.message)) {
           const next = queue[0];
           if (merges(ev.t) && next && next.t === ev.t) { next.dx += ev.dx; next.dy += ev.dy; }
           else queue.unshift(ev);
-          waiting = true;
-          later(flush, 30);
+          if (!resting) { resting = true; later(() => { resting = false; flush(); }, 30); }
         } else {
           drop();
           lost(e);
         }
       });
+      if (queue.length && merges(ev.t)) wake();
     }
 
     // The link is gone: nothing old may arrive later. The computer lets go by itself when a link ends.
     function drop() {
       queue = [];
+      life++;
+      abroad = 0;
+      click = false;
       held.button.clear();
       held.key.clear();
     }

@@ -321,6 +321,7 @@
   function choose(d, key) {
     letGo();
     on = { id: d.id, name: d.name };
+    window.portalLive = true;
     volume = wanted = null;
     title = '';
     if (real) { real.devices(devicesNow); }
@@ -356,6 +357,7 @@
     if (!on) return false;
     letGo();
     on = null;
+    window.portalLive = false;
     document.body.classList.remove('live', 'full');
     document.body.classList.add('home');
     portal.cmd('app_live', { on: false }).catch(() => {});

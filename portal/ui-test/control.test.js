@@ -36,6 +36,36 @@ test('clicks keep their place between movements and survive a full link', async 
   assert.deepStrictEqual(r.sent.map(short), ['move:1,0', 'move:1,0', 'left:down', 'move:2,0', 'left:up', 'move:7,0']);
 });
 
+test('movement keeps going while answers are slow, a few at a time', async () => {
+  const r = rig();
+  for (let i = 0; i < 9; i++) { r.s.move(1, 0); r.frame(); }
+  assert.equal(r.sent.length, 6);
+  await r.drain();
+  assert.deepStrictEqual(r.sent.map(short), ['move:1,0', 'move:1,0', 'move:1,0', 'move:1,0', 'move:1,0', 'move:1,0', 'move:3,0']);
+});
+
+test('a click waits for every movement before it, and a failed one goes first again', async () => {
+  const r = rig();
+  r.s.move(1, 0); r.frame(); r.s.move(2, 0); r.frame();
+  r.s.button('left', true); r.frame();
+  assert.equal(r.sent.length, 2);
+  await r.fail('That device is not keeping up.');
+  await r.ok();
+  await r.drain();
+  assert.deepStrictEqual(r.sent.map(short), ['move:1,0', 'move:2,0', 'move:1,0', 'left:down']);
+});
+
+test('answers from before a lost link change nothing after it', async () => {
+  const r = rig();
+  r.s.move(1, 0); r.frame(); r.s.move(2, 0); r.frame();
+  await r.fail('That device cannot be reached right now.');
+  r.s.button('left', true); r.frame();
+  await r.fail('That device is not keeping up.');   // the old second movement
+  assert.equal(r.lost.length, 1);
+  await r.drain();
+  assert.deepStrictEqual(r.sent.map(short), ['move:1,0', 'move:2,0', 'left:down']);
+});
+
 test('a lost link drops everything and says so', async () => {
   const r = rig();
   r.s.button('left', true); r.s.move(1, 1); r.frame();

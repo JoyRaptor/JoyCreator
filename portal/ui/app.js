@@ -57,7 +57,7 @@ const hot={},hotT={},flash={},h=i=>Math.max(hot[i]||0,flash[i]||0);
 const bg=$('bg'),pc=$('pc'),fx=$('fx'),fc=$('fc'),BC=bg.getContext('2d'),PC=pc.getContext('2d'),FC=fc.getContext('2d');let dB=1,dP=1,raf=0,was=0;
 const ptr=new Map(),ghosts=[],pulses=[];
 const kick=()=>{if(!raf)raf=requestAnimationFrame(frame)},touch=()=>{dP=1;kick()};
-function frame(now){raf=0;const dt=Math.min(50,now-was||16);was=now;if(!L)return;let busy=0;
+function frame(now){raf=0;/* controlling a real computer: draw every other frame, the moves matter more */if(window.portalLive&&now>was&&now-was<24){kick();return}const dt=Math.min(50,now-was||16);was=now;if(!L)return;let busy=0;
  for(const i in hotT){const v=hot[i]||0,t=hotT[i],n=mix(v,t,1-Math.exp(-dt/(t>v?45:150)));hot[i]=Math.abs(n-t)<.004?t:n;if(hot[i]!=t)busy=1;else if(!t){delete hotT[i];delete hot[i]}dP=1}
  for(const i in flash){flash[i]*=Math.exp(-dt/300);if(flash[i]<.01)delete flash[i];else busy=1;dP=1}
  if(L.tick&&L.tick(dt)){busy=1;dP=1}

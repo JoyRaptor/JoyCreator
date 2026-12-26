@@ -83,13 +83,24 @@ fn keep(inner: &Inner, intro: &Intro) {
 
 /// The command `introduce {on?}`.
 pub(crate) fn setting(inner: &Inner, on: Option<bool>) -> Value {
-    let mut intro = lock(&inner.intro);
-    if let Some(on) = on {
-        intro.on = on;
-        intro.told.clear();
-        keep(inner, &intro);
+    let (now, began) = {
+        let mut intro = lock(&inner.intro);
+        let began = on == Some(true) && !intro.on;
+        if let Some(on) = on {
+            intro.on = on;
+            intro.told.clear();
+            keep(inner, &intro);
+        }
+        (intro.on, began)
+    };
+    // What own devices told while it was off was dropped here: a new conversation makes them tell it again.
+    if began {
+        let talks = inner.state().talks.clone();
+        for t in talks.iter().filter(|t| inner.peer(&t.peer()).is_some_and(|p| p.rights == Rights::MINE)) {
+            t.link().close();
+        }
     }
-    json!({"on": intro.on})
+    json!({"on": now})
 }
 
 pub(crate) fn on(inner: &Inner) -> bool {

@@ -413,12 +413,16 @@ impl Inner {
             .collect();
         let colors = self.colors_now();
         let state = self.state();
+        let now = self.now_ms();
         let list = peers.into_iter().map(|(id, p)| {
             let talk = state
                 .talks
                 .iter()
                 .rev()
                 .find(|t| t.peer() == id && t.is_ready());
+            // In use and owing an answer: said to be away, with how long, while the connection still stands.
+            let quiet_ms = talk.and_then(|t| t.silent_ms(now));
+            let talk = talk.filter(|_| quiet_ms.is_none());
             let slow = talk.is_some() && self.net.slow(&id);
             let (presence, path) = match talk {
                 Some(t) => (
@@ -442,6 +446,7 @@ impl Inner {
                 .flatten();
             json!({"id": hex(&id.0), "name": p.name.as_str(), "kind": kind,
                    "power": crate::power::value(power),
+                   "quiet_ms": quiet_ms,
                    "state": presence, "path": path, "slow": slow, "mine": p.rights == Rights::MINE,
                    "mark": crate::intro::mark(&id),
                    "added_by": crate::intro::by(self, &id).and_then(|b| self.peer(&b)).map(|p| p.name.as_str().to_owned()),
@@ -499,6 +504,7 @@ impl Inner {
     }
 
     fn listen(self: &Arc<Self>, talk: &Arc<Talk>) {
+        let mut silent = false;
         loop {
             if self.stopping() {
                 let _ = talk.send(&Going { why: Bye::Closing }.into());
@@ -515,6 +521,14 @@ impl Inner {
                 if over {
                     return;
                 }
+            }
+            if silent != talk.silent_ms(self.now_ms()).is_some() {
+                silent = !silent;
+                if silent {
+                    // Waits in line behind what is already on its way, and lets all of it go there.
+                    let _ = talk.send(&joyportal_contract::messages::LetGo {}.into());
+                }
+                self.list_changed();
             }
             crate::remote::flush(self, talk.peer());
             for spare in spares(&self.me, self.talks(talk.peer()).iter()) {

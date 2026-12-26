@@ -765,6 +765,19 @@ The program calls the notice page's `__cross({side, text, mode, color})`: `mode`
 computer), `home` (it is back) or `visit` (another's mouse is here); `color` is that other computer's own color
 (`#rrggbb`, the middle of its gradient), left out when it has none.
 
+## A device that goes silent
+
+While another device is **in use** (something was done there in the last 10 s, its screen is watched, something is held
+there, or the page said `using {to, on: true}` for a control page in front) it is sent `Ping` every 500 ms and its
+`Pong` is due. When nothing at all has come from it for `1200 + 3 x round trip` ms (1.5 to 4 s) since a question, its
+entry in `devices` gets `state: "offline"` and `quiet_ms` (how long the answer has been missing), though the connection
+stands for up to 15 s; the first bytes from it make it `online` again. A page that waits before it shows the loss
+waits `quiet_ms` less. A resting device asks nothing, and nothing is asked of one.
+
+Movements, presses, scrolls, text and media keys are dropped once an answer is late (`500 + 2 x round trip`, 0.7 to
+2 s), so what arrives late after a gap is at most what was sent in that first moment; releases are always sent, and a
+`LetGo` follows when the device is called silent. The silent device itself releases held keys after 3 s, as before.
+
 ## Introducing own devices (since 1.16; off until the setting is on)
 
 The command `introduce {on?}` gives `{on}`; it must be on, on every device concerned. **Who is believed:** a device we

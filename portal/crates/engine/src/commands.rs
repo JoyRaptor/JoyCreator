@@ -140,6 +140,9 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
                 }
             }
             inner.rest(on);
+            if on {
+                inner.state().talks.iter().for_each(|t| t.using(false));
+            }
             if !on {
                 crate::media::woke(inner);
             }
@@ -186,6 +189,12 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             // A page that shows them is open: look once.
             crate::media::changed(inner);
             Ok(crate::plays::list(inner))
+        }
+        "using" => {
+            let to = device(inner, args, "to")?;
+            let on = args["on"].as_bool().ok_or("\"on\" is missing.")?;
+            inner.talks(to).iter().for_each(|t| t.using(on));
+            Ok(json!({}))
         }
         "playing_is" => {
             let text = |n: &str| args[n].as_str().unwrap_or_default().chars().take(256).collect::<String>();

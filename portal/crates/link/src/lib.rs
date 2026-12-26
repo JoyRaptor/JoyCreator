@@ -94,6 +94,11 @@ pub const PING_MS: u64 = 5_000;
 /// The same, while we hold something down over there. Three of these fit into [`HOLD_MS`].
 pub const PING_HOLDING_MS: u64 = 1_000;
 
+/// While the other device is in use, it is asked this often, and its answer is due.
+pub const ASK_MS: u64 = 500;
+/// The device counts as in use this long after something was last done there.
+pub const IN_USE_MS: u64 = 10_000;
+
 /// What one device holds down on another over one connection. It cannot be printed: which keys are down is private.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct Grip {
@@ -221,12 +226,48 @@ struct Watch {
     they_rest: bool,
     /// Resting just ended here: silence counts afresh.
     rose: bool,
+    /// The shell says a page that works that device is in front.
+    using: bool,
+    /// Something was done there: in use until then.
+    used_until: u64,
+    /// The oldest question of ours that has no answer yet, and when the last one went.
+    waiting: Option<u64>,
+    asked_ms: u64,
+    /// How long an answer takes, smoothed.
+    round_ms: u64,
 }
 
 impl Watch {
+    /// How long an answer that is due has been missing: since the question, or since anything last came.
+    fn overdue(&self, now_ms: u64) -> u64 {
+        self.waiting.map_or(0, |sent| now_ms.saturating_sub(sent.max(self.heard_ms)))
+    }
+
+    /// Past this, nothing new is sent there: it would arrive late, all at once.
+    fn hold_back(&self) -> u64 {
+        (500 + 2 * self.round_ms).clamp(700, 2_000)
+    }
+
+    /// Past this, the device is silent. A slow way (a relay, mobile data) gets longer.
+    fn too_long(&self) -> u64 {
+        (1_200 + 3 * self.round_ms).clamp(1_500, 4_000)
+    }
+
+    fn answered(&mut self, token: u64) {
+        let Some(now) = self.looked_ms else { return };
+        if self.waiting.is_some() && token <= now {
+            let round = now - token;
+            // A rise counts at once, a fall slowly.
+            self.round_ms = if round > self.round_ms { round } else { (7 * self.round_ms + round) / 8 };
+            // Later questions may still be out; the next look asks again.
+            self.waiting = None;
+        }
+    }
     /// They let go of what we held, but a press of ours that crossed this may be down again. Gives what to send so that
     /// nothing is. A pen stream that is newer than the one they name goes on.
     fn they_let_go(&mut self, h: &HaveLetGo) -> Vec<Message> {
+        // What we did there is over, so nothing there is being used.
+        self.used_until = 0;
         if h.stream == self.ours.pen {
             self.ours.take_pen();
         }
@@ -411,6 +452,17 @@ impl Talk {
         self.link.loose() && lock(&self.conn).version().is_some_and(|v| v.minor >= Kind::PointerTrack.since())
     }
 
+    /// A page that works that device is in front, or no longer is.
+    pub fn using(&self, on: bool) {
+        lock(&self.watch).using = on;
+    }
+
+    /// How long that device has owed an answer, when that is long enough to say so. Only while it is in use.
+    pub fn silent_ms(&self, now_ms: u64) -> Option<u64> {
+        let w = lock(&self.watch);
+        Some(w.overdue(now_ms)).filter(|late| *late >= w.too_long())
+    }
+
     /// Send as a datagram; it may be lost, and nothing says so.
     pub fn send_loose(&self, message: &Message) {
         let frame = lock(&self.conn).loose(&lock(&self.door), message);
@@ -423,6 +475,29 @@ impl Talk {
     pub fn send(&self, message: &Message) -> Result<(), SendError> {
         let mut conn = lock(&self.conn);
         let kind = message.kind();
+        // Something a person does there: a movement, a press, text. Releases are never held back.
+        let act = match message {
+            Message::PointerMove(_) | Message::PointerTo(_) | Message::Scroll(_) | Message::Type(_)
+            | Message::Media(_) | Message::Volume(_) => true,
+            Message::Key(k) => k.down,
+            Message::PointerButton(b) => b.down,
+            _ => false,
+        };
+        {
+            let mut w = lock(&self.watch);
+            let now = w.looked_ms.unwrap_or(0);
+            if act || matches!(message, Message::Pen(_) | Message::PictureGot(_) | Message::WatchAsk(_)) {
+                // The first question goes a moment later, not on the heels of the first press.
+                if now >= w.used_until {
+                    w.asked_ms = now;
+                }
+                w.used_until = now + IN_USE_MS;
+            }
+            // No answer for a while: what is new is dropped, not queued to arrive in a burst.
+            if act && w.overdue(now) >= w.hold_back() {
+                return Ok(());
+            }
+        }
         if self.link.room(kind.lane()) < HEAD + kind.max_body().min(BODY_MAX) {
             return Err(SendError::Link(LinkError::Full));
         }
@@ -561,6 +636,7 @@ impl Talk {
         {
             lock(&self.watch).told = now;
         }
+        self.ask_if_in_use(now_ms);
         let quiet = {
             let mut w = lock(&self.watch);
             // It was sent some time after the last look; counting from there is on the safe side.
@@ -578,6 +654,30 @@ impl Talk {
         if quiet && !self.is_quiet() && self.is_ready() && self.send(&Ping { token: now_ms }.into()).is_ok() {
             let mut w = lock(&self.watch);
             (w.said, w.said_ms) = (false, now_ms);
+        }
+    }
+
+    /// While the device is in use, a question it has to answer goes every [`ASK_MS`]. Nothing when it rests.
+    fn ask_if_in_use(&self, now_ms: u64) {
+        let ask = {
+            let mut w = lock(&self.watch);
+            // We did not look for a while (we slept, or were held up): what seemed missing may not be.
+            if w.looked_ms.is_some_and(|at| now_ms.saturating_sub(at) > 1_000) {
+                w.waiting = None;
+            }
+            w.looked_ms = Some(now_ms);
+            let in_use = w.using || now_ms < w.used_until || !w.ours.is_empty() || w.waiting.is_some();
+            if !in_use || (w.they_rest && w.ours.is_empty()) {
+                w.waiting = None;
+                false
+            } else {
+                now_ms.saturating_sub(w.asked_ms) >= ASK_MS
+            }
+        };
+        if ask && self.is_ready() && self.send(&Ping { token: now_ms }.into()).is_ok() {
+            let mut w = lock(&self.watch);
+            w.asked_ms = now_ms;
+            w.waiting.get_or_insert(now_ms);
         }
     }
 
@@ -722,6 +822,13 @@ impl Talk {
                     // It cannot be said, so a key could stay down there. The end of the connection lets go of it.
                     self.link.close();
                 }
+            }
+            Message::Pong(p) => lock(&self.watch).answered(p.token),
+            // We may no longer work it: nothing there is in use.
+            Message::YouMay(y) if !y.rights.has(Right::Control) => {
+                let mut w = lock(&self.watch);
+                w.used_until = 0;
+                broken = w.hear(ok.message());
             }
             m => broken = lock(&self.watch).hear(m),
         }

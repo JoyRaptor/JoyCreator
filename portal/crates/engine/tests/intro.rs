@@ -205,3 +205,18 @@ fn the_door_decides_and_only_what_was_introduced_can_be_taken_back() {
     door.restore(id(3), peer(Rights::CAREFUL));
     assert!(door.remove_introduced(&id(3)).is_none() && door.peer(&id(3)).is_some());
 }
+
+#[test]
+fn a_device_that_switches_on_late_is_still_told() {
+    let (a, b, c) = (Device::new("Desk"), Device::new("Phone"), Device::new("Laptop"));
+    let (na, nb, nc) = (a.start(), b.start(), c.start());
+    pair(&na, &nb);
+    own(&na, &nb, "Desk", "Phone");
+    pair_fresh(&na, &nc, "Laptop");
+    own(&na, &nc, "Desk", "Laptop");
+    na.ok("introduce", json!({"on": true}));
+    settle();
+    nb.ok("introduce", json!({"on": true}));
+    nc.ok("introduce", json!({"on": true}));
+    until("told after all", || (has(&nb, "Laptop").is_some() && has(&nc, "Phone").is_some()).then_some(()));
+}

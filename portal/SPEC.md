@@ -101,3 +101,13 @@ Pair in under a minute unaided. A photo lands within 2 s at home, 20 of 20. A 5 
 
 ## Notes for job 18 (wake), 2026-12-25
 StarDesk uses Wake-on-LAN with a helper device (Android or PC) awake on the same LAN, and claims wake from shutdown; needs firmware WOL, the adapter allowed to wake, start with Windows (stardesk.net/blog/how-to-set-remote-power-on-with-stardesk.html). The build laptop is Wi-Fi only, S0 standby (network connected), Wake on Magic Packet enabled, but the Wi-Fi card is not in `powercfg /devicequery wake_armed`. Try first: does Portal stay reachable in S0 with no magic packet at all? Then magic packet from sleep, hibernate, off. Changing any of these settings needs the owner's yes.
+
+## Notes for the live screen and remote window (jobs 13, 15 to 17), 2026-12-26
+From another open project's plan (github.com/roomler/roomler-ai, docs/plans/stardesk-teardown-program.md). Its claims are unchecked by us; ideas only, no code copied.
+- Build the ruler first: measure the time from a touch or pen move to the change on the far screen, and report the spread, never only an average. Prove the measuring tool can fail before trusting a pass.
+- Keep the picture on the graphics chip from capture to encoder. They measured 10 to 12 ms per 1080p-class frame for the encode stage on Intel and NVIDIA through ordinary memory. Check the capture and the encoder are on the same graphics chip.
+- Two mouse modes: point-at, and relative movement (3D orbiting, games). Switch only on the next gesture, never mid-drag.
+- Someone may be sitting at the far computer: never change its screen size or blank it on them.
+- Worth offering: hide the far screen while in use, and lock it when the session ends. Owner has not asked for these; propose first.
+- Sessions must bind the video connection to the paired identity (ours does this through iroh keys; the live screen must not open a second, unbound path).
+- A virtual display needs a signed Windows driver: out of scope unless the owner says otherwise.

@@ -150,6 +150,7 @@ const FRESH_CLICK: Duration = Duration::from_secs(1);
 /// What another device holds here was meant for what was there: the program in front or a pad has changed. All keys
 /// are let go, and all buttons but one just pressed.
 pub(crate) fn drop_holds(inner: &Inner) {
+    crate::hub::release(inner);
     let fresh = inner.state().remote.clicked.is_some_and(|at| at.elapsed() < FRESH_CLICK);
     let (mut keys, mut buttons) = (BTreeSet::new(), BTreeSet::new());
     for (k, b) in lock(&inner.held).values_mut() {

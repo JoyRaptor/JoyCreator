@@ -141,6 +141,10 @@ pub struct Item {
 
 /// The shell's abilities.
 pub trait Host: Send + Sync {
+    /// The game controllers plugged in here, as they are now. `None`: this device reads none.
+    fn controllers(&self) -> Option<Vec<crate::Controller>> {
+        None
+    }
     /// The speakers, to be muted while somebody listens. `None`: they cannot be.
     fn speaker(&self) -> Option<Box<dyn crate::Speaker>> {
         None

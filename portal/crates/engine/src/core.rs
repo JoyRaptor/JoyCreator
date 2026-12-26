@@ -97,6 +97,7 @@ pub(crate) struct Inner {
     pub colors: Mutex<crate::colors::Colors>,
     pub pins: Mutex<crate::pins::Store>,
     pub pads: Mutex<crate::pads::Pads>,
+    pub hub: Mutex<crate::hub::Hub>,
     pub hops: Mutex<crate::hop::Hops>,
     pub texts: Mutex<crate::texts::Texts>,
     pub drops: Mutex<crate::dropping::Drops>,
@@ -256,6 +257,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         }),
         pins: Mutex::new(pins),
         pads: Mutex::new(pads),
+        hub: Mutex::default(),
         watch: Mutex::default(),
         pens: Default::default(),
         media: Mutex::default(),
@@ -273,6 +275,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         threads: Mutex::default(),
         start: Instant::now(),
     });
+    crate::hub::start(&inner);
     // Muted by us when we were killed: given back now.
     if let Some(speaker) = inner.host.speaker() {
         crate::quiet::give_back(&*speaker, &inner.data_dir);
@@ -815,6 +818,7 @@ impl Inner {
         let _ = self.fetcher.send(crate::remote::Fetching::Stop);
         // Before anything that can take long: our speakers are given back.
         crate::sound::shut_down(self);
+        crate::hub::shut_down(self);
         let here = thread::current().id();
         let mut news = None;
         // Threads may start a few more while ending.

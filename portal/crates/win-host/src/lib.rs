@@ -11,6 +11,7 @@ pub mod clipboard;
 pub mod dropzone;
 pub mod field;
 pub mod focus;
+pub mod gamepad;
 mod image;
 pub mod input;
 pub mod loopback;

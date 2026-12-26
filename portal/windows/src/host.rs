@@ -365,6 +365,34 @@ impl Host for WinHost {
         Ok(Box::new(Heard(heard)))
     }
 
+    fn controllers(&self) -> Option<Vec<joyportal_engine::Controller>> {
+        // An empty place is slow to ask: once a second is enough to find a new one.
+        static LOOKED: Mutex<(u8, Option<std::time::Instant>)> = Mutex::new((0, None));
+        let mut looked = LOOKED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let all = looked.1.is_none_or(|t| t.elapsed() >= std::time::Duration::from_secs(1));
+        if all {
+            looked.1 = Some(std::time::Instant::now());
+        }
+        let mut found = Vec::new();
+        for slot in 0..4 {
+            if !all && looked.0 & (1 << slot) == 0 {
+                continue;
+            }
+            let Some(pad) = win_host::gamepad::read(slot) else {
+                looked.0 &= !(1 << slot);
+                continue;
+            };
+            looked.0 |= 1 << slot;
+            found.push(joyportal_engine::Controller {
+                key: format!("xinput:{}:{}", pad.kind, pad.slot),
+                name: format!("Controller {}", pad.slot + 1),
+                buttons: pad.buttons,
+                axes: pad.axes,
+            });
+        }
+        Some(found)
+    }
+
     fn programs(&self) -> Result<Vec<joyportal_engine::Program>, String> {
         let list = win_host::programs::list();
         Ok(list

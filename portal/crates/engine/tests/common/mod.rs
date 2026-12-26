@@ -40,6 +40,8 @@ impl Vault for Memory {
 /// A shell that only writes down what it is asked. It shares one folder, called `Share`.
 #[derive(Default)]
 pub struct Shell {
+    /// Pretend controllers.
+    pub pads: Mutex<Vec<joyportal_engine::Controller>>,
     pub inputs: Mutex<Vec<(Input, Instant)>>,
     pub clipboard: Mutex<Vec<String>>,
     /// Pictures put on the clipboard.
@@ -232,6 +234,10 @@ impl Host for Shell {
             }
         }
         Ok(Box::new(Made(0, std::time::Instant::now())))
+    }
+
+    fn controllers(&self) -> Option<Vec<joyportal_engine::Controller>> {
+        Some(self.pads.lock().unwrap().clone())
     }
 
     fn programs(&self) -> Result<Vec<joyportal_engine::Program>, String> {

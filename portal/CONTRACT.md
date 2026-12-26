@@ -811,6 +811,16 @@ given up, also on losing focus or Escape held a second). No keyboard hook; nothi
 answer, on stop, on a lost link or after 15 s; it is refused while a device that is not one's own is connected. While it
 runs, the program in front is told as it was before.
 
+## Controllers on the computer
+
+Not on the wire. The computer reads XInput controllers itself. Commands of its page: `controllers` gives
+`{controllers: [{key, name}], maps}`; `controller_map {key, map}` sets `{button: {pad, part}}` (empty takes it away),
+buttons `up down left right start back ls rs lb rb a b x y lt rt`. The event `controller` says `{key, name?, on}`,
+`{key, button, down}`, `{key, axes}` or `{key, refused}` (the control still waits for `pad_allow`). A control that is
+one chord holds it while the button is held; a longer one runs at once, without its pauses. All comes up when the
+controller goes, a map or pad changes, another program comes to the front, or the app closes. `key` is the kind and
+place: XInput tells no serial number, so two like controllers swap maps if they swap places.
+
 ## Giving a scrub up (since 1.15)
 
 The event `{"t":"iflost","on":true}` of `input` arms the computer: if it then loses this device (link closed or silent

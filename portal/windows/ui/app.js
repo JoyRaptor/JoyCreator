@@ -50,7 +50,7 @@ let errT; const showError = t => { S.error = t; draw(); clearTimeout(errT); errT
 const run = (name, args) => cmd(name, args).catch(e => { showError(e.message); return null; });
 
 // ---------- what is known now
-const S = { panel: 'files', sel: '', ready: false, failed: '', error: '', devices: [], jobs: new Map(), clips: [], folder: '', shared: [], startup: false, take: {}, vol: {}, thumbs: {}, asked: {}, me: null, mePower: null, music: '', pair: null, sure: '', drag: false, gag: null };
+const S = { pick: {}, panel: 'files', sel: '', ready: false, failed: '', error: '', devices: [], jobs: new Map(), clips: [], folder: '', shared: [], startup: false, take: {}, vol: {}, thumbs: {}, asked: {}, me: null, mePower: null, music: '', pair: null, sure: '', drag: false, gag: null };
 const byId = id => S.devices.find(d => d.id === id);
 const nameOf = id => id === 'here' ? 'This PC' : byId(id)?.name || 'This PC';
 const iconOf = id => id === 'here' ? 'laptop' : byId(id)?.kind === 'phone' ? 'phone' : 'laptop';
@@ -94,7 +94,7 @@ function stand() {
   return `<div class="stand ${S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand">${lineup().map(d => {
     if (!d) return `<button type="button" class="dev here" style="${tint('here')}" data-key="d-here" data-id="here" data-act="panel:files" title="${powerWord(herePower())}">${screen('here', 'computer', wallOf('here', HERE), Math.round(h * .66))}<span class="nm">${power(herePower())}<b class="gt">This PC</b></span>${spoken(herePower())}<small></small></button>`;
     const j = jobsOf(d.id)[0], k = far(d), say = sayState(d, 1);
-    return `<button type="button" class="dev ${d.state} ${d.path} ${S.sel === d.id && S.panel === 'dev' ? 'sel' : ''} ${j ? 'busy' : ''}" style="${tint(d.id)};--p:${j ? part(j) : 0}" data-key="d-${d.id}" data-id="${d.id}" data-act="dev:${d.id}" title="${powerWord(d)}">${screen(d.id, d.kind === 'phone' ? 'phone' : 'computer', wallOf(d.id, PICS[shadeOf(d.id) % PICS.length]), Math.round((d.kind === 'phone' ? h : h * .66) * k))}<span class="nm">${power(d)}<b class="gt">${X(d.name)}</b></span>${spoken(d)}<small>${say || `<span class="sr">${d.path === 'relay' ? 'Ready, through a relay' : 'Ready'}</span>`}</small></button>`;
+    return `<button type="button" class="dev ${d.state} ${d.path} ${S.panel === 'dev' && S.sel === d.id || S.panel === 'sound' && (S.music || S.devices.find(x => x.mine && x.state === 'online')?.id) === d.id ? 'sel' : ''} ${j ? 'busy' : ''}" style="${tint(d.id)};--p:${j ? part(j) : 0}" data-key="d-${d.id}" data-id="${d.id}" data-act="dev:${d.id}" title="${powerWord(d)}">${screen(d.id, d.kind === 'phone' ? 'phone' : 'computer', wallOf(d.id, PICS[shadeOf(d.id) % PICS.length]), Math.round((d.kind === 'phone' ? h : h * .66) * k))}<span class="nm">${power(d)}<b class="gt">${X(d.name)}</b></span>${spoken(d)}<small>${say || `<span class="sr">${d.path === 'relay' ? 'Ready, through a relay' : 'Ready'}</span>`}</small></button>`;
   }).join('')}${roomy() ? `<button type="button" class="dev ghost" data-key="d-add" data-act="add"><span class="hole" style="height:${Math.round(h * .46)}px;width:${Math.round(h * .7)}px">${CROSS}</span><span class="nm">Add</span><small></small></button>` : ''}</div>`;
 }
 const TABS = [['files', 'Files', 'folder'], ['clips', 'Omniclip', 'clip'], ['sound', 'Sound', 'note'], ['set', 'Settings', 'bot']];
@@ -104,16 +104,32 @@ const jobWord = j => j.gone ? 'Stopped. Nothing half done was kept.' : j.state =
 const jobRow = j => { const a = j.from || (j.dir === 'in' ? '' : 'here'), b = j.to || (j.dir === 'in' ? 'here' : ''), c = colorOf(j.to || j.from || 'here'); return `<div class="job ${j.state}" data-key="j${X(j.job)}">${ic('file', 22)}<div><b>${X(j.name)}</b><small>${jobWord(j)}</small>${live(j) ? `<span class="route"><i style="color:${a ? colorOf(a) : '#8f8ab0'}">${ic(a ? iconOf(a) : 'cube', 16)}</i><span class="line ${flying(j) ? 'on' : ''}" data-jl="${X(j.job)}" style="--p:${part(j)};--c:${c}"></span><i style="color:${colorOf(b || 'here')}">${ic(iconOf(b || 'here'), 16)}</i></span>` : ''}</div>${live(j) ? btn('Stop', 'cancel:' + j.job, { l: `Stop ${j.name}` }) : j.dir === 'in' && j.state === 'done' ? btn('Open folder', 'folder:' + j.job) : ''}</div>`; };
 const flip = () => `<button type="button" class="flipb" data-act="flip" aria-label="Show as ${C.clips === 'grid' ? 'rows' : 'squares'}" title="Show as ${C.clips === 'grid' ? 'rows' : 'squares'}">${ic(C.clips === 'grid' ? 'rows' : 'grid', 18)}</button>`;
 const clipIcon = c => c.kind === 'picture' ? 'pic' : c.kind === 'files' ? 'file' : /^https?:/.test(c.preview) ? 'link' : 'text';
-// The buttons appear once a copy carries `pinned`, and show on the row in hand; a pin that is on and a long text's eye stay lit.
-const clipTools = c => !('pinned' in c) ? '' : `<span class="tl">${c.kind === 'text' || !c.kind ? `<button type="button" class="eye" data-act="read:${X(c.id)}" aria-label="Read all of ${X(words(c))}" title="Read all">${ic('eye', 17)}</button>` : ''}<button type="button" class="${c.pinned ? 'on' : ''}" aria-pressed="${!!c.pinned}" data-act="pin:${X(c.id)}" aria-label="Pin ${X(words(c))}" title="${c.pinned ? 'Unpin' : 'Pin'}">${ic('pin', 17)}</button><button type="button" data-act="bin:${X(c.id)}" aria-label="Delete ${X(words(c))} everywhere" title="Delete everywhere">${ic('bin', 17)}</button></span>`;
-const dotsOf = c => `<i class="dots" role="img" aria-label="On ${X(holds(c).map(nameOf).join(', '))}" title="On ${X(holds(c).map(nameOf).join(', '))}">${holds(c).map(k => `<u style="--c:${colorOf(k)}"></u>`).join('')}</i>`;
-const clipSays = (c, i) => `${dotsOf(c)}<small>${[i ? '' : 'Pastes next', ago(c.at), c.kind === 'picture' && c.width ? `${c.width} \u00d7 ${c.height}` : '', c.chars > 260 ? `${c.chars.toLocaleString('en-US')} characters` : ''].filter(Boolean).join(' \u00b7 ')}</small>`;
+// A clip has nothing to press but itself. The ring in its corner (or the right button) chooses it, and the signs come up at the top.
+const picks = () => S.clips.filter(c => S.pick[c.id]);
+const lanes = () => ['here', ...S.devices.map(d => d.id)].filter(k => S.clips.some(c => holds(c).includes(k)));
+// A color written in a copy gets a drop of it: #ff2fa8, #fab, rgb(...), or six characters that can only be one (FF2FA8, not 807807).
+const COLOR = /(^|[\s(\[{"'`,:;=])(#(?:[0-9a-f]{8}|[0-9a-f]{6}|(?=[0-9]*[a-f])[0-9a-f]{3,4})|(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{6}|f{6}|rgba?\([\d\s.,%\/]{5,40}\))(?![\w-])/gi;
+function inked(t) {
+  let out = '', at = 0;
+  for (const m of String(t).matchAll(COLOR)) { const q = m[2], i = m.index + m[1].length, n = Math.min(9, q.length); out += `${X(t.slice(at, i))}<span class="ink"><i class="drop" style="background:${X(/^[0-9a-f]{6}$/i.test(q) ? '#' + q : q)}"></i>${X(q.slice(0, n))}</span>`; at = i + n; }
+  return out + X(t.slice(at));
+}
+const ratio = c => clamp((c.width || 16) / (c.height || 10), 9 / 16, 16 / 9);
+// Squares: columns of one width, each clip under the shortest one, so that nothing leaves a hole.
+function columns(L) {
+  const n = Math.max(2, Math.floor((innerWidth - 34) / 168)), wide = (innerWidth - 40) / n - 8, cols = Array.from({ length: n }, () => ({ h: 0, L: [] }));
+  for (const c of L) {
+    const big = (c.chars ?? c.preview.length) <= 24, lines = String(c.preview).split('\n').reduce((s, t) => s + Math.max(1, Math.ceil(t.length * (big ? 9.5 : 7.2) / (wide - 26))), 0), to = cols.reduce((a, b) => b.h < a.h - 1 ? b : a);
+    to.h += (c.kind === 'picture' ? wide / ratio(c) : Math.min(big ? 4 : 10, lines) * (big ? 22 : 17.5) + 24) + 8; to.L.push(c);
+  }
+  return cols.map(q => q.L);
+}
 // A short copy is big, a long one smaller, never under 12 px; what still does not fit fades and can be read whole.
-const step = (n, tile) => (tile ? [10, 30, 80] : [40, 110, 260]).findIndex(m => n <= m) + 1 || 4;
+const step = (n, tile) => (tile ? [24, 24, 24] : [40, 110, 260]).findIndex(m => n <= m) + 1 || 4;
 const shade = c => `--c:${c.color?.stops?.[1] || '#d8d4ea'};--g:${grad(c.color)}`;
 const words = c => c.kind === 'picture' ? `Picture ${c.width ? `${c.width} \u00d7 ${c.height}` : ''}` : String(c.preview).replace(/\s+/g, ' ').slice(0, 60);
-const clipText = (c, tile) => `<span class="txt s${step(c.chars ?? (c.cut ? 9999 : c.preview.length), tile)}" data-fit="${c.cut ? 1 : 0}">${X(c.preview)}</span>`;
-const thumb = c => { const j = S.thumbs[c.id]; if (!j && !(Date.now() - S.asked[c.id] < 30000)) { S.asked[c.id] = Date.now(); cmd('clip_picture', { id: c.id, side: 480 }).then(d => { if (d?.jpeg) { S.thumbs[c.id] = d.jpeg; draw(); } }).catch(() => {}); } return j ? `<img class="thumb" alt="${X(words(c))}" src="data:image/jpeg;base64,${j}">` : `<span class="thumb wait">${ic('pic', 26)}</span>`; };
+const clipText = (c, tile) => `<span class="txt s${step(c.chars ?? (c.cut ? 9999 : c.preview.length), tile)}" data-fit="${c.cut ? 1 : 0}">${inked(c.preview)}</span>`;
+const thumb = c => { const j = S.thumbs[c.id]; if (!j && !(Date.now() - S.asked[c.id] < 30000)) { S.asked[c.id] = Date.now(); cmd('clip_picture', { id: c.id, side: 480 }).then(d => { if (d?.jpeg) { S.thumbs[c.id] = d.jpeg; draw(); } }).catch(() => {}); } return j ? `<img class="thumb" style="aspect-ratio:${ratio(c).toFixed(3)}" alt="${X(words(c))}" src="data:image/jpeg;base64,${j}">` : `<span class="thumb wait" style="aspect-ratio:${ratio(c).toFixed(3)}">${ic('pic', 26)}</span>`; };
 function fit() { for (const e of $$('[data-fit]')) e.closest('.clip,.tile')?.classList.toggle('more', e.dataset.fit === '1' || e.scrollHeight > e.clientHeight + 1); }
 
 // The drawings and their words are in ways.js.
@@ -142,7 +158,7 @@ function crossing() {
   return `<p class="tip">Where does ${X(d.name)} sit? Push the mouse off that side of this screen and it goes on over there, keys too. ${X(c.back)} always brings it back.</p>${pcs.length > 1 ? names(pcs, d.id, 'crossto', 'Which PC') : ''}<div class="four" style="${tint(d.id)}"><span class="mid" style="background-image:${X(wallOf('here', HERE))}"></span>${Object.entries(SIDES).map(([s, n]) => `<button type="button" class="${s}" data-act="cross:${s}:${d.id}" aria-pressed="${here(s)}" aria-label="${X(d.name)}: ${n}"><span>${here(s) ? X(d.name) : { left: 'Left', right: 'Right', top: 'Above', bottom: 'Below' }[s]}</span></button>`).join('')}</div>${c.on ? `<div class="row">${btn('Stop crossing', 'cross:off')}</div>` : ''}<p class="tip">While this is on, Joy Portal watches all mouse movement and typing on this PC (a system-wide hook) to pass them across. Nothing is kept.</p>`;
 }
 const P = {
-  files() { const J = [...S.jobs.values()].reverse().slice(0, 12); return `${J.length ? J.map(jobRow).join('') : `<p>Nothing is moving. Drag files or folders onto a device.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `<h3>Take files from</h3>${names(S.devices.filter(d => d.state === 'online' && d.mine), '', 'take', 'Take files from')}` : ''}<p class="land">Files land in <button type="button" class="path" data-act="landed" title="Open ${X(S.folder.replaceAll('/', '\\'))}">${X(S.folder.split(/[\\/]/).filter(Boolean).pop() || '')}</button></p>`; },
+  files() { const J = [...S.jobs.values()].reverse().slice(0, 12); return `${J.length ? J.map(jobRow).join('') : `<p>Drag files onto a device, or click it to take some.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `` : ''}<p class="land">Files land in <button type="button" class="path" data-act="landed" title="Open ${X(S.folder.replaceAll('/', '\\'))}">${X(S.folder.split(/[\\/]/).filter(Boolean).pop() || '')}</button></p>`; },
   dev() {
     const d = byId(S.sel); if (!d) return P.files();
     const up = d.mine && d.state === 'online', w = powerWord(d);
@@ -151,12 +167,15 @@ const P = {
   read() { const r = S.reading, c = S.clips.find(c => c.id === r?.id); return `<div class="row">${btn('Back', 'panel:clips', { i: 'undo' })}${r?.parts ? btn('Use it', 'use:' + r.id, { c: 'hot', i: 'clip' }) : ''}</div>${!r?.parts ? '<p>Fetching…</p>' : `<div class="whole" style="${c ? shade(c) : ''}">${r.parts.slice(0, r.n).map((p, i) => `<span data-key="p${i}" data-keep>${X(p)}</span>`).join('')}</div>${r.n < r.parts.length ? `<div class="row">${btn(`Show more (${r.parts.slice(r.n).reduce((s, p) => s + p.length, 0).toLocaleString('en-US')} characters left)`, 'more')}</div>` : ''}`}`; },
   take() { const d = byId(S.sel); if (!d) return P.files(); const L = S.take[d.id]; return `<h2>From ${X(d.name)}</h2>${S.path ? `<div class="row">${btn('Back', 'up', { i: 'undo' })}<b class="where">${X(S.path)}</b></div>` : `<div class="row">${btn('New today', 'take:' + d.id, { p: !S.browse })}${btn('Its folders', 'browse:', { p: !!S.browse, i: 'folder' })}</div>`}<div class="shots">${!L ? '<p>Looking…</p>' : L.length ? L.map((f, i) => `<button type="button" class="shot" data-act="${f.dir ? 'browse:' + X(f.path) : 'fetch:' + i}"><span>${ic(f.dir ? 'folder' : /\.(png|jpe?g|webp|gif|heic)$/i.test(f.name) ? 'pic' : 'file', 28)}</span><b>${X(f.name)}</b><small>${f.dir ? 'Folder' : `${size(f.size)}${f.at ? ', ' + ago(f.at) : ''}`}</small></button>`).join('') : '<p>Nothing here that it lets you see.</p>'}</div><p class="tip">Press one to bring it here.</p>`; },
   clips() {
-    const head = `<div class="ph"><h3>Omniclip</h3>${S.clips.length ? flip() : ''}</div>${S.binned ? `<p class="undo" role="status">Deleted. <button type="button" class="lk" data-act="restore">Undo</button></p>` : ''}`;
+    const L = picks(), one = L.length === 1 && L[0], sq = C.clips === 'grid', pin = L.length && L.every(c => c.pinned), tool = (a, i, t, on) => `<button type="button" class="flipb ${on ? 'on' : ''}" data-act="${a}" aria-label="${t}" title="${t}">${ic(i, 19)}</button>`;
+    const head = `<div class="ph">${L.length ? `<h3><b>${L.length} chosen</b>${one ? ` \u00b7 ${ago(one.at)}, on ${X(holds(one).map(nameOf).join(', '))}${one.chars > 260 ? ` \u00b7 ${one.chars.toLocaleString('en-US')} characters` : ''}` : ''}</h3>${one && one.kind !== 'picture' && one.kind !== 'files' ? tool('read:' + one.id, 'eye', 'Read all') : ''}${tool('pin', 'pin', pin ? 'Unpin' : 'Pin', pin)}${tool('bin', 'bin', 'Delete everywhere')}${tool('unpick', 'close', 'Choose nothing')}` : `<h3>Omniclip</h3>${S.clips.length ? flip() : ''}`}</div>${S.binned ? `<p class="undo" role="status">${S.binned.length > 1 ? S.binned.length + ' deleted.' : 'Deleted.'} <button type="button" class="lk" data-act="restore">Undo</button></p>` : ''}`;
     if (!S.clips.length) return `${head}<p>Nothing copied yet. What you copy on any of your own devices shows up here.</p>`;
-    const sq = C.clips === 'grid', body = c => c.kind === 'picture' ? thumb(c) : c.kind === 'files' ? `<span class="fl">${ic('file', 20)}<b>${X(c.preview)}</b></span>` : clipText(c, sq);
-    return `${head}<div class="${sq ? 'tiles' : 'clips'}">${S.clips.map((c, i) => `<div class="${sq ? 'tile' : 'clip'} ${i ? '' : 'top'} ${c.kind === 'picture' ? 'ispic' : ''}" data-key="${X(c.id)}" data-clip="${X(c.id)}" style="${shade(c)}"><button type="button" class="cm" data-act="use:${X(c.id)}" aria-label="Use ${X(words(c))}">${body(c)}</button><div class="cs">${clipSays(c, i)}${clipTools(c)}</div></div>`).join('')}</div>`;
+    const body = c => c.kind === 'picture' ? thumb(c) : c.kind === 'files' ? `<span class="fl">${ic('file', 20)}<b>${X(c.preview)}</b></span>` : clipText(c, sq);
+    const box = c => `<div class="${sq ? 'tile' : 'clip'} ${c.kind === 'picture' ? 'ispic' : ''} ${S.pick[c.id] ? 'picked' : ''}" data-key="${X(c.id)}" data-clip="${X(c.id)}" style="${shade(c)}"><button type="button" class="cm" data-act="${L.length ? 'pick' : 'use'}:${X(c.id)}" aria-label="${L.length ? 'Choose' : 'Use'} ${X(words(c))}">${body(c)}</button>${sq ? '' : `<small>${c === S.clips[0] ? 'Pastes next' : ago(c.at)}</small>`}${'pinned' in c ? `<button type="button" class="ck" data-act="pick:${X(c.id)}" aria-pressed="${!!S.pick[c.id]}" aria-label="Choose ${X(words(c))}">${S.pick[c.id] ? '\u2713' : ''}</button>` : ''}</div>`;
+    const parts = [['Pinned', S.clips.filter(c => c.pinned)], ['Recent', S.clips.filter(c => !c.pinned)]].filter(p => p[1].length), heads = parts[0][0] === 'Pinned';
+    return `${head}<div class="${L.length ? 'picking' : ''}">${parts.map(([n, V]) => `${heads ? `<h3 class="pt">${n}</h3>` : ''}${sq ? `<div class="tiles">${columns(V).map(q => `<div>${q.map(box).join('')}</div>`).join('')}</div>` : `<div class="clips">${V.map(box).join('')}</div>`}`).join('')}</div>`;
   },
-  sound() { const L = S.devices.filter(d => d.state === 'online' && d.mine), d = L.find(d => d.id === S.music) || L[0]; if (!d) return `<div class="ph"><h3>Sound</h3></div><p>When one of your own devices is linked, its music buttons and volume are here.</p>`; const v = S.vol[d.id]; return `${L.length > 1 ? `<h3>Sound on</h3>${names(L, d.id, 'music', 'Sound on')}` : `<div class="ph"><h3>Sound on ${X(d.name)}</h3></div>`}${playing(S.now?.[d.id])}<div class="row play">${btn('', `media:${d.id}:prev`, { i: 'prev', l: 'Back' })}${btn('', `media:${d.id}:play`, { i: 'playpause', c: 'hot', l: 'Play or pause' })}${btn('', `media:${d.id}:next`, { i: 'next', l: 'Next' })}${btn('Mute', `media:${d.id}:mute`)}</div><label class="vol">Volume<input type="range" min="0" max="100" value="${v ?? 50}" data-vol="${d.id}"></label>`; },
+  sound() { const L = S.devices.filter(d => d.state === 'online' && d.mine), d = L.find(d => d.id === S.music) || L[0]; if (!d) return `<div class="ph"><h3>Sound</h3></div><p>When one of your own devices is linked, its music buttons and volume are here.</p>`; const v = S.vol[d.id]; return `<div class="ph"><h3>Sound on ${X(d.name)}</h3></div>${playing(S.now?.[d.id])}<div class="row play">${btn('', `media:${d.id}:prev`, { i: 'prev', l: 'Back' })}${btn('', `media:${d.id}:play`, { i: 'playpause', c: 'hot', l: 'Play or pause' })}${btn('', `media:${d.id}:next`, { i: 'next', l: 'Next' })}${btn('Mute', `media:${d.id}:mute`)}</div><label class="vol">Volume<input type="range" min="0" max="100" value="${v ?? 50}" data-vol="${d.id}"></label>`; },
   set() {
     const t = S.desk?.strip, k = S.cross, pc = k?.on && byId(k.to), G = [
       ['look', 'Color and wall', C.color[0].toUpperCase() + C.color.slice(1), () => `<div class="sws">${Object.entries(COLORS).map(([k, c]) => `<button type="button" data-act="color:${k}" aria-pressed="${C.color === k}" aria-label="${k}" style="background:linear-gradient(120deg in oklch,${c})"></button>`).join('')}</div><h3 id="wl">Graffiti wall</h3><div class="slide"><span>Off</span><input type="range" min="0" max="100" value="${C.wall}" data-wall aria-labelledby="wl"><span>Strong</span></div>`],
@@ -185,7 +204,7 @@ function view() {
   ${messages()}
   ${S.visited ? `<p class="err seen" role="status" data-key="visit">${ic('frame', 18)} ${X(S.visited.name)} has your mouse. ${btn('Stop', 'endvisit', { c: 'hot' })}</p>` : ''}
   ${S.watched ? `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(S.watched.name)} is using this screen${S.watched.hidden ? ', and it is hidden from the room' : ''}. ${btn('Stop', 'stopwatch:' + S.watched.from, { c: 'hot' })}</p>` : ''}
-  ${first ? `<div class="first" data-key="first">${PAIR}<h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>`;
+  ${first ? `<div class="first" data-key="first">${PAIR}<h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''}" style="--n:${lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>`;
 }
 
 // ---------- doing things
@@ -202,8 +221,10 @@ const track = (p, more, name = 'Files') => p.then(d => { if (d?.job === undefine
 async function look(id, path) { S.sel = id; S.panel = 'take'; S.browse = path !== undefined; S.path = path || ''; delete S.take[id]; draw(); const r = await run(S.browse ? 'browse' : 'just_now', S.browse ? { to: id, path } : { to: id }); if (!r) { S.take[id] = []; return draw(); } const L = S.browse ? r.items : r; if (S.browse ? !r.pending : L.length) { S.take[id] = L; draw(); } else setTimeout(() => { if (!S.take[id]) { S.take[id] = []; draw(); } }, 6000); }
 let binT;
 const act = {
-  panel(k) { S.panel = k; S.pair && act.unpair(); S.sure = ''; if (k === 'set') run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); },
-  dev(id) { S.sel = id; S.panel = 'dev'; S.sure = ''; if (S.pair) act.unpair(); },
+  panel(k) { S.panel = k; S.pick = {}; S.pair && act.unpair(); S.sure = ''; if (k === 'set') run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); },
+  // On the Sound page a device up there is chosen for its sound; everywhere else it opens.
+  dev(id) { const d = byId(id); if (S.panel === 'sound' && !S.pair && d?.mine && d.state === 'online') act.music(id); else act.about(id); },
+  about(id) { S.sel = id; S.panel = 'dev'; S.sure = ''; if (S.pair) act.unpair(); },
   send(id) { track(cmd('pick_send', { to: id, folder: false }), { to: id }); }, sendf(id) { track(cmd('pick_send', { to: id, folder: true }), { to: id }); },
   take: id => look(id), browse: p => look(S.sel, p), up: () => look(S.sel, S.path.includes('/') ? S.path.replace(/\/[^/]*$/, '') : ''),
   fetch(i) { const f = S.take[S.sel]?.[i]; if (f) track(cmd('fetch', { from: S.sel, paths: [f.path] }), { from: S.sel, name: f.name }); },
@@ -213,7 +234,9 @@ const act = {
   where: () => run('pick_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); } }),
   mine(id) { const d = byId(id); run('set_mine', { id, mine: !d.mine }).then(refresh); },
   sure(id) { S.sure = id; }, keep() { S.sure = ''; }, forget(id) { S.sure = ''; run('forget', { id }).then(refresh); },
-  use: id => run('clip_use', { id }), pin(id) { const c = S.clips.find(c => c.id === id); run('clip_pin', { id, pinned: !c.pinned }); }, bin(id) { run('clip_delete', { id }); S.binned = id; clearTimeout(binT); binT = setTimeout(() => { S.binned = ''; draw(); }, 8000); }, restore() { run('clip_restore', { id: S.binned }); S.binned = ''; },
+  use: id => run('clip_use', { id }), pick(id) { S.pick[id] ? delete S.pick[id] : S.pick[id] = 1; }, unpick() { S.pick = {}; },
+  pin() { const L = picks(), on = !L.every(c => c.pinned); S.pick = {}; for (const c of L) run('clip_pin', { id: c.id, pinned: on }); },
+  bin() { const L = picks().map(c => c.id); S.pick = {}; if (!L.length) return; for (const id of L) run('clip_delete', { id }); S.binned = L; clearTimeout(binT); binT = setTimeout(() => { S.binned = ''; draw(); }, 8000); }, restore() { for (const id of S.binned) run('clip_restore', { id }); S.binned = ''; },
   paste(id) { run('clip_use', { id: S.clips[0].id, to: id }).then(d => { if (d) showError('It is on the clipboard of ' + nameOf(id) + '.'); }); },
   whose() { act.panel('set'); S.group = 'whose'; }, group(k) { S.group = S.group === k ? '' : k; }, crossto(id) { S.crossTo = id; },
   flip() { C.clips = C.clips === 'grid' ? 'list' : 'grid'; keep(); }, color(k) { C.color = k; keep(); }, bot() { C.bot = !C.bot; keep(); },
@@ -230,7 +253,7 @@ const act = {
   endvisit() { run('hop_end'); },
   cross(v) { const [side, to] = v.split(':'); run('cross_config', side === 'off' ? { on: false } : { on: true, to, side }).then(d => { if (d) { S.cross = d; if (to) run('screens', { to }); draw(); } }); },
   stopwatch(id) { run('watch_end', { from: id }); },
-  read(id) { S.reading = { id }; S.panel = 'read'; run('clip_text', { id }).then(d => { if (d?.text !== undefined) wholeText(id, d.text); }); },
+  read(id) { S.pick = {}; S.reading = { id }; S.panel = 'read'; run('clip_text', { id }).then(d => { if (d?.text !== undefined) wholeText(id, d.text); }); },
   more() { S.reading && (S.reading.n += 1); },
   netok() { S.netNote = false; run('firewall_noted'); },
   hush() { if (S.gag) S.gag.hush = 1; },
@@ -240,6 +263,9 @@ document.addEventListener('submit', e => { e.preventDefault(); const k = e.targe
 document.addEventListener('input', e => { if ('wall' in e.target.dataset) { C.wall = +e.target.value; document.documentElement.style.setProperty('--wall', wallShade(C.wall)); keep(); } });
 document.addEventListener('change', e => { const id = e.target.dataset.vol; if (id) { S.vol[id] = +e.target.value; run('media', { to: id, volume: +e.target.value }); } });
 addEventListener('resize', draw);
+// The right button chooses a clip, or opens a device; Escape chooses nothing.
+document.addEventListener('contextmenu', e => { const c = e.target.closest('[data-clip]')?.dataset.clip, d = e.target.closest('.dev')?.dataset.id; if (c) act.pick(c); else if (d && d !== 'here') act.about(d); else return; e.preventDefault(); draw(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && picks().length) { act.unpick(); draw(); } });
 // The clip under the mouse, or the one the keys are on, shows with lines which devices have it.
 const inHand = e => { const c = e.target.closest?.('[data-clip]')?.dataset.clip || ''; if (c !== S.hand) { S.hand = c; wires(performance.now()); } };
 document.addEventListener('mouseover', inHand); document.addEventListener('focusin', inHand); document.documentElement.addEventListener('mouseleave', () => { S.hand = ''; });
@@ -303,7 +329,10 @@ function wires(now) {
   const g = $('svg.wires'); if (!g) return; let s = ''; const R = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; }, pic = k => { const e = $(`.dev[data-id="${k}"] .pic`); return e && R(e); };
   if (!S.drag) { const roads = new Map(); for (const j of S.jobs.values()) { const k = j.to || j.from; if (!k || !byId(k) || !(live(j) || j.end && now - j.end < 900)) continue; const id = (j.from ? '<' : '>') + k; roads.set(id, [...roads.get(id) || [], j]); }
     [...roads.values()].forEach((v, i) => { const run = v.filter(live), L = run.length ? run : v, j = L.find(flying) || L[0], a = pic(j.from || 'here'), b = pic(j.to || 'here'); if (!a || !b) return; const y = Math.max(58, Math.min(a.t, b.t) - 14 - i * 10 - Math.min(50, Math.abs(a.x - b.x) * .16)), st = live(j) ? flying(j) ? 'moving' : 'waiting' : j.state; s += flow(`M${f1(a.x)} ${f1(a.t - 4)}C${f1(a.x)} ${f1(y)} ${f1(b.x)} ${f1(y)} ${f1(b.x)} ${f1(b.t - 4)}`, L.reduce((s, j) => s + part(j), 0) / L.length, colorOf(j.to || j.from), st, now, j.end ? clamp(1 - (now - j.end) / 900) : 1, L.length); }); }
-  const c = S.hand && S.panel === 'clips' && !S.pair && !S.drag && S.clips.find(c => c.id === S.hand), e = c && $(`[data-clip="${CSS.escape(c.id)}"]`), pan = e && R($('.panel'));
+  // The list: a faint wire from each device down to the clips it has, a dot at each.
+  const pn = $('.panel.lanes'); if (pn && !S.drag) { const q = R(pn), G = 6, L = lanes(), gap = L.length > 6 ? 8 : 12, U = L.map(k => ({ k, p: $(`.dev[data-id="${CSS.escape(k)}"]`) })).filter(u => u.p).map(u => ({ k: u.k, p: R(u.p) })).sort((a, b) => a.p.x - b.p.x), n = U.length, hand = S.clips.find(c => c.id === S.hand);
+    U.forEach((u, i) => { const x = q.l + 12 + i * gap, all = S.clips.filter(v => holds(v).includes(u.k)).map(v => { const e = $(`.clip[data-clip="${CSS.escape(v.id)}"]`, pn); return e && R(e).y; }).filter(Boolean), ys = all.filter(y => y > q.t + 6 && y < q.b - 4), low = all.some(y => y >= q.b - 4); if (!ys.length && !low) return; const by = q.t - (n - i) * G + 1; s += `<g class="${hand && holds(hand).includes(u.k) ? 'lit' : ''}"><path class="lane" style="stroke:${colorOf(u.k)}" d="${poly([[u.p.x, u.p.b - 8], [u.p.x, by], [x, by], [x, low ? q.b - 2 : Math.max(...ys)]])}"/>${ys.map(y => `<circle cx="${f1(x)}" cy="${f1(y)}" r="3.6" style="fill:${colorOf(u.k)}"/>`).join('')}</g>`; }); }
+  const c = S.hand && C.clips === 'grid' && S.panel === 'clips' && !S.pair && !S.drag && S.clips.find(c => c.id === S.hand), e = c && $(`[data-clip="${CSS.escape(c.id)}"]`), pan = e && R($('.panel'));
   for (const u of $$('.dev')) u.classList.toggle('has', !!c && holds(c).includes(u.dataset.id));
   if (c) { const q = R(e), H = holds(c).map(k => ({ k, p: $(`.dev[data-id="${CSS.escape(k)}"]`) })).filter(u => u.p).map(u => ({ k: u.k, p: R(u.p) })).sort((a, b) => a.p.x - b.p.x), G = Math.min(5, 14 / H.length), y = clamp(q.t + 22, pan.t + 8, pan.b - 8);
     H.forEach((u, i) => { const x = Math.max(6, q.l - 6 - (H.length - 1 - i) * G), by = pan.t - (H.length - i) * G + 6; s += `<path class="lane" style="stroke:${colorOf(u.k)}" d="${poly([[u.p.x, u.p.b - 8], [u.p.x, by], [x, by], [x, y + i * G], [q.l + 2, y + i * G]])}"/>`; }); }

@@ -165,6 +165,26 @@
 
         <!-- Joy Brush drawing screen (JB-0.05) -->
         <!-- Reached from the lobby's Joy Brush room (JB-0.09). Not exported: `adb shell am start -n` can still open it. -->
+        <!-- Joy Portal: one window into the owner's devices (portal/SPEC.md). The room opens from the lobby's floor;
+             the second screen is "Joy Portal" in other apps' Share list. -->
+        <activity android:name="cc.joycreator.portal.PortalActivity"
+            android:theme="@style/Theme.FadCam.JoyCreator"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|smallestScreenSize|uiMode|density"
+            android:launchMode="singleTop"
+            android:exported="false" />
+        <activity android:name="cc.joycreator.portal.PortalShareActivity"
+            android:label="@string/portal_title"
+            android:theme="@style/Theme.FadCam.ChatAssistant"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
         <activity android:name="cc.joycreator.space.FilmsSpaceActivity"
             android:theme="@style/Theme.FadCam.JoyCreator"
             android:exported="false" />

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Joy Portal room (cc.joycreator.portal) -->
+    <string name="portal_title">Joy Portal</string>
+    <string name="portal_floor">Portal</string>
+    <string name="portal_floor_hover">Portal: your other devices</string>
+    <string name="portal_old_webview">Joy Portal needs a newer Android System WebView. Update it and try again.</string>
+    <string name="portal_share_copying">Getting the files ready…</string>
+    <string name="portal_share_to">Send to</string>
+    <string name="portal_share_nothing">There is no file to send.</string>
+    <string name="portal_share_failed">Joy Portal could not send that.</string>
+    <string name="portal_share_no_devices">No devices are paired yet.</string>
+    <string name="portal_sending">Sending to %1$s</string>
+    <string name="portal_device_row">%1$s · %2$s</string>
+    <string name="portal_online">ready</string>
+    <string name="portal_asleep">asleep</string>
+    <string name="portal_offline">offline</string>
+    <string name="portal_cancel">Cancel</string>
+</resources>

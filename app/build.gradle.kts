@@ -203,7 +203,18 @@ android {
     }
 }
 
+// Joy Portal: the room's page is portal/ui itself, copied into the APK's assets at build time (never a second copy
+// in git). ui/art is untracked and may be missing: the copy then just has no art.
+val portalUiAssets = layout.buildDirectory.dir("generated/portalAssets")
+val copyPortalUi = tasks.register<Sync>("copyPortalUi") {
+    from(rootProject.file("portal/ui"))
+    into(portalUiAssets.map { it.dir("portalui") })
+}
+android.sourceSets.getByName("main").assets.srcDir(portalUiAssets.get().asFile)
+tasks.named("preBuild") { dependsOn(copyPortalUi) }
+
 dependencies {
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation(libs.activity)
     implementation(libs.appcompat)
     implementation(libs.camerax.camera2)

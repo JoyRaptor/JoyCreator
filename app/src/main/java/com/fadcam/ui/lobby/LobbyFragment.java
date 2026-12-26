@@ -2708,6 +2708,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 getString(R.string.hover_lobby_floor_remote), () -> routeTab(TAB_REMOTE));
         addFloorWord("floor_bits", "build", 0, getString(R.string.lobby_floor_bits),
                 getString(R.string.hover_lobby_floor_bits),   this::openTools);
+        addFloorWord("devices", getString(R.string.portal_floor), getString(R.string.portal_floor_hover),
+                () -> startActivity(cc.joycreator.portal.PortalActivity.intent(requireContext())));
         addFloorWord("floor_packs", "inventory_2", 0, getString(R.string.lobby_floor_packs),
                 getString(R.string.hover_lobby_floor_packs),  this::openSupplies);
         addFloorWord("floor_setup", "tune", com.fadcam.studiokit.R.drawable.ic_nav_setup, getString(R.string.lobby_floor_setup),

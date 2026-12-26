@@ -33,6 +33,8 @@ const WATCHED_MAX: usize = 2;
 struct Told {
     /// End it; `false`: without a word back, because they ended it or are gone.
     stop: Option<bool>,
+    /// The owner of this computer ended it here: nothing is locked, they are sitting at it.
+    ended_here: bool,
     wishes: Option<(bool, bool)>,
     key: bool,
     got: Vec<(u32, Instant)>,
@@ -234,6 +236,11 @@ fn serve(
                 std::mem::take(&mut t.got),
             )
         };
+        if lock(told).ended_here {
+            lock_after = false;
+            why = Some(Fail::Stopped);
+            break;
+        }
         if let Some(say) = stop {
             why = say.then_some(Fail::Stopped);
             break;
@@ -383,6 +390,15 @@ fn serve(
         source.lock();
     }
     watched_event(inner, peer, false, false);
+}
+
+/// The watched computer's own "Stop": every watch of this device, or all of them. Nothing else changes.
+pub(crate) fn end_here(inner: &Inner, from: Option<DeviceId>) {
+    for s in lock(&inner.watch).serving.values() {
+        if from.is_none_or(|from| s.peer == from) {
+            lock(&s.told).ended_here = true;
+        }
+    }
 }
 
 pub(crate) fn got(inner: &Inner, m: &PictureGot) {

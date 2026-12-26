@@ -201,3 +201,23 @@ fn a_file_dropped_on_the_far_screen_lands_in_the_folder_there_and_over_nothing()
     assert_eq!(std::fs::read(target.join("note (2).txt")).unwrap(), b"dragged");
     assert!(!s.computer.inbox().join("note.txt").exists());
 }
+
+#[test]
+fn the_watched_computer_ends_one_watch_and_stays_paired() {
+    let s = set();
+    let (desk, phone) = (s.computer.start(), s.phone.start());
+    pair(&desk, &phone);
+    mine(&desk, &phone);
+    let to = phone.other();
+    let args = json!({"to": to, "width": 640, "hide": true, "lock": true});
+    let watch = phone.ok("watch", args)["watch"].clone();
+    state(&phone, &watch, "started");
+    desk.ok("watch_end", json!({"from": desk.other()}));
+    assert_eq!(state(&phone, &watch, "ended")["why"], "stopped there");
+    desk.event("watched", |d| d["on"] == false);
+    assert_eq!(s.screens.locked.load(Ordering::SeqCst), 0, "they are sitting there");
+    assert!(!s.screens.hidden.load(Ordering::SeqCst));
+    // Still theirs: it may watch again at once.
+    let again = phone.ok("watch", json!({"to": to, "width": 640}))["watch"].clone();
+    state(&phone, &again, "started");
+}

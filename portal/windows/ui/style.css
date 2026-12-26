@@ -55,3 +55,5 @@ h1{flex:1;margin:0;font:900 27px/1 Archivo;font-stretch:125%;letter-spacing:-.02
 .up .gb span{animation:hop 1.5s infinite}@keyframes hop{0%,100%{transform:translate(0,0) scale(1.06,.92)}12%{transform:translate(-14%,-20%) scale(.96,1.06) rotate(-8deg)}25%{transform:translate(-24%,0) scale(1.1,.88)}40%{transform:translate(0,-24%) scale(.95,1.08)}55%{transform:translate(24%,0) scale(1.1,.88)}72%{transform:translate(12%,-18%) scale(.96,1.06) rotate(8deg)}}
 @media (max-width:460px){h1{font-size:20px}.stand{gap:6px;padding-left:8px;padding-right:8px}.panel:not(.lanes){padding-left:14px;padding-right:14px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}#gag.up{animation:none}}
+
+.whole{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:inherit;background:#ffffff0d;border-radius:12px;padding:12px;margin:8px 0}

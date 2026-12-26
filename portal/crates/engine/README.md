@@ -50,6 +50,7 @@ a made-up pen).
 | `screens` | `{to}` | `{screens:[{screen,x,y,width,height}]}` as known now; the fresh list follows as event `screens` |
 | `watch` | `{to, screen, width, fps, hide?, lock?}` | `{watch}`. `width`: widest picture wanted (pixels of your view), `fps` 1 to 120 (60). `hide` covers the far screen, `lock` locks it afterwards |
 | `watch_stop` | `{watch}` | `{}` |
+| `watch_end` | `{from?}` | On the **watched** computer: end that device's watch (or every watch). It stays paired; nothing is locked |
 | `watch_key` | `{watch}` | `{}`. Your decoder lost its place (surface made anew, error): ask for a key picture |
 | `watch_wishes` | `{watch, hide, lock}` | `{}` |
 | `input` | `{to, ev:[{t:"to", screen, x, y}]}` | Put the far pointer there: `x`, `y` are 0 to 1 across **that screen** (the whole picture is the whole screen). Then `button` as before. This is "tap where you see" |

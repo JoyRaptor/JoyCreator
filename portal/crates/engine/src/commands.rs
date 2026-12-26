@@ -200,6 +200,14 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             };
             crate::watch::watch(inner, to, &wanted)
         }
+        "watch_end" => {
+            let from = match args["from"].as_str() {
+                Some(_) => Some(device(inner, args, "from")?),
+                None => None,
+            };
+            crate::watch::end_here(inner, from);
+            Ok(json!({}))
+        }
         "watch_stop" => crate::watch::stop(inner, text(args, "watch")?),
         "watch_key" => crate::watch::want_key(inner, text(args, "watch")?),
         "watch_wishes" => {

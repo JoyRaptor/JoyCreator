@@ -73,7 +73,7 @@ const jobRow = j => { const a = j.from || (j.dir === 'in' ? '' : 'here'), b = j.
 const flip = () => `<button type="button" class="flipb" data-act="flip" aria-label="Show as ${C.clips === 'grid' ? 'rows' : 'squares'}" title="Show as ${C.clips === 'grid' ? 'rows' : 'squares'}">${ic(C.clips === 'grid' ? 'rows' : 'grid', 18)}</button>`;
 const clipIcon = c => c.kind === 'picture' ? 'pic' : c.kind === 'files' ? 'file' : /^https?:/.test(c.preview) ? 'link' : 'text';
 // The engine cannot pin or delete copies yet. The buttons appear by themselves once a copy carries `pinned`.
-const clipTools = c => !('pinned' in c) ? '' : `<span class="tl"><button type="button" class="${c.pinned ? 'on' : ''}" aria-pressed="${!!c.pinned}" data-act="pin:${X(c.id)}" aria-label="Pin ${X(c.preview)}">${ic('pin', 15)}</button><button type="button" data-act="bin:${X(c.id)}" aria-label="Delete ${X(c.preview)} everywhere">${ic('bin', 15)}</button></span>`;
+const clipTools = c => !('pinned' in c) ? '' : `<span class="tl">${c.kind === 'text' || !c.kind ? `<button type="button" data-act="read:${X(c.id)}" aria-label="Read all of ${X(c.preview)}">${ic('text', 15)}</button>` : ''}<button type="button" class="${c.pinned ? 'on' : ''}" aria-pressed="${!!c.pinned}" data-act="pin:${X(c.id)}" aria-label="Pin ${X(c.preview)}">${ic('pin', 15)}</button><button type="button" data-act="bin:${X(c.id)}" aria-label="Delete ${X(c.preview)} everywhere">${ic('bin', 15)}</button></span>`;
 const lanes = () => ['here', ...S.devices.map(d => d.id)].filter(k => S.clips.some(c => holds(c).includes(k)));
 
 const opens = () => { const t = S.desk?.strip; if (!t) return ''; return `<div class="row">${btn('Shelf', 'edge:0', { p: !t.on })}${btn('Edge', 'edge:1', { p: !!t.on })}</div><p class="tip">Shelf is this window. Edge also puts a thin line at the side of the screen, which opens when you drag a file to it.</p>${t.on ? `<div class="row">${btn('Left side', 'side:left', { p: t.side === 'left' })}${btn('Right side', 'side:right', { p: t.side === 'right' })}${S.desk.screens.length > 1 ? S.desk.screens.map((m, n) => btn('Screen ' + (n + 1), 'screen:' + m.name, { p: t.screen ? t.screen === m.name : m.main })).join('') : ''}</div>` : ''}`; };
@@ -83,6 +83,7 @@ const playing = m => !m?.title ? '' : `<p><b>${X(m.title)}</b>${m.artist ? '<br>
 const P = {
   files() { const J = [...S.jobs.values()].reverse().slice(0, 12); return `${J.length ? J.map(jobRow).join('') : `<p>Nothing is moving. Drag files or folders onto a device.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `<h3>Take from</h3><div class="row">${S.devices.filter(d => d.state === 'online' && d.mine).map(d => btn(d.name, 'take:' + d.id, { i: iconOf(d.id) })).join('')}</div>` : ''}<p class="land">Files land in <b>${X(S.folder.replaceAll('/', '\\'))}</b> ${btn('Change', 'where')}</p>`; },
   dev() { const d = byId(S.sel); if (!d) return P.files(); return `<h2>${X(d.name)}</h2><p>${sayState(d)}</p><div class="row">${btn('Send files', 'send:' + d.id, { c: 'hot', i: 'file' })}${btn('Send a folder', 'sendf:' + d.id, { i: 'folder' })}${d.mine && d.state === 'online' && S.clips.length ? btn('Paste my copy there', 'paste:' + d.id, { i: 'clip' }) : ''}${d.state === 'online' && d.mine ? (S.far && d.kind !== 'phone' ? btn('Open its screen', 'far:' + d.id, { i: 'frame' }) : '') + btn('Take files', 'take:' + d.id) + btn('Its sound', 'music:' + d.id, { i: 'note' }) : ''}</div>${jobsOf(d.id).map(jobRow).join('')}${sw('This is my own device', 'mine:' + d.id, d.mine)}<p class="tip">Say yes on both devices, and they share what you copy and can control each other. Without it they can only send files.</p><div class="row">${S.sure === d.id ? btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' }) + btn('Keep it', 'keep') : btn('Forget this device', 'sure:' + d.id)}</div>`; },
+  read() { const r = S.reading; return `<div class="row">${btn('Back', 'panel:clips', { i: 'undo' })}${r?.text !== undefined ? btn('Use it', 'use:' + r.id, { c: 'hot', i: 'clip' }) : ''}</div>${r?.text === undefined ? '<p>Fetching…</p>' : `<pre class="whole">${X(r.text)}</pre>`}`; },
   take() { const d = byId(S.sel); if (!d) return P.files(); const L = S.take[d.id]; return `<h2>From ${X(d.name)}</h2>${S.path ? `<div class="row">${btn('Back', 'up', { i: 'undo' })}<b class="where">${X(S.path)}</b></div>` : `<div class="row">${btn('New today', 'take:' + d.id, { p: !S.browse })}${btn('Its folders', 'browse:', { p: !!S.browse, i: 'folder' })}</div>`}<div class="shots">${!L ? '<p>Looking…</p>' : L.length ? L.map((f, i) => `<button type="button" class="shot" data-act="${f.dir ? 'browse:' + X(f.path) : 'fetch:' + i}"><span>${ic(f.dir ? 'folder' : /\.(png|jpe?g|webp|gif|heic)$/i.test(f.name) ? 'pic' : 'file', 28)}</span><b>${X(f.name)}</b><small>${f.dir ? 'Folder' : `${size(f.size)}${f.at ? ', ' + ago(f.at) : ''}`}</small></button>`).join('') : '<p>Nothing here that it lets you see.</p>'}</div><p class="tip">Press one to bring it here.</p>`; },
   clips() {
     const head = `<div class="ph"><h3>Omniclip</h3>${S.clips.length ? flip() : ''}</div>${S.binned ? `<div class="row">${btn('Undo delete', 'restore', { i: 'undo' })}</div>` : ''}`;
@@ -104,7 +105,7 @@ function view() {
   const first = S.ready && !S.devices.length && !S.pair && S.panel !== 'set';
   return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1><button type="button" class="addb" data-act="add">${ic('plus', 22)}<span>Add</span></button><button type="button" class="orb" data-act="panel:set" aria-label="Joybot, settings"><span></span></button></header>${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}
   ${S.netNote ? `<p class="err seen" role="status" data-key="net">Windows may ask whether Joy Portal may use your network. Choose Allow, so that your own devices can find this computer directly. ${btn('OK', 'netok')}</p>` : ''}
-  ${S.watched ? `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(S.watched.name)} is using this screen${S.watched.hidden ? ', and it is hidden from the room' : ''}. ${btn('Stop, and no longer my device', 'stopwatch:' + S.watched.from, { c: 'hot' })}</p>` : ''}
+  ${S.watched ? `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(S.watched.name)} is using this screen${S.watched.hidden ? ', and it is hidden from the room' : ''}. ${btn('Stop', 'stopwatch:' + S.watched.from, { c: 'hot' })}</p>` : ''}
   ${first ? `<div class="first" data-key="first"><h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''}" style="--n:${lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>`;
 }
 
@@ -135,7 +136,8 @@ const act = {
   unpair() { const p = S.pair; S.pair = null; if (p && p.step !== 'done') run('pair_close'); }, own(v) { const id = S.pair.id; S.pair = null; run('set_mine', { id, mine: v === '1' }).then(refresh); S.sel = id; S.panel = 'dev'; },
   far: id => run('far_open', { to: id }),
   edge: v => strip({ on: v === '1' }), side: v => strip({ side: v }), screen: v => strip({ screen: v }),
-  stopwatch(id) { run('set_mine', { id, mine: false }).then(refresh); },
+  stopwatch(id) { run('watch_end', { from: id }); },
+  read(id) { S.reading = { id }; S.panel = 'read'; run('clip_text', { id }).then(d => { if (d?.text !== undefined && S.reading?.id === id) { S.reading.text = d.text; draw(); } }); },
   netok() { S.netNote = false; run('firewall_noted'); },
   hush() { if (S.gag) S.gag.hush = 1; },
 };
@@ -183,6 +185,7 @@ const on = {
   pair_number({ number, name }) { S.pair = { step: 'number', number, name }; draw(); },
   async paired({ id }) { await refresh(); S.pair = { step: 'done', id, name: byId(id)?.name || 'The new device' }; draw(); },
   just_now({ to, items }) { if (S.sel === to && !S.browse) { S.take[to] = items; draw(); } }, browse({ to, path, items }) { if (S.sel === to && S.browse && path === S.path) { S.take[to] = items; draw(); } },
+  clip_text({ id, text }) { if (S.reading?.id === id) { S.reading.text = text; draw(); } },
   media(m) { (S.now ||= {})[m.to] = m; if (m.volume != null) S.vol[m.to] = m.volume; draw(); },
   watched(m) { S.watched = m.on ? m : null; draw(); },
   error({ text }) { showError(text); if (S.pair?.said) { S.pair = null; } },

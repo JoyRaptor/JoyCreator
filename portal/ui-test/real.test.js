@@ -57,5 +57,6 @@ test('a folder can be opened or fetched whole', () => {
   const list = R.filesView({ devices, from: 'pc', path: '', items: [{ name: 'Art', path: 'Art', dir: true }] }, now);
   assert.match(list, /data-act="folder" data-id="Art"/);
   assert.match(list, /data-act="get" data-id="Art"/);
+  assert.match(R.filesView({ devices, from: 'pc', path: 'Art/New', items: [] }, now), /data-act="up" aria-label="Up one folder".*Art \/ New/);
 });
 

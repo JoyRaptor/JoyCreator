@@ -68,7 +68,7 @@
   function job(j) {
     const active = j.state === 'moving' || j.state === 'waiting';
     const pct = j.total > 0 ? Math.min(100, Math.floor(j.done / j.total * 100)) : 0;
-    return `<li class="card"><div class="row"><div class="grow"><b>${esc(j.name)}</b><span class="dim">${jobWords(j)}</span></div>${active ? button('cancel', 'Cancel', j.job) : ''}</div>`
+    return `<li class="job"><div class="row"><div class="grow"><b>${esc(j.name)}</b><span class="dim">${jobWords(j)}</span></div>${active ? root.PortalReal.sign('cancel', 'close', 'Cancel ' + j.name, j.job) : ''}</div>`
       + (active ? `<div class="meter"><i style="width:${pct}%"></i></div>` : '') + '</li>';
   }
 
@@ -88,6 +88,11 @@
 
   const theirs = () => `<div class="row">${button('scan', 'Scan their code', '')}${button('paste', 'Paste their code', '')}</div>`;
 
+  // What pairing makes: this phone, the other device, and the line that will join them.
+  const PAIR = '<svg class="pair" viewBox="0 0 300 120" aria-hidden="true"><defs><linearGradient id="pl" x1="0" x2="1"><stop offset="0" stop-color="#ff6f8f"/><stop offset="1" stop-color="#38c8ff"/></linearGradient></defs>'
+    + '<rect x="26" y="20" width="44" height="82" rx="9" stroke="#ff8a7a"/><path d="M42 93h12" stroke="#ff8a7a"/><rect x="170" y="20" width="104" height="66" rx="8" stroke="#38c8ff"/><path d="M156 100h132" stroke="#38c8ff"/>'
+    + '<path class="link" d="M78 60.500h84.500" stroke="#c08bff"/></svg>';
+
   const VIEWS = {
     // The connection screen: one main action at a time.
     add(s) {
@@ -101,7 +106,7 @@
           + `<textarea readonly rows="2" aria-label="This phone’s code">${esc(s.ticket)}</textarea>`
           + `<div class="row">${button('copy', 'Copy', '')}${button('share', 'Send it', '')}</div>` + theirs();
       }
-      return '<p class="lead">Connect your computer or another phone.</p><p class="dim pad">Open Joy Portal on it too.</p>'
+      return PAIR + '<p class="lead">Connect your computer or another phone.</p><p class="dim pad">Open Joy Portal on it too.</p>'
         + button('show', 'Show my code', '', 'main wide') + theirs();
     },
     number(s) {
@@ -157,7 +162,8 @@
   back.textContent = '‹ Back to Joy Portal';
   $('stage').appendChild(back);
   const menu = document.createElement('dialog');
-  menu.innerHTML = '<h2>Joybot</h2><div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this phone while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button><button type="button" data-m="close">Close</button></div>';
+  menu.className = 'joybot';
+  menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this phone while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button></div>';
   document.body.appendChild(menu);
   const room = root.PortalLive;
   // "Stay connected", as the phone has it.

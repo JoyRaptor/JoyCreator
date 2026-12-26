@@ -346,13 +346,12 @@
   const ask = name => { letGo(); portal.cmd(name, { to: on.id, name: on.name }).catch(x => problem(x.message)); };
   function controls(c, x, y, w, h) {
     if (!on.id) return note(c, none, x, y, w, h);
-    const X = x + 10, W1_ = w - 20, half = (W1_ - 8) / 2;
-    [['Trackpad', () => screen('steer')], ['See screen', () => ask('app_screen')],
-      ['Custom pad', () => { screen('xpad'); follow(true); }], ['Orbit pad', () => screen('orbit')],
-      ['Type', () => ask('app_type')]].forEach(([label, act], i) => {
-      const top = y + 8 + Math.floor(i / 2) * 58;
-      if (top + 48 <= y + h) chip(c, label, X + (i % 2) * (half + 8), top, half, 48, act);
-    });
+    // Five signs with their words, in one row when the drawer is low and in two when there is room.
+    const all = [['Trackpad', 'move', () => screen('steer')], ['See screen', 'frame', () => ask('app_screen')], ['Type', 'keys', () => ask('app_type')],
+      ['Custom pad', 'pad', () => { screen('xpad'); follow(true); }], ['Orbit pad', 'cube', () => screen('orbit')]];
+    const two_ = h > 140, rows = two_ ? [all.slice(0, 3), all.slice(3)] : [all], step = Math.min(90, h / rows.length);
+    rows.forEach((r, k) => r.forEach(([label, ic, act], i) =>
+      iconed(c, ic, label, x + w * (i + .5) / r.length, y + h / 2 + (k - (rows.length - 1) / 2) * step - 24, act)));
   }
 
   function sound(c, x, y, w, h, hot) {
@@ -727,7 +726,7 @@
   function fill() {
     DEV.length = 0;
     for (const d of list.length ? list : [NONE]) {
-      DEV.push({ n: d.name, s: subtitle_(), a: .9, f: 'dusk', u: seen.walls[d.id], c: '#b14dff', k: 5 });
+      DEV.push({ n: d.name, s: subtitle_(), a: 1.5, f: 'dusk', u: seen.walls[d.id], c: '#b14dff', k: 5 });
     }
     V.dev = V.ci = Math.max(0, list.findIndex(d => d.id === on.id));
   }

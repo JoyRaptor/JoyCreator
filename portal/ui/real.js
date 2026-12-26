@@ -55,12 +55,9 @@
   const sign = (act, ic, label, id, kind, extra) =>
     `<button type="button" class="ib${kind ? ' ' + kind : ''}" data-act="${act}"${id ? ` data-id="${esc(id)}"` : ''} aria-label="${esc(label)}"${extra || ''}>${svg(ic)}</button>`;
 
-  // Which computer: chips, only when there is a choice.
-  function chooser(list, chosen, act, first) {
-    const all = (first ? [{ id: '', name: first }] : []).concat(list);
-    if (all.length < 2) return '';
-    return `<div class="row chips" role="group">${all.map(d => button(act, esc(d.name), d.id, d.id === chosen ? 'main' : '', ` aria-pressed="${d.id === chosen}"`)).join('')}</div>`;
-  }
+  // Which device: a row of names in their colours, the chosen one with its line. Only when there is a choice.
+  const names = (list, chosen, act, says) => `<div class="goes" role="group" aria-label="${esc(says)}"><div>${list.map(d =>
+    `<button type="button" class="go" data-act="${act}" data-id="${esc(d.id)}" aria-pressed="${d.id === chosen}"><span style="${paint.words(d.color)}">${esc(d.name)}</span><i style="${paint.fill(d.color)}"></i></button>`).join('')}</div></div>`;
 
   const nobody = '<p class="dim pad">No computer of your own can be reached right now. On a computer you paired, both sides must say it is yours.</p>';
   const trouble = (text, act) => `<p class="note" role="alert">${esc(text)}</p>${button(act, 'Try again', '', 'main wide')}`;
@@ -112,8 +109,7 @@
     const list = computers(s.devices), to = list.some(d => d.id === s.useOn) ? s.useOn : '';
     // First where a tap puts a clip, each name in its device's colour; the settings are behind one quiet sign.
     const goes = [{ id: '', name: 'This phone', color: s.me }].concat(list);
-    let out = '<div class="clipbar">' + (list.length ? `<div class="goes" role="group" aria-label="A tap on a clip puts it on"><small>A tap puts it on</small><div>${goes.map(d =>
-      `<button type="button" class="go" data-act="clipto" data-id="${esc(d.id)}" aria-pressed="${d.id === to}"><span style="${paint.words(d.color)}">${esc(d.name)}</span><i style="${paint.fill(d.color)}"></i></button>`).join('')}</div></div>` : '<small class="goes">A tap copies it to this phone</small>')
+    let out = '<div class="clipbar">' + (list.length ? names(goes, to, 'clipto', 'A tap on a clip puts it on').replace('<div>', '<small>A tap puts it on</small><div>') : '<small class="goes">A tap copies it to this phone</small>')
       + sign('clipshape', s.squares ? 'rows' : 'squares', s.squares ? 'Rows' : 'Squares', '') + sign('clipmore', s.more ? 'close' : 'tune', 'Omniclip settings', '', '', ` aria-expanded="${!!s.more}"`) + '</div>';
     const all = ordered(s.clips).slice(0, 40), key = [], named = {};
     if (s.more) {
@@ -131,17 +127,18 @@
     return out + `<div class="foot">${said}${button('clipsend', 'Add my copy', '', 'main wide', ' aria-label="Add this phone’s clipboard"')}</div>`;
   }
 
-  const row = (it, now, act) => `<li class="card"><div class="row"><div class="grow"><b>${esc(it.name)}</b><span class="dim">${[it.dir ? 'Folder' : size(it.size || 0), ago(it.at, now)].filter(Boolean).join(' · ')}</span></div>`
-    + (it.dir ? button('folder', 'Open', it.path, '', ` aria-label="Open ${esc(it.name)}"`) : '')
-    + button(act, it.dir ? 'Get folder' : 'Get', it.path, 'main', ` aria-label="Get ${esc(it.name)}"`) + '</div></li>';
+  // A tap on a file gets it, a tap on a folder opens it; the sign at the end gets either.
+  const row = (it, now, act) => `<li class="thing"><button type="button" class="what" data-act="${it.dir ? 'folder' : act}" data-id="${esc(it.path)}" aria-label="${it.dir ? 'Open' : 'Get'} ${esc(it.name)}">`
+    + `${svg(it.dir ? 'folder' : 'file')}<span><b>${esc(it.name)}</b><small>${[it.dir ? '' : size(it.size || 0), ago(it.at, now)].filter(Boolean).join(' · ')}</small></span></button>`
+    + sign(act, 'get', `Get ${it.name}`, it.path) + '</li>';
 
   // s: {devices, from, path, items (null while asking), error, slow}
   function filesView(s, now, fresh) {
     const list = computers(s.devices);
     const d = list.find(x => x.id === s.from);
     if (!d) return nobody;
-    let out = chooser(list, d.id, 'from');
-    if (!fresh && s.path) out += `<div class="row">${button('up', '‹ Back', '')}<span class="grow dim">${esc(s.path)}</span></div>`;
+    let out = list.length > 1 ? `<div class="clipbar">${names(list, d.id, 'from', 'Files of')}</div>` : `<p class="dim pad">On ${esc(d.name)}</p>`;
+    if (!fresh && s.path) out += `<div class="path">${sign('up', 'back', 'Up one folder', '')}<span>${esc(s.path.split('/').join(' / '))}</span></div>`;
     if (s.error) return out + trouble(s.error, 'again');
     if (!s.items) return out + (s.slow ? trouble(`No answer from ${d.name} yet.`, 'again') : `<p class="dim pad">Asking ${esc(d.name)}…</p>`);
     if (!s.items.length) {
@@ -154,7 +151,7 @@
       + '<p class="dim pad">What you get is saved in Downloads, in Joy Portal.</p>';
   }
 
-  const api = { ago, holders, title, fontFor, readAll, colourOf, computers, omniView, filesView, size, dots, ordered, PART };
+  const api = { sign, ago, holders, title, fontFor, readAll, colourOf, computers, omniView, filesView, size, dots, ordered, PART };
   root.PortalReal = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined' || !root.__portalNative) return;

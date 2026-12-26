@@ -33,6 +33,7 @@ rows:'<rect class="s" x="4" y="4.500" width="16" height="6" rx="1.600"/><rect cl
 tune:'<path class="s" d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle class="s" cx="15" cy="8" r="2.600"/><circle class="s" cx="9" cy="16" r="2.600"/>',
 get:'<path class="s" d="M12 4v11M7 10.500l5 5 5-5M5 19.500h14"/>',
 clock:'<circle class="s" cx="12" cy="12" r="8.500"/><path class="s" d="M12 7.200V12l3.300 2.200"/>',
+back:'<path class="s" d="m14.500 5-7 7 7 7"/>',
 plus:'<path class="s" d="M12 4.500v15M4.500 12h15"/>',
 close:'<path class="s" d="m6 6 12 12M18 6 6 18"/>',
 more:'<circle cx="5" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="19" cy="12" r="2.200"/>',

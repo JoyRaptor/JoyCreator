@@ -46,7 +46,8 @@ A file on its way. The phone on its side.
 | Computers | A list with tiny pictures; every row framed twice; a wide Add button | Done: the lineup |
 | Bottom strip | Named the computer a third time | Done: Type and Screen only |
 | Omniclip | Settings and an explanation before the first clip; four words under each clip | Done: clips first, icons, settings behind one sign |
-| Files, Just now | A frame around every row; two buttons for one folder | Next |
-| Nothing paired | Words and buttons, no picture of what will happen | To do |
-| Joybot's menu | A stack of outlined buttons in another style (its look only; what it does is decided elsewhere) | To do |
-| Trackpad | The computer's picture is cropped to a square | To do |
+| Files, Just now | A frame around every row; two buttons for one folder | Done: the row is the button, one sign gets it |
+| Nothing paired | Words and buttons, no picture of what will happen | Done: two devices and the line to come |
+| Joybot's menu | A stack of outlined buttons in another style | Done, its look only |
+| Trackpad | The computer's picture is cropped to a square | Done |
+| Controls | Five framed buttons inside a frame | Done: signs with words |

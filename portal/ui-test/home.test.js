@@ -123,3 +123,18 @@ test('Joybot says the same on the phone and the PC when a link drops, and never 
   const next = G.bag(G.DOWN), L = G.DOWN.map(() => next()[1]);
   assert.strictEqual(new Set(L).size, G.DOWN.length);
 });
+
+test('a silence that the engine has already waited for is not waited for again, and never less than nothing', () => {
+  const { rest } = require('../ui/gag.js');
+  assert.deepStrictEqual([null, undefined, 0, 600, 1500, 4000].map(rest), [1500, 1500, 1500, 900, 0, 0]);
+});
+
+test('a removed device says by name who went with it', () => {
+  const w = H.wentWith, L = n => n.map(name => ({ name }));
+  assert.strictEqual(w({ also: [] }, 'Tablet'), '');
+  assert.strictEqual(w({ also: L(['Surface']) }, 'Tablet'), 'Tablet is forgotten. Surface came with it and is gone too.');
+  assert.strictEqual(w({ name: 'Tablet', by: 'Laptop', also: L(['Surface', 'Old phone', 'Studio PC']) }), 'Laptop removed Tablet, so it is gone here too. Surface, Old phone and Studio PC came with it and are gone too.');
+  assert.strictEqual(w({ name: null, by: 'Laptop', also: L(['Surface']) }), 'Laptop removed a device. Surface came with it and is gone too.');
+  const fs = require('node:fs'), path = require('node:path'), body = f => { const s = fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r/g, ''), i = s.indexOf('const wentWith = '); return s.slice(i, s.indexOf('};', i)).replace(/\n +/g, '\n'); };
+  assert.strictEqual(body('../ui/home.js'), body('../windows/ui/app.js'));
+});

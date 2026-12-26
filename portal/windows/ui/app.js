@@ -55,6 +55,13 @@ const waiting = new Map();
 const cmd = (name, args = {}) => new Promise((ok, fail) => { const id = ++nextId; waiting.set(id, { ok, fail }); window.ipc.postMessage(JSON.stringify({ id, cmd: name, args })); });
 window.__portalReply = json => { const r = typeof json === 'string' ? JSON.parse(json) : json, w = waiting.get(r.id); if (!w) return; waiting.delete(r.id); r.ok ? w.ok(r.data) : w.fail(Object.assign(new Error(r.error), r.pad ? { pad: r.pad } : {})); };
 window.__portalEvent = json => { const e = typeof json === 'string' ? JSON.parse(json) : json; on[e.name]?.(e.data); if (/^(pads|apps|controller)$/.test(e.name)) $('#pads')?.contentWindow?.hubEvent?.(e.name, e.data); };
+// Who went with a removed device: what it had brought here goes too, and he is told by name. `m` is the answer of `forget`, or the
+// event `removed_by`, which also says who removed it.
+const wentWith = (m, name) => {
+  const L = (m && m.also || []).map(d => d.name), gone = name || m && m.name || '', all = L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
+  const first = m && m.by ? (gone ? `${m.by} removed ${gone}, so it is gone here too.` : `${m.by} removed a device.`) : gone && L.length ? `${gone} is forgotten.` : '';
+  return [first, all && `${all} came with it and ${L.length > 1 ? 'are' : 'is'} gone too.`].filter(Boolean).join(' ');
+};
 let errT; const showError = t => { S.error = t; draw(); clearTimeout(errT); errT = setTimeout(() => { S.error = ''; draw(); }, 8000); };
 const run = (name, args) => cmd(name, args).catch(e => { showError(e.message); return null; });
 
@@ -275,7 +282,7 @@ const PAIR = '<svg class="pairart" viewBox="0 0 300 120" aria-hidden="true"><rec
 function view() {
   if (S.failed) return `<div class="wall"></div><header><h1>Joy Portal</h1></header><div class="first"><h2>Joy Portal could not start</h2><p>${X(S.failed)}</p><p>Close it from the clock and open it again. Nothing can be sent until it starts.</p></div>`;
   const first = S.ready && !S.devices.length && !S.pair && S.panel !== 'set';
-  return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1>${S.devices.length && !roomy() ? `<button type="button" class="addb" data-act="add" aria-label="Add a device" title="Add a device">${CROSS}</button>` : ''}<button type="button" class="orb" data-act="joybot" aria-label="Joybot"><span></span></button></header>${watchSign()}${hearSign()}${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}
+  return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1>${S.devices.length && !roomy() ? `<button type="button" class="addb" data-act="add" aria-label="Add a device" title="Add a device">${CROSS}</button>` : ''}<button type="button" class="orb" data-act="joybot" aria-label="Joybot"><span></span></button></header>${watchSign()}${hearSign()}${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}${S.gone ? `<p class="err seen" role="status" data-key="gone">${X(S.gone)} ${btn('OK', 'gone')}</p>` : ''}
   ${S.netNote ? `<p class="err seen" role="status" data-key="net">Windows may ask whether Joy Portal may use your network. Choose Allow, so that your own devices can find this computer directly. ${btn('OK', 'netok')}</p>` : ''}
   ${messages()}
   ${S.visited ? `<p class="err seen" role="status" data-key="visit">${ic('frame', 18)} ${X(S.visited.name)} has your mouse. ${btn('Stop', 'endvisit', { c: 'hot' })}</p>` : ''}
@@ -313,7 +320,7 @@ const act = {
   landed: () => run('open_folder', { name: '' }),
   where: () => run('pick_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); } }),
   mine(id) { const d = byId(id); if (d.mine) { run('set_mine', { id, mine: false }).then(refresh); return; } S.pair = { id, name: d.name, step: 'done', later: 1 }; }, notmine() { act.own('0'); },
-  sure(id) { S.sure = id; }, keep() { S.sure = ''; }, forget(id) { S.sure = ''; run('forget', { id }).then(refresh); },
+  sure(id) { S.sure = id; }, keep() { S.sure = ''; }, forget(id) { const n = nameOf(id); S.sure = ''; run('forget', { id }).then(r => { if (r) S.gone = wentWith(r, n); refresh(); }); }, gone() { S.gone = ''; },
   use: id => run('clip_use', { id }), pick(id) { S.pick[id] ? delete S.pick[id] : S.pick[id] = 1; }, unpick() { S.pick = {}; },
   pin() { const L = picks(), on = !L.every(c => c.pinned); S.pick = {}; for (const c of L) run('clip_pin', { id: c.id, pinned: on }); },
   bin() { const L = picks().map(c => c.id); S.pick = {}; if (!L.length) return; for (const id of L) run('clip_delete', { id }); S.binned = L; clearTimeout(binT); binT = setTimeout(() => { S.binned = ''; draw(); }, 8000); }, restore() { for (const id of S.binned) run('clip_restore', { id }); S.binned = ''; },
@@ -489,7 +496,7 @@ const listenCover = () => S.listen ? `<div class="hear" data-key="hear" role="di
 const lostT = new Map();
 function devicesCame(list) {
   if (!Array.isArray(list)) return;
-  for (const d of list) { const was = byId(d.id); if (!was || was.state === d.state) continue; if (was.state === 'online' && d.state === 'offline') { clearTimeout(lostT.get(d.id)); lostT.set(d.id, setTimeout(() => { lostT.delete(d.id); if (byId(d.id)?.state === 'offline') { S.gag = gagOf('down', d.id); } }, 1500)); } else if (d.state === 'online') { if (lostT.has(d.id)) { clearTimeout(lostT.get(d.id)); lostT.delete(d.id); } else if (S.gag?.who === d.id || jobsOf(d.id).length) S.gag = gagOf('up', d.id); } }
+  for (const d of list) { const was = byId(d.id); if (!was || was.state === d.state) continue; if (was.state === 'online' && d.state === 'offline') { clearTimeout(lostT.get(d.id)); lostT.set(d.id, setTimeout(() => { lostT.delete(d.id); if (byId(d.id)?.state === 'offline') { S.gag = gagOf('down', d.id); } }, Math.max(0, 1500 - (d.quiet_ms || 0)))); } else if (d.state === 'online') { if (lostT.has(d.id)) { clearTimeout(lostT.get(d.id)); lostT.delete(d.id); } else if (S.gag?.who === d.id || jobsOf(d.id).length) S.gag = gagOf('up', d.id); } }
   S.devices = list; S.ready = true; loadMe(); loadWall('here'); for (const d of list) if (d.mine && d.state === 'online') { loadWall(d.id); if (d.kind === 'phone') cmd('texts', { to: d.id }).catch(() => {}); } if (S.panel === 'dev' && !byId(S.sel)) S.panel = 'files'; draw();
 }
 const refresh = () => run('devices').then(devicesCame);
@@ -520,6 +527,7 @@ const on = {
   clip_text({ id, text }) { wholeText(id, text); },
   clip_picture({ id, jpeg }) { S.thumbs[id] = jpeg; draw(); },
   wallpaper({ to, jpeg }) { walls[to] = jpeg; draw(); },
+  removed_by(m) { S.gone = wentWith(m); draw(); },
   plays(l) { if (Array.isArray(l)) { S.plays = l; draw(); } },
   media(m) { (S.now ||= {})[m.to] = { ...m, got: Date.now() }; if (m.volume != null) S.vol[m.to] = m.volume; draw(); },
   text(m) { const i = texts.findIndex(o => o.to === m.to && o.id === m.id); if (i >= 0) texts.splice(i, 1); texts.unshift({ ...m, key: ++textKey }); texts.length = Math.min(texts.length, 5); draw(); },

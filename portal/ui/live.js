@@ -838,6 +838,7 @@
     calm();
     if (key === 'room' && V.rt === 0 && on.id) speak();
     if (key === 'xpad') room_.show(on, out, fronts[on.id]); else room_.hide();
+    awake(true);
   }
 
   function choose(d, key, drawerNo) {
@@ -876,6 +877,7 @@
     if (on) { letGo(); quiet(); if (shown_ && scr === 'room') last = V.rt; }
     room_.hide();
     shown_ = false;
+    use();
     document.body.classList.remove('live', 'full');
     document.body.classList.add('home');
   }
@@ -903,15 +905,36 @@
     if (!lostT) {
       fingers.reset();
       sender.drop();                                   // the computer lets go by itself when the link ends
-      lostT = setTimeout(() => PortalGag.lost(d, () => { alone = d.id; update({}); }), PortalGag.WAIT);
+      lostT = setTimeout(() => PortalGag.lost(d, () => { alone = d.id; update({}); }), PortalGag.rest(d.quiet_ms));
     }
     return true;
   }
+
+  // The engine asks a device that is in use twice a second, so that a lost one is noticed at once. In use is the computer he has in front:
+  // not under another page, not with the app away, and not two minutes after the last touch, for the screen stays on in here.
+  const REST = 120000;
+  let used = '', usedAs = '', resting = false, restT = 0;
+  function use() {
+    const d = on && on.id && shown_ && !resting && !document.hidden && seen.devices.find(d => d.id === on.id), to = d ? d.id : '', as_ = d ? d.state + d.path : '';
+    const say = (id, now) => { portal.cmd('using', { to: id, on: now }).catch(() => {}); };
+    if (used && used !== to) say(used, false);
+    if (to && d.state === 'online' && (used !== to || usedAs !== as_)) say(to, true);      // a new connection has to be told again
+    used = to;
+    usedAs = as_;
+  }
+  function awake(now) {
+    clearTimeout(restT);
+    resting = !now;
+    if (now) restT = setTimeout(awake, REST);
+    use();
+  }
+  for (const n of ['pointerdown', 'keydown']) document.addEventListener(n, () => { if (on) awake(true); }, true);
 
   // What the engine knows now.
   function update(more) {
     Object.assign(seen, more);
     if (!on) return;
+    use();
     list = usable(seen.devices);
     if (dropped()) return;
     const next = preferred();
@@ -965,7 +988,7 @@
 
   // A call, a locked screen, another app in front.
   document.addEventListener('pointercancel', () => fingers.cancel(), true);
-  document.addEventListener('visibilitychange', () => { if (on && document.hidden) { room_.rest(); letGo(); } });
+  document.addEventListener('visibilitychange', () => { if (on && document.hidden) { room_.rest(); letGo(); } if (on) awake(!document.hidden); });
   // "Watch me": Joybot learns from the computer's keyboard. The red sign stands over everything here too, and stops it too.
   let sign = null, signT = 0;
   portal.on('keys_watch', m => {
@@ -981,7 +1004,8 @@
     document.body.append(sign);
     tick(); signT = setInterval(tick, 1000);
   });
-  portal.on('app_release', () => { if (on) { room_.rest(); quiet(); letGo(); } });
+  portal.on('app_release', () => { if (on) { room_.rest(); quiet(); letGo(); awake(false); } });
+  portal.on('app_resume', () => { if (on) awake(true); });
   bar_.addEventListener('click', e => {
     const b = e.target.closest('[data-l]'), what = b && b.dataset.l;
     if (what === 'fix') window.PortalLive.left('fix');

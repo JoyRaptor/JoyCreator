@@ -57,7 +57,9 @@ function bag(L, first) {
   let left = [];
   return () => { if (!left.length) { left = [...L].sort(() => Math.random() - .5); if (first) left = [...left.filter(l => l !== first), first]; first = null; } return left.pop(); };
 }
-const api = { DOWN, UP, WAIT, bag };
+// What is left of the wait: the engine says how long the device has been silent already.
+const rest = quiet => Math.max(0, WAIT - (quiet > 0 ? quiet : 0));
+const api = { DOWN, UP, WAIT, bag, rest };
 root.PortalGag = api;
 if (typeof module === 'object' && module.exports) module.exports = api;
 if (typeof document === 'undefined') return;

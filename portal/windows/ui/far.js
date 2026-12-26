@@ -36,7 +36,7 @@ const run = (name, args) => cmd(name, args).catch(e => { showError(e.message); r
 const S = { panel: 'files', sel: '', ready: false, failed: '', error: '', devices: [], jobs: new Map(), clips: [], folder: '', shared: [], startup: false, take: {}, vol: {}, music: '', pair: null, sure: '', drag: false, gag: null };
 const byId = id => S.devices.find(d => d.id === id);
 const nameOf = id => id === 'here' ? 'This PC' : byId(id)?.name || 'This PC';
-const iconOf = id => id === 'here' ? 'laptop' : byId(id)?.kind === 'phone' ? 'phone' : 'cube';
+const iconOf = id => id === 'here' ? 'laptop' : byId(id)?.kind === 'phone' ? 'phone' : 'laptop';
 const holds = c => [...new Set((c.on || []).map(id => byId(id) ? id : 'here'))];
 const live = j => j.state === 'moving' || j.state === 'waiting';
 // Alive means bytes really came in the last seconds. Otherwise it is held, whatever the word says.
@@ -203,9 +203,9 @@ window.__portalDrag = ({ type, x, y, paths }) => { if (paths) dragPaths = paths;
 let lostT; const note = t => { S.note = t; draw(); setTimeout(() => { if (S.note === t) { S.note = ''; draw(); } }, 5000); };
 const on = {
   drop(m) { const d = drops.get(m.drop); if (!d || m.to !== to) return; drops.delete(m.drop); if (m.sure) { if (m.job !== undefined) follow(m.job, d.n); note(`${d.n} goes into ${m.name || 'that folder'}.`); } else { unsure = d; askPath(); } },
-  devices(l) { if (!Array.isArray(l)) return; const was = up(); S.devices = l; S.ready = true; if (was && !up()) { letgo(); if (S.watch) gone.add(S.watch); S.watch = null; if (S.state !== 'idle') S.state = 'ended'; clearTimeout(lostT); lostT = setTimeout(() => { if (!up()) S.gag = gagOf('down', to); }, 1500); } else if (!was && up()) { clearTimeout(lostT); if (S.gag) S.gag = gagOf('up', to); open(true); } draw(); },
+  devices(l) { if (!Array.isArray(l)) return; const was = up(); S.devices = l; S.ready = true; const quiet = me()?.quiet_ms; if (was && !up()) { letgo(); /* silent, but the connection stands: the picture may go on where it stopped */ if (quiet == null) { if (S.watch) gone.add(S.watch); S.watch = null; if (S.state !== 'idle') S.state = 'ended'; } clearTimeout(lostT); lostT = setTimeout(() => { if (!up()) S.gag = gagOf('down', to); draw(); }, Math.max(0, 1500 - (quiet || 0))); } else if (!was && up()) { clearTimeout(lostT); if (S.gag) S.gag = gagOf('up', to); if (!S.watch) open(true); } draw(); },
   screens(m) { if (m.to === to) gotScreens(m.screens); },
-  watch(m) { if (m.to !== to || gone.has(m.watch) || S.watch && m.watch !== S.watch) return; if (m.state === 'started') { clearTimeout(lateT); S.watch = m.watch; S.state = 'started'; S.had = true; S.size = [m.width || 16, m.height || 9]; if (m.screen != null) S.screen = m.screen; } else if (m.state === 'ended') { S.watch = null; S.state = 'ended'; S.why = m.why || ''; if (S.gag) S.gag.hush = 1; letgo(); } draw(); },
+  watch(m) { if (m.to !== to || gone.has(m.watch) || S.watch && m.watch !== S.watch) return; if (m.state === 'started') { clearTimeout(lateT); S.watch = m.watch; S.state = 'started'; S.had = true; S.size = [m.width || 16, m.height || 9]; if (m.screen != null) S.screen = m.screen; } else if (m.state === 'ended') { S.watch = null; S.state = 'ended'; S.why = m.why || ''; if (S.gag && up()) S.gag.hush = 1; letgo(); } draw(); },
   cursor(m) { if (m.watch === S.watch) S.cur = m; }, cursor_shape(m) { if (m.watch !== S.watch) return; try { const b = Uint8ClampedArray.from(atob(m.rgba), c => c.charCodeAt(0)); S.shape = { ...m, img: new ImageData(b, m.width, m.height) }; } catch { S.shape = null; } S.drawn = null; },
   job(j) { const o = S.jobs.get(j.job); if (!o) return; S.jobs.set(j.job, { ...o, ...j, name: o.name }); if (j.state === 'done') note(`${o.name} is on ${nm()}.`); if (j.state === 'failed') showError(`${o.name} did not get through.`); draw(); },
   error({ text }) { showError(text); },

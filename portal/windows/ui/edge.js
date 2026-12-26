@@ -135,7 +135,7 @@ const PANELS = {
     } });
     const forget = btn('Forget this device', () => {
       if (!forget.dataset.sure) { forget.dataset.sure = 1; forget.textContent = 'Press again to forget'; return; }
-      run('forget', { id: d.id }).then(() => { open(''); refresh(); });
+      run('forget', { id: d.id }).then(r => { open(''); refresh(); const with_ = (r && r.also || []).map(o => o.name).join(', '); if (with_) note(`${d.name} is forgotten. Gone with it: ${with_}.`); });
     });
     return [head(d.name), el('p', { class: 'dim', textContent: online ? stateWord(d) : `${stateWord(d)}. Files you send wait until it is back.` }),
       el('div', { class: 'row' }, btn('Send files', () => pick(d, false), { hot: true }), btn('Send a folder', () => pick(d, true))),

@@ -192,7 +192,14 @@ const HandKeys = (() => {
 
   const fresh = () => ({ view: 'room', auto: false, typing: false, walls: {}, about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', message: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' } });
 
-  root.PortalHome = { limitRows, usedWords, render, fresh, parent, landing, actions, lineup, short, seldom, subtitle, jobWords, where, esc };
+  // Who went with a removed device: what it had brought here goes too, and he is told by name. `m` is the answer of `forget`, or the
+  // event `removed_by`, which also says who removed it.
+  const wentWith = (m, name) => {
+    const L = (m && m.also || []).map(d => d.name), gone = name || m && m.name || '', all = L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || '';
+    const first = m && m.by ? (gone ? `${m.by} removed ${gone}, so it is gone here too.` : `${m.by} removed a device.`) : gone && L.length ? `${gone} is forgotten.` : '';
+    return [first, all && `${all} came with it and ${L.length > 1 ? 'are' : 'is'} gone too.`].filter(Boolean).join(' ');
+  };
+  root.PortalHome = { wentWith, limitRows, usedWords, render, fresh, parent, landing, actions, lineup, short, seldom, subtitle, jobWords, where, esc };
   if (typeof module === 'object' && module.exports) module.exports = root.PortalHome;
   if (typeof document === 'undefined' || !root.__portalNative) return;
 
@@ -333,6 +340,9 @@ const HandKeys = (() => {
   }
   addEventListener('resize', () => { drawn = ''; draw(); });
 
+  // Stays until he has read it, like any message.
+  const left_ = t => { if (t) { state.message = t; draw(); } };
+  portal.on('removed_by', m => left_(wentWith(m)));
   const fail = e => { state.message = e && e.message || 'Joy Portal could not do that.'; state.joining = false; draw(); };
   const ask = (name, args) => portal.cmd(name, args);
 
@@ -488,7 +498,7 @@ const HandKeys = (() => {
     notmine() { go('room'); },
     send(id) { ask('app_pick_send', { to: id }).catch(fail); },
     mine(id) { const d = state.devices.find(x => x.id === id); if (!d) return; if (!d.mine) { state.ownId = id; go('own'); return; } ask('set_mine', { id, mine: false }).then(devices, fail); },
-    forgetyes(id) { ask('forget', { id }).then(devices, fail); },
+    forgetyes(id) { const d = state.devices.find(x => x.id === id); ask('forget', { id }).then(r => { left_(wentWith(r, d && d.name)); devices(); }, fail); },
     cancel(id) {
       (String(id).startsWith('copy-') ? ask('app_stop') : ask('cancel', { job: id })).catch(fail);
     }

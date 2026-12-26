@@ -163,3 +163,9 @@ something else, what is playing, and keeps its own sign.
 - **Omniplay** is the history from all of his devices, in the rows or squares of Omniclip and with the same one button. The line along the
   bottom is how far he got, in the color of the device it was on. A press carries on. One that cannot go on is no button. It shows only
   when the engine has a list; the page never invents one.
+
+## A lost link, faster (2026-12-26)
+
+- The engine says how long a device has been silent (`quiet_ms`); that comes off the 1.5 seconds, so in use Joybot is there at once.
+- In use is the computer he has in front on the phone. It rests with the app away, under another page, and two minutes after the last touch.
+- A removed device says by name who went with it, on every device, and the words stay until he presses OK.

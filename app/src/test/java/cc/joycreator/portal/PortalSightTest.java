@@ -149,4 +149,71 @@ public class PortalSightTest {
         assertFalse(PortalSight.askAgain("stopped there", false));
         assertFalse(PortalSight.askAgain("not allowed", false));
     }
+
+    @Test
+    public void zoomedInEveryCornerCanBePulledWellIntoTheView() {
+        PortalSight s = new PortalSight(silent(), 1);
+        s.view(1000, 2000);
+        s.picture(1600, 900);
+        s.pan(500, 500);
+        assertEquals(0, s.left(), 0.01);                    // whole: it stays put
+        s.zoomAt(3, 500, 1000);
+        s.pan(9999, 9999);
+        assertEquals(400, s.left(), 0.01);
+        assertTrue(s.top() > 700);
+        s.pan(-9999, -9999);
+        assertEquals(600, s.left() + s.width(), 0.01);
+        s.whole();
+        assertEquals(0, s.left(), 0.01);
+    }
+
+    @Test
+    public void aKeyboardLiftsThePictureOnlyAsFarAsNeededAndGivesItBack() {
+        PortalSight s = new PortalSight(silent(), 1);
+        s.view(2000, 1000);
+        s.picture(2000, 1000);
+        s.focus(0.1);
+        s.cover(500);
+        assertEquals(0, s.top(), 0.01);                     // already in sight
+        s.cover(0);
+        s.focus(0.9);
+        s.cover(500);
+        assertEquals(500 - 48, s.top() + 0.9 * s.height(), 0.01);
+        assertEquals(2000, s.width(), 0.01);                // never made smaller
+        s.cover(0);
+        assertEquals(0, s.top(), 0.01);
+        s.zoomAt(2, 1000, 500);
+        s.pan(0, 100);
+        double was = s.top();
+        s.focus(0.6);
+        s.cover(500);
+        assertTrue(s.top() < was);
+        s.cover(0);
+        assertEquals(was, s.top(), 0.01);
+    }
+
+    @Test
+    public void whileTheLinkIsBusyMovementAndWheelAddUpAndAClickKeepsItsPlace() {
+        java.util.List<Runnable> lane = new java.util.ArrayList<>();
+        java.util.List<String> got = new java.util.ArrayList<>();
+        PortalPad.Queue q = new PortalPad.Queue(lane::add, e -> got.add(e.t + " " + (int) e.dx + " " + (int) e.dy));
+        q.point(0, 1, 1);
+        q.point(0, 5, 6);
+        for (int i = 0; i < 100; i++) q.scroll(0, 3);
+        q.point(0, 7, 7);
+        q.button("left", true);
+        q.point(0, 8, 8);
+        assertEquals(1, lane.size());
+        lane.get(0).run();
+        assertEquals("[to 5 6, scroll 0 300, to 7 7, button 0 0, to 8 8]", got.toString());
+    }
+
+    private static PortalSight.Out silent() {
+        return new PortalSight.Out() {
+            @Override public void point(double u, double v) { }
+            @Override public void button(String name, boolean down) { }
+            @Override public void scroll(int dx, int dy) { }
+            @Override public void moved() { }
+        };
+    }
 }

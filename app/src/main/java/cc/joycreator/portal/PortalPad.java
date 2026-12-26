@@ -118,11 +118,12 @@ final class PortalPad {
      * or reordered. {@link #seal} keeps what is added later behind whatever the caller queues on the same lane.
      */
     static final class Queue implements Out {
-        /** One thing to carry: "move", "scroll" or "button". */
+        /** One thing to carry: "move", "scroll", "to" (a place, in dx and dy, on a screen) or "button". */
         static final class Event {
             final String t;
             double dx, dy;
             String button;
+            int screen;
             boolean down;
 
             Event(String t) {
@@ -162,6 +163,18 @@ final class PortalPad {
             }
             last.dx += dx;
             last.dy += dy;
+        }
+
+        /** Only the newest place matters, until something else happens there. */
+        synchronized void point(int screen, double u, double v) {
+            Event last = batch == null ? null : batch.peekLast();
+            if (last == null || !last.t.equals("to") || last.screen != screen) {
+                last = new Event("to");
+                last.screen = screen;
+                batch().add(last);
+            }
+            last.dx = u;
+            last.dy = v;
         }
 
         synchronized void seal() {

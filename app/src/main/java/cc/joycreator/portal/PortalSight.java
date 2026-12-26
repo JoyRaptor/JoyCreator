@@ -47,6 +47,8 @@ final class PortalSight {
     private final double density;
     private double viewW = 1, viewH = 1, picW = 16, picH = 9;
     private double zoom = 1, panX, panY;
+    /** What lies over the bottom of the view (a keyboard), the far place that must stay in sight, the pan before. */
+    private double cover, focus = -1, kept;
 
     PortalSight(Out out, double density) {
         this.out = out;
@@ -67,9 +69,42 @@ final class PortalSight {
         clamp();
     }
 
+    /** The far place being typed in, 0 to 1 down the screen. */
+    void focus(double v) {
+        if (cover <= 0) kept = panY;
+        focus = v;
+    }
+
+    /** This much of the bottom is covered: the picture moves up only as far as the place in {@link #focus} needs. */
+    void cover(double px) {
+        cover = Math.max(0, px);
+        if (focus >= 0) {
+            panY = kept;
+            double below = top() + focus * height() + 48 * density - (viewH - cover);
+            if (below > 0) panY -= below;
+            if (cover <= 0) focus = -1;
+        }
+        clamp();
+    }
+
+    /** Bring this far place to the middle of what can be seen. */
+    void center(double u, double v) {
+        focus = -1;
+        panX = (0.5 - u) * width();
+        panY = (0.5 - v) * height() - cover / 2;
+        clamp();
+        out.moved();
+    }
+
+    /** What is seen of the far screen: left, top, right, bottom, 0 to 1. */
+    double[] seen() {
+        return new double[]{u(0), v(0), u(viewW), v(viewH - cover)};
+    }
+
     void whole() {
         zoom = 1;
         panX = panY = 0;
+        focus = -1;
         out.moved();
     }
 
@@ -112,21 +147,28 @@ final class PortalSight {
     void zoomAt(double factor, double x, double y) {
         double u = (x - left()) / width(), v = (y - top()) / height();
         zoom = Math.max(1, Math.min(MAX_ZOOM, zoom * factor));
+        focus = -1;
         panX = x - u * width() - (viewW - width()) / 2;
         panY = y - v * height() - (viewH - height()) / 2;
         clamp();
     }
 
     void pan(double dx, double dy) {
+        focus = -1;
         panX += dx;
         panY += dy;
         clamp();
     }
 
+    /** Zoomed in, every edge and corner can be brought well into the view, with the wall behind it. */
     private void clamp() {
-        double rx = Math.max(0, (width() - viewW) / 2), ry = Math.max(0, (height() - viewH) / 2);
+        double give = 0.4 * Math.min(1, (zoom - 1) / 0.25);
+        double rx = Math.max(0, (width() - viewW) / 2) + give * viewW;
+        double ry = Math.max(0, (height() - viewH) / 2) + give * viewH;
+        double low = -ry;
+        if (cover > 0) low -= Math.max(0, (viewH + height()) / 2 - ry - (viewH - cover));
         panX = Math.max(-rx, Math.min(rx, panX));
-        panY = Math.max(-ry, Math.min(ry, panY));
+        panY = Math.max(low, Math.min(ry, panY));
     }
 
     // ---------------------------------------------------------------- fingers

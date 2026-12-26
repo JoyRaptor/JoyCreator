@@ -60,7 +60,7 @@ import java.util.concurrent.Executors;
  * being live is covered, never left looking live.
  */
 public final class PortalScreenActivity extends AppCompatActivity
-        implements PortalVideo.Show, PortalDecoder.Lost, SurfaceHolder.Callback {
+        implements PortalVideo.Show, PortalDecoder.Lost, SurfaceHolder.Callback, PortalTyping.Host {
 
     private static final String TO = "to";
     private static final String NAME = "name";
@@ -124,6 +124,31 @@ public final class PortalScreenActivity extends AppCompatActivity
     private int hotX, hotY;
     private long clickedAt;
 
+    // typing, over the live picture
+    private PortalTyping typing;
+    private LinearLayout strip;
+    private boolean typingOn, byField, keysSeen;
+    private int keysTall;
+    private double lift;
+    private android.animation.ValueAnimator lifting;
+    /** Where the last click went, down the far screen, and the place now being typed in. */
+    private double clickV, fieldV = -1;
+    private String field = "none";
+    private final Runnable fieldLeft = this::fieldLeft;
+    private final Runnable fieldAgain = () -> {
+        if (!typingOn && !"none".equals(field) && fieldV >= 0 && Math.abs(clickV - fieldV) < 0.08) {
+            type(true, "password".equals(field));
+        }
+    };
+
+    private PortalMiniMap map;
+    private boolean mapWanted;
+
+    /** Pointer and wheel, merged while they wait: old movement never piles up behind a slow link. */
+    private final PortalPad.Queue waiting = new PortalPad.Queue(work -> {
+        if (!out.isShutdown()) out.execute(work);
+    }, this::carry);
+
     public static Intent intent(@NonNull Context c, @NonNull String to, @NonNull String name) {
         return new Intent(c, PortalScreenActivity.class).putExtra(TO, to).putExtra(NAME, name);
     }
@@ -143,6 +168,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         hub.acquire();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);     // else older Androids do not say how tall it is
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(false);
         bar = new PortalBar(getPreferences(MODE_PRIVATE).getInt("bar_hints", 0), SystemClock.uptimeMillis());
@@ -154,7 +181,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         }
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
-                if (bar.back(SystemClock.uptimeMillis()) == PortalBar.Back.LEAVE) finish();
+                if (typingOn) typeEnd();
+                else if (bar.back(SystemClock.uptimeMillis()) == PortalBar.Back.LEAVE) finish();
                 else showBar();
             }
         });
@@ -169,13 +197,13 @@ public final class PortalScreenActivity extends AppCompatActivity
 
             @Override public void button(String name, boolean down) {
                 if (muted) return;
-                if (down && "left".equals(name)) clickedAt = SystemClock.elapsedRealtime();
-                input("{\"t\":\"button\",\"b\":\"" + name + "\",\"down\":" + down + "}");
+                if (down) clicked("left".equals(name));
+                waiting.button(name, down);
             }
 
             @Override public void scroll(int dx, int dy) {
                 if (muted) return;
-                input("{\"t\":\"scroll\",\"dx\":" + dx + ",\"dy\":" + dy + "}");
+                waiting.scroll(dx, dy);
             }
 
             @Override public void moved() {
@@ -184,7 +212,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         }, density);
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackground(PortalSkin.wall(this));  // where the computer ends, Joy Creator begins
 
         stage = new FrameLayout(this);
         surface = new SurfaceView(this);
@@ -213,6 +241,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         });
         stage.addView(panel);
 
+        addMap();
+        addTyping();
         addBar();
         root.addView(stage, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -231,6 +261,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
             v.setPadding(i.left, i.top, i.right, i.bottom);
+            keys(Math.max(0, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom - i.bottom),
+                    insets.isVisible(WindowInsetsCompat.Type.ime()));
             return WindowInsetsCompat.CONSUMED;
         });
         cover("Asking " + computer + "…", false);
@@ -263,7 +295,12 @@ public final class PortalScreenActivity extends AppCompatActivity
         top.name.setText(computer);
         top.sign(R.drawable.ic_portal_keys, R.string.portal_live_type, v -> {
             list(false);
-            startActivity(PortalTypeActivity.intent(this, to, computer));
+            if (typingOn) {
+                typeEnd();
+                return;
+            }
+            fieldV = cursorOn ? cursorV : -1;
+            type(false, "password".equals(field));
         });
         top.sign(R.drawable.ic_portal_frame, R.string.portal_live_full, v -> full(!full));
         moreSign = top.sign(R.drawable.ic_portal_more, R.string.portal_live_more, v -> list(!bar.open()));
@@ -294,8 +331,19 @@ public final class PortalScreenActivity extends AppCompatActivity
         screenWords = (TextView) which.getChildAt(0);
         screenRow = which;
         screenRow.setVisibility(View.GONE);
-        toggle(R.string.portal_live_hide, on -> hide = on);
-        toggle(R.string.portal_live_lock, on -> lock = on);
+        toggle(R.string.portal_live_map, mapWanted, on -> {
+            mapWanted = on;
+            getPreferences(MODE_PRIVATE).edit().putBoolean("map", on).apply();
+            place();
+        });
+        toggle(R.string.portal_live_hide, false, on -> {
+            hide = on;
+            wishes();
+        });
+        toggle(R.string.portal_live_lock, false, on -> {
+            lock = on;
+            wishes();
+        });
         menu.setVisibility(View.GONE);
         FrameLayout.LayoutParams m = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
@@ -307,11 +355,11 @@ public final class PortalScreenActivity extends AppCompatActivity
         void set(boolean on);
     }
 
-    /** A row with On or Off at the right; off each time this screen opens. */
-    private void toggle(int words, Flag flag) {
+    /** A row with On or Off at the right. */
+    private void toggle(int words, boolean first, Flag flag) {
         TextView right = PortalBarView.Menu.onOff(this);
-        right.setText(R.string.portal_live_off);
-        boolean[] on = {false};
+        right.setText(first ? R.string.portal_live_on : R.string.portal_live_off);
+        boolean[] on = {first};
         LinearLayout row = menu.row(getString(words), right, v -> {
             on[0] = !on[0];
             String now = getString(on[0] ? R.string.portal_live_on : R.string.portal_live_off);
@@ -319,11 +367,194 @@ public final class PortalScreenActivity extends AppCompatActivity
             v.setContentDescription(getString(words) + ", " + now);
             flag.set(on[0]);
             list(false);
-            String id = watch;
-            if (id != null) send("{\"cmd\":\"watch_wishes\",\"args\":{\"watch\":" + JSONObject.quote(id)
-                    + ",\"hide\":" + hide + ",\"lock\":" + lock + "}}");
         });
-        row.setContentDescription(getString(words) + ", " + getString(R.string.portal_live_off));
+        row.setContentDescription(getString(words) + ", " + right.getText());
+    }
+
+    private void wishes() {
+        String id = watch;
+        if (id != null) send("{\"cmd\":\"watch_wishes\",\"args\":{\"watch\":" + JSONObject.quote(id)
+                + ",\"hide\":" + hide + ",\"lock\":" + lock + "}}");
+    }
+
+    // ---------------------------------------------------------------- the small map
+
+    private void addMap() {
+        mapWanted = getPreferences(MODE_PRIVATE).getBoolean("map", true);
+        map = new PortalMiniMap(this, surface, (u, v) -> sight.center(u, v));
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(132), dp(74), Gravity.BOTTOM | Gravity.END);
+        p.setMargins(0, 0, dp(12), dp(12));
+        stage.addView(map, p);
+    }
+
+    /** It shows only while a part of the screen is out of sight. */
+    private void showMap() {
+        ViewGroup.LayoutParams p = map.getLayoutParams();
+        int tall = picW > 0 ? Math.min(dp(132), Math.max(dp(40), dp(132) * picH / picW)) : p.height;
+        if (p.height != tall) {
+            p.height = tall;
+            map.setLayoutParams(p);
+        }
+        map.setTranslationY((float) -lift);
+        map.set(mapWanted && watch != null && picW > 0 && sight.zoom() > 1.05, sight.seen());
+    }
+
+    // ---------------------------------------------------------------- typing over the picture
+
+    /** One slim box and Enter, right above the keyboard. The picture stays live and only moves up as far as needed. */
+    private void addTyping() {
+        typing = new PortalTyping(this, this);
+        PortalSkin.Lines edge = new PortalSkin.Lines(this, PortalSkin.Icon.NONE, false);
+        edge.field = true;
+        typing.box.setBackground(edge);
+        typing.box.setPadding(dp(14), dp(8), dp(14), dp(8));
+        typing.box.setMinHeight(dp(44));
+        typing.box.setTextSize(16);
+        strip = new LinearLayout(this);
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        strip.setPadding(dp(8), dp(4), dp(8), dp(4));
+        strip.setBackgroundColor(0xE605030F);
+        strip.setClickable(true);
+        strip.addView(typing.box, new LinearLayout.LayoutParams(0, dp(44), 1));
+        Button enter = add(strip, getString(R.string.portal_type_enter), v -> typing.enter());
+        ((LinearLayout.LayoutParams) enter.getLayoutParams()).setMarginStart(dp(8));
+        strip.setVisibility(View.GONE);
+        stage.addView(strip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        strip.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot && typingOn) main.post(this::lift);
+        });
+    }
+
+    /** On its side the strip is only as wide as it needs, so that a floating keyboard and it hide little. */
+    private void type(boolean auto, boolean password) {
+        main.removeCallbacks(fieldLeft);
+        byField = auto;
+        if (fieldV >= 0) sight.focus(fieldV);
+        if (typing.hidden() != password || !typingOn) typing.hide(password);
+        if (typingOn) {
+            lift();
+            return;
+        }
+        typingOn = true;
+        keysSeen = false;
+        ViewGroup.LayoutParams p = strip.getLayoutParams();
+        p.width = stage.getWidth() > stage.getHeight() ? Math.min(stage.getWidth(), dp(480))
+                : ViewGroup.LayoutParams.MATCH_PARENT;
+        strip.setLayoutParams(p);
+        strip.setVisibility(View.VISIBLE);
+        typing.box.requestFocus();
+        typing.changed();
+        android.view.inputmethod.InputMethodManager keys =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        typing.box.post(() -> {
+            if (typingOn && keys != null) keys.showSoftInput(typing.box, 0);
+        });
+        main.post(this::lift);
+    }
+
+    /** The keyboard slides out of the way, and the picture goes back to where it was. */
+    private void typeEnd() {
+        if (!typingOn) return;
+        typingOn = false;
+        typing.rest();
+        typing.lock();
+        typing.close();
+        if (typing.hidden()) typing.hide(false);
+        typing.close();
+        android.view.inputmethod.InputMethodManager keys =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (keys != null) keys.hideSoftInputFromWindow(typing.box.getWindowToken(), 0);
+        typing.box.clearFocus();
+        lift();
+    }
+
+    /** How tall the keyboard is over the stage (nothing when it floats), and whether it is out. */
+    private void keys(int tall, boolean out_) {
+        keysTall = tall;
+        if (typingOn) {
+            if (out_) {
+                keysSeen = true;
+            } else if (keysSeen) {
+                main.postDelayed(() -> {            // turning the phone takes it away for a moment too
+                    WindowInsetsCompat now = ViewCompat.getRootWindowInsets(stage);
+                    if (typingOn && now != null && !now.isVisible(WindowInsetsCompat.Type.ime())) typeEnd();
+                }, 350);
+            }
+        }
+        lift();
+    }
+
+    private void lift() {
+        double goal = typingOn ? keysTall + strip.getHeight() : 0;
+        if (lifting != null) lifting.cancel();
+        if (Math.abs(goal - lift) < 1) {
+            lifted(goal);
+            return;
+        }
+        lifting = android.animation.ValueAnimator.ofFloat((float) lift, (float) goal);
+        lifting.setDuration(180);
+        lifting.addUpdateListener(a -> lifted((float) a.getAnimatedValue()));
+        lifting.start();
+    }
+
+    private void lifted(double px) {
+        lift = px;
+        sight.cover(px);
+        strip.setTranslationY((float) Math.min(0, strip.getHeight() - px));
+        if (!typingOn && px < strip.getHeight()) strip.setVisibility(View.GONE);
+        place();
+    }
+
+    /** A click over there: words typed so far belong to where the cursor was. */
+    private void clicked(boolean left) {
+        if (typingOn) typing.leaveSpot();
+        if (!left) return;
+        clickedAt = SystemClock.elapsedRealtime();
+        main.removeCallbacks(fieldAgain);
+        main.postDelayed(fieldAgain, 450);          // the same field again: no news of it comes
+    }
+
+    private void field(String now) {
+        field = now;
+        main.removeCallbacks(fieldLeft);
+        if ("none".equals(now)) {
+            if (typingOn && byField) main.postDelayed(fieldLeft, 450);
+        } else if (SystemClock.elapsedRealtime() - clickedAt < 2500) {
+            clickedAt = 0;
+            fieldV = clickV;
+            type(true, "password".equals(now));
+        } else if (typingOn && typing.hidden() != "password".equals(now)) {
+            typing.hide("password".equals(now));
+        }
+    }
+
+    private void fieldLeft() {
+        if (!typingOn || !"none".equals(field)) return;
+        if (typing.pending()) typing.keep();        // they would land where nobody meant them
+        else typeEnd();
+    }
+
+    @Override public void carry(java.util.List<JSONObject> list, String words) {
+        if (out.isShutdown()) return;
+        waiting.seal();
+        PortalEngine engine = hub.engine;
+        out.execute(() -> {
+            String why = PortalTyper.send(engine::command, to, list, Thread::sleep);
+            if (!why.isEmpty()) main.post(() -> {
+                if (isDestroyed()) return;
+                say(getString(R.string.portal_type_failed, why));
+                typing.failed(words);
+            });
+        });
+    }
+
+    /** What stands in the box, and the picture itself, already say it. */
+    @Override public void say(int words) { }
+
+    @Override public void secret(boolean on) {
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
 
     private void list(boolean open) {
@@ -461,6 +692,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         surface.setTranslationX((float) sight.left());
         surface.setTranslationY((float) sight.top());
         over.invalidate();
+        showMap();
     }
 
     // ---------------------------------------------------------------- watching
@@ -508,9 +740,11 @@ public final class PortalScreenActivity extends AppCompatActivity
     protected void onStop() {
         if (hub != null) {
             started = false;
+            typeEnd();
             letGo();
             stopWatch();
             hub.engine.removeListener(events);
+            place();
             PortalVideo.INSTANCE.gone(this);
             cover("Paused", false);
             top.word.setText(R.string.portal_live_paused);
@@ -523,6 +757,9 @@ public final class PortalScreenActivity extends AppCompatActivity
     protected void onDestroy() {
         out.shutdown();                             // what was handed over still goes
         closeDecoder();
+        if (typing != null) typing.close();
+        if (lifting != null) lifting.cancel();
+        main.removeCallbacksAndMessages(null);
         AccessibilityManager spoken = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
         if (spoken != null) spoken.removeTouchExplorationStateChangeListener(reader);
         main.removeCallbacks(barTime);
@@ -721,11 +958,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             } else if ("cursor_shape".equals(name) && d.optString("watch").equals(watch)) {
                 shape(d);
             } else if ("field".equals(name) && to.equals(d.optString("id"))) {
-                String field = d.optString("field");
-                if (!"none".equals(field) && SystemClock.elapsedRealtime() - clickedAt < 2500) {
-                    clickedAt = 0;
-                    startActivity(PortalTypeActivity.forField(this, to, computer, "password".equals(field)));
-                }
+                field(d.optString("field"));
             }
         } catch (JSONException | IllegalArgumentException e) {
             FLog.w("Portal", "an event could not be read");
@@ -797,22 +1030,22 @@ public final class PortalScreenActivity extends AppCompatActivity
         });
     }
 
-    /** Pointer, button, wheel: in order, and a full link is waited for. */
-    private void input(String event) {
-        if (out.isShutdown()) return;
-        PortalEngine engine = hub.engine;
-        out.execute(() -> {
-            try {
-                PortalTyper.send(engine::command, to,
-                        java.util.Collections.singletonList(new JSONObject(event)), Thread::sleep);
-            } catch (JSONException e) {
-                FLog.w("Portal", "a pointer event could not be made");
-            }
-        });
+    /** One thing from the fingers, on the sending lane: in order, and a full link is waited for. */
+    private void carry(PortalPad.Queue.Event e) {
+        try {
+            JSONObject ev = new JSONObject().put("t", e.t);
+            if ("button".equals(e.t)) ev.put("b", e.button).put("down", e.down);
+            else if ("to".equals(e.t)) ev.put("screen", e.screen).put("x", e.dx).put("y", e.dy);
+            else ev.put("dx", (int) e.dx).put("dy", (int) e.dy);
+            PortalTyper.send(hub.engine::command, to, java.util.Collections.singletonList(ev), Thread::sleep);
+        } catch (JSONException x) {
+            FLog.w("Portal", "a pointer event could not be made");
+        }
     }
 
     private void pointer(double u, double v) {
-        input("{\"t\":\"to\",\"screen\":" + screen() + ",\"x\":" + u + ",\"y\":" + v + "}");
+        clickV = v;
+        waiting.point(screen(), u, v);
     }
 
     // ---------------------------------------------------------------- fingers and pen
@@ -838,7 +1071,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void letGo() {
         main.removeCallbacks(holding);
         sight.cancel();
-        if (penDown && penIsMouse) input("{\"t\":\"button\",\"b\":\"left\",\"down\":false}");
+        if (penDown && penIsMouse) waiting.button("left", false);
         if (penDown || penHover) penLeft.run();
         penDown = penHover = false;
     }
@@ -942,8 +1175,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             if (!touching && !last) return;         // a mouse does not hover over there
             pointer(sight.u(e.getX(i)), sight.v(e.getY(i)));
             if (first || last) {
-                if (first && "left".equals(side ? "right" : "left")) clickedAt = SystemClock.elapsedRealtime();
-                input("{\"t\":\"button\",\"b\":\"left\",\"down\":" + first + "}");
+                if (first) clicked(!side);
+                waiting.button("left", first);
             }
         } else {
             int flags = (touching ? PortalStylus.TOUCHING : 0) | (side ? PortalStylus.SIDE : 0)
@@ -962,7 +1195,10 @@ public final class PortalScreenActivity extends AppCompatActivity
                 PortalStylus.point(points, (now ? e.getEventTime() : e.getHistoricalEventTime(h)) * 1000,
                         sight.u(x), sight.v(y), now ? e.getPressure(i) : e.getHistoricalPressure(i, h), tilt, flags);
             }
-            if (touching && first) clickedAt = SystemClock.elapsedRealtime();
+            if (touching && first) {
+                clickV = sight.v(e.getY(i));
+                clicked(true);
+            }
             penSend(PortalStylus.command(to, screen(), points));
         }
         if (last) penDown = false;
@@ -971,6 +1207,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** A pen point is never dropped: a full link is waited for. Where the pen lane is missing, it is a mouse. */
     private void penSend(String command) {
         if (out.isShutdown()) return;
+        waiting.seal();
         PortalEngine engine = hub.engine;
         out.execute(() -> {
             try {
@@ -1021,6 +1258,14 @@ public final class PortalScreenActivity extends AppCompatActivity
         }
 
         @Override protected void onDraw(Canvas c) {
+            if (picW > 0) {                         // a thin line where the computer ends
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(1));
+                paint.setColor(PortalSkin.FAINT);
+                float l = (float) sight.left(), t = (float) sight.top();
+                c.drawRect(l, t, l + (float) sight.width(), t + (float) sight.height(), paint);
+                paint.setStyle(Paint.Style.FILL);
+            }
             if (!cursorOn || watch == null) return;
             float x = (float) (sight.left() + cursorU * sight.width()), y = (float) (sight.top() + cursorV * sight.height());
             JSONObject s = screens.optJSONObject(at);

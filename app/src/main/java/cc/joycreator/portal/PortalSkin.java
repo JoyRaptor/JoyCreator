@@ -37,7 +37,8 @@ final class PortalSkin {
     static final int INK = 0xFFF2F0FB;
     static final int DIM = 0xFFC3BFDA;
     static final int FAINT = 0xFF8F8AAB;
-    private static final int PINK = 0xFFFF4F9A, VIOLET = 0xFFB14DFF, INDIGO = 0xFF5C43FD, PLUM = 0xFFCC27FF;
+    static final int PINK = 0xFFFF4F9A;
+    private static final int VIOLET = 0xFFB14DFF, INDIGO = 0xFF5C43FD, PLUM = 0xFFCC27FF;
 
     /** What a button draws in place of words. */
     enum Icon { NONE, LEFT, UP, DOWN, RIGHT, BACKSPACE }

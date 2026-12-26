@@ -7,6 +7,7 @@
     <string name="portal_live_turn">Turn</string>
     <string name="portal_live_whole">Whole picture</string>
     <string name="portal_live_screen">Screen %1$d</string>
+    <string name="portal_live_map">Mini map</string>
     <string name="portal_live_hide">Hide their screen</string>
     <string name="portal_live_lock">Lock it when done</string>
     <string name="portal_live_on">On</string>
@@ -15,5 +16,5 @@
     <string name="portal_live_paused">Paused</string>
     <string name="portal_live_close">Close the list</string>
     <string name="portal_live_hint">Pull down from the top for the bar</string>
-    <string name="portal_live_hint_tap">Tap the black for the bar</string>
+    <string name="portal_live_hint_tap">Tap the wallpaper for the bar</string>
 </resources>

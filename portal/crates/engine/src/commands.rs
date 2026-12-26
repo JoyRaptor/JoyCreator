@@ -208,7 +208,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             {
                 let mut media = lock(&inner.media);
                 media.told = true;
-                media.given = Some((now, ms("position"), ms("length")));
+                media.given = Some((now, ms("position"), ms("length"), std::time::Instant::now()));
             }
             lock(&inner.plays).given = true;
             crate::media::changed(inner);

@@ -66,12 +66,14 @@ fn a_shell_may_say_itself_what_plays() {
     let (na, nb) = (a.start(), b.start());
     pair(&na, &nb);
     mine(&na, &nb);
-    nb.ok("playing_is", json!({"title": "Hymn", "artist": "Choir", "playing": true, "position": 7, "length": 9}));
+    nb.ok("playing_is", json!({"title": "Hymn", "artist": "Choir", "playing": true, "position": 7000, "length": 200_000}));
     // One look after the start may have read the player before the shell said anything; none after.
     std::thread::sleep(std::time::Duration::from_secs(1));
     let read = b.shell.played_asks.load(Ordering::SeqCst);
     let far = until("told", || find(&na, "Hymn", false));
-    assert_eq!((&far["position"], &far["length"]), (&json!(7), &json!(9)));
+    // It has gone on since the shell said so.
+    assert!((7000..60_000).contains(&far["position"].as_u64().unwrap()), "{far}");
+    assert_eq!(far["length"], 200_000);
     nb.ok("playing_is", json!({"title": "Hymn", "artist": "Choir", "playing": false}));
     until("paused", || find(&nb, "Hymn", true).filter(|p| p["here"] == false));
     assert_eq!(b.shell.played_asks.load(Ordering::SeqCst), read);

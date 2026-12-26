@@ -13,7 +13,7 @@ import org.json.JSONObject;
 /**
  * Runs only after the owner gave Android's notification access. It looks at messages (never ongoing or summary
  * notices), and passes on those of the apps the owner ticked, only while Portal is already running. It never starts
- * Portal, and never writes or logs what a message says.
+ * Portal, and never writes or logs what a message says. The same access lets {@link PortalPlaying} hear the players.
  */
 public final class PortalTextsListener extends NotificationListenerService {
 
@@ -23,6 +23,18 @@ public final class PortalTextsListener extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         PortalStayService.begin(this);
+        PortalPlaying.begin(this);
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        PortalPlaying.end();
+    }
+
+    @Override
+    public void onDestroy() {
+        PortalPlaying.end();
+        super.onDestroy();
     }
 
     @Override

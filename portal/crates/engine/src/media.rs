@@ -27,8 +27,8 @@ pub(crate) struct Media {
     looking: bool,
     /// The shell says when players change (`playing_changed`): nothing is asked by the clock.
     pub told: bool,
-    /// What the shell last said plays (`playing_is`), where the engine cannot read it: player, place, length.
-    pub given: Option<(NowPlaying, u32, u32)>,
+    /// What the shell last said plays (`playing_is`), where the engine cannot read it: player, place, length, when.
+    pub given: Option<(NowPlaying, u32, u32, Instant)>,
     /// A change is waiting to be looked at.
     due: bool,
     /// What we listen to: the conversation, our request, and what it last said.
@@ -107,7 +107,12 @@ pub(crate) fn woke(inner: &Arc<Inner>) {
 fn sample(inner: &Inner) {
     let given = lock(&inner.media).given.clone();
     let read = match given {
-        Some(g) => Ok(g),
+        Some((now, at, length, when)) => {
+            // It was said at the last change: a player that runs has gone on since.
+            let since = if now.playing { u32::try_from(when.elapsed().as_millis()).unwrap_or(u32::MAX) } else { 0 };
+            let at = at.saturating_add(since);
+            Ok((now, if length > 0 { at.min(length) } else { at }, length))
+        }
         None => inner.host.now_playing().map(|n| {
             let (position, length) = inner.host.media_position().unwrap_or((0, 0));
             (n, position, length)

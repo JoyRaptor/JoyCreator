@@ -752,7 +752,8 @@ listening, and on `plays`. A shell that never calls it is read once a second onl
 not resting. The volume has no notice: listeners learn it with the next change.
 Where the engine cannot read the player (Android), the shell says it instead, at each notice:
 `playing_is {title, artist, playing, position, length, volume?}` (ms; an empty title when nothing plays). The engine then
-never reads it, and offers no `here` there. An own device is asked once a connection; one that cannot say is let be.
+never reads it, lets the position run on by itself while it plays, and offers no `here` there. Android says it from
+`PortalPlaying`, only while the owner gives notification access, and again after each start of the engine. An own device is asked once a connection; one that cannot say is let be.
 `plays {}` gives `[{id, device ('' is this one), title, artist, at, position, length, here}]`, times in ms, newest
 first; the event `plays` carries the same list when something starts or stops. `here`: this device has that very title
 and artist paused right now, so `play_on {id}` can go on with it; nothing is ever opened or searched for. `plays_clear {}`

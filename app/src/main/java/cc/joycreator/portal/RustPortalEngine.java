@@ -68,6 +68,7 @@ final class RustPortalEngine implements PortalEngine {
             picture();
             watchPower();
             if (resting) tellRest();
+            PortalPlaying.again();
             return "";
         }
         FLog.e("Portal", "engine did not start: " + said);

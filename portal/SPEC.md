@@ -85,4 +85,7 @@ A yes on both devices when pairing. A new device may only send files until marke
 | # | State |
 |---|---|
 | 1 | Waiting: the Surface asks the owner there before sending. Its newest is 51aeef5 plus branches pen-test 07c2e02 and trust b3298ba. The four gaps are mended but not independently checked |
+| 3 | Built, 0fb524f8fd. 18 tests pass. Seven ignored tests (pointer, keys, typing, volume, media, clipboard, program switches) have never been run for real |
+| 4 | Being built |
+| 5 | Built on a stub engine, 4826bd85cc. 6 tests pass. A real drag, the tray menu, the pickers and start-with-Windows are untried; the QR is a placeholder. Swap the engine in `make_engine`, `src/engine.rs` |
 | others | Not started |

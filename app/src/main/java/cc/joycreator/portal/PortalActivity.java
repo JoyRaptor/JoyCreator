@@ -69,6 +69,11 @@ public final class PortalActivity extends AppCompatActivity {
     private final ExecutorService work = Executors.newCachedThreadPool();
     private final PortalEngine.Listener events = json -> runOnUiThread(() -> post(json));
 
+    /** True while the page controls a computer. UI thread, like the next three. */
+    private boolean live;
+    private boolean calling;
+    private final android.os.Handler calls = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable callLook = this::lookForCall;
     @Nullable private WebView web;
     /** How to talk back to the page; known once it has said something. UI thread only. */
     @Nullable private JavaScriptReplyProxy page;
@@ -168,6 +173,13 @@ public final class PortalActivity extends AppCompatActivity {
                 case "app_about":
                     about(r.id);
                     return;
+                case "app_type":
+                    startActivity(PortalTypeActivity.intent(this, args.getString("to"), args.getString("name")));
+                    break;
+                case "app_live":              // the page is, or stops, controlling a computer
+                    live = args.getBoolean("on");
+                    watchForCall();
+                    break;
                 case "app_jobs":
                     answer(r.id, hub.jobs.json());
                     return;
@@ -270,6 +282,33 @@ public final class PortalActivity extends AppCompatActivity {
             hub.acquire();
             event("app_resume", new JSONObject());
         }
+    }
+
+    /** A call rings or starts: let go of everything on the computer. No permission is needed to ask this. */
+    private void watchForCall() {
+        calls.removeCallbacks(callLook);
+        if (live) calls.postDelayed(callLook, 500);
+    }
+
+    private void lookForCall() {
+        android.media.AudioManager audio = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        boolean now = audio != null && audio.getMode() != android.media.AudioManager.MODE_NORMAL;
+        if (now && !calling) event("app_release", new JSONObject());
+        calling = now;
+        watchForCall();
+    }
+
+    @Override
+    protected void onPause() {
+        if (live) event("app_release", new JSONObject());
+        calls.removeCallbacks(callLook);
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        watchForCall();
     }
 
     @Override

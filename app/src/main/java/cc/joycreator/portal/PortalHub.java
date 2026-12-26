@@ -48,10 +48,18 @@ final class PortalHub {
         return hub;
     }
 
+    private final PortalUnfinished unfinished;
+
     private PortalHub(Context app) {
         this.app = app;
+        unfinished = new PortalUnfinished(new File(app.getNoBackupFilesDir(), "portal/unfinished"));
         engine = PortalEngines.get(app);
         engine.addListener(this::onEvent);
+    }
+
+    /** Transfers not finished, on disk: what {@link PortalReturnJob} comes back for. */
+    PortalUnfinished unfinished() {
+        return unfinished;
     }
 
     /** Files to send are copied here first: not the cache, which Android may empty while they still wait. */
@@ -120,6 +128,10 @@ final class PortalHub {
     /** Any thread. */
     void job(String id, String name, long done, long total, String state, String dir) {
         jobs.put(id, name, done, total, state, dir, now());
+        if (unfinished.note(id, state, System.currentTimeMillis()) && !"done".equals(state) && !"failed".equals(state)) {
+            // Asked for now, while the app is surely alive: it may be gone when the connection is cut.
+            PortalReturnJob.ensure(app);
+        }
         if ("done".equals(state) || "failed".equals(state)) {
             if ("out".equals(dir)) files.execute(() -> PortalFiles.clear(outgoing(), id));
             else sweep();

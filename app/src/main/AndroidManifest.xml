@@ -187,6 +187,14 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <!-- Typing and dictating on the phone into a computer (job 19). -->
+        <activity android:name="cc.joycreator.portal.PortalTypeActivity"
+            android:theme="@style/Theme.FadCam.JoyCreator"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|smallestScreenSize|uiMode|density"
+            android:exported="false" />
+        <!-- Looks in again when a transfer was left unfinished (gap 1). -->
+        <service android:name="cc.joycreator.portal.PortalReturnJob" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Keeps Portal alive while files move (progress + Cancel). -->
         <service android:name="cc.joycreator.portal.PortalService" android:exported="false" android:foregroundServiceType="dataSync" />
         <activity android:name="cc.joycreator.space.FilmsSpaceActivity"

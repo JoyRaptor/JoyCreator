@@ -89,6 +89,11 @@ final class PortalJobs {
         return !active(now).isEmpty();
     }
 
+    synchronized boolean moving() {
+        for (Job j : jobs.values()) if ("moving".equals(j.state)) return true;
+        return false;
+    }
+
     /** While true, files in the inbox may still be being written. */
     synchronized boolean receiving() {
         for (Job j : jobs.values()) if ("in".equals(j.dir) && "moving".equals(j.state)) return true;

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Joy Portal mixer</title>
 <meta name="claude:search" content="A mix and match design mixer for Joy Portal, a phone app that controls several computers. Seven live screens you can touch: the whole room, a trackpad, a live screen, a custom pad, an orbit pad, a shared clipboard and drawing. Trays below swap touch effects, drawers, tabs, buttons, rings, dials, joysticks, type, colors and backgrounds, with sliders for every layer. A dark neon theme builder, style picker or UI kit playground.">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="mixer.css"><link rel="stylesheet" href="home.css"></head><body>
 <nav id="scr" aria-label="Screens"></nav>
@@ -8,4 +9,4 @@
 <section id="tray" aria-label="Options"><div id="cats"></div><div id="who" role="group" aria-label="What this changes"></div><div id="opts"></div><div id="lvs"></div></section>
 <footer><button type="button" id="back1">Undo</button><button type="button" id="mix">Surprise me</button><button type="button" id="keep">Keep</button><button type="button" id="kbtn">Kept</button><button type="button" id="hide" aria-pressed="false">Full screen</button></footer>
 <dialog id="kept" aria-label="Kept mixes"><h2>Kept mixes</h2><p id="none">Nothing kept yet. Press Keep when a mix looks right.</p><div id="klist"></div><textarea id="ct" hidden rows="5" placeholder="Paste a look here" aria-label="A look as text"></textarea><p id="bad" hidden>That isn’t a Joy Portal look. Copy the whole text and try again.</p><div class="dl2"><button type="button" id="load" hidden>Load it</button><button type="button" id="copy">Export this look</button><button type="button" id="paste">Import a look</button><button type="button" id="fresh">Start over</button><button type="button" id="kx">Close</button></div></dialog>
-<script src="bridge.js"></script><script src="icons.js"></script><script src="kit.js"></script><script src="screens.js"></script><script src="screens2.js"></script><script src="app.js"></script><script src="home.js"></script></body></html>
+<script src="bridge.js"></script><script src="icons.js"></script><script src="kit.js"></script><script src="screens.js"></script><script src="screens2.js"></script><script src="app.js"></script><script src="control.js"></script><script src="live.js"></script><script src="home.js"></script></body></html>

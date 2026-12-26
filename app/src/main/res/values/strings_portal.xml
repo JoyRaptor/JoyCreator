@@ -22,4 +22,17 @@
     <string name="portal_waiting_for">Waiting for the other device: %1$s</string>
     <string name="portal_many">%1$d transfers</string>
     <string name="portal_no_room">There is not enough free space on the phone to get these files ready.</string>
+    <string name="portal_type_into">Typing into %1$s</string>
+    <string name="portal_type_hint">Words go when they stop changing.</string>
+    <string name="portal_type_box">Type or speak here</string>
+    <string name="portal_type_hidden">Hidden, for passwords (goes on Send)</string>
+    <string name="portal_type_send">Send</string>
+    <string name="portal_type_enter">Enter</string>
+    <string name="portal_type_sent">Sent.</string>
+    <string name="portal_type_failed">It did not all arrive: %1$s</string>
+    <string name="portal_key_left">Left arrow</string>
+    <string name="portal_key_right">Right arrow</string>
+    <string name="portal_key_up">Up arrow</string>
+    <string name="portal_key_down">Down arrow</string>
+    <string name="portal_key_backspace">Backspace</string>
 </resources>

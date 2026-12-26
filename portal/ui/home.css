@@ -27,3 +27,13 @@ body.home #home{display:flex;flex-direction:column;position:absolute;inset:0;z-i
 .num{margin:8px 0 18px;text-align:center;font:900 56px/1 Archivo,system-ui,sans-serif;font-stretch:125%;letter-spacing:.08em}
 .qr{display:block;width:min(260px,100%);margin:0 auto 10px;border-radius:10px;background:#fff}
 #home textarea{margin-bottom:8px;user-select:text;-webkit-user-select:text}
+/* The live Trackpad and Sound screens: the mixer's stage, with a strip that says who is being controlled. */
+#livebar{display:none}
+body.live{display:flex;flex-direction:column;padding:0}
+body.live #scr,body.live #tray,body.live footer,body.live:has(#home) #leave{display:none}
+body.live #livebar{display:flex;flex:none;align-items:center;gap:8px;height:46px;padding:0 8px;background:#0d0a19}
+body.live #livebar p{flex:1;margin:0;text-align:center;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#livebar button{height:36px;padding:0 12px;border-radius:9px;background:#24222f;font-weight:600}
+body.live #livebar.bad{background:#5a1230}
+body.live #stage{flex:1;width:100%;max-height:none;border-radius:0}
+body.live #say{display:none}

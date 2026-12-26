@@ -134,7 +134,7 @@ the app is restarted.
 `{to, title, artist, playing, volume, position, length}` (milliseconds; `volume` null when unknown). A shell gives
 `now_playing` and `media_position` (`win_host::media::position`).
 
-`job` events of incoming files carry `from`, the sender's id.
+`job` events of incoming files carry `from`, the sender's id; those of outgoing files carry `to`.
 
 `fetch` takes files and folders. A folder arrives whole under a new name, never over another; a cut goes on by itself
 when the device is back (`job` state `waiting`, then `moving`), but not across a restart of the app.

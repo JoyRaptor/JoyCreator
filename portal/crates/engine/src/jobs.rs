@@ -124,7 +124,8 @@ impl Jobs {
         }
         let done: u64 = g.parts.iter().map(|p| p.done).sum();
         let total: u64 = g.parts.iter().map(|p| p.total).sum();
-        json!({"job": id, "name": name, "done": done, "total": total, "state": state.word(), "dir": "out"})
+        json!({"job": id, "name": name, "done": done, "total": total, "state": state.word(), "dir": "out",
+               "to": g.to})
     }
 
     /// The device was removed: its jobs have ended. Gives the events to say.

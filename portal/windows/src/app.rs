@@ -491,7 +491,7 @@ struct Halo {
 }
 
 /// The side of Halo's window at 100 percent scaling.
-const HALO_SIDE: f64 = 500.0;
+const HALO_SIDE: f64 = 640.0;
 
 impl Halo {
     fn choose(

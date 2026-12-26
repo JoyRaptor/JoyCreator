@@ -125,6 +125,13 @@ pub(crate) fn release(inner: &Inner, talk: &Arc<Talk>) {
     }
 }
 
+/// Whether this conversation holds a button or key down here.
+pub(crate) fn holds(inner: &Inner, talk: &Arc<Talk>) -> bool {
+    lock(&inner.held)
+        .get(&key_of(talk))
+        .is_some_and(|(k, b)| !k.is_empty() || !b.is_empty())
+}
+
 pub(crate) fn release_grip(inner: &Inner, talk: &Arc<Talk>, grip: &Grip) {
     let (mut keys, mut buttons) = lock(&inner.held).remove(&key_of(talk)).unwrap_or_default();
     keys.extend(&grip.keys);
@@ -285,6 +292,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
             };
             if dx != 0 || dy != 0 {
                 press(inner, &Input::Move { dx, dy });
+                crate::hop::moved(inner, talk, dx, dy);
             }
         }
         Message::PointerButton(b) => click(inner, talk, &b),
@@ -346,8 +354,10 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 .watchers
                 .retain(|w| *w != (peer, m.req));
         }
-        // Edge hopping and folders inside clips are not built.
-        Message::HopIn(m) => refuse(talk, m.req, Fail::Unable),
+        Message::HopIn(m) => crate::hop::asked(inner, talk, &m),
+        Message::HopOut(m) => crate::hop::came_back(inner, &m),
+        Message::HopEnd(m) => crate::hop::left(inner, talk, m.req),
+        // Folders inside clips are not built.
         Message::ClipFolder(m) => refuse(talk, m.req, Fail::Unable),
         Message::Roots(m) => roots_came(inner, talk, &m),
         Message::Folder(m) => folder_came(inner, talk, &m),
@@ -357,6 +367,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
             if !crate::watch::ended(inner, m.req, Some(m.why))
                 && !crate::media::ended(inner, m.req)
                 && !crate::walls::ended(inner, m.req)
+                && !crate::hop::ended(inner, m.req)
                 && !crate::dropping::ended(inner, m.req) {
                 failed(inner, talk, m.req, m.why);
             }
@@ -366,6 +377,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::watch::ended(inner, req, None)
                 && !crate::media::ended(inner, req)
                 && !crate::walls::ended(inner, req)
+                && !crate::hop::ended(inner, req)
                 && !crate::dropping::ended(inner, req)
             {
                 failed(inner, talk, req, Fail::Unable);

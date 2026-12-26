@@ -83,6 +83,7 @@ pub(crate) struct Inner {
     pub pens: crate::pen::Pens,
     pub media: Mutex<crate::media::Media>,
     pub walls: Mutex<crate::walls::Walls>,
+    pub hops: Mutex<crate::hop::Hops>,
     pub drops: Mutex<crate::dropping::Drops>,
     pub jobs: Mutex<Jobs>,
     /// Held back input of each conversation, to let go of exactly that.
@@ -228,6 +229,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         pens: Default::default(),
         media: Mutex::default(),
         walls: Mutex::default(),
+        hops: Mutex::default(),
         drops: Mutex::default(),
         held: Mutex::default(),
         pending: Mutex::default(),
@@ -462,15 +464,16 @@ impl Inner {
                 self.courier.lost(talk, rights);
                 if rights.has(Right::Screen) {
                     crate::watch::lost(self, peer);
+                    crate::walls::lost(self, peer);
                 }
                 if rights.has(Right::Media) {
                     crate::media::lost(self, peer);
-                    crate::walls::lost(self, peer);
                 }
                 if rights.has(Right::Focus) {
                     self.state().remote.watchers.retain(|(p, _)| *p != peer);
                 }
                 if rights.has(Right::Control) {
+                    crate::hop::closed(self, talk);
                     crate::remote::release(self, talk);
                 }
             }
@@ -487,6 +490,7 @@ impl Inner {
                 self.pens.closed(peer);
                 crate::media::closed(self, talk);
                 crate::walls::closed(self, talk);
+                crate::hop::closed(self, talk);
                 crate::pair::closed(self, peer);
                 self.list_changed();
                 return true;

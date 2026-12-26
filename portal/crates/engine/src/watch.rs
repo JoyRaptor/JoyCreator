@@ -561,11 +561,26 @@ pub(crate) fn wish(inner: &Inner, watch: &str, hide: bool, lock: bool) -> Result
 }
 
 /// What is known of a device's screens comes back at once; the fresh list follows as the event `screens`.
+pub(crate) fn known_screens(inner: &Inner, to: DeviceId) -> Option<Value> {
+    lock(&inner.watch).screens.get(&to).cloned()
+}
+
 pub(crate) fn screens(inner: &Inner, to: DeviceId) -> Result<Value, String> {
     let req = Id(random());
     let ask = Message::from(ScreensAsk { req });
+    let known = ask_screens(inner, to, req, &ask)?;
+    Ok(json!({"screens": known.unwrap_or_else(|| json!([]))}))
+}
+
+/// Ask anew, and give what was heard last.
+pub(crate) fn ask_screens(
+    inner: &Inner,
+    to: DeviceId,
+    req: Id,
+    ask: &Message,
+) -> Result<Option<Value>, String> {
     let gone = || "That device cannot be reached right now.".to_owned();
-    let talk = inner.talk_for(to, &ask).ok_or_else(gone)?;
+    let talk = inner.talk_for(to, ask).ok_or_else(gone)?;
     let known = {
         let mut watch = lock(&inner.watch);
         if watch.asks.len() > 32 {
@@ -574,8 +589,8 @@ pub(crate) fn screens(inner: &Inner, to: DeviceId) -> Result<Value, String> {
         watch.asks.insert(req.0, talk.clone());
         watch.screens.get(&to).cloned()
     };
-    talk.send(&ask).map_err(|_| gone())?;
-    Ok(json!({"screens": known.unwrap_or_else(|| json!([]))}))
+    talk.send(ask).map_err(|_| gone())?;
+    Ok(known)
 }
 
 pub(crate) fn screens_came(inner: &Inner, talk: &Arc<Talk>, m: &Screens) {

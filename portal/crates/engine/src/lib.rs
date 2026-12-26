@@ -3,6 +3,7 @@
 mod clips;
 mod commands;
 mod core;
+mod hop;
 mod host;
 mod jobs;
 mod keys;

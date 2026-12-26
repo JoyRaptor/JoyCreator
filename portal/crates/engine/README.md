@@ -146,9 +146,20 @@ their way (`job`) into the folder `name`. The receiver gets `dropped {from, fold
 in its receive folder. A Windows shell gives `Host::folder_at` = `win_host::dropzone::folder_at(x, y).ok().flatten()`:
 an open folder window, a folder icon, or the desktop; anything else is not certain.
 
+## Crossing (edge hopping), wallpapers
+
+| Command | Args | |
+|---|---|---|
+| `hop` | `{to, edge, along}` | Our pointer left this screen by `edge` (`left` `right` `top` `bottom`), `along` it 0 to 1. Then ordinary `input`. The first time may say the far screens are not known yet |
+| `hop_end` | `{}` | Home again; on the visited computer, sends the visitor home |
+| `wallpaper` | `{to}` or `{}` | `{jpeg}` base64: theirs as known (then the event `wallpaper {to, jpeg}`), or our own |
+
+Events: `crossing {to, on, along?, edge?, why?}` at home, `visited {from, name, on}` on the visited one. A visited
+computer needs `Host::pointer_at`. A shell gives its picture with `Engine::set_wallpaper`.
+
 ## Not built
 
-Edge hopping, screen arrangement, picture and file clips, folders inside clips, thumbnails in lists (they are served, not asked for). A device reached only by the ticket (relay off, no home
+Screen arrangement, picture and file clips, folders inside clips, thumbnails in lists (they are served, not asked for). A device reached only by the ticket (relay off, no home
 discovery) is found again only while the side that showed the code keeps its address; the other side calls it.
 
 ## Try two computers

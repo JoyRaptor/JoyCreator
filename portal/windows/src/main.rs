@@ -3,6 +3,10 @@
 #[cfg(windows)]
 mod app;
 #[cfg(windows)]
+mod crossing;
+#[cfg(windows)]
+mod hooks;
+#[cfg(windows)]
 mod shell;
 #[cfg(windows)]
 mod win;

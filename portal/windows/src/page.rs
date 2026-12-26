@@ -10,6 +10,10 @@ const EDGE: &str = include_str!("../ui/edge.html");
 const EDGE_CSS: &str = include_str!("../ui/edge.css");
 const EDGE_JS: &str = include_str!("../ui/edge.js");
 
+const CROSS: &str = include_str!("../ui/cross.html");
+const CROSS_CSS: &str = include_str!("../ui/cross.css");
+const CROSS_JS: &str = include_str!("../ui/cross.js");
+
 include!("pack.rs");
 
 const FAR: &str = include_str!("../ui/far.html");
@@ -27,6 +31,8 @@ pub fn file(path: &str) -> Option<(&'static str, Vec<u8>)> {
         "/" => page(SHELF, SHELF_CSS),
         "/edge" => page(EDGE, EDGE_CSS),
         "/far" => page(FAR, FAR_CSS),
+        "/cross" => page(CROSS, CROSS_CSS),
+        "/cross.js" => (JS_TYPE, CROSS_JS.into()),
         "/far.js" => (JS_TYPE, FAR_JS.into()),
         "/far-video.js" => (JS_TYPE, VIDEO_JS.into()),
         "/app.js" => (JS_TYPE, SHELF_JS.into()),
@@ -51,6 +57,7 @@ mod tests {
             ("/edge", "/edge.js"),
             ("/far", "/far.js"),
             ("/far", "/far-video.js"),
+            ("/cross", "/cross.js"),
         ] {
             let page = String::from_utf8(super::file(path).unwrap().1).unwrap();
             assert!(!page.contains("/*STYLE*/"));

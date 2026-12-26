@@ -203,6 +203,11 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             };
             crate::watch::watch(inner, to, &wanted)
         }
+        "hop" => crate::hop::start(inner, online(inner, args, "to")?, args),
+        "hop_end" => {
+            crate::hop::end(inner);
+            Ok(json!({}))
+        }
         "watch_end" => {
             let from = match args["from"].as_str() {
                 Some(_) => Some(device(inner, args, "from")?),

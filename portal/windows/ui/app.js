@@ -84,6 +84,12 @@ const opens = () => { const t = S.desk?.strip; if (!t) return ''; return `<div c
 const strip = change => run('strip_config', change).then(d => { if (d) { S.desk = d; draw(); } });
 const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 const playing = m => !m?.title ? '' : `<p><b>${X(m.title)}</b>${m.artist ? '<br>' + X(m.artist) : ''}<br><small>${m.playing ? 'Playing' : 'Paused'}${m.length ? `, ${clock(m.position || 0)} of ${clock(m.length)}` : ''}</small></p>`;
+function crossing() {
+  const pcs = S.devices.filter(d => d.mine && d.kind !== 'phone'), c = S.cross;
+  if (!c || !pcs.length) return '';
+  const is = (id, side) => c.on && c.to === id && c.side === side;
+  return `<h3>Cross to another PC</h3><p class="tip">Push the mouse off one side of this screen and it goes on on the other PC, keys too. ${X(c.back)} always brings them back. While this is on, Joy Portal watches all mouse movement and typing on this PC (a system-wide hook) so that it can pass them across. Nothing is kept.</p>${pcs.map(d => `<p><b>${X(d.name)}</b> sits</p><div class="row">${[['left', 'Left'], ['right', 'Right'], ['top', 'Above'], ['bottom', 'Below']].map(([s, n]) => btn(n, 'cross:' + s + ':' + d.id, { p: is(d.id, s) })).join('')}</div>`).join('')}<div class="row">${btn('Off', 'cross:off', { p: !c.on })}</div>`;
+}
 const P = {
   files() { const J = [...S.jobs.values()].reverse().slice(0, 12); return `${J.length ? J.map(jobRow).join('') : `<p>Nothing is moving. Drag files or folders onto a device.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `<h3>Take from</h3><div class="row">${S.devices.filter(d => d.state === 'online' && d.mine).map(d => btn(d.name, 'take:' + d.id, { i: iconOf(d.id) })).join('')}</div>` : ''}<p class="land">Files land in <b>${X(S.folder.replaceAll('/', '\\'))}</b> ${btn('Change', 'where')}</p>`; },
   dev() { const d = byId(S.sel); if (!d) return P.files(); return `<h2>${X(d.name)}</h2><p>${sayState(d)}</p><div class="row">${btn('Send files', 'send:' + d.id, { c: 'hot', i: 'file' })}${btn('Send a folder', 'sendf:' + d.id, { i: 'folder' })}${d.mine && d.state === 'online' && S.clips.length ? btn('Paste my copy there', 'paste:' + d.id, { i: 'clip' }) : ''}${d.state === 'online' && d.mine ? (S.far && d.kind !== 'phone' ? btn('Open its screen', 'far:' + d.id, { i: 'frame' }) : '') + btn('Take files', 'take:' + d.id) + btn('Its sound', 'music:' + d.id, { i: 'note' }) : ''}</div>${jobsOf(d.id).map(jobRow).join('')}${sw('This is my own device', 'mine:' + d.id, d.mine)}<p class="tip">Say yes on both devices, and they share what you copy and can control each other. Without it they can only send files.</p><div class="row">${S.sure === d.id ? btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' }) + btn('Keep it', 'keep') : btn('Forget this device', 'sure:' + d.id)}</div>`; },
@@ -96,7 +102,7 @@ const P = {
     return `${head}<div class="clips">${S.clips.map((c, i) => `<div class="clip ${i ? '' : 'top'}" data-key="${X(c.id)}"><button type="button" class="cm" data-act="use:${X(c.id)}"><span class="ci">${ic(clipIcon(c), 20)}</span><span class="ct"><b>${X(c.preview)}</b><small>${i ? '' : 'Pastes next. '}${ago(c.at)}${holds(c).join() === 'here' ? ', only on this PC' : ''}</small></span></button>${clipTools(c)}</div>`).join('')}</div>`;
   },
   sound() { const L = S.devices.filter(d => d.state === 'online' && d.mine), d = L.find(d => d.id === S.music) || L[0]; if (!d) return `<div class="ph"><h3>Sound</h3></div><p>When one of your own devices is linked, its music buttons and volume are here.</p>`; const v = S.vol[d.id]; return `<div class="ph"><h3>Sound on ${X(d.name)}</h3></div>${playing(S.now?.[d.id])}${L.length > 1 ? `<div class="row">${L.map(x => btn(x.name, 'music:' + x.id, { p: x === d, i: iconOf(x.id) })).join('')}</div>` : ''}<div class="row play">${btn('', `media:${d.id}:prev`, { i: 'undo', l: 'Back' })}${btn('Play or pause', `media:${d.id}:play`, { i: 'play', c: 'hot' })}${btn('', `media:${d.id}:next`, { i: 'redo', l: 'Next' })}${btn('Mute', `media:${d.id}:mute`)}</div><label class="vol">Volume<input type="range" min="0" max="100" value="${v ?? 50}" data-vol="${d.id}"></label>`; },
-  set() { return `<div class="jb"><span class="big"></span><div><h2>Joybot</h2><p>Pick what to change.</p></div></div><h3>Color</h3><div class="sws">${Object.entries(COLORS).map(([k, c]) => `<button type="button" data-act="color:${k}" aria-pressed="${C.color === k}" aria-label="${k}" style="background:linear-gradient(120deg,${c})"></button>`).join('')}</div><h3>Graffiti wall</h3><div class="row">${[['faint', 'Faint'], ['more', 'Stronger'], ['off', 'Off']].map(([k, n]) => btn(n, 'wall:' + k, { p: C.wall === k })).join('')}</div><h3>How it opens</h3>${opens()}<h3>This PC</h3>${sw('Start with Windows', 'startup', S.startup)}${sw('Joybot talks when a link drops', 'bot', C.bot)}<h3>Folders your own devices may look at</h3><p class="tip">They can read them, not change them.</p>${S.shared.map((f, i) => `<div class="job">${ic('folder', 20)}<div><b>${X(f.path.replaceAll('/', '\\'))}</b>${f.fixed ? '<small>Where files arrive</small>' : ''}</div>${f.fixed ? '' : btn('Stop sharing', 'unshare:' + i)}</div>`).join('')}<div class="row">${btn('Share another folder', 'share', { i: 'plus' })}</div>`; },
+  set() { return `<div class="jb"><span class="big"></span><div><h2>Joybot</h2><p>Pick what to change.</p></div></div><h3>Color</h3><div class="sws">${Object.entries(COLORS).map(([k, c]) => `<button type="button" data-act="color:${k}" aria-pressed="${C.color === k}" aria-label="${k}" style="background:linear-gradient(120deg,${c})"></button>`).join('')}</div><h3>Graffiti wall</h3><div class="row">${[['faint', 'Faint'], ['more', 'Stronger'], ['off', 'Off']].map(([k, n]) => btn(n, 'wall:' + k, { p: C.wall === k })).join('')}</div><h3>How it opens</h3>${opens()}${crossing()}<h3>This PC</h3>${sw('Start with Windows', 'startup', S.startup)}${sw('Joybot talks when a link drops', 'bot', C.bot)}<h3>Folders your own devices may look at</h3><p class="tip">They can read them, not change them.</p>${S.shared.map((f, i) => `<div class="job">${ic('folder', 20)}<div><b>${X(f.path.replaceAll('/', '\\'))}</b>${f.fixed ? '<small>Where files arrive</small>' : ''}</div>${f.fixed ? '' : btn('Stop sharing', 'unshare:' + i)}</div>`).join('')}<div class="row">${btn('Share another folder', 'share', { i: 'plus' })}</div>`; },
   pair() {
     const p = S.pair || {};
     if (p.step === 'number') return `<h2>Same number on ${X(p.name)}?</h2><p class="num">${X(p.number)}</p><div class="row">${p.said ? `<p>Waiting for ${X(p.name)} to say yes…</p>` : btn('Yes, the same', 'yes', { c: 'hot' }) + btn('No', 'no')}</div>`;
@@ -109,6 +115,7 @@ function view() {
   const first = S.ready && !S.devices.length && !S.pair && S.panel !== 'set';
   return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1><button type="button" class="addb" data-act="add">${ic('plus', 22)}<span>Add</span></button><button type="button" class="orb" data-act="panel:set" aria-label="Joybot, settings"><span></span></button></header>${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}
   ${S.netNote ? `<p class="err seen" role="status" data-key="net">Windows may ask whether Joy Portal may use your network. Choose Allow, so that your own devices can find this computer directly. ${btn('OK', 'netok')}</p>` : ''}
+  ${S.visited ? `<p class="err seen" role="status" data-key="visit">${ic('frame', 18)} ${X(S.visited.name)} has your mouse. ${btn('Stop', 'endvisit', { c: 'hot' })}</p>` : ''}
   ${S.watched ? `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(S.watched.name)} is using this screen${S.watched.hidden ? ', and it is hidden from the room' : ''}. ${btn('Stop', 'stopwatch:' + S.watched.from, { c: 'hot' })}</p>` : ''}
   ${first ? `<div class="first" data-key="first"><h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''}" style="--n:${lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>`;
 }
@@ -140,6 +147,8 @@ const act = {
   unpair() { const p = S.pair; S.pair = null; if (p && p.step !== 'done') run('pair_close'); }, own(v) { const id = S.pair.id; S.pair = null; run('set_mine', { id, mine: v === '1' }).then(refresh); S.sel = id; S.panel = 'dev'; },
   far: id => run('far_open', { to: id }),
   edge: v => strip({ on: v === '1' }), side: v => strip({ side: v }), screen: v => strip({ screen: v }),
+  endvisit() { run('hop_end'); },
+  cross(v) { const [side, to] = v.split(':'); run('cross_config', side === 'off' ? { on: false } : { on: true, to, side }).then(d => { if (d) { S.cross = d; if (to) run('screens', { to }); draw(); } }); },
   stopwatch(id) { run('watch_end', { from: id }); },
   read(id) { S.reading = { id }; S.panel = 'read'; run('clip_text', { id }).then(d => { if (d?.text !== undefined && S.reading?.id === id) { S.reading.text = d.text; draw(); } }); },
   netok() { S.netNote = false; run('firewall_noted'); },
@@ -192,6 +201,7 @@ const on = {
   clip_text({ id, text }) { if (S.reading?.id === id) { S.reading.text = text; draw(); } },
   wallpaper({ to, jpeg }) { walls[to] = jpeg; draw(); },
   media(m) { (S.now ||= {})[m.to] = m; if (m.volume != null) S.vol[m.to] = m.volume; draw(); },
+  visited(m) { S.visited = m.on ? m : null; draw(); },
   watched(m) { S.watched = m.on ? m : null; draw(); },
   error({ text }) { showError(text); if (S.pair?.said) { S.pair = null; } },
 };
@@ -282,6 +292,7 @@ run('status').then(s => {
   refresh().then(() => loadClips());
   run('receive_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); } });
   run('desk').then(d => { if (d) { S.desk = d; draw(); } });
+  run('cross_config').then(d => { if (d) { S.cross = d; draw(); if (d.on) run('screens', { to: d.to }); } });
   run('firewall_note').then(d => { if (d?.show) { S.netNote = true; draw(); } });
   run('startup').then(d => { if (d) { S.startup = d.on; draw(); } });
 });

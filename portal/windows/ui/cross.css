@@ -1,0 +1,15 @@
+html,body{margin:0;height:100%;overflow:hidden;background:#07060d;color:#fff;font:600 14px/1.35 "Segoe UI",sans-serif}
+body{display:flex;align-items:center;justify-content:center;text-align:center}
+p{margin:0;padding:0 18px}
+/* The designer's crossing: a light running along the edge that was crossed. */
+i{position:absolute;overflow:hidden;background:linear-gradient(#ff5fa2,#b15cff,#3fe0ff)}
+i::after{content:"";position:absolute;background:#fff;box-shadow:0 0 10px 3px #fff}
+body.left i,body.right i{top:0;bottom:0;width:6px}
+body.left i{left:0}body.right i{right:0}
+body.left i::after,body.right i::after{left:0;right:0;height:26%;animation:down .52s cubic-bezier(.4,0,.3,1) both}
+body.top i,body.bottom i{left:0;right:0;height:6px;background:linear-gradient(90deg,#ff5fa2,#b15cff,#3fe0ff)}
+body.top i{top:0}body.bottom i{bottom:0}
+body.top i::after,body.bottom i::after{top:0;bottom:0;width:26%;animation:along .52s cubic-bezier(.4,0,.3,1) both}
+@keyframes down{from{top:-26%}to{top:100%}}
+@keyframes along{from{left:-26%}to{left:100%}}
+@media(prefers-reduced-motion:reduce){i::after{display:none}}

@@ -143,6 +143,10 @@ pub trait Host: Send + Sync {
         let _ = (x, y);
         not_here()
     }
+    /// Where the pointer is, in the same pixels. `None`: not known, and then no pointer may visit.
+    fn pointer_at(&self) -> Option<(i32, i32)> {
+        None
+    }
     /// A pen for one other device to draw here with. `None`: this device cannot.
     fn pen(&self) -> Option<Box<dyn crate::PenOut>> {
         None

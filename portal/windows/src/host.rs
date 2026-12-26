@@ -269,6 +269,15 @@ impl Host for WinHost {
         joyportal_engine::windows_pen()
     }
 
+    /// A dry run moves no pointer, so it takes no visitor.
+    fn pointer_at(&self) -> Option<(i32, i32)> {
+        let mut at = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
+        // SAFETY: only reads where the pointer is.
+        let known = self.dry.is_none()
+            && unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut at) } != 0;
+        known.then_some((at.x, at.y))
+    }
+
     fn pointer_to(&self, x: i32, y: i32) -> Result<(), String> {
         let detail = self.dry.is_some() && std::env::var_os("JOYPORTAL_DRY_DETAIL").is_some();
         let seen = if detail {

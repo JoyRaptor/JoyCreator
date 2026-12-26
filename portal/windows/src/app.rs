@@ -1,5 +1,6 @@
 //! The windows (Shelf, the edge strip, another computer's screen), the tray icon and the bridge to the page.
 
+use crate::crossing::Crossing;
 use crate::{shell, win};
 use joy_portal::engine::{make_engine, Engine, EventFn};
 use joy_portal::feed::Feed;
@@ -25,19 +26,23 @@ use wry::{DragDropEvent, WebContext, WebView, WebViewBuilder, WebViewBuilderExtW
 
 /// Which page a request came from.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Page {
+pub(crate) enum Page {
     Strip,
     Main,
     Far,
+    /// The notice of who has the mouse. It asks for nothing.
+    Notice,
 }
 
-enum Msg {
+pub(crate) enum Msg {
     /// For both pages.
     Event(String),
     Script(Page, String),
     Request(Page, String),
     Menu(String),
     Open,
+    /// What the engine told that crossing needs.
+    Cross(Value),
 }
 
 const PAGE_URL: &str = "http://portal.localhost/";
@@ -48,7 +53,7 @@ const HINTS: u32 = 3;
 const HINT_FOR: Duration = Duration::from_secs(12);
 
 /// `window.<name>(<value>)`, with the value safely written as script.
-fn call(name: &str, value: &Value) -> String {
+pub(crate) fn call(name: &str, value: &Value) -> String {
     format!("window.{name}&&window.{name}({value})")
 }
 
@@ -83,7 +88,7 @@ fn ring(size: u32) -> Vec<u8> {
     out
 }
 
-fn reply_of(engine: &dyn Engine, cmd: &str, args: Value) -> Value {
+pub(crate) fn reply_of(engine: &dyn Engine, cmd: &str, args: Value) -> Value {
     serde_json::from_str(&engine.command(&json!({"cmd": cmd, "args": args}).to_string()))
         .unwrap_or_default()
 }
@@ -306,6 +311,29 @@ fn webview(
     builder.build(window)
 }
 
+/// The small window that says who has the mouse. Hidden until crossing needs it; never takes the keyboard.
+fn notice(
+    target: &EventLoopWindowTarget<Msg>,
+    context: &mut WebContext,
+    proxy: &EventLoopProxy<Msg>,
+    feed: &Arc<Feed>,
+) -> Option<(WebView, Window)> {
+    let window = WindowBuilder::new()
+        .with_title("Joy Portal notice")
+        .with_decorations(false)
+        .with_undecorated_shadow(false)
+        .with_resizable(false)
+        .with_always_on_top(true)
+        .with_skip_taskbar(true)
+        .with_focused(false)
+        .with_visible(false)
+        .build(target)
+        .ok()?;
+    shell::never_focus(window.hwnd());
+    let view = webview(&window, context, proxy, Page::Notice, feed, "cross").ok()?;
+    Some((view, window))
+}
+
 /// The window that shows another computer's screen.
 struct Far {
     window: Window,
@@ -524,6 +552,9 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 }
                 watched.store(on, std::sync::atomic::Ordering::Relaxed);
             }
+            if matches!(v["name"].as_str(), Some("devices" | "crossing" | "visited")) {
+                let _ = events.send_event(Msg::Cross(v));
+            }
         }
         let _ = events.send_event(Msg::Event(call("__portalEvent", &Value::String(json))));
     });
@@ -595,6 +626,9 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     );
 
     let mut far: Option<Far> = None;
+    let mut crossing = Crossing::new(data.clone());
+    crossing.notice = notice(&event_loop, &mut context, &proxy, &feed);
+    crossing.apply(&engine);
     event_loop.run(move |event_, target, flow| {
         if *flow != ControlFlow::Exit {
             *flow = ControlFlow::WaitUntil(Instant::now() + LOOK);
@@ -609,6 +643,33 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                     }
                 }
                 strip.settle();
+                if crossing.hide_at.is_some_and(|t| Instant::now() >= t) {
+                    crossing.hide();
+                }
+            }
+            Event::UserEvent(Msg::Cross(v)) => {
+                let data = &v["data"];
+                let on = data["on"].as_bool() == Some(true);
+                let along = data["along"].as_f64().unwrap_or(0.5);
+                let side = crossing.config.side.clone();
+                match v["name"].as_str() {
+                    Some("devices") => crossing.devices(data),
+                    Some("crossing") if on => {
+                        let text = crossing.there();
+                        crossing.show(&side, along, &text, None);
+                    }
+                    Some("crossing") => {
+                        crossing.home(along);
+                        let until = Some(Instant::now() + Duration::from_millis(900));
+                        crossing.show(&side, along, "The mouse is back on this PC.", until);
+                    }
+                    Some("visited") if on => {
+                        let who = data["name"].as_str().unwrap_or("Another computer");
+                        let text = format!("{who} has your mouse. Open Joy Portal to stop it.");
+                        crossing.show("top", 0.5, &text, None);
+                    }
+                    _ => crossing.hide(),
+                }
             }
             Event::WindowEvent {
                 window_id,
@@ -637,6 +698,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 strip.say(&script);
             }
             Event::UserEvent(Msg::Script(page, script)) => match page {
+                Page::Notice => {}
                 Page::Strip => strip.say(&script),
                 Page::Main => {
                     let _ = main_view.evaluate_script(&script);
@@ -683,6 +745,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                         strip.say(&event("desk", now.clone()));
                         Some(ok(now))
                     }
+                    "cross_config" => Some(ok(crossing.change(args, &engine))),
                     "far_open" => {
                         let to = args["to"].as_str().unwrap_or_default();
                         // It goes into the page's address: an id is 64 letters and digits, nothing else.
@@ -767,7 +830,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                             let _ = f.view.evaluate_script(&script);
                         }
                     }
-                    (None, _) => {}
+                    (Some(_), Page::Notice) | (None, _) => {}
                 }
             }
             Event::UserEvent(Msg::Open) => {
@@ -791,6 +854,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 }
                 "quit" => {
                     tray.take();
+                    crossing.config.on = false;
+                    crossing.apply(&engine);
                     engine.shut_down();
                     *flow = ControlFlow::Exit;
                 }

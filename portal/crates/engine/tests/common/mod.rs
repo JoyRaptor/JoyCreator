@@ -46,6 +46,8 @@ pub struct Shell {
     pub field: Mutex<Option<(FieldKind, u64)>>,
     pub screens: Mutex<Option<Arc<FakeScreens>>>,
     pub pointed: Mutex<Vec<(i32, i32)>>,
+    /// Where the made-up pointer is; `None`: this device cannot say.
+    pub at: Mutex<Option<(i32, i32)>>,
     /// The folder "under" the right half of the main screen; elsewhere it is not certain.
     pub folder: Mutex<Option<PathBuf>>,
     /// What the pens here were told; `None`: this device cannot draw.
@@ -198,7 +200,11 @@ impl Host for Shell {
     }
     fn pointer_to(&self, x: i32, y: i32) -> Result<(), String> {
         self.pointed.lock().unwrap().push((x, y));
+        *self.at.lock().unwrap() = Some((x, y));
         Ok(())
+    }
+    fn pointer_at(&self) -> Option<(i32, i32)> {
+        *self.at.lock().unwrap()
     }
     fn field(&self) -> Result<(FieldKind, u64), String> {
         self.field.lock().unwrap().ok_or_else(|| NOT_HERE.into())

@@ -111,3 +111,8 @@ From another open project's plan (github.com/roomler/roomler-ai, docs/plans/star
 - Worth offering: hide the far screen while in use, and lock it when the session ends. OWNER SAID YES to both, 2026-12-26: hide the far screen while in use, lock when finished. Someone sitting there must always have a way out.
 - Sessions must bind the video connection to the paired identity (ours does this through iroh keys; the live screen must not open a second, unbound path).
 - A virtual display needs a signed Windows driver: out of scope unless the owner says otherwise.
+
+## Poor Wi-Fi and distance (owner, 2026-12-26)
+The owner's home Wi-Fi is poor, and "if portal works better than" StarDesk there, "that will be a solid win". Treat a weak link as the normal case, not the exception: input first, pictures shed detail before they fall behind, files give way, strokes late but whole, copies resume. Test with added delay, loss and dropouts on one PC before the real house. Compare on the same Wi-Fi, same minute, same two devices, by the owner's hand and by our ruler; the comparison stays private.
+Planned real test, when the features are in: his Note 20 (he will turn on debugging) and the Surface in another house, for true distance. Someone has to install Joy Portal on the Surface and accept the pairing there.
+PC window: a separate design session is making options in `C:\+Projects\Joy Portal demos\pc` (see its HANDOFF.md). Build no new Windows layout until the owner picks one; the plain draft only has to work.

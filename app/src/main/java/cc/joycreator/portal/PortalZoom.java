@@ -25,12 +25,23 @@ final class PortalZoom extends View {
 
     /** The page and the place of the computer's picture on it, handed from the page to the live screen. */
     static final class Door {
-        final Bitmap page;
+        final Bitmap page, picture;
         final RectF from;
 
         Door(Bitmap page, RectF from) {
             this.page = page;
             this.from = from;
+            android.graphics.Rect cut = new android.graphics.Rect();
+            from.roundOut(cut);
+            cut.intersect(0, 0, page.getWidth(), page.getHeight());
+            picture = Bitmap.createBitmap(cut.width(), cut.height(), Bitmap.Config.RGB_565);
+            new Canvas(picture).drawBitmap(page, -cut.left, -cut.top, null);
+            // It leaves its place empty, frame and all: no second one stands behind it.
+            float room = Math.min(cut.width(), cut.height()) * 0.08f;
+            Paint ground = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ground.setColor(page.getPixel(Math.max(0, Math.round(cut.left - room * 1.5f)), cut.centerY()));
+            new Canvas(page).drawRoundRect(new RectF(cut.left - room, cut.top - room, cut.right + room,
+                    cut.bottom + room), room * 2, room * 2, ground);
         }
     }
 
@@ -73,7 +84,6 @@ final class PortalZoom extends View {
     private final Place place;
     private final Drawable wall;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final android.graphics.Rect cut = new android.graphics.Rect();
     private final RectF at = new RectF();
     /** The live screen's last picture, on the way back. */
     @Nullable private Bitmap last;
@@ -88,7 +98,6 @@ final class PortalZoom extends View {
         this.place = place;
         wall = PortalSkin.wall(a);
         setClickable(true);                         // nothing is tapped on the way
-        door.from.roundOut(cut);
     }
 
     /** The page still fits this window (it does not when the phone was turned meanwhile). */
@@ -180,7 +189,7 @@ final class PortalZoom extends View {
         RectF to = goal(), from = door.from;
         at.set(from.left + (to.left - from.left) * grown, from.top + (to.top - from.top) * grown,
                 from.right + (to.right - from.right) * grown, from.bottom + (to.bottom - from.bottom) * grown);
-        c.drawBitmap(door.page, cut, at, paint);
+        c.drawBitmap(door.picture, null, at, paint);
         if (last != null) {                         // the live picture turns back into the wallpaper as it lands
             paint.setAlpha(Math.round(255 * Math.min(1, grown * 2)));
             c.drawBitmap(last, null, at, paint);

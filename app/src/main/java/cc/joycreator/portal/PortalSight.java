@@ -177,7 +177,7 @@ final class PortalSight {
 
     // ---------------------------------------------------------------- fingers
 
-    private enum Mode { NONE, ONE, PAN, DRAG, TWO, PINCH, SCROLL, SPENT }
+    private enum Mode { NONE, ONE, PAN, HOVER, DRAG, TWO, PINCH, SCROLL, SPENT }
 
     private final Map<Integer, double[]> fingers = new HashMap<>();
     private Mode mode = Mode.NONE;
@@ -195,7 +195,7 @@ final class PortalSight {
             again = t - tapAt < AGAIN_MS && Math.hypot(x - tapX, y - tapY) < 40 * density;
         }
         fingers.put(id, new double[]{x, y});
-        if (fingers.size() == 2 && (mode == Mode.ONE || mode == Mode.PAN)) {
+        if (fingers.size() == 2 && (mode == Mode.ONE || mode == Mode.PAN || mode == Mode.HOVER)) {
             mode = Mode.TWO;
             measure();
             apart0 = apart;
@@ -251,20 +251,23 @@ final class PortalSight {
         f[1] = y;
         if (mode == Mode.ONE && Math.hypot(x - x0, y - y0) > 8 * density) {
             moved = true;
-            if (again || zoom <= 1) {
+            if (zoom > 1 && !inside(x0, y0)) {      // the wall around it is taken hold of, not the far screen
+                mode = Mode.PAN;
+                pan(x - x0, y - y0);
+                out.moved();
+            } else if (again) {
                 mode = Mode.DRAG;
                 out.point(u(x0), v(y0));
                 out.button("left", true);
                 out.point(u(x), v(y));
-            } else {
-                mode = Mode.PAN;
-                pan(x - x0, y - y0);
-                out.moved();
+            } else {                                // one finger is the mouse, however near one looks
+                mode = Mode.HOVER;
+                out.point(u(x), v(y));
             }
         } else if (mode == Mode.PAN) {
             pan(dx, dy);
             out.moved();
-        } else if (mode == Mode.DRAG) {
+        } else if (mode == Mode.DRAG || mode == Mode.HOVER) {
             out.point(u(x), v(y));
         }
     }

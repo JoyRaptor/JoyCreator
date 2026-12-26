@@ -58,23 +58,27 @@ public class PortalSightTest {
     }
 
     @Test
-    public void zoomedAOneFingerDragPansButTapThenDragDrags() {
-        fit();
-        sight.zoomAt(2, 500, 500);
-        double left = sight.left();
-        sight.down(1, 500, 500, 0);
-        sight.move(1, 560, 500);
-        sight.up(1, 560, 500, 900);
-        assertTrue(sent.isEmpty());
-        assertEquals(left + 60, sight.left(), 0.01);
-        sight.down(1, 500, 500, 2000);
-        sight.up(1, 500, 500, 2050);
-        sent.clear();
-        sight.down(1, 500, 500, 2150);
-        sight.move(1, 560, 500);
-        sight.up(1, 560, 500, 2600);
-        assertEquals("left down", sent.get(1));
-        assertEquals("left up", sent.get(sent.size() - 1));
+    public void oneFingerMovesTheMouseAtAnyZoomAndTapThenDragDrags() {
+        for (int zoom = 1; zoom <= 2; zoom++) {
+            fit();
+            if (zoom > 1) sight.zoomAt(2, 500, 500);
+            sent.clear();
+            double left = sight.left();
+            sight.down(1, 500, 500, 0 + 10000L * zoom);
+            sight.move(1, 560, 500);
+            sight.up(1, 560, 500, 900 + 10000L * zoom);
+            assertEquals(1, sent.size());
+            assertTrue(sent.get(0).startsWith("to "));
+            assertEquals(left, sight.left(), 0.01);
+            sight.down(1, 500, 500, 2000 + 10000L * zoom);
+            sight.up(1, 500, 500, 2050 + 10000L * zoom);
+            sent.clear();
+            sight.down(1, 500, 500, 2150 + 10000L * zoom);
+            sight.move(1, 560, 500);
+            sight.up(1, 560, 500, 2600 + 10000L * zoom);
+            assertEquals("left down", sent.get(1));
+            assertEquals("left up", sent.get(sent.size() - 1));
+        }
     }
 
     @Test

@@ -486,15 +486,17 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void addMap() {
         mapWanted = getPreferences(MODE_PRIVATE).getBoolean("map", true);
         map = new PortalMiniMap(this, surface, (u, v) -> sight.center(u, v));
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(132), dp(74), Gravity.BOTTOM | Gravity.END);
-        p.setMargins(0, 0, dp(12), dp(12));
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(132) + 2 * PortalMiniMap.room(this), dp(74),
+                Gravity.BOTTOM | Gravity.END);
+        p.setMargins(0, 0, dp(4), dp(4));
         stage.addView(map, p);
     }
 
     /** It shows only while a part of the screen is out of sight. */
     private void showMap() {
         ViewGroup.LayoutParams p = map.getLayoutParams();
-        int tall = picW > 0 ? Math.min(dp(132), Math.max(dp(40), dp(132) * picH / picW)) : p.height;
+        int tall = picW > 0 ? Math.min(dp(132), Math.max(dp(40), dp(132) * picH / picW)) + 2 * PortalMiniMap.room(this)
+                : p.height;
         if (p.height != tall) {
             p.height = tall;
             map.setLayoutParams(p);
@@ -835,7 +837,9 @@ public final class PortalScreenActivity extends AppCompatActivity
         JSONArray stops = colour == null ? null : colour.optJSONArray("stops");
         if (stops == null || stops.length() == 0) return;
         try {
-            top.name.setTextColor(Color.parseColor(stops.optString(stops.length() / 2)));
+            int own = Color.parseColor(stops.optString(stops.length() / 2));
+            top.name.setTextColor(own);
+            map.colour(own);
         } catch (IllegalArgumentException e) {
             FLog.w("Portal", "not a colour");
         }

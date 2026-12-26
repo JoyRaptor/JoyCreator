@@ -423,7 +423,7 @@
     get(path) { real.get(path); },
     joybot,
     add() { leaveAdd(); state.auto = !state.devices.length; go('add'); },
-    screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name }).catch(fail); },
+    screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name, from: window.PortalLive.from(id) || undefined }).catch(fail); },
     type(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_type', { to: id, name: d.name }).catch(fail); },
     design() { design(true); },
     dismiss() { state.message = ''; draw(); },

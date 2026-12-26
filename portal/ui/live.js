@@ -219,7 +219,17 @@
   const jobOf = d => seen.jobs.find(j => going(j) && (j.to === d.id || j.from === d.id));
   const middle = () => seen.devices.find(d => d.id === sel) || seen.devices.find(d => d.id === on.id) || lineup(seen.devices, '')[0];
 
+  let seenAt = {}, drawn = [0, 0, 0, 0];               // where each picture is seen, and the drawer it is seen in
+  // The picture's place in the page, for the live screen that grows out of it. Null when none is in sight.
+  function from(id) {
+    const q = seenAt[id], b = document.getElementById('pc').getBoundingClientRect();
+    if (!q || !shown_ || V.open < .5 || room_.shown() || !W) return null;
+    const x = Math.max(q[0] + 1, drawn[0]), y = Math.max(q[1] + 1, drawn[1]), w = Math.min(q[0] + q[2] - 1, drawn[0] + drawn[2]) - x, h = Math.min(q[1] + q[3] - 1, drawn[1] + drawn[3]) - y, k = b.width / W, n = v => Math.round(v * 10) / 10;
+    return w > 8 && h > 8 ? { x: n(b.left + x * k), y: n(b.top + y * k), w: n(w * k), h: n(h * k) } : null;
+  }
+
   function oneScreen(c, d, x, y, w, h, big) {
+    seenAt[d.id] = [x, y, w, h];
     const here = d.state === 'online', self = d.id === '', img = picture(d.id), r = Math.min(9, w * .1 + 2), P = new Path2D(), job = jobOf(d), col_ = tone(d);
     P.roundRect(x, y, w, h, r);
     c.save();
@@ -493,6 +503,8 @@
     if (!on) return drawer(c, i, x, y, w, h, hot);
     hits = {};
     acts = {};
+    seenAt = {};
+    drawn = [x, y, w, h];
     c.save();
     c.beginPath();
     c.rect(x, y, w, h);
@@ -884,9 +896,9 @@
   bar_.addEventListener('click', e => {
     const b = e.target.closest('[data-l]'), what = b && b.dataset.l;
     if (what === 'fix') window.PortalLive.left('fix');
-    if (what === 'screen' && on) { letGo(); portal.cmd('app_screen', { to: on.id, name: on.name }).catch(x => problem(x.message)); }
+    if (what === 'screen' && on) { letGo(); portal.cmd('app_screen', { to: on.id, name: on.name, from: from(on.id) || undefined }).catch(x => problem(x.message)); }
     if (what === 'type' && on) { letGo(); portal.cmd('app_type', { to: on.id, name: on.name }).catch(x => problem(x.message)); }
   });
 
-  window.PortalLive = { hits: () => hits, middle: () => on && seen.devices.length ? middle() : null, open, hide, close, up, update, usable, shown: () => shown_, left: () => {} };
+  window.PortalLive = { hits: () => hits, from, middle: () => on && seen.devices.length ? middle() : null, open, hide, close, up, update, usable, shown: () => shown_, left: () => {} };
 })();

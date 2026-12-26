@@ -4,6 +4,9 @@
 pub mod engine;
 #[cfg(windows)]
 pub mod host;
+#[cfg(windows)]
+pub mod presence;
+pub mod smooth;
 pub mod page;
 #[cfg(windows)]
 pub mod real;

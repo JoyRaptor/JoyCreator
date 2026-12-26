@@ -3,11 +3,12 @@
 //! In a dry run (`JOYPORTAL_DRY=1`, for tests) nothing real is touched: no pointer,
 //! keys, volume or clipboard. What would have happened is written to `effects.log`.
 
-use joyportal_engine::{Button, Host, Input, Item, MediaAction, NowPlaying};
+use crate::smooth::Pointer;
+use joyportal_engine::{Button, FieldKind, Host, Input, Item, MediaAction, NowPlaying};
 use serde_json::{json, Value};
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use win_host::browse::{Browser, Entry, Format};
 
 /// Files still arriving live here; nobody else should see them.
@@ -27,7 +28,8 @@ pub struct WinHost {
     /// Folders the owner added.
     added: Mutex<Vec<PathBuf>>,
     file: PathBuf,
-    input: Mutex<win_host::input::Input>,
+    input: Arc<Mutex<win_host::input::Input>>,
+    pointer: OnceLock<Pointer>,
     dry: Option<PathBuf>,
     /// Dry run only: stands in for the clipboard watcher, to show nothing echoes.
     pub echo: OnceLock<std::sync::mpsc::Sender<String>>,
@@ -47,7 +49,8 @@ impl WinHost {
             receive: Mutex::new(receive),
             added: Mutex::new(added),
             file,
-            input: Mutex::default(),
+            input: Arc::default(),
+            pointer: OnceLock::new(),
             dry: dry.then(|| data.join("effects.log")),
             echo: OnceLock::new(),
         }
@@ -184,9 +187,21 @@ impl Host for WinHost {
         if self.would(&seen) {
             return Ok(());
         }
+        let pointer = self.pointer.get_or_init(|| {
+            let input = self.input.clone();
+            Pointer::new(move |x, y| {
+                let _ = lock(&input).move_by(x, y);
+            })
+        });
+        if let Input::Move { dx, dy } = event {
+            pointer.moved(*dx, *dy);
+            return Ok(());
+        }
+        // Everything else happens where the pointer must be by now.
+        pointer.flush();
         let mut input = lock(&self.input);
         match event {
-            Input::Move { dx, dy } => input.move_by(*dx, *dy),
+            Input::Move { .. } => Ok(()),
             Input::Button { button, down } => {
                 use win_host::input::Button as B;
                 let b = match button {
@@ -212,7 +227,24 @@ impl Host for WinHost {
         if self.would("release_all") {
             return Ok(());
         }
+        if let Some(pointer) = self.pointer.get() {
+            pointer.flush();
+        }
         lock(&self.input).release_all().map_err(said)
+    }
+
+    fn field(&self) -> Result<(FieldKind, u64), String> {
+        // A dry run watches nothing of the real keyboard.
+        if self.dry.is_some() {
+            return Err("not on this device".into());
+        }
+        let (kind, seq) = crate::presence::field();
+        let kind = match kind {
+            1 => FieldKind::Text,
+            2 => FieldKind::Password,
+            _ => FieldKind::None,
+        };
+        Ok((kind, seq))
     }
 
     fn media(&self, action: MediaAction) -> Result<(), String> {

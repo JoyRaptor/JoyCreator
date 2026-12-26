@@ -865,6 +865,21 @@
   // A call, a locked screen, another app in front.
   document.addEventListener('pointercancel', () => fingers.cancel(), true);
   document.addEventListener('visibilitychange', () => { if (on && document.hidden) { room_.rest(); letGo(); } });
+  // "Watch me": Joybot learns from the computer's keyboard. The red sign stands over everything here too, and stops it too.
+  let sign = null, signT = 0;
+  portal.on('keys_watch', m => {
+    clearInterval(signT);
+    if (sign) sign.remove();
+    sign = null;
+    if (!m.on) return;
+    const end = Date.now() + (m.left == null ? 120 : m.left) * 1000, tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); sign.children[2].textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    sign = document.createElement('div');
+    sign.className = 'watching'; sign.setAttribute('role', 'alert');
+    sign.innerHTML = '<i></i><b>Joybot is watching your keys</b><span></span><button type="button">Stop</button>';
+    sign.lastChild.addEventListener('click', () => portal.cmd('keys_watch_stop', { to: m.to }).catch(e => { sign.children[1].textContent = e.message; }));
+    document.body.append(sign);
+    tick(); signT = setInterval(tick, 1000);
+  });
   portal.on('app_release', () => { if (on) { room_.rest(); quiet(); letGo(); } });
   bar_.addEventListener('click', e => {
     const b = e.target.closest('[data-l]'), what = b && b.dataset.l;

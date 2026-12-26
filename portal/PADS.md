@@ -100,6 +100,32 @@ Wanted from the engine: `apps` without `to` for this very PC, so that a pad can 
 a controller while Portal's own window is in front, or a button that is being taught also presses its old keys; sticks (`mouse`, or four
 directions held while it leans); hold and double tap.
 
+## Joybot on both pages: what the pages wait for
+
+The pages are ready and stay as they were until these exist. None of them is in CONTRACT.md yet; the names are a proposal.
+
+**Phone.** His button (upper right) asks the app `joybot {from:[left, top, width, height]}`, the place of the button in page pixels. The app
+opens Joy Creator's own chat (`RoomChat.open`) out of that place and answers `{open:true}`. Refused, or anything else: the list of settings
+opens, as today. The chat's own settings button should send the page the event `joybot_settings`, which opens that list. The three new
+cards on the phone (a file on its way, the steps of a control, a starting pad) belong in the chat itself, from its own parts.
+
+**PC.** The window has a copy of that chat. It draws what it is told and decides nothing.
+
+| Command or event | What |
+|---|---|
+| `joybot {}` | `{lines, ideas, busy, model}`; refused: his button opens the settings |
+| `joybot_say {text}`, `joybot_stop {}` | what the person wrote; stop |
+| `joybot_do {id}` | an idea or a card's button was pressed |
+| event `joybot` | any of `line` (new, or in the place of the one with its `id`), `ideas`, `busy` (what he is doing, empty when done), `model` |
+
+A line is `{id, who:"me"/"bot"/"tool", text}` or `{id, card:{title, details?, job?, steps?, parts?, buttons:[{id, label, hint, best?}]}, old?}`:
+`job` draws the line between the two devices, `steps` are words, `parts` a small picture of a pad. `old` switches its buttons off.
+
+**"Watch me."** Event `keys_watch {on, left, to?}` on both devices, `left` in seconds: a red sign "Joybot is watching your keys" with the
+time and Stop, over every page. Stop is `keys_watch_stop {to?}`. The signs do not end by themselves when the time is over: only the event
+takes them away, so that a sign never goes while the keys are still watched. The PC's sign is inside its window: **while that window is
+closed or behind another, a sign on top of everything is still needed** before the switch is turned on.
+
 ## The 3D handle: one element for every program
 
 `kind:"handle"`, no steps. It is the handle itself and never puts a program into a mode: arrows move, boxes scale, quarter rings turn on

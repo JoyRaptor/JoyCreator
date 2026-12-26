@@ -1,6 +1,7 @@
 'use strict';
 // The real Joy Portal window, Shelf. It shows only what the engine says; nothing here is pretend.
 const IC = {"laptop": "<rect x=\"4.500\" y=\"4.800\" width=\"15\" height=\"10.700\" rx=\"2.600\"/><rect x=\"1.800\" y=\"17.300\" width=\"20.400\" height=\"2.300\" rx=\"1.150\"/>", "phone": "<rect x=\"6.800\" y=\"1.800\" width=\"10.400\" height=\"20.400\" rx=\"3\"/><rect class=\"k\" x=\"10.300\" y=\"18.900\" width=\"3.400\" height=\"1.200\" rx=\".6\"/>", "folder": "<path d=\"M2.800 7.600A2.600 2.600 0 0 1 5.400 5h3.500c.7 0 1.400.3 1.900.8l1.500 1.500h6.300a2.600 2.600 0 0 1 2.600 2.600v7a2.600 2.600 0 0 1-2.600 2.600H5.400a2.600 2.600 0 0 1-2.600-2.600z\"/>", "clip": "<rect x=\"8.600\" y=\"8.600\" width=\"12.600\" height=\"12.600\" rx=\"3.800\"/><path class=\"s\" d=\"M15.600 5.700a2.900 2.900 0 0 0-2.800-2.200H6.400a2.900 2.900 0 0 0-2.900 2.900v6.400a2.900 2.900 0 0 0 2.200 2.800\"/>", "note": "<circle cx=\"7.300\" cy=\"17.500\" r=\"3.300\"/><circle cx=\"17.300\" cy=\"15.300\" r=\"3.300\"/><path class=\"s\" d=\"M9.700 17.500V6.700l9.900-2.300v10.900\"/>", "undo": "<path class=\"s\" d=\"M8.200 4.500 3.800 9l4.400 4.500M4.300 9h9.400a5.700 5.700 0 0 1 0 11.400H9.500\"/>", "redo": "<path class=\"s\" d=\"M15.800 4.500 20.200 9l-4.400 4.500M19.700 9h-9.400a5.700 5.700 0 0 0 0 11.400h4.200\"/>", "frame": "<path class=\"s\" d=\"M3.800 8.800V6.200a2.400 2.400 0 0 1 2.400-2.400h2.600M15.200 3.800h2.600a2.400 2.400 0 0 1 2.400 2.400v2.600M20.200 15.200v2.600a2.400 2.400 0 0 1-2.400 2.400h-2.600M8.800 20.200H6.200a2.400 2.400 0 0 1-2.400-2.400v-2.600\"/><circle cx=\"12\" cy=\"12\" r=\"2.600\"/>", "cube": "<path class=\"s\" d=\"M12 2.800 20 7.400v9.200l-8 4.600-8-4.600V7.400zM4.300 7.600 12 12l7.700-4.400M12 12v9\"/>", "link": "<path class=\"s\" d=\"M10 14a4.100 4.100 0 0 0 5.800 0l3.300-3.300a4.100 4.100 0 0 0-5.800-5.800L12 6.200M14 10a4.100 4.100 0 0 0-5.800 0l-3.300 3.300a4.100 4.100 0 0 0 5.800 5.800l1.300-1.300\"/>", "text": "<path class=\"s\" d=\"M4.800 6.500V5h14.400v1.500M12 5v14M9.200 19h5.600\"/>", "file": "<path d=\"M6.600 2.200h6.900L19.600 8.300v10.900a2.600 2.600 0 0 1-2.600 2.600H6.600A2.600 2.600 0 0 1 4 19.200V4.800a2.600 2.600 0 0 1 2.600-2.600z\"/><path class=\"ks\" d=\"M8 13h7.500M8 16.500h5\"/>", "pin": "<path d=\"M8.500 3h7v1.800l-1.300 1V11l3.300 3v1.800h-4.700V21l-.8 1-.8-1v-5.200H6.500V14l3.300-3V5.800l-1.300-1z\"/>", "moon": "<path d=\"M20.800 14.400A9 9 0 1 1 9.600 3.200a7.200 7.200 0 0 0 11.200 11.200z\"/>", "play": "<path d=\"M7 4.500v15a1.300 1.300 0 0 0 2 1.100l11.500-7.500a1.300 1.300 0 0 0 0-2.200L9 3.400a1.300 1.300 0 0 0-2 1.100z\"/>", "down": "<path class=\"s\" d=\"m6 9.500 6 6 6-6\"/>", "drop": "<path d=\"M12 2.200s7 7.100 7 12a7 7 0 0 1-14 0c0-4.900 7-12 7-12z\"/>", "pic": "<path fill-rule=\"evenodd\" d=\"M5 3.500h14A2.500 2.500 0 0 1 21.500 6v12a2.500 2.500 0 0 1-2.500 2.500H5A2.500 2.500 0 0 1 2.500 18V6A2.500 2.500 0 0 1 5 3.500zM5.500 17.500h13l-4.200-6-3.300 4.300-2-2.300z\"/>", "plus": "<path class=\"s\" d=\"M12 5v14M5 12h14\"/>", "grid": "<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.500\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.500\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.500\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.500\"/>", "rows": "<rect x=\"4\" y=\"5\" width=\"16\" height=\"3\" rx=\"1.500\"/><rect x=\"4\" y=\"10.500\" width=\"16\" height=\"3\" rx=\"1.500\"/><rect x=\"4\" y=\"16\" width=\"16\" height=\"3\" rx=\"1.500\"/>", "bin": "<path d=\"M9 3h6l.8 1.800H20v2H4v-2h4.200zM5.500 8.300h13l-1 12.200h-11z\"/>", "eye": "<path d=\"M12 5C6.800 5 3 9 1.700 12 3 15 6.800 19 12 19s9-4 10.300-7C21 9 17.200 5 12 5z\"/><circle class=\"k\" cx=\"12\" cy=\"12\" r=\"3.400\"/>", "prev": "<path d=\"M19 5v14l-9.5-7z\"/><rect x=\"5\" y=\"5\" width=\"2.6\" height=\"14\" rx=\"1\"/>", "next": "<path d=\"M5 5v14l9.5-7z\"/><rect x=\"16.4\" y=\"5\" width=\"2.6\" height=\"14\" rx=\"1\"/>", "playpause": "<path d=\"M3.500 5.500v13l9-6.500z\"/><rect x=\"14\" y=\"5.500\" width=\"2.600\" height=\"13\" rx=\"1\"/><rect x=\"18.400\" y=\"5.500\" width=\"2.600\" height=\"13\" rx=\"1\"/>", "get": "<path class=\"s\" d=\"M12 4v11M7 10.500l5 5 5-5M5 19.500h14\"/>", "close": "<path class=\"s\" d=\"m6 6 12 12M18 6 6 18\"/>", "back": "<path class=\"s\" d=\"m14.500 5-7 7 7 7\"/>", "send": "<path class=\"s\" d=\"M12 20.500V4.500M5.500 11 12 4.500l6.500 6.500\"/>", "more": "<circle cx=\"5\" cy=\"12\" r=\"2.200\"/><circle cx=\"12\" cy=\"12\" r=\"2.200\"/><circle cx=\"19\" cy=\"12\" r=\"2.200\"/>", "mute": "<path d=\"M3 9.200h3.600L12 4.800v14.400l-5.400-4.400H3z\"/><path class=\"s\" d=\"m15.500 9.500 5 5M20.500 9.500l-5 5\"/>"};
+IC.gear = '<path class="s" d="M12 8.700a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600zM12 2.800v2.500M12 18.700v2.500M2.800 12h2.500M18.700 12h2.500M5.500 5.500l1.800 1.800M16.700 16.700l1.800 1.800M5.500 18.500l1.800-1.800M16.700 7.300l1.800-1.800"/>';
 IC.pad = '<path d="M7.500 6.500h9a5.700 5.700 0 0 1 5.600 4.900l.7 4.300a2.700 2.700 0 0 1-4.700 2.200L16 15.500H8l-2.100 2.400a2.700 2.700 0 0 1-4.700-2.200l.7-4.300a5.700 5.700 0 0 1 5.600-4.900z"/><path class="ks" d="M7.800 9.200v3.600M6 11h3.600"/><circle class="k" cx="15.200" cy="12.100" r="1.100"/><circle class="k" cx="17.400" cy="9.900" r="1.100"/>';
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const X = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -211,7 +212,7 @@ const PAIR = '<svg class="pairart" viewBox="0 0 300 120" aria-hidden="true"><rec
 function view() {
   if (S.failed) return `<div class="wall"></div><header><h1>Joy Portal</h1></header><div class="first"><h2>Joy Portal could not start</h2><p>${X(S.failed)}</p><p>Close it from the clock and open it again. Nothing can be sent until it starts.</p></div>`;
   const first = S.ready && !S.devices.length && !S.pair && S.panel !== 'set';
-  return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1>${S.devices.length && !roomy() ? `<button type="button" class="addb" data-act="add" aria-label="Add a device" title="Add a device">${CROSS}</button>` : ''}<button type="button" class="orb" data-act="panel:set" aria-label="Joybot, settings"><span></span></button></header>${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}
+  return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1>${S.devices.length && !roomy() ? `<button type="button" class="addb" data-act="add" aria-label="Add a device" title="Add a device">${CROSS}</button>` : ''}<button type="button" class="orb" data-act="joybot" aria-label="Joybot"><span></span></button></header>${watchSign()}${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}
   ${S.netNote ? `<p class="err seen" role="status" data-key="net">Windows may ask whether Joy Portal may use your network. Choose Allow, so that your own devices can find this computer directly. ${btn('OK', 'netok')}</p>` : ''}
   ${messages()}
   ${S.visited ? `<p class="err seen" role="status" data-key="visit">${ic('frame', 18)} ${X(S.visited.name)} has your mouse. ${btn('Stop', 'endvisit', { c: 'hot' })}</p>` : ''}
@@ -236,6 +237,7 @@ let binT;
 const askLimits = () => cmd('clip_limits').then(l => { S.limits = l?.used ? l : null; draw(); }, () => {});
 document.addEventListener('change', e => { const k = e.target.dataset?.limit; if (k) run('clip_limits', { [k]: +e.target.value }).then(l => { if (l) { S.limits = l; draw(); } else askLimits(); }); });
 const act = {
+  joybot() { Joy.open(); }, unwatch() { cmd('keys_watch_stop').catch(e => showError(e.message)); },
   panel(k) { if (S.panel === 'pads' && k !== 'pads') leavePads(); S.panel = k; S.pick = {}; S.pair && act.unpair(); S.sure = ''; if (k === 'set') askLimits(); if (k === 'set') run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); },
   // On the Sound page a device up there is chosen for its sound; everywhere else it opens.
   dev(id) { const d = byId(id); if (S.panel === 'sound' && !S.pair && d?.mine && d.state === 'online') act.music(id); else act.about(id); },
@@ -307,6 +309,79 @@ window.__portalDrag = ({ type, x, y, paths }) => {
 };
 window.__portalHidden = () => { if (S.pair) { S.pair = null; draw(); } };
 
+// ---------- "Watch me": while Joybot learns from this keyboard, the sign stands on top of everything, on both screens.
+const leftOf = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const watchSign = () => S.keysOn ? `<p class="err keys" role="alert" data-key="keys"><i></i><b>Joybot is watching your keys</b><span class="left">${leftOf(Math.max(0, (S.keysOn.end - Date.now()) / 1000))}</span>${btn('Stop', 'unwatch', { c: 'hot' })}</p>` : '';
+setInterval(() => { const e = S.keysOn && $('.keys .left'); if (e) e.textContent = leftOf(Math.max(0, (S.keysOn.end - Date.now()) / 1000)); }, 1000);
+
+// ---------- Joybot's chat, copied from Joy Creator's own (ai/ChatPane.java, activity_chat_assistant.xml): the X where he
+// came out, his name large, his words in color with the tail toward his seat, yours in gray, his ideas beside him.
+// It draws what the engine says and decides nothing. Without the engine's `joybot` his button opens the settings.
+const Joy = {
+  on: false, lines: [], ideas: [], busy: '', model: '', el: null,
+  async open() {
+    let r = null;
+    try { r = await cmd('joybot'); } catch { /* not there yet */ }
+    if (!r?.lines) { act.panel('set'); return draw(); }
+    Object.assign(this, { on: true, lines: r.lines, ideas: r.ideas || [], busy: r.busy || '', model: r.model || '' });
+    if (!this.el) { this.el = document.createElement('div'); this.el.id = 'joy'; this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', 'Joybot'); document.body.append(this.el); this.listen(); }
+    this.el.innerHTML = `<div class="jh"><button type="button" class="jb" data-joy="set" aria-label="Settings" title="Settings">${ic('gear', 20)}</button><button type="button" class="jb x" data-joy="close" aria-label="Close Joybot" title="Close Joybot">${ic('close', 20)}</button><h2>${[...'JOYBOT'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</h2><small></small></div><div class="jm" role="log"></div><div class="jr"><span class="seat"></span><div class="ji"></div></div><form class="jf"><textarea rows="1" placeholder="Ask anything" aria-label="Ask anything" maxlength="4000"></textarea><button type="submit" class="go2" aria-label="Send your message to Joybot"></button></form>`;
+    this.el.className = 'on'; this.draw(true); $('textarea', this.el).focus();
+  },
+  close() { this.on = false; this.el.className = ''; $('.orb')?.focus(); },
+  line(l) {
+    if (l.card) return this.card(l);
+    if (l.who === 'tool') return `<p class="tl">${X(l.text)}</p>`;
+    return `<p class="bb ${l.who === 'me' ? 'me' : ''}">${X(l.text || 'Thinking\u2026')}</p>`;
+  },
+  // What only this room has, made of the chat's own card and buttons: a file on its way, the steps of a control, a starting pad.
+  card(l) {
+    const c = l.card, j = c.job != null && S.jobs.get(c.job), buttons = (c.buttons || []).map(b => `<button type="button" class="pill ${b.best ? 'best' : ''}" data-joy="do:${X(b.id)}" title="${X(b.hint)}" ${l.old ? 'disabled' : ''}>${X(b.label)}</button>`).join('');
+    const file = j ? `<div class="way2" style="--p:${j.total ? clamp(j.done / j.total) : j.state === 'done' ? 1 : 0};--a:${colorOf(j.from || 'here')};--b:${colorOf(j.to || 'here')}"><span>${X(j.from ? byId(j.from)?.name : 'This PC')}</span><i></i><span>${X(j.to ? byId(j.to)?.name : 'This PC')}</span></div>` : '';
+    const steps = c.steps ? `<ol>${c.steps.map(s => `<li>${X(s)}</li>`).join('')}</ol>` : '';
+    const pad = c.parts ? `<div class="padp">${c.parts.map(p => `<i class="${/ring|stick|turn|handle/.test(p.kind) || p.look === 'dial' ? 'o' : ''}" style="left:${p.x * 100}%;top:${p.y * 100}%;width:${p.w * 100}%;height:${p.h * 100}%"></i>`).join('')}</div>` : '';
+    return `<div class="cd"><b>${X(c.title)}</b>${c.details ? `<p>${X(c.details)}</p>` : ''}${file}${steps}${pad}${buttons ? `<div class="bs">${buttons}</div>` : ''}</div>`;
+  },
+  draw(down) {
+    if (!this.on) return;
+    const m = $('.jm', this.el), low = down || m.scrollHeight - m.scrollTop - m.clientHeight < 60;
+    $('small', this.el).textContent = this.model;
+    m.innerHTML = this.lines.map(l => this.line(l)).join('');
+    $('.ji', this.el).innerHTML = this.busy ? `<span class="tl">${X(this.busy)}</span>` : this.ideas.map((i, n) => `<button type="button" class="pill ${n ? '' : 'best'}" data-joy="do:${X(i.id)}" title="${X(i.hint)}">${X(i.label)}</button>`).join('');
+    const b = $('.go2', this.el);
+    b.classList.toggle('stop', !!this.busy); b.setAttribute('aria-label', this.busy ? 'Stop what Joybot is doing' : 'Send your message to Joybot'); b.title = b.getAttribute('aria-label');
+    b.innerHTML = this.busy ? '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 20.500 21.500 12 3 3.500v6.600l12 1.900-12 1.900z" fill="currentColor"/></svg>';
+    if (low) m.scrollTop = m.scrollHeight;
+  },
+  // {line} is new or takes the place of the one with its id; {ideas}, {busy} and {model} replace what was there.
+  came(m) {
+    if (m.line) { const i = this.lines.findIndex(l => l.id === m.line.id); if (i < 0) this.lines.push(m.line); else this.lines[i] = m.line; }
+    if (m.ideas) this.ideas = m.ideas;
+    if (m.busy != null) this.busy = m.busy;
+    if (m.model != null) this.model = m.model;
+    this.draw();
+  },
+  tell(name, args) { cmd(name, args).catch(e => { this.lines.push({ id: 'x' + Date.now(), who: 'bot', text: e.message }); this.draw(true); }); },
+  listen() {
+    this.el.addEventListener('click', e => {
+      const k = e.target.closest('[data-joy]')?.dataset.joy;
+      if (!k) return;
+      if (k === 'close') this.close(); else if (k === 'set') { this.close(); act.panel('set'); draw(); } else this.tell('joybot_do', { id: k.slice(3) });
+    });
+    const box = () => $('textarea', this.el);
+    this.el.addEventListener('submit', e => {
+      e.preventDefault();
+      if (this.busy) return this.tell('joybot_stop');
+      const text = box().value.trim();
+      if (!text) return;
+      box().value = ''; box().style.height = '';
+      this.tell('joybot_say', { text }); this.draw(true);
+    });
+    this.el.addEventListener('input', () => { const t = box(); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 110) + 'px'; });
+    this.el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') this.close(); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target === box()) { e.preventDefault(); $('form', this.el).requestSubmit(); } });
+  }
+};
+
 // ---------- the page for controllers and pads (hub.js) asks and answers through this window.
 window.hubCmd = (name, args) => cmd(name, args);
 window.hubColor = () => C.color;
@@ -356,6 +431,8 @@ const loadClips = l => (Array.isArray(l) ? Promise.resolve(l) : run('clips')).th
 const on = {
   devices: devicesCame, clips: loadClips,
   desk(d) { S.desk = d; draw(); },
+  joybot(m) { Joy.came(m); },
+  keys_watch(m) { S.keysOn = m.on ? { end: Date.now() + (m.left ?? 120) * 1000 } : null; draw(); },
   key_listen(m) {
     S.listen?.stop(); clearTimeout(S.heardT);
     // What was heard stays to be read for a moment.

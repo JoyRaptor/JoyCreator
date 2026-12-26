@@ -201,7 +201,15 @@
     const k = e.target.dataset.limit;
     if (k) ask('clip_limits', { [k]: +e.target.value }).then(l => { limits = l; pins(); }, x => { askLimits(); menu.close(); fail(x); });
   });
-  const joybot = id => { about = id || ''; if (!about) { stay(); limitsOpen = false; pins(); askLimits(); } its(); menu.showModal(); };
+  // His button opens Joy Creator's own chat over this page (JOYBOT.md). Until the app can do that, and from the chat's
+  // own settings button, it is the list of settings.
+  const joybot = id => {
+    if (id) { settings(id); return; }
+    const e = document.querySelector('#room .orb, .orb'), r = e && e.getBoundingClientRect();
+    portal.cmd('joybot', { from: r ? [r.left, r.top, r.width, r.height].map(Math.round) : null }).then(a => { if (!a || !a.open) settings(); }, () => settings());
+  };
+  portal.on('joybot_settings', () => settings());
+  const settings = id => { about = id || ''; if (!about) { stay(); limitsOpen = false; pins(); askLimits(); } its(); menu.showModal(); };
   const inDesign = () => !document.body.classList.contains('home') && !room.shown();
 
   let drawn = '';

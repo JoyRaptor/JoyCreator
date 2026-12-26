@@ -202,11 +202,19 @@ public class PortalSightTest {
         s.view(1000, 2000);
         s.picture(1600, 900);
         double was = s.top();
+        for (int again = 0; again < 2; again++) {
+            s.focus(0);
+            for (int px = 0; px <= 1000; px += 100) s.cover(px);    // it slides in, from nothing
+            assertEquals(1000, s.top() + s.height(), 0.01);
+            for (int px = 1000; px >= 0; px -= 100) s.cover(px);
+            assertEquals(was, s.top(), 0.01);
+        }
+        s.zoomAt(2, 500, 1000);
+        s.pan(0, 80);
+        double moved = s.top();
         s.focus(0);
-        s.cover(1000);
-        assertEquals(1000, s.top() + s.height(), 0.01);
         s.cover(0);
-        assertEquals(was, s.top(), 0.01);
+        assertEquals(moved, s.top(), 0.01);
     }
 
     @Test

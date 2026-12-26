@@ -86,7 +86,6 @@ final class PortalSight {
             double below = top() + focus * height() + 48 * density - (viewH - cover);
             if (height() <= viewH - cover) below = Math.max(below, top() + height() - (viewH - cover));
             if (below > 0) panY -= below;
-            if (cover <= 0) focus = -1;
         }
         clamp();
     }

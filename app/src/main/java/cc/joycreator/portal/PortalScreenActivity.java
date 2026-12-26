@@ -81,6 +81,10 @@ public final class PortalScreenActivity extends AppCompatActivity
     private ImageButton moreSign;
     private PortalBar bar;
     private final PortalBar.Pull pull = new PortalBar.Pull();
+    private final PortalBar.Black black = new PortalBar.Black();
+    private boolean barWasShown;
+    /** These fingers started on the black: they may zoom and pan, and the computer hears nothing of them. */
+    private boolean muted;
     private TextView hint, screenWords;
     private View screenRow;
     private boolean slow;
@@ -160,15 +164,17 @@ public final class PortalScreenActivity extends AppCompatActivity
         float density = getResources().getDisplayMetrics().density;
         sight = new PortalSight(new PortalSight.Out() {
             @Override public void point(double u, double v) {
-                pointer(u, v);
+                if (!muted) pointer(u, v);
             }
 
             @Override public void button(String name, boolean down) {
+                if (muted) return;
                 if (down && "left".equals(name)) clickedAt = SystemClock.elapsedRealtime();
                 input("{\"t\":\"button\",\"b\":\"" + name + "\",\"down\":" + down + "}");
             }
 
             @Override public void scroll(int dx, int dy) {
+                if (muted) return;
                 input("{\"t\":\"scroll\",\"dx\":" + dx + ",\"dy\":" + dy + "}");
             }
 
@@ -210,8 +216,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         addBar();
         root.addView(stage, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
-        // Only the strip over a camera cut-out or status bar is the root's own: a pull may start there.
-        root.setOnTouchListener((v, e) -> pullAbove(e));
+        // Only the strip over a camera cut-out or status bar is the root's own: black too, and a pull may start there.
+        root.setOnTouchListener((v, e) -> above(e));
         stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol || b - t != ob - ot) {
                 sight.view(r - l, b - t);
@@ -357,6 +363,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         getPreferences(MODE_PRIVATE).edit().putInt("bar_hints", bar.hintsGiven()).apply();
         main.post(() -> {
             if (bar.shown()) return;
+            hint.setText(PortalBar.Black.room(sight.left(), sight.top(), dp(16))
+                    ? R.string.portal_live_hint_tap : R.string.portal_live_hint);
             hint.setVisibility(View.VISIBLE);
             main.postDelayed(hintGone, 2500);
         });
@@ -393,10 +401,32 @@ public final class PortalScreenActivity extends AppCompatActivity
         return said;
     }
 
-    private boolean pullAbove(MotionEvent e) {
+    private PortalBar.Black.Where where(float x, float y) {
+        return PortalBar.Black.where(x, y, sight.left(), sight.top(), sight.width(), sight.height(), dp(16));
+    }
+
+    /** Follow one touch for a tap on the black; {@code x} and {@code y} are the stage's. */
+    private void blackTouch(int action, float x, float y, long t) {
+        if (action == MotionEvent.ACTION_DOWN) {
+            barWasShown = bar.shown();
+            black.start(where(x, y), x, y, t);
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            black.move(x, y, dp(8));
+        } else if (action == MotionEvent.ACTION_UP) {
+            if (!black.up(where(x, y), x, y, t, dp(8), PortalSight.TAP_MS)) return;
+            if (bar.tap(barWasShown, SystemClock.uptimeMillis())) gone();
+            showBar();
+        } else if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_CANCEL) {
+            black.spoil();
+        }
+    }
+
+    private boolean above(MotionEvent e) {
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) pull.start(e.getX(), e.getY(), e.getY(), bar.shown());
         else if (action == MotionEvent.ACTION_MOVE) pulled(e.getX(), e.getY());
+        blackTouch(action, e.getX() - stage.getLeft(),
+                e.getY() - stage.getTop(), e.getEventTime());
         return true;
     }
 
@@ -827,7 +857,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             boolean mineNow = index == pen;
             if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) && mineNow) {
                 pull.free();
-                work();
+                if (sight.inside(e.getX(pen), e.getY(pen))) work();
+                blackTouch(MotionEvent.ACTION_DOWN, e.getX(pen), e.getY(pen), e.getEventTime());
                 pen(e, pen, true, true, false);
             } else if (action == MotionEvent.ACTION_MOVE && penDown) {
                 pen(e, pen, true, false, false);
@@ -836,15 +867,22 @@ public final class PortalScreenActivity extends AppCompatActivity
                 if (penDown) pen(e, pen, false, false, true);
                 penAway = SystemClock.uptimeMillis();
             }
+            if (mineNow || action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_CANCEL) {
+                blackTouch(action == MotionEvent.ACTION_POINTER_UP ? MotionEvent.ACTION_UP
+                        : action == MotionEvent.ACTION_POINTER_DOWN ? MotionEvent.ACTION_MASK : action,
+                        e.getX(pen), e.getY(pen), e.getEventTime());
+            }
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) fingersSpoilt = false;
             return true;
         }
         long t = e.getEventTime();
         if (action == MotionEvent.ACTION_DOWN) fingersSpoilt = penHover || t - penAway < 300;
         if (fingersSpoilt) return true;
+        blackTouch(action, e.getX(), e.getY(), t);
         if (action == MotionEvent.ACTION_DOWN) {
             pull.start(e.getX(), e.getY(), dp(32), bar.shown());
-            work();
+            muted = !sight.inside(e.getX(), e.getY());
+            if (!muted) work();
         } else if (pull.taken()) {
             if (action == MotionEvent.ACTION_MOVE) pulled(e.getX(), e.getY());
             return true;
@@ -894,8 +932,8 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** Every point the glass saw, to the far screen. */
     private void pen(MotionEvent e, int i, boolean touching, boolean first, boolean last) {
         main.removeCallbacks(penLeft);
+        if (!penDown && !sight.inside(e.getX(i), e.getY(i))) return;       // on the black: nothing goes
         if (first) {
-            if (!sight.inside(e.getX(i), e.getY(i))) return;
             penDown = true;
             penSince = e.getDownTime();
         }

@@ -50,6 +50,71 @@ public class PortalBarTest {
         assertFalse(new PortalBar(2, 0).hint());
     }
 
+    private static PortalSight sight(int w, int h) {
+        PortalSight sight = new PortalSight(new PortalSight.Out() {
+            @Override public void point(double u, double v) { }
+
+            @Override public void button(String name, boolean down) { }
+
+            @Override public void scroll(int dx, int dy) { }
+
+            @Override public void moved() { }
+        }, 1);
+        sight.view(w, h);
+        sight.picture(1600, 900);
+        return sight;
+    }
+
+    private static PortalBar.Black.Where at(PortalSight s, double x, double y) {
+        return PortalBar.Black.where(x, y, s.left(), s.top(), s.width(), s.height(), 16);
+    }
+
+    private static boolean tap(PortalSight s, double x, double y) {
+        PortalBar.Black black = new PortalBar.Black();
+        black.start(at(s, x, y), x, y, 0);
+        return black.up(at(s, x, y), x, y, 100, 8, 300);
+    }
+
+    @Test public void aTapOnTheBlackCountsButNotANearMiss() {
+        PortalSight upright = sight(400, 800);                  // the picture: y 287.5 to 512.5
+        assertTrue(tap(upright, 200, 100));
+        assertTrue(tap(upright, 200, 700));
+        assertFalse(tap(upright, 200, 280));
+        assertEquals(PortalBar.Black.Where.NEAR, at(upright, 200, 280));
+        assertFalse(tap(upright, 200, 400));
+        PortalSight sideways = sight(800, 360);                 // the picture: x 80 to 720
+        assertTrue(tap(sideways, 30, 180));
+        assertTrue(tap(sideways, 770, 180));
+        assertFalse(tap(sideways, 70, 180));
+        assertFalse(tap(sideways, 400, 5));
+        assertTrue(PortalBar.Black.room(sideways.left(), sideways.top(), 16));
+        sideways.zoomAt(2, 400, 180);                           // zoomed, it fills the screen: no black
+        assertFalse(tap(sideways, 30, 180));
+        assertFalse(PortalBar.Black.room(sideways.left(), sideways.top(), 16));
+    }
+
+    @Test public void aDragAHoldOrASecondFingerIsNoTap() {
+        PortalBar.Black black = new PortalBar.Black();
+        PortalBar.Black.Where on = PortalBar.Black.Where.BLACK;
+        black.start(on, 10, 10, 0);
+        black.spoil();                                          // a second finger
+        assertFalse(black.up(on, 10, 10, 50, 8, 300));
+        black.start(on, 10, 10, 0);
+        black.move(10, 40, 8);
+        assertFalse(black.up(on, 10, 10, 50, 8, 300));
+        black.start(on, 10, 10, 0);
+        assertFalse(black.up(on, 10, 10, 900, 8, 300));
+        black.start(on, 10, 10, 0);
+        assertFalse(black.up(PortalBar.Black.Where.NEAR, 12, 10, 50, 8, 300));
+    }
+
+    @Test public void aTapShowsThenHides() {
+        PortalBar bar = new PortalBar(0, 0);
+        assertTrue(bar.tap(true, 0));
+        assertFalse(bar.tap(false, 0));
+        assertTrue(bar.shown());
+    }
+
     @Test public void onlyADownwardPullFromTheTopIsTaken() {
         PortalBar.Pull pull = new PortalBar.Pull();
         pull.start(100, 5, 32, false);

@@ -87,11 +87,67 @@ final class PortalBar {
         return Back.LEAVE;
     }
 
+    /** A tap on the black: out if it was away, away if it was out. True when it went now. */
+    boolean tap(boolean wasShown, long now) {
+        if (wasShown) return work();
+        show(now);
+        return false;
+    }
+
     /** Asked after it went: true the first two times, when the line saying how to get it back is due. */
     boolean hint() {
         if (hints >= HINTS) return false;
         hints++;
         return true;
+    }
+
+    /**
+     * A short tap on the black around the picture. It has to start and end {@code margin} or more from the picture:
+     * nearer is a near miss at its edge and does nothing. The picture's place is the zoomed one, so where it fills
+     * the screen there is no black.
+     */
+    static final class Black {
+        enum Where { PICTURE, NEAR, BLACK }
+
+        private boolean watching;
+        private double x0, y0;
+        private long t0;
+
+        static Where where(double x, double y, double left, double top, double width, double height, double margin) {
+            double away = Math.hypot(Math.max(0, Math.max(left - x, x - left - width)),
+                    Math.max(0, Math.max(top - y, y - top - height)));
+            if (away >= margin) return Where.BLACK;
+            boolean on = x >= left && x <= left + width && y >= top && y <= top + height;
+            return on ? Where.PICTURE : Where.NEAR;
+        }
+
+        /** Whether the picture leaves black wide enough to tap beside it or above it. */
+        static boolean room(double left, double top, double margin) {
+            return Math.max(left, top) >= margin * 1.5;
+        }
+
+        void start(Where at, double x, double y, long t) {
+            watching = at == Where.BLACK;
+            x0 = x;
+            y0 = y;
+            t0 = t;
+        }
+
+        void move(double x, double y, double slop) {
+            if (Math.hypot(x - x0, y - y0) > slop) watching = false;
+        }
+
+        /** A second finger, or the touch was taken away: not a tap. */
+        void spoil() {
+            watching = false;
+        }
+
+        boolean up(Where at, double x, double y, long t, double slop, long longest) {
+            move(x, y, slop);
+            boolean tap = watching && at == Where.BLACK && t - t0 < longest;
+            watching = false;
+            return tap;
+        }
     }
 
     /**

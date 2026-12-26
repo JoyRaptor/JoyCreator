@@ -90,6 +90,8 @@ A yes on both devices when pairing. A new device may only send files until marke
 | 22 | Phone in a window on the PC | MediaProjection (asks every time) for the picture, an accessibility service for touch and text (separate consent, explain plainly; check store rules first). Type or dictate from the PC into it |
 | 23 | Every device shows its own wallpaper or home | PCs read their own. Android may block reading it: let the owner pick a picture once. Preview small, only to `mine` devices |
 | 24 | Bluetooth link | pointer, keys and text only, chosen by itself when no better link exists; its own proof first |
+| 25 | Syncthing shown in Portal (owner said yes, 2026-12-26; AFTER the pen, his voice test and the PC window) | Portal does not contain or replace Syncthing. It reads the one already installed through its local interface: up to date, files waiting, paused, two versions clash; pause and resume. Its key is read with the owner's OK, never logged or sent to another device. Computers first; which phone app he has is unchecked. Never change its folders or settings |
+| 26 | "Always send" folders (same yes, same place in line) | one way, new files only, chosen folder to chosen device, by our own engine: new screenshots or finished drawings arrive by themselves. Never deletes, never overwrites (a second name instead), waits for Wi-Fi if he says so, skips half-written files. Two-way sync stays with Syncthing |
 
 ## Status
 | # | State |

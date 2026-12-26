@@ -534,7 +534,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void type(boolean auto, boolean password) {
         main.removeCallbacks(fieldLeft);
         byField = auto;
-        if (fieldV >= 0) sight.focus(fieldV);
+        if (fieldV >= 0 || !typingOn) sight.focus(Math.max(0, fieldV));
         if (typing.hidden() != password || !typingOn) typing.hide(password);
         if (typingOn) {
             lift();

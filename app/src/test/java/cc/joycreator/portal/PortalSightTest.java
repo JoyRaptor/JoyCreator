@@ -193,6 +193,19 @@ public class PortalSightTest {
     }
 
     @Test
+    public void heldUprightTheWholePictureStandsAboveTheKeyboard() {
+        PortalSight s = new PortalSight(silent(), 1);
+        s.view(1000, 2000);
+        s.picture(1600, 900);
+        double was = s.top();
+        s.focus(0);
+        s.cover(1000);
+        assertEquals(1000, s.top() + s.height(), 0.01);
+        s.cover(0);
+        assertEquals(was, s.top(), 0.01);
+    }
+
+    @Test
     public void whileTheLinkIsBusyMovementAndWheelAddUpAndAClickKeepsItsPlace() {
         java.util.List<Runnable> lane = new java.util.ArrayList<>();
         java.util.List<String> got = new java.util.ArrayList<>();

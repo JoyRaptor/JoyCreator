@@ -75,12 +75,16 @@ final class PortalSight {
         focus = v;
     }
 
-    /** This much of the bottom is covered: the picture moves up only as far as the place in {@link #focus} needs. */
+    /**
+     * This much of the bottom is covered: the picture moves up only as far as the place in {@link #focus} needs, or as
+     * far as to stand whole above it where there is room.
+     */
     void cover(double px) {
         cover = Math.max(0, px);
         if (focus >= 0) {
             panY = kept;
             double below = top() + focus * height() + 48 * density - (viewH - cover);
+            if (height() <= viewH - cover) below = Math.max(below, top() + height() - (viewH - cover));
             if (below > 0) panY -= below;
             if (cover <= 0) focus = -1;
         }

@@ -40,6 +40,7 @@ pub struct Shell {
     pub inputs: Mutex<Vec<(Input, Instant)>>,
     pub clipboard: Mutex<Vec<String>>,
     pub share: PathBuf,
+    pub field: Mutex<Option<(FieldKind, u64)>>,
 }
 
 impl Shell {
@@ -60,6 +61,9 @@ impl Host for Shell {
             .unwrap()
             .push((event.clone(), Instant::now()));
         Ok(())
+    }
+    fn field(&self) -> Result<(FieldKind, u64), String> {
+        self.field.lock().unwrap().ok_or_else(|| NOT_HERE.into())
     }
     fn release_all(&self) -> Result<(), String> {
         Ok(())

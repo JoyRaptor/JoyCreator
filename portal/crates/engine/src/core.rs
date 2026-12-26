@@ -516,6 +516,7 @@ impl Inner {
                 Err(_) => {}
             }
             self.call_absent();
+            crate::remote::look_at_field(self);
             self.list_changed();
             thread::sleep(Duration::from_millis(100));
         }

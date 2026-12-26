@@ -229,7 +229,7 @@ fn an_answer_needs_a_question_that_is_still_open() {
             }
         }
     }
-    assert_eq!(answers, 24);
+    assert_eq!(answers, 25);
 }
 
 #[test]
@@ -647,4 +647,28 @@ fn removed_devices_are_remembered_up_to_a_number_and_strangers_cannot_push_them_
     let mut again = Door::new(ME);
     d.removed().for_each(|r| again.remember_removed(*r));
     assert!(again.known_before(&id(1)));
+}
+
+#[test]
+fn a_1_0_device_is_never_sent_what_1_1_added() {
+    let d = door(Rights::MINE);
+    let mut t = Them::new();
+    let mut hello = Conn::hello(DeviceKind::Other, Line::tidy("old"));
+    hello.minor = 0;
+    t.say(&d, &hello.into());
+    let back = HelloBack {
+        major: 1,
+        minor: 0,
+        you_may: Rights::MINE,
+    };
+    t.say(&d, &back.into());
+    t.say(&d, &FocusWatch { req: samples::REQ }.into());
+    let of = |kind| {
+        samples::all()
+            .into_iter()
+            .find(|m| m.kind() == kind)
+            .unwrap()
+    };
+    assert!(t.conn.send(&d, &of(Kind::FocusNow)).is_ok());
+    assert_eq!(t.conn.send(&d, &of(Kind::FieldNow)), Err(Refusal::Version));
 }

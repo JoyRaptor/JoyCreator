@@ -13,9 +13,9 @@ use std::{
 use joyportal_contract::{
     Allowed, DeviceId, Id, Lane, Message, Right, Rights,
     messages::{
-        Button as Which, Cancel, ClipWant, Entry, Fail, Failed, FocusNow, FocusWatch, Folder,
+        Button as Which, Cancel, ClipWant, Entry, Fail, Failed, FocusNow, FieldNow, FocusWatch, Folder,
         FolderAsk, Fresh, FreshAsk, FreshList, Key, LetGo, MediaKey, PIECE_MAX, Piece,
-        PointerButton, ReadFile, Root, Roots, RootsAsk, Shelf,
+        PointerButton, ReadFile, Root, Roots, RootsAsk, Shelf, TextField,
     },
     names::{Name, RelPath},
     wire::{Bytes, Line, List},
@@ -25,7 +25,7 @@ use serde_json::{Value, json};
 
 use crate::{
     core::{Inner, hex, random},
-    host::{Button, Input, Item, MediaAction},
+    host::{Button, FieldKind, Input, Item, MediaAction},
 };
 
 /// Listings of one folder stop here.
@@ -62,6 +62,8 @@ pub(crate) struct Remote {
     /// Devices that asked to know the program in front.
     pub watchers: Vec<(DeviceId, Id)>,
     front: Option<(String, String, bool)>,
+    /// What had the keyboard at the last look, and our own count of its changes.
+    field: Option<((FieldKind, u64), u64)>,
     /// Conversations over which we watch their program in front.
     watching: Vec<(Arc<Talk>, Id)>,
     wants: HashMap<[u8; 16], (Arc<Talk>, Want)>,
@@ -324,6 +326,17 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 failed(inner, talk, req, Fail::Unable);
             }
         }
+        Message::FieldNow(f) => {
+            let field = match f.field {
+                TextField::None => "none",
+                TextField::Text => "text",
+                TextField::Password => "password",
+            };
+            inner.emit(
+                "field",
+                json!({"id": hex(&peer.0), "field": field, "seq": f.seq}),
+            );
+        }
         Message::FocusNow(f) => inner.emit(
             "focus",
             json!({"id": hex(&peer.0), "app": f.program.as_str(), "title": f.title.as_str()}),
@@ -567,13 +580,49 @@ fn serve_file(inner: &Arc<Inner>, talk: &Arc<Talk>, m: ReadFile) {
 // ---------------------------------------------------------------- focus
 
 fn watched(inner: &Inner, talk: &Arc<Talk>, req: Id) {
-    let front = {
+    let (front, field) = {
         let mut state = inner.state();
         state.remote.watchers.push((talk.peer(), req));
-        state.remote.front.clone()
+        (state.remote.front.clone(), state.remote.field)
     };
     if let Some(front) = front {
         let _ = talk.send(&focus_now(req, &front));
+    }
+    if let Some(((kind, _), seq)) = field {
+        // A device on 1.0 is refused this by the contract, and hears nothing.
+        let _ = talk.send(&field_now(req, kind, seq));
+    }
+}
+
+fn field_now(req: Id, kind: FieldKind, seq: u64) -> Message {
+    let field = match kind {
+        FieldKind::None => TextField::None,
+        FieldKind::Text => TextField::Text,
+        FieldKind::Password => TextField::Password,
+    };
+    FieldNow { req, field, seq }.into()
+}
+
+/// Look at what has the keyboard, and tell the watchers when it changed. Nothing is looked at unwatched.
+pub(crate) fn look_at_field(inner: &Inner) {
+    if inner.state().remote.watchers.is_empty() {
+        return;
+    }
+    let Ok(now) = inner.host.field() else {
+        return;
+    };
+    let (seq, watchers) = {
+        let mut state = inner.state();
+        let last = state.remote.field;
+        if last.is_some_and(|(seen, _)| seen == now) {
+            return;
+        }
+        let seq = last.map_or(0, |(_, seq)| seq) + 1;
+        state.remote.field = Some((now, seq));
+        (seq, state.remote.watchers.clone())
+    };
+    for (peer, req) in watchers {
+        inner.tell(peer, field_now(req, now.0, seq));
     }
 }
 

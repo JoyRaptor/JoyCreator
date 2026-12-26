@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.0
+# Joy Portal: the contract, version 1.1
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -141,7 +141,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.0.
+A version is major.minor. Now 1.1. 1.1 added `FieldNow`: a 1.0 device is never sent it, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
   version is judged before anything else in the message.
@@ -231,6 +231,7 @@ request of ours. *Paired* means any paired device. Max is the longest body in by
 | Fail | 1 NotFound, 2 NotAllowed, 3 Busy, 4 NoSpace, 5 Changed, 6 Stopped, 7 Unable |
 | Refusal | 1 NotPaired, 2 PairingShut, 3 GreetFirst, 4 Version, 5 TooLarge, 6 WrongLane, 7 Hole, 8 TooMany, 9 NotAllowed, 10 NotAsked, 11 Repeated, 12 Malformed, 13 Busy, 14 InUse, 15 Cancelled |
 | Button | 1 Left, 2 Right, 3 Middle, 4 Back, 5 Forward |
+| TextField | 0 None, 1 Text, 2 Password |
 | MediaKey | 1 PlayPause, 2 Next, 3 Previous, 4 Stop, 5 Louder, 6 Quieter, 7 Mute |
 | Edge | 1 Left, 2 Right, 3 Top, 4 Bottom |
 | ClipKind | 1 Text, 2 Picture, 3 Files |
@@ -348,6 +349,7 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x0201 | Screens | Talk | answer | 512 | req id · screens up to 16 ScreenShape. At least 1 |
 | 0x0202 | FocusWatch | Talk | Focus | 16 | req id. Runs until `Cancel` |
 | 0x0203 | FocusNow | Talk | answer | 600 | req id · program text ≤ 128 · title text ≤ 256 · full_screen yes/no. The title is private: never logged. Does not end the request |
+| 0x0204 | FieldNow | Talk | answer | 32 | req id · field TextField · seq 8. Since 1.1. Answers `FocusWatch`: sent at its start and at each change. `seq` rises at every move of the focus and every click or key made at that computer, so the watcher knows whether text it sent may still be replaced. Never the field's contents. Does not end the request |
 
 ### Omniclip
 

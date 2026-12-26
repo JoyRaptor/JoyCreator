@@ -12,6 +12,17 @@ fn not_here<T>() -> Result<T, String> {
     Err(NOT_HERE.to_owned())
 }
 
+/// What has the keyboard here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FieldKind {
+    /// Not a place to type.
+    None,
+    /// A place to type.
+    Text,
+    /// A place to type a secret.
+    Password,
+}
+
 /// A pointer button.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Button {
@@ -118,6 +129,12 @@ pub trait Host: Send + Sync {
     }
     /// Let go of every key and button that [`Host::input`] holds down.
     fn release_all(&self) -> Result<(), String> {
+        not_here()
+    }
+    /// What has the keyboard, and a number the shell raises at every move of the focus and every click or key the
+    /// person at this computer makes (not the ones [`Host::input`] makes). Never what is in the field. Asked about ten
+    /// times a second while a device watches: answer from what is at hand.
+    fn field(&self) -> Result<(FieldKind, u64), String> {
         not_here()
     }
     /// Press a media key.

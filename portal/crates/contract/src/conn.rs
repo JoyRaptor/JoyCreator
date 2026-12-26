@@ -260,6 +260,9 @@ impl Conn {
         }
         door.check_out(&self.peer, &self.state, message)?;
         let kind = message.kind();
+        if kind.since() > 0 && self.version().is_none_or(|v| v.minor < kind.since()) {
+            return Err(Refusal::Version);
+        }
         let opens = !kind.answers().is_empty();
         if let Some(req) = message.req().filter(|_| opens) {
             match self.state.asked.get(&req) {

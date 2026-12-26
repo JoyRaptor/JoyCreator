@@ -12,7 +12,7 @@ mod remote;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-pub use host::{Button, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying};
+pub use host::{Button, FieldKind, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying};
 pub use joyportal_trust::{Vault, VaultError};
 pub use keys::key_name;
 

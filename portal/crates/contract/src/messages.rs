@@ -130,6 +130,18 @@ choice! {
 }
 
 choice! {
+    /// What has the keyboard, as far as typing goes. Since 1.1.
+    TextField {
+        /// Not a place to type.
+        None = 0,
+        /// A place to type.
+        Text = 1,
+        /// A place to type a secret.
+        Password = 2,
+    }
+}
+
+choice! {
     /// A side of a screen.
     Edge {
         /// Left.
@@ -672,6 +684,16 @@ messages! {
         full_screen: bool,
     };
 
+    /// Since 1.1. What has the keyboard, now and at each change: an answer to `FocusWatch`. Never what is in it.
+    0x0204 FieldNow (Talk, Answer, 32) {
+        /// The request.
+        req: Id,
+        /// What kind of place.
+        field: TextField,
+        /// Goes up at every move of the focus and every click or key made at the computer itself.
+        seq: u64,
+    };
+
     // ---- 0x0240-0x027F: omniclip ----
 
     /// Something was copied. The same clip may be offered again when more is known.
@@ -918,12 +940,20 @@ messages! {
 }
 
 impl Kind {
+    /// The lowest minor version that knows this kind. A device never sends a kind the agreed minor does not have.
+    pub fn since(self) -> u16 {
+        match self {
+            Kind::FieldNow => 1,
+            _ => 0,
+        }
+    }
+
     /// The kinds that may answer this request; empty for a kind that is not a request.
     pub fn answers(self) -> &'static [Kind] {
         match self {
             Kind::HopIn => &[Kind::HopOut, Kind::Failed],
             Kind::ScreensAsk => &[Kind::Screens, Kind::Failed],
-            Kind::FocusWatch => &[Kind::FocusNow, Kind::Failed],
+            Kind::FocusWatch => &[Kind::FocusNow, Kind::FieldNow, Kind::Failed],
             Kind::RootsAsk => &[Kind::Roots, Kind::Failed],
             Kind::FolderAsk | Kind::ClipFolder => &[Kind::Folder, Kind::Failed],
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
@@ -956,6 +986,7 @@ impl Message {
             Message::Screens(m) => m.req,
             Message::FocusWatch(m) => m.req,
             Message::FocusNow(m) => m.req,
+            Message::FieldNow(m) => m.req,
             Message::ClipWant(m) => m.req,
             Message::ClipFolder(m) => m.req,
             Message::RootsAsk(m) => m.req,
@@ -981,7 +1012,10 @@ impl Message {
     /// Whether this answer is the last for its request.
     pub fn is_last(&self) -> bool {
         match self {
-            Message::FocusNow(_) | Message::FileFrom(_) | Message::FileKept(_) => false,
+            Message::FocusNow(_)
+            | Message::FieldNow(_)
+            | Message::FileFrom(_)
+            | Message::FileKept(_) => false,
             Message::Piece(p) => p.last,
             m => m.kind().class() == Class::Answer,
         }

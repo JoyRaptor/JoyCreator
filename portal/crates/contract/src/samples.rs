@@ -185,6 +185,12 @@ pub fn all() -> Vec<Message> {
             full_screen: false,
         }
         .into(),
+        FieldNow {
+            req,
+            field: TextField::Password,
+            seq: 7,
+        }
+        .into(),
         ClipOffer {
             clip: req,
             origin: me,

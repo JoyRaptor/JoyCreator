@@ -256,3 +256,27 @@ fn garbage_is_answered_not_suffered() {
         assert_eq!(reply["ok"], false, "{junk}");
     }
 }
+
+#[test]
+fn the_watcher_hears_what_has_the_keyboard_and_can_let_go() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    *a.shell.field.lock().unwrap() = Some((joyportal_engine::FieldKind::Text, 1));
+    mine(&na, &nb);
+    let first = nb.event("field", |d| d["field"] == "text");
+    *a.shell.field.lock().unwrap() = Some((joyportal_engine::FieldKind::Password, 2));
+    let second = nb.event("field", |d| d["field"] == "password");
+    assert!(second["seq"].as_u64() > first["seq"].as_u64());
+
+    let to = nb.other();
+    nb.ok("input", json!({"to": to, "ev": [{"t": "key", "k": 4, "down": true}]}));
+    nb.ok("input", json!({"to": to, "ev": [{"t": "letgo"}]}));
+    until("the key let go", || {
+        let inputs = a.shell.inputs.lock().unwrap();
+        inputs
+            .iter()
+            .any(|(i, _)| matches!(i, Input::Key { down: false, .. }))
+            .then_some(())
+    });
+}

@@ -20,7 +20,7 @@ pub use messages::{Class, Kind, Lane, Message};
 pub use wire::{Bad, DeviceId, Id};
 
 /// The version this code speaks. A different major cannot talk; the lower minor of the two is used.
-pub const VERSION: Version = Version { major: 1, minor: 0 };
+pub const VERSION: Version = Version { major: 1, minor: 1 };
 
 /// A contract version.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

@@ -7,7 +7,7 @@ One app on Google Play. The main page sells the whole of Joy Creator; nine more 
 | 1 | **Joy Creator** (main) | creative studio, art and video app | The sizzle video first, then one picture per room | first release |
 | 2 | **JoyBrush: Draw & Paint** | drawing app, painting, watercolor, sketch | Wet paint, pencil, lines that stay editable, lecture notes | |
 | 3 | **Joy Studio: Video Editor** | video editor, subtitles, captions | Timeline, words cut like text, sound, film titles | |
-| 4 | **Joy Mediascape: Visualizer** | music visualizer, audio visualizer | A song turned into a moving picture | the room is called MusicScape in the app: one name in both places |
+| 4 | **Joy MusicScape: Visualizer** | music visualizer, audio visualizer | A song turned into a moving picture | |
 | 5 | **Joy Sprite Lab: Pixel & GIF** | sprite maker, sprite sheet, GIF maker | A sheet becoming a moving character, GIF out | |
 | 6 | **Joy Avatar: Animate Yourself** | avatar maker, character animation, puppet | The owner's characters moving with face and hands | not on the owner's list: suggested, because people search for it by itself |
 | 7 | **Joy Capture: Camera & Script** | teleprompter, video camera, vlog camera | Words beside the lens, front and back at once | |

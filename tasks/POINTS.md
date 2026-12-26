@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 289 points**
+**Total open: 295 points**
 
 | Wing | Points |
 |---|---|
@@ -263,10 +263,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (14)
+## App-wide UI (17)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| ROOM-icons | Straight into a room (owner, 12-26): the person picks which rooms get their own icon on the phone's home screen (each with the room's own icon and name), from Joybot and the Shortcuts page, and by holding a room's name in the lobby; a tap opens the room without the lobby, Back leaves to where they came from, first-run steps still happen once. Also a small resizable widget with the chosen rooms, and the rooms in the list when the app's own icon is held (today that list holds only torch and recording). Adding pinned icons exists (`shortcuts/ShortcutsManager`), for torch, recording and photos only. Parked until the owner sets the pace | 3 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | ~~STF-a~~ | The owner's two picks in a first film: **built and landed 12-23** (e64e757305) | 0 | [STF-1](jobs/STF-1_first_five_minutes.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | ~~TAB-b~~ | Layer column floating anywhere: **closed 12-25**, seen on the test tablet (queue 1022-roomsweep-tabb-float-tablet, 12-11: held and dragged it floats over the drawing, and docks at the right edge again) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -295,7 +296,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (19)
+## Store and legal (22)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
@@ -313,6 +314,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-k | One-time history scrub right before public (runbook ready, 45-minute quiet window) | 3 | [SHOW-2](jobs/SHOW-2_store_and_legal.md) | worker |
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
+| SH2-o | A store page for each room (owner, 12-26): one app, up to 50 "custom store listings" in Play Console, each with its own name, icon, words and pictures, shown to people who search that room's words or follow its link (`&listing=portal`). Separate copies of the app are against Google's Repetitive Content rule. Draft one page per finished room (words, icon, pictures) and its search words; the owner enters them after the first release. Checked 12-26 on support.google.com 9867158 and 9899034 | 3 | [SHOW-2](jobs/SHOW-2_store_and_legal.md) | worker |
 
 ## Wave 1 (12)
 
@@ -1255,3 +1257,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 jb-tools: DAY-7 and DAY-8 closed (-6). An arrow drawn in one stroke and held becomes a clean one; paint on every layer inside a loop moves, sizes, turns and deletes together with one Undo. Found on the way and fixed: after any paint move the faded area lay as far off again. Suites run 51807807945: 36 of 37 green (core 3525); the 37th, studio / app-names, fails the same without this work (the words debug_log_older). Emulator run 51821084730: two photos on two layers moved, undone and deleted as one 14 of 14; loops added and cut, the rest, the colour tap 12 of 12. Run 51798801703: the arrow 8 of 8. Run 51807810638: the highlighter, the + and the page crop. Not on a phone.
 - 2026-12-25 jb-tools: DAY-12, DAY-13 and DAY-phone added (+3): two faults jb-checks read in the new parts, and the phone walk still owed. Paused at the owner's word.
 - 2026-12-25 store lane: SH2-f 3 to 1 and now the owner's: the six films Google asks for are made with the Play build (run 51799869253 four, 51822698402 floating controls, 51825092218 playback). Play build walked: every permission refused twice, offline from the first second, an update over the 19 December version ([card](jobs/SHOW-1_play_build.md)): -2
+- 2026-12-26 The owner's asks: ROOM-icons (+3) and SH2-o, a store page for each room (+3): +6

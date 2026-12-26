@@ -124,6 +124,17 @@ when the device is back (`job` state `waiting`, then `moving`), but not across a
 Between 1.10 devices, `move` and `to` in `input` go as datagrams (CONTRACT.md, "Movement that may be lost"): one a call,
 newest wins, clicks and keys still wait for the movement before them. Send one `input` per frame with all its events.
 
+## Pads (contract 1.11; the format is in CONTRACT.md)
+
+| Command | |
+|---|---|
+| `pads` `{}` | The list; also the event `pads` |
+| `pad_get` `{id}` | One pad, with `say`, `ask`, `tried`, `allowed` on each part |
+| `pad_save` `{pad}` | New without `id`; else with the `version` it was made from. Refused: `{ok:false, error, pad}` with the newer one |
+| `pad_delete`, `pad_restore` `{id}` | Gone on all own devices; back, or the earlier copy |
+| `pad_allow` `{id, part}` | The owner lets this control (by its number in `parts`) act |
+| `pad_run` `{id, part, to}` | Does its steps on an own device; a `hold` lasts to the end of the steps |
+
 ## Clips, what plays, fetching (contract 1.3)
 
 | Command | Data |

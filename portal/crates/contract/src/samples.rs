@@ -239,6 +239,7 @@ pub fn all() -> Vec<Message> {
             addrs: List::new(vec![Line::tidy("192.0.2.1:4000")]).expect("short"),
         }
         .into(),
+        PadIs { pad: Id([7; 16]), record: Private::new("{}").unwrap() }.into(),
         ClipOffer {
             clip: req,
             origin: me,

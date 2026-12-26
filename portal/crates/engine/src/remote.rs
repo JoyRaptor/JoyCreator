@@ -483,6 +483,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::PowerWatch(m) => crate::power::asked(inner, talk, m.req),
         Message::PowerNow(m) => crate::power::came(inner, peer, &m),
         Message::Whereabouts(m) => crate::whereabouts::came(inner, peer, &m),
+        Message::PadIs(m) => crate::pads::came(inner, peer, &m),
         Message::TextsWatch(m) => crate::texts::asked(inner, talk, m.req),
         Message::TextNotice(m) => crate::texts::came(inner, peer, &m),
         Message::TextReply(m) => crate::texts::reply_came(inner, talk, &m),

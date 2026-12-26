@@ -834,6 +834,14 @@ messages! {
         addrs: List<Line<64>, 12>,
     };
 
+    /// How one control pad is on an own device. The record is JSON; CONTRACT.md, "Pads".
+    0x0210 PadIs (Talk, Does(Right::Screen), 16_400) {
+        /// The pad.
+        pad: Id,
+        /// Version, who made it, deleted, what it came from, and the pad.
+        record: Private<16_384>,
+    };
+
     // ---- 0x0240-0x027F: omniclip ----
 
     /// Something was copied. The same clip may be offered again when more is known.
@@ -1234,6 +1242,7 @@ impl Kind {
             Kind::Whereabouts => 8,
             Kind::Rest => 9,
             Kind::PointerTrack => 10,
+            Kind::PadIs => 11,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture

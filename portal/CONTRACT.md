@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.10
+# Joy Portal: the contract, version 1.11
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.10. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`. An older device is
+A version is major.minor. Now 1.11. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -387,6 +387,7 @@ ends where it was, and what the pen draws next begins a new one.
 |---|---|---|---|---|---|
 | 0x0205 | MediaWatch | Talk | Media | 16 | req id. Since 1.3. Runs until `Cancel` |
 | 0x0206 | MediaNow | Talk | answer | 540 | req id · title text ≤ 256 · artist text ≤ 128 · playing yes/no · volume 1 · position_ms 4 · length_ms 4. Since 1.3. Answers `MediaWatch`: at its start and at each change. `volume` 0 to 100, 255 unknown. Does not end the request |
+| 0x0210 | PadIs | Talk | Screen | 16400 | pad id · record private text ≤ 16_384. Since 1.11. Own devices only; see "Pads" |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -728,3 +729,36 @@ and (d) no longer starts the old server. Phones that were never updated show "up
 is no time in which both ways are open for the same phone.
 
 Not built yet: numbers 0x0018 to 0x001F are kept for it, because the Android room comes last.
+
+## Pads (format 1, since 1.11)
+
+A pad is a JSON object. Only these fields are read; all others are dropped when it arrives.
+
+| Field | Limit |
+|---|---|
+| `format` | 1 |
+| `name` | 1 to 40 bytes, no control characters |
+| `for.programs`, `for.sites` | which program ids or site names it follows, at most 8 each, 64 and 40 bytes |
+| `for.title` | at most 8 words of 40 bytes |
+| `parts` | at most 48 |
+| `parts[].kind` | `key`, `hold`, `stick`, `slider`, `label` |
+| `parts[].label`, `icon` | at most 24 and 32 bytes |
+| `parts[].x`, `y`, `w`, `h` | 0 to 1, fractions of the pad |
+| `parts[].steps` | at most 16, each one of `{"keys":"ctrl+j"}`, `{"hold":"shift"}` (key names of `input`, at most 4 together; held to the end of the steps), `{"text":"…"}` (≤ 200 bytes), `{"wheel":n}` (−20 to 20, not 0), `{"media":"play"/"next"/"prev"/"mute"}`, `{"pause":ms}` (≤ 5000) |
+
+**What the engine adds when the shell asks, never taken from a file:** `say` (each step in words), `ask`, `tried`,
+`allowed`, and on the pad `id`, `version`, `by`, `earlier` (there is one to go back to). `ask` is true when a step types
+text, or presses the Windows key, Delete, Backspace, Enter, Alt+F4, or Ctrl with W, Q, O, T, N or F4. `pad_run` does
+nothing for such a control until `pad_allow`, on the device that runs it; changed steps must be allowed again.
+`tried` turns true at the first run. Nothing runs because a pad arrived.
+
+**Sharing** is between own devices only (`PadIs`, on every new connection all of them, then each change). The record is
+`{version, by, deleted, lineage, pad}`, at most 16,000 bytes; `lineage` are fingerprints (first 8 bytes of SHA-256 of
+`deleted` and the pad) of the versions it came from, newest first, at most 32. A device takes a record that came from its
+own, answers with its own when that came from the other, and otherwise both were made apart: **both are kept.** The one
+with the higher (version, fingerprint) keeps the id; the other gets the name `<name> (from <device>)` and an id made of
+the pad's id and its fingerprint, so both devices arrive at the same two. A deletion never beats a change made apart.
+At most 200 pads, deleted ones included.
+
+**Saving** carries the `version` it was made from and is refused when a newer one is known: "This pad was changed on
+<device>.", with the newer one in the answer. One earlier copy is kept on each device (`pad_restore`).

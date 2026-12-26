@@ -96,6 +96,7 @@ pub(crate) struct Inner {
     pub power: Mutex<crate::power::Powers>,
     pub colors: Mutex<crate::colors::Colors>,
     pub pins: Mutex<crate::pins::Store>,
+    pub pads: Mutex<crate::pads::Pads>,
     pub hops: Mutex<crate::hop::Hops>,
     pub texts: Mutex<crate::texts::Texts>,
     pub drops: Mutex<crate::dropping::Drops>,
@@ -228,6 +229,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
     let mut pins = crate::pins::Store::new(&config.data_dir, key.as_ref());
     let mut clips = crate::clips::load(&mut pins, crate::pins::Limits::load(&config.data_dir));
     crate::clips::mine_too(&mut clips, me);
+    let pads = crate::pads::load(&config.data_dir);
     let inner = Arc::new(Inner {
         me,
         card: Card {
@@ -253,6 +255,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
             ..State::default()
         }),
         pins: Mutex::new(pins),
+        pads: Mutex::new(pads),
         watch: Mutex::default(),
         pens: Default::default(),
         media: Mutex::default(),
@@ -566,6 +569,7 @@ impl Inner {
                 crate::walls::listen(self, peer);
                 crate::power::listen(self, peer);
                 crate::whereabouts::pass(self);
+                crate::pads::pass(self);
                 self.list_changed();
             }
             Heard::Do(allowed) => {
@@ -639,6 +643,7 @@ impl Inner {
                 crate::walls::listen(self, peer);
                 crate::power::listen(self, peer);
                 crate::whereabouts::pass(self);
+                crate::pads::pass(self);
                 crate::clips::offer_all(self, talk);
             }
             return;
@@ -708,6 +713,7 @@ impl Inner {
             }
             if self.moved.swap(false, Ordering::SeqCst) {
                 crate::whereabouts::pass(self);
+                crate::pads::pass(self);
             }
             self.list_changed();
             if self.resting.load(Ordering::SeqCst) {

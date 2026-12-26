@@ -3,6 +3,7 @@
 mod bell;
 mod clips;
 mod colors;
+mod pads;
 mod pictures;
 mod pins;
 mod power;

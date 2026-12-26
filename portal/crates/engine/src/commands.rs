@@ -29,6 +29,17 @@ const EVENTS_MAX: usize = 512;
 const TEXT_PIECE: usize = 4000;
 
 pub(crate) fn command(inner: &Arc<Inner>, json: &str) -> String {
+    // `pad_save` says more than a reason when it refuses: it hands back the newer pad.
+    if let Ok(request) = serde_json::from_str::<Value>(json)
+        && request["cmd"] == "pad_save"
+    {
+        inner.stir_if_resting();
+        return match crate::pads::save(inner, &request["args"]["pad"]) {
+            Ok(data) => json!({"ok": true, "data": data}),
+            Err((error, newer)) => json!({"ok": false, "error": error, "pad": newer}),
+        }
+        .to_string();
+    }
     let answer = catch_unwind(AssertUnwindSafe(|| run_json(inner, json)))
         .unwrap_or_else(|_| Err("Joy Portal could not do that.".to_owned()));
     match answer {
@@ -163,6 +174,12 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "pen" => crate::pen::command(inner, online(inner, args, "to")?, args),
         "clips" => Ok(crate::clips::list(inner)),
         "clip_limits" => crate::clips::limits(inner, args),
+        "pads" => Ok(crate::pads::list(inner)),
+        "pad_get" => crate::pads::get(inner, text(args, "id")?),
+        "pad_delete" => crate::pads::turn(inner, text(args, "id")?, false),
+        "pad_restore" => crate::pads::turn(inner, text(args, "id")?, true),
+        "pad_allow" => crate::pads::allow(inner, text(args, "id")?, args["part"].as_u64().ok_or("\"part\" is missing.")?),
+        "pad_run" => pad_run(inner, args),
         "clip_use" => {
             let id = text(args, "id")?;
             let there = args["to"].as_str().is_some_and(|to| to != hex(&inner.me.0));
@@ -304,6 +321,7 @@ fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, Strin
         crate::walls::listen(inner, id);
         crate::power::listen(inner, id);
         crate::whereabouts::pass(inner);
+        crate::pads::pass(inner);
     }
     inner.list_changed();
     Ok(json!({}))
@@ -410,6 +428,29 @@ fn messages(event: &Value, out: &mut Vec<Message>) -> Option<()> {
         _ => return None,
     }
     Some(())
+}
+
+/// Do what a control of a pad does, on an own device. Pauses are waited out here.
+fn pad_run(inner: &Arc<Inner>, args: &Value) -> Result<Value, String> {
+    let to = online(inner, args, "to")?;
+    let part = args["part"].as_u64().ok_or("\"part\" is missing.")?;
+    let runs = crate::pads::run(inner, text(args, "id")?, part)?;
+    let to = crate::core::hex(&to.0);
+    for (events, pause) in runs {
+        let mut now = Vec::new();
+        for event in events {
+            if event["t"] == "media" {
+                media(inner, &json!({"to": to, "do": event["do"]}))?;
+            } else {
+                now.push(event);
+            }
+        }
+        if !now.is_empty() {
+            input(inner, &json!({"to": to, "ev": now}))?;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(pause));
+    }
+    Ok(json!({}))
 }
 
 fn input(inner: &Inner, args: &Value) -> Result<(), String> {

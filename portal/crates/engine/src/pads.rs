@@ -150,20 +150,37 @@ fn clean(v: &Value) -> Result<Value, String> {
                 "title": words(&follows["title"], 8, 40)?}}))
 }
 
-/// Keys that open, close, delete or send, or reach Windows itself.
+/// Keys that open, close, cut, paste, print, delete or send, or reach Windows itself.
 fn weighty(codes: &[u16]) -> bool {
     let has = |c: &str| crate::keys::key_usage(c).is_some_and(|u| codes.contains(&u));
     let ctrl = has("ctrl") || has("rightctrl");
+    let alt = has("alt") || has("rightalt");
+    let shift = has("shift") || has("rightshift");
     has("win") || has("rightwin") || has("delete") || has("backspace") || has("enter")
-        || (has("alt") || has("rightalt")) && has("f4")
-        || ctrl && ["w", "q", "o", "t", "n", "f4"].into_iter().any(has)
+        || alt && (has("f4") || has("space"))
+        || shift && has("insert")
+        || ctrl && shift && has("escape")
+        || ctrl && ["w", "q", "o", "t", "n", "f4", "x", "v", "p"].into_iter().any(has)
+}
+
+/// A letter or digit, alone or with Shift.
+fn types(codes: &[u16]) -> bool {
+    let shift = |c: &u16| *c == 0xE1 || *c == 0xE5;
+    let mut rest = codes.iter().filter(|c| !shift(c));
+    rest.next().is_some_and(|c| (0x04..=0x27).contains(c)) && rest.next().is_none()
 }
 
 /// Whether these steps need the owner's word. Decided here from the steps themselves, never taken from the file.
 fn asks(steps: &[Value]) -> bool {
+    let mut typed = 0;
     steps.iter().any(|s| {
+        let chords = ["keys", "hold"].iter().filter_map(|k| s[*k].as_str().and_then(chord));
         s.get("text").is_some()
-            || ["keys", "hold"].iter().any(|k| s[*k].as_str().and_then(chord).is_some_and(|c| weighty(&c)))
+            || chords.into_iter().any(|c| {
+                typed += usize::from(types(&c));
+                // Letter by letter is typing too.
+                weighty(&c) || typed > 3
+            })
     })
 }
 
@@ -523,5 +540,28 @@ pub(crate) fn came(inner: &Inner, peer: DeviceId, m: &PadIs) {
     }
     if !tell.is_empty() {
         changed(inner, &tell.into_iter().collect::<Vec<_>>());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn keys(list: &[&str]) -> Vec<Value> {
+        list.iter().map(|k| json!({ "keys": k })).collect()
+    }
+
+    #[test]
+    fn what_asks() {
+        for one in ["ctrl+x", "ctrl+v", "shift+insert", "ctrl+p", "ctrl+shift+escape", "alt+space", "win+r", "delete"] {
+            assert!(asks(&keys(&[one])), "{one}");
+            assert!(asks(&[json!({ "hold": one })]), "held {one}");
+        }
+        for one in ["ctrl+c", "ctrl+z", "ctrl+s", "escape", "space", "insert", "b"] {
+            assert!(!asks(&keys(&[one])), "{one}");
+        }
+        assert!(!asks(&keys(&["r", "m", "shift+4"])));
+        assert!(asks(&keys(&["r", "m", "shift+4", "d"])), "typing");
+        assert!(!asks(&keys(&["ctrl+a", "ctrl+b", "ctrl+d", "ctrl+e", "f5", "f6"])));
     }
 }

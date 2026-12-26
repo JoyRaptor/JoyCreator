@@ -795,7 +795,8 @@ A pad is a JSON object. Only these fields are read; all others are dropped when 
 
 **What the engine adds when the shell asks, never taken from a file:** `say` (each step in words), `ask`, `tried`,
 `allowed`, and on the pad `id`, `version`, `by`, `earlier` (there is one to go back to). `ask` is true when a step types
-text, or presses the Windows key, Delete, Backspace, Enter, Alt+F4, or Ctrl with W, Q, O, T, N or F4. `pad_run` does
+text, or presses the Windows key, Delete, Backspace, Enter, Alt+F4, Alt+Space, Shift+Insert, Ctrl+Shift+Escape, or Ctrl with
+W, Q, O, T, N, F4, X, V or P; also when more than three of its key steps are a letter or digit (with or without Shift). `pad_run` does
 nothing for such a control until `pad_allow`, on the device that runs it; changed steps must be allowed again.
 `tried` turns true at the first run. Nothing runs because a pad arrived.
 

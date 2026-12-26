@@ -337,3 +337,58 @@ fn dropouts() {
         );
     }
 }
+
+/// Sixty pointer moves a second, one pixel each: from made to injected. Alone, then with a file going the same way.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn pointer_delay() {
+    for p in profiles() {
+        if p.name != "4g" && p.name != "poor wifi" {
+            continue;
+        }
+        for loaded in [false, true] {
+            let (a, b, na, _nb, _net) = joined(p.out, p.back);
+            let to = na.other();
+            if loaded {
+                let file = a.dir.path().join("big.bin");
+                write_random(&file, p.bytes * 2);
+                na.ok("send_files", json!({"to": to, "paths": [file]}));
+                thread::sleep(ms(2000));
+            }
+            let start = Instant::now();
+            let mut sent = Vec::new();
+            while sent.len() < 900 {
+                let due = start + Duration::from_micros(16_667 * sent.len() as u64);
+                thread::sleep(due.saturating_duration_since(Instant::now()));
+                sent.push(Instant::now());
+                let _ = na.ask(
+                    "input",
+                    json!({"to": to, "ev": [{"t": "move", "dx": 1.0, "dy": 0.0}]}),
+                );
+            }
+            thread::sleep(ms(3000));
+            let mut delay = Vec::new();
+            for (input, at) in b.shell.inputs.lock().unwrap().iter() {
+                if let Input::Move { dx, .. } = input {
+                    // A merged move covers all the ones before it.
+                    for _ in 0..*dx {
+                        if let Some(made) = sent.get(delay.len()) {
+                            delay.push((*at - *made).as_secs_f64() * 1e3);
+                        }
+                    }
+                }
+            }
+            let arrived = delay.len();
+            delay.sort_by(f64::total_cmp);
+            let at = |q: f64| delay[((arrived - 1) as f64 * q) as usize];
+            println!(
+                "LAB {} | pointer {}: median {:.0}, 95th {:.0}, worst {:.0} ms ({arrived} of 900)",
+                p.name,
+                if loaded { "with a file" } else { "alone" },
+                at(0.5),
+                at(0.95),
+                at(1.0)
+            );
+        }
+    }
+}

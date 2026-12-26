@@ -68,6 +68,33 @@ thread is behind, `recv` hands out nothing of the files lane, the sender is held
 lanes go on. Without them `heard` waits when the courier's bounded queue fills, and input waits with it: the source of
 the 170 ms above. Numbers with the gate are in `../engine/README.md`.
 
+## Weak links
+
+**Congestion control is our own** (`steady.rs`, the shape of BBR 1): Cubic (QUIC's usual) and BBR 3 read lost packets
+as "too fast", and weak Wi-Fi and mobile links lose some at any speed. It paces nothing itself: a try with its own pacing
+spiralled down to a tenth of loopback's speed on Windows timers. Loopback is slower than with Cubic (62 against
+98 MB/s), far above any radio link.
+
+**Bad network** (`lab.rs`, feature `lab`, tests only): a link with delay, jitter, loss in bursts, a speed limit,
+a queue, reordering, cuts and a new address, in place of iroh's sockets. Runs:
+`cargo test -p joyportal-engine --test bad_network -- --ignored --nocapture --test-threads=1`.
+Profiles (one way): good Wi-Fi 3 ms 40 Mbit/s; poor Wi-Fi 30 ms, about 3 % lost in bursts, 12 Mbit/s; 4G 60 ms,
+1 %, 2.5 Mbit/s up; awful 150 ms, 8 %, 0.5 Mbit/s. Not simulated: a relay, and the change from relay to direct.
+
+| File speed, of what the link allows | Cubic (before) | now |
+|---|---|---|
+| good Wi-Fi | 76 % | 90 to 93 % |
+| poor Wi-Fi | about 9 % | 89 % |
+| 4G | 29 % | 80 to 90 % |
+| awful | 22 % | 65 to 73 % |
+
+A key press is read from a lost packet after about one more round trip; that, not queueing, is the slow tail of
+pointer movement (95th: 120 ms on poor Wi-Fi, 200 ms on 4G, the same before and after). Only datagrams for movement
+would change it, which the contract does not have.
+
+After a cut of 2 to 8 s keys flow again about 1.3 s after the link returns and the file goes on by itself; after 20 s
+the connection is remade, and the file resumes. A new address is taken in about 0.1 s.
+
 ## What the contract's file messages do not carry
 
 - `FileFrom` has no fingerprint of the part held. A part that no longer matches is only found at `FileEnd`,

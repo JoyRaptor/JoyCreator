@@ -19,6 +19,10 @@ engine.stop();
   there are `AllowedFolderName/a/b`.
 - **qr** is SVG text: show it as `data:image/svg+xml,…`.
 - **Android:** hold a multicast lock, or home discovery finds nothing.
+- **Android:** send `network_changed` when the default network changes; the library cannot see it there.
+- **Field:** `Host::field` says what has the keyboard; watchers get the event `field {id, field, seq}`.
+- **`devices`** also says `slow` (long round trip, or files crawling). `input` takes `{"t":"letgo"}`.
+- While the link is stuck, pointer movement and scrolling add up; clicks, keys and text keep their order.
 - Commands besides the spec's:
 
 | Command | Args | Why |

@@ -18,8 +18,8 @@ final class TextSettler {
 
     /** Long enough for a voice keyboard to revise what it just wrote; short enough not to be waited for. */
     static final long PAUSE_MS = 1200;
-    /** A correction of sent words comes within seconds; after this the computer's copy is left alone. */
-    static final long FORGET_MS = 15_000;
+    /** Long enough to go back with the space bar and put a word right; after this the box starts afresh. */
+    static final long FORGET_MS = 120_000;
 
     /** What the computer has to do, in this order. Arrows: positive is right, negative left. */
     static final class Edit {

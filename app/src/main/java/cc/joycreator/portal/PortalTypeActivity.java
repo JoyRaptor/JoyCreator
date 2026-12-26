@@ -478,7 +478,7 @@ public final class PortalTypeActivity extends AppCompatActivity {
                 JSONObject d = in.getJSONObject("data");
                 if (!to.equals(d.optString("id"))) return;
                 String app = d.optString("app");
-                if (!front.equals(app)) lock();
+                if (!front.isEmpty() && !front.equals(app)) lock();   // the first word of it changes nothing
                 front = app;
             }
         } catch (JSONException e) {

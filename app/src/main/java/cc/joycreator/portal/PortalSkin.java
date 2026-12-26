@@ -94,6 +94,8 @@ final class PortalSkin {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private boolean lit;
+        /** A box to write in stays dark when it has the cursor: only its inner line lights. */
+        boolean field;
 
         Lines(Context c, Icon icon, boolean primary) {
             dp = c.getResources().getDisplayMetrics().density;
@@ -128,7 +130,7 @@ final class PortalSkin {
             paint.setColor(0xCC0D0A19);
             canvas.drawRoundRect(out, r, r, paint);
             Shader violet = new LinearGradient(in.left, in.top, in.right, in.bottom, PLUM, INDIGO, Shader.TileMode.CLAMP);
-            if (lit || primary) {
+            if ((lit && !field) || primary) {
                 paint.setShader(violet);
                 paint.setAlpha(lit ? 210 : 120);
                 canvas.drawRoundRect(in, r - 3 * dp, r - 3 * dp, paint);

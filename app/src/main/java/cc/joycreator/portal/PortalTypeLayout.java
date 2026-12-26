@@ -7,7 +7,8 @@ import android.view.ViewGroup;
 /**
  * Lays the typing screen out for the space that is left, keyboard and all, without ever moving a view to another
  * parent (that would drop the keyboard). Tall: title, touchpad, hidden switch, keys, box, Send. Wide and short:
- * touchpad on the left, the rest on the right. Very short: the box over one row of keys.
+ * touchpad on the left, the rest on the right. Very short: the box over one row of keys. Shorter still (a phone on
+ * its side with the keyboard up): the box, backspace, Enter and Send side by side, and nothing else.
  */
 final class PortalTypeLayout extends ViewGroup {
 
@@ -83,6 +84,14 @@ final class PortalTypeLayout extends ViewGroup {
         boolean wide = w >= dp(500) && w > h;
         boolean squat = h < dp(230);
 
+        if (h < dp(48 + 48) + gap) {
+            // No room to stack anything: what is typed must stay in sight.
+            for (View v : new View[]{title, state, pad, secret}) v.setVisibility(GONE);
+            for (int i = 0; i < keys.length - 1; i++) keys[i].setVisibility(GONE);
+            row(new View[]{box, keys[keys.length - 1], enter, send}, new float[]{5, 1, 1.4f, 1.4f}, x, y, w, h);
+            return;
+        }
+        state.setVisibility(VISIBLE);
         if (squat) {
             title.setVisibility(GONE);
         } else {
@@ -91,8 +100,12 @@ final class PortalTypeLayout extends ViewGroup {
             y += th;
         }
         int sh = words(state, w);
-        put(state, x, y, w, sh);
-        y += sh + gap;
+        if (squat && h < sh + gap + dp(48 + 48) + gap) {
+            state.setVisibility(GONE);
+        } else {
+            put(state, x, y, w, sh);
+            y += sh + gap;
+        }
 
         View[] actions = {secret, enter, send};
         if (squat && wide) {
@@ -105,7 +118,7 @@ final class PortalTypeLayout extends ViewGroup {
             }
             int rh = dp(48);
             row(all, share, x, bottom - rh, w, rh);
-            put(box, x, y, w, Math.max(dp(40), bottom - rh - gap - y));
+            put(box, x, y, w, Math.max(dp(48), bottom - rh - gap - y));
             pad.setVisibility(GONE);
             return;
         }

@@ -161,8 +161,10 @@ public final class PortalTypeActivity extends AppCompatActivity {
         box.setHint(R.string.portal_type_box);
         box.setGravity(Gravity.TOP | Gravity.START);
         box.setTextSize(18);
-        box.setBackground(new PortalSkin.Lines(this, PortalSkin.Icon.NONE, false));
-        box.setPadding(dp(16), dp(14), dp(16), dp(14));
+        PortalSkin.Lines edge = new PortalSkin.Lines(this, PortalSkin.Icon.NONE, false);
+        edge.field = true;
+        box.setBackground(edge);
+        box.setPadding(dp(16), dp(10), dp(16), dp(10));
         box.setSaveEnabled(false);              // never written to a saved state
         kind();
         box.addTextChangedListener(new TextWatcher() {

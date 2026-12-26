@@ -177,10 +177,10 @@
     if (chosen.length) {
       const c = chosen[0], one = chosen.length === 1, pinned = chosen.every(q => q.pinned);
       return out + `<div class="foot chosen">${sign('clipnone', 'close', 'Choose nothing', '')}<p role="status"><b>${chosen.length} chosen</b><small>${esc(one ? [ago(c.at, now), held(c, s.devices), c.chars > 260 ? count(c.chars) + ' characters' : ''].filter(Boolean).join(' · ') : '')}</small></p>`
-        + (one && c.kind === 'text' ? sign('clipread', 'eye', readAll(c), c.id) : '') + sign('clippin', 'pin', pinned ? 'Unpin' : 'Pin', '', pinned ? 'lit' : '') + sign('clipbin', 'bin', 'Bin', '') + '</div>';
+        + (one && c.kind === 'text' ? sign('clipread', 'eye', readAll(c), c.id) : '') + sign('clippin', 'pin', pinned ? 'Unpin' : 'Pin', '', pinned ? 'lit' : '') + sign('clipbin', 'bin', 'Remove from this phone’s list', '') + '</div>';
     }
     // What just happened, and the one main action, always in reach at the bottom.
-    const gone = [].concat(s.undo || []).length, said = gone ? `<p role="status"><span class="grow">${gone > 1 ? gone + ' clips' : 'Clip'} removed.</span>${button('clipundo', 'Undo', '', 'plain')}</p>` : s.said ? `<p role="status">${esc(s.said)}</p>` : '';
+    const gone = [].concat(s.undo || []).length, said = gone ? `<p role="status"><span class="grow">${gone > 1 ? gone + ' clips' : 'Clip'} removed from this phone’s list.</span>${button('clipundo', 'Undo', '', 'plain')}</p>` : s.said ? `<p role="status">${esc(s.said)}</p>` : '';
     return out + `<div class="foot">${said}${button('clipsend', 'Add my copy', '', 'main wide', ' aria-label="Add this phone’s clipboard"')}</div>`;
   }
 
@@ -328,7 +328,7 @@
     if (!c.length) return;
     clearTimeout(undoT);
     data.undo = c.map(x => x.id);
-    undoT = setTimeout(noUndo, 60000);          // the engine keeps them that long
+    undoT = setTimeout(noUndo, 55000);          // the engine keeps them for 60 seconds
     each(c, 'clip_delete');
   };
   api.undo = () => {

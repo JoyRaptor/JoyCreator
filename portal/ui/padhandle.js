@@ -66,5 +66,5 @@
     $('.no', q.el).classList.remove('on');
     $('.amt', q.el).textContent = '';
   }
-  window.PadHandle = { draw, down, move, up };
+  window.PadHandle = { draw, down, move, up, HUE };
 })();

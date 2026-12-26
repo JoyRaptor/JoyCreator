@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { PLUGS, told, carry } = require('../ui/padplugs.js');
+const { PLUGS, told, carry, blank, guess } = require('../ui/padplugs.js');
 
 // A Blender that only knows its own typing: what is on its line, and what became of it.
 function blender() {
@@ -61,4 +61,28 @@ test('turning about the screen has no axis key', () => {
 test('the handle is told only which way is up and which parts there are', () => {
   assert.deepStrictEqual(told(PLUGS.blender), { up: 'z', move: 'xyz', scale: 'xyz', turn: 'xyzv' });
   assert.deepStrictEqual(told({ up: 'y', scale: { y: {} } }), { up: 'y', move: '', scale: 'y', turn: '' });
+});
+
+test('a taught program: the other directions are guessed, never written over, and only taught parts are shown', () => {
+  const g = blank('maya');
+  g.move.x = { start: ['g', 'x'] }; g.move.z = { start: ['f5'] };
+  guess(g, 'move', 'x');
+  assert.deepStrictEqual([g.move.y.start, g.move.z.start], [['g', 'y'], ['f5']]);
+  g.scale.x = { start: [] };
+  assert.deepStrictEqual(told(g), { up: 'y', move: 'xyz', scale: '', turn: '' });
+  g.turn.x = { start: ['ctrl+x'] }; guess(g, 'turn', 'x');
+  assert.deepStrictEqual(g.turn.y.start, ['ctrl+y']);
+});
+
+test('with the mouse: the whole way adds up, a click keeps it, Escape gives it up', () => {
+  const sent = [], waits = [], out = { many(ev) { sent.push(...ev); return { then: f => f() }; } };
+  const g = { ...blank('x'), way: 'pointer', keep: ['click'], move: { x: { start: ['w'], per: 10, flip: true } } }, s = says(carry(g, out, f => waits.push(f)), 'move', 'x');
+  const tick = () => waits.splice(0).forEach(f => f()), way = () => sent.filter(e => e.t === 'move').reduce((n, e) => n + e.dx, 0);
+  s('start', 0); s('go', .33); tick(); s('go', .77); tick(); s('go', 1.26); tick();
+  assert.strictEqual(way(), -13);
+  s('keep', 1.26);
+  assert.strictEqual(way(), -13);
+  assert.deepStrictEqual(sent.slice(-3), [{ t: 'button', b: 'left', down: true }, { t: 'button', b: 'left', down: false }, { t: 'iflost', on: false }]);
+  s('start', 0); s('go', 1); s('undo', 0);
+  assert.deepStrictEqual(sent.slice(-3).map(e => e.k || e.t), ['escape', 'escape', 'iflost']);
 });

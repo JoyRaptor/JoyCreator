@@ -68,3 +68,4 @@ header{display:flex;align-items:center;gap:6px;min-height:48px}h1{flex:1;margin:
 @media(prefers-reduced-motion:reduce){.fall{animation:none!important}}
 .hub *{scrollbar-width:thin;scrollbar-color:#4a4660 #0000}.hub.hard .p .f{font-size:12.5px;inset:2px;padding:0;gap:1px}.hub.hard .p .f small{font-size:10.5px}
 .tn{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:5px;pointer-events:none;z-index:2}.tn i{width:5px;height:5px;border-radius:50%;background:#ffffff4d}.tn .on{background:#fff}.p.dk .tn i{background:#0b071455}.p.dk .tn .on{background:#0b0714}.more3{margin-top:12px}.more3 button{color:var(--dim)}.if select{flex:1;height:44px;font:600 15px Plex,sans-serif;color:#fff;background:#241e38;border:0;border-radius:12px;padding:0 12px}
+.ax{flex:none;min-width:22px;font:800 16px Archivo,sans-serif}.st .kb+.kb{margin-left:4px}

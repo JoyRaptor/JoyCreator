@@ -149,7 +149,7 @@ What it says, and all it says: `{"handle":"move"|"scale"|"turn", "axis":"x"|"y"|
 
 What it is told: which way is up in the program, and which parts the plug has: `{"up":"z", "move":"xyz", "scale":"xyz", "turn":"xyzv"}`
 (`v` is the screen). It names and colors its axes for that itself, so with Z up the arrow that points away is Y, and `axis` is always the
-program's own letter. A part that is missing is not drawn. A program without a plug is not offered the handle at all.
+program's own letter. A part that is missing is not drawn. A program without a plug is offered it on the phone, to be taught.
 
 ### The plug's fields (proposal: a file for each program, filled in without code)
 
@@ -170,7 +170,12 @@ after its answer, only the digits that differ), then Enter or Esc. All of it goe
 check there: that the mouse must rest over the 3D view, that the minus key turns the sign over, and which way a turn about the screen goes
 (`flip`). ZBrush has no plug yet, so its Model tab has Move, Scale and Rotate buttons. The playable page still shows a stand-in cube there.
 
-The teaching screens ("how do you scale along Y here?") are not drawn yet.
+**Teaching it a program** (2026-12-26): the handle can be added to any program's pad on the phone. Its sheet asks "How do you move along X
+in …?"; the keys come from the keyboard sheet or are pressed on the computer; "G, X" for X fills in Y and Z as a guess. Then whether the
+amount is typed or the mouse moved, and "Try it": a small change on the computer that waits there for "Yes", "The other way", "Nothing
+happened" (and "Too little", "Too far" with the mouse), and is then given up again. What he taught comes before a plug that came with
+Portal and has `taught: 1`. It is kept in the phone's page (`portalTaught`), so **the other devices do not have it yet**: that needs a
+place in the engine, a file for each program beside the pads. Programs where the pointer must drag a handle of their own cannot be taught.
 
 ## The editor, as the owner described it (2026-12-26)
 

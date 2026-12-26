@@ -25,16 +25,4 @@ final class PortalClip {
         }
     }
 
-    /**
-     * Whether this text is the clip the list showed as {@code preview}: the engine shows the first 100 characters
-     * with control characters as spaces, and for a very long one only its size.
-     */
-    static boolean matches(String preview, String text) {
-        if (preview == null || text == null) return false;
-        if (preview.startsWith("Long text, ") && text.length() > 4000) return true;
-        StringBuilder start = new StringBuilder();
-        int[] points = text.codePoints().limit(100).toArray();
-        for (int c : points) start.appendCodePoint(Character.isISOControl(c) ? ' ' : c);
-        return start.toString().equals(preview);
-    }
 }

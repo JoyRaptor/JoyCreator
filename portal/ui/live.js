@@ -7,7 +7,7 @@
   const portal = window.portal, SCROLL = 5;
   let on = null;          // { id, name } of the computer being controlled
   let list = [];          // the computers that can be
-  let volume = null, asking = false, wanted = null, title = '';
+  let volume = null, asking = false, wanted = null, heard = null, heardAt = 0;
   const real = window.PortalReal, data = real && real.data;
   let clickedAt = 0;
   const sender = PortalControl.Sender(
@@ -90,13 +90,15 @@
     if (action) args.do = action;
     return portal.cmd('media', args).then(learn, e => problem(e.message));
   };
-  // Only what the engine says: no title unless it gives one.
+  // Only what the engine says. An answer without a position is its placeholder, not yet the computer's word.
   const learn = d => {
     if (d && d.volume != null && wanted == null) volume = d.volume / 100;
-    if (d) title = d.title || '';
+    if (d && 'position' in d) { heard = d; heardAt = Date.now(); }
     touch();
   };
-  portal.on('media', d => { if (on) learn(d); });
+  portal.on('media', d => { if (on && d.to === on.id) learn(d); });
+  // The position counts on by itself while something plays and the drawer is open.
+  setInterval(() => { if (on && scr === 'room' && !document.hidden && heard && heard.playing && heard.length > 0) touch(); }, 1000);
   // One volume message on its way at a time; only the newest wish follows it.
   function setVolume(v) {
     volume = wanted = Math.min(1, Math.max(0, v));
@@ -135,7 +137,11 @@
     const X = x + 12, W1_ = w - 24;
     if (h <= 56) return;
     const s = Math.max(48, Math.min(60, h - 110, (W1_ - 24) / 4)), tall = h > 150, by = y + (tall ? 44 : 6);
-    if (tall) T(c, title || 'Sound on ' + on.name, X, y + 22, 16, '#fff', 'left', 1, W1_);
+    if (tall) {
+      const says = PortalControl.playing(heard, Date.now() - heardAt, on.name);
+      T(c, says.title, X, y + (says.sub ? 17 : 22), says.sub ? 15 : 16, '#fff', 'left', 1, W1_);
+      if (says.sub) T(c, says.sub, X, y + 34, 12, FAINT, 'left', 0, W1_);
+    }
     [['prev', 'prev'], ['play', 'playpause'], ['next', 'next'], ['mute', null]].forEach(([name, ic], j) => {
       const bx = X + j * (W1_ - s) / 3;
       btn(c, S.shape, S.finish, bx, by, s, s, ic ? { ic, s: s * .46 } : { t: 'Mute' });
@@ -168,13 +174,19 @@
 
   function clips(c, x, y, w, h) {
     const X = x + 10, W1_ = w - 20, list = data.clips, head_ = h > 190 ? 22 : 0, rows = Math.max(0, Math.floor((h - 62 - head_) / 54));
-    if (head_) T(c, 'Tap a clip to type it on ' + on.name, X, y + 16, 12.5, FAINT, 'left', 0, W1_);
+    if (head_) T(c, 'Tap a clip to put it on ' + on.name, X, y + 16, 12.5, FAINT, 'left', 0, W1_);
     if (!list) note(c, 'Reading the clips…', x, y, w, h - 56);
     else if (!list.length) note(c, 'No clips yet', x, y, w, h - 56);
-    else list.slice(0, rows).forEach((q, j) => {
+    else real.ordered(list).slice(0, rows).forEach((q, j) => {
       const top = y + 6 + head_ + j * 54, l = real.look(q, data.devices, Date.now());
       as('c' + j, () => clip(c, S.clips == 'bands' ? 'flatrow' : S.clips, j + 1, 5, X, top, W1_, 48, l));
-      if (q.kind === 'text') tap('clip' + j, X, top, W1_, 48, () => real.useClip(q.id, on.id));
+      real.dots(q.on, data.devices).forEach((d, k) => {
+        c.beginPath();
+        c.arc(X + W1_ - 8 - k * 11, top + 8, 4, 0, TAU);
+        c.fillStyle = { me: '#ff7ab0', c0: '#b98aff', c1: '#4ff0d0', c2: '#6fb6ff', c3: '#ffd166', c4: '#9be564' }[d.cls];
+        c.fill();
+      });
+      if (q.kind === 'text') tap('clip' + j, X, top, W1_, 48, () => real.useClip(q.id, on.id).then(tell));
     });
     if (h > 56) chip(c, 'Send this phone’s clipboard', X, y + h - 54, W1_, 48, () => real.sendClip(), 'sendclip');
   }
@@ -481,7 +493,7 @@
     on = { id: d.id, name: d.name };
     window.portalLive = true;
     volume = wanted = null;
-    title = '';
+    heard = null;
     if (real) { real.devices(devicesNow); }
     fill();
     calm();

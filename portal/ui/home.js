@@ -32,7 +32,7 @@
     const pct = j.total > 0 ? Math.min(100, Math.floor(j.done / j.total * 100)) : 0;
     const words = j.state === 'done' ? (j.dir === 'in' ? 'Saved in Downloads, in Joy Portal' : 'Sent')
       : j.state === 'failed' ? 'Stopped'
-        : j.state === 'waiting' ? 'Waiting for the other device'
+        : j.state === 'waiting' ? (j.dir === 'in' ? 'Waiting for the other device. It goes on by itself while Portal stays open' : 'Waiting for the other device')
           : (j.dir === 'in' ? 'Arriving' : 'Sending') + (j.total > 0 ? `, ${pct}% of ${size(j.total)}` : '');
     return `<li class="card"><div class="row"><div class="grow"><b>${esc(j.name)}</b><span class="dim">${words}</span></div>${active ? button('cancel', 'Cancel', j.job) : ''}</div>`
       + (active ? `<div class="meter"><i style="width:${pct}%"></i></div>` : '') + '</li>';
@@ -102,7 +102,7 @@
       + nav + `<div class="body">${notes(s)}${VIEWS[s.view](s)}</div>`;
   }
 
-  const fresh = () => ({ view: 'devices', about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', screen: '', message: '', forgetting: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false } });
+  const fresh = () => ({ view: 'devices', about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', screen: '', message: '', forgetting: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' } });
 
   root.PortalHome = { render, fresh, where, esc };
   if (typeof document === 'undefined' || !root.__portalNative) return;
@@ -147,7 +147,8 @@
     calc();
     setPal(S.color, LV.vivid);
     canvases.forEach((cv_, i) => {
-      const item = (real.data.clips || [])[i], w = cv_.parentNode.clientWidth, h = 58;
+      const id = cv_.parentNode.dataset.id, item = (real.data.clips || []).find(x => x.id === id);
+      const w = cv_.parentNode.clientWidth, h = real.data.squares ? Math.min(w, 170) : 58;
       if (!item || !w) return;
       cv_.width = w * q;
       cv_.height = h * q;
@@ -210,6 +211,12 @@
     clipsend() { real.sendClip(); },
     clipto(id) { real.data.useOn = id || ''; draw(); },
     clipuse(id) { real.useClip(id, real.data.useOn); },
+    clipread(id) { real.read(id); home.querySelector('.body').scrollTop = 0; },
+    clipclose() { real.closeRead(); },
+    clippin(id) { real.pin(id); },
+    clipbin(id) { real.bin(id); },
+    clipundo() { real.undo(); },
+    clipshape() { real.shape(); },
     from(id) { real.choose(id); lookAgain(); },
     folder(path) { if (state.view !== 'files') go('files'); real.browse(path); },
     up() { real.browse(real.data.path.split('/').slice(0, -1).join('/')); },

@@ -123,7 +123,7 @@ final class PortalHub {
 
     private void stopIfIdle() {
         if (users > 0) return;
-        if (jobs.busy(now())) {                 // no service could be started for it: look again later
+        if (jobs.busy(now()) || jobs.fetchWaiting(now())) {   // a cut fetch goes on only while the engine lives
             main.postDelayed(idle, IDLE_STOP_MS);
             return;
         }
@@ -136,19 +136,6 @@ final class PortalHub {
         return SystemClock.elapsedRealtime();
     }
 
-    /** The clip being waited for so that it can be typed into a computer. Main thread. */
-    @androidx.annotation.Nullable private java.util.function.Consumer<String> wanted;
-    private String wantedPreview = "";
-    private final Runnable forget = () -> wanted = null;
-
-    /** Main thread. {@code then} gets the text once, when the clip shown as {@code preview} reaches this clipboard. */
-    void nextClip(String preview, java.util.function.Consumer<String> then) {
-        main.removeCallbacks(forget);
-        wanted = then;
-        wantedPreview = preview;
-        if (then != null) main.postDelayed(forget, 15_000);
-    }
-
     /** The engine's clipboard: what another device copied, or the clip the owner picked. Never logged. */
     private void clipboard(String text) {
         main.post(() -> {
@@ -158,11 +145,6 @@ final class PortalHub {
                 board.setPrimaryClip(android.content.ClipData.newPlainText("Joy Portal", text));
             } catch (RuntimeException e) {
                 FLog.w("Portal", "the clipboard was not set");
-            }
-            if (wanted != null && PortalClip.matches(wantedPreview, text)) {
-                java.util.function.Consumer<String> then = wanted;
-                wanted = null;
-                then.accept(text);
             }
         });
     }

@@ -17,6 +17,7 @@ import java.util.Map;
 final class PortalJobs {
 
     static final long WAIT_GRACE_MS = 60_000;
+    static final long FETCH_HELD_MS = 30 * 60_000;
     private static final int KEPT = 30;
 
     static final class Job {
@@ -87,6 +88,17 @@ final class PortalJobs {
 
     synchronized boolean busy(long now) {
         return !active(now).isEmpty();
+    }
+
+    /**
+     * Something coming in waits for the other device. The engine goes on with a cut fetch by itself, but not after it
+     * was stopped, so it is kept for half an hour.
+     */
+    synchronized boolean fetchWaiting(long now) {
+        for (Job j : jobs.values()) {
+            if ("in".equals(j.dir) && "waiting".equals(j.state) && now - j.waitingSince < FETCH_HELD_MS) return true;
+        }
+        return false;
     }
 
     synchronized boolean moving() {

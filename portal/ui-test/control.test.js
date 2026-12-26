@@ -133,3 +133,12 @@ test('a cancelled drag lets go', () => {
   p.down(1, 10, 10, 100); p.move(1, 60, 10); p.cancel();
   assert.equal(log.at(-1), 'left:up');
 });
+
+test('what plays is said only when the computer says it', () => {
+  const { playing } = require('../ui/control.js');
+  assert.deepStrictEqual(playing(null, 0, 'Laptop'), { title: 'Sound on Laptop', sub: '' });
+  assert.strictEqual(playing({ title: '', artist: '', playing: false, position: 0, length: 0 }, 0, 'Laptop').title, 'Nothing is playing on Laptop');
+  assert.deepStrictEqual(playing({ title: 'Song', artist: 'Who', playing: true, position: 60000, length: 90000 }, 5000, 'L'), { title: 'Song', sub: 'Who · 1:05 / 1:30' });
+  assert.strictEqual(playing({ title: 'Song', artist: '', playing: false, position: 61000, length: 90000 }, 5000, 'L').sub, 'Paused · 1:01 / 1:30');
+});
+

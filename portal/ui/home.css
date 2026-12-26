@@ -44,3 +44,8 @@ body.live #say{display:none}
 body.home #say,body.live #say{display:none}.chips .hb[aria-pressed=true]{background:linear-gradient(120deg,#cc27ff,#5c43fd);color:#fff}
 #home .hb{min-height:48px}
 body.real .dev,body.real .art{background-image:var(--quiet)!important}
+/* Who holds a clip: one dot a device. The gray button swaps rows and squares. */
+.d{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;background:#b98aff}.d.me{background:#ff7ab0}.d.c1{background:#4ff0d0}.d.c2{background:#6fb6ff}.d.c3{background:#ffd166}.d.c4{background:#9be564}
+.clips .meta{display:flex;align-items:center;gap:4px;padding:2px 4px}.meta .dots{flex:1}#home .meta .hb{min-height:36px;padding:0 10px;font-size:12.5px;background:none;color:#c3bfda}
+.clips.squares{display:grid;grid-template-columns:1fr 1fr;gap:8px}.squares li{min-width:0}.squares .meta{flex-wrap:wrap}.squares .meta .dots{flex-basis:100%}#home .squares .meta .hb{flex:1;padding:0 4px}
+.keys{margin:4px 0 10px;flex-wrap:nowrap}.full pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow-y:auto;margin:0;font:14px/1.45 Plex,system-ui,sans-serif;user-select:text;-webkit-user-select:text}

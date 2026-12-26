@@ -219,9 +219,6 @@ public final class PortalActivity extends AppCompatActivity {
                 case "app_send_clip":
                     sendClip(r.id);
                     return;
-                case "app_clip":
-                    useClip(r.id, args.getString("id"), args.optString("preview"), args.optString("to"));
-                    return;
                 case "app_start_over":
                     askStartOver(r.id);
                     return;
@@ -262,30 +259,6 @@ public final class PortalActivity extends AppCompatActivity {
         }
         String command = new JSONObject().put("cmd", "copied")
                 .put("args", new JSONObject().put("text", text).put("private", false)).toString();
-        work.execute(() -> {
-            String reply = PortalWire.reply(id, engine.command(command));
-            runOnUiThread(() -> post(reply));
-        });
-    }
-
-    /**
-     * A clip from the list: onto this phone's clipboard, and, when a computer was chosen, typed where its cursor
-     * is (the engine cannot yet put it on another device's clipboard).
-     */
-    private void useClip(long id, String clip, String preview, String to) throws JSONException {
-        String command = new JSONObject().put("cmd", "clip_use").put("args", new JSONObject().put("id", clip))
-                .toString();
-        hub.nextClip(preview, to.isEmpty() ? null : text -> work.execute(() -> {
-            String why = PortalTyper.send(engine::command, to,
-                    PortalTyper.events(new TextSettler.Edit(0, text)), Thread::sleep);
-            runOnUiThread(() -> {
-                try {
-                    event("app_typed", new JSONObject().put("why", why));
-                } catch (JSONException e) {
-                    com.fadcam.FLog.w("Portal", "app_typed: " + e);
-                }
-            });
-        }));
         work.execute(() -> {
             String reply = PortalWire.reply(id, engine.command(command));
             runOnUiThread(() -> post(reply));

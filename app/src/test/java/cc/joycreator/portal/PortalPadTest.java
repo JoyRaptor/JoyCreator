@@ -87,13 +87,4 @@ public class PortalPadTest {
         assertEquals("a\nb", PortalClip.text(event));
         assertFalse(PortalClip.isClipboard("{\"name\":\"clips\",\"data\":[{\"preview\":\"\\\"name\\\":\\\"app_clipboard\\\"\"}]}"));
     }
-
-    @Test
-    public void onlyTheClipThatWasPickedIsTyped() {
-        assertTrue(PortalClip.matches("a b", "a\nb"));
-        assertFalse(PortalClip.matches("a b", "something else"));
-        StringBuilder long_ = new StringBuilder();
-        for (int i = 0; i < 300; i++) long_.append('x');
-        assertTrue(PortalClip.matches(long_.substring(0, 100), long_.toString()));
-    }
 }

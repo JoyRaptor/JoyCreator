@@ -144,7 +144,19 @@
     };
   }
 
-  const api = { Sender, Trackpad };
+  // What plays over there, in words. Nothing is made up: unknown is neutral, silence is said.
+  const clock = ms => { const s = Math.floor(ms / 1000); return (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(s % 60).padStart(2, '0'); };
+  function playing(m, since, name) {
+    if (!m) return { title: 'Sound on ' + name, sub: '' };
+    if (!m.title && !m.playing) return { title: 'Nothing is playing on ' + name, sub: '' };
+    const at = Math.min(m.length, m.position + (m.playing ? since : 0));
+    return {
+      title: m.title || 'Playing, no title given',
+      sub: [m.artist, m.playing ? '' : 'Paused', m.length > 0 ? clock(at) + ' / ' + clock(m.length) : ''].filter(Boolean).join(' · ')
+    };
+  }
+
+  const api = { Sender, Trackpad, playing };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PortalControl = api;
 })(typeof window === 'undefined' ? globalThis : window);

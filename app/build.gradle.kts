@@ -213,6 +213,54 @@ val copyPortalUi = tasks.register<Sync>("copyPortalUi") {
 android.sourceSets.getByName("main").assets.srcDir(portalUiAssets.get().asFile)
 tasks.named("preBuild") { dependsOn(copyPortalUi) }
 
+// Joy Portal: the engine (portal/crates/android, Rust) as libjoyportal.so. Built by cargo on GitHub's runners (CI),
+// and on a PC only when asked (-Pjoyportal.native=true: it takes minutes and gigabytes). Without the library the app
+// builds and runs the same, and the Portal room says its engine is missing.
+val portalNative = System.getenv("CI") == "true" || providers.gradleProperty("joyportal.native").orNull == "true"
+val portalCargo: String? = run {
+    val windows = System.getProperty("os.name").startsWith("Windows")
+    val name = if (windows) "cargo.exe" else "cargo"
+    (System.getenv("PATH").orEmpty().split(File.pathSeparator) + "${System.getProperty("user.home")}/.cargo/bin")
+        .map { File(it, name) }.firstOrNull { it.isFile }?.absolutePath
+}
+if (portalNative && portalCargo != null && rootProject.file("portal/crates/android").isDirectory) {
+    val windows = System.getProperty("os.name").startsWith("Windows")
+    val host = when {
+        windows -> "windows-x86_64"
+        System.getProperty("os.name").startsWith("Mac") -> "darwin-x86_64"
+        else -> "linux-x86_64"
+    }
+    val tools = android.ndkDirectory.resolve("toolchains/llvm/prebuilt/$host/bin").absolutePath
+    val target = "aarch64-linux-android"
+    val cargoOut = System.getenv("CARGO_TARGET_DIR") ?: rootProject.file("portal/target/android").absolutePath
+    val libs = layout.buildDirectory.dir("generated/portalJniLibs")
+    val addTarget = tasks.register<Exec>("portalRustTarget") {
+        // Already there on a PC that builds Portal; a fresh runner fetches it.
+        commandLine(File(portalCargo).resolveSibling(if (windows) "rustup.exe" else "rustup").absolutePath,
+            "target", "add", target)
+    }
+    val compile = tasks.register<Exec>("portalRustLibrary") {
+        dependsOn(addTarget)
+        workingDir = rootProject.file("portal")
+        commandLine(portalCargo, "build", "--release", "-p", "joyportal-android", "--target", target)
+        val clang = "$tools/${target}24-clang" + if (windows) ".cmd" else ""
+        environment("CARGO_TARGET_DIR", cargoOut)
+        environment("CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER", clang)
+        environment("CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS", "-C link-arg=-Wl,-z,max-page-size=16384")
+        environment("CC_aarch64_linux_android", clang)
+        environment("AR_aarch64_linux_android", "$tools/llvm-ar" + if (windows) ".exe" else "")
+    }
+    val pack = tasks.register<Sync>("portalRustPack") {
+        dependsOn(compile)
+        from("$cargoOut/$target/release/libjoyportal.so")
+        into(libs.map { it.dir("arm64-v8a") })
+    }
+    android.sourceSets.getByName("main").jniLibs.srcDir(libs.get().asFile)
+    // Only packaging needs it, so compile checks and tests do not pay for it.
+    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }
+        .configureEach { dependsOn(pack) }
+}
+
 dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     implementation(libs.activity)

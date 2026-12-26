@@ -1,0 +1,195 @@
+//! The one engine of this process. Nothing here knows about Java, so it is tested on a PC.
+
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    thread,
+    time::{Duration, Instant},
+};
+
+use joyportal_engine::{Config, Engine, EventFn, Kind, Relay, Vault};
+
+/// What [`Slot::start`] answers when the key that guards the paired devices is gone.
+pub const LOST: &str = "LOST";
+
+/// How the engine's own words for a lost key begin.
+const LOST_WORDS: &str = "This device's key is lost";
+
+/// Where the running engine is kept.
+pub struct Slot(Mutex<Option<Arc<Engine>>>);
+
+impl Slot {
+    /// Empty.
+    pub const fn new() -> Slot {
+        Slot(Mutex::new(None))
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Option<Arc<Engine>>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Start, unless it runs. Empty on success, [`LOST`], or plain words.
+    pub fn start(
+        &self,
+        data_dir: PathBuf,
+        receive_dir: PathBuf,
+        name: String,
+        vault: Box<dyn Vault>,
+        events: EventFn,
+    ) -> String {
+        self.start_with(data_dir, receive_dir, name, vault, events, false)
+    }
+
+    fn start_with(
+        &self,
+        data_dir: PathBuf,
+        receive_dir: PathBuf,
+        name: String,
+        vault: Box<dyn Vault>,
+        events: EventFn,
+        local: bool,
+    ) -> String {
+        let mut slot = self.lock();
+        if slot.is_some() {
+            return String::new();
+        }
+        let config = Config {
+            data_dir,
+            receive_dir,
+            name,
+            kind: Kind::Phone,
+            vault,
+            relay: if local { Relay::Off } else { Relay::Default },
+            host: None,
+        };
+        let started = if local {
+            Engine::start_local(config, events)
+        } else {
+            Engine::start(config, events)
+        };
+        match started {
+            Ok(engine) => {
+                *slot = Some(Arc::new(engine));
+                String::new()
+            }
+            Err(e) if e.starts_with(LOST_WORDS) => LOST.to_owned(),
+            Err(e) => e,
+        }
+    }
+
+    /// One bridge command. The engine never waits for the network, so this is quick.
+    pub fn command(&self, json: &str) -> String {
+        let engine = self.lock().clone();
+        match engine {
+            Some(e) => e.command(json),
+            None => r#"{"ok":false,"error":"Joy Portal is not running."}"#.to_owned(),
+        }
+    }
+
+    /// Stop and wait until the engine has let go of its files, so that it can start again.
+    pub fn stop(&self) {
+        // The slot stays locked: a start waits until the old engine is gone.
+        let mut slot = self.lock();
+        let Some(mut engine) = slot.take() else {
+            return;
+        };
+        let until = Instant::now() + Duration::from_secs(5);
+        loop {
+            match Arc::try_unwrap(engine) {
+                Ok(e) => return e.stop(),
+                Err(held) if Instant::now() < until => engine = held,
+                Err(_) => return,
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+impl Default for Slot {
+    fn default() -> Slot {
+        Slot::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{collections::HashMap, path::Path};
+
+    use joyportal_engine::VaultError;
+    use zeroize::Zeroizing;
+
+    use super::*;
+
+    type Entries = Arc<Mutex<HashMap<String, Vec<u8>>>>;
+
+    /// In memory: for tests only.
+    #[derive(Clone, Default)]
+    struct Memory(Entries);
+
+    impl Vault for Memory {
+        fn read(&self, name: &str) -> Result<Option<Zeroizing<Vec<u8>>>, VaultError> {
+            Ok(self.0.lock().unwrap().get(name).cloned().map(Zeroizing::new))
+        }
+        fn write(&self, name: &str, secret: &[u8]) -> Result<(), VaultError> {
+            self.0.lock().unwrap().insert(name.into(), secret.into());
+            Ok(())
+        }
+        fn delete(&self, name: &str) -> Result<(), VaultError> {
+            self.0.lock().unwrap().remove(name);
+            Ok(())
+        }
+    }
+
+    fn start(slot: &Slot, dir: &Path, vault: &Memory) -> String {
+        slot.start_with(
+            dir.join("data"),
+            dir.join("in"),
+            "Test".into(),
+            Box::new(vault.clone()),
+            Arc::new(|_| {}),
+            true,
+        )
+    }
+
+    #[test]
+    fn starts_answers_stops_and_starts_again() {
+        let (slot, dir, vault) = (
+            Slot::new(),
+            tempfile::tempdir().unwrap(),
+            Memory::default(),
+        );
+        assert!(slot.command(r#"{"cmd":"devices"}"#).contains("not running"));
+        assert_eq!(start(&slot, dir.path(), &vault), "");
+        assert_eq!(start(&slot, dir.path(), &vault), "");
+        let here = thread::scope(|s| {
+            s.spawn(|| slot.command(r#"{"cmd":"devices","args":{}}"#))
+                .join()
+                .unwrap()
+        });
+        assert_eq!(here, r#"{"data":[],"ok":true}"#);
+        assert!(slot.command("not json").contains(r#""ok":false"#));
+        slot.stop();
+        slot.stop();
+        assert_eq!(start(&slot, dir.path(), &vault), "");
+        slot.stop();
+    }
+
+    #[test]
+    fn a_lost_key_is_said_and_starting_over_works() {
+        let (slot, dir, vault) = (
+            Slot::new(),
+            tempfile::tempdir().unwrap(),
+            Memory::default(),
+        );
+        assert_eq!(start(&slot, dir.path(), &vault), "");
+        // The list is written by the keeper's first look.
+        thread::sleep(Duration::from_millis(500));
+        slot.stop();
+        vault.0.lock().unwrap().clear();
+        assert_eq!(start(&slot, dir.path(), &vault), LOST);
+        std::fs::remove_dir_all(dir.path().join("data")).unwrap();
+        vault.0.lock().unwrap().clear();
+        assert_eq!(start(&slot, dir.path(), &vault), "");
+        slot.stop();
+    }
+}

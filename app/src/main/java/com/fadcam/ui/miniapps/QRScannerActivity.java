@@ -78,6 +78,10 @@ import cc.joycreator.scan.ScanKeep;
 /** Reads a QR code or barcode with the camera or from a picture, says what is in it, and keeps it for the Library. */
 public class QRScannerActivity extends AppCompatActivity {
 
+    /** Set to true to get the first code back as {@link #EXTRA_CODE} and nothing else: not shown, not kept. */
+    public static final String EXTRA_WANT_CODE = "want_code";
+    public static final String EXTRA_CODE = "code";
+
     private static final String TAG = "Scanner";
     private static final Size FINE = new Size(1280, 720);
     /** A picture is read no larger than this: small codes stay sharp, and any phone has the memory. */
@@ -382,6 +386,13 @@ public class QRScannerActivity extends AppCompatActivity {
     @WorkerThread
     private void found(@NonNull Result r, @Nullable Bitmap picture) {
         String words = r.getText(), format = r.getBarcodeFormat().name();
+        if (getIntent().getBooleanExtra(EXTRA_WANT_CODE, false)) {
+            runOnUiThread(() -> {
+                setResult(RESULT_OK, new android.content.Intent().putExtra(EXTRA_CODE, words));
+                finish();
+            });
+            return;
+        }
         runOnUiThread(() -> {
             if (!isDestroyed()) say(words, format);
         });

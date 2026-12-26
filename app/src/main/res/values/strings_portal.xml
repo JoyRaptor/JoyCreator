@@ -16,4 +16,10 @@
     <string name="portal_asleep">asleep</string>
     <string name="portal_offline">offline</string>
     <string name="portal_cancel">Cancel</string>
+    <string name="portal_key_lost">This phone’s Portal key is gone, so the devices you paired no longer know it. Start again, then pair them again.</string>
+    <string name="portal_start_over">Start again</string>
+    <string name="portal_start_over_words">Portal forgets the old list of devices and makes a new key. Your files stay. Pair each device again.</string>
+    <string name="portal_waiting_for">Waiting for the other device: %1$s</string>
+    <string name="portal_many">%1$d transfers</string>
+    <string name="portal_no_room">There is not enough free space on the phone to get these files ready.</string>
 </resources>

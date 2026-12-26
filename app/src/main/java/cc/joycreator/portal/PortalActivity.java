@@ -1,6 +1,9 @@
 package cc.joycreator.portal;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -16,6 +19,8 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -29,9 +34,15 @@ import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.StudioDialog;
+import com.fadcam.ui.miniapps.QRScannerActivity;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -46,7 +57,13 @@ public final class PortalActivity extends AppCompatActivity {
     private static final String START = ORIGIN + "/index.html";
     private static final int GROUND = Color.rgb(5, 3, 15);
 
-    private final PortalEngine engine = PortalEngines.get();
+    private PortalHub hub;
+    private PortalEngine engine;
+    private ActivityResultLauncher<String[]> picker;
+    private ActivityResultLauncher<Intent> scanner;
+    /** The device the files being picked are for. */
+    @Nullable private String sendTo;
+    private final Runnable jobsChanged = () -> event("app_jobs", hub.jobs.json());
     /** Input has its own single lane: it stays in order and never waits behind a slow command. */
     private final ExecutorService input = Executors.newSingleThreadExecutor();
     private final ExecutorService work = Executors.newCachedThreadPool();
@@ -70,6 +87,15 @@ public final class PortalActivity extends AppCompatActivity {
             finish();
             return;
         }
+        hub = PortalHub.of(this);
+        engine = hub.engine;
+        sendTo = state == null ? null : state.getString("sendTo");
+        picker = registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), this::picked);
+        scanner = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            Intent data = result.getData();
+            String code = data == null ? null : data.getStringExtra(QRScannerActivity.EXTRA_CODE);
+            if (result.getResultCode() == Activity.RESULT_OK && code != null) event("app_scanned", code);
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
@@ -97,6 +123,10 @@ public final class PortalActivity extends AppCompatActivity {
                     PortalWire.Request r = PortalWire.parse(message.getData());
                     // "hello" only tells us where events go.
                     if (r == null || "hello".equals(r.cmd)) return;
+                    if (r.cmd.startsWith("app_")) {
+                        app(r);
+                        return;
+                    }
                     ExecutorService lane = "input".equals(r.cmd) ? input : work;
                     if (lane.isShutdown()) return;
                     lane.execute(() -> {
@@ -112,6 +142,7 @@ public final class PortalActivity extends AppCompatActivity {
                     });
                 });
         engine.addListener(events);
+        hub.watch(jobsChanged);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
@@ -119,14 +150,138 @@ public final class PortalActivity extends AppCompatActivity {
                     finish();
                     return;
                 }
-                // An open box in the page closes first.
+                // An open box in the page closes first, then the page goes back to its first screen.
                 web.evaluateJavascript("(function(){var d=document.querySelector('dialog[open]');"
-                        + "if(!d)return false;d.close();return true})()", closed -> {
+                        + "if(d){d.close();return true}return !!(window.portalBack&&portalBack())})()", closed -> {
                     if (!"true".equals(closed)) finish();
                 });
             }
         });
         web.loadUrl(START);
+    }
+
+    /** What only the phone can do, asked by the page. UI thread. */
+    private void app(@NonNull PortalWire.Request r) {
+        try {
+            JSONObject args = new JSONObject(r.engineJson).getJSONObject("args");
+            switch (r.cmd) {
+                case "app_about":
+                    about(r.id);
+                    return;
+                case "app_jobs":
+                    answer(r.id, hub.jobs.json());
+                    return;
+                case "app_pick_send":
+                    sendTo = args.getString("to");
+                    picker.launch(new String[]{"*/*"});
+                    break;
+                case "app_stop":              // the copies being made are the service's to stop
+                    hub.startService(PortalService.cancel(this));
+                    break;
+                case "app_scan":
+                    scanner.launch(new Intent(this, QRScannerActivity.class)
+                            .putExtra(QRScannerActivity.EXTRA_WANT_CODE, true));
+                    break;
+                case "app_share_code":
+                    startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, args.getString("text")), null));
+                    break;
+                case "app_copy":
+                    clipboard().setPrimaryClip(ClipData.newPlainText("Joy Portal", args.getString("text")));
+                    break;
+                case "app_paste":
+                    ClipData clip = clipboard().getPrimaryClip();
+                    CharSequence text = clip == null || clip.getItemCount() == 0 ? null
+                            : clip.getItemAt(0).coerceToText(this);
+                    answer(r.id, new JSONObject().put("text", text == null ? "" : text.toString()));
+                    return;
+                case "app_start_over":
+                    askStartOver(r.id);
+                    return;
+                default:
+                    post(PortalWire.reply(r.id, null));
+                    return;
+            }
+            answer(r.id, new JSONObject());
+        } catch (JSONException | RuntimeException e) {
+            com.fadcam.FLog.e("Portal", "command failed: " + r.cmd, e);
+            post(PortalWire.reply(r.id, null));
+        }
+    }
+
+    private ClipboardManager clipboard() {
+        return (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+    }
+
+    private void answer(long id, Object data) throws JSONException {
+        post(PortalWire.reply(id, new JSONObject().put("ok", true).put("data", data).toString()));
+    }
+
+    private void event(@NonNull String name, @NonNull Object data) {
+        try {
+            post(new JSONObject().put("name", name).put("data", data).toString());
+        } catch (JSONException e) {
+            com.fadcam.FLog.w("Portal", "event " + name + ": " + e);
+        }
+    }
+
+    /** Whether this is the real engine, and whether it runs. Starting it may take a moment. */
+    private void about(long id) {
+        work.execute(() -> {
+            boolean real = engine instanceof RustPortalEngine;
+            String problem = real ? ((RustPortalEngine) engine).start() : "";
+            boolean lost = real && ((RustPortalEngine) engine).lost();
+            runOnUiThread(() -> {
+                try {
+                    answer(id, new JSONObject().put("real", real).put("problem", problem).put("lost", lost));
+                } catch (JSONException e) {
+                    post(PortalWire.reply(id, null));
+                }
+            });
+        });
+    }
+
+    private void askStartOver(long id) {
+        StudioDialog.builder(this)
+                .setTitle(R.string.portal_start_over)
+                .setMessage(R.string.portal_start_over_words)
+                .setPositiveButton(R.string.portal_start_over, (d, w) -> work.execute(() -> {
+                    if (engine instanceof RustPortalEngine) ((RustPortalEngine) engine).startOver();
+                    runOnUiThread(() -> about(id));
+                }))
+                .setNegativeButton(R.string.portal_cancel, (d, w) -> about(id))
+                .setOnCancelListener(d -> about(id))
+                .show();
+    }
+
+    private void picked(List<Uri> uris) {
+        if (uris == null || uris.isEmpty() || sendTo == null) return;
+        if (!hub.startService(PortalService.send(this, sendTo, uris))) {
+            com.fadcam.ui.dialogkit.JoyToast.error(getApplicationContext(), R.string.portal_share_failed,
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+        sendTo = null;
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (hub != null) {
+            hub.acquire();
+            event("app_resume", new JSONObject());
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (hub != null) hub.release();
+        super.onStop();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("sendTo", sendTo);
     }
 
     private void lockDown(@NonNull WebView view) {
@@ -187,7 +342,8 @@ public final class PortalActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        engine.removeListener(events);
+        if (engine != null) engine.removeListener(events);
+        if (hub != null) hub.unwatch(jobsChanged);
         input.shutdown();
         work.shutdown();
         if (web != null) {

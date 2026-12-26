@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/android",
     "crates/contract",
     "crates/engine",
     "crates/link",
@@ -25,6 +26,13 @@ sha2 = "0.11.3"
 [workspace.lints.rust]
 unsafe_code = "deny"
 missing_docs = "warn"
+
+[profile.release]
+# For the phone library: small, and without names nobody can read on a phone.
+strip = true
+lto = "thin"
+codegen-units = 4
+
 # Hashing and encryption are far too slow unoptimised to move a gigabyte in a test.
 [profile.dev]
 debug = "line-tables-only"

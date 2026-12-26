@@ -1,0 +1,172 @@
+package cc.joycreator.portal;
+
+import android.content.Context;
+import android.content.Intent;
+import android.net.wifi.WifiManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+
+import androidx.core.content.ContextCompat;
+
+import com.fadcam.FLog;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * One per process. It knows who needs the engine (the room, Share, the service), keeps the multicast lock just that
+ * long, follows the jobs, and moves what arrived into Downloads.
+ */
+final class PortalHub {
+
+    /** Long enough to pick a file or hand a pairing code to another app without the engine going away. */
+    private static final long IDLE_STOP_MS = 120_000;
+
+    private static PortalHub hub;
+
+    final PortalEngine engine;
+    final PortalJobs jobs = new PortalJobs();
+    private final Context app;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService files = Executors.newSingleThreadExecutor();
+    private final List<Runnable> watchers = new CopyOnWriteArrayList<>();
+    private final Runnable idle = this::stopIfIdle;
+    /** Main thread only, like the next two. */
+    private int users;
+    private WifiManager.MulticastLock multicast;
+    boolean serviceRunning;
+
+    static synchronized PortalHub of(Context context) {
+        if (hub == null) hub = new PortalHub(context.getApplicationContext());
+        return hub;
+    }
+
+    private PortalHub(Context app) {
+        this.app = app;
+        engine = PortalEngines.get(app);
+        engine.addListener(this::onEvent);
+    }
+
+    /** Files to send are copied here first: not the cache, which Android may empty while they still wait. */
+    File outgoing() {
+        return new File(app.getNoBackupFilesDir(), "portal/outgoing");
+    }
+
+    void watch(Runnable r) {
+        watchers.add(r);
+    }
+
+    void unwatch(Runnable r) {
+        watchers.remove(r);
+    }
+
+    /** Main thread. Every acquire needs one release. */
+    void acquire() {
+        users++;
+        main.removeCallbacks(idle);
+        if (multicast == null) {
+            WifiManager wifi = (WifiManager) app.getSystemService(Context.WIFI_SERVICE);
+            if (wifi != null) {
+                multicast = wifi.createMulticastLock("joyportal:find");
+                multicast.setReferenceCounted(false);
+                multicast.acquire();
+            }
+        }
+        sweep();
+        files.execute(() -> PortalFiles.clearOld(outgoing(), System.currentTimeMillis()));
+    }
+
+    /** Main thread. */
+    void release() {
+        if (--users > 0) return;
+        main.removeCallbacks(idle);
+        main.postDelayed(idle, IDLE_STOP_MS);
+    }
+
+    private void stopIfIdle() {
+        if (users > 0) return;
+        if (jobs.busy(now())) {                 // no service could be started for it: look again later
+            main.postDelayed(idle, IDLE_STOP_MS);
+            return;
+        }
+        if (multicast != null) multicast.release();
+        multicast = null;
+        if (engine instanceof RustPortalEngine) files.execute(((RustPortalEngine) engine)::stop);
+    }
+
+    static long now() {
+        return SystemClock.elapsedRealtime();
+    }
+
+    private void onEvent(String json) {
+        try {
+            JSONObject in = new JSONObject(json);
+            if (!"job".equals(in.optString("name"))) return;
+            JSONObject d = in.getJSONObject("data");
+            job(String.valueOf(d.opt("job")), d.optString("name"), d.optLong("done"), d.optLong("total"),
+                    d.optString("state"), d.optString("dir", "out"));
+        } catch (JSONException e) {
+            FLog.w("Portal", "an event could not be read: " + e);
+        }
+    }
+
+    /** Any thread. */
+    void job(String id, String name, long done, long total, String state, String dir) {
+        jobs.put(id, name, done, total, state, dir, now());
+        if ("done".equals(state) || "failed".equals(state)) {
+            if ("out".equals(dir)) files.execute(() -> PortalFiles.clear(outgoing(), id));
+            else sweep();
+        }
+        main.post(() -> {
+            if (!serviceRunning && jobs.busy(now())) startService(PortalService.watch(app));
+            for (Runnable r : watchers) r.run();
+        });
+    }
+
+    /** Take a job off the list: the pretend one that shows the copying. Any thread. */
+    void forgetJob(String id) {
+        jobs.remove(id);
+        main.post(() -> {
+            for (Runnable r : watchers) r.run();
+        });
+    }
+
+    /** Main thread. False when Android would not allow it (the app is in the background). */
+    boolean startService(Intent intent) {
+        try {
+            ContextCompat.startForegroundService(app, intent);
+            return true;
+        } catch (RuntimeException e) {
+            FLog.w("Portal", "the keep-alive could not start: " + e);
+            return false;
+        }
+    }
+
+    private void sweep() {
+        files.execute(() -> {
+            if (jobs.receiving()) return;
+            PortalFiles.sweep(RustPortalEngine.inbox(app), new PortalDownloads(app), System.currentTimeMillis());
+        });
+    }
+
+    /** Stop everything that moves. {@link PortalService} also stops its own copying. */
+    void cancel(List<String> ids) {
+        files.execute(() -> {
+            for (String id : ids) {
+                try {
+                    engine.command(new JSONObject().put("cmd", "cancel")
+                            .put("args", new JSONObject().put("job", id)).toString());
+                } catch (JSONException e) {
+                    FLog.w("Portal", "cancel: " + e);
+                }
+            }
+        });
+    }
+}

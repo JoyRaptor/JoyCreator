@@ -1490,6 +1490,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "joyportal-android"
+version = "0.1.0"
+dependencies = [
+ "jni 0.21.1",
+ "joyportal-engine",
+ "ndk-context",
+ "serde_json",
+ "tempfile",
+ "zeroize",
+]
+
+[[package]]
 name = "joyportal-contract"
 version = "0.1.0"
 dependencies = [

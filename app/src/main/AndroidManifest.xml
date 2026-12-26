@@ -44,6 +44,8 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Joy Portal: to hear the other devices on the home network while it is in use. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <uses-permission android:name="android.permission.CAMERA"/>
 
@@ -185,6 +187,8 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <!-- Keeps Portal alive while files move (progress + Cancel). -->
+        <service android:name="cc.joycreator.portal.PortalService" android:exported="false" android:foregroundServiceType="dataSync" />
         <activity android:name="cc.joycreator.space.FilmsSpaceActivity"
             android:theme="@style/Theme.FadCam.JoyCreator"
             android:exported="false" />

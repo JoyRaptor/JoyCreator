@@ -1,0 +1,27 @@
+[package]
+name = "joyportal-android"
+description = "The door between the Android app and the engine (JNI)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "joyportal"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+joyportal-engine = { path = "../engine" }
+jni = "0.21"
+zeroize = "1.9.2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+ndk-context = "0.1.1"
+
+[dev-dependencies]
+tempfile = "3"
+serde_json = "1"
+
+# JNI is unsafe by nature, so the workspace's ban does not apply here.
+[lints.rust]
+unsafe_code = "allow"
+missing_docs = "warn"

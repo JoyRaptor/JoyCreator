@@ -21,7 +21,7 @@ test('the omniclip says plainly what Android allows; text and pictures can be us
   assert.match(html, /A tap on a clip puts it on.*data-act="clipto" data-id="pc"/s);
   assert.doesNotMatch(R.omniView({ devices, clips: [] }, now), /only while Portal is in front/);
   assert.match(html, /disabled/);
-  assert.ok(!html.includes('<b>'));
+  assert.match(html, /&lt;b&gt;/);
 });
 
 test('files: honest about asking, silence, refusal, and nothing shared', () => {
@@ -37,20 +37,42 @@ test('files: honest about asking, silence, refusal, and nothing shared', () => {
   assert.match(list, /2\.0 MB/);
 });
 
-test('the omniclip: a dot a holder, pin, bin with undo, whole text, rows or squares', () => {
+test('the omniclip: wires in the list, holding chooses, then read, pin and bin; undo; rows or squares', () => {
   const clips = [{ id: 'a', kind: 'text', preview: 'one', on: ['pc', 'me'], pinned: false }, { id: 'b', kind: 'text', preview: 'two', on: ['tab'], pinned: true }];
-  const html = R.omniView({ devices, useOn: '', clips, squares: false, undo: 'x' }, now);
+  const html = R.omniView({ devices, useOn: '', clips, squares: false, undo: ['x'] }, now);
   const whole = R.omniView({ devices, clips, reading: 'a', full: '<i>all of it' }, now);
+  const one = R.omniView({ devices, clips, chosen: { b: true } }, now), both = R.omniView({ devices, clips, chosen: { a: true, b: true }, squares: true }, now);
   assert.deepStrictEqual(R.dots(['pc', 'me'], devices).map(d => d.name), ['Laptop', 'this phone']);
   assert.deepStrictEqual(R.ordered(clips).map(c => c.id), ['b', 'a']);
-  for (const act of ['clipundo', 'clipread', 'clippin', 'clipbin', 'clipshape']) assert.match(html, new RegExp(`data-act="${act}"`));
-  assert.match(html, /aria-label="Unpin: two"/);
+  for (const act of ['clipundo', 'clipuse', 'clipshape', 'clipmore', 'clipsend']) assert.match(html, new RegExp(`data-act="${act}"`));
+  for (const act of ['clipread', 'clippin', 'clipbin']) assert.ok(!html.includes(`data-act="${act}"`), act);
+  for (const act of ['clipread', 'clippin', 'clipbin', 'clipnone', 'clippick']) assert.match(one, new RegExp(`data-act="${act}"`));
+  assert.match(one, /aria-label="Unpin"/);
+  assert.match(both, /2 chosen/);
+  assert.ok(!both.includes('data-act="clipread"') && !both.includes('data-act="clipuse"'));
+  assert.match(html, /Hold a clip/);
+  assert.match(html, /class="lanes"/);
+  assert.ok(!both.includes('class="lanes"'));
   assert.match(html, /data-act="clipshape" aria-label="Squares"/);
   for (const [, label] of html.matchAll(/class="ib[^>]*aria-label="([^"]*)"/g)) assert.ok(label);
-  assert.match(html, /data-act="clipmore"/);
   assert.match(whole, /data-act="clipclose"/);
   assert.match(whole, /&lt;i&gt;all of it/);
-  assert.match(R.omniView({ devices, clips, squares: true }, now), /class="clips squares"/);
+  assert.match(both, /class="clips squares"/);
+});
+
+test('a copy that names a colour shows it; a pairing number does not', () => {
+  assert.strictEqual(R.colourIn('Hot pink FF2FA8'), '#FF2FA8');
+  assert.strictEqual(R.colourIn('#fab'), '#fab');
+  assert.strictEqual(R.colourIn('rgb(10, 20, 30) is dark'), 'rgb(10, 20, 30)');
+  for (const t of ['807807', 'facade', '#123', 'see issue #1234', 'https://a.b/ab12cd', 'x-ab12cd-y', 'ab12cde']) assert.strictEqual(R.colourIn(t), '', t);
+  assert.match(R.inked('<b> #ff0000'), /^&lt;b&gt; <span class="ink"><i class="drop" style="background:#ff0000"><\/i>#ff0000<\/span>$/);
+});
+
+test('squares pack tight: nothing lost, the newest on top, columns about as tall as each other', () => {
+  const clips = Array.from({ length: 12 }, (_, i) => ({ id: 'c' + i, kind: 'text', preview: 'word '.repeat(i % 4 ? 30 : 1) }));
+  const cols = R.columns(clips, 3, 120);
+  assert.deepStrictEqual(cols.flat().map(c => c.id).sort(), clips.map(c => c.id).sort());
+  assert.deepStrictEqual(cols.map(q => q[0].id), ['c0', 'c1', 'c2']);
 });
 
 test('a folder can be opened or fetched whole', () => {

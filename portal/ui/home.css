@@ -44,18 +44,25 @@ body.home #say,body.live #say{display:none}.key .who{display:inline-block;margin
 #home .hb{min-height:52px}
 body.real .dev:not(.shot),body.real .art{background-image:var(--quiet)!important}
 /* Clips: the words wrap, in the colour of the device they were copied on. */
-.clips li{margin:0 0 8px;background:#120e20d9;border-radius:18px;min-width:0}
-.clip{display:block;width:100%;min-height:52px;padding:14px 16px 4px;text-align:left}.clip:disabled{opacity:.45}
-.words{display:block;line-height:1.35;max-height:8.1em;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600}
+ul.clips,.squares ul{list-style:none;margin:0;padding:0}
+.clip{position:relative;display:block;width:100%;background:#120e20d9;border-radius:14px;padding:11px 12px;text-align:left;touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.clip[aria-disabled]{opacity:.45}
+.words{display:block;line-height:1.32;max-height:7.92em;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:500}
 .clipcard.more .words{-webkit-mask-image:linear-gradient(#000 calc(100% - 1.5em),transparent);mask-image:linear-gradient(#000 calc(100% - 1.5em),transparent)}
-.edge{display:block;padding:2px;border-radius:11px}.edge img{display:block;width:100%;max-height:180px;object-fit:cover;border-radius:9px}
-.wait{display:block;padding:26px;border-radius:9px;background:#0d0a19;text-align:center}
-.cap{display:block;margin-top:6px;font-size:13.5px;font-weight:600}
-.d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
-.clips .meta{display:flex;align-items:center;padding:0 6px 2px 16px}.meta small{flex:1;margin-left:4px;color:#a8a3c0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta .dots{white-space:nowrap}
-.clips.squares{display:grid;grid-template-columns:1fr 1fr;gap:8px}.squares li{margin:0;display:flex;flex-direction:column}
-.squares .clip{flex:1;height:150px;overflow:hidden}.squares .words{max-height:136px;font-size:13px!important}.squares .edge img{height:96px}
-.squares .meta{flex-wrap:wrap;padding:0 4px 2px 14px}.squares .meta small{flex:1 0 calc(100% - 48px)}.squares .meta .ib{flex:1 0 44px}.squares .meta .ib:first-of-type{margin-left:-10px}
+.drop{display:inline-block;width:.74em;height:.74em;margin-right:.3em;border-radius:50%;box-shadow:0 0 0 1px #ffffff40}.ink{white-space:nowrap}
+.edge{display:block;padding:1.5px;border-radius:14px}.edge img,.wait{display:block;width:100%;object-fit:cover;border-radius:12.5px;background:#0d0a19}
+.clip:has(.edge){padding:0;background:none}
+/* The list: a wire a device on the left, the time at the right. */
+ul.clips>li{position:relative;padding:0 0 7px calc(var(--n)*10px + 6px)}ul.clips .clip{display:flex;align-items:flex-end;gap:12px;min-height:44px}ul.clips .words{flex:1;align-self:center}ul.clips .clip:has(.ring)>small{visibility:hidden}ul.clips .ring{top:calc(50% - 11px)}ul.clips .clip>small{flex:none;color:#a8a3c0;font-size:11.5px;line-height:1.9}ul.clips .edge{width:min(190px,62%);margin-right:auto}
+.lanes i{position:absolute;left:calc(var(--x)*10px);width:9px;top:0;bottom:0}.lanes i::before{content:"";position:absolute;left:3.4px;width:1.3px;top:0;bottom:0;background:var(--c);opacity:.45}.lanes .end::before{bottom:calc(50% + 3.5px)}
+.lanes .at::after{content:"";position:absolute;left:.5px;top:calc(50% - 7.5px);width:7px;height:7px;border-radius:50%;background:var(--c)}
+.omni{position:relative}.wires{position:absolute;left:0;top:0;pointer-events:none}.wires path{fill:none;stroke-width:1.3;opacity:.45}
+.part,.part h3{margin:0;font-size:12.5px;font-weight:500;color:#a8a3c0}h3.part{padding:4px 4px 8px}.part h3{padding:3px 0 1px}
+/* Squares: as wide as each other, as tall as what is in them. */
+.squares{display:flex;align-items:flex-start;gap:8px;margin-bottom:12px}.squares ul{flex:1 1 0;min-width:0}.squares li{margin:0 0 8px}.squares .words{max-height:13.2em}.squares .clip{padding:10px 11px}.squares .clip:has(.edge){padding:0}
+/* Chosen: a ring in the corner, and the signs at the bottom. */
+.ring{position:absolute;right:7px;top:7px;width:22px;height:22px;border-radius:50%;border:1.5px solid #f2f0fb;background:#07060dcc;font:700 13px/19px system-ui;text-align:center;font-style:normal}.on .ring{background:#f2f0fb;color:#14111f}.on .clip{box-shadow:0 0 0 1.5px #f2f0fb}
+.hint{margin:6px 0 0;text-align:center;font-size:12px}
+#home .foot.chosen{display:flex;align-items:center;gap:2px;background:linear-gradient(transparent,#07060d 24%)}.foot.chosen p{display:block;flex:1;min-width:0;margin:0 4px}.foot.chosen b,.foot.chosen small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.foot.chosen small{color:#a8a3c0;font-size:12px}.foot.chosen .ib{color:#f2f0fb}.foot.chosen .lit{color:#ffd166}
 .full pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font:14px/1.45 Plex,system-ui,sans-serif;user-select:text;-webkit-user-select:text}
 .mid{text-align:center}
 .switch{display:flex!important;align-items:center;gap:10px;text-align:left}.switch span{flex:1}.switch b{padding:4px 12px;border-radius:12px;background:#3a3749}.switch[aria-checked=true] b{background:#f2f0fb;color:#14111f}
@@ -83,12 +90,14 @@ body.real .dev:not(.shot),body.real .art{background-image:var(--quiet)!important
 .ib{display:grid;place-items:center;flex:none;width:44px;height:44px;background:none;border:0;color:#8d88a6}.ib.lit{color:#fff}
 .ic{width:20px;height:20px;fill:currentColor}.ic .s{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.ic .k{fill:#0b0a12}.ic .ks{fill:none;stroke:#0b0a12;stroke-width:1.8}
 /* Omniclip: where a tap goes, then the clips, then the one main action at the bottom. */
-#home .clipbar{display:flex;align-items:flex-end;margin:0 -4px 12px 4px}
+#home .clipbar{display:flex;align-items:flex-start;margin:0 -4px 10px 0}#home .wired .clipbar{margin-bottom:34px}
+.clipbar .goes{flex:1;min-width:0;display:flex;gap:3px;justify-content:flex-start}.dv{flex:0 1 74px;min-width:0;height:58px;padding:0;background:none;border:0;display:grid;justify-items:center;align-content:end;gap:5px}.dv .mini{width:44px;height:28px;border-radius:5px;background:#1b1730 center/cover;box-shadow:0 0 0 1.2px var(--c);opacity:.6}.dv .ph{width:18px;height:32px}.many .dv{flex:1 1 0}.many .mini{width:min(40px,86%);height:21px}.many .ph{width:14px;height:25px}.many .dv:not([aria-pressed=true]) b{visibility:hidden}.many .dv[aria-pressed=true] b{max-width:none;margin:0 -20px}.dv b{max-width:100%;font-size:10.5px;font-stretch:88%;font-weight:500;color:#a8a3c0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:3px;border-bottom:2px solid transparent}.dv[aria-pressed=true] .mini{opacity:1;box-shadow:0 0 0 2px var(--c),0 0 10px color-mix(in srgb,var(--c) 45%,transparent)}.dv[aria-pressed=true] b{color:var(--c);border-color:var(--c)}.dv:is(.asleep,.offline) .mini{opacity:.3}.dv.offline .mini{box-shadow:none;outline:1px dashed var(--c)}.dv:is(.asleep,.offline) b{opacity:.6}.clipbar .goes{position:relative;padding-top:12px}.ways{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.ways path{fill:none;stroke-width:1.8;stroke-linecap:round}
+.joybot.one>.dl2:not(.its){display:none}.joybot .its .stayw{margin:-4px 0 6px}.its [data-m^=forget]{color:#a8a3c0}
 .goes{flex:1;min-width:0}.goes small,small.goes{color:#a8a3c0;font-size:12px}small.goes{align-self:center}
 .goes>div{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;padding-right:18px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}
 .go{position:relative;flex:none;max-width:40vw;height:44px;padding:0;background:none;border:0;font-size:15px;font-weight:700;opacity:.62}.go span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .go i{position:absolute;left:0;right:0;bottom:5px;height:2px;border-radius:2px;opacity:0}.go[aria-pressed=true]{opacity:1}.go[aria-pressed=true] i{opacity:1}
-.more{margin:0 0 16px}
+section.more{margin:0 0 16px}
 .foot{position:sticky;bottom:-24px;margin:0 -12px -24px;padding:26px 12px 16px;background:linear-gradient(transparent,#07060d 30%)}#home .body:has(.foot){display:flex;flex-direction:column}#home .body:has(.foot)>*{flex:none}#home .body>.foot{margin-top:auto}
 #home .more .hb.switch{border:0;background:none;text-decoration:none;padding:0 4px;margin:0;font-weight:600}#home .more .pad{margin:6px 4px}
 .foot p{display:flex;align-items:center;margin:0 8px 2px;min-height:32px;font-size:13.5px}

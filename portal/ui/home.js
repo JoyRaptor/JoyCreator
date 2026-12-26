@@ -88,6 +88,7 @@
     + '<rect x="26" y="20" width="44" height="82" rx="9" stroke="#ff8a7a"/><path d="M42 93h12" stroke="#ff8a7a"/><rect x="170" y="20" width="104" height="66" rx="8" stroke="#38c8ff"/><path d="M156 100h132" stroke="#38c8ff"/>'
     + '<path class="link" d="M78 60.500h84.500" stroke="#c08bff"/></svg>';
 
+  const seen_ = s => ({ devices: s.devices, walls: s.walls, jobs: s.jobs });
   const VIEWS = {
     // The connection screen: one main action at a time.
     add(s) {
@@ -115,16 +116,19 @@
         + '<p class="dim pad">Say yes on both devices to share more than files. Until then it may only send files.</p>'
         + `<div class="row">${button('notmine', 'Not mine', '', 'wide')}${button('ismine', 'It is mine', '', 'main wide')}</div>`;
     },
-    omni(s) { return root.PortalReal.omniView(Object.assign({}, s.real, { devices: s.devices }), Date.now()); },
-    files(s) { return root.PortalReal.filesView(Object.assign({}, s.real, { devices: s.devices }), Date.now()) + transfers(s); },
-    fresh(s) { return root.PortalReal.filesView(Object.assign({}, s.real, { devices: s.devices, items: s.real.fresh }), Date.now(), true) + transfers(s); }
+    omni(s) { return root.PortalReal.omniView(Object.assign({}, s.real, seen_(s), tiles()), Date.now()); },
+    files(s) { return root.PortalReal.filesView(Object.assign({}, s.real, seen_(s)), Date.now()) + transfers(s); },
+    fresh(s) { return root.PortalReal.filesView(Object.assign({}, s.real, seen_(s), { items: s.real.fresh }), Date.now(), true) + transfers(s); }
   };
 
+  // How many columns of squares fit, and how wide one is.
+  const tiles = () => { const w = Math.min(root.innerWidth || 412, 900), n = Math.max(2, Math.min(6, Math.floor(w / 114))); return { columns: n, column: (w - 24 - (n - 1) * 8) / n }; };
   const TITLES = { add: 'Add a device', number: 'Same number?', own: 'Your own device?', omni: 'Omniclip', files: 'Files', fresh: 'Just now' };
 
   // Where a tap on the big title, or Android's back, goes. 'room' is home; 'leave' is out of Joy Portal.
   function parent(s) {
     if (s.view === 'omni' && s.real.reading) return 'closeread';
+    if (s.view === 'omni' && Object.keys(s.real.chosen || {}).length) return 'choosenone';
     if (s.view === 'files' && s.real.path) return 'folderup';
     if (s.view === 'add' && (s.typing || s.ticket)) return 'connect';
     if (s.view === 'number' || (s.view === 'own' && !s.devices.length)) return 'connect';
@@ -169,14 +173,18 @@
       b.querySelector('b').textContent = is ? 'On' : 'Off';
     }, () => {});
   }
-  // The device in the middle: whose it is, and forgetting it, which asks once more.
+  // One device: what can be done with it, whose it is, and forgetting it, which asks once more. With Joybot's own list it is
+  // the one in the middle; a device that is held has the list to itself.
+  let about = '';
   function its(sure) {
-    const d = room.middle();
-    menu.querySelector('.its').innerHTML = !d ? '' : seldom(d).map(([act, words]) => act === 'mine'
-      ? `<button type="button" data-m="mine" data-id="${esc(d.id)}" class="stay" role="switch" aria-checked="${!!d.mine}"><span>${esc(words)}</span><b>${d.mine ? 'On' : 'Off'}</b></button>`
-      : `<button type="button" data-m="${sure ? 'forgetyes' : 'forget'}" data-id="${esc(d.id)}">${sure ? 'Tap again to forget ' + esc(d.name) : esc(words)}</button>`).join('');
+    const d = about ? state.devices.find(x => x.id === about) : room.middle(), row = (act, words) => `<button type="button" data-m="${act}" data-id="${esc(d.id)}">${esc(words)}</button>`;
+    menu.classList.toggle('one', !!(about && d));
+    menu.querySelector('h2').textContent = about && d ? d.name : 'Joybot';
+    menu.querySelector('.its').innerHTML = !d ? '' : (about ? `<p class="stayw">${esc(where(d))}</p>` + actions(d).filter(a => ['screen', 'type', 'send'].includes(a[0])).map(a => row(a[0], a[1])).join('') : '')
+      + `<button type="button" data-m="mine" data-id="${esc(d.id)}" class="stay" role="switch" aria-checked="${!!d.mine}"><span>${esc(seldom(d)[0][1])}</span><b>${d.mine ? 'On' : 'Off'}</b></button>`
+      + row(sure ? 'forgetyes' : 'forget', sure ? 'Tap again to forget ' + d.name : seldom(d)[1][1]);
   }
-  const joybot = () => { stay(); its(); menu.showModal(); };
+  const joybot = id => { about = id || ''; if (!about) stay(); its(); menu.showModal(); };
   const inDesign = () => !document.body.classList.contains('home') && !room.shown();
 
   let drawn = '';
@@ -234,8 +242,25 @@
 
   // A clip with more than fits fades out at its last line and offers the whole text.
   function clipLines() {
-    const to = home.querySelector('.go[aria-pressed=true]');
-    if (to) to.parentNode.scrollLeft = to.offsetLeft - to.parentNode.offsetLeft - 24;
+    // From each small device down to its lane beside the list.
+    // What is on its way travels between them: gray still to go, white what has gone.
+    for (const row of home.querySelectorAll('.goes')) {
+      const o = row.getBoundingClientRect(), at = b => { const q = b.querySelector('.mini').getBoundingClientRect(); return [q.left - o.left + q.width / 2, q.top - o.top - 3]; }, me = row.querySelector('.dv');
+      const ways = [...row.querySelectorAll('.dv[data-way]')].map(b => {
+        const a = at(me), z = at(b), [p, q] = b.dataset.way === 'in' ? [z, a] : [a, z], up = Math.min(p[1], q[1]) - 12, d = `M${p[0]} ${p[1]}C${p[0]} ${up} ${q[0]} ${up} ${q[0]} ${q[1]}`;
+        return `<path d="${d}" stroke="#ffffff38"/><path d="${d}" pathLength="1" stroke-dasharray="${b.dataset.part} 2" stroke="#fff"/>`;
+      });
+      if (ways.length) row.insertAdjacentHTML('beforeend', `<svg class="ways" aria-hidden="true">${ways.join('')}</svg>`);
+    }
+    const box = home.querySelector('.omni.wired'), list = box && box.querySelector('.clips');
+    if (box && list) {
+      const o = box.getBoundingClientRect(), top = list.getBoundingClientRect().top - o.top, all = [...box.querySelectorAll('.dv[data-wire]')], n = all.length;
+      const x0 = list.getBoundingClientRect().left - o.left, r = 5;
+      box.insertAdjacentHTML('afterbegin', `<svg class="wires" aria-hidden="true" width="${Math.round(o.width)}" height="${Math.ceil(top + 1)}">${all.map((b, i) => {
+        const q = b.getBoundingClientRect(), x = q.left - o.left + q.width / 2, y = q.bottom - o.top + 1, lane = x0 + i * 10 + 4, turn = top - 4 - (n - i) * 5;
+        return `<path style="stroke:${b.style.getPropertyValue('--c')}" d="M${x} ${y}V${turn - r}Q${x} ${turn} ${x - r} ${turn}H${lane + r}Q${lane} ${turn} ${lane} ${turn + r}V${top + 1}"/>`;
+      }).join('')}</svg>`);
+    }
     for (const w of home.querySelectorAll('.words')) {
       if (w.scrollHeight > w.clientHeight + 4) w.closest('.clipcard').classList.add('more');
     }
@@ -330,6 +355,7 @@
   function up() {
     const to = parent(state);
     if (to === 'closeread') real.closeRead();
+    else if (to === 'choosenone') real.unpick();
     else if (to === 'folderup') ACT.up_folder();
     else if (to === 'connect') { leaveAdd(); state.auto = !state.devices.length; go('add'); }
     else if (to === 'room') { leaveAdd(); go('room'); }
@@ -355,11 +381,15 @@
     clipclose() { real.closeRead(); },
     partback() { real.turn(-1); home.querySelector('.body').scrollTop = 0; },
     partnext() { real.turn(1); home.querySelector('.body').scrollTop = 0; },
-    clippin(id) { real.pin(id); },
-    clipbin(id) { real.bin(id); },
+    clippick(id) { real.pick(id); },
+    clipnone() { real.unpick(); },
+    clipno() { real.say('This clip cannot be used yet.'); },
+    clippin() { real.pin(); },
+    clipbin() { real.bin(); },
     clipundo() { real.undo(); },
     clipshape() { real.shape(); },
     clipmore() { real.more(); },
+    held(id) { joybot(id); },
     from(id) { real.choose(id); lookAgain(); },
     folder(path) { if (state.view !== 'files') go('files'); real.browse(path); },
     up_folder() { real.browse(real.data.path.split('/').slice(0, -1).join('/')); },
@@ -400,8 +430,25 @@
 
   home.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
-    if (b) ACT[b.dataset.act](b.dataset.id);
+    const was = held;
+    held = false;
+    if (b && !(was && b.matches('.clip, .dv'))) ACT[b.dataset.act](b.dataset.id);
   });
+  // Holding a clip chooses it. The finger may tremble, but not travel; letting go is then not a tap.
+  let hold = 0, heldAt = 0, held = false, from = null;
+  const free = () => { clearTimeout(hold); hold = 0; };
+  const pickHeld = b => { free(); if (Date.now() < heldAt + 700) return; heldAt = Date.now(); held = !!from; if (b.dataset.dev) joybot(b.dataset.dev); else if (b.dataset.dev == null) real.pick(b.dataset.id); };
+  home.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.clip, .dv');
+    free();
+    held = false;
+    if (!b || e.button) return;
+    from = [e.clientX, e.clientY];
+    hold = setTimeout(() => pickHeld(b), 420);
+  });
+  home.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 10) free(); });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, free);
+  home.addEventListener('contextmenu', e => { const b = e.target.closest('.clip, .dv'); if (b) { e.preventDefault(); pickHeld(b); } });
   home.addEventListener('input', e => { if (e.target.id === 'theirs') state.theirs = e.target.value; });
   back.addEventListener('click', () => design(false));
   menu.addEventListener('click', e => {
@@ -410,7 +457,7 @@
     if (m === 'stay') { stay(at.getAttribute('aria-checked') !== 'true'); return; }
     if (m === 'forget') { its(true); return; }
     menu.close();
-    if (m === 'mine' || m === 'forgetyes') ACT[m](at.dataset.id);
+    if (at.dataset.id) { ACT[m](at.dataset.id); return; }
     if (m === 'design') design(true);
     if (m === 'texts') ask('app_texts').catch(fail);
     if (m === 'wall') ask('app_pick_wallpaper').catch(fail);

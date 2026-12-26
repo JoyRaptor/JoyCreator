@@ -10,12 +10,16 @@ One app, two sizes. A person who knows one side should recognise the other witho
    the middle, those that are here stand next to it, asleep and away ones are small and dim at the edges. Nobody disappears.
 4. **A line means a link.** Whole: straight to it. Dashed: through a relay. No line: not here. What moves shows as white on
    that same line, from where to where, with how far it has come. No line is decoration.
+   **The strip:** the same small row of all devices is on every page that is about them (Omniclip, Files, Just now, the
+   drawers). The lit one is who the page is about, a tap changes it, holding one opens what can be done with it, and a file on
+   its way travels between them. Do not write a device's name where its picture can stand.
 5. **Colour means a device.** Its name, its line, its clips and its small dots wear its colour. The app's own colours (pink,
    violet, blue) are for the open tab and the one main action. Amber is only for "look at this": a low battery, a warning.
 6. **A frame is for what you touch without looking.** The trackpad has one, because the finger must know where it ends; so do
    Left, Right and the one main action. A drawer, a picture and a row have none: they lie on a quiet ground.
 7. **An icon where everybody knows it, a word where they would guess.** Pin, bin, close, back, add: icon alone, with a spoken
    label. Trackpad, relay, "not mine": icon with a word, or the word. The same icon always means the same thing.
+   A thing in a list carries no icons at all. Hold it to choose it, tap more, and the signs come up at the bottom, once.
 8. **The things come first, the settings last.** Clips before switches, files before explanations. Settings and rarely used
    deeds sit behind one quiet control.
    Each deed lives in one place: sending with the files, adding as the empty place after the last device. What is seldom done
@@ -32,7 +36,9 @@ One app, two sizes. A person who knows one side should recognise the other witho
 | Type | Archivo, wide; big black capitals for the title only |
 | Power | Left of the name: a plug, or a battery as full as it is; amber with its number at 20 or less; nothing when away |
 | Asleep, away | A moon and dimmed; dimmer still with a dashed edge |
-| Holders of a clip | One small dot each, in the device's colour |
+| Clips, as a list | A thin faint wire from each small device down the left, a dot where it has the clip; the time at the right |
+| Clips, as squares | Columns of one width, each clip as tall as what is in it, at most ten lines; a picture is only the picture, never wider than 16:9 |
+| A colour in a copy | A small round drop of that colour before its code |
 | Rows or squares | One gray icon in the corner |
 | Touch | At least 44 high on the phone |
 

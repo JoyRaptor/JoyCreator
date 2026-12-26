@@ -220,7 +220,7 @@
   const middle = () => seen.devices.find(d => d.id === sel) || seen.devices.find(d => d.id === on.id) || lineup(seen.devices, '')[0];
 
   function oneScreen(c, d, x, y, w, h, big) {
-    const here = d.state === 'online', img = picture(d.id), r = Math.min(9, w * .1 + 2), P = new Path2D(), job = jobOf(d), col_ = tone(d);
+    const here = d.state === 'online', self = d.id === '', img = picture(d.id), r = Math.min(9, w * .1 + 2), P = new Path2D(), job = jobOf(d), col_ = tone(d);
     P.roundRect(x, y, w, h, r);
     c.save();
     c.globalAlpha = here ? 1 : d.state === 'asleep' ? .5 : .3;
@@ -241,7 +241,7 @@
     c.strokeStyle = col(col_, here ? .95 : .4);
     c.stroke(P);
     c.restore();
-    if (here) {
+    if (here && !self) {
       c.save();
       c.strokeStyle = col_;
       c.lineWidth = 2;
@@ -274,6 +274,16 @@
     c.stroke();
     c.restore();
     cross(c, x + w / 2, y + h / 2, h * .27);
+  }
+
+  // The strip, small above what a drawer lists: this phone and all its devices, the one you are on lit. A tap changes it.
+  function strip(c, x, y, w) {
+    const all = [{ id: '', kind: 'phone', state: 'online', color: data.me }].concat(seen.devices), step = Math.min(58, w / all.length), mid = middle();
+    all.forEach((d, i) => {
+      const lit = mid && d.id === mid.id, k = lit ? 1.15 : .9, pw = (d.kind === 'phone' ? 13 : 32) * k * Math.min(1, step / 42), ph = (d.kind === 'phone' ? 23 : 21) * k * Math.min(1, step / 42), cx = x + step * (i + .5);
+      oneScreen(c, d, cx - pw / 2, y + 28 - ph, pw, ph, lit);
+      if (d.id) tap('dev:' + d.id, cx - step / 2, y - 4, step, 44, () => bring(d));
+    });
   }
 
   function computers(c, x, y, w, h) {
@@ -388,12 +398,9 @@
   }
 
   function files(c, x, y, w, h) {
-    const X = x + 10, W1_ = w - 20, d = middle(), its = on.id && (!d || d.id === on.id), list = data.fresh, head_ = its && h > 190 ? 34 : 0, rows = Math.max(0, Math.floor((h - 62 - head_) / 54));
+    const X = x + 10, W1_ = w - 20, d = middle(), its = on.id && (!d || d.id === on.id), list = data.fresh, head_ = h > 190 ? 46 : 0, rows = Math.max(0, Math.floor((h - 62 - head_) / 54));
     if (!d) return note(c, none, x, y, w, h);
-    if (head_) {
-      T(c, 'Just now', X, y + 16, 12.5, FAINT, 'left', 0, W1_);
-      tap('fresh', X, y - 6, W1_, 40, () => page('fresh'));
-    }
+    if (head_) strip(c, X, y, W1_);
     if (!its) note(c, d.state === 'online' ? 'Send files to ' + d.name : 'Files for ' + d.name + ' wait until it is back', x, y, w, h - 56);
     else if (data.error) note(c, data.error, x, y, w, h - 56);
     else if (!list) note(c, data.slow ? 'No answer from ' + on.name + ' yet' : 'Asking ' + on.name + '…', x, y, w, h - 56);
@@ -409,7 +416,7 @@
     });
     if (h > 56) {
       const r = [['send', 'Send files', 'send', () => window.PortalLive.left('send', d.id)]];
-      if (its && !head_) r.push(['clock', 'Just now', 'fresh', () => page('fresh')]);
+      if (its) r.push(['clock', 'Just now', 'fresh', () => page('fresh')]);
       if (its) r.push(['folder', 'All folders', 'all', () => page('files')]);
       r.forEach(([ic, label, name, act], i) => iconed(c, ic, label, x + w * (i + .5) / r.length, y + h - 52, act, name));
     }
@@ -429,19 +436,26 @@
     return lines.slice(0, 2);
   }
   function clips(c, x, y, w, h) {
-    const X = x + 10, W1_ = w - 20, list = data.clips, head_ = h > 190 ? 22 : 0, rows = Math.max(0, Math.floor((h - 62 - head_) / 54));
-    if (head_) T(c, on.id ? 'Tap a clip to put it on ' + on.name : 'Tap a clip to copy it here', X, y + 16, 12.5, FAINT, 'left', 0, W1_);
+    const X = x + 10, W1_ = w - 20, list = data.clips, head_ = h > 190 ? 42 : 0, end = y + h - 60;
+    let top = y + 6 + head_;
+    if (head_) strip(c, X, y, W1_);
     if (!list) note(c, 'Reading the clips…', x, y, w, h - 56);
     else if (!list.length) note(c, 'No clips yet', x, y, w, h - 56);
-    else real.ordered(list).slice(0, rows).forEach((q, j) => {
-      const top = y + 6 + head_ + j * 54, img = q.kind === 'picture' && real.picture(q.id);
-      ground(c, X, top, W1_, 48);
-      let left = X + 14;
-      if (img) { fitPic(c, img, X + 6, top + 5, 38, 38, 5); left = X + 52; }
+    else real.ordered(list).every((q, j) => {
+      const img = q.kind === 'picture' && real.picture(q.id), ink = q.kind === 'text' && real.colourIn(q.preview);
+      let left = X + (ink ? 34 : 14);
+      if (img) left = X + 52;
       const wide = W1_ - (left - X) - 20, lines = two(c, real.title(q), wide);
+      const tall = img || lines.length > 1 ? 48 : 40;
+      if (top + tall > end) return false;
+      ground(c, X, top, W1_, tall);
+      if (img) fitPic(c, img, X + 6, top + 5, 38, 38, 5);
+      if (ink) { c.fillStyle = ink; c.strokeStyle = '#ffffff40'; c.lineWidth = 1; c.beginPath(); c.arc(X + 20, top + tall / 2, 6, 0, TAU); c.fill(); c.stroke(); }
       const paint = inColour(c, q.color, left, top, wide);
-      lines.forEach((t, k) => T(c, t, left, top + (lines.length > 1 ? 16 + k * 17 : 24), 14, paint, 'left', 0, wide));
-      if (q.kind !== 'files') tap('clip' + j, X, top, W1_, 48, () => real.useClip(q.id, on.id).then(tell));
+      lines.forEach((t, k) => T(c, t, left, top + (lines.length > 1 ? 16 + k * 17 : tall / 2), 14, paint, 'left', 0, wide));
+      if (q.kind !== 'files') tap('clip' + j, X, top, W1_, tall + 4, () => real.useClip(q.id, on.id).then(tell));
+      top += tall + 6;
+      return true;
     });
     if (h > 56) {
       iconed(c, 'plus', 'Add my copy', x + w * .3, y + h - 52, () => real.sendClip().then(() => tell(data.said)), 'sendclip');
@@ -487,18 +501,25 @@
   function fingerDrawer(drw) {
     let what = null, x0 = 0, y0 = 0, v0 = 0, pulled = 0;
     const inside = (q, x, y) => q && x >= q[0] && x <= q[0] + q[2] && y >= q[1] && y <= q[1] + q[3];
+    let held = 0;
     drw.down = (x, y) => {
       what = Object.keys(hits).find(k => inside(hits[k], x, y)) || null;
       x0 = x;
       y0 = y;
       pulled = 0;
       v0 = volume == null ? 0 : volume;
+      // Holding a device opens what can be done with it.
+      clearTimeout(held);
+      const id = what === 'mid' ? middle().id : /^dev:/.test(what || '') ? what.slice(4) : '';
+      if (id) held = setTimeout(() => { what = null; window.PortalLive.left('held', id); }, 450);
     };
     drw.move = (x, y) => {
+      if (Math.hypot(x - x0, y - y0) > 10) clearTimeout(held);
       if (what === 'vol' && Math.abs(x - x0) > 3) setVolume(v0 + (x - x0) / hits.vol[2]);
       if (V.rt === 1 && Math.abs(x - x0) > 36 && Math.abs(x - x0) > Math.abs(y - y0)) pulled = x < x0 ? 1 : -1;
     };
     drw.up = (x, y) => {
+      clearTimeout(held);
       // A swipe along the lineup brings the next one to the middle.
       if (pulled) {
         const all = lineup(seen.devices, middle() ? middle().id : ''), next = all[all.indexOf(middle()) + pulled];

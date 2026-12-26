@@ -35,7 +35,23 @@
     : String(clip.preview || '');
 
   // Short copies are big; longer ones get smaller so that they fit, never under 13 px.
-  const fontFor = chars => chars <= 40 ? 26 : chars <= 100 ? 21 : chars <= 220 ? 17 : chars <= 420 ? 15 : 13;
+  const fontFor = chars => chars <= 40 ? 19 : chars <= 100 ? 16.5 : chars <= 220 ? 15 : 13;
+  const tileFont = chars => chars <= 24 ? 15.5 : 13;
+  // A colour written in a copy: #ff2fa8, #fab, rgb(…), or six characters that can only be one (FF2FA8, not 807807).
+  const COLOUR = /(^|[\s(\[{"'`,:;=])(#(?:[0-9a-f]{8}|[0-9a-f]{6}|(?=[0-9]*[a-f])[0-9a-f]{3,4})|(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{6}|f{6}|rgba?\([\d\s.,%\/]{5,40}\))(?![\w-])/gi;
+  const cssColour = q => /^[0-9a-f]{6}$/i.test(q) ? '#' + q : q;
+  const colourIn = text => { COLOUR.lastIndex = 0; const m = COLOUR.exec(String(text).slice(0, 400)); return m ? cssColour(m[2]) : ''; };
+  // The words, with a drop of the colour itself before each colour that is named.
+  function inked(text) {
+    let out = '', at = 0;
+    const t = String(text == null ? '' : text);
+    for (const m of t.matchAll(COLOUR)) {
+      const start = m.index + m[1].length;
+      out += esc(t.slice(at, start)) + `<span class="ink"><i class="drop" style="background:${esc(cssColour(m[2]))}"></i>${esc(m[2].slice(0, 9))}</span>`;
+      at = start + Math.min(9, m[2].length);
+    }
+    return out + esc(t.slice(at));
+  }
   const count = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const readAll = clip => (clip.chars ? count(clip.chars) + ' characters, ' : '') + 'Read all';
 
@@ -55,9 +71,20 @@
   const sign = (act, ic, label, id, kind, extra) =>
     `<button type="button" class="ib${kind ? ' ' + kind : ''}" data-act="${act}"${id ? ` data-id="${esc(id)}"` : ''} aria-label="${esc(label)}"${extra || ''}>${svg(ic)}</button>`;
 
-  // Which device: a row of names in their colours, the chosen one with its line. Only when there is a choice.
-  const names = (list, chosen, act, says) => `<div class="goes" role="group" aria-label="${esc(says)}"><div>${list.map(d =>
-    `<button type="button" class="go" data-act="${act}" data-id="${esc(d.id)}" aria-pressed="${d.id === chosen}"><span style="${paint.words(d.color)}">${esc(d.name)}</span><i style="${paint.fill(d.color)}"></i></button>`).join('')}</div></div>`;
+  const middle = color => { const s = paint.stops(color); return s[Math.floor(s.length / 2)]; };
+  const going = j => j.state === 'moving' || j.state === 'waiting';
+  // The strip, the same on every page: this phone and all its devices, small. The lit one is who the page is about, a tap
+  // changes that, holding one opens what can be done with it, and what is on its way travels between them.
+  // o: {can: which may be chosen, chosen, act, says, having: which get a wire}
+  function strip(s, o) {
+    const all = [{ id: '', name: 'This phone', color: s.me, kind: 'phone', state: 'online', me: true }].concat(s.devices || []);
+    return `<div class="goes${all.length > 6 ? ' many' : ''}" role="group" aria-label="${esc(o.says)}">${all.map(d => {
+      const ok = o.can.includes(d.id), wall = s.walls && s.walls[d.id], j = !d.me && (s.jobs || []).find(q => going(q) && (q.to === d.id || q.from === d.id));
+      const says = d.name + (d.state === 'asleep' ? ', asleep' : d.state !== 'online' ? ', not here' : '') + (j ? ', a file is on its way' : '');
+      return `<button type="button" class="dv ${d.state}${ok ? '' : ' off'}" data-act="${ok ? o.act : 'held'}" data-id="${esc(d.id)}" data-dev="${esc(d.id)}" aria-label="${esc(says)}" aria-pressed="${ok && d.id === o.chosen}" style="--c:${esc(middle(d.color))}"${o.having && d.id in o.having ? ' data-wire' : ''}`
+        + `${j ? ` data-way="${j.from === d.id ? 'in' : 'out'}" data-part="${(j.total > 0 ? Math.min(1, j.done / j.total) : 0).toFixed(3)}"` : ''}><span class="mini ${d.kind === 'phone' ? 'ph' : ''}"${wall ? ` style="background-image:url(${esc(wall)})"` : ''}></span><b>${esc(d.name)}</b></button>`;
+    }).join('')}</div>`;
+  }
 
   const nobody = '<p class="dim pad">No computer of your own can be reached right now. On a computer you paired, both sides must say it is yours.</p>';
   const trouble = (text, act) => `<p class="note" role="alert">${esc(text)}</p>${button(act, 'Try again', '', 'main wide')}`;
@@ -69,7 +96,7 @@
       const d = (devices || []).find(x => x.id === id), name = d ? d.name : 'this phone';
       if (seen[name]) return null;
       seen[name] = true;
-      return { name, color: d ? d.color : me };
+      return { id: d ? d.id : '', name, color: d ? d.color : me };
     }).filter(Boolean);
   }
   const dotsHtml = list => list.map(d => `<i class="d" style="${paint.fill(d.color)}" title="${esc(d.name)}"></i>`).join('');
@@ -77,20 +104,38 @@
   // Pinned first, otherwise as the engine lists them.
   const ordered = clips => (clips || []).slice().sort((a, b) => !!b.pinned - !!a.pinned);
 
-  function clipRow(c, s, now) {
-    const usable = c.kind === 'text' || c.kind === 'picture', who = dots(c.on, s.devices, s.me);
-    const when = [ago(c.at, now), held(c, s.devices)].filter(Boolean).join(' · ');
+  const ratio = c => Math.min(16 / 9, Math.max(9 / 16, (c.width || 16) / (c.height || 10)));
+  const lengthOf = c => c.chars || String(c.preview || '').length;
+
+  // One clip: its words or its picture and nothing to press but itself. Held, it is chosen, and the signs come up below.
+  // `wires` in the list: [{color, last}], one a device, `last` the last row that device has.
+  function clipBox(c, s, now, wires, k) {
+    const usable = c.kind === 'text' || c.kind === 'picture', choosing = Object.keys(s.chosen || {}).length, on = !!(s.chosen && s.chosen[c.id]);
     const label = c.kind === 'picture' ? title(c) : String(c.preview || '').slice(0, 80);
+    const says = [label, ago(c.at, now), held(c, s.devices), c.cut && c.chars ? count(c.chars) + ' characters' : '', usable ? '' : 'Cannot be used yet'].filter(Boolean).join('. ');
     const pic = s.pics && s.pics[c.id];
-    const chars = c.chars || String(c.preview || '').length;
     const inside = c.kind === 'picture'
-      ? `<span class="edge" style="${paint.fill(c.color)}">${pic ? `<img alt="" src="${esc(pic)}">` : '<span class="wait">Picture</span>'}</span><span class="cap" style="${paint.words(c.color)}">${esc(title(c))}</span>`
-      : `<span class="words" style="font-size:${fontFor(chars)}px;${paint.words(c.color)}">${esc(c.preview)}</span>`;
-    return `<li class="clipcard${c.cut ? ' more' : ''}"><button type="button" class="clip" data-act="clipuse" data-id="${esc(c.id)}" aria-label="${esc(label + '. ' + when + (usable ? '' : '. Cannot be used yet'))}"${usable ? '' : ' disabled'}>${inside}</button>`
-      + `<div class="meta"><span class="dots" role="img" aria-label="${esc(held(c, s.devices))}">${dotsHtml(who)}</span><small>${esc(ago(c.at, now))}${c.kind === 'text' && c.cut && c.chars && !s.squares ? ' · ' + count(c.chars) + ' characters' : ''}</small>`
-      + (c.kind === 'text' ? sign('clipread', 'eye', readAll(c) + ': ' + label, c.id) : '')
-      + sign('clippin', 'pin', (c.pinned ? 'Unpin: ' : 'Pin: ') + label, c.id, c.pinned ? 'lit' : '')
-      + sign('clipbin', 'bin', 'Bin: ' + label, c.id) + '</div></li>';
+      ? `<span class="edge" style="${paint.fill(c.color)}">${pic ? `<img alt="" src="${esc(pic)}" style="aspect-ratio:${ratio(c).toFixed(3)}">` : `<span class="wait" style="aspect-ratio:${ratio(c).toFixed(3)}"></span>`}</span>`
+      : `<span class="words" style="font-size:${(s.squares ? tileFont : fontFor)(lengthOf(c))}px;${paint.words(c.color)}">${inked(c.preview)}</span>`;
+    return `<li class="clipcard${c.cut ? ' more' : ''}${c.kind === 'picture' ? ' pic' : ''}${on ? ' on' : ''}">${wires ? wiresHtml(wires, k, dots(c.on, s.devices, s.me).map(d => d.id)) : ''}`
+      + `<button type="button" class="clip" data-act="${choosing ? 'clippick' : usable ? 'clipuse' : 'clipno'}" data-id="${esc(c.id)}" aria-label="${esc(says)}"${usable ? '' : ' aria-disabled="true"'}${choosing ? ` aria-pressed="${on}"` : ''}>${inside}`
+      + `${s.squares ? '' : `<small>${esc(ago(c.at, now))}</small>`}${choosing ? `<i class="ring">${on ? '✓' : ''}</i>` : ''}</button></li>`;
+  }
+  // The wires beside one row of the list: each runs down to the last clip its device has, with a dot at every clip it has.
+  const wiresHtml = (wires, k, has) => `<span class="lanes" aria-hidden="true">${wires.map((w, i) => w.last < k ? '' :
+    `<i class="${has.includes(w.id) ? 'at' : ''}${w.last === k ? ' end' : ''}" style="--x:${i};--c:${esc(middle(w.color))}"></i>`).join('')}</span>`;
+
+  // Into columns, each clip under the shortest one, so that nothing leaves a hole. `wide` is one column's width.
+  function columns(clips, n, wide) {
+    const cols = Array.from({ length: n }, () => ({ h: 0, clips: [] }));
+    for (const c of clips) {
+      const size = tileFont(lengthOf(c)), text = String(c.preview || '');
+      const lines = text.split('\n').reduce((sum, t) => sum + Math.max(1, Math.ceil(t.length * size * .58 / (wide - 24))), 0);
+      const to = cols.reduce((a, b) => b.h < a.h - 1 ? b : a);
+      to.h += (c.kind === 'picture' ? wide / ratio(c) : Math.min(size > 13 ? 4 : 10, lines) * size * 1.32 + 24) + 8;
+      to.clips.push(c);
+    }
+    return cols.map(q => q.clips);
   }
 
   // The whole text is shown a part at a time, so that even a very long one stays quick.
@@ -107,11 +152,15 @@
   function omniView(s, now) {
     if (s.reading) return reading(s);
     const list = computers(s.devices), to = list.some(d => d.id === s.useOn) ? s.useOn : '';
-    // First where a tap puts a clip, each name in its device's colour; the settings are behind one quiet sign.
-    const goes = [{ id: '', name: 'This phone', color: s.me }].concat(list);
-    let out = '<div class="clipbar">' + (list.length ? names(goes, to, 'clipto', 'A tap on a clip puts it on').replace('<div>', '<small>A tap puts it on</small><div>') : '<small class="goes">A tap copies it to this phone</small>')
+    const all = ordered(s.clips).slice(0, 40), key = [], named = {}, chosen = all.filter(c => s.chosen && s.chosen[c.id]);
+    const parts = [['Pinned', all.filter(c => c.pinned)], ['Recent', all.filter(c => !c.pinned)]].filter(p => p[1].length), heads = !!parts[0] && parts[0][0] === 'Pinned';
+    const can = [''].concat(list.map(d => d.id));
+    const having = {}, items = [];
+    for (const [name, clips] of parts) { if (heads) items.push(name); items.push(...clips); }
+    if (!s.squares) items.forEach((c, k) => { if (typeof c === 'object') for (const d of dots(c.on, s.devices, s.me)) having[d.id] = k; });
+    const wires = s.squares ? null : [{ id: '', color: s.me }].concat(s.devices || []).filter(d => d.id in having).map(d => ({ id: d.id, color: d.color, last: having[d.id] }));
+    let out = '<div class="clipbar">' + strip(s, { can, chosen: to, act: 'clipto', says: 'A tap on a clip puts it on', having })
       + sign('clipshape', s.squares ? 'rows' : 'squares', s.squares ? 'Rows' : 'Squares', '') + sign('clipmore', s.more ? 'close' : 'tune', 'Omniclip settings', '', '', ` aria-expanded="${!!s.more}"`) + '</div>';
-    const all = ordered(s.clips).slice(0, 40), key = [], named = {};
     if (s.more) {
       for (const c of all) for (const d of dots(c.on, s.devices, s.me)) if (!named[d.name]) { named[d.name] = true; key.push(d); }
       out += '<section class="more">'
@@ -121,9 +170,17 @@
     }
     out += !s.clips ? '<p class="dim pad">Reading the clips…</p>'
       : !all.length ? '<p class="dim pad empty">No clips yet. Copy something on one of your own computers, or add what you copied here.</p>'
-        : `<ul class="clips${s.squares ? ' squares' : ''}">${all.map(c => clipRow(c, s, now)).join('')}</ul>`;
+        : s.squares ? parts.map(([name, clips]) => (heads ? `<h3 class="part">${name}</h3>` : '') + `<div class="clips squares">${columns(clips, s.columns || 3, s.column || 120).map(q => `<ul>${q.map(c => clipBox(c, s, now)).join('')}</ul>`).join('')}</div>`).join('')
+          : `<ul class="clips" style="--n:${wires.length}">${items.map((c, k) => typeof c === 'string' ? `<li class="part">${wiresHtml(wires, k, [])}<h3>${c}</h3></li>` : clipBox(c, s, now, wires, k)).join('')}</ul>`;
+    if (all.length && !chosen.length) out += '<p class="dim hint">Hold a clip to read, pin or bin it.</p>';
+    out = `<div class="omni${wires && wires.length && !s.more ? ' wired' : ''}">${out}</div>`;
+    if (chosen.length) {
+      const c = chosen[0], one = chosen.length === 1, pinned = chosen.every(q => q.pinned);
+      return out + `<div class="foot chosen">${sign('clipnone', 'close', 'Choose nothing', '')}<p role="status"><b>${chosen.length} chosen</b><small>${esc(one ? [ago(c.at, now), held(c, s.devices), c.chars > 260 ? count(c.chars) + ' characters' : ''].filter(Boolean).join(' · ') : '')}</small></p>`
+        + (one && c.kind === 'text' ? sign('clipread', 'eye', readAll(c), c.id) : '') + sign('clippin', 'pin', pinned ? 'Unpin' : 'Pin', '', pinned ? 'lit' : '') + sign('clipbin', 'bin', 'Bin', '') + '</div>';
+    }
     // What just happened, and the one main action, always in reach at the bottom.
-    const said = s.undo ? `<p role="status"><span class="grow">Clip removed from this phone’s list.</span>${button('clipundo', 'Undo', '', 'plain')}</p>` : s.said ? `<p role="status">${esc(s.said)}</p>` : '';
+    const gone = [].concat(s.undo || []).length, said = gone ? `<p role="status"><span class="grow">${gone > 1 ? gone + ' clips' : 'Clip'} removed.</span>${button('clipundo', 'Undo', '', 'plain')}</p>` : s.said ? `<p role="status">${esc(s.said)}</p>` : '';
     return out + `<div class="foot">${said}${button('clipsend', 'Add my copy', '', 'main wide', ' aria-label="Add this phone’s clipboard"')}</div>`;
   }
 
@@ -137,7 +194,7 @@
     const list = computers(s.devices);
     const d = list.find(x => x.id === s.from);
     if (!d) return nobody;
-    let out = list.length > 1 ? `<div class="clipbar">${names(list, d.id, 'from', 'Files of')}</div>` : `<p class="dim pad">On ${esc(d.name)}</p>`;
+    let out = `<div class="clipbar">${strip(s, { can: list.map(x => x.id), chosen: d.id, act: 'from', says: 'Files of' })}</div>`;
     if (!fresh && s.path) out += `<div class="path">${sign('up', 'back', 'Up one folder', '')}<span>${esc(s.path.split('/').join(' / '))}</span></div>`;
     if (s.error) return out + trouble(s.error, 'again');
     if (!s.items) return out + (s.slow ? trouble(`No answer from ${d.name} yet.`, 'again') : `<p class="dim pad">Asking ${esc(d.name)}…</p>`);
@@ -151,7 +208,7 @@
       + '<p class="dim pad">What you get is saved in Downloads, in Joy Portal.</p>';
   }
 
-  const api = { sign, ago, holders, title, fontFor, readAll, colourOf, computers, omniView, filesView, size, dots, ordered, PART };
+  const api = { sign, ago, holders, title, fontFor, readAll, colourIn, inked, columns, strip, colourOf, computers, omniView, filesView, size, dots, ordered, PART };
   root.PortalReal = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined' || !root.__portalNative) return;
@@ -170,7 +227,7 @@
 
   // ---------- the store both the room and the first screen read
   const portal = root.portal;
-  const data = { devices: [], me: null, clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, more: false, reading: '', full: null, part: 0, pics: {}, undo: '', auto: undefined };
+  const data = { devices: [], me: null, clips: null, said: '', useOn: '', chosen: {}, from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, more: false, reading: '', full: null, part: 0, pics: {}, undo: [], auto: undefined };
   try { data.squares = localStorage.getItem('portalClips') === 'squares'; } catch (e) { /* rows */ }
   const watchers = [];
   const changed = () => watchers.forEach(f => f());
@@ -242,7 +299,7 @@
     });
   };
   api.read = id => {
-    Object.assign(data, { reading: id, full: null, part: 0 });
+    Object.assign(data, { reading: id, full: null, part: 0, chosen: {} });
     changed();
     portal.cmd('clip_text', { id }).then(r => { if (data.reading === id && !r.pending) { data.full = r.text; changed(); } },
       e => { data.reading = ''; api.say(words(e)); });
@@ -258,22 +315,26 @@
     changed();
   };
   api.more = to => { data.more = to === undefined ? !data.more : to; changed(); };
-  api.pin = id => {
-    const c = (data.clips || []).find(x => x.id === id);
-    if (c) portal.cmd('clip_pin', { id, pinned: !c.pinned }).then(api.clips, e => api.say(words(e)));
-  };
+  // Held, a clip is chosen; then a tap chooses more. What is done next is done to all that are chosen.
+  api.pick = id => { const c = Object.assign({}, data.chosen); if (c[id]) delete c[id]; else c[id] = true; data.chosen = c; changed(); };
+  api.unpick = () => { data.chosen = {}; changed(); };
+  const picked = () => { const c = (data.clips || []).filter(x => data.chosen[x.id]); data.chosen = {}; changed(); return c; };
+  const each = (clips, name, more) => Promise.all(clips.map(c => portal.cmd(name, Object.assign({ id: c.id }, more)))).then(api.clips, e => { api.say(words(e)); return api.clips(); });
+  api.pin = () => { const c = picked(); if (c.length) each(c, 'clip_pin', { pinned: !c.every(x => x.pinned) }); };
   let undoT = 0;
-  const noUndo = () => { clearTimeout(undoT); data.undo = ''; changed(); };
-  api.bin = id => portal.cmd('clip_delete', { id }).then(() => {
+  const noUndo = () => { clearTimeout(undoT); data.undo = []; changed(); };
+  api.bin = () => {
+    const c = picked();
+    if (!c.length) return;
     clearTimeout(undoT);
-    data.undo = id;
-    undoT = setTimeout(noUndo, 60000);          // the engine keeps it that long
-    return api.clips();
-  }, e => api.say(words(e)));
+    data.undo = c.map(x => x.id);
+    undoT = setTimeout(noUndo, 60000);          // the engine keeps them that long
+    each(c, 'clip_delete');
+  };
   api.undo = () => {
-    const id = data.undo;
+    const c = data.undo.map(id => ({ id }));
     noUndo();
-    if (id) portal.cmd('clip_restore', { id }).then(api.clips, e => api.say(words(e)));
+    if (c.length) each(c, 'clip_restore');
   };
   portal.on('clip_text', r => {
     if (data.reading === r.id) { data.full = r.text; changed(); }

@@ -3,6 +3,7 @@ package cc.joycreator.portal;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
@@ -67,7 +68,10 @@ public final class PortalActivity extends AppCompatActivity {
     /** Input has its own single lane: it stays in order and never waits behind a slow command. */
     private final ExecutorService input = Executors.newSingleThreadExecutor();
     private final ExecutorService work = Executors.newCachedThreadPool();
-    private final PortalEngine.Listener events = json -> runOnUiThread(() -> post(json));
+    private final PortalEngine.Listener events = json -> {
+        // Clipboard text stays in the app (PortalHub puts it on the clipboard); the page never gets it.
+        if (!PortalClip.isClipboard(json)) runOnUiThread(() -> post(json));
+    };
 
     /** True while the page controls a computer. UI thread, like the next three. */
     private boolean live;
@@ -202,10 +206,14 @@ public final class PortalActivity extends AppCompatActivity {
                     clipboard().setPrimaryClip(ClipData.newPlainText("Joy Portal", args.getString("text")));
                     break;
                 case "app_paste":
-                    ClipData clip = clipboard().getPrimaryClip();
-                    CharSequence text = clip == null || clip.getItemCount() == 0 ? null
-                            : clip.getItemAt(0).coerceToText(this);
-                    answer(r.id, new JSONObject().put("text", text == null ? "" : text.toString()));
+                    String pasted = readClipboard();
+                    answer(r.id, new JSONObject().put("text", pasted == null ? "" : pasted));
+                    return;
+                case "app_send_clip":
+                    sendClip(r.id);
+                    return;
+                case "app_clip":
+                    useClip(r.id, args.getString("id"), args.optString("preview"), args.optString("to"));
                     return;
                 case "app_start_over":
                     askStartOver(r.id);
@@ -223,6 +231,58 @@ public final class PortalActivity extends AppCompatActivity {
 
     private ClipboardManager clipboard() {
         return (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+    }
+
+    /** Null when the clipboard is marked secret: then it is not even read. "" when there is no text. */
+    @Nullable
+    private String readClipboard() {
+        ClipboardManager board = clipboard();
+        ClipDescription about = board.getPrimaryClipDescription();
+        if (about != null && about.getExtras() != null && about.getExtras().getBoolean(PortalClip.SENSITIVE)) {
+            return null;
+        }
+        ClipData clip = board.getPrimaryClip();
+        CharSequence text = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).coerceToText(this);
+        return text == null ? "" : text.toString();
+    }
+
+    /** One tap: what is on this phone's clipboard joins the omniclip. Android lets us read it only while open. */
+    private void sendClip(long id) throws JSONException {
+        String text = readClipboard();
+        if (text == null || text.isEmpty()) {
+            answer(id, new JSONObject().put("sent", false).put("why", text == null ? "secret" : "empty"));
+            return;
+        }
+        String command = new JSONObject().put("cmd", "copied")
+                .put("args", new JSONObject().put("text", text).put("private", false)).toString();
+        work.execute(() -> {
+            String reply = PortalWire.reply(id, engine.command(command));
+            runOnUiThread(() -> post(reply));
+        });
+    }
+
+    /**
+     * A clip from the list: onto this phone's clipboard, and, when a computer was chosen, typed where its cursor
+     * is (the engine cannot yet put it on another device's clipboard).
+     */
+    private void useClip(long id, String clip, String preview, String to) throws JSONException {
+        String command = new JSONObject().put("cmd", "clip_use").put("args", new JSONObject().put("id", clip))
+                .toString();
+        hub.nextClip(preview, to.isEmpty() ? null : text -> work.execute(() -> {
+            String why = PortalTyper.send(engine::command, to,
+                    PortalTyper.events(new TextSettler.Edit(0, text)), Thread::sleep);
+            runOnUiThread(() -> {
+                try {
+                    event("app_typed", new JSONObject().put("why", why));
+                } catch (JSONException e) {
+                    com.fadcam.FLog.w("Portal", "app_typed: " + e);
+                }
+            });
+        }));
+        work.execute(() -> {
+            String reply = PortalWire.reply(id, engine.command(command));
+            runOnUiThread(() -> post(reply));
+        });
     }
 
     private void answer(long id, Object data) throws JSONException {

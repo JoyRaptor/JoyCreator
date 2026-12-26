@@ -7,7 +7,8 @@
   const portal = window.portal, SCROLL = 5;
   let on = null;          // { id, name } of the computer being controlled
   let list = [];          // the computers that can be
-  let volume = null, asking = false, wanted = null;
+  let volume = null, asking = false, wanted = null, title = '';
+  const real = window.PortalReal, data = real && real.data;
   const sender = PortalControl.Sender(
     ev => portal.cmd('input', { to: on.id, ev: [ev] }),
     f => requestAnimationFrame(f), (f, ms) => setTimeout(f, ms),
@@ -21,6 +22,14 @@
   const banner = bar_.querySelector('p');
   const problem = t => { banner.textContent = t; bar_.classList.add('bad'); };
   const calm = () => { banner.textContent = 'Controlling ' + on.name; bar_.classList.remove('bad'); };
+  // Something that happened, for a moment, where it can be read.
+  let toldT = 0;
+  const tell = t => {
+    banner.textContent = t;
+    bar_.classList.remove('bad');
+    clearTimeout(toldT);
+    toldT = setTimeout(() => { if (on && !bar_.classList.contains('bad')) calm(); }, 4000);
+  };
 
   function letGo() {
     fingers.reset();
@@ -49,6 +58,7 @@
 
   const steer = SC.steer;
   SC.steer = (W, H) => {
+    if (on && short(W, H)) return sideways(W, H, false);
     const L = steer(W, H);
     if (!on) return L;
     wire_(L);
@@ -65,7 +75,7 @@
       choose(list[(V.dev + step + list.length) % list.length], 'steer');
     };
     const tabs_ = part(L, 'tabs');
-    tabs_.up = () => { if (V.tab === 0) screen('room'); };
+    tabs_.up = () => { screen('room', V.tab); };
     return L;
   };
 
@@ -76,7 +86,13 @@
     if (action) args.do = action;
     return portal.cmd('media', args).then(learn, e => problem(e.message));
   };
-  const learn = d => { if (d && d.volume != null && wanted == null) volume = d.volume / 100; touch(); };
+  // Only what the engine says: no title unless it gives one.
+  const learn = d => {
+    if (d && d.volume != null && wanted == null) volume = d.volume / 100;
+    if (d) title = d.title || '';
+    touch();
+  };
+  portal.on('media', d => { if (on) learn(d); });
   // One volume message on its way at a time; only the newest wish follows it.
   function setVolume(v) {
     volume = wanted = Math.min(1, Math.max(0, v));
@@ -90,67 +106,210 @@
     }, e => { asking = false; wanted = null; problem(e.message); });
   }
 
+  // ---------- the drawers. What can be tapped is kept as [x, y, w, h] under a name.
   const drawer = drawerIn;
+  const tap = (name, x, y, w, h, act) => { hits[name] = [x, y, w, h]; acts[name] = act; };
+  let acts = {};
+  const note = (c, text, x, y, w, h) => {
+    // Plain wrapped words in the middle of the drawer.
+    const lines = [];
+    let line = '';
+    c.font = '500 14px Plex';
+    for (const word of text.split(' ')) {
+      if (line && c.measureText(line + ' ' + word).width > w - 28) { lines.push(line); line = word; }
+      else line = line ? line + ' ' + word : word;
+    }
+    lines.push(line);
+    lines.forEach((l, k) => T(c, l, x + w / 2, y + h / 2 + (k - (lines.length - 1) / 2) * 19, 14, FAINT, 'center'));
+  };
+  const chip = (c, label, x, y, w, h, act, name) => {
+    btn(c, S.shape, S.finish, x, y, w, h, { t: label });
+    tap(name || label, x, y, w, h, act);
+  };
+
+  function sound(c, x, y, w, h, hot) {
+    const X = x + 12, W1_ = w - 24;
+    if (h <= 56) return;
+    const s = Math.max(48, Math.min(60, h - 110, (W1_ - 24) / 4)), tall = h > 150, by = y + (tall ? 44 : 6);
+    if (tall) T(c, title || 'Sound on ' + on.name, X, y + 22, 16, '#fff', 'left', 1, W1_);
+    [['prev', 'prev'], ['play', 'playpause'], ['next', 'next'], ['mute', null]].forEach(([name, ic], j) => {
+      const bx = X + j * (W1_ - s) / 3;
+      btn(c, S.shape, S.finish, bx, by, s, s, ic ? { ic, s: s * .46 } : { t: 'Mute' });
+      tap(name, bx, by, s, s, () => speak(name));
+    });
+    const vy = Math.min(y + h - 24, by + s + 46);
+    if (vy - (by + s) > 20) {
+      T(c, volume == null ? 'Volume: drag to set it' : 'Volume ' + Math.round(volume * 100), X, vy - 18, 12.5, FAINT, 'left', 0, W1_);
+      bar(c, S.bars, (t, n) => [X + t * W1_, vy + n], W1_, 20, volume == null ? 0 : volume, hot);
+      hits.vol = [X, vy - 24, W1_, 48];
+    }
+  }
+
+  function files(c, x, y, w, h) {
+    const X = x + 10, W1_ = w - 20, list = data.fresh, rows = Math.max(0, Math.floor((h - 62) / 54));
+    if (data.error) note(c, data.error, x, y, w, h - 56);
+    else if (!list) note(c, data.slow ? 'No answer from ' + on.name + ' yet' : 'Asking ' + on.name + '…', x, y, w, h - 56);
+    else if (!list.length) note(c, 'Nothing new in the folders ' + on.name + ' shares', x, y, w, h - 56);
+    else list.slice(0, rows).forEach((it, j) => {
+      const top = y + 6 + j * 54;
+      btn(c, S.shape, S.finish, X, top, W1_, 48);
+      icon(c, 'file', X + 22, top + 24, 20, '#fff');
+      T(c, it.name, X + 42, top + 16, 14, '#fff', 'left', 1, W1_ - 100);
+      T(c, real.size(it.size || 0) + ' · ' + real.ago(it.at, Date.now()), X + 42, top + 33, 12, FAINT, 'left', 0, W1_ - 100);
+      T(c, 'Get', X + W1_ - 16, top + 24, 14, '#fff', 'right', 1);
+      tap('get' + j, X, top, W1_, 48, () => { tell('Getting ' + it.name); real.get(it.path); });
+    });
+    if (h > 56) chip(c, 'All folders', X, y + h - 54, W1_, 48, () => leave('files'), 'all');
+  }
+
+  function clips(c, x, y, w, h) {
+    const X = x + 10, W1_ = w - 20, list = data.clips, head_ = h > 190 ? 22 : 0, rows = Math.max(0, Math.floor((h - 62 - head_) / 54));
+    if (head_) T(c, 'Tap a clip to type it on ' + on.name, X, y + 16, 12.5, FAINT, 'left', 0, W1_);
+    if (!list) note(c, 'Reading the clips…', x, y, w, h - 56);
+    else if (!list.length) note(c, 'No clips yet', x, y, w, h - 56);
+    else list.slice(0, rows).forEach((q, j) => {
+      const top = y + 6 + head_ + j * 54, l = real.look(q, data.devices, Date.now());
+      as('c' + j, () => clip(c, S.clips == 'bands' ? 'flatrow' : S.clips, j + 1, 5, X, top, W1_, 48, l));
+      if (q.kind === 'text') tap('clip' + j, X, top, W1_, 48, () => real.useClip(q.id, on.id));
+    });
+    if (h > 56) chip(c, 'Send this phone’s clipboard', X, y + h - 54, W1_, 48, () => real.sendClip(), 'sendclip');
+  }
+
   drawerIn = function (c, i, x, y, w, h, hot) {
     if (!on) return drawer(c, i, x, y, w, h, hot);
     hits = {};
+    acts = {};
     c.save();
     c.beginPath();
     c.rect(x, y, w, h);
     c.clip();
-    const X = x + 12, W1_ = w - 24;
-    if (i !== 0) {
-      T(c, 'Not built yet', x + w / 2, y + h / 2, 14, FAINT, 'center');
-    } else if (h > 70) {
-      const s = Math.min(56, Math.max(36, (h - 90)), (W1_ - 24) / 4), by = y + (h > 150 ? 44 : 8);
-      if (h > 150) {
-        T(c, 'Sound on ' + on.name, X, y + 22, 16, '#fff', 'left', 1, W1_);
-      }
-      [['prev', 'undo'], ['play', 'play'], ['next', 'redo'], ['mute', null]].forEach(([name, ic], j) => {
-        const bx = X + j * (W1_ - s) / 3;
-        btn(c, S.shape, S.finish, bx, by, s, s, ic ? { ic, s: s * .5 } : { t: 'Mute' });
-        hits[name] = [bx, by, s, s];
-      });
-      const vy = Math.min(y + h - 18, by + s + 30);
-      if (vy - (by + s) > 12) {
-        bar(c, S.bars, (t, n) => [X + t * W1_, vy + n], W1_, 20, volume == null ? .3 : volume, hot);
-        hits.vol = [X, vy - 18, W1_, 36];
-        if (volume == null && h > 190) T(c, 'Drag to set the computer’s volume', X, vy - 20, 12.5, FAINT, 'left', 0, W1_);
-      }
-    }
+    if (i === 0) sound(c, x, y, w, h, hot);
+    else if (i === 2) files(c, x, y, w, h);
+    else if (i === 3) clips(c, x, y, w, h);
+    else note(c, ['', 'Computers: tap Devices to choose one', '', '', 'Controls are not built yet', 'Agents are not built yet'][i], x, y, w, h);
     c.restore();
   };
 
+  // What a drawer needs is asked for when it opens.
+  function wantDrawer(i) {
+    if (!real) return;
+    if (i === 2) { if (data.from !== on.id) real.choose(on.id); real.justNow(); }
+    if (i === 3) real.clips();
+  }
+  if (real) {
+    let told = '';
+    real.watch(() => {
+      if (!on) return;
+      if (data.said !== told) { told = data.said; if (told) tell(told); }
+      touch();
+    });
+    portal.on('job', j => {
+      if (!on || j.dir !== 'in') return;
+      tell(j.state === 'done' ? j.name + ' is in Downloads, in Joy Portal'
+        : j.state === 'failed' ? j.name + ' stopped'
+          : 'Getting ' + j.name + (j.total > 0 ? ', ' + Math.floor(j.done / j.total * 100) + '%' : ''));
+    });
+  }
+
+  // What a finger does in an open drawer. `open` says which drawer is showing, or -1.
+  function fingerDrawer(drw) {
+    let what = null, x0 = 0, v0 = 0;
+    const inside = (q, x, y) => q && x >= q[0] && x <= q[0] + q[2] && y >= q[1] && y <= q[1] + q[3];
+    drw.down = (x, y) => {
+      what = Object.keys(hits).find(k => inside(hits[k], x, y)) || null;
+      x0 = x;
+      v0 = volume == null ? 0 : volume;
+    };
+    drw.move = x => { if (what === 'vol' && Math.abs(x - x0) > 3) setVolume(v0 + (x - x0) / hits.vol[2]); };
+    drw.up = (x, y) => { if (what && what !== 'vol' && inside(hits[what], x, y)) acts[what](); what = null; };
+  }
+
+  // A drawer asks for its things when it is first shown, however it was opened.
+  function asks(L, open) {
+    let shown = -1;
+    const draw = L.draw;
+    L.draw = function (c) {
+      draw.call(this, c);
+      const i = open();
+      if (i !== shown) { shown = i; if (i >= 0) setTimeout(() => on && wantDrawer(i), 0); }
+    };
+  }
+
+  // A phone on its side is too short to stack the mixer's parts: the touchpad and its buttons stand to the right,
+  // and on the Sound, Files and Omniclip screens the tabs and drawer stand to the left.
+  const short = (W, H) => H < 440 && W > H * 1.3;
+  function sideways(W, H, drawers) {
+    const top = 62, bh = 50, x = drawers ? Math.round(W * .48) : 14, w = W - x - 14, py = drawers ? 8 : top;
+    const by = H - bh - 8, ph = by - 8 - py, dw = x - 24, dy = top + 56, dh = H - dy - 8;
+    const sx = drawers ? [x, w * .5, w] : [x, w, w];
+    const L = {
+      // The name keeps to its own corner, clear of the touchpad and the Drawers button.
+      html: `<div style="position:absolute;left:0;top:0;height:${top}px;width:${drawers ? x - 4 : W - 194}px">${head(on.name, 'You are controlling this computer')}</div>`,
+      parts: [box('pad', 'pad', x, py, w - 40, ph),
+        box('scr', 'bars', x + w - 30, py, 30, ph, {}, 4),
+        box('bl', 'shape', x, by, w * .39, bh), box('bm', 'shape', x + w * .41, by, w * .18, bh),
+        box('br', 'shape', x + w * .61, by, w * .39, bh)],
+      draw(c) {
+        const p = this.parts[0].p || [];
+        pad(c, S.pad, x, py, w - 40, ph, h('pad'), ...p);
+        if (!h('pad')) T(c, 'Touchpad', x + (w - 40) / 2, py + ph / 2, 13.5, W1(.42), 'center');
+        bar(c, S.bars, (t, n) => [x + w - 15 + n, py + 4 + (ph - 8) * t], ph - 8, 20, .5, h('scr'));
+        [['bl', 0, .39, 'Left'], ['bm', .41, .18, ''], ['br', .61, .39, 'Right']].forEach(([id, a, b, t]) =>
+          as(id, () => btn(c, S.shape, S.finish, x + w * a, by, w * b, bh, { t, hot: h(id) })));
+        wheel(c, x + w * .5, by, bh);
+        if (drawers) {
+          tabs(c, S.tabs, 8, top, dw, 52, V.rt, { bare: 1 });
+          drawerIn(c, V.rt, 8, dy, dw, dh, h('drw'));
+        }
+      }
+    };
+    wire_(L);
+    let last = 0;
+    const scr_ = part(L, 'scr');
+    scr_.down = (x_, y) => { last = y; };
+    scr_.move = (x_, y) => { sender.scroll(0, Math.round((y - last) * SCROLL)); last = y; };
+    if (drawers) {
+      const tabs_ = box('tabs', 'tabs', 8, top, dw, 52, {
+        down(x_) { V.rt = V.tab = Math.max(0, Math.min(5, Math.floor((x_ - 8) / dw * 6))); }
+      });
+      const drw = box('drw', 'nest', 8, dy, dw, dh);
+      fingerDrawer(drw);
+      L.parts.push(tabs_, drw);
+      asks(L, () => V.rt);
+    } else {
+      L.parts.push(box('tabs', 'tabs', W - 190, 8, 110, 48, { t: 1, up() { screen('room', V.rt); } }));
+      const draw = L.draw;
+      L.draw = function (c) {
+        draw.call(this, c);
+        btn(c, S.shape, S.finish, W - 190, 8, 110, 48, { t: 'Drawers' });
+      };
+    }
+    return L;
+  }
+
   const room = SC.room;
   SC.room = (W, H) => {
+    if (on && short(W, H)) return sideways(W, H, true);
     const L = room(W, H);
     if (!on) return L;
     wire_(L);
     L.html = head(on.name, 'You are controlling this computer');
-    const drw = part(L, 'drw');
-    let what = null, x0 = 0, v0 = 0;
-    const inside = (q, x, y) => q && x >= q[0] && x <= q[0] + q[2] && y >= q[1] && y <= q[1] + q[3];
-    drw.down = (x, y) => {
-      what = V.rt === 0 ? Object.keys(hits).find(k => inside(hits[k], x, y)) : null;
-      x0 = x;
-      v0 = volume == null ? .3 : volume;
-    };
-    drw.move = x => { if (what === 'vol' && Math.abs(x - x0) > 3) setVolume(v0 + (x - x0) / hits.vol[2]); };
-    drw.up = (x, y) => { if (what && what !== 'vol' && inside(hits[what], x, y)) speak(what); what = null; };
+    fingerDrawer(part(L, 'drw'));
+    asks(L, () => V.open ? V.rt : -1);
     return L;
   };
 
   // ---------- in and out
   function fill() {
     DEV.length = 0;
-    for (const d of list) DEV.push({ n: d.name, s: 'You are controlling this computer', a: 1.5, f: 'dusk', c: '#ff4fa0', k: 5 });
+    for (const d of list) DEV.push({ n: d.name, s: 'You are controlling this computer', a: 1.5, f: 'dusk', c: '#b14dff', k: 5 });
     V.dev = V.ci = Math.max(0, list.findIndex(d => d.id === on.id));
   }
 
-  function screen(key) {
+  function screen(key, drawerNo) {
     letGo();
     scr = key;
-    if (key === 'room') { V.rt = V.rtE = 0; V.open = 1; }
+    if (key === 'room') { V.rt = V.rtE = drawerNo || 0; V.open = 1; }
     V.tab = V.tabE = key === 'room' ? 0 : 1;
     calc();
     stopDemo();
@@ -163,6 +322,8 @@
     letGo();
     on = { id: d.id, name: d.name };
     volume = wanted = null;
+    title = '';
+    if (real) { real.devices(devicesNow); }
     fill();
     calm();
     screen(key);
@@ -170,16 +331,25 @@
 
   const usable = devices => (devices || []).filter(d => d.kind === 'computer' && d.mine && d.state === 'online');
 
-  function open(devices, id, key) {
+  let devicesNow = [];
+  function open(devices, id, key, drawerNo) {
+    devicesNow = devices;
     list = usable(devices);
     const d = list.find(x => x.id === id) || list[0];
     if (!d) return false;
     document.body.classList.add('live', 'full');
     document.body.classList.remove('home');
     choose(d, key || 'steer');
+    if (drawerNo) screen('room', drawerNo);
     portal.cmd('app_live', { on: true }).catch(() => {});
     requestAnimationFrame(() => { size(); relay(); });
     return true;
+  }
+
+  // From a drawer to the screen that has the rest of it.
+  function leave(view) {
+    close();
+    window.PortalLive.left(view);
   }
 
   function close() {
@@ -197,6 +367,7 @@
   document.addEventListener('visibilitychange', () => { if (on && document.hidden) letGo(); });
   portal.on('app_release', () => { if (on) letGo(); });
   portal.on('devices', devices => {
+    devicesNow = devices;
     if (!on) return;
     list = usable(devices);
     if (list.some(d => d.id === on.id)) { fill(); calm(); }

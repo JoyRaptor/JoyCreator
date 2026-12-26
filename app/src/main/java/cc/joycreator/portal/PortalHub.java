@@ -113,7 +113,43 @@ final class PortalHub {
         return SystemClock.elapsedRealtime();
     }
 
+    /** The clip being waited for so that it can be typed into a computer. Main thread. */
+    @androidx.annotation.Nullable private java.util.function.Consumer<String> wanted;
+    private String wantedPreview = "";
+    private final Runnable forget = () -> wanted = null;
+
+    /** Main thread. {@code then} gets the text once, when the clip shown as {@code preview} reaches this clipboard. */
+    void nextClip(String preview, java.util.function.Consumer<String> then) {
+        main.removeCallbacks(forget);
+        wanted = then;
+        wantedPreview = preview;
+        if (then != null) main.postDelayed(forget, 15_000);
+    }
+
+    /** The engine's clipboard: what another device copied, or the clip the owner picked. Never logged. */
+    private void clipboard(String text) {
+        main.post(() -> {
+            try {
+                android.content.ClipboardManager board =
+                        (android.content.ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
+                board.setPrimaryClip(android.content.ClipData.newPlainText("Joy Portal", text));
+            } catch (RuntimeException e) {
+                FLog.w("Portal", "the clipboard was not set");
+            }
+            if (wanted != null && PortalClip.matches(wantedPreview, text)) {
+                java.util.function.Consumer<String> then = wanted;
+                wanted = null;
+                then.accept(text);
+            }
+        });
+    }
+
     private void onEvent(String json) {
+        if (PortalClip.isClipboard(json)) {
+            String text = PortalClip.text(json);
+            if (text != null) clipboard(text);
+            return;
+        }
         try {
             JSONObject in = new JSONObject(json);
             if (!"job".equals(in.optString("name"))) return;

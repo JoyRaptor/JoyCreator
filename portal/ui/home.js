@@ -46,6 +46,11 @@
     return out;
   }
 
+  function transfers(s) {
+    const mine = s.jobs.filter(j => j.dir === 'in');
+    return mine.length ? `<h2>Coming to this phone</h2><ul>${mine.slice().reverse().slice(0, 5).map(job).join('')}</ul>` : '';
+  }
+
   const VIEWS = {
     devices(s) {
       const list = s.devices.length ? `<ul>${s.devices.map(d => device(d, s.forgetting)).join('')}</ul>`
@@ -75,29 +80,37 @@
         + '<p class="dim pad">Say yes on both devices to share more than files. Until then it may only send files.</p>'
         + `<div class="row">${button('notmine', 'Not mine', '', 'wide')}${button('ismine', 'It is mine', '', 'main wide')}</div>`;
     },
+    omni(s) { return root.PortalReal.omniView(Object.assign({}, s.real, { devices: s.devices }), Date.now()); },
+    files(s) { return root.PortalReal.filesView(Object.assign({}, s.real, { devices: s.devices }), Date.now()) + transfers(s); },
+    fresh(s) { return root.PortalReal.filesView(Object.assign({}, s.real, { devices: s.devices, items: s.real.fresh }), Date.now(), true) + transfers(s); },
     unbuilt(s) {
       return `<p class="pad"><b>${esc(s.screen)}</b> is not built yet, so it does nothing for now.</p>`
         + button('design', 'Look at its design', '', 'wide') + button('home', 'Back to devices', '', 'main wide');
     }
   };
 
-  const TITLES = { devices: 'Joy Portal', add: 'Add a device', number: 'Same number?', own: 'Your own device?', unbuilt: 'Not built yet' };
+  const TITLES = { devices: 'Joy Portal', add: 'Add a device', number: 'Same number?', own: 'Your own device?', omni: 'Omniclip', files: 'Files', fresh: 'Just now', unbuilt: 'Not built yet' };
+  // Real screens with no design of their own in the mixer's list.
+  const REAL = [['omni', 'Omniclip'], ['files', 'Files'], ['fresh', 'Just now']];
 
   // screens: the mixer's [key, name] list.
   function render(s, screens) {
-    const nav = `<nav class="hnav">${button('home', 'Devices', '', s.view === 'unbuilt' ? '' : 'on')}${(screens || []).map(([k, n]) =>
+    const real = REAL.some(r => r[0] === s.view);
+    const nav = `<nav class="hnav">${button('home', 'Devices', '', s.view === 'unbuilt' || real ? '' : 'on')}${REAL.map(([k, n]) => button(k, n, '', s.view === k ? 'on' : '')).join('')}${(screens || []).filter(([k]) => k !== 'omni').map(([k, n]) =>
       `<button type="button" class="hb${s.view === 'unbuilt' && s.screen === n ? ' on' : ''}" data-act="unbuilt" data-id="${esc(n)}">${esc(n)}</button>`).join('')}</nav>`;
     return `<header><h1 class="ti">${TITLES[s.view]}</h1><button type="button" class="orb" data-act="joybot" aria-label="Joybot: settings"><img src="art/bot.png" alt=""></button></header>`
       + nav + `<div class="body">${notes(s)}${VIEWS[s.view](s)}</div>`;
   }
 
-  const fresh = () => ({ view: 'devices', about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', screen: '', message: '', forgetting: '' });
+  const fresh = () => ({ view: 'devices', about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', screen: '', message: '', forgetting: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false } });
 
   root.PortalHome = { render, fresh, where, esc };
   if (typeof document === 'undefined' || !root.__portalNative) return;
 
   const $ = id => document.getElementById(id), portal = root.portal;
   const state = fresh();
+  const real = root.PortalReal;
+  state.real = real.data;
   const screens = typeof SCR === 'undefined' ? [] : SCR;
   const home = document.createElement('div');
   home.id = 'home';
@@ -120,15 +133,51 @@
     const box = $('theirs'), had = box && document.activeElement === box, at = home.querySelector('.body');
     const top = at ? at.scrollTop : 0;
     home.innerHTML = html;
+    requestAnimationFrame(paintClips);
     home.querySelector('.body').scrollTop = top;
     if (had && $('theirs')) $('theirs').focus();
   }
+
+  // The clips are drawn in the owner's chosen clip style, and each can have its own, as in the design.
+  function paintClips() {
+    const canvases = home.querySelectorAll('.clip canvas');
+    if (!canvases.length || typeof clip !== 'function') return;
+    const was = scr, q = Math.min(2.5, devicePixelRatio || 1);
+    scr = 'omni';
+    calc();
+    setPal(S.color, LV.vivid);
+    canvases.forEach((cv_, i) => {
+      const item = (real.data.clips || [])[i], w = cv_.parentNode.clientWidth, h = 58;
+      if (!item || !w) return;
+      cv_.width = w * q;
+      cv_.height = h * q;
+      cv_.style.height = h + 'px';
+      const c = cv_.getContext('2d');
+      c.scale(q, q);
+      // Never the style's big first card: it is made for a picture, and squeezes words.
+      const l = real.look(item, state.devices, Date.now());
+      l.sub = real.ago(item.at, Date.now());
+      l.on = i ? 0 : .6;
+      as('c' + i, () => clip(c, S.clips, i + 1, canvases.length + 1, 3, 3, w - 6, h - 6, l));
+    });
+    scr = was;
+    calc();
+    setPal(S.color, LV.vivid);
+  }
+  addEventListener('resize', () => { drawn = ''; draw(); });
 
   const fail = e => { state.message = e && e.message || 'Joy Portal could not do that.'; state.joining = false; draw(); };
   const ask = (name, args) => portal.cmd(name, args);
 
   function devices() {
-    return ask('devices').then(d => { state.devices = d || []; draw(); }, fail);
+    return ask('devices').then(d => { state.devices = d || []; real.devices(state.devices); draw(); }, fail);
+  }
+
+  // Ask again for what the open screen shows.
+  function lookAgain() {
+    if (state.view === 'omni') real.clips();
+    if (state.view === 'files') real.browse(real.data.path);
+    if (state.view === 'fresh') real.justNow();
   }
 
   function refresh() {
@@ -137,7 +186,7 @@
       draw();
       if (a.problem) return;
       ask('app_jobs').then(j => { state.jobs = j || []; draw(); }, fail);
-      return devices();
+      return devices().then(lookAgain);
     }, fail);
   }
 
@@ -155,6 +204,17 @@
 
   const ACT = {
     home() { leaveAdd(); go('devices'); },
+    omni() { leaveAdd(); real.data.said = ''; go('omni'); real.devices(state.devices); real.clips(); },
+    files() { leaveAdd(); go('files'); real.devices(state.devices); real.browse(real.data.path); },
+    fresh() { leaveAdd(); go('fresh'); real.devices(state.devices); real.justNow(); },
+    clipsend() { real.sendClip(); },
+    clipto(id) { real.data.useOn = id || ''; draw(); },
+    clipuse(id) { real.useClip(id, real.data.useOn); },
+    from(id) { real.choose(id); lookAgain(); },
+    folder(path) { if (state.view !== 'files') go('files'); real.browse(path); },
+    up() { real.browse(real.data.path.split('/').slice(0, -1).join('/')); },
+    again() { lookAgain(); },
+    get(path) { real.get(path); },
     joybot() { menu.showModal(); },
     add() { leaveAdd(); go('add'); },
     unbuilt(name) {
@@ -213,6 +273,7 @@
   });
 
   portal.on('devices', d => { state.devices = d || []; draw(); });
+  real.watch(draw);
   portal.on('pair_number', d => { Object.assign(state, { view: 'number', number: d.number, peer: d.name, answered: false, joining: false, message: '' }); draw(); });
   portal.on('paired', d => { Object.assign(state, { ownId: d.id, ticket: '', qr: '', theirs: '' }); go('own'); devices(); });
   portal.on('job', j => {
@@ -239,7 +300,7 @@
     return true;
   };
 
-  if (root.PortalLive) root.PortalLive.left = () => go('devices');
+  if (root.PortalLive) root.PortalLive.left = view => { go('devices'); if (view) ACT[view](); };
 
   draw();
   refresh();

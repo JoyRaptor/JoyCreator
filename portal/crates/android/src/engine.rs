@@ -7,13 +7,25 @@ use std::{
     time::{Duration, Instant},
 };
 
-use joyportal_engine::{Config, Engine, EventFn, Kind, Relay, Vault};
+use joyportal_engine::{Config, Engine, EventFn, Host, Kind, Relay, Vault};
+use serde_json::json;
 
 /// What [`Slot::start`] answers when the key that guards the paired devices is gone.
 pub const LOST: &str = "LOST";
 
 /// How the engine's own words for a lost key begin.
 const LOST_WORDS: &str = "This device's key is lost";
+
+/// The one ability the phone's engine has: putting text on the clipboard. It goes to the app as an event
+/// that the app keeps to itself (never shown to the page, never logged).
+struct Phone(EventFn);
+
+impl Host for Phone {
+    fn set_clipboard(&self, text: &str) -> Result<(), String> {
+        (self.0)(json!({"name": "app_clipboard", "data": {"text": text}}).to_string());
+        Ok(())
+    }
+}
 
 /// Where the running engine is kept.
 pub struct Slot(Mutex<Option<Arc<Engine>>>);
@@ -60,7 +72,7 @@ impl Slot {
             kind: Kind::Phone,
             vault,
             relay: if local { Relay::Off } else { Relay::Default },
-            host: None,
+            host: Some(Arc::new(Phone(events.clone()))),
         };
         let started = if local {
             Engine::start_local(config, events)
@@ -172,6 +184,17 @@ mod tests {
         slot.stop();
         assert_eq!(start(&slot, dir.path(), &vault), "");
         slot.stop();
+    }
+
+    #[test]
+    fn the_clipboard_goes_to_the_app_as_an_event() {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let keep = seen.clone();
+        let phone = Phone(Arc::new(move |json| keep.lock().unwrap().push(json)));
+        assert_eq!(phone.set_clipboard("say \"hi\"\n"), Ok(()));
+        let sent: serde_json::Value = serde_json::from_str(&seen.lock().unwrap()[0]).unwrap();
+        assert_eq!(sent["name"], "app_clipboard");
+        assert_eq!(sent["data"]["text"], "say \"hi\"\n");
     }
 
     #[test]

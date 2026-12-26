@@ -2,7 +2,6 @@ package cc.joycreator.portal;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,16 +11,14 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
 import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -38,7 +35,7 @@ import com.fadcam.R;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -58,6 +55,11 @@ public final class PortalTypeActivity extends AppCompatActivity {
     private final ExecutorService out = Executors.newSingleThreadExecutor();
     private final TextSettler settler = new TextSettler();
     private final Runnable look = this::look;
+    private final PortalPad.Queue waiting = new PortalPad.Queue(work -> {
+        if (!out.isShutdown()) out.execute(work);
+    }, this::pointer);
+    private PortalPad pad;
+    private String computer = "";
     private PortalHub hub;
     private String to;
     private Box box;
@@ -125,28 +127,42 @@ public final class PortalTypeActivity extends AppCompatActivity {
         hub = PortalHub.of(this);
         hub.acquire();
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(false);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        computer = name;
+        build(name);
+        box.requestFocus();
+        hub.engine.addListener(events);
+    }
 
-        LinearLayout root = column(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(5, 3, 15));
-        root.setPadding(dp(12), dp(8), dp(12), dp(8));
+    private void build(String name) {
         TextView title = new TextView(this);
-        title.setText(getString(R.string.portal_type_into, name));
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(20);
-        root.addView(title);
+        PortalSkin.title(title);
+        title.setText(getString(R.string.portal_type_into, name).toUpperCase(java.util.Locale.getDefault()));
+        title.setMaxLines(1);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         status = new TextView(this);
-        status.setTextColor(Color.rgb(195, 191, 218));
+        status.setTypeface(PortalSkin.plex(this));
+        status.setTextColor(PortalSkin.DIM);
+        status.setTextSize(14);
+        status.setMaxLines(3);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         status.setText(R.string.portal_type_hint);
-        root.addView(status);
+
+        PortalSkin.Pad surface = new PortalSkin.Pad(this);
+        touch(surface);
 
         box = new Box(this);
-        box.setTextColor(Color.WHITE);
-        box.setHintTextColor(Color.rgb(120, 116, 145));
+        box.setTypeface(PortalSkin.plex(this));
+        box.setTextColor(PortalSkin.INK);
+        box.setHintTextColor(PortalSkin.FAINT);
         box.setHint(R.string.portal_type_box);
         box.setGravity(Gravity.TOP | Gravity.START);
         box.setTextSize(18);
+        box.setBackground(new PortalSkin.Lines(this, PortalSkin.Icon.NONE, false));
+        box.setPadding(dp(16), dp(14), dp(16), dp(14));
         box.setSaveEnabled(false);              // never written to a saved state
         kind();
         box.addTextChangedListener(new TextWatcher() {
@@ -161,29 +177,32 @@ public final class PortalTypeActivity extends AppCompatActivity {
             enter();
             return true;
         });
-        root.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
-        CheckBox secret = new CheckBox(this);
-        secret.setText(R.string.portal_type_hidden);
-        secret.setTextColor(Color.WHITE);
-        secret.setOnCheckedChangeListener((b, on) -> {
+        View[] keys = {
+                key(R.string.portal_key_left, PortalSkin.Icon.LEFT, v -> key("left")),
+                key(R.string.portal_key_up, PortalSkin.Icon.UP, v -> key("up")),
+                key(R.string.portal_key_down, PortalSkin.Icon.DOWN, v -> key("down")),
+                key(R.string.portal_key_right, PortalSkin.Icon.RIGHT, v -> key("right")),
+                key(R.string.portal_key_backspace, PortalSkin.Icon.BACKSPACE, v -> backspace())};
+        Button secret = PortalSkin.button(this, getString(R.string.portal_type_hidden), PortalSkin.Icon.NONE, false);
+        secret.setContentDescription(getString(R.string.portal_type_hidden_long));
+        secret.setOnClickListener(v -> {
             lock();
-            hidden = on;
+            hidden = !hidden;
+            v.setSelected(hidden);
+            secret.setText(hidden ? R.string.portal_type_hidden_on : R.string.portal_type_hidden);
+            status.setText(hidden ? R.string.portal_type_hint_hidden : R.string.portal_type_hint);
             kind();
         });
-        root.addView(secret);
+        Button enterKey = PortalSkin.button(this, getString(R.string.portal_type_enter), PortalSkin.Icon.NONE, false);
+        enterKey.setOnClickListener(v -> enter());
+        Button sendKey = PortalSkin.button(this, getString(R.string.portal_type_send), PortalSkin.Icon.NONE, true);
+        sendKey.setOnClickListener(v -> send(settler.flush()));
 
-        LinearLayout arrows = column(LinearLayout.HORIZONTAL);
-        button(arrows, "←", R.string.portal_key_left, v -> key("left"));
-        button(arrows, "↑", R.string.portal_key_up, v -> key("up"));
-        button(arrows, "↓", R.string.portal_key_down, v -> key("down"));
-        button(arrows, "→", R.string.portal_key_right, v -> key("right"));
-        root.addView(arrows);
-        LinearLayout actions = column(LinearLayout.HORIZONTAL);
-        button(actions, "⌫", R.string.portal_key_backspace, v -> backspace());
-        button(actions, getString(R.string.portal_type_send), R.string.portal_type_send, v -> send(settler.flush()));
-        button(actions, getString(R.string.portal_type_enter), R.string.portal_type_enter, v -> enter());
-        root.addView(actions);
+        PortalTypeLayout root = new PortalTypeLayout(this, title, status, surface, box, keys, secret, enterKey,
+                sendKey);
+        root.setBackground(PortalSkin.wall(this));
+        root.setPadding(dp(12), dp(8), dp(12), dp(8));
         setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars()
@@ -191,27 +210,72 @@ public final class PortalTypeActivity extends AppCompatActivity {
             v.setPadding(i.left + dp(12), i.top + dp(8), i.right + dp(12), i.bottom + dp(8));
             return WindowInsetsCompat.CONSUMED;
         });
-        box.requestFocus();
-        hub.engine.addListener(events);
+    }
+
+    private View key(int label, PortalSkin.Icon icon, View.OnClickListener act) {
+        Button b = PortalSkin.button(this, getString(label), icon, false);
+        b.setOnClickListener(act);
+        return b;
+    }
+
+    /** The touchpad stays usable while the keyboard is open. A click first sends what was said, then locks it. */
+    private void touch(PortalSkin.Pad surface) {
+        pad = new PortalPad(new PortalPad.Out() {
+            @Override public void move(double dx, double dy) {
+                waiting.move(dx, dy);
+            }
+
+            @Override public void scroll(int dx, int dy) {
+                waiting.scroll(dx, dy);
+            }
+
+            @Override public void button(String which, boolean down) {
+                if (down) {
+                    send(settler.flush());      // it goes where the pointer was typing
+                    lock();
+                }
+                waiting.button(which, down);
+            }
+        });
+        float density = getResources().getDisplayMetrics().density;
+        surface.setOnTouchListener((v, e) -> {
+            int action = e.getActionMasked(), i = e.getActionIndex();
+            long t = e.getEventTime();
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+                pad.down(e.getPointerId(i), e.getX(i) / density, e.getY(i) / density, t);
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                for (int p = 0; p < e.getPointerCount(); p++) {
+                    pad.move(e.getPointerId(p), e.getX(p) / density, e.getY(p) / density);
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
+                pad.up(e.getPointerId(i), e.getX(i) / density, e.getY(i) / density, t);
+            } else if (action == MotionEvent.ACTION_CANCEL) {
+                pad.cancel();
+            }
+            boolean gone = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL;
+            surface.at(gone ? -1 : e.getX(), gone ? -1 : e.getY());
+            return true;
+        });
+    }
+
+    /** One thing from the touchpad, on the sending lane. */
+    private void pointer(PortalPad.Queue.Event event) {
+        try {
+            JSONObject ev = new JSONObject().put("t", event.t);
+            if ("button".equals(event.t)) ev.put("b", event.button).put("down", event.down);
+            else ev.put("dx", event.dx).put("dy", event.dy);
+            String why = PortalTyper.send(hub.engine::command, to, Collections.singletonList(ev), Thread::sleep);
+            if (!why.isEmpty()) main.post(() -> {
+                if (!isDestroyed()) status.setText(getString(R.string.portal_type_pad_failed, computer, why));
+            });
+        } catch (JSONException e) {
+            com.fadcam.FLog.w("Portal", "a touchpad event could not be made");
+        }
     }
 
     private int dp(int n) {
-        return Math.round(n * getResources().getDisplayMetrics().density);
-    }
-
-    private LinearLayout column(int orientation) {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(orientation);
-        return l;
-    }
-
-    private void button(LinearLayout row, String text, int label, View.OnClickListener act) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setContentDescription(getString(label));
-        b.setTooltipText(getString(label));
-        b.setOnClickListener(act);
-        row.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        return PortalSkin.dp(this, n);
     }
 
     /** A hidden field is not learned from, not shown, not screenshotted, and goes only on Send or Enter. */
@@ -236,6 +300,7 @@ public final class PortalTypeActivity extends AppCompatActivity {
         int from = BaseInputConnection.getComposingSpanStart(text);
         int end = BaseInputConnection.getComposingSpanEnd(text);
         settler.feed(text.toString(), from >= 0 && end > from, SystemClock.elapsedRealtime());
+        if (!hidden && settler.pending()) status.setText(R.string.portal_type_hint);
         main.removeCallbacks(look);
         main.postDelayed(look, LOOK_MS);
     }
@@ -276,6 +341,7 @@ public final class PortalTypeActivity extends AppCompatActivity {
 
     private void carry(List<JSONObject> list, String words) {
         if (out.isShutdown()) return;
+        waiting.seal();                         // what the touchpad does next stays behind these
         PortalEngine engine = hub.engine;
         out.execute(() -> {
             String why = PortalTyper.send(engine::command, to, list, Thread::sleep);
@@ -333,6 +399,7 @@ public final class PortalTypeActivity extends AppCompatActivity {
             if (!hidden && !composingNow()) send(settler.flush());
         }
         main.removeCallbacks(look);             // no ticking while nobody looks
+        if (pad != null) pad.cancel();          // nothing stays held over there
         super.onPause();
     }
 

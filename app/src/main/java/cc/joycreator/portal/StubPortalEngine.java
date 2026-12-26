@@ -101,10 +101,12 @@ final class StubPortalEngine implements PortalEngine {
                     if (a.has("volume")) volume = Math.max(0, Math.min(100, a.optInt("volume")));
                     if ("play".equals(a.optString("do"))) playing = !playing;
                     if ("mute".equals(a.optString("do"))) volume = 0;
-                    JSONObject media = new JSONObject().put("title", "Morning loop").put("artist", "Pretend Band")
+                    JSONObject media = new JSONObject().put("title", "").put("artist", "")
                             .put("playing", playing).put("volume", volume);
                     event("media", media, 1);
                     return ok(media);
+                case "copied":
+                    return ok(new JSONObject());
                 case "clips":
                     return ok(clips());
                 case "clip_use":

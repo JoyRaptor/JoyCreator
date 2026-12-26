@@ -42,6 +42,13 @@
   const short = d => d.state === 'asleep' ? 'Asleep. Files wait for it.' : d.state !== 'online' ? 'Not reachable. Files wait for it.'
     : d.slow ? 'Slow link' : d.path === 'relay' ? 'Through a relay' : d.mine ? '' : 'Can send you files';
 
+  // How much of the omniclip is kept: [name, words, choices, how a choice reads].
+  const mb = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + ' GB' : n + ' MB';
+  const LIMITS = [['pins', 'Pinned clips, at most', [20, 50, 100, 200, 500], n => String(n)], ['megabytes', 'Room for pins', [50, 200, 500, 1000, 2000], mb],
+    ['days', 'Keep a pin', [0, 30, 90, 365], n => n ? n === 365 ? 'For a year' : 'For ' + n + ' days' : 'Until I unpin it'], ['list', 'Recent clips, at most', [25, 50, 100, 200, 500], n => String(n)]];
+  const usedWords = l => l.used.pins ? l.used.pins + (l.used.pins === 1 ? ' pin, ' : ' pins, ') + mb(Math.max(1, Math.round(l.used.megabytes))) : 'None yet';
+  const limitRows = l => LIMITS.map(([k, words, all, says]) => `<label class="lim"><span>${words}</span><select data-limit="${k}">${[...new Set([...all, l[k]])].sort((a, b) => a - b).map(n => `<option value="${n}"${n === l[k] ? ' selected' : ''}>${says(n)}</option>`).join('')}</select></label>`).join('');
+
   // What is seldom done to a device. Joybot has it, for the one in the middle.
   const seldom = d => [['mine', d.name + ' is my own device'], ['forget', 'Forget ' + d.name]];
 
@@ -144,7 +151,7 @@
 
   const fresh = () => ({ view: 'room', auto: false, typing: false, walls: {}, about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', message: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' } });
 
-  root.PortalHome = { render, fresh, parent, landing, actions, lineup, short, seldom, subtitle, jobWords, where, esc };
+  root.PortalHome = { limitRows, usedWords, render, fresh, parent, landing, actions, lineup, short, seldom, subtitle, jobWords, where, esc };
   if (typeof module === 'object' && module.exports) module.exports = root.PortalHome;
   if (typeof document === 'undefined' || !root.__portalNative) return;
 
@@ -162,7 +169,7 @@
   $('stage').appendChild(back);
   const menu = document.createElement('dialog');
   menu.className = 'joybot';
-  menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this phone while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button></div><div class="dl2 its"></div>';
+  menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this phone while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><div class="pins"></div><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button></div><div class="dl2 its"></div>';
   document.body.appendChild(menu);
   const room = root.PortalLive;
   // "Stay connected", as the phone has it.
@@ -184,7 +191,17 @@
       + `<button type="button" data-m="mine" data-id="${esc(d.id)}" class="stay" role="switch" aria-checked="${!!d.mine}"><span>${esc(seldom(d)[0][1])}</span><b>${d.mine ? 'On' : 'Off'}</b></button>`
       + row(sure ? 'forgetyes' : 'forget', sure ? 'Tap again to forget ' + d.name : seldom(d)[1][1]);
   }
-  const joybot = id => { about = id || ''; if (!about) stay(); its(); menu.showModal(); };
+  // Pinned clips and their limits: one line that says what is used, and opens. Not there before the engine knows the command.
+  let limits = null, limitsOpen = false;
+  function pins() {
+    menu.querySelector('.pins').innerHTML = !limits ? '' : `<button type="button" data-m="pins" aria-expanded="${limitsOpen}"><span>Pinned clips</span><small>${esc(usedWords(limits))}</small></button>${limitsOpen ? limitRows(limits) : ''}`;
+  }
+  const askLimits = () => ask('clip_limits').then(l => { limits = l; pins(); }, () => {});
+  menu.addEventListener('change', e => {
+    const k = e.target.dataset.limit;
+    if (k) ask('clip_limits', { [k]: +e.target.value }).then(l => { limits = l; pins(); }, x => { askLimits(); menu.close(); fail(x); });
+  });
+  const joybot = id => { about = id || ''; if (!about) { stay(); limitsOpen = false; pins(); askLimits(); } its(); menu.showModal(); };
   const inDesign = () => !document.body.classList.contains('home') && !room.shown();
 
   let drawn = '';
@@ -455,6 +472,7 @@
     const at = e.target.closest('[data-m]'), m = at && at.dataset.m;
     if (!m) return;
     if (m === 'stay') { stay(at.getAttribute('aria-checked') !== 'true'); return; }
+    if (m === 'pins') { limitsOpen = !limitsOpen; pins(); return; }
     if (m === 'forget') { its(true); return; }
     menu.close();
     if (at.dataset.id) { ACT[m](at.dataset.id); return; }

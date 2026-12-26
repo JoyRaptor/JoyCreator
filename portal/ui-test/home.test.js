@@ -88,3 +88,10 @@ test('a long copy gets smaller type, offers the whole text, and a very long one 
   assert.match(long, /Part 2 of 250/);
   assert.ok(long.length < 30000);
 });
+
+test('the limits of pinned clips: what is used said once, his own value always among the choices', () => {
+  const l = { pins: 75, megabytes: 1000, days: 0, list: 100, used: { pins: 12, megabytes: 33.6 } }, html = H.limitRows(l);
+  assert.strictEqual(H.usedWords(l), '12 pins, 34 MB');
+  assert.strictEqual(H.usedWords({ used: { pins: 0, megabytes: 0 } }), 'None yet');
+  for (const t of ['value="75" selected', '1 GB', 'Until I unpin it', 'data-limit="list"']) assert.ok(html.includes(t), t);
+});

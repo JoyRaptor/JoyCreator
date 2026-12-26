@@ -13,6 +13,13 @@ const sign = (t, act, i, o = {}) => `<button type="button" class="sg ${o.c || ''
 // Which device: a row of names in their own colours, the chosen one with its line.
 const names = (L, chosen, act, says) => `<div class="goes" role="group" aria-label="${X(says)}">${L.map(d => `<button type="button" class="go" style="${tint(d.id)}" data-act="${act}:${X(d.id)}" aria-pressed="${d.id === chosen}"><b class="gt">${X(d.name)}</b></button>`).join('')}</div>`;
 
+// How much of the omniclip is kept: [name, words, choices, how a choice reads].
+const mb = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + ' GB' : n + ' MB';
+const LIMITS = [['pins', 'Pinned clips, at most', [20, 50, 100, 200, 500], n => String(n)], ['megabytes', 'Room for pins', [50, 200, 500, 1000, 2000], mb],
+  ['days', 'Keep a pin', [0, 30, 90, 365], n => n ? n === 365 ? 'For a year' : 'For ' + n + ' days' : 'Until I unpin it'], ['list', 'Recent clips, at most', [25, 50, 100, 200, 500], n => String(n)]];
+const usedWords = l => l.used.pins ? l.used.pins + (l.used.pins === 1 ? ' pin, ' : ' pins, ') + mb(Math.max(1, Math.round(l.used.megabytes))) : 'None yet';
+const limitRows = l => LIMITS.map(([k, words, all, says]) => `<label class="lim"><span>${words}</span><select data-limit="${k}">${[...new Set([...all, l[k]])].sort((a, b) => a - b).map(n => `<option value="${n}"${n === l[k] ? ' selected' : ''}>${says(n)}</option>`).join('')}</select></label>`).join('');
+
 // ---------- choices kept on this computer
 const KEY = 'joyportal-window-1';
 let C = { clips: 'list', color: 'miami', wall: 33, bot: true };
@@ -181,6 +188,7 @@ const P = {
       ['look', 'Color and wall', C.color[0].toUpperCase() + C.color.slice(1), () => `<div class="sws">${Object.entries(COLORS).map(([k, c]) => `<button type="button" data-act="color:${k}" aria-pressed="${C.color === k}" aria-label="${k}" style="background:linear-gradient(120deg in oklch,${c})"></button>`).join('')}</div><h3 id="wl">Graffiti wall</h3><div class="slide"><span>Off</span><input type="range" min="0" max="100" value="${C.wall}" data-wall aria-labelledby="wl"><span>Strong</span></div>`],
       t && ['opens', 'How it opens', t.halo ? 'Halo' : t.on ? 'Edge' : 'Shelf', opens],
       crossing() && ['cross', 'Cross to another PC', pc ? `${pc.name}, ${SIDES[k.side].toLowerCase()}` : 'Off', crossing],
+      S.limits && ['pins', 'Pinned clips', usedWords(S.limits), () => limitRows(S.limits)],
       ['pc', 'This PC', S.startup ? 'Starts with Windows' : '', () => sw('Start with Windows', 'startup', S.startup) + sw('Joybot talks when a link drops', 'bot', C.bot)],
       S.devices.length && ['whose', 'Your devices', String(S.devices.length), () => S.devices.map(d => sw(d.name, 'mine:' + d.id, d.mine) + (S.sure === d.id ? `<div class="row">${btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' })}${btn('Keep it', 'keep')}</div>` : `<button type="button" class="lk fg" data-act="sure:${d.id}">Forget ${X(d.name)}</button>`)).join('') + '<p class="tip">On means it is your own. Say so on both devices, and they share what you copy and can control each other. Off, it can only send files.</p>'],
       ['folders', 'Folders your devices may look at', S.shared.length ? String(S.shared.length) : '', () => `<p class="tip">They can read them, not change them.</p>${S.shared.map((f, i) => `<div class="job">${ic('folder', 20)}<div>${f.fixed ? `<button type="button" class="path" data-act="where" title="Choose another folder">${X(f.path.replaceAll('/', '\\'))}</button><small>Where files arrive</small>` : `<b>${X(f.path.replaceAll('/', '\\'))}</b>`}</div>${f.fixed ? '' : btn('Stop sharing', 'unshare:' + i)}</div>`).join('')}<div class="row">${btn('Share another folder', 'share', { i: 'plus' })}</div>`],
@@ -220,8 +228,11 @@ document.addEventListener('scroll', e => { const p = e.target, r = S.reading; if
 const track = (p, more, name = 'Files') => p.then(d => { if (d?.job === undefined) return; S.jobs.set(d.job, { job: d.job, name, done: 0, total: 0, state: 'waiting', dir: more.from ? 'in' : 'out', beat: 0, ...S.jobs.get(d.job), ...more }); S.panel = 'files'; draw(); }).catch(e => showError(e.message));
 async function look(id, path) { S.sel = id; S.panel = 'take'; S.browse = path !== undefined; S.path = path || ''; delete S.take[id]; draw(); const r = await run(S.browse ? 'browse' : 'just_now', S.browse ? { to: id, path } : { to: id }); if (!r) { S.take[id] = []; return draw(); } const L = S.browse ? r.items : r; if (S.browse ? !r.pending : L.length) { S.take[id] = L; draw(); } else setTimeout(() => { if (!S.take[id]) { S.take[id] = []; draw(); } }, 6000); }
 let binT;
+// Before the program knows the command, the line is not there.
+const askLimits = () => cmd('clip_limits').then(l => { S.limits = l; draw(); }, () => {});
+document.addEventListener('change', e => { const k = e.target.dataset?.limit; if (k) run('clip_limits', { [k]: +e.target.value }).then(l => { if (l) { S.limits = l; draw(); } else askLimits(); }); });
 const act = {
-  panel(k) { S.panel = k; S.pick = {}; S.pair && act.unpair(); S.sure = ''; if (k === 'set') run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); },
+  panel(k) { S.panel = k; S.pick = {}; S.pair && act.unpair(); S.sure = ''; if (k === 'set') askLimits(); if (k === 'set') run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); },
   // On the Sound page a device up there is chosen for its sound; everywhere else it opens.
   dev(id) { const d = byId(id); if (S.panel === 'sound' && !S.pair && d?.mine && d.state === 'online') act.music(id); else act.about(id); },
   about(id) { S.sel = id; S.panel = 'dev'; S.sure = ''; if (S.pair) act.unpair(); },

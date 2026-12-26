@@ -109,3 +109,4 @@ section.more{margin:0 0 16px}
 .job{display:block;padding:10px 8px 14px 16px}#home .job .row{flex-wrap:nowrap}#home .meter{height:2px;margin:8px 8px 0 0}.meter i{background:#fff!important}
 /* Nothing paired yet. */
 .pair{display:block;width:min(300px,84%);margin:22px auto 8px;fill:#0b0916;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pair .link{stroke-dasharray:1 8;stroke-width:3}
+.lim{display:flex;align-items:center;gap:12px;min-height:48px;font-size:14.5px}.lim span{flex:1}.lim select{height:36px;padding:0 10px;border:0;border-radius:10px;background:#ffffff14;color:#f2f0fb;font:inherit;font-weight:600;color-scheme:dark}.joybot .dl2 [data-m=pins] span{flex:1}.joybot [data-m=pins] small{color:#a8a3c0;font-weight:400}.pins .lim{padding-left:14px}

@@ -224,7 +224,8 @@ fn watch(shared: &Shared, peer: DeviceId, conn: Connection, queues: Arc<Queues>)
 pub struct IrohNetwork {
     runtime: Option<Runtime>,
     shared: Arc<Shared>,
-    incoming: Mutex<mpsc::Receiver<Arc<dyn Link>>>,
+    incoming: Mutex<mpsc::Receiver<Option<Arc<dyn Link>>>>,
+    wake: mpsc::SyncSender<Option<Arc<dyn Link>>>,
 }
 
 impl IrohNetwork {
@@ -261,12 +262,14 @@ impl IrohNetwork {
             watched: Mutex::default(),
         });
         let (tx, incoming) = mpsc::sync_channel(16);
+        let wake = tx.clone();
         runtime.spawn(listen(shared.clone(), tx));
         runtime.spawn(watch_moves(shared.clone()));
         Ok(Self {
             runtime: Some(runtime),
             shared,
             incoming: Mutex::new(incoming),
+            wake,
         })
     }
 
@@ -345,6 +348,12 @@ impl IrohNetwork {
     /// and the other lanes go on. For whoever writes files away on a thread of its own.
     pub fn add_gate(&self, full: Arc<AtomicBool>) {
         lock(&self.shared.gates).push(full);
+    }
+
+    /// Make a waiting `accept` come back with nothing, to end the thread that waits.
+    pub fn wake_accept(&self) {
+        // Full means that `accept` has something to come back with anyway.
+        let _ = self.wake.try_send(None);
     }
 
     /// Remembers how to reach a device. Connecting is up to the caller.
@@ -437,7 +446,7 @@ impl Network for IrohNetwork {
 
     fn accept(&self, wait: Duration) -> Result<Option<Arc<dyn Link>>, LinkError> {
         match lock(&self.incoming).recv_timeout(wait) {
-            Ok(link) => Ok(Some(link)),
+            Ok(link) => Ok(link),
             Err(mpsc::RecvTimeoutError::Timeout) => Ok(None),
             Err(mpsc::RecvTimeoutError::Disconnected) => Err(LinkError::Closed),
         }
@@ -502,6 +511,8 @@ async fn bind(key: SecretKey, options: &NetOptions) -> Result<Endpoint, NetError
     #[cfg(feature = "lab")]
     let key_id = key.public();
     let start = |e: String| NetError::Start(e);
+    // Keep-alive is left at iroh's 5 s. It pings every path that often and allows no more time between, so a longer
+    // one for the whole connection would save nothing, and a shorter one only wakes more.
     let idle = IdleTimeout::try_from(Duration::from_secs(15)).map_err(|e| start(e.to_string()))?;
     // Four lanes of 2 MiB each fit inside the connection window, so a slow files lane
     // can never use up the room the input lane needs.
@@ -513,7 +524,6 @@ async fn bind(key: SecretKey, options: &NetOptions) -> Result<Endpoint, NetError
         .datagram_receive_buffer_size(None)
         // Not the default Cubic, which halves at lost packets: see `steady`.
         .congestion_controller_factory(Arc::new(SteadyConfig))
-        .keep_alive_interval(Duration::from_secs(4))
         .max_idle_timeout(Some(idle))
         .build();
     // `Minimal` uses no server of anybody's: no look-up, and only the relay chosen above.
@@ -550,7 +560,7 @@ impl Drop for Unpaired {
     }
 }
 
-async fn listen(shared: Arc<Shared>, ready: mpsc::SyncSender<Arc<dyn Link>>) {
+async fn listen(shared: Arc<Shared>, ready: mpsc::SyncSender<Option<Arc<dyn Link>>>) {
     while let Some(incoming) = shared.endpoint.accept().await {
         if shared.handshakes.load(Ordering::SeqCst) >= 32 {
             incoming.refuse();
@@ -568,7 +578,7 @@ async fn listen(shared: Arc<Shared>, ready: mpsc::SyncSender<Arc<dyn Link>>) {
 async fn welcome(
     shared: &Arc<Shared>,
     incoming: iroh::endpoint::Incoming,
-    ready: mpsc::SyncSender<Arc<dyn Link>>,
+    ready: mpsc::SyncSender<Option<Arc<dyn Link>>>,
 ) {
     let handshake = async { incoming.accept().ok()?.await.ok() };
     let Ok(Some(conn)) = tokio::time::timeout(SETUP, handshake).await else {
@@ -609,7 +619,7 @@ async fn welcome(
     if let Some(place) = place {
         tokio::spawn(patience(place, peer, conn.clone(), link.shared.clone()));
     }
-    if ready.try_send(link).is_err() {
+    if ready.try_send(Some(link)).is_err() {
         conn.close(VarInt::from_u32(1), b"busy");
     }
 }
@@ -642,6 +652,8 @@ struct State {
     closing: bool,
     /// Nothing more will arrive.
     dead: bool,
+    /// `recv` is to come back once although nothing came.
+    woken: bool,
     /// The first message on some lane was a pairing message.
     pairing: bool,
 }
@@ -842,6 +854,9 @@ impl Link for IrohLink {
             if s.dead || s.closing {
                 return Err(LinkError::Closed);
             }
+            if std::mem::take(&mut s.woken) {
+                return Ok(None);
+            }
             let Some(left) = until.checked_duration_since(Instant::now()) else {
                 return Ok(None);
             };
@@ -854,6 +869,11 @@ impl Link for IrohLink {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .0;
         }
+    }
+
+    fn wake(&self) {
+        lock(&self.shared.state).woken = true;
+        self.shared.arrived.notify_all();
     }
 
     fn route(&self) -> Route {

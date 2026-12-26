@@ -49,7 +49,10 @@ fn run_json(inner: &Arc<Inner>, text: &str) -> Result<Value, String> {
     if inner.stopping() {
         return Err("Joy Portal is closing.".into());
     }
-    run(inner, cmd, &request["args"])
+    let done = run(inner, cmd, &request["args"]);
+    // Resting threads sleep until something happens, and this may be it.
+    inner.stir_if_resting();
+    done
 }
 
 fn text<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {
@@ -108,6 +111,10 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             Ok(json!({}))
         }
         "forget" => forget(inner, device(inner, args, "id")?),
+        "background" => {
+            inner.rest(args["on"].as_bool().ok_or("\"on\" is missing.")?);
+            Ok(json!({}))
+        }
         "network_changed" => {
             inner.network_changed();
             Ok(json!({}))

@@ -67,6 +67,7 @@ final class RustPortalEngine implements PortalEngine {
         if (running) {
             picture();
             watchPower();
+            if (resting) tellRest();
             return "";
         }
         FLog.e("Portal", "engine did not start: " + said);
@@ -119,6 +120,19 @@ final class RustPortalEngine implements PortalEngine {
     /** The default network is another one now. Never starts a stopped engine. */
     synchronized void networkChanged() {
         if (running) PortalNative.command("{\"cmd\":\"network_changed\",\"args\":{}}");
+    }
+
+    private boolean resting;
+
+    /** In a pocket with "Stay connected": the engine sleeps until something happens. Never starts a stopped engine. */
+    synchronized void rest(boolean on) {
+        if (resting == on) return;
+        resting = on;
+        if (running) tellRest();
+    }
+
+    private void tellRest() {
+        PortalNative.command("{\"cmd\":\"background\",\"args\":{\"on\":" + resting + "}}");
     }
 
     /** For what must never start a stopped engine. */

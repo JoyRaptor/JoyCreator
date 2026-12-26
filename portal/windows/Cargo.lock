@@ -2490,8 +2490,10 @@ dependencies = [
  "joyportal-trust",
  "portal-net",
  "qrcode",
+ "ring",
  "serde_json",
  "sha2 0.11.3",
+ "zeroize",
 ]
 
 [[package]]

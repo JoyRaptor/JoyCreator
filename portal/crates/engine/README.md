@@ -32,6 +32,7 @@ engine.stop();
 | `copied` | `{text, private}` | The shell's clipboard watcher. `private` items are dropped |
 | `copied` | `{picture, private}` | `picture`: path of a PNG or JPEG, read at once; the shell may delete it after the answer |
 | `front` | `{app, title, full}` | The program in front, for devices that watch it |
+| `background` | `{on}` | A phone in a pocket with "Stay connected": on when its screen is left, off when it opens. Sleeps until something happens |
 | `sleeping` | | Before the device sleeps, so that others show "asleep" |
 
 - **Events besides the spec's:** `browse {to, path, items}` and `just_now {to, items}`. The command answers at once

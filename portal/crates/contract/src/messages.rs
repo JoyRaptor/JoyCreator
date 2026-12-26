@@ -493,6 +493,13 @@ messages! {
     /// connection ends. Whoever hears it tells the owner and offers to pair again, and changes nothing by itself.
     0x000B NotPaired (Input, Greeting, 0) {};
 
+    /// Since 1.9. I am resting (in a pocket, to spare the battery), or no longer. While either side rests and nothing is
+    /// held down, neither pings and silence ends nothing: the transport says when the connection is gone.
+    0x000C Rest (Input, Upkeep, 1) {
+        /// Resting from now on.
+        on: bool,
+    };
+
     // ---- 0x0010-0x001F: pairing. 0x0018-0x001F are kept for carrying over Joy Creator's pairing ----
 
     /// "I would like to pair." Carries a fingerprint of the asker's random word, not the word.
@@ -1208,6 +1215,7 @@ impl Kind {
             Kind::TextsWatch | Kind::TextNotice | Kind::TextReply | Kind::TextReplied => 6,
             Kind::PowerWatch | Kind::PowerNow => 7,
             Kind::Whereabouts => 8,
+            Kind::Rest => 9,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture

@@ -1075,6 +1075,8 @@ fn piece_came(inner: &Inner, talk: &Arc<Talk>, m: Piece) {
 
 /// Work for the thread that writes fetched files.
 pub(crate) enum Fetching {
+    /// The engine ends.
+    Stop,
     Start {
         job: String,
         from: DeviceId,
@@ -1418,12 +1420,15 @@ pub(crate) fn write_fetched(inner: &Arc<Inner>, work: &mpsc::Receiver<Fetching>)
                 }
             }
         }
-        let next_work = match work.recv_timeout(Duration::from_millis(200)) {
+        // With nothing being fetched there is nothing to look after until something is asked.
+        let pause = if jobs.is_empty() { 3600_000 } else { 200 };
+        let next_work = match work.recv_timeout(Duration::from_millis(pause)) {
             Ok(w) => w,
             Err(mpsc::RecvTimeoutError::Timeout) if !inner.stopping() => continue,
             Err(_) => break,
         };
         match next_work {
+            Fetching::Stop => break,
             Fetching::Start { job, from, files } => {
                 let left = files.into_iter().map(|(root, path)| Want1 {
                     root,

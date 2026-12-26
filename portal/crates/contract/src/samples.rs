@@ -86,6 +86,7 @@ pub fn all() -> Vec<Message> {
         .into(),
         Cancel { req }.into(),
         NotPaired {}.into(),
+        Rest { on: true }.into(),
         PairAsk {
             major: 1,
             minor: 0,

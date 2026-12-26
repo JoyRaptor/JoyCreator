@@ -1,5 +1,6 @@
 //! Joy Portal's engine: one library for both apps. It draws nothing and never touches the system itself.
 
+mod bell;
 mod clips;
 mod colors;
 mod pictures;
@@ -119,12 +120,14 @@ impl Engine {
     /// How this device is powered, now and at each change. Only own devices that ask are told.
     pub fn set_power(&self, power: Power) {
         power::set(&self.inner, power);
+        self.inner.stir_if_resting();
     }
 
     /// This computer's wallpaper or home screen, small (a JPEG of at most 64 KiB); empty takes it away.
     /// Only own devices that ask are told, and again when it changes.
     pub fn set_wallpaper(&self, jpeg: Vec<u8>) {
         walls::set(&self.inner, jpeg);
+        self.inner.stir_if_resting();
     }
 
     /// Say goodbye and stop.

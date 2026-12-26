@@ -6,7 +6,7 @@ use joyportal_contract::conn::{Conn, Event};
 use joyportal_contract::engine::Route;
 use joyportal_contract::messages::{
     BODY_MAX, Button, Cancel, Fail, Failed, HEAD, HaveLetGo, HelloBack, Key, LetGo, NotUnderstood,
-    Ping, PointerButton, Pong, Refused, YouMay,
+    Ping, PointerButton, Pong, Refused, Rest, YouMay,
 };
 use joyportal_contract::pairing::{Card, Step};
 use joyportal_contract::pen::{TOUCHING, Take, Track};
@@ -50,6 +50,8 @@ pub trait Link: Send + Sync {
     fn recv(&self, wait: Duration) -> Result<Option<(Lane, Vec<u8>)>, LinkError>;
     /// Straight or through a relay.
     fn route(&self) -> Route;
+    /// Make a waiting [`Link::recv`], or the next one, come back at once with nothing: something else changed.
+    fn wake(&self) {}
     /// End it. What was queued just before should still be sent if that is quick.
     fn close(&self);
 }
@@ -204,6 +206,11 @@ struct Watch {
     rights: Option<Rights>,
     /// What we last told them they may do.
     told: Option<Rights>,
+    /// Whether we said we rest, and whether they did.
+    i_rest: bool,
+    they_rest: bool,
+    /// Resting just ended here: silence counts afresh.
+    rose: bool,
 }
 
 impl Watch {
@@ -238,6 +245,10 @@ impl Watch {
     /// Follow a message of theirs. Gives their pen stream when it is broken and they do not know that yet.
     fn hear(&mut self, m: &Message) -> Option<u32> {
         match m {
+            Message::Rest(r) => {
+                self.they_rest = r.on;
+                return None;
+            }
             Message::Pen(p) => {
                 if matches!(self.track.take(p), Take::Hole) {
                     return Some(p.stream).filter(|s| self.ended != Some(*s));
@@ -350,6 +361,22 @@ impl Talk {
         lock(&self.conn).visits_them() || lock(&self.watch).ours.is_used()
     }
 
+    /// Say that this device rests, or no longer does. Nothing happens with a device too old to know of it.
+    pub fn rest(&self, on: bool) {
+        if self.send(&Rest { on }.into()).is_ok() {
+            let mut w = lock(&self.watch);
+            w.rose |= w.i_rest && !on;
+            w.i_rest = on;
+        }
+    }
+
+    /// Whether nothing is owed on the clock: one of the two rests and nothing is held. Then neither pings, silence ends
+    /// nothing, and `listen` may wait as long as it likes.
+    pub fn is_quiet(&self) -> bool {
+        let w = lock(&self.watch);
+        (w.i_rest || w.they_rest) && w.ours.is_empty() && w.theirs.is_empty()
+    }
+
     /// Whether a key, button or pen is held over this connection, either way, or a pointer is visiting.
     pub fn in_use(&self) -> bool {
         self.holds_there() || lock(&self.conn).visits_us() || lock(&self.watch).theirs.is_used()
@@ -438,7 +465,7 @@ impl Talk {
         let now = lock(&self.door).peer(&self.peer()).map(|p| p.rights);
         let (removed, lost, let_go) = {
             let mut w = lock(&self.watch);
-            if w.looked_ms.is_none() {
+            if w.looked_ms.is_none() || std::mem::take(&mut w.rose) {
                 (w.heard_ms, w.said_ms) = (now_ms, now_ms);
             }
             let removed = w.rights.is_some() && now.is_none();
@@ -510,7 +537,7 @@ impl Talk {
             };
             now_ms.saturating_sub(w.said_ms) >= often
         };
-        if quiet && self.is_ready() && self.send(&Ping { token: now_ms }.into()).is_ok() {
+        if quiet && !self.is_quiet() && self.is_ready() && self.send(&Ping { token: now_ms }.into()).is_ok() {
             let mut w = lock(&self.watch);
             (w.said, w.said_ms) = (false, now_ms);
         }
@@ -521,6 +548,9 @@ impl Talk {
         let silent = now_ms.saturating_sub(lock(&self.watch).heard_ms);
         // Two people comparing numbers take their time. The desk has its own clock for that.
         let pairing = lock(&self.door).desk.with() == Some(self.peer());
+        if self.is_quiet() && !pairing {
+            return;
+        }
         if silent >= SILENT_MS && !pairing {
             return self.over(None, out);
         }

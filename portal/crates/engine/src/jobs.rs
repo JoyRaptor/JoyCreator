@@ -5,7 +5,6 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::{Arc, mpsc},
-    time::Duration,
 };
 
 use joyportal_contract::DeviceId;
@@ -218,11 +217,8 @@ pub(crate) fn send(
 /// Turns the courier's news into `job` events.
 pub(crate) fn follow(inner: &Arc<Inner>, news: &mpsc::Receiver<JobUpdate>) {
     loop {
-        let u = match news.recv_timeout(Duration::from_millis(200)) {
-            Ok(u) => u,
-            Err(mpsc::RecvTimeoutError::Timeout) if !inner.stopping() => continue,
-            Err(_) => return,
-        };
+        // Ends when the courier does, which drops the sender.
+        let Ok(u) = news.recv() else { return };
         let event = match u.direction {
             Direction::Outgoing => lock(&inner.jobs).heard(&u),
             Direction::Incoming => {

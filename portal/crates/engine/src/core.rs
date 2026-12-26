@@ -37,6 +37,10 @@ const PAUSE: Duration = Duration::from_millis(500);
 const PAUSE_MAX: Duration = Duration::from_secs(30);
 /// The longest pause while files wait for that device.
 const PAUSE_WAITING: Duration = Duration::from_secs(5);
+/// While resting, the longest pause between two calls, and the longest the keeper sleeps.
+const PAUSE_RESTING: Duration = Duration::from_secs(15 * 60);
+/// How often a resting conversation that still owes pings (an old version at the other end) is looked at.
+const DOZE: Duration = Duration::from_secs(1);
 /// The keeper comes by every tenth of a second; this much later, the device was asleep.
 const SLEPT: Duration = Duration::from_secs(5);
 
@@ -80,6 +84,9 @@ pub(crate) struct Inner {
     moved: Arc<AtomicBool>,
     pub told: Mutex<crate::whereabouts::Told>,
     pub stop: AtomicBool,
+    /// `background {on}`: sleep until something happens.
+    pub resting: AtomicBool,
+    bell: Arc<crate::bell::Bell>,
     pub state: Mutex<State>,
     /// Screens watched, both ways. Never held together with `state`.
     pub watch: Mutex<crate::watch::Watches>,
@@ -239,6 +246,8 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         moved: Arc::default(),
         told: Mutex::default(),
         stop: AtomicBool::new(false),
+        resting: AtomicBool::new(false),
+        bell: Arc::default(),
         state: Mutex::new(State {
             clips,
             ..State::default()
@@ -262,10 +271,11 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         start: Instant::now(),
     });
 
-    let moved = inner.moved.clone();
-    inner
-        .net
-        .on_move(Arc::new(move || moved.store(true, Ordering::SeqCst)));
+    let (moved, bell) = (inner.moved.clone(), inner.bell.clone());
+    inner.net.on_move(Arc::new(move || {
+        moved.store(true, Ordering::SeqCst);
+        bell.ring();
+    }));
 
     if let Some(trouble) = trust.trouble() {
         let text = match trouble {
@@ -438,7 +448,8 @@ impl Inner {
 
     fn accept(self: &Arc<Self>) {
         while !self.stopping() {
-            match self.net.accept(Duration::from_millis(100)) {
+            // A call wakes this at once, and so does the end.
+            match self.net.accept(Duration::from_secs(3600)) {
                 Ok(Some(link)) => {
                     self.converse(link);
                 }
@@ -473,8 +484,13 @@ impl Inner {
                 crate::remote::release(self, talk);
                 return;
             }
-            for heard in talk.listen(Duration::from_millis(50), self.now_ms()) {
-                if self.heard(talk, heard) {
+            let wait = self.patience(talk);
+            for heard in talk.listen(wait, self.now_ms()) {
+                let over = self.heard(talk, heard);
+                if self.resting.load(Ordering::SeqCst) {
+                    self.bell.ring();
+                }
+                if over {
                     return;
                 }
             }
@@ -487,11 +503,58 @@ impl Inner {
         }
     }
 
+    /// How long a conversation's thread may wait for bytes.
+    fn patience(&self, talk: &Arc<Talk>) -> Duration {
+        let soon = Duration::from_millis(50);
+        if !self.resting.load(Ordering::SeqCst)
+            || lock(&self.pending).get(&talk.peer()).is_some_and(|q| !q.is_empty())
+            || lock(&self.door).desk.with().is_some()
+        {
+            soon
+        } else if talk.is_quiet() {
+            PAUSE_RESTING
+        } else {
+            DOZE
+        }
+    }
+
+    /// Something changed outside the conversations: every waiting thread looks again.
+    pub(crate) fn stir(&self) {
+        let talks = self.state().talks.clone();
+        for talk in talks {
+            talk.link().wake();
+        }
+        self.bell.ring();
+    }
+
+    pub(crate) fn stir_if_resting(&self) {
+        if self.resting.load(Ordering::SeqCst) {
+            self.stir();
+        }
+    }
+
+    /// `background {on}`.
+    pub(crate) fn rest(&self, on: bool) {
+        if self.resting.swap(on, Ordering::SeqCst) != on {
+            let talks = self.state().talks.clone();
+            for talk in talks {
+                talk.rest(on);
+            }
+            if !on {
+                self.state().calls.clear();
+            }
+            self.stir();
+        }
+    }
+
     /// True when the conversation is over.
     fn heard(self: &Arc<Self>, talk: &Arc<Talk>, heard: Heard) -> bool {
         let peer = talk.peer();
         match heard {
             Heard::Ready => {
+                if self.resting.load(Ordering::SeqCst) {
+                    talk.rest(true);
+                }
                 self.courier.ready(talk);
                 {
                     let mut state = self.state();
@@ -611,7 +674,8 @@ impl Inner {
         let mut last = SystemTime::now();
         while !self.stopping() {
             // A long gap means this device slept: what it knew about who answers is old.
-            if last.elapsed().is_ok_and(|gap| gap > SLEPT) {
+            // Resting threads are late as a matter of course; the shell says when the network changes.
+            if !self.resting.load(Ordering::SeqCst) && last.elapsed().is_ok_and(|gap| gap > SLEPT) {
                 self.network_changed();
             }
             last = SystemTime::now();
@@ -646,9 +710,39 @@ impl Inner {
                 crate::whereabouts::pass(self);
             }
             self.list_changed();
-            thread::sleep(Duration::from_millis(100));
+            if self.resting.load(Ordering::SeqCst) {
+                let due = self.next_due();
+                self.bell.wait(due);
+                last = SystemTime::now();
+            } else {
+                thread::sleep(Duration::from_millis(100));
+            }
         }
         let _ = trust.save();
+    }
+
+    /// How long the resting keeper has nothing to do: until the next call is due.
+    fn next_due(&self) -> Duration {
+        let short = Duration::from_millis(100);
+        if lock(&self.door).desk.with().is_some() {
+            return short;
+        }
+        let peers: Vec<DeviceId> = lock(&self.door).peers().map(|(id, _)| *id).collect();
+        let now = Instant::now();
+        let state = self.state();
+        // Somebody watches where our keyboard is: a device that can say is looked at as ever.
+        if !state.remote.watchers.is_empty() && self.host.field().is_ok() {
+            return short;
+        }
+        peers
+            .iter()
+            .filter(|p| !state.calling.contains(p) && !state.talks.iter().any(|t| t.peer() == **p))
+            .map(|p| {
+                state.calls.get(p).map_or(Duration::ZERO, |(at, _)| at.saturating_duration_since(now))
+            })
+            .min()
+            .unwrap_or(PAUSE_RESTING)
+            .clamp(short, PAUSE_RESTING)
     }
 
     /// Call everybody again at once, after the network changed or the device woke.
@@ -681,7 +775,9 @@ impl Inner {
                 }
                 state.calling.insert(peer);
             }
-            let longest = if waiting.contains(&peer) {
+            let longest = if self.resting.load(Ordering::SeqCst) {
+                PAUSE_RESTING
+            } else if waiting.contains(&peer) {
                 PAUSE_WAITING
             } else {
                 PAUSE_MAX
@@ -703,6 +799,10 @@ impl Inner {
         if self.stop.swap(true, Ordering::SeqCst) {
             return;
         }
+        // Awake threads see this within 50 ms by themselves, after what was just asked of them has gone out.
+        self.stir_if_resting();
+        self.net.wake_accept();
+        let _ = self.fetcher.send(crate::remote::Fetching::Stop);
         let here = thread::current().id();
         let mut news = None;
         // Threads may start a few more while ending.
@@ -748,4 +848,6 @@ fn call(net: &IrohNetwork, me: &Weak<Inner>, peer: DeviceId, longest: Duration) 
         (pause, pause * 2)
     };
     state.calls.insert(peer, (Instant::now() + wait, next));
+    drop(state);
+    me.bell.ring();
 }

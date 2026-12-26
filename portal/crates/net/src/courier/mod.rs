@@ -441,6 +441,10 @@ impl Worker {
             pause = match self.out.pump(&self.talks, &mut self.post) {
                 send::Pace::Busy => Duration::ZERO,
                 send::Pace::Full => Duration::from_millis(1),
+                // Nothing to push to anybody who is here: the next thing is a command.
+                send::Pace::Idle if self.out.peers().iter().all(|p| !self.talks.contains_key(p)) => {
+                    Duration::from_secs(60)
+                }
                 send::Pace::Idle => Duration::from_millis(200),
             };
             if !self.post.outbox.is_empty() {

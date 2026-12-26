@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.8
+# Joy Portal: the contract, version 1.9
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.8. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`. An older device is
+A version is major.minor. Now 1.9. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -181,6 +181,12 @@ never sent what it does not know, and all else is as before.
    then the sender presses again what is still held (a "down" for something that is down already does nothing), and begins a new stream *if the named one is
    still its present one*. A `HaveLetGo` that comes late, for a stream already replaced, does nothing to the new one.
 6. **Fifteen silent seconds:** the device is asleep or gone, and the connection ends. `Going` says it sooner.
+**Resting (since 1.9).** A phone with "Stay connected" sends `Rest` (yes) when its screen is left, and `Rest` (no) when
+it opens. While either of the two has said yes and nothing is held down over the connection, neither sends `Ping` and
+rule 6 does not run: the transport keeps the path (by iroh, a ping every 5 seconds, which it allows no rarer) and says
+when it is gone (15 seconds, 30 through a relay). A held key, button or pen brings all of the above back. After `Rest`
+(no) silence counts from then. Toward a device too old to know `Rest`, pings stay as they were. A resting device calls
+again at once when its network changes, and otherwise ever more rarely, up to every 15 minutes.
 7. **When a connection ends, for any reason, the receiver at once lets go of every key, button and pen that was held
    over it, and ends its hops and watches.** Input is never kept for later: a key press from before the cut is not made
    after it.
@@ -272,6 +278,7 @@ SendFiles 8, ClipGive 16, ClipTake 32, Browse 64, Focus 128, Screen 256. A new d
 | 0x0009 | Failed | Talk | answer | 17 | req id · why Fail. Ends the request |
 | 0x000A | Cancel | Talk | paired | 16 | req id. Ends the sender's own request or transfer |
 | 0x000B | NotPaired | Input | paired | 0 | nothing. The one message that a device which is *not* paired with the receiver may send; see chapter 6 |
+| 0x000C | Rest | Input | paired | 1 | on yes/no. Since 1.9. The sender rests, or no longer does; see chapter 6 |
 
 ### Pairing
 

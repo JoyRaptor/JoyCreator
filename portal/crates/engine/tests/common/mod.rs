@@ -295,20 +295,28 @@ impl Device {
     pub fn start(&self) -> Node {
         let events = Arc::new(Mutex::new(Vec::new()));
         let sink = events.clone();
-        let config = Config {
-            data_dir: self.dir.path().join("data"),
-            receive_dir: self.inbox(),
-            name: self.name.into(),
-            kind: Kind::Computer,
-            vault: Box::new(self.vault.clone()),
-            relay: Relay::Off,
-            host: Some(self.shell.clone()),
+        // A restart wants its old loopback port, which a call of the engine just stopped may hold a moment longer.
+        let mut tries = 0;
+        let engine = loop {
+            let config = Config {
+                data_dir: self.dir.path().join("data"),
+                receive_dir: self.inbox(),
+                name: self.name.into(),
+                kind: Kind::Computer,
+                vault: Box::new(self.vault.clone()),
+                relay: Relay::Off,
+                host: Some(self.shell.clone()),
+            };
+            let sink = sink.clone();
+            let said: joyportal_engine::EventFn =
+                Arc::new(move |e| sink.lock().unwrap().push(serde_json::from_str(&e).unwrap()));
+            match Engine::start_local(config, said) {
+                Ok(engine) => break engine,
+                Err(why) if tries < 100 && why.to_string().contains("bind") => tries += 1,
+                Err(why) => panic!("{why}"),
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
         };
-        let engine = Engine::start_local(
-            config,
-            Arc::new(move |e| sink.lock().unwrap().push(serde_json::from_str(&e).unwrap())),
-        )
-        .unwrap();
         Node { engine, events }
     }
 }

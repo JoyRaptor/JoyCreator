@@ -9,4 +9,9 @@ final class PortalStayRules {
     static boolean stopEngine(int users, boolean busy, boolean staying) {
         return users <= 0 && !busy && !staying;
     }
+
+    /** The engine rests while "Stay connected" keeps it and nobody looks. */
+    static boolean rest(int users, boolean staying) {
+        return staying && users <= 0;
+    }
 }

@@ -14,4 +14,11 @@ public class PortalStayTest {
         assertFalse(PortalStayRules.stopEngine(0, true, false));
         assertFalse(PortalStayRules.stopEngine(0, false, true));
     }
+
+    @Test
+    public void itRestsOnlyWhenKeptAndUnwatched() {
+        assertTrue(PortalStayRules.rest(0, true));
+        assertFalse(PortalStayRules.rest(1, true));
+        assertFalse(PortalStayRules.rest(0, false));
+    }
 }

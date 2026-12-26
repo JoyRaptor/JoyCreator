@@ -113,12 +113,14 @@ final class PortalHub {
             }
         }
         sweep();
+        rest();
         files.execute(() -> PortalFiles.clearOld(outgoing(), System.currentTimeMillis()));
     }
 
     /** Main thread. */
     void release() {
         if (--users > 0) return;
+        rest();
         main.removeCallbacks(idle);
         main.postDelayed(idle, IDLE_STOP_MS);
     }
@@ -126,8 +128,16 @@ final class PortalHub {
     /** Main thread. While on, the engine outlives everyone who looked. No lock is taken for it. */
     void stay(boolean on) {
         staying = on;
+        rest();
         main.removeCallbacks(idle);
         if (users <= 0) main.postDelayed(idle, IDLE_STOP_MS);
+    }
+
+    /** Main thread. */
+    private void rest() {
+        if (!(engine instanceof RustPortalEngine)) return;
+        boolean on = PortalStayRules.rest(users, staying);
+        files.execute(() -> ((RustPortalEngine) engine).rest(on));
     }
 
     private void stopIfIdle() {

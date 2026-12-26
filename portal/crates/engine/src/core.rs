@@ -84,6 +84,7 @@ pub(crate) struct Inner {
     pub media: Mutex<crate::media::Media>,
     pub walls: Mutex<crate::walls::Walls>,
     pub hops: Mutex<crate::hop::Hops>,
+    pub texts: Mutex<crate::texts::Texts>,
     pub drops: Mutex<crate::dropping::Drops>,
     pub jobs: Mutex<Jobs>,
     /// Held back input of each conversation, to let go of exactly that.
@@ -230,6 +231,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         media: Mutex::default(),
         walls: Mutex::default(),
         hops: Mutex::default(),
+        texts: Mutex::default(),
         drops: Mutex::default(),
         held: Mutex::default(),
         pending: Mutex::default(),
@@ -462,6 +464,7 @@ impl Inner {
             }
             Heard::Lost(rights) => {
                 self.courier.lost(talk, rights);
+                crate::texts::lost(self, peer, rights);
                 if rights.has(Right::Screen) {
                     crate::watch::lost(self, peer);
                     crate::walls::lost(self, peer);
@@ -490,6 +493,7 @@ impl Inner {
                 self.pens.closed(peer);
                 crate::media::closed(self, talk);
                 crate::walls::closed(self, talk);
+                crate::texts::closed(self, talk);
                 crate::hop::closed(self, talk);
                 crate::pair::closed(self, peer);
                 self.list_changed();

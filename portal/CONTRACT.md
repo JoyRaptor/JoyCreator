@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.5
+# Joy Portal: the contract, version 1.6
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -356,6 +356,10 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x0204 | FieldNow | Talk | answer | 32 | req id · field TextField · seq 8. Since 1.1. Answers `FocusWatch`: sent at its start and at each change. `seq` rises at every move of the focus and every click or key made at that computer, so the watcher knows whether text it sent may still be replaced. Never the field's contents. Does not end the request |
 | 0x0207 | WallWatch | Talk | Screen | 16 | req id. Since 1.5. Runs until `Cancel` |
 | 0x0208 | WallNow | Talk | answer | 65556 | req id · jpeg bytes ≤ 65536. Since 1.5. Answers `WallWatch`: at its start and at each change. A small preview of the wallpaper or home screen; empty when there is none to show. Does not end the request |
+| 0x0209 | TextsWatch | Talk | Screen | 16 | req id. Since 1.6. Runs until `Cancel` |
+| 0x020A | TextNotice | Talk | answer | 4900 | req id · notice 4 · app text ≤ 128 · who private text ≤ 256 · text private text ≤ 4096 · can_reply yes/no. Since 1.6. Answers `TextsWatch`, once a message. Never logged or stored. Does not end the request |
+| 0x020B | TextReply | Talk | Screen | 4120 | req id · notice 4 · text private text ≤ 4096. Since 1.6. Answer that message with these words |
+| 0x020C | TextReplied | Talk | answer | 17 | req id · ok yes/no. Since 1.6. Whether the words were handed to the app |
 
 ### Omniclip
 

@@ -57,3 +57,6 @@ h1{flex:1;margin:0;font:900 27px/1 Archivo;font-stretch:125%;letter-spacing:-.02
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}#gag.up{animation:none}}
 
 .whole{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:inherit;background:#ffffff0d;border-radius:12px;padding:12px;margin:8px 0}
+
+.msg{display:block}.msg p{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}.msg input{flex:1;min-width:0}
+.msg span{animation:none}.msg input{background:#ffffff14;color:#fff;border:0;border-radius:10px;padding:9px 12px;font:inherit}

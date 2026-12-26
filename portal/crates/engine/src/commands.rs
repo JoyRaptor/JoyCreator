@@ -208,6 +208,15 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             crate::hop::end(inner);
             Ok(json!({}))
         }
+        // Phone: a message to pass on, and how an answer went.
+        "text_notice" => crate::texts::notice(inner, args).map(|()| json!({})),
+        "text_replied" => crate::texts::replied(inner, args).map(|()| json!({})),
+        // Computer: ask a device for its messages, and answer one.
+        "texts" => {
+            crate::texts::listen(inner, online(inner, args, "to")?);
+            Ok(json!({}))
+        }
+        "text_reply" => crate::texts::reply(inner, online(inner, args, "to")?, args),
         "watch_end" => {
             let from = match args["from"].as_str() {
                 Some(_) => Some(device(inner, args, "from")?),

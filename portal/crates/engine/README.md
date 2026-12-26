@@ -157,6 +157,15 @@ an open folder window, a folder icon, or the desktop; anything else is not certa
 Events: `crossing {to, on, along?, edge?, why?}` at home, `visited {from, name, on}` on the visited one. A visited
 computer needs `Host::pointer_at`. A shell gives its picture with `Engine::set_wallpaper`.
 
+## Messages (contract 1.6)
+
+| Command | Args | Who |
+|---|---|---|
+| `text_notice` | `{id, app, who, text, reply}` | Phone shell, for apps the owner chose. Passed to watching own devices, then forgotten |
+| `text_replied` | `{req, ok}` | Phone shell, after event `app_text_reply {req, id, text}` |
+| `texts` | `{to}` | Computer: start hearing (event `text {to, id, app, who, text, reply}`) |
+| `text_reply` | `{to, id, text}` | Computer; then event `text_replied {to, id, ok}` |
+
 ## Not built
 
 Screen arrangement, picture and file clips, folders inside clips, thumbnails in lists (they are served, not asked for). A device reached only by the ticket (relay off, no home

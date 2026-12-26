@@ -240,3 +240,32 @@ fn a_wallpaper_goes_only_to_an_own_device_and_again_when_it_changes() {
     phone.event("wallpaper", |d| d["jpeg"] == "BQYH");
     assert_eq!(desk.ok("wallpaper", json!({}))["jpeg"], "BQYH");
 }
+
+#[test]
+fn a_message_reaches_only_an_own_computer_and_its_answer_comes_back() {
+    let s = set();
+    let (desk, phone) = (s.computer.start(), s.phone.start());
+    pair(&desk, &phone);
+    let to = desk.other();
+    let notice = |text: &str| {
+        let args = json!({"id": 7, "app": "Messages", "who": "Sam", "text": text, "reply": true});
+        phone.ok("text_notice", args);
+    };
+    // Paired but not its own: asking is refused, and nothing is said.
+    desk.ok("texts", json!({"to": to}));
+    notice("secret");
+    mine(&desk, &phone);
+    until("the message", || {
+        desk.ok("texts", json!({"to": to}));
+        notice("lunch?");
+        let seen = desk.events.lock().unwrap().iter().any(|e| e["name"] == "text");
+        seen.then_some(())
+    });
+    let got = desk.event("text", |_| true);
+    assert_eq!((&got["who"], &got["text"]), (&json!("Sam"), &json!("lunch?")));
+    desk.ok("text_reply", json!({"to": to, "id": 7, "text": "yes"}));
+    let asked = phone.event("app_text_reply", |_| true);
+    assert_eq!((&asked["id"], &asked["text"]), (&json!(7), &json!("yes")));
+    phone.ok("text_replied", json!({"req": asked["req"], "ok": true}));
+    assert_eq!(desk.event("text_replied", |_| true)["ok"], true);
+}

@@ -208,6 +208,23 @@ pub fn all() -> Vec<Message> {
             jpeg: Bytes::new(vec![0xFF, 0xD8, 0xFF, 0xD9]).expect("short"),
         }
         .into(),
+        TextsWatch { req }.into(),
+        TextNotice {
+            req,
+            notice: 1,
+            app: Line::tidy("Messages"),
+            who: Private::new("Sam").expect("short"),
+            text: Private::new("Hi").expect("short"),
+            can_reply: true,
+        }
+        .into(),
+        TextReply {
+            req,
+            notice: 1,
+            text: Private::new("Yes").expect("short"),
+        }
+        .into(),
+        TextReplied { req, ok: true }.into(),
         ClipOffer {
             clip: req,
             origin: me,

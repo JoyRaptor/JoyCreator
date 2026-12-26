@@ -343,11 +343,16 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::MediaNow(m) => crate::media::came(inner, peer, &m),
         Message::WallWatch(m) => crate::walls::asked(inner, talk, m.req),
         Message::WallNow(m) => crate::walls::came(inner, peer, &m),
+        Message::TextsWatch(m) => crate::texts::asked(inner, talk, m.req),
+        Message::TextNotice(m) => crate::texts::came(inner, peer, &m),
+        Message::TextReply(m) => crate::texts::reply_came(inner, talk, &m),
+        Message::TextReplied(m) => crate::texts::replied_came(inner, &m),
         Message::ClipPaste(m) => crate::clips::paste_asked(inner, m.clip, m.hash),
         Message::Cancel(m) => {
             crate::watch::cancelled(inner, talk, m.req);
             crate::media::cancelled(inner, peer, m.req);
             crate::walls::cancelled(inner, peer, m.req);
+            crate::texts::cancelled(inner, peer, m.req);
             inner
                 .state()
                 .remote
@@ -367,6 +372,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
             if !crate::watch::ended(inner, m.req, Some(m.why))
                 && !crate::media::ended(inner, m.req)
                 && !crate::walls::ended(inner, m.req)
+                && !crate::texts::ended(inner, m.req)
                 && !crate::hop::ended(inner, m.req)
                 && !crate::dropping::ended(inner, m.req) {
                 failed(inner, talk, m.req, m.why);
@@ -377,6 +383,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::watch::ended(inner, req, None)
                 && !crate::media::ended(inner, req)
                 && !crate::walls::ended(inner, req)
+                && !crate::texts::ended(inner, req)
                 && !crate::hop::ended(inner, req)
                 && !crate::dropping::ended(inner, req)
             {

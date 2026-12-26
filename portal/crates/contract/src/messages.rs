@@ -745,6 +745,46 @@ messages! {
         jpeg: Bytes<65536>,
     };
 
+    /// Since 1.6. Tell me of new messages you get, until I cancel. Only an own device may.
+    0x0209 TextsWatch (Talk, Does(Right::Screen), 16) {
+        /// Names the request.
+        req: Id,
+    };
+
+    /// Since 1.6. A message that just arrived there, from an app its owner chose. Private: never logged or stored.
+    0x020A TextNotice (Talk, Answer, 4900) {
+        /// The request.
+        req: Id,
+        /// Names it, for a reply.
+        notice: u32,
+        /// The app's name.
+        app: Line<128>,
+        /// Who it is from.
+        who: Private<256>,
+        /// What it says.
+        text: Private<4096>,
+        /// Whether it can be answered.
+        can_reply: bool,
+    };
+
+    /// Since 1.6. Answer that message with these words.
+    0x020B TextReply (Talk, Does(Right::Screen), 4120) {
+        /// Names this request.
+        req: Id,
+        /// The message answered.
+        notice: u32,
+        /// The words. Private.
+        text: Private<4096>,
+    };
+
+    /// Since 1.6. Whether the answer was handed to the app there.
+    0x020C TextReplied (Talk, Answer, 17) {
+        /// The request.
+        req: Id,
+        /// It was.
+        ok: bool,
+    };
+
     // ---- 0x0240-0x027F: omniclip ----
 
     /// Something was copied. The same clip may be offered again when more is known.
@@ -1140,6 +1180,7 @@ impl Kind {
             Kind::MediaWatch | Kind::MediaNow | Kind::ClipPaste => 3,
             Kind::DropAsk | Kind::DropAt | Kind::DropInto => 4,
             Kind::WallWatch | Kind::WallNow => 5,
+            Kind::TextsWatch | Kind::TextNotice | Kind::TextReply | Kind::TextReplied => 6,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture
@@ -1162,6 +1203,8 @@ impl Kind {
             Kind::DropAsk => &[Kind::DropAt, Kind::Failed],
             Kind::MediaWatch => &[Kind::MediaNow, Kind::Failed],
             Kind::WallWatch => &[Kind::WallNow, Kind::Failed],
+            Kind::TextsWatch => &[Kind::TextNotice, Kind::Failed],
+            Kind::TextReply => &[Kind::TextReplied, Kind::Failed],
             Kind::FolderAsk | Kind::ClipFolder => &[Kind::Folder, Kind::Failed],
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
@@ -1205,6 +1248,10 @@ impl Message {
             Message::MediaNow(m) => m.req,
             Message::WallWatch(m) => m.req,
             Message::WallNow(m) => m.req,
+            Message::TextsWatch(m) => m.req,
+            Message::TextNotice(m) => m.req,
+            Message::TextReply(m) => m.req,
+            Message::TextReplied(m) => m.req,
             Message::DropAsk(m) => m.req,
             Message::DropAt(m) => m.req,
             Message::ClipWant(m) => m.req,
@@ -1244,6 +1291,7 @@ impl Message {
             | Message::FieldNow(_)
             | Message::MediaNow(_)
             | Message::WallNow(_)
+            | Message::TextNotice(_)
             | Message::FileFrom(_)
             | Message::FileKept(_)
             | Message::Watching(_)

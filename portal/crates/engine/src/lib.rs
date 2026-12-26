@@ -12,6 +12,7 @@ mod remote;
 mod dropping;
 mod media;
 mod pen;
+mod texts;
 mod video;
 mod walls;
 mod watch;

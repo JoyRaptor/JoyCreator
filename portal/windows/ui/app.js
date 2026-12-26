@@ -84,6 +84,10 @@ const opens = () => { const t = S.desk?.strip; if (!t) return ''; return `<div c
 const strip = change => run('strip_config', change).then(d => { if (d) { S.desk = d; draw(); } });
 const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 const playing = m => !m?.title ? '' : `<p><b>${X(m.title)}</b>${m.artist ? '<br>' + X(m.artist) : ''}<br><small>${m.playing ? 'Playing' : 'Paused'}${m.length ? `, ${clock(m.position || 0)} of ${clock(m.length)}` : ''}</small></p>`;
+// Messages from a phone of your own. Kept only while this window lives.
+const texts = [];
+const messages = () => texts.map(m => `<form class="err seen msg" data-msg="${m.key}" data-key="m-${m.key}"><p><b>${X(m.who)}</b> <small>${X(m.app)}, ${X(nameOf(m.to))}</small><br>${X(m.text)}</p><div class="row">${m.reply ? `<input id="r${m.key}" maxlength="1000" autocomplete="off" placeholder="${m.failed ? 'That did not go. Try again.' : 'Answer'}" ${m.sending ? 'disabled' : ''}><button class="b"><span>${m.sending ? 'Sending' : 'Send'}</span></button>` : ''}${btn('Close', 'unmsg:' + m.key)}</div></form>`).join('');
+let textKey = 0;
 function crossing() {
   const pcs = S.devices.filter(d => d.mine && d.kind !== 'phone'), c = S.cross;
   if (!c || !pcs.length) return '';
@@ -115,6 +119,7 @@ function view() {
   const first = S.ready && !S.devices.length && !S.pair && S.panel !== 'set';
   return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1><button type="button" class="addb" data-act="add">${ic('plus', 22)}<span>Add</span></button><button type="button" class="orb" data-act="panel:set" aria-label="Joybot, settings"><span></span></button></header>${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}
   ${S.netNote ? `<p class="err seen" role="status" data-key="net">Windows may ask whether Joy Portal may use your network. Choose Allow, so that your own devices can find this computer directly. ${btn('OK', 'netok')}</p>` : ''}
+  ${messages()}
   ${S.visited ? `<p class="err seen" role="status" data-key="visit">${ic('frame', 18)} ${X(S.visited.name)} has your mouse. ${btn('Stop', 'endvisit', { c: 'hot' })}</p>` : ''}
   ${S.watched ? `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(S.watched.name)} is using this screen${S.watched.hidden ? ', and it is hidden from the room' : ''}. ${btn('Stop', 'stopwatch:' + S.watched.from, { c: 'hot' })}</p>` : ''}
   ${first ? `<div class="first" data-key="first"><h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''}" style="--n:${lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>`;
@@ -147,6 +152,7 @@ const act = {
   unpair() { const p = S.pair; S.pair = null; if (p && p.step !== 'done') run('pair_close'); }, own(v) { const id = S.pair.id; S.pair = null; run('set_mine', { id, mine: v === '1' }).then(refresh); S.sel = id; S.panel = 'dev'; },
   far: id => run('far_open', { to: id }),
   edge: v => strip({ on: v === '1' }), side: v => strip({ side: v }), screen: v => strip({ screen: v }),
+  unmsg(k) { const i = texts.findIndex(m => m.key === +k); if (i >= 0) texts.splice(i, 1); },
   endvisit() { run('hop_end'); },
   cross(v) { const [side, to] = v.split(':'); run('cross_config', side === 'off' ? { on: false } : { on: true, to, side }).then(d => { if (d) { S.cross = d; if (to) run('screens', { to }); draw(); } }); },
   stopwatch(id) { run('watch_end', { from: id }); },
@@ -155,7 +161,7 @@ const act = {
   hush() { if (S.gag) S.gag.hush = 1; },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const s = b.dataset.act, i = s.indexOf(':'), k = i < 0 ? s : s.slice(0, i), a = i < 0 ? '' : s.slice(i + 1); k === 'media' ? act.media(...a.split(':')) : act[k](a); draw(); });
-document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'join') run('pair_join', { ticket: $('#other').value.trim() }); });
+document.addEventListener('submit', e => { e.preventDefault(); const k = e.target.dataset.msg; if (k) { const m = texts.find(m => m.key === +k), box = $('input', e.target); if (m && box.value.trim()) { m.sending = true; m.failed = false; run('text_reply', { to: m.to, id: m.id, text: box.value }).then(r => { if (!r) { m.sending = false; draw(); } }); box.value = ''; draw(); } return; } if (e.target.id === 'join') run('pair_join', { ticket: $('#other').value.trim() }); });
 document.addEventListener('change', e => { const id = e.target.dataset.vol; if (id) { S.vol[id] = +e.target.value; run('media', { to: id, volume: +e.target.value }); } });
 addEventListener('resize', draw);
 // A received file can be pulled out into any folder or program.
@@ -186,7 +192,7 @@ const lostT = new Map();
 function devicesCame(list) {
   if (!Array.isArray(list)) return;
   for (const d of list) { const was = byId(d.id); if (!was || was.state === d.state) continue; if (was.state === 'online' && d.state === 'offline') { clearTimeout(lostT.get(d.id)); lostT.set(d.id, setTimeout(() => { lostT.delete(d.id); if (byId(d.id)?.state === 'offline') { S.gag = gagOf('down', d.id); } }, 1500)); } else if (d.state === 'online') { if (lostT.has(d.id)) { clearTimeout(lostT.get(d.id)); lostT.delete(d.id); } else if (S.gag?.who === d.id || jobsOf(d.id).length) S.gag = gagOf('up', d.id); } }
-  S.devices = list; S.ready = true; loadWall('here'); for (const d of list) if (d.mine && d.state === 'online') loadWall(d.id); if (S.panel === 'dev' && !byId(S.sel)) S.panel = 'files'; draw();
+  S.devices = list; S.ready = true; loadWall('here'); for (const d of list) if (d.mine && d.state === 'online') { loadWall(d.id); if (d.kind === 'phone') cmd('texts', { to: d.id }).catch(() => {}); } if (S.panel === 'dev' && !byId(S.sel)) S.panel = 'files'; draw();
 }
 const refresh = () => run('devices').then(devicesCame);
 const loadClips = l => (Array.isArray(l) ? Promise.resolve(l) : run('clips')).then(l => { if (Array.isArray(l)) { S.clips = l; draw(); } });
@@ -201,6 +207,8 @@ const on = {
   clip_text({ id, text }) { if (S.reading?.id === id) { S.reading.text = text; draw(); } },
   wallpaper({ to, jpeg }) { walls[to] = jpeg; draw(); },
   media(m) { (S.now ||= {})[m.to] = m; if (m.volume != null) S.vol[m.to] = m.volume; draw(); },
+  text(m) { const i = texts.findIndex(o => o.to === m.to && o.id === m.id); if (i >= 0) texts.splice(i, 1); texts.unshift({ ...m, key: ++textKey }); texts.length = Math.min(texts.length, 5); draw(); },
+  text_replied({ to, id, ok }) { const i = texts.findIndex(m => m.to === to && m.id === id); if (i < 0) return; if (ok) texts.splice(i, 1); else { texts[i].sending = false; texts[i].failed = true; } draw(); },
   visited(m) { S.visited = m.on ? m : null; draw(); },
   watched(m) { S.watched = m.on ? m : null; draw(); },
   error({ text }) { showError(text); if (S.pair?.said) { S.pair = null; } },

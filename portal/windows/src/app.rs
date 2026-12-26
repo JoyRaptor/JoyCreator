@@ -46,6 +46,8 @@ pub(crate) enum Msg {
     Request(Page, String),
     Menu(String),
     Open,
+    /// A press is being taken for another device, or no longer.
+    Listen(bool),
     /// Halo's shortcut was pressed.
     Halo,
     /// Something dragged has paused, or that drag is over.
@@ -705,6 +707,9 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 }
                 watched.store(on, std::sync::atomic::Ordering::Relaxed);
             }
+            if v["name"] == "key_listen" {
+                let _ = events.send_event(Msg::Listen(v["data"]["on"] == true));
+            }
             if matches!(v["name"].as_str(), Some("devices" | "crossing" | "visited")) {
                 let _ = events.send_event(Msg::Cross(v));
             }
@@ -785,6 +790,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut crossing = Crossing::new(data.clone());
     crossing.notice = notice(&event_loop, &mut context, &proxy, &feed);
     crossing.apply(&engine);
+    let mut before_listening = 0isize;
     event_loop.run(move |event_, target, flow| {
         if *flow != ControlFlow::Exit {
             *flow = ControlFlow::WaitUntil(Instant::now() + LOOK);
@@ -1008,6 +1014,15 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                     (Some(script), Page::Halo) => halo.say(&script),
                     (Some(_), Page::Notice) | (None, _) => {}
                 }
+            }
+            // The window comes forward for one press; afterwards the program that was there comes back.
+            Event::UserEvent(Msg::Listen(true)) => {
+                before_listening = shell::in_front();
+                show(&main);
+                strip.settle();
+            }
+            Event::UserEvent(Msg::Listen(false)) => {
+                shell::give_back(main.hwnd(), std::mem::take(&mut before_listening));
             }
             Event::UserEvent(Msg::Open) => {
                 show(&main);

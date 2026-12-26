@@ -390,6 +390,9 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x0210 | PadIs | Talk | Screen | 16400 | pad id · record private text ≤ 16_384. Since 1.11. Own devices only; see "Pads" |
 | 0x0211 | AppsAsk | Talk | Screen | 16 | req id. Since 1.12. Own devices only |
 | 0x0212 | Apps | Talk | answer | 64100 | req id · list private text ≤ 64_000. Since 1.12. See "Programs" |
+| 0x0213 | KeyListen | Talk | Control | 256 | req id · label text ≤ 64. Since 1.13. Own devices only |
+| 0x0214 | KeyListenStop | Talk | Control | 16 | req id |
+| 0x0215 | KeyHeard | Talk | answer | 256 | req id · keys text ≤ 64 |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -793,6 +796,15 @@ so that it all stops when the page does. Every list counts for `ask`; with `time
 
 Turning a model is the page's own: it holds `button` and `keys` with `input` while the finger moves, and the computer
 lets them go like all else it holds.
+
+## Teaching a button (since 1.13)
+
+`key_listen {to, label}` asks an own device to take one press; `key_listen_stop {to}` ends it; the answer is the event
+`key_heard {to, keys}`, `keys` null when nothing was heard. The device asked emits `key_listen {on, label, from}`: its
+window comes forward, its page takes the chord while it has the focus and answers with `key_listened {keys}` (empty:
+given up, also on losing focus or Escape held a second). No keyboard hook; nothing is logged. It ends at the first
+answer, on stop, on a lost link or after 15 s; it is refused while a device that is not one's own is connected. While it
+runs, the program in front is told as it was before.
 
 ## Programs (since 1.12)
 

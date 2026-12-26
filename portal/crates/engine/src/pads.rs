@@ -105,7 +105,7 @@ fn words(v: &Value, many: usize, long: usize) -> Result<Vec<String>, String> {
         .collect()
 }
 
-fn chord(keys: &str) -> Option<Vec<u16>> {
+pub(crate) fn chord(keys: &str) -> Option<Vec<u16>> {
     let codes: Vec<u16> = keys.split('+').map(crate::keys::key_usage).collect::<Option<_>>()?;
     (1..=4).contains(&codes.len()).then_some(codes)
 }

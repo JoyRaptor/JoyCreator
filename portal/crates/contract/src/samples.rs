@@ -242,6 +242,9 @@ pub fn all() -> Vec<Message> {
         PadIs { pad: Id([7; 16]), record: Private::new("{}").unwrap() }.into(),
         AppsAsk { req }.into(),
         Apps { req, list: Private::new("[]").unwrap() }.into(),
+        KeyListen { req, label: Line::tidy("Undo") }.into(),
+        KeyListenStop { req }.into(),
+        KeyHeard { req, keys: Line::tidy("ctrl+z") }.into(),
         ClipOffer {
             clip: req,
             origin: me,

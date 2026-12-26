@@ -62,6 +62,10 @@ enum Want {
 pub(crate) struct Remote {
     /// Devices that asked to know the program in front.
     pub watchers: Vec<(DeviceId, Id)>,
+    /// While a press is taken here: who asked, and what came to the front meanwhile.
+    pub listening: Option<(Arc<Talk>, Id, Option<(String, String, bool)>)>,
+    /// A press we asked for elsewhere.
+    pub asked_keys: Option<(Arc<Talk>, Id)>,
     front: Option<(String, String, bool)>,
     /// What had the keyboard at the last look, and our own count of its changes.
     field: Option<((FieldKind, u64), u64)>,
@@ -510,6 +514,9 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::PadIs(m) => crate::pads::came(inner, peer, &m),
         Message::AppsAsk(m) => serve(inner, talk, m.req, move |inner| apps_of(inner, peer, m.req)),
         Message::Apps(m) => apps_came(inner, talk, &m),
+        Message::KeyListen(m) => crate::listen::asked(inner, talk, &m),
+        Message::KeyListenStop(m) => crate::listen::stopped(inner, talk, &m),
+        Message::KeyHeard(m) => crate::listen::answered(inner, talk, &m),
         Message::TextsWatch(m) => crate::texts::asked(inner, talk, m.req),
         Message::TextNotice(m) => crate::texts::came(inner, peer, &m),
         Message::TextReply(m) => crate::texts::reply_came(inner, talk, &m),
@@ -880,6 +887,11 @@ pub(crate) fn front(inner: &Inner, app: &str, title: &str, full: bool) {
     let front = (app.to_owned(), title.to_owned(), full);
     let (watchers, other) = {
         let mut state = inner.state();
+        // While a press is taken, our own window is in front: the phone keeps the earlier program.
+        if let Some((_, _, held)) = &mut state.remote.listening {
+            *held = Some(front);
+            return;
+        }
         // Another title alone is the same program.
         let other = state.remote.front.as_ref().is_some_and(|f| f.0 != front.0);
         state.remote.front = Some(front.clone());
@@ -1227,6 +1239,7 @@ fn failed(inner: &Inner, talk: &Arc<Talk>, req: Id, why: Fail) {
 
 /// A conversation ended: what was asked over it will get no answer.
 pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
+    crate::listen::closed(inner, talk);
     // Clips that were on their way over this conversation will not come.
     let mut clips = Vec::new();
     {

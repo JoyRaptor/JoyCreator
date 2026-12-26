@@ -97,6 +97,22 @@ pub fn place(window: isize, rect: Option<Rect>) {
     }
 }
 
+/// The window in front, to give it back later.
+pub fn in_front() -> isize {
+    // SAFETY: a plain read.
+    unsafe { GetForegroundWindow() as isize }
+}
+
+/// Bring `before` to the front again, if `ours` still is: who went elsewhere meanwhile stays there.
+pub fn give_back(ours: isize, before: isize) {
+    // SAFETY: plain calls on window numbers; one that is gone is refused.
+    unsafe {
+        if GetForegroundWindow() as isize == ours && before != 0 {
+            SetForegroundWindow(before as _);
+        }
+    }
+}
+
 /// Whether the program in front covers all of this screen (a game, a film, a slide show).
 pub fn covered(monitor: isize) -> bool {
     // SAFETY: plain reads about other windows.

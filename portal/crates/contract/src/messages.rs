@@ -856,6 +856,28 @@ messages! {
         list: Private<64_000>,
     };
 
+    /// Take one key press in your own window, for a button labelled so. CONTRACT.md, "Teaching a button".
+    0x0213 KeyListen (Talk, Does(Right::Control), 256) {
+        /// Names this request.
+        req: Id,
+        /// What the press is for.
+        label: Line<64>,
+    };
+
+    /// Listen no longer.
+    0x0214 KeyListenStop (Talk, Does(Right::Control), 16) {
+        /// The request.
+        req: Id,
+    };
+
+    /// The press, as `ctrl+j`, or `none`.
+    0x0215 KeyHeard (Talk, Answer, 256) {
+        /// The request.
+        req: Id,
+        /// Key names joined by `+`.
+        keys: Line<64>,
+    };
+
     // ---- 0x0240-0x027F: omniclip ----
 
     /// Something was copied. The same clip may be offered again when more is known.
@@ -1258,6 +1280,7 @@ impl Kind {
             Kind::PointerTrack => 10,
             Kind::PadIs => 11,
             Kind::AppsAsk | Kind::Apps => 12,
+            Kind::KeyListen | Kind::KeyListenStop | Kind::KeyHeard => 13,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture
@@ -1286,6 +1309,7 @@ impl Kind {
             Kind::FolderAsk | Kind::ClipFolder => &[Kind::Folder, Kind::Failed],
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
             Kind::AppsAsk => &[Kind::Apps, Kind::Failed],
+            Kind::KeyListen => &[Kind::KeyHeard, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
             Kind::WatchAsk => &[
                 Kind::Watching,
@@ -1344,6 +1368,9 @@ impl Message {
             Message::FreshAsk(m) => m.req,
             Message::AppsAsk(m) => m.req,
             Message::Apps(m) => m.req,
+            Message::KeyListen(m) => m.req,
+            Message::KeyListenStop(m) => m.req,
+            Message::KeyHeard(m) => m.req,
             Message::FreshList(m) => m.req,
             Message::SmallPicture(m) => m.req,
             Message::ReadFile(m) => m.req,

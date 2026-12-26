@@ -1,0 +1,50 @@
+:root{color-scheme:dark;--bg:#07060c;--panel:#12111a;--line:#35324a;--ink:#f2f0fb;--dim:#a9a5bf;--pink:#ff4f9a;--violet:#b14dff;--blue:#38c8ff;
+  --grad:linear-gradient(120deg,var(--pink),var(--violet),var(--blue))}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0 auto;max-width:860px;padding:14px;color:var(--ink);font:400 15px/1.4 Bahnschrift,"Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{flex:1;margin:0;font-size:30px;font-weight:700;font-stretch:condensed;text-transform:uppercase;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{margin:0 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+section{margin-top:20px}
+ul{list-style:none;margin:0;padding:0}
+p{margin:6px 0}
+button,input:not([type=checkbox]){font:inherit;color:var(--ink);border-radius:9px;background:var(--panel)}
+button{min-height:38px;padding:4px 14px;font-weight:600;cursor:pointer;border:3px double var(--line)}
+button:hover{border-color:var(--violet);box-shadow:inset 0 0 14px #b14dff55}
+button:disabled{opacity:.4;cursor:default;box-shadow:none;border-color:var(--line)}
+input:not([type=checkbox]){min-width:0;flex:1;padding:7px 10px;border:1px solid var(--line)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--violet)}
+:focus-visible{outline:3px solid #7ab8ff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.hint,.empty,small{color:var(--dim);font-size:13px}
+#error{margin:12px 0 0;padding:9px 12px;border:1px solid var(--pink);border-radius:9px;box-shadow:inset 0 0 18px #ff4f9a44;overflow-wrap:anywhere}
+
+#devices{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.dev{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:14px 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:inset 0 0 26px #b14dff1f}
+.dev.phone{width:152px;min-height:272px;border-radius:24px}
+.dev.computer{width:min(318px,100%);min-height:192px;border-bottom-width:6px}
+.dev strong{display:block;font-size:23px;line-height:1.1;font-weight:700;overflow-wrap:anywhere}
+.dev.offline{border-style:dashed;box-shadow:none;color:var(--dim)}
+.dev.lit{border:2px solid transparent;background:linear-gradient(#24143a,#171229) padding-box,var(--grad) border-box;box-shadow:inset 0 0 36px #b14dff88,0 0 18px #b14dff66}
+.dev .row button{flex:1;padding:4px 6px}
+.changed{animation:flash .9s ease-out}
+@keyframes flash{from{box-shadow:inset 0 0 40px #38c8ffaa}}
+@media(prefers-reduced-motion:reduce){.changed{animation:none}}
+
+#jobs li,#clips li,#pair,#settings{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#jobs li,#clips li{margin-bottom:8px}
+.bar{height:6px;margin-top:8px;border-radius:3px;background:#24222f;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--grad)}
+li.failed .bar i{background:var(--line)}
+li.failed small{color:var(--pink)}
+.folder{margin-top:10px}
+.ticket{display:flex;flex-wrap:wrap;gap:12px}
+#qr{width:132px;height:132px;display:grid;place-items:center;text-align:center;border:3px double var(--line);border-radius:9px;color:var(--dim);font-size:13px}
+#qr img{width:100%;height:100%;background:#fff}
+code{display:block;user-select:all;overflow-wrap:anywhere;color:var(--blue)}
+#join{margin:12px 0}
+#number{font-size:44px;font-weight:700;letter-spacing:.08em;text-align:center}
+#confirm button{flex:1}

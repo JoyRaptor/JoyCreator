@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Joy Portal</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <h1>Joy Portal</h1>
+  <button id="add">Add a device</button>
+  <button id="gear" aria-expanded="false">Settings</button>
+</header>
+<p id="error" role="alert" hidden></p>
+<main>
+  <section id="pair" hidden aria-label="Add a device">
+    <h2>Add a device</h2>
+    <div id="waiting">
+      <div class="ticket">
+        <div id="qr">QR code appears here</div>
+        <div class="grow">
+          <p>Scan the code on the other device, or copy this ticket to it.</p>
+          <code id="ticket">&hellip;</code>
+        </div>
+      </div>
+      <form id="join">
+        <label for="other">Or paste the other device&rsquo;s ticket</label>
+        <div class="row"><input id="other" autocomplete="off" spellcheck="false"><button>Join</button></div>
+      </form>
+      <button id="pairclose">Close</button>
+    </div>
+    <div id="confirm" hidden>
+      <p>Does <b id="pairname"></b> show this same number?</p>
+      <p id="number"></p>
+      <div class="row"><button id="yes">Yes</button><button id="no">No</button></div>
+    </div>
+  </section>
+
+  <section id="settings" hidden aria-label="Settings">
+    <h2>Settings</h2>
+    <label class="row"><input type="checkbox" id="startup"> Start with Windows</label>
+  </section>
+
+  <section aria-label="Devices">
+    <p class="hint">Drag files or folders onto a device to send them.</p>
+    <ul id="devices"></ul>
+  </section>
+
+  <section aria-labelledby="h-jobs">
+    <h2 id="h-jobs">Transfers</h2>
+    <ul id="jobs"></ul>
+    <p class="empty" id="nojobs">Nothing has been sent yet.</p>
+    <div class="row folder">
+      <span class="grow">Files arrive in <b id="folder">&hellip;</b></span>
+      <button id="choose">Choose folder</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-clips">
+    <h2 id="h-clips">Omniclip</h2>
+    <ul id="clips"></ul>
+    <p class="empty" id="noclips">Nothing copied yet. What you copy on any device shows up here.</p>
+  </section>
+</main>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

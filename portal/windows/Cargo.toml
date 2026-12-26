@@ -1,0 +1,26 @@
+[package]
+name = "joy-portal"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Standalone for now.
+[workspace]
+
+[dependencies]
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+tao = "0.34"
+wry = "0.53"
+tray-icon = "0.21"
+rfd = "0.15"
+winreg = "0.55"
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

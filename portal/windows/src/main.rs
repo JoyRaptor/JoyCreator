@@ -1,0 +1,19 @@
+#![cfg_attr(not(test), windows_subsystem = "windows")]
+
+#[cfg(windows)]
+mod app;
+#[cfg(windows)]
+mod win;
+
+#[cfg(windows)]
+fn main() {
+    if let Err(e) = app::run() {
+        rfd::MessageDialog::new()
+            .set_title("Joy Portal")
+            .set_description(format!("Joy Portal could not start.\n\n{e}"))
+            .show();
+    }
+}
+
+#[cfg(not(windows))]
+fn main() {}

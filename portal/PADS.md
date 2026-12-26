@@ -62,18 +62,43 @@ Teaching a button means pressing its keys once on the computer. It is the only p
 - Removing a pad shows Undo for 8 seconds (`pad_restore`).
 - A part without steps shows only while the pad is being changed.
 
-## The 3D handle
+## The 3D handle: one element for every program
 
-`kind:"handle"`, no steps. It is the handle itself and never puts the program into a mode: arrows move, boxes scale, quarter rings turn on
-X, Y and Z, the outer ring turns about the screen. In the playable page it is on ZBrush's Model tab, with a stand-in shape.
+`kind:"handle"`, no steps. It is the handle itself and never puts a program into a mode: arrows move, boxes scale, quarter rings turn on
+X, Y and Z, the outer ring turns about the screen. It knows nothing of any program. Each program has a plug, a small file that carries out
+what the handle says. The two are kept apart below; neither borrows a field from the other.
 
-- While a finger holds one: `{"handle":"move"|"scale"|"turn", "axis":"x"|"y"|"z"|"view", "by":number, "phase":"start"|"go"|"keep"|"undo"}`.
-  `by` is always the whole change since `start`, never a step, so a lost message does no harm: units for move, a factor for scale, degrees for turn.
-- `keep` on letting go. `undo` when he slides onto the cross, the link breaks, or the phone goes away: the thing goes back as it was.
-- `snap` (kept on the phone) rounds `by`: 0.25 units, 0.1, 15 degrees. The page rounds, the program only receives.
+### The element's own fields
+
+On the pad: `kind`, place and size, `look`, `tab`, like any part. Nothing about a program, no keys.
+
+What it says, and all it says: `{"handle":"move"|"scale"|"turn", "axis":"x"|"y"|"z"|"view", "by":number, "phase":"start"|"go"|"keep"|"undo"}`.
+
+- `by` is always the whole change since `start`, never a step, so a lost message does no harm: units for move, a factor for scale, degrees
+  for turn. `view` goes with turn only.
+- `keep` on letting go. `undo` when he lets go on the cross, the link breaks, or the phone goes away: the thing goes back as it was. While
+  the finger is on the cross but still down, `by` is 0 (1 for scale).
+- `snap` stays on the phone and rounds `by`: 0.25 units, 0.1, 15 degrees.
 - The finger may leave the element. The touched part lights up, the others step back, the amount is shown.
-- What carries it out in each program is open: it needs the program's own add-on or door, keys alone do not give a live amount on one axis.
-  Where there is none, the page should not offer the handle.
+
+What it is told: only which parts the plug has, `{"move":"xyz", "scale":"xyz", "turn":"xyzv"}` (`v` is the screen). A part that is missing
+is not drawn. A program without a plug is not offered the handle at all.
+
+### The plug's fields (proposal: a file for each program, filled in without code)
+
+| Field | Meaning |
+|---|---|
+| `program`, `up` (`y` or `z`) | which program, and which way is up there. The plug swaps the axes, the handle never does |
+| `move`, `scale`, `turn`, each with `x y z` (`turn` also `v`) | one entry for each part the program can do; the list the handle is told is read from these |
+| in an entry: `way` (`pointer`, `value` or `addon`) | how the scrub is carried: keys and pointer movement, typing a value, or an add-on that sets values |
+| in an entry: `start`, `keep`, `undo` | steps, as on a pad |
+| in an entry: `per`, `flip` | how much pointer movement, or how large a value, one unit of `by` is; and whether it runs the other way |
+| `snap` | steps to put the program's own snapping on or off, if it needs that |
+
+A plug from elsewhere is data: what it types or presses asks first, by the same rules as a pad.
+
+In the playable page: on ZBrush's Model tab with a stand-in cube. Its plug list is pretend and nothing was tried in a program. The teaching
+screens ("how do you scale along Y here?") are not drawn yet.
 
 ## The editor, as the owner described it (2026-12-26)
 

@@ -1,0 +1,70 @@
+//! Joy Portal's engine: one library for both apps. It draws nothing and never touches the system itself.
+
+mod host;
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+pub use host::{Button, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying};
+pub use joyportal_trust::{Vault, VaultError};
+
+/// What this device is.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kind {
+    /// A phone or tablet.
+    Phone,
+    /// A computer.
+    Computer,
+}
+
+/// Which relay helps when no straight way is found.
+#[derive(Clone, PartialEq, Eq)]
+pub enum Relay {
+    /// The free relays of the iroh project.
+    Default,
+    /// The owner's own, an `https://` address.
+    Custom(String),
+    /// None.
+    Off,
+}
+
+/// How to start.
+pub struct Config {
+    /// Where the engine keeps its things. One folder for one vault.
+    pub data_dir: PathBuf,
+    /// Where received files land, until the owner chooses another place.
+    pub receive_dir: PathBuf,
+    /// What the owner calls this device.
+    pub name: String,
+    /// What it is.
+    pub kind: Kind,
+    /// Where the device's key is kept.
+    pub vault: Box<dyn Vault>,
+    /// Which relay.
+    pub relay: Relay,
+    /// What this computer or phone can do.
+    pub host: Option<Arc<dyn Host>>,
+}
+
+/// Receives each event as `{"name":…,"data":…}`.
+pub type EventFn = Arc<dyn Fn(String) + Send + Sync>;
+
+/// The running engine.
+pub struct Engine {}
+
+impl Engine {
+    /// Start. Events arrive on engine threads.
+    pub fn start(config: Config, on_event: EventFn) -> Result<Engine, String> {
+        let _ = (config, on_event);
+        Ok(Engine {})
+    }
+
+    /// One bridge command, `{"cmd":…,"args":{…}}`. Never waits for the network. Any thread.
+    pub fn command(&self, json: &str) -> String {
+        let _ = json;
+        r#"{"ok":false,"error":"not built yet"}"#.to_owned()
+    }
+
+    /// Say goodbye and stop.
+    pub fn stop(self) {}
+}

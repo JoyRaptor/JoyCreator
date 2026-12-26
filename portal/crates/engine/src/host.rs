@@ -1,0 +1,161 @@
+//! What the shell's own computer or phone can do. The engine never touches the system itself.
+//!
+//! Every method has a default that says "not on this device", so a shell writes only what it has.
+//! Methods are called from engine threads; `input` and `release_all` must return quickly.
+
+use std::path::PathBuf;
+
+/// What a device that lacks an ability answers.
+pub const NOT_HERE: &str = "not on this device";
+
+fn not_here<T>() -> Result<T, String> {
+    Err(NOT_HERE.to_owned())
+}
+
+/// A pointer button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Button {
+    /// Left.
+    Left,
+    /// Right.
+    Right,
+    /// Middle.
+    Middle,
+    /// Back.
+    Back,
+    /// Forward.
+    Forward,
+}
+
+/// One thing another device asks this computer to do.
+#[derive(Clone, PartialEq, Eq)]
+pub enum Input {
+    /// Move the pointer by whole pixels.
+    Move {
+        /// To the right.
+        dx: i32,
+        /// Down.
+        dy: i32,
+    },
+    /// Press or let go of a button.
+    Button {
+        /// Which.
+        button: Button,
+        /// Down or up.
+        down: bool,
+    },
+    /// Turn the wheel; 120 is one notch.
+    Scroll {
+        /// Sideways, above 0 is right.
+        dx: i32,
+        /// Above 0 is away from the person.
+        dy: i32,
+    },
+    /// Press or let go of a key, by USB usage number. See [`crate::key_name`].
+    Key {
+        /// USB HID usage page 7.
+        usage: u16,
+        /// Down or up.
+        down: bool,
+    },
+    /// Type this text. Never log it.
+    Text(String),
+}
+
+/// Volume and playing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MediaAction {
+    /// Play or pause.
+    Play,
+    /// Next.
+    Next,
+    /// Previous.
+    Previous,
+    /// Stop.
+    Stop,
+    /// A step louder.
+    Louder,
+    /// A step quieter.
+    Quieter,
+    /// Sound off or on.
+    Mute,
+}
+
+/// What is playing.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct NowPlaying {
+    /// Title, or empty.
+    pub title: String,
+    /// Artist, or empty.
+    pub artist: String,
+    /// Whether it plays.
+    pub playing: bool,
+    /// 0 to 100.
+    pub volume: u8,
+}
+
+/// A file or folder in an allowed place.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Item {
+    /// Its name.
+    pub name: String,
+    /// Its place as the shell understands it: allowed folder's name, then names, joined with `/`.
+    pub path: String,
+    /// A folder.
+    pub dir: bool,
+    /// Bytes; 0 for a folder.
+    pub size: u64,
+    /// Last change, milliseconds since 1970.
+    pub at_ms: u64,
+}
+
+/// The shell's abilities.
+pub trait Host: Send + Sync {
+    /// Do one input event.
+    fn input(&self, event: &Input) -> Result<(), String> {
+        let _ = event;
+        not_here()
+    }
+    /// Let go of every key and button that [`Host::input`] holds down.
+    fn release_all(&self) -> Result<(), String> {
+        not_here()
+    }
+    /// Press a media key.
+    fn media(&self, action: MediaAction) -> Result<(), String> {
+        let _ = action;
+        not_here()
+    }
+    /// What plays now.
+    fn now_playing(&self) -> Result<NowPlaying, String> {
+        not_here()
+    }
+    /// Set the volume, 0 to 100.
+    fn volume(&self, level: u8) -> Result<(), String> {
+        let _ = level;
+        not_here()
+    }
+    /// Put text on the clipboard.
+    fn set_clipboard(&self, text: &str) -> Result<(), String> {
+        let _ = text;
+        not_here()
+    }
+    /// List a folder. An empty path lists the allowed folders. Refuse everything outside them.
+    fn browse(&self, path: &str) -> Result<Vec<Item>, String> {
+        let _ = path;
+        not_here()
+    }
+    /// The newest files in the allowed folders, newest first.
+    fn just_now(&self) -> Result<Vec<Item>, String> {
+        not_here()
+    }
+    /// The real file behind a path from [`Host::browse`], to be read. Refuse everything outside the allowed folders.
+    fn file(&self, path: &str) -> Result<PathBuf, String> {
+        let _ = path;
+        not_here()
+    }
+    /// A small JPEG of a file, no larger than `side` pixels a side.
+    fn preview(&self, path: &str, side: u16) -> Result<Vec<u8>, String> {
+        let _ = (path, side);
+        not_here()
+    }
+}

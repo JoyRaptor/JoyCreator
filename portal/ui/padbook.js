@@ -28,8 +28,8 @@
   const steps = L => (L || []).map(toStep), back = L => (L || []).map(fromStep);
 
   // ---------- parts
-  const KIND = { btn: 'key', bar: 'slider', hbar: 'slider', dial: 'slider', stick: 'stick', ball: 'turn', ring: 'ring', shift: 'shift', giz: 'handle', txt: 'label' };
-  const LIES = { bar: 'tall', hbar: 'wide', dial: 'dial' }, STANDS = { tall: 'bar', wide: 'hbar', dial: 'dial' };
+  const KIND = { btn: 'key', bar: 'slider', hbar: 'slider', dial: 'slider', stick: 'stick', ball: 'turn', touch: 'stick', mb: 'turn', ring: 'ring', shift: 'shift', giz: 'handle', txt: 'label' };
+  const LIES = { bar: 'tall', hbar: 'wide', dial: 'dial', touch: 'touch', mb: 'mouse' }, STANDS = { tall: 'bar', wide: 'hbar', dial: 'dial' };
   // Fields this page does not change yet: they are carried through as they came.
   const OTHER = ['icon', 'id'];
   const cased = c => ({ steps: steps(c.s), ...(c.l ? { label: c.l } : {}) });
@@ -55,15 +55,15 @@
       if (p.s2 && p.s2.length) o.shifted = { steps: steps(p.s2), ...(p.l2 ? { label: p.l2 } : {}) };
     }
     if (p.t === 'shift' && p.stay) o.stays = true;
-    if (p.t === 'stick' && p.mouse) o.mouse = true;
-    if (p.t === 'ball') { o.button = p.button || 'right'; if (p.keys) o.keys = p.keys; }
+    if (p.t === 'stick' && p.mouse || p.t === 'touch') o.mouse = true;
+    if (p.t === 'ball' || p.t === 'mb') { o.button = p.button || (p.t === 'mb' ? 'left' : 'right'); if (p.keys) o.keys = p.keys; }
     if (p.t === 'ring') o.items = [0, 1, 2, 3, 4, 5].map(i => p.items && p.items[i] && p.items[i].length ? { steps: steps(p.items[i]) } : null);
     return o;
   }
 
   function fromPart(o) {
     const lies = typeof o.look === 'string' ? o.look : o.look && o.look.shape;
-    const t = o.kind === 'slider' ? STANDS[lies] || (o.w > o.h ? 'hbar' : 'bar') : o.kind === 'hold' ? 'btn' : Object.keys(KIND).find(k => KIND[k] === o.kind);
+    const t = o.kind === 'slider' ? STANDS[lies] || (o.w > o.h ? 'hbar' : 'bar') : o.kind === 'hold' ? 'btn' : o.kind === 'stick' && lies === 'touch' ? 'touch' : o.kind === 'turn' && lies === 'mouse' ? 'mb' : Object.keys(KIND).find(k => KIND[k] === o.kind);
     if (!t) return null;
     const p = { t, x: o.x, y: o.y, w: o.w, h: o.h, s: back(o.steps) };
     if (o.kind === 'hold') p.held = 1;
@@ -119,28 +119,36 @@
     'media play': ['Play', 'playpause'], 'media next': ['Next', 'next'], 'media back': ['Back', 'prev'], 'media mute': ['Mute', 'mute'], 'media louder': ['Louder'], 'media quieter': ['Quieter']
   };
   const BOOK = {
-    krita: { b: ['Brush', 'brush'], e: ['Eraser'], p: ['Pick color', 'drop'], insert: ['New layer'], t: ['Move', 'move'], '[': ['Smaller'], ']': ['Bigger'], i: ['Fainter'], o: ['Stronger'], 1: ['Full size', 'find'], m: ['Mirror'], f: ['Fill'], g: ['Gradient'], c: ['Crop'], 'ctrl+t': ['Transform', 'frame'], 'ctrl+r': ['Select'], 'ctrl+j': ['Copy layer'], delete: ['Clear'] },
-    photoshop: { b: ['Brush', 'brush'], e: ['Eraser'], i: ['Pick color', 'drop'], v: ['Move', 'move'], 'ctrl+shift+n': ['New layer'], 'ctrl+t': ['Transform', 'frame'], '[': ['Smaller'], ']': ['Bigger'], 'ctrl+0': ['Fit', 'find'] },
-    youtube: { k: ['Play', 'playpause'], j: ['10 s back'], l: ['10 s on'], f: ['Full screen', 'frame'], c: ['Captions', 'text'], m: ['Mute', 'mute'], 'shift+n': ['Next', 'next'], left: ['5 s back'], right: ['5 s on'], up: ['Louder'], down: ['Quieter'] },
-    zbrush: { q: ['Draw', 'pen'], w: ['Move', 'move'], f: ['Focus', 'focus'], 'shift+f': ['Wires', 'cube'], '[': ['Smaller'], ']': ['Bigger'], 'ctrl+d': ['Divide'], d: ['Finer'], 'shift+d': ['Coarser'], e: ['Scale'], r: ['Rotate'], x: ['Mirror'], l: ['Lazy mouse'], b: ['Brushes'], p: ['Perspective'], 'shift+p': ['Floor'], tab: ['Clean screen'], space: ['Quick menu'], c: ['Pick color', 'drop'], v: ['Swap colors'] },
-    blender: { tab: ['Edit mode'], g: ['Move', 'move'], r: ['Rotate'], s: ['Scale'], z: ['Shading'], e: ['Extrude'], i: ['Inset'], k: ['Knife'], 'ctrl+b': ['Bevel'], 'ctrl+r': ['Loop cut'], 'shift+a': ['Add'], 'shift+d': ['Duplicate'], h: ['Hide'], 'alt+h': ['Show all'], numdot: ['Focus', 'focus'], num5: ['Flat view'], num1: ['Front'], num3: ['Side'], num7: ['Top'], a: ['All'], '[': ['Smaller'], ']': ['Bigger'] }
+    krita: { b: ['Brush', 'brush'], e: ['Eraser', 'eraser'], p: ['Pick color', 'drop'], insert: ['New layer', 'layer'], t: ['Move', 'move'], '[': ['Smaller'], ']': ['Bigger'], i: ['Fainter'], o: ['Stronger'], 1: ['Full size', 'find'], m: ['Mirror', 'mirror'], f: ['Fill'], g: ['Gradient'], c: ['Crop'], 'ctrl+t': ['Transform', 'frame'], 'ctrl+r': ['Select'], 'ctrl+j': ['Copy layer', 'twin'], delete: ['Clear'] },
+    photoshop: { b: ['Brush', 'brush'], e: ['Eraser', 'eraser'], i: ['Pick color', 'drop'], v: ['Move', 'move'], 'ctrl+shift+n': ['New layer', 'layer'], 'ctrl+t': ['Transform', 'frame'], '[': ['Smaller'], ']': ['Bigger'], 'ctrl+0': ['Fit', 'find'] },
+    youtube: { k: ['Play', 'playpause'], j: ['10 s back', 'back10'], l: ['10 s on', 'on10'], f: ['Full screen', 'frame'], c: ['Captions', 'text'], m: ['Mute', 'mute'], 'shift+n': ['Next', 'next'], left: ['5 s back'], right: ['5 s on'], up: ['Louder'], down: ['Quieter'] },
+    zbrush: { q: ['Draw', 'pen'], w: ['Move', 'move'], f: ['Focus', 'focus'], 'shift+f': ['Wires', 'cube'], '[': ['Smaller'], ']': ['Bigger'], 'ctrl+d': ['Divide', 'grid9'], d: ['Finer', 'finer'], 'shift+d': ['Coarser', 'coarser'], e: ['Scale', 'scale'], r: ['Rotate', 'turn'], x: ['Mirror', 'mirror'], l: ['Lazy mouse', 'lazy'], b: ['Brushes', 'brushes'], p: ['Perspective', 'cube'], 'shift+p': ['Floor', 'grid4'], tab: ['Clean screen', 'frame'], space: ['Quick menu', 'menu9'], c: ['Pick color', 'drop'], v: ['Swap colors', 'swap'] },
+    blender: { tab: ['Edit mode'], g: ['Move', 'move'], r: ['Rotate', 'turn'], s: ['Scale', 'scale'], z: ['Shading', 'shade'], e: ['Extrude', 'extrude'], i: ['Inset', 'inset'], k: ['Knife', 'knife'], 'ctrl+b': ['Bevel', 'bevel'], 'ctrl+r': ['Loop cut', 'loop'], 'shift+a': ['Add', 'cubeplus'], 'shift+d': ['Duplicate', 'twin'], h: ['Hide', 'hide'], 'alt+h': ['Show all', 'eye'], numdot: ['Focus', 'focus'], num5: ['Flat view'], num1: ['Front'], num3: ['Side'], num7: ['Top', 'top'], a: ['All', 'all'], 1: ['Points', 'points'], 2: ['Edges', 'edges'], 3: ['Faces', 'faces'], ctrl: ['Other way', 'flip'], '[': ['Smaller'], ']': ['Bigger'] }
   };
-  const NAMES = { zbrush: 'ZBrush', photoshop: 'Photoshop', krita: 'Krita', youtube: 'YouTube', blender: 'Blender' };
+  const NAMES = { touchpad: 'Touchpad', zbrush: 'ZBrush', photoshop: 'Photoshop', krita: 'Krita', youtube: 'YouTube', blender: 'Blender' };
 
   // ---------- the ready pads. No key here was checked in its program yet, so every part is marked until it was tried once.
   const P = (t, x, y, w, h, s = [], more) => ({ t, x, y, w, h, s, ...more }), two = (a, b, l) => ({ up: [a], down: [b], l });
+  // Four round a round thing: they fill the corners it leaves empty.
+  const AT4 = (x, y, w, h, L, more, W = .33, H = .15) => L.map((s, i) => s && P('btn', i % 2 ? x + w - W : x, i > 1 ? y + h - H : y, W, H, [s], { look: { shape: 'corner' }, ...(/z$/.test(s) ? { rep: 8 } : {}), ...more })).filter(Boolean);
   const PLAY = () => [P('btn', .02, .1, .28, .22, ['media back']), P('btn', .33, .07, .34, .28, ['media play']), P('btn', .7, .1, .28, .22, ['media next']), P('hbar', .02, .46, .96, .14, [], two('media louder', 'media quieter', 'Volume'))];
+  // Keys of one family share a shape and a color, so that the eye finds the family before it reads a word.
+  const KIN = (shape, color) => ({ look: { shape, color } }), GROW = KIN('soft', 'miami'), CUT = KIN('cut', 'sunset'), PICK = KIN('hex', 'ocean'), VIEW = KIN('pill', 'lagoon');
   const READY = {
+    // A touchpad is a pad like any other, and the one for everything that has none of its own.
+    touchpad: { programs: [], parts: [P('touch', .02, .02, .96, .8), P('mb', .02, .85, .37, .13, [], { button: 'left' }), P('mb', .41, .85, .18, .13, [], { button: 'middle' }), P('mb', .61, .85, .37, .13, [], { button: 'right' })] },
     krita: { parts: [P('dial', .02, .02, .46, .36, [], two(']', '[', 'Size')), P('bar', .53, .02, .17, .5, [], two('o', 'i', 'Strength')), P('btn', .76, .02, .22, .15, ['ctrl+z'], { rep: 8, s2: ['ctrl+s'] }), P('btn', .76, .19, .22, .15, ['ctrl+shift+z'], { rep: 8, s2: ['1'] }), P('btn', .76, .36, .22, .15, ['p'], { s2: ['m'] }), P('btn', .02, .42, .22, .14, ['b']), P('btn', .27, .42, .22, .14, ['e'], { s2: ['delete'] }), P('btn', .02, .6, .47, .14, ['insert', 'b'], { l: 'New ink layer', hold: ['ctrl+j'] }), P('shift', .02, .82, .47, .15), P('ring', .55, .58, .43, .4, [], { l: 'Tools', items: [['t'], ['ctrl+t'], ['ctrl+r'], ['f'], ['g'], ['c']] })] },
     photoshop: { parts: [P('bar', .02, .02, .17, .74, [], two(']', '[', 'Size')), P('btn', .25, .02, .35, .23, ['b']), P('btn', .63, .02, .35, .23, ['e']), P('btn', .25, .275, .35, .23, ['i']), P('btn', .63, .275, .35, .23, ['v']), P('btn', .25, .53, .35, .23, ['ctrl+t']), P('btn', .63, .53, .35, .23, ['ctrl+shift+n']), P('btn', .02, .82, .3, .16, ['ctrl+z'], { rep: 8 }), P('btn', .35, .82, .3, .16, ['ctrl+shift+z'], { rep: 8 }), P('btn', .68, .82, .3, .16, ['ctrl+0'])] },
     youtube: { sites: ['YouTube'], programs: [], parts: [P('btn', .02, .06, .28, .24, ['j']), P('btn', .33, .02, .34, .32, ['k']), P('btn', .7, .06, .28, .24, ['l']), P('hbar', .02, .42, .96, .14, [], two('right', 'left', 'Along the video')), P('hbar', .02, .62, .96, .14, [], two('up', 'down', 'Volume')), P('btn', .02, .82, .3, .16, ['m']), P('btn', .35, .82, .3, .16, ['c']), P('btn', .68, .82, .3, .16, ['f'])] },
-    zbrush: { tabs: ['Sculpt', 'Model', 'Materials'], parts: [P('ball', .2, .17, .6, .28), P('btn', .02, .02, .22, .13, ['f']), P('btn', .76, .02, .22, .13, ['shift+f']), P('btn', .265, .02, .22, .13, ['ctrl+z'], { rep: 8 }), P('btn', .515, .02, .22, .13, ['ctrl+shift+z'], { rep: 8 }), P('hbar', .02, .86, .96, .13, [], two(']', '[', 'Size')),
-      P('btn', .02, .48, .3, .16, ['q'], { tab: 0, s2: ['p'] }), P('btn', .35, .48, .3, .16, ['x'], { tab: 0, s2: ['shift+p'] }), P('btn', .68, .48, .3, .16, ['l'], { tab: 0, s2: ['tab'] }), P('shift', .02, .67, .47, .16, [], { tab: 0, stay: 1, l: 'View' }), P('btn', .51, .67, .47, .16, ['b'], { tab: 0 }),
-      P('btn', .02, .48, .3, .16, ['w'], { tab: 1 }), P('btn', .35, .48, .3, .16, ['e'], { tab: 1 }), P('btn', .68, .48, .3, .16, ['r'], { tab: 1 }), P('btn', .02, .67, .3, .16, ['shift+d'], { tab: 1 }), P('btn', .35, .67, .3, .16, ['d'], { tab: 1 }), P('btn', .68, .67, .3, .16, ['ctrl+d'], { tab: 1 }),
-      P('btn', .02, .48, .96, .16, ['space'], { tab: 2 }), P('btn', .02, .67, .47, .16, ['c'], { tab: 2 }), P('btn', .51, .67, .47, .16, ['v'], { tab: 2 })] },
-    blender: { tabs: ['Object', 'Edit', 'Sculpt'], parts: [P('btn', .02, .02, .3, .12, ['numdot']), P('btn', .35, .02, .3, .12, ['ctrl+z'], { rep: 8 }), P('btn', .68, .02, .3, .12, ['ctrl+shift+z'], { rep: 8 }),
-      P('ball', .2, .17, .6, .3, [], { button: 'middle', tab: 1 }), P('ball', .2, .17, .6, .3, [], { button: 'middle', tab: 2 }), P('giz', .02, .15, .96, .5, [], { tab: 0 }), P('btn', .02, .665, .3, .12, ['shift+a'], { tab: 0 }), P('btn', .35, .665, .3, .12, ['shift+d'], { tab: 0 }), P('btn', .68, .665, .3, .12, ['h'], { tab: 0, hold: ['alt+h'] }), P('ball', .02, .8, .3, .195, [], { button: 'middle', tab: 0, l: 'Orbit' }), P('btn', .35, .83, .63, .13, ['z'], { tab: 0 }), P('ring', .02, .17, .17, .3, [], { tab: 1, l: 'Views', items: [['num7'], ['num3'], [], ['num1'], [], ['num5']] }),
-      P('btn', .02, .5, .3, .15, ['e'], { tab: 1 }), P('btn', .35, .5, .3, .15, ['i'], { tab: 1 }), P('btn', .68, .5, .3, .15, ['ctrl+b'], { tab: 1 }), P('btn', .02, .67, .3, .15, ['ctrl+r'], { tab: 1 }), P('btn', .35, .67, .3, .15, ['k'], { tab: 1 }), P('btn', .68, .67, .3, .15, ['a'], { tab: 1 }), P('btn', .02, .84, .3, .14, ['1'], { tab: 1, l: 'Points' }), P('btn', .35, .84, .3, .14, ['2'], { tab: 1, l: 'Edges' }), P('btn', .68, .84, .3, .14, ['3'], { tab: 1, l: 'Faces' }),
+    zbrush: { tabs: ['Sculpt', 'Model', 'Materials'], parts: [P('ball', .02, .02, .96, .43), ...AT4(.02, .02, .96, .43, ['f', 'shift+f', 'ctrl+z', 'ctrl+shift+z']), P('hbar', .02, .86, .96, .13, [], two(']', '[', 'Size')),
+      P('btn', .02, .48, .3, .16, ['q'], { tab: 0, s2: ['p'], ...GROW }), P('btn', .35, .48, .3, .16, ['x'], { tab: 0, s2: ['shift+p'], ...VIEW }), P('btn', .68, .48, .3, .16, ['l'], { tab: 0, s2: ['tab'], ...VIEW }), P('shift', .02, .67, .47, .16, [], { tab: 0, stay: 1, l: 'View' }), P('btn', .51, .67, .47, .16, ['b'], { tab: 0, ...GROW }),
+      P('btn', .02, .48, .3, .16, ['w'], { tab: 1, ...GROW }), P('btn', .35, .48, .3, .16, ['e'], { tab: 1, ...GROW }), P('btn', .68, .48, .3, .16, ['r'], { tab: 1, ...GROW }), P('btn', .02, .67, .3, .16, ['shift+d'], { tab: 1, ...PICK }), P('btn', .35, .67, .3, .16, ['d'], { tab: 1, ...PICK }), P('btn', .68, .67, .3, .16, ['ctrl+d'], { tab: 1, ...PICK }),
+      P('btn', .02, .48, .96, .16, ['space'], { tab: 2, ...GROW }), P('btn', .02, .67, .47, .16, ['c'], { tab: 2, ...CUT }), P('btn', .51, .67, .47, .16, ['v'], { tab: 2, ...CUT })] },
+    // On the first tab the upper two corners are the handle's own (Snap, and what its arrows follow).
+    blender: { tabs: ['Object', 'Edit', 'Sculpt'], parts: [P('giz', .02, .02, .96, .56, [], { tab: 0 }), ...AT4(.02, .02, .96, .56, [0, 0, 'ctrl+z', 'ctrl+shift+z'], { tab: 0 }),
+      P('btn', .02, .6, .3, .12, ['shift+a'], { tab: 0, ...GROW }), P('btn', .35, .6, .3, .12, ['shift+d'], { tab: 0, ...GROW }), P('btn', .68, .6, .3, .12, ['h'], { tab: 0, hold: ['alt+h'], ...CUT }), P('ball', .02, .74, .4, .25, [], { button: 'middle', tab: 0, l: 'Orbit' }), P('btn', .46, .74, .52, .115, ['numdot'], { tab: 0, ...VIEW }), P('btn', .46, .875, .52, .115, ['z'], { tab: 0, ...VIEW }),
+      ...[1, 2].flatMap(tab => [P('ball', .02, .02, .96, .46, [], { button: 'middle', tab }), ...AT4(.02, .02, .96, .46, ['numdot', 'num7', 'ctrl+z', 'ctrl+shift+z'], { tab })]),
+      P('btn', .02, .5, .3, .15, ['e'], { tab: 1, ...GROW }), P('btn', .35, .5, .3, .15, ['i'], { tab: 1, ...GROW }), P('btn', .68, .5, .3, .15, ['ctrl+b'], { tab: 1, ...GROW }), P('btn', .02, .67, .3, .15, ['ctrl+r'], { tab: 1, ...CUT }), P('btn', .35, .67, .3, .15, ['k'], { tab: 1, ...CUT }), P('btn', .68, .67, .3, .15, ['a'], { tab: 1, ...PICK }), P('btn', .02, .84, .3, .14, ['1'], { tab: 1, l: 'Points', ...PICK }), P('btn', .35, .84, .3, .14, ['2'], { tab: 1, l: 'Edges', ...PICK }), P('btn', .68, .84, .3, .14, ['3'], { tab: 1, l: 'Faces', ...PICK }),
       P('hbar', .02, .52, .96, .14, [], { ...two(']', '[', 'Brush size'), tab: 2 }), P('btn', .02, .7, .96, .15, ['ctrl'], { tab: 2, latch: 1, l: 'Carve the other way' })] }
   };
   // ---------- a real controller: what each of its parts is called, where it sits on one, and a shape that fits it.

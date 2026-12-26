@@ -95,11 +95,11 @@ const HandKeys = (() => {
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
   const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['copies', 'Copies'], ['words', 'Messages']] };
-  const html = (d, here) => `<div class="hk" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> yours?</h2><p>${here === 'phone' ? 'Say yes and it gets the keys to this phone: what you copy and your messages.' : 'Say yes and it gets the keys to everything here: your screen, your keyboard and mouse, your sound, what you copy.'}</p>`
-    + `<ul>${GIVES[here].map(([i, w], n) => `<li class="${n ? '' : 'lit'}">${ic(i)}<span>${w}</span></li>`).join('')}</ul><p class="magic">Magic when it’s yours. A very bad day when it isn’t.</p>`
-    + `<p class="scam"><b>Did somebody call or message you and ask you to do this?</b> Stop. Nobody honest needs it.</p>`
-    + `<div class="lock"><i></i><span>It’s mine: slide the key</span>${ic(d.kind === 'phone' ? 'phone' : 'computer')}<button type="button" class="key" aria-label="It’s mine, hand over the keys">${ic('key')}</button></div>`
-    + `<button type="button" class="nope" data-act="notmine"><b>Not mine</b><small>It can only send you files</small></button></div>`;
+  const html = (d, here) => `<div class="hk" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> yours?</h2>`
+    + `<ul>${GIVES[here].map(([i, w], n) => `<li class="${n ? '' : 'lit'}">${ic(i)}<span>${w}</span></li>`).join('')}</ul>`
+    + `<p class="scam">If somebody asked you to do this, it isn’t yours.</p>`
+    + `<div class="lock"><i></i><span>Slide to hand over the keys</span>${ic(d.kind === 'phone' ? 'phone' : 'computer')}<button type="button" class="key" aria-label="It’s mine, hand over the keys">${ic('key')}</button></div>`
+    + `<button type="button" class="nope" data-act="notmine">Not mine</button></div>`;
   // done(id) once the key has arrived. A slide let go before the end gives nothing: the key goes home and the lights go out.
   function listen(done) {
     let q = null;

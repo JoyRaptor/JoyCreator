@@ -661,7 +661,7 @@
 
   // ---------- the custom pad and the orbit pad: the same parts, now pressing keys on the computer
   const Pads = window.PortalPads;
-  const out = { key: sender.key, scroll: sender.scroll, move: sender.move, button: sender.button,
+  const out = { key: sender.key, scroll: sender.scroll, move: sender.move, button: sender.button, click: sender.click,
     many: ev => on && on.id ? portal.cmd('input', { to: on.id, ev }) : Promise.resolve() };
   const timers = new Set();
   function quiet() {

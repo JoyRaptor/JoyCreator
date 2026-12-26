@@ -216,3 +216,15 @@ In the page since 2026-12-26, apart from the last and the drawn line of "If":
 ## Not drawn yet
 
 A button with `ask` that is not `allowed`: the page should show its steps in words with "Allow" at the first press.
+
+## Directions of the 3D handle, and the touchpad as a part (2026-12-26)
+
+- `PadPlugs.axes(plug, called)` gives, for right, up and toward him, `{send, sign, name, turn}`. `send` and `sign` are the program's own and
+  the only thing a key comes from; `name` and `turn` are his and touch the picture and its number only (tested for every set of names).
+  His choice is kept for each program in `portalAxes`: `{called: "z"|"near"|"far", view: "fixed"|"world"|"own"}`.
+- **What the arrows follow.** Nothing. The view: they turn as far as the view was turned with OUR ball (`orbit.per` degrees for one pointer
+  step; 0.4 is Blender's own setting, from memory and not measured), and drift once he turns it with the mouse; "Line up, from the front"
+  presses the plug's `line` keys and sets both to the front. The object: the axis letter pressed twice (`own: "twice"`); how the object is
+  turned cannot be shown and the page says so. True tracking needs a helper in the program.
+- **Touchpad:** kind `stick`, `mouse: true`, look.shape `touch`; full trackpad fingers. **Mouse button:** kind `turn`, look.shape `mouse`,
+  `button`. A pad for no program and no site with a touchpad in it is the one shown when nothing else fits; he may change it like any other.

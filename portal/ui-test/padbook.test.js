@@ -80,3 +80,13 @@ test('times, turns and conditions go to the engine and come back, without empty 
   assert.deepStrictEqual([o.times, o.every, o.turns, o.turnsBack, o.when], [5, 50, [{ steps: [{ keys: 'e' }] }], true, [{ is: 'tab', value: 'Two', steps: [{ keys: 'ctrl+z' }] }]]);
   assert.deepStrictEqual(clean(B.toPad(B.fromPad(clean(B.toPad(d))))), clean(B.toPad(d)));
 });
+
+test('a touchpad and a mouse button come back as what they are, and so does every ready pad', () => {
+  for (const key of Object.keys(B.READY)) {
+    const d = B.ready(key), back = B.fromPad(clean(B.toPad(d)));
+    assert.deepStrictEqual(back.parts.map(p => p.t), d.parts.map(p => p.t), key);
+    assert.deepStrictEqual(back.parts.map(p => (p.look || {}).shape), d.parts.map(p => (p.look || {}).shape), key);
+  }
+  const o = B.toPad(B.ready('touchpad')).parts;
+  assert.deepStrictEqual(o.map(p => [p.kind, p.look, p.mouse || p.button]), [['stick', 'touch', true], ['turn', 'mouse', 'left'], ['turn', 'mouse', 'middle'], ['turn', 'mouse', 'right']]);
+});

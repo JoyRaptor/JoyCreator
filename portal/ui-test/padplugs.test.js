@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { PLUGS, told, carry, blank, guess } = require('../ui/padplugs.js');
+const { PLUGS, NAMES, axes, told, carry, blank, guess } = require('../ui/padplugs.js');
 
 // A Blender that only knows its own typing: what is on its line, and what became of it.
 function blender() {
@@ -59,8 +59,8 @@ test('turning about the screen has no axis key', () => {
 });
 
 test('the handle is told only which way is up and which parts there are', () => {
-  assert.deepStrictEqual(told(PLUGS.blender), { up: 'z', move: 'xyz', scale: 'xyz', turn: 'xyzv' });
-  assert.deepStrictEqual(told({ up: 'y', scale: { y: {} } }), { up: 'y', move: '', scale: 'y', turn: '' });
+  assert.deepStrictEqual(told(PLUGS.blender), { axes: axes(PLUGS.blender), move: 'xyz', scale: 'xyz', turn: 'xyzv' });
+  assert.deepStrictEqual(told({ up: 'y', scale: { y: {} } }), { axes: axes({ up: 'y' }), move: '', scale: 'y', turn: '' });
 });
 
 test('a taught program: the other directions are guessed, never written over, and only taught parts are shown', () => {
@@ -69,7 +69,7 @@ test('a taught program: the other directions are guessed, never written over, an
   guess(g, 'move', 'x');
   assert.deepStrictEqual([g.move.y.start, g.move.z.start], [['g', 'y'], ['f5']]);
   g.scale.x = { start: [] };
-  assert.deepStrictEqual(told(g), { up: 'y', move: 'xyz', scale: '', turn: '' });
+  assert.deepStrictEqual(told(g), { axes: axes({ up: 'y' }), move: 'xyz', scale: '', turn: '' });
   g.turn.x = { start: ['ctrl+x'] }; guess(g, 'turn', 'x');
   assert.deepStrictEqual(g.turn.y.start, ['ctrl+y']);
 });
@@ -85,4 +85,22 @@ test('with the mouse: the whole way adds up, a click keeps it, Escape gives it u
   assert.deepStrictEqual(sent.slice(-3), [{ t: 'button', b: 'left', down: true }, { t: 'button', b: 'left', down: false }, { t: 'iflost', on: false }]);
   s('start', 0); s('go', 1); s('undo', 0);
   assert.deepStrictEqual(sent.slice(-3).map(e => e.k || e.t), ['escape', 'escape', 'iflost']);
+});
+
+test('what he calls the directions never changes what the program is sent', () => {
+  for (const plug of [PLUGS.blender, blank('x')]) for (const called of Object.keys(NAMES)) {
+    const its = axes(plug), his = axes(plug, called);
+    for (const d of ['right', 'up', 'left']) assert.deepStrictEqual([his[d].send, his[d].sign], [its[d].send, its[d].sign], `${plug.program} ${called} ${d}`);
+    assert.deepStrictEqual(['right', 'up', 'left'].map(d => his[d].name).sort(), ['x', 'y', 'z']);
+  }
+  assert.deepStrictEqual(axes(PLUGS.blender, 'near').up, { send: 'z', sign: 1, name: 'y', turn: 1 });
+  assert.deepStrictEqual(axes(PLUGS.blender, 'far').left, { send: 'y', sign: -1, name: 'z', turn: -1 });
+});
+
+test('the object\u2019s own direction is its letter pressed twice, and only when asked for', () => {
+  for (const [space, want] of [[undefined, ['g', 'z', 'escape']], ['own', ['g', 'z', 'z', 'escape']]]) {
+    const b = blender(), hear = carry(PLUGS.blender, b.out, () => {});
+    hear({ handle: 'move', axis: 'z', by: 0, phase: 'start', space }); hear({ handle: 'move', axis: 'z', by: 0, phase: 'undo', space });
+    assert.deepStrictEqual(b.keys, want);
+  }
 });

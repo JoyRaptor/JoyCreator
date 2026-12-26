@@ -8,17 +8,25 @@
     // From its manual; not tried in the program yet.
     blender: {
       program: 'blender', up: 'z', way: 'value', keep: ['enter'], undo: ['escape'],
+      // Its letter pressed twice means the object's own direction. `line` looks from the front; `orbit` is how far its view turns,
+      // in degrees for one pointer step, while that mouse button is held.
+      own: 'twice', line: ['num1'], orbit: { button: 'middle', per: .4 },
       move: { x: { start: ['g', 'x'] }, y: { start: ['g', 'y'] }, z: { start: ['g', 'z'] } },
       scale: { x: { start: ['s', 'x'] }, y: { start: ['s', 'y'] }, z: { start: ['s', 'z'] } },
       turn: { x: { start: ['r', 'x'] }, y: { start: ['r', 'y'] }, z: { start: ['r', 'z'] }, v: { start: ['r'], flip: true } },
-      say: ['Press G, S or R, then X, Y or Z', 'Type the amount as you scrub', 'Press Enter to keep it, Esc to give it up'],
+      say: ['Press G, S or R, then X, Y or Z', 'Type the amount as you scrub', 'Press Enter to keep it, Esc to give it up', 'Press 1 on the number pad, only when you tap Line up'],
       note: 'The mouse has to rest over Blender\u2019s 3D view.', tried: false
     }
   };
 
   const axis = a => a === 'view' ? 'v' : a;
-  // All the handle is told: which way is up there, and which parts there are.
-  const told = plug => ({ up: plug.up, ...Object.fromEntries(['move', 'scale', 'turn'].map(k => [k, [...'xyzv'].filter(a => plug[k] && plug[k][a] && !(plug[k][a].start && !plug[k][a].start.length)).join('')])) });
+  // The three directions as he sees them from the front: across, up, and toward him. `send` and `sign` are the program's own and never
+  // change; `name` and `turn` are what he calls them (`called`: one of NAMES), and only the picture and its number follow those.
+  const NAMES = { z: { right: ['x', 1], up: ['z', 1], left: ['y', -1] }, near: { right: ['x', 1], up: ['y', 1], left: ['z', 1] }, far: { right: ['x', 1], up: ['y', 1], left: ['z', -1] } };
+  const own = plug => plug.up === 'z' ? 'z' : 'near';
+  const axes = (plug, called) => Object.fromEntries(['right', 'up', 'left'].map(d => { const [send, sign] = NAMES[own(plug)][d], [name, turn] = (NAMES[called] || NAMES[own(plug)])[d]; return [d, { send, sign, name, turn }]; }));
+  // All the handle is told: the three directions, and which parts there are (in the program's own letters).
+  const told = (plug, called) => ({ axes: axes(plug, called), ...Object.fromEntries(['move', 'scale', 'turn'].map(k => [k, [...'xyzv'].filter(a => plug[k] && plug[k][a] && !(plug[k][a].start && !plug[k][a].start.length)).join('')])) });
 
   // One the owner teaches: his keys for each direction, then the amount typed (value) or the mouse moved sideways (pointer).
   const blank = program => ({ program, up: 'y', way: 'value', keep: ['enter'], undo: ['escape'], move: {}, scale: {}, turn: {}, taught: 1 });
@@ -30,11 +38,12 @@
     for (const b of 'xyz') if (b !== a && !(plug[deed][b] && plug[deed][b].start.length)) plug[deed][b] = { start: L.slice(0, -1).concat(last.slice(0, -1) + b), guess: 1 };
   }
 
+  const strokes = L => L.flatMap(k => { const K = k.split('+'); return K.map(q => ({ t: 'key', k: q, down: true })).concat(K.slice().reverse().map(q => ({ t: 'key', k: q, down: false }))); });
   // out.many(events) sends key events together and gives a promise. Gives back the one function that hears the handle.
   function carry(plug, out, later) {
     let typed = '', minus = false, busy = 0, next = null, open = false, deed = '', turn = 0, batch = [];
     let gone = 0;
-    const tap = k => { if (k === 'click') { batch.push({ t: 'button', b: 'left', down: true }, { t: 'button', b: 'left', down: false }); return; } const L = k.split('+'); L.forEach(q => batch.push({ t: 'key', k: q, down: true })); L.slice().reverse().forEach(q => batch.push({ t: 'key', k: q, down: false })); };
+    const tap = k => { if (k === 'click') { batch.push({ t: 'button', b: 'left', down: true }, { t: 'button', b: 'left', down: false }); return; } batch.push(...strokes([k])); };
     // From the first key to the last, the computer presses Escape by itself should it lose this phone.
     // Each amount travels as one: a digit at a time would fall behind the finger.
     const send = () => { const now = batch; batch = []; return now.length ? out.many(now) : Promise.resolve(); };
@@ -59,7 +68,7 @@
     return said => {
       const part = (plug[said.handle] || {})[axis(said.axis)];
       if (!part) return;
-      if (said.phase === 'start') { typed = ''; minus = false; gone = 0; next = null; open = true; deed = said.handle; busy = 0; turn++; batch.push({ t: 'iflost', on: true }); part.start.forEach(tap); send(); return; }
+      if (said.phase === 'start') { typed = ''; minus = false; gone = 0; next = null; open = true; deed = said.handle; busy = 0; turn++; batch.push({ t: 'iflost', on: true }); part.start.forEach(tap); if (said.space === 'own' && plug.own === 'twice') tap(part.start[part.start.length - 1]); send(); return; }
       if (!open) return;
       const n = plug.way === 'pointer' ? (said.by - (said.handle === 'scale' ? 1 : 0)) * (part.flip ? -1 : 1) * (part.per || PER[said.handle])
         : said.handle === 'scale' ? part.flip ? 1 / said.by : said.by : said.by * (part.flip ? -1 : 1) * (part.per || 1);
@@ -75,7 +84,7 @@
     };
   }
 
-  const api = { PLUGS, PER, told, carry, blank, guess };
+  const api = { PLUGS, PER, NAMES, told, axes, own, strokes, carry, blank, guess };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadPlugs = api;
 })(typeof window === 'undefined' ? globalThis : window);

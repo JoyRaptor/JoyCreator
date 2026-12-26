@@ -40,7 +40,7 @@ let small='plex';const bold=f=>f.replace(/\b[56]00\b/,'700');
 function T(c,s,x,y,size,fill,al='left',b=0,max=0){c.font=b?bold(SMALL[small](size)):SMALL[small](size);c.fillStyle=fill;c.textAlign=al;c.textBaseline='middle';if(max){let q=s;while(q.length>3&&c.measureText(q).width>max)q=q.slice(0,-2);if(q!=s)s=q.trimEnd()+'…'}c.fillText(s,x,y)}
 
 // ---------- buttons that belong to a corner. q: 0 top left, 1 top right, 2 bottom left, 3 bottom right. (X,Y) is the outer corner, O the ring they sit around
-function corner(kind,q,X,Y,O){const sx=q%2?-1:1,sy=q>1?-1:1;if(kind=='hug'){X+=sx*Math.max(0,Math.abs(O.x-X)-O.R+6);Y+=sy*Math.max(0,Math.abs(O.y-Y)-O.R+6)}const m=(u,v,r=0)=>[X+sx*u,Y+sy*v,r],a=Math.abs(O.x-X),b=Math.abs(O.y-Y),gap=Math.hypot(a,b)-O.R,N=9,z=n=>Array(N+1).fill(0).map((_,i)=>n(i/N));let s,f,at;
+function corner(kind,q,X,Y,O){const sx=q%2?-1:1,sy=q>1?-1:1;if(kind=='hug'){const I=O.in??6;X+=sx*Math.max(0,Math.abs(O.x-X)-O.R+I);Y+=sy*Math.max(0,Math.abs(O.y-Y)-O.R+I)}const m=(u,v,r=0)=>[X+sx*u,Y+sy*v,r],a=Math.abs(O.x-X),b=Math.abs(O.y-Y),gap=Math.hypot(a,b)-O.R,N=9,z=n=>Array(N+1).fill(0).map((_,i)=>n(i/N));let s,f,at;
  if(kind=='hug'){s=clamp(O.R*.38,44,80);const far=(p,k,R)=>k-Math.sqrt(Math.max(0,R*R-p*p));while(s>40&&Math.min(far(s-a,b,O.R),far(s-b,a,O.R))<17)s-=2;f=e=>{const R=O.R+e,S=s-e,v=far(S-a,b,R),u=far(S-b,a,R),A=Math.atan2(v-b,S-a),B=Math.atan2(S-b,u-a);return[m(e,e,18-e),m(S,e,8-e*.8),m(S,v,4),...z(t=>m(a+Math.cos(mix(A,B,t))*R,b+Math.sin(mix(A,B,t))*R)).slice(1,-1),m(u,S,4),m(e,S,8-e*.8)]};let t=0;while(t<99&&Math.hypot(t-a,t-b)>O.R)t++;at=t*.51}
  if(kind=='quarter'){s=Math.min(66,gap-1);f=e=>{const r=s-e,A=Math.asin(e/r);return[m(e,e,7),...z(t=>m(Math.cos(mix(A,Math.PI/2-A,t))*r,Math.sin(mix(A,Math.PI/2-A,t))*r,t==0||t==1?3:0))]};at=s*.42}
  if(kind=='wedge'){s=Math.min(84,gap*1.41-3);f=e=>{const l=s-3.41*e;return[m(e,e,12),m(e+l,e,7),m(e,e+l,7)]};at=s*.3}
@@ -54,7 +54,9 @@ function cornerBtn(c,kind,fin,q,X,Y,O,o){if(kind=='same'){const w=46;return btn(
 // ---------- buttons
 // shapes that lean or are cut on one side can face the other way. shp is the button shape as chosen, mirror included
 const ASYM=/^(slant|cut|leaf)$/,TASYM=/^(slant|strip|words)$/,mir=f=>(x,y,w,h)=>{const P=new Path2D();P.addPath(f(x,y,w,h),new DOMMatrix([-1,0,0,1,2*x+w,0]));return P},shp=(k=S.shape)=>S.flip=='on'&&ASYM.test(k)?mir(SH[k]):SH[k],lean=()=>S.shape!='slant'?0:S.flip=='on'?-2:2;
-function btn(c,shape,fin,x,y,w,h,o={}){const hot=o.hot||0,on=o.on||0,k=Math.max(hot,on),sh=typeof shape=='function'?shape:shp(shape),P=sh(x,y,w,h),p=o.p||PAL,g=gr(c,x,y,x+w,y+h,p),E=.2+LV.edge;let dark=0;c.lineJoin='round';
+// the dark body under a key, as strong as he set it
+const under=(c,P)=>{if(LV.under>.01){c.save();c.globalAlpha*=LV.under;c.fillStyle=S.behind||'#000000';c.fill(P);c.restore()}};
+function btn(c,shape,fin,x,y,w,h,o={}){const hot=o.hot||0,on=o.on||0,k=Math.max(hot,on),sh=typeof shape=='function'?shape:shp(shape),P=sh(x,y,w,h),p=o.p||PAL,g=gr(c,x,y,x+w,y+h,p),E=.2+LV.edge;let dark=0;c.lineJoin='round';under(c,P);
  if(fin=='outline'){c.lineWidth=1.3;c.strokeStyle=W1(.36*E);c.stroke(P);if(k){halo(c,P,g,k);c.fillStyle=g(.2*k);c.fill(P);c.lineWidth=1.8;c.strokeStyle=g(k);c.stroke(P)}}
  if(fin=='flat'){c.fillStyle='rgba(255,255,255,.085)';c.fill(P);if(k){c.fillStyle=g(k);c.fill(P);dark=k>.5}}
  if(fin=='glow'){inner(c,P,g,.42+.58*k);if(k)halo(c,P,g,k)}

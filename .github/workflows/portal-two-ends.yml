@@ -1,0 +1,37 @@
+# Builds Joy Portal's windowless test program for a second computer that has no compiler.
+# Runs only when this file changes on joy-portal. No secrets; the file is kept three days.
+name: Joy Portal test program
+on:
+  push:
+    branches: [joy-portal]
+    paths: ['.github/workflows/portal-two-ends.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: portal
+      - name: Build
+        working-directory: portal
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo build --release --locked -p joyportal-engine --example two_ends
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item target/release/examples/two_ends.exe out/
+          $hash = (Get-FileHash out/two_ends.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  two_ends.exe" | Tee-Object out/SHA256.txt
+          "commit $env:GITHUB_SHA" | Tee-Object out/COMMIT.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portal-two-ends
+          path: portal/out/
+          retention-days: 3
+          if-no-files-found: error

@@ -831,11 +831,32 @@
     portal.cmd('app_live', { on: false }).catch(() => {});
   }
 
+  // The computer he is on went out of reach. A second or two changes nothing on the page; after that Joybot has the floor until it is
+  // back. A tap goes on without it. One that fell asleep or was taken away is no lost link.
+  let lostT = 0, alone = '';
+  function dropped() {
+    const d = on && on.id && seen.devices.find(d => d.id === on.id), gone = d && d.mine && d.state === 'offline';
+    if (!gone || !shown_ || alone === on.id) {
+      if (d && d.state === 'online') alone = '';
+      clearTimeout(lostT);
+      lostT = 0;
+      if (PortalGag.mode() === 'down') { if (d && d.state === 'online' && shown_) PortalGag.back(d); else PortalGag.close(); }
+      return false;
+    }
+    if (!lostT) {
+      fingers.reset();
+      sender.drop();                                   // the computer lets go by itself when the link ends
+      lostT = setTimeout(() => PortalGag.lost(d, () => { alone = d.id; update({}); }), PortalGag.WAIT);
+    }
+    return true;
+  }
+
   // What the engine knows now.
   function update(more) {
     Object.assign(seen, more);
     if (!on) return;
     list = usable(seen.devices);
+    if (dropped()) return;
     const next = preferred();
     if (next.id !== on.id) {
       const lost = on.id && !list.some(d => d.id === on.id) ? on.name : '';

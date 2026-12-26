@@ -144,3 +144,8 @@ something else, what is playing, and keeps its own sign.
 - **A ring is a control with a free middle.** A number in it is a part of its own, laid there ("Number" in Add), and so may a key be.
 - **A ball has no poles** (a geosphere with twelve lit points), for it shows rolling and not a direction. Directions are the handle's.
 - **Handing over the keys** says one thing: "If somebody asked you to do this, it isn't yours."
+## A lost link (owner, 2026-12-26)
+
+- After 1.5 seconds, never before, the picture darkens and Joybot wrestles with the plug between this device and the lost one, with a new
+  line every few seconds; when it is back he bounces and goes. Phone (`ui/gag.js`) and PC say the same words. Nothing on the page jumps to
+  another computer for a blink. A tap goes on without the lost one.

@@ -124,3 +124,15 @@ section.more{margin:0 0 16px}
 /*KEYS END*/
 #home .hk{display:flex;flex-direction:column;min-height:calc(100dvh - 118px - env(safe-area-inset-bottom) - env(safe-area-inset-top));box-sizing:border-box}#home .hk .lock{flex:none;margin-top:auto}#home .hk ul{flex:none}
 body.live.choosing #livebar{visibility:hidden}
+/* Joybot and the lost link (gag.js) */
+#gag{display:none}#gag.on{position:fixed;inset:0;z-index:60;display:grid;align-content:center;justify-items:center;text-align:center;background:#030208d9;color:#fff;animation:gin .4s;-webkit-tap-highlight-color:#0000}
+#gag .gr{--z:min(54vw,52vh,300px);display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:0 18px}#gag .gb{width:var(--z);height:var(--z);flex:none;z-index:1;margin:0 calc(var(--z)*-.14)}#gag .gb span{display:block;width:100%;height:100%;background-size:800% 200%}
+#gag i{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:13px;box-shadow:0 0 0 1.5px #fff}#gag i svg{width:24px;height:24px;fill:#fff}#gag i .s{fill:none;stroke:#fff;stroke-width:2}#gag i.far{box-shadow:0 0 0 1.5px var(--c)}
+#gag .gw{flex:0 1 26vw;min-width:0;height:60px;overflow:visible;fill:none}#gag .gw path{stroke:#fff;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-dasharray:1 9;animation:grun .5s linear infinite}#gag .gw.far path{stroke:#8f8ab0;animation:none}
+#gag.up .gw path{stroke:var(--c);stroke-dasharray:none;animation:none;filter:drop-shadow(0 0 5px var(--c))}
+#gag p{margin:14px 22px 0;max-width:15em;font:800 clamp(22px,7vw,32px)/1.12 Archivo,system-ui,sans-serif;font-stretch:112%;text-wrap:balance}#gag small{margin-top:12px;font:500 15px Archivo,system-ui,sans-serif;color:#cfcbe4;min-height:20px}
+#gag .join span{background-image:url(art/joybot-join.webp)}#gag .err span{background-image:url(art/joybot-err.webp)}#gag .oops span{background-image:url(art/joybot-oops.webp)}#gag .huh span{background-image:url(art/joybot-huh.webp)}#gag .yay span{background-image:url(art/joybot-yay.webp)}#gag .spin span{background-image:url(art/joybot-spin.webp)}
+#gag .join span{animation:gstrain .16s infinite alternate}#gag .err span{animation:gstrain .3s infinite alternate}#gag.up .gb span{animation:ghop 1.5s infinite}#gag.up{animation:gout .5s 2.9s forwards}
+@keyframes gin{0%{opacity:0}}@keyframes gout{to{opacity:0}}@keyframes grun{to{stroke-dashoffset:-10}}@keyframes gstrain{0%{transform:translate(-1.5px,0) rotate(-.8deg)}100%{transform:translate(1.5px,1px) rotate(.8deg)}}
+@keyframes ghop{0%,100%{transform:translate(0,0) scale(1.06,.92)}12%{transform:translate(-14%,-20%) scale(.96,1.06) rotate(-8deg)}25%{transform:translate(-24%,0) scale(1.1,.88)}40%{transform:translate(0,-24%) scale(.95,1.08)}55%{transform:translate(24%,0) scale(1.1,.88)}72%{transform:translate(12%,-18%) scale(.96,1.06) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){#gag,#gag *{animation:none!important}}

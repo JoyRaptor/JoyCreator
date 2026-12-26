@@ -113,3 +113,13 @@ test('handing over the keys: the phone and the PC say and draw the same', () => 
   assert.strictEqual(part('ui/home.js'), part('windows/ui/app.js'));
   assert.strictEqual(part('ui/home.css'), part('windows/ui/style.css'));
 });
+
+test('Joybot says the same on the phone and the PC when a link drops, and never the same twice in a row', () => {
+  const fs = require('node:fs'), path = require('node:path'), G = require('../ui/gag.js');
+  const pc = fs.readFileSync(path.join(__dirname, '../windows/ui/app.js'), 'utf8').replace(/\r/g, ''), cut = (a, b) => pc.slice(pc.indexOf(a) + a.length, pc.indexOf(b, pc.indexOf(a)));
+  assert.strictEqual(G.DOWN.map(l => l.join('|')).join('\n'), cut('DOWN=`', '`.split'));
+  assert.strictEqual(G.UP.map(l => l[1]).join('\n'), cut('UP=`', '`.split'));
+  assert.ok(G.DOWN.length >= 20 && G.UP.length >= 20 && G.WAIT >= 1500);
+  const next = G.bag(G.DOWN), L = G.DOWN.map(() => next()[1]);
+  assert.strictEqual(new Set(L).size, G.DOWN.length);
+});

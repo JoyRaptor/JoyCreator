@@ -4,7 +4,7 @@
     <string name="portal_title">Joy Portal</string>
     <string name="portal_floor">Portal</string>
     <string name="portal_floor_hover">Portal: your other devices</string>
-    <string name="portal_old_webview">Joy Portal needs a newer Android System WebView. Update it and try again.</string>
+    <string name="portal_old_webview">This phone’s web viewer is too old for Joy Portal. Update it in the app store and try again.</string>
     <string name="portal_share_copying">Getting the files ready…</string>
     <string name="portal_share_to">Send to</string>
     <string name="portal_share_nothing">There is no file to send.</string>

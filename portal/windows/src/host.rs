@@ -345,10 +345,10 @@ impl Host for WinHost {
         struct Speakers;
         impl joyportal_engine::Speaker for Speakers {
             fn get(&self) -> Option<(f32, bool)> {
-                audio::get().ok().map(|v| (v.level, v.muted))
+                win_host::audio::get().ok().map(|v| (v.level, v.muted))
             }
             fn set_muted(&self, muted: bool) -> bool {
-                audio::set_muted(muted).is_ok()
+                win_host::audio::set_muted(muted).is_ok()
             }
         }
         Some(Box::new(Speakers))

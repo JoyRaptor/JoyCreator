@@ -16,6 +16,9 @@ pub const LOST: &str = "LOST";
 /// How the engine's own words for a lost key begin.
 const LOST_WORDS: &str = "This device's key is lost";
 
+/// The largest picture of this phone that is passed on.
+pub const WALL_MAX: usize = 64 * 1024;
+
 /// The one ability the phone's engine has: putting text on the clipboard. It goes to the app as an event
 /// that the app keeps to itself (never shown to the page, never logged).
 struct Phone(EventFn);
@@ -107,6 +110,16 @@ impl Slot {
         }
     }
 
+    /// This phone's own small picture: a JPEG, or empty to take it away. Anything else is refused
+    /// (`false`), and so is one that comes while the engine is not running.
+    pub fn wallpaper(&self, jpeg: Vec<u8>) -> bool {
+        if jpeg.len() > WALL_MAX || !(jpeg.is_empty() || jpeg.starts_with(&[0xff, 0xd8, 0xff])) {
+            return false;
+        }
+        let engine = self.lock().clone();
+        engine.map(|e| e.set_wallpaper(jpeg)).is_some()
+    }
+
     /// Stop and wait until the engine has let go of its files, so that it can start again.
     pub fn stop(&self) {
         // The slot stays locked: a start waits until the old engine is gone.
@@ -192,6 +205,20 @@ mod tests {
         slot.stop();
         slot.stop();
         assert_eq!(start(&slot, dir.path(), &vault), "");
+        slot.stop();
+    }
+
+    #[test]
+    fn only_a_small_jpeg_is_taken_as_the_picture() {
+        let (slot, dir, vault) = (Slot::new(), tempfile::tempdir().unwrap(), Memory::default());
+        let mut jpeg = vec![0xff, 0xd8, 0xff, 0xe0, 1, 2, 3];
+        assert!(!slot.wallpaper(jpeg.clone()), "not running");
+        assert_eq!(start(&slot, dir.path(), &vault), "");
+        assert!(slot.wallpaper(jpeg.clone()));
+        assert!(slot.wallpaper(Vec::new()), "empty takes it away");
+        assert!(!slot.wallpaper(b"\x89PNG\r\n".to_vec()));
+        jpeg.resize(WALL_MAX + 1, 0);
+        assert!(!slot.wallpaper(jpeg));
         slot.stop();
     }
 

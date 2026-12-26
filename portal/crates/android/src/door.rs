@@ -15,7 +15,7 @@ use jni::{
 use joyportal_engine::{EventFn, Vault, VaultError, VideoFormat, VideoPicture, VideoSink};
 use zeroize::Zeroizing;
 
-use crate::engine::Slot;
+use crate::engine::{Slot, WALL_MAX};
 
 static ENGINE: Slot = Slot::new();
 
@@ -256,6 +256,25 @@ pub extern "system" fn Java_cc_joycreator_portal_PortalNative_command<'a>(
     .flatten()
     .unwrap_or_else(|| r#"{"ok":false,"error":"Joy Portal could not do that."}"#.to_owned());
     answer(&mut env, &said)
+}
+
+/// `void wallpaper(byte[] jpeg)`: this phone's small picture; empty takes it away. A bad one is ignored.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_cc_joycreator_portal_PortalNative_wallpaper<'a>(
+    env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    jpeg: JByteArray<'a>,
+) {
+    let _ = catch_unwind(AssertUnwindSafe(|| -> jni::errors::Result<()> {
+        // The length is looked at first, so that a huge array is never copied.
+        if !jpeg.is_null() && env.get_array_length(&jpeg)? as usize <= WALL_MAX {
+            ENGINE.wallpaper(env.convert_byte_array(&jpeg)?);
+        }
+        Ok(())
+    }));
+    if env.exception_check().unwrap_or(false) {
+        let _ = env.exception_clear();
+    }
 }
 
 /// `void stop()`.

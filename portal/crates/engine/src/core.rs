@@ -83,6 +83,7 @@ pub(crate) struct Inner {
     pub pens: crate::pen::Pens,
     pub media: Mutex<crate::media::Media>,
     pub walls: Mutex<crate::walls::Walls>,
+    pub power: Mutex<crate::power::Powers>,
     pub colors: Mutex<crate::colors::Colors>,
     pub hops: Mutex<crate::hop::Hops>,
     pub texts: Mutex<crate::texts::Texts>,
@@ -232,6 +233,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         pens: Default::default(),
         media: Mutex::default(),
         walls: Mutex::default(),
+        power: Mutex::default(),
         colors: Mutex::new(colors),
         hops: Mutex::default(),
         texts: Mutex::default(),
@@ -380,7 +382,12 @@ impl Inner {
                 DeviceKind::Android => "phone",
                 _ => "computer",
             };
+            // Never an old number: only a device that is here, and our own, shows its power.
+            let power = (presence == "online" && p.rights == Rights::MINE)
+                .then(|| crate::power::of(self, id))
+                .flatten();
             json!({"id": hex(&id.0), "name": p.name.as_str(), "kind": kind,
+                   "power": crate::power::value(power),
                    "state": presence, "path": path, "slow": slow, "mine": p.rights == Rights::MINE,
                    "color": crate::colors::value(colors.get(&id))})
         });
@@ -391,10 +398,10 @@ impl Inner {
     pub(crate) fn list_changed(&self) {
         let list = self.devices();
         let mine = self.colors_now().get(&self.me).copied();
-        let text = format!("{mine:?}{list}");
+        let text = format!("{mine:?}{:?}{list}", crate::power::mine(self));
         let changed = {
             let mut state = self.state();
-            let changed = state.listed != text && !(state.listed.is_empty() && text == "[]");
+            let changed = state.listed != text && !(state.listed.is_empty() && text == "NoneNone[]");
             state.listed = text;
             changed
         };
@@ -470,6 +477,7 @@ impl Inner {
                 crate::clips::offer_all(self, talk);
                 // Its wallpaper gives it its colour. Refused unless each calls the other its own.
                 crate::walls::listen(self, peer);
+                crate::power::listen(self, peer);
                 self.list_changed();
             }
             Heard::Do(allowed) => {
@@ -491,6 +499,7 @@ impl Inner {
                 if rights.has(Right::Screen) {
                     crate::watch::lost(self, peer);
                     crate::walls::lost(self, peer);
+                    crate::power::lost(self, peer);
                 }
                 if rights.has(Right::Media) {
                     crate::media::lost(self, peer);
@@ -516,6 +525,7 @@ impl Inner {
                 self.pens.closed(peer);
                 crate::media::closed(self, talk);
                 crate::walls::closed(self, talk);
+                crate::power::closed(self, talk);
                 crate::texts::closed(self, talk);
                 crate::hop::closed(self, talk);
                 crate::pair::closed(self, peer);
@@ -539,6 +549,7 @@ impl Inner {
             crate::remote::watch_focus(self, talk, rights);
             if matches!(a.message(), Message::YouMay(_)) {
                 crate::walls::listen(self, peer);
+                crate::power::listen(self, peer);
                 crate::clips::offer_all(self, talk);
             }
             return;
@@ -593,6 +604,7 @@ impl Inner {
             }
             self.call_absent();
             crate::remote::look_at_field(self);
+            crate::power::pass(self);
             self.list_changed();
             thread::sleep(Duration::from_millis(100));
         }

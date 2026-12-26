@@ -225,6 +225,13 @@ pub fn all() -> Vec<Message> {
         }
         .into(),
         TextReplied { req, ok: true }.into(),
+        PowerWatch { req }.into(),
+        PowerNow {
+            req,
+            plugged: false,
+            charge: 57,
+        }
+        .into(),
         ClipOffer {
             clip: req,
             origin: me,

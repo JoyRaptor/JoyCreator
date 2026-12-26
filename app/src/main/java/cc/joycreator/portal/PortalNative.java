@@ -36,4 +36,7 @@ final class PortalNative {
 
     /** This phone's small picture (a JPEG of at most 64 KB, empty takes it away): {@code Engine::set_wallpaper}. */
     static native void wallpaper(byte[] jpeg);
+
+    /** Whether this phone is on a charger, and its charge from 0 to 100, or -1: {@code Engine::set_power}. */
+    static native void power(boolean plugged, int charge);
 }

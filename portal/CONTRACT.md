@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.6
+# Joy Portal: the contract, version 1.7
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.4. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`. An older device is
+A version is major.minor. Now 1.7. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -360,6 +360,8 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x020A | TextNotice | Talk | answer | 4900 | req id · notice 4 · app text ≤ 128 · who private text ≤ 256 · text private text ≤ 4096 · can_reply yes/no. Since 1.6. Answers `TextsWatch`, once a message. Never logged or stored. Does not end the request |
 | 0x020B | TextReply | Talk | Screen | 4120 | req id · notice 4 · text private text ≤ 4096. Since 1.6. Answer that message with these words |
 | 0x020C | TextReplied | Talk | answer | 17 | req id · ok yes/no. Since 1.6. Whether the words were handed to the app |
+| 0x020D | PowerWatch | Talk | Screen | 16 | req id. Since 1.7. Asked only between own devices. Runs until `Cancel` |
+| 0x020E | PowerNow | Talk | answer | 18 | req id · plugged yes/no · charge 1. Since 1.7. `charge` is 0 to 100, or 255 without a battery or when unknown. Answers `PowerWatch`: at its start, at once when the plug changes, and when the charge changes, then no more often than every 30 seconds. Does not end the request |
 
 ### Omniclip
 

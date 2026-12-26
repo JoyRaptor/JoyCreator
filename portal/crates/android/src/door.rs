@@ -10,7 +10,7 @@ use std::{
 use jni::{
     JNIEnv, JavaVM,
     objects::{GlobalRef, JByteArray, JClass, JObject, JString, JValue},
-    sys::jstring,
+    sys::{jboolean, jint, jstring},
 };
 use joyportal_engine::{EventFn, Vault, VaultError, VideoFormat, VideoPicture, VideoSink};
 use zeroize::Zeroizing;
@@ -151,7 +151,7 @@ impl VideoSink for JavaVideo {
 /// `void video(Object sink)`: who gets the pictures of a watched screen.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_cc_joycreator_portal_PortalNative_video<'a>(
-    mut env: JNIEnv<'a>,
+    env: JNIEnv<'a>,
     _class: JClass<'a>,
     sink: JObject<'a>,
 ) {
@@ -275,6 +275,17 @@ pub extern "system" fn Java_cc_joycreator_portal_PortalNative_wallpaper<'a>(
     if env.exception_check().unwrap_or(false) {
         let _ = env.exception_clear();
     }
+}
+
+/// `void power(boolean plugged, int charge)`: charger and charge; -1 when the charge is not known.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_cc_joycreator_portal_PortalNative_power<'a>(
+    _env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    plugged: jboolean,
+    charge: jint,
+) {
+    let _ = catch_unwind(AssertUnwindSafe(|| ENGINE.power(plugged != 0, charge)));
 }
 
 /// `void stop()`.

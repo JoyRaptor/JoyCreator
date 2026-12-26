@@ -343,6 +343,8 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::MediaNow(m) => crate::media::came(inner, peer, &m),
         Message::WallWatch(m) => crate::walls::asked(inner, talk, m.req),
         Message::WallNow(m) => crate::walls::came(inner, peer, &m),
+        Message::PowerWatch(m) => crate::power::asked(inner, talk, m.req),
+        Message::PowerNow(m) => crate::power::came(inner, peer, &m),
         Message::TextsWatch(m) => crate::texts::asked(inner, talk, m.req),
         Message::TextNotice(m) => crate::texts::came(inner, peer, &m),
         Message::TextReply(m) => crate::texts::reply_came(inner, talk, &m),
@@ -352,6 +354,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
             crate::watch::cancelled(inner, talk, m.req);
             crate::media::cancelled(inner, peer, m.req);
             crate::walls::cancelled(inner, peer, m.req);
+            crate::power::cancelled(inner, peer, m.req);
             crate::texts::cancelled(inner, peer, m.req);
             inner
                 .state()
@@ -372,6 +375,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
             if !crate::watch::ended(inner, m.req, Some(m.why))
                 && !crate::media::ended(inner, m.req)
                 && !crate::walls::ended(inner, m.req)
+                && !crate::power::ended(inner, m.req)
                 && !crate::texts::ended(inner, m.req)
                 && !crate::hop::ended(inner, m.req)
                 && !crate::dropping::ended(inner, m.req) {
@@ -383,6 +387,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::watch::ended(inner, req, None)
                 && !crate::media::ended(inner, req)
                 && !crate::walls::ended(inner, req)
+                && !crate::power::ended(inner, req)
                 && !crate::texts::ended(inner, req)
                 && !crate::hop::ended(inner, req)
                 && !crate::dropping::ended(inner, req)

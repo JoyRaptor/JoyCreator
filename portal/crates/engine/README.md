@@ -147,6 +147,7 @@ when the device is back (`job` state `waiting`, then `moving`), but not across a
 | `clip_picture` `{id, side}` | `{jpeg}` (base64, longest side at most `side`, up to 1024), or `{pending:true}` and then the event `clip_picture` `{id, jpeg}` |
 | `clip_use` `{id, to?}` | Pictures too. A shell with `Host::set_clipboard_picture` gets the PNG; without it (Android) the event `paste_picture` `{path}`: a PNG in the engine's own folder, deleted when the clip leaves the list |
 | `devices`, `status` | `color: {name, stops:[3 of "#rrggbb"]}`; `devices` is sent again when colours change |
+| `devices`, `status` | `power: {plugged, charge: 0..100 or null}` or `null` when not known; on `devices` only for own devices that are online. The shell tells its own with `Engine::set_power` |
 
 Limits: a text up to 16 MB (above it the person is told and it stays on the device), a picture up to 32 MB as PNG and
 40 million pixels, 128 MB of pictures held, all in memory. The newest copy is fetched at once when it did not come with

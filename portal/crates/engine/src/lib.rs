@@ -3,6 +3,7 @@
 mod clips;
 mod colors;
 mod pictures;
+mod power;
 mod commands;
 mod core;
 mod hop;
@@ -22,6 +23,7 @@ mod watch;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+pub use power::Power;
 pub use host::{Button, FieldKind, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying};
 pub use joyportal_trust::{Vault, VaultError};
 pub use joyportal_screen::{
@@ -110,6 +112,11 @@ impl Engine {
     /// Who gets the pictures of screens we watch. They never go through JSON.
     pub fn set_video_sink(&self, sink: Option<Arc<dyn VideoSink>>) {
         *joyportal_link::lock(&self.inner.sink) = sink;
+    }
+
+    /// How this device is powered, now and at each change. Only own devices that ask are told.
+    pub fn set_power(&self, power: Power) {
+        power::set(&self.inner, power);
     }
 
     /// This computer's wallpaper or home screen, small (a JPEG of at most 64 KiB); empty takes it away.

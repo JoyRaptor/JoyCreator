@@ -785,6 +785,23 @@ messages! {
         ok: bool,
     };
 
+    /// Since 1.7. Tell me whether you are plugged in and how full your battery is, now and as it changes, until I
+    /// cancel. Only an own device may.
+    0x020D PowerWatch (Talk, Does(Right::Screen), 16) {
+        /// Names the request.
+        req: Id,
+    };
+
+    /// Since 1.7. How this device is powered.
+    0x020E PowerNow (Talk, Answer, 18) {
+        /// The request.
+        req: Id,
+        /// Mains or charger.
+        plugged: bool,
+        /// Percent of the battery, 0 to 100; 255 without a battery, or not known.
+        charge: u8,
+    } where |m| m.charge <= 100 || m.charge == 255;
+
     // ---- 0x0240-0x027F: omniclip ----
 
     /// Something was copied. The same clip may be offered again when more is known.
@@ -1181,6 +1198,7 @@ impl Kind {
             Kind::DropAsk | Kind::DropAt | Kind::DropInto => 4,
             Kind::WallWatch | Kind::WallNow => 5,
             Kind::TextsWatch | Kind::TextNotice | Kind::TextReply | Kind::TextReplied => 6,
+            Kind::PowerWatch | Kind::PowerNow => 7,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture
@@ -1205,6 +1223,7 @@ impl Kind {
             Kind::WallWatch => &[Kind::WallNow, Kind::Failed],
             Kind::TextsWatch => &[Kind::TextNotice, Kind::Failed],
             Kind::TextReply => &[Kind::TextReplied, Kind::Failed],
+            Kind::PowerWatch => &[Kind::PowerNow, Kind::Failed],
             Kind::FolderAsk | Kind::ClipFolder => &[Kind::Folder, Kind::Failed],
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
@@ -1252,6 +1271,8 @@ impl Message {
             Message::TextNotice(m) => m.req,
             Message::TextReply(m) => m.req,
             Message::TextReplied(m) => m.req,
+            Message::PowerWatch(m) => m.req,
+            Message::PowerNow(m) => m.req,
             Message::DropAsk(m) => m.req,
             Message::DropAt(m) => m.req,
             Message::ClipWant(m) => m.req,
@@ -1291,6 +1312,7 @@ impl Message {
             | Message::FieldNow(_)
             | Message::MediaNow(_)
             | Message::WallNow(_)
+            | Message::PowerNow(_)
             | Message::TextNotice(_)
             | Message::FileFrom(_)
             | Message::FileKept(_)

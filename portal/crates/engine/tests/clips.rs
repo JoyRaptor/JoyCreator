@@ -150,3 +150,27 @@ fn both_devices_give_each_device_the_same_colour_from_its_wallpaper() {
     until("the clip", || (!list(&nb).is_empty()).then_some(()));
     assert_eq!(list(&nb)[0]["color"], own(&na));
 }
+
+#[test]
+fn own_devices_tell_each_other_how_they_are_powered_and_others_hear_nothing() {
+    use joyportal_engine::Power;
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let (na, nb) = (a.start(), b.start());
+    let battery = |charge| Power { plugged: false, charge: Some(charge) };
+    nb.engine.set_power(battery(61));
+    pair(&na, &nb);
+    let seen = || na.devices()[0]["power"].clone();
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    assert!(seen().is_null(), "not yet each other's own");
+    mine(&na, &nb);
+    until("the charge", || (seen() == json!({"plugged": false, "charge": 61})).then_some(()));
+    // A percent waits for its turn; the plug does not.
+    nb.engine.set_power(battery(60));
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    assert_eq!(seen()["charge"], 61);
+    nb.engine.set_power(Power { plugged: true, charge: Some(60) });
+    until("the plug", || (seen() == json!({"plugged": true, "charge": 60})).then_some(()));
+    assert_eq!(nb.ok("status", json!({}))["power"]["plugged"], true);
+    nb.engine.stop();
+    until("nothing old", || seen().is_null().then_some(()));
+}

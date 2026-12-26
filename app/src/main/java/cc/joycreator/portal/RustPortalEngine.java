@@ -1,6 +1,10 @@
 package cc.joycreator.portal;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.provider.Settings;
 
@@ -62,11 +66,35 @@ final class RustPortalEngine implements PortalEngine {
         running = said != null && said.isEmpty();
         if (running) {
             picture();
+            watchPower();
             return "";
         }
         FLog.e("Portal", "engine did not start: " + said);
         if (lost) return app.getString(com.fadcam.R.string.portal_key_lost);
         return said == null ? app.getString(com.fadcam.R.string.portal_share_failed) : said;
+    }
+
+    /** Charger and charge, told to the engine while it runs. Needs no permission; the system says it at once. */
+    private final BroadcastReceiver power = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent now) {
+            int level = now.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = now.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+            boolean present = now.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true);
+            try {
+                PortalNative.power(now.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0,
+                        present && level >= 0 && scale > 0 ? Math.round(level * 100f / scale) : -1);
+            } catch (UnsatisfiedLinkError e) {
+                FLog.w("Portal", "this engine takes no power state yet");
+            }
+        }
+    };
+    private boolean powerWatched;
+
+    private void watchPower() {
+        if (powerWatched) return;
+        app.registerReceiver(power, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        powerWatched = true;
     }
 
     private String pictureMark = "";
@@ -102,6 +130,8 @@ final class RustPortalEngine implements PortalEngine {
         if (!running) return;
         running = false;
         pictureMark = "";
+        if (powerWatched) app.unregisterReceiver(power);
+        powerWatched = false;
         PortalNative.stop();
     }
 

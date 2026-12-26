@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use joyportal_engine::{Config, Engine, EventFn, Host, Kind, Relay, Vault, VideoSink};
+use joyportal_engine::{Config, Engine, EventFn, Host, Kind, Power, Relay, Vault, VideoSink};
 use serde_json::json;
 
 /// What [`Slot::start`] answers when the key that guards the paired devices is gone.
@@ -118,6 +118,15 @@ impl Slot {
         }
         let engine = self.lock().clone();
         engine.map(|e| e.set_wallpaper(jpeg)).is_some()
+    }
+
+    /// How the phone is powered. A charge outside 0 to 100 means it is not known.
+    pub fn power(&self, plugged: bool, charge: i32) {
+        let engine = self.lock().clone();
+        if let Some(e) = engine {
+            let charge = u8::try_from(charge).ok().filter(|c| *c <= 100);
+            e.set_power(Power { plugged, charge });
+        }
     }
 
     /// Stop and wait until the engine has let go of its files, so that it can start again.

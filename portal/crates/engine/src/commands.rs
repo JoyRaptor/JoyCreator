@@ -92,7 +92,8 @@ fn paths(args: &Value) -> Result<Vec<String>, String> {
 fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
     match cmd {
         "devices" => Ok(inner.devices()),
-        "status" => Ok(json!({"color": crate::colors::value(inner.colors_now().get(&inner.me))})),
+        "status" => Ok(json!({"color": crate::colors::value(inner.colors_now().get(&inner.me)),
+                             "power": crate::power::value(crate::power::mine(inner))})),
         "pair_open" => {
             let (ticket, qr) = crate::pair::open(inner)?;
             Ok(json!({"ticket": ticket, "qr": qr}))
@@ -293,6 +294,7 @@ fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, Strin
     }
     if mine {
         crate::walls::listen(inner, id);
+        crate::power::listen(inner, id);
     }
     inner.list_changed();
     Ok(json!({}))

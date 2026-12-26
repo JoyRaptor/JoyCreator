@@ -171,7 +171,17 @@ fn item(path: String, e: Entry) -> Item {
 impl Host for WinHost {
     fn input(&self, event: &Input) -> Result<(), String> {
         // Never the text or the key: only that something came.
-        if self.would("input") {
+        // A test that asks for it (`JOYPORTAL_DRY_DETAIL=1`, dry run only) may see made-up input in full.
+        let detail = self.dry.is_some() && std::env::var_os("JOYPORTAL_DRY_DETAIL").is_some();
+        let seen = match event {
+            Input::Text(text) if detail => format!("text {text:?}"),
+            Input::Move { dx, dy } if detail => format!("move {dx} {dy}"),
+            Input::Button { down, .. } if detail => format!("button down={down}"),
+            Input::Scroll { dx, dy } if detail => format!("scroll {dx} {dy}"),
+            Input::Key { usage, down } if detail => format!("key {usage} down={down}"),
+            _ => "input".to_owned(),
+        };
+        if self.would(&seen) {
             return Ok(());
         }
         let mut input = lock(&self.input);

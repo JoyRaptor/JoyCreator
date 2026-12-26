@@ -81,3 +81,4 @@ header{display:flex;align-items:center;gap:6px;min-height:48px}h1{flex:1;margin:
 .shapes button{padding:14px 12px 12px;border-radius:22px;background:#171226;font-weight:650;font-size:15px}.mini .lb,.mini small{display:none}.mini .p.none .f{background:#2c2540;border:0}.mini .p.none:first-child .f{background:linear-gradient(135deg,#ff2f8f,#a06bff)}.mini .p.none.bar:before,.mini .p.none.hbar:before,.mini .p.none.dial:before{background:#2c2540;border:0;inset:4px 28%}.mini .p.none.bar:first-child:before{background:linear-gradient(#a06bff,#ff2f8f)}
 .p svg.ball.named{inset:2px 2px 20px;height:calc(100% - 22px)}
 #phone,#phone button,#phone input,#phone select,#phone small{font-family:Archivo,sans-serif}
+@media(max-height:700px){.p.btn .f.both:not(.sd){gap:0}.p.btn .f.both:not(.sd) .ic[style*="width:24px"]{width:19px!important;height:19px!important}}

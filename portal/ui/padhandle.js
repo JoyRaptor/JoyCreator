@@ -35,22 +35,24 @@
     let defs = '', s = '';
     const grad = (id, a, b, L) => { id += N; defs += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}">${L.map((c, i) => `<stop offset="${i / (L.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`; return `url(#${id})`; };
     if (has('o', 'v')) {
-      // A dial like the others: a track with ticks and two lit grips, each with an arrow that says which way it goes.
-      const g = grad('gzo', [35, 65], [65, 35], pal), on = (t, r) => [50 + Math.cos(t) * r, 50 + Math.sin(t) * r], arc = (t, u) => { const a = on(t, 45.500), b = on(u, 45.500); return `M${f(a[0])} ${f(a[1])}A45.500 45.500 0 0 1 ${f(b[0])} ${f(b[1])}`; };
-      let ticks = '', heads = '';
-      for (let i = 0; i < 60; i++) { const t = i / 30 * Math.PI, a = on(t, 43.900), b = on(t, i % 5 ? 45.600 : 47.100); ticks += `M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`; }
-      for (const t of [.42, .42 + Math.PI]) for (const [u, d] of [[t - .02, -1], [t + .74, 1]]) { const a = on(u, 42.300), b = on(u, 48.700), c = on(u + d * .1, 45.500); heads += P([a, c, b]) + 'Z'; }
-      s += `<g data-g="o"><circle class="hit" cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="45.500" fill="none" stroke="#ffffff17" stroke-width="5.500"/><g class="mv" data-mv="o"><path d="${ticks}" fill="none" stroke="#ffffff70" stroke-width=".55"/>`
-        + `${rod(arc(.4, 1.140) + arc(.4 + Math.PI, 1.140 + Math.PI), g, 3.800)}${plate(heads, g, g)}</g></g>`;
+      // A broad band with grips, as on a dial one takes hold of. Its two arrows are pieces of the band itself.
+      const RI = 40.6, RO = 49.6, RM = 45.1, g = grad('gzo', [35, 65], [65, 35], pal), on = (t, r) => [50 + Math.cos(t) * r, 50 + Math.sin(t) * r], p = q => f(q[0]) + ' ' + f(q[1]);
+      let grips = '', band = '';
+      for (let i = 0; i < 60; i++) { const t = i / 30 * Math.PI; grips += `M${p(on(t, 42.8))}L${p(on(t, 47.4))}`; }
+      for (const t of [.44, .44 + Math.PI]) band += `M${p(on(t, RO))}A${RO} ${RO} 0 0 1 ${p(on(t + .69, RO))}L${p(on(t + .83, RM))}L${p(on(t + .69, RI))}A${RI} ${RI} 0 0 0 ${p(on(t, RI))}L${p(on(t - .14, RM))}Z`;
+      s += `<g data-g="o"><circle class="hit" cx="50" cy="50" r="${RM}"/><circle cx="50" cy="50" r="${RM}" fill="none" stroke="#ffffff14" stroke-width="${RO - RI}"/><circle cx="50" cy="50" r="${RI}" fill="none" stroke="#ffffff38" stroke-width=".4"/><circle cx="50" cy="50" r="${RO}" fill="none" stroke="#ffffff52" stroke-width=".5"/>`
+        + `<g class="mv" data-mv="o"><path d="${grips}" fill="none" stroke="#ffffff6b" stroke-width="1" stroke-linecap="round"/>${solid || glow <= .02 ? '' : line(band, 3.5, g, `class="gw" opacity="${f(.22 * glow)}"`)}${plate(band, g, g)}</g></g>`;
     }
     // The whole body of an arrow or a box can be held. The rings cross them, so the bodies lie under the rings.
     for (const a in V3) for (const [k, r, w] of [['s', -36, -13], ['m', 38, 9]]) if (has(k, a) && Math.hypot(E[a][0], E[a][1]) >= .24) s += `<path class="hit" data-g="${k}:${a}" data-body="1" d="${P([pt(a, w * can.axes[a].turn), pt(a, r * can.axes[a].turn)])}"/>`;
     for (const a in NEXT) {
       const { name, send } = can.axes[a], [b, c] = NEXT[a], at = t => { const u = pt(b, 30 * Math.cos(t)), v = pt(c, 30 * Math.sin(t)); return [u[0] + v[0] - 50, u[1] + v[1] - 50]; }, d = [], all = [];
       if (!has('r', a)) continue;
-      for (let i = 1; i < 12; i++) d.push(at(i / 12 * Math.PI / 2));
+      for (let i = 0; i <= 10; i++) d.push(at((.21 + .058 * i) * Math.PI / 2));     // short of the heads and boxes at its ends
+      // Its sign: it goes both ways. Where an arrow crosses the middle it stands beside it.
+      const mid = (can.axes[a].turn < 0 ? .36 : .5) * Math.PI / 2, m0 = at(mid), m1 = at(mid + .02), tl = Math.hypot(m1[0] - m0[0], m1[1] - m0[1]) || 1, tx = (m1[0] - m0[0]) / tl, ty = (m1[1] - m0[1]) / tl, two = [1, -1].map(q => P([[m0[0] + q * tx * 5, m0[1] + q * ty * 5], [m0[0] + q * tx * 1.1 - ty * 3.1, m0[1] + q * ty * 1.1 + tx * 3.1], [m0[0] + q * tx * 1.1 + ty * 3.1, m0[1] + q * ty * 1.1 - tx * 3.1]]) + 'Z').join('');
       for (let i = 0; i < 48; i++) all.push(at(i / 24 * Math.PI));
-      s += `<g data-g="r:${a}" data-n="${send}"><path class="hit" d="${P(d)}"/><g class="mv" data-mv="r"><path class="orb" d="${P(all)}Z" stroke="${HUE[name]}"/>${rod(P(d), grad('gzr' + a, d[0], d[10], GRAD[name]))}</g></g>`;
+      s += `<g data-g="r:${a}" data-n="${send}"><path class="hit" d="${P(d)}"/><g class="mv" data-mv="r"><path class="orb" d="${P(all)}Z" stroke="${HUE[name]}"/>${rod(P(d), grad('gzr' + a, d[0], d[10], GRAD[name]))}<path class="two" d="${two}" fill="${GRAD[name][1]}" stroke="#0b0814" stroke-width=".7" stroke-linejoin="round"/></g></g>`;
     }
     // What points away lies behind what comes toward him.
     const bits = [];
@@ -65,14 +67,14 @@
         bits.push([-near * turn, `<g data-g="s:${a}"${flat}><circle class="hit dot" cx="${f(k)}" cy="${f(l)}" r="8.500"/><path class="th" d="${P([[50, 50], [k, l]])}" stroke="${L[0]}"/><g class="mv" data-mv="s">${faces.join('')}</g></g>`]);
       }
       if (has('m', a)) {
-        const [x, y] = pt(a, 41 * turn), [u, v] = pt(a, 30 * turn), w = [-uy / (len || 1) * 5.200, ux / (len || 1) * 5.200], g = grad('gzm' + a, [50, 50], [x, y], L), o = [ux / (len || 1) * turn, uy / (len || 1) * turn];
-        const chev = [6, 12, 18, 24].map(r => { const h = [50 + o[0] * (r + 2.200), 50 + o[1] * (r + 2.200)], t = n => [50 + o[0] * r + n * w[0] * .5, 50 + o[1] * r + n * w[1] * .5]; return P([t(1), h, t(-1)]); }).join('');
+        const [x, y] = pt(a, 41 * turn), [u, v] = pt(a, 25.5 * turn), w = [-uy / (len || 1) * 4.200, ux / (len || 1) * 4.200], g = grad('gzm' + a, [50, 50], [x, y], L), o = [ux / (len || 1) * turn, uy / (len || 1) * turn];
+        const chev = [5, 10, 15, 20].map(r => { const h = [50 + o[0] * (r + 2.200), 50 + o[1] * (r + 2.200)], t = n => [50 + o[0] * r + n * w[0] * .5, 50 + o[1] * r + n * w[1] * .5]; return P([t(1), h, t(-1)]); }).join('');
         bits.push([near * turn, `<g data-g="m:${a}"${flat}><circle class="hit dot" cx="${f((x + u) / 2)}" cy="${f((y + v) / 2)}" r="8.500"/><g class="mv" data-mv="sh">${rod(P([[50, 50], [u, v]]), g)}</g><path class="mv fl" data-mv="fl" d="${chev}" stroke="#fff"/>`
-          + `<g class="mv" data-mv="tip">${plate(P([[x, y], [u + w[0], v + w[1]], [u - w[0], v - w[1]]]) + 'Z', L[1], L[1])}${solid ? `<path d="${P([[x, y], [u, v], [u - w[0], v - w[1]]])}Z" fill="#05030f" opacity=".2"/>` : ''}<text class="${solid ? 'dkt' : ''}" x="${f(u * .66 + x * .34)}" y="${f(v * .66 + y * .34 + 1.700)}">${name.toUpperCase()}</text></g></g>`]);
+          + `<g class="mv" data-mv="tip">${plate(P([[x, y], [u + w[0], v + w[1]], [u - w[0], v - w[1]]]) + 'Z', L[1], L[1])}${solid ? `<path d="${P([[x, y], [u, v], [u - w[0], v - w[1]]])}Z" fill="#05030f" opacity=".2"/>` : ''}<text class="${solid ? 'dkt' : ''}" x="${f(u * .73 + x * .27)}" y="${f(v * .73 + y * .27 + 1.500)}">${name.toUpperCase()}</text></g></g>`]);
       }
     }
     s += bits.sort((a, b) => a[0] - b[0]).map(b => b[1]).join('');
-    return `<svg class="gz" viewBox="0 0 100 100"><defs>${defs}</defs><circle class="bd" cx="50" cy="50" r="48.500" fill="#100d19"/>${s}</svg><span class="amt"></span><span class="no"><svg class="ic" viewBox="0 0 24 24"><path class="s" d="M6 6l12 12M18 6 6 18"/></svg></span>`;
+    return `<svg class="gz" viewBox="0 0 100 100"><defs>${defs}</defs><circle class="bd" cx="50" cy="50" r="50"/>${s}</svg><span class="amt"></span><span class="no"><svg class="ic" viewBox="0 0 24 24"><path class="s" d="M6 6l12 12M18 6 6 18"/></svg></span>`;
   }
 
   // The three directions alone, for choosing what they are called.
@@ -99,7 +101,7 @@
     const [x, y] = q.dir || [0, 0], along = (n, k, cx, cy) => { const a = 1 + (k - 1) * x * x, b = (k - 1) * x * y, d = 1 + (k - 1) * y * y; q.cur.querySelectorAll(`[data-mv="${n}"]`).forEach(e => { e.style.transform = `matrix(${[a, b, b, d, cx - a * cx - b * cy, cy - b * cx - d * cy].map(v => v.toFixed(4)).join()})`; }); };
     if (q.k === 'm') {
       const u = by / .03, go = 9 * Math.tanh(u / 40), out = go * q.turn, slip = calm ? 0 : ((u * q.turn * .6) % 6 + 6) % 6 * q.turn;
-      along('sh', Math.max(.4, 1 + out / (30 * q.len)), 50, 50);
+      along('sh', Math.max(.4, 1 + out / (25.5 * q.len)), 50, 50);
       $('[data-mv=tip]', q.cur).style.transform = `translate(${(x * go).toFixed(2)}px,${(y * go).toFixed(2)}px)`;
       $('[data-mv=fl]', q.cur).style.transform = `translate(${(x * slip).toFixed(2)}px,${(y * slip).toFixed(2)}px)`;
     }

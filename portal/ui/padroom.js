@@ -66,13 +66,13 @@
   // A round part and where its circle lies in its box. A button marked as a corner hugs the one it stands on.
   const ROUND = /^(giz|ball|ring|dial|stick)$/;
   function circle(o, w, h) {
-    const [y, R] = o.t === 'giz' ? [h / 2, (Math.min(w, h) - 8) * .485] : o.t === 'ball' ? o.l ? [(h - 18) / 2, Math.min(w - 4, h - 22) * .48] : [h / 2, (Math.min(w, h) - 8) * .48] : o.t === 'ring' ? [(h - 20) / 2, Math.min(w - 4, h - 24) * .47] : [Math.min(w, h - 20) / 2, Math.min(w, h - 20) / 2 - 3];
+    const [y, R] = o.t === 'giz' ? [h / 2, (Math.min(w, h) - 8) * .5] : o.t === 'ball' ? o.l ? [(h - 18) / 2, Math.min(w - 4, h - 22) * .48] : [h / 2, (Math.min(w, h) - 8) * .48] : o.t === 'ring' ? [(h - 20) / 2, Math.min(w - 4, h - 24) * .47] : [Math.min(w, h - 20) / 2, Math.min(w, h - 20) / 2 - 3];
     return { x: w / 2, y, R };
   }
   const roundOf = (d, p) => d.parts.find(o => o !== p && ROUND.test(o.t) && (o.tab == null || p.tab == null ? here(d, o) : o.tab === p.tab) && p.x + p.w / 2 > o.x && p.x + p.w / 2 < o.x + o.w && p.y + p.h / 2 > o.y && p.y + p.h / 2 < o.y + o.h);
   // Draws one corner; its word or sign goes where the corner is widest.
   function corn(c, T_, q, X, Y, O_, o, f) {
-    const k = T_.corner || 'hug', O = { ...O_, in: clamp((O_.R - 130) * .3, -9, 6) };      // further out round a small one, or nothing is left of it
+    const k = T_.corner || 'hug', O = { ...O_, R: O_.R + 4, in: clamp((O_.R - 130) * .3, -9, 3) };      // further out round a small one, or nothing is left of it
     cornerBtn(c, k, T_.finish, q, X, Y, O, { ...o, s: 20 });
     const at_ = k === 'same' ? [X + (q % 2 ? -23 : 23), Y + (q > 1 ? -23 : 23)] : corner(k, q, X, Y, O).at;
     f.style.left = (at_[0] + (q % 2 ? -2 : 2)).toFixed(1) + 'px'; f.style.top = at_[1].toFixed(1) + 'px';
@@ -155,7 +155,7 @@
     const w = wayOf(g), its = window.PadPlugs.own(g), V = Object.keys(VIEWS).filter(k => k === 'fixed' || (k === 'world' ? g.line && g.orbit : g.own)), pick = (k, v) => `data-act="way:${k}:${v}" aria-pressed="${w[k] === v}"`;
     return `<button type="button" class="veil" data-act="sheet" aria-label="Close"></button><div class="sheet low">${V.length > 1 ? `<b class="big">The arrows follow</b><div class="sets">${V.map(v => `<button type="button" ${pick('view', v)}>${v === 'fixed' ? 'Nothing' : v === 'world' ? 'The view' : 'The object'}</button>`).join('')}</div><p class="way">${VIEWS[w.view][1]}</p>${w.view === 'world' ? '<button type="button" class="press main" data-act="line">Line up, from the front</button>' : ''}` : ''}<b class="big">Names</b><div class="axs">${Object.keys(CALLED).map(k => `<button type="button" ${pick('called', k)}>${window.PadHandle.tiny(window.PadPlugs.axes(g, k))}<span>${CALLED[k]}</span>${k === its ? `<small>As in ${X(d.name)}</small>` : ''}</button>`).join('')}</div></div>`;
   }
-  const ownCorners = g => `<span class="gc" data-gc="snap" data-q="0"><canvas></canvas><span class="f"><span>Snap</span></span></span><span class="gc" data-gc="axes" data-q="1"><canvas></canvas><span class="f"><span>${wayOf(g).view === 'fixed' ? 'Axes' : wayOf(g).view === 'world' ? 'View' : 'Own'}</span></span></span>`;
+  const ownCorners = g => `<span class="gc" data-gc="snap" data-q="0"><canvas></canvas><span class="f" title="Snap">${ic('magnet', 23)}</span></span><span class="gc" data-gc="axes" data-q="1"><canvas></canvas><span class="f" title="Axes">${ic({ fixed: 'axes', world: 'eye', own: 'cube' }[wayOf(g).view], 23)}</span></span>`;
   // The view was turned: the handles turn with it, at most once a picture, and never one that is held.
   let turning = 0;
   const turnHandles = () => { turning = turning || requestAnimationFrame(() => { turning = 0; const d = cur(), g = d && plugOf(d); if (g) root.querySelectorAll('#pad .p.giz:not(.hold)').forEach(el => { const t = document.createElement('div'); t.innerHTML = window.PadHandle.draw(window.PadPlugs.told(g, wayOf(g).called), eyeOf(g), lookGiz(d, d.parts[+el.dataset.i])); $('.gz', el).replaceWith($('.gz', t)); }); }); };
@@ -192,7 +192,7 @@
   function globe() {
     const at_ = v => [0, 3, 6].map(i => roll[i] * v[0] + roll[i + 1] * v[1] + roll[i + 2] * v[2]), xy = v => `${(50 + v[0] * 47).toFixed(1)} ${(50 + v[1] * 47).toFixed(1)}`, near = ['', '', ''];
     for (const [a, b] of GEO.E) { const u = at_(a), v = at_(b), z = (u[2] + v[2]) / 2; if (z > -.05) near[z > .62 ? 2 : z > .3 ? 1 : 0] += `M${xy(u)}L${xy(v)}`; }
-    return near.map((d, i) => `<path d="${d}" stroke-opacity="${[.16, .3, .46][i]}"/>`).join('') + GEO.V.map(at_).filter(v => v[2] > .05).map(v => `<circle cx="${(50 + v[0] * 47).toFixed(1)}" cy="${(50 + v[1] * 47).toFixed(1)}" r="${(1 + v[2] * 1.500).toFixed(2)}" opacity="${(.25 + v[2] * .75).toFixed(2)}"/>`).join('');
+    return near.map((d, i) => `<path d="${d}" stroke-opacity="${[.3, .55, .9][i]}"/>`).join('') + GEO.V.map(at_).filter(v => v[2] > .05).map(v => `<circle cx="${(50 + v[0] * 47).toFixed(1)}" cy="${(50 + v[1] * 47).toFixed(1)}" r="${(1 + v[2] * 1.500).toFixed(2)}" opacity="${(.25 + v[2] * .75).toFixed(2)}"/>`).join('');
   }
   // The families' colors, for their signs.
   const KINS = () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.keys(CAT.color.o).map(k => { const was = PAL; setPal(k, LV.vivid); const c = PAL; PAL = was; return `<linearGradient id="kin-${k}" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="21" y2="22"><stop stop-color="${c[0]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`; }).join('')}</defs></svg>`;
@@ -202,7 +202,7 @@
     // A part of a real controller says what is printed on it, and under that what it does.
     if (p.code) { const n = X(hard(d, p)); return `${cv}<span class="f">${l ? `<span>${l}</span><small>${n}</small>` : `<span>${n}</span>`}</span>`; }
     if (p.t === 'touch') return cv;
-    if (p.t === 'mb') return `${cv}<span class="f"><span>${p.l ? X(p.l) : { left: 'Left', right: 'Right' }[p.button || 'left'] || '<i class="whe"></i>'}</span></span>`;
+    if (p.t === 'mb') return `${cv}<span class="f"><span>${p.l ? X(p.l) : { left: 'Left', right: 'Right' }[p.button || 'left'] || ic('mouse', 26)}</span></span>`;
     if (p.t === 'txt') return `<span class="f"><span>${l}</span></span>`;
     if (p.t === 'btn' && corner_(p)) return `${cv}<span class="f">${i ? ic(i, 23) : `<span>${l || '?'}</span>`}</span>`;
     if (p.t === 'btn') return `${cv}<span class="f${(i && p.w > .4 && p.h < .17 ? ' sd' : '') + (i && !tight ? ' both' : '') + (o.look && o.look.color ? ' kin' : '')}">${i ? ic(i, p.h > .22 ? 36 : p.h > .13 ? 29 : 24) : ''}${i && tight ? '' : `<span>${l || (S.mode === 'edit' ? 'Tap' : '')}</span>`}${p.hold && p.hold.length && !tight && p.h > .13 ? `<small>Hold: ${X(B.nameOf(b, p.hold[0]).toLowerCase())}</small>` : ''}</span>${p.turns && p.turns.length ? `<span class="tn">${[0].concat(p.turns).map((c, i) => `<i class="${i === (p.at || 0) ? 'on' : ''}"></i>`).join('')}</span>` : ''}`;
@@ -335,7 +335,7 @@
       h = api.hub.home() + (S.ask ? askHtml(S.askOf, S.ask) : '') + (S.toast ? toastHtml() : '');
     } else {
       const bare = d && isPlain(d) && !S.held, a = d && appOf(d), name = d && !bare ? d.name : frontName() || 'Pads';
-      h = head(name, (d ? sq('edit', ic('pen', 19), 'Change this pad', 'style="color:var(--dim)"') : '') + (!d || bare ? '' : sq('sheet', `${sign(a || apps.find(a => a.front), name)}${S.held ? `<span class="lock">${ic('lock', 13)}</span>` : ''}`, 'Pads', 'style="--s:34px"').replace('class="sq"', 'class="sq opener"').replace('</button>', ic('down', 14) + '</button>')), d && !bare ? useLine(d) : null, true);
+      h = head(name, (d ? sq('edit', ic('pen', 19), 'Change this pad', 'style="color:var(--dim)"') : '') + (!d || bare ? '' : sq('sheet', `${S.held ? ic('lock', 26) : sign(a || apps.find(a => a.front), name)}`, 'Pads', 'style="--s:34px"').replace('class="sq"', 'class="sq opener"').replace('</button>', ic('down', 14) + '</button>')), d && !bare ? useLine(d) : null, true);
       if (bare || !d) h += `<div class="grid big">${all().filter(p => !isPlain(p)).map(p => `<button type="button" data-act="show:${keyOf(p)}">${sign(appOf(p), p.name)}${X(p.name)}</button>`).join('')}<button type="button" data-act="${front.app && !self() ? 'choose' : 'add'}">${cross}${front.app && !self() ? `For ${X(name)}` : 'Add'}</button></div>`;
       if (d) h += tabsHtml(d) + `<div id="pad" class="${fresh ? 'in' : ''}">${partsHtml(d)}</div>`;
       if (S.sheet) h += S.sheet === 'axes' ? d ? axesHtml(d) : '' : menu(d);

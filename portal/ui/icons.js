@@ -72,4 +72,7 @@ menu9:'<circle cx="5.500" cy="5.500" r="2.200"/><circle cx="12" cy="5.500" r="2.
 swap:'<path class="s" d="M4 8.500h14M14.500 4.500l4 4-4 4M20 15.500H6M9.500 11.500l-4 4 4 4"/>',
 back10:'<path class="s" d="M12.500 6 6.500 12l6 6M19 6l-6 6 6 6"/>',
 on10:'<path class="s" d="m11.500 6 6 6-6 6M5 6l6 6-6 6"/>',
-flip:'<path class="s" d="M12 3.500v17"/><path d="M9.500 6.500v11L3 12zM14.500 6.500v11L21 12z"/>'};
+flip:'<path class="s" d="M12 3.500v17"/><path d="M9.500 6.500v11L3 12zM14.500 6.500v11L21 12z"/>',
+magnet:'<path class="s" d="M5.500 4v8a6.500 6.500 0 0 0 13 0V4"/><path d="M3.300 3h4.400v4.400H3.300zM16.300 3h4.400v4.400h-4.400z"/>',
+axes:'<path class="s" d="M11 13.500V4M11 13.500l8.500 4.500M11 13.500 4.500 19"/><circle cx="11" cy="3.800" r="2.400"/><circle cx="20" cy="18.300" r="2.400"/><circle cx="4" cy="19.500" r="2.400"/>',
+mouse:'<rect class="s" x="5" y="2.500" width="14" height="19" rx="7"/><rect x="10.400" y="6" width="3.200" height="6.500" rx="1.600"/>'};

@@ -217,6 +217,52 @@
   const places = {};               // where each picture is now, on its way to where it belongs
   const going = j => j.state === 'moving' || j.state === 'waiting';
   const jobOf = d => seen.jobs.find(j => going(j) && (j.to === d.id || j.from === d.id));
+  // Bytes really came in the last seconds; else a file is held, whatever the word says. One that is through stays in sight for a moment.
+  const beat = {}, ended = {}, FADE = 900;
+  portal.on('job', j => {
+    const t = performance.now();
+    if (!beat[j.job] || beat[j.job].done !== j.done) beat[j.job] = { done: j.done, t };
+    if (going(j)) delete ended[j.job]; else if (!ended[j.job]) ended[j.job] = { j, t };
+    if (shown_ && scr === 'room') touch();
+  });
+  const flying = j => j.state === 'moving' && !!beat[j.job] && performance.now() - beat[j.job].t < 3000;
+  const fading = () => Object.values(ended).filter(e => performance.now() - e.t < FADE);
+  // A file on its way, as on the PC: an arc from where it is to where it goes. In color what has gone, gray what is left. Slow pulses run
+  // while it moves; none while it waits.
+  function arc(c, a, b, top, p, color, state, now, seen_, n) {
+    const L = [], pt = t => { const u = 1 - t; return [u * u * u * a[0] + 3 * u * u * t * a[0] + 3 * u * t * t * b[0] + t * t * t * b[0], u * u * u * a[1] + 3 * u * u * t * top + 3 * u * t * t * top + t * t * t * b[1]]; };
+    let len = 0;
+    for (let i = 0; i <= 48; i++) { const q = pt(i / 48); if (i) len += Math.hypot(q[0] - L[i - 1][0], q[1] - L[i - 1][1]); L.push([q[0], q[1], len]); }
+    const at_ = d => { let i = L.findIndex(q => q[2] >= d); if (i < 0) i = 48; if (!i) i = 1; const q = L[i], o = L[i - 1], k = (d - o[2]) / (q[2] - o[2] || 1); return [o[0] + (q[0] - o[0]) * k, o[1] + (q[1] - o[1]) * k]; };
+    const path = to => { c.beginPath(); c.moveTo(a[0], a[1]); for (const q of L) { if (q[2] >= to) break; c.lineTo(q[0], q[1]); } const e = at_(Math.min(to, len)); c.lineTo(e[0], e[1]); };
+    const end = len * p, held = state === 'waiting', bad = state === 'failed';
+    c.save();
+    c.globalAlpha = seen_;
+    c.lineCap = 'round';
+    c.lineWidth = 3;
+    c.strokeStyle = '#8f8ab066';
+    path(len);
+    c.stroke();
+    c.strokeStyle = bad ? '#ff6a8a' : color;
+    c.globalAlpha = seen_ * (held ? .45 : 1);
+    path(end);
+    c.stroke();
+    if (state === 'moving' && !still) for (let d = (now / 26) % 34; d < end - 7; d += 34) { const q = at_(d), k = Math.min(1, d / 14, (end - d) / 14); c.beginPath(); c.arc(q[0], q[1], 1.5 + k * 1.5, 0, TAU); c.fillStyle = `rgba(255,255,255,${.25 + k * .7})`; c.fill(); }
+    c.globalAlpha = seen_;
+    if (state !== 'done') {
+      const h = at_(end);
+      c.beginPath();
+      c.arc(h[0], h[1], 8, 0, TAU);
+      c.fillStyle = bad ? '#ff6a8a' : held ? '#cfcbe4' : '#fff';
+      c.fill();
+      c.fillStyle = '#14111f';
+      if (n > 1) T(c, String(n), h[0], h[1] + .5, 10, '#14111f', 'center', 1);
+      else if (bad) { c.fillRect(h[0] - 1, h[1] - 4.500, 2, 5); c.fillRect(h[0] - 1, h[1] + 2, 2, 2); }
+      else if (held) { c.fillRect(h[0] - 3, h[1] - 3.500, 2, 7); c.fillRect(h[0] + 1, h[1] - 3.500, 2, 7); }
+      else { c.beginPath(); c.roundRect(h[0] - 2.600, h[1] - 3.500, 5.200, 7, 1); c.fill(); }
+    }
+    c.restore();
+  }
   const middle = () => seen.devices.find(d => d.id === sel) || seen.devices.find(d => d.id === on.id) || lineup(seen.devices, '')[0];
 
   let seenAt = {}, drawn = [0, 0, 0, 0];               // where each picture is seen, and the drawer it is seen in
@@ -228,7 +274,7 @@
     return w > 8 && h > 8 ? { x: n(b.left + x * k), y: n(b.top + y * k), w: n(w * k), h: n(h * k) } : null;
   }
 
-  function oneScreen(c, d, x, y, w, h, big) {
+  function oneScreen(c, d, x, y, w, h, big, alone_) {
     seenAt[d.id] = [x, y, w, h];
     const here = d.state === 'online', self = d.id === '', img = picture(d.id), r = Math.min(9, w * .1 + 2), P = new Path2D(), job = jobOf(d), col_ = tone(d);
     P.roundRect(x, y, w, h, r);
@@ -263,7 +309,7 @@
       c.stroke();
       c.restore();
     }
-    if (job) {                       // what has gone, along the same line, in white
+    if (job && !alone_) {            // what has gone, along the same line, in white
       c.fillStyle = '#fff';
       c.beginPath();
       c.arc(x - 2 + (w + 4) * (job.total > 0 ? Math.min(1, job.done / job.total) : 0), y + h + 8, 4, 0, TAU);
@@ -305,7 +351,8 @@
     }
     const mid = middle(), all = lineup(seen.devices, mid.id), at = all.indexOf(mid);
     const jobs = seen.jobs.filter(going), job = jobs[jobs.length - 1];
-    const strip = job && h > 170 ? 40 : 0, tall = h - strip - 58;
+    const roads = jobs.concat(fading().map(e => e.j).filter(j => !jobs.some(o => o.job === j.job))), me = roads.length ? 27 : 0, high = me ? 26 : 0;      // while a file is on its way this phone stands in the row too
+    const strip = job && h > 170 ? 32 : 0, tall = h - strip - 58 - high;
     // Sizes fall away from the middle; everything shrinks together when there are many.
     const ratio = d => d.kind === 'phone' ? .5 : 1.55, step = [1, .62, .46, .36], size_ = i => step[Math.min(3, Math.abs(i - at))];
     let top = Math.max(26, Math.min(tall, w * .46 / 1.55));
@@ -314,21 +361,21 @@
     // Adding: with one or two devices the empty place for the next one, then a cross after the last, with many a cross in the corner.
     const add = all.length < 3 ? 'ghost' : all.length < 5 && w >= 300 ? 'side' : 'corner';
     const extra = k => add === 'ghost' ? Math.max(54, k * .62 * 1.4) + gap : add === 'side' ? 30 + gap : 0;
-    const wide = k => all.reduce((s, d, i) => s + Math.max(i === at ? 82 : least, ratio(d) * size_(i) * (d.kind === 'phone' ? 1.25 : 1) * k), 0) + (all.length - 1) * gap + extra(k);
+    const wide = k => all.reduce((s, d, i) => s + Math.max(i === at ? 82 : least, ratio(d) * size_(i) * (d.kind === 'phone' ? 1.25 : 1) * k), 0) + (all.length - 1) * gap + extra(k) + (me ? me + gap + 6 : 0);
     while (wide(top) > w - 20 && top > 26) top -= 2;
     const widths = all.map((d, i) => ratio(d) * size_(i) * (d.kind === 'phone' ? 1.25 : 1) * top), slots = widths.map((q, i) => Math.max(i === at ? 82 : least, q));
     // The middle one stays in the middle, unless that would push others out.
     const before = slots.slice(0, at).reduce((s, q) => s + q + gap, 0), after = slots.slice(at + 1).reduce((s, q) => s + q + gap, 0) + extra(top);
     let left = x + w / 2 - slots[at] / 2 - before;
-    left = Math.max(x + 10, Math.min(left, x + w - 10 - (before + slots[at] + after)));
-    const base = y + 14 + Math.max(0, (tall - top) / 2) + top;
+    left = Math.max(x + 10 + (me ? me + gap + 6 : 0), Math.min(left, x + w - 10 - (before + slots[at] + after)));
+    const base = y + 14 + high + Math.max(0, (tall - top) / 2) + top, mine = [left - me - gap - 6, base - me * 1.75, me, me * 1.75];
     // First, because a device's own tap area reaches up to the corner.
     if (add === 'corner') { cross(c, x + w - 26, y + 24, 10); tap('add', x + w - 52, y, 52, 50, () => page('add')); }
     let moving = false;
     all.forEach((d, i) => {
       const sh_ = (d.kind === 'phone' ? 1.25 : 1) * size_(i) * top, want = [left + (slots[i] - widths[i]) / 2, base - Math.min(sh_, tall + 8), widths[i], Math.min(sh_, tall + 8)];
       const now = places[d.id] = places[d.id] && !still ? places[d.id].map((q, k) => Math.abs(want[k] - q) < .5 ? want[k] : (moving = true, q + (want[k] - q) * .24)) : want;
-      oneScreen(c, d, ...now, i === at);
+      oneScreen(c, d, ...now, i === at, 1);
       const cx = now[0] + now[2] / 2, room_ = i === at ? (crowd || all.length < 2 ? w * .7 : slots[i] + 14) : slots[i] + 12, size__ = i === at ? 15 : 12;
       const names = i === at || !crowd;
       if (i === at && d.id === on.id) {
@@ -349,6 +396,20 @@
       tap(i === at ? 'mid' : 'dev:' + d.id, left - gap / 2, y, slots[i] + gap, base + 34 - y, i === at ? () => open_(d) : () => bring(d));
       left += slots[i] + gap;
     });
+    if (me) {
+      const now = performance.now(), by = new Map();
+      oneScreen(c, { id: '', kind: 'phone', state: 'online', color: data.me }, ...mine, 0, 1);
+      for (const j of roads) { const id = j.to && places[j.to] ? j.to : j.from, k = (j.to === id ? '>' : '<') + id; if (places[id]) by.set(k, [...by.get(k) || [], j]); }
+      let busy = false, i = 0;
+      for (const [k, v] of by) {
+        const run = v.filter(going), some = run.length ? run : v, j = some.find(flying) || some[0], q = places[k.slice(1)], d = seen.devices.find(d => d.id === k.slice(1)), top_ = r => [r[0] + r[2] / 2, r[1] - 5], [a, b] = k[0] === '>' ? [top_(mine), top_(q)] : [top_(q), top_(mine)];
+        if (!d) continue;
+        const state = going(j) ? flying(j) ? 'moving' : 'waiting' : j.state, part_ = o => o.state === 'done' ? 1 : o.total > 0 ? Math.min(1, o.done / o.total) : 0, gone = ended[j.job];
+        arc(c, a, b, Math.max(y - 4, Math.min(a[1], b[1]) - 20 - Math.min(26, Math.abs(a[0] - b[0]) * .16) - i++ * 9), some.reduce((s, o) => s + part_(o), 0) / some.length, tone(d), state, now, gone && !going(j) ? Math.max(0, 1 - (now - gone.t) / FADE) : 1, some.length);
+        busy = busy || state === 'moving' || !!gone;
+      }
+      if (busy) setTimeout(touch, 40);                  // only as long as something really moves
+    }
     if (add !== 'corner') {
       const aw = extra(top) - gap, ah = add === 'ghost' ? top * .62 : 0;
       if (ah) { ghost(c, left, base - ah, aw, ah); T(c, 'Add', left + aw / 2, base + 22, 12, FAINT, 'center'); }
@@ -360,11 +421,7 @@
     if (moving) requestAnimationFrame(touch);
     if (strip) {
       const sy = y + h - strip + 2;
-      T(c, (jobs.length > 1 ? jobs.length + ' moving. ' : '') + job.name, x + 16, sy + 8, 13, '#fff', 'left', 1, w - 76);
-      c.fillStyle = '#ffffff26';
-      c.fillRect(x + 16, sy + 20, w - 76, 2);
-      c.fillStyle = '#fff';
-      c.fillRect(x + 16, sy + 20, (w - 76) * (job.total > 0 ? Math.min(1, job.done / job.total) : 0), 2);
+      T(c, (jobs.length > 1 ? jobs.length + ' files. ' : '') + job.name + (job.total > 0 ? ', ' + Math.floor(job.done / job.total * 100) + '%' : ''), x + 16, sy + 13, 13, '#fff', 'left', 1, w - 76);
       icon(c, 'close', x + w - 30, sy + 13, 16, '#fff');
       tap('cancel', x + w - 56, sy - 10, 52, 48, () => window.PortalLive.left('cancel', job.job));
     }

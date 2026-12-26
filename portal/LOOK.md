@@ -149,3 +149,6 @@ something else, what is playing, and keeps its own sign.
 - After 1.5 seconds, never before, the picture darkens and Joybot wrestles with the plug between this device and the lost one, with a new
   line every few seconds; when it is back he bounces and goes. Phone (`ui/gag.js`) and PC say the same words. Nothing on the page jumps to
   another computer for a blink. A tap goes on without the lost one.
+- **A file on its way** flies over the row in an arc, on the phone as on the PC: from the device it is on to the one it goes to, which is
+  why this phone stands in the row for as long. Color for what has gone, gray for what is left, slow pulses only while bytes really come,
+  two bars in its head while it waits, a number for several at once.

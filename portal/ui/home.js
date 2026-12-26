@@ -196,7 +196,7 @@
   function pins() {
     menu.querySelector('.pins').innerHTML = !limits ? '' : `<button type="button" data-m="pins" aria-expanded="${limitsOpen}"><span>Pinned clips</span><small>${esc(usedWords(limits))}</small></button>${limitsOpen ? limitRows(limits) : ''}`;
   }
-  const askLimits = () => ask('clip_limits').then(l => { limits = l; pins(); }, () => {});
+  const askLimits = () => ask('clip_limits').then(l => { limits = l && l.used ? l : null; pins(); }, () => {});
   menu.addEventListener('change', e => {
     const k = e.target.dataset.limit;
     if (k) ask('clip_limits', { [k]: +e.target.value }).then(l => { limits = l; pins(); }, x => { askLimits(); menu.close(); fail(x); });

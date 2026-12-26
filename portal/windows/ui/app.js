@@ -229,7 +229,7 @@ const track = (p, more, name = 'Files') => p.then(d => { if (d?.job === undefine
 async function look(id, path) { S.sel = id; S.panel = 'take'; S.browse = path !== undefined; S.path = path || ''; delete S.take[id]; draw(); const r = await run(S.browse ? 'browse' : 'just_now', S.browse ? { to: id, path } : { to: id }); if (!r) { S.take[id] = []; return draw(); } const L = S.browse ? r.items : r; if (S.browse ? !r.pending : L.length) { S.take[id] = L; draw(); } else setTimeout(() => { if (!S.take[id]) { S.take[id] = []; draw(); } }, 6000); }
 let binT;
 // Before the program knows the command, the line is not there.
-const askLimits = () => cmd('clip_limits').then(l => { S.limits = l; draw(); }, () => {});
+const askLimits = () => cmd('clip_limits').then(l => { S.limits = l?.used ? l : null; draw(); }, () => {});
 document.addEventListener('change', e => { const k = e.target.dataset?.limit; if (k) run('clip_limits', { [k]: +e.target.value }).then(l => { if (l) { S.limits = l; draw(); } else askLimits(); }); });
 const act = {
   panel(k) { S.panel = k; S.pick = {}; S.pair && act.unpair(); S.sure = ''; if (k === 'set') askLimits(); if (k === 'set') run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); },

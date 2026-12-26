@@ -141,7 +141,7 @@ public final class PortalTypeActivity extends AppCompatActivity {
         TextView title = new TextView(this);
         PortalSkin.title(title);
         title.setText(getString(R.string.portal_type_into, name).toUpperCase(java.util.Locale.getDefault()));
-        title.setMaxLines(1);
+        title.setMaxLines(2);                   // a long computer name, or large text
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         status = new TextView(this);
         status.setTypeface(PortalSkin.plex(this));

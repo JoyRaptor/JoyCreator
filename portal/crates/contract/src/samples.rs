@@ -139,6 +139,7 @@ pub fn all() -> Vec<Message> {
         Volume { level: 500 }.into(),
         HaveLetGo { stream: Some(1) }.into(),
         PointerTrack { seq: 2, mark: 1, stays: false, screen: 255, x: u32::MAX, y: 128 }.into(),
+        IfLost { on: true }.into(),
         Pen {
             stream: 1,
             first: 0,

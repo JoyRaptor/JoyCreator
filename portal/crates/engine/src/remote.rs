@@ -63,6 +63,8 @@ pub(crate) struct Remote {
     /// Devices that asked to know the program in front.
     pub watchers: Vec<(DeviceId, Id)>,
     /// While a press is taken here: who asked, and what came to the front meanwhile.
+    /// Conversations that want Escape pressed if they are lost.
+    iflost: Vec<Arc<Talk>>,
     pub listening: Option<(Arc<Talk>, Id, Option<(String, String, bool)>)>,
     /// A press we asked for elsewhere.
     pub asked_keys: Option<(Arc<Talk>, Id)>,
@@ -130,6 +132,11 @@ fn let_go(inner: &Inner, keys: BTreeSet<u16>, buttons: BTreeSet<Which>) {
 
 /// Let go of all that was pressed here over this conversation.
 pub(crate) fn release(inner: &Inner, talk: &Arc<Talk>) {
+    if arm(inner, talk, false) {
+        for down in [true, false] {
+            press(inner, &Input::Key { usage: ESCAPE, down });
+        }
+    }
     let held = lock(&inner.held).remove(&key_of(talk));
     if let Some((keys, buttons)) = held {
         let_go(inner, keys, buttons);
@@ -152,6 +159,19 @@ pub(crate) fn drop_holds(inner: &Inner) {
         }
     }
     let_go(inner, keys, buttons);
+}
+
+const ESCAPE: u16 = 0x29;
+
+/// Set or clear "press Escape if this one is lost". True: it was set.
+fn arm(inner: &Inner, talk: &Arc<Talk>, on: bool) -> bool {
+    let mut state = inner.state();
+    let list = &mut state.remote.iflost;
+    let was = list.iter().position(|t| Arc::ptr_eq(t, talk)).map(|i| list.remove(i)).is_some();
+    if on {
+        list.push(talk.clone());
+    }
+    was
 }
 
 /// Whether this conversation holds a button or key down here.
@@ -517,6 +537,9 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::Apps(m) => apps_came(inner, talk, &m),
         Message::KeyListen(m) => crate::listen::asked(inner, talk, &m),
         Message::KeyListenStop(m) => crate::listen::stopped(inner, talk, &m),
+        Message::IfLost(m) => {
+            arm(inner, talk, m.on);
+        }
         Message::KeyHeard(m) => crate::listen::answered(inner, talk, &m),
         Message::SoundAsk(m) => crate::sound::asked(inner, talk, &m),
         Message::SoundStop(m) => crate::sound::stopped(inner, talk, &m),
@@ -903,6 +926,7 @@ pub(crate) fn front(inner: &Inner, app: &str, title: &str, full: bool) {
         (state.remote.watchers.clone(), other)
     };
     if other {
+        inner.state().remote.iflost.clear();
         drop_holds(inner);
     }
     for (peer, req) in watchers {

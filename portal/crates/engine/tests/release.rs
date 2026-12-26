@@ -66,3 +66,23 @@ fn a_held_key_comes_up() {
         (Some(na), Some(nb))
     });
 }
+
+#[test]
+fn a_scrub_is_given_up_with_escape_when_the_phone_goes_and_not_after_it_ended() {
+    let esc = Input::Key { usage: 0x29, down: true };
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let send = |on: bool| nb.ok("input", json!({"to": nb.other(), "ev": [{"t": "iflost", "on": on}]}));
+    send(true);
+    send(false);
+    nb.ok("input", json!({"to": nb.other(), "ev": [{"t": "letgo"}]}));
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert_eq!(count(&a, &esc), 0, "it had ended");
+    send(true);
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert_eq!(count(&a, &esc), 0, "only when lost");
+    drop(nb);
+    until("Escape", || (count(&a, &esc) == 1).then_some(()));
+}

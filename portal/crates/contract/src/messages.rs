@@ -637,6 +637,12 @@ messages! {
         y: u32,
     };
 
+    /// While `on`: something is half done there by keys (a scrub), and if this device is lost, press Escape. Since 1.15.
+    0x010B IfLost (Input, Does(Right::Control), 1) {
+        /// Armed or not.
+        on: bool,
+    };
+
     // ---- 0x0140-0x017F: pen ----
 
     /// Pen points, on the glass or hovering, in order.
@@ -1310,6 +1316,7 @@ impl Kind {
             Kind::Whereabouts => 8,
             Kind::Rest => 9,
             Kind::PointerTrack => 10,
+            Kind::IfLost => 15,
             Kind::PadIs => 11,
             Kind::AppsAsk | Kind::Apps => 12,
             Kind::KeyListen | Kind::KeyListenStop | Kind::KeyHeard => 13,

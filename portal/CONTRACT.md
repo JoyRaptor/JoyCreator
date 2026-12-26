@@ -331,6 +331,7 @@ the owner's layout says so. The point is still drawn. The same holds for the era
 | Number | Name | Lane | Needs | Max | Fields and limits |
 |---|---|---|---|---|---|
 | 0x010A | PointerTrack | Input | Control | 18 | seq 4 · mark 4 · stays yes/no · screen 1 · x 4 · y 4. Since 1.10. See "Movement that may be lost" |
+| 0x010B | IfLost | Input | Control | 1 | on yes/no. Since 1.15 |
 | 0x0140 | Pen | Input | Pen | 1400 | stream 4 · first 8 · screen 1 · points up to 64 Point. At least 1. `first` is the number of the first point here; `first` plus the number of points must fit in 8 bytes, or it is refused |
 | 0x0141 | PenGone | Input | Pen | 12 | stream 4 · points 8. How many points it had. For any stream but the present one it does nothing |
 
@@ -809,6 +810,13 @@ window comes forward, its page takes the chord while it has the focus and answer
 given up, also on losing focus or Escape held a second). No keyboard hook; nothing is logged. It ends at the first
 answer, on stop, on a lost link or after 15 s; it is refused while a device that is not one's own is connected. While it
 runs, the program in front is told as it was before.
+
+## Giving a scrub up (since 1.15)
+
+The event `{"t":"iflost","on":true}` of `input` arms the computer: if it then loses this device (link closed or silent
+for 15 s, `letgo`, `background`, a right taken back, Portal closing there) it presses Escape once. `on` false disarms;
+a page sends it when the scrub is kept or given up. Escape is all it can be. Another program coming to the front disarms
+too, so that Escape never goes into a program that was not being worked.
 
 ## Sound (since 1.14)
 

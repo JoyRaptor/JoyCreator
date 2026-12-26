@@ -9,7 +9,7 @@ use std::{
 use joyportal_contract::{
     DeviceId, Id, Message, Rights,
     messages::{
-        Button, Bye, Going, Key, LetGo, Media, MediaKey, PointerButton, PointerMove, PointerTo, Scroll,
+        Button, Bye, Going, IfLost, Key, LetGo, Media, MediaKey, PointerButton, PointerMove, PointerTo, Scroll,
         Type, Volume,
     },
     wire::Private,
@@ -435,6 +435,7 @@ fn messages(event: &Value, out: &mut Vec<Message>) -> Option<()> {
             );
         }
         "letgo" => out.push(LetGo {}.into()),
+        "iflost" => out.push(IfLost { on: event["on"].as_bool()? }.into()),
         "text" => {
             let mut left = event["s"].as_str()?;
             while !left.is_empty() {

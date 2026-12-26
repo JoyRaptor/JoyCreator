@@ -49,7 +49,7 @@
   // ---------- a part's look: the theme everywhere, then this pad's, then its own
   const STYLE = { btn: 'finish', shift: 'finish', bar: 'bars', hbar: 'bars', dial: 'dials', stick: 'sticks', touch: 'pad', mb: 'finish', giz: 'finish' };
   const lookOf = (d, p) => {
-    const k = STYLE[p.t], o = { color: THEME.color, shape: THEME.shape, style: k ? THEME[k] : '' };
+    const k = STYLE[p.t], own = 'app-' + (d && d.programs ? book(d) : ''), o = { color: COLORS[own] ? own : THEME.color, shape: THEME.shape, style: k ? THEME[k] : '' };
     for (const v of [d.look, p.look]) if (v) for (const n of ['color', 'shape', 'style']) if (v[n] && (n === 'color' ? CAT.color.o[v[n]] : n === 'shape' ? CAT.shape.o[v[n]] : k && CAT[k].o[v[n]])) o[n] = v[n];
     o.corner = !!(p.look && p.look.shape === 'corner');
     return o;
@@ -140,10 +140,17 @@
       if (p.t === 'stick') stick(c, T_.sticks, w / 2, r + 3, r, el.u || 0, el.v || 0, hot);
     });
   }
-  const inkAll = () => root.querySelectorAll('.p').forEach(ink);
+  // A number near the middle of a ring stands in its very middle, whatever the shape of the screen.
+  function seat(e) {
+    const d = cur(), n = d && d.parts[+e.dataset.i], p = n && S.mode === 'use' && counts(d, n), o = p && p.t === 'dial' && root.querySelector(`#pad .p[data-i="${d.parts.indexOf(p)}"]`);
+    if (!o) return;
+    const c = circle(p, o.offsetWidth, o.offsetHeight), x = o.offsetLeft + c.x - e.offsetLeft - e.offsetWidth / 2, y = o.offsetTop + c.y - e.offsetTop - e.offsetHeight / 2;
+    if (Math.hypot(x, y) < c.R * .4) e.style.transform = `translate(${x}px,${y}px)`;
+  }
+  const inkAll = () => { root.querySelectorAll('.p').forEach(ink); root.querySelectorAll('#pad .p.num').forEach(seat); };
 
   // ---------- parts
-  const WAYS = { btn: [['s', '']], bar: [['up', 'Sliding up'], ['down', 'Sliding down']], hbar: [['up', 'Sliding right'], ['down', 'Sliding left']], dial: [['up', 'Turning right'], ['down', 'Turning left']], stick: [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']], ball: [], shift: [], ring: [], giz: [], txt: [], touch: [], mb: [] };
+  const WAYS = { btn: [['s', '']], bar: [['up', 'Sliding up'], ['down', 'Sliding down']], hbar: [['up', 'Sliding right'], ['down', 'Sliding left']], dial: [['up', 'Turning right'], ['down', 'Turning left']], stick: [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']], ball: [], shift: [], ring: [], giz: [], txt: [], num: [], touch: [], mb: [] };
   // The 3D handle is offered only where a program has a plug. Its keys ask once for each computer, like a pad's.
   // One he taught comes before the one that came with Portal. While the editor is open it lies with the pad, so Undo takes it back too.
   let mine = {};
@@ -176,10 +183,10 @@
   try { plugs = JSON.parse(localStorage.getItem('portalPlugs')) || {}; } catch (e) { /* none allowed yet */ }
   const plugKey = plug => `${on.id} ${plug.program} ${JSON.stringify([plug.move, plug.scale, plug.turn, plug.keep, plug.undo, plug.way].concat(plug.line ? [plug.line, plug.own] : []), (k, v) => k === 'tried' || k === 'guess' ? undefined : v)}`;
   const plugSay = g => g.say || Object.keys(DEEDS).filter(k => Object.values(g[k]).some(e => e.start.length)).map(k => `${DEEDS[k][0]}: ${Object.values(g[k]).filter(e => e.start.length).map(e => e.start.map(B.keysOf).join(' then ')).join(', ')}`).concat(`${g.way === 'pointer' ? 'Move the mouse' : 'Type the amount'}, then ${g.keep[0] === 'click' ? 'click' : 'Enter'} to keep it or Esc to give it up`);
-  const KIND = { btn: 'Button', bar: 'Slider', dial: 'Dial', stick: 'Stick', ring: 'Ring', ball: 'Ball', shift: 'Switch', touch: 'Touchpad', mb: 'Mouse button' };
+  const KIND = { btn: 'Button', bar: 'Slider', dial: 'Dial', stick: 'Stick', ring: 'Ring', ball: 'Ball', shift: 'Switch', touch: 'Touchpad', mb: 'Mouse button', num: 'Number' };
   const itemsOf = p => p.items || [];
   const eff = p => !S.layer || p.t !== 'btn' ? p : p.s2 && p.s2.length || S.mode === 'edit' ? { ...p, s: p.s2 || [], l: p.l2, hold: 0, dbl: 0, rep: 0, latch: 0, times: 0, turns: 0, when: 0, alt: p.s2 && p.s2.length } : p;
-  const taught = p => p.code || /^(ball|giz|shift|txt|touch|mb)$/.test(p.t) || p.mouse || itemsOf(p).some(q => q && q.length) || WAYS[p.t].some(([k]) => p[k] && p[k].length);
+  const taught = p => p.code || /^(ball|giz|shift|txt|num|touch|mb)$/.test(p.t) || p.mouse || itemsOf(p).some(q => q && q.length) || WAYS[p.t].some(([k]) => p[k] && p[k].length);
   const SPAN = { Bigger: 'Size', Smaller: 'Size', Louder: 'Volume', Quieter: 'Volume', Stronger: 'Strength', Fainter: 'Strength' };
   const hard = (d, p) => B.hardName(d.controller && d.controller.kind, p.code);
   const label = (b, p) => p.l || (p.t === 'shift' ? 'Shift' : p.t === 'ring' ? 'Ring' : p.t === 'btn' ? p.s.length ? B.nameOf(b, p.s[0]) : '' : p.t === 'ball' ? '' : SPAN[(B.known(b, (p.up || p.down || [''])[0] || '') || [])[0]] || '');
@@ -208,6 +215,10 @@
   }
   // The families' colors, for their signs.
   const KINS = () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.keys(CAT.color.o).map(k => { const was = PAL; setPal(k, LV.vivid); const c = PAL; PAL = was; return `<linearGradient id="kin-${k}" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="21" y2="22"><stop stop-color="${c[0]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`; }).join('')}</defs></svg>`;
+  // A number tells of the ring or slider it lies on, or of the nearest. How far that one stands, from 0 to 100, as it is drawn.
+  const counts = (d, n) => { const x = n.x + n.w / 2, y = n.y + n.h / 2, far = p => Math.hypot(Math.max(p.x - x, 0, x - p.x - p.w), Math.max(p.y - y, 0, y - p.y - p.h)); return d.parts.filter(p => /^(dial|bar|hbar)$/.test(p.t) && (p.tab == null || n.tab == null || p.tab === n.tab)).sort((a, b) => far(a) - far(b))[0]; };
+  const numOf = (d, n) => { const p = counts(d, n); return p ? Math.round(vOf(p) * 100) : '\u2013'; };
+  const tell = d => root.querySelectorAll('#pad .p.num').forEach(e => { const n = d.parts[+e.dataset.i], f_ = $('.f', e); if (n && f_) f_.textContent = numOf(d, n); });
   function face(d, p, o = p) {
     const b = book(d), l = X(label(b, p)), corner_ = o => o.look && o.look.shape === 'corner' && roundOf(d, o), i = p.t === 'btn' && p.s.length === 1 && (B.known(b, p.s[0]) || [])[1], tight = p.w < .26, cv = STYLE[p.t] ? '<canvas></canvas>' : '';
     if (p.t === 'shift') return `${cv}<span class="f sd both">${ic('shift', 22)}<span>${l}</span></span>`;
@@ -215,6 +226,7 @@
     if (p.code) { const n = X(hard(d, p)); return `${cv}<span class="f">${l ? `<span>${l}</span><small>${n}</small>` : `<span>${n}</span>`}</span>`; }
     if (p.t === 'touch') return cv;
     if (p.t === 'mb') return `${cv}<span class="f"><span>${p.l ? X(p.l) : { left: 'Left', right: 'Right' }[p.button || 'left'] || ic('mouse', 26)}</span></span>`;
+    if (p.t === 'num') return `<span class="f">${numOf(d, p)}</span>`;
     if (p.t === 'txt') return `<span class="f"><span>${l}</span></span>`;
     if (p.t === 'btn' && corner_(p)) return `${cv}<span class="f">${i ? ic(i, 23) : `<span>${l || '?'}</span>`}</span>`;
     if (p.t === 'btn') return `${cv}<span class="f${(i && p.w > .4 && p.h < .17 ? ' sd' : '') + (i && !tight ? ' both' : '') + (o.look && o.look.color ? ' kin' : '')}">${i ? ic(i, p.h > .22 ? 36 : p.h > .13 ? 29 : 24) : ''}${i && tight ? '' : `<span>${l || (S.mode === 'edit' ? 'Tap' : '')}</span>`}${p.hold && p.hold.length && !tight && p.h > .13 ? `<small>Hold: ${X(B.nameOf(b, p.hold[0]).toLowerCase())}</small>` : ''}</span>${p.turns && p.turns.length ? `<span class="tn">${[0].concat(p.turns).map((c, i) => `<i class="${i === (p.at || 0) ? 'on' : ''}"></i>`).join('')}</span>` : ''}`;
@@ -355,6 +367,8 @@
       if (S.toast) h += toastHtml();
     }
     ph.style.setProperty('--body', LV.under || 0); ph.style.setProperty('--behind', THEME.behind || '#000');
+    // The wallpaper as on every other page: the same strength, with a gradient through it; here in the program's colors.
+    (d ? colorOf(d, {}) : PAL).forEach((c, i) => ph.style.setProperty('--w' + i, blend(c, '#8f8ab0', .35))); ph.style.setProperty('--wall', Math.max(.1, (LV.wall || 0) * .55));
     ph.innerHTML = h + KINS();
     S.fell = '';
     if (S.mode === 'shape') {
@@ -377,6 +391,7 @@
     const old = new Map(list.map(d => [d.id, d]));
     unknown = read.filter(d => !d).length;
     list = read.filter(d => d && (api.hub ? (api.hub.mine(d), 1) : !d.programs.includes(B.HARDWARE)));      // a real controller's set belongs to the PC it is plugged into
+    list = list.map(d => !d.controller && B.renew(d, book(d) || (isPlain(d) ? 'touchpad' : '')) || d);
     // Which way a dial points and what is down is this phone's own, and stays as long as the pad is the same.
     for (const d of list) { const o = old.get(d.id); if (o && o.version === d.version) d.parts.forEach((p, i) => { const q = o.parts[i]; if (q) { if (q.a) p.a = q.a; if (q.on) p.on = q.on; if (q.at) p.at = q.at; } }); }
     ready = readyOnes();
@@ -400,7 +415,7 @@
   }
   // A ready pad becomes his at the first press. Nothing is written for only looking at it.
   let owning = null;
-  const own = d => d.id ? Promise.resolve(d) : owning || (owning = store(d).finally(() => { owning = null; }));
+  const own = d => d.id && !d.stale ? Promise.resolve(d) : owning || (owning = store(d).finally(() => { owning = null; }));
   async function run(d, i, act, down) {
     let undo = null;
     try {
@@ -460,9 +475,13 @@
     plus() { S.plus = !S.plus; S.sel = -1; },
     new(t) {
       mark();
-      const z = { btn: [.3, .16], bar: [.17, .4], dial: [.4, .34], stick: [.44, .36], ring: [.4, .34], ball: [.5, .34], shift: [.3, .13], giz: [.8, .44], touch: [.6, .4], mb: [.3, .14] }[t], d = S.pad;
+      const z = { btn: [.3, .16], bar: [.17, .4], dial: [.4, .34], stick: [.44, .36], ring: [.4, .34], ball: [.5, .34], shift: [.3, .13], giz: [.8, .44], touch: [.6, .4], mb: [.3, .14], num: [.2, .1] }[t], d = S.pad;
       let to = [.5 - z[0] / 2, .5 - z[1] / 2];
       find: for (let y = .02; y + z[1] <= 1; y += .02) for (let x = .02; x + z[0] <= 1; x += .02) if (!d.parts.some(p => here(d, p) && x < p.x + p.w && x + z[0] > p.x && y < p.y + p.h && y + z[1] > p.y)) { to = [x, y]; break find; }
+      // A number goes into the middle of the first ring that has none.
+      const free = t === 'num' && d.parts.find(p => p.t === 'dial' && here(d, p) && !d.parts.some(n => n.t === 'num' && counts(d, n) === p));
+      const W_ = $('#pad').clientWidth, H_ = $('#pad').clientHeight;
+      if (free) to = [free.x + free.w / 2 - z[0] / 2, free.y + circle(free, free.w * W_, free.h * H_).y / H_ - z[1] / 2];
       if (d.parts.length >= 48) { S.past.pop(); S.hint = 'A pad has room for 48 parts.'; S.plus = false; return; }
       d.parts.push({ t, x: to[0], y: to[1], w: z[0], h: z[1], s: [], ...(t === 'stick' ? { mouse: 1, l: 'Mouse' } : {}), ...(d.tabs ? { tab: tabNow(d) } : {}) });
       Object.assign(S, { wedge: 0, extra: false, sel: d.parts.length - 1, plus: false, hint: '', side: 'does' });
@@ -752,8 +771,8 @@
       return;
     }
     q.lx = e.clientX; q.ly = e.clientY;
-    if (p.t === 'bar' || p.t === 'hbar') { const v = vOf(o); o.v = clamp(v + (p.t === 'bar' ? -my / (q.b.height - 32) : mx / (q.b.width - 12)), 0, 1); turn(q, o.v - v); ink(el); }
-    if (p.t === 'dial') { const a = Math.atan2(e.clientY - q.b.top - (q.b.height - 20) / 2, e.clientX - q.b.left - q.b.width / 2), d = Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a)); q.a = a; o.a = (o.a || 0) + d; o.v = clamp(vOf(o) + d / 6, 0, 1); turn(q, d / 6); ink(el); }
+    if (p.t === 'bar' || p.t === 'hbar') { const v = vOf(o); o.v = clamp(v + (p.t === 'bar' ? -my / (q.b.height - 32) : mx / (q.b.width - 12)), 0, 1); turn(q, o.v - v); ink(el); tell(q.d); }
+    if (p.t === 'dial') { const a = Math.atan2(e.clientY - q.b.top - (q.b.height - 20) / 2, e.clientX - q.b.left - q.b.width / 2), d = Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a)); q.a = a; o.a = (o.a || 0) + d; o.v = clamp(vOf(o) + d / 6, 0, 1); turn(q, d / 6); ink(el); tell(q.d); }
     if (p.t === 'giz') window.PadHandle.move(q, e);
     if (p.t === 'ball') { rolled(mx / 90, my / 90); $('.gl', el).innerHTML = globe(); out.move(mx * 2, my * 2); if (q.eye) { q.eye.yaw -= mx * q.per * q.over; q.eye.pitch += my * q.per; turnHandles(); } }
     if (p.t === 'ring') { const x = e.clientX - q.cx, y = e.clientY - q.cy, i = Math.hypot(x, y) < 38 ? -1 : (Math.round(Math.atan2(x, -y) / (Math.PI / 3)) + 6) % 6; if (i !== q.pick) { q.pick = i; [...q.menu.children].forEach((c, j) => c.classList.toggle('cur', j === i && !!(itemsOf(p)[i] || []).length)); } }

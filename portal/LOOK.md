@@ -139,5 +139,8 @@ something else, what is playing, and keeps its own sign.
   to 14 %. Only transform and opacity move.
 - **The handle's outer ring is one of our rings** ("Ring" in the general looks, as on the orbit page): its light runs to the finger and goes
   round with it, and that says that it turns. No arrows on it and no gray band. A new style of ring must beat the ones there are.
+- **A pad wears its program's colors** (Blender orange to blue, ZBrush, Photoshop, Krita, YouTube), wallpaper included, unless he gave it others.
+  The wallpaper has the gradient on every page; a gray one is a mistake.
+- **A ring is a control with a free middle.** A number in it is a part of its own, laid there ("Number" in Add), and so may a key be.
 - **A ball has no poles** (a geosphere with twelve lit points), for it shows rolling and not a direction. Directions are the handle's.
 - **Handing over the keys** says one thing: "If somebody asked you to do this, it isn't yours."

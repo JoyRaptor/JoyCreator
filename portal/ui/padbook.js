@@ -28,8 +28,8 @@
   const steps = L => (L || []).map(toStep), back = L => (L || []).map(fromStep);
 
   // ---------- parts
-  const KIND = { btn: 'key', bar: 'slider', hbar: 'slider', dial: 'slider', stick: 'stick', ball: 'turn', touch: 'stick', mb: 'turn', ring: 'ring', shift: 'shift', giz: 'handle', txt: 'label' };
-  const LIES = { bar: 'tall', hbar: 'wide', dial: 'dial', touch: 'touch', mb: 'mouse' }, STANDS = { tall: 'bar', wide: 'hbar', dial: 'dial' };
+  const KIND = { btn: 'key', bar: 'slider', hbar: 'slider', dial: 'slider', stick: 'stick', ball: 'turn', touch: 'stick', mb: 'turn', ring: 'ring', shift: 'shift', giz: 'handle', txt: 'label', num: 'label' };
+  const LIES = { bar: 'tall', hbar: 'wide', dial: 'dial', touch: 'touch', mb: 'mouse', num: 'number' }, STANDS = { tall: 'bar', wide: 'hbar', dial: 'dial' };
   // Fields this page does not change yet: they are carried through as they came.
   const OTHER = ['icon', 'id'];
   const cased = c => ({ steps: steps(c.s), ...(c.l ? { label: c.l } : {}) });
@@ -63,7 +63,7 @@
 
   function fromPart(o) {
     const lies = typeof o.look === 'string' ? o.look : o.look && o.look.shape;
-    const t = o.kind === 'slider' ? STANDS[lies] || (o.w > o.h ? 'hbar' : 'bar') : o.kind === 'hold' ? 'btn' : o.kind === 'stick' && lies === 'touch' ? 'touch' : o.kind === 'turn' && lies === 'mouse' ? 'mb' : Object.keys(KIND).find(k => KIND[k] === o.kind);
+    const t = o.kind === 'slider' ? STANDS[lies] || (o.w > o.h ? 'hbar' : 'bar') : o.kind === 'hold' ? 'btn' : o.kind === 'stick' && lies === 'touch' ? 'touch' : o.kind === 'turn' && lies === 'mouse' ? 'mb' : o.kind === 'label' && lies === 'number' ? 'num' : Object.keys(KIND).find(k => KIND[k] === o.kind);
     if (!t) return null;
     const p = { t, x: o.x, y: o.y, w: o.w, h: o.h, s: back(o.steps) };
     if (o.kind === 'hold') p.held = 1;
@@ -171,6 +171,23 @@
   const hardPart = code => { const h = HARD[code] || [code, 0, 0, .1, .13, 'squircle']; return { t: 'btn', code, x: h[1], y: h[2], w: h[3], h: h[4], s: [], look: { shape: h[5] } }; };
   const copy = o => JSON.parse(JSON.stringify(o));
   // A ready pad for a program or site, as a new one of his own.
+  // Every ready pad there ever was, as a short print of its parts. A saved pad with one of these was never changed by him, only pressed,
+  // so it takes the newest layout. Who changes a ready pad adds its new print here; a test asks for it.
+  const MADE = { krita: '906dp4', photoshop: 'ne1m0t', youtube: 'kpjzpo', zbrush: '1rxbncm 7r8hm7', blender: 'p83vp7 cxbq0e 1crgdx8 1aw9btw 1m1j5nb', touchpad: 'x0viz4' };
+  function print(d) {
+    const sort = v => Array.isArray(v) ? v.map(sort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sort(v[k])])) : typeof v === 'number' ? Math.round(v * 1000) / 1000 : v;
+    const c = toPad(fromPad(JSON.parse(JSON.stringify(toPad(d))))), s = JSON.stringify(sort([c.parts.map(({ tried, allowed, ask, guess, id, ...p }) => p), c.tabs || 0, c.look || 0]));
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  // The same pad with the newest layout, marked as not saved yet; or null when it is his own or up to date.
+  function renew(d, key) {
+    if (!d.id || !MADE[key]) return null;
+    const p = print(d), n = ready(key);
+    return MADE[key].split(' ').includes(p) && p !== print(n) ? { ...d, parts: n.parts, tabs: n.tabs || null, look: { ...n.look }, stale: 1 } : null;
+  }
+
   function ready(key) {
     const r = READY[key];
     return r ? { name: NAMES[key], programs: r.programs || [key], sites: r.sites || [], title: [], tabs: r.tabs ? r.tabs.slice() : null, look: {}, ready: key, parts: copy(r.parts).map(p => p.s.length || p.up || p.items ? { ...p, guess: 1 } : p) } : null;
@@ -213,7 +230,7 @@
     return n ? n[0] : kind === 'text' ? rest : kind === 'pause' ? rest + ' ms' : kind === 'wheel' ? (rest > 0 ? 'Up ' : 'Down ') + Math.abs(rest) : keysOf(s);
   }
 
-  const api = { toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
+  const api = { MADE, print, renew, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadBook = api;
 })(typeof window === 'undefined' ? globalThis : window);

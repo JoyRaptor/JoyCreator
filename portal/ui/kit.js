@@ -4,7 +4,9 @@ const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const col=(h,a=1)=>{const c=hx(h);return`rgba(${c[0]},${c[1]},${c[2]},${clamp(a)})`};
 const blend=(a,b,t)=>{const p=hx(a),q=hx(b);return'#'+p.map((v,i)=>Math.round(mix(v,q[i],t)).toString(16).padStart(2,'0')).join('')};
 
-const COLORS={miami:['#ff4f9a','#b14dff','#38c8ff'],sunset:['#ffb14a','#ff4f86','#b23cff'],ocean:['#4ff0d0','#36b8ff','#7a5cff'],joybot:['#f06bff','#b04dff','#6a4cff'],flamingo:['#ffd0a0','#ff7a6b','#ff3f93'],lagoon:['#c4ffd9','#4ff0d0','#22b8d8'],moon:['#ffffff','#cfcbe4','#8f8ab0']};
+const COLORS={miami:['#ff4f9a','#b14dff','#38c8ff'],sunset:['#ffb14a','#ff4f86','#b23cff'],ocean:['#4ff0d0','#36b8ff','#7a5cff'],joybot:['#f06bff','#b04dff','#6a4cff'],flamingo:['#ffd0a0','#ff7a6b','#ff3f93'],lagoon:['#c4ffd9','#4ff0d0','#22b8d8'],moon:['#ffffff','#cfcbe4','#8f8ab0'],
+ // A pad wears its program's own colors, unless he gave it others.
+ 'app-blender':['#ffa033','#ff6a2b','#3d8bff'],'app-zbrush':['#ffb35c','#e8692a','#a8627a'],'app-photoshop':['#55e0f9','#31a8ff','#5b5cff'],'app-krita':['#ff5fa8','#a06bff','#38c8ff'],'app-youtube':['#ff9a5c','#ff2d3d','#ff2f8f']};
 let TABS=6;/* the app has one fewer: Agents holds nothing yet */
 const DRAWER=[['note','Sound','#ff3f5f'],['laptop','Computers','#ff4fa0'],['folder','Files','#38f0c0'],['clip','Omniclip','#6f63ff'],['pad','Controls','#ffa53f'],['spark','Agents','#cc4dff']];
 const LV={}; // levels, filled by the page

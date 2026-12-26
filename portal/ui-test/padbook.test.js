@@ -90,3 +90,24 @@ test('a touchpad and a mouse button come back as what they are, and so does ever
   const o = B.toPad(B.ready('touchpad')).parts;
   assert.deepStrictEqual(o.map(p => [p.kind, p.look, p.mouse || p.button]), [['stick', 'touch', true], ['turn', 'mouse', 'left'], ['turn', 'mouse', 'middle'], ['turn', 'mouse', 'right']]);
 });
+
+test('a ready pad he only pressed takes the newest layout; one he changed stays his', () => {
+  for (const k of Object.keys(B.READY)) assert.ok(B.MADE[k].split(' ').includes(B.print(B.ready(k))), `add the print of ${k}: ${B.print(B.ready(k))}`);
+  const engine = d => ({ ...B.fromPad(clean(B.toPad(d))), id: 'k1', version: 3 }), old = B.ready('blender');
+  old.parts = old.parts.filter(p => !(p.look && p.look.shape === 'corner'));
+  const was = B.MADE.blender;
+  B.MADE.blender += ' ' + B.print(old);
+  try {
+    const n = B.renew(engine(old), 'blender');
+    assert.deepStrictEqual([n.id, n.version, n.stale, n.parts.length], ['k1', 3, 1, B.ready('blender').parts.length]);
+    const his = engine(old);
+    his.parts[0].x += .05;
+    assert.strictEqual(B.renew(his, 'blender'), null);
+    assert.strictEqual(B.renew(engine(B.ready('blender')), 'blender'), null);
+  } finally { B.MADE.blender = was; }
+});
+
+test('a number stays a number', () => {
+  const d = { name: 'x', programs: ['krita'], sites: [], title: [], look: {}, parts: [{ t: 'dial', x: 0, y: 0, w: .4, h: .34, s: [] }, { t: 'num', x: .1, y: .1, w: .2, h: .1, s: [] }] };
+  assert.deepStrictEqual(B.fromPad(clean(B.toPad(d))).parts.map(p => p.t), ['dial', 'num']);
+});

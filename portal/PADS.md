@@ -228,3 +228,5 @@ A button with `ask` that is not `allowed`: the page should show its steps in wor
   turned cannot be shown and the page says so. True tracking needs a helper in the program.
 - **Touchpad:** kind `stick`, `mouse: true`, look.shape `touch`; full trackpad fingers. **Mouse button:** kind `turn`, look.shape `mouse`,
   `button`. A pad for no program and no site with a touchpad in it is the one shown when nothing else fits; he may change it like any other.
+- **Number:** kind `label`, look.shape `number`. It tells how far the ring or slider under it stands (else the nearest), 0 to 100, as this page
+  counts it and not as the program does. It takes no touch, so the ring under it still turns.

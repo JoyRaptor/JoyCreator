@@ -5,7 +5,7 @@ use std::{
     fs,
     io::{self, Read, Seek},
     path::{Path, PathBuf},
-    sync::{Arc, atomic::Ordering},
+    sync::{Arc, Weak, atomic::Ordering},
     time::{Duration, Instant, SystemTime},
 };
 
@@ -215,6 +215,11 @@ impl Outgoing {
         if let Some(r) = self.jobs.remove(&id.0) {
             let _ = fs::remove_file(self.file(&r.req));
         }
+    }
+
+    pub(crate) fn carrying(&self) -> impl Iterator<Item = Weak<Talk>> {
+        let moving = self.live.values().filter(|l| l.progress.lately());
+        moving.map(|l| Arc::downgrade(&l.talk))
     }
 
     pub(crate) fn peers(&self) -> Vec<DeviceId> {

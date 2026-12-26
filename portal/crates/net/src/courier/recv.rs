@@ -5,7 +5,7 @@ use std::{
     fs,
     io::{self, Read, Seek, Write},
     path::{Path, PathBuf},
-    sync::{Arc, atomic::Ordering},
+    sync::{Arc, Weak, atomic::Ordering},
     time::{Duration, SystemTime},
 };
 
@@ -354,6 +354,11 @@ impl Incoming {
         self.on(talk, m.req, post, |live, file, post| {
             live.end(&m, file, post)
         });
+    }
+
+    pub(crate) fn carrying(&self) -> impl Iterator<Item = Weak<Talk>> {
+        let moving = self.live.values().filter(|l| l.progress.lately());
+        moving.map(|l| Arc::downgrade(&l.talk))
     }
 
     pub(crate) fn closed(&mut self, talk: &Arc<Talk>, post: &Post) {

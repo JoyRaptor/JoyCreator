@@ -275,3 +275,65 @@ fn loopback_speed() {
         state_of(&na, &job)
     );
 }
+
+/// Cut the link, or move one device to a new address, three seconds into a file.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn dropouts() {
+    let p = &profiles()[0];
+    for (name, cut) in [("cut 2 s", 2), ("cut 8 s", 8), ("cut 20 s", 20), ("new address", 0)] {
+        let (a, b, na, _nb, net) = joined(p.out, p.back);
+        let file = a.dir.path().join("big.bin");
+        let data = write_random(&file, 40 << 20);
+        let to = na.other();
+        let job = na.ok("send_files", json!({"to": to, "paths": [file]}))["job"].clone();
+        thread::sleep(ms(3000));
+        if cut == 0 {
+            net.move_node(0);
+        } else {
+            net.cut(ms(cut * 1000));
+        }
+        let cut_at = Instant::now();
+        let back = cut_at + ms(cut * 1000);
+        let (mut waited, mut was, mut first_key, mut n) = (0, String::new(), None, 0);
+        let mut none = false;
+        while state_of(&na, &job).as_deref() != Some("done") && cut_at.elapsed() < ms(90_000) {
+            let _ = na.ask("input", json!({"to": to, "ev": [{"t": "text", "s": n.to_string()}]}));
+            n += 1;
+            thread::sleep(ms(100));
+            let now = state_of(&na, &job).unwrap_or_default();
+            waited += usize::from(now == "waiting" && was != "waiting");
+            was = now;
+            none |= na
+                .devices()
+                .iter()
+                .any(|d| d["state"] == "online" && d["path"] == "none");
+            if first_key.is_none() && Instant::now() > back {
+                let got = b.shell.inputs.lock().unwrap();
+                if got.iter().any(|(_, at)| *at > back) {
+                    first_key = Some((Instant::now() - back).as_millis());
+                }
+            }
+        }
+        thread::sleep(ms(1000));
+        let got = b.shell.inputs.lock().unwrap();
+        let mut keys: Vec<&str> = got
+            .iter()
+            .filter_map(|(i, _)| match i {
+                Input::Text(t) => Some(t.as_str()),
+                _ => None,
+            })
+            .collect();
+        let all = keys.len();
+        keys.sort_unstable();
+        keys.dedup();
+        println!(
+            "LAB {name} | keys again after {first_key:?} ms | file {} in {:.1} s, same: {}, went to waiting {waited} times \
+             | keys twice {} | \"none\" while online: {none}",
+            state_of(&na, &job).unwrap_or_default(),
+            cut_at.elapsed().as_secs_f64() + 3.0,
+            std::fs::read(b.inbox().join("big.bin")).is_ok_and(|d| d == data),
+            all - keys.len()
+        );
+    }
+}

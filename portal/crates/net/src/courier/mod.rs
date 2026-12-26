@@ -9,7 +9,7 @@ use std::{
     collections::{HashMap, VecDeque},
     path::PathBuf,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, Weak,
         atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
         mpsc,
     },
@@ -188,6 +188,9 @@ impl Post {
     }
 }
 
+/// A connection that carried a file this recently is still at work.
+const LATELY: Duration = Duration::from_secs(3);
+
 /// Lets progress through at most ten times a second.
 pub(crate) struct Progress {
     pub(crate) update: JobUpdate,
@@ -212,6 +215,11 @@ impl Progress {
         self.last = Instant::now();
         self.update.state = JobState::Moving;
         post.tell(self.update.clone());
+    }
+
+    /// Whether bytes moved a moment ago.
+    pub(crate) fn lately(&self) -> bool {
+        self.begun && self.last.elapsed() < LATELY
     }
 
     pub(crate) fn state(&mut self, post: &Post, state: JobState) {
@@ -244,6 +252,8 @@ pub struct Courier {
     waiting: Arc<Mutex<Vec<DeviceId>>>,
     counts: Arc<Counts>,
     backlog: Arc<Backlog>,
+    /// The connections files are moving over.
+    carrying: Arc<Mutex<Vec<Weak<Talk>>>>,
 }
 
 impl Courier {
@@ -262,6 +272,7 @@ impl Courier {
         });
         let waiting = Arc::new(Mutex::new(Vec::new()));
         let counts = Arc::new(Counts::default());
+        let carrying = Arc::new(Mutex::new(Vec::new()));
         let mut worker = Worker {
             talks: HashMap::new(),
             out: send::Outgoing::load(&options.state_dir)?,
@@ -273,6 +284,7 @@ impl Courier {
             },
             waiting: waiting.clone(),
             backlog: backlog.clone(),
+            carrying: carrying.clone(),
         };
         worker.note_waiting();
         let thread = thread::Builder::new()
@@ -284,6 +296,7 @@ impl Courier {
             waiting,
             counts,
             backlog,
+            carrying,
         };
         Ok((courier, news))
     }
@@ -361,6 +374,14 @@ impl Courier {
         Ok(())
     }
 
+    /// Whether files are moving over this connection, so that it should not be closed for a newer one: the transfer
+    /// would stop and send again what was on the way.
+    pub fn carries(&self, talk: &Arc<Talk>) -> bool {
+        lock(&self.carrying)
+            .iter()
+            .any(|t| std::ptr::eq(t.as_ptr(), Arc::as_ptr(talk)))
+    }
+
     /// Devices with files waiting for them: dial these.
     pub fn waiting_for(&self) -> Vec<DeviceId> {
         lock(&self.waiting).clone()
@@ -397,6 +418,7 @@ struct Worker {
     post: Post,
     waiting: Arc<Mutex<Vec<DeviceId>>>,
     backlog: Arc<Backlog>,
+    carrying: Arc<Mutex<Vec<Weak<Talk>>>>,
 }
 
 impl Worker {
@@ -430,6 +452,7 @@ impl Worker {
 
     fn note_waiting(&mut self) {
         *lock(&self.waiting) = self.out.peers();
+        *lock(&self.carrying) = self.out.carrying().chain(self.inc.carrying()).collect();
     }
 
     fn obey(&mut self, c: Cmd) {

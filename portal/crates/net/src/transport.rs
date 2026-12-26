@@ -555,6 +555,8 @@ struct IrohLink {
     shared: Arc<Queues>,
     runtime: tokio::runtime::Handle,
     gates: Gates,
+    /// The kind of path last seen.
+    direct: AtomicBool,
 }
 
 impl IrohLink {
@@ -581,6 +583,7 @@ impl IrohLink {
             shared,
             runtime: tokio::runtime::Handle::current(),
             gates,
+            direct: AtomicBool::new(false),
         })
     }
 }
@@ -742,11 +745,17 @@ impl Link for IrohLink {
 
     fn route(&self) -> Route {
         let paths = self.conn.paths();
-        match paths.iter().find(|p| p.is_selected()) {
-            Some(p) if p.is_relay() => Route::Relayed,
-            Some(_) => Route::Direct,
-            None => Route::Unknown,
-        }
+        let now = paths.iter().find(|p| p.is_selected()).map(|p| !p.is_relay());
+        // While one path takes over from another none is chosen: say what it was, and at first "relayed", the
+        // weaker claim. A connection always has a way.
+        let direct = match now {
+            Some(direct) => {
+                self.direct.store(direct, Ordering::Relaxed);
+                direct
+            }
+            None => self.direct.load(Ordering::Relaxed),
+        };
+        if direct { Route::Direct } else { Route::Relayed }
     }
 
     fn close(&self) {

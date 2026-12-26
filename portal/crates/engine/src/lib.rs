@@ -19,6 +19,7 @@ mod texts;
 mod video;
 mod walls;
 mod watch;
+mod whereabouts;
 
 use std::path::PathBuf;
 use std::sync::Arc;

@@ -76,6 +76,9 @@ pub(crate) struct Inner {
     events: EventFn,
     /// Where watched pictures go.
     pub sink: Mutex<Option<Arc<dyn crate::VideoSink>>>,
+    /// Where we are has changed and own devices are to hear it.
+    moved: Arc<AtomicBool>,
+    pub told: Mutex<crate::whereabouts::Told>,
     pub stop: AtomicBool,
     pub state: Mutex<State>,
     /// Screens watched, both ways. Never held together with `state`.
@@ -227,6 +230,8 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         receive_dir: Mutex::new(receive_dir),
         events: on_event,
         sink: Mutex::default(),
+        moved: Arc::default(),
+        told: Mutex::default(),
         stop: AtomicBool::new(false),
         state: Mutex::default(),
         watch: Mutex::default(),
@@ -246,6 +251,11 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         threads: Mutex::default(),
         start: Instant::now(),
     });
+
+    let moved = inner.moved.clone();
+    inner
+        .net
+        .on_move(Arc::new(move || moved.store(true, Ordering::SeqCst)));
 
     if let Some(trouble) = trust.trouble() {
         let text = match trouble {
@@ -478,6 +488,7 @@ impl Inner {
                 // Its wallpaper gives it its colour. Refused unless each calls the other its own.
                 crate::walls::listen(self, peer);
                 crate::power::listen(self, peer);
+                crate::whereabouts::pass(self);
                 self.list_changed();
             }
             Heard::Do(allowed) => {
@@ -550,6 +561,7 @@ impl Inner {
             if matches!(a.message(), Message::YouMay(_)) {
                 crate::walls::listen(self, peer);
                 crate::power::listen(self, peer);
+                crate::whereabouts::pass(self);
                 crate::clips::offer_all(self, talk);
             }
             return;
@@ -605,6 +617,9 @@ impl Inner {
             self.call_absent();
             crate::remote::look_at_field(self);
             crate::power::pass(self);
+            if self.moved.swap(false, Ordering::SeqCst) {
+                crate::whereabouts::pass(self);
+            }
             self.list_changed();
             thread::sleep(Duration::from_millis(100));
         }

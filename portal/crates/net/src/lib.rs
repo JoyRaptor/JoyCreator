@@ -13,4 +13,6 @@ mod store;
 mod transport;
 
 pub use courier::{Courier, CourierStats, Direction, JobState, JobUpdate, Offer, Options};
-pub use transport::{ALPN, INPUT_ROOM, IrohNetwork, NetError, NetOptions, RelayChoice};
+pub use transport::{
+    ADDRS_MAX, ALPN, INPUT_ROOM, IrohNetwork, NetError, NetOptions, RelayChoice, Whereabouts,
+};

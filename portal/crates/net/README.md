@@ -33,6 +33,12 @@ cannot use up another's room. `send` never waits: each lane has a capped queue a
 sized from what the other side claims. No 0-RTT. An unpaired caller is one of at most 8, and is closed after
 10 seconds unless its first message is about pairing.
 
+## Finding each other after travel
+
+`whereabouts()`, `on_move(f)`, `learn(id, ..)` and `known(id)`: own devices tell each other their relay and addresses
+(contract 1.8). `connect` tries the kept addresses, home discovery and every relay of the configured set at once.
+`cargo test -p portal-net --features lab --test whereabouts` shows it with two relays on this computer and no direct way.
+
 ## How resume works
 
 - The sender writes each job to `state_dir/send` before anything is sent. It keeps it until `FileDone`,

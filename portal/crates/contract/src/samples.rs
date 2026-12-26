@@ -232,6 +232,11 @@ pub fn all() -> Vec<Message> {
             charge: 57,
         }
         .into(),
+        Whereabouts {
+            relay: Line::tidy("https://relay.example.invalid/"),
+            addrs: List::new(vec![Line::tidy("192.0.2.1:4000")]).expect("short"),
+        }
+        .into(),
         ClipOffer {
             clip: req,
             origin: me,

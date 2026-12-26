@@ -25,7 +25,7 @@ iroh-base = { version = "1.7.0", default-features = false, features = ["key"], o
 
 [features]
 # Test only: a bad network in place of the real one. No app may turn it on.
-lab = ["iroh/unstable-custom-transports", "dep:n0-watcher", "dep:noq-udp", "dep:iroh-base", "dep:n0-future"]
+lab = ["iroh/unstable-custom-transports", "iroh/test-utils", "dep:n0-watcher", "dep:noq-udp", "dep:iroh-base", "dep:n0-future"]
 
 [dev-dependencies]
 joyportal-trust = { path = "../trust" }

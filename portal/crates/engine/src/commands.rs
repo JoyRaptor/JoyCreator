@@ -295,6 +295,7 @@ fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, Strin
     if mine {
         crate::walls::listen(inner, id);
         crate::power::listen(inner, id);
+        crate::whereabouts::pass(inner);
     }
     inner.list_changed();
     Ok(json!({}))

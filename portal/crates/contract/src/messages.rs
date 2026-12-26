@@ -802,6 +802,14 @@ messages! {
         charge: u8,
     } where |m| m.charge <= 100 || m.charge == 255;
 
+    /// Since 1.8. Where I can be reached now. Only to an own device, at each connection and at each change.
+    0x020F Whereabouts (Talk, Does(Right::Screen), 1100) {
+        /// My present relay's address; empty when none.
+        relay: Line<256>,
+        /// My direct addresses, as "address:port".
+        addrs: List<Line<64>, 12>,
+    };
+
     // ---- 0x0240-0x027F: omniclip ----
 
     /// Something was copied. The same clip may be offered again when more is known.
@@ -1199,6 +1207,7 @@ impl Kind {
             Kind::WallWatch | Kind::WallNow => 5,
             Kind::TextsWatch | Kind::TextNotice | Kind::TextReply | Kind::TextReplied => 6,
             Kind::PowerWatch | Kind::PowerNow => 7,
+            Kind::Whereabouts => 8,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture

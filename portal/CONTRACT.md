@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.7
+# Joy Portal: the contract, version 1.8
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.7. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`. An older device is
+A version is major.minor. Now 1.8. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -362,6 +362,7 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x020C | TextReplied | Talk | answer | 17 | req id · ok yes/no. Since 1.6. Whether the words were handed to the app |
 | 0x020D | PowerWatch | Talk | Screen | 16 | req id. Since 1.7. Asked only between own devices. Runs until `Cancel` |
 | 0x020E | PowerNow | Talk | answer | 18 | req id · plugged yes/no · charge 1. Since 1.7. `charge` is 0 to 100, or 255 without a battery or when unknown. Answers `PowerWatch`: at its start, at once when the plug changes, and when the charge changes, then no more often than every 30 seconds. Does not end the request |
+| 0x020F | Whereabouts | Talk | Screen | 1100 | relay text ≤ 256 · addrs up to 12 text ≤ 64. Since 1.8. Where the sender can be reached now. See "Finding each other after travel" |
 
 ### Omniclip
 
@@ -535,8 +536,7 @@ encrypted bytes when there is no straight way, and the **look-up server**, which
 Each is *off*, *the free one* of the iroh project, or *one of our own*: an `https://` address and, if it wants one, an
 access key. The key is kept like a password and never logged. When both are off, or our own, **nothing may reach the
 iroh project's servers**; `net` must prove that with a test. No published message depends on a server, so they can change
-at any time. If a device is to *learn* another's new relay address, that needs one new message later. Which setting a
-fresh Portal begins with is the owner's to say; until then it is *off*. What the free servers are fit for:
+at any time. Which setting a fresh Portal begins with is the owner's to say; until then it is *off*. What the free servers are fit for:
 `LICENCES.md`.
 
 ## 10. Safety
@@ -628,6 +628,15 @@ the rhythm of small packets it could guess that someone is typing or drawing. It
 At home a device says only "key so-and-so is at this address", never a name. The key stays the same, so someone on the
 same Wi-Fi can tell that a known device is present. If a look-up service on the internet is used, it learns key and
 addresses too; see `LICENCES.md`.
+
+**Finding each other after travel (since 1.8).** No look-up server is used and nothing is published. Own devices tell
+each other where they are, with `Whereabouts` (0x020F, Talk, needs Screen, at most 1,100 bytes: relay text ≤ 256, up to
+12 addresses of text ≤ 64), at each connection and at each change, over the encrypted connection only. It is sent only
+to a device we call our own, and taken only from one. The receiver keeps one entry per paired device on disk, the newest
+replacing the old, and takes a relay only if it is one of the relays it is itself set to use, so a message can never
+send it to a server of somebody else's. A caller tries the last known addresses, home discovery, and **every relay of
+its configured set** at once: the other device is at one of them. Removing a device removes its entry. Two devices that
+are set to different relays of their own cannot meet this way.
 
 ### The log
 

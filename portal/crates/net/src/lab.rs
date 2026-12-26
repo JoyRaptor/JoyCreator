@@ -19,7 +19,8 @@ use iroh::endpoint::{
     transports::{CustomEndpoint, CustomSender, CustomTransport, RecvInfo, Transmit},
 };
 use iroh::{
-    EndpointId,
+    EndpointId, RelayMode, RelayUrl,
+    tls::CaTlsConfig,
     address_lookup::{AddressLookup, EndpointData, EndpointInfo, Item},
 };
 use iroh_base::{CustomAddr, TransportAddr};
@@ -243,8 +244,22 @@ fn deliver(state: &Weak<Mutex<State>>) {
     }
 }
 
+static RELAY_ONLY: LazyLock<Mutex<HashMap<PathBuf, Vec<RelayUrl>>>> = LazyLock::new(Mutex::default);
+
+/// From its next start the device whose network state is kept in `state_dir` has no direct way at all, takes the test
+/// relays' own certificates, and is at home on one of `home` only, whatever it is set to use for calling others.
+pub fn relay_only(state_dir: &Path, home: &[RelayUrl]) {
+    lock(&RELAY_ONLY).insert(state_dir.to_path_buf(), home.to_vec());
+}
+
 /// Put the lab in place of the real transports, when this device was plugged in.
 pub(crate) fn apply(builder: Builder, state_dir: &Path, key: EndpointId) -> Builder {
+    if let Some(home) = lock(&RELAY_ONLY).get(state_dir).cloned() {
+        return builder
+            .clear_ip_transports()
+            .relay_mode(RelayMode::custom(home))
+            .ca_tls_config(CaTlsConfig::insecure_skip_verify());
+    }
     let Some((net, node)) = lock(&PLUGGED).get(state_dir).cloned() else {
         return builder;
     };

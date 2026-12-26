@@ -54,6 +54,25 @@ type Gates = Arc<Mutex<Vec<Arc<AtomicBool>>>>;
 const UNPAIRED_PATIENCE: Duration = Duration::from_secs(10);
 const SETUP: Duration = Duration::from_secs(10);
 
+/// The most direct addresses of one device we tell or keep.
+pub const ADDRS_MAX: usize = 12;
+
+/// Where a device can be reached now.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Whereabouts {
+    /// Its present relay.
+    pub relay: Option<String>,
+    /// Its direct addresses.
+    pub addrs: Vec<SocketAddr>,
+}
+
+impl std::fmt::Debug for Whereabouts {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Addresses stay out of logs.
+        f.write_str("Whereabouts")
+    }
+}
+
 /// Which relay carries traffic when a direct path cannot be made.
 #[derive(Clone, PartialEq, Eq)]
 pub enum RelayChoice {
@@ -66,6 +85,8 @@ pub enum RelayChoice {
         /// The access key, if it wants one. Kept like a password.
         key: Option<String>,
     },
+    /// Several of your own, without keys.
+    Several(Vec<String>),
     /// No relay: direct connections only.
     Off,
 }
@@ -76,6 +97,7 @@ impl std::fmt::Debug for RelayChoice {
             Self::Default => f.write_str("Default"),
             // The address and key stay out of logs.
             Self::Custom { .. } => f.write_str("Custom"),
+            Self::Several(_) => f.write_str("Several"),
             Self::Off => f.write_str("Off"),
         }
     }
@@ -91,6 +113,10 @@ fn relay_mode(choice: &RelayChoice) -> Result<RelayMode, NetError> {
                 relay = relay.with_auth_token(key.clone());
             }
             RelayMode::Custom(relay.into())
+        }
+        RelayChoice::Several(urls) => {
+            let urls: Result<Vec<RelayUrl>, _> = urls.iter().map(|u| RelayUrl::from_str(u)).collect();
+            RelayMode::custom(urls.map_err(|_| NetError::BadRelay)?)
         }
         RelayChoice::Off => RelayMode::Disabled,
     })
@@ -132,6 +158,10 @@ struct Shared {
     paired: Arc<dyn Fn(&DeviceId) -> bool + Send + Sync>,
     addresses: Mutex<HashMap<DeviceId, EndpointAddr>>,
     book: PathBuf,
+    /// Every relay we are set to use: a device away from us is at one of them.
+    relays: Vec<RelayUrl>,
+    /// Told when our own address or relay changes.
+    moved: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     unpaired: AtomicUsize,
     handshakes: AtomicUsize,
     gates: Gates,
@@ -217,8 +247,11 @@ impl IrohNetwork {
                 (DeviceId(*addr.id.as_bytes()), addr)
             })
             .collect();
+        let relays = relay_mode(&options.relay)?.relay_map().urls();
         let shared = Arc::new(Shared {
             endpoint,
+            relays,
+            moved: Mutex::default(),
             paired: options.paired,
             addresses: Mutex::new(addresses),
             book,
@@ -229,6 +262,7 @@ impl IrohNetwork {
         });
         let (tx, incoming) = mpsc::sync_channel(16);
         runtime.spawn(listen(shared.clone(), tx));
+        runtime.spawn(watch_moves(shared.clone()));
         Ok(Self {
             runtime: Some(runtime),
             shared,
@@ -263,6 +297,48 @@ impl IrohNetwork {
             addr.addrs.extend(local.into_iter().map(TransportAddr::Ip));
         }
         EndpointTicket::new(addr).to_string()
+    }
+
+    /// Where this device can be reached now, to tell its own devices.
+    pub fn whereabouts(&self) -> Whereabouts {
+        here(&self.shared.endpoint)
+    }
+
+    /// Call `f` whenever [`IrohNetwork::whereabouts`] may have changed. It runs on a network thread: only flag or wake.
+    pub fn on_move(&self, f: Arc<dyn Fn() + Send + Sync>) {
+        *lock(&self.shared.moved) = Some(f);
+    }
+
+    /// A paired device said where it is: this replaces what was kept for it. A relay we are not set to use is left
+    /// out, so no message can send us to somebody else's server. Nothing usable changes nothing.
+    pub fn learn(&self, id: &DeviceId, told: &Whereabouts) -> Result<(), NetError> {
+        let Ok(key) = EndpointId::from_bytes(&id.0) else {
+            return Ok(());
+        };
+        let mut addr = EndpointAddr::new(key);
+        if let Some(url) = told.relay.as_deref().and_then(|u| RelayUrl::from_str(u).ok())
+            && self.shared.relays.contains(&url)
+        {
+            addr = addr.with_relay_url(url);
+        }
+        for a in told.addrs.iter().take(ADDRS_MAX) {
+            if a.port() != 0 && !a.ip().is_unspecified() && !a.ip().is_multicast() {
+                addr = addr.with_ip_addr(*a);
+            }
+        }
+        if addr.addrs.is_empty() || lock(&self.shared.addresses).get(id) == Some(&addr) {
+            return Ok(());
+        }
+        lock(&self.shared.addresses).insert(*id, addr);
+        self.save_book()
+    }
+
+    /// What is kept for a device.
+    pub fn known(&self, id: &DeviceId) -> Whereabouts {
+        lock(&self.shared.addresses)
+            .get(id)
+            .map(where_of)
+            .unwrap_or_default()
     }
 
     /// While `full` is true, `recv` on every link hands out nothing of the files lane, so the sender is held back
@@ -323,10 +399,14 @@ impl Network for IrohNetwork {
     fn connect(&self, to: &DeviceId) -> Result<Arc<dyn Link>, LinkError> {
         let runtime = self.runtime.as_ref().ok_or(LinkError::Closed)?;
         let id = EndpointId::from_bytes(&to.0).map_err(|_| LinkError::NoAnswer)?;
-        let addr = lock(&self.shared.addresses)
+        let mut addr = lock(&self.shared.addresses)
             .get(to)
             .cloned()
             .unwrap_or_else(|| EndpointAddr::new(id));
+        // The last known addresses, and every relay it could be at by now. Home discovery adds its own.
+        for url in &self.shared.relays {
+            addr = addr.with_relay_url(url.clone());
+        }
         runtime.block_on(async {
             tokio::time::timeout(SETUP, async {
                 let conn = self
@@ -372,6 +452,37 @@ impl Drop for IrohNetwork {
                 let _ = tokio::time::timeout(Duration::from_secs(2), endpoint.close()).await;
             });
             runtime.shutdown_timeout(Duration::from_secs(1));
+        }
+    }
+}
+
+fn where_of(addr: &EndpointAddr) -> Whereabouts {
+    let mut addrs: Vec<SocketAddr> = addr.ip_addrs().copied().collect();
+    // Home networks are reached by the short ones; keep those when there are too many.
+    addrs.sort_by_key(|a| (a.is_ipv6(), *a));
+    addrs.truncate(ADDRS_MAX);
+    Whereabouts {
+        relay: addr.relay_urls().next().map(ToString::to_string),
+        addrs,
+    }
+}
+
+fn here(endpoint: &Endpoint) -> Whereabouts {
+    let mut addr = endpoint.addr();
+    let local = endpoint.bound_sockets();
+    if local.iter().all(|a| a.ip().is_loopback()) {
+        addr.addrs.extend(local.into_iter().map(TransportAddr::Ip));
+    }
+    where_of(&addr)
+}
+
+async fn watch_moves(shared: Arc<Shared>) {
+    use iroh::Watcher as _;
+    let mut watcher = shared.endpoint.watch_addr();
+    while watcher.updated().await.is_ok() {
+        let tell = lock(&shared.moved).clone();
+        if let Some(tell) = tell {
+            tell();
         }
     }
 }

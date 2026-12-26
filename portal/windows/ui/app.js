@@ -199,7 +199,27 @@ const opens = () => {
 document.addEventListener('keydown', e => { const w = e.target.closest?.('.way'), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!w || !d) return; e.preventDefault(); const L = $$('.way'), n = L[(L.indexOf(w) + d + L.length) % L.length]; n.focus(); n.click(); });
 const strip = change => run('strip_config', change).then(d => { if (d) { S.desk = d; draw(); } });
 const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
-const playing = m => !m?.title ? '' : `<p><b>${X(m.title)}</b>${m.artist ? '<br>' + X(m.artist) : ''}<br><small>${m.playing ? 'Playing' : 'Paused'}${m.length ? `, ${clock(m.position || 0)} of ${clock(m.length)}` : ''}</small></p>`;
+// What plays there now. The place counts on by itself between two words from that device.
+const placeOf = m => Math.min(m.length || 0, (m.position || 0) + (m.playing && m.got ? Date.now() - m.got : 0));
+const line = (p, x = '') => `<span class="ln" ${x} style="--p:${p.toFixed(4)}"></span>`;
+const playing = (m, id) => !m?.title ? '' : `<div class="np" style="${tint(id)}"><b class="gt">${X(m.title)}</b>${m.artist ? `<span>${X(m.artist)}</span>` : ''}${m.length ? `${line(placeOf(m) / m.length, 'data-nl')}<small><span data-nt>${clock(placeOf(m))}</span> of ${clock(m.length)}${m.playing ? '' : ', paused'}</small>` : `<small>${m.playing ? 'Playing' : 'Paused'}</small>`}</div>`;
+setInterval(() => {
+  const m = S.panel === 'sound' && !document.hidden && S.now?.[$('.vol input')?.dataset.vol], t = $('[data-nt]');
+  if (!m?.playing || !m.length || !t) return;
+  t.textContent = clock(placeOf(m)); $('[data-nl]')?.style.setProperty('--p', placeOf(m) / m.length);
+}, 1000);
+// Omniplay: what was played on all of his devices. Here only when the engine has a list (`plays`), as rows or squares like Omniclip.
+// {id, device ('' is this PC), title, artist, at, position, length, here: it can go on on this PC}
+const backOn = p => p.here ? 'here' : (d => d?.state === 'online' && S.now?.[p.device]?.title === p.title && !S.now[p.device].playing ? 'there' : '')(byId(p.device));
+function plays() {
+  const L = (S.plays || []).filter(p => p.title && !(S.now?.[p.device]?.playing && S.now[p.device].title === p.title)), sq = C.clips === 'grid';
+  if (!L.length) return '';
+  const box = p => {
+    const go = backOn(p), who = p.device ? nameOf(p.device) : 'This PC', far = p.length ? line(clamp((p.position || 0) / p.length, 0, 1)) : '', in_ = `<b class="gt">${X(p.title)}</b><small>${sq ? '' : `${X(who)}, `}${ago(p.at)}${p.position && p.length ? `, ${clock(p.position)}` : ''}</small>${far}`, say = `${X(p.title)}, ${X(who)}, ${ago(p.at)}`;
+    return `<div class="${sq ? 'tile' : 'clip'} pl" data-key="pl${X(p.id)}" style="${tint(p.device || 'here')}">${go ? `<button type="button" class="cm" data-act="goon:${X(p.id)}" title="Carry on ${go === 'here' ? 'here' : 'on ' + X(who)}" aria-label="Carry on: ${say}">${in_}</button>` : `<div class="cm" aria-label="${say}">${in_}</div>`}</div>`;
+  };
+  return `<div class="ph om"><h3>Omniplay</h3>${flip()}</div>${sq ? `<div class="tiles">${(n => Array.from({ length: n }, (_, i) => `<div>${L.filter((_, k) => k % n === i).map(box).join('')}</div>`).join(''))(Math.max(2, Math.floor((innerWidth - 34) / 168)))}</div>` : `<div class="clips">${L.map(box).join('')}</div>`}`;
+}
 // Messages from a phone of your own. Kept only while this window lives.
 const texts = [];
 const messages = () => texts.map(m => `<form class="err seen msg" data-msg="${m.key}" data-key="m-${m.key}"><p><b>${X(m.who)}</b> <small>${X(m.app)}, ${X(nameOf(m.to))}</small><br>${X(m.text)}</p><div class="row">${m.reply ? `<input id="r${m.key}" maxlength="1000" autocomplete="off" placeholder="${m.failed ? 'That did not go. Try again.' : 'Answer'}" ${m.sending ? 'disabled' : ''}><button class="b"><span>${m.sending ? 'Sending' : 'Send'}</span></button>` : ''}${btn('Close', 'unmsg:' + m.key)}</div></form>`).join('');
@@ -230,7 +250,7 @@ const P = {
     const parts = [['Pinned', S.clips.filter(c => c.pinned)], ['Recent', S.clips.filter(c => !c.pinned)]].filter(p => p[1].length), heads = parts[0][0] === 'Pinned';
     return `${head}<div class="${L.length ? 'picking' : ''}">${parts.map(([n, V]) => `${heads ? `<h3 class="pt">${n}</h3>` : ''}${sq ? `<div class="tiles">${columns(V).map(q => `<div>${q.map(box).join('')}</div>`).join('')}</div>` : `<div class="clips">${V.map(box).join('')}</div>`}`).join('')}</div>`;
   },
-  sound() { const L = S.devices.filter(d => d.state === 'online' && d.mine), d = L.find(d => d.id === S.music) || L[0]; if (!d) return `<div class="ph"><h3>Sound</h3></div><p>When one of your own devices is linked, its music buttons and volume are here.</p>`; const v = S.vol[d.id]; return `<div class="ph"><h3>Sound on ${X(d.name)}</h3></div>${playing(S.now?.[d.id])}<div class="row play">${btn('', `media:${d.id}:prev`, { i: 'prev', l: 'Back' })}${btn('', `media:${d.id}:play`, { i: 'playpause', c: 'hot', l: 'Play or pause' })}${btn('', `media:${d.id}:next`, { i: 'next', l: 'Next' })}${btn('', `media:${d.id}:mute`, { i: 'mute', l: 'Mute' })}</div><label class="vol">${v == null ? 'Volume unknown. Slide to set it.' : 'Volume'}<input type="range" min="0" max="100" value="${v ?? 50}" data-vol="${d.id}" class="${v == null ? 'unk' : ''}"${v == null ? ' aria-valuetext="unknown"' : ''}></label>`; },
+  sound() { const L = S.devices.filter(d => d.state === 'online' && d.mine), d = L.find(d => d.id === S.music) || L[0]; if (!d) return `<div class="ph"><h3>Sound</h3></div><p>When one of your own devices is linked, its music buttons and volume are here.</p>${plays()}`; const v = S.vol[d.id]; return `<div class="ph"><h3>Sound on ${X(d.name)}</h3></div>${playing(S.now?.[d.id], d.id)}<div class="row play">${btn('', `media:${d.id}:prev`, { i: 'prev', l: 'Back' })}${btn('', `media:${d.id}:play`, { i: 'playpause', c: 'hot', l: 'Play or pause' })}${btn('', `media:${d.id}:next`, { i: 'next', l: 'Next' })}${btn('', `media:${d.id}:mute`, { i: 'mute', l: 'Mute' })}</div><label class="vol">${v == null ? 'Volume unknown. Slide to set it.' : 'Volume'}<input type="range" min="0" max="100" value="${v ?? 50}" data-vol="${d.id}" class="${v == null ? 'unk' : ''}"${v == null ? ' aria-valuetext="unknown"' : ''}></label>${plays()}`; },
   set() {
     const t = S.desk?.strip, k = S.cross, pc = k?.on && byId(k.to), G = [
       ['look', 'Color and wall', C.color[0].toUpperCase() + C.color.slice(1), () => `<div class="sws">${Object.entries(COLORS).map(([k, c]) => `<button type="button" data-act="color:${k}" aria-pressed="${C.color === k}" aria-label="${k}" style="background:linear-gradient(120deg in oklch,${c})"></button>`).join('')}</div><h3 id="wl">Graffiti wall</h3><div class="slide"><span>Off</span><input type="range" min="0" max="100" value="${C.wall}" data-wall aria-labelledby="wl"><span>Strong</span></div>`],
@@ -301,6 +321,7 @@ const act = {
   whose() { act.panel('set'); S.group = 'whose'; }, group(k) { S.group = S.group === k ? '' : k; }, crossto(id) { S.crossTo = id; },
   flip() { C.clips = C.clips === 'grid' ? 'list' : 'grid'; keep(); }, color(k) { C.color = k; keep(); }, bot() { C.bot = !C.bot; keep(); },
   music(id) { S.music = id; S.panel = 'sound'; run('media', { to: id }).then(m => { if (m?.volume != null) { S.vol[id] = m.volume; draw(); } }); }, media(id, k) { run('media', { to: id, do: k }); },
+  goon(id) { const p = (S.plays || []).find(p => p.id === id), go = p && backOn(p); if (go === 'here') run('play_on', { id }); else if (go) { S.music = p.device; run('media', { to: p.device, do: 'play' }); } },
   startup: () => run('startup', { on: !S.startup }).then(d => { if (d) { S.startup = d.on; draw(); } }),
   share: () => run('pick_share').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }), unshare(i) { run('share_remove', { path: S.shared[i].path }).then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); },
   add() { S.pair = { step: 'code' }; run('pair_open').then(d => { if (!S.pair || S.pair.step !== 'code') return; if (!d) { S.pair = null; return draw(); } S.pair.ticket = d.ticket; S.pair.qr = d.qr.startsWith('data:image/') ? d.qr : d.qr.includes('<svg') ? 'data:image/svg+xml,' + encodeURIComponent(d.qr) : ''; draw(); }); },
@@ -473,6 +494,8 @@ function devicesCame(list) {
 }
 const refresh = () => run('devices').then(devicesCame);
 const loadMe = () => cmd('status').then(s => { if (s?.color && JSON.stringify([s.color, s.power]) !== JSON.stringify([S.me, S.mePower])) { S.me = s.color; S.mePower = s.power; draw(); } }).catch(() => {});
+// An engine that keeps no list says so, and then there is none: no word about it.
+const loadPlays = () => cmd('plays').then(l => on.plays(l), () => {});
 const loadClips = l => (Array.isArray(l) ? Promise.resolve(l) : run('clips')).then(l => { if (Array.isArray(l)) { S.clips = l; draw(); } });
 const on = {
   devices: devicesCame, clips: loadClips,
@@ -497,7 +520,8 @@ const on = {
   clip_text({ id, text }) { wholeText(id, text); },
   clip_picture({ id, jpeg }) { S.thumbs[id] = jpeg; draw(); },
   wallpaper({ to, jpeg }) { walls[to] = jpeg; draw(); },
-  media(m) { (S.now ||= {})[m.to] = m; if (m.volume != null) S.vol[m.to] = m.volume; draw(); },
+  plays(l) { if (Array.isArray(l)) { S.plays = l; draw(); } },
+  media(m) { (S.now ||= {})[m.to] = { ...m, got: Date.now() }; if (m.volume != null) S.vol[m.to] = m.volume; draw(); },
   text(m) { const i = texts.findIndex(o => o.to === m.to && o.id === m.id); if (i >= 0) texts.splice(i, 1); texts.unshift({ ...m, key: ++textKey }); texts.length = Math.min(texts.length, 5); draw(); },
   text_replied({ to, id, ok }) { const i = texts.findIndex(m => m.to === to && m.id === id); if (i < 0) return; if (ok) texts.splice(i, 1); else { texts[i].sending = false; texts[i].failed = true; } draw(); },
   visited(m) { S.visited = m.on ? m : null; draw(); },
@@ -595,7 +619,7 @@ cmd('controllers').then(() => { const i = new Image(); i.onload = () => { S.hub 
 run('status').then(s => {
   if (s?.failed) { S.failed = s.failed; return draw(); }
   s?.errors?.forEach(showError); S.far = !!s?.far; // true once the program can open the far screen's window
-  refresh().then(() => loadClips());
+  refresh().then(() => { loadClips(); loadPlays(); });
   run('receive_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); } });
   run('desk').then(d => { if (d) { S.desk = d; draw(); } });
   run('cross_config').then(d => { if (d) { S.cross = d; draw(); if (d.on) run('screens', { to: d.to }); } });

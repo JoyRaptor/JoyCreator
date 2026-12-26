@@ -157,3 +157,9 @@ something else, what is playing, and keeps its own sign.
 
 - The notice shows both computers as they stand on the desk and the arrow flying across a light to the one that has the mouse; the edge
   that was crossed lights up at the same moment, half a second in all. Home again, it flies back. The other computer wears its own color.
+## Sound and Omniplay (PC, 2026-12-26)
+
+- What plays now: its title in the color of the device, and a line that moves on by itself.
+- **Omniplay** is the history from all of his devices, in the rows or squares of Omniclip and with the same one button. The line along the
+  bottom is how far he got, in the color of the device it was on. A press carries on. One that cannot go on is no button. It shows only
+  when the engine has a list; the page never invents one.

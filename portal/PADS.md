@@ -74,7 +74,9 @@ one editor, drawn with the theme editor's own parts. It opens from the drawer (P
 - A stick holds its keys with `input` as long as it leans; one that must be allowed first runs through the engine.
 - A slider or dial says no value, because the program's own is not known. It goes back to its middle when let go.
 - A color or style on a slider: `look` is `{color, style, shape}` with `tall`, `wide` or `dial` as the shape.
-- Fields the page does not draw yet (`times`, `every`, `turns`, `when`, a list in `shifted`) are carried through unchanged.
+- More times, the next tap and "If" stand under "More" of a button, each shown only once it is used. The page counts: a second tap, another
+  pad or leaving ends a run. Conditions are the open tab and the program in front; `switch` is what a switch already does, `mode` waits
+  for an add-on. A list in `shifted` is carried through unchanged.
 
 The keys can also be pressed on the computer (`key_listen`): the phone says it is waiting, the PC window shows what it hears. While the 3D
 handle scrubs, `iflost` is on: a computer that loses the phone in the middle gives the change up with Escape.
@@ -195,7 +197,7 @@ Engine fields for these (proposals):
 | `parts[].look`, `look` on the pad: `{color, shape, style}` | names from the theme editor, unknown ones ignored |
 | Key names | `rctrl rshift ralt rwin win`, `f13` to `f24`, `menu pause print capslock numlock scrolllock`, the number pad apart from the digits, media louder, quieter and stop, web back, forward and reload |
 
-Not in the page yet, to be drawn next:
+In the page since 2026-12-26, apart from the last and the drawn line of "If":
 
 - **Steps and a limit:** a sequence that runs once for each tap, a set number of times, or until he lets go. `steps`, `times` (1 to 50),
   and one `every` (ms) for the time between them, never a list of time slots.

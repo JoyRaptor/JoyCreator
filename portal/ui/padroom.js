@@ -86,7 +86,7 @@
   const plugKey = plug => `${on.id} ${plug.program} ${JSON.stringify([plug.move, plug.scale, plug.turn, plug.keep, plug.undo]).length}`;
   const KIND = { btn: 'Button', bar: 'Slider', dial: 'Dial', stick: 'Stick', ring: 'Ring', ball: 'Ball', shift: 'Switch' };
   const itemsOf = p => p.items || [];
-  const eff = p => !S.layer || p.t !== 'btn' ? p : p.s2 && p.s2.length || S.mode === 'edit' ? { ...p, s: p.s2 || [], l: p.l2, hold: 0, dbl: 0, rep: 0, latch: 0, alt: p.s2 && p.s2.length } : p;
+  const eff = p => !S.layer || p.t !== 'btn' ? p : p.s2 && p.s2.length || S.mode === 'edit' ? { ...p, s: p.s2 || [], l: p.l2, hold: 0, dbl: 0, rep: 0, latch: 0, times: 0, turns: 0, when: 0, alt: p.s2 && p.s2.length } : p;
   const taught = p => p.code || /^(ball|giz|shift|txt)$/.test(p.t) || p.mouse || itemsOf(p).some(q => q && q.length) || WAYS[p.t].some(([k]) => p[k] && p[k].length);
   const SPAN = { Bigger: 'Size', Smaller: 'Size', Louder: 'Volume', Quieter: 'Volume', Stronger: 'Strength', Fainter: 'Strength' };
   const hard = (d, p) => B.hardName(d.controller && d.controller.kind, p.code);
@@ -102,7 +102,7 @@
     // A part of a real controller says what is printed on it, and under that what it does.
     if (p.code) { const n = X(hard(d, p)); return `${cv}<span class="f">${l ? `<span>${l}</span><small>${n}</small>` : `<span>${n}</span>`}</span>`; }
     if (p.t === 'txt') return `<span class="f"><span>${l}</span></span>`;
-    if (p.t === 'btn') return `${cv}<span class="f">${i ? ic(i, p.h > .22 ? 34 : 24) : ''}${i && (tight || p.h < .17) ? '' : `<span>${l || (S.mode === 'edit' ? 'Tap' : '')}</span>`}${p.hold && p.hold.length && !tight && p.h > .13 ? `<small>Hold: ${X(B.nameOf(b, p.hold[0]).toLowerCase())}</small>` : ''}</span>`;
+    if (p.t === 'btn') return `${cv}<span class="f">${i ? ic(i, p.h > .22 ? 34 : 24) : ''}${i && (tight || p.h < .17) ? '' : `<span>${l || (S.mode === 'edit' ? 'Tap' : '')}</span>`}${p.hold && p.hold.length && !tight && p.h > .13 ? `<small>Hold: ${X(B.nameOf(b, p.hold[0]).toLowerCase())}</small>` : ''}</span>${p.turns && p.turns.length ? `<span class="tn">${[0].concat(p.turns).map((c, i) => `<i class="${i === (p.at || 0) ? 'on' : ''}"></i>`).join('')}</span>` : ''}`;
     if (p.t === 'ring') return `<svg class="rd" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#0f0c19" stroke="#ffffff66"/>${spots(31).map(([x, y], i) => `<circle cx="${50 + x}" cy="${50 + y}" r="${itemsOf(p)[i] && itemsOf(p)[i].length ? 6 : 2.5}" fill="${itemsOf(p)[i] && itemsOf(p)[i].length ? 'var(--c1)' : '#ffffff59'}"/>`).join('')}</svg><span class="lb">${l}</span>`;
     if (p.t === 'ball') return `<svg class="rd ball" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0f0c19" stroke="#ffffff66"/><g class="gl" fill="none" stroke="#ffffff3d">${globe()}</g></svg>`;
     if (p.t === 'giz') { const g = plugOf(d); return g ? window.PadHandle.draw(window.PadPlugs.told(g)) : ''; }
@@ -124,15 +124,25 @@
   const lit = d => d && d.parts.find(p => p.t === 'shift' && p.stay && here(d, p));
   const useLine = d => S.layer ? lit(d) ? `${label('', lit(d))} is on. Tap it again to go back.` : S.once ? 'On for the next tap.' : 'Held.' : S.next ? 'The next pad comes when you let go.' : S.held && follow() !== d ? `Stays here. ${frontName() || 'Another program'} is in front.` : '';
   const say = () => { const e = $('.say'); if (e && S.mode === 'use') e.textContent = useLine(cur()); };
-  const listOf = (p, k) => k === 'item' ? (p.items = p.items || [])[S.wedge] = (p.items[S.wedge] || []) : p[k] = p[k] || [];
+  const listOf = (p, k) => /^(turns|when)\d$/.test(k) ? p[k.slice(0, -1)][+k.slice(-1)].s : k === 'item' ? (p.items = p.items || [])[S.wedge] = (p.items[S.wedge] || []) : p[k] = p[k] || [];
   function slot(b, k, words, L, big) {
     if (!L.length) return big ? `${words ? `<p class="way">${words}</p>` : ''}<button type="button" class="press" data-act="rec:${k}">Choose the keys</button>` : `<div class="row slim"><span class="way g">${words}</span><button type="button" class="pk" data-act="rec:${k}">Choose keys</button></div>`;
-    return `<div class="row slim"><span class="way g">${words}</span>${L.length < 4 && /^(s|s2|hold|dbl|item)$/.test(k) ? `<button type="button" class="quiet" data-act="rec:${k}">Add a step</button>` : ''}</div>${L.map((s, j) => `<div class="row st">${L.length > 1 ? `<small>${j + 1}</small>` : ''}<b class="g">${X(B.nameOf(b, s))}</b><span class="kb">${X(B.keysOf(s))}</span>${sq(`unstep:${k}:${j}`, ic('close', 17), 'Take this step away')}</div>`).join('')}`;
+    return `<div class="row slim"><span class="way g">${words}</span>${L.length < 4 && /^(s|s2|hold|dbl|item|turns\d|when\d)$/.test(k) ? `<button type="button" class="quiet" data-act="rec:${k}">Add a step</button>` : ''}</div>${L.map((s, j) => `<div class="row st">${L.length > 1 ? `<small>${j + 1}</small>` : ''}<b class="g">${X(B.nameOf(b, s))}</b><span class="kb">${X(B.keysOf(s))}</span>${sq(`unstep:${k}:${j}`, ic('close', 17), 'Take this step away')}</div>`).join('')}`;
   }
   const switchName = d => { const p = d.parts.find(p => p.t === 'shift' && here(d, p)); return p ? label('', p) : 'Shift'; };
   const swRow = (k, words, yes) => `<button type="button" class="row slim" data-act="flag:${k}" role="switch" aria-checked="${!!yes}"><span class="g">${words}</span><span class="sw ${yes ? 'on' : ''}">${yes ? 'On' : 'Off'}</span></button>`;
   const SETS = { mouse: ['Mouse'], wasd: ['W A S D', 'w', 's', 'a', 'd'], arrows: ['Arrows', 'up', 'down', 'left', 'right'] }, DIRS = ['up', 'down', 'left', 'right'];
   const setOf = p => p.mouse ? 'mouse' : Object.keys(SETS).find(k => SETS[k][1] && DIRS.every((d, i) => (p[d] || []).join() === SETS[k][i + 1])) || '';
+  // Three deeper things, each seen only once it is used: a number of times, the next tap, and a condition.
+  const conditions = d => (d.tabs || []).map(n => ['tab', n, `${n} is open`]).concat([...new Set(d.programs.map(B.program).concat(apps.filter(a => !a.site).map(a => B.program(a.id))))].map(p => ['program', p, `${B.NAMES[p] || (apps.find(a => B.program(a.id) === p) || {}).name || p} is in front`]));
+  function deep(d, o, b) {
+    if (o.rep || o.latch) return '';
+    const C = conditions(d), n = o.turns ? o.turns.length : 0, a = 1000 / (o.every || 100);
+    return (o.times > 1 ? `<div class="row slim"><span class="way g">One tap does it</span><button type="button" class="quiet" data-act="deep:times">Only once</button></div><label class="row slim rate"><input type="range" id="times" min="2" max="50" value="${o.times}" aria-label="How many times"><span>${o.times} times</span></label><label class="row slim rate"><input type="range" id="every" min="1" max="20" value="${Math.round(a)}" aria-label="How fast"><span>${Math.round(a)} a second</span></label>` : '')
+      + (o.turns || []).map((c, i) => slot(b, 'turns' + i, i ? 'And the next' : 'The next tap does', c.s)).join('') + (n ? swRow('back', 'Starts over in another program', o.back !== 0) : '')
+      + (o.when || []).map((c, i) => `<label class="row slim if"><span class="way">If</span><select data-if="${i}" aria-label="If">${C.concat(C.some(x => x[0] === c.is && x[1] === c.value) ? [] : [[c.is, c.value, c.value]]).map(x => `<option value="${X(x[0] + ':' + x[1])}"${x[0] === c.is && x[1] === c.value ? ' selected' : ''}>${X(x[2])}</option>`).join('')}</select>${sq('unif:' + i, ic('close', 17), 'Take this away')}</label>${slot(b, 'when' + i, 'it does', c.s)}`).join('')
+      + (S.extra ? `<div class="sets more3">${o.times > 1 ? '' : '<button type="button" data-act="deep:times">More times</button>'}${n < 5 ? '<button type="button" data-act="deep:turns">Next tap</button>' : ''}${C.length && (o.when || []).length < 4 ? '<button type="button" data-act="deep:when">If</button>' : ''}</div>` : '');
+  }
   function sheetHtml(d, o) {
     const b = book(d), p = eff(o), L = k => o[k] || [];
     let body = '';
@@ -141,7 +151,7 @@
     // One press, one thing: the keys stay down as long as the button does.
     else if (o.code) body = slot(b, 's', '', L('s'), true);
     else if (o.t === 'btn') body = slot(b, 's', 'Tap does', L('s'), true) + (L('s').length ? (o.rep || o.latch ? '' : slot(b, 'hold', 'Hold does', L('hold')))
-      + (S.extra ? (o.rep || o.latch ? '' : slot(b, 'dbl', 'Double tap does', L('dbl'))) + swRow('rep', 'Repeats while I hold it', o.rep) + (o.rep ? `<label class="row slim rate"><input type="range" id="rate" min="2" max="20" value="${rate(o)}" aria-label="How often"><span>${rate(o)} a second</span></label>` : '') + swRow('latch', 'Stays down until I tap again', o.latch) : '') : '');
+      + (S.extra ? (o.rep || o.latch ? '' : slot(b, 'dbl', 'Double tap does', L('dbl'))) + swRow('rep', 'Repeats while I hold it', o.rep) + (o.rep ? `<label class="row slim rate"><input type="range" id="rate" min="2" max="20" value="${rate(o)}" aria-label="How often"><span>${rate(o)} a second</span></label>` : '') + swRow('latch', 'Stays down until I tap again', o.latch) : '') + deep(d, o, b) : '');
     else if (o.t === 'ball') body = `<p class="way">Dragging it turns the model, with this mouse button held:</p><div class="sets">${['left', 'middle', 'right'].map(k => `<button type="button" data-act="mb:${k}" aria-pressed="${(o.button || 'right') === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
     else if (o.t === 'giz') body = '<p class="way">Arrows move, boxes scale, rings turn. The outer ring turns it as you see it.</p>';
     else if (o.t === 'shift') body = `${swRow('stay', 'Stays on until I tap again', o.stay)}<p class="way">${o.stay ? 'While it is on' : 'While you hold it'}, the buttons you choose do something else.</p><button type="button" class="press main" data-act="layer">Choose what it changes</button>`;
@@ -235,7 +245,7 @@
     unknown = read.filter(d => !d).length;
     list = read.filter(d => d && (api.hub ? (api.hub.mine(d), 1) : !d.programs.includes(B.HARDWARE)));      // a real controller's set belongs to the PC it is plugged into
     // Which way a dial points and what is down is this phone's own, and stays as long as the pad is the same.
-    for (const d of list) { const o = old.get(d.id); if (o && o.version === d.version) d.parts.forEach((p, i) => { const q = o.parts[i]; if (q) { if (q.a) p.a = q.a; if (q.on) p.on = q.on; } }); }
+    for (const d of list) { const o = old.get(d.id); if (o && o.version === d.version) d.parts.forEach((p, i) => { const q = o.parts[i]; if (q) { if (q.a) p.a = q.a; if (q.on) p.on = q.on; if (q.at) p.at = q.at; } }); }
     ready = readyOnes();
     if (S.mode === 'use' && !fingers && (JSON.stringify(list) !== was)) draw();
   }
@@ -259,16 +269,21 @@
   let owning = null;
   const own = d => d.id ? Promise.resolve(d) : owning || (owning = store(d).finally(() => { owning = null; }));
   async function run(d, i, act, down) {
+    let undo = null;
     try {
       const was = d.id;
       const e = await own(d), p = e.parts[i];
+      if (!was && d.parts[i].at) p.at = d.parts[i].at;
       if (!was && !fingers) draw();
       if (p.ask && !p.allowed && down !== false) { S.toast = null; S.ask = p; S.askOf = e; p.i = i; fingers ? S.late = 1 : draw(); return; }
       p.tried = true;
+      // The next in turn comes only after one that really ran.
+      if (p.turns && p.turns.length && /^(steps|turn\d)$/.test(act || 'steps')) { const was = p.at || 0; undo = () => { p.at = was; dots(i); }; p.at = ((act || 'steps') === 'steps' ? 1 : +act.slice(4) + 2) % (p.turns.length + 1); dots(i); }
       await portal.cmd('pad_run', { to: on.id, id: e.id, part: i, ...(act && act !== 'steps' ? { act } : {}), ...(down == null ? {} : { down }) });
-    } catch (x) { bad(x); }
+      return true;
+    } catch (x) { if (undo) undo(); bad(x); }
   }
-  const letgo = () => { if (on.id) portal.cmd('input', { to: on.id, ev: [{ t: 'letgo' }] }).catch(() => { /* it lets go by itself when the link ends */ }); for (const d of all()) for (const p of d.parts) delete p.on; };
+  const letgo = () => { stopLoops(); for (const d of all()) for (const p of d.parts) if (p.at && p.back !== 0) delete p.at; if (on.id) portal.cmd('input', { to: on.id, ev: [{ t: 'letgo' }] }).catch(() => { /* it lets go by itself when the link ends */ }); for (const d of all()) for (const p of d.parts) delete p.on; };
 
   // ---------- what a tap does
   const mark = () => { S.past.push(JSON.stringify(S.pad)); if (S.past.length > 60) S.past.shift(); };
@@ -340,16 +355,26 @@
       r.hear = 1;
       portal.cmd('key_listen', { to: on.id, label: label(book(d), eff(d.parts[S.sel])).slice(0, 24) }).catch(x => { if (S.rec !== r) return; S.rec = { k: r.k }; S.hint = x.message; draw(); });
     },
-    unstep(k, j) { mark(); listOf(S.pad.parts[S.sel], k).splice(+j, 1); },
+    unstep(k, j) { mark(); const p = S.pad.parts[S.sel]; listOf(p, k).splice(+j, 1); if (p.turns) { p.turns = p.turns.filter(c => c.s.length); if (!p.turns.length) delete p.turns; } },
     wedge(i) { S.wedge = +i; }, extra() { S.extra = !S.extra; }, layer() { S.layer = 1 - S.layer; S.sel = -1; S.rec = null; },
     mb(k) { mark(); S.pad.parts[S.sel].button = k; },
+    deep(k) {
+      mark();
+      const p = S.pad.parts[S.sel];
+      if (k === 'times') { if (p.times > 1) { delete p.times; delete p.every; } else { p.times = 5; p.every = 100; } return; }
+      if (k === 'turns') { (p.turns = p.turns || []).push({ s: [] }); act.rec('turns' + (p.turns.length - 1)); return; }
+      const used = p.when || [], c = conditions(S.pad).find(x => !used.some(w => w.is === x[0] && w.value === x[1])) || conditions(S.pad)[0];
+      p.when = used.concat({ is: c[0], value: c[1], s: [] });
+    },
+    unif(i) { mark(); const p = S.pad.parts[S.sel]; p.when.splice(+i, 1); if (!p.when.length) delete p.when; },
     flag(k) {
       mark();
       const p = S.pad.parts[S.sel], yes = !p[k];
+      if (k === 'back') { p.back = p.back === 0 ? 1 : 0; return; }
       if (k === 'every') { if (p.tab == null) p.tab = tabNow(S.pad); else delete p.tab; return; }
       if (k === 'stay') { if (yes) p.stay = 1; else delete p.stay; return; }
       delete p.rep; delete p.latch;
-      if (yes) { p[k] = k === 'rep' ? 8 : 1; delete p.hold; delete p.dbl; }
+      if (yes) { p[k] = k === 'rep' ? 8 : 1; for (const q of ['hold', 'dbl', 'times', 'every', 'turns', 'when']) delete p[q]; }
     },
     set(k) { mark(); const p = S.pad.parts[S.sel], auto = !p.l || Object.values(SETS).some(s => s[0] === p.l); if (k === 'mouse') p.mouse = 1; else { delete p.mouse; DIRS.forEach((d, i) => { p[d] = [SETS[k][i + 1]]; }); } if (auto) p.l = SETS[k][0]; },
     remove(e) {
@@ -386,7 +411,10 @@
   root.addEventListener('pointerdown', e => { const t = e.target.closest('[data-act],[data-k]'); tapped = t && !e.button ? { t, id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
   root.addEventListener('pointercancel', () => { tapped = null; });
   root.addEventListener('pointerup', e => { const q = tapped; if (!q || q.id !== e.pointerId) return; tapped = null; if (Math.hypot(e.clientX - q.x, e.clientY - q.y) < 14) tap(q.t); });
-  root.addEventListener('touchend', e => { if (e.target.tagName !== 'INPUT' && e.cancelable) e.preventDefault(); }, { passive: false });
+  // On what was touched, not on the root: it may be redrawn before the finger lifts, and the browser would then give the same
+  // tap to whatever lies there now, a slider of the sheet that just opened.
+  const once = e => { if (e.cancelable) e.preventDefault(); };
+  root.addEventListener('touchstart', e => { if (!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) e.target.addEventListener('touchend', once, { passive: false, once: true }); }, { passive: true });
   root.addEventListener('click', e => { const t = !e.detail && e.target.closest('[data-act],[data-k]'); if (t) tap(t); });       // from a keyboard
   function tap(t) {
     if (t.dataset.k) { const k = t.dataset.k; if (B.MODS.includes(k)) { S.mods[k] = !S.mods[k]; draw(); } else pressed(B.MODS.filter(m => S.mods[m]).concat(k).join('+')); return; }
@@ -402,8 +430,11 @@
   root.addEventListener('input', e => {
     const t = e.target.value.trim(), d = S.pad;
     if (named !== e.target.id) { mark(); named = e.target.id; }
-    if (e.target.id === 'tname') { d.tabs[tabNow(d)] = t || 'Tab'; return; }
+    if (e.target.id === 'tname') { const was = d.tabs[tabNow(d)], n = d.tabs[tabNow(d)] = t || 'Tab'; d.parts.forEach(p => (p.when || []).forEach(c => { if (c.is === 'tab' && c.value === was) c.value = n; })); return; }
     const p = d.parts[S.sel];
+    if (e.target.dataset.if) { const v = e.target.value, i = v.indexOf(':'); Object.assign(p.when[+e.target.dataset.if], { is: v.slice(0, i), value: v.slice(i + 1) }); return; }
+    if (e.target.id === 'times') { p.times = +e.target.value; e.target.nextElementSibling.textContent = `${p.times} times`; return; }
+    if (e.target.id === 'every') { p.every = Math.round(1000 / e.target.value); e.target.nextElementSibling.textContent = `${e.target.value} a second`; return; }
     if (e.target.id === 'rate') { p.rep = +e.target.value; e.target.nextElementSibling.textContent = `${p.rep} a second`; return; }
     if (e.target.id !== 'pname') return;
     const n = S.layer ? 'l2' : 'l';
@@ -426,19 +457,47 @@
   }
   const pend = new Map();
   const does = (q, act_, down) => run(q.d, q.i, act_, down), tapAct = q => q.p.alt ? 'shifted' : 'steps';
+  // What one tap does now: the first condition that is true, else the next in turn, else its steps.
+  const isSo = (d, c) => c.is === 'tab' ? !!d.tabs && d.tabs[tabNow(d)] === c.value : c.is === 'program' && B.program(front.app) === B.program(c.value);
+  function chosen(q) {
+    const { p, o, d } = q, w = (p.when || []).findIndex(c => c.s.length && isSo(d, c));
+    if (p.alt) return 'shifted';
+    if (w >= 0) return 'when' + w;
+    if (!p.turns || !p.turns.length) return 'steps';
+    const at = o.at || 0;
+    return at ? 'turn' + (at - 1) : 'steps';
+  }
+  const dots = i => { const el = $(`#pad .p[data-i="${i}"] .tn`), o = cur() && cur().parts[i]; if (el && o) [...el.children].forEach((e, j) => e.classList.toggle('on', j === (o.at || 0))); };
+  // A number of times: this page counts, so it all ends when the page does, or at a second tap.
+  const loops = new Map(), stopLoops = () => { loops.forEach(l => { l.stop = 1; }); loops.clear(); };
+  async function tapped1(q) {
+    const { p, o } = q;
+    if (loops.has(o)) { loops.get(o).stop = 1; loops.delete(o); return; }
+    const a = chosen(q);
+    if (!(p.times > 1)) { does(q, a); return; }
+    const me = {}, light = yes => { const el = $(`#pad .p[data-i="${q.i}"]`); if (el && cur() === q.d) { el.classList.toggle('dn', yes); ink(el); } };
+    loops.set(o, me);
+    for (let i = 0; i < p.times && !me.stop; i++) {
+      if (!await does(q, a)) break;
+      light(true);
+      if (i < p.times - 1) await new Promise(y => setTimeout(y, p.every || 100));
+    }
+    if (loops.get(o) === me) loops.delete(o);
+    light(false);
+  }
   function press(q) {
     const { p, o } = q;
     if (p.latch) { o.on = !o.on; does(q, 'steps', !!o.on); return; }
     if (p.rep) { does(q, tapAct(q)); q.t = setTimeout(() => { q.t = setInterval(() => does(q, tapAct(q)), 1000 / rate(p)); }, 420); return; }
-    if (!(p.hold && p.hold.length) && !(p.dbl && p.dbl.length)) { does(q, tapAct(q)); return; }
+    if (!(p.hold && p.hold.length) && !(p.dbl && p.dbl.length)) { tapped1(q); return; }
     q.late = 1;
     if (p.hold && p.hold.length) q.t = setTimeout(() => { q.late = 0; does(q, 'onHold'); }, 380);
   }
   function lifted(q, real) {
     clearTimeout(q.t); clearInterval(q.t);
     if (!q.late || !real) return;
-    if (!(q.p.dbl && q.p.dbl.length)) { does(q, 'steps'); return; }
-    if (pend.has(q.o)) { clearTimeout(pend.get(q.o)); pend.delete(q.o); does(q, 'onDouble'); } else pend.set(q.o, setTimeout(() => { pend.delete(q.o); does(q, 'steps'); }, 260));
+    if (!(q.p.dbl && q.p.dbl.length)) { tapped1(q); return; }
+    if (pend.has(q.o)) { clearTimeout(pend.get(q.o)); pend.delete(q.o); does(q, 'onDouble'); } else pend.set(q.o, setTimeout(() => { pend.delete(q.o); tapped1(q); }, 260));
   }
   function openRing(q, e) {
     const r = $('#pad').getBoundingClientRect(), R = 122, m = document.createElement('div'), b = book(q.d);

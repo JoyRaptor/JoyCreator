@@ -73,3 +73,10 @@ test('the parts of a controller lie apart and stay on the canvas, and its codes 
   assert.strictEqual(B.hardName('playstation', 'lt'), 'L2');
   assert.ok(!/"code"|"controller"/.test(JSON.stringify(B.toPad({ name: 'x', programs: [B.HARDWARE], parts, controller: { id: 'k' } }))));
 });
+
+test('times, turns and conditions go to the engine and come back, without empty ones', () => {
+  const d = { name: 'x', programs: ['krita'], sites: [], title: [], look: {}, tabs: ['One', 'Two'], parts: [{ t: 'btn', x: 0, y: 0, w: .3, h: .2, s: ['b'], times: 5, every: 50, turns: [{ s: ['e'] }, { s: [] }], when: [{ is: 'tab', value: 'Two', s: ['ctrl+z'] }, { is: 'program', value: 'krita', s: [] }] }] };
+  const o = B.toPad(d).parts[0];
+  assert.deepStrictEqual([o.times, o.every, o.turns, o.turnsBack, o.when], [5, 50, [{ steps: [{ keys: 'e' }] }], true, [{ is: 'tab', value: 'Two', steps: [{ keys: 'ctrl+z' }] }]]);
+  assert.deepStrictEqual(clean(B.toPad(B.fromPad(clean(B.toPad(d))))), clean(B.toPad(d)));
+});

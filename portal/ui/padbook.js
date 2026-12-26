@@ -31,7 +31,8 @@
   const KIND = { btn: 'key', bar: 'slider', hbar: 'slider', dial: 'slider', stick: 'stick', ball: 'turn', ring: 'ring', shift: 'shift', giz: 'handle', txt: 'label' };
   const LIES = { bar: 'tall', hbar: 'wide', dial: 'dial' }, STANDS = { tall: 'bar', wide: 'hbar', dial: 'dial' };
   // Fields this page does not change yet: they are carried through as they came.
-  const OTHER = ['icon', 'id', 'times', 'every', 'turns', 'turnsBack', 'when'];
+  const OTHER = ['icon', 'id'];
+  const cased = c => ({ steps: steps(c.s), ...(c.l ? { label: c.l } : {}) });
   const near = n => Math.min(1, Math.max(0, +(+n).toFixed(4)));
 
   function toPart(p) {
@@ -47,6 +48,10 @@
     if (p.t === 'btn') {
       if (p.rep) o.repeat = p.rep > 1 ? p.rep : 8;
       if (p.latch) o.stays = true;
+      const turns = (p.turns || []).filter(c => c.s.length), when = (p.when || []).filter(c => c.s.length && c.value);
+      if (p.times > 1) { o.times = p.times; o.every = p.every || 100; }
+      if (turns.length) { o.turns = turns.map(cased); if (p.back !== 0) o.turnsBack = true; }
+      if (when.length) o.when = when.map(c => ({ is: c.is, value: c.value, ...cased(c) }));
       if (p.s2 && p.s2.length) o.shifted = { steps: steps(p.s2), ...(p.l2 ? { label: p.l2 } : {}) };
     }
     if (p.t === 'shift' && p.stay) o.stays = true;
@@ -70,6 +75,9 @@
       if (o[theirs] && o[theirs].length) p[mine] = back(o[theirs]);
     }
     if (o.repeat) p.rep = o.repeat;
+    if (o.times > 1) { p.times = o.times; p.every = o.every || 100; }
+    if (o.turns && o.turns.length) { p.turns = o.turns.map(c => ({ s: back(c.steps), ...(c.label ? { l: c.label } : {}) })); p.back = o.turnsBack ? 1 : 0; }
+    if (o.when && o.when.length) p.when = o.when.map(c => ({ is: c.is, value: c.value, s: back(c.steps), ...(c.label ? { l: c.label } : {}) }));
     if (o.stays) p[t === 'shift' ? 'stay' : 'latch'] = 1;
     if (o.mouse) p.mouse = 1;
     if (o.button) p.button = o.button;

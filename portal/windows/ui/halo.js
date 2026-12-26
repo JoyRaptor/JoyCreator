@@ -19,6 +19,8 @@ const part = j => j.total ? clamp(j.done / j.total) : j.state === 'done' ? 1 : 0
 const pct = j => Math.round(part(j) * 100) + '%';
 const jobOf = id => [...S.jobs.values()].find(j => live(j) && (j.to === id || j.from === id));
 const word = d => { const j = jobOf(d.id); return j?.state === 'moving' ? pct(j) : d.state === 'asleep' ? 'Asleep' : d.state !== 'online' ? 'Away' : d.path === 'relay' ? 'Through a relay' : d.slow ? 'Slow link' : 'Ready'; };
+// Ready is what the line round it says already, so it is only spoken.
+const shown = d => word(d) === 'Ready' ? '' : `<small>${word(d)}</small>`;
 
 // ---------- power. A plug means nothing to think about. A battery is drawn as full as it is; the number joins in when it runs low.
 // d.power = {plugged: true|false, charge: 0 to 100, or null without a battery}. Unknown, or a device that is away, shows nothing.
@@ -33,6 +35,7 @@ const angleOf = id => angle(S.devices.findIndex(d => d.id === id));
 const at = (a, r) => `left:${(Math.cos(a) * r).toFixed(1)}px;top:${(Math.sin(a) * r).toFixed(1)}px`;
 const ticks = Array.from({ length: 96 }, (_, i) => `<line x1="${R - (i % 8 ? 5 : 9)}" x2="${R + (i % 8 ? 5 : 9)}" y1="0" y2="0" transform="rotate(${i * 3.75})" data-tick="${i * 3.75}"/>`).join('');
 const FOLDER = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.500A2.500 2.500 0 0 1 5.500 5H9l2.500 2.500h7A2.500 2.500 0 0 1 21 10v7a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 17z"/></svg>', FRAME = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.500" width="18" height="12" rx="2.500"/><path d="M8.500 20h7"/></svg>';
+const SEND = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500V4.500M5.500 11 12 4.500l6.500 6.500"/></svg>', PASTE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.600" y="8.600" width="12" height="12" rx="3.500"/><path d="M15.600 5.700a2.900 2.900 0 0 0-2.800-2.200H6.400a2.900 2.900 0 0 0-2.900 2.900v6.400a2.900 2.900 0 0 0 2.200 2.800"/></svg>', MORE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="3"/><path d="M3.500 9h17"/></svg>';
 // While dragging, a second ring opens on the device you point at. Its screen can only open on a computer of your own that is here.
 const canSee = d => d.mine && d.state === 'online' && d.kind !== 'phone';
 const spots = d => canSee(d) ? [['folder', FOLDER + 'Its folder'], ['screen', FRAME + 'Its screen']] : [];
@@ -56,10 +59,10 @@ function core() {
   return `<button type="button" class="core" data-act="clips" data-f="core" aria-label="Omniclip">${c ? `<b class="gt" style="${tint(c.color)}">${X(c.preview || 'A picture')}</b><small>Pastes next</small>` : '<b>Omniclip</b><small>Nothing copied yet</small>'}</button>`;
 }
 function acts(d) {
-  const b = (k, t) => `<button type="button" data-act="${k}" data-f="${k}">${t}</button>`, up = d.mine && d.state === 'online', p = powerWord(d);
-  return `<div class="acts"><h2 class="gt" style="${tint(d.color)}">${X(d.name)}</h2>${p ? `<p>${p[0].toUpperCase() + p.slice(1)}</p>` : ''}${b('send', 'Send files')}${up && S.clips.length ? b('paste', 'Paste my copy there') : ''}${canSee(d) ? b('screen', 'Open its screen') : ''}${b('more', 'Open in Joy Portal')}</div>`;
+  const b = (k, t, i) => `<button type="button" data-act="${k}" data-f="${k}">${i}<span>${t}</span></button>`, up = d.mine && d.state === 'online', p = powerWord(d);
+  return `<div class="acts"><h2 class="gt" style="${tint(d.color)}">${X(d.name)}</h2>${p ? `<p>${p[0].toUpperCase() + p.slice(1)}</p>` : ''}<div class="four">${b('send', 'Send files', SEND)}${up && S.clips.length ? b('paste', 'Paste my copy', PASTE) : ''}${canSee(d) ? b('screen', 'Its screen', FRAME) : ''}${b('more', 'Open window', MORE)}</div></div>`;
 }
-const pet = (d, i) => { const j = jobOf(d.id), pw = powerWord(d); return `<button type="button" class="pet ${d.state} ${d.path} ${j ? 'busy' : ''} ${S.hot === d.id ? 'hot' : ''} ${S.sel === d.id ? 'on' : ''}" style="${tint(d.color)};--p:${j ? part(j) : 0};${at(angle(i), R)}" data-id="${X(d.id)}" data-f="${X(d.id)}" aria-label="${X(d.name)}, ${word(d)}${pw ? ', ' + pw : ''}" title="${pw ? pw[0].toUpperCase() + pw.slice(1) : ''}"><i class="${d.kind === 'phone' ? 'phone' : ''}"${S.walls[d.id] ? ` style="background-image:url(data:image/jpeg;base64,${S.walls[d.id]})"` : ''}></i><span class="nm">${power(d)}<b class="gt">${X(d.name)}</b></span><small>${word(d)}</small></button>`; };
+const pet = (d, i) => { const j = jobOf(d.id), pw = powerWord(d); return `<button type="button" class="pet ${d.state} ${d.path} ${j ? 'busy' : ''} ${S.hot === d.id ? 'hot' : ''} ${S.sel === d.id ? 'on' : ''}" style="${tint(d.color)};--p:${j ? part(j) : 0};${at(angle(i), R)}" data-id="${X(d.id)}" data-f="${X(d.id)}" aria-label="${X(d.name)}, ${word(d)}${pw ? ', ' + pw : ''}" title="${pw ? pw[0].toUpperCase() + pw.slice(1) : ''}"><i class="${d.kind === 'phone' ? 'phone' : ''}"${S.walls[d.id] ? ` style="background-image:url(data:image/jpeg;base64,${S.walls[d.id]})"` : ''}></i><span class="nm">${power(d)}<b class="gt">${X(d.name)}</b></span>${shown(d)}</button>`; };
 function draw() {
   const had = document.activeElement?.dataset?.f, d = byId(S.sel), h = byId(S.hot), aim = h ? angleOf(h.id) * 180 / Math.PI : 0;
   root.className = `${root.classList.contains('bloom') ? 'bloom' : ''} ${d ? 'sel' : ''} ${h ? 'some' : ''}`;

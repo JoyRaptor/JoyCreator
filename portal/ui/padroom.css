@@ -57,3 +57,13 @@ header{display:flex;align-items:center;gap:6px;min-height:48px}h1{flex:1;margin:
 .toast{position:absolute;left:16px;bottom:16px;right:16px;display:flex;gap:14px;align-items:center;background:#141021;border-radius:18px;padding:4px 16px;z-index:6}.toast button{height:44px;font-weight:700;text-decoration:underline}
 .veil{position:absolute;inset:0;z-index:4;width:100%;border-radius:0;background:#07060d99}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* on the PC (windows/ui/hub.js): the pad keeps a phone's shape, a controller's set lies wide, and what is open stands beside it */
+#phone.hub{background:none;padding:0 2px 4px}.hub:before{display:none}.hub.ed #pad{flex:1 1 0;aspect-ratio:.6;align-self:flex-start;max-width:100%}.hub.hard #pad{aspect-ratio:1.6}
+.hub .sheet:not(.board){left:auto;right:4px;top:74px;bottom:auto;width:min(370px,100%);max-height:calc(100% - 78px);scrollbar-width:thin}.hub.hard .sheet:not(.board){top:112px;max-height:calc(100% - 116px)}.hub.hard .sheet.west{left:4px;right:auto}.hub .sheet.board{left:auto;width:min(620px,100%)}.hub .sheet.board .way{margin:0}
+.hub header{min-height:44px}.hub.ed h1{font-size:19px}.how{align-self:flex-start;margin:0 0 6px}.how button{flex:none;height:36px;padding:0 16px;font-size:14px;white-space:nowrap}.hub .p:not(.sel):not(:hover):after{display:none}.hub .p:after{cursor:nwse-resize}.hub.ed .p{cursor:grab}
+.hubs{flex:1;overflow-y:auto;scrollbar-width:thin}.hubs h2{margin:4px 0 8px;font-size:14px;font-weight:600;color:var(--dim)}.hubs h2~h2{margin-top:22px}.hubs .grid{gap:14px 10px;justify-items:center}
+.ctls{display:flex;flex-wrap:wrap;gap:10px 22px}.ctls>*{display:grid;justify-items:center;gap:2px;padding:6px 4px;text-align:center;width:168px}.ctls small{color:var(--dim);font-size:13px}.ctls .away{opacity:.5}
+.ctl{width:132px;fill:none;stroke:url(#0) #f2f0fb;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}.away .ctl>path:first-child,.gone .ctl>path:first-child{stroke-dasharray:3.500 3}.gone .ctl{opacity:.55}.gone b{color:var(--dim)}.ctls button:hover b{text-decoration:underline;text-underline-offset:4px}
+.fall{animation:fall .5s cubic-bezier(.3,1.35,.5,1)}@keyframes fall{from{translate:0 -70vh;opacity:0}}
+@media(prefers-reduced-motion:reduce){.fall{animation:none!important}}
+.hub *{scrollbar-width:thin;scrollbar-color:#4a4660 #0000}.hub.hard .p .f{font-size:12.5px;inset:2px;padding:0;gap:1px}.hub.hard .p .f small{font-size:10.5px}

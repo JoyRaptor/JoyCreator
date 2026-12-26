@@ -135,6 +135,24 @@
       P('btn', .02, .5, .3, .15, ['e'], { tab: 1 }), P('btn', .35, .5, .3, .15, ['i'], { tab: 1 }), P('btn', .68, .5, .3, .15, ['ctrl+b'], { tab: 1 }), P('btn', .02, .67, .3, .15, ['ctrl+r'], { tab: 1 }), P('btn', .35, .67, .3, .15, ['k'], { tab: 1 }), P('btn', .68, .67, .3, .15, ['a'], { tab: 1 }), P('btn', .02, .84, .3, .14, ['1'], { tab: 1, l: 'Points' }), P('btn', .35, .84, .3, .14, ['2'], { tab: 1, l: 'Edges' }), P('btn', .68, .84, .3, .14, ['3'], { tab: 1, l: 'Faces' }),
       P('hbar', .02, .52, .96, .14, [], { ...two(']', '[', 'Brush size'), tab: 2 }), P('btn', .02, .7, .96, .15, ['ctrl'], { tab: 2, latch: 1, l: 'Carve the other way' })] }
   };
+  // ---------- a real controller: what each of its parts is called, where it sits on one, and a shape that fits it.
+  // Codes are by place, not by print: `a` is the lowest of the four, whatever its maker prints on it.
+  // The engine keeps which button runs which part (`controller_map`); the set itself is a pad for no program at all.
+  const HARDWARE = 'joyportal.controller';
+  const HARD = {
+    lt: ['LT', .07, .02, .17, .16, 'leaf'], rt: ['RT', .76, .02, .17, .16, 'leaf'], lb: ['LB', .06, .21, .2, .1, 'pill'], rb: ['RB', .74, .21, .2, .1, 'pill'],
+    back: ['Back', .37, .36, .11, .1, 'pill'], start: ['Start', .52, .36, .11, .1, 'pill'], guide: ['Logo', .45, .2, .1, .13, 'squircle'],
+    y: ['Y', .79, .34, .09, .13, 'squircle'], x: ['X', .7, .47, .09, .13, 'squircle'], b: ['B', .88, .47, .09, .13, 'squircle'], a: ['A', .79, .6, .09, .13, 'squircle'],
+    ls: ['Left stick', .09, .42, .13, .19, 'pill'], rs: ['Right stick', .58, .7, .13, .19, 'pill'],
+    up: ['\u2191', .32, .59, .08, .12, 'soft'], left: ['\u2190', .235, .72, .08, .12, 'soft'], right: ['\u2192', .405, .72, .08, .12, 'soft'], down: ['\u2193', .32, .85, .08, .12, 'soft']
+  };
+  const PRINT = {
+    playstation: { a: '\u2715', b: '\u25cb', x: '\u25a1', y: '\u25b3', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', back: 'Share', start: 'Options', guide: 'PS' },
+    switch: { a: 'B', b: 'A', x: 'Y', y: 'X', lb: 'L', rb: 'R', lt: 'ZL', rt: 'ZR', back: '\u2212', start: '+', guide: 'Home' }
+  };
+  const hardName = (kind, code) => (PRINT[kind] || {})[code] || (HARD[code] || [code])[0];
+  // The part a press makes, at its place on a controller, or anywhere (then the page finds room).
+  const hardPart = code => { const h = HARD[code] || [code, 0, 0, .1, .13, 'squircle']; return { t: 'btn', code, x: h[1], y: h[2], w: h[3], h: h[4], s: [], look: { shape: h[5] } }; };
   const copy = o => JSON.parse(JSON.stringify(o));
   // A ready pad for a program or site, as a new one of his own.
   function ready(key) {
@@ -179,7 +197,7 @@
     return n ? n[0] : kind === 'text' ? rest : kind === 'pause' ? rest + ' ms' : kind === 'wheel' ? (rest > 0 ? 'Up ' : 'Down ') + Math.abs(rest) : keysOf(s);
   }
 
-  const api = { toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, known, keysOf, nameOf };
+  const api = { toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadBook = api;
 })(typeof window === 'undefined' ? globalThis : window);

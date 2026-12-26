@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; font-src 'self'">
+<title>Controls</title>
+<link rel="stylesheet" href="mixer.css"><link rel="stylesheet" href="home.css"><link rel="stylesheet" href="hub.css">
+</head>
+<body>
+<!-- The theme's own page parts: its scripts look for them. None of it shows here; the pads' room draws over it. -->
+<nav id="scr"></nav>
+<main id="stage"><canvas id="bg"></canvas><div id="under"></div><canvas id="ink"></canvas><canvas id="pc"></canvas><img id="clay" alt=""><canvas id="bot"></canvas><div id="txt"></div><canvas id="fc"></canvas><div id="fx"></div><p id="say"></p></main>
+<section id="tray"><div id="cats"></div><div id="who"></div><div id="opts"></div><div id="lvs"></div></section>
+<footer><button type="button" id="back1"></button><button type="button" id="mix"></button><button type="button" id="keep"></button><button type="button" id="kbtn"></button><button type="button" id="hide"></button></footer>
+<dialog id="kept"><p id="none"></p><div id="klist"></div><textarea id="ct" hidden></textarea><p id="bad" hidden></p><button type="button" id="load"></button><button type="button" id="paste"></button><button type="button" id="copy"></button><button type="button" id="fresh"></button><button type="button" id="kx"></button></dialog>
+<script src="hubbridge.js"></script><script src="colour.js"></script><script src="icons.js"></script><script src="kit.js"></script><script src="screens.js"></script><script src="screens2.js"></script><script src="app.js"></script><script src="padbook.js"></script><script src="padplugs.js"></script><script src="padhandle.js"></script><script src="padroom.js"></script><script src="hub.js"></script>
+</body>
+</html>

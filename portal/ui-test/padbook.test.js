@@ -63,3 +63,13 @@ test('the pad follows the site before the browser, and the program by its file n
   assert.strictEqual(B.match([web, yt, kr], 'Krita.exe', 'x'), kr);
   assert.strictEqual(B.match([web, yt, kr], 'explorer.exe', 'Downloads'), null);
 });
+
+test('the parts of a controller lie apart and stay on the canvas, and its codes never reach the engine', () => {
+  const codes = 'up down left right start back ls rs lb rb a b x y lt rt'.split(' '), parts = codes.map(c => B.hardPart(c));
+  parts.forEach((p, i) => {
+    assert.ok(p.x >= 0 && p.y >= 0 && p.x + p.w <= 1 && p.y + p.h <= 1, codes[i]);
+    parts.slice(0, i).forEach((q, j) => assert.ok(p.x >= q.x + q.w || q.x >= p.x + p.w || p.y >= q.y + q.h || q.y >= p.y + p.h, `${codes[i]} on ${codes[j]}`));
+  });
+  assert.strictEqual(B.hardName('playstation', 'lt'), 'L2');
+  assert.ok(!/"code"|"controller"/.test(JSON.stringify(B.toPad({ name: 'x', programs: [B.HARDWARE], parts, controller: { id: 'k' } }))));
+});

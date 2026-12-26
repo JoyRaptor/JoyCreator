@@ -87,8 +87,9 @@
   const KIND = { btn: 'Button', bar: 'Slider', dial: 'Dial', stick: 'Stick', ring: 'Ring', ball: 'Ball', shift: 'Switch' };
   const itemsOf = p => p.items || [];
   const eff = p => !S.layer || p.t !== 'btn' ? p : p.s2 && p.s2.length || S.mode === 'edit' ? { ...p, s: p.s2 || [], l: p.l2, hold: 0, dbl: 0, rep: 0, latch: 0, alt: p.s2 && p.s2.length } : p;
-  const taught = p => /^(ball|giz|shift|txt)$/.test(p.t) || p.mouse || itemsOf(p).some(q => q && q.length) || WAYS[p.t].some(([k]) => p[k] && p[k].length);
+  const taught = p => p.code || /^(ball|giz|shift|txt)$/.test(p.t) || p.mouse || itemsOf(p).some(q => q && q.length) || WAYS[p.t].some(([k]) => p[k] && p[k].length);
   const SPAN = { Bigger: 'Size', Smaller: 'Size', Louder: 'Volume', Quieter: 'Volume', Stronger: 'Strength', Fainter: 'Strength' };
+  const hard = (d, p) => B.hardName(d.controller && d.controller.kind, p.code);
   const label = (b, p) => p.l || (p.t === 'shift' ? 'Shift' : p.t === 'ring' ? 'Ring' : p.t === 'btn' ? p.s.length ? B.nameOf(b, p.s[0]) : '' : p.t === 'ball' ? '' : SPAN[(B.known(b, (p.up || p.down || [''])[0] || '') || [])[0]] || '');
   const vOf = p => p.v == null ? .5 : p.v, rate = p => p.rep > 1 ? p.rep : 8;
   const tabNow = d => d.tabs ? Math.min(S.tab[keyOf(d)] || 0, d.tabs.length - 1) : 0, here = (d, p) => !d.tabs || p.tab == null || p.tab === tabNow(d);
@@ -98,6 +99,8 @@
   function face(d, p) {
     const b = book(d), l = X(label(b, p)), i = p.t === 'btn' && p.s.length === 1 && !p.l && (B.known(b, p.s[0]) || [])[1], tight = p.w < .26, cv = STYLE[p.t] ? '<canvas></canvas>' : '';
     if (p.t === 'shift') return `${cv}<span class="f"><span>${l}</span></span>`;
+    // A part of a real controller says what is printed on it, and under that what it does.
+    if (p.code) { const n = X(hard(d, p)); return `${cv}<span class="f">${l ? `<span>${l}</span><small>${n}</small>` : `<span>${n}</span>`}</span>`; }
     if (p.t === 'txt') return `<span class="f"><span>${l}</span></span>`;
     if (p.t === 'btn') return `${cv}<span class="f">${i ? ic(i, p.h > .22 ? 34 : 24) : ''}${i && (tight || p.h < .17) ? '' : `<span>${l || (S.mode === 'edit' ? 'Tap' : '')}</span>`}${p.hold && p.hold.length && !tight && p.h > .13 ? `<small>Hold: ${X(B.nameOf(b, p.hold[0]).toLowerCase())}</small>` : ''}</span>`;
     if (p.t === 'ring') return `<svg class="rd" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#0f0c19" stroke="#ffffff66"/>${spots(31).map(([x, y], i) => `<circle cx="${50 + x}" cy="${50 + y}" r="${itemsOf(p)[i] && itemsOf(p)[i].length ? 6 : 2.5}" fill="${itemsOf(p)[i] && itemsOf(p)[i].length ? 'var(--c1)' : '#ffffff59'}"/>`).join('')}</svg><span class="lb">${l}</span>`;
@@ -107,7 +110,7 @@
   }
   const colorOf = (d, p) => { const l = lookOf(d, p), was = PAL; setPal(l.color, LV.vivid); const c = PAL; PAL = was; return c; };
   const place = p => `left:${p.x * 100}%;top:${p.y * 100}%;width:${p.w * 100}%;height:${p.h * 100}%`;
-  const cls = (d, o, p, i) => `p ${p.t} ${taught(p) ? '' : 'none'} ${o.on || p.t === 'shift' && S.layer ? 'dn' : ''} ${S.mode === 'edit' && S.sel === i ? 'sel' : ''} ${S.mode === 'edit' && S.top === i ? 'top' : ''}`;
+  const cls = (d, o, p, i) => `p ${p.t} ${taught(p) ? '' : 'none'} ${o.on || p.t === 'shift' && S.layer ? 'dn' : ''} ${S.mode === 'edit' && S.sel === i ? 'sel' : ''} ${S.mode === 'edit' && S.top === i ? 'top' : ''} ${o.code && S.fell === o.code ? 'fall' : ''}`;
   const untried = d => d.parts.filter(p => p.guess && !p.tried);
   const partsHtml = (d, every, tag = 'button', fresh = untried(d)) => d.parts.map((o, i) => {
     const p = eff(o);
@@ -135,6 +138,8 @@
     let body = '';
     if (S.side === 'looks' && !S.layer) body = looksHtml(d, o);
     else if (S.layer && o.t === 'btn') body = slot(b, 's2', `While ${X(switchName(d))} is on`, L('s2'), true);
+    // One press, one thing: the keys stay down as long as the button does.
+    else if (o.code) body = slot(b, 's', '', L('s'), true);
     else if (o.t === 'btn') body = slot(b, 's', 'Tap does', L('s'), true) + (L('s').length ? (o.rep || o.latch ? '' : slot(b, 'hold', 'Hold does', L('hold')))
       + (S.extra ? (o.rep || o.latch ? '' : slot(b, 'dbl', 'Double tap does', L('dbl'))) + swRow('rep', 'Repeats while I hold it', o.rep) + (o.rep ? `<label class="row slim rate"><input type="range" id="rate" min="2" max="20" value="${rate(o)}" aria-label="How often"><span>${rate(o)} a second</span></label>` : '') + swRow('latch', 'Stays down until I tap again', o.latch) : '') : '');
     else if (o.t === 'ball') body = `<p class="way">Dragging it turns the model, with this mouse button held:</p><div class="sets">${['left', 'middle', 'right'].map(k => `<button type="button" data-act="mb:${k}" aria-pressed="${(o.button || 'right') === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
@@ -144,13 +149,13 @@
     else if (o.t === 'stick') body = `<div class="sets">${Object.entries(SETS).map(([k, [w]]) => `<button type="button" data-act="set:${k}" aria-pressed="${setOf(o) === k}">${w}</button>`).join('')}</div>` + (o.mouse ? '<p class="way">Slow near the middle, fast at the edge.</p>' : setOf(o) && !S.extra ? '<button type="button" class="quiet" data-act="extra">Each way by itself</button>' : WAYS.stick.map(([k, w]) => slot(b, k, w, L(k))).join(''));
     else body = WAYS[o.t].map(([k, w]) => slot(b, k, w, L(k))).join('');
     if (d.tabs && !S.layer && S.side === 'does' && (S.extra || o.t !== 'btn')) body += swRow('every', 'On every tab', o.tab == null);
-    const more = o.t === 'btn' && !S.layer && S.side === 'does' && L('s').length;
-    return `<div class="sheet ${o.y + o.h / 2 < .5 ? 'low' : 'high'}"><div class="row"><input id="pname" value="${X(label(b, p))}" placeholder="Name" aria-label="Name" maxlength="24" autocomplete="off">${S.layer ? '' : sq('drop', ic('bin'), 'Take this part away')}${sq('unsel', ic('close', 19), 'Close')}</div>${S.layer ? '' : `<div class="side">${['does', 'looks'].map(k => `<button type="button" data-act="side:${k}" aria-pressed="${S.side === k}">${k === 'does' ? 'Does' : 'Looks'}</button>`).join('')}</div>`}${o.guess && !o.tried && S.side === 'does' ? `<p class="way warn">Not tried in ${X(d.name)} yet. Try it once.</p>` : ''}${body}${more ? `<button type="button" class="quiet" data-act="extra">${S.extra ? 'Less' : 'More'}</button>` : ''}</div>`;
+    const more = o.t === 'btn' && !o.code && !S.layer && S.side === 'does' && L('s').length;
+    return `<div class="sheet ${o.y + o.h / 2 < .5 ? 'low' : 'high'} ${o.x + o.w / 2 < .5 ? 'east' : 'west'}"><div class="row"><input id="pname" value="${X(label(b, p))}" placeholder="${o.code ? X(hard(d, o)) : 'Name'}" aria-label="Name" maxlength="24" autocomplete="off">${S.layer ? '' : sq('drop', ic('bin'), 'Take this part away')}${sq('unsel', ic('close', 19), 'Close')}</div>${S.layer ? '' : `<div class="side">${['does', 'looks'].map(k => `<button type="button" data-act="side:${k}" aria-pressed="${S.side === k}">${k === 'does' ? 'Does' : 'Looks'}</button>`).join('')}</div>`}${o.guess && !o.tried && S.side === 'does' ? `<p class="way warn">Not tried in ${X(d.name)} yet. Try it once.</p>` : ''}${body}${more ? `<button type="button" class="quiet" data-act="extra">${S.extra ? 'Less' : 'More'}</button>` : ''}</div>`;
   }
   // The theme editor's own choices, drawn by it: color, shape and style.
   function looksHtml(d, o) {
     const l = lookOf(d, o), k = STYLE[o.t], row = (n, cat) => `<div class="opts">${Object.entries(CAT[cat].o).map(([v, w]) => `<button type="button" data-act="look:${n}:${v}" aria-pressed="${l[n] === v}"><canvas data-th="${cat}:${v}"></canvas>${w}</button>`).join('')}</div>`;
-    return `${row('color', 'color')}${o.t === 'btn' || o.t === 'shift' ? row('shape', 'shape') : ''}${k ? row('style', k) : ''}<div class="row slim scope">${Object.entries({ part: 'This part', pad: 'This pad', app: 'All of Portal' }).map(([k, w]) => `<button type="button" data-act="scope:${k}" aria-pressed="${S.scope === k}">${w}</button>`).join('')}</div>`;
+    return `${row('color', 'color')}${o.t === 'btn' || o.t === 'shift' ? row('shape', 'shape') : ''}${k ? row('style', k) : ''}<div class="row slim scope">${Object.entries({ part: 'This part', pad: d.controller ? 'All of it' : 'This pad', ...(api.hub ? {} : { app: 'All of Portal' }) }).map(([k, w]) => `<button type="button" data-act="scope:${k}" aria-pressed="${S.scope === k}">${w}</button>`).join('')}</div>`;
   }
   function thumbs(d, o) {
     const l = lookOf(d, o);
@@ -164,7 +169,7 @@
   function board(d, o) {
     if (S.rec.hear) return `<div class="sheet low board"><div class="row slim"><b class="g">Press the keys on ${X(on.name)} now</b>${sq('norec', ic('close', 19), 'Close')}</div><p class="way hear wait">Listening. Portal\u2019s window came forward there.</p></div>`;
     const mods = B.MODS.filter(m => S.mods[m]), nm = k => k.startsWith('media') ? B.nameOf('', k) : (B.SIGN[k] || k.toUpperCase()).replace(/^Num (?=\S+$)(?!lock)/, ''), key = k => `<button type="button" data-k="${X(k)}">${X(nm(k))}</button>`, mod = m => `<button type="button" data-k="${m}" aria-pressed="${!!S.mods[m]}">${B.SIGN[m].replace('Right ', '')}</button>`;
-    return `<div class="sheet low board"><div class="row slim"><b class="g">${mods.length ? X(mods.map(m => B.SIGN[m]).join(' ')) + ' and\u2026' : X(label(book(d), eff(o)) || 'Keys')}</b>${mods.length ? `<button type="button" class="pk" data-act="just">Only ${mods.length > 1 ? 'these' : 'this'}</button>` : on.id ? `<button type="button" class="quiet" data-act="hear">Press them on ${X(on.name)}</button>` : ''}${sq('norec', ic('close', 19), 'Close')}</div><div class="groups">${Object.keys(B.BOARD).map(g => `<button type="button" data-act="group:${g}" aria-pressed="${S.kb === g}">${g}</button>`).join('')}</div><div class="kbd">${B.BOARD[S.kb].map(r => `<div>${r.map(key).join('')}</div>`).join('')}</div><div class="kbd mods"><div><small>Left</small>${B.MODS.slice(0, 4).map(mod).join('')}</div><div><small>Right</small>${B.MODS.slice(4).map(mod).join('')}</div></div></div>`;
+    return `<div class="sheet low board"><div class="row slim"><b class="g">${mods.length ? X(mods.map(m => B.SIGN[m]).join(' ')) + ' and\u2026' : X(label(book(d), eff(o)) || 'Keys')}</b>${mods.length ? `<button type="button" class="pk" data-act="just">Only ${mods.length > 1 ? 'these' : 'this'}</button>` : api.hub ? '<span class="way">or press them</span>' : on.id ? `<button type="button" class="quiet" data-act="hear">Press them on ${X(on.name)}</button>` : ''}${sq('norec', ic('close', 19), 'Close')}</div><div class="groups">${Object.keys(B.BOARD).map(g => `<button type="button" data-act="group:${g}" aria-pressed="${S.kb === g}">${g}</button>`).join('')}</div><div class="kbd">${B.BOARD[S.kb].map(r => `<div>${r.map(key).join('')}</div>`).join('')}</div><div class="kbd mods"><div><small>Left</small>${B.MODS.slice(0, 4).map(mod).join('')}</div><div><small>Right</small>${B.MODS.slice(4).map(mod).join('')}</div></div></div>`;
   }
   // A line from the switch to every button it changes.
   function wires(d) {
@@ -181,11 +186,12 @@
   const ASK = { onHold: 'Hold', onDouble: 'Double tap', shifted: 'With the switch', up: 'Up', down: 'Down', left: 'Left', right: 'Right' };
   const askHtml = (d, p) => `<button type="button" class="veil" data-act="noask" aria-label="Not now"></button><div class="sheet low"><b class="big">${X(label(book(d), p) || 'This part')}</b><p class="way">May it do this on ${X(on.name)}?</p>${(p.say || []).map(s => { const [, k, r] = /^(\w+): ([^]*)$/.exec(s) || []; return `<div class="row st"><b class="g">${X(k && (ASK[k] || /^item/.test(k)) ? r : s)}</b>${k && ASK[k] ? `<small>${ASK[k]}</small>` : ''}</div>`; }).join('')}${p.note ? `<p class="way">${X(p.note)}</p>` : ''}<div class="two"><button type="button" class="press" data-act="noask">Not now</button><button type="button" class="press main" data-act="allow">Allow</button></div></div>`;
 
+  const toastHtml = () => `<div class="toast" role="status"><span style="flex:1">${X(S.toast.t)}</span>${S.toast.b ? `<button type="button" data-act="back">${X(S.toast.b)}</button>` : ''}</div>`;
   function draw(fresh) {
     if (!shown) return;
     const ph = $('#phone'), d = cur(), typing = root.activeElement && root.activeElement.id;
     let h;
-    ph.className = S.mode === 'edit' ? 'ed' : '';
+    ph.className = (S.mode === 'edit' ? 'ed' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
     if (S.mode === 'add') {
       const free = apps.filter(a => !all().some(d => a.site ? d.sites.includes(a.site) : d.programs.some(p => B.program(p) === B.program(a.id))));
       h = head('Add a pad', sq('cancel', ic('close'), 'Close'), free.length ? `Open on ${on.name} now:` : `Every program open on ${on.name} has a pad.`) + `<div class="grid pick">${free.map(a => `<button type="button" data-act="choose:${apps.indexOf(a)}">${sign(a, a.site || a.name)}${X(a.site || a.name)}</button>`).join('')}</div>`;
@@ -193,8 +199,10 @@
       h = head(S.make.name, sq('cancel', ic('close'), 'Close'), 'Start with') + `<div class="shapes">${shapes().map(([n], i) => `<button type="button" data-act="shape:${i}"><span class="mini" data-shape="${i}"></span>${n}</button>`).join('')}</div>`;
     } else if (S.mode === 'edit') {
       const p = d.parts[S.sel];
-      h = head(d.name, (S.layer ? '' : sq('undo', ic('undo'), 'Undo', S.past.length ? '' : 'disabled') + sq('plus', ic(S.plus ? 'close' : 'plus'), 'Add a part')) + `<button type="button" class="sq tick" data-act="${S.layer ? 'layer' : 'done'}" aria-label="Done" title="Done">${ic('tick')}</button>`, S.layer ? `What ${switchName(d)} changes: tap a button and choose.` : S.hint || (untried(d).length > 3 ? `Not tried in ${d.name} yet: try each part once.` : 'Drag to move, pull the dot to resize, tap to teach.'))
-        + tabsHtml(d, !S.layer) + `<div id="pad">${partsHtml(d, true)}${S.layer ? wires(d) : ''}</div><div class="tools" ${S.plus ? '' : 'hidden'}>${S.plus ? Object.keys(KIND).concat(plugOf(d) ? 'giz' : []).map(k => `<button type="button" class="kind" data-act="new:${k}">${KIND[k] || '3D handle'}</button>`).join('') + '<button type="button" class="kind" data-act="newtab">Tab</button>' : ''}</div>${p ? S.rec ? board(d, p) : sheetHtml(d, p) : ''}`;
+      h = head(d.name, (S.layer ? '' : (api.hub && S.sel < 0 && (d.id || d.ready) ? sq('bin', ic('bin'), d.controller ? 'Forget this set' : 'Remove this pad', 'style="color:var(--dim)"') : '') + sq('undo', ic('undo'), 'Undo', S.past.length ? '' : 'disabled') + (d.controller ? '' : sq('plus', ic(S.plus ? 'close' : 'plus'), 'Add a part'))) + `<button type="button" class="sq tick" data-act="${S.layer ? 'layer' : 'done'}" aria-label="Done" title="Done">${ic('tick')}</button>`, S.layer ? `What ${switchName(d)} changes: tap a button and choose.` : S.hint || (d.controller && api.hub ? api.hub.line(d) : untried(d).length > 3 ? `Not tried in ${d.name} yet: try each part once.` : 'Drag to move, pull the dot to resize, tap to teach.'))
+        + (d.controller && api.hub && !S.layer ? api.hub.choice() : '') + tabsHtml(d, !S.layer) + `<div id="pad">${partsHtml(d, true)}${S.layer ? wires(d) : ''}</div><div class="tools" ${S.plus ? '' : 'hidden'}>${S.plus ? Object.keys(KIND).concat(plugOf(d) ? 'giz' : []).map(k => `<button type="button" class="kind" data-act="new:${k}">${KIND[k] || '3D handle'}</button>`).join('') + '<button type="button" class="kind" data-act="newtab">Tab</button>' : ''}</div>${p ? S.rec ? board(d, p) : sheetHtml(d, p) : ''}`;
+    } else if (api.hub) {
+      h = api.hub.home() + (S.ask ? askHtml(S.askOf, S.ask) : '') + (S.toast ? toastHtml() : '');
     } else {
       const a = d && appOf(d), name = d ? d.name : frontName() || 'Pads';
       h = head(name, (d ? sq('edit', ic('pen', 19), 'Change this pad', 'style="color:var(--dim)"') : '') + sq('sheet', `${sign(a || apps.find(a => a.front), name)}${S.held ? `<span class="lock">${ic('lock', 13)}</span>` : ''}`, 'Pads', 'style="--s:34px"'), d ? useLine(d) : null, true);
@@ -202,9 +210,10 @@
       else h += (front.app && !away.offer.includes(B.program(front.app)) ? `<div class="offer"><button type="button" class="o" data-act="choose">${cross}Make a pad for ${X(name)}</button>${sq('wave', ic('close', 18), 'Not for this program')}</div>` : '') + '<div id="tp">Touchpad</div>';
       if (S.sheet) h += menu(d);
       if (S.ask && d) h += askHtml(d, S.ask);
-      if (S.toast) h += `<div class="toast" role="status"><span style="flex:1">${X(S.toast.t)}</span>${S.toast.b ? `<button type="button" data-act="back">${X(S.toast.b)}</button>` : ''}</div>`;
+      if (S.toast) h += toastHtml();
     }
     ph.innerHTML = h;
+    S.fell = '';
     if (S.mode === 'shape') {
       const was = S.pad;
       root.querySelectorAll('.mini').forEach(e => { S.pad = { ...S.make, parts: shapes()[+e.dataset.shape][1]() }; e.innerHTML = partsHtml(S.pad, true, 'span'); e.querySelectorAll('.p').forEach(ink); });
@@ -212,6 +221,7 @@
     } else inkAll();
     if (S.mode === 'edit' && S.sel >= 0 && S.side === 'looks' && !S.rec && !S.layer) thumbs(d, d.parts[S.sel]);
     if (typing === 'pname' || typing === 'tname') { const e = $('#' + typing); if (e) { e.focus(); e.setSelectionRange(99, 99); } }
+    if (api.hub) api.hub.drawn();
   }
   const shapes = () => { const k = S.make && (S.make.sites.concat(S.make.programs)).map(s => s.toLowerCase()).find(k => B.READY[k]); return (k ? [['Ready for ' + B.NAMES[k], () => B.ready(k).parts]] : []).concat(B.SHAPES).slice(0, 4); };
 
@@ -223,7 +233,7 @@
     const was = JSON.stringify(list), read = (Array.isArray(raw) ? raw : []).map(B.fromPad);
     const old = new Map(list.map(d => [d.id, d]));
     unknown = read.filter(d => !d).length;
-    list = read.filter(Boolean);
+    list = read.filter(d => d && (api.hub ? (api.hub.mine(d), 1) : !d.programs.includes(B.HARDWARE)));      // a real controller's set belongs to the PC it is plugged into
     // Which way a dial points and what is down is this phone's own, and stays as long as the pad is the same.
     for (const d of list) { const o = old.get(d.id); if (o && o.version === d.version) d.parts.forEach((p, i) => { const q = o.parts[i]; if (q) { if (q.a) p.a = q.a; if (q.on) p.on = q.on; } }); }
     ready = readyOnes();
@@ -238,6 +248,7 @@
   async function store(d) {
     const r = B.fromPad(await portal.cmd('pad_save', { pad: B.toPad(d) }));
     if (!r) throw new Error('This pad could not be read back.');
+    if (api.hub) await api.hub.saved(d, r);
     list = list.filter(e => e.id !== r.id).concat(r);
     ready = readyOnes();
     if (S.held === keyOf(d)) S.held = r.id;
@@ -341,8 +352,8 @@
       if (yes) { p[k] = k === 'rep' ? 8 : 1; delete p.hold; delete p.dbl; }
     },
     set(k) { mark(); const p = S.pad.parts[S.sel], auto = !p.l || Object.values(SETS).some(s => s[0] === p.l); if (k === 'mouse') p.mouse = 1; else { delete p.mouse; DIRS.forEach((d, i) => { p[d] = [SETS[k][i + 1]]; }); } if (auto) p.l = SETS[k][0]; },
-    remove() {
-      const d = cur();
+    remove(e) {
+      const d = e || cur();
       letgo(); S.held = null; S.sheet = '';
       if (!d.id) { away.ready.push(d.ready); keepAway(); ready = readyOnes(); toast(`${d.name}\u2019s pad is removed.`, 'Undo', () => { away.ready = away.ready.filter(k => k !== d.ready); keepAway(); ready = readyOnes(); }); return; }
       const k = book(d);
@@ -355,6 +366,7 @@
     allow() {
       const p = S.ask, d = S.askOf;
       S.ask = null;
+      if (p.all) { Promise.all(p.all.map(part => portal.cmd('pad_allow', { id: d.id, part }))).then(() => toast(`${d.name} is ready.`)).catch(bad); return; }
       if (p.plug) { plugs[p.plug] = 1; try { localStorage.setItem('portalPlugs', JSON.stringify(plugs)); } catch (e) { /* for this run */ } toast('The 3D handle is ready.'); return; }
       portal.cmd('pad_allow', { id: d.id, part: p.i }).then(() => { p.allowed = true; toast(`${label(book(d), p) || 'It'} is ready.`); }).catch(bad);
     }
@@ -381,7 +393,7 @@
     const [n, ...a] = t.dataset.act.split(':');
     if (!['rec', 'group', 'just', 'hear'].includes(n)) act.norec();
     if (S.toast && n !== 'back' && n !== 'remove') S.toast = null;
-    act[n](...a);
+    (act[n] || api.hub.act[n])(...a);
     draw();
   }
   let named = null;
@@ -490,7 +502,7 @@
     if (!q.use) {
       if (!q.moved && Math.hypot(dx, dy) < 6) return;
       if (!q.moved) { mark(); q.moved = 1; S.top = q.i; }
-      const g = v => Math.round(v * 48) / 48, lo = p.t === 'btn' || p.t === 'shift' ? [.14, .08] : p.t === 'bar' ? [.12, .2] : p.t === 'hbar' ? [.24, .1] : [.16, .16];
+      const g = v => Math.round(v * 48) / 48, lo = p.code ? [.06, .08] : p.t === 'btn' || p.t === 'shift' ? [.14, .08] : p.t === 'bar' ? [.12, .2] : p.t === 'hbar' ? [.24, .1] : [.16, .16];
       if (q.size) {
         p.w = clamp(g(q.o.w + dx / q.r.width), lo[0], 1 - p.x); p.h = clamp(g(q.o.h + dy / q.r.height), lo[1], 1 - p.y);
         const wide = p.w * q.r.width, tall = p.h * q.r.height, t = p.t === 'bar' && wide > tall * 1.25 ? 'hbar' : p.t === 'hbar' && tall > wide * 1.25 ? 'bar' : p.t;
@@ -516,7 +528,7 @@
       if (!q.moved && up) {
         if (S.layer && q.p.t !== 'btn') { draw(); return; }
         Object.assign(S, { sel: q.i, wedge: 0, extra: false, rec: null, plus: false, hint: '', side: 'does' });
-        if (q.p.t === 'btn' && !eff(q.p).s.length) act.rec(S.layer ? 's2' : 's');
+        if (q.p.t === 'btn' && !q.p.code && !eff(q.p).s.length) act.rec(S.layer ? 's2' : 's');
       }
       draw();
       return;
@@ -579,7 +591,30 @@
       draw();
       return true;
     },
-    resize() { if (shown) inkAll(); }, S, list: all
+    resize() { if (shown) inkAll(); }, S, list: all,
+    // For the PC's own page (portal/windows/ui/hub.js), which sets `hub`.
+    hub: null, draw, begin, pressed, remove: d => act.remove(d), apps: () => apps, cross, sign: d => sign(appOf(d), d.name),
+    // A press on the controller that is being taught: a new part comes onto the canvas, a known one lights up.
+    press(c) {
+      const d = S.mode === 'edit' && S.pad;
+      if (!d || !d.controller) return;
+      const i = d.parts.findIndex(p => p.code === c.code), el = i >= 0 && $(`.p[data-i="${i}"]`);
+      if (i >= 0) { if (el) { el.classList.toggle('dn', !!c.down); ink(el); } return; }
+      if (!c.down) return;
+      // One at a time: the one that is open is finished first.
+      if (S.sel >= 0) { S.hint = `Close ${label('', d.parts[S.sel]) || (d.parts[S.sel].code ? hard(d, d.parts[S.sel]) : 'this one')} first, then press the next.`; draw(); return; }
+      if (d.parts.length >= 48) { S.hint = 'There is room for 48 parts.'; draw(); return; }
+      mark();
+      const p = B.hardPart(c.code), over = (x, y) => d.parts.some(q => here(d, q) && x < q.x + q.w && x + p.w > q.x && y < q.y + q.h && y + p.h > q.y);
+      if (S.rain || !(p.x || p.y) || over(p.x, p.y)) {
+        const free = [];
+        for (let y = .02; y + p.h <= 1; y += .04) for (let x = .02; x + p.w <= 1; x += .04) if (!over(x, y)) free.push([x, y]);
+        [p.x, p.y] = free.length ? free[S.rain ? Math.floor(Math.random() * free.length) : 0] : [.5 - p.w / 2, .5 - p.h / 2];
+      }
+      d.parts.push(p);
+      Object.assign(S, { fell: p.code, hint: '', plus: false, side: 'does', extra: false, sel: S.rain ? -1 : d.parts.length - 1 });
+      draw();
+    }
   };
   addEventListener('resize', () => api.resize());
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(inkAll);

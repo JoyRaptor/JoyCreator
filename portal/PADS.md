@@ -79,6 +79,27 @@ one editor, drawn with the theme editor's own parts. It opens from the drawer (P
 The keys can also be pressed on the computer (`key_listen`): the phone says it is waiting, the PC window shows what it hears. While the 3D
 handle scrubs, `iflost` is on: a computer that loses the phone in the middle gives the change up with Escape.
 
+## Controllers, on the PC
+
+The tab "Controls" of the PC window shows the controllers plugged in and the pads for the phone. It opens the phone's own editor:
+`portal/windows/ui/hub.html` loads the files of `portal/ui` as they are, and `hub.js` adds two things only a PC has, a controller whose
+presses put its parts on the canvas and a real keyboard to teach with. `hubbridge.js` sends its commands through the window (`app.js`).
+
+- A set is a pad for the program `joyportal.controller` (none is called that, so it follows nothing) and the engine's `controller_map`. The
+  phone leaves such pads out of its list. What must be allowed is asked once, for all buttons together, when the set is saved.
+- One at a time: the button comes to its place and opens; the next press waits until it is closed. All at once: they fall in anywhere.
+- A press never chooses anything, it only adds a part or lights the one that is there. Keys are pressed on the keyboard or picked.
+- A trigger is a leaf, a shoulder a pill, the four a squircle. They are names of places: `a` is the lowest one, whatever is printed on it.
+- The tab is only there when `controllers` answers and `/pad/art/bot.png` is served.
+
+Served by the window's program (`page.rs`): `/pad/hub.html`, `/pad/hub.js`, `/pad/hubbridge.js`, `/pad/hub.css` from `portal/windows/ui`;
+every other `/pad/<name>` from `portal/ui` (`mixer.css home.css padroom.css colour.js icons.js kit.js screens.js screens2.js app.js padbook.js
+padplugs.js padhandle.js padroom.js` and `art/`).
+
+Wanted from the engine: `apps` without `to` for this very PC, so that a pad can be started here for a program that is open; nothing run for
+a controller while Portal's own window is in front, or a button that is being taught also presses its old keys; sticks (`mouse`, or four
+directions held while it leans); hold and double tap.
+
 ## The 3D handle: one element for every program
 
 `kind:"handle"`, no steps. It is the handle itself and never puts a program into a mode: arrows move, boxes scale, quarter rings turn on

@@ -142,7 +142,7 @@ fn both_devices_give_each_device_the_same_colour_from_its_wallpaper() {
     until("agreement", || {
         let (x, y) = (own(&na), own(&nb));
         let blues = [x["name"].as_str()?, y["name"].as_str()?];
-        (blues.contains(&"Sky") && blues.contains(&"Iris") && other(&na) == y && other(&nb) == x)
+        (blues.contains(&"Lagoon") && blues.contains(&"Iris") && other(&na) == y && other(&nb) == x)
             .then_some(())
     });
     assert_eq!(own(&na)["stops"].as_array().unwrap().len(), 3);

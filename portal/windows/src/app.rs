@@ -1,5 +1,6 @@
 //! The windows (Shelf, the edge strip, another computer's screen), the tray icon and the bridge to the page.
 
+use crate::hotkey::Hotkey;
 use crate::crossing::Crossing;
 use crate::{shell, win};
 use joy_portal::engine::{make_engine, Engine, EventFn};
@@ -30,6 +31,8 @@ pub(crate) enum Page {
     Strip,
     Main,
     Far,
+    /// Devices round the pointer, opened by its shortcut.
+    Halo,
     /// The notice of who has the mouse. It asks for nothing.
     Notice,
 }
@@ -41,6 +44,8 @@ pub(crate) enum Msg {
     Request(Page, String),
     Menu(String),
     Open,
+    /// Halo's shortcut was pressed.
+    Halo,
     /// What the engine told that crossing needs.
     Cross(Value),
 }
@@ -287,7 +292,6 @@ fn webview(
             }
         })
         .with_url(format!("portal://localhost/{path}"))
-        .with_background_color((7, 6, 13, 255))
         .with_focused(page == Page::Far)
         // Keys go to the other computer: the browser's own shortcuts would reload or print the page.
         .with_browser_accelerator_keys(false)
@@ -305,6 +309,12 @@ fn webview(
             }
             true
         });
+    // Halo is round and has nothing behind it.
+    builder = if page == Page::Halo {
+        builder.with_transparent(true)
+    } else {
+        builder.with_background_color((7, 6, 13, 255))
+    };
     if let Some(args) = browser_args() {
         builder = builder.with_additional_browser_args(args);
     }
@@ -470,8 +480,117 @@ impl Strip {
     }
 }
 
+/// Devices round the pointer. There only while it is the chosen way of opening.
+#[derive(Default)]
+struct Halo {
+    ui: Option<(WebView, Window)>,
+    key: Option<Hotkey>,
+    /// Another program has the shortcut.
+    taken: bool,
+    shown: bool,
+}
+
+/// The side of Halo's window at 100 percent scaling.
+const HALO_SIDE: f64 = 500.0;
+
+impl Halo {
+    fn choose(
+        &mut self,
+        on: bool,
+        target: &EventLoopWindowTarget<Msg>,
+        context: &mut WebContext,
+        proxy: &EventLoopProxy<Msg>,
+        feed: &Arc<Feed>,
+    ) {
+        if !on {
+            *self = Self::default();
+            return;
+        }
+        if self.key.is_none() {
+            let pressed = proxy.clone();
+            self.key = Hotkey::register(move || {
+                let _ = pressed.send_event(Msg::Halo);
+            });
+        }
+        self.taken = self.key.is_none();
+        if self.ui.is_none() && !self.taken {
+            let window = WindowBuilder::new()
+                .with_title("Joy Portal halo")
+                .with_decorations(false)
+                .with_undecorated_shadow(false)
+                .with_transparent(true)
+                .with_resizable(false)
+                .with_always_on_top(true)
+                .with_skip_taskbar(true)
+                .with_focused(false)
+                .with_visible(false)
+                .build(target);
+            if let Ok(window) = window {
+                if let Ok(view) = webview(&window, context, proxy, Page::Halo, feed, "halo") {
+                    self.ui = Some((view, window));
+                }
+            }
+        }
+    }
+
+    /// Opens round the pointer, kept whole on its screen; the shortcut again closes it.
+    fn toggle(&mut self) {
+        if self.shown {
+            return self.hide();
+        }
+        let Some((view, window)) = &self.ui else {
+            return;
+        };
+        let mut at = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
+        // SAFETY: a plain read of where the pointer is.
+        unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut at) };
+        let holds = |m: &MonitorHandle| {
+            let (p, s) = (m.position(), m.size());
+            (p.x..p.x + s.width as i32).contains(&at.x) && (p.y..p.y + s.height as i32).contains(&at.y)
+        };
+        let Some(screen) = window.available_monitors().find(holds).or_else(|| window.primary_monitor())
+        else {
+            return;
+        };
+        let Some(work) = shell::work_area(screen.hmonitor()) else {
+            return;
+        };
+        let side = ((HALO_SIDE * screen.scale_factor()).round() as i32).min(work.w).min(work.h);
+        let place = strip::Rect {
+            x: (at.x - side / 2).clamp(work.x, work.x + work.w - side),
+            y: (at.y - side / 2).clamp(work.y, work.y + work.h - side),
+            w: side,
+            h: side,
+        };
+        shell::place(window.hwnd(), Some(place));
+        // A test copy never takes the keyboard from the person at this computer.
+        if !Setup::from_env().dry {
+            // The window library must know it is there, or it will not give it the keyboard.
+            window.set_visible(true);
+            window.set_focus();
+            let _ = view.focus();
+        }
+        let _ = view.evaluate_script(&event("bloom", json!({})));
+        self.shown = true;
+    }
+
+    fn hide(&mut self) {
+        if let Some((_, window)) = &self.ui {
+            window.set_visible(false);
+            shell::place(window.hwnd(), None);
+        }
+        self.shown = false;
+    }
+
+    fn say(&self, script: &str) {
+        if let Some((view, _)) = &self.ui {
+            let _ = view.evaluate_script(script);
+        }
+    }
+}
+
 /// What the pages need to know about this computer's screens and the strip.
-fn desk(window: &Window, strip: &Strip) -> Value {
+fn desk(window: &Window, strip: &Strip, halo: &Halo) -> Value {
     let main = window.primary_monitor().and_then(|m| m.name());
     let screens: Vec<Value> = window
         .available_monitors()
@@ -481,7 +600,8 @@ fn desk(window: &Window, strip: &Strip) -> Value {
                    "h": s.height, "main": m.name() == main})
         })
         .collect();
-    json!({"strip": strip.config.json(), "screens": screens, "mode": strip.mode.name()})
+    json!({"strip": strip.config.json(), "screens": screens, "mode": strip.mode.name(),
+           "halo_taken": halo.taken})
 }
 
 /// Whether to say, once, that Windows may ask about the network. Never when Windows already holds a rule
@@ -625,6 +745,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             .build()?,
     );
 
+    let mut halo = Halo::default();
+    halo.choose(strip.config.halo, &event_loop, &mut context, &proxy, &feed);
     let mut far: Option<Far> = None;
     let mut crossing = Crossing::new(data.clone());
     crossing.notice = notice(&event_loop, &mut context, &proxy, &feed);
@@ -690,7 +812,14 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                     f.close(&*engine);
                 }
             }
+            Event::UserEvent(Msg::Halo) => halo.toggle(),
+            Event::WindowEvent {
+                window_id,
+                event: WindowEvent::Focused(false),
+                ..
+            } if halo.ui.as_ref().is_some_and(|u| u.1.id() == window_id) => halo.hide(),
             Event::UserEvent(Msg::Event(script)) => {
+                halo.say(&script);
                 if let Some(f) = &far {
                     let _ = f.view.evaluate_script(&script);
                 }
@@ -699,6 +828,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             }
             Event::UserEvent(Msg::Script(page, script)) => match page {
                 Page::Notice => {}
+                Page::Halo => halo.say(&script),
                 Page::Strip => strip.say(&script),
                 Page::Main => {
                     let _ = main_view.evaluate_script(&script);
@@ -717,7 +847,16 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 let args = &msg["args"];
                 let ok = |data: Value| with_id(id, json!({"ok": true, "data": data}));
                 let reply = match msg["cmd"].as_str().unwrap_or_default() {
-                    "desk" => Some(ok(desk(&main, &strip))),
+                    "desk" => Some(ok(desk(&main, &strip, &halo))),
+                    "halo_close" => {
+                        halo.hide();
+                        Some(ok(json!({})))
+                    }
+                    // For a test copy only, which presses no real keys.
+                    "halo_show" if Setup::from_env().dry => {
+                        halo.toggle();
+                        Some(ok(json!({"shown": halo.shown})))
+                    }
                     "strip" => {
                         if let Some(mode) = args["mode"].as_str().and_then(Mode::named) {
                             strip.mode = mode;
@@ -741,7 +880,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                         }
                         edge.set_checked(strip.config.on);
                         strip.settle();
-                        let now = desk(&main, &strip);
+                        halo.choose(strip.config.halo, target, &mut context, &proxy, &feed);
+                        let now = desk(&main, &strip, &halo);
                         strip.say(&event("desk", now.clone()));
                         Some(ok(now))
                     }
@@ -830,6 +970,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                             let _ = f.view.evaluate_script(&script);
                         }
                     }
+                    (Some(script), Page::Halo) => halo.say(&script),
                     (Some(_), Page::Notice) | (None, _) => {}
                 }
             }
@@ -840,11 +981,13 @@ pub fn run() -> Result<(), Box<dyn Error>> {
             Event::UserEvent(Msg::Menu(id)) => match id.as_str() {
                 "open" => show(&main),
                 "strip" => {
-                    strip.config.on = edge.is_checked();
+                    let on = edge.is_checked();
+                    strip.config.change(&json!({"on": on}));
                     strip.config.save(&strip.data);
+                    halo.choose(strip.config.halo, target, &mut context, &proxy, &feed);
                     strip.build(target, &mut context, &proxy, &feed);
                     strip.settle();
-                    let now = event("desk", desk(&main, &strip));
+                    let now = event("desk", desk(&main, &strip, &halo));
                     let _ = main_view.evaluate_script(&now);
                     strip.say(&now);
                 }

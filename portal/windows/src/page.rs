@@ -14,6 +14,10 @@ const CROSS: &str = include_str!("../ui/cross.html");
 const CROSS_CSS: &str = include_str!("../ui/cross.css");
 const CROSS_JS: &str = include_str!("../ui/cross.js");
 
+const HALO: &str = include_str!("../ui/halo.html");
+const HALO_CSS: &str = include_str!("../ui/halo.css");
+const HALO_JS: &str = include_str!("../ui/halo.js");
+
 include!("pack.rs");
 
 const FAR: &str = include_str!("../ui/far.html");
@@ -32,6 +36,8 @@ pub fn file(path: &str) -> Option<(&'static str, Vec<u8>)> {
         "/edge" => page(EDGE, EDGE_CSS),
         "/far" => page(FAR, FAR_CSS),
         "/cross" => page(CROSS, CROSS_CSS),
+        "/halo" => page(HALO, HALO_CSS),
+        "/halo.js" => (JS_TYPE, HALO_JS.into()),
         "/cross.js" => (JS_TYPE, CROSS_JS.into()),
         "/far.js" => (JS_TYPE, FAR_JS.into()),
         "/far-video.js" => (JS_TYPE, VIDEO_JS.into()),

@@ -60,7 +60,9 @@ const S = {
   browse: new Map(), path: new Map(), justNow: new Map(), media: new Map(), desk: null,
 };
 const hue = id => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-const color = d => `hsl(${hue(d.id)} 85% 70%)`;
+// The device's own colour, as the engine gave it.
+const color = d => d.color?.stops?.[1] || `hsl(${hue(d.id)} 85% 70%)`;
+const grad = col => col?.stops ? `linear-gradient(90deg in oklch,${col.stops.join(',')})` : '';
 const dev = id => S.devices.find(d => d.id === id);
 const nameOf = id => dev(id)?.name || (/^[0-9a-f]{64}$/.test(id) ? 'This computer' : id);
 const WORD = { asleep: 'Asleep', offline: 'Away' };
@@ -144,7 +146,7 @@ const PANELS = {
       S.clips.length ? el('div', {}, S.clips.map((c, i) => el('button', { class: 'item', title: 'Use this: it becomes what you paste',
         onclick: () => run('clip_use', { id: c.id }).then(r => r && note('Ready to paste.')) },
         ic(c.kind === 'text' ? 'clip' : 'file'),
-        el('span', { class: 'grow' }, el('b', { textContent: c.preview }),
+        el('span', { class: 'grow' }, el('b', { textContent: c.preview, style: c.color ? `color:${c.color.stops[1]};background:${grad(c.color)};-webkit-background-clip:text;-webkit-text-fill-color:transparent` : '' }),
           el('small', { textContent: [i ? '' : 'Pastes next', ago(c.at), [...new Set((c.on || []).map(nameOf))].join(', ')].filter(Boolean).join(' · ') })))))
       : quiet('Nothing copied yet. What you copy on your own devices shows up here.')];
   },

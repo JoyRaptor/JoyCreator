@@ -10,18 +10,23 @@ const btn = (t, act, o = {}) => `<button type="button" class="b ${o.c || ''}" da
 
 // ---------- choices kept on this computer
 const KEY = 'joyportal-window-1';
-let C = { clips: 'list', color: 'miami', wall: 'faint', bot: true, hue: {} };
+let C = { clips: 'list', color: 'miami', wall: 33, bot: true };
 try { C = { ...C, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* first run */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch { /* not kept */ } };
 const COLORS = { miami: ['#ff4f9a', '#b14dff', '#38c8ff'], sunset: ['#ffb14a', '#ff4f86', '#b23cff'], ocean: ['#4ff0d0', '#36b8ff', '#7a5cff'], joybot: ['#f06bff', '#b04dff', '#6a4cff'], flamingo: ['#ffd0a0', '#ff7a6b', '#ff3f93'], lagoon: ['#c4ffd9', '#4ff0d0', '#22b8d8'], moon: ['#ffffff', '#cfcbe4', '#8f8ab0'] };
-const WALLS = { faint: .13, more: .3, off: 0 };
-const HUES = ['#c08bff', '#ff6fa8', '#4ff0d0', '#ffb14a', '#7de0ff', '#d6f26b', '#ff8f6b', '#9fb0ff'];
+// The wall runs from 0 (off) to 100 (strong). A choice made with the three old buttons is kept.
+if (typeof C.wall !== 'number') C.wall = { faint: 33, more: 75, off: 0 }[C.wall] ?? 33;
+const wallShade = v => (v * .004).toFixed(3);
 const NS = 'http:' + '//www.w3.org/2000/svg';
 const dunes = (a, b, c, d, e, sun) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="${NS}" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".62" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/><circle cx="1000" cy="560" r="170" fill="${sun}"/><path d="M0 640c260-90 420-60 700 10s560 60 900-70v320H0z" fill="${d}"/><path d="M0 760c300-90 560-20 820 20s520-10 780-90v210H0z" fill="${e}"/></svg>`).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29')}')`;
 const HERE = dunes('#0b0d2b', '#28245f', '#6b3a86', '#1a1746', '#0e0c2b', '#8f6bd0');
 const PICS = [dunes('#1a0b2e', '#7b2a78', '#ff7a6b', '#4a1a63', '#260f42', '#ffc27a'), dunes('#2a0a24', '#a8327a', '#ffb38a', '#5c1546', '#2e0a24', '#ffe0c2'), dunes('#04231f', '#0f6b5e', '#7dffd6', '#0b4038', '#06221e', '#fff0c2'), dunes('#2a1405', '#a8601c', '#ffd08a', '#5c3410', '#2e1a07', '#fff0c2'), dunes('#071a2e', '#125a8c', '#7de0ff', '#0d3a5c', '#071f33', '#e6fbff')];
-const hueOf = id => { if (C.hue[id] == null) { const used = Object.values(C.hue); let i = HUES.findIndex((_, n) => !used.includes(n)); if (i < 0) i = used.length % HUES.length; C.hue[id] = i; keep(); } return C.hue[id]; };
-const colorOf = id => id === 'here' ? '#ffffff' : byId(id) ? HUES[hueOf(id)] : '#8f8ab0';
+// Each device has its own gradient, chosen by the engine so that all devices agree. Blended as light, never gray.
+const grad = col => col?.stops ? `linear-gradient(90deg in oklch,${col.stops.join(',')})` : 'linear-gradient(#d8d4ea,#d8d4ea)';
+const colorObj = id => id === 'here' ? S.me : byId(id)?.color;
+const colorOf = id => colorObj(id)?.stops?.[1] || (id === 'here' ? '#ffffff' : '#8f8ab0');
+const tint = id => `--c:${colorOf(id)};--g:${grad(colorObj(id))}`;
+const shadeOf = id => { let h = 0; for (const x of String(id)) h = (h * 31 + x.charCodeAt(0)) % 997; return h; };
 
 // ---------- the bridge to the program
 let nextId = 0;
@@ -33,7 +38,7 @@ let errT; const showError = t => { S.error = t; draw(); clearTimeout(errT); errT
 const run = (name, args) => cmd(name, args).catch(e => { showError(e.message); return null; });
 
 // ---------- what is known now
-const S = { panel: 'files', sel: '', ready: false, failed: '', error: '', devices: [], jobs: new Map(), clips: [], folder: '', shared: [], startup: false, take: {}, vol: {}, music: '', pair: null, sure: '', drag: false, gag: null };
+const S = { panel: 'files', sel: '', ready: false, failed: '', error: '', devices: [], jobs: new Map(), clips: [], folder: '', shared: [], startup: false, take: {}, vol: {}, thumbs: {}, asked: {}, me: null, music: '', pair: null, sure: '', drag: false, gag: null };
 const byId = id => S.devices.find(d => d.id === id);
 const nameOf = id => id === 'here' ? 'This PC' : byId(id)?.name || 'This PC';
 const iconOf = id => id === 'here' ? 'laptop' : byId(id)?.kind === 'phone' ? 'phone' : 'cube';
@@ -51,7 +56,7 @@ const sayState = (d, short) => { const j = jobsOf(d.id)[0]; if (j && flying(j)) 
 // ---------- drawing: new HTML is folded into what is there, so focus and motion survive
 function morph(a, b) { const key = n => n.dataset && n.dataset.key, by = new Map([...a.childNodes].filter(key).map(n => [key(n), n])); let i = 0; for (const n of [...b.childNodes]) { const k = key(n); let o = k ? by.get(k) : a.childNodes[i]; if (o && !k && key(o)) o = null; if (!o || o.nodeName !== n.nodeName || key(o) !== k) { a.insertBefore(n, a.childNodes[i] || null); i++; continue; } if (a.childNodes[i] !== o) a.insertBefore(o, a.childNodes[i]); if (o.nodeType === 3) { if (o.data !== n.data) o.data = n.data; } else if (o.nodeName !== 'CANVAS') { /* a canvas is left alone: touching its size wipes it */ for (const t of [...o.attributes]) if (!n.hasAttribute(t.name)) o.removeAttribute(t.name); for (const t of n.attributes) if (o.getAttribute(t.name) !== t.value) o.setAttribute(t.name, t.value); if (!('keep' in o.dataset)) morph(o, n); } i++; } while (a.childNodes.length > i) a.lastChild.remove(); }
 let queued = false; const draw = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; drawNow(); }, 0); }; // not a frame timer: those stop while the window is hidden, and Portal starts hidden
-function drawNow() { const r = document.documentElement.style; COLORS[C.color].forEach((c, i) => r.setProperty('--p' + i, c)); r.setProperty('--wall', WALLS[C.wall]); const t = document.createElement('div'); t.innerHTML = view(); morph($('#app'), t); }
+function drawNow() { const r = document.documentElement.style; COLORS[C.color].forEach((c, i) => r.setProperty('--p' + i, c)); r.setProperty('--wall', wallShade(C.wall)); const t = document.createElement('div'); t.innerHTML = view(); morph($('#app'), t); fit(); }
 
 const sw = (t, act, v) => `<button type="button" class="sw" role="switch" aria-checked="${!!v}" data-act="${X(act)}"><span>${X(t)}</span><i></i></button>`;
 /*SHARED END*/
@@ -64,9 +69,9 @@ const screen = (id, kind, pic, h) => `<span class="pic ${kind}" style="height:${
 function stand() {
   const n = S.devices.length, w = innerWidth, h = Math.floor(clamp(Math.min(innerHeight * .2, (w - 60) / (S.devices.reduce((s, d) => s + (d.kind === 'phone' ? .62 : 1.12), 1.12)) - 18), 40, 150));
   const few = n > 5 || w / (n + 1) < 92;
-  return `<div class="stand ${S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand"><button type="button" class="dev here" style="--c:#fff" data-key="d-here" data-id="here" data-act="panel:files">${screen('here', 'computer', wallOf('here', HERE), Math.round(h * .66))}<b>This PC</b><small>You are here</small></button>${S.devices.map(d => {
+  return `<div class="stand ${S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand"><button type="button" class="dev here" style="${tint('here')}" data-key="d-here" data-id="here" data-act="panel:files">${screen('here', 'computer', wallOf('here', HERE), Math.round(h * .66))}<b class="gt">This PC</b><small>You are here</small></button>${S.devices.map(d => {
     const j = jobsOf(d.id)[0];
-    return `<button type="button" class="dev ${d.state} ${d.path} ${S.sel === d.id && S.panel === 'dev' ? 'sel' : ''} ${j ? 'busy' : ''}" style="--c:${colorOf(d.id)};--p:${j ? part(j) : 0}" data-key="d-${d.id}" data-id="${d.id}" data-act="dev:${d.id}">${screen(d.id, d.kind === 'phone' ? 'phone' : 'computer', wallOf(d.id, PICS[hueOf(d.id) % PICS.length]), d.kind === 'phone' ? h : Math.round(h * .66))}<b>${X(d.name)}</b><small>${sayState(d, 1)}</small></button>`;
+    return `<button type="button" class="dev ${d.state} ${d.path} ${S.sel === d.id && S.panel === 'dev' ? 'sel' : ''} ${j ? 'busy' : ''}" style="${tint(d.id)};--p:${j ? part(j) : 0}" data-key="d-${d.id}" data-id="${d.id}" data-act="dev:${d.id}">${screen(d.id, d.kind === 'phone' ? 'phone' : 'computer', wallOf(d.id, PICS[shadeOf(d.id) % PICS.length]), d.kind === 'phone' ? h : Math.round(h * .66))}<b class="gt">${X(d.name)}</b><small>${sayState(d, 1)}</small></button>`;
   }).join('')}</div>`;
 }
 const TABS = [['files', 'Files', 'folder'], ['clips', 'Omniclip', 'clip'], ['sound', 'Sound', 'note'], ['set', 'Settings', 'bot']];
@@ -77,10 +82,35 @@ const jobRow = j => { const a = j.from || (j.dir === 'in' ? '' : 'here'), b = j.
 const flip = () => `<button type="button" class="flipb" data-act="flip" aria-label="Show as ${C.clips === 'grid' ? 'rows' : 'squares'}" title="Show as ${C.clips === 'grid' ? 'rows' : 'squares'}">${ic(C.clips === 'grid' ? 'rows' : 'grid', 18)}</button>`;
 const clipIcon = c => c.kind === 'picture' ? 'pic' : c.kind === 'files' ? 'file' : /^https?:/.test(c.preview) ? 'link' : 'text';
 // The engine cannot pin or delete copies yet. The buttons appear by themselves once a copy carries `pinned`.
-const clipTools = c => !('pinned' in c) ? '' : `<span class="tl">${c.kind === 'text' || !c.kind ? `<button type="button" data-act="read:${X(c.id)}" aria-label="Read all of ${X(c.preview)}">${ic('text', 15)}</button>` : ''}<button type="button" class="${c.pinned ? 'on' : ''}" aria-pressed="${!!c.pinned}" data-act="pin:${X(c.id)}" aria-label="Pin ${X(c.preview)}">${ic('pin', 15)}</button><button type="button" data-act="bin:${X(c.id)}" aria-label="Delete ${X(c.preview)} everywhere">${ic('bin', 15)}</button></span>`;
+const clipTools = c => !('pinned' in c) ? '' : `<span class="tl">${c.kind === 'text' || !c.kind ? `<button type="button" data-act="read:${X(c.id)}" aria-label="Read all of ${X(words(c))}">${ic('text', 15)}</button>` : ''}<button type="button" class="${c.pinned ? 'on' : ''}" aria-pressed="${!!c.pinned}" data-act="pin:${X(c.id)}" aria-label="Pin ${X(words(c))}">${ic('pin', 15)}</button><button type="button" data-act="bin:${X(c.id)}" aria-label="Delete ${X(words(c))} everywhere">${ic('bin', 15)}</button></span>`;
 const lanes = () => ['here', ...S.devices.map(d => d.id)].filter(k => S.clips.some(c => holds(c).includes(k)));
+// A short copy is big, a long one smaller, never under 12 px; what still does not fit fades and can be read whole.
+const step = (n, tile) => (tile ? [10, 30, 80] : [40, 110, 260]).findIndex(m => n <= m) + 1 || 4;
+const shade = c => `--c:${c.color?.stops?.[1] || '#d8d4ea'};--g:${grad(c.color)}`;
+const words = c => c.kind === 'picture' ? `Picture ${c.width ? `${c.width} \u00d7 ${c.height}` : ''}` : String(c.preview).replace(/\s+/g, ' ').slice(0, 60);
+const clipText = (c, tile) => `<span class="txt s${step(c.chars ?? (c.cut ? 9999 : c.preview.length), tile)}" data-fit="${c.cut ? 1 : 0}">${X(c.preview)}</span>`;
+const readAll = c => c.kind === 'picture' || c.kind === 'files' ? '' : `<button type="button" class="ra" data-act="read:${X(c.id)}">${c.chars ? `${c.chars.toLocaleString('en-US')} characters, ` : ''}Read all</button>`;
+const thumb = c => { const j = S.thumbs[c.id]; if (!j && !(Date.now() - S.asked[c.id] < 30000)) { S.asked[c.id] = Date.now(); cmd('clip_picture', { id: c.id, side: 480 }).then(d => { if (d?.jpeg) { S.thumbs[c.id] = d.jpeg; draw(); } }).catch(() => {}); } return j ? `<img class="thumb" alt="${X(words(c))}" src="data:image/jpeg;base64,${j}">` : `<span class="thumb wait">${ic('pic', 26)}</span>`; };
+function fit() { for (const e of $$('[data-fit]')) e.closest('.clip,.tile')?.classList.toggle('more', e.dataset.fit === '1' || e.scrollHeight > e.clientHeight + 1); }
 
-const opens = () => { const t = S.desk?.strip; if (!t) return ''; return `<div class="row">${btn('Shelf', 'edge:0', { p: !t.on })}${btn('Edge', 'edge:1', { p: !!t.on })}</div><p class="tip">Shelf is this window. Edge also puts a thin line at the side of the screen, which opens when you drag a file to it.</p>${t.on ? `<div class="row">${btn('Left side', 'side:left', { p: t.side === 'left' })}${btn('Right side', 'side:right', { p: t.side === 'right' })}${S.desk.screens.length > 1 ? S.desk.screens.map((m, n) => btn('Screen ' + (n + 1), 'screen:' + m.name, { p: t.screen ? t.screen === m.name : m.main })).join('') : ''}</div>` : ''}`; };
+// Three little pictures of this PC's screen: what each way of opening looks like.
+const HALO_KEY = 'Ctrl+Alt+J';
+const screenArt = inner => `<svg viewBox="0 0 120 76" width="120" height="76" aria-hidden="true"><rect x="1" y="1" width="118" height="74" rx="7" class="scr"/><rect x="1" y="66" width="118" height="9" class="bar"/>${inner}</svg>`;
+const mini = (x, y, w, h, n) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" class="d${n}"/>`;
+const ART = {
+  shelf: screenArt(`<rect x="26" y="10" width="68" height="50" rx="5" class="win"/><rect x="31" y="15" width="24" height="3" rx="1.5" class="ink"/>${mini(33, 27, 19, 13, 0)}${mini(57, 24, 10, 16, 1)}${mini(72, 27, 19, 13, 2)}<path d="M33 43h19M57 43h10M72 43h19" class="under"/><path d="M36 52h48" class="tabs-art"/>`),
+  edge: screenArt(`<rect x="88" y="5" width="28" height="59" rx="6" class="win"/>${mini(94, 11, 16, 11, 0)}${mini(98, 27, 8, 13, 1)}${mini(94, 45, 16, 11, 2)}<path d="M117.5 18v34" class="line"/><path d="M38 30h24v16H38z" class="file"/><path d="M66 38h14m-5-5 5 5-5 5" class="arrow"/>`),
+  halo: screenArt(`<circle cx="60" cy="34" r="25" class="ring"/>${mini(51, 3, 18, 12, 0)}${mini(83, 27, 9, 14, 1)}${mini(28, 27, 18, 12, 2)}<circle cx="60" cy="34" r="9" class="core"/><path d="M60 34v13l3.6-3.400 2.400 5.400 2.800-1.200-2.400-5.200 4.800-.4z" class="ptr"/>`),
+};
+const NAMES = { shelf: 'Shelf', edge: 'Edge', halo: 'Halo' };
+const opens = () => {
+  const t = S.desk?.strip;
+  if (!t) return '';
+  const now = t.halo ? 'halo' : t.on ? 'edge' : 'shelf';
+  const tip = { shelf: 'Everything in this one window.', edge: 'A thin line at the side of the screen; it opens when you drag a file to it.', halo: `Nothing on screen. Press ${HALO_KEY} and your devices bloom around the pointer.` };
+  return `<div class="opens" role="radiogroup" aria-label="How it opens">${['shelf', 'edge', 'halo'].map(k => `<button type="button" role="radio" class="way" aria-checked="${now === k}" tabindex="${now === k ? 0 : -1}" data-act="open:${k}" data-key="way-${k}">${ART[k]}<b>${NAMES[k]}</b>${k === 'halo' ? `<small>${HALO_KEY}</small>` : ''}</button>`).join('')}</div><p class="tip">${tip[now]}</p>${t.halo && S.desk.halo_taken ? `<p class="err" role="alert">${HALO_KEY} is already used by another program, so Halo cannot open. Free it there, then choose Halo again.</p>` : ''}${t.on ? `<div class="row">${btn('Left side', 'side:left', { p: t.side === 'left' })}${btn('Right side', 'side:right', { p: t.side === 'right' })}${S.desk.screens.length > 1 ? S.desk.screens.map((m, n) => btn('Screen ' + (n + 1), 'screen:' + m.name, { p: t.screen ? t.screen === m.name : m.main })).join('') : ''}</div>` : ''}`;
+};
+document.addEventListener('keydown', e => { const w = e.target.closest?.('.way'), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!w || !d) return; e.preventDefault(); const L = $$('.way'), n = L[(L.indexOf(w) + d + L.length) % L.length]; n.focus(); n.click(); });
 const strip = change => run('strip_config', change).then(d => { if (d) { S.desk = d; draw(); } });
 const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 const playing = m => !m?.title ? '' : `<p><b>${X(m.title)}</b>${m.artist ? '<br>' + X(m.artist) : ''}<br><small>${m.playing ? 'Playing' : 'Paused'}${m.length ? `, ${clock(m.position || 0)} of ${clock(m.length)}` : ''}</small></p>`;
@@ -95,18 +125,18 @@ function crossing() {
   return `<h3>Cross to another PC</h3><p class="tip">Push the mouse off one side of this screen and it goes on on the other PC, keys too. ${X(c.back)} always brings them back. While this is on, Joy Portal watches all mouse movement and typing on this PC (a system-wide hook) so that it can pass them across. Nothing is kept.</p>${pcs.map(d => `<p><b>${X(d.name)}</b> sits</p><div class="row">${[['left', 'Left'], ['right', 'Right'], ['top', 'Above'], ['bottom', 'Below']].map(([s, n]) => btn(n, 'cross:' + s + ':' + d.id, { p: is(d.id, s) })).join('')}</div>`).join('')}<div class="row">${btn('Off', 'cross:off', { p: !c.on })}</div>`;
 }
 const P = {
-  files() { const J = [...S.jobs.values()].reverse().slice(0, 12); return `${J.length ? J.map(jobRow).join('') : `<p>Nothing is moving. Drag files or folders onto a device.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `<h3>Take from</h3><div class="row">${S.devices.filter(d => d.state === 'online' && d.mine).map(d => btn(d.name, 'take:' + d.id, { i: iconOf(d.id) })).join('')}</div>` : ''}<p class="land">Files land in <b>${X(S.folder.replaceAll('/', '\\'))}</b> ${btn('Change', 'where')}</p>`; },
+  files() { const J = [...S.jobs.values()].reverse().slice(0, 12); return `${J.length ? J.map(jobRow).join('') : `<p>Nothing is moving. Drag files or folders onto a device.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `<h3>Take from</h3><div class="row">${S.devices.filter(d => d.state === 'online' && d.mine).map(d => btn(d.name, 'take:' + d.id, { i: iconOf(d.id) })).join('')}</div>` : ''}<p class="land">Files land in <button type="button" class="path" data-act="landed" title="Open this folder">${X(S.folder.replaceAll('/', '\\'))}</button></p>`; },
   dev() { const d = byId(S.sel); if (!d) return P.files(); return `<h2>${X(d.name)}</h2><p>${sayState(d)}</p><div class="row">${btn('Send files', 'send:' + d.id, { c: 'hot', i: 'file' })}${btn('Send a folder', 'sendf:' + d.id, { i: 'folder' })}${d.mine && d.state === 'online' && S.clips.length ? btn('Paste my copy there', 'paste:' + d.id, { i: 'clip' }) : ''}${d.state === 'online' && d.mine ? (S.far && d.kind !== 'phone' ? btn('Open its screen', 'far:' + d.id, { i: 'frame' }) : '') + btn('Take files', 'take:' + d.id) + btn('Its sound', 'music:' + d.id, { i: 'note' }) : ''}</div>${jobsOf(d.id).map(jobRow).join('')}${sw('This is my own device', 'mine:' + d.id, d.mine)}<p class="tip">Say yes on both devices, and they share what you copy and can control each other. Without it they can only send files.</p><div class="row">${S.sure === d.id ? btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' }) + btn('Keep it', 'keep') : btn('Forget this device', 'sure:' + d.id)}</div>`; },
-  read() { const r = S.reading; return `<div class="row">${btn('Back', 'panel:clips', { i: 'undo' })}${r?.text !== undefined ? btn('Use it', 'use:' + r.id, { c: 'hot', i: 'clip' }) : ''}</div>${r?.text === undefined ? '<p>Fetching…</p>' : `<pre class="whole">${X(r.text)}</pre>`}`; },
+  read() { const r = S.reading, c = S.clips.find(c => c.id === r?.id); return `<div class="row">${btn('Back', 'panel:clips', { i: 'undo' })}${r?.parts ? btn('Use it', 'use:' + r.id, { c: 'hot', i: 'clip' }) : ''}</div>${!r?.parts ? '<p>Fetching…</p>' : `<div class="whole" style="${c ? shade(c) : ''}">${r.parts.slice(0, r.n).map((p, i) => `<span data-key="p${i}" data-keep>${X(p)}</span>`).join('')}</div>${r.n < r.parts.length ? `<div class="row">${btn(`Show more (${r.parts.slice(r.n).reduce((s, p) => s + p.length, 0).toLocaleString('en-US')} characters left)`, 'more')}</div>` : ''}`}`; },
   take() { const d = byId(S.sel); if (!d) return P.files(); const L = S.take[d.id]; return `<h2>From ${X(d.name)}</h2>${S.path ? `<div class="row">${btn('Back', 'up', { i: 'undo' })}<b class="where">${X(S.path)}</b></div>` : `<div class="row">${btn('New today', 'take:' + d.id, { p: !S.browse })}${btn('Its folders', 'browse:', { p: !!S.browse, i: 'folder' })}</div>`}<div class="shots">${!L ? '<p>Looking…</p>' : L.length ? L.map((f, i) => `<button type="button" class="shot" data-act="${f.dir ? 'browse:' + X(f.path) : 'fetch:' + i}"><span>${ic(f.dir ? 'folder' : /\.(png|jpe?g|webp|gif|heic)$/i.test(f.name) ? 'pic' : 'file', 28)}</span><b>${X(f.name)}</b><small>${f.dir ? 'Folder' : `${size(f.size)}${f.at ? ', ' + ago(f.at) : ''}`}</small></button>`).join('') : '<p>Nothing here that it lets you see.</p>'}</div><p class="tip">Press one to bring it here.</p>`; },
   clips() {
     const head = `<div class="ph"><h3>Omniclip</h3>${S.clips.length ? flip() : ''}</div>${S.binned ? `<div class="row">${btn('Undo delete', 'restore', { i: 'undo' })}</div>` : ''}`;
     if (!S.clips.length) return `${head}<p>Nothing copied yet. What you copy on any of your own devices shows up here.</p>`;
-    if (C.clips === 'grid') return `${head}<div class="tiles">${S.clips.map((c, i) => `<div class="tile" data-key="${X(c.id)}"><button type="button" class="tm" data-act="use:${X(c.id)}" aria-label="Use ${X(c.preview)}. On ${X(holds(c).map(nameOf).join(', '))}"><span class="sq ${i ? '' : 'top'}">${ic(clipIcon(c), 26)}<i class="dots">${holds(c).map(k => `<u style="--c:${colorOf(k)}"></u>`).join('')}</i></span><b>${X(c.preview)}</b></button>${clipTools(c)}</div>`).join('')}</div>`;
-    return `${head}<div class="clips">${S.clips.map((c, i) => `<div class="clip ${i ? '' : 'top'}" data-key="${X(c.id)}"><button type="button" class="cm" data-act="use:${X(c.id)}"><span class="ci">${ic(clipIcon(c), 20)}</span><span class="ct"><b>${X(c.preview)}</b><small>${i ? '' : 'Pastes next. '}${ago(c.at)}${holds(c).join() === 'here' ? ', only on this PC' : ''}</small></span></button>${clipTools(c)}</div>`).join('')}</div>`;
+    if (C.clips === 'grid') return `${head}<div class="tiles">${S.clips.map((c, i) => `<div class="tile" data-key="${X(c.id)}" style="${shade(c)}"><button type="button" class="tm" data-act="use:${X(c.id)}" aria-label="Use ${X(words(c))}. On ${X(holds(c).map(nameOf).join(', '))}"><span class="sq ${i ? '' : 'top'} ${c.kind === 'picture' ? 'ispic' : ''}">${c.kind === 'picture' ? thumb(c) : c.kind === 'files' ? ic('file', 26) : clipText(c, 1)}<i class="dots">${holds(c).map(k => `<u style="--c:${colorOf(k)}"></u>`).join('')}</i></span><b>${i ? ago(c.at) : 'Pastes next'}</b></button>${readAll(c)}${clipTools(c)}</div>`).join('')}</div>`;
+    return `${head}<div class="clips">${S.clips.map((c, i) => `<div class="clip ${i ? '' : 'top'} ${c.kind === 'picture' ? 'ispic' : ''}" data-key="${X(c.id)}" style="${shade(c)}"><div class="cc"><button type="button" class="cm" data-act="use:${X(c.id)}" aria-label="Use ${X(words(c))}"><span class="ci">${ic(clipIcon(c), 20)}</span><span class="ct">${c.kind === 'picture' ? thumb(c) : c.kind === 'files' ? `<b>${X(c.preview)}</b>` : clipText(c)}<small><u class="dot"></u>${i ? '' : 'Pastes next. '}${c.kind === 'picture' && c.width ? `${c.width} \u00d7 ${c.height}, ` : ''}${ago(c.at)}${holds(c).join() === 'here' ? ', only on this PC' : ''}</small></span></button>${readAll(c)}</div>${clipTools(c)}</div>`).join('')}</div>`;
   },
   sound() { const L = S.devices.filter(d => d.state === 'online' && d.mine), d = L.find(d => d.id === S.music) || L[0]; if (!d) return `<div class="ph"><h3>Sound</h3></div><p>When one of your own devices is linked, its music buttons and volume are here.</p>`; const v = S.vol[d.id]; return `<div class="ph"><h3>Sound on ${X(d.name)}</h3></div>${playing(S.now?.[d.id])}${L.length > 1 ? `<div class="row">${L.map(x => btn(x.name, 'music:' + x.id, { p: x === d, i: iconOf(x.id) })).join('')}</div>` : ''}<div class="row play">${btn('', `media:${d.id}:prev`, { i: 'undo', l: 'Back' })}${btn('Play or pause', `media:${d.id}:play`, { i: 'play', c: 'hot' })}${btn('', `media:${d.id}:next`, { i: 'redo', l: 'Next' })}${btn('Mute', `media:${d.id}:mute`)}</div><label class="vol">Volume<input type="range" min="0" max="100" value="${v ?? 50}" data-vol="${d.id}"></label>`; },
-  set() { return `<div class="jb"><span class="big"></span><div><h2>Joybot</h2><p>Pick what to change.</p></div></div><h3>Color</h3><div class="sws">${Object.entries(COLORS).map(([k, c]) => `<button type="button" data-act="color:${k}" aria-pressed="${C.color === k}" aria-label="${k}" style="background:linear-gradient(120deg,${c})"></button>`).join('')}</div><h3>Graffiti wall</h3><div class="row">${[['faint', 'Faint'], ['more', 'Stronger'], ['off', 'Off']].map(([k, n]) => btn(n, 'wall:' + k, { p: C.wall === k })).join('')}</div><h3>How it opens</h3>${opens()}${crossing()}<h3>This PC</h3>${sw('Start with Windows', 'startup', S.startup)}${sw('Joybot talks when a link drops', 'bot', C.bot)}<h3>Folders your own devices may look at</h3><p class="tip">They can read them, not change them.</p>${S.shared.map((f, i) => `<div class="job">${ic('folder', 20)}<div><b>${X(f.path.replaceAll('/', '\\'))}</b>${f.fixed ? '<small>Where files arrive</small>' : ''}</div>${f.fixed ? '' : btn('Stop sharing', 'unshare:' + i)}</div>`).join('')}<div class="row">${btn('Share another folder', 'share', { i: 'plus' })}</div>`; },
+  set() { return `<div class="jb"><span class="big"></span><div><h2>Joybot</h2><p>Pick what to change.</p></div></div><h3>Color</h3><div class="sws">${Object.entries(COLORS).map(([k, c]) => `<button type="button" data-act="color:${k}" aria-pressed="${C.color === k}" aria-label="${k}" style="background:linear-gradient(120deg in oklch,${c})"></button>`).join('')}</div><h3 id="wl">Graffiti wall</h3><div class="slide"><span>Off</span><input type="range" min="0" max="100" value="${C.wall}" data-wall aria-labelledby="wl"><span>Strong</span></div><h3>How it opens</h3>${opens()}${crossing()}<h3>This PC</h3>${sw('Start with Windows', 'startup', S.startup)}${sw('Joybot talks when a link drops', 'bot', C.bot)}<h3>Folders your own devices may look at</h3><p class="tip">They can read them, not change them.</p>${S.shared.map((f, i) => `<div class="job">${ic('folder', 20)}<div>${f.fixed ? `<button type="button" class="path" data-act="where" title="Choose another folder">${X(f.path.replaceAll('/', '\\'))}</button><small>Where files arrive</small>` : `<b>${X(f.path.replaceAll('/', '\\'))}</b>`}</div>${f.fixed ? '' : btn('Stop sharing', 'unshare:' + i)}</div>`).join('')}<div class="row">${btn('Share another folder', 'share', { i: 'plus' })}</div>`; },
   pair() {
     const p = S.pair || {};
     if (p.step === 'number') return `<h2>Same number on ${X(p.name)}?</h2><p class="num">${X(p.number)}</p><div class="row">${p.said ? `<p>Waiting for ${X(p.name)} to say yes…</p>` : btn('Yes, the same', 'yes', { c: 'hot' }) + btn('No', 'no')}</div>`;
@@ -126,6 +156,15 @@ function view() {
 }
 
 // ---------- doing things
+// A long text is shown a part at a time, so that the page never stands still.
+const PART = 12000;
+function wholeText(id, text) {
+  if (S.reading?.id !== id) return;
+  const parts = [];
+  for (let i = 0; i < text.length;) { let end = Math.min(text.length, i + PART); const nl = text.lastIndexOf('\n', end); if (end < text.length && nl > i + PART / 2) end = nl + 1; else if (/[\ud800-\udbff]/.test(text[end - 1])) end += 1; parts.push(text.slice(i, end)); i = end; }
+  Object.assign(S.reading, { parts: parts.length ? parts : [''], n: 1 }); draw();
+}
+document.addEventListener('scroll', e => { const p = e.target, r = S.reading; if (S.panel === 'read' && r?.parts && r.n < r.parts.length && p.classList?.contains('panel') && p.scrollTop + p.clientHeight > p.scrollHeight - 600) { r.n += 1; draw(); } }, true);
 const track = (p, more, name = 'Files') => p.then(d => { if (d?.job === undefined) return; S.jobs.set(d.job, { job: d.job, name, done: 0, total: 0, state: 'waiting', dir: more.from ? 'in' : 'out', beat: 0, ...S.jobs.get(d.job), ...more }); S.panel = 'files'; draw(); }).catch(e => showError(e.message));
 async function look(id, path) { S.sel = id; S.panel = 'take'; S.browse = path !== undefined; S.path = path || ''; delete S.take[id]; draw(); const r = await run(S.browse ? 'browse' : 'just_now', S.browse ? { to: id, path } : { to: id }); if (!r) { S.take[id] = []; return draw(); } const L = S.browse ? r.items : r; if (S.browse ? !r.pending : L.length) { S.take[id] = L; draw(); } else setTimeout(() => { if (!S.take[id]) { S.take[id] = []; draw(); } }, 6000); }
 let binT;
@@ -137,12 +176,13 @@ const act = {
   fetch(i) { const f = S.take[S.sel]?.[i]; if (f) track(cmd('fetch', { from: S.sel, paths: [f.path] }), { from: S.sel, name: f.name }); },
   cancel(j) { const v = [...S.jobs.values()].find(v => String(v.job) === j); if (v) { v.gone = true; run('cancel', { job: v.job }); } },
   folder(j) { const v = [...S.jobs.values()].find(v => String(v.job) === j); if (v) run('open_folder', { name: v.name }); },
-  where: () => run('pick_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); } }),
+  landed: () => run('open_folder', { name: '' }),
+  where: () => run('pick_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); } }),
   mine(id) { const d = byId(id); run('set_mine', { id, mine: !d.mine }).then(refresh); },
   sure(id) { S.sure = id; }, keep() { S.sure = ''; }, forget(id) { S.sure = ''; S.panel = 'files'; run('forget', { id }).then(refresh); },
   use: id => run('clip_use', { id }), pin(id) { const c = S.clips.find(c => c.id === id); run('clip_pin', { id, pinned: !c.pinned }); }, bin(id) { run('clip_delete', { id }); S.binned = id; clearTimeout(binT); binT = setTimeout(() => { S.binned = ''; draw(); }, 8000); }, restore() { run('clip_restore', { id: S.binned }); S.binned = ''; },
   paste(id) { run('clip_use', { id: S.clips[0].id, to: id }).then(d => { if (d) showError('It is on the clipboard of ' + nameOf(id) + '.'); }); },
-  flip() { C.clips = C.clips === 'grid' ? 'list' : 'grid'; keep(); }, color(k) { C.color = k; keep(); }, wall(k) { C.wall = k; keep(); }, bot() { C.bot = !C.bot; keep(); },
+  flip() { C.clips = C.clips === 'grid' ? 'list' : 'grid'; keep(); }, color(k) { C.color = k; keep(); }, bot() { C.bot = !C.bot; keep(); },
   music(id) { S.music = id; S.panel = 'sound'; run('media', { to: id }).then(m => { if (m?.volume != null) { S.vol[id] = m.volume; draw(); } }); }, media(id, k) { run('media', { to: id, do: k }); },
   startup: () => run('startup', { on: !S.startup }).then(d => { if (d) { S.startup = d.on; draw(); } }),
   share: () => run('pick_share').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }), unshare(i) { run('share_remove', { path: S.shared[i].path }).then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); },
@@ -151,17 +191,19 @@ const act = {
   yes() { S.pair.said = 1; run('pair_answer', { yes: true }).then(r => { if (r === null) { S.pair = null; draw(); } }); }, no() { S.pair = null; run('pair_answer', { yes: false }); },
   unpair() { const p = S.pair; S.pair = null; if (p && p.step !== 'done') run('pair_close'); }, own(v) { const id = S.pair.id; S.pair = null; run('set_mine', { id, mine: v === '1' }).then(refresh); S.sel = id; S.panel = 'dev'; },
   far: id => run('far_open', { to: id }),
-  edge: v => strip({ on: v === '1' }), side: v => strip({ side: v }), screen: v => strip({ screen: v }),
+  open: v => strip({ on: v === 'edge', halo: v === 'halo' }), side: v => strip({ side: v }), screen: v => strip({ screen: v }),
   unmsg(k) { const i = texts.findIndex(m => m.key === +k); if (i >= 0) texts.splice(i, 1); },
   endvisit() { run('hop_end'); },
   cross(v) { const [side, to] = v.split(':'); run('cross_config', side === 'off' ? { on: false } : { on: true, to, side }).then(d => { if (d) { S.cross = d; if (to) run('screens', { to }); draw(); } }); },
   stopwatch(id) { run('watch_end', { from: id }); },
-  read(id) { S.reading = { id }; S.panel = 'read'; run('clip_text', { id }).then(d => { if (d?.text !== undefined && S.reading?.id === id) { S.reading.text = d.text; draw(); } }); },
+  read(id) { S.reading = { id }; S.panel = 'read'; run('clip_text', { id }).then(d => { if (d?.text !== undefined) wholeText(id, d.text); }); },
+  more() { S.reading && (S.reading.n += 1); },
   netok() { S.netNote = false; run('firewall_noted'); },
   hush() { if (S.gag) S.gag.hush = 1; },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const s = b.dataset.act, i = s.indexOf(':'), k = i < 0 ? s : s.slice(0, i), a = i < 0 ? '' : s.slice(i + 1); k === 'media' ? act.media(...a.split(':')) : act[k](a); draw(); });
 document.addEventListener('submit', e => { e.preventDefault(); const k = e.target.dataset.msg; if (k) { const m = texts.find(m => m.key === +k), box = $('input', e.target); if (m && box.value.trim()) { m.sending = true; m.failed = false; run('text_reply', { to: m.to, id: m.id, text: box.value }).then(r => { if (!r) { m.sending = false; draw(); } }); box.value = ''; draw(); } return; } if (e.target.id === 'join') run('pair_join', { ticket: $('#other').value.trim() }); });
+document.addEventListener('input', e => { if ('wall' in e.target.dataset) { C.wall = +e.target.value; document.documentElement.style.setProperty('--wall', wallShade(C.wall)); keep(); } });
 document.addEventListener('change', e => { const id = e.target.dataset.vol; if (id) { S.vol[id] = +e.target.value; run('media', { to: id, volume: +e.target.value }); } });
 addEventListener('resize', draw);
 // A received file can be pulled out into any folder or program.
@@ -192,19 +234,21 @@ const lostT = new Map();
 function devicesCame(list) {
   if (!Array.isArray(list)) return;
   for (const d of list) { const was = byId(d.id); if (!was || was.state === d.state) continue; if (was.state === 'online' && d.state === 'offline') { clearTimeout(lostT.get(d.id)); lostT.set(d.id, setTimeout(() => { lostT.delete(d.id); if (byId(d.id)?.state === 'offline') { S.gag = gagOf('down', d.id); } }, 1500)); } else if (d.state === 'online') { if (lostT.has(d.id)) { clearTimeout(lostT.get(d.id)); lostT.delete(d.id); } else if (S.gag?.who === d.id || jobsOf(d.id).length) S.gag = gagOf('up', d.id); } }
-  S.devices = list; S.ready = true; loadWall('here'); for (const d of list) if (d.mine && d.state === 'online') { loadWall(d.id); if (d.kind === 'phone') cmd('texts', { to: d.id }).catch(() => {}); } if (S.panel === 'dev' && !byId(S.sel)) S.panel = 'files'; draw();
+  S.devices = list; S.ready = true; loadMe(); loadWall('here'); for (const d of list) if (d.mine && d.state === 'online') { loadWall(d.id); if (d.kind === 'phone') cmd('texts', { to: d.id }).catch(() => {}); } if (S.panel === 'dev' && !byId(S.sel)) S.panel = 'files'; draw();
 }
 const refresh = () => run('devices').then(devicesCame);
+const loadMe = () => cmd('status').then(s => { if (s?.color && JSON.stringify(s.color) !== JSON.stringify(S.me)) { S.me = s.color; draw(); } }).catch(() => {});
 const loadClips = l => (Array.isArray(l) ? Promise.resolve(l) : run('clips')).then(l => { if (Array.isArray(l)) { S.clips = l; draw(); } });
 const on = {
   devices: devicesCame, clips: loadClips,
   desk(d) { S.desk = d; draw(); },
-  show({ panel }) { if (panel === 'add') act.add(); draw(); },
+  show({ panel, id }) { if (panel === 'add') act.add(); else if (panel === 'dev' && byId(id)) act.dev(id); else if (panel) act.panel(panel); draw(); },
   job(j) { const o = S.jobs.get(j.job) || { beat: 0 }, moved = j.done > (o.done || 0) || j.state === 'moving' && !o.beat; S.jobs.set(j.job, { ...o, ...j, name: o.from && o.name || j.name, beat: moved ? performance.now() : o.beat, end: live(j) ? 0 : o.end || performance.now() }); if (o.state === j.state) { for (const e of $$('[data-jp]')) if (e.dataset.jp === String(j.job)) e.textContent = pct(j); for (const e of $$('[data-jl]')) if (e.dataset.jl === String(j.job)) e.style.setProperty('--p', part(j)); const k = o.to || o.from, e = k && $(`.dev[data-id="${k}"]`); if (e) { e.style.setProperty('--p', part(j)); const i = $('[data-pct]', e); if (i) i.textContent = pct(j); else draw(); } } else draw(); },
   pair_number({ number, name }) { S.pair = { step: 'number', number, name }; draw(); },
   async paired({ id }) { await refresh(); S.pair = { step: 'done', id, name: byId(id)?.name || 'The new device' }; draw(); },
   just_now({ to, items }) { if (S.sel === to && !S.browse) { S.take[to] = items; draw(); } }, browse({ to, path, items }) { if (S.sel === to && S.browse && path === S.path) { S.take[to] = items; draw(); } },
-  clip_text({ id, text }) { if (S.reading?.id === id) { S.reading.text = text; draw(); } },
+  clip_text({ id, text }) { wholeText(id, text); },
+  clip_picture({ id, jpeg }) { S.thumbs[id] = jpeg; draw(); },
   wallpaper({ to, jpeg }) { walls[to] = jpeg; draw(); },
   media(m) { (S.now ||= {})[m.to] = m; if (m.volume != null) S.vol[m.to] = m.volume; draw(); },
   text(m) { const i = texts.findIndex(o => o.to === m.to && o.id === m.id); if (i >= 0) texts.splice(i, 1); texts.unshift({ ...m, key: ++textKey }); texts.length = Math.min(texts.length, 5); draw(); },

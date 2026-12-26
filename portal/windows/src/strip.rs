@@ -82,6 +82,8 @@ pub fn rect(work: Rect, scale: f64, left: bool, mode: Mode) -> Rect {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
     pub on: bool,
+    /// Halo, opened by its shortcut, instead of the strip. Never both.
+    pub halo: bool,
     pub left: bool,
     /// The screen's name; empty means the main one.
     pub screen: String,
@@ -93,6 +95,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             on: false,
+            halo: false,
             left: false,
             screen: String::new(),
             hinted: 0,
@@ -119,6 +122,11 @@ impl Config {
     pub fn change(&mut self, v: &Value) {
         if let Some(on) = v["on"].as_bool() {
             self.on = on;
+            self.halo &= !on;
+        }
+        if let Some(halo) = v["halo"].as_bool() {
+            self.halo = halo;
+            self.on &= !halo;
         }
         if let Some(side) = v["side"].as_str() {
             self.left = side == "left";
@@ -129,7 +137,7 @@ impl Config {
     }
 
     pub fn json(&self) -> Value {
-        json!({"on": self.on, "side": if self.left { "left" } else { "right" },
+        json!({"on": self.on, "halo": self.halo, "side": if self.left { "left" } else { "right" },
                "screen": self.screen, "hinted": self.hinted})
     }
 
@@ -170,6 +178,10 @@ mod tests {
         assert!(!c.on, "Shelf is the default; Edge is chosen");
         c.change(&json!({"side": "left", "on": true, "screen": "B"}));
         c.hinted = 2;
+        c.save(&dir);
+        assert_eq!(Config::load(&dir), c);
+        c.change(&json!({"halo": true}));
+        assert!(c.halo && !c.on, "one way of opening at a time");
         c.save(&dir);
         assert_eq!(Config::load(&dir), c);
         let _ = std::fs::remove_dir_all(dir);

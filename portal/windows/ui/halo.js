@@ -1,5 +1,7 @@
 'use strict';
 // Halo: the owner's devices bloom around the pointer. Everything shown comes from the program.
+// A copied color shows itself (the same rule as the big window's Omniclip).
+const COLOR = /(^|[\s(\[{"'`,:;=])(#(?:[0-9a-f]{8}|[0-9a-f]{6}|(?=[0-9]*[a-f])[0-9a-f]{3,4})|(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{6}|f{6}|rgba?\([\d\s.,%\/]{5,40}\))(?![\w-])/gi, colorIn = t => { COLOR.lastIndex = 0; const m = COLOR.exec(String(t || '').slice(0, 400)); return m ? /^[0-9a-f]{6}$/i.test(m[2]) ? '#' + m[2] : m[2] : ''; };
 const root = document.getElementById('halo');
 const X = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -56,7 +58,7 @@ function core() {
   if (!S.devices.length) return '<button type="button" class="core" data-act="add"><b>Hello</b><small>Add a device</small></button>';
   const c = S.clips[0], t = c?.kind === 'picture' && S.thumbs[c.id];
   if (t) return `<button type="button" class="core shot" data-act="clips" data-f="core" aria-label="Omniclip. A picture pastes next" style="${tint(c.color)};background-image:linear-gradient(#0000 45%,#07060de6 78%),url(data:image/jpeg;base64,${t})"><small>Pastes next</small></button>`;
-  return `<button type="button" class="core" data-act="clips" data-f="core" aria-label="Omniclip">${c ? `<b class="gt" style="${tint(c.color)}">${X(c.preview || 'A picture')}</b><small>Pastes next</small>` : '<b>Omniclip</b><small>Nothing copied yet</small>'}</button>`;
+  return `<button type="button" class="core" data-act="clips" data-f="core" aria-label="Omniclip">${c ? `${colorIn(c.preview) ? `<i class="drop" style="background:${X(colorIn(c.preview))}"></i>` : ''}<b class="gt" style="${tint(c.color)}">${X(c.preview || 'A picture')}</b><small>Pastes next</small>` : '<b>Omniclip</b><small>Nothing copied yet</small>'}</button>`;
 }
 function acts(d) {
   const b = (k, t, i) => `<button type="button" data-act="${k}" data-f="${k}">${i}<span>${t}</span></button>`, up = d.mine && d.state === 'online', p = powerWord(d);

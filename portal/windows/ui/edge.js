@@ -1,6 +1,8 @@
 'use strict';
 // The Edge option: a strip at the screen's side. Everything shown comes from the program; nothing is made up.
 const app = document.getElementById('app');
+// A copied color shows itself (the same rule as the big window's Omniclip).
+const COLOR = /(^|[\s(\[{"'`,:;=])(#(?:[0-9a-f]{8}|[0-9a-f]{6}|(?=[0-9]*[a-f])[0-9a-f]{3,4})|(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{6}|f{6}|rgba?\([\d\s.,%\/]{5,40}\))(?![\w-])/gi, colorIn = t => { COLOR.lastIndex = 0; const m = COLOR.exec(String(t || '').slice(0, 400)); return m ? /^[0-9a-f]{6}$/i.test(m[2]) ? '#' + m[2] : m[2] : ''; };
 const el = (tag, props = {}, ...kids) => {
   const e = tag === 'svg' || tag === 'path' ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -158,7 +160,7 @@ const PANELS = {
     return [head('Omniclip'),
       S.clips.length ? el('div', {}, S.clips.map((c, i) => el('button', { class: 'item', title: 'Use this: it becomes what you paste',
         onclick: () => run('clip_use', { id: c.id }).then(r => r && note('Ready to paste.')) },
-        ic(c.kind === 'text' ? 'clip' : 'file'),
+        c.kind === 'text' && colorIn(c.preview) ? el('i', { class: 'drop', style: `background:${colorIn(c.preview)}` }) : ic(c.kind === 'text' ? 'clip' : 'file'),
         el('span', { class: 'grow' }, el('b', { textContent: c.preview, style: c.color ? `color:${c.color.stops[1]};background:${grad(c.color)};-webkit-background-clip:text;-webkit-text-fill-color:transparent` : '' }),
           el('small', { textContent: [i ? '' : 'Pastes next', ago(c.at), [...new Set((c.on || []).map(nameOf))].join(', ')].filter(Boolean).join(' · ') })))))
       : quiet('Nothing copied yet. What you copy on your own devices shows up here.')];

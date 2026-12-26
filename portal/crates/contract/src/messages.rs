@@ -731,6 +731,20 @@ messages! {
         length_ms: u32,
     } where |m| m.volume <= 100 || m.volume == 255;
 
+    /// Since 1.5. Show me your wallpaper, now and at each change, until I cancel. Only an own device may.
+    0x0207 WallWatch (Talk, Does(Right::Screen), 16) {
+        /// Names the request.
+        req: Id,
+    };
+
+    /// Since 1.5. A small picture of the wallpaper or home screen. Empty: there is none to show.
+    0x0208 WallNow (Talk, Answer, 65556) {
+        /// The request.
+        req: Id,
+        /// A JPEG.
+        jpeg: Bytes<65536>,
+    };
+
     // ---- 0x0240-0x027F: omniclip ----
 
     /// Something was copied. The same clip may be offered again when more is known.
@@ -1125,6 +1139,7 @@ impl Kind {
             Kind::FieldNow => 1,
             Kind::MediaWatch | Kind::MediaNow | Kind::ClipPaste => 3,
             Kind::DropAsk | Kind::DropAt | Kind::DropInto => 4,
+            Kind::WallWatch | Kind::WallNow => 5,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture
@@ -1146,6 +1161,7 @@ impl Kind {
             Kind::RootsAsk => &[Kind::Roots, Kind::Failed],
             Kind::DropAsk => &[Kind::DropAt, Kind::Failed],
             Kind::MediaWatch => &[Kind::MediaNow, Kind::Failed],
+            Kind::WallWatch => &[Kind::WallNow, Kind::Failed],
             Kind::FolderAsk | Kind::ClipFolder => &[Kind::Folder, Kind::Failed],
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
@@ -1187,6 +1203,8 @@ impl Message {
             Message::FieldNow(m) => m.req,
             Message::MediaWatch(m) => m.req,
             Message::MediaNow(m) => m.req,
+            Message::WallWatch(m) => m.req,
+            Message::WallNow(m) => m.req,
             Message::DropAsk(m) => m.req,
             Message::DropAt(m) => m.req,
             Message::ClipWant(m) => m.req,
@@ -1225,6 +1243,7 @@ impl Message {
             Message::FocusNow(_)
             | Message::FieldNow(_)
             | Message::MediaNow(_)
+            | Message::WallNow(_)
             | Message::FileFrom(_)
             | Message::FileKept(_)
             | Message::Watching(_)

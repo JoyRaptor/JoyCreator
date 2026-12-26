@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.4
+# Joy Portal: the contract, version 1.5
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -354,6 +354,8 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x0202 | FocusWatch | Talk | Focus | 16 | req id. Runs until `Cancel` |
 | 0x0203 | FocusNow | Talk | answer | 600 | req id · program text ≤ 128 · title text ≤ 256 · full_screen yes/no. The title is private: never logged. Does not end the request |
 | 0x0204 | FieldNow | Talk | answer | 32 | req id · field TextField · seq 8. Since 1.1. Answers `FocusWatch`: sent at its start and at each change. `seq` rises at every move of the focus and every click or key made at that computer, so the watcher knows whether text it sent may still be replaced. Never the field's contents. Does not end the request |
+| 0x0207 | WallWatch | Talk | Screen | 16 | req id. Since 1.5. Runs until `Cancel` |
+| 0x0208 | WallNow | Talk | answer | 65556 | req id · jpeg bytes ≤ 65536. Since 1.5. Answers `WallWatch`: at its start and at each change. A small preview of the wallpaper or home screen; empty when there is none to show. Does not end the request |
 
 ### Omniclip
 

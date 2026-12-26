@@ -333,10 +333,13 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::DropInto(m) => crate::dropping::into(inner, peer, &m),
         Message::MediaWatch(m) => crate::media::asked(inner, talk, m.req),
         Message::MediaNow(m) => crate::media::came(inner, peer, &m),
+        Message::WallWatch(m) => crate::walls::asked(inner, talk, m.req),
+        Message::WallNow(m) => crate::walls::came(inner, peer, &m),
         Message::ClipPaste(m) => crate::clips::paste_asked(inner, m.clip, m.hash),
         Message::Cancel(m) => {
             crate::watch::cancelled(inner, talk, m.req);
             crate::media::cancelled(inner, peer, m.req);
+            crate::walls::cancelled(inner, peer, m.req);
             inner
                 .state()
                 .remote
@@ -353,6 +356,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::Failed(m) => {
             if !crate::watch::ended(inner, m.req, Some(m.why))
                 && !crate::media::ended(inner, m.req)
+                && !crate::walls::ended(inner, m.req)
                 && !crate::dropping::ended(inner, m.req) {
                 failed(inner, talk, m.req, m.why);
             }
@@ -361,6 +365,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
             if let Some(req) = about
                 && !crate::watch::ended(inner, req, None)
                 && !crate::media::ended(inner, req)
+                && !crate::walls::ended(inner, req)
                 && !crate::dropping::ended(inner, req)
             {
                 failed(inner, talk, req, Fail::Unable);

@@ -221,3 +221,22 @@ fn the_watched_computer_ends_one_watch_and_stays_paired() {
     let again = phone.ok("watch", json!({"to": to, "width": 640}))["watch"].clone();
     state(&phone, &again, "started");
 }
+
+#[test]
+fn a_wallpaper_goes_only_to_an_own_device_and_again_when_it_changes() {
+    let s = set();
+    let (desk, phone) = (s.computer.start(), s.phone.start());
+    pair(&desk, &phone);
+    let to = phone.other();
+    desk.engine.set_wallpaper(vec![1, 2, 3, 4]);
+    // Paired but not its own: nothing is said.
+    assert_eq!(phone.ok("wallpaper", json!({"to": to}))["jpeg"], Value::Null);
+    mine(&desk, &phone);
+    until("the picture", || {
+        let now = phone.ask("wallpaper", json!({"to": to}));
+        (now["data"]["jpeg"] == "AQIDBA==").then_some(())
+    });
+    desk.engine.set_wallpaper(vec![5, 6, 7]);
+    phone.event("wallpaper", |d| d["jpeg"] == "BQYH");
+    assert_eq!(desk.ok("wallpaper", json!({}))["jpeg"], "BQYH");
+}

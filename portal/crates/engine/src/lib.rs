@@ -12,6 +12,7 @@ mod dropping;
 mod media;
 mod pen;
 mod video;
+mod walls;
 mod watch;
 
 use std::path::PathBuf;
@@ -105,6 +106,12 @@ impl Engine {
     /// Who gets the pictures of screens we watch. They never go through JSON.
     pub fn set_video_sink(&self, sink: Option<Arc<dyn VideoSink>>) {
         *joyportal_link::lock(&self.inner.sink) = sink;
+    }
+
+    /// This computer's wallpaper or home screen, small (a JPEG of at most 64 KiB); empty takes it away.
+    /// Only own devices that ask are told, and again when it changes.
+    pub fn set_wallpaper(&self, jpeg: Vec<u8>) {
+        walls::set(&self.inner, jpeg);
     }
 
     /// Say goodbye and stop.

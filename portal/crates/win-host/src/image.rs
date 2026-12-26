@@ -86,6 +86,28 @@ pub(crate) fn to_png(bytes: &[u8]) -> Result<Vec<u8>> {
     }
 }
 
+/// A small JPEG of any picture Windows knows, its longer side at most `side` pixels.
+pub(crate) fn small_jpeg(bytes: &[u8], side: u32) -> Result<Vec<u8>> {
+    let f = factory()?;
+    unsafe {
+        let stream = f.CreateStream()?;
+        stream.InitializeFromMemory(bytes)?;
+        let decoder =
+            f.CreateDecoderFromStream(&stream, std::ptr::null(), WICDecodeMetadataCacheOnDemand)?;
+        let frame = decoder.GetFrame(0)?;
+        let (mut w, mut h) = (0, 0);
+        frame.GetSize(&mut w, &mut h)?;
+        if w == 0 || h == 0 || u64::from(w) * u64::from(h) > MAX_PIXELS {
+            return Err(Error::Invalid("picture too large".into()));
+        }
+        let long = w.max(h).max(side);
+        let scaled = |v: u32| (u64::from(v) * u64::from(side) / u64::from(long)).max(1) as u32;
+        let scaler = f.CreateBitmapScaler()?;
+        scaler.Initialize(&frame, scaled(w), scaled(h), WICBitmapInterpolationModeFant)?;
+        encode(&f, &scaler.into(), &GUID_ContainerFormatJpeg)
+    }
+}
+
 /// Encodes a GDI bitmap. The caller still owns and frees the handle.
 pub(crate) fn hbitmap_encode(bitmap: HBITMAP, jpeg: bool) -> Result<Vec<u8>> {
     let f = factory()?;

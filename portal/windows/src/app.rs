@@ -464,6 +464,27 @@ fn firewall_note_due(data: &std::path::Path) -> bool {
         && !std::env::current_exe().is_ok_and(|exe| win::firewall_rule_for(&exe))
 }
 
+/// Gives the engine this computer's wallpaper, and again when it changes. It goes to own devices only.
+fn keep_wallpaper(engine: std::sync::Weak<dyn Engine>) {
+    std::thread::spawn(move || {
+        let mut seen = None;
+        loop {
+            let Some(engine) = engine.upgrade() else {
+                return;
+            };
+            let file = win_host::wallpaper::path();
+            let now = file.as_ref().map(|f| (f.clone(), std::fs::metadata(f).and_then(|m| m.modified()).ok()));
+            if now != seen {
+                let jpeg = file.and_then(|f| win_host::wallpaper::small(&f).ok());
+                engine.set_wallpaper(jpeg.unwrap_or_default());
+                seen = now;
+            }
+            drop(engine);
+            std::thread::sleep(Duration::from_secs(20));
+        }
+    });
+}
+
 fn show(window: &Window) {
     window.set_visible(true);
     window.set_minimized(false);
@@ -509,6 +530,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let engine = make_engine(events);
     let feed = Arc::new(Feed::default());
     engine.set_video_sink(feed.clone());
+    keep_wallpaper(Arc::downgrade(&engine));
     let sleeper = Arc::downgrade(&engine);
     win::on_sleep(move || {
         if let Some(engine) = sleeper.upgrade() {

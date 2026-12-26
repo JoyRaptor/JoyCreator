@@ -56,13 +56,17 @@ function drawNow() { const r = document.documentElement.style; COLORS[C.color].f
 const sw = (t, act, v) => `<button type="button" class="sw" role="switch" aria-checked="${!!v}" data-act="${X(act)}"><span>${X(t)}</span><i></i></button>`;
 /*SHARED END*/
 const devW = { phone: .47, computer: 1.6 };
+// Its own wallpaper when it has sent one; the drawn picture otherwise.
+const walls = {};
+const wallOf = (k, drawn) => walls[k] ? `url(data:image/jpeg;base64,${walls[k]})` : drawn;
+async function loadWall(id) { const d = await cmd('wallpaper', id === 'here' ? {} : { to: id }).catch(() => null); if (d?.jpeg !== null && d?.jpeg !== undefined && walls[id] !== d.jpeg) { walls[id] = d.jpeg; draw(); } }
 const screen = (id, kind, pic, h) => `<span class="pic ${kind}" style="height:${h}px"><i style="background-image:${X(pic)};width:${Math.round(h * devW[kind])}px"><s></s></i>${id !== 'here' && byId(id).state === 'asleep' ? ic('moon', 22) : ''}</span>`;
 function stand() {
   const n = S.devices.length, w = innerWidth, h = Math.floor(clamp(Math.min(innerHeight * .2, (w - 60) / (S.devices.reduce((s, d) => s + (d.kind === 'phone' ? .62 : 1.12), 1.12)) - 18), 40, 150));
   const few = n > 5 || w / (n + 1) < 92;
-  return `<div class="stand ${S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand"><button type="button" class="dev here" style="--c:#fff" data-key="d-here" data-id="here" data-act="panel:files">${screen('here', 'computer', HERE, Math.round(h * .66))}<b>This PC</b><small>You are here</small></button>${S.devices.map(d => {
+  return `<div class="stand ${S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand"><button type="button" class="dev here" style="--c:#fff" data-key="d-here" data-id="here" data-act="panel:files">${screen('here', 'computer', wallOf('here', HERE), Math.round(h * .66))}<b>This PC</b><small>You are here</small></button>${S.devices.map(d => {
     const j = jobsOf(d.id)[0];
-    return `<button type="button" class="dev ${d.state} ${d.path} ${S.sel === d.id && S.panel === 'dev' ? 'sel' : ''} ${j ? 'busy' : ''}" style="--c:${colorOf(d.id)};--p:${j ? part(j) : 0}" data-key="d-${d.id}" data-id="${d.id}" data-act="dev:${d.id}">${screen(d.id, d.kind === 'phone' ? 'phone' : 'computer', PICS[hueOf(d.id) % PICS.length], d.kind === 'phone' ? h : Math.round(h * .66))}<b>${X(d.name)}</b><small>${sayState(d, 1)}</small></button>`;
+    return `<button type="button" class="dev ${d.state} ${d.path} ${S.sel === d.id && S.panel === 'dev' ? 'sel' : ''} ${j ? 'busy' : ''}" style="--c:${colorOf(d.id)};--p:${j ? part(j) : 0}" data-key="d-${d.id}" data-id="${d.id}" data-act="dev:${d.id}">${screen(d.id, d.kind === 'phone' ? 'phone' : 'computer', wallOf(d.id, PICS[hueOf(d.id) % PICS.length]), d.kind === 'phone' ? h : Math.round(h * .66))}<b>${X(d.name)}</b><small>${sayState(d, 1)}</small></button>`;
   }).join('')}</div>`;
 }
 const TABS = [['files', 'Files', 'folder'], ['clips', 'Omniclip', 'clip'], ['sound', 'Sound', 'note'], ['set', 'Settings', 'bot']];
@@ -173,7 +177,7 @@ const lostT = new Map();
 function devicesCame(list) {
   if (!Array.isArray(list)) return;
   for (const d of list) { const was = byId(d.id); if (!was || was.state === d.state) continue; if (was.state === 'online' && d.state === 'offline') { clearTimeout(lostT.get(d.id)); lostT.set(d.id, setTimeout(() => { lostT.delete(d.id); if (byId(d.id)?.state === 'offline') { S.gag = gagOf('down', d.id); } }, 1500)); } else if (d.state === 'online') { if (lostT.has(d.id)) { clearTimeout(lostT.get(d.id)); lostT.delete(d.id); } else if (S.gag?.who === d.id || jobsOf(d.id).length) S.gag = gagOf('up', d.id); } }
-  S.devices = list; S.ready = true; if (S.panel === 'dev' && !byId(S.sel)) S.panel = 'files'; draw();
+  S.devices = list; S.ready = true; loadWall('here'); for (const d of list) if (d.mine && d.state === 'online') loadWall(d.id); if (S.panel === 'dev' && !byId(S.sel)) S.panel = 'files'; draw();
 }
 const refresh = () => run('devices').then(devicesCame);
 const loadClips = l => (Array.isArray(l) ? Promise.resolve(l) : run('clips')).then(l => { if (Array.isArray(l)) { S.clips = l; draw(); } });
@@ -186,6 +190,7 @@ const on = {
   async paired({ id }) { await refresh(); S.pair = { step: 'done', id, name: byId(id)?.name || 'The new device' }; draw(); },
   just_now({ to, items }) { if (S.sel === to && !S.browse) { S.take[to] = items; draw(); } }, browse({ to, path, items }) { if (S.sel === to && S.browse && path === S.path) { S.take[to] = items; draw(); } },
   clip_text({ id, text }) { if (S.reading?.id === id) { S.reading.text = text; draw(); } },
+  wallpaper({ to, jpeg }) { walls[to] = jpeg; draw(); },
   media(m) { (S.now ||= {})[m.to] = m; if (m.volume != null) S.vol[m.to] = m.volume; draw(); },
   watched(m) { S.watched = m.on ? m : null; draw(); },
   error({ text }) { showError(text); if (S.pair?.said) { S.pair = null; } },

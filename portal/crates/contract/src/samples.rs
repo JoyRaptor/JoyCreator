@@ -202,6 +202,12 @@ pub fn all() -> Vec<Message> {
             length_ms: 200_000,
         }
         .into(),
+        WallWatch { req }.into(),
+        WallNow {
+            req,
+            jpeg: Bytes::new(vec![0xFF, 0xD8, 0xFF, 0xD9]).expect("short"),
+        }
+        .into(),
         ClipOffer {
             clip: req,
             origin: me,

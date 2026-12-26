@@ -142,6 +142,9 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             Ok(Value::Null)
         }
         "media" => media(inner, args),
+        // Without `to`: our own, as the shell gave it.
+        "wallpaper" if args["to"].is_null() => Ok(crate::walls::own(inner)),
+        "wallpaper" => Ok(crate::walls::listen(inner, online(inner, args, "to")?)),
         "drop" => {
             let to = online(inner, args, "to")?;
             let paths = paths(args)?.into_iter().map(Into::into).collect();

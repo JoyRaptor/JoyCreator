@@ -191,6 +191,17 @@ pub fn all() -> Vec<Message> {
             seq: 7,
         }
         .into(),
+        MediaWatch { req }.into(),
+        MediaNow {
+            req,
+            title: Line::tidy("Song"),
+            artist: Line::tidy("Band"),
+            playing: true,
+            volume: 60,
+            position_ms: 1000,
+            length_ms: 200_000,
+        }
+        .into(),
         ClipOffer {
             clip: req,
             origin: me,
@@ -224,6 +235,11 @@ pub fn all() -> Vec<Message> {
             clip: req,
             path: good(RelPath::parse("Trip")),
             skip: 0,
+        }
+        .into(),
+        ClipPaste {
+            clip: req,
+            hash: [7; 32],
         }
         .into(),
         RootsAsk { req }.into(),

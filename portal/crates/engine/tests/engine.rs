@@ -324,3 +324,40 @@ fn a_cut_fetch_goes_on_when_the_device_is_back() {
     assert!(fs::read(b.inbox().join("big.bin")).unwrap() == data);
     drop(na);
 }
+
+#[test]
+fn clips_go_where_sent_stay_pinned_and_can_be_brought_back_and_what_plays_is_heard() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let list = |n: &Node| n.ok("clips", json!({})).as_array().unwrap().clone();
+    let board = || b.shell.clipboard.lock().unwrap().clone();
+    na.ok("copied", json!({"text": "first", "private": false}));
+    // Clips are told apart by when they were copied.
+    std::thread::sleep(std::time::Duration::from_millis(30));
+    na.ok("copied", json!({"text": "second", "private": false}));
+    until("both", || (list(&nb).len() == 2).then_some(()));
+    until("the paste", || (board().last()? == "second").then_some(()));
+
+    // An older one, sent over on purpose.
+    let first = list(&na)[1]["id"].clone();
+    na.ok("clip_use", json!({"id": first, "to": na.other()}));
+    until("the first there", || (board().last()? == "first").then_some(()));
+    assert_eq!(na.ok("clip_text", json!({"id": first}))["text"], "first");
+
+    let theirs = list(&nb)[1]["id"].clone();
+    nb.ok("clip_pin", json!({"id": theirs, "pinned": true}));
+    assert_eq!(list(&nb)[1]["pinned"], true);
+    nb.ok("clip_delete", json!({"id": theirs}));
+    assert_eq!(list(&nb).len(), 1);
+    assert_eq!(list(&na).len(), 2, "only off this list");
+    nb.ok("clip_restore", json!({"id": theirs}));
+    assert_eq!((list(&nb).len(), &list(&nb)[1]["pinned"]), (2, &json!(true)));
+
+    let to = nb.other();
+    nb.ok("media", json!({"to": to}));
+    let heard = nb.event("media", |d| d["title"] == "Song");
+    assert_eq!((&heard["artist"], &heard["volume"], &heard["position"]), (&json!("Band"), &json!(40), &json!(5000)));
+    assert_eq!(nb.ok("media", json!({"to": to}))["title"], "Song");
+}

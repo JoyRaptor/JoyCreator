@@ -8,6 +8,7 @@ mod jobs;
 mod keys;
 mod pair;
 mod remote;
+mod media;
 mod pen;
 mod video;
 mod watch;

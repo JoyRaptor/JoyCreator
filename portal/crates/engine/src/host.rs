@@ -162,6 +162,10 @@ pub trait Host: Send + Sync {
     fn now_playing(&self) -> Result<NowPlaying, String> {
         not_here()
     }
+    /// Where in the track, and how long it is, in milliseconds. Asked only while another device listens.
+    fn media_position(&self) -> Option<(u32, u32)> {
+        None
+    }
     /// Set the volume, 0 to 100.
     fn volume(&self, level: u8) -> Result<(), String> {
         let _ = level;

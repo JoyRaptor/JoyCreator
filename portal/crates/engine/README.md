@@ -116,12 +116,32 @@ never old; a slow link gets fewer and softer ones), bitrate from what the far si
 `fetch` takes files and folders. A folder arrives whole under a new name (never over another); a cut goes on by itself
 when the device is back (`job` state `waiting`, then `moving`), but not across a restart of the app.
 
+## Clips, what plays, fetching (contract 1.3)
+
+| Command | Data |
+|---|---|
+| `clip_use` `{id, to?}` | With `to`: that device gets the clip and puts it on its clipboard (it must be 1.3) |
+| `clip_text` `{id}` | `{text}`, or `{pending:true}` and then the event `clip_text` `{id, text}` |
+| `clip_pin` `{id, pinned}` | Each item of `clips` has `pinned`; a pinned one is never pushed out by newer ones |
+| `clip_delete` `{id}`, `clip_restore` `{id}` | Off this device's list only; it can be brought back for 60 seconds |
+
+`clips` items say in `on` which devices hold the whole clip. The list, pins included, is in memory: it is gone when
+the app is restarted.
+
+`media {to}` answers with what is known and starts listening; each change then comes as the event `media`
+`{to, title, artist, playing, volume, position, length}` (milliseconds; `volume` null when unknown). A shell gives
+`now_playing` and `media_position` (`win_host::media::position`).
+
+`job` events of incoming files carry `from`, the sender's id.
+
+`fetch` takes files and folders. A folder arrives whole under a new name, never over another; a cut goes on by itself
+when the device is back (`job` state `waiting`, then `moving`), but not across a restart of the app.
+
 ## Not built
 
-Pen, edge hopping, screen arrangement, picture and file clips, folders inside clips, 
-thumbnails in lists (they are served, not asked for). A `media` reply has no title or artist for another
-device: the contract has no message for it. A device reached only by the ticket (relay off, no home discovery) is found
-again only while the side that showed the code keeps its address; the other side calls it.
+Edge hopping, screen arrangement, picture and file clips, folders inside clips, dropping onto a chosen place of another
+screen, thumbnails in lists (they are served, not asked for). A device reached only by the ticket (relay off, no home
+discovery) is found again only while the side that showed the code keeps its address; the other side calls it.
 
 ## Try two computers
 

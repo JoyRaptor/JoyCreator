@@ -328,8 +328,12 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
             });
         }
         Message::FocusWatch(m) => watched(inner, talk, m.req),
+        Message::MediaWatch(m) => crate::media::asked(inner, talk, m.req),
+        Message::MediaNow(m) => crate::media::came(inner, peer, &m),
+        Message::ClipPaste(m) => crate::clips::paste_asked(inner, m.clip, m.hash),
         Message::Cancel(m) => {
             crate::watch::cancelled(inner, talk, m.req);
+            crate::media::cancelled(inner, peer, m.req);
             inner
                 .state()
                 .remote
@@ -344,13 +348,14 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::FreshList(m) => fresh_came(inner, talk, &m),
         Message::Piece(m) => piece_came(inner, talk, m),
         Message::Failed(m) => {
-            if !crate::watch::ended(inner, m.req, Some(m.why)) {
+            if !crate::watch::ended(inner, m.req, Some(m.why)) && !crate::media::ended(inner, m.req) {
                 failed(inner, talk, m.req, m.why);
             }
         }
         Message::Refused(_) | Message::NotUnderstood(_) => {
             if let Some(req) = about
                 && !crate::watch::ended(inner, req, None)
+                && !crate::media::ended(inner, req)
             {
                 failed(inner, talk, req, Fail::Unable);
             }
@@ -950,7 +955,7 @@ fn fresh_came(inner: &Inner, talk: &Arc<Talk>, m: &FreshList) {
 fn failed(inner: &Inner, talk: &Arc<Talk>, req: Id, why: Fail) {
     match take(inner, talk, req) {
         Some(Want::Clip { clip, .. }) => {
-            inner.state().clips.wanted.remove(&clip.0);
+            crate::clips::gave_up(inner, clip);
             inner.error("The clip could not be fetched.");
         }
         Some(_) => inner.error(match why {

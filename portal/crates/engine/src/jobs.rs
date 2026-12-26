@@ -233,7 +233,7 @@ pub(crate) fn follow(inner: &Arc<Inner>, news: &mpsc::Receiver<JobUpdate>) {
                 };
                 Some(
                     json!({"job": u.job, "name": u.name, "done": u.done, "total": u.total,
-                            "state": state.word(), "dir": "in"}),
+                            "state": state.word(), "dir": "in", "from": hex(&u.peer.0)}),
                 )
             }
         };

@@ -38,6 +38,17 @@ pub fn now_playing() -> Result<Option<NowPlaying>> {
     }))
 }
 
+/// How far into the track, and how long it is, in milliseconds, as the player last said. `None` when nothing plays
+/// or the player does not say.
+pub fn position() -> Result<Option<(u32, u32)>> {
+    let Some(s) = session()? else { return Ok(None) };
+    let t = s.GetTimelineProperties()?;
+    // Windows counts in 100 nanoseconds.
+    let ms = |v: i64| u32::try_from(v / 10_000).unwrap_or(0);
+    let (at, length) = (ms(t.Position()?.duration), ms(t.EndTime()?.duration));
+    Ok((length > 0).then_some((at, length)))
+}
+
 /// The cover picture as the player supplied it (usually JPEG or PNG).
 pub fn thumbnail() -> Result<Option<Vec<u8>>> {
     let Some(s) = session()? else { return Ok(None) };
@@ -88,6 +99,7 @@ mod tests {
     #[test]
     fn real_read() {
         now_playing().unwrap();
+        position().unwrap();
         thumbnail().unwrap();
     }
 

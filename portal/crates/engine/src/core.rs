@@ -81,6 +81,7 @@ pub(crate) struct Inner {
     /// Screens watched, both ways. Never held together with `state`.
     pub watch: Mutex<crate::watch::Watches>,
     pub pens: crate::pen::Pens,
+    pub media: Mutex<crate::media::Media>,
     pub jobs: Mutex<Jobs>,
     /// Held back input of each conversation, to let go of exactly that.
     pub held: Mutex<HashMap<usize, Held>>,
@@ -223,6 +224,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         state: Mutex::default(),
         watch: Mutex::default(),
         pens: Default::default(),
+        media: Mutex::default(),
         held: Mutex::default(),
         pending: Mutex::default(),
         fetcher,
@@ -457,6 +459,9 @@ impl Inner {
                 if rights.has(Right::Screen) {
                     crate::watch::lost(self, peer);
                 }
+                if rights.has(Right::Media) {
+                    crate::media::lost(self, peer);
+                }
                 if rights.has(Right::Focus) {
                     self.state().remote.watchers.retain(|(p, _)| *p != peer);
                 }
@@ -475,6 +480,7 @@ impl Inner {
                 crate::remote::closed(self, talk);
                 crate::watch::closed(self, talk);
                 self.pens.closed(peer);
+                crate::media::closed(self, talk);
                 crate::pair::closed(self, peer);
                 self.list_changed();
                 return true;

@@ -707,6 +707,30 @@ messages! {
         seq: u64,
     };
 
+    /// Since 1.3. Tell me what plays there, now and at each change, until I cancel.
+    0x0205 MediaWatch (Talk, Does(Right::Media), 16) {
+        /// Names the request.
+        req: Id,
+    };
+
+    /// Since 1.3. What plays. Private: never logged.
+    0x0206 MediaNow (Talk, Answer, 540) {
+        /// The request.
+        req: Id,
+        /// Empty when nothing plays.
+        title: Line<256>,
+        /// Empty when unknown.
+        artist: Line<128>,
+        /// Playing, not paused.
+        playing: bool,
+        /// 0 to 100; 255 when unknown.
+        volume: u8,
+        /// How far into it, in milliseconds.
+        position_ms: u32,
+        /// How long it is; 0 when unknown.
+        length_ms: u32,
+    } where |m| m.volume <= 100 || m.volume == 255;
+
     // ---- 0x0240-0x027F: omniclip ----
 
     /// Something was copied. The same clip may be offered again when more is known.
@@ -773,6 +797,14 @@ messages! {
         path: RelPath,
         /// How many entries to skip: for the next page.
         skip: u32,
+    };
+
+    /// Since 1.3. Put this clip on your clipboard now: the owner asked from the sender.
+    0x0245 ClipPaste (Talk, Does(Right::ClipGive), 48) {
+        /// The clip.
+        clip: Id,
+        /// SHA-256 of its content: the receiver may hold the same under another number.
+        hash: [u8; 32],
     };
 
     // ---- 0x0280-0x02BF: browsing, read only ----
@@ -1061,6 +1093,7 @@ impl Kind {
     pub fn since(self) -> u16 {
         match self {
             Kind::FieldNow => 1,
+            Kind::MediaWatch | Kind::MediaNow | Kind::ClipPaste => 3,
             Kind::WatchAsk
             | Kind::Watching
             | Kind::Picture
@@ -1080,6 +1113,7 @@ impl Kind {
             Kind::ScreensAsk => &[Kind::Screens, Kind::Failed],
             Kind::FocusWatch => &[Kind::FocusNow, Kind::FieldNow, Kind::Failed],
             Kind::RootsAsk => &[Kind::Roots, Kind::Failed],
+            Kind::MediaWatch => &[Kind::MediaNow, Kind::Failed],
             Kind::FolderAsk | Kind::ClipFolder => &[Kind::Folder, Kind::Failed],
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
@@ -1119,6 +1153,8 @@ impl Message {
             Message::FocusWatch(m) => m.req,
             Message::FocusNow(m) => m.req,
             Message::FieldNow(m) => m.req,
+            Message::MediaWatch(m) => m.req,
+            Message::MediaNow(m) => m.req,
             Message::ClipWant(m) => m.req,
             Message::ClipFolder(m) => m.req,
             Message::RootsAsk(m) => m.req,
@@ -1154,6 +1190,7 @@ impl Message {
         match self {
             Message::FocusNow(_)
             | Message::FieldNow(_)
+            | Message::MediaNow(_)
             | Message::FileFrom(_)
             | Message::FileKept(_)
             | Message::Watching(_)

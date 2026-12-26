@@ -144,7 +144,23 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "media" => media(inner, args),
         "pen" => crate::pen::command(inner, online(inner, args, "to")?, args),
         "clips" => Ok(crate::clips::list(inner)),
-        "clip_use" => crate::clips::use_clip(inner, text(args, "id")?).map(|()| json!({})),
+        "clip_use" => {
+            let id = text(args, "id")?;
+            let there = args["to"].as_str().is_some_and(|to| to != hex(&inner.me.0));
+            if there {
+                crate::clips::use_there(inner, id, online(inner, args, "to")?)
+            } else {
+                crate::clips::use_clip(inner, id)
+            }
+            .map(|()| json!({}))
+        }
+        "clip_text" => crate::clips::full_text(inner, text(args, "id")?),
+        "clip_pin" => {
+            let pinned = args["pinned"].as_bool().ok_or("\"pinned\" is missing.")?;
+            crate::clips::pin(inner, text(args, "id")?, pinned).map(|()| json!({}))
+        }
+        "clip_delete" => crate::clips::delete(inner, text(args, "id")?).map(|()| json!({})),
+        "clip_restore" => crate::clips::restore(inner, text(args, "id")?).map(|()| json!({})),
         "copied" => {
             let private = args["private"].as_bool().ok_or("\"private\" is missing.")?;
             crate::clips::copied(inner, text(args, "text")?, private);
@@ -408,7 +424,10 @@ fn media(inner: &Arc<Inner>, args: &Value) -> Result<Value, String> {
         );
         inner.state().remote.volumes.insert(to, v);
     }
-    // The contract has no message that says what plays over there: title and artist stay empty.
+    // What plays over there follows as `media` events; here is what has come so far.
+    if let Some(now) = crate::media::listen(inner, to) {
+        return Ok(now);
+    }
     let volume = inner.state().remote.volumes.get(&to).copied();
     Ok(json!({"title": "", "artist": "", "playing": false, "volume": volume}))
 }

@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.2
+# Joy Portal: the contract, version 1.3
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.2. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`. An older device is
+A version is major.minor. Now 1.3. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -359,6 +359,8 @@ ends where it was, and what the pen draws next begins a new one.
 
 | Number | Name | Lane | Needs | Max | Fields and limits |
 |---|---|---|---|---|---|
+| 0x0205 | MediaWatch | Talk | Media | 16 | req id. Since 1.3. Runs until `Cancel` |
+| 0x0206 | MediaNow | Talk | answer | 540 | req id · title text ≤ 256 · artist text ≤ 128 · playing yes/no · volume 1 · position_ms 4 · length_ms 4. Since 1.3. Answers `MediaWatch`: at its start and at each change. `volume` 0 to 100, 255 unknown. Does not end the request |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -375,6 +377,7 @@ bytes exactly as in the message). `files` is empty and `more` is no for text and
 
 | Number | Name | Lane | Needs | Max | Fields and limits |
 |---|---|---|---|---|---|
+| 0x0245 | ClipPaste | Talk | ClipGive | 48 | clip id · hash 32 bytes. Since 1.3. Put this clip, or the one with this content, on your clipboard now |
 | 0x0280 | RootsAsk | Talk | Browse | 16 | req id |
 | 0x0281 | Roots | Talk | answer | 20000 | req id · roots up to 64 Root |
 | 0x0282 | FolderAsk | Talk | Browse | 1200 | req id · root 4 · path path · skip 4. An empty path is the allowed folder itself |

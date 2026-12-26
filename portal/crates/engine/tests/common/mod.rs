@@ -201,6 +201,17 @@ impl Host for Shell {
     fn release_all(&self) -> Result<(), String> {
         Ok(())
     }
+    fn now_playing(&self) -> Result<NowPlaying, String> {
+        Ok(NowPlaying {
+            title: "Song".into(),
+            artist: "Band".into(),
+            playing: false,
+            volume: 40,
+        })
+    }
+    fn media_position(&self) -> Option<(u32, u32)> {
+        Some((5_000, 200_000))
+    }
     fn set_clipboard(&self, text: &str) -> Result<(), String> {
         self.clipboard.lock().unwrap().push(text.into());
         Ok(())

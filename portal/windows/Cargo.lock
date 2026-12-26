@@ -3701,6 +3701,7 @@ dependencies = [
  "iroh-tickets",
  "joyportal-contract",
  "joyportal-link",
+ "noq-proto",
  "serde",
  "serde_json",
  "sha2 0.11.3",

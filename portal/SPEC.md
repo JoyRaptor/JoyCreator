@@ -84,6 +84,12 @@ A yes on both devices when pairing. A new device may only send files until marke
 | 16 | Drop into the far screen | far side finds the folder under the point (Explorer window, folder icon, desktop) and the file lands there; if unsure, a window shows the path to confirm or change first. Never guess, never overwrite |
 | 17 | Pen on that window | the PC's own pen sends pressure, tilt and button through the same pen lane as the phone |
 | 18 | Wake a computer | a paired device awake on the same home network sends the wake signal, asked from anywhere; prove sleep first, fully off second; no system setting changed without the owner's yes |
+| 19 | Clean typing and dictation (owner, 2026-12-26; HIGH, comes with job 8) | the phone composes in its own text box; ONLY committed text goes out, never composing text. A later correction of words already sent replaces exactly that range, and only while nothing else changed that field; otherwise leave it alone. Test with a scripted keyboard that revises its guess a dozen times: the computer receives one clean sentence. Then by voice on a real phone. Same promise from a PC to a phone |
+| 20 | Text field tapped on the PC opens the phone keyboard | UI Automation focus tells "editable" or "password"; small new contract message; never the field's contents |
+| 21 | Messages: see and reply on the PC | Android notification access plus the notification's own reply action; owner chooses which apps; text is private, never logged or kept; off until `mine` |
+| 22 | Phone in a window on the PC | MediaProjection (asks every time) for the picture, an accessibility service for touch and text (separate consent, explain plainly; check store rules first). Type or dictate from the PC into it |
+| 23 | Every device shows its own wallpaper or home | PCs read their own. Android may block reading it: let the owner pick a picture once. Preview small, only to `mine` devices |
+| 24 | Bluetooth link | pointer, keys and text only, chosen by itself when no better link exists; its own proof first |
 
 ## Status
 | # | State |

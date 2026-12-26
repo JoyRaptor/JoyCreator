@@ -732,6 +732,44 @@ is no time in which both ways are open for the same phone.
 
 Not built yet: numbers 0x0018 to 0x001F are kept for it, because the Android room comes last.
 
+## Introducing own devices (design only: not built, no messages yet)
+
+**Aim.** The owner pairs a new device once and his other own devices know it. Off unless the setting `introduce` is on,
+on every device concerned; it stays off until reviewed.
+
+**Who may.** A may introduce B and C to each other only when A holds both as `mine`, and both have said over their
+present connection that A is `mine` to them. B accepts only from a sender that is `mine` in both directions at that
+moment, and C likewise. A device that is paired but not `mine` can neither introduce nor be introduced.
+
+**What is sent.** One introduction per pair and direction, over the authenticated connection with its subject's peer:
+`{for: B's key, who: C's key, name, kind, where C is, made, serial}`, signed with A's device key (the signature of the
+trust crate; the signed bytes begin with a label of their own, so no other signature can pass as one). B checks: `for`
+is its own key; the signature is that of the key of this connection; `made` is at most 10 minutes from B's clock;
+`serial` is higher than the last one taken from A (kept on disk); `who` is not B, not already paired, not on B's list
+of forgotten or refused keys. Anything else is dropped without an answer that tells why.
+
+**What follows.** B lists C as introduced, with exactly the rights of an own device, and records `added by A`. C does
+the same for B from its own introduction. They then connect; each proves its key in the handshake as after a pairing,
+so A's word alone never lets anybody speak as C. Both ends show "Added by <name>" with one tap to remove, which also
+puts the key on the refused list so the same introduction cannot bring it back.
+
+**No chains.** A device known only through an introduction is never `mine` for introducing: it introduces nobody, and
+its pairing by hand is what would change that. So one bad device can add only itself to what its owner already gave it.
+
+**Forget everywhere.** An own device that was paired by hand may say `forget key K`, signed the same way. Every own
+device removes K, ends its connections and keeps K as forgotten; K is not accepted by introduction again until the
+owner pairs it by hand on that device. A device that was asleep hears it at its next meeting with any own device that
+has it, which repeats it (as clips are forgotten). Forgetting is accepted from a sender that is `mine` in both
+directions, never from an introduced-only one.
+
+**What it does not stop.** A stolen device that is still `mine` and was paired by hand can introduce a device of the
+thief's until it is forgotten; the "Added by" line is how the owner sees it. With the clocks more than 10 minutes
+apart, introductions are refused.
+
+**Attack tests to write with it:** sender or subject not `mine`; one direction only; forgotten and removed subjects;
+a replayed, altered, foreign-signed or expired introduction; an old key of a device; an introduced device trying to
+introduce or forget; a friend's device introducing; the setting off.
+
 ## Programs (since 1.12)
 
 An own device may ask which programs have a window open (`Apps`, JSON): for each `id` (the program file's name without

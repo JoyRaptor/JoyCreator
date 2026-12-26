@@ -292,6 +292,12 @@ fn changed(inner: &Inner, ids: &[String]) {
             let _ = talk.send(m);
         }
     }
+    told(inner);
+}
+
+/// A pad is new, changed or gone: whatever is held was meant for the pads as they were.
+fn told(inner: &Inner) {
+    crate::remote::drop_holds(inner);
     inner.emit("pads", list(inner));
 }
 
@@ -461,7 +467,7 @@ pub(crate) fn came(inner: &Inner, peer: DeviceId, m: &PadIs) {
         let Some(mine) = pads.all.get(&id).cloned() else {
             if keep(inner, &mut pads, &id, theirs).is_ok() {
                 drop(pads);
-                inner.emit("pads", list(inner));
+                told(inner);
             }
             return;
         };
@@ -473,7 +479,7 @@ pub(crate) fn came(inner: &Inner, peer: DeviceId, m: &PadIs) {
             theirs.earlier = mine.pad;
             if keep(inner, &mut pads, &id, theirs).is_ok() {
                 drop(pads);
-                inner.emit("pads", list(inner));
+                told(inner);
             }
             return;
         }

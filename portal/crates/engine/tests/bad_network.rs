@@ -495,3 +495,16 @@ fn a_click_lands_where_the_movement_before_it_put_the_pointer_also_when_packets_
     });
     assert_eq!(got, want);
 }
+
+#[test]
+fn a_held_key_comes_up_when_the_link_goes_silent() {
+    let (_a, b, na, _nb, net) = joined(CLEAN, CLEAN);
+    let to = na.other();
+    na.ok("input", json!({"to": to, "ev": [{"t": "key", "k": "ctrl", "down": true}]}));
+    let came = |down: bool| b.shell.inputs.lock().unwrap().iter().any(|(i, _)| *i == Input::Key { usage: 0xE0, down });
+    until("the key", || came(true).then_some(()));
+    let cut = Instant::now();
+    net.cut(ms(8000));
+    until("the release", || came(false).then_some(()));
+    assert!(cut.elapsed() < ms(4000), "held for {:?} on a silent link", cut.elapsed());
+}

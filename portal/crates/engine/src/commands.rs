@@ -123,7 +123,15 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         }
         "forget" => forget(inner, device(inner, args, "id")?),
         "background" => {
-            inner.rest(args["on"].as_bool().ok_or("\"on\" is missing.")?);
+            let on = args["on"].as_bool().ok_or("\"on\" is missing.")?;
+            // The screen is left: nothing stays held where nobody can let it go.
+            if on {
+                let talks = inner.state().talks.clone();
+                for t in talks.iter().filter(|t| t.holds_there()) {
+                    let _ = t.send(&LetGo {}.into());
+                }
+            }
+            inner.rest(on);
             Ok(json!({}))
         }
         "network_changed" => {

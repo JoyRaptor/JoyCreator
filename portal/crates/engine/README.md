@@ -136,6 +136,14 @@ newest wins, clicks and keys still wait for the movement before them. Send one `
 | `pad_allow` `{id, part}` | The owner lets this control (by its number in `parts`) act |
 | `pad_run` `{id, part, to}` | Does its steps on an own device; a `hold` lasts to the end of the steps |
 
+## When the computer lets go by itself
+
+Keys and buttons another device holds come up when: the link is silent for 3 s or ends, its app or Portal here closes,
+it loses the right, it says `letgo` (the engine says it by itself at `background {on}`), the program in front changes
+(not the title), or a pad here is new, changed or deleted. A button pressed in the last second is kept at those two:
+it is the click that changed the program. A page that switches pads or is left must send `letgo`. Nothing covers Joy
+Portal on the computer being killed.
+
 ## Clips, what plays, fetching (contract 1.3)
 
 | Command | Data |

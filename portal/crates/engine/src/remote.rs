@@ -73,6 +73,8 @@ pub(crate) struct Remote {
     fresh: HashMap<DeviceId, Value>,
     /// What is left of pointer movement smaller than a pixel.
     fine: HashMap<DeviceId, (i32, i32)>,
+    /// When a button was last pressed here from elsewhere.
+    clicked: Option<Instant>,
     /// Movement as datagrams: what we have sent, and what of theirs we have applied.
     sent: HashMap<DeviceId, Sent>,
     got: HashMap<DeviceId, Got>,
@@ -112,7 +114,7 @@ fn let_go(inner: &Inner, keys: BTreeSet<u16>, buttons: BTreeSet<Which>) {
             down: false,
         });
     }
-    // Only when nobody else holds anything.
+    // Only when nobody holds anything any more.
     if lock(&inner.held)
         .values()
         .all(|(k, b)| k.is_empty() && b.is_empty())
@@ -127,6 +129,24 @@ pub(crate) fn release(inner: &Inner, talk: &Arc<Talk>) {
     if let Some((keys, buttons)) = held {
         let_go(inner, keys, buttons);
     }
+}
+
+/// A button pressed this short a while ago is the very click that brought another program to the front: the finger
+/// is still on it.
+const FRESH_CLICK: Duration = Duration::from_secs(1);
+
+/// What another device holds here was meant for what was there: the program in front or a pad has changed. All keys
+/// are let go, and all buttons but one just pressed.
+pub(crate) fn drop_holds(inner: &Inner) {
+    let fresh = inner.state().remote.clicked.is_some_and(|at| at.elapsed() < FRESH_CLICK);
+    let (mut keys, mut buttons) = (BTreeSet::new(), BTreeSet::new());
+    for (k, b) in lock(&inner.held).values_mut() {
+        keys.append(k);
+        if !fresh {
+            buttons.append(b);
+        }
+    }
+    let_go(inner, keys, buttons);
 }
 
 /// Whether this conversation holds a button or key down here.
@@ -168,6 +188,9 @@ fn key(inner: &Inner, talk: &Arc<Talk>, k: &Key) {
 }
 
 fn click(inner: &Inner, talk: &Arc<Talk>, b: &PointerButton) {
+    if b.down {
+        inner.state().remote.clicked = Some(Instant::now());
+    }
     {
         let mut held = lock(&inner.held);
         let entry = held.entry(key_of(talk)).or_default();
@@ -855,11 +878,16 @@ fn focus_now(req: Id, (app, title, full): &(String, String, bool)) -> Message {
 /// The shell says which program is in front here.
 pub(crate) fn front(inner: &Inner, app: &str, title: &str, full: bool) {
     let front = (app.to_owned(), title.to_owned(), full);
-    let watchers = {
+    let (watchers, other) = {
         let mut state = inner.state();
+        // Another title alone is the same program.
+        let other = state.remote.front.as_ref().is_some_and(|f| f.0 != front.0);
         state.remote.front = Some(front.clone());
-        state.remote.watchers.clone()
+        (state.remote.watchers.clone(), other)
     };
+    if other {
+        drop_holds(inner);
+    }
     for (peer, req) in watchers {
         inner.tell(peer, focus_now(req, &front));
     }

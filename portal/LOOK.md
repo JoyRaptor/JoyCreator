@@ -117,7 +117,8 @@ something else, what is playing, and keeps its own sign.
 
 ## Pads, after the first design review (2026-12-26)
 
-- A key, slider, dial, ball and the 3D handle have a solid body, #100D19, under the double outline. The wall never runs through a name.
+- Only a single key, slider, dial, ball and the 3D handle have a backing; his slider sets it, from clear to solid (see "Backing" below). A
+  touchpad and every other large area keep the graffiti, as rule 0 says.
 - With no pad for the program in front, the pads themselves lie there as tiles (56 dp), the first free place is "For NAME", and the
   touchpad fills the rest. The small opener at the top is there only on a pad, with a chevron.
 - A program shows its own picture where the computer sent one, else a sign for what it is for in its colors, never two letters. Its name

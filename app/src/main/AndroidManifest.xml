@@ -206,6 +206,13 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:exported="false" />
+        <!-- "Send my copies by themselves": opened by Portal alone, see PortalAutoCopy. -->
+        <activity android:name="cc.joycreator.portal.PortalAutoRead"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="false" />
         <service android:name="cc.joycreator.portal.PortalCopyTile"
             android:label="@string/portal_tile"
             android:icon="@android:drawable/ic_menu_add"

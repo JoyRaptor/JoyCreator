@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="portal_auto_title">Send my copies by themselves</string>
+    <string name="portal_auto_words">When you copy in another app, Joy Portal has to come to the front for a blink to read the copy. Android allows that only with "Display over other apps".\n\nIt reads the clipboard only after a copy. A copy marked secret is not read or sent. Nothing you type and nothing on your screen is read. Of the phone\'s log it looks only for Android\'s line about Joy Portal and keeps none of it.</string>
+    <string name="portal_auto_open">Open the setting</string>
+    <string name="portal_auto_old">Not available on this version of Android.</string>
+    <string name="portal_auto_new">Not available: this version of Android asks you each time an app looks at its log. Use "Add my copy".</string>
+    <string name="portal_auto_neither">Missing: log reading (a computer gives it) and "Display over other apps".</string>
+    <string name="portal_auto_no_logs">Missing: log reading. Only a computer can give it.</string>
+    <string name="portal_auto_no_overlay">Missing: "Display over other apps".</string>
+    <string name="portal_auto_not_connected">Turn on "Stay connected" for this to work.</string>
+    <string name="portal_auto_ready">Ready.</string>
+</resources>

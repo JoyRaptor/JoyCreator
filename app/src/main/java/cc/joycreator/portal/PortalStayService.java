@@ -105,6 +105,7 @@ public final class PortalStayService extends Service {
             return START_NOT_STICKY;
         }
         hub.stay(true);
+        PortalAutoCopy.stayed(this, true);
         // Any command starts the engine. If it cannot start, the notice must not say it is connected.
         new Thread(() -> {
             String said = hub.engine.command("{\"cmd\":\"devices\",\"args\":{}}");
@@ -136,6 +137,9 @@ public final class PortalStayService extends Service {
                 PendingIntent.FLAG_IMMUTABLE);
         PendingIntent off = PendingIntent.getService(this, 2,
                 new Intent(this, PortalStayService.class).setAction(OFF), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent add = PendingIntent.getActivity(this, 3,
+                new Intent(this, PortalAddActivity.Read.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
                 .setContentTitle(getString(R.string.portal_stay_notice))
@@ -144,6 +148,7 @@ public final class PortalStayService extends Service {
                 .setShowWhen(false)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setContentIntent(open)
+                .addAction(0, getString(R.string.portal_tile), add)
                 .addAction(0, getString(R.string.portal_stay_off), off)
                 .build();
     }
@@ -153,6 +158,7 @@ public final class PortalStayService extends Service {
         hub.unwatch(look);
         main.removeCallbacks(look);
         unlock();
+        PortalAutoCopy.stayed(this, false);
         hub.stay(false);
         super.onDestroy();
     }

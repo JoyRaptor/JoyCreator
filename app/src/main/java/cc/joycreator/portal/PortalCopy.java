@@ -87,9 +87,16 @@ final class PortalCopy {
             ClipData clip = board.getPrimaryClip();
             if (clip == null || clip.getItemCount() == 0) return new Found(PortalCopyRules.Kind.EMPTY, null, null, 0);
             ClipData.Item item = clip.getItemAt(0);
-            Uri uri = item.getUri();
-            String type = uri != null && "content".equals(uri.getScheme()) ? c.getContentResolver().getType(uri) : null;
-            boolean picture = type != null && type.startsWith("image/");
+            // A clip may carry words and a picture, the picture not first: the picture is what is taken.
+            Uri uri = null;
+            for (int i = 0; i < clip.getItemCount() && uri == null; i++) {
+                Uri u = clip.getItemAt(i).getUri();
+                if (u == null || !"content".equals(u.getScheme())) continue;
+                String type = c.getContentResolver().getType(u);
+                if (type == null && clip.getItemCount() == 1 && about.hasMimeType("image/*")) type = "image/*";
+                if (type != null && type.startsWith("image/")) uri = u;
+            }
+            boolean picture = uri != null;
             CharSequence words = picture ? null : item.getText() != null ? item.getText() : item.coerceToText(c);
             String text = words == null ? "" : words.toString();
             return new Found(PortalCopyRules.sort(false, name, picture, !text.isEmpty(), stamp, last, byItself),
@@ -125,6 +132,7 @@ final class PortalCopy {
                 if (bitmap == null || !bitmap.compress(Bitmap.CompressFormat.PNG, 100, to)) {
                     throw new IOException("not a picture");
                 }
+                if (out.length() > LIMIT) throw new IOException("too big");
             }
             return out;
         } catch (IOException | RuntimeException | OutOfMemoryError e) {
@@ -138,11 +146,19 @@ final class PortalCopy {
     @Nullable
     static String give(@NonNull Context c, @NonNull PortalEngine engine, @NonNull Found found) {
         File file = null;
+        if (found.kind == PortalCopyRules.Kind.PICTURE) {
+            file = picture(c, found);
+            if (file == null) return null;
+        }
+        return give(c, engine, found, file);
+    }
+
+    /** As above, with the picture already taken into {@code file}, which is deleted here. */
+    @Nullable
+    static String give(@NonNull Context c, @NonNull PortalEngine engine, @NonNull Found found, @Nullable File file) {
         try {
             JSONObject args = new JSONObject().put("private", false);
-            if (found.kind == PortalCopyRules.Kind.PICTURE) {
-                file = picture(c, found);
-                if (file == null) return null;
+            if (file != null) {
                 args.put("picture", file.getAbsolutePath());
             } else {
                 args.put("text", found.text);

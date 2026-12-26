@@ -2,6 +2,9 @@
 <!-- DEBUG BUILDS ONLY (merged into debug variants, never into a release). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- Joy Portal "Send my copies by themselves": sees Android's refusal line for this app. Only a computer grants it
+         (adb shell pm grant com.fadcam.beta android.permission.READ_LOGS). Never in a release. -->
+    <uses-permission android:name="android.permission.READ_LOGS" tools:ignore="ProtectedPermissions" />
     <application>
         <!-- Room sweep (tools/queue-room-sweep.ps1): open any room over adb on a real phone, where the rooms are not
              exported: adb shell am start -W -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio -->

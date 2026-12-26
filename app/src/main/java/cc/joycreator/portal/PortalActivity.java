@@ -225,6 +225,13 @@ public final class PortalActivity extends AppCompatActivity {
                     if (args.has("on")) PortalCopy.setAuto(this, args.getBoolean("on"));
                     answer(r.id, new JSONObject().put("on", PortalCopy.auto(this)));
                     return;
+                case "app_auto_send":
+                    if (args.has("on")) PortalAutoCopy.set(this, args.getBoolean("on"));
+                    answer(r.id, PortalAutoCopy.state(this));
+                    return;
+                case "app_auto_send_allow":
+                    askOverlay(r.id);
+                    return;
                 case "app_stay":
                     if (args.has("on")) PortalStayService.set(this, args.getBoolean("on"));
                     answer(r.id, new JSONObject().put("on", PortalStayService.on(this)));
@@ -367,6 +374,32 @@ public final class PortalActivity extends AppCompatActivity {
                 .show();
     }
 
+    /** Why "Display over other apps" is wanted, before Android's own page. The owner grants it there, or not. */
+    private void askOverlay(long id) {
+        Runnable done = () -> {
+            try {
+                answer(id, new JSONObject());
+            } catch (JSONException e) {
+                post(PortalWire.reply(id, null));
+            }
+        };
+        StudioDialog.builder(this)
+                .setTitle(R.string.portal_auto_title)
+                .setMessage(R.string.portal_auto_words)
+                .setPositiveButton(R.string.portal_auto_open, (d, w) -> {
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (RuntimeException e) {
+                        com.fadcam.FLog.w("Portal", "the permission page did not open: " + e.getClass().getSimpleName());
+                    }
+                    done.run();
+                })
+                .setNegativeButton(R.string.portal_cancel, (d, w) -> done.run())
+                .setOnCancelListener(d -> done.run())
+                .show();
+    }
+
     private void picked(List<Uri> uris) {
         if (uris == null || uris.isEmpty() || sendTo == null) return;
         if (!hub.startService(PortalService.send(this, sendTo, uris))) {
@@ -382,6 +415,7 @@ public final class PortalActivity extends AppCompatActivity {
         if (hub != null) {
             hub.acquire();
             PortalStayService.begin(this);        // back after a restart or a force stop
+            PortalAutoCopy.refresh(this);         // a permission may have been given meanwhile
             event("app_resume", new JSONObject());
         }
     }

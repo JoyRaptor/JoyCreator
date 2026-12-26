@@ -1,106 +1,101 @@
 # portal-net
 
-The encrypted connection and resumable file sending that the engine sits on.
-It carries opaque bytes and files. It does not pair devices or read messages.
-
-Built on [iroh](https://docs.rs/iroh/1.7.0) 1.7.0 (pinned): QUIC with TLS, each device known by its public key.
+The iroh transport for Joy Portal, and the disk side of sending files. `CONTRACT.md` decides lanes,
+messages, limits and file rules; this crate carries them. Pairing and rights are the contract's.
 
 ## API
 
-```rust
-let mut options = Options::new(state_dir, receive_dir);
-options.accept = Arc::new(|offer: &Offer| true);        // trusted peers only reach this
-let (node, mut inbox) = Node::start(secret_key, RelayChoice::Default, authorise, options).await?;
-```
-
-`authorise: Fn(PeerId) -> Access` answers `Refuse`, `PairingOnly` or `Trusted`. It is asked when a
-peer connects, again for every message and during transfers, so it must be quick. The key is used
-and never written or logged.
-
-| Call | Does |
+| | |
 |---|---|
-| `id()`, `ticket().await` | This device's identity, and a string another device can dial |
-| `add_peer(ticket)` | Remember a peer and keep one connection to it (saved across restarts) |
-| `forget(peer)` | Disconnect, stop dialling, cancel its queued jobs |
-| `peer_state(peer)` | `Direct`, `Relay` or `Offline` |
-| `send(peer, Lane::Input / Control, bytes)` | Queue a message. `NotConnected` if away |
-| `send_files(peer, paths)` | Queue files and folders, returns the job id |
-| `cancel(job)` | Either direction, connected or not |
-| `set_receive_dir(dir)`, `stats()`, `shutdown().await` | |
+| `IrohNetwork::start(secret, NetOptions)` | `joyportal_link::Network` over iroh, ALPN `joyportal/1`. The key is used, never written or logged |
+| `.ticket()`, `.add_peer(ticket)`, `.forget(id)` | How devices are reached away from the local network; known addresses are kept in `peers.json` |
+| `NetOptions` | `relay` (`Default`, `Custom { url, key }`, `Off`), `bind`, `local_discovery` (mDNS), `state_dir`, `paired(id)` |
+| `Courier::start(Options)` | The file queue, on its own thread. Returns it and a stream of `JobUpdate` |
+| `.send_files(peer, paths)` | One job for each file or folder |
+| `.cancel(job)`, `.forget(peer)`, `.waiting_for()`, `.set_receive_dir(dir)`, `.stats()` | |
+| `Options::accept` | Asked about each new offer, after the door has checked `SendFiles` |
 
-`inbox` has three queues, `input`, `control` and `events` (`Event::Peer`, `Event::Job`).
-**Read all three**: a full one holds back its own source.
+`IrohNetwork` and `Courier` are plain threads to their caller; do not use `IrohNetwork` inside an async runtime.
 
-`Options`: `bind` (listen on one address only) and `local_discovery` (mDNS, on by default).
+**What the engine does** (`tests/common/mod.rs` is a small one):
 
-### On the wire
+- Accepts, and dials the devices it wants, again with a pause after a failure. Closes what `link::spares` names.
+- Makes a `Talk` on each link and calls `listen`.
+- Gives the courier: `Heard::Ready` to `ready`, `Heard::Do` to `heard` (what is not about files comes back),
+  `Heard::Lost` to `lost`, `Heard::Closed` to `closed`. On removing a device, `forget`.
+- Dials `waiting_for()`. Queued files then go by themselves.
 
-ALPN `joycreator/portal/1`. A stranger is closed right after the handshake, before any stream is
-accepted. Each lane is its own stream: `input` (highest priority, 16 KiB a message), `control`
-(1 MiB, the only lane open to `PairingOnly`), `files` (lowest, one stream per job). Frames are a
-4-byte length and the bytes. A frame over the limit closes the stream, and memory grows only with
-bytes that have arrived.
+## The connection
+
+One QUIC stream for each of the four lanes, opened by the dialler, first byte the lane number. Lower lanes are
+sent first. Each lane has its own flow-control window, and the connection window holds all four, so a full lane
+cannot use up another's room. `send` never waits: each lane has a capped queue and answers `Full`. Nothing is
+sized from what the other side claims. No 0-RTT. An unpaired caller is one of at most 8, and is closed after
+10 seconds unless its first message is about pairing.
 
 ## How resume works
 
-1. The sender lists the files (path, size, modified, and BLAKE3 if it already knows it) and offers them.
-2. The receiver answers for each file: done, or how many bytes it holds in its `.part` and their BLAKE3.
-3. The sender hashes the same first bytes of its source. If they match it carries on from there,
-   carrying the hash forward; if not, that file starts at zero. A changed size or time also starts it again.
-4. The receiver hashes as it writes and compares with the sender's hash at the end. Only then is the
-   part renamed into place.
+- The sender writes each job to `state_dir/send` before anything is sent. It keeps it until `FileDone`,
+  a refusal or a cancel, and offers it again, same `req`, on every new connection.
+- The receiver writes the offer to `state_dir/receive`, with a journal line for each item. Unfinished files are
+  `receive_dir/.portal-part/<transfer>/<item>.part`.
+- On a new connection, `FileStart` is answered with `FileKept` if the item is there, or `FileFrom` with the
+  length of the `.part`. Both sides hash that first part from disk (the one case where bytes are read twice),
+  then hash as the rest streams.
+- SHA-256 right: the file takes a free name ("name (2).ext" if needed), by rename. "Kept" is said after the
+  bytes and the journal line are on the disk. Wrong: the part is deleted and the item sent again, 3 times.
+- Size or modification time changed: that item starts from 0.
+- A cancel holds while the other device is away, and is delivered when it returns. Unfinished transfers are
+  dropped after 14 days (looked at when the courier starts).
 
-A resumed file is therefore read once more up to the cut on each side; nothing already held is sent.
-
-- Parts wait in `<receive folder>/.portal-part/<job>/`. Records are in `state_dir/receive`, the
-  outgoing queue in `state_dir/send`. Records untouched for 30 days are dropped with their parts.
-- A job waits while the peer is away and starts by itself. Jobs to one peer run one at a time, in order.
-- Nothing is overwritten: a new folder or a file gets `name (2).ext`.
-- Refused from the other side: absolute paths, `..`, drive letters, `\`, `: * ? " < > |`, control
-  characters, reserved Windows names, trailing dots or spaces, paths over 4096 bytes or 64 deep.
-- Links and junctions are never followed. The sender leaves them out, and names Windows cannot hold,
-  and lists them in `JobUpdate::skipped`.
-- At most 20,000 files and folders in a job. Free space is checked before any byte is taken.
-- Progress events come at most 10 a second for a job.
+Links and junctions are never followed, neither when reading nor when writing. They are listed in `skipped`.
+Names the contract cannot carry are tidied and listed in `renamed`.
 
 ## Measured
 
-Two nodes on one Windows 11 PC, loopback, relay off. Our crate unoptimised, dependencies optimised.
-These say nothing about Wi-Fi or a phone.
+One Windows 11 PC, two real nodes, loopback, relay off, debug build with optimised dependencies.
 
 | | |
 |---|---|
-| 1 GiB file | 8.3 to 8.6 s, about 120 MB/s |
-| 1 GiB with the receiver dropped at 310 MiB and the sender at about 610 MiB | 23 to 26 s, same hash, only missing bytes sent after the second restart |
-| Input round trip, idle | median 0.6 ms, worst about 1 ms |
-| Input round trip during the 1 GiB file | median 4.6 ms, 99th 26 to 32 ms, worst 45 to 47 ms |
+| 1 GiB file, one go | 9.6 to 13 s (76 to 106 MB/s) |
+| 1 GiB, receiver dropped at 300 MB and sender at 600 MB | resumed at 303 and 610 MB; only the missing bytes crossed |
+| Input round trip, idle | median 0.3 to 0.9 ms, worst about 1.2 ms |
+| Input round trip during 1 GiB | median 1.2 to 3.7 ms, 99th 7 to 20 ms |
+| Worst input round trip during 1 GiB | usually 10 to 15 ms; 170 ms in the last full run |
 
-## Testing and building
+**The worst case is not solved.** One `Talk` thread hands out all lanes. When the disk falls behind, the
+courier's bounded queue fills, `heard` waits, and input waits with it. Periodic disk syncs made this 0.5 to
+0.8 s; without them it is as above. `Link` has no way to hold back only the files lane.
 
-```
-cargo test -- --test-threads=1        # needs about 2 GB free in the temp folder
-cargo clippy --all-targets -- -D warnings
-```
+## What the contract's file messages do not carry
 
-For Android (arm64, NDK 27.2.12479018) set the NDK clang as linker and C compiler for
-`aarch64-linux-android`, API 24, and pass `-C link-arg=-Wl,-z,max-page-size=16384` to whatever
-links the final `.so`.
+- `FileFrom` has no fingerprint of the part held. A part that no longer matches is only found at `FileEnd`,
+  and the whole file is sent again.
+- `FileOffer` has one name, so several chosen files are several jobs.
 
-**Not tried:** any real network or second machine, mDNS discovery (tests use tickets so nothing
-listens beyond loopback), either relay choice, and running on Android (it only builds there).
-On Android, mDNS also needs the app to hold a Wi-Fi multicast lock.
+## Tests
+
+`cargo test -p portal-net -- --test-threads=1 --nocapture`. Secrets stay in memory; `WindowsVault` is not used.
+"Nothing reaches the iroh project's servers" (relay off or own) is shown from the endpoint's configuration
+(no look-up service, only the chosen relay), not by watching the network.
+
+## Android
+
+The library compiles and links for `aarch64-linux-android` (NDK 27.2.12479018, API 24) with
+`-C link-arg=-Wl,-z,max-page-size=16384`; the load segments are aligned to 16 KB.
+
+## Not tried
+
+A phone; two machines; a real network; mDNS; any relay, free or own, with or without a key; a full disk;
+sleep and wake; Android storage and multicast permissions.
 
 ## Licences
 
-The app is GPL-3.0. Direct dependencies, all compatible with it:
+Portal is GPL-3.0; all of these may be used in it.
 
 | Crate | Licence |
 |---|---|
-| iroh 1.7.0, iroh-tickets 1.0, iroh-mdns-address-lookup 0.6 | MIT OR Apache-2.0 |
-| tokio, tokio-util | MIT |
-| n0-future, serde, serde_json, fs4, getrandom, thiserror | MIT OR Apache-2.0 |
-| blake3 | CC0-1.0 OR Apache-2.0 |
-| tempfile (tests only) | MIT OR Apache-2.0 |
-
-The rest of the tree is MIT, Apache-2.0, BSD, ISC, Zlib, Unlicense, Unicode-3.0 and
-CDLA-Permissive-2.0 (root certificates).
+| iroh 1.7.0 (pinned), iroh-tickets 1.0.0, iroh-mdns-address-lookup 0.6.1 | MIT OR Apache-2.0 |
+| tokio | MIT |
+| sha2, serde, serde_json, fs4, thiserror | MIT OR Apache-2.0 |
+| tempfile, zeroize (tests only) | MIT OR Apache-2.0 |

@@ -92,7 +92,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            on: true,
+            on: false,
             left: false,
             screen: String::new(),
             hinted: 0,
@@ -167,7 +167,8 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let mut c = Config::load(&dir);
         assert_eq!(c, Config::default());
-        c.change(&json!({"side": "left", "on": false, "screen": "B"}));
+        assert!(!c.on, "Shelf is the default; Edge is chosen");
+        c.change(&json!({"side": "left", "on": true, "screen": "B"}));
         c.hinted = 2;
         c.save(&dir);
         assert_eq!(Config::load(&dir), c);

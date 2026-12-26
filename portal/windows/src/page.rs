@@ -1,37 +1,58 @@
-//! The page and its art, built into the program. Nothing is fetched from outside.
+//! The two pages and their art, built into the program. Nothing is fetched from outside.
+//!
+//! Scripts are files of their own, so that the security line can forbid any script written into a page
+//! (a paired device chooses its own file names).
 
-const HTML: &str = include_str!("../ui/index.html");
-const CSS: &str = include_str!("../ui/style.css");
-const JS: &str = include_str!("../ui/app.js");
+const SHELF: &str = include_str!("../ui/index.html");
+const SHELF_CSS: &str = include_str!("../ui/style.css");
+const SHELF_JS: &str = include_str!("../ui/app.js");
+const EDGE: &str = include_str!("../ui/edge.html");
+const EDGE_CSS: &str = include_str!("../ui/edge.css");
+const EDGE_JS: &str = include_str!("../ui/edge.js");
 
-pub fn html() -> String {
-    HTML.replace("/*STYLE*/", CSS).replace("/*SCRIPT*/", JS)
-}
+include!("pack.rs");
 
-/// The fonts and pictures the page asks for, from the phone room's own art.
-pub fn art(name: &str) -> Option<(&'static str, &'static [u8])> {
-    Some(match name {
-        "archivo.woff2" => ("font/woff2", include_bytes!("../../ui/art/archivo.woff2")),
-        "plex.woff2" => ("font/woff2", include_bytes!("../../ui/art/plex.woff2")),
-        "bot.png" => ("image/png", include_bytes!("../../ui/art/bot.png")),
-        "wall.webp" => ("image/webp", include_bytes!("../../ui/art/wall.webp")),
-        _ => return None,
+const HTML_TYPE: &str = "text/html; charset=utf-8";
+const JS_TYPE: &str = "text/javascript; charset=utf-8";
+
+/// What is at this path: its type and bytes. `/` is the main window, `/edge` the strip.
+pub fn file(path: &str) -> Option<(&'static str, Vec<u8>)> {
+    let page = |html: &str, css: &str| (HTML_TYPE, html.replace("/*STYLE*/", css).into_bytes());
+    Some(match path {
+        "/" => page(SHELF, SHELF_CSS),
+        "/edge" => page(EDGE, EDGE_CSS),
+        "/app.js" => (JS_TYPE, SHELF_JS.into()),
+        "/edge.js" => (JS_TYPE, EDGE_JS.into()),
+        "/art/archivo.woff2" => ("font/woff2", include_bytes!("../../ui/art/archivo.woff2").to_vec()),
+        "/art/plex.woff2" => ("font/woff2", include_bytes!("../../ui/art/plex.woff2").to_vec()),
+        "/art/bot.png" => ("image/png", include_bytes!("../../ui/art/bot.png").to_vec()),
+        "/art/wall.webp" => ("image/webp", include_bytes!("../../ui/art/wall.webp").to_vec()),
+        _ => {
+            let &(_, kind, body) = PACK.iter().find(|p| p.0 == path)?;
+            (kind, body.to_vec())
+        }
     })
 }
 
 #[cfg(test)]
 mod tests {
     #[test]
-    fn the_page_is_whole_and_asks_nothing_from_outside() {
-        let page = super::html();
-        assert!(!page.contains("/*STYLE*/") && !page.contains("/*SCRIPT*/"));
-        // The only addresses are our own and the name of the drawing language.
-        let page = page
-            .replace("http://portal.localhost", "")
-            .replace("http://www.w3.org/2000/svg", "");
-        assert!(!page.contains("http://") && !page.contains("https://"));
-        for name in ["archivo.woff2", "plex.woff2", "bot.png", "wall.webp"] {
-            assert!(super::art(name).is_some());
+    fn the_pages_are_whole_ask_nothing_from_outside_and_run_no_inline_script() {
+        for (path, script) in [("/", "/app.js"), ("/edge", "/edge.js")] {
+            let page = String::from_utf8(super::file(path).unwrap().1).unwrap();
+            assert!(!page.contains("/*STYLE*/"));
+            assert!(page.contains("script-src 'self';"));
+            assert!(page.contains(&format!("<script src=\"{script}\"></script>")));
+            assert!(!page.contains("<script>"));
+            let js = String::from_utf8(super::file(script).unwrap().1).unwrap();
+            for part in page.split("url(/pack/").skip(1) {
+                let name = part.split(')').next().unwrap();
+                assert!(super::file(&format!("/pack/{name}")).is_some(), "{name}");
+            }
+            for text in [page, js] {
+                let text = text.replace("http://www.w3.org/2000/svg", "");
+                assert!(!text.contains("http://") && !text.contains("https://"), "{path}");
+            }
         }
     }
 }

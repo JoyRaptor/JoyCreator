@@ -22,6 +22,16 @@ fn said(e: win_host::Error) -> String {
     e.to_string()
 }
 
+fn note(log: &Path, what: &str) {
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(log)
+    {
+        let _ = writeln!(f, "{what}");
+    }
+}
+
 pub struct WinHost {
     /// Where received files land. Always shared.
     receive: Mutex<PathBuf>,
@@ -58,13 +68,7 @@ impl WinHost {
 
     fn would(&self, what: &str) -> bool {
         let Some(log) = &self.dry else { return false };
-        if let Ok(mut f) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(log)
-        {
-            let _ = writeln!(f, "{what}");
-        }
+        note(log, what);
         true
     }
 
@@ -231,6 +235,32 @@ impl Host for WinHost {
             pointer.flush();
         }
         lock(&self.input).release_all().map_err(said)
+    }
+
+    fn screens(&self) -> Option<std::sync::Arc<dyn joyportal_screen::ScreenSource>> {
+        let real = joyportal_engine::windows_screens();
+        let Some(file) = self.dry.clone() else {
+            return Some(real);
+        };
+        let log: crate::screens::Log = std::sync::Arc::new(move |what: &str| note(&file, what));
+        Some(std::sync::Arc::new(crate::screens::DryScreens { real, log }))
+    }
+
+    fn pointer_to(&self, x: i32, y: i32) -> Result<(), String> {
+        let detail = self.dry.is_some() && std::env::var_os("JOYPORTAL_DRY_DETAIL").is_some();
+        let seen = if detail {
+            format!("pointer_to {x} {y}")
+        } else {
+            "pointer_to".to_owned()
+        };
+        // Anything still gliding goes first, so the pointer ends exactly here.
+        if let Some(pointer) = self.pointer.get() {
+            pointer.flush();
+        }
+        if self.would(&seen) {
+            return Ok(());
+        }
+        lock(&self.input).move_to(x, y).map_err(said)
     }
 
     fn field(&self) -> Result<(FieldKind, u64), String> {

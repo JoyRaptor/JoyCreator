@@ -2430,6 +2430,7 @@ name = "joy-portal"
 version = "0.1.0"
 dependencies = [
  "joyportal-engine",
+ "joyportal-screen",
  "joyportal-trust",
  "rfd",
  "serde_json",
@@ -2456,6 +2457,8 @@ dependencies = [
  "getrandom 0.2.17",
  "joyportal-contract",
  "joyportal-link",
+ "joyportal-pen",
+ "joyportal-screen",
  "joyportal-trust",
  "portal-net",
  "qrcode",
@@ -2468,6 +2471,22 @@ name = "joyportal-link"
 version = "0.1.0"
 dependencies = [
  "joyportal-contract",
+]
+
+[[package]]
+name = "joyportal-pen"
+version = "0.1.0"
+dependencies = [
+ "joyportal-contract",
+ "windows-sys 0.60.2",
+]
+
+[[package]]
+name = "joyportal-screen"
+version = "0.1.0"
+dependencies = [
+ "windows 0.101.0",
+ "windows-core 0.101.0",
 ]
 
 [[package]]

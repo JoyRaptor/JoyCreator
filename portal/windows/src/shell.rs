@@ -92,16 +92,6 @@ pub fn covered(monitor: isize) -> bool {
     }
 }
 
-/// The picture behind this desktop, if it is a file.
-pub fn wallpaper() -> Option<std::path::PathBuf> {
-    let mut buf = [0u16; 1024];
-    // SAFETY: the buffer and its length match.
-    let ok = unsafe { SystemParametersInfoW(SPI_GETDESKWALLPAPER, 1024, buf.as_mut_ptr().cast(), 0) };
-    let n = buf.iter().position(|&c| c == 0).unwrap_or(0);
-    let path = std::path::PathBuf::from(String::from_utf16_lossy(&buf[..n]));
-    (ok != 0 && n > 0 && path.is_file()).then_some(path)
-}
-
 /// Starts dragging real files out of our window, as Explorer would. Returns when the drag ends.
 /// Must run on the window's own thread while the mouse button is still down.
 pub fn drag_files(window: isize, paths: &[std::path::PathBuf]) -> windows::core::Result<()> {

@@ -1,6 +1,5 @@
 'use strict';
-// One page, two windows: the edge strip and the map. Everything shown comes from the program; nothing is made up.
-const VIEW = new URLSearchParams(location.search).get('v') === 'strip' ? 'strip' : 'map';
+// The Edge option: a strip at the screen's side. Everything shown comes from the program; nothing is made up.
 const app = document.getElementById('app');
 const el = (tag, props = {}, ...kids) => {
   const e = tag === 'svg' || tag === 'path' ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
@@ -56,9 +55,9 @@ const run = (name, args) => cmd(name, args).catch(e => { note(e.message); return
 
 // ---------- what is known
 const S = {
-  devices: [], jobs: new Map(), to: new Map(), cancelled: new Set(), clips: [], shared: [],
-  panel: '', sel: '', mode: 'rest', drag: null, side: 'right', folder: '', pair: null,
-  browse: new Map(), path: new Map(), justNow: new Map(), media: new Map(), failed: null, desk: null, startup: false,
+  devices: [], jobs: new Map(), to: new Map(), cancelled: new Set(), clips: [],
+  panel: '', sel: '', mode: 'rest', drag: null, side: 'right', folder: '',
+  browse: new Map(), path: new Map(), justNow: new Map(), media: new Map(), desk: null,
 };
 const hue = id => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 const color = d => `hsl(${hue(d.id)} 85% 70%)`;
@@ -185,57 +184,6 @@ const PANELS = {
       el('input', { type: 'range', min: 0, max: 100, value: m.volume ?? 50, 'aria-label': 'Volume', onchange: e => media(d.id, { volume: +e.target.value }) })];
   },
 
-  add() {
-    const p = S.pair || {};
-    if (p.done) {
-      const mine = el('input', { type: 'checkbox', checked: !!dev(p.done)?.mine, onchange: async () => {
-        if (await run('set_mine', { id: p.done, mine: mine.checked }) === null) mine.checked = !mine.checked;
-        refresh();
-      } });
-      return [head('Paired'), el('p', {}, el('b', { textContent: nameOf(p.done) }), ' is paired.'),
-        el('label', { class: 'sw' }, mine, el('span', { textContent: 'This is my own device' })),
-        el('p', { class: 'dim', textContent: 'Tick it on both devices and they share what you copy and can control each other. Without it they can only send each other files.' }),
-        btn('Done', () => open(''), { hot: true })];
-    }
-    if (p.number) {
-      return [head('Same number?'), el('p', {}, 'Does ', el('b', { textContent: p.name }), ' show this same number?'), el('div', { class: 'num', textContent: p.number }),
-        el('div', { class: 'row' }, btn('Yes, the same', async () => {
-          if (await run('pair_answer', { yes: true }) !== null) { S.pair.half = true; draw(); } else open('');
-        }, { hot: true, disabled: p.half }), btn('No', () => { run('pair_answer', { yes: false }); open(''); })),
-        p.half ? el('p', { class: 'dim', style: 'margin-top:8px', textContent: 'Waiting for the other device to say yes...' }) : null];
-    }
-    const other = el('input', { type: 'text', id: 'other', 'aria-label': "The other device's ticket", placeholder: "Paste the other device's ticket", value: p.typed || '', oninput: e => { p.typed = e.target.value; } });
-    const src = !p.qr ? '' : p.qr.startsWith('data:') ? p.qr : p.qr.includes('<svg') ? `data:image/svg+xml,${encodeURIComponent(p.qr)}` : '';
-    return [head('Add a device'),
-      el('p', { class: 'dim', textContent: 'On the other device choose "Add a device". Scan this picture there, or copy the long code and paste it there.' }),
-      el('div', { class: 'row', style: 'align-items:flex-start;margin-bottom:10px' },
-        el('div', { class: 'qr' }, src ? el('img', { src, alt: 'Pairing code to scan' }) : (p.ticket ? 'No picture. Use the code.' : 'Making the code...')),
-        el('code', { class: 'grow', textContent: p.ticket || '' })),
-      el('form', { onsubmit: e => { e.preventDefault(); run('pair_join', { ticket: other.value }); } }, other, el('button', { class: 'b', textContent: 'Join' }))];
-  },
-
-  settings() {
-    const desk = S.desk || { strip: {}, screens: [] };
-    const set = change => run('strip_config', change).then(d => { if (d) { S.desk = d; draw(); } });
-    const strip = el('input', { type: 'checkbox', checked: desk.strip.on !== false, onchange: e => set({ on: e.target.checked }) });
-    const startup = el('input', { type: 'checkbox', checked: S.startup, onchange: async e => {
-      const d = await run('startup', { on: e.target.checked });
-      S.startup = d ? d.on : !e.target.checked; draw();
-    } });
-    return [head('Settings'),
-      el('label', { class: 'sw' }, strip, el('span', { textContent: 'Strip at the edge of the screen' })),
-      el('div', { class: 'row', style: 'padding:8px 0' }, el('span', { class: 'grow', textContent: 'Which side' }),
-        ['left', 'right'].map(side => el('button', { class: 'b', textContent: side === 'left' ? 'Left' : 'Right', 'aria-pressed': String(desk.strip.side === side), onclick: () => set({ side }) }))),
-      desk.screens.length > 1 ? el('div', { class: 'row', style: 'padding-bottom:8px' }, el('span', { class: 'grow', textContent: 'Which screen' }),
-        el('select', { onchange: e => set({ screen: e.target.value }) }, desk.screens.map((s, i) => el('option', { value: s.name, textContent: `Screen ${i + 1}${s.main ? ' (main)' : ''}`, selected: s.name === desk.strip.screen || (!desk.strip.screen && s.main) })))) : null,
-      el('label', { class: 'sw' }, startup, el('span', { textContent: 'Start with Windows' })),
-      el('div', { class: 'row', style: 'padding:10px 0' }, el('span', { class: 'grow dim', textContent: `Files arrive in ${S.folder || '...'}` }),
-        btn('Choose', () => run('pick_folder').then(showFolder))),
-      el('p', { class: 'dim', textContent: 'Folders your own devices may look at. They can read them, not change them.' }),
-      el('div', {}, S.shared.map(f => el('div', { class: 'item' }, el('span', { class: 'grow', textContent: f.path + (f.fixed ? ' (where files arrive)' : '') }),
-        f.fixed ? null : btn('Stop', () => run('share_remove', { path: f.path }).then(shared))))),
-      btn('Share another folder', () => run('pick_share').then(shared))];
-  },
 };
 
 function jobRow(j) {
@@ -291,8 +239,7 @@ async function media(id, args = {}) {
   const d = await run('media', { to: id, ...args });
   if (d) { S.media.set(id, d); draw(); }
 }
-const showFolder = d => { if (d?.path) { S.folder = d.path; run('shared').then(shared); } };
-const shared = list => { if (Array.isArray(list)) { S.shared = list; draw(); } };
+const showFolder = d => { if (d?.path) { S.folder = d.path; draw(); } };
 
 function sent(d, promise) {
   promise.then(data => {
@@ -309,20 +256,15 @@ function pick(d, folder) {
 
 // ---------- opening and closing
 function open(panel, id) {
-  if (panel === 'add') {
-    if (VIEW === 'strip') { run('open_map', { panel: 'add' }); return; }
-    S.pair = {};
-    run('pair_open').then(d => { if (d && S.pair && S.panel === 'add') { Object.assign(S.pair, d); draw(); } });
-  } else if (S.panel === 'add' && S.pair && !S.pair.done) {
-    run('pair_close');
-  }
+  // Adding and settings need the keyboard, which the strip never takes: they are in the main window.
+  if (panel === 'add') { run('open_main', { panel }); return; }
   if (id !== undefined) S.sel = id;
   S.panel = S.panel === panel && id === undefined ? '' : panel;
   if (panel === 'now') S.justNow.delete(S.sel);
   if (panel === 'files') S.browse.clear();
   if (panel === 'clip') loadClips();
   if (panel === 'sound') S.media.delete(S.sel);
-  if (VIEW === 'strip') mode(S.panel ? 'drawer' : 'strip');
+  mode(S.panel ? 'drawer' : 'strip');
   draw();
 }
 
@@ -344,7 +286,7 @@ function later(ms) {
     draw();
   }, ms);
 }
-if (VIEW === 'strip') {
+{
   const root = document.documentElement;
   root.addEventListener('mouseenter', () => {
     clearTimeout(restTimer);
@@ -373,7 +315,7 @@ function drawStrip() {
   }
   const dragging = S.mode === 'drag';
   const strip = el('div', { class: 'strip' },
-    dragging ? null : el('button', { class: 'orb', 'aria-label': 'Open the map', title: 'Open the map', onclick: () => run('open_map', {}) }, el('img', { src: '/art/bot.png', alt: '' })),
+    dragging ? null : el('button', { class: 'orb', 'aria-label': 'Open Joy Portal', title: 'Open Joy Portal', onclick: () => run('open_main', {}) }, el('img', { src: '/art/bot.png', alt: '' })),
     el('div', { class: 'slots' }, S.devices.length ? S.devices.map(d => device(d)) : el('button', { class: 'dev', onclick: () => open('add') }, ic('plus'), el('b', { textContent: 'Add a device' }))),
     dragging ? null : [
       el('button', { class: 'tool', 'aria-label': 'Add a device', title: 'Add a device', onclick: () => open('add') }, ic('plus')),
@@ -387,43 +329,6 @@ function drawStrip() {
     strip);
 }
 
-// ---------- the map window
-function thisPc() {
-  const desk = S.desk;
-  if (!desk?.screens.length) return el('div', { class: 'here' }, el('b', { textContent: 'This computer' }));
-  const [minX, minY] = [Math.min(...desk.screens.map(s => s.x)), Math.min(...desk.screens.map(s => s.y))];
-  const w = Math.max(...desk.screens.map(s => s.x + s.w)) - minX, h = Math.max(...desk.screens.map(s => s.y + s.h)) - minY;
-  const k = Math.min(300 / w, 140 / h);
-  return el('div', { class: 'here', 'data-here': '1' },
-    el('div', { style: `position:relative;width:${w * k}px;height:${h * k}px` }, desk.screens.map(s => el('div', { class: 'scr',
-      style: `position:absolute;left:${(s.x - minX) * k}px;top:${(s.y - minY) * k}px;width:${s.w * k - 3}px;height:${s.h * k - 3}px;${desk.wallpaper ? 'background-image:url(/wall/here)' : ''}` }))),
-    el('b', { textContent: 'This computer' }),
-    el('small', { textContent: desk.screens.length > 1 ? `${desk.screens.length} screens` : 'One screen' }));
-}
-
-function drawMap() {
-  const desk = el('div', { class: 'desk' });
-  if (!S.devices.length) {
-    desk.append(thisPc(), el('div', { class: 'first' }, el('h2', { textContent: 'Bring in your first device' }),
-      el('p', { class: 'dim', textContent: 'A phone, a tablet or another PC. Open Joy Portal there (on a phone: Portal in Joy Creator), press "Add a device" on both, and compare the number.' }),
-      btn('Add a device', () => open('add'), { hot: true })));
-  } else {
-    desk.append(thisPc(), el('div', { class: 'around' }, S.devices.map(d => device(d, { words: true }))),
-      el('small', { textContent: 'Drop files or folders onto a device to send them.' }));
-  }
-  const title = el('h1', { class: 'ti', textContent: 'Your desk' });
-  return el('div', { class: 'map' },
-    el('div', { class: 'wall' }),
-    el('header', {}, title,
-      el('button', { class: 'b', onclick: () => open('add') }, ic('plus'), 'Add'),
-      el('button', { class: 'b', 'aria-label': 'Settings', title: 'Settings', onclick: () => open('settings') }, ic('gear')),
-      el('span', { class: 'orb', 'aria-hidden': 'true' }, el('img', { src: '/art/bot.png', alt: '' }))),
-    el('div', { class: 'mid' }, desk,
-      S.panel ? el('div', { class: 'side' }, el('div', { class: 'panel' }, PANELS[S.panel]())) : null),
-    el('nav', { class: 'tabs' }, TOOLS.map(([key, icon, label]) =>
-      el('button', { 'aria-pressed': String(S.panel === key), onclick: () => open(key) }, ic(icon), label))));
-}
-
 // ---------- drawing, and the line from where to where
 let queued = false;
 function draw() {
@@ -433,12 +338,7 @@ function draw() {
     queued = false;
     const focus = document.activeElement?.id;
     const scroll = app.querySelector('.panel')?.scrollTop;
-    if (S.failed) {
-      app.replaceChildren(el('div', { class: 'failbox' }, el('h2', { textContent: 'Joy Portal could not start' }), el('p', { textContent: S.failed }),
-        el('p', { class: 'dim', textContent: 'Close it from the tray icon and open it again.' })));
-      return;
-    }
-    app.replaceChildren(VIEW === 'strip' ? drawStrip() : drawMap());
+    app.replaceChildren(drawStrip());
     if (scroll) app.querySelector('.panel')?.scrollTo(0, scroll);
     if (focus) document.getElementById(focus)?.focus();
     wires();
@@ -452,7 +352,7 @@ function roads() {
   return [...S.jobs.values()].filter(j => j.state === 'moving' || j.state === 'waiting' || j.state === 'failed').flatMap(j => {
     const id = S.to.get(j.job);
     const row = panel.querySelector(`[data-job="${j.job}"]`);
-    const end = app.querySelector(`.slots .dev[data-id="${id}"], .around .dev[data-id="${id}"]`);
+    const end = app.querySelector(`.slots .dev[data-id="${id}"]`);
     if (!row || !end) return [];
     const a = row.getBoundingClientRect(), b = end.getBoundingClientRect();
     const right = b.left > a.left;
@@ -495,19 +395,6 @@ async function loadClips() {
 }
 const on = {
   devices: list => { if (Array.isArray(list)) { S.devices = list; draw(); } },
-  pair_number: ({ number, name }) => {
-    if (VIEW !== 'map') return;
-    S.pair = { number, name };
-    S.panel = 'add';
-    draw();
-  },
-  paired: async ({ id }) => {
-    await refresh();
-    if (VIEW !== 'map') return;
-    S.pair = { done: id };
-    S.panel = 'add';
-    draw();
-  },
   job: j => {
     const before = S.jobs.get(j.job);
     S.jobs.set(j.job, j);
@@ -523,8 +410,6 @@ const on = {
   desk: d => { S.desk = d; S.side = d.strip.side; draw(); },
   // The program moved the strip itself (tray, full-screen program, first run).
   strip_mode: ({ mode: m }) => { S.mode = m; draw(); },
-  show: ({ panel }) => { if (panel) { S.panel = ''; open(panel); } },
-  hidden: () => { if (S.panel === 'add') { S.panel = ''; S.pair = null; draw(); } },
 };
 
 // ---------- files dragged in from Explorer. The program tells the real paths and where the pointer is.
@@ -541,11 +426,11 @@ window.__portalDrag = ({ type, x, y, paths }) => {
   clearTimeout(leave);
   if (type === 'enter' || type === 'over') {
     S.drag = true;
-    if (VIEW === 'strip' && S.mode !== 'drawer') mode('drag');
+    if (S.mode !== 'drawer') mode('drag');
   }
   if (type === 'leave') {
     light(null);
-    leave = setTimeout(() => { S.drag = null; dragPaths = []; if (VIEW === 'strip' && S.mode === 'drag') { mode('strip'); later(500); } }, 350);
+    leave = setTimeout(() => { S.drag = null; dragPaths = []; if (S.mode === 'drag') { mode('strip'); later(500); } }, 350);
     return;
   }
   const hit = tileAt(x, y);
@@ -554,9 +439,8 @@ window.__portalDrag = ({ type, x, y, paths }) => {
   S.drag = null;
   if (hit?.device) {
     sent(hit.device, cmd('send_files', { to: hit.device.id, paths: dragPaths }));
-    if (VIEW === 'strip') { S.panel = 'moving'; mode('drawer'); later(4000); }
-    else { S.panel = 'moving'; draw(); }
-  } else if (VIEW === 'strip') {
+    S.panel = 'moving'; mode('drawer'); later(4000);
+  } else {
     note('Let go on a device to send.');
     mode('strip');
     later(2000);
@@ -566,14 +450,10 @@ window.__portalDrag = ({ type, x, y, paths }) => {
 
 // ---------- start
 (async () => {
-  const s = VIEW === 'map' ? await run('status') : null;
-  if (s?.failed) { S.failed = s.failed; draw(); return; }
-  s?.errors?.forEach(note);
   const desk = await run('desk');
   if (desk) { S.desk = desk; S.side = desk.strip.side; S.mode = desk.mode; }
   await refresh();
   loadClips();
   run('receive_folder').then(showFolder);
-  if (VIEW === 'map') run('startup').then(d => { if (d) { S.startup = d.on; draw(); } });
   draw();
 })();

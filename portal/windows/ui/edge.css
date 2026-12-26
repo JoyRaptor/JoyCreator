@@ -98,25 +98,6 @@ label.sw{display:flex;align-items:center;gap:10px;min-height:42px;border-bottom:
 code{display:block;user-select:all;overflow-wrap:anywhere;color:var(--p2);font-size:12px;max-height:56px;overflow-y:auto}
 .failbox{margin:20px;padding:16px;border:1px solid var(--p0);border-radius:12px}
 
-/* Map */
-.map{height:100%;display:flex;flex-direction:column}
-.map>header{display:flex;align-items:center;gap:10px;height:62px;flex:none;padding:0 18px 0 22px}
-.ti{flex:1;font:900 27px/1 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
-.mid{flex:1;display:flex;min-height:0}
-.desk{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:16px;overflow:auto}
-.screens{display:flex;gap:6px;align-items:flex-end;justify-content:center}
-.scr{position:relative;border-radius:8px;background:#0d0c1a center/cover;box-shadow:inset 0 0 0 1.5px #fff9,inset 0 0 24px #b14dff88}
-.here{display:grid;justify-items:center;gap:6px}
-.around{display:flex;flex-wrap:wrap;justify-content:center;gap:18px}
-.around .dev{width:128px;border:1.1px solid var(--ln);background:#07060dcc}
-.around .dev small{white-space:normal}
-.side{width:380px;flex:none;border-left:1px solid var(--ln);display:flex;flex-direction:column}
-.tabs{display:flex;flex:none;height:56px;border-top:1px solid var(--ln)}
-.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--dim);font-weight:600;font-size:12px}
-.tabs [aria-pressed=true]{color:#fff;box-shadow:inset 0 3px var(--p0)}
-.first{text-align:center;max-width:420px;display:grid;justify-items:center;gap:10px}
-@media(max-width:700px){.mid{flex-direction:column}.side{width:auto;border-left:0;border-top:1px solid var(--ln);height:55%}}
-
 /* The line rule: it goes from where to where, and only real arriving data sends a pulse */
 svg.wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none;stroke-linecap:round;z-index:-1}
 svg.wires path{stroke-width:2.5;stroke:#ffffff30}

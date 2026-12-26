@@ -6,6 +6,8 @@ pub mod engine;
 pub mod host;
 #[cfg(windows)]
 pub mod presence;
+#[cfg(windows)]
+pub mod screens;
 pub mod smooth;
 pub mod strip;
 pub mod page;

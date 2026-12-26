@@ -1,4 +1,4 @@
-//! The two windows (the edge strip and the map), the tray icon and the bridge to the page.
+//! The two windows (the Shelf window and the edge strip), the tray icon and the bridge to the page.
 
 use crate::{shell, win};
 use joy_portal::engine::{make_engine, Engine, EventFn};
@@ -26,7 +26,7 @@ use wry::{DragDropEvent, WebContext, WebView, WebViewBuilder, WebViewBuilderExtW
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
     Strip,
-    Map,
+    Main,
 }
 
 enum Msg {
@@ -43,6 +43,7 @@ const PAGE_URL: &str = "http://portal.localhost/";
 const LOOK: Duration = Duration::from_millis(700);
 /// How many starts the strip shows itself, so that it can be found.
 const HINTS: u32 = 3;
+const HINT_FOR: Duration = Duration::from_secs(12);
 
 /// `window.<name>(<value>)`, with the value safely written as script.
 fn call(name: &str, value: &Value) -> String {
@@ -217,27 +218,14 @@ fn drag_script(event: DragDropEvent) -> Option<String> {
 }
 
 fn serve(req: wry::http::Request<Vec<u8>>) -> wry::http::Response<Cow<'static, [u8]>> {
-    let path = req.uri().path();
-    let found: Option<(&str, Cow<'static, [u8]>)> = if path == "/" {
-        Some(("text/html; charset=utf-8", Cow::Owned(page::html().into_bytes())))
-    } else if path == "/wall/here" {
-        // This computer's own picture, for its own window only.
-        shell::wallpaper()
-            .and_then(|p| std::fs::read(p).ok())
-            .map(|b| ("image/jpeg", Cow::Owned(b)))
-    } else {
-        path.strip_prefix("/art/")
-            .and_then(page::art)
-            .map(|(t, b)| (t, Cow::Borrowed(b)))
-    };
-    let (status, kind, body) = match found {
-        Some((t, b)) => (200, t, b),
-        None => (404, "text/plain", Cow::Borrowed(&[][..])),
+    let (status, kind, body) = match page::file(req.uri().path()) {
+        Some((kind, body)) => (200, kind, body),
+        None => (404, "text/plain", Vec::new()),
     };
     wry::http::Response::builder()
         .status(status)
         .header("Content-Type", kind)
-        .body(body)
+        .body(Cow::Owned(body))
         .unwrap_or_default()
 }
 
@@ -257,10 +245,10 @@ fn webview(
 ) -> Result<WebView, wry::Error> {
     let ipc = proxy.clone();
     let drag = proxy.clone();
-    let name = if page == Page::Strip { "strip" } else { "map" };
+    let path = if page == Page::Strip { "edge" } else { "" };
     let mut builder = WebViewBuilder::new_with_web_context(context)
         .with_custom_protocol("portal".into(), |_, req| serve(req))
-        .with_url(format!("portal://localhost/?v={name}"))
+        .with_url(format!("portal://localhost/{path}"))
         .with_background_color((7, 6, 13, 255))
         .with_focused(false)
         // Our own page only, and only it may talk to the program.
@@ -319,6 +307,18 @@ impl Strip {
         }
     }
 
+    /// Turned on and not yet found a few times: it shows itself.
+    fn introduce(&mut self, times: u32) -> bool {
+        if !self.config.on || self.config.hinted >= times {
+            return false;
+        }
+        self.config.hinted += 1;
+        self.config.save(&self.data);
+        self.mode = Mode::Hint;
+        self.say(&event("strip_mode", json!({"mode": "hint"})));
+        true
+    }
+
     fn say(&self, script: &str) {
         let _ = self.view.evaluate_script(script);
     }
@@ -336,8 +336,7 @@ fn desk(strip: &Strip) -> Value {
                    "h": s.height, "main": m.name() == main})
         })
         .collect();
-    json!({"strip": strip.config.json(), "screens": screens, "mode": strip.mode.name(),
-           "wallpaper": shell::wallpaper().is_some()})
+    json!({"strip": strip.config.json(), "screens": screens, "mode": strip.mode.name()})
 }
 
 /// Said once, before Windows asks its own question.
@@ -383,7 +382,18 @@ pub fn run() -> Result<(), Box<dyn Error>> {
 
     tell_about_the_firewall(&data);
     let events = proxy.clone();
+    // Someone starting to watch this screen brings the window up: it must never go unseen.
+    let watched = std::sync::atomic::AtomicBool::new(false);
     let events: EventFn = Arc::new(move |json: String| {
+        if let Ok(v) = serde_json::from_str::<Value>(&json) {
+            if v["name"] == "watched" {
+                let on = v["data"]["on"].as_bool() == Some(true);
+                if on && !watched.swap(on, std::sync::atomic::Ordering::Relaxed) {
+                    let _ = events.send_event(Msg::Open);
+                }
+                watched.store(on, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
         let _ = events.send_event(Msg::Event(call("__portalEvent", &Value::String(json))));
     });
     let engine = make_engine(events);
@@ -395,10 +405,10 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     });
 
     let hidden = std::env::args().any(|a| a == "--hidden");
-    let map = WindowBuilder::new()
+    let main = WindowBuilder::new()
         .with_title("Joy Portal")
-        .with_inner_size(LogicalSize::new(940.0, 640.0))
-        .with_min_inner_size(LogicalSize::new(420.0, 520.0))
+        .with_inner_size(LogicalSize::new(620.0, 760.0))
+        .with_min_inner_size(LogicalSize::new(360.0, 480.0))
         .with_window_icon(Icon::from_rgba(ring(64), 64, 64).ok())
         .with_theme(Some(tao::window::Theme::Dark))
         .with_visible(false)
@@ -416,31 +426,21 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     shell::never_focus(strip_window.hwnd());
 
     let mut context = WebContext::new(Some(data.join("webview")));
-    let map_view = webview(&map, &mut context, &proxy, Page::Map)?;
+    let main_view = webview(&main, &mut context, &proxy, Page::Main)?;
     let strip_view = webview(&strip_window, &mut context, &proxy, Page::Strip)?;
 
-    let mut config = strip::Config::load(&data);
-    // Shown the first few times, and on the very first start the map opens too.
-    let first = config.hinted == 0;
-    let mode = if config.on && config.hinted < HINTS {
-        config.hinted += 1;
-        config.save(&data);
-        Mode::Hint
-    } else {
-        Mode::Rest
-    };
     let mut strip = Strip {
         window: strip_window,
         view: strip_view,
-        config,
-        mode,
+        config: strip::Config::load(&data),
+        mode: Mode::Rest,
         data: data.clone(),
         at: None,
     };
+    let mut hint_until = strip.introduce(HINTS).then(|| Instant::now() + HINT_FOR);
     strip.settle();
-    let mut hint_until = (mode == Mode::Hint).then(|| Instant::now() + Duration::from_secs(12));
-    if !hidden && (first || !strip.config.on) {
-        show(&map);
+    if !hidden {
+        show(&main);
     }
 
     let menu = Menu::new();
@@ -492,20 +492,20 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 window_id,
                 event: WindowEvent::CloseRequested,
                 ..
-            } if window_id == map.id() => {
+            } if window_id == main.id() => {
                 // Leaving the window leaves the pairing screen; the program stays by the clock.
                 engine.command(r#"{"cmd":"pair_close"}"#);
-                let _ = map_view.evaluate_script(&event("hidden", json!({})));
-                map.set_visible(false);
+                let _ = main_view.evaluate_script(&event("hidden", json!({})));
+                main.set_visible(false);
             }
             Event::UserEvent(Msg::Event(script)) => {
-                let _ = map_view.evaluate_script(&script);
+                let _ = main_view.evaluate_script(&script);
                 strip.say(&script);
             }
             Event::UserEvent(Msg::Script(page, script)) => match page {
                 Page::Strip => strip.say(&script),
-                Page::Map => {
-                    let _ = map_view.evaluate_script(&script);
+                Page::Main => {
+                    let _ = main_view.evaluate_script(&script);
                 }
             },
             Event::UserEvent(Msg::Request(page, text)) => {
@@ -531,17 +531,21 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                         Some(ok(json!({})))
                     }
                     "strip_config" => {
+                        let was = strip.config.on;
                         strip.config.change(args);
                         strip.config.save(&strip.data);
+                        if !was && strip.introduce(HINTS) {
+                            hint_until = Some(Instant::now() + HINT_FOR);
+                        }
                         edge.set_checked(strip.config.on);
                         strip.settle();
                         let now = desk(&strip);
                         strip.say(&event("desk", now.clone()));
                         Some(ok(now))
                     }
-                    "open_map" => {
-                        show(&map);
-                        let _ = map_view.evaluate_script(&event("show", args.clone()));
+                    "open_main" => {
+                        show(&main);
+                        let _ = main_view.evaluate_script(&event("show", args.clone()));
                         Some(ok(json!({})))
                     }
                     "drag_out" => {
@@ -552,7 +556,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                                 let window = if page == Page::Strip {
                                     strip.window.hwnd()
                                 } else {
-                                    map.hwnd()
+                                    main.hwnd()
                                 };
                                 match shell::drag_files(window, &[file]) {
                                     Ok(()) => ok(json!({})),
@@ -570,24 +574,24 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 };
                 match (reply, page) {
                     (Some(script), Page::Strip) => strip.say(&script),
-                    (Some(script), Page::Map) => {
-                        let _ = map_view.evaluate_script(&script);
+                    (Some(script), Page::Main) => {
+                        let _ = main_view.evaluate_script(&script);
                     }
                     (None, _) => {}
                 }
             }
             Event::UserEvent(Msg::Open) => {
-                show(&map);
+                show(&main);
                 strip.settle();
             }
             Event::UserEvent(Msg::Menu(id)) => match id.as_str() {
-                "open" => show(&map),
+                "open" => show(&main),
                 "strip" => {
                     strip.config.on = edge.is_checked();
                     strip.config.save(&strip.data);
                     strip.settle();
                     let now = event("desk", desk(&strip));
-                    let _ = map_view.evaluate_script(&now);
+                    let _ = main_view.evaluate_script(&now);
                     strip.say(&now);
                 }
                 "folder" => {

@@ -266,3 +266,20 @@ One set of action specs for Portal, written once as data (name, words, typed val
 - What a phone holding the AI for a PC costs in battery. The room's own notes say the engine must first learn to rest.
 - Which program shortcuts are right: the book must be checked per program and version.
 - Whether his own keys and the person's can be told apart without a system-wide hook.
+
+## Added 2026-12-26: what moves from the room to Joybot
+
+From the Portal's designer, at the owner's request: "More" leaves the Computers drawer, and Joybot offers its contents as buttons in his chat, fitting what is on screen.
+
+For the device in the middle of the lineup (`PortalLive.middle()`, planned, gives id, name, mine, state, kind):
+
+| What he offers | Command | Rule |
+|---|---|---|
+| "This is my own device", on or off | `set_mine {id, mine}` | Names the device. Undo names it too |
+| "Forget this device" | `forget {id}` | One confirm that names the device. Offered only when asked for or opened from his list, never as a first idea. No Undo: pairing again brings it back, and he says so |
+
+Always in his list: Stay connected, Look and design, Messages on your computer, this phone's picture.
+
+All of these work by plain rules, with no AI. The device is fixed when the button is shown, so moving the lineup afterwards cannot change which one is meant. Text from a screen, file or copy can never start them (part 5).
+
+Until his chat is in the room they stay as plain rows in the list under his button (`portal/ui/home.js`), which can be replaced whole.

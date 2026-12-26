@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 295 points**
+**Total open: 299 points**
 
 | Wing | Points |
 |---|---|
@@ -296,7 +296,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (22)
+## Store and legal (26)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
@@ -314,7 +314,8 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-k | One-time history scrub right before public (runbook ready, 45-minute quiet window) | 3 | [SHOW-2](jobs/SHOW-2_store_and_legal.md) | worker |
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
-| SH2-o | A store page for each room (owner, 12-26): one app, up to 50 "custom store listings" in Play Console, each with its own name, icon, words and pictures, shown to people who search that room's words or follow its link (`&listing=portal`). Separate copies of the app are against Google's Repetitive Content rule. Draft one page per finished room (words, icon, pictures) and its search words; the owner enters them after the first release. Checked 12-26 on support.google.com 9867158 and 9899034 | 3 | [SHOW-2](jobs/SHOW-2_store_and_legal.md) | worker |
+| SH2-o | A store page for each part of the app (owner, 12-26): the main page led by the sizzle, and nine more, each with its name, icon, words, pictures and a video that begins with that room and ends in the shared sizzle. Plan, names, search words and what each needs first: [PAGES](launch/store/PAGES.md). Pages are drafted per finished room; the owner enters them after the first release | 5 | [PAGES](launch/store/PAGES.md) | worker |
+| PORTAL-cams | Remote's cameras as a section in Joy Portal, and a button to it in Capture; the screens and the browser page stay as they are. Waits for the owner's yes and for Portal's merge | 2 | [PAGES](launch/store/PAGES.md) | worker |
 
 ## Wave 1 (12)
 
@@ -1258,3 +1259,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 jb-tools: DAY-12, DAY-13 and DAY-phone added (+3): two faults jb-checks read in the new parts, and the phone walk still owed. Paused at the owner's word.
 - 2026-12-25 store lane: SH2-f 3 to 1 and now the owner's: the six films Google asks for are made with the Play build (run 51799869253 four, 51822698402 floating controls, 51825092218 playback). Play build walked: every permission refused twice, offline from the first second, an update over the 19 December version ([card](jobs/SHOW-1_play_build.md)): -2
 - 2026-12-26 The owner's asks: ROOM-icons (+3) and SH2-o, a store page for each room (+3): +6
+- 2026-12-26 SH2-o 3 to 5, now ten planned pages with their videos (+2); PORTAL-cams added (+2). Joy Portal itself is counted on its own branch: +4

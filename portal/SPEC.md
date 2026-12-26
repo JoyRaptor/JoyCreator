@@ -84,9 +84,9 @@ A yes on both devices when pairing. A new device may only send files until marke
 ## Status
 | # | State |
 |---|---|
-| 1 | Waiting: the Surface asks the owner there before sending. Its newest is 51aeef5 plus branches pen-test 07c2e02 and trust b3298ba. The four gaps are mended but not independently checked |
+| 1 | In, 11aa228deb. Built on the Samsung: all tests of contract, link, pretend and pen-test pass, trust's own library tests pass, clippy clean. `crates/trust/tests/windows.rs` is still not to be run. Likely cause of its fault, unproven: when a test fails, the second copy it started is not stopped before the clean-up, so that copy can write its entries again. Fix: a guard that kills and waits first |
 | 3 | Built, 0fb524f8fd. 18 tests pass. Seven ignored tests (pointer, keys, typing, volume, media, clipboard, program switches) have never been run for real |
 | 4 | Built on a pretend engine, 1f34884756 and f9c11d1071. 7 bridge tests pass; the app builds in the cloud. Nothing tried on a phone. Builds before the art was added lack fonts and pictures. Opened by a new "Portal" word on the lobby's bottom row. **Gap:** nothing keeps a transfer alive after Share closes; needs a foreground service with job 6 |
-| 2 | `portal/crates/net` (connection and resumable files, no pairing) being built. Pairing waits for job 1 |
+| 2 | `portal/crates/net` being built, to implement `Link` and `Network` from `crates/link` over iroh. Then `crates/engine` joins net, trust and the bridge |
 | 5 | Built on a stub engine, 4826bd85cc. 6 tests pass. A real drag, the tray menu, the pickers and start-with-Windows are untried; the QR is a placeholder. Swap the engine in `make_engine`, `src/engine.rs` |
 | others | Not started |

@@ -93,10 +93,22 @@
       g.classList.toggle('dk', !!on_ && /^(full|flat)$/.test(T_.finish));
     }));
   }
+  // The handle's outer ring: the theme's own ring, as on the orbit page. Its light runs to the finger, goes round with it and fades.
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  function band(el, d, o) {
+    const cv = $('.ro', el), w = el.offsetWidth, h = el.offsetHeight, s = el.ro = el.ro || { a: -.85, h: 0 }, q = Object.values(at).find(q => q.el === el && q.hear && q.k === 'o');
+    if (!cv || !w || !h) return;
+    const go = still.matches ? 1 : .26, da = q ? Math.atan2(Math.sin(q.at - s.a), Math.cos(q.at - s.a)) : 0, dh = (q ? 1 : 0) - s.h;
+    s.a += da * (still.matches ? 1 : .5); s.h += dh * go;
+    const c = canvas(cv, w, h), R = (Math.min(w, h) - 8) * .5;
+    dressed(lookOf(d, o), '', T_ => ring(c, T_.ring, w / 2, h / 2, R - 1, R * .84, s.a, .35 + .65 * s.h));
+    cancelAnimationFrame(s.f);
+    if (q || Math.abs(dh) > .01) s.f = requestAnimationFrame(() => { if (el.isConnected) band(el, d, o); });
+  }
   function ink(el) {
     const cv = $('canvas', el), d = cur(), o = d && d.parts[+el.dataset.i];
     if (!cv || !o) return;
-    if (o.t === 'giz') { inkOwn(el, d, o); return; }
+    if (o.t === 'giz') { inkOwn(el, d, o); band(el, d, o); return; }
     const p = eff(o), w = el.offsetWidth, h = el.offsetHeight, hot = el.classList.contains('dn') ? 1 : 0;
     if (!w || !h) return;
     const c = canvas(cv, w, h), l = lookOf(d, o), mini = el.tagName === 'SPAN';
@@ -208,7 +220,7 @@
     if (p.t === 'btn') return `${cv}<span class="f${(i && p.w > .4 && p.h < .17 ? ' sd' : '') + (i && !tight ? ' both' : '') + (o.look && o.look.color ? ' kin' : '')}">${i ? ic(i, p.h > .22 ? 36 : p.h > .13 ? 29 : 24) : ''}${i && tight ? '' : `<span>${l || (S.mode === 'edit' ? 'Tap' : '')}</span>`}${p.hold && p.hold.length && !tight && p.h > .13 ? `<small>Hold: ${X(B.nameOf(b, p.hold[0]).toLowerCase())}</small>` : ''}</span>${p.turns && p.turns.length ? `<span class="tn">${[0].concat(p.turns).map((c, i) => `<i class="${i === (p.at || 0) ? 'on' : ''}"></i>`).join('')}</span>` : ''}`;
     if (p.t === 'ring') return `<svg class="rd" viewBox="0 0 100 100"><circle class="bd" cx="50" cy="50" r="47" stroke="#ffffff66"/>${spots(31).map(([x, y], i) => `<circle cx="${50 + x}" cy="${50 + y}" r="${itemsOf(p)[i] && itemsOf(p)[i].length ? 6 : 2.5}" fill="${itemsOf(p)[i] && itemsOf(p)[i].length ? 'var(--c1)' : '#ffffff59'}"/>`).join('')}</svg><span class="lb">${l}</span>`;
     if (p.t === 'ball') return `<svg class="rd ball${p.l ? ' named' : ''}" viewBox="0 0 100 100"><circle class="bd" cx="50" cy="50" r="48" stroke="#ffffff66"/><g class="gl">${globe()}</g></svg>${p.l ? `<span class="lb">${X(p.l)}</span>` : ''}`;
-    if (p.t === 'giz') { const g = plugOf(d); return anyOf(g) ? ownCorners(g) + window.PadHandle.draw(window.PadPlugs.told(g, wayOf(g).called), eyeOf(g), lookGiz(d, o)) : S.mode === 'edit' ? window.PadHandle.draw(ANY(), undefined, lookGiz(d, o)) : ''; }
+    if (p.t === 'giz') { const g = plugOf(d), ok = anyOf(g), s = ok ? window.PadHandle.draw(window.PadPlugs.told(g, wayOf(g).called), eyeOf(g), lookGiz(d, o)) : S.mode === 'edit' ? window.PadHandle.draw(ANY(), undefined, lookGiz(d, o)) : ''; return (ok ? ownCorners(g) : '') + (s.includes('data-g="o"') ? '<canvas class="ro"></canvas>' : '') + s; }
     return `${cv}<span class="lb">${l}</span>`;
   }
   const colorOf = (d, p) => { const l = lookOf(d, p), was = PAL; setPal(l.color, LV.vivid); const c = PAL; PAL = was; return c; };
@@ -342,7 +354,7 @@
       if (S.ask && d) h += askHtml(d, S.ask);
       if (S.toast) h += toastHtml();
     }
-    ph.style.setProperty('--body', LV.under == null ? .6 : LV.under); ph.style.setProperty('--behind', THEME.behind || '#000');
+    ph.style.setProperty('--body', LV.under || 0); ph.style.setProperty('--behind', THEME.behind || '#000');
     ph.innerHTML = h + KINS();
     S.fell = '';
     if (S.mode === 'shape') {
@@ -708,6 +720,7 @@
       const g = plugOf(d);
       if (!plugs[plugKey(g)] && e.target.closest('[data-g]')) { S.ask = { l: '3D handle', say: plugSay(g), note: g.note, plug: plugKey(g) }; S.late = 1; return; }
       window.PadHandle.down(q, e, window.PadPlugs.told(g, wayOf(g).called), window.PadPlugs.carry(g, out, (f, ms) => setTimeout(f, ms)), eyeOf(g), wayOf(g).view === 'own' ? 'own' : '');
+      if (q.k === 'o') { el.classList.add('oh'); band(el, d, o); }
     }
     if (p.t === 'ball') {
       const g = plugOf(d);
@@ -762,7 +775,7 @@
     fingers = Math.max(0, fingers - 1);
     if (q.tp) { if (up) pointer.up(e.pointerId, e.clientX, e.clientY, Date.now()); else pointer.cancel(); q.el.classList.remove('dn'); ink(q.el); } else {
       const { p, el } = q;
-      if (p.t === 'giz') window.PadHandle.up(q, up);
+      if (p.t === 'giz') { window.PadHandle.up(q, up); el.classList.remove('oh'); }
       if (p.t === 'btn') lifted(q, up); else clearInterval(q.t);
       if (p.t === 'mb') out.button(p.button || 'left', false);
       if (p.t === 'ball') { out.button(p.button || 'right', false); for (const k of p.keys ? B.engineKeys(p.keys).reverse() : []) out.key(k, false); }

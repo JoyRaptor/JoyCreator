@@ -173,7 +173,7 @@
   };
   const tone = d => { const s = PortalColour.stops(d.color); return s[Math.floor(s.length / 2)] || '#cfcbe4'; };
   // A thing in a drawer: a soft ground and no line.
-  const ground = (c, x, y, w, h) => { c.fillStyle = '#ffffff0d'; c.beginPath(); c.roundRect(x, y, w, h, 13); c.fill(); };
+  const ground = (c, x, y, w, h) => { c.beginPath(); c.roundRect(x, y, w, h, 13); c.lineWidth = 1; c.strokeStyle = W1(.2); c.stroke(); };
   // An icon with its word below: no frame, so that a row of them stays quiet.
   const iconed = (c, ic, label, cx, y, act, name) => {
     icon(c, ic, cx, y + 15, 21, '#fff');
@@ -387,7 +387,6 @@
     all.forEach(([label, act], i) => {
       const X = x0 + i * (tw + gap), pw = Math.min(tw - 24, 92), ph = th - 48, px = X + (tw - pw) / 2, py = y0 + 13, lit = c.createLinearGradient(px, py, px + pw, py + ph), key = '#3a3154';
       lit.addColorStop(0, '#ff2f8f'); lit.addColorStop(1, '#8f7bff');
-      box_(X, y0, tw, th, 20, '#171226');
       if (ph > 24) {
         if (i === 0) { box_(px, py, pw, ph - 15, 9, key); box_(px, py + ph - 11, pw * .48, 11, 5.500, key); box_(px + pw * .52, py + ph - 11, pw * .48, 11, 5.500, key); c.beginPath(); c.arc(px + pw * .6, py + ph * .4, 5.500, 0, 7); c.fillStyle = lit; c.fill(); }
         if (i === 1) { const u = (ph - 8) / 2; box_(px, py, 13, ph, 6.500, key); box_(px, py + ph * .42, 13, ph * .58, 6.500, lit); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) box_(px + 21 + a * ((pw - 21) / 2 + 2), py + b * (u + 8), (pw - 21) / 2 - 2, u, 8, key); }

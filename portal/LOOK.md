@@ -117,8 +117,7 @@ something else, what is playing, and keeps its own sign.
 
 ## Pads, after the first design review (2026-12-26)
 
-- Only a single key, slider, dial, ball and the 3D handle have a backing; his slider sets it, from clear to solid (see "Backing" below). A
-  touchpad and every other large area keep the graffiti, as rule 0 says.
+- Nothing lies over the graffiti; see "Backing" below.
 - With no pad for the program in front, the pads themselves lie there as tiles (56 dp), the first free place is "For NAME", and the
   touchpad fills the rest. The small opener at the top is there only on a pad, with a chevron.
 - A program shows its own picture where the computer sent one, else a sign for what it is for in its colors, never two letters. Its name
@@ -126,8 +125,10 @@ something else, what is playing, and keeps its own sign.
 
 ## The 3D handle, keys and touchpad (owner, 2026-12-26, evening)
 
-- **Backing.** Under every key lies one color, black at 60 % to begin with. How strong it is, is a slider ("Backing") in the general looks,
-  with its color beside it. A touchpad has none: only its four corners show, for it is whatever the other parts leave free.
+- **Backing: nothing covers the graffiti unless the owner says so** (his words, 2026-12-26: "if I want to cover a part of canvas I will say
+  so"). Keys, corners, sliders, dials, the ball, the inside of the handle, drawers, tiles and cards are clear and show their edges only. The
+  slider "Backing" with its color starts at clear; what he sets there himself stays. Only what opens on top (menus, sheets, dialogs, the
+  wheel of a ring) has a ground. Our old default, black at 60 %, turns to clear when a look is read.
 - **A key is found before it is read.** Each has a sign, with its word under it. Keys of one family share a shape and a color: soft and
   pink to blue for making and growing, cut corners and orange for cutting, a hexagon and sea colors for choosing, a pill and green for
   looking. A pad of nine equal boxes with nine words is wrong.
@@ -136,5 +137,7 @@ something else, what is playing, and keeps its own sign.
   for it too. Its colors are Joy Creator's: Capture #FA3D5D to #FF008C, Studio #35F6BF to #97FE8B, picture layers #4397FD to #55E0F9. What
   is held fills up and moves: an arrow streams along its line, a box stretches along its own, an arc and the ring turn; the rest steps back
   to 14 %. Only transform and opacity move.
+- **The handle's outer ring is one of our rings** ("Ring" in the general looks, as on the orbit page): its light runs to the finger and goes
+  round with it, and that says that it turns. No arrows on it and no gray band. A new style of ring must beat the ones there are.
 - **A ball has no poles** (a geosphere with twelve lit points), for it shows rolling and not a direction. Directions are the handle's.
 - **Handing over the keys** says one thing: "If somebody asked you to do this, it isn't yours."

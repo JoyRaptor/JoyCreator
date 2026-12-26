@@ -29,7 +29,7 @@ const CAT={
 const SCR=[['room','Whole room',['nest','tabs','pad','shape','finish']],['steer','Trackpad',['pad','tabs','shape','finish','bars','wires']],['share','Live screen',['where','shape','finish','bars']],['xpad','Custom pad',['sticks','dials','bars','shape','finish']],['orbit','Orbit pad',['corner','ring','arcs','finish','words']],['omni','Omniclip',['clips','wires']],['draw','Draw',['words','trail','shape','finish']]];
 const catsOf=s=>['touch','letgo',...SCR.find(q=>q[0]==s)[2],'title','small','color','back'];
 const DEF={behind:'#000000',touch:'circuit',letgo:'drop',nest:'folder',tabs:'slant',pad:'outline',shape:'slant',corner:'hug',finish:'outline',bars:'glow',ring:'glow',arcs:'glow',dials:'outline',sticks:'ring',where:'map',clips:'bands',trail:'pieces',wires:'strands',words:'stretch',title:'black',small:'plex',color:'miami',back:'night',tabsAt:'top',hand:'right',flip:'off',flipT:'off'};
-const DLV={under:.6,strength:.8,reach:.55,speed:.6,edge:.65,glow:.6,wire:.8,vivid:1,round:.35,ends:.35,padr:.35,...BACK.night[1]};
+const DLV={under:0,strength:.8,reach:.55,speed:.6,edge:.65,glow:.6,wire:.8,vivid:1,round:.35,ends:.35,padr:.35,...BACK.night[1]};
 const S={...DEF};Object.assign(LV,DLV);let picked=new Set(),scr='room',cat='touch',L=null,W=0,H=0,kept=[],db=null;
 
 // ---------- whose look is it? G is everywhere. X holds what one screen ('orbit') or one part ('orbit/arcL') does differently.
@@ -142,8 +142,9 @@ let toastT=0;const say=(t,ms=2600)=>{const e=$('say');e.textContent=t;e.classLis
 
 const past=[];const mark=()=>{past.push(JSON.stringify([G.s,G.l,[...picked],X,padsOut(),sizeOut()]));if(past.length>80)past.shift()};
 // takes a saved or pasted look, and lets in only what this page knows
-const has=Object.hasOwn,okS=(k,v)=>k=='tabsAt'?/^(top|bottom)$/.test(v):k=='hand'?/^(left|right)$/.test(v):/^flipT?$/.test(k)?/^(on|off)$/.test(v):has(CAT,k)&&(has(CAT[k].o,v)||k=='back'&&v=='mine'),num=v=>typeof v=='number'&&isFinite(v);
-const put=(s,l,p,x,pd,dz)=>{G.s={...DEF};G.l={...DLV};X={};sel=null;scope='all';for(const k in s)if(okS(k,s[k]))G.s[k]=s[k];for(const k in DLV)if(l&&num(l[k]))G.l[k]=clamp(l[k]);
+const has=Object.hasOwn,okS=(k,v)=>k=='behind'?/^#[0-9a-f]{6}$/i.test(v):k=='tabsAt'?/^(top|bottom)$/.test(v):k=='hand'?/^(left|right)$/.test(v):/^flipT?$/.test(k)?/^(on|off)$/.test(v):has(CAT,k)&&(has(CAT[k].o,v)||k=='back'&&v=='mine'),num=v=>typeof v=='number'&&isFinite(v);
+// 0.6 of black was our own default once and nobody's choice: it becomes clear. One he sets to 60 himself is kept as 0.6001.
+const put=(s,l,p,x,pd,dz)=>{if(l&&l.under===.6&&/^(#000000)?$/.test(s.behind||''))l={...l,under:0};G.s={...DEF};G.l={...DLV};X={};sel=null;scope='all';for(const k in s)if(okS(k,s[k]))G.s[k]=s[k];for(const k in DLV)if(l&&num(l[k]))G.l[k]=clamp(l[k]);
  if(typeof x=='string')try{x=JSON.parse(x)}catch(e){x=0}for(const q of Object.keys(x||{}).slice(0,300)){const v=x[q],o={s:{},l:{}};if(!v||!has(SC,q.split('/')[0])||!/^[\w/-]{2,40}$/.test(q))continue;for(const k in v.s)if(okS(k,v.s[k]))o.s[k]=v.s[k];for(const k in DLV)if(v.l&&num(v.l[k]))o.l[k]=clamp(v.l[k]);if(q.includes('/')){if(!has(ITEM,v.c))continue;o.c=v.c}if(Object.keys(o.s).length||Object.keys(o.l).length)X[q]=o}
  padsIn(pd);sizeIn(dz);if(Array.isArray(p))picked=new Set(p.filter(k=>has(CAT,k)));calc()};
 const redo=()=>{relay();chips();opts()};
@@ -154,7 +155,7 @@ $('scr').onclick=e=>{const b=e.target.closest('[data-s]');b&&goScreen(b.dataset.
 $('who').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const k=b.dataset.w;if(k=='one'&&!can(cat))return say(ALSO.includes(cat)||Object.values(ITEM).some(a=>a.includes(cat))?'Tap a part on the screen first':'This belongs to the whole screen');scope=k;held=1;opts();touch()};
 $('opts').onclick=e=>{const b=e.target.closest('[data-o]');b&&choose(cat,b.dataset.o)};
 $('lvs').onclick=e=>{const b=e.target.closest('[data-at]');if(b){mark();set('s',b.dataset.q,b.dataset.at);picked.add(cat);redo();save()}};
-let dragging=0;$('lvs').addEventListener('input',e=>{if(e.target.id=='behind'){if(!dragging){mark();dragging=1}set('s','behind',e.target.value);dB=dP=1;kick();save();return}const k=e.target.dataset.l;if(!k)return;if(!dragging){mark();dragging=1}set('l',k,e.target.value/100);e.target.style.setProperty('--v',e.target.value+'%');if(BACK.night[1][k]!=null){set('s','back','mine');picked.add('back');for(const b of $('opts').children)b.setAttribute('aria-pressed','false')}else picked.add(cat);if(k=='vivid')relay();dB=dP=1;kick();save()});
+let dragging=0;$('lvs').addEventListener('input',e=>{if(e.target.id=='behind'){if(!dragging){mark();dragging=1}set('s','behind',e.target.value);dB=dP=1;kick();save();return}const k=e.target.dataset.l;if(!k)return;if(!dragging){mark();dragging=1}set('l',k,k=='under'&&e.target.value==60?.6001:e.target.value/100);e.target.style.setProperty('--v',e.target.value+'%');if(BACK.night[1][k]!=null){set('s','back','mine');picked.add('back');for(const b of $('opts').children)b.setAttribute('aria-pressed','false')}else picked.add(cat);if(k=='vivid')relay();dB=dP=1;kick();save()});
 $('lvs').addEventListener('change',e=>{dragging=0;chips();const k=e.target.dataset.l;if(/^(edge|glow|vivid|wire|round|ends|padr)$/.test(k))thumbs();if(k=='strength'||k=='reach'||k=='speed')playDemo()});
 $('back1').onclick=()=>{const p=past.pop();if(!p)return say('Nothing to undo yet');const[s,l,q,x,d,z]=JSON.parse(p),a=sel,b=scope;put(s,l,q,x,d,z);sel=a;scope=b;redo();save()};
 $('mix').onclick=()=>{const ks=catsOf(scr).filter(k=>!picked.has(k));if(!ks.length)return say('You’ve picked everything on this screen');mark();for(const k of ks){const o=Object.keys(CAT[k].o);G.s[k]=o[Math.random()*o.length|0];if(k=='back')Object.assign(G.l,BACK[G.s.back][1])}calc();redo();save();say('Your own picks stayed put')};

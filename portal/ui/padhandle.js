@@ -23,25 +23,27 @@
   }
   const f = n => n.toFixed(2), P = L => 'M' + L.map(p => f(p[0]) + ' ' + f(p[1])).join('L');
 
+  // The outline of a rod or an arc, r to each side of its line. What it is filled with is his backing, clear to begin with.
+  function tube(d, r) {
+    const L = d.slice(1).split('L').map(p => p.split(' ').map(Number)), side = k => L.map((p, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - (b[1] - a[1]) / n * r * k, p[1] + (b[0] - a[0]) / n * r * k]; });
+    const A = side(1), B = side(-1).reverse(), end = p => `A${f(r)} ${f(r)} 0 0 0 ${f(p[0])} ${f(p[1])}`;
+    return P(A) + end(B[0]) + P(B).replace('M', 'L') + end(A[0]) + 'Z';
+  }
+
   // look: {fin, edge, glow}, the buttons' own finish and strengths. Full and flat are solid; the others are glass with a lit edge.
   function draw(can, eye = HOME, look = {}) {
     const solid = /^(full|flat)$/.test(look.fin || ''), glow = look.glow == null ? .6 : look.glow, lit = .55 + .45 * Math.min(1, look.edge == null ? .65 : look.edge), line = (d, w, g, k = '') => `<path d="${d}" fill="none" stroke="${g}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${k}/>`;
     // A rod or an arc; and a flat shape in the same manner.
-    const rod = (d, g, w = 4.4) => solid ? line(d, w - 1.100, g, 'class="ln"') : (glow > .02 ? line(d, w + 6, g, `class="gw" opacity="${f(.13 * glow)}"`) + line(d, w + 2.800, g, `class="gw" opacity="${f(.2 * glow)}"`) : '') + line(d, w, g, `opacity="${f(lit)}"`) + line(d, w - 1.500, '#0e0b18') + line(d, w - 1.500, g, 'class="in"');
-    const plate = (d, c, g, dark) => solid ? `<path d="${d}" fill="${c}" stroke="${c}" stroke-width=".4" stroke-linejoin="round"/>${dark ? `<path d="${d}" fill="#05030f" opacity="${dark}"/>` : ''}` : `<path d="${d}" fill="#0e0b18"/><path class="in" d="${d}" fill="${c}"/><path d="${d}" fill="none" stroke="${g}" stroke-width=".85" stroke-linejoin="round" opacity="${f(lit)}"/>`;
+    const rod = (d, g, w = 4.4) => solid ? line(d, w - 1.100, g, 'class="ln"') : (glow > .02 ? line(d, w + 6, g, `class="gw" opacity="${f(.13 * glow)}"`) + line(d, w + 2.800, g, `class="gw" opacity="${f(.2 * glow)}"`) : '') + (t => `<path class="bk" d="${t}"/><path class="in" d="${t}" fill="${g}"/><path d="${t}" fill="none" stroke="${g}" stroke-width=".85" stroke-linejoin="round" opacity="${f(lit)}"/>`)(tube(d, (w - .800) / 2));
+    const plate = (d, c, g, dark) => solid ? `<path d="${d}" fill="${c}" stroke="${c}" stroke-width=".4" stroke-linejoin="round"/>${dark ? `<path d="${d}" fill="#05030f" opacity="${dark}"/>` : ''}` : `<path class="bk" d="${d}"/><path class="in" d="${d}" fill="${c}"/><path d="${d}" fill="none" stroke="${g}" stroke-width=".85" stroke-linejoin="round" opacity="${f(lit)}"/>`;
    
     const E = { right: see('right', eye), up: see('up', eye), left: see('left', eye) }, has = (k, a) => (can[DEED[k]] || '').includes(a === 'v' ? 'v' : can.axes[a].send), pt = (a, r) => [50 + E[a][0] * r, 50 + E[a][1] * r];
     const N = ++drawn, pal = typeof PAL === 'undefined' ? ['#ff4f9a', '#b14dff', '#38c8ff'] : PAL;
     let defs = '', s = '';
     const grad = (id, a, b, L) => { id += N; defs += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}">${L.map((c, i) => `<stop offset="${i / (L.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`; return `url(#${id})`; };
     if (has('o', 'v')) {
-      // A broad band with grips, as on a dial one takes hold of. Its two arrows are pieces of the band itself.
-      const RI = 40.6, RO = 49.6, RM = 45.1, g = grad('gzo', [35, 65], [65, 35], pal), on = (t, r) => [50 + Math.cos(t) * r, 50 + Math.sin(t) * r], p = q => f(q[0]) + ' ' + f(q[1]);
-      let grips = '', band = '';
-      for (let i = 0; i < 60; i++) { const t = i / 30 * Math.PI; grips += `M${p(on(t, 42.8))}L${p(on(t, 47.4))}`; }
-      for (const t of [.44, .44 + Math.PI]) band += `M${p(on(t, RO))}A${RO} ${RO} 0 0 1 ${p(on(t + .69, RO))}L${p(on(t + .83, RM))}L${p(on(t + .69, RI))}A${RI} ${RI} 0 0 0 ${p(on(t, RI))}L${p(on(t - .14, RM))}Z`;
-      s += `<g data-g="o"><circle class="hit" cx="50" cy="50" r="${RM}"/><circle cx="50" cy="50" r="${RM}" fill="none" stroke="#ffffff14" stroke-width="${RO - RI}"/><circle cx="50" cy="50" r="${RI}" fill="none" stroke="#ffffff38" stroke-width=".4"/><circle cx="50" cy="50" r="${RO}" fill="none" stroke="#ffffff52" stroke-width=".5"/>`
-        + `<g class="mv" data-mv="o"><path d="${grips}" fill="none" stroke="#ffffff6b" stroke-width="1" stroke-linecap="round"/>${solid || glow <= .02 ? '' : line(band, 3.5, g, `class="gw" opacity="${f(.22 * glow)}"`)}${plate(band, g, g)}</g></g>`;
+      // The outer ring is the theme's own, drawn by the page under this picture; here is only where it is held.
+      s += '<g data-g="o"><circle class="hit" cx="50" cy="50" r="45"/></g>';
     }
     // The whole body of an arrow or a box can be held. The rings cross them, so the bodies lie under the rings.
     for (const a in V3) for (const [k, r, w] of [['s', -36, -13], ['m', 38, 9]]) if (has(k, a) && Math.hypot(E[a][0], E[a][1]) >= .24) s += `<path class="hit" data-g="${k}:${a}" data-body="1" d="${P([pt(a, w * can.axes[a].turn), pt(a, r * can.axes[a].turn)])}"/>`;
@@ -106,7 +108,6 @@
       $('[data-mv=fl]', q.cur).style.transform = `translate(${(x * slip).toFixed(2)}px,${(y * slip).toFixed(2)}px)`;
     }
     if (q.k === 's') { const e = $('.dot', q.cur); along('s', Math.max(.3, Math.min(3, by)), +e.getAttribute('cx'), +e.getAttribute('cy')); }
-    if (q.k === 'o') { const t = -by / 57.3; M('o', Math.cos(t), Math.sin(t), -Math.sin(t), Math.cos(t)); }
     if (q.k === 'r' && q.flat) {
       // The same turn, seen from where he looks: into the ring's own plane, round, and back.
       const [b, c, D] = q.flat, t = by / 57.3, k = Math.cos(t), n = Math.sin(t), p = [b[0] * k + c[0] * n, b[1] * k + c[1] * n], r = [c[0] * k - b[0] * n, c[1] * k - b[1] * n];
@@ -125,6 +126,7 @@
     q.space = q.k === 'o' ? '' : space;
     q.hear = hear; q.cur = g.dataset.body ? $(`g[data-g="${g.dataset.g}"]`, q.el) : g; q.svg = $('.gz', q.el); q.from = q.last = units(q, e); q.round = 0;
     q.cur.classList.add('cur'); q.el.classList.add('hold'); q.el.classList.toggle('left', q.from[0] > 0);
+    if (q.k === 'o') q.at = Math.atan2(q.from[1], q.from[0]);
     say(q, 'start', q.k === 's' ? 1 : 0);
   }
   function move(q, e) {
@@ -132,7 +134,7 @@
     const { k } = q, u = units(q, e), d = [u[0] - q.from[0], u[1] - q.from[1]], n = $('.no', q.el), b = n.getBoundingClientRect(), st = (v, s) => snap ? Math.round(v / s) * s : v;
     const along = q.dir ? (d[0] * q.dir[0] + d[1] * q.dir[1]) / q.len * .9 : 0, angle = (p, o) => { const w = Math.atan2(p[1], p[0]) - Math.atan2(o[1], o[0]); return Math.atan2(Math.sin(w), Math.cos(w)) * 57.3; };
     let by, words;
-    if (k === 'o') { q.round += angle(u, q.last); by = st(-q.round, 15); }
+    if (k === 'o') { q.at = Math.atan2(u[1], u[0]); q.round += angle(u, q.last); by = st(-q.round, 15); }
     if (k === 'm') by = st(along * .03, .25);
     if (k === 's') by = Math.max(.1, st(1 - along * .025 * q.turn, .1));
     if (k === 'r') {

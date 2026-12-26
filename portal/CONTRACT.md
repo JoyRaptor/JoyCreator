@@ -1,0 +1,654 @@
+# Joy Portal: the contract, version 1.0
+
+Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
+bug to report, not a choice. A test compares every message, field, record and choice below with the code.
+
+**Changing it:** ask first. A published message never changes, and neither does a list of choices. New needs get a new
+message with a new number, and the minor version goes up by one. (Nothing is published yet.)
+
+Contents: 1 Words · 2 Lanes · 3 What a connection must guarantee · 4 Bytes · 5 Versions · 6 A connection from start to
+end · 7 Messages · 8 How each piece uses them · 9 What the engine offers and tells · 10 Safety · 11 Joy Creator's
+pairing
+
+## 1. Words
+
+- **Device**: a computer or phone running Portal. Its identity is its public key (32 bytes, Ed25519), and nothing else.
+- **Paired**: the owner has said yes on both devices. Each device keeps its own list.
+- **Right**: one kind of thing a paired device may do *on this device*. Each device decides for itself.
+- **The door**: the one place in the code that every message from another device passes (`Door::check`).
+- **Request**: a message that expects answers. It carries `req`, 16 random bytes; answers carry the same `req`.
+
+## 2. The four lanes
+
+| Number | Lane | Carries |
+|---|---|---|
+| 0 | Input | Pen, pointer, keys, hopping, and the tiny messages that keep a connection healthy |
+| 1 | Talk | Clipboard, focus, questions about folders and their lists |
+| 2 | Files | File bytes, pictures, big clips |
+| 3 | Screen | Reserved for Part 2 |
+
+Each message kind belongs to one lane. On the wrong lane it ends the connection.
+
+**"Never waits behind" means, exactly:**
+
+1. Each lane is its own stream. A lost packet on one lane does not hold up another.
+2. When several lanes have something to send, the lane with the lower number goes first, always.
+3. No message is longer than 65,584 bytes of content, so at most one such piece, already handed to the network, can be
+   ahead of a key press *in Portal*. The network's own queues are outside this promise; Part 1 has to measure them.
+4. Sending never waits. A full lane says "full" and the sender keeps the message; the other lanes are not affected.
+
+**Order is kept within a lane and not between lanes.** So a Ctrl+V can overtake the clip it should paste. Whoever sends
+a paste after offering a clip must wait for the other side (see 8, omniclip).
+
+*Open for Part 2:* taken literally, a big file would starve the live screen. The screen piece must agree a share.
+
+## 3. What a connection must guarantee
+
+`Link` and `Network` in `crates/link` are what a transport implements. The real one **must** guarantee all of this.
+The pretend one does not encrypt; it only exists inside one test program.
+
+1. Everything is encrypted and protected against change before the first byte of ours is sent, at home too, through a
+   relay too. Fresh keys for each connection, so a stolen device key does not open old recordings.
+2. `peer()` is a key the other side has *proved* to hold in this connection. Never a claim.
+3. Connecting to key X reaches the holder of X or fails with `WrongKey`. No "accept anyway".
+4. On each lane, bytes arrive whole, once and in order, or the connection closes.
+5. Nothing recorded from an earlier connection is accepted. In particular: **no early data** ("0-RTT"), because that
+   can be repeated.
+6. Lanes do not wait for each other, and send in the order of chapter 2.
+7. `send` never waits; `recv` hands over at most 64 KiB at a time.
+8. Before a device is known to be paired, a connection may cost us almost nothing: at most 8 unpaired connections at
+   once, each closed after 10 seconds without a pairing message.
+9. It says honestly whether the route is direct or relayed.
+
+**On the wire (QUIC, by iroh).** The protocol name (ALPN) is `joyportal/1`. It stays the same when Portal's version goes
+up, so that two versions can always meet and say so. The device that connects opens four two-way streams, one per lane,
+and sends the lane's number as the first byte of each at once. The frames of chapter 4 follow, both ways, on that same
+stream. A number above 3, or the same number twice, closes the connection. Nobody opens any other stream.
+
+**Two connections between the same two devices,** for example because both dialled at once: the device with the *smaller*
+key (compared byte by byte) decides. It keeps the newest one on which both greetings are done, and closes the others, but
+**never one that is in use**: while a key, button or pen (also a hovering one) is held over it, by either side, or a
+pointer visits over it. Such a one is closed as soon as that is over. The other device never closes one for this reason.
+Until then (`link::pick` and `link::spares` do all of this):
+
+- **What is held belongs to the connection it came over.** When a connection ends, only what was held over *that* one is
+  let go; `LetGo`, `HaveLetGo` and `HopEnd` speak only of their own connection. A key held over two is up when both have
+  let go of it.
+- **A pen stream never moves to another connection:** there its points could overtake each other. All input goes over
+  the connection where something is held already; when nothing is, over the newest that is greeted.
+- An answer goes over the connection the question came over. A transfer stays on its connection. It moves only by a new
+  `FileOffer` when that connection has ended, and then what still comes over the old one does not count.
+- When a connection ends while the sender held something over it, the sender presses again over the other one what is
+  still held, and begins a new stream. If the old one died without a word, that is noticed after 15 seconds at most.
+
+## 4. Bytes
+
+**Frame:** kind (2 bytes) · length of the body (4) · number on its lane (8) · body. All numbers are big-endian.
+The first message on each lane has number 1, the next 2, and so on, counted separately for each direction.
+
+**Values.** The words are the ones the tables of chapter 7 use:
+
+| In the tables | Bytes |
+|---|---|
+| 1, 2, 4, 8 | a number of that many bytes, never below 0 |
+| ±2, ±4 | a number that may be below 0 (two's complement) |
+| yes/no | 1 byte: 1 or 0, and nothing else |
+| the name of a choice, such as Edge | 1 byte, see "Choices" |
+| text ≤ N, private text ≤ N | length (2), then UTF-8, at most N bytes |
+| file name | length (2), then UTF-8, at most 255 bytes, see below |
+| path | how many names (1), then that many file names. Together at most 32 names and 1,024 bytes of names |
+| bytes ≤ N | length (4), then the bytes |
+| up to N of something | how many (2), then those |
+| maybe something | 0, or 1 and then the thing |
+| id, key, rights | 16 bytes, 32 bytes, 4 bytes |
+| 4 bytes, 32 bytes | exactly that many bytes, with no length before them |
+
+Fields come in the order of the table, with nothing between them and nothing after them.
+
+**Why our own layout and not a ready-made format:** there is one way to write each message, every limit is visible,
+there is no library to trust with hostile bytes, and Kotlin reads it with the `ByteBuffer` that Android has built in
+(big-endian is its default). `vectors/v1.txt` holds the exact bytes of one example of every message and some worked
+examples; `vectors/v1-refused.txt` holds messages that must be refused. So an Android version can check itself without
+Rust.
+
+**Checked before memory is reserved:** at the head: is the sender paired, is the length within this kind's limit, is
+it the right lane and number. A stranger never makes us keep even one body. Inside: every length and count against its
+own limit and against the bytes really there.
+
+**Text shown to people** (`text`) and file names hold none of these: control characters (U+0000 to U+001F, U+007F to
+U+009F), and characters that break lines or turn the writing direction: U+061C, U+200E, U+200F, U+2028 to U+202E, U+2066
+to U+2069. So a name cannot pose as Portal's own words. **Private text** (typed or copied) may hold anything except the
+zero character. A copied text is cut at its first zero character, as Windows does.
+
+**File names** are refused if they are unsafe on *any* system:
+
+- empty, or over 255 bytes;
+- holding `/ \ : * ? " < > |` or a character from the list above;
+- ending in a dot or a space (so `.` and `..` too);
+- a Windows device. Take what stands before the first dot, without blanks at its end, in capitals. (Blanks are U+0020,
+  U+00A0, U+1680, U+2000 to U+200A, U+202F, U+205F and U+3000. Windows itself drops only the first; refusing a few names
+  more is the safe side.) It may not be CON, PRN, AUX, NUL, CONIN$, CONOUT$, CLOCK$, or COM or LPT followed by exactly
+  one of `0 1 2 3 4 5 6 7 8 9 ¹ ² ³`.
+
+That covers `..\..\x`, `C:\x` and hidden streams like `a.txt:hidden`. A path always lies below a folder the *receiver*
+chose. Spelling is all the contract can check: whoever opens a file must also make sure no link on the disk leads out.
+
+**A real file whose name cannot travel,** such as `10:30.jpg` on a phone, is still sent. The sender renames it for the
+journey (`Name::tidy`), and its screen says so: every character that is not allowed becomes `_`; so does a dot or space
+at the end; a Windows device gets `_` in front; a name that is too long loses letters before its last dot. If that makes
+two alike in one folder, the later one gets " (2)" before its last dot. When browsing, such files are only counted
+(`left_out`), because their changed name could not be used to ask for them.
+
+## 5. Versions
+
+A version is major.minor. Now 1.0.
+
+- **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
+  version is judged before anything else in the message.
+- **Other minor:** they talk in the lower one. A device never sends a kind that the agreed minor does not have.
+- **An unknown kind** (at most 70,000 bytes) is skipped and answered with `NotUnderstood`. The connection goes on.
+- `Hello`, `HelloBack`, `NotPaired`, `PairAsk`, `PairWord`, `PairNo` and the frame never change, in any version, so any
+  two versions can always find this out.
+- **Two lists may grow:** rights and device kinds. A right we do not know is ignored; a device kind we do not know is
+  read as "other". **Every other list of choices is closed.** A number that is not in it makes the message broken, so a
+  new choice needs a new message.
+
+## 6. A connection, from start to end
+
+1. The transport connects and proves both keys.
+2. **Not paired:** we hear only pairing messages, and only while the owner has pairing open. Anything else closes the
+   connection without a word, with one exception: a `Hello` is answered with `NotPaired`, once per connection, and then
+   it closes. Three limits hold together: one key hears it at most once a minute; all keys we never knew hear it at most
+   10 times a minute, together; a key we know from before does not count among those 10, so strangers cannot use up its
+   answer. Known from before are the last 64 devices removed here (`trust` saves them) and the last 8 that were at the
+   pairing desk since the start. All others are closed out without a word. The answer holds nothing: no name, no kind of
+   device, no version. **But whoever calls does learn by it that Portal is running here.** The owner can switch the
+   answer off (`Ask::AnswerUnknown`, on at first); then a device whose pairing we lost only sees its calls end, and
+   cannot say why. While pairing is open for that device, its `Hello` is skipped instead.
+3. **Paired:** both send `Hello`; each answers with `HelloBack`, which says what the other may do. A device sends
+   nothing else until it has received `HelloBack`.
+4. Messages flow. Each side sends `Ping` when it has sent nothing for 5 seconds, or for 1 second while it holds a key,
+   button or pen down over there.
+5. **Three silent seconds.** While a device holds a key, button or pen down here and nothing has come from it for 3
+   seconds, we let go of all of it, end its pen stream, and send `HaveLetGo`, which names that stream. Later points of
+   it are not drawn. **`HaveLetGo` always means: everything you held over this connection is let go.** It is also sent
+   when a pen stream ends because a point is missing or time runs backwards, and when the Pen right goes. The keys are
+   let go with it then, so that it has one meaning; it is sent once for each stream. **Whoever hears `HaveLetGo` first
+   lets go over that same connection of all it had pressed there:** a press may have crossed it, and be down again. That
+   is a `LetGo`, or, when a newer pen stream is running there, a "key up" for each key and button (`Talk` does it). Only
+   then the sender presses again what is still held (a "down" for something that is down already does nothing), and begins a new stream *if the named one is
+   still its present one*. A `HaveLetGo` that comes late, for a stream already replaced, does nothing to the new one.
+6. **Fifteen silent seconds:** the device is asleep or gone, and the connection ends. `Going` says it sooner.
+7. **When a connection ends, for any reason, the receiver at once lets go of every key, button and pen that was held
+   over it, and ends its hops and watches.** Input is never kept for later: a key press from before the cut is not made
+   after it.
+8. **Losing the right, or being removed, lets go at once** too, without waiting for the other device to say anything.
+   When a right goes: what needed it is let go (with Pen, all that is held: see 5), hops and other open requests that
+   needed it are answered `Failed` (not allowed), and `YouMay` tells the new rights. When a device is removed: `Going`
+   (removed), and the connection closes.
+
+The timing is in `crates/link`, once, for everyone. Call `Talk::listen` at least every second, and `Talk::tick` straight
+after changing rights or removing a device.
+
+| The other device is | What happens |
+|---|---|
+| **Asleep** | Files wait on the sender's disk and go when it is back. Clips are offered again. Input and questions fail at once |
+| **Unknown** | See 2 |
+| **Removed** | Told with `Going` if it is connected. From then on it is unknown |
+| **Not having us** (it answers `NotPaired`) | Its screen or ours forgot the other, or a pairing was cut at its very last message. We say "that device does not know this one any more" and offer to pair again. Nothing in our list changes by it: only the owner removes a device. It counts only from the device whose key the connection has proven. We do not keep dialling |
+| **On another version** | See chapter 5 |
+
+**Mistakes.** These cost one message and the sender is told with `Refused`: not allowed, not asked, repeated, broken
+inside, too many open requests (256 each way), an id in use, a cancelled request. These end the connection: not paired,
+pairing shut, no greeting, wrong version, too large, wrong lane, missing messages, and 256 more mistakes than good
+messages. An unknown kind counts as a mistake. `Refused` and `NotUnderstood` are never answered with another. Other
+devices never notice.
+
+**Requests.**
+
+- `Refused` or `NotUnderstood` for a request ends that request on the asking side. For a `FileStart`, `FileData` or
+  `FileEnd` it ends the whole transfer, and the sender sends `Cancel` so that the receiver ends it too.
+- A request whose id is already open is refused (in use). Only `FileOffer` may come again with the same id.
+- `Cancel` ends only a request of the one who sends it. Who wants to stop answering sends `Failed` (stopped).
+- `Cancel` can overtake the request it cancels, if that travels on a slower lane. The receiver remembers it and refuses
+  the request when it comes (cancelled).
+- What was still on its way for a request that has ended is dropped quietly.
+
+## 7. Messages
+
+"Needs" is the right the sender must have on the receiving device. *Answer* means: only as the answer to an open
+request of ours. *Paired* means any paired device. Max is the longest body in bytes.
+
+### Choices
+
+| Choice | Numbers |
+|---|---|
+| Lane | 0 Input, 1 Talk, 2 Files, 3 Screen |
+| Right | 0 Control, 1 Pen, 2 Media, 3 SendFiles, 4 ClipGive, 5 ClipTake, 6 Browse, 7 Focus |
+| DeviceKind | 1 Windows, 2 Android, 3 Mac, 4 Other |
+| Bye | 1 Sleeping, 2 Closing, 3 Removed |
+| PairEnd | 1 No, 2 Late, 3 Broken, 4 Version, 5 Gone |
+| Fail | 1 NotFound, 2 NotAllowed, 3 Busy, 4 NoSpace, 5 Changed, 6 Stopped, 7 Unable |
+| Refusal | 1 NotPaired, 2 PairingShut, 3 GreetFirst, 4 Version, 5 TooLarge, 6 WrongLane, 7 Hole, 8 TooMany, 9 NotAllowed, 10 NotAsked, 11 Repeated, 12 Malformed, 13 Busy, 14 InUse, 15 Cancelled |
+| Button | 1 Left, 2 Right, 3 Middle, 4 Back, 5 Forward |
+| MediaKey | 1 PlayPause, 2 Next, 3 Previous, 4 Stop, 5 Louder, 6 Quieter, 7 Mute |
+| Edge | 1 Left, 2 Right, 3 Top, 4 Bottom |
+| ClipKind | 1 Text, 2 Picture, 3 Files |
+| Shelf | 1 Screenshots, 2 Downloads |
+
+**Rights** are one number of 4 bytes. Each right that is on adds 2 to the power of its number: Control 1, Pen 2, Media 4,
+SendFiles 8, ClipGive 16, ClipTake 32, Browse 64, Focus 128. A new device gets 8; "this one is mine too" is 255.
+
+### Records inside messages
+
+| Record | Fields and limits |
+|---|---|
+| ScreenShape | screen 1 · x ±4 · y ±4 · width 4 · height 4. In that computer's own pixels; width and height at least 1 |
+| Root | root 4 · name text ≤ 255 |
+| Entry | name file name · folder yes/no · size 8 · changed_ms 8. A folder has size 0 |
+| Fresh | root 4 · path path · size 8 · changed_ms 8 |
+| Seen | size 8 · changed_ms 8. A file as the asker last saw it |
+| Point | at_us 4 · x 4 · y 4 · pressure 2 · tilt_x ±2 · tilt_y ±2 · twist 2 · flags 1. See "Pen" |
+
+`changed_ms` is always the last change of a file, in milliseconds since 1970 by the clock of the device that holds it.
+
+### The connection itself
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0001 | Hello | Input | paired | 128 | mark 4 bytes · major 2 · minor 2 · device DeviceKind · name text ≤ 64. The mark is "JOYP" |
+| 0x0002 | HelloBack | Input | paired | 8 | major 2 · minor 2 · you_may rights. The agreed version, and what the receiver of this may do |
+| 0x0003 | Ping | Input | paired | 8 | token 8 |
+| 0x0004 | Pong | Input | paired | 8 | token 8. The same token |
+| 0x0005 | Going | Input | paired | 1 | why Bye |
+| 0x0006 | NotUnderstood | Input | paired | 10 | kind 2 · number 8. Of the message that was not known |
+| 0x0007 | Refused | Input | paired | 11 | kind 2 · number 8 · why Refusal. Of the message that was refused |
+| 0x0008 | YouMay | Input | paired | 4 | rights rights. All that the receiver of this may do now |
+| 0x0009 | Failed | Talk | answer | 17 | req id · why Fail. Ends the request |
+| 0x000A | Cancel | Talk | paired | 16 | req id. Ends the sender's own request or transfer |
+| 0x000B | NotPaired | Input | paired | 0 | nothing. The one message that a device which is *not* paired with the receiver may send; see chapter 6 |
+
+### Pairing
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0010 | PairAsk | Input | pairing open | 128 | major 2 · minor 2 · device DeviceKind · name text ≤ 64 · commit 32 bytes |
+| 0x0011 | PairWord | Input | pairing open | 128 | major 2 · minor 2 · device DeviceKind · name text ≤ 64 · word 32 bytes |
+| 0x0012 | PairShow | Input | pairing open | 32 | word 32 bytes |
+| 0x0013 | PairYes | Input | pairing open | 32 | attempt 32 bytes. See chapter 10 |
+| 0x0014 | PairNo | Input | pairing open | 1 | why PairEnd |
+
+0x0018 to 0x001F are kept for chapter 11.
+
+### Pointer, keys, playing
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0100 | PointerMove | Input | Control | 8 | dx ±4 · dy ±4. In 1/256 pixel, to the right and down, each at most 1,048,576 either way |
+| 0x0101 | PointerTo | Input | Control | 9 | screen 1 · x 4 · y 4. See "Position" |
+| 0x0102 | PointerButton | Input | Control | 2 | button Button · down yes/no |
+| 0x0103 | Scroll | Input | Control | 8 | dx ±4 · dy ±4. 120 is one notch, each at most 1,048,576 either way. Above 0: dy is the wheel turned away from the person and shows what is further *up*, dx shows what is further to the *right* |
+| 0x0104 | Key | Input | Control | 3 | usage 2 · down yes/no. USB keyboard number, 0x04 to 0xE7: the place of the key, not its letter |
+| 0x0105 | Type | Input | Control | 4100 | text private text ≤ 4096. For letters a keyboard may not have |
+| 0x0106 | LetGo | Input | Control | 0 | nothing. Lets go of every key, button and pen that this device holds over this connection, and ends its pen stream |
+| 0x0107 | Media | Input | Media | 1 | key MediaKey |
+| 0x0108 | Volume | Input | Media | 2 | level 2. 0 is silent, 1,000 is full, more is refused |
+| 0x0109 | HaveLetGo | Input | paired | 5 | stream maybe 4. "I let go of everything you held over this connection." The pen stream that ended, if there was one. See chapter 6, 5 |
+
+A click is down and up. A drag is down, moves, up. A held key is one "down"; the computer makes the repeats.
+
+**Position.** The pixel is the whole part of x × width ÷ 4,294,967,296, counted from the screen's left edge; the same
+downwards with the height. Where the system takes finer positions, keep the fraction. Examples: x 2,147,483,648 on 1,920
+pixels is pixel 960; x 4,294,967,295 on 1,920 is pixel 1,919; x 1,000,000,000 on 2,736 is pixel 637. To name the middle
+of pixel p, send the whole part of (2p + 1) × 2,147,483,648 ÷ width.
+
+**What the receiver does not have.** A receiver ignores a button it does not have. It never turns it into another, unless
+the owner's layout says so. The point is still drawn. The same holds for the eraser, the lean and the turn.
+
+### Pen
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0140 | Pen | Input | Pen | 1400 | stream 4 · first 8 · screen 1 · points up to 64 Point. At least 1. `first` is the number of the first point here; `first` plus the number of points must fit in 8 bytes, or it is refused |
+| 0x0141 | PenGone | Input | Pen | 12 | stream 4 · points 8. How many points it had. For any stream but the present one it does nothing |
+
+**A point** is 21 bytes. `at_us`: microseconds since the stream began, never backwards, also not from one message to the
+next. `x`, `y`: see "Position". `pressure`: 0 to 65,535, and 0 while hovering. `tilt_x`: lean to the right above 0, to
+the left below. `tilt_y`: lean *towards* the person above 0, away below. Both in hundredths of a degree, at most 9,000
+either way. `twist`: turn about its own length, clockwise as the person sees it from above, 0 to 35,999 hundredths of a
+degree. `flags`, added together: 1 touching, 2 side button, 4 second side button, 8 eraser, 16 lean is known, 32 turn is
+known. Any other flag makes the message broken, and it is refused. When a pen cannot say its lean, as some cannot while
+hovering, flag 16 is off and the lean is 0, so "upright" and "unknown" are never confused; the turn likewise. A point
+that breaks one of these rules is refused.
+
+A **stream** runs from the pen coming into range until it leaves; its number goes up each time. Its points are numbered
+from 0. Every point is sent, none is ever dropped to catch up. The receiver draws each point once; if one is missing or
+time runs backwards it lifts the pen, draws nothing more of that stream, and waits for the next (`pen::Track`). After a
+cut the sender begins a new stream; it does not join two strokes. **Begin a new stream before 71 minutes**, when the
+time field is full, at a moment when the pen does not touch.
+
+So a stroke can come late, never crooked, **up to three seconds**. After three silent seconds (chapter 6) the stroke
+ends where it was, and what the pen draws next begins a new one.
+
+0x0142 to 0x017F are kept for the pen (Part 2: telling the phone which points are already on the picture).
+
+### Edge hopping
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0180 | HopIn | Input | Control | 18 | req id · edge Edge · screen 1. The edge it comes in by |
+| 0x0181 | HopOut | Input | answer | 21 | req id · edge Edge · along 4. The edge it left by, and where along it (0 is left or top, 4,294,967,295 the other end). Ends the visit |
+| 0x0182 | HopEnd | Input | Control | 16 | req id. Ends the visit, and lets go of everything held over this connection |
+
+### Screens and focus
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0200 | ScreensAsk | Talk | Control or Pen | 16 | req id |
+| 0x0201 | Screens | Talk | answer | 512 | req id · screens up to 16 ScreenShape. At least 1 |
+| 0x0202 | FocusWatch | Talk | Focus | 16 | req id. Runs until `Cancel` |
+| 0x0203 | FocusNow | Talk | answer | 600 | req id · program text ≤ 128 · title text ≤ 256 · full_screen yes/no. The title is private: never logged. Does not end the request |
+
+### Omniclip
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
+| 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
+| 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
+| 0x0243 | ClipWant | Talk | ClipTake | 1200 | req id · clip id · path path · from 8 · seen maybe Seen. Answered with `Piece`. For text and pictures the path is empty and there is no `seen`; for a file as in `ReadFile` |
+| 0x0244 | ClipFolder | Talk | ClipTake | 1200 | req id · clip id · path path · skip 4. Answered with `Folder`. An empty path lists the copied things themselves |
+
+**What a ClipOffer must hold,** or it is refused as broken: at least one device in `held_by`. *Text:* maybe the text
+itself; then `size` is its length in bytes and `hash` its SHA-256. *Picture:* a PNG; no text. *Files:* the first 1 to 128
+copied files and folders in `files`, not what is inside the folders; `more` says whether there were more; no text;
+`size` is the sum of the sizes listed; `hash` is SHA-256("joy portal clip files 1", origin, then `files` and `more` as
+bytes exactly as in the message). `files` is empty and `more` is no for text and pictures.
+
+### Browsing (read only: there is no message that deletes, moves, renames or writes)
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0280 | RootsAsk | Talk | Browse | 16 | req id |
+| 0x0281 | Roots | Talk | answer | 20000 | req id · roots up to 64 Root |
+| 0x0282 | FolderAsk | Talk | Browse | 1200 | req id · root 4 · path path · skip 4. An empty path is the allowed folder itself |
+| 0x0283 | Folder | Talk | answer | 40000 | req id · entries up to 128 Entry · more yes/no · left_out 4. How many were left out because of their names |
+| 0x0284 | FreshAsk | Talk | Browse | 17 | req id · shelf Shelf |
+| 0x0285 | FreshList | Talk | answer | 40000 | req id · items up to 32 Fresh. Newest first |
+| 0x0286 | SmallPicture | Talk | Browse | 1200 | req id · root 4 · path path · side 2. The longest side, 16 to 1,024 pixels. The path is not empty. Answered with `Piece`, a JPEG |
+| 0x0287 | ReadFile | Talk | Browse | 1200 | req id · root 4 · path path · from 8 · seen maybe Seen. The path is not empty. When `from` is above 0, `seen` must be there and `from` at most its size. Answered with `Piece` |
+
+**Pages.** A folder's list is sorted by name, compared byte by byte as UTF-8, so `skip` means the same to both. It is
+read afresh for each page; if the folder changed in between, a name can come twice or be missing. The asker puts pages
+together by name.
+
+### Files
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0300 | FileOffer | Files | SendFiles | 400 | req id · name file name · items 4 · bytes 8. 1 to 1,000,000 items, folders counted too |
+| 0x0301 | FileStart | Files | SendFiles | 1200 | req id · item 4 · path path · folder yes/no · size 8 · changed_ms 8. Items count from 0. The path begins with the offered name and is never empty. A folder has size 0 |
+| 0x0302 | FileFrom | Files | answer | 28 | req id · item 4 · have 8. Bytes already safe here |
+| 0x0303 | FileData | Files | SendFiles | 65568 | req id · item 4 · at 8 · bytes bytes ≤ 65536. At least 1 byte. `at` plus their number must fit in 8 bytes, or it is refused |
+| 0x0304 | FileEnd | Files | SendFiles | 52 | req id · item 4 · hash 32 bytes. SHA-256 of the whole file |
+| 0x0305 | FileKept | Files | answer | 21 | req id · item 4 · ok yes/no. Kept, or send it again from the start |
+| 0x0306 | FileDone | Files | answer | 16 | req id. Ends the transfer |
+| 0x0307 | Piece | Files | answer | 65584 | req id · size 8 · changed_ms 8 · at 8 · bytes bytes ≤ 65536 · last yes/no. `size` is the whole size. `changed_ms` is that of the file, or of the file a small picture was made from; 0 for text and pictures of a clip. No piece reaches beyond `size`, and the last one reaches exactly to it. The last ends the request |
+
+`FileStart`, `FileData` and `FileEnd` are refused without a `FileOffer` on the same connection.
+
+### Kept free
+
+0x0400 to 0x04FF live screen · 0x0500 to 0x05FF phone's clipboard and power · 0x0600 to 0x06FF links into art programs
+(Krita) · 0x0700 to 0x07FF agents. Nothing is designed for these yet.
+
+## 8. How each piece uses them
+
+**Sending files, and carrying on after a cut.** `FileOffer`, then for each item `FileStart`. The receiver answers
+`FileFrom` with how much it already has (0 at first); the sender sends `FileData` from there, then `FileEnd`; the
+receiver checks the fingerprint and answers `FileKept`. **A folder is answered with `FileKept` at once**; nothing else
+follows for it. After the last item the receiver answers `FileDone`. The sender may have up to 16 items started and not
+yet kept, so many small files do not each cost a wait. One more is answered with `Failed` (busy).
+
+- After a cut the sender sends the same `FileOffer` again, with the same `req`, on the new connection. The receiver
+  remembers the transfer *by sender and `req`* and says with `FileFrom` where to go on. Items already kept are answered
+  with `FileKept` at once; a transfer already finished with `FileDone`.
+- If size or change time differ from before, the file changed: the receiver begins that item again from 0. The
+  fingerprint at the end catches what that misses, and the item is sent again.
+- **"Send it again" means a new `FileStart` for the same item, at most 3 times. Then the receiver answers `Failed`
+  (changed)** and the owner is told that the file never stayed still.
+- Unfinished files lie in a hidden place inside the receive folder's disk and get their real name only when the
+  fingerprint is right. An existing file is never overwritten: the new one becomes "name (2)".
+- "Already safe" means written to disk, not just received. Both sides keep unfinished transfers over a restart, and the
+  receiver drops one after 14 days without a sign of the sender.
+- The receiver stops a transfer with `Failed` (stopped), the sender with `Cancel`. A sender who stopped one while the
+  other was away sends `Cancel` when it is back.
+- The receiver checks free space at `FileOffer` and answers `Failed` (no space) before any byte is sent.
+
+**Reading a file from another device.** The first `ReadFile` may carry the size and time from the list as `seen`; to go
+on after a cut it must carry those of the `Piece`s already here. If the file is different now, the answer is `Failed`
+(changed) and the asker begins again from 0. If it changes while it is being read, the holder stops with `Failed`
+(changed) too. An asker never joins pieces whose size or time differ.
+
+**Omniclip.** The newest copy anywhere is what pastes. An offer says *how long ago* the thing was copied, worked out at
+the moment of sending; the receiver counts back from its own clock, so no two clocks have to agree. Equal content (same
+`hash`) is shown once, with all devices that hold it, at the newest time; ties go to the higher clip id. Text up to
+16 KiB comes with the offer; the rest shows at once and is fetched with `ClipWant` when pasted. Offers go only to
+devices that have the ClipTake right here. Something marked as a password is **never** offered, not even as "a hidden
+item": in the code an offer cannot be made without `NotSecret::check`. It cannot recognise a password nobody marked.
+
+- **A device offers only what was copied on itself** (`origin` is the sender) and ignores an offer with another origin.
+  Otherwise B could pass on to C what A never allowed C to see. The price: C hears of A's clip only when it meets A. The
+  door checks it, going out and coming in: `Refused` (not allowed). An offer with the id of another origin's clip is
+  ignored.
+- `held_by` begins with the origin. When a device has fetched all of a clip, the origin adds it and sends `ClipHeld` to
+  the others. Only the origin's `ClipHeld` counts: the door refuses one for a clip that its sender has not offered over
+  this same connection (it remembers the last 256). **So on every new connection a device offers its clips again, with
+  the present `held_by`, before any `ClipHeld`;** also when the older connection is still there.
+- `ClipForget` counts from any device with ClipGive and for any clip, so that the owner can take a slip back from
+  whichever device is at hand. It goes to all connected devices; the origin then no longer offers the clip.
+- **Forgetting is said again.** Where the owner forgot a clip, that device keeps its id (the last 128) and sends
+  `ClipForget` again each time it meets a device that lets it, before its own offers. So a device that was asleep hears
+  it too. Whoever was told keeps the id as well (the last 128) and ignores a late offer of it, but does not pass it on:
+  only the device where the owner did it says so.
+- The fingerprint of a text or picture fetched with `ClipWant` **must** be checked before it is pasted.
+- **Copied files** are read like an allowed folder that holds just the copied things: `ClipFolder` lists, at most 128
+  entries in one answer, with `more` when there are others; `ClipWant` reads one file. Both need the same right as the
+  clip itself (ClipTake), follow the same rules for paths as files do, and are answered **only while this clip is what
+  is on offer now**: when something else has been copied, or the clip was forgotten, the answer is `Failed` (not found).
+  Nothing outside the copied files and folders can be reached, also not through a shortcut, link or junction inside
+  them: whoever opens a file follows none that leads out. More than 128 copied things are listed with `ClipFolder` and
+  an empty path.
+
+**Controls and layouts.** A layout runs on the phone and sends only ordinary messages: `Key`, `PointerMove`,
+`PointerButton`, `Scroll`, `Type`, `Media`. There is no message that starts a program or runs a command, so a layout
+from a stranger can do no more than hands on a keyboard can. (That is still a lot: show what it does before first use.)
+Which layout shows comes from `FocusNow`. Pop-ups and save boxes are left out by the computer that reports.
+
+**Hopping.** The computer with the real mouse asks `ScreensAsk`, and sends `HopIn` when the pointer crosses over, then
+ordinary pointer and key messages. The visited computer sends `HopOut` when the pointer leaves again, or the first
+sends `HopEnd`. The first computer lets go of everything over there before it hops away, and waits until no button is
+down. If the connection is lost during a visit, or `Failed` comes, the pointer comes home at once.
+
+## 9. What the engine offers and tells
+
+The engine never draws. The shapes are in `crates/contract/src/engine.rs`; each piece makes its own ones work.
+
+**A screen can ask:** open or shut pairing · pair with a device · answer the number, with what that device may do ·
+remove a device · change its rights · whether unknown callers are told that they are not paired · which servers to use
+away from home · send files · stop a transfer · choose the receive folder · choose folders that may be browsed · send
+any message to a device · hopping on or off.
+
+**It is told:** an unpaired device is nearby (without a name) · show this number · paired, or not and why, or taken back
+just after · a device is here (direct or relayed), being looked for, asleep, on a wrong version, or does not have us in
+its list · what we may do there · a transfer waits, moves on, is done or failed · something arrived · the clips changed
+· another device's answer or news.
+
+**Away from home** (`Ask::Far`) two servers can help, and each is a setting of its own: the **relay**, which passes on
+encrypted bytes when there is no straight way, and the **look-up server**, which says where a device can be reached now.
+Each is *off*, *the free one* of the iroh project, or *one of our own*: an `https://` address and, if it wants one, an
+access key. The key is kept like a password and never logged. When both are off, or our own, **nothing may reach the
+iroh project's servers**; `net` must prove that with a test. No published message depends on a server, so they can change
+at any time. If a device is to *learn* another's new relay address, that needs one new message later. Which setting a
+fresh Portal begins with is the owner's to say; until then it is *off*. What the free servers are fit for:
+`LICENCES.md`.
+
+## 10. Safety
+
+### Pairing
+
+Both devices connect with their own keys first, encrypted. Call them A (asks) and B (its owner has opened pairing).
+SHA-256(x, y, …) means: over all of them, one straight after the other.
+
+1. A → B `PairAsk`: a fingerprint: SHA-256("joy portal pair commit 1", key A, key B, word A). Not word A itself.
+2. B → A `PairWord`: word B, 32 random bytes.
+3. A → B `PairShow`: word A. B checks it against the fingerprint.
+4. Both show six figures: the first 8 bytes of SHA-256("joy portal pair number 1", key A, key B, word A, word B), as a
+   number, modulo 1,000,000, with zeros in front.
+5. The owner compares and says yes **on both devices**, and on each chooses what the other may do. `PairYes` goes over.
+   It carries SHA-256("joy portal pair attempt 1", key A, key B, word A, word B), which says *which* numbers were
+   compared. A `PairYes` for other numbers means nothing, also when no numbers are on the screen yet.
+   A device saves the other only when it has *both* its own owner's yes and the other side's, for the same numbers.
+
+**The number is only for comparing.** The keys are the devices' own and exist before it. Someone who knows or guesses
+the number has nothing. Someone who sits in between holds other keys, so the two numbers differ except with a chance
+of one in a million, and must have committed before seeing the other side's word, so cannot try numbers out.
+
+Why yes on *both*: if only B asked its owner, A would believe a thief in between who simply answers "yes".
+
+**How it ends.** Opening pairing, or asking, starts two minutes that nothing makes longer. It serves **one** attempt,
+good or bad. So a stranger gets one guess per opening and cannot nag. (They can spoil an attempt; the owner opens it
+again.) A No always ends it, also after a yes, and is sent over the connection the attempt runs on. So do time running out and leaving the screen. A closed
+connection ends it on both sides. **Beginning a new pairing while one is running first ends that one,** as leaving the
+screen does, and its `PairNo` goes to the device it was with. The two minutes also run when that device is not
+connected. The screen hands back which number it showed (`attempt`) with the owner's answer, so a tap meant for one
+number cannot count for the next.
+
+**When No and Yes cross.** A says yes, then no, and just then B says yes: B has both yeses and saves A before A's No
+arrives. **No message can prevent that.** So B's screen must show the No that comes just after, and offer to remove A
+again (`Step::TakenBack`, `News::PairTakenBack`). B never removes A by itself. It shows this for two minutes after
+saving, and only if the No belongs to the same numbers: `PairNo` does not name them, so it counts for the last `PairYes`
+that came over the same connection. A No that belongs to an earlier attempt does nothing: it comes
+over a connection on which another attempt ran last. (`PairAsk` begins an attempt on its connection. The end of a
+connection ends a pairing only if it runs there.) Until the owner decides, A may
+do on B what B's owner has just allowed; B may do nothing on A.
+
+**When one side saved the other and the other did not.** No way of sending messages can make the very last one certain:
+if the line is cut just then, or time runs out while it is under way, one device may have saved the pairing and the other
+not. Nothing is open that should not be: the one that saved had both yeses, and the one that did not lets nobody in. It
+heals like this: the first says `Hello` when they next meet, the other answers `NotPaired`, and the first **shows** that
+and offers to pair again. Nothing is removed or added without the owner. Pairing again works while one side still has
+the other in its list. (Where the owner has switched that answer off, the first can only show "it does not let this
+device in" after three calls that ended at once.)
+
+### What a paired device may do
+
+| Right | Lets it | New device | "This one is mine too" |
+|---|---|---|---|
+| Control | pointer, keys, typing, hopping, see the arrangement of screens | off | on |
+| Pen | draw, see the arrangement of screens | off | on |
+| Media | volume and playing | off | on |
+| SendFiles | put files in the receive folder, nowhere else | **on** | on |
+| ClipGive | add to this device's omniclip, and take away from it | off | on |
+| ClipTake | see and fetch this device's clips, copied files too | off | on |
+| Browse | see the folders the owner allowed | off | on, but no folder is allowed until the owner picks one |
+| Focus | know which program is in front | off | on |
+
+Rights are kept per device, count from the very next message, and work in both directions: we also do not *tell* a
+device what it may no longer see, even if it asked before.
+
+**One place.** Only `Door::check` can make an `Allowed`, and code that acts must take an `Allowed`. Do not write an
+action that takes a bare `Message`.
+
+### Removing a device
+
+Its key goes from the list at once. If it is connected, what it holds down is let go, it is told once (`Going`, removed),
+and the connection closes. Unfinished transfers, watches and its folder of half-received files go. From then on it is a
+stranger; if it says `Hello` it hears `NotPaired` (at most once a minute). It must pair again from the start. Removing
+is per device: a stolen phone must be removed on every computer. What it already received stays with it.
+
+### Repeats
+
+The encrypted connection stops repeats from outside. On top of it every message has its number: an old number is not
+acted on, a missing one ends the connection. Pairing words are new each time.
+
+### Relays and finding each other
+
+A relay passes on encrypted bytes. It **cannot** read or change anything: names, keys pressed, files, clips.
+It **can** see both devices' public keys and internet addresses, when they talk, for how long, and how much. From
+the rhythm of small packets it could guess that someone is typing or drawing. It can refuse to work.
+
+At home a device says only "key so-and-so is at this address", never a name. The key stays the same, so someone on the
+same Wi-Fi can tell that a known device is present. If a look-up service on the internet is used, it learns key and
+addresses too; see `LICENCES.md`.
+
+### The log
+
+The engine writes: time, a device's short number (first 4 bytes of its key), connected / ended and why, direct or
+relayed, the *kind* and size of refused messages, transfer sizes and speeds. It **never** writes: typed text, keys
+pressed, clips, file contents, file and folder names, window titles, pairing numbers and words, whole keys, access keys
+of servers, addresses of folders. `{:?}` on a message prints its kind only, so a careless log line gives nothing away.
+
+### Attackers considered
+
+| Who | What stops them |
+|---|---|
+| A stranger on the same Wi-Fi who listens | Encryption from the first byte |
+| … who connects | Closed out before a single body is read. If it says `Hello` it is told that it is not paired, and so learns that Portal runs here, no more |
+| … who sits in between while pairing | The two numbers differ |
+| … who answers at a paired device's address | Wrong key: the connection is never made |
+| … who records and repeats | New keys per connection; message numbers |
+| A relay, or who runs it | See above |
+| A paired device that has gone bad | Its rights; limits on size, number and paths; no delete, no run |
+| A paired device with broken software | The same, and only its own connection suffers |
+| A shared layout made by a stranger | It can only send ordinary input |
+
+### Not protected against
+
+- **Someone holding an unlocked paired device.** They are the owner, until it is removed.
+- **A device with "mine" rights that is taken over.** Control means typing, and typing can do anything on that computer.
+- **Bad programs already running on a computer.** They can read the clipboard and files without Portal.
+- **A file that is itself harmful.** Portal delivers it and never opens it. On Windows it should carry the usual
+  "came from another computer" mark.
+- **Someone who jams the Wi-Fi**, spoils pairing attempts, or fills the disk from a paired device up to its free space.
+- **Who talks to whom, when and how much.** A relay or network can see that.
+- **An owner who says yes without comparing.**
+- **Keys on a stolen computer's disk**, beyond what Windows or Android protect. Part 1 must use their key stores.
+
+## 11. "Nobody pairs twice": Joy Creator's present phone pairing
+
+Read in Joy Creator at `0a361f6c4` (25 December 2026).
+
+**How it works now.** Both phones make a throw-away key pair (P-256) and swap public halves, the asker's after a
+SHA-256 fingerprint. Both show **four** figures. The secret is HMAC-SHA256 over the key agreement, 32 bytes. Each phone
+stores, in the app's private settings `joy_fleet`: its own random id (`me`, 32 hex signs), the phones that may use it as
+a camera (`bases`: id, name, secret) and its own cameras (`cams`: id, name, secret, address). A request is signed:
+HMAC-SHA256(secret, server run + "\n" + method and address + "\n" + count). Answers are locked with AES-GCM. The door is
+open only while "Join as a camera" is on the screen. Joining phones only: **no computer has ever been paired with it.**
+
+**Its connection cannot carry Portal.** The phone's name, id and every request go over the Wi-Fi unencrypted; it works
+only while one screen is open, on the same Wi-Fi, for camera requests.
+
+**Its saved pairings can be recognised, but must not open Portal's doors.** Three reasons:
+
+1. The owner said yes to "use this phone as a camera". That is not a yes to typing, files or clips.
+2. Only the camera phone asks its owner. The asking phone shows the number but has nothing to confirm: it joins when
+   the other side says yes. Someone in between could answer that yes themselves. So a secret in `cams` is not proof
+   enough for more than a camera. (Worth fixing in Joy Creator whatever Portal does.)
+3. Four figures, one chance in 10,000 per try, against Portal's one in a million.
+
+**So this is the plan, and it is honest about its limit:**
+
+- **Camera use carries over with no new pairing.** On Portal's encrypted connection both phones prove that they hold the
+  old secret, tied to their Portal keys. With K = HMAC-SHA256(secret, "joy portal carry key 1") each sends
+  HMAC-SHA256(K, its role · key A · key B · word A · word B), words random and new. The secret itself is never sent, and
+  someone in between fails because the keys differ. The other phone is then known *as a camera only*, with every right
+  in chapter 10 off. "Camera" becomes a ninth right when that piece is built.
+- **Anything more needs Portal's own pairing, once** per pair of devices. Computers need it anyway.
+
+**Replacing it in one step,** when Portal's pairing has proved itself: one Joy Creator version (a) opens carry-over for
+its saved phones, (b) sends camera requests over Portal, (c) after both sides have confirmed, deletes the old secret,
+and (d) no longer starts the old server. Phones that were never updated show "update Joy Creator on that phone". There
+is no time in which both ways are open for the same phone.
+
+Not built yet: numbers 0x0018 to 0x001F are kept for it, because the Android room comes last.

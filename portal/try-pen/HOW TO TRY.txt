@@ -1,0 +1,10 @@
+1. Krita: save your work. Settings > Configure Krita > Tablet Settings. Note what is chosen, then pick "Windows 8+ Pointer Input". Restart Krita.
+2. Open a new blank picture and pick a brush that gets thicker when you press. Double-click "Try the pen.cmd". A small pad opens.
+3. Press "2 Draw a picture", rest the mouse on the middle of your canvas, hands off. After 5 seconds it draws by itself.
+4. Look for: three lines growing from thin to thick, a spiral that swells and thins, and a fan of nine lines (they change only with a tilt brush).
+5. Press "1 Draw with pen", rest the mouse on the canvas for 5 seconds. Then draw in the pad's white box with your pen.
+6. The line should come out in Krita while you draw. If it does not, press "Mode": then it comes after you take the pen away.
+7. Try soft and hard, leaning, the side button, the eraser end, and a fast scribble. Esc, or closing the pad, stops it at once.
+8. Tell me for each program: name and version (Help > About): ______  thickness? tilt? button? eraser? gaps or corners? feels late?
+9. This does not test the S Pen on your phone, nor the delay between two devices. Only: can a helper program draw with pressure here.
+10. Afterwards put the Krita setting back if your own pen feels different. Photoshop: no setting to change at first, just try it the same way.

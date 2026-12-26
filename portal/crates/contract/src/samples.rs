@@ -1,0 +1,336 @@
+//! One valid example of every kind, for tests.
+
+use crate::clip::{Marks, NotSecret};
+use crate::door::{Refusal, Rights};
+use crate::messages::*;
+use crate::names::{Name, RelPath};
+use crate::pen::{self, Point};
+use crate::wire::{Bytes, DeviceId, Id, Line, List, Private};
+
+fn good<T>(r: Result<T, crate::Bad>) -> T {
+    r.unwrap_or_else(|e| panic!("a sample breaks the contract: {e:?}"))
+}
+
+/// The request id used in every sample.
+pub const REQ: Id = Id([0x11; 16]);
+
+/// The device that asks to pair, in the samples and the worked examples.
+pub const ME: DeviceId = DeviceId([0xA; 32]);
+/// The device that is asked.
+pub const THEM: DeviceId = DeviceId([0xB; 32]);
+
+/// The same, as this device may say it: a clip is offered only by the device it was copied on.
+pub fn said_by(who: DeviceId) -> Vec<Message> {
+    let mut all = all();
+    for m in &mut all {
+        if let Message::ClipOffer(c) = m {
+            c.origin = who;
+        }
+    }
+    all
+}
+
+/// One of each, in the order of their numbers.
+pub fn all() -> Vec<Message> {
+    let req = REQ;
+    let path = || good(RelPath::parse("Pictures/Skizze \u{e4}.png"));
+    let me = DeviceId([0x22; 32]);
+    let checked = NotSecret::check(Marks { secret: false }).unwrap_or_else(|| panic!("not marked"));
+    let point = |at_us, flags, pressure| Point {
+        at_us,
+        x: 0x8000_0000,
+        y: 0x4000_0000,
+        pressure,
+        tilt_x: -1250,
+        tilt_y: 3075,
+        twist: 0,
+        flags: flags | pen::TILT_KNOWN,
+    };
+    vec![
+        Hello {
+            mark: *b"JOYP",
+            major: 1,
+            minor: 0,
+            device: DeviceKind::Windows,
+            name: good(Line::new("Studio")),
+        }
+        .into(),
+        HelloBack {
+            major: 1,
+            minor: 0,
+            you_may: Rights::CAREFUL,
+        }
+        .into(),
+        Ping { token: 7 }.into(),
+        Pong { token: 7 }.into(),
+        Going { why: Bye::Sleeping }.into(),
+        NotUnderstood {
+            kind: 0x7777,
+            number: 3,
+        }
+        .into(),
+        Refused {
+            kind: 0x0104,
+            number: 4,
+            why: Refusal::NotAllowed,
+        }
+        .into(),
+        YouMay {
+            rights: Rights::MINE,
+        }
+        .into(),
+        Failed {
+            req,
+            why: Fail::NotFound,
+        }
+        .into(),
+        Cancel { req }.into(),
+        NotPaired {}.into(),
+        PairAsk {
+            major: 1,
+            minor: 0,
+            device: DeviceKind::Android,
+            name: good(Line::new("Phone")),
+            commit: crate::pairing::commit(&ME, &THEM, &[1; 32]),
+        }
+        .into(),
+        PairWord {
+            major: 1,
+            minor: 0,
+            device: DeviceKind::Windows,
+            name: good(Line::new("Studio")),
+            word: [2; 32],
+        }
+        .into(),
+        PairShow { word: [1; 32] }.into(),
+        PairYes {
+            attempt: crate::pairing::attempt(&ME, &THEM, &[1; 32], &[2; 32]),
+        }
+        .into(),
+        PairNo { why: PairEnd::No }.into(),
+        PointerMove { dx: -256, dy: 128 }.into(),
+        PointerTo {
+            screen: 0,
+            x: 1,
+            y: u32::MAX,
+        }
+        .into(),
+        PointerButton {
+            button: Button::Left,
+            down: true,
+        }
+        .into(),
+        Scroll { dx: 0, dy: -120 }.into(),
+        Key {
+            usage: 0x04,
+            down: true,
+        }
+        .into(),
+        Type {
+            text: good(Private::new("gr\u{fc}\u{df}e\n")),
+        }
+        .into(),
+        LetGo {}.into(),
+        Media {
+            key: MediaKey::PlayPause,
+        }
+        .into(),
+        Volume { level: 500 }.into(),
+        HaveLetGo { stream: Some(1) }.into(),
+        Pen {
+            stream: 1,
+            first: 0,
+            screen: 0,
+            points: good(List::new(vec![
+                point(0, 0, 0),
+                point(4000, pen::TOUCHING | pen::BUTTON, 30000),
+            ])),
+        }
+        .into(),
+        PenGone {
+            stream: 1,
+            points: 2,
+        }
+        .into(),
+        HopIn {
+            req,
+            edge: Edge::Left,
+            screen: 0,
+        }
+        .into(),
+        HopOut {
+            req,
+            edge: Edge::Left,
+            along: 9,
+        }
+        .into(),
+        HopEnd { req }.into(),
+        ScreensAsk { req }.into(),
+        Screens {
+            req,
+            screens: good(List::new(vec![ScreenShape {
+                screen: 0,
+                x: -10,
+                y: 0,
+                width: 4500,
+                height: 3000,
+            }])),
+        }
+        .into(),
+        FocusWatch { req }.into(),
+        FocusNow {
+            req,
+            program: good(Line::new("krita.exe")),
+            title: good(Line::new("Untitled")),
+            full_screen: false,
+        }
+        .into(),
+        ClipOffer {
+            clip: req,
+            origin: me,
+            age_ms: 1500,
+            what: ClipKind::Text,
+            size: 5,
+            hash: crate::digest(&[b"hello"]),
+            held_by: good(List::new(vec![me])),
+            text: Some(good(Private::new("hello"))),
+            files: good(List::new(Vec::new())),
+            more: false,
+            checked,
+        }
+        .into(),
+        ClipHeld {
+            clip: req,
+            held_by: good(List::new(vec![me])),
+        }
+        .into(),
+        ClipForget { clip: req }.into(),
+        ClipWant {
+            req,
+            clip: req,
+            path: good(RelPath::parse("")),
+            from: 0,
+            seen: None,
+        }
+        .into(),
+        ClipFolder {
+            req,
+            clip: req,
+            path: good(RelPath::parse("Trip")),
+            skip: 0,
+        }
+        .into(),
+        RootsAsk { req }.into(),
+        Roots {
+            req,
+            roots: good(List::new(vec![Root {
+                root: 1,
+                name: good(Line::new("Pictures")),
+            }])),
+        }
+        .into(),
+        FolderAsk {
+            req,
+            root: 1,
+            path: good(RelPath::parse("")),
+            skip: 0,
+        }
+        .into(),
+        Folder {
+            req,
+            entries: good(List::new(vec![Entry {
+                name: good(Name::new("a.png")),
+                folder: false,
+                size: 9,
+                changed_ms: 1,
+            }])),
+            more: false,
+            left_out: 0,
+        }
+        .into(),
+        FreshAsk {
+            req,
+            shelf: Shelf::Screenshots,
+        }
+        .into(),
+        FreshList {
+            req,
+            items: good(List::new(vec![Fresh {
+                root: 1,
+                path: path(),
+                size: 9,
+                changed_ms: 1,
+            }])),
+        }
+        .into(),
+        SmallPicture {
+            req,
+            root: 1,
+            path: path(),
+            side: 256,
+        }
+        .into(),
+        ReadFile {
+            req,
+            root: 1,
+            path: path(),
+            from: 2,
+            seen: Some(Seen {
+                size: 4,
+                changed_ms: 1,
+            }),
+        }
+        .into(),
+        FileOffer {
+            req,
+            name: good(Name::new("Pictures")),
+            items: 1,
+            bytes: 4,
+        }
+        .into(),
+        FileStart {
+            req,
+            item: 0,
+            path: path(),
+            folder: false,
+            size: 4,
+            changed_ms: 1,
+        }
+        .into(),
+        FileFrom {
+            req,
+            item: 0,
+            have: 0,
+        }
+        .into(),
+        FileData {
+            req,
+            item: 0,
+            at: 0,
+            bytes: good(Bytes::new(*b"abcd")),
+        }
+        .into(),
+        FileEnd {
+            req,
+            item: 0,
+            hash: crate::digest(&[b"abcd"]),
+        }
+        .into(),
+        FileKept {
+            req,
+            item: 0,
+            ok: true,
+        }
+        .into(),
+        FileDone { req }.into(),
+        Piece {
+            req,
+            size: 4,
+            changed_ms: 1,
+            at: 0,
+            bytes: good(Bytes::new(*b"abcd")),
+            last: true,
+        }
+        .into(),
+    ]
+}

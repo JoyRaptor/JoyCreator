@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = ["crates/contract", "crates/link", "crates/pen-test", "crates/pretend", "crates/trust"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# No licence is written here on purpose: Portal's own licence is the owner's decision.
+publish = false
+
+[workspace.dependencies]
+joyportal-contract = { path = "crates/contract" }
+joyportal-link = { path = "crates/link" }
+sha2 = "0.11.3"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"

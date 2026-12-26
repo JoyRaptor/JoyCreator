@@ -1,0 +1,23 @@
+[package]
+name = "joyportal-trust"
+description = "This device's own key, and the list of paired devices, safely kept on this computer."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+joyportal-contract.workspace = true
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["zeroize"] }
+getrandom = "0.2.17"
+hmac = "0.13.0"
+sha2.workspace = true
+zeroize = "1.9.2"
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
+
+[dev-dependencies]
+joyportal-pretend = { path = "../pretend" }
+
+[lints]
+workspace = true

@@ -1,0 +1,686 @@
+//! What any connection must offer ([`Link`], [`Network`]), and the conversation that runs over it ([`Talk`]).
+//!
+//! The real one (iroh, Part 1) implements these two traits and nothing else has to change.
+
+use joyportal_contract::conn::{Conn, Event};
+use joyportal_contract::engine::Route;
+use joyportal_contract::messages::{
+    BODY_MAX, Button, Cancel, Fail, Failed, HEAD, HaveLetGo, HelloBack, Key, LetGo, NotUnderstood,
+    Ping, PointerButton, Pong, Refused, YouMay,
+};
+use joyportal_contract::pairing::{Card, Step};
+use joyportal_contract::pen::{TOUCHING, Take, Track};
+use joyportal_contract::{
+    Allowed, Class, DeviceId, Door, Kind, Lane, Message, Refusal, Right, Rights,
+};
+use std::collections::BTreeSet;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
+
+/// The most bytes a link may hand over at once.
+pub const CHUNK_MAX: usize = 64 * 1024;
+
+/// Why a link did not do it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum LinkError {
+    /// Nobody answers: asleep, off, or away. Try again later.
+    NoAnswer,
+    /// Somebody answered who does not hold the key that was asked for. Never go on, never ask the owner to accept.
+    WrongKey,
+    /// The connection is over.
+    Closed,
+    /// This lane's buffer is full. Try again after some has gone out. Other lanes are not affected.
+    Full,
+}
+
+/// One encrypted connection to one device.
+///
+/// An implementation MUST guarantee what `CONTRACT.md` chapter 3 lists. In short: everything is encrypted before the
+/// first byte; [`Link::peer`] is the key the other side has proved to hold; bytes on a lane arrive whole, once and in
+/// order, or the link closes; nothing from an earlier connection is accepted; lanes do not wait for each other.
+pub trait Link: Send + Sync {
+    /// The other device's proven key.
+    fn peer(&self) -> DeviceId;
+    /// Queue bytes on a lane, all or nothing. Never waits.
+    fn send(&self, lane: Lane, bytes: &[u8]) -> Result<(), LinkError>;
+    /// How many bytes this lane can take now.
+    fn room(&self, lane: Lane) -> usize;
+    /// The next bytes, at most [`CHUNK_MAX`], the most urgent lane first. `None` when nothing came in this time.
+    fn recv(&self, wait: Duration) -> Result<Option<(Lane, Vec<u8>)>, LinkError>;
+    /// Straight or through a relay.
+    fn route(&self) -> Route;
+    /// End it. What was queued just before should still be sent if that is quick.
+    fn close(&self);
+}
+
+/// Making connections.
+pub trait Network: Send + Sync {
+    /// This device's key.
+    fn me(&self) -> DeviceId;
+    /// Connect to exactly this key.
+    fn connect(&self, to: &DeviceId) -> Result<Arc<dyn Link>, LinkError>;
+    /// The next device that connects to us. Its key is proven; whether it may do anything is the door's business.
+    fn accept(&self, wait: Duration) -> Result<Option<Arc<dyn Link>>, LinkError>;
+}
+
+/// Why a message was not sent.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SendError {
+    /// The door does not let this out, or the message breaks the contract.
+    Refused(Refusal),
+    /// The link could not take it.
+    Link(LinkError),
+}
+
+/// A device that holds a key, button or pen down here and says nothing for this long has it let go.
+pub const HOLD_MS: u64 = 3_000;
+/// A device that says nothing for this long is asleep or gone: the connection ends.
+pub const SILENT_MS: u64 = 15_000;
+/// We say something at least this often.
+pub const PING_MS: u64 = 5_000;
+/// The same, while we hold something down over there. Three of these fit into [`HOLD_MS`].
+pub const PING_HOLDING_MS: u64 = 1_000;
+
+/// What one device holds down on another over one connection. It cannot be printed: which keys are down is private.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Grip {
+    /// Keys, by USB number.
+    pub keys: BTreeSet<u16>,
+    /// Pointer buttons.
+    pub buttons: BTreeSet<Button>,
+    /// The present pen stream, hovering or not.
+    pub pen: Option<u32>,
+    /// Whether that pen touches.
+    pub touching: bool,
+}
+
+impl Grip {
+    /// Whether nothing is down. A hovering pen holds nothing.
+    pub fn is_empty(&self) -> bool {
+        self.keys.is_empty() && self.buttons.is_empty() && !self.touching
+    }
+
+    /// Follow one message of the device that holds.
+    fn note(&mut self, m: &Message) {
+        match m {
+            Message::Key(k) if k.down => {
+                self.keys.insert(k.usage);
+            }
+            Message::Key(k) => {
+                self.keys.remove(&k.usage);
+            }
+            Message::PointerButton(b) if b.down => {
+                self.buttons.insert(b.button);
+            }
+            Message::PointerButton(b) => {
+                self.buttons.remove(&b.button);
+            }
+            Message::Pen(p) => {
+                self.pen = Some(p.stream);
+                self.touching = p.points.as_slice().last().is_some_and(|p| p.is(TOUCHING));
+            }
+            Message::PenGone(p) if self.pen == Some(p.stream) => self.take_pen(),
+            Message::LetGo(_) | Message::HopEnd(_) => *self = Grip::default(),
+            _ => {}
+        }
+    }
+
+    /// Whether there is anything to let go of, a hovering pen included.
+    fn is_used(&self) -> bool {
+        !self.is_empty() || self.pen.is_some()
+    }
+
+    fn take_pen(&mut self) {
+        self.pen = None;
+        self.touching = false;
+    }
+
+    /// Take out what needed these rights.
+    fn without(&mut self, lost: Rights) -> Grip {
+        let mut gone = Grip::default();
+        if lost.has(Right::Control) {
+            gone.keys = std::mem::take(&mut self.keys);
+            gone.buttons = std::mem::take(&mut self.buttons);
+        }
+        if lost.has(Right::Pen) {
+            (gone.pen, gone.touching) = (self.pen, self.touching);
+            self.take_pen();
+        }
+        gone
+    }
+}
+
+/// What came of listening.
+pub enum Heard {
+    /// Both greetings are done: messages may flow. Look up the rights in the `HelloBack` that comes as `Do`.
+    Ready,
+    /// Act on this. For `Refused` and `NotUnderstood`, [`Allowed::about`] says which request of ours has ended.
+    Do(Allowed),
+    /// Something of theirs was refused.
+    Refused(Refusal),
+    /// They sent a kind this version does not know.
+    Unknown(u16),
+    /// A step of pairing for the owner to see. A `Send` only comes here when it is for another device, or belongs on
+    /// another connection with this one: pass it on over the one that [`pick`] gives, if there is any.
+    Pairing(Step),
+    /// Let go of this now, and end the pen stream it names: the device was silent too long, lost the right, its stream
+    /// has a hole, or this connection ended. It is what was held over THIS connection. What the same device holds over
+    /// another one stays down.
+    LetGo(Grip),
+    /// This connection ended, and with it the other device let go of this, which we held there. If another connection
+    /// with it is there, press again what is still held, and begin a new pen stream.
+    LetGoThere(Grip),
+    /// The owner took these rights away from the device. End the hops, watches and answers that needed them. The
+    /// device has been told.
+    Lost(Rights),
+    /// This connection is over. `LetGo` has come just before, if anything was held over it. End the hops, watches and
+    /// answers that ran over it. The reason is there when the device broke a rule; not when the link ended, it was
+    /// silent, it said goodbye, or we removed it.
+    Closed(Option<Refusal>),
+}
+
+/// Take a lock even if another thread fell over while holding it: a frozen door would be worse than its last state.
+pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// What a conversation remembers between two looks at the clock.
+#[derive(Default)]
+struct Watch {
+    looked_ms: Option<u64>,
+    heard_ms: u64,
+    said_ms: u64,
+    /// Something was sent since the last look.
+    said: bool,
+    /// What they hold down here, and how far their pen got.
+    theirs: Grip,
+    track: Track,
+    /// The stream we last said was ended.
+    ended: Option<u32>,
+    /// What we hold down there.
+    ours: Grip,
+    /// What they could do here at the last look. `None` until we have greeted them back.
+    rights: Option<Rights>,
+    /// What we last told them they may do.
+    told: Option<Rights>,
+}
+
+impl Watch {
+    /// They let go of what we held, but a press of ours that crossed this may be down again. Gives what to send so that
+    /// nothing is. A pen stream that is newer than the one they name goes on.
+    fn they_let_go(&mut self, h: &HaveLetGo) -> Vec<Message> {
+        if h.stream == self.ours.pen {
+            self.ours.take_pen();
+        }
+        let keys = std::mem::take(&mut self.ours.keys);
+        let buttons = std::mem::take(&mut self.ours.buttons);
+        if keys.is_empty() && buttons.is_empty() {
+            return Vec::new();
+        }
+        if self.ours.pen.is_none() {
+            return vec![LetGo {}.into()];
+        }
+        // `LetGo` would end the newer stream too.
+        let keys = keys
+            .into_iter()
+            .map(|usage| Key { usage, down: false }.into());
+        let up = |button| {
+            PointerButton {
+                button,
+                down: false,
+            }
+            .into()
+        };
+        keys.chain(buttons.into_iter().map(up)).collect()
+    }
+
+    /// Follow a message of theirs. Gives their pen stream when it is broken and they do not know that yet.
+    fn hear(&mut self, m: &Message) -> Option<u32> {
+        match m {
+            Message::Pen(p) => {
+                if matches!(self.track.take(p), Take::Hole) {
+                    return Some(p.stream).filter(|s| self.ended != Some(*s));
+                }
+            }
+            Message::PenGone(p) => {
+                self.track.gone(p);
+            }
+            Message::LetGo(_) | Message::HopEnd(_) => self.track.end(),
+
+            // They let go of what we may not hold any more.
+            Message::YouMay(y) => {
+                self.ours.without(Rights::MINE.without(y.rights));
+                return None;
+            }
+            _ => {}
+        }
+        self.theirs.note(m);
+        None
+    }
+}
+
+/// Which connection with ONE device a message goes over. Give all connections with that device in the order in which
+/// they were made; pairing counts too.
+///
+/// - What belongs to an open request goes over the connection the request is open on.
+/// - While we hold a key, button or pen there, or our pointer visits, all input goes over that same connection.
+/// - Everything else goes over the newest one that is greeted.
+pub fn pick<'a>(
+    talks: impl DoubleEndedIterator<Item = &'a Arc<Talk>> + Clone,
+    message: &Message,
+) -> Option<&'a Arc<Talk>> {
+    let newest = || talks.clone().rev();
+    let kind = message.kind();
+    let input = kind.lane() == Lane::Input && matches!(kind.class(), Class::Does(_));
+    newest()
+        .find(|t| t.carries(message))
+        .or_else(|| newest().find(|t| input && t.holds_there()))
+        .or_else(|| newest().find(|t| t.is_ready()))
+        .or_else(|| newest().next())
+}
+
+/// Which connections with ONE device to close now, because there is a newer one. Only the device with the smaller key
+/// decides that; the other gets nothing here. A spare that is in use is not among them. So ask again after each round of
+/// listening.
+pub fn spares<'a>(
+    me: &DeviceId,
+    talks: impl DoubleEndedIterator<Item = &'a Arc<Talk>>,
+) -> Vec<&'a Arc<Talk>> {
+    talks
+        .rev()
+        .filter(|t| t.is_ready())
+        .skip(1)
+        .filter(|t| *me < t.peer() && !t.in_use())
+        .collect()
+}
+
+/// A conversation with one device. All methods take `&self`: one thread may listen while others send.
+///
+/// Lock order, always: the conversation first, then the door. `watch` is held only for a moment, with no other lock
+/// taken inside it.
+pub struct Talk {
+    link: Arc<dyn Link>,
+    door: Arc<Mutex<Door>>,
+    card: Card,
+    conn: Mutex<Conn>,
+    watch: Mutex<Watch>,
+    said_ready: AtomicBool,
+}
+
+impl Talk {
+    /// Begin. A paired device is greeted at once; a stranger is told nothing.
+    pub fn new(link: Arc<dyn Link>, door: Arc<Mutex<Door>>, card: Card) -> Talk {
+        let conn = Mutex::new(Conn::new(link.peer()));
+        let talk = Talk {
+            link,
+            door,
+            card,
+            conn,
+            watch: Mutex::default(),
+            said_ready: AtomicBool::new(false),
+        };
+        talk.greet();
+        talk
+    }
+
+    fn greet(&self) {
+        let hello = Conn::hello(self.card.device, self.card.name.clone());
+        // To a stranger the door refuses this, which is right.
+        let _ = self.send(&hello.into());
+    }
+
+    /// The other device.
+    pub fn peer(&self) -> DeviceId {
+        self.link.peer()
+    }
+
+    /// The link below.
+    pub fn link(&self) -> &Arc<dyn Link> {
+        &self.link
+    }
+
+    /// Whether ordinary messages may be sent.
+    pub fn is_ready(&self) -> bool {
+        lock(&self.conn).is_ready()
+    }
+
+    /// Whether we hold something there over this connection, or our pointer or pen is there.
+    pub fn holds_there(&self) -> bool {
+        lock(&self.conn).visits_them() || lock(&self.watch).ours.is_used()
+    }
+
+    /// Whether a key, button or pen is held over this connection, either way, or a pointer is visiting.
+    pub fn in_use(&self) -> bool {
+        self.holds_there() || lock(&self.conn).visits_us() || lock(&self.watch).theirs.is_used()
+    }
+
+    /// Whether this message must go over this connection and no other.
+    fn carries(&self, m: &Message) -> bool {
+        let conn = lock(&self.conn);
+        if m.kind().class() == Class::Pairing {
+            return conn.carries_pairing(&lock(&self.door), m.kind());
+        }
+        conn.carries(m)
+    }
+
+    /// Send one message. Never waits: when a lane is full it says so and nothing was sent.
+    pub fn send(&self, message: &Message) -> Result<(), SendError> {
+        let mut conn = lock(&self.conn);
+        let kind = message.kind();
+        if self.link.room(kind.lane()) < HEAD + kind.max_body().min(BODY_MAX) {
+            return Err(SendError::Link(LinkError::Full));
+        }
+        let (lane, bytes) = conn
+            .send(&lock(&self.door), message)
+            .map_err(SendError::Refused)?;
+        self.link.send(lane, &bytes).map_err(SendError::Link)?;
+        let mut watch = lock(&self.watch);
+        watch.said = true;
+        watch.ours.note(message);
+        Ok(())
+    }
+
+    /// Send what a pairing step asks for, and give back what the owner should see. What must go over another connection
+    /// is given back too.
+    pub fn pairing(&self, steps: Vec<Step>) -> Vec<Heard> {
+        let mut out = Vec::new();
+        for s in steps {
+            match s {
+                Step::Send(to, m)
+                    if to == self.peer() && (m.kind() == Kind::PairAsk || self.carries(&m)) =>
+                {
+                    let _ = self.send(&m);
+                }
+                Step::Paired(id) => {
+                    out.push(Heard::Pairing(Step::Paired(id)));
+                    // When two devices that know each other pair again, they may have greeted before.
+                    if !self.is_ready() {
+                        self.greet();
+                    }
+                }
+                s => out.push(Heard::Pairing(s)),
+            }
+        }
+        out
+    }
+
+    /// Wait for the next bytes and say what they mean. Greets back, answers pings, runs pairing, reports refusals, lets
+    /// go of what a silent device holds, and keeps the connection alive. Call it again and again, at least once every
+    /// second (`wait` included). `now_ms` is any clock that only goes forward.
+    pub fn listen(&self, wait: Duration, now_ms: u64) -> Vec<Heard> {
+        let came = self.link.recv(wait);
+        let mut out = self.tick(now_ms);
+        if matches!(out.last(), Some(Heard::Closed(_))) {
+            return out;
+        }
+        match came {
+            Ok(Some((lane, bytes))) => {
+                lock(&self.watch).heard_ms = now_ms;
+                self.read(lane, &bytes, now_ms, &mut out);
+            }
+            // Only now, with nothing left to read, is silence really silence.
+            Ok(None) | Err(LinkError::Full) => self.silence(now_ms, &mut out),
+            Err(_) => self.over(None, &mut out),
+        }
+        out
+    }
+
+    /// Look at the clock and at the door: pairing time, rights that changed, a device that was removed, and whether it is
+    /// time to say something. Never waits. Call it right after [`Door::allow`] and [`Door::remove`]; `listen` does it too.
+    /// After a `Closed`, drop this conversation.
+    pub fn tick(&self, now_ms: u64) -> Vec<Heard> {
+        let mut out = Vec::new();
+        // Whoever looks first ends a pairing that is late, also one with a device that is not connected.
+        let steps = lock(&self.door).desk.tick(now_ms);
+        out.extend(self.pairing(steps));
+
+        let now = lock(&self.door).peer(&self.peer()).map(|p| p.rights);
+        let (removed, lost, let_go) = {
+            let mut w = lock(&self.watch);
+            if w.looked_ms.is_none() {
+                (w.heard_ms, w.said_ms) = (now_ms, now_ms);
+            }
+            let removed = w.rights.is_some() && now.is_none();
+            let lost = w.rights.unwrap_or_default();
+            let lost = lost.without(now.unwrap_or_default());
+            if w.rights.is_some() {
+                w.rights = now;
+            }
+            // All they may not hold, not only what they lost just now: a press may have slipped in between.
+            let may_not = Rights::MINE.without(now.unwrap_or_default());
+            let mut let_go = w.theirs.without(may_not);
+            if let_go.pen.is_some() {
+                // `HaveLetGo` will tell them that the stream ended, and it always means everything.
+                let pen = (let_go.pen, let_go.touching);
+                let rest = std::mem::take(&mut w.theirs);
+                let_go.keys.extend(rest.keys);
+                let_go.buttons.extend(rest.buttons);
+                (let_go.pen, let_go.touching) = pen;
+                w.track.end();
+            }
+            (removed, lost, let_go)
+        };
+        if removed {
+            self.last_word(now_ms);
+            if let_go.is_used() {
+                out.push(Heard::LetGo(let_go));
+            }
+            self.over(None, &mut out);
+            return out;
+        }
+        if let_go.pen.is_some() {
+            self.have_let_go(let_go.pen);
+        }
+        if let_go.is_used() {
+            out.push(Heard::LetGo(let_go));
+        }
+        if lost != Rights::NONE {
+            out.push(Heard::Lost(lost));
+        }
+        let ended = lock(&self.conn).no_longer_allowed(&lock(&self.door));
+        for req in ended {
+            let why = Fail::NotAllowed;
+            let _ = self.send(&Failed { req, why }.into());
+        }
+        self.keep_alive(now, now_ms);
+        out
+    }
+
+    /// Tell them of changed rights, and say something before they think we are gone.
+    fn keep_alive(&self, now: Option<Rights>, now_ms: u64) {
+        let told = lock(&self.watch).told;
+        if let (Some(told), Some(rights)) = (told, now)
+            && told != rights
+            && self.send(&YouMay { rights }.into()).is_ok()
+        {
+            lock(&self.watch).told = now;
+        }
+        let quiet = {
+            let mut w = lock(&self.watch);
+            // It was sent some time after the last look; counting from there is on the safe side.
+            if std::mem::take(&mut w.said) {
+                w.said_ms = w.looked_ms.unwrap_or(now_ms);
+            }
+            w.looked_ms = Some(now_ms);
+            let often = if w.ours.is_empty() {
+                PING_MS
+            } else {
+                PING_HOLDING_MS
+            };
+            now_ms.saturating_sub(w.said_ms) >= often
+        };
+        if quiet && self.is_ready() && self.send(&Ping { token: now_ms }.into()).is_ok() {
+            let mut w = lock(&self.watch);
+            (w.said, w.said_ms) = (false, now_ms);
+        }
+    }
+
+    /// Nothing came. How long is that now?
+    fn silence(&self, now_ms: u64, out: &mut Vec<Heard>) {
+        let silent = now_ms.saturating_sub(lock(&self.watch).heard_ms);
+        // Two people comparing numbers take their time. The desk has its own clock for that.
+        let pairing = lock(&self.door).desk.with() == Some(self.peer());
+        if silent >= SILENT_MS && !pairing {
+            return self.over(None, out);
+        }
+        if silent < HOLD_MS {
+            return;
+        }
+        if !lock(&self.watch).theirs.is_empty() {
+            self.let_go(None, out);
+        }
+    }
+
+    /// Let go of everything they hold over this connection, end their pen stream, and tell them.
+    fn let_go(&self, broken: Option<u32>, out: &mut Vec<Heard>) {
+        let mut grip = {
+            let mut w = lock(&self.watch);
+            w.track.end();
+            std::mem::take(&mut w.theirs)
+        };
+        grip.pen = broken.or(grip.pen);
+        self.have_let_go(grip.pen);
+        out.push(Heard::LetGo(grip));
+    }
+
+    fn have_let_go(&self, stream: Option<u32>) {
+        // When it cannot be sent, the next point of that stream makes us try again.
+        if self.send(&HaveLetGo { stream }.into()).is_ok() && stream.is_some() {
+            lock(&self.watch).ended = stream;
+        }
+    }
+
+    fn last_word(&self, now_ms: u64) {
+        let word = lock(&self.conn).last_word(&mut lock(&self.door), now_ms);
+        if let Some((lane, bytes)) = word {
+            let _ = self.link.send(lane, &bytes);
+        }
+    }
+
+    fn over(&self, why: Option<Refusal>, out: &mut Vec<Heard>) {
+        self.link.close();
+        let steps = {
+            let conn = lock(&self.conn);
+            let mut door = lock(&self.door);
+            if conn.runs_pairing(&door) {
+                door.desk.lost(&self.peer())
+            } else {
+                Vec::new()
+            }
+        };
+        out.extend(self.pairing(steps));
+        let (theirs, ours) = {
+            let mut w = lock(&self.watch);
+            (std::mem::take(&mut w.theirs), std::mem::take(&mut w.ours))
+        };
+        if theirs.is_used() {
+            out.push(Heard::LetGo(theirs));
+        }
+        if ours.is_used() {
+            out.push(Heard::LetGoThere(ours));
+        }
+        out.push(Heard::Closed(why));
+    }
+
+    fn read(&self, lane: Lane, bytes: &[u8], now_ms: u64, out: &mut Vec<Heard>) {
+        let mut left = bytes;
+        loop {
+            // One at a time, and the door is asked afresh each time: a pairing or removal counts from the next message.
+            let e = {
+                let mut conn = lock(&self.conn);
+                let door = lock(&self.door);
+                conn.next(&door, lane, &mut left)
+            };
+            let Some(e) = e else { break };
+            match e {
+                Event::Do(ok) => {
+                    if self.take(ok, now_ms, out) {
+                        return self.over(None, out);
+                    }
+                }
+                Event::Refused { why, kind, number } => {
+                    // Never answer a refusal with a refusal, or two devices could keep each other busy for ever.
+                    let quiet = [Kind::Refused as u16, Kind::NotUnderstood as u16];
+                    if why.is_told() && !quiet.contains(&kind) {
+                        let _ = self.send(&Refused { kind, number, why }.into());
+                    }
+                    out.push(Heard::Refused(why));
+                }
+                Event::Unknown { kind, number } => {
+                    let _ = self.send(&NotUnderstood { kind, number }.into());
+                    out.push(Heard::Unknown(kind));
+                }
+                Event::Close(why) => {
+                    if why == Refusal::NotPaired {
+                        self.last_word(now_ms);
+                    }
+                    return self.over(Some(why), out);
+                }
+            }
+        }
+    }
+
+    /// True when the other side has said goodbye.
+    fn take(&self, ok: Allowed, now_ms: u64, out: &mut Vec<Heard>) -> bool {
+        if ok.message().kind().class() == Class::Pairing {
+            let steps = lock(&self.door).pair_step(ok, &self.card, now_ms);
+            match steps {
+                Ok(steps) => out.extend(self.pairing(steps)),
+                Err(why) => out.push(Heard::Refused(why)),
+            }
+            return false;
+        }
+        let (mut goodbye, mut broken) = (false, None);
+        match ok.message() {
+            Message::Hello(_) => self.greet_back(&ok),
+            Message::Ping(p) => {
+                let _ = self.send(&Pong { token: p.token }.into());
+            }
+            Message::Going(_) | Message::NotPaired(_) => goodbye = true,
+            Message::Refused(Refused { kind, .. })
+            | Message::NotUnderstood(NotUnderstood { kind, .. }) => {
+                // They did not take part of a transfer. It has ended here, so let it end there too.
+                if let Some(req) = ok.about().filter(|_| *kind != Kind::FileOffer as u16)
+                    && Kind::from_number(*kind).is_some_and(|k| k.lane() == Lane::Files)
+                {
+                    let _ = self.send(&Cancel { req }.into());
+                }
+            }
+            // Before the owner of this conversation hears of it, so before anything is pressed again.
+            Message::HaveLetGo(h) => {
+                let back = lock(&self.watch).they_let_go(h);
+                if !back.iter().all(|m| self.send(m).is_ok()) {
+                    // It cannot be said, so a key could stay down there. The end of the connection lets go of it.
+                    self.link.close();
+                }
+            }
+            m => broken = lock(&self.watch).hear(m),
+        }
+        out.push(Heard::Do(ok));
+        if broken.is_some() {
+            self.let_go(broken, out);
+        }
+        if self.is_ready() && !self.said_ready.swap(true, Ordering::Relaxed) {
+            out.push(Heard::Ready);
+        }
+        goodbye
+    }
+
+    fn greet_back(&self, hello: &Allowed) {
+        let version = lock(&self.conn).version();
+        let rights = lock(&self.door).peer(&hello.from()).map(|p| p.rights);
+        let (Some(v), Some(you_may)) = (version, rights) else {
+            return;
+        };
+        let back = HelloBack {
+            major: v.major,
+            minor: v.minor,
+            you_may,
+        };
+        if self.send(&back.into()).is_ok() {
+            let mut w = lock(&self.watch);
+            (w.rights, w.told) = (rights, rights);
+        }
+    }
+}

@@ -1,0 +1,30 @@
+[package]
+name = "joyportal-pen-test"
+description = "The pen test: contract pen messages into Windows Ink, a window that writes down what arrives, and a pad to try."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+joyportal-contract.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.60.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Storage_FileSystem",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Performance",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_Threading",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Input_Pointer",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Windows is only reachable through unsafe calls, so this crate alone may use them. They all live in `win.rs`,
+# `paper.rs` and `bin/try-pen.rs`.
+[lints.rust]
+missing_docs = "warn"

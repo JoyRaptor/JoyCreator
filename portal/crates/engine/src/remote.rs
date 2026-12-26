@@ -501,6 +501,8 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         }
         Message::Volume(v) => {
             let _ = inner.host.volume((v.level / 10) as u8);
+            // No notice of the volume comes: those who listen are told now.
+            crate::media::changed(inner);
         }
         Message::ClipOffer(m) => crate::clips::offered(inner, &m),
         Message::ClipHeld(m) => crate::clips::held(inner, m.clip, m.held_by.as_slice()),

@@ -794,6 +794,13 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut crossing = Crossing::new(data.clone());
     crossing.notice = notice(&event_loop, &mut context, &proxy, &feed);
     crossing.apply(&engine);
+    // Players are heard by Windows' own notices. A dry run reads no real player.
+    if !Setup::from_env().dry {
+        let told = engine.clone();
+        let _ = win_host::media::watch(move || {
+            told.command(r#"{"cmd":"playing_changed"}"#);
+        });
+    }
     let mut before_listening = 0isize;
     event_loop.run(move |event_, target, flow| {
         if *flow != ControlFlow::Exit {

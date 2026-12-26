@@ -2,7 +2,7 @@
 
 use std::{
     collections::HashMap,
-    sync::Arc,
+    sync::{Arc, atomic::Ordering},
     thread,
     time::{Duration, Instant},
 };
@@ -22,6 +22,10 @@ pub(crate) struct Media {
     /// Who listens here, and what each was last told.
     watchers: Vec<Watcher>,
     looking: bool,
+    /// The shell says when players change (`playing_changed`): nothing is asked by the clock.
+    pub told: bool,
+    /// A change is waiting to be looked at.
+    due: bool,
     /// What we listen to: the conversation, our request, and what it last said.
     theirs: HashMap<DeviceId, (Arc<Talk>, Id, Option<Value>)>,
 }
@@ -50,18 +54,77 @@ pub(crate) fn asked(inner: &Arc<Inner>, talk: &Arc<Talk>, req: Id) {
             req,
             told: None,
         });
+        if media.told {
+            drop(media);
+            return changed(inner);
+        }
         !std::mem::replace(&mut media.looking, true)
     };
-    if !start {
-        return;
+    if start {
+        run(inner);
     }
+}
+
+fn run(inner: &Arc<Inner>) {
     let me = inner.clone();
     if !inner.spawn("portal-media", move || look(&me)) {
         lock(&inner.media).looking = false;
     }
 }
 
-/// Once a second while somebody listens, and only then: asking the system what plays is not free.
+/// The player changed, or somebody wants to know: look once, on a thread of its own.
+pub(crate) fn changed(inner: &Arc<Inner>) {
+    if std::mem::replace(&mut lock(&inner.media).due, true) {
+        return;
+    }
+    let me = inner.clone();
+    let once = move || {
+        lock(&me.media).due = false;
+        sample(&me);
+    };
+    if !inner.spawn("portal-played", once) {
+        lock(&inner.media).due = false;
+    }
+}
+
+/// A device that no longer rests looks on for those who listen.
+pub(crate) fn woke(inner: &Arc<Inner>) {
+    let start = {
+        let mut media = lock(&inner.media);
+        !media.told && !media.watchers.is_empty() && !std::mem::replace(&mut media.looking, true)
+    };
+    if start {
+        run(inner);
+    }
+}
+
+/// What plays now: into this device's own list, and to those who listen.
+fn sample(inner: &Inner) {
+    match inner.host.now_playing() {
+        Ok(now) => {
+            let (position, length_ms) = inner.host.media_position().unwrap_or((0, 0));
+            crate::plays::local(inner, &now, position, length_ms);
+            let heard = Heard {
+                title: now.title,
+                artist: now.artist,
+                playing: now.playing,
+                volume: now.volume.min(100),
+                length_ms,
+            };
+            tell(inner, &heard, position);
+        }
+        Err(_) => {
+            let watchers = std::mem::take(&mut lock(&inner.media).watchers);
+            for w in watchers {
+                let why = Fail::Unable;
+                let _ = w.talk.send(&Failed { req: w.req, why }.into());
+            }
+        }
+    }
+}
+
+/// For a shell that cannot say when players change: once a second while somebody listens and this device is in use.
+/// Asking the system is not free, so a resting device answers once and stops.
 fn look(inner: &Inner) {
     loop {
         if inner.stopping() {
@@ -69,30 +132,15 @@ fn look(inner: &Inner) {
         }
         {
             let mut media = lock(&inner.media);
-            if media.watchers.is_empty() {
+            if media.watchers.is_empty() || media.told {
                 media.looking = false;
                 return;
             }
         }
-        match inner.host.now_playing() {
-            Ok(now) => {
-                let (position, length_ms) = inner.host.media_position().unwrap_or((0, 0));
-                let heard = Heard {
-                    title: now.title,
-                    artist: now.artist,
-                    playing: now.playing,
-                    volume: now.volume.min(100),
-                    length_ms,
-                };
-                tell(inner, &heard, position);
-            }
-            Err(_) => {
-                let watchers = std::mem::take(&mut lock(&inner.media).watchers);
-                for w in watchers {
-                    let why = Fail::Unable;
-                    let _ = w.talk.send(&Failed { req: w.req, why }.into());
-                }
-            }
+        sample(inner);
+        if inner.resting.load(Ordering::SeqCst) {
+            lock(&inner.media).looking = false;
+            return;
         }
         for _ in 0..10 {
             if inner.stopping() {

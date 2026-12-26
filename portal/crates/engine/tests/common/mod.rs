@@ -49,6 +49,7 @@ pub struct Shell {
     pub pictures: Mutex<Vec<Vec<u8>>>,
     /// Like a phone: no picture clipboard of its own, so the engine sends `paste_picture`.
     pub playing: AtomicBool,
+    pub played_asks: std::sync::atomic::AtomicUsize,
     pub like_a_phone: AtomicBool,
     pub share: PathBuf,
     pub field: Mutex<Option<(FieldKind, u64)>>,
@@ -260,6 +261,7 @@ impl Host for Shell {
         Ok(())
     }
     fn now_playing(&self) -> Result<NowPlaying, String> {
+        self.played_asks.fetch_add(1, Ordering::SeqCst);
         Ok(NowPlaying {
             title: "Song".into(),
             artist: "Band".into(),

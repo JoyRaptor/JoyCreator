@@ -745,7 +745,11 @@ Not built yet: numbers 0x0018 to 0x001F are kept for it, because the Android roo
 ## What was played (Omniplay)
 
 Each device keeps its own list, at most 50, of what played on it and what its own devices told it by `MediaWatch`
-(it asks each own device that is online while it is not resting). Nothing else is sent, and nothing leaves the device.
+(asked of each own device that is online, never while resting). Nothing else is sent, and nothing leaves the device.
+**Nothing is timed for it.** A shell that hears its players' own notices calls `playing_changed {}` at each change (play,
+pause, track, seek, player switched); from the first call on, the engine reads the player only then, when a device starts
+listening, and on `plays`. A shell that never calls it is read once a second only while a device listens and this one is
+not resting. The volume has no notice: listeners learn it with the next change.
 `plays {}` gives `[{id, device ('' is this one), title, artist, at, position, length, here}]`, times in ms, newest
 first; the event `plays` carries the same list when something starts or stops. `here`: this device has that very title
 and artist paused right now, so `play_on {id}` can go on with it; nothing is ever opened or searched for. `plays_clear {}`

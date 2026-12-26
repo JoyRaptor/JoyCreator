@@ -140,6 +140,9 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
                 }
             }
             inner.rest(on);
+            if !on {
+                crate::media::woke(inner);
+            }
             Ok(json!({}))
         }
         "network_changed" => {
@@ -179,7 +182,16 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             Ok(Value::Null)
         }
         "media" => media(inner, args),
-        "plays" => Ok(crate::plays::list(inner)),
+        "plays" => {
+            // A page that shows them is open: look once.
+            crate::media::changed(inner);
+            Ok(crate::plays::list(inner))
+        }
+        "playing_changed" => {
+            lock(&inner.media).told = true;
+            crate::media::changed(inner);
+            Ok(json!({}))
+        }
         "plays_clear" => Ok(crate::plays::clear(inner)),
         "play_on" => crate::plays::go_on(inner, args["id"].as_str().unwrap_or_default()),
         // Without `to`: our own, as the shell gave it.

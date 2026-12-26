@@ -5,6 +5,7 @@ use std::{
     collections::HashMap,
     fs,
     path::Path,
+    sync::Arc,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
@@ -14,12 +15,11 @@ use serde_json::{Value, json};
 
 use crate::{
     core::{Inner, hex, random},
-    host::MediaAction,
+    host::{MediaAction, NowPlaying},
 };
 
 const FILE: &str = "plays.json";
 const MOST: usize = 50;
-const LOOK: Duration = Duration::from_secs(5);
 /// Before an own device that did not answer is asked again.
 const AGAIN: Duration = Duration::from_secs(20);
 
@@ -29,7 +29,7 @@ pub(crate) struct Plays {
     list: Vec<Value>,
     /// What this device has now: title, artist, and whether it plays.
     here: Option<(String, String, bool)>,
-    looked: Option<Instant>,
+    first: bool,
     asked: HashMap<DeviceId, Instant>,
 }
 
@@ -110,35 +110,29 @@ fn tell(inner: &Inner, plays: &Plays) {
     inner.emit("plays", shown(plays));
 }
 
-/// Every few seconds: what plays here, and ask own devices that are not yet listened to.
-pub(crate) fn pass(inner: &Inner, resting: bool) {
-    {
-        let mut plays = lock(&inner.plays);
-        if plays.looked.is_some_and(|t| t.elapsed() < LOOK) {
-            return;
-        }
-        plays.looked = Some(Instant::now());
+/// What this device has now, as just read.
+pub(crate) fn local(inner: &Inner, now: &NowPlaying, position: u32, length: u32) {
+    let now = Some(now).filter(|n| !hidden(&n.title));
+    let mut plays = lock(&inner.plays);
+    let here = now.map(|n| (n.title.clone(), n.artist.clone(), n.playing));
+    let mut changed = here != plays.here;
+    plays.here = here;
+    if let Some(n) = now {
+        changed |= note(&mut plays, "", &n.title, &n.artist, n.playing, position, length);
     }
-    let now = inner.host.now_playing().ok().filter(|n| !hidden(&n.title));
-    let (position, length) = match &now {
-        Some(_) => inner.host.media_position().unwrap_or((0, 0)),
-        None => (0, 0),
-    };
-    {
-        let mut plays = lock(&inner.plays);
-        let here = now.as_ref().map(|n| (n.title.clone(), n.artist.clone(), n.playing));
-        let mut changed = here != plays.here;
-        plays.here = here;
-        if let Some(n) = &now {
-            changed |= note(&mut plays, "", &n.title, &n.artist, n.playing, position, length);
-        }
-        if changed {
-            tell(inner, &plays);
-        }
+    if changed {
+        tell(inner, &plays);
     }
-    // A resting device asks for nothing: each answer would wake it.
+}
+
+/// With the keeper's rounds, never by a clock of its own, and nothing on a resting device: look once after the start,
+/// and ask own devices that are not yet listened to.
+pub(crate) fn pass(inner: &Arc<Inner>, resting: bool) {
     if resting {
         return;
+    }
+    if !std::mem::replace(&mut lock(&inner.plays).first, true) {
+        crate::media::changed(inner);
     }
     let online: Vec<DeviceId> = inner.state().talks.iter().filter(|t| t.is_ready()).map(|t| t.peer()).collect();
     for peer in online {
@@ -190,6 +184,10 @@ pub(crate) fn forget_device(inner: &Inner, id: DeviceId) {
 
 /// Carry it on here: only what this device has, paused, right now.
 pub(crate) fn go_on(inner: &Inner, id: &str) -> Result<Value, String> {
+    // Read again now: what was last heard may be old.
+    if let Ok(n) = inner.host.now_playing() {
+        lock(&inner.plays).here = Some((n.title, n.artist, n.playing));
+    }
     let can = {
         let plays = lock(&inner.plays);
         plays.list.iter().any(|p| p["id"] == id && can_go_on(&plays, p))

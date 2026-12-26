@@ -208,3 +208,70 @@ fn speed_and_keys() {
         println!("LAB {} | packets out {} lost {}", p.name, sent[0], lost[0]);
     }
 }
+
+#[test]
+#[ignore = "a measurement, not a check"]
+fn movement_after_a_stall() {
+    let p = &profiles()[0];
+    let (_a, b, na, _nb, net) = joined(p.out, p.back);
+    let to = na.other();
+    let send = |ev: serde_json::Value| {
+        let _ = na.ask("input", json!({"to": to, "ev": [ev]}));
+    };
+    let started = Instant::now();
+    net.cut(ms(3000));
+    let (mut moved, mut n) = (0.0, 0);
+    while started.elapsed() < ms(2500) {
+        send(json!({"t": "move", "dx": 1.0, "dy": 0.0}));
+        moved += 1.0;
+        if n % 50 == 0 {
+            send(json!({"t": "text", "s": n.to_string()}));
+        }
+        n += 1;
+        thread::sleep(ms(10));
+    }
+    thread::sleep(ms(5000));
+    let got = b.shell.inputs.lock().unwrap();
+    let moves: Vec<i32> = got
+        .iter()
+        .filter_map(|(i, _)| match i {
+            Input::Move { dx, .. } => Some(*dx),
+            _ => None,
+        })
+        .collect();
+    let texts: Vec<usize> = got
+        .iter()
+        .filter_map(|(i, _)| match i {
+            Input::Text(t) => t.parse().ok(),
+            _ => None,
+        })
+        .collect();
+    println!(
+        "LAB stall 3 s | {n} moves made, {} arrived, {} of {} pixels; keys {texts:?}",
+        moves.len(),
+        moves.iter().sum::<i32>(),
+        moved as i32
+    );
+}
+
+/// The fast case must not pay for the slow one: two engines over the real loopback, no lab.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn loopback_speed() {
+    let (a, b) = (Device::new("Phone"), Device::new("Desk"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    let file = a.dir.path().join("big.bin");
+    write_random(&file, 200 << 20);
+    let to = na.other();
+    let started = Instant::now();
+    let job = na.ok("send_files", json!({"to": to, "paths": [file]}))["job"].clone();
+    while state_of(&na, &job).as_deref() != Some("done") && started.elapsed() < ms(60_000) {
+        thread::sleep(ms(20));
+    }
+    println!(
+        "LAB loopback | {:.0} MB/s ({:?})",
+        (200 << 20) as f64 / 1e6 / started.elapsed().as_secs_f64(),
+        state_of(&na, &job)
+    );
+}

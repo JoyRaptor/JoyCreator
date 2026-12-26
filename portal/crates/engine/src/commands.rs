@@ -9,7 +9,7 @@ use std::{
 use joyportal_contract::{
     DeviceId, Id, Message, Rights,
     messages::{
-        Button, Bye, Going, Key, Media, MediaKey, PointerButton, PointerMove, Scroll, Type, Volume,
+        Button, Bye, Going, Key, LetGo, Media, MediaKey, PointerButton, PointerMove, Scroll, Type, Volume,
     },
     wire::Private,
 };
@@ -69,6 +69,7 @@ fn online(inner: &Inner, args: &Value, key: &str) -> Result<DeviceId, String> {
     if inner.talks(id).iter().any(|t| t.is_ready()) {
         Ok(id)
     } else {
+        inner.nudge(id);
         Err("That device cannot be reached right now.".into())
     }
 }
@@ -103,6 +104,10 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             Ok(json!({}))
         }
         "forget" => forget(inner, device(inner, args, "id")?),
+        "network_changed" => {
+            inner.network_changed();
+            Ok(json!({}))
+        }
         "set_mine" => {
             let id = device(inner, args, "id")?;
             let mine = args["mine"].as_bool().ok_or("\"mine\" is missing.")?;
@@ -112,6 +117,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             let to = device(inner, args, "to")?;
             let paths = paths(args)?.into_iter().map(PathBuf::from).collect();
             let job = crate::jobs::send(inner, to, paths)?;
+            inner.nudge(to);
             Ok(json!({ "job": job }))
         }
         "cancel" => {
@@ -283,6 +289,7 @@ fn messages(event: &Value, out: &mut Vec<Message>) -> Option<()> {
                 .into(),
             );
         }
+        "letgo" => out.push(LetGo {}.into()),
         "text" => {
             let mut left = event["s"].as_str()?;
             while !left.is_empty() {
@@ -318,12 +325,7 @@ fn input(inner: &Inner, args: &Value) -> Result<(), String> {
     {
         return Err("That device does not let this one control it.".into());
     }
-    for m in out {
-        if !inner.tell(to, m) {
-            return Err("That device is not keeping up.".into());
-        }
-    }
-    Ok(())
+    crate::remote::send_input(inner, to, out)
 }
 
 fn media(inner: &Arc<Inner>, args: &Value) -> Result<Value, String> {

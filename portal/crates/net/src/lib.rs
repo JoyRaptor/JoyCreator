@@ -8,8 +8,9 @@ mod courier;
 #[cfg(feature = "lab")]
 pub mod lab;
 mod paths;
+mod steady;
 mod store;
 mod transport;
 
 pub use courier::{Courier, CourierStats, Direction, JobState, JobUpdate, Offer, Options};
-pub use transport::{ALPN, IrohNetwork, NetError, NetOptions, RelayChoice};
+pub use transport::{ALPN, INPUT_ROOM, IrohNetwork, NetError, NetOptions, RelayChoice};

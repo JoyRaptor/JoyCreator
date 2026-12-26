@@ -1,7 +1,7 @@
 //! The running engine: connections, the threads that serve them, and the list of devices.
 
 use std::{
-    collections::{BTreeSet, HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet, VecDeque},
     fmt::Write as _,
     fs,
     path::PathBuf,
@@ -11,7 +11,7 @@ use std::{
         mpsc,
     },
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 use joyportal_contract::{
@@ -37,6 +37,8 @@ const PAUSE: Duration = Duration::from_millis(500);
 const PAUSE_MAX: Duration = Duration::from_secs(30);
 /// The longest pause while files wait for that device.
 const PAUSE_WAITING: Duration = Duration::from_secs(5);
+/// The keeper comes by every tenth of a second; this much later, the device was asleep.
+const SLEPT: Duration = Duration::from_secs(5);
 
 struct NoHost;
 impl Host for NoHost {}
@@ -77,6 +79,8 @@ pub(crate) struct Inner {
     pub jobs: Mutex<Jobs>,
     /// Held back input of each conversation, to let go of exactly that.
     pub held: Mutex<HashMap<usize, Held>>,
+    /// Input of ours that waits for a link that is behind. Taken before `state`, never while holding it.
+    pub pending: Mutex<HashMap<DeviceId, VecDeque<Message>>>,
     pub fetcher: mpsc::Sender<crate::remote::Fetching>,
     pub fetch_full: Arc<AtomicBool>,
     /// Pieces handed to the fetch writer and not yet written.
@@ -199,6 +203,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         stop: AtomicBool::new(false),
         state: Mutex::default(),
         held: Mutex::default(),
+        pending: Mutex::default(),
         fetcher,
         fetch_full,
         fetch_waiting: AtomicUsize::new(0),
@@ -310,6 +315,7 @@ impl Inner {
                 .iter()
                 .rev()
                 .find(|t| t.peer() == id && t.is_ready());
+            let slow = talk.is_some() && self.net.slow(&id);
             let (presence, path) = match talk {
                 Some(t) => (
                     "online",
@@ -327,7 +333,7 @@ impl Inner {
                 _ => "computer",
             };
             json!({"id": hex(&id.0), "name": p.name.as_str(), "kind": kind,
-                   "state": presence, "path": path, "mine": p.rights == Rights::MINE})
+                   "state": presence, "path": path, "slow": slow, "mine": p.rights == Rights::MINE})
         });
         Value::Array(list.collect())
     }
@@ -389,6 +395,7 @@ impl Inner {
                     return;
                 }
             }
+            crate::remote::flush(self, talk.peer());
             for spare in spares(&self.me, self.talks(talk.peer()).iter()) {
                 spare.link().close();
             }
@@ -429,6 +436,10 @@ impl Inner {
                 self.courier.closed(talk);
                 crate::remote::release(self, talk);
                 self.state().talks.retain(|t| !Arc::ptr_eq(t, talk));
+                // Input is never kept for a later connection.
+                if self.talks(peer).is_empty() {
+                    lock(&self.pending).remove(&peer);
+                }
                 crate::remote::closed(self, talk);
                 crate::pair::closed(self, peer);
                 self.list_changed();
@@ -482,7 +493,13 @@ impl Inner {
     /// The one thread that saves the list, keeps the clock and calls absent devices.
     fn keep(self: &Arc<Self>, trust: &mut Trust) {
         let mut complained = false;
+        let mut last = SystemTime::now();
         while !self.stopping() {
+            // A long gap means this device slept: what it knew about who answers is old.
+            if last.elapsed().is_ok_and(|gap| gap > SLEPT) {
+                self.network_changed();
+            }
+            last = SystemTime::now();
             let steps = lock(&self.door).desk.tick(self.now_ms());
             crate::pair::steps(self, steps);
             match trust.save() {
@@ -501,6 +518,21 @@ impl Inner {
             thread::sleep(Duration::from_millis(100));
         }
         let _ = trust.save();
+    }
+
+    /// Call everybody again at once, after the network changed or the device woke.
+    pub(crate) fn network_changed(&self) {
+        self.net.network_changed();
+        self.state().calls.clear();
+    }
+
+    /// The owner wants this device now: forget a long pause. Not more often than about once a second.
+    pub(crate) fn nudge(&self, peer: DeviceId) {
+        if let Some(call) = self.state().calls.get_mut(&peer)
+            && call.1 > PAUSE * 2
+        {
+            *call = (Instant::now(), PAUSE);
+        }
     }
 
     fn call_absent(self: &Arc<Self>) {

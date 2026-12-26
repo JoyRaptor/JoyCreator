@@ -118,8 +118,6 @@ impl State {
     }
 
     fn offer(&mut self, from: usize, to: &CustomAddr, data: &[u8]) {
-        if std::env::var_os("LABDBG").is_some() && self.seq < 20 {
-        }
         let other = 1 - from;
         if self.address(other).as_ref() != Some(to) {
             return;

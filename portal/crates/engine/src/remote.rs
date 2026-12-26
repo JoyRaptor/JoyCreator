@@ -11,7 +11,7 @@ use std::{
 };
 
 use joyportal_contract::{
-    Allowed, DeviceId, Id, Message, Right, Rights,
+    Allowed, DeviceId, Id, Lane, Message, Right, Rights,
     messages::{
         Button as Which, Cancel, ClipWant, Entry, Fail, Failed, FocusNow, FocusWatch, Folder,
         FolderAsk, Fresh, FreshAsk, FreshList, Key, LetGo, MediaKey, PIECE_MAX, Piece,
@@ -172,6 +172,76 @@ fn click(inner: &Inner, talk: &Arc<Talk>, b: &PointerButton) {
             down: b.down,
         },
     );
+}
+
+// ---------------------------------------------------------------- input we send
+
+/// Input to a device waits here for this long at most, in messages. Only a link stuck for a long time gets there.
+const PENDING_MAX: usize = 4096;
+/// The input lane holds more than this unsent: the link is behind, and movement is added up instead of queued.
+const BEHIND_BYTES: usize = 200;
+
+/// Add a movement to the one before it, when that is what it is.
+fn merged(last: &mut Message, m: &Message) -> bool {
+    let sum = |a: i32, b: i32| a.checked_add(b).filter(|s| s.unsigned_abs() <= 1_000_000);
+    let (a, b) = match (last, m) {
+        (Message::PointerMove(a), Message::PointerMove(b)) => ((&mut a.dx, &mut a.dy), (b.dx, b.dy)),
+        (Message::Scroll(a), Message::Scroll(b)) => ((&mut a.dx, &mut a.dy), (b.dx, b.dy)),
+        _ => return false,
+    };
+    let (Some(x), Some(y)) = (sum(*a.0, b.0), sum(*a.1, b.1)) else {
+        return false;
+    };
+    (*a.0, *a.1) = (x, y);
+    true
+}
+
+fn moves(m: &Message) -> bool {
+    matches!(m, Message::PointerMove(_) | Message::Scroll(_))
+}
+
+/// Send input in order. While the link is behind, movement waits and adds up, so that old movement never piles up in
+/// front of what comes next. Clicks, keys and text go as they are, in their order, and none is dropped.
+pub(crate) fn send_input(inner: &Inner, to: DeviceId, out: Vec<Message>) -> Result<(), String> {
+    let mut pending = lock(&inner.pending);
+    let queue = pending.entry(to).or_default();
+    if queue.len() + out.len() > PENDING_MAX {
+        return Err("That device is not keeping up.".into());
+    }
+    for m in out {
+        if !queue.back_mut().is_some_and(|last| merged(last, &m)) {
+            queue.push_back(m);
+        }
+    }
+    drain(inner, to, queue);
+    Ok(())
+}
+
+/// Send what waits, as far as the link takes it. Call it often.
+pub(crate) fn flush(inner: &Inner, to: DeviceId) {
+    let mut pending = lock(&inner.pending);
+    if let Some(queue) = pending.get_mut(&to) {
+        drain(inner, to, queue);
+    }
+}
+
+fn drain(inner: &Inner, to: DeviceId, queue: &mut VecDeque<Message>) {
+    while let Some(front) = queue.front() {
+        // Movement goes at once when a click or key waits behind it: it was made before that.
+        if moves(front) && queue.iter().all(moves) && behind(inner, to, front) {
+            return;
+        }
+        if !inner.tell(to, front.clone()) {
+            return;
+        }
+        queue.pop_front();
+    }
+}
+
+fn behind(inner: &Inner, to: DeviceId, m: &Message) -> bool {
+    inner
+        .talk_for(to, m)
+        .is_some_and(|t| t.link().room(Lane::Input) + BEHIND_BYTES < portal_net::INPUT_ROOM)
 }
 
 // ---------------------------------------------------------------- what they ask

@@ -2301,6 +2301,7 @@ dependencies = [
  "joyportal-trust",
  "n0-future",
  "n0-watcher",
+ "noq-proto",
  "noq-udp",
  "serde",
  "serde_json",

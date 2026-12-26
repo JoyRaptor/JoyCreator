@@ -27,14 +27,19 @@ use joyportal_contract::{Class, DeviceId, Kind, Lane, engine::Route};
 use joyportal_link::{CHUNK_MAX, Link, LinkError, Network, lock};
 use tokio::{runtime::Runtime, sync::Notify};
 
-use crate::store;
+use crate::{steady::SteadyConfig, store};
 
 /// The protocol name. It stays the same across Portal versions.
 pub const ALPN: &[u8] = b"joyportal/1";
 
 const LANES: [Lane; 4] = [Lane::Input, Lane::Talk, Lane::Files, Lane::Screen];
 /// Bytes each lane may hold waiting to go out.
-const OUT_MAX: [usize; 4] = [256 << 10, 512 << 10, 1 << 20, 1 << 20];
+const OUT_MAX: [usize; 4] = [INPUT_ROOM, 512 << 10, 1 << 20, 1 << 20];
+/// What `Link::room` says of the input lane when nothing waits in it.
+pub const INPUT_ROOM: usize = 256 << 10;
+/// No answer for this long (or three round trips) to what we sent: the input lane waits, so that movement adds up
+/// behind it and not in QUIC's buffer, where it could not be merged any more.
+const STALLED: Duration = Duration::from_millis(300);
 /// Bytes each lane holds that `recv` has not taken yet. Then the sender is held back.
 const IN_MAX: usize = 256 << 10;
 const UNPAIRED_MAX: usize = 8;
@@ -128,6 +133,59 @@ struct Shared {
     unpaired: AtomicUsize,
     handshakes: AtomicUsize,
     gates: Gates,
+    /// Open connections, to say how good each link is.
+    watched: Mutex<HashMap<DeviceId, Vec<Watched>>>,
+}
+
+/// From this round trip on a link is called slow.
+const SLOW_RTT: Duration = Duration::from_millis(250);
+/// A link that carries less than this a second, with files waiting all the while, is slow.
+const SLOW_RATE: u64 = 150_000;
+/// The stretch a speed is taken over.
+const SLOW_LOOK: Duration = Duration::from_secs(3);
+
+struct Watched {
+    conn: Connection,
+    queues: Arc<Queues>,
+    /// Since when files have been waiting without a break, and the bytes sent then.
+    since: Option<(Instant, u64)>,
+    /// What the last whole stretch said.
+    crawls: bool,
+}
+
+impl Watched {
+    fn slow(&mut self) -> bool {
+        let busy = lock(&self.queues.state).queued[Lane::Files as usize] > 0;
+        let sent = self.conn.stats().udp_tx.bytes;
+        match self.since {
+            _ if !busy => self.since = None,
+            None => self.since = Some((Instant::now(), sent)),
+            Some((then, before)) if then.elapsed() >= SLOW_LOOK => {
+                let rate = (sent.saturating_sub(before)) as f64 / then.elapsed().as_secs_f64();
+                self.crawls = rate < SLOW_RATE as f64;
+                self.since = Some((Instant::now(), sent));
+            }
+            Some(_) => {}
+        }
+        let paths = self.conn.paths();
+        let far = paths
+            .iter()
+            .find(|p| p.is_selected())
+            .is_some_and(|p| p.rtt() >= SLOW_RTT);
+        far || self.crawls
+    }
+}
+
+fn watch(shared: &Shared, peer: DeviceId, conn: Connection, queues: Arc<Queues>) {
+    let mut watched = lock(&shared.watched);
+    let list = watched.entry(peer).or_default();
+    list.retain(|w| w.conn.close_reason().is_none());
+    list.push(Watched {
+        conn,
+        queues,
+        since: None,
+        crawls: false,
+    });
 }
 
 /// This device on the network. Do not use or drop it from inside an async runtime.
@@ -165,6 +223,7 @@ impl IrohNetwork {
             unpaired: AtomicUsize::new(0),
             handshakes: AtomicUsize::new(0),
             gates: Gates::default(),
+            watched: Mutex::default(),
         });
         let (tx, incoming) = mpsc::sync_channel(16);
         runtime.spawn(listen(shared.clone(), tx));
@@ -220,6 +279,24 @@ impl IrohNetwork {
         Ok(id)
     }
 
+    /// Whether the link to this device is poor just now: a long round trip, or files crawling. Call it now and
+    /// then while connected; the speed is judged over the stretch between calls.
+    pub fn slow(&self, id: &DeviceId) -> bool {
+        lock(&self.shared.watched)
+            .get_mut(id)
+            .and_then(|l| l.iter_mut().rev().find(|w| w.conn.close_reason().is_none()))
+            .is_some_and(Watched::slow)
+    }
+
+    /// Say that the network under us changed (Wi-Fi to mobile, woke from sleep). Never waits. Needed on
+    /// Android, where the library cannot see it for itself.
+    pub fn network_changed(&self) {
+        if let Some(runtime) = &self.runtime {
+            let endpoint = self.shared.endpoint.clone();
+            runtime.spawn(async move { endpoint.network_change().await });
+        }
+    }
+
     /// Forgets a device's address.
     pub fn forget(&self, id: &DeviceId) -> Result<(), NetError> {
         lock(&self.shared.addresses).remove(id);
@@ -267,7 +344,9 @@ impl Network for IrohNetwork {
                         .map_err(|_| LinkError::Closed)?;
                     lanes.push((send, recv));
                 }
-                Ok(IrohLink::start(conn, lanes, self.shared.gates.clone()) as Arc<dyn Link>)
+                let link = IrohLink::start(conn.clone(), lanes, self.shared.gates.clone());
+                watch(&self.shared, *to, conn, link.shared.clone());
+                Ok(link as Arc<dyn Link>)
             })
             .await
             .unwrap_or(Err(LinkError::NoAnswer))
@@ -319,6 +398,8 @@ async fn bind(key: SecretKey, options: &NetOptions) -> Result<Endpoint, NetError
         .stream_receive_window(VarInt::from_u32(2 << 20))
         .receive_window(VarInt::from_u32(16 << 20))
         .datagram_receive_buffer_size(None)
+        // Not the default Cubic, which halves at lost packets: see `steady`.
+        .congestion_controller_factory(Arc::new(SteadyConfig))
         .keep_alive_interval(Duration::from_secs(4))
         .max_idle_timeout(Some(idle))
         .build();
@@ -411,6 +492,7 @@ async fn welcome(
         return;
     };
     let link = IrohLink::start(conn.clone(), lanes, shared.gates.clone());
+    watch(shared, peer, conn.clone(), link.shared.clone());
     if let Some(place) = place {
         tokio::spawn(patience(place, peer, conn.clone(), link.shared.clone()));
     }
@@ -485,7 +567,8 @@ impl IrohLink {
         for (lane, (send, recv)) in lanes.into_iter().enumerate() {
             // The lower the lane number, the sooner it goes.
             let _ = send.set_priority(3 - lane as i32);
-            tokio::spawn(write_lane(shared.clone(), send, lane));
+            let watch = (lane == Lane::Input as usize).then(|| conn.clone());
+            tokio::spawn(write_lane(shared.clone(), send, lane, watch));
             tokio::spawn(read_lane(shared.clone(), recv, lane));
         }
         let (queues, watched) = (shared.clone(), conn.clone());
@@ -502,8 +585,46 @@ impl IrohLink {
     }
 }
 
-async fn write_lane(q: Arc<Queues>, mut send: SendStream, lane: usize) {
+/// Whether what we last sent over this connection has gone unanswered for a while.
+struct Answer {
+    conn: Connection,
+    heard: u64,
+    unanswered: Option<Instant>,
+}
+
+impl Answer {
+    async fn wait(&mut self) {
+        loop {
+            let heard = self.conn.stats().udp_rx.datagrams;
+            if heard != self.heard {
+                (self.heard, self.unanswered) = (heard, None);
+            }
+            let rtt = self.conn.paths().iter().find(|p| p.is_selected()).map(|p| p.rtt());
+            let long = STALLED.max(rtt.unwrap_or_default() * 3);
+            match self.unanswered {
+                Some(since) if since.elapsed() > long && self.conn.close_reason().is_none() => {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+                _ => break,
+            }
+        }
+        self.unanswered.get_or_insert_with(Instant::now);
+    }
+}
+
+async fn write_lane(q: Arc<Queues>, mut send: SendStream, lane: usize, watch: Option<Connection>) {
+    let mut answer = watch.map(|conn| Answer {
+        conn,
+        heard: 0,
+        unanswered: None,
+    });
     loop {
+        if let Some(answer) = &mut answer
+            && !lock(&q.state).closing
+            && !lock(&q.state).out[lane].is_empty()
+        {
+            answer.wait().await;
+        }
         let (next, closing) = {
             let mut s = lock(&q.state);
             (s.out[lane].pop_front(), s.closing)

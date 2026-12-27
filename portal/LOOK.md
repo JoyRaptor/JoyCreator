@@ -29,6 +29,11 @@ One app, two sizes. A person who knows one side should recognise the other witho
 9. **Only what is not visible gets a sentence.** Short, plain, and only when it helps: "Asleep. Files wait for it."
 10. **Movement explains.** A device glides to the middle, a file travels its line. Nothing moves just to move, and everything
     stands still when the system asks for less motion.
+11. **Nothing empty without a reason** (the owner, 2026-12-27). A tab, page or line that is always there always has something in it.
+    What only sometimes has something is there only while it does, then goes. The one thing that may be empty is a place that
+    asks to be filled, and it says how: "Add a folder", "Hook up a computer". No page that says that there is nothing.
+12. **A question can wait** (the owner, 2026-12-27). Before anything is deleted he may look first, without choosing. It then waits as
+    an amber number on the thing itself and an amber dot on its tab, does not ask again by itself, and is gone when answered.
 
 ## Both sides share
 

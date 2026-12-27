@@ -132,6 +132,9 @@ something else, what is playing, and keeps its own sign.
 - **A key is found before it is read.** Each has a sign, with its word under it. Keys of one family share a shape and a color: soft and
   pink to blue for making and growing, cut corners and orange for cutting, a hexagon and sea colors for choosing, a pill and green for
   looking. A pad of nine equal boxes with nine words is wrong.
+- **The handle learns how far he wants to go** (owner, 2026-12-26): a long drag makes the next one count for more, short ones make it count
+  for less and less, with one more decimal, so that he can zero in. Coming back the other way counts as overshot. Within a drag nothing
+  changes, and after 15 seconds of rest it is as at first. Moving, scaling and turning learn apart. Not yet tuned by his hand.
 - **Corner buttons** fill the corners that a round part leaves (`look.shape: "corner"`). They follow the corner style of the general looks.
 - **The handle** wears the buttons' own finish: glass with a lit edge and glow, or solid with "Full color" and "Flat"; Edges and Glow count
   for it too. Its colors are Joy Creator's: Capture #FA3D5D to #FF008C, Studio #35F6BF to #97FE8B, picture layers #4397FD to #55E0F9. What

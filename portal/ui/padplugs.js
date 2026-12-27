@@ -38,10 +38,30 @@
     for (const b of 'xyz') if (b !== a && !(plug[deed][b] && plug[deed][b].start.length)) plug[deed][b] = { start: L.slice(0, -1).concat(last.slice(0, -1) + b), guess: 1 };
   }
 
+  // How much a drag counts, learned from the drags before it (owner, 2026-12-26): one who pulls far wants far and gets more the next
+  // time; one whose drags get short is zeroing in and gets less. Coming back the other way means it went too far. Within one drag
+  // it never changes, so the finger and the thing stay together. After a rest it is as at first. Each deed learns by itself.
+  // `way` is how far the finger went, 100 for the whole width of the handle.
+  const REACH = { move: [.05, 25], scale: [.1, 5], turn: [.1, 4] }, REST = 15000;
+  function feel() {
+    const L = {};
+    return {
+      start(deed, now) { const m = L[deed] = L[deed] || { g: 1, at: -1e9, sign: 0 }; if (now - m.at > REST) { m.g = 1; m.sign = 0; } return m.g; },
+      end(deed, way, sign, now) {
+        const m = L[deed];
+        if (!m) return;
+        m.at = now;
+        if (way < 1.5) return;                          // a touch, not a drag
+        const back = m.sign && sign && sign !== m.sign ? .7 : 1, k = Math.max(.4, Math.min(2.2, Math.pow(way / 28, .9))) * back, [least, most] = REACH[deed];
+        m.g = Math.max(least, Math.min(most, m.g * k)); m.sign = sign;
+      }
+    };
+  }
+
   const strokes = L => L.flatMap(k => { const K = k.split('+'); return K.map(q => ({ t: 'key', k: q, down: true })).concat(K.slice().reverse().map(q => ({ t: 'key', k: q, down: false }))); });
   // out.many(events) sends key events together and gives a promise. Gives back the one function that hears the handle.
   function carry(plug, out, later) {
-    let typed = '', minus = false, busy = 0, next = null, open = false, deed = '', turn = 0, batch = [];
+    let typed = '', minus = false, fine = 0, busy = 0, next = null, open = false, deed = '', turn = 0, batch = [];
     let gone = 0;
     const tap = k => { if (k === 'click') { batch.push({ t: 'button', b: 'left', down: true }, { t: 'button', b: 'left', down: false }); return; } batch.push(...strokes([k])); };
     // From the first key to the last, the computer presses Escape by itself should it lose this phone.
@@ -50,7 +70,7 @@
     const KEY = { '.': 'period' };
     // Only what differs is typed again. The minus key changes the sign wherever the typing stands.
     function type(n) {
-      const text = String(+Math.abs(n).toFixed(deed === 'turn' ? 0 : 2)), neg = n < 0 && text !== '0';
+      const text = String(+Math.abs(n).toFixed((deed === 'turn' ? 0 : 2) + fine)), neg = n < 0 && text !== '0';
       let same = 0;
       while (same < typed.length && typed[same] === text[same]) same++;
       if (same === typed.length && same === text.length && neg === minus) return;
@@ -68,14 +88,14 @@
     return said => {
       const part = (plug[said.handle] || {})[axis(said.axis)];
       if (!part) return;
-      if (said.phase === 'start') { typed = ''; minus = false; gone = 0; next = null; open = true; deed = said.handle; busy = 0; turn++; batch.push({ t: 'iflost', on: true }); part.start.forEach(tap); if (said.space === 'own' && plug.own === 'twice') tap(part.start[part.start.length - 1]); send(); return; }
+      if (said.phase === 'start') { fine = said.fine ? 1 : 0; typed = ''; minus = false; gone = 0; next = null; open = true; deed = said.handle; busy = 0; turn++; batch.push({ t: 'iflost', on: true }); part.start.forEach(tap); if (said.space === 'own' && plug.own === 'twice') tap(part.start[part.start.length - 1]); send(); return; }
       if (!open) return;
       const n = plug.way === 'pointer' ? (said.by - (said.handle === 'scale' ? 1 : 0)) * (part.flip ? -1 : 1) * (part.per || PER[said.handle])
         : said.handle === 'scale' ? part.flip ? 1 / said.by : said.by : said.by * (part.flip ? -1 : 1) * (part.per || 1);
       if (said.phase === 'go') { if (busy) next = n; else { put(n); pace(); } return; }
       // Kept with the last amount; a touch that changed nothing is given up.
       next = null;
-      const same = said.handle === 'scale' ? 1 : 0, keeps = said.phase === 'keep' && Math.abs(said.by - same) > .004;
+      const same = said.handle === 'scale' ? 1 : 0, keeps = said.phase === 'keep' && Math.abs(said.by - same) > (fine ? .0004 : .004);
       if (keeps) put(n);
       open = false;
       plug[keeps ? 'keep' : 'undo'].forEach(tap);
@@ -84,7 +104,7 @@
     };
   }
 
-  const api = { PLUGS, PER, NAMES, told, axes, own, strokes, carry, blank, guess };
+  const api = { PLUGS, PER, NAMES, told, axes, own, strokes, feel, carry, blank, guess };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadPlugs = api;
 })(typeof window === 'undefined' ? globalThis : window);

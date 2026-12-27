@@ -1,5 +1,5 @@
 // The 3D handle: arrows move, boxes scale, quarter rings turn, the outer ring turns about the screen. It knows nothing of any
-// program. All it says is {handle, axis, by, phase, space?}; all it is told is what the three directions are called here and
+// program. All it says is {handle, axis, by, phase, space?, fine?}; all it is told is what the three directions are called here and
 // there (`axes`, made by PadPlugs.axes) and which parts there are. It draws from one small camera, `eye`.
 (function () {
   'use strict';
@@ -9,6 +9,7 @@
   // right: across. up. left: toward him. Each is followed by the two it turns, in the order a right hand turns them.
   const V3 = { right: [1, 0, 0], up: [0, 1, 0], left: [0, 0, 1] }, NEXT = { right: ['up', 'left'], up: ['left', 'right'], left: ['right', 'up'] };
   const HOME = { yaw: Math.PI / 4, pitch: .6155 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const learned = window.PadPlugs.feel();
   let snap = false, drawn = 0;
 
   // [right, down, toward him] on the screen, for one unit along a direction.
@@ -94,7 +95,7 @@
   const $ = (q, e) => e.querySelector(q);
   const units = (q, e) => { const r = q.svg.getBoundingClientRect(), k = 100 / Math.min(r.width, r.height); return [(e.clientX - r.left - r.width / 2) * k, (e.clientY - r.top - r.height / 2) * k]; };
   // `real` is along the true direction; what is sent has the program's sign, what is shown has his own.
-  const say = (q, phase, by) => { q.by = by; q.hear({ handle: DEED[q.k], axis: q.name, by: +(q.k === 's' ? by : by * q.sign).toFixed(4), phase, ...(q.space ? { space: q.space } : {}) }); };
+  const say = (q, phase, by) => { q.by = by; q.hear({ handle: DEED[q.k], axis: q.name, by: +(q.k === 's' ? by : by * q.sign).toFixed(4), phase, ...(q.space ? { space: q.space } : {}), ...(q.gain < .5 ? { fine: true } : {}) }); };
 
   // Only what is held moves, by transform alone: an arrow streams along its line, a box stretches along its own, a ring turns in
   // its own plane.
@@ -124,6 +125,7 @@
     Object.assign(q, A ? { name: A.send, sign: A.sign, shown: A.name, turn: A.turn, len: Math.max(.35, Math.hypot(v[0], v[1])), dir: [v[0] / (Math.hypot(v[0], v[1]) || 1), v[1] / (Math.hypot(v[0], v[1]) || 1)] } : { name: 'view', sign: 1, shown: '', turn: 1, dir: null });
     if (q.k === 'r') { const [b, c] = NEXT[q.a].map(n => see(n, eye)), D = b[0] * c[1] - b[1] * c[0]; q.flat = Math.abs(D) > .12 ? [b, c, D] : null; q.way = [c[0] - b[0], c[1] - b[1]]; }
     q.space = q.k === 'o' ? '' : space;
+    q.gain = learned.start(DEED[q.k], performance.now()); q.went = 0; q.turned = 0;
     q.hear = hear; q.cur = g.dataset.body ? $(`g[data-g="${g.dataset.g}"]`, q.el) : g; q.svg = $('.gz', q.el); q.from = q.last = units(q, e); q.round = 0;
     q.cur.classList.add('cur'); q.el.classList.add('hold'); q.el.classList.toggle('left', q.from[0] > 0);
     if (q.k === 'o') q.at = Math.atan2(q.from[1], q.from[0]);
@@ -134,26 +136,30 @@
     const { k } = q, u = units(q, e), d = [u[0] - q.from[0], u[1] - q.from[1]], n = $('.no', q.el), b = n.getBoundingClientRect(), st = (v, s) => snap ? Math.round(v / s) * s : v;
     const along = q.dir ? (d[0] * q.dir[0] + d[1] * q.dir[1]) / q.len * .9 : 0, angle = (p, o) => { const w = Math.atan2(p[1], p[0]) - Math.atan2(o[1], o[0]); return Math.atan2(Math.sin(w), Math.cos(w)) * 57.3; };
     let by, words;
-    if (k === 'o') { q.at = Math.atan2(u[1], u[0]); q.round += angle(u, q.last); by = st(-q.round, 15); }
-    if (k === 'm') by = st(along * .03, .25);
-    if (k === 's') by = Math.max(.1, st(1 - along * .025 * q.turn, .1));
+    if (k === 'o') { q.at = Math.atan2(u[1], u[0]); q.round += angle(u, q.last); q.turned = -q.round; by = st(q.turned * q.gain, 15); }
+    if (k === 'm') by = st(along * .03 * q.gain, .25);
+    // As far to half as to double, so that it never runs into nothing.
+    if (k === 's') { const v = -along * .025 * q.turn * q.gain; by = Math.max(snap ? .1 : .01, st(v < 0 ? 1 / (1 - v) : 1 + v, .1)); }
     if (k === 'r') {
       // The finger's place in the plane of the ring; seen edge on there is none, and the way along it counts.
-      if (q.flat) { const [B, C, D] = q.flat, into = p => [(p[0] * C[1] - p[1] * C[0]) / D, (p[1] * B[0] - p[0] * B[1]) / D]; if (Math.hypot(...u) > 5) q.round += angle(into(u), into(q.last)); by = st(q.round, 15); } else by = st((d[0] * q.way[0] + d[1] * q.way[1]) / (Math.hypot(...q.way) || 1) * 2.200, 15);
+      if (q.flat) { const [B, C, D] = q.flat, into = p => [(p[0] * C[1] - p[1] * C[0]) / D, (p[1] * B[0] - p[0] * B[1]) / D]; if (Math.hypot(...u) > 5) q.round += angle(into(u), into(q.last)); q.turned = q.round; } else q.turned = (d[0] * q.way[0] + d[1] * q.way[1]) / (Math.hypot(...q.way) || 1) * 2.200;
+      by = st(q.turned * q.gain, 15);
     }
     q.last = u;
+    q.went = k === 'm' || k === 's' ? along : q.turned * (k === 'o' ? .4 : .6);
     q.off = Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) < 34;
     if (q.off) by = k === 's' ? 1 : 0;
     const mine = k === 's' ? by : by * q.turn;
-    if (k === 'm') words = `${mine < 0 ? '\u2212' : '+'}${Math.abs(mine).toFixed(2)}`; else words = k === 's' ? `\u00d7${by.toFixed(2)}` : `${Math.round(mine)}\u00b0`;
+    if (k === 'm') words = `${mine < 0 ? '\u2212' : '+'}${Math.abs(mine).toFixed(q.gain < .5 ? 3 : 2)}`; else words = k === 's' ? `\u00d7${by.toFixed(q.gain < .5 ? 3 : 2)}` : `${q.gain < .5 ? mine.toFixed(1) : Math.round(mine)}\u00b0`;
     n.classList.toggle('on', q.off);
     say(q, 'go', by);
-    alive(q, by);
+    alive(q, k === 'm' ? by / q.gain : by);       // the arrow goes with the finger, whatever it counts for
     $('.amt', q.el).textContent = q.off ? 'As it was' : `${q.shown ? q.shown.toUpperCase() + ' ' : ''}${words}`;
   }
   function up(q, real) {
     if (!q.hear) return;
     say(q, !real || q.off ? 'undo' : 'keep', q.by);
+    if (real && !q.off) learned.end(DEED[q.k], Math.abs(q.went), Math.sign(q.went), performance.now());
     q.el.classList.remove('hold', 'left');
     q.cur.classList.remove('cur');
     q.cur.querySelectorAll('.mv').forEach(e => { e.style.transform = ''; });

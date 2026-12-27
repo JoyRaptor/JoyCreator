@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { PLUGS, NAMES, axes, told, carry, blank, guess } = require('../ui/padplugs.js');
+const { PLUGS, NAMES, axes, told, carry, blank, guess, feel } = require('../ui/padplugs.js');
 
 // A Blender that only knows its own typing: what is on its line, and what became of it.
 function blender() {
@@ -103,4 +103,23 @@ test('the object\u2019s own direction is its letter pressed twice, and only when
     hear({ handle: 'move', axis: 'z', by: 0, phase: 'start', space }); hear({ handle: 'move', axis: 'z', by: 0, phase: 'undo', space });
     assert.deepStrictEqual(b.keys, want);
   }
+});
+
+test('the feel: far drags count for more, short ones for less, and a rest forgets', () => {
+  const f = feel(); let t = 0;
+  const drag = (way, sign = 1, deed = 'move') => { const g = f.start(deed, t += 500); f.end(deed, way, sign, t += 500); return g; };
+  assert.strictEqual(drag(80), 1);
+  const g2 = drag(80), g3 = drag(80); assert.ok(g2 > 1.8 && g3 > g2 * 1.8, `${g2} ${g3}`);
+  const back = drag(80, -1); const after = drag(8, 1); assert.ok(after < back * 1.6);
+  let last = after; for (let i = 0; i < 6; i++) { const g = drag(8, 1); assert.ok(g < last || g === .05, `${g} ${last}`); last = g; }
+  assert.strictEqual(drag(80, 1, 'turn'), 1);          // turning learns by itself
+  const kept = f.start('move', t); f.end('move', .5, 1, t); assert.strictEqual(f.start('move', t), kept);   // a mere touch teaches nothing
+  assert.strictEqual(f.start('move', t + 20000), 1);
+  for (let i = 0; i < 30; i++) drag(100); assert.ok(drag(100) <= 25);
+});
+
+test('a fine drag types one decimal more, and a very small one is kept', () => {
+  const b = blender(), hear = carry(PLUGS.blender, b.out, b.later), s = (phase, by) => hear({ handle: 'move', axis: 'x', by, phase, fine: true });
+  s('start', 0); s('go', .0032); b.tick(); s('keep', .0032);
+  assert.strictEqual(b.done(), 'gx 0.003');
 });

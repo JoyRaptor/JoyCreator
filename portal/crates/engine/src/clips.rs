@@ -92,6 +92,17 @@ pub(crate) struct Clips {
 }
 
 impl Clips {
+    /// A copy that has just happened or arrived goes above every other one of the same millisecond: what came later is
+    /// newer. Left to the ids, which are random, the older one stayed on top half the time, and the newer was then
+    /// neither first in the list nor pasted.
+    fn put(&mut self, mut clip: Clip) {
+        while self.list.iter().any(|c| c.at_ms == clip.at_ms) {
+            clip.at_ms += 1;
+        }
+        self.list.push(clip);
+        self.sort();
+    }
+
     /// Already on its way here, for whatever reason.
     fn asked(&self, id: Id) -> bool {
         self.wanted.contains(&id.0)
@@ -251,8 +262,7 @@ fn add(inner: &Inner, clips: &mut Clips, mut clip: Clip) -> Option<ClipOffer> {
     }
     clips.list.retain(|c| c.hash != clip.hash);
     let offer = offer_of(&clip, inner.me);
-    clips.list.push(clip);
-    clips.sort();
+    clips.put(clip);
     clips.trim_pictures(inner.me);
     offer
 }
@@ -262,9 +272,11 @@ fn tell(inner: &Inner, message: Option<Message>) {
     if let Some(message) = message {
         let talks = inner.state().talks.clone();
         let mut told = HashSet::new();
-        for t in talks.iter().rev().filter(|t| t.is_ready()) {
-            if told.insert(t.peer()) {
-                let _ = t.send(&message);
+        // The newest that stands and takes it; one that is being given up only when there is no other.
+        let ready = || talks.iter().rev().filter(|t| t.is_ready());
+        for t in ready().filter(|t| !t.retiring()).chain(ready().filter(|t| t.retiring())) {
+            if !told.contains(&t.peer()) && t.send(&message).is_ok() {
+                told.insert(t.peer());
             }
         }
     }
@@ -891,8 +903,7 @@ pub(crate) fn offered(inner: &Inner, m: &ClipOffer) {
             }
         }
         let id = clip.id;
-        clips.list.push(clip);
-        clips.sort();
+        clips.put(clip);
         let newest = clips.list.first().is_some_and(|c| c.id == id);
         let fresh = Duration::from_millis(m.age_ms) < PASTE_AGE;
         let found = clips.list.iter().find(|c| c.id == id);
@@ -944,4 +955,36 @@ pub(crate) fn forget_device(inner: &Inner, device: DeviceId) {
     }
     keep(inner);
     sweep(inner);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_copies_in_one_millisecond_leave_the_later_one_on_top() {
+        let clip = |id: u8| Clip {
+            used_ms: 0,
+            pinned: false,
+            id: Id([id; 16]),
+            origin: DeviceId([1; 32]),
+            at_ms: 1_000,
+            what: ClipKind::Text,
+            size: 1,
+            hash: [id; 32],
+            held_by: Vec::new(),
+            text: None,
+            chars: 0,
+            picture: None,
+            shape: (0, 0),
+        };
+        // Whichever way the random ids fall.
+        for (first, second) in [(9, 1), (1, 9)] {
+            let mut clips = Clips::default();
+            clips.limits.list = 10;
+            clips.put(clip(first));
+            clips.put(clip(second));
+            assert_eq!(clips.list[0].id, Id([second; 16]));
+        }
+    }
 }

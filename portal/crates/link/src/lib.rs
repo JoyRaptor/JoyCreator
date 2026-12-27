@@ -62,8 +62,13 @@ pub trait Link: Send + Sync {
     fn take_loose(&self) -> Option<Vec<u8>> {
         None
     }
-    /// End it. What was queued just before should still be sent if that is quick.
+    /// Give it up: nothing more is sent over it. What the other side sends until it has heard of that is still to be
+    /// received, so go on calling `recv` until it says `Closed`.
     fn close(&self);
+    /// One of the two sides has given it up: what can go over another connection goes there.
+    fn retiring(&self) -> bool {
+        false
+    }
 }
 
 /// Making connections.
@@ -332,7 +337,9 @@ pub fn pick<'a>(
     talks: impl DoubleEndedIterator<Item = &'a Arc<Talk>> + Clone,
     message: &Message,
 ) -> Option<&'a Arc<Talk>> {
-    let newest = || talks.clone().rev();
+    // Those being given up come last of all: what goes over them may find them gone.
+    let newest = || talks.clone().rev().filter(|t| !t.retiring());
+    let last = talks.clone().next_back();
     let kind = message.kind();
     let input = kind.lane() == Lane::Input && matches!(kind.class(), Class::Does(_));
     newest()
@@ -340,6 +347,7 @@ pub fn pick<'a>(
         .or_else(|| newest().find(|t| input && t.holds_there()))
         .or_else(|| newest().find(|t| t.is_ready()))
         .or_else(|| newest().next())
+        .or(last)
 }
 
 /// Which connections with ONE device to close now, because there is a newer one. Only the device with the smaller key
@@ -351,7 +359,8 @@ pub fn spares<'a>(
 ) -> Vec<&'a Arc<Talk>> {
     talks
         .rev()
-        .filter(|t| t.is_ready())
+        // One that is being given up is no replacement for another.
+        .filter(|t| t.is_ready() && !t.retiring())
         .skip(1)
         .filter(|t| *me < t.peer() && !t.in_use())
         .collect()
@@ -390,6 +399,11 @@ impl Talk {
         let hello = Conn::hello(self.card.device, self.card.name.clone());
         // To a stranger the door refuses this, which is right.
         let _ = self.send(&hello.into());
+    }
+
+    /// Given up by one side: nothing new belongs here while another connection stands.
+    pub fn retiring(&self) -> bool {
+        self.link.retiring()
     }
 
     /// The other device.

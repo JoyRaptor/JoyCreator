@@ -28,6 +28,9 @@ use joyportal_contract::{Class, DeviceId, Kind, Lane, engine::Route};
 use joyportal_link::{CHUNK_MAX, Link, LinkError, Network, lock};
 use tokio::{runtime::Runtime, sync::Notify};
 
+/// How long a side that gives a connection up waits for the other to do the same.
+const CLOSE_WAIT: Duration = Duration::from_secs(3);
+
 use crate::{steady::SteadyConfig, store};
 
 /// The protocol name. It stays the same across Portal versions.
@@ -678,6 +681,8 @@ struct Queues {
     space: [Notify; 4],
     written: AtomicUsize,
     all_written: Notify,
+    /// The other side has finished all its lanes: all it ever sent is here.
+    peer_done: Notify,
 }
 
 impl Queues {
@@ -856,7 +861,9 @@ async fn read_lane(q: Arc<Queues>, mut recv: RecvStream, lane: usize) {
             Ok(None) => {
                 let mut s = lock(&q.state);
                 s.finished += 1;
-                s.dead |= s.finished == 4;
+                if s.finished == 4 {
+                    q.peer_done.notify_one();
+                }
                 drop(s);
                 q.arrived.notify_all();
                 return;
@@ -911,7 +918,8 @@ impl Link for IrohLink {
                     return Ok(Some((lane, bytes)));
                 }
             }
-            if s.dead || s.closing {
+            // Our own closing does not end it: what the other side sent before it heard of that is still coming.
+            if s.dead || (s.finished == 4 && s.came.iter().all(VecDeque::is_empty)) {
                 return Err(LinkError::Closed);
             }
             if std::mem::take(&mut s.woken) {
@@ -965,23 +973,42 @@ impl Link for IrohLink {
     }
 
     fn close(&self) {
-        if std::mem::replace(&mut lock(&self.shared.state).closing, true) {
-            return;
-        }
+        let they_closed = {
+            let mut s = lock(&self.shared.state);
+            if std::mem::replace(&mut s.closing, true) {
+                return;
+            }
+            s.finished == 4
+        };
         self.shared.arrived.notify_all();
         for n in &self.shared.to_write {
             n.notify_one();
         }
         let (conn, q) = (self.conn.clone(), self.shared.clone());
         self.runtime.spawn(async move {
-            // What was queued goes first. The other side closes when it has it all.
-            let _ = tokio::time::timeout(Duration::from_millis(500), async {
+            // What was queued goes first, and an end to each lane. Then the side that closed first waits until the
+            // other has ended its lanes too, so that all it sent is here; it only does that after reading all of
+            // ours, and then waits for us to close.
+            let _ = tokio::time::timeout(CLOSE_WAIT, async {
                 q.all_written.notified().await;
-                conn.closed().await;
+                if they_closed {
+                    conn.closed().await;
+                } else {
+                    tokio::select! {
+                        () = q.peer_done.notified() => {}
+                        _ = conn.closed() => {}
+                    }
+                }
             })
             .await;
             conn.close(VarInt::from_u32(0), b"bye");
+            q.die();
         });
+    }
+
+    fn retiring(&self) -> bool {
+        let s = lock(&self.shared.state);
+        s.closing || s.finished > 0
     }
 }
 

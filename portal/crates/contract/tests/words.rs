@@ -16,6 +16,8 @@ fn say(code: &str) -> Option<String> {
     let size = |n: &str| {
         if n == "PIECE_MAX" {
             PIECE_MAX.to_string()
+        } else if n == "SYNC_MAX" {
+            SYNC_MAX.to_string()
         } else {
             n.to_owned()
         }
@@ -88,6 +90,7 @@ fn every_message_is_in_the_contract_as_it_is_in_the_code() {
             Class::Greeting | Class::Upkeep => "paired".to_owned(),
             Class::Does(right) => format!("{right:?}"),
             Class::Either(a, b) => format!("{a:?} or {b:?}"),
+            Class::Own => "own device".to_owned(),
             Class::Answer => "answer".to_owned(),
         };
         has_row(&format!(

@@ -368,7 +368,7 @@ impl Door {
             Class::Greeting => {}
             _ if !conn.greeted() => return Err(Refusal::GreetFirst),
             Class::Upkeep => {}
-            Class::Does(_) | Class::Either(..) => {
+            Class::Does(_) | Class::Either(..) | Class::Own => {
                 let rights = self.peers.get(&from).map(|p| p.rights);
                 if !rights.is_some_and(|r| kind.allowed_by(r)) {
                     return Err(Refusal::NotAllowed);
@@ -446,6 +446,10 @@ impl Door {
             Kind::ClipOffer | Kind::ClipHeld | Kind::ClipForget
                 if !peer.rights.has(Right::ClipTake) =>
             {
+                Err(Refusal::NotAllowed)
+            }
+            // It tells what is in the owner's folders.
+            _ if kind.class() == Class::Own && !kind.allowed_by(peer.rights) => {
                 Err(Refusal::NotAllowed)
             }
             _ if kind.class() == Class::Answer => {

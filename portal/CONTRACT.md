@@ -463,6 +463,17 @@ together by name.
 
 `PictureGot`, `KeyAsk` and `WatchWishes` are taken only for a watch that runs. None of these ends the request.
 
+### Folders kept the same (since 1.17)
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0800 | SyncTalk | Talk | own device | 60004 | bytes bytes ≤ 60000. At least 1 byte. A frame of the folder service |
+| 0x0801 | SyncData | Files | own device | 60004 | bytes bytes ≤ 60000. At least 1 byte. The same, for contents of files |
+
+*Own device* means every right there is, on both sides: they are neither taken from nor sent to anyone else. What is in
+a frame is the folder service's own affair (`crates/sync`). Frames keep their order on each lane, and one that cannot be
+sent ends the service's line to that device; none is left out.
+
 ### Kept free
 
 0x0500 to 0x05FF phone's clipboard and power · 0x0600 to 0x06FF links into art programs

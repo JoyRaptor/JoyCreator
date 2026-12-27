@@ -479,5 +479,7 @@ pub fn all() -> Vec<Message> {
         SoundStop { req }.into(),
         SoundState { req, why: 0 }.into(),
         SoundPiece { req, seq: 1, pcm: good(Bytes::new(vec![0; 4])) }.into(),
+        SyncTalk { bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
+        SyncData { bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
     ]
 }

@@ -160,6 +160,31 @@ fn each_action_needs_exactly_its_own_right() {
 }
 
 #[test]
+fn folders_are_kept_only_with_own_devices() {
+    let mut kinds = 0;
+    for m in samples::all() {
+        if m.kind().class() != Class::Own {
+            continue;
+        }
+        kinds += 1;
+        // One right less than all is a guest, whichever right it is.
+        let less = Right::ALL.iter().map(|r| Rights::MINE.with(*r, false));
+        for rights in less.chain([Rights::NONE, Rights::CAREFUL]) {
+            let mut d = door(rights);
+            let mut t = Them::greeted(&d);
+            assert_eq!(why(&t.say(&d, &m)), Some(Refusal::NotAllowed), "{m:?} with {rights:?}");
+            assert_eq!(t.conn.send(&d, &m).err(), Some(Refusal::NotAllowed), "{m:?} told to {rights:?}");
+            // The very next one after the owner says "mine", and none after that is taken back.
+            d.allow(&THEM, Rights::MINE);
+            assert!(did(&t.say(&d, &m)) && t.conn.send(&d, &m).is_ok());
+            d.allow(&THEM, rights);
+            assert!(!did(&t.say(&d, &m)) && t.conn.send(&d, &m).is_err());
+        }
+    }
+    assert_eq!(kinds, 2);
+}
+
+#[test]
 fn a_new_device_may_only_send_files() {
     let on: Vec<Right> = Right::ALL
         .iter()

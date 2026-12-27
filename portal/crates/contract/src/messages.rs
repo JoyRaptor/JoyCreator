@@ -16,6 +16,8 @@ pub const HEAD: usize = 14;
 pub const BODY_MAX: usize = 70_000;
 /// The most bytes of a file in one message. It is also the most an urgent message can find ahead of it.
 pub const PIECE_MAX: usize = 64 * 1024;
+/// The longest frame of the folder service.
+pub const SYNC_MAX: usize = 60_000;
 
 choice! {
     /// The four lanes, most urgent first.
@@ -297,6 +299,8 @@ pub enum Class {
     Does(Right),
     /// The same, and one of the two rights is enough.
     Either(Right, Right),
+    /// Only from one of the owner's own devices: it needs every right there is.
+    Own,
     /// Only as the answer to a request this device made on this connection and has not closed.
     Answer,
 }
@@ -404,7 +408,7 @@ impl std::fmt::Debug for Message {
     }
 }
 
-use Class::{Answer, Does, Either, Greeting, Pairing, Upkeep};
+use Class::{Answer, Does, Either, Greeting, Own, Pairing, Upkeep};
 
 messages! {
     // ---- 0x0001-0x000F: the connection itself ----
@@ -1323,6 +1327,20 @@ messages! {
         /// 48 kHz, two channels, 16 bit little endian.
         pcm: Bytes<960>,
     };
+
+    // ---- 0x0800-0x0801: folders kept the same ----
+
+    /// A frame of the folder service: small, urgent things. What is in it is the service's own affair.
+    0x0800 SyncTalk (Talk, Own, SYNC_MAX + 4) {
+        /// At least one byte.
+        bytes: Bytes<SYNC_MAX>,
+    } where |m| !m.bytes.as_slice().is_empty();
+
+    /// The same, for contents of files.
+    0x0801 SyncData (Files, Own, SYNC_MAX + 4) {
+        /// At least one byte.
+        bytes: Bytes<SYNC_MAX>,
+    } where |m| !m.bytes.as_slice().is_empty();
 }
 
 impl Kind {
@@ -1339,6 +1357,7 @@ impl Kind {
             Kind::Rest => 9,
             Kind::PointerTrack => 10,
             Kind::IfLost => 15,
+            Kind::SyncTalk | Kind::SyncData => 17,
             Kind::Introduce | Kind::ForgetKey => 16,
             Kind::PadIs => 11,
             Kind::AppsAsk | Kind::Apps => 12,
@@ -1391,6 +1410,7 @@ impl Kind {
         match self.class() {
             Does(r) => rights.has(r),
             Either(a, b) => rights.has(a) || rights.has(b),
+            Own => rights == Rights::MINE,
             _ => true,
         }
     }

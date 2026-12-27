@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Joy Portal: this phone in a window on the owner's computer. -->
+    <string name="portal_show_ask_channel">Your computer wants to see this phone</string>
+    <string name="portal_show_ask">Your computer wants to see this phone</string>
+    <string name="portal_show_ask_more">Tap here to answer.</string>
+    <string name="portal_show_channel">This phone on your computer</string>
+    <string name="portal_show_on">Your computer sees this phone</string>
+    <string name="portal_show_ready">Your computer may look at this phone</string>
+    <string name="portal_show_stop">Stop</string>
+    <string name="portal_hands_action">Let it tap too</string>
+    <string name="portal_hands_label">Joy Portal hands</string>
+    <string name="portal_hands_title">Tap and type from your computer?</string>
+    <string name="portal_hands_why">Your computer can see this phone now. To tap and type here too, turn on “Joy Portal hands” in the next list. You do this once. It only works while your computer shows this screen, and only for your own devices.</string>
+    <string name="portal_hands_open">Open the list</string>
+    <string name="portal_hands_not">Only look</string>
+    <string name="portal_hands_about">Lets your own paired computer tap, scroll and type on this phone while it shows this screen in Joy Portal. It sees the text field you type into, so that it can put your words there. It keeps nothing and sends nothing about it anywhere.</string>
+</resources>

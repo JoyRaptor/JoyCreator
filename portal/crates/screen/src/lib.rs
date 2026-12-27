@@ -14,7 +14,7 @@ pub mod stats;
 #[cfg(windows)]
 pub mod win;
 
-pub use source::{LiveSource, PointerImage, PointerNews, ScreenInfo, ScreenSource, SourceStep};
+pub use source::{LiveSource, PointerImage, PointerNews, SAID_NO, ScreenInfo, ScreenSource, SourceStep};
 
 /// One encoded picture: an Annex B access unit.
 #[derive(Debug, Clone, PartialEq, Eq)]

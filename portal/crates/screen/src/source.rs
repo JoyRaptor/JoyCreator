@@ -55,6 +55,9 @@ pub struct SourceStep {
     pub pointer: Option<PointerNews>,
 }
 
+/// What [`ScreenSource::open`] answers when the person there was asked and did not say yes.
+pub const SAID_NO: &str = "The person there did not say yes.";
+
 /// A computer's screens.
 pub trait ScreenSource: Send + Sync {
     /// The arrangement now.

@@ -10,12 +10,15 @@ use std::{
 use jni::{
     JNIEnv, JavaVM,
     objects::{GlobalRef, JByteArray, JClass, JObject, JString, JValue},
-    sys::{jboolean, jint, jstring},
+    sys::{jboolean, jint, jlong, jstring},
 };
 use joyportal_engine::{EventFn, Vault, VaultError, VideoFormat, VideoPicture, VideoSink};
 use zeroize::Zeroizing;
 
-use crate::engine::{Slot, WALL_MAX};
+use crate::{
+    engine::{SHELF, Slot, WALL_MAX},
+    show::{Made, Phone},
+};
 
 static ENGINE: Slot = Slot::new();
 
@@ -176,6 +179,104 @@ pub extern "system" fn Java_cc_joycreator_portal_PortalNative_video<'a>(
         ENGINE.set_video_sink(Arc::new(video));
         Ok(())
     }));
+}
+
+/// `PortalShow` in Java: this phone's own screen, for a device that watches it.
+struct JavaPhone {
+    vm: JavaVM,
+    show: GlobalRef,
+}
+
+impl JavaPhone {
+    fn tell(&self, name: &str, sig: &str, args: &[JValue]) {
+        let _ = in_java(&self.vm, |env| env.call_method(&self.show, name, sig, args).map(|_| ()));
+    }
+}
+
+impl Phone for JavaPhone {
+    fn size(&self) -> (u32, u32) {
+        let both = in_java(&self.vm, |env| env.call_method(&self.show, "size", "()J", &[])?.j()).unwrap_or(0);
+        ((both >> 32) as u32, both as u32)
+    }
+
+    fn begin(&self, watch: u32, max_width: u32, fps: u32, bitrate: u32) -> bool {
+        let args = [watch, max_width, fps, bitrate].map(|n| JValue::Int(n as i32));
+        in_java(&self.vm, |env| env.call_method(&self.show, "begin", "(IIII)Z", &args)?.z()).unwrap_or(false)
+    }
+
+    fn want(&self, watch: u32, key: bool) {
+        self.tell("want", "(IZ)V", &[JValue::Int(watch as i32), JValue::Bool(u8::from(key))]);
+    }
+
+    fn bitrate(&self, watch: u32, bps: u32) {
+        self.tell("bitrate", "(II)V", &[JValue::Int(watch as i32), JValue::Int(bps as i32)]);
+    }
+
+    fn end(&self, watch: u32) {
+        self.tell("end", "(I)V", &[JValue::Int(watch as i32)]);
+    }
+
+    fn hand(&self, kind: i32, a: i32, b: i32, text: &str) -> bool {
+        in_java(&self.vm, |env| {
+            let text = env.new_string(text)?;
+            let args = [JValue::Int(kind), JValue::Int(a), JValue::Int(b), JValue::Object(&text)];
+            env.call_method(&self.show, "hand", "(IIILjava/lang/String;)Z", &args)?.z()
+        })
+        .unwrap_or(false)
+    }
+}
+
+/// `void show(PortalShow show)`: who shows this phone's screen. Before `start`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_cc_joycreator_portal_PortalNative_show<'a>(
+    env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    show: JObject<'a>,
+) {
+    let _ = catch_unwind(AssertUnwindSafe(|| -> jni::errors::Result<()> {
+        let phone = JavaPhone {
+            vm: env.get_java_vm()?,
+            show: env.new_global_ref(&show)?,
+        };
+        ENGINE.set_phone(Arc::new(phone));
+        Ok(())
+    }));
+}
+
+/// `void shown(int watch, byte[] data, byte[] headers, long timeUs, boolean key, int width, int height)`: one picture.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_cc_joycreator_portal_PortalNative_shown<'a>(
+    env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    watch: jint,
+    data: JByteArray<'a>,
+    headers: JByteArray<'a>,
+    time_us: jlong,
+    key: jboolean,
+    width: jint,
+    height: jint,
+) {
+    let _ = catch_unwind(AssertUnwindSafe(|| -> jni::errors::Result<()> {
+        SHELF.put(Made {
+            watch: watch as u32,
+            key: key != 0,
+            time_us: time_us as u64,
+            size: (width as u32, height as u32),
+            headers: env.convert_byte_array(&headers)?,
+            data: env.convert_byte_array(&data)?,
+        });
+        Ok(())
+    }));
+}
+
+/// `void unshown(int watch)`: the owner or the system stopped it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_cc_joycreator_portal_PortalNative_unshown<'a>(
+    _env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    watch: jint,
+) {
+    let _ = catch_unwind(AssertUnwindSafe(|| SHELF.stopped(watch as u32)));
 }
 
 /// The network parts of the engine ask Android for the DNS servers through this.

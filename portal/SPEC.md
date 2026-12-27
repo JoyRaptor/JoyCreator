@@ -209,3 +209,10 @@ From another open project's plan (github.com/roomler/roomler-ai, docs/plans/star
 The owner's home Wi-Fi is poor, and "if portal works better than" StarDesk there, "that will be a solid win". Treat a weak link as the normal case, not the exception: input first, pictures shed detail before they fall behind, files give way, strokes late but whole, copies resume. Test with added delay, loss and dropouts on one PC before the real house. Compare on the same Wi-Fi, same minute, same two devices, by the owner's hand and by our ruler; the comparison stays private.
 Planned real test, when the features are in: his Note 20 (he will turn on debugging) and the Surface in another house, for true distance. The owner wants Claude on the Surface to install it (2026-12-26); its session has been asked for a look-only readiness check. Send it the exact file, hash and steps once a file has crossed between the Samsung and a phone. No admin rights, driver, startup entry or firewall rule.
 PC window: a separate design session is making options in `C:\+Projects\Joy Portal demos\pc` (see its HANDOFF.md). Build no new Windows layout until the owner picks one; the plain draft only has to work.
+
+
+## Phone in a window on the PC (job 22, 2026-12-26)
+- The phone is one more screen source: `crates/android/src/show.rs`, Java `PortalShow*`; hands are `PortalHands`, an accessibility service. The far window is the same one, with Back, Home and Recent.
+- **Asked once, not every time** (owner: "approving each time is product friction"). While "Stay connected" runs the yes is kept until Stop; otherwise two minutes after the last look. For the owner's own phones Android has a lasting trust, set once over a cable: `adb shell appops set <app> PROJECT_MEDIA allow`; then Android does not ask at all. Set only on the owner's word.
+- Hands act only while the screen is shown, so nobody works on the phone unseen. Protected windows (banks, passwords) stay black by Android's rule. Enter in a one-line field needs Android 11.
+- Before the Play Store: the accessibility use needs its declaration and a plain notice; check the rules again.

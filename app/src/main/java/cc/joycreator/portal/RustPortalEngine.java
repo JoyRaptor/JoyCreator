@@ -37,6 +37,11 @@ final class RustPortalEngine implements PortalEngine {
     RustPortalEngine(Context context) {
         app = context.getApplicationContext();
         if (PortalNative.LOADED) PortalNative.video(PortalVideo.INSTANCE);
+        try {
+            if (PortalNative.LOADED) PortalNative.show(PortalShow.of(app));
+        } catch (UnsatisfiedLinkError e) {
+            FLog.w("Portal", "this engine cannot show the phone yet");
+        }
     }
 
     /** Engine data and vault: neither is ever backed up. */

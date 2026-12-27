@@ -34,6 +34,15 @@ final class PortalNative {
     /** Who gets the pictures of a watched screen ({@link PortalVideo}): its methods are called on engine threads. */
     static native void video(PortalVideo sink);
 
+    /** Who shows this phone's screen to a computer that watches it: its methods are called on engine threads. */
+    static native void show(PortalShow show);
+
+    /** One picture of this phone's screen, H.264 with start codes; a key picture carries its headers. */
+    static native void shown(int watch, byte[] data, byte[] headers, long timeUs, boolean key, int width, int height);
+
+    /** The owner or the system stopped it. */
+    static native void unshown(int watch);
+
     /** This phone's small picture (a JPEG of at most 64 KB, empty takes it away): {@code Engine::set_wallpaper}. */
     static native void wallpaper(byte[] jpeg);
 

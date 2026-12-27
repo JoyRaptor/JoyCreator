@@ -39,8 +39,8 @@ const ticks = Array.from({ length: 96 }, (_, i) => `<line x1="${R - (i % 8 ? 5 :
 const FOLDER = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.500A2.500 2.500 0 0 1 5.500 5H9l2.500 2.500h7A2.500 2.500 0 0 1 21 10v7a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 17z"/></svg>', FRAME = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.500" width="18" height="12" rx="2.500"/><path d="M8.500 20h7"/></svg>';
 const SEND = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500V4.500M5.500 11 12 4.500l6.500 6.500"/></svg>', PASTE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.600" y="8.600" width="12" height="12" rx="3.500"/><path d="M15.600 5.700a2.900 2.900 0 0 0-2.800-2.200H6.400a2.900 2.900 0 0 0-2.900 2.900v6.400a2.900 2.900 0 0 0 2.200 2.800"/></svg>', MORE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="3"/><path d="M3.500 9h17"/></svg>';
 // While dragging, a second ring opens on the device you point at. Its screen can only open on a computer of your own that is here.
-const canSee = d => d.mine && d.state === 'online' && d.kind !== 'phone';
-const spots = d => canSee(d) ? [['folder', FOLDER + 'Its folder'], ['screen', FRAME + 'Its screen']] : [];
+const canSee = d => d.mine && d.state === 'online';
+const spots = d => canSee(d) && d.kind !== 'phone' ? [['folder', FOLDER + 'Its folder'], ['screen', FRAME + 'Its screen']] : [];
 function spotAt(a, i) { const lim = Math.min(innerWidth, innerHeight) / 2, r = Math.min(R + OUT, lim - 24), b = a + (i ? .27 : -.27) * (Math.abs(Math.cos(a)) > .5 ? 1 : 1.15); return [clamp(Math.cos(b) * r, 66 - lim, lim - 66), clamp(Math.sin(b) * r, 24 - lim, lim - 24)]; }
 
 // A file on its way: from the middle to its device. Colour is what has gone, gray what is left.

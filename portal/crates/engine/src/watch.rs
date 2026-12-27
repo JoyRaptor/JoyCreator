@@ -203,6 +203,9 @@ fn serve(
     let mut live = match source.open(ask.screen, ask.max_width, fps, start) {
         Ok(live) => live,
         Err(why) => {
+            if why == joyportal_screen::SAID_NO {
+                return fail(talk, req, Fail::NotAllowed);
+            }
             inner.error(&why);
             return fail(talk, req, Fail::Unable);
         }

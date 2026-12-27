@@ -7,8 +7,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-use joyportal_engine::{Config, Engine, EventFn, Host, Kind, Power, Relay, Vault, VideoSink};
+use joyportal_engine::{Config, Engine, EventFn, Host, Input, Kind, Power, Relay, Vault, VideoSink};
+use joyportal_screen::ScreenSource;
 use serde_json::json;
+
+use crate::show::{self, Screens, Shelf, hand};
 
 /// What [`Slot::start`] answers when the key that guards the paired devices is gone.
 pub const LOST: &str = "LOST";
@@ -19,24 +22,54 @@ const LOST_WORDS: &str = "This device's key is lost";
 /// The largest picture of this phone that is passed on.
 pub const WALL_MAX: usize = 64 * 1024;
 
-/// The one ability the phone's engine has: putting text on the clipboard. It goes to the app as an event
-/// that the app keeps to itself (never shown to the page, never logged).
-struct Phone(EventFn);
+/// The pictures of this phone's own screen, on their way to who watches it.
+pub static SHELF: Shelf = Shelf::new();
+
+/// What the phone's engine can do here: put text on the clipboard (it goes to the app as an event that the app keeps to
+/// itself, never shown to the page, never logged), and, where Java offers it, show its screen and be touched.
+struct Phone(EventFn, Option<Arc<dyn show::Phone>>);
 
 impl Host for Phone {
     fn set_clipboard(&self, text: &str) -> Result<(), String> {
         (self.0)(json!({"name": "app_clipboard", "data": {"text": text}}).to_string());
         Ok(())
     }
+
+    fn screens(&self) -> Option<Arc<dyn ScreenSource>> {
+        let phone = self.1.clone()?;
+        Some(Arc::new(Screens { phone, shelf: &SHELF }))
+    }
+
+    fn input(&self, event: &Input) -> Result<(), String> {
+        show::told(self.1.is_some())?;
+        self.1.as_deref().map_or(Ok(()), |p| show::touch(p, event))
+    }
+
+    fn pointer_to(&self, x: i32, y: i32) -> Result<(), String> {
+        show::told(self.1.as_deref().is_some_and(|p| p.hand(hand::TO, x, y, "")))
+    }
+
+    fn release_all(&self) -> Result<(), String> {
+        show::told(self.1.as_deref().is_some_and(|p| p.hand(hand::LET_GO, 0, 0, "")))
+    }
 }
 
-/// Where the running engine is kept, and who gets the pictures of a watched screen.
-pub struct Slot(Mutex<Option<Arc<Engine>>>, Mutex<Option<Arc<dyn VideoSink>>>);
+/// Where the running engine is kept, who gets the pictures of a watched screen, and who shows this phone's own.
+pub struct Slot(
+    Mutex<Option<Arc<Engine>>>,
+    Mutex<Option<Arc<dyn VideoSink>>>,
+    Mutex<Option<Arc<dyn show::Phone>>>,
+);
 
 impl Slot {
     /// Empty.
     pub const fn new() -> Slot {
-        Slot(Mutex::new(None), Mutex::new(None))
+        Slot(Mutex::new(None), Mutex::new(None), Mutex::new(None))
+    }
+
+    /// Who shows this phone's screen, from the next start on.
+    pub fn set_phone(&self, phone: Arc<dyn show::Phone>) {
+        *self.2.lock().unwrap_or_else(PoisonError::into_inner) = Some(phone);
     }
 
     /// Give the pictures to `sink`, now and after every new start.
@@ -83,7 +116,10 @@ impl Slot {
             kind: Kind::Phone,
             vault,
             relay: if local { Relay::Off } else { Relay::Default },
-            host: Some(Arc::new(Phone(events.clone()))),
+            host: Some(Arc::new(Phone(
+                events.clone(),
+                self.2.lock().unwrap_or_else(PoisonError::into_inner).clone(),
+            ))),
         };
         let started = if local {
             Engine::start_local(config, events)
@@ -235,7 +271,8 @@ mod tests {
     fn the_clipboard_goes_to_the_app_as_an_event() {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let keep = seen.clone();
-        let phone = Phone(Arc::new(move |json| keep.lock().unwrap().push(json)));
+        let phone = Phone(Arc::new(move |json| keep.lock().unwrap().push(json)), None);
+        assert!(phone.screens().is_none() && phone.pointer_to(1, 1).is_err());
         assert_eq!(phone.set_clipboard("say \"hi\"\n"), Ok(()));
         let sent: serde_json::Value = serde_json::from_str(&seen.lock().unwrap()[0]).unwrap();
         assert_eq!(sent["name"], "app_clipboard");

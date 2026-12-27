@@ -244,6 +244,26 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <!-- This phone in a window on the owner's computer (job 22): Android's own question, its notice, and the hands,
+             which are off until he turns them on in the accessibility settings. -->
+        <activity android:name="cc.joycreator.portal.PortalShowActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|smallestScreenSize|uiMode|density"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:exported="false" />
+        <service android:name="cc.joycreator.portal.PortalShowService" android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+        <service android:name="cc.joycreator.portal.PortalHands"
+            android:label="@string/portal_hands_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/portal_hands" />
+        </service>
         <!-- Looks in again when a transfer was left unfinished (gap 1). -->
         <service android:name="cc.joycreator.portal.PortalReturnJob" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />

@@ -134,7 +134,8 @@ something else, what is playing, and keeps its own sign.
   looking. A pad of nine equal boxes with nine words is wrong.
 - **The handle learns how far he wants to go** (owner, 2026-12-26): a long drag makes the next one count for more, short ones make it count
   for less and less, with one more decimal, so that he can zero in. Coming back the other way counts as overshot. Within a drag nothing
-  changes, and after 15 seconds of rest it is as at first. Moving, scaling and turning learn apart. Not yet tuned by his hand.
+  changes, and after 15 seconds of rest it is as at first. Moving, scaling and turning learn apart. Moving and scaling also
+  ramp up a little toward the end of a drag, at most to double, never a runaway. Not yet tuned by his hand.
 - **Corner buttons** fill the corners that a round part leaves (`look.shape: "corner"`). They follow the corner style of the general looks.
 - **The handle** wears the buttons' own finish: glass with a lit edge and glow, or solid with "Full color" and "Flat"; Edges and Glow count
   for it too. Its colors are Joy Creator's: Capture #FA3D5D to #FF008C, Studio #35F6BF to #97FE8B, picture layers #4397FD to #55E0F9. What

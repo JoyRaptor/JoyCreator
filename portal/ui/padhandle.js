@@ -137,9 +137,9 @@
     const along = q.dir ? (d[0] * q.dir[0] + d[1] * q.dir[1]) / q.len * .9 : 0, angle = (p, o) => { const w = Math.atan2(p[1], p[0]) - Math.atan2(o[1], o[0]); return Math.atan2(Math.sin(w), Math.cos(w)) * 57.3; };
     let by, words;
     if (k === 'o') { q.at = Math.atan2(u[1], u[0]); q.round += angle(u, q.last); q.turned = -q.round; by = st(q.turned * q.gain, 15); }
-    if (k === 'm') by = st(along * .03 * q.gain, .25);
+    if (k === 'm') by = st(window.PadPlugs.ramp(along) * .03 * q.gain, .25);
     // As far to half as to double, so that it never runs into nothing.
-    if (k === 's') { const v = -along * .025 * q.turn * q.gain; by = Math.max(snap ? .1 : .01, st(v < 0 ? 1 / (1 - v) : 1 + v, .1)); }
+    if (k === 's') { const v = -window.PadPlugs.ramp(along) * .025 * q.turn * q.gain; by = Math.max(snap ? .1 : .01, st(v < 0 ? 1 / (1 - v) : 1 + v, .1)); }
     if (k === 'r') {
       // The finger's place in the plane of the ring; seen edge on there is none, and the way along it counts.
       if (q.flat) { const [B, C, D] = q.flat, into = p => [(p[0] * C[1] - p[1] * C[0]) / D, (p[1] * B[0] - p[0] * B[1]) / D]; if (Math.hypot(...u) > 5) q.round += angle(into(u), into(q.last)); q.turned = q.round; } else q.turned = (d[0] * q.way[0] + d[1] * q.way[1]) / (Math.hypot(...q.way) || 1) * 2.200;
@@ -153,7 +153,7 @@
     if (k === 'm') words = `${mine < 0 ? '\u2212' : '+'}${Math.abs(mine).toFixed(q.gain < .5 ? 3 : 2)}`; else words = k === 's' ? `\u00d7${by.toFixed(q.gain < .5 ? 3 : 2)}` : `${q.gain < .5 ? mine.toFixed(1) : Math.round(mine)}\u00b0`;
     n.classList.toggle('on', q.off);
     say(q, 'go', by);
-    alive(q, k === 'm' ? by / q.gain : by);       // the arrow goes with the finger, whatever it counts for
+    alive(q, k === 'm' && !q.off ? along * .03 : by);       // the arrow goes with the finger, whatever it counts for
     $('.amt', q.el).textContent = q.off ? 'As it was' : `${q.shown ? q.shown.toUpperCase() + ' ' : ''}${words}`;
   }
   function up(q, real) {

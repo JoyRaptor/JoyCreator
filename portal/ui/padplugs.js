@@ -42,6 +42,9 @@
   // time; one whose drags get short is zeroing in and gets less. Coming back the other way means it went too far. Within one drag
   // it never changes, so the finger and the thing stay together. After a rest it is as at first. Each deed learns by itself.
   // `way` is how far the finger went, 100 for the whole width of the handle.
+  // Within a drag, the outer part counts a little more: a hand that far out wants more than it got (owner, 2026-12-26). It eases in
+  // after a fifth of the handle's width and never gets steeper than double. It hangs on the place alone, so going back undoes it.
+  const ramp = w => { const o = Math.max(0, Math.abs(w) - 20), k = Math.min(o, 34); return Math.sign(w) * (Math.abs(w) + .015 * k * k + (o - k) * 1.02); };
   const REACH = { move: [.05, 25], scale: [.1, 5], turn: [.1, 4] }, REST = 15000;
   function feel() {
     const L = {};
@@ -104,7 +107,7 @@
     };
   }
 
-  const api = { PLUGS, PER, NAMES, told, axes, own, strokes, feel, carry, blank, guess };
+  const api = { PLUGS, PER, NAMES, told, axes, own, strokes, feel, ramp, carry, blank, guess };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadPlugs = api;
 })(typeof window === 'undefined' ? globalThis : window);

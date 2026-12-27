@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { PLUGS, NAMES, axes, told, carry, blank, guess, feel } = require('../ui/padplugs.js');
+const { PLUGS, NAMES, axes, told, carry, blank, guess, feel, ramp } = require('../ui/padplugs.js');
 
 // A Blender that only knows its own typing: what is on its line, and what became of it.
 function blender() {
@@ -122,4 +122,11 @@ test('a fine drag types one decimal more, and a very small one is kept', () => {
   const b = blender(), hear = carry(PLUGS.blender, b.out, b.later), s = (phase, by) => hear({ handle: 'move', axis: 'x', by, phase, fine: true });
   s('start', 0); s('go', .0032); b.tick(); s('keep', .0032);
   assert.strictEqual(b.done(), 'gx 0.003');
+});
+
+test('the end of a drag counts a little more, smoothly and never more than double', () => {
+  assert.strictEqual(ramp(15), 15); assert.strictEqual(ramp(-15), -15);
+  let was = 1;
+  for (let w = 0; w < 120; w += .5) { const step = (ramp(w + .5) - ramp(w)) / .5; assert.ok(step >= was - 1e-6 && step < 2.03 && step - was < .02, `${w} ${step}`); was = step; }
+  assert.ok(ramp(50) > 60 && ramp(50) < 70); assert.strictEqual(ramp(-50), -ramp(50));
 });

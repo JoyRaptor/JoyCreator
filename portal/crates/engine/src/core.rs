@@ -99,6 +99,8 @@ pub(crate) struct Inner {
     pub pins: Mutex<crate::pins::Store>,
     pub pads: Mutex<crate::pads::Pads>,
     pub hub: Mutex<crate::hub::Hub>,
+    pub bars: Mutex<crate::bar::Bars>,
+    pub bar_bell: crate::bell::Bell,
     pub intro: Mutex<crate::intro::Intro>,
     pub plays: Mutex<crate::plays::Plays>,
     pub hops: Mutex<crate::hop::Hops>,
@@ -236,6 +238,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
     let pads = crate::pads::load(&config.data_dir);
     let intro = crate::intro::load(&config.data_dir);
     let plays = crate::plays::load(&config.data_dir);
+    let bars = crate::bar::load(&config.data_dir);
     let inner = Arc::new(Inner {
         me,
         card: Card {
@@ -264,6 +267,8 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         pins: Mutex::new(pins),
         pads: Mutex::new(pads),
         hub: Mutex::default(),
+        bars: Mutex::new(bars),
+        bar_bell: Default::default(),
         intro: Mutex::new(intro),
         plays: Mutex::new(plays),
         watch: Mutex::default(),
@@ -605,6 +610,7 @@ impl Inner {
                 crate::power::listen(self, peer);
                 crate::whereabouts::pass(self);
                 crate::pads::pass(self);
+                crate::bar::again(self, peer);
                 self.list_changed();
             }
             Heard::Do(allowed) => {
@@ -636,6 +642,7 @@ impl Inner {
                 }
                 if rights.has(Right::Control) {
                     crate::hop::closed(self, talk);
+                    crate::bar::lost(self, peer);
                     crate::remote::release(self, talk);
                 }
             }
@@ -646,6 +653,7 @@ impl Inner {
                 // Input is never kept for a later connection.
                 if self.talks(peer).is_empty() {
                     lock(&self.pending).remove(&peer);
+                    crate::bar::let_go(self, peer);
                 }
                 crate::remote::closed(self, talk);
                 crate::watch::closed(self, talk);
@@ -654,11 +662,14 @@ impl Inner {
                 crate::walls::closed(self, talk);
                 crate::power::closed(self, talk);
                 crate::texts::closed(self, talk);
+                crate::bar::closed(self, talk);
                 crate::hop::closed(self, talk);
                 crate::pair::closed(self, peer);
                 self.list_changed();
                 return true;
             }
+            // With no other connection the end of this one says it.
+            Heard::LetGoThere(_) if self.talks(peer).len() > 1 => crate::bar::let_go(self, peer),
             Heard::LetGoThere(_) | Heard::Refused(_) | Heard::Unknown(_) => {}
         }
         false
@@ -675,6 +686,10 @@ impl Inner {
             self.state().you_may.insert(peer, rights);
             crate::remote::watch_focus(self, talk, rights);
             if matches!(a.message(), Message::YouMay(_)) {
+                if !rights.has(Right::Control) {
+                    crate::bar::let_go(self, peer);
+                }
+                crate::bar::again(self, peer);
                 crate::walls::listen(self, peer);
                 crate::power::listen(self, peer);
                 crate::whereabouts::pass(self);

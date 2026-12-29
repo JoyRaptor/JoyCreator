@@ -1,7 +1,7 @@
 //! What another device asks of this one (input, browsing, clips, focus), and what we ask of it.
 
 use std::{
-    collections::{BTreeSet, HashMap, VecDeque},
+    collections::{BTreeSet, HashMap, HashSet, VecDeque},
     fs,
     io::{self, Read, Seek, Write},
     path::{Path, PathBuf},
@@ -106,10 +106,17 @@ fn key_of(talk: &Arc<Talk>) -> usize {
     Arc::as_ptr(talk) as usize
 }
 
+/// Alt and Win, left and right.
+const MENU_KEYS: [u16; 4] = [0xE2, 0xE3, 0xE6, 0xE7];
+
 /// Let go of the keys and buttons in `keys` and `buttons` on this computer.
 fn let_go(inner: &Inner, keys: BTreeSet<u16>, buttons: BTreeSet<Which>) {
     if keys.is_empty() && buttons.is_empty() {
         return;
+    }
+    // A lone Alt or Win that we let go of would open a menu or Start. One that its own device lets go of may.
+    if keys.iter().any(|usage| MENU_KEYS.contains(usage)) {
+        let _ = inner.host.mask_key();
     }
     for usage in keys {
         let _ = inner.host.input(&Input::Key { usage, down: false });
@@ -148,12 +155,16 @@ pub(crate) fn release(inner: &Inner, talk: &Arc<Talk>) {
 const FRESH_CLICK: Duration = Duration::from_secs(1);
 
 /// What another device holds here was meant for what was there: the program in front or a pad has changed. All keys
-/// are let go, and all buttons but one just pressed.
-pub(crate) fn drop_holds(inner: &Inner) {
+/// are let go, and all buttons but one just pressed. What the devices in `but` hold stays down.
+pub(crate) fn drop_holds(inner: &Inner, but: &HashSet<DeviceId>) {
     crate::hub::release(inner);
+    let stay: Vec<usize> = {
+        let state = inner.state();
+        state.talks.iter().filter(|t| but.contains(&t.peer())).map(key_of).collect()
+    };
     let fresh = inner.state().remote.clicked.is_some_and(|at| at.elapsed() < FRESH_CLICK);
     let (mut keys, mut buttons) = (BTreeSet::new(), BTreeSet::new());
-    for (k, b) in lock(&inner.held).values_mut() {
+    for (_, (k, b)) in lock(&inner.held).iter_mut().filter(|(talk, _)| !stay.contains(talk)) {
         keys.append(k);
         if !fresh {
             buttons.append(b);
@@ -468,7 +479,10 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
     match a.into_message() {
         Message::Pen(m) => crate::pen::came(inner, talk, &m),
         Message::PenGone(m) => crate::pen::gone(inner, peer, m.stream),
-        Message::HaveLetGo(m) => crate::pen::they_let_go(inner, peer, &m),
+        Message::HaveLetGo(m) => {
+            crate::pen::they_let_go(inner, peer, &m);
+            crate::bar::let_go(inner, peer);
+        }
         Message::PointerTo(m) => crate::watch::point_to(inner, &m),
         Message::ScreensAsk(m) => crate::watch::screens_asked(inner, talk, &m),
         Message::Screens(m) => crate::watch::screens_came(inner, talk, &m),
@@ -487,6 +501,11 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::Key(k) => key(inner, talk, &k),
         Message::Type(t) => press(inner, &Input::Text(t.text.reveal().to_owned())),
         Message::LetGo(LetGo {}) => release(inner, talk),
+        Message::Bar(m) => crate::bar::came(inner, talk, &m),
+        Message::BarWatch(m) => crate::bar::asked(inner, talk, &m),
+        Message::BarNow(m) => crate::bar::now_came(inner, peer, &m),
+        Message::BarIcon(m) => crate::bar::icon_came(inner, peer, &m),
+        Message::BarSaid(m) => crate::bar::said_came(inner, peer, &m),
         Message::Media(m) => {
             let action = match m.key {
                 MediaKey::PlayPause => MediaAction::Play,
@@ -571,6 +590,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
             crate::walls::cancelled(inner, peer, m.req);
             crate::power::cancelled(inner, peer, m.req);
             crate::texts::cancelled(inner, peer, m.req);
+            crate::bar::cancelled(inner, peer, m.req);
             inner
                 .state()
                 .remote
@@ -594,6 +614,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::walls::ended(inner, m.req)
                 && !crate::power::ended(inner, m.req)
                 && !crate::texts::ended(inner, m.req)
+                && !crate::bar::ended(inner, m.req, Some(m.why))
                 && !crate::hop::ended(inner, m.req)
                 && !crate::dropping::ended(inner, m.req) {
                 failed(inner, talk, m.req, m.why);
@@ -606,6 +627,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::walls::ended(inner, req)
                 && !crate::power::ended(inner, req)
                 && !crate::texts::ended(inner, req)
+                && !crate::bar::ended(inner, req, None)
                 && !crate::hop::ended(inner, req)
                 && !crate::dropping::ended(inner, req)
             {
@@ -959,7 +981,9 @@ pub(crate) fn front(inner: &Inner, app: &str, title: &str, full: bool) {
     };
     if other {
         inner.state().remote.iflost.clear();
-        drop_holds(inner);
+        // Alt stays down while the switcher picks a window, and a locked key through any number of programs: a key bar
+        // shows what it holds and what is in front.
+        drop_holds(inner, &crate::bar::watchers(inner));
     }
     for (peer, req) in watchers {
         inner.tell(peer, focus_now(req, &front));

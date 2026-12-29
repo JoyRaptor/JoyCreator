@@ -68,6 +68,24 @@ on the old branch do not count for the new one; "green on the emulator, run N" b
 | `11621cc1f5` | `f6ee60c140` | FR1-engine P3: the camera recorder's old body feeds our own watching where it is chosen [skip c... |
 For whoever lands this. Kept up to date by the helper that does the work. "Proven" means run and seen; "compiled" means only that.
 
+## The nine earlier commits under P1 ("P1 lands alone" means the nine + P1, end `e11da1a596`, name `surface/fr1-engine-2-p1`)
+
+Written by an earlier session on 25 December, never landed, not proven in this work until the runs named here are in. "Run owed"
+means the test exists and has not yet run on this branch. Numbers are the new branch's.
+
+| commit | what it is | what reaches it | what no test touches |
+|---|---|---|---|
+| `eb4835f188` | the film file (`FilmFile`, `PiecedFilm`, `FilmFormats`), the old/new tick `OldRecorder` and its row on the Settings page "Playing videos" | `FilmFileTest` (emulator, run owed); every take test writes through it | the Settings row itself (no test taps it); `WebcamEncoderPipeline`'s use of it |
+| `85ba2b8817` | our painter (`TakePainter` and its parts) | `PainterTwinTest` (emulator, run owed): old and new painter pixel by pixel | the stamp's senses, found boxes and gadgets drawn in a real take; a real camera's picture |
+| `c3fb16c2b2` | the cameras' recorder (`CameraTake`, `TakeFilm`, `TakeSound`, `PictureMaker`, `EncoderOut`) | harness `run-record-film.sh` 18/0 (`TakeFilm`); `LateEngineTest`, `QuickThumbTest`, `PhoneInTroubleTest`, `TakenAwayTest`, `LongTakeTest` (emulator, run owed); kill walk, camera | sound from a real microphone, Bluetooth and wired sound routes (`SoundRoute`), more than 60 pictures a second, heat |
+| `9e6a55f9a4` | test only: slow pictures cost no word | `SlowPicturesTest` (run owed) | |
+| `83210e9b3e` | the screen's recorder (`ScreenTake`, `ScreenFilm`, `ScreenShape`, `DrawingThread`) | `ScreenTakesTest`, `StillScreenTest`, `StopAtTheCutTest` (run owed); kill walk, screen | the phone's own sound in a screen take, a turned screen in the middle of a take, the camera bubble (`WebcamFilm`) |
+| `939553a6d0` | which two cameras film together (`DualCameraCapability`, `DualCameraConfig`, `SecondCameraPlan`) | harness `run-dual-files.sh` 20/0 | every real phone's list of pairs: the emulator has none that run together |
+| `e01ac5a0f7` | two cameras (`TwoCameraTake`, `TwoCameras`, `TakePlace`, `TwoNotice`; the old one moved to `OldTwoCameraTake`) | `TwoCamerasInTroubleTest` (run owed), harness dual-files; kill walk, two | two cameras really running at once (the emulator opens them by turns at best), tap focus, torch, zoom on the second camera |
+| `4a50066e70` | loose ends so that it compiles, two tests | compile; `TwoCamerasInTroubleTest` | |
+| `26fb70f48c` | the screen recorder's service (`ScreenSession`, `ScreenNotice`, `ScreenYes`; the old one moved to `OldScreenWork`) | `ScreenTakesTest`, `StallTest`, `LongTakeTest`, `SlowCardTest` (run owed) | the phone's "share your screen" question answered by a person, a take begun from the hover menu on a real phone, the Remote's stream of the screen |
+
+All of it compiled (compile-before-landing on `e11da1a596`, exit 0). None of it has run on a real phone in this work.
 ## How the old and the new recorder are chosen
 
 One tick: Settings, Playing videos, "The old recorder" (`com.fadcam.media.OldRecorder`, saved as `recorder_use_old`). It is read when a

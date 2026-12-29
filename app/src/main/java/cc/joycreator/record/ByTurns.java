@@ -72,10 +72,12 @@ public final class ByTurns {
 
     private final Runnable next = this::take;
 
-    private final Runnable tooLong = () -> {
-        FLog.w(TAG, "a turn of camera " + this.id + " did not end");
+    private final Runnable tooLong = this::tookTooLong;
+
+    private void tookTooLong() {
+        FLog.w(TAG, "a turn of camera " + id + " did not end");
         over(turn);
-    };
+    }
 
     private void take() {
         if (!on || !into.isValid()) return;

@@ -109,12 +109,21 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
 
     /** The app answers again: this emulator draws in software, and a key it cannot take in five seconds ends the run. */
     void settle() {
+        for (int i = 0; i < 150 && !drawn(); i++) SystemClock.sleep(200);
         for (int quick = 0, i = 0; quick < 3 && i < 60; i++) {
             long t = SystemClock.uptimeMillis();
             main(() -> null);
             quick = SystemClock.uptimeMillis() - t < 300 ? quick + 1 : 0;
             SystemClock.sleep(200);
         }
+    }
+
+    /** The screen in front has its window, or a dialog of its own has: before that a key belongs to nobody. */
+    private boolean drawn() {
+        Activity a = front;
+        if (a == null || a.hasWindowFocus()) return true;
+        AccessibilityNodeInfo root = ui().getRootInActiveWindow();
+        return root != null && app.getPackageName().contentEquals(root.getPackageName());
     }
 
     /** Back until the app is left; a room may first close something of its own. */
@@ -160,6 +169,7 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
     <T extends Activity> T waitFor(@NonNull Class<T> screen) {
         until(screen.getSimpleName() + " is in front, not " + front, LONG, () -> infront(screen) != null);
         SystemClock.sleep(1500);
+        settle();
         until(screen.getSimpleName() + " stays in front", LONG, () -> infront(screen) != null);
         return infront(screen);
     }

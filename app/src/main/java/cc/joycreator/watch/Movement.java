@@ -7,7 +7,8 @@ import java.util.Arrays;
  * What moves in front of a camera that stands still. The picture is looked at in patches; each patch knows how bright it usually
  * is and how much it usually wavers (the camera's own noise, a leaf in the wind), and only what goes beyond that, next to others
  * that do, and is changing now, is movement. The light growing or fading is taken off first; when nearly everything changes at
- * once, the camera was moved or the light switched, and that is not movement either. Plain Java; one thread.
+ * once, the camera was moved or the light switched, and that is not movement either; nor is it when the camera was moved only
+ * a little, so that the whole picture slid by a point or two. Plain Java; one thread.
  */
 public final class Movement {
 
@@ -28,6 +29,15 @@ public final class Movement {
     /** The picture in fields, across and down; in so many of them something changes when the camera itself was moved, a little of each. */
     private static final int FIELDS_X = 5, FIELDS_Y = 5;
     private static final float ALL_FIELDS = 0.7f, OF_A_FIELD = 0.1f;
+    /**
+     * The camera moved a little, see {@link #slid}: at least so many patches stand out, in so many fields; the picture slid at
+     * least so far (a part of one patch; less is the fitting's own noise); slid back, the pictures are closer by at least this
+     * share of what the patches that stand out differ by, and at most one in so many of them still stands out; and on an edge
+     * this share of its steepness is forgiven for a slide of a whole patch (of half a patch at most: a picture that hardly slid
+     * is forgiven hardly anything). Patches at the rim are left out, where a moved camera sees something new.
+     */
+    private static final int SLID_LEAST = 6, SLID_FIELDS = 2, SLID_GONE = 4, RIM = 4;
+    private static final float SLID_HARDLY = 0.03f, SLID_BETTER = 0.25f, SLID_EDGE = 0.8f;
     /** After that the picture is learned anew for this long; a new place is looked at a little longer, to know what always sways in it. */
     private static final long SETTLE_MS = 1000, FIRST_MS = 3000;
 
@@ -39,13 +49,13 @@ public final class Movement {
         public float share, change, most;
         /** Where, 0 to 1. */
         public float x = 0.5f, y = 0.5f;
-        /** The whole picture moved, or the light was switched. */
+        /** The whole picture moved, much or a little, or the light was switched. */
         public boolean all;
         /** The patches that move: how far they stand out, 0 to 255, {@link Movement#ACROSS} by {@link Movement#DOWN}. */
         public final byte[] where = new byte[N];
     }
 
-    private final float[] now = new float[N], before = new float[N], usual = new float[N], waver = new float[N], off = new float[N];
+    private final float[] now = new float[N], before = new float[N], usual = new float[N], waver = new float[N], off = new float[N], slidden = new float[N];
     private final boolean[] beyond = new boolean[N], changing = new boolean[N], done = new boolean[N];
     private final int[] group = new int[N], fields = new int[FIELDS_X * FIELDS_Y];
     private volatile boolean known;
@@ -83,8 +93,8 @@ public final class Movement {
             moving++;
             fields[i / ACROSS * FIELDS_Y / DOWN * FIELDS_X + i % ACROSS * FIELDS_X / ACROSS]++;
         }
-        look.all = moving > ALL * N || many > ALL * N || everywhere();
-        if (look.all) settleTo = atMs + SETTLE_MS;
+        look.all = moving > ALL * N || many > ALL * N || everywhere() || slid(light);
+        if (look.all) settleTo = Math.max(settleTo, atMs + SETTLE_MS);       // never shorter than the first look round a new place
         boolean settling = atMs < settleTo;
         Arrays.fill(done, false);
         if (!settling) gather(look);
@@ -97,6 +107,85 @@ public final class Movement {
         int touched = 0;
         for (int f : fields) if (f > OF_A_FIELD * N / fields.length) touched++;
         return touched >= ALL_FIELDS * fields.length;
+    }
+
+    /**
+     * Whether the camera itself was moved a little: a tap on the table, a shaking shelf, a slow push. Then only the edges in the
+     * picture change (the window's frame, the line of the floor), far too few patches for "everything at once", and they hang
+     * together like a thing. But they all went the same way. So: by how much, across and down, would the usual picture have to
+     * slide to become this one? Slide it that far and look again. If the two are then much more alike, and nearly all that stood
+     * out is gone, the picture slid and nothing in it moved. Somebody walking through a room that stands still is not explained by any slide: the window and the
+     * floor are where they were.
+     *
+     * <p>The slide is found the way one lines up two transparencies: where the picture gets brighter towards the right and is
+     * now brighter than usual, it went left, and so on, summed over all patches and solved for the one slide that fits them
+     * best; three times, each from where the last one ended. Large knocks need none of this, they change everything at once.</p>
+     */
+    private boolean slid(float light) {
+        int stood = 0, touched = 0;
+        Arrays.fill(fields, 0);
+        for (int y = RIM; y < DOWN - RIM; y++) {
+            for (int x = RIM; x < ACROSS - RIM; x++) {
+                if (!beyond[y * ACROSS + x]) continue;
+                stood++;
+                if (fields[y * FIELDS_Y / DOWN * FIELDS_X + x * FIELDS_X / ACROSS]++ == 0) touched++;
+            }
+        }
+        // A few patches in one corner of the picture tell nothing about the whole of it.
+        if (stood < SLID_LEAST || touched < SLID_FIELDS) return false;
+        float sx = 0, sy = 0;
+        for (int turn = 0; turn < 3; turn++) {
+            slide(sx, sy);
+            double xx = N * 0.001, yy = xx, xy = 0, xd = 0, yd = 0;        // never nothing, so that a picture of lines one way has an answer too
+            for (int y = RIM; y < DOWN - RIM; y++) {
+                for (int i = y * ACROSS + RIM, end = (y + 1) * ACROSS - RIM; i < end; i++) {
+                    float gx = (slidden[i + 1] - slidden[i - 1]) / 2, gy = (slidden[i + ACROSS] - slidden[i - ACROSS]) / 2;
+                    float d = now[i] - light - slidden[i];
+                    xx += gx * gx;
+                    xy += gx * gy;
+                    yy += gy * gy;
+                    xd += gx * d;
+                    yd += gy * d;
+                }
+            }
+            double all = xx * yy - xy * xy;
+            sx += (float) ((yy * xd - xy * yd) / all);
+            sy += (float) ((xx * yd - xy * xd) / all);
+            if (Math.abs(sx) > RIM - 1 || Math.abs(sy) > RIM - 1) return false;       // so far is not a little; the other rules see that
+        }
+        if (sx * sx + sy * sy < SLID_HARDLY * SLID_HARDLY) return false;
+        slide(sx, sy);
+        // Two things are asked of the slide. It must be real: slid, the two pictures differ by much less all over, edges and
+        // even ground alike (a person who stood still and is half learned has an outline that a slide "explains", but the room
+        // around them gets no better for it). And nothing sizeable may be left standing out: what is left is a thing.
+        int left = 0;
+        double was = 0, is = 0, out = 0;
+        float forgive = SLID_EDGE * Math.min(0.5f, Math.max(Math.abs(sx), Math.abs(sy)));
+        for (int y = RIM; y < DOWN - RIM; y++) {
+            for (int i = y * ACROSS + RIM, end = (y + 1) * ACROSS - RIM; i < end; i++) {
+                float before = now[i] - light - usual[i], after = now[i] - light - slidden[i];
+                was += before * before;
+                is += after * after;
+                if (beyond[i]) out += before * before;
+                // On an edge a patch is a mix of both sides, and how much of each is not known to the point: so much is forgiven there.
+                float steep = Math.max(Math.abs(slidden[i + 1] - slidden[i - 1]), Math.abs(slidden[i + ACROSS] - slidden[i - ACROSS]));
+                if (Math.abs(after) > BEYOND + BEYOND_WAVERS * waver[i] + forgive * steep) left++;
+            }
+        }
+        return was - is >= SLID_BETTER * out && left * SLID_GONE <= stood;
+    }
+
+    /** The usual picture as it looks from {@code sx} patches further across and {@code sy} down, into {@link #slidden}. */
+    private void slide(float sx, float sy) {
+        int wx = (int) Math.floor(sx), wy = (int) Math.floor(sy);
+        float fx = sx - wx, fy = sy - wy;
+        for (int y = 0; y < DOWN; y++) {
+            int y0 = Math.max(0, Math.min(DOWN - 1, y + wy)) * ACROSS, y1 = Math.max(0, Math.min(DOWN - 1, y + wy + 1)) * ACROSS;
+            for (int x = 0; x < ACROSS; x++) {
+                int x0 = Math.max(0, Math.min(ACROSS - 1, x + wx)), x1 = Math.max(0, Math.min(ACROSS - 1, x + wx + 1));
+                slidden[y * ACROSS + x] = (usual[y0 + x0] * (1 - fx) + usual[y0 + x1] * fx) * (1 - fy) + (usual[y1 + x0] * (1 - fx) + usual[y1 + x1] * fx) * fy;
+            }
+        }
     }
 
     /** The groups of patches beyond their usual, where something in the group is changing now. */

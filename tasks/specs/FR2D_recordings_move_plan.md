@@ -180,3 +180,32 @@ the Trash do; where the links in the table are kept. Not run: any of the move. T
 failed on 12-11, most likely because the check pushed in a file the Library's saved list could not know about; a better
 one is queued today. Android deleting `Android/data/<app>` on uninstall is Android's rule; the app also asks Android to
 offer keeping it (`hasFragileUserData`), a box that is easy to miss.
+
+## Built and proven so far (12-23, branch `claude/recordings-move`, not on joy-creator)
+
+**Held:** `RecordingsMoveRun.REAL_TAKES = false`. On any phone only films named "TEST fr2d…" can move ("TEST…" alone was too wide: the Note 9 holds 23 TEST films of other sessions; the check stopped before moving any). It is turned on only after the lead has seen these results.
+
+| Proof step | Result |
+|---|---|
+| 1. PC tests | 6134 checks pass (`tools/joyfolder-tests`, RecordingsMoveTests). The move is killed in 72 places, putting back early in 50, putting back late in 56; every film and project is whole each time. Nine safeguards were taken out one by one and the tests failed each time. One was missed at first (putting back that stays half done); the test was tightened |
+| 2. Emulator | `takes_move`, 14 of 14 on 74e70fcf2b (run 51464982372): killed with 4 of 40 projects told; killed 17 MB into a 600 MB film, after the app was installed over itself; then finished. Projects and their .bak follow, Android opens the new link and gives the right bytes, player edit and file dates kept, the Library shows each film once, Trash only after the day, put back whole, little room respected, films that are not ours stay. `capture_takes_move_recording`, 4 of 4 (run 51469093649): nothing moves during a real recording and Joybot says why; it moves once the recording stops |
+| 3. Note 9, TEST films | 10 of 10 on 74e70fcf2b (`1433-fr2d-move3-note9`): killed 25 MB into a 315 MB film; this afternoon's build without the move (42b2d2743) put on top found all three films and the project; the new build finished; Trash after the (pretended) day; all put back. The 27 real films inside the app: the dry run held and listed every one, and names, sizes and dates were the same afterwards |
+| 2b. Emulator, a folder that meddles | sync walk, 10 of 10 (run 51487355399): the copy renamed by another app, and half fetched, during its day. Found and mended there: a renamed copy was looked for by a link that no longer existed |
+| 4. Note 9, its real old films (12-24) | **Moved, the day still running** (`1459-fr2d4-move-note9`). All 32 films (76.9 MB) were first copied to the PC, fingerprints equal. Then five batches: 32 of 32 whole in the folder, 32 of 32 originals still whole, none let go before its day. 1361 project files compared before and after: 3 use the films, all 3 right, no other link changed. **One fault found:** the folder already held 6 of the films under a later date (two by weeks, four by a second), and the move left that date. Mended, tests failing first; films already moved get their date back just before the original goes |
+| 4c. The day after | waits for a real 24 hours (`fr2d4-dayafter-note9.ps1`) |
+| 5. The owner's Note 20 | not started; the owner's own tap |
+
+**Different from the plan above:**
+- The log is inside the app (`files/recordings_move/log.txt`), not in the folder: two phones that share a synced folder must not mix theirs. The folder gets the same in plain words (`.joycreator/Moved recordings.txt`).
+- It starts from `FadCamFolderMove.runOnce`, so MainActivity is untouched.
+- Nothing moves while a project is open, a film is exported or a recording runs.
+
+**Found by the Note 9 and mended:** a recorder that dies leaves "recording in progress" on for good (15 hours old there), and the camera's service lives while nothing is recorded; together they stopped the move without a word. Only a recorder in the foreground counts now, and the Space page says what is in the way.
+
+**Not proven on a phone:** a real cloud service renaming or half-fetching a file (an emulator folder that does it was used); a real day passing (runs now); a full phone (pretended on the emulator).
+
+**Good to know:**
+- Deleting the copy in the folder during its day brings the original inside the app back into view at a later start.
+- With Trash set to delete at once, the original is gone for good when its day has passed.
+- On a full phone the originals sit in Trash for up to 30 days, so the next go waits unless Trash is emptied. The Space page says so.
+- Joybot does not offer the move yet.

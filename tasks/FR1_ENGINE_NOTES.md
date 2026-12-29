@@ -31,7 +31,9 @@ The same fault again in `92a3d8c62d` and `4dfbd5a155` (`OneCameraTake.java`): ta
 | The screen shown on a page with nothing filmed (no button leads there) | `0209c2d754` | none | - | compiled only |
 | The old recorder stays one tick away | `bb6df584de` test, `153e74b4d2` | `OldRecorderTakesTest` | owed | owed |
 | P3: the camera service split into shell and old body | `b6c61e7589`, `60d11d2ac4` merge, `d329f83dc8` | every camera take test, hover, `OverPictureTest#i_duringATake` | - | compiled only; small suites pass (capture-trigger 27/0, hover static 118/109/9, toast-on-top, recorders-watch-room) |
-| P3: our own camera work, first part (take, files, rest, controls, camera away) | `92a3d8c62d` test, `4dfbd5a155` | `OurCameraWorkTest` (6 cases) | red by construction (nothing wakes ours) | compiled only |
+| P3: our own camera work, first part (take, files, rest, controls, camera away) | `92a3d8c62d` test, `4dfbd5a155`, `4473538029`, `8429b6ecc8` | `OurCameraWorkTest` (6 cases) | red by construction (nothing wakes ours) | compiled only |
+| P3: the picture before a take | `d4d7b00f38` test, `a3ffeb2dfa` | `OurCameraWorkTest#thePictureBeforeATake` | owed | compiled only |
+| P3: the other camera in the middle of a take | `e59f71afb8` (test and code together) | `OurCameraWorkTest#theOtherCameraInTheSameTake` | owed | compiled only |
 
 Merges of joy-creator into this branch and what conflicted: `f019ed3fd2` (`tools/jvm-harness/run-studio-all.sh`, both lines kept);
 `60d11d2ac4` (`RecordingService.java`: the shell kept, and joy-creator's `2ac73b6d6e` carried into `OldCameraWork.java`).
@@ -41,9 +43,10 @@ tests (and their test hooks) put in. That branch is not for landing.
 
 ## Known holes
 
-- Our own camera work cannot do yet, and the old body still does: the picture before a take, the other camera in the middle of a
-  take, takes that Detect begins (and the `TakeWatch` hook of `tasks/specs/DETECT_MOTION_HOOK.md`), a take sent to the Remote
-  while it is filmed, moving the picture sideways when zoomed, the lamp without a take, more than 60 pictures a second.
+- Our own camera work cannot do yet, and the old body still does: takes that Detect begins (and the `TakeWatch` hook of
+  `tasks/specs/DETECT_MOTION_HOOK.md`), a take sent to the Remote while it is filmed, moving the picture sideways when zoomed,
+  the lamp without a take, more than 60 pictures a second, the fuller stamp (speed, compass, noise, weather) asked for in a take.
+- `OverPictureTest#i_duringATake` runs with the old body only: nothing lets that test choose ours yet.
 - After the app is killed in a take, ours answers Android with "do not wake me again" (START_NOT_STICKY): the old body was woken
   again only to sit idle. What was filmed is in its file either way, and the next start of the app says so (`AfterKill`, `EmptyTake`).
 - Nothing here has filmed on a real phone. Owed there: real camera and microphone takes, the app killed in a take, a phone call,

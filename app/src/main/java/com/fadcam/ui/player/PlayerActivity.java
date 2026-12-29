@@ -530,7 +530,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     long playingAtMs() { return playingFromMs() + (player != null ? player.getCurrentPosition() : 0L); }
 
     boolean wantsToPlay() {
-        return player != null && player.getPlayWhenReady() && player.getPlaybackState() != Player.STATE_ENDED && player.getPlaybackState() != Player.STATE_IDLE;
+        if (player == null || !player.getPlayWhenReady() || player.getPlaybackState() == Player.STATE_ENDED || player.getPlaybackState() == Player.STATE_IDLE) return false;
+        long dur = player.getDuration();                      // dragged to the end: over, though a slow phone says so later
+        return dur <= 0 || player.getRepeatMode() != Player.REPEAT_MODE_OFF || player.getCurrentPosition() < dur - 20;
     }
 
     /** The picture's shape as it is shown, width over height; 0 when there is none yet. */

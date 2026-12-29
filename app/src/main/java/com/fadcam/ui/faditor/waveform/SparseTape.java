@@ -71,9 +71,8 @@ public final class SparseTape {
                         pick(x);
                     }
                 } else if (want > 0 && !walk) {
-                    long before = x.getSampleTime();
                     x.seekTo(want, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
-                    walk = x.getSampleTime() < before - 1000;      // a recording without an index goes back to its start
+                    walk = x.getSampleTrackIndex() >= 0 && x.getSampleTime() < want - 5_000_000L;   // no index: it goes back to its start
                 }
                 while (x.getSampleTrackIndex() >= 0 && x.getSampleTime() < want - 25_000 && x.advance()) { }   // no decoding on the way
                 if (x.getSampleTrackIndex() < 0) { if (pieces != null) continue; break; }
@@ -110,9 +109,11 @@ public final class SparseTape {
         double[] sum = new double[rms.length];
         int heard = 0, passed = 0, idle = 0;
         boolean fed = false;
+        // no more than this listen needs: the next one starts close by
+        long until = x.getSampleTime() + START * 1_000_000L / Math.max(8000, sound.rate) + (HEAR_MS + 100) * 1000L;
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         while (idle < 60) {
-            if (!fed) {
+            if (!fed && (x.getSampleTime() < until || idle > 8)) {
                 int in = codec.dequeueInputBuffer(5000);
                 if (in >= 0) {
                     ByteBuffer b = codec.getInputBuffer(in);

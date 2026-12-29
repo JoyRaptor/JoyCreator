@@ -38,4 +38,6 @@
     <string name="chat_offline_helper">offline helper ▾</string>
     <string name="chat_talk_to">Talk to…</string>
     <string name="chat_paste_key">Paste your key here</string>
+    <!-- BOT-g1: over what a room keeps behind his badge, in his conversation -->
+    <string name="joybot_room_joybrush">JoyBrush\'s settings, files and page</string>
 </resources>

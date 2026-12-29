@@ -3450,7 +3450,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                 : name != null ? getString(R.string.studio_export_saved_named, name) : getString(R.string.studio_export_complete),
                         Toast.LENGTH_LONG).kind(copyFailed ? com.fadcam.ui.dialogkit.JoyBanner.Kind.WARN
                                 : com.fadcam.ui.dialogkit.JoyBanner.Kind.DONE).show();
-                com.fadcam.ui.RecordsFragment.requestRefresh();
+                cc.joycreator.takes.FilmsChanged.say();
             }
         } catch (Exception e) {
             FLog.w(TAG, "checkRunningExportState failed", e);
@@ -14544,7 +14544,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     outputPath);
                         }
 
-                        com.fadcam.ui.RecordsFragment.requestRefresh();
+                        cc.joycreator.takes.FilmsChanged.say();
                     });
     }
 

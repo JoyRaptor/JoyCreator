@@ -165,7 +165,7 @@ PY
     adb push /tmp/kbd_xf.json /data/local/tmp/kbd_project.json >/dev/null
 }
 r17() { go "time_current" 3; }
-r21() { tool tool_canvas && { has "Custom" || swipe_up_sheet; } && go "Custom" 3; }
+r21() { tool tool_canvas && { has "Your own size" || swipe_up_sheet; } && go "Your own size" 3; }
 r22() { tool tool_filter && { has "Save as preset" || swipe_up_sheet; } && go "Save as preset" 3; }
 r23() { tool tool_adjustment && { has "Save look" || { [ "$ROT" = 1 ] && swipe 1900 650 1900 250 800 && settle 2; true; }; } && go "Save look" 3; }
 r02() { tool tool_crop && { has "Custom" || { if [ "$ROT" = 1 ]; then swipe 1600 250 500 250 400; else swipe 900 1500 200 1500 400; fi; settle 1; }; } && go "Custom" 3; }

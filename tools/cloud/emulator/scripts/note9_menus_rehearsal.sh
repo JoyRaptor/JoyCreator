@@ -64,7 +64,7 @@ fresh() { local i; adb shell am force-stop "$PKG"; settle 2
 
 fresh; look studio
 press tool_add_asset add && { look add_media; back; }
-tool "=Canvas" && { look canvas; back; }
+tool "=Film shape" && { look canvas; back; }
 XY=$(at btn_soft_snap); [ -n "$XY" ] && { hold $XY 900; settle 3; look snapping; back; }
 tool "=Loop" && { look loop; back; }
 tool "=Move" && { look move; back; }

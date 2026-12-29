@@ -47,6 +47,18 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
 
     private static final int[] DETAILS = {0, 8, 16, 30, 50};
     private static final String ASK_DETAIL = "camera_page_detail";
+    private static final String OPEN_BOTH = "open_both";
+    /** The small picture's distance from the film's edge goes from 0 to this, as it always has. */
+    private static final int MOST_SPACE = 48;
+
+    /** The page with "Both cameras" open: where the small picture's place, size and edges are set. */
+    @NonNull public static CameraPageFragment both() {
+        CameraPageFragment f = new CameraPageFragment();
+        Bundle b = new Bundle();
+        b.putBoolean(OPEN_BOTH, true);
+        f.setArguments(b);
+        return f;
+    }
 
     private SharedPreferencesManager prefs;
     private FilmChoices film;
@@ -132,9 +144,10 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
                 new Choice("screen_rotation", getString(R.string.camera_page_way), () -> getString(film.upright()
                         ? R.string.camera_page_upright : R.string.camera_page_sideways), this::way).id(R.id.camera_page_way));
         page.section(getString(R.string.camera_page_more));
-        page.row(new Choice("picture_in_picture_alt", getString(R.string.camera_page_both), () -> getString(prefs.isDualTwoFiles()
+        Choice both = new Choice("picture_in_picture_alt", getString(R.string.camera_page_both), () -> getString(prefs.isDualTwoFiles()
                 ? R.string.dual_files_two : R.string.camera_page_one_film), this::both).id(R.id.camera_page_both)
-                .shown(() -> prefs.getCameraSelection().isDual()));
+                .shown(() -> prefs.getCameraSelection().isDual());
+        page.row(both);
         page.row(new Choice("zoom_in", getString(R.string.camera_page_zoom), () -> times(zoomNow()), this::zoom)
                 .id(R.id.camera_page_zoom)
                 .cannot(() -> prefs.getCameraSelection().isDual() && !CaptureCamera.canZoomBoth()
@@ -149,7 +162,9 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
         page.row(com.fadcam.ui.livepage.LongTakes.row(c));
         page.foot(SheetKit.pillButton(c, getString(R.string.camera_page_old), false,
                 v -> OverlayNavUtil.show(requireActivity(), new VideoSettingsFragment(), "VideoSettingsFragment")));
-        page.open(quality);
+        boolean toBoth = getArguments() != null && getArguments().getBoolean(OPEN_BOTH) && prefs.getCameraSelection().isDual();
+        page.open(toBoth ? both : quality);
+        if (toBoth) page.bring(R.id.camera_page_both);
     }
 
     private void quality(Body b) {
@@ -291,12 +306,20 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
                 getString(R.string.camera_page_bottom_left), getString(R.string.camera_page_bottom_right)),
                 Arrays.asList(places).indexOf(k.getPipPosition()), i -> config(new DualCameraConfig.Builder(k).pipPosition(places[i])));
         DualCameraConfig.PipSize[] sizes = {DualCameraConfig.PipSize.SMALL, DualCameraConfig.PipSize.MEDIUM, DualCameraConfig.PipSize.LARGE};
-        List<String> words = new ArrayList<>(Arrays.asList(getString(R.string.camera_page_small), getString(R.string.camera_page_medium),
-                getString(R.string.camera_page_large), getString(R.string.camera_page_edges)));
-        b.chips(words, Arrays.asList(sizes).indexOf(k.getPipSize()), i -> {
-            if (i < sizes.length) config(new DualCameraConfig.Builder(k).pipSize(sizes[i]));
-            else OverlayNavUtil.show(requireActivity(), new com.fadcam.dualcam.ui.DualCameraSettingsFragment(), "DualCameraSettingsFragment");
+        b.chips(Arrays.asList(getString(R.string.camera_page_small), getString(R.string.camera_page_medium),
+                getString(R.string.camera_page_large)), Arrays.asList(sizes).indexOf(k.getPipSize()),
+                i -> config(new DualCameraConfig.Builder(k).pipSize(sizes[i])));
+        b.several(Arrays.asList(getString(R.string.camera_page_white_edge), getString(R.string.camera_page_round_corners)),
+                new boolean[]{k.isShowPipBorder(), k.isRoundPipCorners()}, i -> config(i == 0
+                        ? new DualCameraConfig.Builder(k).showPipBorder(!k.isShowPipBorder())
+                        : new DualCameraConfig.Builder(k).roundPipCorners(!k.isRoundPipCorners())));
+        BothSketch sketch = new BothSketch(b.context(), !film.upright());
+        b.slider(MOST_SPACE, Math.min(MOST_SPACE, k.getPipMarginDp()), getString(R.string.camera_page_edge_space), p -> {
+            // Not config(): that lays the choices out anew, and the slider under the finger with them.
+            prefs.saveDualCameraConfig(new DualCameraConfig.Builder(prefs.getDualCameraConfig()).pipMarginDp(p).build());
+            sketch.invalidate();
         });
+        b.put(sketch);
     }
 
     private void config(DualCameraConfig.Builder b) {

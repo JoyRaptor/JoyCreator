@@ -15856,6 +15856,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
             return;
         }
+        // The shader view may still hold the blend drawn before this one (a jump from a fade to a plain dissolve between
+        // two pictures, 12-29): it lies over this layer, so the dissolve showed the other blend's picture.
+        if (glTransitionPreviewView != null && glTransitionPreviewView.getVisibility() == View.VISIBLE) glTransitionPreviewView.clear();
         transitionPreviewOverlay.renderColor(Color.TRANSPARENT, 0f);
         // STU-8y: the incoming clip goes OVER the outgoing one at the blend's strength, and that is the whole
         // mix. The outgoing clip was faded out as well, so part-way the picture was darker than the export's

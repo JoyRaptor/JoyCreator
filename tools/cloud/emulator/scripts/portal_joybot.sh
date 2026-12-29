@@ -1,5 +1,6 @@
 # Joy Portal: Joybot's badge opens his chat with what the page can set in it (portal/LOOK.md, "What Joybot can set").
-# The stub engine on x86: its devices are pretend. Sourced by run.sh.
+# The stub engine on x86: its devices are pretend. Run on phone33: the WebView of Android 10 images is too old for Portal,
+# which says so and closes. Sourced by run.sh.
 . "$HERE_LIB/lib_app.sh"
 
 words() { python3 - <<'PY'
@@ -17,6 +18,8 @@ portal() {
     adb shell su 0 am start -n "$PKG/cc.joycreator.portal.PortalActivity" >/dev/null 2>&1 \
         || adb shell am start -n "$PKG/cc.joycreator.portal.PortalActivity" >/dev/null
     settle 12
+    adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q PortalActivity \
+        || { shot "no_portal"; echo "FAIL: Portal is not in front"; adb shell dumpsys package com.google.android.webview | grep -m1 versionName; exit 1; }
 }
 badge() { tap $((W * 2 - 88)) "${1:-140}"; settle 5; }
 size() { W=$1; H=$2; adb shell wm size $((W * 2))x$((H * 2)); adb shell wm density 320; settle 3; }

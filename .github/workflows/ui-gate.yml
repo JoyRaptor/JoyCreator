@@ -8,6 +8,17 @@ on:
   push:
     paths:
       - 'app/src/main/**'
+      # the website check reads these too (tools/check_hosts.py)
+      - 'app/src/release/**'
+      - 'app/src/debug/**'
+      - 'app/libs/**'
+      - '**/build.gradle.kts'
+      - 'joybrush/**'
+      - 'joybrush-android/**'
+      - 'studiokit/**'
+      - 'joyassets/**'
+      - 'tasks/launch/store/*.md'
+      - 'tools/test_check_*.py'
       - 'tools/check_*.py'
       - 'tools/scan_hover_code.py'
       - '.github/workflows/ui-gate.yml'

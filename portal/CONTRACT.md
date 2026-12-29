@@ -467,12 +467,18 @@ together by name.
 
 | Number | Name | Lane | Needs | Max | Fields and limits |
 |---|---|---|---|---|---|
-| 0x0800 | SyncTalk | Talk | own device | 60004 | bytes bytes ≤ 60000. At least 1 byte. A frame of the folder service |
-| 0x0801 | SyncData | Files | own device | 60004 | bytes bytes ≤ 60000. At least 1 byte. The same, for contents of files |
+| 0x0800 | SyncTalk | Talk | own device | 60012 | line 8 · bytes bytes ≤ 60000. A frame of the folder service. No bytes: that line is over |
+| 0x0801 | SyncData | Files | own device | 60012 | line 8 · bytes bytes ≤ 60000. At least 1 byte. The same, for contents of files |
 
 *Own device* means every right there is, on both sides: they are neither taken from nor sent to anyone else. What is in
 a frame is the folder service's own affair (`crates/sync`). Frames keep their order on each lane, and one that cannot be
 sent ends the service's line to that device; none is left out.
+
+**One line for each pair of devices, on one connection.** The device with the smaller key begins it on its newest
+connection, with a number at random; the other follows the first `SyncTalk` whose number it has not seen, and answers on
+that very connection with that number. All other frames are ignored. When the connection ends, the line ends with it.
+When one side ends only the line, it says so with an empty `SyncTalk`, and the first device begins a new one after 2 s,
+then after twice as long each time, at most 5 minutes.
 
 ### Kept free
 

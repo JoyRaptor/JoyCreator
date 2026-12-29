@@ -1331,13 +1331,17 @@ messages! {
     // ---- 0x0800-0x0801: folders kept the same ----
 
     /// A frame of the folder service: small, urgent things. What is in it is the service's own affair.
-    0x0800 SyncTalk (Talk, Own, SYNC_MAX + 4) {
-        /// At least one byte.
+    0x0800 SyncTalk (Talk, Own, SYNC_MAX + 12) {
+        /// Which line: chosen at random by the device with the smaller key, which begins it.
+        line: u64,
+        /// None: that line is over.
         bytes: Bytes<SYNC_MAX>,
-    } where |m| !m.bytes.as_slice().is_empty();
+    };
 
     /// The same, for contents of files.
-    0x0801 SyncData (Files, Own, SYNC_MAX + 4) {
+    0x0801 SyncData (Files, Own, SYNC_MAX + 12) {
+        /// Which line.
+        line: u64,
         /// At least one byte.
         bytes: Bytes<SYNC_MAX>,
     } where |m| !m.bytes.as_slice().is_empty();

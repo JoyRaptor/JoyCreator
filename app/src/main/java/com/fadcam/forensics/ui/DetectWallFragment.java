@@ -31,7 +31,6 @@ import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia;
 import com.fadcam.ui.dialogkit.JoyBanner;
-import com.fadcam.ui.GalleryFastScroller;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
@@ -40,6 +39,8 @@ import com.fadcam.ui.library.StoryBoardActivity;
 import com.fadcam.ui.library.StoryBoardDetect;
 import com.fadcam.ui.type.Type;
 import com.fadcam.utils.RealtimeMediaInvalidationCoordinator;
+
+import cc.joycreator.view.DateHandle;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -81,7 +82,6 @@ public class DetectWallFragment extends Fragment
     private LinearLayout empty;
     private TextView emptyWords;
     private MomentBar bar;
-    private GalleryFastScroller scroller;
     private RealtimeMediaInvalidationCoordinator changes;
 
     private final OnBackPressedCallback back = new OnBackPressedCallback(false) {
@@ -227,10 +227,7 @@ public class DetectWallFragment extends Fragment
         empty.setVisibility(View.GONE);
         stage.addView(empty, new FrameLayout.LayoutParams(-1, -1));
 
-        scroller = new GalleryFastScroller(c);
-        scroller.attachTo(list);
-        scroller.setSectionIndexer(at -> adapter.heading(c, at));
-        stage.addView(scroller, new FrameLayout.LayoutParams(-1, -1));
+        stage.addView(new DateHandle(c, list, at -> adapter.heading(c, at)), new FrameLayout.LayoutParams(-1, -1));
         bar = new MomentBar(c, this);
         stage.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         return stage;
@@ -254,7 +251,6 @@ public class DetectWallFragment extends Fragment
 
     @Override public void onDestroyView() {
         changes.stop();
-        scroller.detach();
         super.onDestroyView();
     }
 

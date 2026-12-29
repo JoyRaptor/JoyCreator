@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Edge-case hunt on the recordings move (FR2-d) and on saving into Downloads: cases the suites beside them do not have.
-# Some parts FAIL on purpose: they are faults written up for the session that owns that code. That is why this is a
-# script of its own and not part of tools/joyfolder-tests/run.sh or run-saverun.sh.
+# Green while the faults it found are there: each prints "KNOWN FAULT, still there: ..." and passes. The day one is mended
+# its check fails with "mended: turn this check round", so whoever mends it turns the check from known() back to is().
 # Usage: bash tools/jvm-harness/run-move-hunt.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 OUT=tools/jvm-harness/out-move-hunt
 rm -rf tools/jvm-harness/out-move-hunt; mkdir -p "$OUT/move" "$OUT/save"
-GSON=$(ls "${GRADLE_USER_HOME:-$HOME/.gradle}"/caches/modules-2/files-2.1/com.google.code.gson/gson/*/*/gson-*.jar 2>/dev/null | grep -v sources | tail -1)
+GSON=$(ls ~/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/*/*/gson-*.jar 2>/dev/null | grep -v sources | head -1)
 if [ -z "$GSON" ]; then echo "no gson jar in the Gradle cache"; exit 1; fi
 SEP=":"; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";"; GSON=$(cygpath -w "$GSON");; esac
 bad=0

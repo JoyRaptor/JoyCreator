@@ -134,6 +134,23 @@ public class TwoCamerasInTroubleTest {
         assertTrue("the second camera had " + turns + " turns in 16 seconds", turns >= 2);
     }
 
+    /** The file takes no more in the middle of a take (its card is out, or it is as big as the card allows): on in another one. */
+    @Test public void theFileTakesNoMore() throws Exception {
+        go(true);
+        t.filming();
+        Object film = TakeTrouble.field(TakeTrouble.field(TakeTrouble.service(DualCameraRecordingService.class), "take"), "film");
+        assertTrue("it films", t.until(60, () -> ((com.fadcam.opengl.CameraFilm) film).picturesWritten() >= 60));
+        ((Runnable) TakeTrouble.field(film, "writeFailureListener")).run();
+        SystemClock.sleep(20_000);
+        assertTrue("it does not go on", t.rig.prefs.isRecordingInProgress());
+        go(false);
+        SystemClock.sleep(12_000);
+        List<TakeTrouble.Piece> all = t.kept();
+        assertEquals("before and after: " + all, 2, all.size());
+        assertTrue("the second films: " + all, all.get(1).pictures > 3 && all.get(1).length() > 10);
+        assertTrue("nobody was told: " + t.rig.heard(), t.heard("record_new_file"));
+    }
+
     /** Pictures the second camera has taken by turns since the app began. */
     private static int turns() throws Exception {
         return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("cc.joycreator.record.ByTurns")

@@ -198,8 +198,15 @@ So a tap on him opens his chat, and what this page can set is his first answer i
 - A card always says what is true now, also when it stands further up. Called again, he moves his card down and does not repeat it.
 - What cannot be taken back asks in the card, by name, with "Keep it" beside it.
 - Something that is a page (handing over the keys, Look and design, a picture, a permission of Android's) closes the chat first. If that goes wrong, the page says it.
-- **The wall stands clear behind him.** No layer over the window, on the PC neither: under 1000 px the page steps aside for the chat, above that both
-  stand side by side, the page stays usable, and his card follows when another page or device is chosen. Only cards, lines and the writing line have a ground.
+- **He comes down from his button, as in Studio** (the owner, 2026-12-29: "tapping on it brings it down ... It would blur what's behind it. It wouldn't take
+  up the whole window, it would just take up a chat width"). 400 px at the right, full height, the X where his button was. Ground `#09090c` at 55 %
+  over a blur of 14, no frame. The page beside it stays as it is, in sight and in reach; his card follows when another page or device is chosen.
+- **His arrival is the original one**, moved from his first page (`tasks/design/UI-Joybot-chat-arrival-options.html`) with the owner's picks and what
+  the app added since: the curtain, one of the owner's seven flight paths and never the same twice running, rocket, plop or skim, two bounces, up to his
+  hover on the lit seat. While he is out his button is empty; closed, he swoops home into it, and a press anywhere skips that. The chat can be used from the
+  first moment: nothing waits for him. He always moves, also when the system asks for less motion (the owner's ruling for Joy Creator).
+- On his seat he shows what is going on: thinks while he works, takes notes while you type, talks when he answers. The pictures are `windows/ui/joybot.webp`
+  (six acts of his real sheet, 170 px a cell, asked for as `/joybot.webp`); without that file he keeps his home pose and still hovers.
 - The cards are not kept, not sent to the other device, and no AI gets them. Words that a file, copy or screen holds can never touch them.
 
 | Page | He says | In the card, in this order |

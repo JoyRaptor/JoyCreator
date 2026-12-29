@@ -87,7 +87,6 @@ const sayState = (d, short) => { const j = jobsOf(d.id)[0]; if (j && flying(j)) 
 function morph(a, b) { const key = n => n.dataset && n.dataset.key, by = new Map([...a.childNodes].filter(key).map(n => [key(n), n])); let i = 0; for (const n of [...b.childNodes]) { const k = key(n); let o = k ? by.get(k) : a.childNodes[i]; if (o && !k && key(o)) o = null; if (!o || o.nodeName !== n.nodeName || key(o) !== k) { a.insertBefore(n, a.childNodes[i] || null); i++; continue; } if (a.childNodes[i] !== o) a.insertBefore(o, a.childNodes[i]); if (o.nodeType === 3) { if (o.data !== n.data) o.data = n.data; } else if (o.nodeName !== 'CANVAS') { /* a canvas is left alone: touching its size wipes it */ for (const t of [...o.attributes]) if (!n.hasAttribute(t.name)) o.removeAttribute(t.name); for (const t of n.attributes) if (o.getAttribute(t.name) !== t.value) o.setAttribute(t.name, t.value); if (!('keep' in o.dataset)) morph(o, n); } i++; } while (a.childNodes.length > i) a.lastChild.remove(); }
 let queued = false; const draw = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; drawNow(); }, 0); }; // not a frame timer: those stop while the window is hidden, and Portal starts hidden
 // The page's own width: a chat beside it takes its part.
-function roomW() { return innerWidth - (S.joy && innerWidth >= 1000 ? 470 : 0); }
 function drawNow() { const r = document.documentElement.style; COLORS[C.color].forEach((c, i) => r.setProperty('--p' + i, c)); r.setProperty('--wall', wallShade(C.wall)); const t = document.createElement('div'); t.innerHTML = view(); morph($('#app'), t); fit(); if (S.joy) { if (Joy.at !== S.panel + S.sel) Joy.offer(S.panel); Joy.draw(); } }
 
 const sw = (t, act, v) => `<button type="button" class="sw" role="switch" aria-checked="${!!v}" data-act="${X(act)}"><span>${X(t)}</span><i></i></button>`;
@@ -149,9 +148,9 @@ function lineup() {
 }
 const CROSS = '<svg class="cross" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M3 16h26"/></svg>';
 // Is there room for the empty place after the last device?
-const roomy = () => S.devices.length < 4 && roomW() / (S.devices.length + 1) >= 110;
+const roomy = () => S.devices.length < 4 && innerWidth / (S.devices.length + 1) >= 110;
 function stand() {
-  const n = S.devices.length, w = roomW(), far = d => d.state === 'online' || S.drag ? 1 : .68;
+  const n = S.devices.length, w = innerWidth, far = d => d.state === 'online' || S.drag ? 1 : .68;
   const h = Math.floor(clamp(Math.min(innerHeight * .22, (w - 60) / (S.devices.reduce((s, d) => s + (d.kind === 'phone' ? .62 : 1.12) * (d.state === 'online' ? 1 : .68), 1.12) + (roomy() ? .8 : 0)) - 18), 40, 170));
   const few = n > 5 || w / (n + 1) < 92;
   return `<div class="stand ${S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand">${lineup().map(d => {
@@ -184,9 +183,9 @@ function inked(t) {
 const ratio = c => clamp((c.width || 16) / (c.height || 10), 9 / 16, 16 / 9);
 // Squares: columns of one width, each clip under the shortest one, so that nothing leaves a hole.
 // Fewer clips than columns share the whole width: one alone goes all the way across, as in the list.
-const most = () => Math.max(2, Math.floor((roomW() - 34) / 168));
+const most = () => Math.max(2, Math.floor((innerWidth - 34) / 168));
 function columns(L) {
-  const n = clamp(L.length, 1, most()), wide = (roomW() - 40) / n - 8, cols = Array.from({ length: n }, () => ({ h: 0, L: [] }));
+  const n = clamp(L.length, 1, most()), wide = (innerWidth - 40) / n - 8, cols = Array.from({ length: n }, () => ({ h: 0, L: [] }));
   for (const c of L) {
     const big = (c.chars ?? c.preview.length) <= 24, lines = String(c.preview).split('\n').reduce((s, t) => s + Math.max(1, Math.ceil(t.length * (big ? 9.5 : 7.2) / (wide - 26))), 0), to = cols.reduce((a, b) => b.h < a.h - 1 ? b : a);
     to.h += (c.kind === 'picture' ? wide / ratio(c) : Math.min(big ? 4 : 10, lines) * (big ? 22 : 17.5) + 24) + 8; to.L.push(c);
@@ -234,7 +233,7 @@ function plays() {
     const go = backOn(p), who = p.device ? nameOf(p.device) : 'This PC', far = p.length ? line(clamp((p.position || 0) / p.length, 0, 1)) : '', in_ = `<b class="gt">${X(p.title)}</b><small>${sq ? '' : `${X(who)}, `}${ago(p.at)}${p.position && p.length ? `, ${clock(p.position)}` : ''}</small>${far}`, say = `${X(p.title)}, ${X(who)}, ${ago(p.at)}`;
     return `<div class="${sq ? 'tile' : 'clip'} pl" data-key="pl${X(p.id)}" style="${tint(p.device || 'here')}">${go ? `<button type="button" class="cm" data-act="goon:${X(p.id)}" title="Carry on ${go === 'here' ? 'here' : 'on ' + X(who)}" aria-label="Carry on: ${say}">${in_}</button>` : `<div class="cm" aria-label="${say}">${in_}</div>`}</div>`;
   };
-  return `<div class="ph om"><h3>Omniplay</h3>${flip()}</div>${sq ? `<div class="tiles">${(n => Array.from({ length: n }, (_, i) => `<div>${L.filter((_, k) => k % n === i).map(box).join('')}</div>`).join(''))(Math.max(2, Math.floor((roomW() - 34) / 168)))}</div>` : `<div class="clips">${L.map(box).join('')}</div>`}`;
+  return `<div class="ph om"><h3>Omniplay</h3>${flip()}</div>${sq ? `<div class="tiles">${(n => Array.from({ length: n }, (_, i) => `<div>${L.filter((_, k) => k % n === i).map(box).join('')}</div>`).join(''))(Math.max(2, Math.floor((innerWidth - 34) / 168)))}</div>` : `<div class="clips">${L.map(box).join('')}</div>`}`;
 }
 // Messages from a phone of your own. Kept only while this window lives.
 const texts = [];
@@ -409,7 +408,8 @@ setInterval(() => { const e = S.keysOn && $('.keys .left'); if (e) e.textContent
 
 // ---------- Joybot's chat, copied from Joy Creator's own (ai/ChatPane.java, activity_chat_assistant.xml): the X where he
 // came out, his name large, his words in color with the tail toward his seat, yours in gray, his ideas beside him.
-// It draws what the engine says and decides nothing, but for one thing: what can be set belongs to this window, so its cards are made
+// He comes down from his button at the width of a chat, as in Studio, and what is behind him is blurred; the rest of the window stays in sight
+// and in reach (the owner, 2026-12-29). It draws what the engine says and decides nothing, but for one thing: what can be set belongs to this window, so its cards are made
 // here (the owner, 2026-12-27: the options are in the conversation, no list in front of it). They are not kept, and no AI gets them.
 // Without the engine's `joybot` he has only these, and no line to write on.
 const OPENS = {
@@ -421,6 +421,7 @@ OPENS.take = OPENS.files; OPENS.read = OPENS.clips;
 const Joy = {
   on: false, deaf: true, lines: [], ideas: [], busy: '', model: '', el: null,
   async open(at = S.panel) {
+    if (this.on) { this.offer(at); return this.draw(true); }
     let r = null;
     try { r = await cmd('joybot', { page: S.panel }); } catch { /* not there yet */ }
     Object.assign(this, { on: true, deaf: !r?.lines, lines: r?.lines || [], ideas: r?.ideas || [], busy: r?.busy || '', model: r?.model || '' });
@@ -429,7 +430,12 @@ const Joy = {
     this.offer(at);
     if (!this.el) { this.el = document.createElement('div'); this.el.id = 'joy'; this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', 'Joybot'); document.body.append(this.el); this.listen(); }
     this.el.innerHTML = `<div class="jh"><button type="button" class="jb x" data-joy="close" aria-label="Close Joybot" title="Close Joybot">${ic('close', 20)}</button><h2>${[...'JOYBOT'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</h2><small></small></div><div class="jm" role="log"></div><div class="jr"><span class="seat"></span><div class="ji"></div></div><form class="jf" ${this.deaf ? 'hidden' : ''}><textarea rows="1" placeholder="Ask anything" aria-label="Ask anything" maxlength="4000"></textarea><button type="submit" class="go2" aria-label="Send your message to Joybot"></button></form>`;
-    this.el.className = 'on'; document.body.classList.add('joy'); draw(); this.draw(true); $(this.deaf ? '.x' : 'textarea', this.el).focus();
+    this.falls?.cancel(); Show.stop();
+    this.el.className = 'on'; document.body.classList.add('away'); draw(); this.draw(true); $(this.deaf ? '.x' : 'textarea', this.el).focus({ preventScroll: true });
+    // Measured while it lies in its place, then it falls like a curtain; he comes out of his button at the same moment.
+    const seat = $('.seat', this.el);
+    Show.come($('.orb') || this.el, seat, () => { if (this.on) { Him.sit(seat, true); this.el.classList.add('here'); if (this.busy) Him.do('think'); } });
+    this.el.animate([{ transform: 'translateY(-100%)' }, { transform: 'none' }], { duration: 360, delay: 40, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' });
   },
   // What this page can set, as his answer. A page without anything of its own gets the whole list at once.
   offer(at) {
@@ -440,14 +446,23 @@ const Joy = {
     this.at = S.panel + S.sel;
   },
   put(text, set) { this.lines.push({ id: 'own' + Date.now(), own: 1, who: 'bot', text, set }); },
-  say(text) { this.put(text); this.draw(true); },
+  say(text) { this.put(text); this.draw(true); this.talk(text); },
+  talk(text) { Him.do('talk', Math.min(6000, 900 + 35 * text.length)); },
   // Read anew at each drawing, so that a card always says what is true now, however far up it stands.
   // One card as in all rooms of Joy Creator (RoomCard): his sentence on top, last a quiet way to everything, which turns this same card.
   options({ set: k, text }) {
     const d = byId(S.sel), g = groups().find(g => g[0] === k), in_ = k === 'all' ? allSet() : k === 'one' ? d ? whose([d], 1) : '' : g ? g[3]() : '';
     return `<div class="cd set ${k}"><p class="sy">${X(text)}</p>${in_}${k === 'all' ? '' : '<button type="button" class="mo" data-joy="all">All settings</button>'}</div>`;
   },
-  close() { this.on = S.joy = false; S.group = S.sure = ''; this.el.className = ''; document.body.classList.remove('joy'); draw(); $('.orb')?.focus(); },
+  close() {
+    if (!this.on) return;
+    this.on = S.joy = false; S.group = S.sure = '';
+    const from = Him.el?.getBoundingClientRect(), home = () => document.body.classList.remove('away');
+    Him.leave(); Show.stop(); draw(); $('.orb')?.focus({ preventScroll: true });
+    if (from && $('.orb')) Show.go(from, $('.orb'), home); else home();
+    this.falls = this.el.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 220, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' });
+    this.falls.onfinish = () => { this.el.className = ''; this.falls.cancel(); };
+  },
   line(l) {
     if (l.set) return this.options(l);
     if (l.card) return this.card(l);
@@ -482,7 +497,8 @@ const Joy = {
   came(m) {
     if (m.line) { const i = this.lines.findIndex(l => l.id === m.line.id); if (i < 0) this.lines.push(m.line); else this.lines[i] = m.line; }
     if (m.ideas) this.ideas = m.ideas;
-    if (m.busy != null) this.busy = m.busy;
+    if (m.busy != null) { this.busy = m.busy; if (m.busy) Him.do('think'); else if (Him.want === 'think') Him.do('idle'); }
+    if (m.line?.who === 'bot' && m.line.text) this.talk(m.line.text);
     if (m.model != null) this.model = m.model;
     this.draw();
   },
@@ -502,8 +518,342 @@ const Joy = {
       box().value = ''; box().style.height = '';
       this.tell('joybot_say', { text }); this.draw(true);
     });
-    this.el.addEventListener('input', () => { const t = box(); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 110) + 'px'; });
+    this.el.addEventListener('input', e => { const t = box(); if (e.target !== t) return; Him.do('notes', 1600); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 110) + 'px'; });
     this.el.addEventListener('keydown', e => { if (!e.target.closest('.way')) e.stopPropagation(); if (e.key === 'Escape') { this.close(); draw(); } if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target === box()) { e.preventDefault(); $('form', this.el).requestSubmit(); } });
+  }
+};
+
+// ---------- Joybot's arrival. His first page is the source (Joy Creator, tasks/design/UI-Joybot-chat-arrival-options.html, 14 Nov 2026)
+// with what the owner picked and the app added since (ui/lobby/arrival: Flight, CornerSwoop; ui/lobby/JoybotBody): the drawer drops
+// like a curtain, he flies one of the owner's seven paths from his button to his seat, never the same twice running, comes down as a
+// rocket, with a plop or skimming in, bounces twice and lifts to his hover. Closed, he swoops home into the button.
+// He always moves, whatever the system says about animations: the owner's ruling. Only pictures and light: nothing waits for him.
+const Show = (() => {
+  const CELL = 85, BX = .475 * CELL, BY = .5396 * CELL, PEG = 32, HOVER = 12, T0 = 80, TAU = Math.PI * 2;
+  const lerp = (a, b, t) => a + (b - a) * t, sm = t => (t = clamp(t), t * t * (3 - 2 * t)), io = t => (t = clamp(t), t < .5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2), out = t => 1 - (1 - t) ** 3, rnd = (a, b) => a + Math.random() * (b - a);
+  // The owner's own drawing, each path stretched: its start is 0,0 and its end 1000,1000.
+  const PATHS = '0,0 -7,41 -10,82 -15,122 -19,163 -22,204 -24,245 -26,286 -28,327 -28,368 -26,409 -18,449 -3,490 19,529 50,567 90,602 138,635 197,662 264,684 340,697 420,698 499,691 575,678 649,661 720,642 788,621 849,594 904,565 952,532 992,496 1026,459 1054,421 1077,382 1092,342 1100,301 1099,260 1076,221 1025,190 950,177 870,179 797,195 735,221 683,252 639,286 601,322 566,359 534,397 504,435 474,473 442,510 410,548 378,585 345,622 311,660 275,696 237,732 196,767 149,801 94,830 21,844 -40,820 -63,780 -65,740 -51,699 -26,661 5,623 42,587 86,552 136,520 190,490 248,462 310,436 376,413 447,393 520,377 596,364 674,354 754,350 834,353 909,366 970,392 1007,428 1020,469 1024,510 1027,550 1026,591 1024,632 1022,673 1021,714 1020,755 1019,796 1019,837 1014,878 1005,918 1002,959 1000,1000|0,0 -17,28 -22,58 -16,87 -5,116 10,144 32,172 70,194 121,208 178,215 237,216 294,210 350,201 404,190 456,176 509,163 563,151 618,141 674,134 732,127 790,125 848,129 904,138 954,153 995,174 1025,199 1043,227 1052,256 1044,286 1026,314 1002,341 971,366 933,388 889,408 840,424 790,439 740,454 688,468 634,480 578,488 521,496 466,505 411,516 357,527 304,540 254,556 207,573 163,593 126,616 94,640 69,667 56,696 59,725 68,754 86,782 114,808 150,832 188,854 230,875 276,893 328,907 382,918 437,928 494,936 551,943 609,948 667,950 726,952 784,952 843,950 900,943 954,932 1005,917 1047,897 1077,872 1093,843 1105,814 1095,785 1065,760 1023,740 969,730 911,732 866,751 851,779 850,809 870,836 903,861 948,880 1000,879 1017,851 1009,856 1006,885 1006,915 1005,944 1010,974 1000,1000|0,0 2,19 5,38 7,56 8,76 9,94 9,114 9,133 9,152 9,171 8,190 7,209 5,228 3,247 1,266 0,284 -1,304 -2,322 -3,342 -3,361 -4,380 -4,399 -4,418 -3,437 -3,456 -3,475 -2,494 -3,513 -3,532 -4,551 -5,570 -5,589 -6,608 -6,627 -7,646 -8,665 -8,684 -9,703 -9,722 -9,741 -8,760 -6,779 -4,798 -3,817 -1,836 1,855 2,874 3,893 4,912 6,931 8,950 4,969 -4,975 -5,956 -4,937 -2,918 2,899 15,882 25,899 40,917 67,930 100,938 136,938 169,930 201,922 235,915 271,912 308,912 343,918 376,925 410,933 443,941 476,948 510,956 545,961 581,964 617,966 654,966 690,962 723,955 755,945 784,934 812,922 848,919 882,926 913,936 943,946 975,956 1009,962 1045,963 1073,952 1055,942 1024,951 998,962 1000,981 1000,1000|0,0 7,34 8,68 11,102 16,136 26,169 37,203 51,236 69,268 93,300 120,331 150,361 185,390 227,417 276,439 333,457 398,462 462,453 512,432 523,400 490,371 436,351 373,342 310,351 256,370 213,396 181,426 166,459 167,493 175,526 192,559 214,591 244,622 280,650 322,676 368,700 420,721 478,738 540,749 606,753 672,749 731,735 784,714 831,690 870,663 904,634 931,602 953,570 971,538 983,504 985,470 977,437 950,406 905,382 852,361 792,347 726,345 663,355 604,370 553,391 509,417 473,445 443,476 417,507 394,539 376,572 363,605 355,638 351,672 353,706 359,740 374,773 400,804 433,834 471,862 509,890 549,916 598,939 652,959 710,975 773,986 839,984 896,968 941,942 977,914 999,882 1006,848 1010,814 1006,781 995,799 989,833 988,867 994,901 993,935 1002,968 1000,1000|0,0 -5,18 -6,37 -5,56 -3,74 -1,93 2,111 5,130 9,148 13,166 18,185 25,203 34,221 42,239 53,257 66,274 83,291 106,305 136,316 170,322 206,323 241,318 272,309 298,296 324,282 347,268 368,253 387,237 408,222 431,208 455,194 480,180 507,168 539,159 573,153 610,152 646,155 678,163 705,176 728,190 748,206 763,222 773,240 779,259 781,277 780,296 778,314 773,333 768,351 763,370 757,388 751,406 746,424 743,443 741,462 738,480 737,499 739,517 750,535 767,551 792,565 826,567 859,559 886,547 911,533 936,520 962,507 994,499 1027,506 1048,521 1061,538 1066,556 1068,575 1067,594 1064,612 1059,630 1054,649 1052,667 1049,686 1045,704 1041,723 1038,741 1033,760 1028,778 1023,796 1019,815 1014,833 1010,852 1008,870 1005,889 1002,907 1000,926 998,944 998,963 1001,982 1000,1000|0,0 22,18 73,28 126,35 180,39 234,43 288,47 343,50 397,54 451,56 506,57 560,57 615,56 670,54 724,52 779,51 833,52 888,54 942,58 993,67 1036,84 1059,109 1070,136 1064,163 1044,188 1014,211 977,232 934,248 888,263 840,277 792,289 742,300 691,311 640,321 590,331 539,342 489,353 439,364 390,375 341,388 294,402 249,418 207,435 167,454 130,474 100,497 72,521 56,547 51,574 50,602 50,630 54,657 63,684 74,711 86,738 102,764 117,791 134,817 153,843 175,868 198,893 226,916 260,938 302,956 346,972 394,985 443,998 493,1008 544,1019 596,1027 650,1031 704,1033 758,1030 811,1022 860,1010 907,996 951,980 991,961 1025,940 1056,917 1080,892 1097,866 1107,839 1110,812 1104,784 1078,761 1032,757 1008,781 1002,809 996,836 996,864 995,891 994,919 995,946 996,974 1000,1000|0,0 -1,15 -3,29 -4,44 -5,58 -6,73 -7,88 -8,102 -9,117 -9,132 -10,146 -10,161 -10,176 -10,190 -10,205 -10,219 -10,234 -10,249 -9,263 -9,278 -9,293 -9,307 -9,322 -8,336 -8,351 -8,366 -7,380 -6,395 -5,410 -4,424 -4,439 -2,454 -1,468 0,483 2,497 4,512 5,526 7,541 9,556 10,570 12,585 14,600 16,614 17,629 19,643 21,658 23,673 25,687 28,702 30,716 32,731 35,746 38,760 41,775 44,789 48,804 52,818 56,833 61,847 67,862 74,876 82,890 91,904 102,917 116,930 132,943 152,954 175,963 200,970 228,977 255,982 283,988 312,992 341,995 371,997 401,998 431,998 461,998 491,998 520,997 550,997 580,996 610,996 640,997 670,998 700,998 730,998 760,999 790,999 820,1000 850,1000 880,1000 910,1000 940,1000 970,1000 1000,1000'.split('|').map(p => p.split(' ').map(q => q.split(',').map(n => n / 1000)));
+  let went = -1, el = null, raf = 0, end = null;
+
+  // --- the line he flies: x, y and heading (0 = up) at a share of its length
+  function line(P) {
+    const o = [];
+    P.forEach((b, i) => {
+      if (i === P.length - 1) return o.push(b);
+      const a = P[Math.max(0, i - 1)], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)];
+      for (const t of [0, .5]) o.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t)));
+    });
+    const L = [0], H = [];
+    for (let i = 1; i < o.length; i++) L.push(L[i - 1] + Math.hypot(o[i][0] - o[i - 1][0], o[i][1] - o[i - 1][1]));
+    o.forEach((_, i) => {
+      const a = o[Math.max(0, i - 1)], b = o[Math.min(o.length - 1, i + 1)];
+      let h = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI + 90;
+      if (i) h -= Math.round((h - H[i - 1]) / 360) * 360;
+      H.push(h);
+    });
+    const total = L.at(-1) || 1;
+    const at = u => {
+      const d = clamp(u) * total;
+      let lo = 0, hi = L.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] < d) lo = m; else hi = m; }
+      const f = (d - L[lo]) / ((L[hi] - L[lo]) || 1);
+      return [lerp(o[lo][0], o[hi][0], f), lerp(o[lo][1], o[hi][1], f), lerp(H[lo], H[hi], f)];
+    };
+    return { at, total };
+  }
+  // The last steep stretch, where his thrusters fire: late in the way or low over the ground, and over before the end.
+  function steep(at, ground, top) {
+    const N = 200, down = [], ys = [];
+    for (let i = 0; i <= N; i++) { const p = at(Math.min(i / N, .994)), q = at(Math.min(i / N + .006, 1)); down.push((q[1] - p[1]) / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1)); ys.push(p[1] + PEG); }
+    for (let k = N; k > 0;) {
+      while (k > 0 && down[k] <= .72) k--;
+      if (k <= 0) break;
+      const e = k;
+      while (k > 0 && down[k - 1] > .55) k--;
+      const s = k--, fe = e / N, fs = s / N;
+      if (fe - fs < .035 || fe <= .3 || (fe < .8 && ground - ys[e] >= .22 * (ground - top))) continue;
+      const b = Math.min(fe - .015, .965), a = Math.max(fs, b - .25);
+      if (b - a >= .03) return { a, b, hover: 1 - b > .12 };
+    }
+    return null;
+  }
+  const blur = (v, half) => { for (let n = 0; n < 2; n++) v = v.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - half); k <= Math.min(v.length - 1, i + half); k++) { s += v[k]; c++; } return s / c; }); return v; };
+  const SOFT = [[0, 1.14, .86, 0], [110, .96, 1.05, 0], [220, 1.02, .98, 0], [300, 1, 1, 0]], TWICE = [[0, 1.3, .72, 0], [110, .86, 1.18, -8], [250, .95, 1.06, -22], [390, 1.2, .82, 0], [470, .96, 1.05, 0], [560, 1, 1, 0]];
+
+  // --- the whole flight, planned at once: S his button, E his body's middle on the seat
+  function plan(S, E) {
+    let i;
+    do i = Math.floor(Math.random() * PATHS.length); while (i === went);
+    went = i;
+    const way = ['rocket', 'plop', 'skim'][Math.floor(Math.random() * 3)], rocket = way === 'rocket', skim = way === 'skim', ex = E.x + (skim ? 70 : 0);
+    const { at, total } = line(PATHS[i].map(([u, v]) => [S.x + u * (ex - S.x), S.y + v * (E.y - S.y)]));
+    const leg = rocket ? { a: .7, b: .95 } : skim ? null : steep(at, E.y + PEG, S.y);
+    const speed = u => {
+      const s = u < .08 ? .45 + .55 * sm(u / .08) : 1;
+      if (!leg) return u > .88 && skim ? lerp(1, .6, sm((u - .88) / .12)) : s;
+      if (u > leg.b) return rocket ? .16 : leg.hover ? lerp(.24, .6, sm((u - leg.b) / .06)) : lerp(.24, 1.15, sm((u - leg.b) / (1 - leg.b)));
+      return u < leg.a ? s : Math.min(s, lerp(1, rocket ? .16 : .24, sm((u - leg.a) / (leg.b - leg.a))));
+    };
+    const W = [0];
+    for (let k = 1; k <= 240; k++) W.push(W[k - 1] + 1 / 240 / speed((k - .5) / 240));
+    const part = f => { const t = clamp(f) * W[240]; let lo = 0, hi = 240; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (W[m] < t) lo = m; else hi = m; } return (lo + (t - W[lo]) / (W[hi] - W[lo])) / 240; };
+    const dur = Math.round(clamp(total / 1.55, 650, 1700) * W[240]);
+    // Where the path turns back on itself he comes toward us, up to 2.8 times his size; near the ground he is his own size.
+    const chord = Math.atan2(E.y - S.y, ex - S.x) * 180 / Math.PI + 90, back = blur(Array.from({ length: 201 }, (_, k) => .5 - .5 * Math.cos((at(k / 200)[2] - chord) * Math.PI / 180)), 14), n = Math.floor(dur / 8) + 2;
+    const near = blur(Array.from({ length: n }, (_, k) => {
+      const u = part(k * 8 / dur), low = sm(1 - clamp((E.y - at(u)[1] - 40) / 220)), burn = leg ? sm((u - leg.a + .14) / .1) : 0;
+      return 2.5 * back[Math.round(u * 200)] * sm((u - .1) / .12) * (1 - Math.max(low, burn));
+    }), 9).map((v, k) => 1 + v * sm((n - 1 - k) / 12));
+    const flip = rocket ? .72 : way === 'plop' ? .94 : .86, h0 = at(.1)[2], hf = at(flip)[2], up = Math.round(hf / 360) * 360;
+    const turn = u => u < .1 ? lerp(-360, h0, io(u / .1)) : u < flip ? at(u)[2] : rocket ? lerp(hf, up, io((u - flip) / .12)) : lerp(hf, up - (skim ? 14 : 0), io((u - flip) / (1 - flip)));
+    const lands = (rocket ? 300 : 560) + (skim ? 640 : 0), tLand = T0 + dur;
+    let face = 1, last = null;
+    const fly = t => {
+      const u = part((t - T0) / dur), [x, y] = at(u), burst = leg && u >= leg.a && u <= leg.b, after = leg && u > leg.b && !rocket;
+      // near the ground, and before he fires, he rights himself
+      const right = u > .3 ? Math.max(sm(1 - clamp((E.y - y - 20) / 130)), leg ? sm((u - leg.a + .08) / .08) : 0) : 0, r = turn(u);
+      const vx = last ? (x - last.x) / Math.max(1, t - last.t) : 0;
+      last = { x, t };
+      if (right > .5 && Math.abs(vx) > .06) face = vx < 0 ? -1 : 1;
+      const sp = Math.sin(Math.PI * u), f = (t - T0) / 8, k = clamp(Math.floor(f), 0, n - 2), drop = after && !leg.hover;
+      return {
+        x, y, face, r: lerp(r, Math.round(r / 360) * 360, right), sx: burst ? 1.04 : drop ? .95 : 1 - .07 * sp, sy: burst ? .96 : drop ? 1.07 : 1 + .1 * sp,
+        s: lerp(.35, 1, out(clamp((t - T0) / 160))) * lerp(near[k], near[k + 1], f - k), spin: u < .1 ? Math.floor((t - T0) / 55) % 10 : 0,
+        mode: burst ? 'burst' : after ? leg.hover ? 'hover' : 'coast' : 'fly', k: burst ? 1 - .6 * (u - leg.a) / (leg.b - leg.a) : 0
+      };
+    };
+    const land = raw => {
+      const sk = clamp((raw - 120) / 520), slide = skim ? 70 * (1 - io(sk)) : 0, lt = !skim ? raw : raw < 120 ? raw : Math.max(0, raw - 640), K = rocket ? SOFT : TWICE, skid = slide > 1 && raw > 100;
+      let q = [0, 1, 1, 0];
+      for (let j = 0; j < K.length - 1; j++) if (lt >= K[j][0] && lt < K[j + 1][0]) { const f = sm((lt - K[j][0]) / (K[j + 1][0] - K[j][0])); q = K[j].map((v, m) => lerp(v, K[j + 1][m], f)); }
+      if (skid) face = -1; else if (raw > (skim ? 660 : 220)) face = 1;
+      return { x: E.x + slide, y: E.y + q[3] - (HOVER - 4) * sm((raw - lands) / 320), r: skim ? -12 * Math.sin(Math.PI * sk) : 0, face, sx: q[1], sy: q[2], s: 1, spin: 0, mode: skid ? 'skid' : 'calm', down: true };
+    };
+    return { settled: tLand + lands + 360, at: t => t < T0 ? null : Object.assign(t < tLand ? fly(t) : land(t - tLand), { way }) };
+  }
+
+  // --- his light: one streak of himself in hot pink and warm white, rings off his thruster, sparks, glints, the flash where he lands
+  const EVERY = { ring: { burst: 34, fly: 150, hover: 230, calm: 1100 }, spark: { burst: 9, fly: 20, skid: 14, hover: 40, coast: 70 } }, WARM = { calm: 0, coast: .45, skid: .7, hover: .7 }, GLOW = { fly: .45, skid: .5, hover: .5, coast: .15, calm: .28 };
+  function light(g, W, H) {
+    const D = g.canvas.width / W, trail = document.createElement('canvas'), tg = trail.getContext('2d'), due = { ring: 0, spark: 0, glint: 0 };
+    trail.width = g.canvas.width; trail.height = g.canvas.height;
+    let rings = [], sparks = [], glints = [], flash = null, last = null, v = { x: 0, y: 0 }, heat = 0, landed = false;
+    return (t, p, E) => {
+      const ms = clamp(last ? t - last.t : 16, 1, 60), dt = ms / 1000, th = p.r * Math.PI / 180, dn = { x: -Math.sin(th), y: Math.cos(th) }, peg = { x: p.x + dn.x * PEG * p.s, y: p.y + dn.y * PEG * p.s }, m = p.mode, S = Math.sqrt(p.s), calm = m === 'calm';
+      if (last) { const k = Math.min(1, dt * 18); v.x += ((p.x - last.x) / dt - v.x) * k; v.y += ((p.y - last.y) / dt - v.y) * k; }
+      const want = WARM[m] ?? 1;
+      heat += (want - heat) * Math.min(1, dt * (want < heat ? 1.6 : 6));
+      for (const k in due) due[k] += ms;
+      if (due.ring >= (EVERY.ring[m] ?? 1e9) && rings.length < 60) {
+        const b = m === 'burst' ? 1.8 + 1.4 * p.k : calm ? .4 : .6, f = rnd(.25, 1) * S;
+        due.ring = 0;
+        rings.push({ x: peg.x, y: peg.y, vx: dn.x * (10 + 14 * b) + v.x * .02, vy: dn.y * (10 + 14 * b) + v.y * .02, age: 0, life: calm ? 1300 : 560 + 300 * Math.min(b, 2.5), r: (3 + 1.6 * b) * f, grow: (9 + 9 * Math.min(b, 3)) * f, th, calm });
+      }
+      for (const every = EVERY.spark[m] ?? 900; due.spark >= every && sparks.length < 160; due.spark -= every) {
+        if (m === 'skid') { sparks.push({ x: peg.x + rnd(-4, 4), y: peg.y, vx: -v.x * .35 + rnd(30, 130), vy: rnd(-90, -15), g: 520, age: 0, life: rnd(260, 480), s: rnd(.8, 1.8) }); continue; }
+        const a = rnd(-.7, .7), sp = m === 'burst' ? rnd(80, 230) : rnd(25, 110), x = dn.x * Math.cos(a) - dn.y * Math.sin(a), y = dn.x * Math.sin(a) + dn.y * Math.cos(a);
+        sparks.push({ x: peg.x + rnd(-3, 3), y: peg.y + rnd(-3, 3), vx: x * sp + v.x * .15, vy: y * sp + v.y * .15, g: calm ? -30 : 240, age: 0, life: calm ? 900 : rnd(240, 560), s: (calm ? rnd(.6, 1) : rnd(.8, 2.2)) * S });
+      }
+      if ((m === 'fly' || m === 'burst') && due.glint >= 70) { due.glint = 0; if (Math.random() < .65) glints.push({ x: peg.x + rnd(-10, 10) - v.x * .02, y: peg.y + rnd(-8, 8) - v.y * .02, age: 0, life: rnd(300, 460), s: rnd(3, 7) * S, a: rnd(0, .8) }); }
+      if (p.down && !landed) {
+        const b = { plop: 1, rocket: .6, skim: .4 }[p.way];
+        landed = true; flash = { x: peg.x, y: peg.y, age: 0, s: b };
+        for (let i = 0; i < 18 * b; i++) sparks.push({ x: peg.x + rnd(-6, 6), y: peg.y, vx: (Math.random() < .5 ? -1 : 1) * rnd(60, 240) * b, vy: rnd(-160, -30) * b, g: 620, age: 0, life: rnd(300, 600), s: rnd(1, 2.4) });
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(D, 0, 0, D, 0, 0);
+      tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalAlpha = 1; tg.globalCompositeOperation = 'destination-out'; tg.fillStyle = `rgba(0,0,0,${1 - .0015 ** dt})`; tg.fillRect(0, 0, trail.width, trail.height); tg.globalCompositeOperation = 'source-over';
+      const me = tinted();
+      if (me && last && !calm && Math.hypot(v.x, v.y) > 300) {
+        const n = clamp(Math.ceil(Math.hypot(p.x - last.x, p.y - last.y) / 6), 1, 6);
+        tg.globalAlpha = Math.min(.45, .3 * heat / Math.sqrt(n));
+        for (let i = 1; i <= n; i++) { const q = i / n, s = lerp(last.s, p.s, q); tg.setTransform(D, 0, 0, D, lerp(last.x, p.x, q) * D, lerp(last.y, p.y, q) * D); tg.rotate(lerp(last.r, p.r, q) * Math.PI / 180); tg.scale(p.face * s, s); tg.drawImage(me, -BX, -BY, CELL, CELL); }
+      }
+      last = { t, x: p.x, y: p.y, r: p.r, s: p.s };
+      g.globalCompositeOperation = 'screen'; g.globalAlpha = clamp(heat * 1.5); g.drawImage(trail, 0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'lighter';
+      if (calm) { const a = (1 - heat) * (.2 + .06 * Math.sin(t / 2400 * TAU)); g.save(); g.translate(E.x, E.y + PEG + 2); g.scale(1, .3); spot(g, 0, 0, 34, [[0, `rgba(255,70,200,${a})`], [1, '#ff46c800']]); g.restore(); }
+      const young = L => L.filter(q => (q.age += ms) < q.life);
+      rings = young(rings);
+      for (const q of rings) {
+        const f = q.age / q.life, R = q.r + q.grow * (1 - (1 - f) ** 2), a = (1 - f) ** 1.6 * (q.calm ? .55 : 1), hot = Math.max(0, 1 - f * 2.2);
+        q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .3 ** dt; q.vy *= .3 ** dt;
+        g.beginPath(); g.ellipse(q.x, q.y, R, R * .3, q.th, 0, TAU);
+        g.lineWidth = 5 + 8 * f; g.strokeStyle = `rgba(255,40,190,${a * .2})`; g.stroke();
+        g.lineWidth = 2 + 1.2 * f; g.strokeStyle = `rgba(255,${70 + 110 * hot},${200 + 45 * hot},${a * (.55 + .4 * hot)})`; g.stroke();
+      }
+      const glow = m === 'burst' ? .65 + .5 * p.k : GLOW[m];
+      spot(g, peg.x, peg.y, (12 + 22 * glow) * p.s, [[0, `rgba(255,235,250,${.5 * glow})`], [.3, `rgba(255,60,200,${.35 * glow})`], [1, '#ff28b400']]);
+      sparks = young(sparks);
+      for (const q of sparks) { const f = q.age / q.life, c = Math.max(0, 1 - f * 2.5); q.vy += q.g * dt; q.vx *= .4 ** dt; q.vy *= .6 ** dt; q.x += q.vx * dt; q.y += q.vy * dt; g.fillStyle = `rgba(255,${80 + 170 * c},${200 + 50 * c},${(1 - f) ** 2})`; g.beginPath(); g.arc(q.x, q.y, q.s * (1 - f * .5), 0, TAU); g.fill(); }
+      glints = young(glints);
+      for (const q of glints) { const k = Math.sin(Math.PI * q.age / q.life); g.fillStyle = `rgba(255,220,245,${.9 * k})`; g.beginPath(); for (let i = 0; i < 8; i++) { const R = q.s * k * (i % 2 ? .3 : 1.6), a = q.a + i * Math.PI / 4; g.lineTo(q.x + Math.sin(a) * R, q.y + Math.cos(a) * R); } g.fill(); }
+      if (flash && (flash.age += ms) < 320) {
+        const f = flash.age / 320, R = (10 + 60 * flash.s) * out(f), a = (1 - f) * (.9 * flash.s + .1);
+        g.save(); g.translate(flash.x, flash.y); g.scale(1, .28);
+        spot(g, 0, 0, R + 1, [[0, `rgba(255,240,250,${a * .8})`], [.6, `rgba(255,70,200,${a * .5})`], [1, '#ff3cbe00']]);
+        g.lineWidth = 3; g.strokeStyle = `rgba(255,150,225,${a})`; g.beginPath(); g.arc(0, 0, R * 1.1, 0, TAU); g.stroke(); g.restore();
+      }
+      g.globalCompositeOperation = 'source-over';
+      return heat;
+    };
+  }
+  const spot = (g, x, y, r, stops) => { const f = g.createRadialGradient(x, y, 0, x, y, r); stops.forEach(s => f.addColorStop(...s)); g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  // His home pose as one color: hot pink in the darks, a warm white in the lights. Made once.
+  let tint = null, pic = null;
+  function tinted() {
+    if (tint) return tint;
+    if (!pic) { pic = new Image(); pic.src = '/pack/7e6d0936e9.webp'; }
+    if (!pic.complete || !pic.naturalWidth) return null;
+    tint = document.createElement('canvas'); tint.width = tint.height = 200;
+    const x = tint.getContext('2d');
+    x.drawImage(pic, 0, 0, 200, 200, 0, 0, 200, 200);
+    const d = x.getImageData(0, 0, 200, 200), p = d.data;
+    for (let i = 0; i < p.length; i += 4) { const l = clamp(((.3 * p[i] + .59 * p[i + 1] + .11 * p[i + 2]) / 255 - .12) / .76); p[i] = 255; p[i + 1] = 30 + 216 * l; p[i + 2] = 170 + 35 * l; }
+    x.putImageData(d, 0, 0);
+    return tint;
+  }
+
+  // --- the layer he flies on, over everything and never in the way of a hand
+  function layer() {
+    stop();
+    el = document.createElement('div'); el.id = 'show'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<svg width="0" height="0"><filter id="heat" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".05 .12" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></svg><i class="hz"></i><i class="hz"></i><i class="hz"></i><canvas></canvas><i class="him"></i>';
+    document.body.append(el);
+    const c = $('canvas', el), D = Math.min(2, devicePixelRatio || 1);
+    c.width = innerWidth * D; c.height = innerHeight * D;
+    return { him: $('.him', el), hz: [...el.querySelectorAll('.hz')], g: c.getContext('2d') };
+  }
+  const put = (him, p) => {
+    him.style.transform = `translate(${p.x - BX}px,${p.y - BY}px) rotate(${p.r}deg) scale(${p.s})`;
+    him.style.setProperty('--sq', `${p.face * p.sx} ${p.sy}`);
+    him.style.setProperty('--f', p.spin ? `${-(p.spin % 8) * CELL}px ${-Math.floor(p.spin / 8) * CELL}px` : '0 0');
+  };
+  function stop() { cancelAnimationFrame(raf); el?.remove(); el = null; const f = end; end = null; f?.(); }
+  const loop = f => { const t0 = performance.now(), go = now => { if (f(Math.max(0, now - t0)) !== false) raf = requestAnimationFrame(go); }; go(t0); };
+  const mid = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  addEventListener('resize', stop);      // his way was measured for the old window: he is simply there
+
+  return {
+    CELL, lerp, io, sm, rnd, stop,
+    // From his button to his seat; landed() once he sits. The last of his light goes out after that.
+    come(button, seat, landed) {
+      const { him, hz, g } = layer(), s = seat.getBoundingClientRect(), E = { x: s.left + s.width / 2, y: s.bottom - 4 - PEG }, F = plan(mid(button.getBoundingClientRect()), E), shine = light(g, innerWidth, innerHeight), was = [];
+      let sat = false;
+      const sit = () => { if (!sat) { sat = true; landed(); } };
+      end = sit;
+      loop(t => {
+        const p = F.at(t), over = t - F.settled;
+        if (over >= 0) sit();
+        him.hidden = !p || sat;
+        if (!p) return;
+        put(him, p);
+        const heat = shine(t, p, E);
+        // the air bends where he has just been
+        if (p.mode !== 'calm') { was.unshift([p.x, p.y + PEG * p.s, p.s]); was.length = Math.min(was.length, 14); }
+        hz.forEach((h, i) => { const w = was[i * 6]; h.style.opacity = w ? heat * (1 - i / 3) : 0; if (w) h.style.transform = `translate(${w[0] - 30}px,${w[1] - 30}px) scale(${.9 * w[2]})`; });
+        if (over > 1200) el.style.opacity = 1 - clamp((over - 1200) / 500);
+        if (over > 1700) { stop(); return false; }
+      });
+    },
+    // Home into the button: a crouch, one big arc toward you, a plop. A press anywhere skips to the landing. home() as he touches it.
+    go(from, button, home) {
+      const WIND = 350, LAND = 2150, { him, g } = layer(), S = mid(from), B = mid(button.getBoundingClientRect()), W = Math.min(innerWidth, 900), H = innerHeight, m = 24, puffs = [], D = g.canvas.width / innerWidth;
+      const A = { x: clamp(S.x - .42 * W, m, innerWidth - m), y: clamp(S.y - .24 * H, m, H - m) }, C = { x: clamp(B.x - .56 * W, m, innerWidth - m), y: clamp(B.y - .335 * H, m, H - m) }, l = Math.hypot(A.x - S.x, A.y - S.y) || 1;
+      const bez = (u, k) => { const n = 1 - u; return n * n * n * S[k] + 3 * n * n * u * A[k] + 3 * n * u * u * C[k] + u * u * u * B[k]; };
+      let skip = 0, now = 0, there = false;
+      const hurry = () => { if (now < LAND) skip += LAND - now; }, arrive = () => { if (!there) { there = true; home(); } };
+      end = () => { removeEventListener('pointerdown', hurry); arrive(); };
+      addEventListener('pointerdown', hurry);
+      loop(t => {
+        now = t += skip;
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(D, 0, 0, D, 0, 0);
+        if (t < WIND) {
+          const s = Math.sin(Math.PI * t / WIND);
+          put(him, { x: S.x + (S.x - A.x) / l * 10 * s, y: S.y + (S.y - A.y) / l * 10 * s + 7 * s, r: 0, s: 1, face: 1, sx: 1 + .08 * s, sy: 1 - .1 * s });
+        } else if (t < LAND) {
+          const k = (t - WIND) / (LAND - WIND), u = io(k), n = 1 - u, w = sm((k - .55) / .45), dx = 3 * n * n * (A.x - S.x) + 6 * n * u * (C.x - A.x) + 3 * u * u * (B.x - C.x);
+          const r = clamp(12.4 * dx / W, -20, 20) * sm(u / .12) * (1 - sm((u - .8) / .2)), s = (1 - w) * (1 + 1.5 * Math.sin(Math.PI * k)) + w * .5, x = bez(u, 'x'), y = bez(u, 'y');
+          put(him, { x, y, r, s, face: 1, sx: 1, sy: 1 });
+          puffs.push([x - Math.sin(r * Math.PI / 180) * PEG * s, y + Math.cos(r * Math.PI / 180) * PEG * s, t, s]);
+        } else {
+          const v = clamp((t - LAND) / 700), q = Math.exp(-6 * v) * Math.cos(v * 18) * (1 - sm((v - .85) / .15)), R = 10 + 46 * v;
+          arrive();
+          put(him, { x: B.x, y: B.y, r: 0, s: .5, face: 1, sx: 1 + .22 * q, sy: 1 - .22 * q });
+          him.style.opacity = 1 - sm((v - .35) / .3);
+          g.beginPath(); g.ellipse(B.x, B.y + PEG * .5, R, R * .36, 0, 0, TAU);
+          g.lineWidth = 6; g.strokeStyle = `rgba(204,39,255,${.3 * (1 - v)})`; g.stroke();
+          g.lineWidth = 2; g.strokeStyle = `rgba(228,155,255,${1 - v})`; g.stroke();
+        }
+        while (puffs.length && t - puffs[0][2] > 280) puffs.shift();
+        for (const [x, y, at, s] of puffs) { const f = (t - at) / 280, a = (1 - f) ** 2; spot(g, x, y, (8 - 2 * f) * s, [[0, `rgba(255,${190 + 50 * (1 - f)},240,${a})`], [.35, `rgba(255,40,190,${.45 * a})`], [1, '#ff28be00']]); }
+        if (t > LAND + 700) { stop(); return false; }
+      });
+    }
+  };
+})();
+// On his seat: he hovers a little over it, drifts, leans, glances, and now and then his thruster puffs. What he does shows what is going
+// on: he thinks while he works, takes notes while you type, talks when he answers. His pictures are /joybot.webp, a row for each act
+// (row, frames a second, way in, what goes on, way out, only once); without that file he keeps his home pose and still moves.
+const Him = {
+  ACTS: { idle: [0, 8, [], [1, 2, 3, 4, 5, 6, 7, 8, 9], []], talk: [1, 6, [0, 1, 2], [3, 4, 5, 6], [2, 1, 0]], think: [2, 8, [0, 1], [2, 3, 4, 5, 6, 7, 8, 9], [1, 0]], notes: [3, 8, [0, 1, 2], [3, 4, 5, 6, 7, 8], [2, 1, 0]], salute: [4, 8, [0, 1, 2], [3, 4, 5, 5, 6, 6, 6, 7, 7, 8, 9, 3], [2, 1, 0], 1], bow: [5, 8, [0, 1, 2, 3], [4, 5, 6, 6, 6, 7], [8, 9, 0], 1] },
+  el: null, act: 'idle', want: 'idle', until: 0, sheet: 0, raf: 0,
+  sit(seat, greet) {
+    this.leave();
+    this.el = document.createElement('i'); this.el.className = 'him'; seat.append(this.el);
+    if (!this.sheet) { this.sheet = 1; const i = new Image(); i.onload = () => { this.sheet = 2; }; i.src = '/joybot.webp'; }
+    const now = performance.now();
+    Object.assign(this, { act: 'idle', want: greet ? Math.random() < .5 ? 'salute' : 'bow' : 'idle', until: 0, film: [], at: 0, since: now, puffed: now, habit: null, was: null });
+    const go = t => { this.raf = requestAnimationFrame(go); if (!document.hidden) this.frame(t); };
+    this.raf = requestAnimationFrame(go);
+  },
+  leave() { cancelAnimationFrame(this.raf); this.el?.remove(); this.el = null; },
+  // act, and for how long; without a time until something else is wanted
+  do(act, ms = 0) { this.want = act; this.until = ms ? performance.now() + ms : 0; },
+  step(now) {
+    this.at = now;
+    if (!this.film.length) {
+      const [row, , , on, leave, once] = this.ACTS[this.act];
+      if (once && this.want === this.act) this.want = 'idle';
+      if (this.want === this.act) this.film = on.map(i => [row, i]);
+      else {
+        const [r, , come, goes] = this.ACTS[this.want];
+        this.film = [...leave.map(i => [row, i]), ...come.map(i => [r, i]), ...goes.map(i => [r, i])];
+        this.act = this.want; this.since = now; this.was = this.pose;
+      }
+    }
+    const [row, i] = this.film.shift();
+    if (this.sheet !== 2) return;
+    this.el.classList.add('acts');
+    this.el.style.setProperty('--f', `${-i * Show.CELL}px ${-row * Show.CELL}px`);
+  },
+  frame(now) {
+    const { lerp, io, sm, rnd } = Show, wave = (t, n) => Math.sin(Math.PI * 2 * t / n);
+    if (this.until && now > this.until) this.do('idle');
+    if (now - this.at > 1000 / this.ACTS[this.act][1]) this.step(now);
+    const t = now / 1000, tk = (now - this.since) / 1000, a = this.act, calm = { notes: .6, think: .8 }[a] || 1, low = Math.max(0, wave(t + .28, 2.9));
+    const p = { x: 2.6 * calm * wave(t, 5.2), y: 3.4 * calm * wave(t + .28, 2.9), r: 3 * calm * wave(t + 1.3, 5.2), sx: 1 + .025 * low * low, sy: 1 - .025 * low * low };
+    if (a === 'talk') { p.r -= 2.5; p.y -= 1.6 * Math.abs(wave(tk, .45)); }
+    if (a === 'notes') { p.r -= 1.5; p.y -= .6 * wave(tk, .2); }
+    if (a === 'think') { p.x += 7 * wave(tk, 4); p.r += 3 * wave(tk + 1, 4); }
+    if (a === 'salute' || a === 'bow') p.y -= 4 * Math.sin(Math.PI * Math.min(1, tk / .8));
+    if (a === 'idle') {
+      if (!this.habit || now > this.habit.end) { const kind = Math.floor(rnd(0, 5)), at = now + rnd(2500, 6500); this.habit = { kind, at, end: at + [1100, 1100, 550, 1300, 1300][kind], dir: Math.random() < .5 ? -1 : 1 }; }
+      const h = this.habit, u = (now - h.at) / (h.end - h.at), b = Math.sin(Math.PI * u);
+      if (u > 0) {
+        if (h.kind === 0) p.r += 7 * h.dir * Math.min(1, b * 1.6);                                                                                  // a glance
+        else if (h.kind === 1) { const f = u < .25 ? io(u / .25) : 1 - io((u - .25) / .75); p.x += 8 * h.dir * f; p.r += 4 * h.dir * f; }           // a dart
+        else if (h.kind === 2) p.y -= 6 * b;                                                                                                        // a hop
+        else { p.y -= 4 * (u < .18 ? 1 - (1 - u / .18) ** 3 : 1 - io((u - .18) / .82)); if (!h.done) { h.done = 1; this.ring(1.15, .9); } }          // a puff
+      }
+    }
+    if (this.was && tk < .35) for (const k in p) p[k] = lerp(this.was[k], p[k], sm(tk / .35)); else this.pose = p;
+    this.el.style.transform = `translate(${p.x}px,${p.y}px) rotate(${p.r}deg)`;
+    this.el.style.setProperty('--sq', `${p.sx} ${p.sy}`);
+    if (now - this.puffed > 1100) this.ring(rnd(.3, 1), .55);
+  },
+  ring(size, strong) {
+    const r = document.createElement('i');
+    this.puffed = performance.now(); r.className = 'rg'; this.el.parentNode.append(r);
+    r.animate([{ transform: `scale(${size * .25})`, opacity: strong }, { transform: `translateY(9px) scale(${size})`, opacity: 0 }], { duration: 1300, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => r.remove();
   }
 };
 

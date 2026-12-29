@@ -81,16 +81,16 @@ pub struct Page {
 /// Where an item stands in the order: newest first, and among those of one
 /// moment by a fingerprint of the path, so the order is the same on every page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-struct Rank(Reverse<i64>, [u8; 16]);
+pub(crate) struct Rank(pub(crate) Reverse<i64>, [u8; 16]);
 
-fn rank(at: i64, path: &Path) -> Rank {
+pub(crate) fn rank(at: i64, path: &Path) -> Rank {
     let hash = Sha256::digest(path.to_string_lossy().as_bytes());
     let mut short = [0; 16];
     short.copy_from_slice(&hash[..16]);
     Rank(Reverse(at), short)
 }
 
-fn mark_of(r: &Rank) -> String {
+pub(crate) fn mark_of(r: &Rank) -> String {
     let mut out = String::with_capacity(48);
     for b in r.0.0.to_be_bytes().iter().chain(&r.1) {
         out.push_str(&format!("{b:02x}"));
@@ -98,7 +98,7 @@ fn mark_of(r: &Rank) -> String {
     out
 }
 
-fn rank_of(mark: &str) -> Result<Rank, Fault> {
+pub(crate) fn rank_of(mark: &str) -> Result<Rank, Fault> {
     let bad = || "That list cannot be gone on from: ask it from the start".to_string();
     if mark.len() != 48 || !mark.is_ascii() {
         return Err(bad());
@@ -217,7 +217,7 @@ impl Sieve {
     }
 }
 
-fn looked(disk: &dyn Disk, path: &Path, name: &str) -> &'static str {
+pub(crate) fn looked(disk: &dyn Disk, path: &Path, name: &str) -> &'static str {
     match disk.head(path, LOOK) {
         Ok(head) if !head.is_empty() => kinds::of(name, Some(&head)),
         _ => kinds::of(name, None),
@@ -257,7 +257,7 @@ fn finish(disk: &dyn Disk, best: Best, count: usize, page: &mut Page) {
         .collect();
 }
 
-fn count_of(ask: &Ask) -> usize {
+pub(crate) fn count_of(ask: &Ask) -> usize {
     if ask.count == 0 {
         PAGE
     } else {
@@ -323,7 +323,7 @@ pub fn folder(disk: &dyn Disk, places: &Places, path: &str, ask: &Ask) -> Result
 /// and our own folders are passed by. Stops at [`WALK_LIMIT`] and says so. A
 /// place inside another place is walked once, as part of the outer one, and
 /// its files count for both.
-fn walk(
+pub(crate) fn walk(
     disk: &dyn Disk,
     places: &[Place],
     each: &mut dyn FnMut(&[usize], &Path, Seen),
@@ -447,7 +447,17 @@ pub fn home(disk: &dyn Disk, places: &Places, ask: &Ask) -> Result<(Vec<Shelf>, 
         .map(|((place, count), newest)| Shelf {
             place: place.clone(),
             count,
-            newest: newest.done().into_iter().map(|r| r.1).collect(),
+            newest: newest
+                .done()
+                .into_iter()
+                .map(|Ranked(_, mut it)| {
+                    // As in every list: what the name does not settle is looked into.
+                    if kinds::needs_look(&it.name) && !it.away {
+                        it.kind = looked(disk, &it.path, &it.name);
+                    }
+                    it
+                })
+                .collect(),
         })
         .collect();
     Ok((shelves, page))

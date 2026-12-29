@@ -1047,7 +1047,7 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
         if (selectedRows.isEmpty() || !isAdded()) return;
         final android.content.Context context = requireContext().getApplicationContext();
         new Thread(() -> {                      // its own thread: leaving the screen must not stop it halfway
-            final int done = MomentDelete.toTrash(context, selectedRows);
+            final int done = MomentDelete.toTrash(context, selectedRows).pictures.size();    // 12-29: it now tells which, for our wall's undo
             uiHandler.post(() -> {
                 if (!isAdded() || getView() == null) return;
                 adapter.clearSelection();

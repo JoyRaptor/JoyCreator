@@ -206,6 +206,7 @@ fn hidden(name: &str) -> Seen {
         at: 9,
         hidden: true,
         link: false,
+        away: false,
     }
 }
 
@@ -217,6 +218,7 @@ fn link(name: &str, dir: bool) -> Seen {
         at: 9,
         hidden: false,
         link: true,
+        away: false,
     }
 }
 
@@ -512,8 +514,16 @@ fn the_newest_out_of_all_places_come_in_pages_and_a_place_inside_another_counts_
         ["c299.mp4", "c298.mp4", "c297.mp4", "c296.mp4", "c295.mp4"]
     );
 
+    // A place inside another is walked once, and its files count for both.
     let (shelves, recent) = list::home(&disk, &places, &ask(None, 10)).unwrap();
     let of = |id: &str| shelves.iter().find(|s| s.place.id == id).unwrap();
+    let names = |id: &str| {
+        of(id)
+            .newest
+            .iter()
+            .map(|i| i.name.clone())
+            .collect::<Vec<_>>()
+    };
     assert_eq!(
         (
             of("joy").count,
@@ -521,19 +531,213 @@ fn the_newest_out_of_all_places_come_in_pages_and_a_place_inside_another_counts_
             of("picked").count,
             of("again").count
         ),
-        (600, 0, 300, 0)
+        (600, 300, 300, 300)
     );
-    assert_eq!(
-        of("joy")
-            .newest
-            .iter()
-            .map(|i| i.name.as_str())
-            .collect::<Vec<_>>(),
-        ["b299.mp4", "b298.mp4", "b297.mp4"]
-    );
+    assert_eq!(names("joy"), ["b299.mp4", "b298.mp4", "b297.mp4"]);
+    assert_eq!(names("kept"), ["b299.mp4", "b298.mp4", "b297.mp4"]);
+    assert_eq!(names("picked"), ["c299.mp4", "c298.mp4", "c297.mp4"]);
+    assert_eq!(names("again"), names("picked"));
     assert_eq!(recent.items.len(), 10);
     assert!(recent.more);
+    assert_eq!(
+        recent.total, 900,
+        "in the list of all, each file still comes once"
+    );
     assert_eq!(recent.items[0].name, "c299.mp4");
+}
+
+#[test]
+fn a_kept_folder_inside_a_picked_one_is_not_shown_as_empty() {
+    let disk = PretendDisk::new();
+    disk.file(at("outer"), "top.txt", 1, 1);
+    disk.file(at("outer/Kept"), "one.png", 1, 5);
+    disk.file(at("outer/Kept/deeper"), "two.png", 1, 6);
+    // In either order of the places.
+    for order in [
+        [("outer", "outer"), ("kept", "outer/Kept")],
+        [("kept", "outer/Kept"), ("outer", "outer")],
+    ] {
+        let places = places(&disk, &order);
+        let (shelves, recent) = list::home(&disk, &places, &Ask::default()).unwrap();
+        let of = |id: &str| shelves.iter().find(|s| s.place.id == id).unwrap();
+        assert_eq!((of("outer").count, of("kept").count), (3, 2));
+        assert_eq!(
+            of("kept")
+                .newest
+                .iter()
+                .map(|i| i.name.as_str())
+                .collect::<Vec<_>>(),
+            ["two.png", "one.png"]
+        );
+        assert_eq!(
+            of("outer")
+                .newest
+                .iter()
+                .map(|i| i.name.as_str())
+                .collect::<Vec<_>>(),
+            ["two.png", "one.png", "top.txt"]
+        );
+        assert_eq!(recent.total, 3);
+        assert_eq!(
+            list::newest(&disk, &places, &Ask::default())
+                .unwrap()
+                .items
+                .len(),
+            3
+        );
+        assert_eq!(
+            list::kinds_count(&disk, &places).0,
+            [("picture", 2), ("text", 1)]
+        );
+    }
+}
+
+#[test]
+fn more_folders_than_a_page_come_in_pages_and_none_is_silently_missing() {
+    let disk = PretendDisk::new();
+    for i in 0..1_234 {
+        // Capitals mixed, so the order is by name without regard to them.
+        let name = if i % 2 == 0 {
+            format!("Folder {i:04}")
+        } else {
+            format!("folder {i:04}")
+        };
+        disk.folder(at("many").join(name));
+    }
+    disk.file(at("many"), "a file.txt", 1, 1);
+    let places = places(&disk, &[("many", "many")]);
+    let dir = text(&at("many"));
+    let first = list::folder(&disk, &places, &dir, &Ask::default()).unwrap();
+    assert_eq!(
+        (first.folders.len(), first.folders_total, first.folders_more),
+        (PAGE, 1_234, true)
+    );
+    assert_eq!(first.items.len(), 1);
+    let mut all: Vec<String> = first.folders.iter().map(|f| f.name.clone()).collect();
+    let mut more = first.folders_more;
+    while more {
+        let ask = Ask {
+            folders_after: all.last().cloned(),
+            ..Ask::default()
+        };
+        let page = list::folder(&disk, &places, &dir, &ask).unwrap();
+        assert!(page.items.is_empty(), "only folders are answered then");
+        assert_eq!((page.folders_total, page.total), (1_234, 1));
+        all.extend(page.folders.iter().map(|f| f.name.clone()));
+        more = page.folders_more;
+    }
+    assert_eq!(all.len(), 1_234);
+    let numbers: Vec<usize> = all.iter().map(|n| n[7..].parse().unwrap()).collect();
+    assert_eq!(
+        numbers,
+        (0..1_234).collect::<Vec<_>>(),
+        "by name, capitals aside, each once"
+    );
+    // Exactly a page of folders: nothing more is promised.
+    let exact = PretendDisk::new();
+    for i in 0..PAGE {
+        exact.folder(at("exact").join(format!("{i}")));
+    }
+    let page = list::folder(
+        &exact,
+        &Places::new(&exact, vec![place("exact", "exact")]),
+        &text(&at("exact")),
+        &Ask::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        (page.folders.len(), page.folders_total, page.folders_more),
+        (PAGE, PAGE as u64, false)
+    );
+    // Through the bridge.
+    let explore = Explore::new(Arc::new(disk), "this-device", vec![place("many", "many")]);
+    let reply = explore
+        .command(
+            "files_list",
+            &json!({"path": dir, "folders_after": "folder 1233"}),
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(reply["folders"], json!([]));
+    assert_eq!(
+        (
+            reply["folders_total"].as_u64(),
+            reply["folders_more"].as_bool()
+        ),
+        (Some(1_234), Some(false))
+    );
+}
+
+#[test]
+fn a_file_that_lies_only_in_the_cloud_is_never_opened() {
+    let disk = PretendDisk::new();
+    let dir = at("cloud");
+    let away = |name: &str, at: i64| Seen {
+        name: name.into(),
+        dir: false,
+        size: 5_000_000,
+        at,
+        hidden: false,
+        link: false,
+        away: true,
+    };
+    disk.put(&dir, away("far film.ts", 3));
+    disk.put(&dir, away("far.ase", 2));
+    disk.put(&dir, away("far.key", 1));
+    disk.file(&dir, "near.ts", 10, 0);
+    for name in ["far film.ts", "far.ase", "far.key", "near.ts"] {
+        // What they would turn into if they were looked into.
+        disk.begins(dir.join(name), b"export {}");
+    }
+    let places = places(&disk, &[("cloud", "cloud")]);
+    let all: Vec<Ask> = vec![
+        Ask::default(),
+        Ask {
+            kinds: vec![
+                "video".into(),
+                "code".into(),
+                "sprites".into(),
+                "slides".into(),
+                "key".into(),
+                "palette".into(),
+            ],
+            ..Ask::default()
+        },
+    ];
+    for ask in &all {
+        let page = list::folder(&disk, &places, &text(&dir), ask).unwrap();
+        let got: Vec<String> = page
+            .items
+            .iter()
+            .map(|i| format!("{}={}{}", i.name, i.kind, if i.away { " away" } else { "" }))
+            .collect();
+        // Told by the name alone, where the near one is looked into.
+        assert_eq!(
+            got,
+            [
+                "far film.ts=video away",
+                "far.ase=sprites away",
+                "far.key=slides away",
+                "near.ts=code"
+            ]
+        );
+        list::newest(&disk, &places, ask).unwrap();
+        list::home(&disk, &places, ask).unwrap();
+    }
+    list::kinds_count(&disk, &places);
+    let opened: BTreeSet<PathBuf> = disk.opened().into_iter().collect();
+    assert_eq!(
+        opened,
+        BTreeSet::from([dir.join("near.ts")]),
+        "only the file that is on the disk was opened"
+    );
+    let explore = Explore::new(Arc::new(disk), "this-device", vec![place("cloud", "cloud")]);
+    let reply = explore
+        .command("files_list", &json!({"path": text(&dir)}))
+        .unwrap()
+        .unwrap();
+    assert_eq!(reply["items"][0]["away"], true);
+    assert!(reply["items"][3].get("away").is_none());
 }
 
 #[test]

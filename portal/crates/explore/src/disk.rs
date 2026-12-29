@@ -24,6 +24,9 @@ pub struct Seen {
     pub hidden: bool,
     /// A link, junction or other thing that leads elsewhere.
     pub link: bool,
+    /// Its contents are not on this disk (a file that lies only in the cloud):
+    /// opening it would fetch it, so nothing here ever does.
+    pub away: bool,
 }
 
 /// What the explorer may ask of a disk.
@@ -51,15 +54,22 @@ fn millis(meta: &std::fs::Metadata) -> i64 {
 }
 
 #[cfg(windows)]
-fn marks(meta: &std::fs::Metadata) -> (bool, bool) {
+fn marks(meta: &std::fs::Metadata) -> (bool, bool, bool) {
     use std::os::windows::fs::MetadataExt;
     let a = meta.file_attributes();
-    (a & 0x2 != 0 || a & 0x4 != 0, a & 0x400 != 0)
+    // Hidden or system. A link or junction, which is not every reparse point:
+    // a file that lies only in the cloud is one too, and is no link.
+    // Offline, or fetched when opened or when read.
+    (
+        a & 0x2 != 0 || a & 0x4 != 0,
+        meta.file_type().is_symlink(),
+        a & (0x1000 | 0x4_0000 | 0x40_0000) != 0,
+    )
 }
 
 #[cfg(not(windows))]
-fn marks(meta: &std::fs::Metadata) -> (bool, bool) {
-    (false, meta.file_type().is_symlink())
+fn marks(meta: &std::fs::Metadata) -> (bool, bool, bool) {
+    (false, meta.file_type().is_symlink(), false)
 }
 
 /// Drops the `\\?\` that Windows puts in front of real paths.
@@ -86,7 +96,7 @@ impl Disk for RealDisk {
             let seen = item.ok().and_then(|item| {
                 let meta = item.metadata().ok()?;
                 let name = item.file_name().into_string().ok()?;
-                let (hidden, link) = marks(&meta);
+                let (hidden, link, away) = marks(&meta);
                 let dir = meta.is_dir();
                 Some(Seen {
                     name,
@@ -95,6 +105,7 @@ impl Disk for RealDisk {
                     at: millis(&meta),
                     hidden,
                     link,
+                    away,
                 })
             });
             match seen {
@@ -125,6 +136,7 @@ impl Disk for RealDisk {
 pub struct PretendDisk {
     folders: Mutex<BTreeMap<PathBuf, BTreeMap<String, Seen>>>,
     heads: Mutex<BTreeMap<PathBuf, Vec<u8>>>,
+    opened: Mutex<Vec<PathBuf>>,
 }
 
 impl PretendDisk {
@@ -158,6 +170,7 @@ impl PretendDisk {
                     at: 0,
                     hidden: false,
                     link: false,
+                    away: false,
                 },
             );
             at = up;
@@ -175,6 +188,7 @@ impl PretendDisk {
                 at,
                 hidden: false,
                 link: false,
+                away: false,
             },
         );
     }
@@ -197,6 +211,14 @@ impl PretendDisk {
         if let Some(list) = all.get_mut(dir.as_ref()) {
             list.remove(name);
         }
+    }
+
+    /// Every file that was opened to look into it, in order.
+    pub fn opened(&self) -> Vec<PathBuf> {
+        self.opened
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     /// Gives a file its first bytes.
@@ -240,6 +262,10 @@ impl Disk for PretendDisk {
     }
 
     fn head(&self, path: &Path, most: usize) -> io::Result<Vec<u8>> {
+        self.opened
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(path.to_path_buf());
         let heads = self.heads.lock().unwrap_or_else(|e| e.into_inner());
         let bytes = heads.get(path).cloned().unwrap_or_default();
         Ok(bytes[..bytes.len().min(most)].to_vec())

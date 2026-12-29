@@ -110,20 +110,25 @@ impl Explore {
             .iter()
             .map(|i| {
                 let path = i.path.to_string_lossy();
-                json!({"id": path, "name": i.name, "path": path, "dir": i.dir, "size": i.size, "at": i.at, "kind": i.kind, "on": [self.here]})
+                let mut item = json!({"id": path, "name": i.name, "path": path, "dir": i.dir, "size": i.size, "at": i.at, "kind": i.kind, "on": [self.here]});
+                if i.away {
+                    // Only in the cloud: its contents are not on this device.
+                    item["away"] = true.into();
+                }
+                item
             })
             .collect()
     }
 
     fn page(&self, page: &Page) -> Value {
         json!({
-            "items": self.items(&page.items), "folders": self.items(&page.folders), "total": page.total,
+            "items": self.items(&page.items), "folders": self.items(&page.folders), "folders_total": page.folders_total, "folders_more": page.folders_more, "total": page.total,
             "more": page.more, "after": page.mark, "left_out": page.left_out, "cut": page.cut,
         })
     }
 }
 
-/// Reads what a list is asked: `after`, `count`, `kinds`, `text`.
+/// Reads what a list is asked: `after`, `count`, `kinds`, `text`, `folders_after`.
 fn ask(args: &Value) -> Result<Ask, Fault> {
     let kinds = match &args["kinds"] {
         Value::Null => Vec::new(),
@@ -138,5 +143,6 @@ fn ask(args: &Value) -> Result<Ask, Fault> {
         count: usize::try_from(args["count"].as_u64().unwrap_or(0)).unwrap_or(0),
         kinds,
         text: args["text"].as_str().unwrap_or_default().into(),
+        folders_after: args["folders_after"].as_str().map(String::from),
     })
 }

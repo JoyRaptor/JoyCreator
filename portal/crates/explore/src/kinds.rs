@@ -124,10 +124,12 @@ mod tests {
     fn every_ending_of_the_table_gives_its_kind() {
         let all: Value = serde_json::from_str(TABLE).unwrap();
         let kinds = all["kinds"].as_array().unwrap();
-        assert_eq!(kinds.len(), 44);
-        let mut n = 0;
+        // The designer keeps the table and it grows: no numbers are pinned here.
+        let mut ids = std::collections::BTreeSet::new();
+        let mut ends = std::collections::BTreeSet::new();
         for k in kinds {
             let id = k["kind"].as_str().unwrap();
+            assert!(ids.insert(id), "the kind {id} is in the table twice");
             assert!(known(id));
             for e in k["ends"].as_array().unwrap() {
                 let e = e.as_str().unwrap();
@@ -138,10 +140,22 @@ mod tests {
                     id,
                     "{e} in capitals"
                 );
-                n += 1;
+                assert!(ends.insert(e), "the ending {e} belongs to two kinds");
             }
         }
-        assert_eq!(n, 272);
+        assert!(!ends.is_empty());
+        assert_eq!(ids.len(), super::all().len());
+        // The three endings that are looked into are in the table, as are the kinds they turn into.
+        let inside = all["look_inside"].as_object().unwrap();
+        assert_eq!(
+            inside.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["ase", "key", "ts"]
+        );
+        assert!(
+            ["palette", "sprites", "code", "video", "key", "slides"]
+                .iter()
+                .all(|k| known(k))
+        );
         assert!(known(FOLDER) && known(OTHER) && known("several"));
     }
 

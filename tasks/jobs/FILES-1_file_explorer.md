@@ -70,23 +70,26 @@ drawing is a first version the owner has not answered). Through the bridge the p
 event `files_answer {ask, ok, data|error}`, as the folder pages do.
 
 **Colour is which device has it**, never which room made it. An **item** is
-`{id, name, path, dir, size, at, kind, ratio?, length_ms?, on: [device ids], state?}`: `at` in milliseconds since
+`{id, name, path, dir, size, at, kind, ratio?, length_ms?, away?, on: [device ids], state?}`: `at` in milliseconds since
 1970; `kind` is one of the designer's ids; `ratio` is width by height (after turning) and `length_ms` a film's or
-song's length, both only where the file's head gives them cheaply; `on` is this
+song's length, both only where the file's head gives them cheaply; `away: true` where the contents lie only in the cloud; `on` is this
 device, plus the others only where the sync engine knows the file is the same there (never guessed by name);
 `state` comes later from sync. `device` is left out or `"here"` for this device.
 
 | Call | Args | Data |
 |---|---|---|
-| `files_home` | `{device}` | `{folders: [{id, name, path, count, newest: [3 items]}], recent: [items], more, as_of?}`. The folders are the Joy folder, the folders kept the same and the ones he picked. `recent` is newest first out of all of them, without caches, thumbnails, hidden and system files |
+| `files_home` | `{device}` | `{folders: [{id, name, path, count, newest: [3 items]}], recent: [items], more, as_of?, can: ["move", "copy", "bin", "rename", "new_folder"]}`. `can` says what works for that device; what is missing is not shown. The folders are the Joy folder, the folders kept the same and the ones he picked. `recent` is newest first out of all of them, without caches, thumbnails, hidden and system files |
 | `files_folder_add` / `files_folder_forget` | `{}` (the system's picker opens) / `{id}` | the folder / `{}` |
-| `files_list` | `{device, path, after, count ≤ 500, kinds?, text?}` | `{items, folders, total, more, after}`, newest first. **Without a path: the files of all folders of the device in one list**, which is what the film chooser shows. `after` is an opaque mark of the last item, not a number, because the folder changes while he scrolls |
+| `files_list` | `{device, path, after, count ≤ 500, kinds?, text?}` | `{items, folders, folders_total, folders_more, total, more, after}`, newest first. More folders than 500: ask again with `folders_after` = the last one's name. **Without a path: the files of all folders of the device in one list**, which is what the film chooser shows. `after` is an opaque mark of the last item, not a number, because the folder changes while he scrolls |
 | `files_search` | `{text, kinds, after}` | `{ask}`; events `files_found {ask, device, items}`, and for every device one last `{ask, device, end: "done|failed|cannot"}`; `files_search_stop {ask}` |
 | `files_kinds` | | `{kind: count}` for the row of icons |
 | `files_preview` | `{device, path, side: 16..2048, moving?}` | `{form, …}`, see below. Over 3 s: `{form: "none"}` now and the event `files_preview_ready` later. `files_preview_drop {path}` when it scrolled away |
 | `files_new_folder` | `{path, name}` | `{item, undo}` |
 | `files_rename` | `{path, name}` | `{item, undo}` |
-| `files_move` / `files_copy` | `{items: [paths], to}` | `{job}`; the finished job carries `undo` and `renamed: [{from, to}]` |
+| `files_put` | `{from: [{device, path}], to: {device, path}, copy, ask?}` | `{job}`, then with the finished job `{undo, done, kept_both: [names], failed: [{path, why}]}`. One call for moving and copying, from one or several folders; **one undo for the whole call**. `ask: true` changes nothing and says `{reaches: [device ids], files, bytes}`. Into itself, or to where it already is: `failed` with a reason, nothing changed |
+| `files_folders` | `{device, path?}` | `{folders: [{path, name, inside, on}], levels: [{name, path}], hidden}`: only the folders right under one, for the tree. `inside`: it has folders of its own. `on`: the devices it is kept the same on. `levels`: the path cut into its tappable parts, so the page never cuts a path itself. Without `path`: the drives, or the phone's storage and card, by the name to show |
+| `files_pins` / `files_pin` | `{device}` / `{device, path, on}` | the pinned folders, kept by the engine for each device |
+| `files_recent_folders` | `{device}` | the folders he last opened or put something into, newest first |
 | `files_send` | `{items, to: device}` | `{job}`: the lead's `send_files`, with the same job events |
 | `files_bin_ask` | `{items}` | `{reaches: [device ids], files, bytes}`. Changes nothing |
 | `files_bin` | `{items}` | `{undo, reaches}`: into Recently deleted (phone) or the Recycle Bin (PC). No delete for good in the first version |
@@ -102,7 +105,7 @@ device, plus the others only where the sync engine knows the file is the same th
 | Event | Data |
 |---|---|
 | `files_changed` | `{device, path}`: read that folder again. At most one a second for each folder |
-| `files_job` | `{job, what: "copy|move|bin|send", from, to, name, done, total, state: "waiting|moving|done|failed|stopped", undo?, renamed?, error?}` |
+| `files_job` | `{job, what: "copy|move|bin|send", from, to, name, done, total, state: "waiting|moving|done|failed|stopped", undo?, kept_both?, failed?, error?}` |
 | `files_recent` | `{added: [items], gone: [ids]}`: when the first page's newest list corrects itself, only what changed, so nothing jumps under his finger |
 | `files_found`, `files_answer`, `files_preview_ready` | as above |
 
@@ -119,7 +122,7 @@ about 40% of its length (the first frame is often black), side 480 on the phone 
 12 frames spread over the whole film, side 320, kept in the cache. Two previews at a time.
 Never a loose file in his folders: the cache is the program's own, keyed by path, time and size, under a limit.
 
-**Kinds:** one table for page and engine. It is `portal/ui/kinds.json` (44 kinds, 272 endings, the longest
+**Kinds:** one table for page and engine. It is `portal/ui/kinds.json` (45 kinds since `torrent`, the longest
 ending wins, three endings looked into), kept by the designer with its own page test. The engine builds that very
 file in and has no list of its own.
 
@@ -127,6 +130,13 @@ file in and has no list of its own.
 result. It answers exactly like Android's picker does today (the chosen files as `content:` addresses the room may
 read, in the result's data and clip data), so a room changes one line: which intent it starts. `FilePick.system(...)`
 gives Android's own picker for the "other picker" button and for a build where ours cannot open.
+
+**The tree, the path and putting down (owner, through the designer, 12-29).** `files_folders`, pins and recent
+folders first for this device; `files_put` first on one device. Between devices a move is: copy, check the
+fingerprint, and only then into the trash at the source, never a delete; copying from another device to here
+rides on the lead's `fetch`, the other directions need the lead. The tree begins at the drives on the PC. On the
+phone it begins at the phone's storage only where the build may see it (the owner's Play Store choice below);
+otherwise at the Joy folder and what he picked.
 
 **Other devices.** This device's own files are this job. Another device's `files_home`, `files_list`,
 `files_preview` and the search over all devices need that device to answer over the wire, where browsing today is
@@ -174,7 +184,7 @@ on-device proof only under the phone lock, on folders the test made.
       picker still reachable. The page for it is the designer's.
 - [ ] **3. Search and filter.** Results arrive as found; cancel stops the walk; a deep search of a large tree does
       not block listing.
-- [ ] **4. Copy, move, rename, new folder.** Temporary file then rename, size and fingerprint checked, the
+- [ ] **4. Put (copy and move in one call), rename, new folder; the tree, pins and recent folders.** Temporary file then rename, size and fingerprint checked, the
       original of a move removed only after that. A diary on disk so a job cut by a crash, a pulled card or a
       restart is finished or cleanly taken back at the next start. Tests: cut at every step, full disk, locked
       file, taken names kept both, cancel, one Undo for a batch.
@@ -209,7 +219,7 @@ on-device proof only under the phone lock, on folders the test made.
 `Explore::command`; the kinds come from `portal/ui/kinds.json`. Not yet connected to the engine or to any page:
 that one line is the lead's.
 
-Proven by 19 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
+Proven by 22 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
 real made-up folders on this PC:
 - 100,000 files in one folder come once each, newest first, 500 a page, every mark under 64 bytes.
 - A folder that changes between pages loses and doubles nothing that stayed.
@@ -223,6 +233,10 @@ real made-up folders on this PC:
 - The newest out of all places in pages; a place inside another counts once; a place that is not there is left
   out; a walk stops at 200,000 things and says so.
 - Reading changes nothing: sizes, times and contents of 3,000 real files are the same after every call.
+- After the lead's review: a folder inside another (a kept folder inside a picked one) is walked once and counts
+  for both, never shown as empty; more than 500 folders in a folder come in pages with their number; a file
+  that lies only in the cloud is never opened (that would fetch it), is told by its name alone and carries
+  `away: true`. The cloud test is on the made-up disk only: no real cloud folder was tried.
 
 Known limits of piece 1: each page reads its folder again (not timed on its own yet; the 200 pages of the 100,000-file test take well under
 a second each in the unoptimised test build), and the newest-of-all list walks every place each time: the saved

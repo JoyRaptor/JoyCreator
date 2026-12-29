@@ -36,6 +36,8 @@ pub struct Item {
     pub at: i64,
     /// What it is: an id of the kinds table.
     pub kind: &'static str,
+    /// Its contents are not on this disk; it is told by its name alone and never opened.
+    pub away: bool,
 }
 
 /// What is asked of a list.
@@ -49,6 +51,8 @@ pub struct Ask {
     pub kinds: Vec<String>,
     /// Only names with all of these words in them, capitals aside.
     pub text: String,
+    /// Of one folder, only the folders in it that come after the one of this name.
+    pub folders_after: Option<String>,
 }
 
 /// One page.
@@ -58,6 +62,10 @@ pub struct Page {
     pub items: Vec<Item>,
     /// The folders in it, by name; only with the first page of one folder.
     pub folders: Vec<Item>,
+    /// How many folders are in it, on all pages together.
+    pub folders_total: u64,
+    /// There are more folders after these: ask again with the last one's name.
+    pub folders_more: bool,
     /// How many files fit what was asked, on all pages together.
     pub total: u64,
     /// There are more after these.
@@ -200,7 +208,7 @@ impl Sieve {
         if self.kinds.is_empty() {
             return Some(by_name);
         }
-        let kind = if kinds::needs_look(&seen.name) {
+        let kind = if kinds::needs_look(&seen.name) && !seen.away {
             looked(disk, &dir.join(&seen.name), &seen.name)
         } else {
             by_name
@@ -224,6 +232,7 @@ fn item(dir: &Path, seen: Seen, kind: &'static str) -> Item {
         size: seen.size,
         at: seen.at,
         kind,
+        away: seen.away,
     }
 }
 
@@ -240,7 +249,7 @@ fn finish(disk: &dyn Disk, best: Best, count: usize, page: &mut Page) {
     page.items = kept
         .into_iter()
         .map(|Ranked(_, mut it)| {
-            if kinds::needs_look(&it.name) {
+            if kinds::needs_look(&it.name) && !it.away {
                 it.kind = looked(disk, &it.path, &it.name);
             }
             it
@@ -256,8 +265,9 @@ fn count_of(ask: &Ask) -> usize {
     }
 }
 
-/// One page of one folder. Folders in it come with the first page only, by
-/// name without regard to capitals, at most [`PAGE`] of them.
+/// One page of one folder. The folders in it come with the first page, by
+/// name without regard to capitals, [`PAGE`] at a time: more of them are asked
+/// for with [`Ask::folders_after`], and then only folders are answered.
 pub fn folder(disk: &dyn Disk, places: &Places, path: &str, ask: &Ask) -> Result<Page, Fault> {
     let (dir, _) = places.resolve(disk, path)?;
     let after = ask.after.as_deref().map(rank_of).transpose()?;
@@ -266,12 +276,14 @@ pub fn folder(disk: &dyn Disk, places: &Places, path: &str, ask: &Ask) -> Result
     let mut best = Best::new(count + 1);
     let mut page = Page::default();
     let mut folders = Vec::new();
+    let only_folders = ask.folders_after.is_some();
     let read = disk.each(&dir, &mut |seen| {
         if seen.hidden || seen.link || unseen(&seen.name) {
             return true;
         }
         if seen.dir {
-            if after.is_none() {
+            page.folders_total += 1;
+            if after.is_none() || only_folders {
                 folders.push(item(&dir, seen, kinds::FOLDER));
             }
             return true;
@@ -280,7 +292,7 @@ pub fn folder(disk: &dyn Disk, places: &Places, path: &str, ask: &Ask) -> Result
             return true;
         };
         page.total += 1;
-        if !best.could(seen.at, after.as_ref()) {
+        if only_folders || !best.could(seen.at, after.as_ref()) {
             return true;
         }
         let r = rank(seen.at, &dir.join(&seen.name));
@@ -294,12 +306,12 @@ pub fn folder(disk: &dyn Disk, places: &Places, path: &str, ask: &Ask) -> Result
     if places.resolve(disk, path).map(|(again, _)| again) != Ok(dir) {
         return Err("That folder changed while it was read".into());
     }
-    folders.sort_by(|a, b| {
-        a.name
-            .to_lowercase()
-            .cmp(&b.name.to_lowercase())
-            .then_with(|| a.name.cmp(&b.name))
-    });
+    let order = |name: &str| (name.to_lowercase(), name.to_string());
+    if let Some(last) = ask.folders_after.as_deref().map(order) {
+        folders.retain(|f| order(&f.name) > last);
+    }
+    folders.sort_by_cached_key(|f| order(&f.name));
+    page.folders_more = folders.len() > PAGE;
     folders.truncate(PAGE);
     page.folders = folders;
     finish(disk, best, count, &mut page);
@@ -307,16 +319,18 @@ pub fn folder(disk: &dyn Disk, places: &Places, path: &str, ask: &Ask) -> Result
 }
 
 /// Goes through every place and all folders in them, and hands each file
-/// that is let through to `each`, with the number of its place. Hidden
-/// things, links and our own folders are passed by. Stops at [`WALK_LIMIT`]
-/// and says so. A place inside another place is walked once, as part of the outer one.
+/// to `each`, with the numbers of all places it lies in. Hidden things, links
+/// and our own folders are passed by. Stops at [`WALK_LIMIT`] and says so. A
+/// place inside another place is walked once, as part of the outer one, and
+/// its files count for both.
 fn walk(
     disk: &dyn Disk,
     places: &[Place],
-    each: &mut dyn FnMut(usize, &Path, Seen),
+    each: &mut dyn FnMut(&[usize], &Path, Seen),
 ) -> (u32, bool) {
     let (mut left_out, mut looked_at, mut cut) = (0, 0u64, false);
     for (n, place) in places.iter().enumerate() {
+        // Not the outermost, or the same folder named a second time.
         if places.iter().enumerate().any(|(m, other)| {
             m != n && place.path.starts_with(&other.path) && (place.path != other.path || m < n)
         }) {
@@ -324,6 +338,9 @@ fn walk(
         }
         let mut waiting: Vec<PathBuf> = vec![place.path.clone()];
         while let Some(dir) = waiting.pop() {
+            let within: Vec<usize> = (0..places.len())
+                .filter(|&m| dir.starts_with(&places[m].path))
+                .collect();
             let read = disk.each(&dir, &mut |seen| {
                 looked_at += 1;
                 if looked_at > WALK_LIMIT {
@@ -336,7 +353,7 @@ fn walk(
                 if seen.dir {
                     waiting.push(dir.join(&seen.name));
                 } else {
-                    each(n, &dir, seen);
+                    each(&within, &dir, seen);
                 }
                 true
             });
@@ -394,11 +411,13 @@ pub fn home(disk: &dyn Disk, places: &Places, ask: &Ask) -> Result<(Vec<Shelf>, 
     let mut page = Page::default();
     let mut counts = vec![0u64; places.all().len()];
     let mut three: Vec<Best> = places.all().iter().map(|_| Best::new(3)).collect();
-    let (left_out, cut) = walk(disk, places.all(), &mut |n, dir, seen| {
+    let (left_out, cut) = walk(disk, places.all(), &mut |within, dir, seen| {
         let r = rank(seen.at, &dir.join(&seen.name));
-        counts[n] += 1;
-        if three[n].wants(&r) {
-            three[n].offer(r, item(dir, seen.clone(), kinds::of(&seen.name, None)));
+        for &n in within {
+            counts[n] += 1;
+            if three[n].wants(&r) {
+                three[n].offer(r, item(dir, seen.clone(), kinds::of(&seen.name, None)));
+            }
         }
         let Some(kind) = sieve.kind(disk, dir, &seen) else {
             return;

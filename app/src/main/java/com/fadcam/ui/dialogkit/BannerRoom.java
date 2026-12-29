@@ -36,7 +36,7 @@ final class BannerRoom implements ViewTreeObserver.OnPreDrawListener, Runnable {
     private final Fit fit;
     private final int side, top;
     private boolean high;
-    /** Above and below the field: as last seen, and as the banner was last fitted to. Null with no field typed in. */
+    /** Above the field, below it, and all there is above the keyboard: as last seen, and as the banner was last fitted to. Null with no field typed in. */
     @Nullable private int[] seen, used;
 
     /** {@code under}: the window the banner stands over; {@code side}, {@code top}: the empty room round the card, px. */
@@ -56,11 +56,22 @@ final class BannerRoom implements ViewTreeObserver.OnPreDrawListener, Runnable {
     }
 
     private void stand(@NonNull WindowManager.LayoutParams w, int y) {
+        fit.to(used == null ? ANY : Math.min(used[high ? 0 : 1], used[2]));
+        // A small phone on its side in large letters: two lines and the buttons are taller than all that the keyboard leaves,
+        // and behind it the buttons were a sliver nobody could read. There it stands in front of the keyboard for its seconds.
+        boolean front = false;
+        if (used != null) {
+            layer.setPadding(side, top, side, 0);
+            layer.measure(View.MeasureSpec.makeMeasureSpec(w.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            front = layer.getMeasuredHeight() > used[2];
+        }
+        if (front) high = true;
+        w.flags = front ? w.flags & ~WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM : w.flags | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
+        w.softInputMode = front ? WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING : WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         w.gravity = (high ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
         w.y = y;
         // (against a field the card's own edge is room enough)
         layer.setPadding(side, top, side, high && used != null ? 0 : side);
-        fit.to(used == null ? ANY : used[high ? 0 : 1]);
     }
 
     void watch() {
@@ -92,7 +103,7 @@ final class BannerRoom implements ViewTreeObserver.OnPreDrawListener, Runnable {
     public void run() {
         if (now != this || layer.getParent() == null || !(layer.getLayoutParams() instanceof WindowManager.LayoutParams)) return;
         int[] is = rooms(under);
-        if (is == null ? used == null : used != null && !moved(is[0], used[0]) && !moved(is[1], used[1])) return;
+        if (is == null ? used == null : used != null && !moved(is[0], used[0]) && !moved(is[1], used[1]) && !moved(is[2], used[2])) return;
         WindowManager.LayoutParams w = (WindowManager.LayoutParams) layer.getLayoutParams();
         used = is;
         // It changes sides only when it would lie on the field where it is, and there is more room on the other one.
@@ -107,7 +118,7 @@ final class BannerRoom implements ViewTreeObserver.OnPreDrawListener, Runnable {
 
     private boolean moved(int a, int b) { return Math.abs((long) a - b) >= MOVED * under.getResources().getDisplayMetrics().density; }
 
-    /** The room above and below the field in that window the keyboard is up for, px, or null. A field out of sight is in nobody's way. */
+    /** The room above and below the field in that window the keyboard is up for, and above the keyboard, px, or null. A field out of sight is in nobody's way. */
     @Nullable
     private static int[] rooms(@NonNull View over) {
         View f = over.findFocus();
@@ -127,7 +138,7 @@ final class BannerRoom implements ViewTreeObserver.OnPreDrawListener, Runnable {
             if (up > 0) keys = Math.min(keys, at[1] + over.getHeight() - up);
         }
         f.getLocationOnScreen(at);
-        if (!f.getLocalVisibleRect(part) || at[1] + part.top >= keys) return new int[] {ANY, 0};
-        return new int[] {Math.max(0, at[1] + part.top - screen.top), Math.max(0, keys - at[1] - part.bottom)};
+        if (!f.getLocalVisibleRect(part) || at[1] + part.top >= keys) return new int[] {ANY, 0, keys - screen.top};
+        return new int[] {Math.max(0, at[1] + part.top - screen.top), Math.max(0, keys - at[1] - part.bottom), keys - screen.top};
     }
 }

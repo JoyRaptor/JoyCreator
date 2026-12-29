@@ -64,60 +64,88 @@ or for `.character.json`; several preview caches have no cap; `folder_files` is 
 - No new message on the wire: `CONTRACT.md` is unchanged.
 
 ## The calls (same names and shapes on phone and PC)
-Through the bridge the pages already use: `portal.cmd(name, args)` and `portal.on(name, data)`. Times ending in
-`_ms` are milliseconds since 1970. A slow call answers `{ask}` at once and finishes with the event
-`files_answer {ask, ok, data|error}`, as the folder pages do.
+Shapes follow the designer's needs file of 12-29 (`WANTS.md` beside the drawing, outside this repository; the
+drawing is a first version the owner has not answered). Through the bridge the pages already use:
+`portal.cmd(name, args)` and `portal.on(name, data)`. A slow call answers `{ask}` at once and finishes with the
+event `files_answer {ask, ok, data|error}`, as the folder pages do.
 
-An **entry** is `{name, folder, size, time_ms, kind, from, state?}`: the first four as in `folder_*`; `kind` is the
-icon's shape; `from` is where it is from, for the colour (a room of ours, another program, a device); `state` comes
-later from sync (the same / waiting / two versions).
+**Colour is which device has it**, never which room made it. An **item** is
+`{id, name, path, dir, size, at, kind, ratio?, on: [device ids], state?}`: `at` in milliseconds since 1970; `kind`
+is one of the designer's ids; `ratio` is width by height where the file's head gives it cheaply; `on` is this
+device, plus the others only where the sync engine knows the file is the same there (never guessed by name);
+`state` comes later from sync. `device` is left out or `"here"` for this device.
 
 | Call | Args | Data |
 |---|---|---|
-| `files_places` | | `[{id, name, kind: "joy|device|drive|card|share|kept|picked", path, free, total, can_write}]` |
-| `files_place_add` / `files_place_forget` | `{}` (the system's picker opens) / `{id}` | the place / `{}` |
-| `files_list` | `{place, path, sort: "name|time|size|kind", up, only: [kinds], hidden, after, count ≤ 500}` | `{entries, more, total?}`. Folders first, then by name without regard to capitals, as `folder_*`. `after` is the last entry of the page before |
-| `files_about` | `{place, paths[]}` | per path `{entry, where, made_ms, picture: {w,h}?, length_ms?, inside: {files, folders, bytes}?}`; a folder's size is slow and comes through `files_answer` |
-| `files_search` | `{place, path, text, only, deep}` | `{ask}`; then events `files_found {ask, entries}` and at the end `files_answer` |
-| `files_picture` | `{place, path, side: 16..2048}` | `{jpeg}` in base64, or `{frames: [jpeg], fps}` for what moves, or `{none: true}` |
-| `files_text` | `{place, path}` | `{text, cut}`: the first part of a text, read only |
-| `files_font` | `{place, path}` | `{path}` to a read-only copy the page may load to draw "ABC" itself (or a picture, as the designer chooses) |
-| `files_new_folder` | `{place, path, name}` | `{entry, undo}` |
-| `files_rename` | `{place, path, name}` | `{entry, undo}` |
-| `files_copy` / `files_move` | `{from: [{place, path}], to: {place, path}}` | `{job}` |
-| `files_bin` | `{place, paths[]}` | `{undo}`: into Recently deleted (phone) or the Recycle Bin (PC). Never a delete that cannot be taken back unless the page says `for_good` after its own warning |
+| `files_home` | `{device}` | `{folders: [{id, name, path, count, newest: [3 items]}], recent: [items], more, as_of?}`. The folders are the Joy folder, the folders kept the same and the ones he picked. `recent` is newest first out of all of them, without caches, thumbnails, hidden and system files |
+| `files_folder_add` / `files_folder_forget` | `{}` (the system's picker opens) / `{id}` | the folder / `{}` |
+| `files_list` | `{device, path, after, count ≤ 500, kinds?, text?}` | `{items, folders, total, more}`, newest first. `after` is a mark (time and name of the last item), not a number, because the folder changes while he scrolls |
+| `files_search` | `{text, kinds, after}` | `{ask}`; events `files_found {ask, device, items}` and `{ask, device, done}`; `files_search_stop {ask}` |
+| `files_kinds` | | `{kind: count}` for the row of icons |
+| `files_preview` | `{device, path, side: 16..2048, moving?}` | `{form, …}`, see below. Over 3 s: `{form: "none"}` now and the event `files_preview_ready` later. `files_preview_drop {path}` when it scrolled away |
+| `files_new_folder` | `{path, name}` | `{item, undo}` |
+| `files_rename` | `{path, name}` | `{item, undo}` |
+| `files_move` / `files_copy` | `{items: [paths], to}` | `{job}`; the finished job carries `undo` and `renamed: [{from, to}]` |
+| `files_send` | `{items, to: device}` | `{job}`: the lead's `send_files`, with the same job events |
+| `files_bin_ask` | `{items}` | `{reaches: [device ids], files, bytes}`. Changes nothing |
+| `files_bin` | `{items}` | `{undo, reaches}`: into Recently deleted (phone) or the Recycle Bin (PC). No delete for good in the first version |
 | `files_undo` | `{undo}` | `{}`: one press, one step, also for a whole batch |
-| `files_job_answer` | `{job, clash, do: "both|replace|skip", all}` | `{}` |
-| `files_cancel` | `{job}` or `{ask}` | `{}`: what is already copied whole stays, half files go |
+| `files_cancel` | `{job}` | `{}`: what is already copied whole stays, half files go |
 | `files_jobs` | | the jobs running or waiting, also after a restart |
-| `files_open` | `{place, path, with?}` | `{opened: "room name"|"other program"}` or `{none: true}` |
-| `files_show` | `{place, path}` | PC: shows it in Windows Explorer |
-| `files_pick` | `{only: [kinds], many, start?: {place, path}, title}` | `{picked: [{place, path, entry}]}` or `{picked: []}` when closed. The page shows the explorer as a chooser; nothing is copied or changed |
-| `files_watch` | `{place, path}` / `{}` to stop | `{}`: only the folder on the screen is watched |
+| `files_open` | `{device, path}` | `{ok}` or `{why}` |
+| `files_opens_in` | `{path}` | `{room}` for the button's words, or `{}` |
+| `files_show` | `{path}` | PC only: shows it in Windows Explorer |
+| `files_watch` | `{path}` / `{}` to stop | `{}`: only the folder on the screen is watched |
+| `files_pick` | `{kinds, many, start?, title}` | `{picked: [items]}`, empty when closed. The explorer as a chooser; nothing is copied or changed |
 
 | Event | Data |
 |---|---|
-| `files_changed` | `{place, path}`: read that folder again. Many changes at once are one event |
-| `files_places` | the list of places changed (a drive or card came or went) |
-| `files_job` | `{job, what: "copy|move|bin", name, done, total, files_done, files, state: "waiting|moving|asking|done|failed|stopped", clash?: {name, here: entry, coming: entry}, error?}` |
-| `files_found`, `files_answer` | as above |
+| `files_changed` | `{device, path}`: read that folder again. At most one a second for each folder |
+| `files_job` | `{job, what: "copy|move|bin|send", from, to, name, done, total, state: "waiting|moving|done|failed|stopped", undo?, renamed?, error?}` |
+| `files_found`, `files_answer`, `files_preview_ready` | as above |
+
+**A name that is taken:** both are kept by itself (`Name (2)`), no question; the job says so at its end. No
+"replace" and no "skip" in the first version, so nothing is ever overwritten.
+
+**Forms of `files_preview`:** `picture` (jpeg or webp, `cut: true` with alpha) · `strip` (one webp with all frames:
+`{cols, rows, n, w, h, ms}`; 12 frames, 24 for a turn, sprites at most 32) · `steps` (5 pictures) · `mask` (grey
+with alpha, the page colours it) · `font` (the font's bytes cut down to the letters needed, and `letters`) ·
+`sound` (64 loudness numbers, `ms`) · `words` (the first 600 letters) · `rows` (6 rows of 4 cells) · `colors` (up to
+12) · `look` (before and after) · `notes` (MIDI) · `project` (picture or strip, and up to 4 lanes) · `none`.
+Stills come first for everything; a strip is made only when asked with `moving: true`. Two previews at a time.
+Never a loose file in his folders: the cache is the program's own, keyed by path, time and size, under a limit.
+
+**Kinds:** one table for page and engine. The designer keeps `kindOf` in `portal/ui/colour.js` and gives the same
+table as a JSON file; the engine reads that file and has no list of its own.
 
 **What the rooms call on the phone:** `cc.joycreator.files.FilePick.intent(context, kinds, many)`, started for a
 result. It answers exactly like Android's picker does today (the chosen files as `content:` addresses the room may
 read, in the result's data and clip data), so a room changes one line: which intent it starts. `FilePick.system(...)`
 gives Android's own picker for the "other picker" button and for a build where ours cannot open.
 
+**Other devices.** This device's own files are this job. Another device's `files_home`, `files_list`,
+`files_preview` and the search over all devices need that device to answer over the wire, where browsing today is
+read only, 128 names a page, sorted by name, small pictures as JPEG only. Read-only looking can ride on those
+messages at first (slower, stills only); newest-first lists, search and the other forms need new messages, which
+are the lead's to add to the contract. Renaming, moving or deleting on another device is not in the first
+version: the contract forbids it on purpose.
+
+**Dear or slow, told to the designer:** `recent` over all folders needs a saved index that is kept current (first
+answer from the index with `as_of`, then corrected), not a walk each time; a film strip on the PC needs a film
+decoder Windows' thumbnail does not give (still first, strip later); a turn of a 3D model needs a small renderer
+of our own (mask or none first); cutting a font down needs a library, whole fonts under 2 MB meanwhile; whether
+JoyBrush paintings keep steps is unchecked.
+
 Rules for every call: a path never leads out of its place (`..`, links, junctions, short names, a folder swapped
 while reading); a folder named `.joy-portal` or `.joycreator` is never shown or touched; reading never writes,
-not even a time stamp or a thumbnail file beside the original; an existing file is never overwritten unless the
-person chose Replace, and then the old one goes to the bin first.
+not even a time stamp or a thumbnail file beside the original; an existing file is never overwritten.
 
 ## Order of building, and how each piece is proven
 Each piece is pushed on its own with its tests and handed to the lead. Rust tests run with `cargo test -p
 joyportal-explore`; phone logic with the plain Java test scripts (`tools/joyfolder-tests`, `tools/jvm-harness`);
 on-device proof only under the phone lock, on folders the test made.
 
-- [ ] **1. Places, list, kinds.** 100,000 files listed in pages without holding them all; order and paging equal
+- [ ] **1. Home, list, kinds.** 100,000 files listed in pages without holding them all; order and paging equal
       to `folder_*`; odd names; path-safety tests copied from `browse.rs` and extended.
 - [ ] **2. Choosing media to import (the owner's gripe).** `files_pick` and `FilePick` with pictures of films,
       pictures and sound first (the phone's existing video frame and waveform makers). Proven by a test room that
@@ -128,7 +156,7 @@ on-device proof only under the phone lock, on folders the test made.
 - [ ] **4. Copy, move, rename, new folder.** Temporary file then rename, size and fingerprint checked, the
       original of a move removed only after that. A diary on disk so a job cut by a crash, a pulled card or a
       restart is finished or cleanly taken back at the next start. Tests: cut at every step, full disk, locked
-      file, clash answers, cancel, one Undo for a batch.
+      file, taken names kept both, cancel, one Undo for a batch.
 - [ ] **5. Bin and bring back.** PC: Recycle Bin, and Undo puts it back. Phone: the one Trash. Tests on made-up
       folders only.
 - [ ] **6. Pictures for everything else, with a capped cache.** PC: Windows' thumbnail, then our own readers for kinds Windows does
@@ -151,7 +179,8 @@ on-device proof only under the phone lock, on folders the test made.
 2. **Deleting outside the Joy folder on the phone.** The folder spec allows only one Trash. Proposed: such files
    go to a hidden bin on the same storage and appear in the same Recently deleted screen, so there is still one
    place to bring things back from. Without that, a delete outside the Joy folder could not be taken back.
-3. **Places view of the Library, or its own room:** the designer's question; the engine is the same either way.
+3. **Where it lives:** the designer proposed to him that the Library grows into it on the phone and that it is
+   the Files page on the PC. Not answered yet; the engine is the same either way.
 
 ## What is not proven
 Everything. Nothing is built. The inventory above was read from the code and not run.

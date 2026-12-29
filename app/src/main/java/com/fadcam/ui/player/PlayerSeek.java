@@ -29,6 +29,14 @@ final class PlayerSeek implements Player.Listener {
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean dragging, wasPlaying, drawn = true;
     private long wanted;
+    /** An exact frame a long way after its key frame takes a while: it is given this long before another may replace it. */
+    private static final long PATIENCE_MS = 2000L;
+    /** A key frame this far from the finger is another place in the film, not a quick look at this one. */
+    private static final long FAR_MS = 700L;
+    private long exactSentAt = -1L;
+    /** This film's key frames are too far apart to drag by: exact frames only. */
+    private boolean sparse;
+    private long keySentTo = -1L;
 
     PlayerSeek(@NonNull ExoPlayer player) {
         this.player = player;
@@ -44,6 +52,17 @@ final class PlayerSeek implements Player.Listener {
     }
 
     @Override public void onRenderedFirstFrame() { drawn = true; }
+
+    /** Told before anything is drawn: the key frame it chose. One far from the finger is not shown, the exact frame is. */
+    @Override public void onPositionDiscontinuity(@NonNull Player.PositionInfo was, @NonNull Player.PositionInfo now, int reason) {
+        if (reason != Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT || keySentTo < 0 || !dragging
+                || Math.abs(now.positionMs - keySentTo) <= FAR_MS) return;
+        sparse = true;
+        send(wanted, true);
+        rule.restSent(SystemClock.uptimeMillis());
+    }
+
+    @Override public void onMediaItemTransition(@androidx.annotation.Nullable androidx.media3.common.MediaItem item, int reason) { sparse = false; }
 
     void to(long ms) { send(ms, true); }
 
@@ -66,8 +85,14 @@ final class PlayerSeek implements Player.Listener {
         if (!dragging) begin();
         if (ms == wanted) return;
         wanted = ms;
-        ScrubSeek.Kind k = rule.onMove(ms, SystemClock.uptimeMillis(), frameDp, shown());
-        if (k != ScrubSeek.Kind.WAIT) send(ms, k == ScrubSeek.Kind.EXACT);
+        long now = SystemClock.uptimeMillis();
+        if (coming(now)) {
+            rule.onMove(ms, now, frameDp, false);
+            rule.refused();                               // not sent: the rest or the next move sends it
+        } else {
+            ScrubSeek.Kind k = rule.onMove(ms, now, sparse ? ScrubSeek.AIM_FRAME_DP : frameDp, shown());
+            if (k != ScrubSeek.Kind.WAIT) send(ms, k == ScrubSeek.Kind.EXACT);
+        }
         main.removeCallbacks(rest);
         main.postDelayed(rest, 40L);
     }
@@ -84,7 +109,7 @@ final class PlayerSeek implements Player.Listener {
         @Override public void run() {
             if (!dragging) return;
             long now = SystemClock.uptimeMillis();
-            if (rule.restDue(now, shown())) {
+            if (!coming(now) && rule.restDue(now, shown())) {
                 send(wanted, true);
                 rule.restSent(now);
             } else if (rule.exactOwed()) {
@@ -96,8 +121,13 @@ final class PlayerSeek implements Player.Listener {
     /** A sound has no picture to wait for. */
     private boolean shown() { return drawn || player.getVideoFormat() == null; }
 
+    /** The last exact frame asked for is still being decoded. */
+    private boolean coming(long now) { return exactSentAt >= 0 && !shown() && now - exactSentAt < PATIENCE_MS; }
+
     private void send(long ms, boolean exact) {
         drawn = false;
+        exactSentAt = exact ? SystemClock.uptimeMillis() : -1L;
+        keySentTo = exact ? -1L : ms;
         player.setSeekParameters(exact ? SeekParameters.EXACT : SeekParameters.CLOSEST_SYNC);
         PlayerHolder.getInstance().seekToPosition(ms);
         player.setSeekParameters(SeekParameters.EXACT);

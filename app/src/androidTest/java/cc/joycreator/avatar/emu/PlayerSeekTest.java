@@ -55,8 +55,10 @@ public class PlayerSeekTest extends EdgeChecks {
 
     private int settled() throws Exception {
         int was = -1;
+        Emu.sleep(500);                                 // a resting finger's own frame is asked for after a moment
+        until(20_000, () -> { try { return ui(() -> player().getPlaybackState() != androidx.media3.common.Player.STATE_BUFFERING); } catch (Exception e) { return false; } });
         for (int i = 0; i < 40; i++) {
-            Emu.sleep(300);
+            Emu.sleep(400);
             int now = frame();
             if (now == was) return now;
             was = now;
@@ -119,8 +121,8 @@ public class PlayerSeekTest extends EdgeChecks {
             });
             check(near(settled(), 270, 4) && near(at(), 9_000, 150), "the cleaned film stands where it was paused (frame " + frame() + ", " + at() + " ms)");
             ui(() -> { player().play(); return null; });
-            Emu.sleep(1500);
-            check(at() > 9_000, "it plays on from there (" + at() + " ms)");
+            until(20_000, () -> { try { return at() > 9_200; } catch (Exception e) { return false; } });
+            check(at() > 9_000 && at() < 12_000, "it plays on from there (" + at() + " ms)");
             tapBar(0.35f);
             Emu.sleep(500);
             check(at() >= 6_950 && at() < 9_000, "back to 7 s while it plays: it goes on from 7 s, not from the middle (" + at() + " ms)");
@@ -136,21 +138,29 @@ public class PlayerSeekTest extends EdgeChecks {
             float px = ui(() -> p.findViewById(R.id.player_wave).getResources().getDisplayMetrics().density / p.findViewById(R.id.player_wave).getWidth());
             float x = 0.4f;
             finger(MotionEvent.ACTION_DOWN, x, 0);
-            for (float up = 10; up <= 130; up += 10) { finger(MotionEvent.ACTION_MOVE, x, up); Emu.sleep(20); }
+            for (float up = 10; up <= 160; up += 10) { finger(MotionEvent.ACTION_MOVE, x, up); Emu.sleep(20); }
             int from = settled();
             check(near(from, 240, 4), "the finger went up and the picture stayed (frame " + from + ", asked 240)");
             StringBuilder seen = new StringBuilder();
             boolean each = true;
             for (int i = 1; i <= 6; i++) {
-                for (int k = 0; k < 4; k++) { finger(MotionEvent.ACTION_MOVE, x += 2 * px, 130); Emu.sleep(30); }   // 8 dp: one frame
+                for (int k = 0; k < 4; k++) { finger(MotionEvent.ACTION_MOVE, x += 2 * px, 160); Emu.sleep(30); }   // 8 dp: one frame
                 int now = settled();
                 seen.append(now).append(' ');
                 each &= now == from + i;
             }
             check(each, "six small moves show the next six frames, one each (from " + from + ": " + seen + ")");
             shot("frame-by-frame");
+            // (back on the bar) a quick finger never flashes a place far from it: this film's key frames are 0 and 10 s
+            finger(MotionEvent.ACTION_MOVE, x, 0);
+            settled();
+            int[] far = {0};
+            for (int i = 0; i < 25; i++) { finger(MotionEvent.ACTION_MOVE, x -= 0.006f, 0); Emu.sleep(40); if (frame() == 300) far[0]++; }
+            check(far[0] == 0, "a quick finger near 7 s does not flash the middle of the film (" + far[0] + " looks showed it)");
+            for (float up = 10; up <= 160; up += 10) { finger(MotionEvent.ACTION_MOVE, x, up); Emu.sleep(20); }
+            settled();
             int last = frame();
-            finger(MotionEvent.ACTION_UP, x, 130);
+            finger(MotionEvent.ACTION_UP, x, 160);
             check(settled() == last, "letting go keeps the frame (frame " + frame() + ", was " + last + ")");
         });
 
@@ -164,7 +174,7 @@ public class PlayerSeekTest extends EdgeChecks {
             check(at() > 19_800, "the end is in reach (" + at() + " ms)");
             check(ui(() -> ((android.widget.TextView) p.findViewById(R.id.player_play)).getText().toString()).equals("play_arrow"), "at the end the button says play");
             tapBar(0.25f);
-            Emu.sleep(900);
+            until(20_000, () -> { try { return ui(() -> player().isPlaying()); } catch (Exception e) { return false; } });
             check(at() >= 4_950 && at() < 9_000 && ui(() -> player().isPlaying()), "a tap on the bar after the end plays from there (" + at() + " ms)");
         });
         Assert.assertEquals(log.toString(), 0, fails);

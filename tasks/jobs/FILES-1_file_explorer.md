@@ -1,0 +1,270 @@
+# FILES-1: the engine behind the file explorer, phone and PC
+
+**Milestone:** Joy Portal (not merged into `joy-creator`)  ·  **State:** 🔨 piece 1 of 10 built and tested on the PC, not connected yet  ·  **Owner:** file explorer engine session, branch `claude/file-explorer-engine-fe597c` (cut from `joy-portal` at `a8203491b2`)  ·  **Checked:** 2026-12-29 against `a8203491b2`
+
+The look, layout, icons and pages belong to the Portal designer. This card is only what is behind them.
+
+## Why it matters (for the user)
+One explorer that looks like Joy Creator through and through, on the phone and on the PC: every file shows what it
+is, as many kinds as possible show a real preview (moving sprites, title animations, avatars, fonts as ABC in the
+font), and copying, moving and deleting are safe: nothing is lost when something is interrupted, and a delete can
+be taken back.
+
+**The gripe that started it (owner, 12-27):** picking a video to import goes through Android's own file picker,
+"the worst possible", which does not even show the videos. He asked for our own premium file browser as the
+default, which the Library and Portal gain from too. So the first real use is fixed: **choosing a film, or any
+media, to bring into Studio and the other rooms through our own browser, with real previews of films.** Android's
+picker stays one tap away.
+
+## Done when
+- [ ] Every call below answers the same way on phone and PC, with automatic tests on made-up files.
+- [ ] Tests cover: a folder of 100,000 files, odd names (all scripts, emoji, very long, trailing dots and spaces,
+      names Windows forbids), locked files, a full disk, and a copy and a move cut at every step with nothing lost
+      and nothing doubled.
+- [ ] Opening or previewing a file never changes it (a test compares size, time and fingerprint before and after).
+- [ ] The designer's pages run on the calls.
+- [ ] The Play build's limits are stated to the owner and work as stated.
+- [ ] STATE.md row, and this card says honestly what is proven where.
+
+## What exists today (inventory, 12-29) and what is reused
+
+| Need | Already there | Use |
+|---|---|---|
+| Kind of a file | `portal/ui/colour.js` `kindOf` (17 shapes, by ending); phone `FileKind`, `LibraryClassifier` | One table. The engine owns it and the page reads the kind from each entry; `kindOf` stays for names without an entry. New kinds only as the designer names them (3D to print / 3D for games / ZBrush) |
+| Looking into ANOTHER device | `browse`, `just_now`, `fetch`; `win-host/src/browse.rs` | Untouched. Read only stays read only. The path-safety checks there are the model for mine |
+| Folders kept the same | `folder_*` (lead, not committed until the sync engine is frozen) | Untouched. Same entry shape and paging, see below |
+| Small pictures on the PC | `win-host` `Browser::preview` (Windows' own thumbnail) and `image.rs` | Called, not copied |
+| The phone's Joy folder | `JoyFolder` / `JoyFs` (`SafJoyFs`, `FileJoyFs`): list, safe write, rename, move, one Trash with put back, repair of half-done writes | All writing inside the Joy folder on the phone goes through this. No second copy |
+| Links that follow a rename | `FileRenamed.follow`, `RenameLinks`, `HalfDone` | Called after every rename or move inside the Joy folder |
+| Undo of a delete | `LibraryActions.trashAll` + `TrashUndo`; "Recently deleted" screen through `JoyTrashBridge` | The one Trash. The explorer adds no second one |
+| Previews on the phone | `LibraryThumbs.bind` and what it draws on: Glide (pictures, video frames), `SheetDrawable` (sprite grids), `TextLabPreviews`, `LookStripPictures`, `SceneThumbs`, `FontLibrary.typefaceForFile`, `SupplySwatch`, `DocText.preview`, waveforms | Reused through one small door that gives a picture for a path. `LibraryPreviewPlan.cacheKey` / `evict` for the cache |
+| Opening in the right room | `LibraryOpen.open` (takes a Library item, not a path) | Extended with a way in by path; fonts and plugins have no room yet and say so |
+| Copied files to Omniclip, send to a device | `copied {files, private}`, `send_files {to, paths}` | Called |
+
+Gaps found: no watcher on the Joy folder; no PDF preview; no picture for a drawing that lives only in the folder
+or for `.character.json`; several preview caches have no cap; `folder_files` is named in my brief but exists nowhere.
+
+## How it is built (agreed with the Portal lead, 12-29)
+- **One engine, in Rust:** a new crate `portal/crates/explore`. Everything that decides (order, search, kinds,
+  the steps of a copy or move, clashes, what an Undo does, what the cache drops) is in it once and runs on both
+  sides. The disk sits behind a small trait, so tests can make it full, slow, locked or cut at any step.
+- **PC:** the trait is Windows' own files. The thin Windows part: drives and shares, the Recycle Bin, watching,
+  thumbnails through `win-host`.
+- **Phone:** the same crate in the same library. Java does only what Android alone can do: previews of our own
+  kinds and of videos, opening a room, telling the media library, the memory card, and being the disk for places
+  that are reached through Android's picker (the Joy folder always is). Inside the Joy folder every write is
+  handed to the existing `JoyFolder`, so there is still one Trash and links still follow a rename.
+- **Hooks:** one entry `explore::command(cmd, args) -> Option<Result<Value, String>>` and one callback for events.
+  The lead adds the one dispatch line in `engine/src/commands.rs` and in the phone room's bridge when a piece
+  comes in. The explorer must open without starting Portal's networking, so the phone needs its own native entry
+  in the same library (asked of the lead).
+- I edit: `portal/crates/explore/**`, `app/src/main/java/cc/joycreator/files/**`, its tests, this card. One line
+  each in the root `Cargo.toml` and `LICENCES.md` for a new library. Nothing in `contract`, `link`, `pretend`,
+  `engine`, `win-host`, `syncthing`, `net`, `portal/ui`, `portal/windows`, or the lead's `Portal*.java`.
+- No new message on the wire: `CONTRACT.md` is unchanged.
+
+## The calls (same names and shapes on phone and PC)
+Shapes follow the designer's needs file of 12-29 (`WANTS.md` beside the drawing, outside this repository; the
+drawing is a first version the owner has not answered). Through the bridge the pages already use:
+`portal.cmd(name, args)` and `portal.on(name, data)`. A slow call answers `{ask}` at once and finishes with the
+event `files_answer {ask, ok, data|error}`, as the folder pages do.
+
+**Colour is which device has it**, never which room made it. An **item** is
+`{id, name, path, dir, size, at, kind, ratio?, length_ms?, away?, on: [device ids], state?}`: `at` in milliseconds since
+1970; `kind` is one of the designer's ids; `ratio` is width by height (after turning) and `length_ms` a film's or
+song's length, both only where the file's head gives them cheaply; `away: true` where the contents lie only in the cloud; `on` is this
+device, plus the others only where the sync engine knows the file is the same there (never guessed by name);
+`state` comes later from sync. `device` is left out or `"here"` for this device.
+
+| Call | Args | Data |
+|---|---|---|
+| `files_home` | `{device}` | `{folders: [{id, name, path, count, newest: [3 items]}], recent: [items], more, as_of?, can: ["move", "copy", "bin", "rename", "new_folder"]}`. `can` says what works for that device; what is missing is not shown. The folders are the Joy folder, the folders kept the same and the ones he picked. `recent` is newest first out of all of them, without caches, thumbnails, hidden and system files |
+| `files_folder_add` / `files_folder_forget` | `{}` (the system's picker opens) / `{id}` | the folder / `{}` |
+| `files_list` | `{device, path, after, count ≤ 500, kinds?, text?}` | `{items, folders, folders_total, folders_more, total, more, after}`, newest first. More folders than 500: ask again with `folders_after` = the last one's name. **Without a path: the files of all folders of the device in one list**, which is what the film chooser shows. `after` is an opaque mark of the last item, not a number, because the folder changes while he scrolls |
+| `files_search` | `{text, kinds, after}` | `{ask}`; events `files_found {ask, device, items}`, and for every device one last `{ask, device, end: "done|failed|cannot"}`; `files_search_stop {ask}` |
+| `files_kinds` | | `{kind: count}` for the row of icons |
+| `files_preview` | `{device, path, side: 16..2048, moving?}` | `{form, …}`, see below. Over 3 s: `{form: "none"}` now and the event `files_preview_ready` later. `files_preview_drop {path}` when it scrolled away |
+| `files_new_folder` | `{path, name}` | `{item, undo}` |
+| `files_rename` | `{path, name}` | `{item, undo}` |
+| `files_put` | `{from: [{device, path}], to: {device, path}, copy, ask?}` | `{job}`, then with the finished job `{undo, done, kept_both: [names], failed: [{path, why}]}`. One call for moving and copying, from one or several folders; **one undo for the whole call**. `ask: true` changes nothing and says `{reaches: [device ids], files, bytes}`. Into itself, or to where it already is: `failed` with a reason, nothing changed |
+| `files_folders` | `{device, path?}` | `{folders: [{path, name, inside, on}], levels: [{name, path}], hidden}`: only the folders right under one, for the tree. `inside`: it has folders of its own. `on`: the devices it is kept the same on. `levels`: the path cut into its tappable parts, so the page never cuts a path itself. Without `path`: the drives, or the phone's storage and card, by the name to show |
+| `files_pins` / `files_pin` | `{device}` / `{device, path, on}` | the pinned folders, kept by the engine for each device |
+| `files_recent_folders` | `{device}` | the folders he last opened or put something into, newest first |
+| `files_send` | `{items, to: device}` | `{job}`: the lead's `send_files`, with the same job events |
+| `files_bin_ask` | `{items}` | `{reaches: [device ids], files, bytes}`. Changes nothing |
+| `files_bin` | `{items}` | `{undo, reaches}`: into Recently deleted (phone) or the Recycle Bin (PC). No delete for good in the first version |
+| `files_undo` | `{undo}` | `{}`: one press, one step, also for a whole batch |
+| `files_cancel` | `{job}` | `{}`: what is already copied whole stays, half files go |
+| `files_jobs` | | the jobs running or waiting, also after a restart |
+| `files_open` | `{device, path}` | `{ok}` or `{why}` |
+| `files_opens_in` | `{path}` | `{room}` for the button's words, or `{}` |
+| `files_show` | `{path}` | PC only: shows it in Windows Explorer |
+| `files_watch` | `{path}` / `{}` to stop | `{}`: only the folder on the screen is watched |
+| `files_pick` | `{kinds, many, start?, title}` | `{picked: [items]}` in the order he chose, empty when closed. What the asking room cannot open carries `can: false` and `why`, and is shown dimmed, never left out. The explorer as a chooser; nothing is copied or changed |
+
+| Event | Data |
+|---|---|
+| `files_changed` | `{device, path}`: read that folder again. At most one a second for each folder |
+| `files_job` | `{job, what: "copy|move|bin|send", from, to, name, done, total, state: "waiting|moving|done|failed|stopped", undo?, kept_both?, failed?, error?}` |
+| `files_recent` | `{added: [items], gone: [ids]}`: when the first page's newest list corrects itself, only what changed, so nothing jumps under his finger |
+| `files_found`, `files_answer`, `files_preview_ready` | as above |
+
+**A name that is taken:** both are kept by itself (`Name (2)`), no question; the job says so at its end. No
+"replace" and no "skip" in the first version, so nothing is ever overwritten.
+
+**Forms of `files_preview`:** `picture` (jpeg or webp, `cut: true` with alpha) · `strip` (one webp with all frames:
+`{cols, rows, n, w, h, ms}`; 12 frames, 24 for a turn, sprites at most 32) · `steps` (5 pictures) · `mask` (grey
+with alpha, the page colours it) · `font` (the font's bytes cut down to the letters needed, and `letters`) ·
+`sound` (64 loudness numbers, `ms`) · `words` (the first 600 letters) · `rows` (6 rows of 4 cells) · `colors` (up to
+12) · `look` (before and after) · `notes` (MIDI) · `project` (picture or strip, and up to 4 lanes) · `none`.
+Stills come first for everything; a strip is made only when asked with `moving: true`. A film's still is taken at
+about 40% of its length (the first frame is often black), side 480 on the phone and 720 on the PC; its strip is
+12 frames spread over the whole film, side 320, kept in the cache. Two previews at a time.
+Never a loose file in his folders: the cache is the program's own, keyed by path, time and size, under a limit.
+
+**Kinds:** one table for page and engine. It is `portal/ui/kinds.json` (45 kinds since `torrent`, the longest
+ending wins, three endings looked into), kept by the designer with its own page test. The engine builds that very
+file in and has no list of its own.
+
+**What the rooms call on the phone:** `cc.joycreator.files.FilePick.intent(context, kinds, many)`, started for a
+result. It answers exactly like Android's picker does today (the chosen files as `content:` addresses the room may
+read, in the result's data and clip data), so a room changes one line: which intent it starts. `FilePick.system(...)`
+gives Android's own picker for the "other picker" button and for a build where ours cannot open.
+
+**The tree, the path and putting down (owner, through the designer, 12-29).** `files_folders`, pins and recent
+folders first for this device; `files_put` first on one device. Between devices a move is: copy, check the
+fingerprint, and only then into the trash at the source, never a delete; copying from another device to here
+rides on the lead's `fetch`, the other directions need the lead. The tree begins at the drives on the PC. On the
+phone it begins at the phone's storage only where the build may see it (the owner's Play Store choice below);
+otherwise at the Joy folder and what he picked.
+
+**Other devices.** This device's own files are this job. Another device's `files_home`, `files_list`,
+`files_preview` and the search over all devices need that device to answer over the wire, where browsing today is
+read only, 128 names a page, sorted by name, small pictures as JPEG only. Read-only looking can ride on those
+messages at first (slower, stills only); newest-first lists, search and the other forms need new messages, which
+are the lead's to add to the contract. Renaming, moving or deleting on another device is not in the first
+version: the contract forbids it on purpose.
+
+Agreed with the lead (12-29): the three new messages (home, newest first, search) come after sync has landed and
+after my list and search pieces are in; the lead writes the contract part and the far side answers by calling
+this crate. So list, home and search are each a pure function: allowed roots in, one page out, with an opaque
+mark of at most 64 bytes to go on from. They are read only; the allowed folders are checked again at every page;
+a search answers in pages with a limit on time and size and can be stopped; nothing outside the allowed folders
+shows, not even as a count or a name. An older device that does not know the messages is shown by name, stills
+only. Previews from afar: JPEG stills and a few frames as separate stills first; font bytes through the ordinary
+read of a file.
+
+**Kept folders.** The lead gives `kept(path) -> Option<{id, name, with: [device ids]}>`, true also deep inside a
+kept folder and for a folder that contains one. Until sync has landed it is a callback that answers "unknown",
+and unknown is never read as "no": `files_bin_ask` then says it cannot tell.
+
+**A rename he typed himself** that meets a taken name also keeps both, and the answer carries the name it got so
+the page can tell him.
+
+**Dear or slow, told to the designer:** `recent` over all folders needs a saved index that is kept current (first
+answer from the index with `as_of`, then corrected), not a walk each time; a film strip on the PC needs a film
+decoder Windows' thumbnail does not give (still first, strip later); a turn of a 3D model needs a small renderer
+of our own (mask or none first); cutting a font down needs a library, whole fonts under 2 MB meanwhile; whether
+JoyBrush paintings keep steps is unchecked.
+
+Rules for every call: a path never leads out of its place (`..`, links, junctions, short names, a folder swapped
+while reading); a folder named `.joy-portal` or `.joycreator` is never shown or touched; reading never writes,
+not even a time stamp or a thumbnail file beside the original; an existing file is never overwritten.
+
+## Order of building, and how each piece is proven
+Each piece is pushed on its own with its tests and handed to the lead. Rust tests run with `cargo test -p
+joyportal-explore`; phone logic with the plain Java test scripts (`tools/joyfolder-tests`, `tools/jvm-harness`);
+on-device proof only under the phone lock, on folders the test made.
+
+- [x] **1. Home, list, kinds.** (PC and plain paths; see Where it stands) 100,000 files listed in pages without holding them all; order and paging equal
+      to `folder_*`; odd names; path-safety tests copied from `browse.rs` and extended.
+- [ ] **2. Choosing media to import (the owner's gripe).** `files_pick` and `FilePick` with pictures of films,
+      pictures and sound first (the phone's existing video frame and waveform makers). Proven by a test room that
+      starts it and reads what comes back, then Studio's "add media" as the first real caller, with Android's
+      picker still reachable. The page for it is the designer's.
+- [ ] **3. Search and filter.** Results arrive as found; cancel stops the walk; a deep search of a large tree does
+      not block listing.
+- [ ] **4. Put (copy and move in one call), rename, new folder; the tree, pins and recent folders.** Temporary file then rename, size and fingerprint checked, the
+      original of a move removed only after that. A diary on disk so a job cut by a crash, a pulled card or a
+      restart is finished or cleanly taken back at the next start. Tests: cut at every step, full disk, locked
+      file, taken names kept both, cancel, one Undo for a batch.
+- [ ] **5. Bin and bring back.** PC: Recycle Bin, and Undo puts it back. Phone: the one Trash. Tests on made-up
+      folders only.
+- [ ] **6. Pictures for everything else, with a capped cache.** PC: Windows' thumbnail, then our own readers for kinds Windows does
+      not know (sprite grids as frames, our JSON kinds, fonts). Phone: the Library's producers behind one door.
+      One cache per device with a cap in bytes and files; a broken file does no harm.
+- [ ] **7. Watching.** Only the folder on the screen; a burst is one event; a watcher that fails falls back to
+      looking again when the page comes to the front.
+- [ ] **8. Open in the right room.** Phone: by path into the Library's opener. PC: Windows' own "open", and
+      "open with".
+- [ ] **9. The rest of the phone door.** The crate in the phone library with its own entry; Java as the disk for picked
+      places; the Play build's route (below).
+- [ ] **10. Hooks.** `state` per entry from sync when it has landed; deletes and moves inside a kept folder go
+      through the sync hub; "copy to Omniclip" and "send to a device" call what exists.
+
+## For the owner to choose (not asked yet)
+1. **The Play Store build cannot roam the whole phone.** Google removes the all-files permission there. Proposed:
+   in that build the explorer shows the Joy folder fully, plus any folder or memory card the person picks once
+   with Android's own picker; it remembers them as places. The build installed from the website keeps full reach.
+   The other way is to ask Google for the permission as a file manager, which they grant rarely and may refuse.
+2. **Deleting outside the Joy folder on the phone.** The folder spec allows only one Trash. Proposed: such files
+   go to a hidden bin on the same storage and appear in the same Recently deleted screen, so there is still one
+   place to bring things back from. Without that, a delete outside the Joy folder could not be taken back.
+3. **Where it lives:** the designer proposed to him that the Library grows into it on the phone and that it is
+   the Files page on the PC. Not answered yet; the engine is the same either way.
+
+## Where it stands (12-29)
+**Piece 1 is built for the PC side and for any place with a plain path: `portal/crates/explore`.** It only reads.
+`files_home`, `files_list` (one folder, or all folders at once with no path) and `files_kinds` answer through
+`Explore::command`; the kinds come from `portal/ui/kinds.json`. Not yet connected to the engine or to any page:
+that one line is the lead's.
+
+Proven by 22 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
+real made-up folders on this PC:
+- 100,000 files in one folder come once each, newest first, 500 a page, every mark under 64 bytes.
+- A folder that changes between pages loses and doubles nothing that stayed.
+- Names in many scripts, emoji, 250 letters, trailing dots and spaces, names Windows forbids: back letter for
+  letter, also through the bridge's JSON.
+- Hidden and system files, links, junctions (also one that leads in a circle), `.joy-portal`, `.joycreator`,
+  dot-folders, `desktop.ini`, `Thumbs.db`: never shown, never counted, refused when asked for by name.
+- A path never leads out (`..`, relative paths, a neighbour whose name begins the same); what is outside is
+  refused in the same words whether it exists or not.
+- Kinds and words filter; the three endings that need a look inside are looked into.
+- The newest out of all places in pages; a place inside another counts once; a place that is not there is left
+  out; a walk stops at 200,000 things and says so.
+- Reading changes nothing: sizes, times and contents of 3,000 real files are the same after every call.
+- After the lead's review: a folder inside another (a kept folder inside a picked one) is walked once and counts
+  for both, never shown as empty; more than 500 folders in a folder come in pages with their number; a file
+  that lies only in the cloud is never opened (that would fetch it), is told by its name alone and carries
+  `away: true`. The cloud test is on the made-up disk only: no real cloud folder was tried.
+
+Known limits of piece 1: each page reads its folder again (not timed on its own yet; the 200 pages of the 100,000-file test take well under
+a second each in the unoptimised test build), and the newest-of-all list walks every place each time: the saved
+index comes with the
+chooser piece. A file being written can show a slightly old size or time, because Windows' folder listing lags.
+A folder Windows marks hidden is left out of lists but could still be listed by someone who types its path.
+`ratio`, `length_ms` and `state` are not given yet. Short names (`PROGRA~1`) were not tried, since this PC may
+have them switched off.
+
+## What is not proven
+Nothing on a phone. Nothing from a page. Everything after piece 1 is not built.
+
+## Specs, handoffs and evidence
+- `portal/SPEC.md` (bridge, working rules), `portal/PLAN.md` (how pieces are tested), `portal/CONTRACT.md`
+  (Browsing, read only: unchanged by this job).
+- `tasks/SPEC_20261013_FILE_MANAGEMENT.md` (one folder, one Trash, nothing breaks when things move),
+  `tasks/jobs/FILE-1_folder_leftovers.md` (large copies, half-done work, the Trash on a full disk).
+- Roadmap, BOARD and POINTS rows live on `joy-creator`; Portal has none there. The orchestrator is asked to add
+  them when Portal is entered there.
+
+## Files and traps
+- Disk: C: is nearly full. Own build folder `C:/Temp/explore-target`, debug information off, one build at a time,
+  removed when done. No phone builds under 40 GB free.
+- Anything that deletes or moves is tried only in folders the test made, on the PC too.
+- On the phone the engine command of the Portal room starts networking: the explorer must not go through it.
+- The Joy folder on the phone is reached through Android's picker, never by a plain path: the Rust side must not
+  assume paths there.
+- `cc/joycreator/library/` is the online library for cards, not the Library room (`com/fadcam/ui/library`).
+  Most of `LibraryActions` and `FolderReader` is package-private: opening by path needs a small public door there,
+  agreed with whoever holds the Library.
+- "Is this file used?" must read the folder's `.joyproject` copies as well as the app's projects (FILE-1).

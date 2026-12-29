@@ -4,6 +4,7 @@ members = [
     "crates/android",
     "crates/contract",
     "crates/engine",
+    "crates/explore",
     "crates/link",
     "crates/net",
     "crates/pen",

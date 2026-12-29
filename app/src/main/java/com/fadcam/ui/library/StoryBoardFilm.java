@@ -148,9 +148,10 @@ final class StoryBoardFilm {
                 }
             }
             p.setColor(0xFF000000);
-            for (Shader s : sheen) {
-                p.setShader(s);
-                c.drawRect(0, z.top, w, z.top + z.band, p);
+            float[] from = {w * .1f, w * .43f, w * .86f}, wide = {60, 120, 70};
+            for (int i = 0; i < 3; i++) {   // each only where it shines
+                p.setShader(sheen[i]);
+                c.drawRect(from[i] - 40 * z.d, z.top, from[i] + (wide[i] + 15) * z.d, z.top + z.band, p);
             }
             p.setShader(null);
         }

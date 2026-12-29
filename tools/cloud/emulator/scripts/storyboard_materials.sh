@@ -32,8 +32,22 @@ open_board() {
 }
 only() { adb shell "rm -f $B/*"; adb push "/tmp/sbm/boards/$1.board.json" "$B/" >/dev/null; }
 size() { adb shell wm size | tr -d '\r' | grep -o '[0-9]*x[0-9]*' | tail -1; }
-frames() {   # frames <what>: the frame times since the last reset
-    adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx_$1.txt"
+frames() {   # frames <what>: the frame times since the last reset, and where the last 120 frames spent their time
+    adb shell dumpsys gfxinfo "$PKG" framestats > "$OUT/gfx_$1.txt"
+    python3 - "$OUT/gfx_$1.txt" "$1" <<'PY'
+import sys
+rows = []
+for l in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    p = l.strip().rstrip(",").split(",")
+    if len(p) >= 14 and p[0] == "0" and all(x.strip().lstrip("-").isdigit() for x in p[:14]):
+        rows.append([int(x) for x in p[:14]])
+def med(v): v = sorted(v); return v[len(v) // 2] / 1e6 if v else -1
+# 0 Flags 1 IntendedVsync 6 AnimationStart 7 PerformTraversalsStart 8 DrawStart 9 SyncQueued 10 SyncStart 11 IssueDrawCommandsStart 12 SwapBuffers 13 FrameCompleted
+if rows:
+    print("INFO %s, the middle frame of the last %d: layout and binding %.0f ms, recording the drawing %.0f ms, handing over (pictures to the chip) %.0f ms, painting %.0f ms, showing %.0f ms" % (
+        sys.argv[2], len(rows), med([r[8] - r[6] for r in rows]), med([r[9] - r[8] for r in rows]), med([r[11] - r[10] for r in rows]),
+        med([r[12] - r[11] for r in rows]), med([r[13] - r[12] for r in rows])))
+PY
     grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile|Number Slow UI thread|Number Slow bitmap uploads|Number Slow issue draw commands|Number Missed Vsync" "$OUT/gfx_$1.txt" | sed "s/^/INFO $1: /"
 }
 
@@ -252,7 +266,7 @@ stands "300 house cards"
 echo "--- 10 right to left"
 only day
 adb shell am force-stop "$PKG"
-adb shell "setprop persist.sys.locale ar-MA; setprop sys.boot_completed 0; stop; start"
+adb shell "settings put system system_locales ar-MA; setprop persist.sys.locale ar-MA; setprop debug.force_rtl 1; settings put global debug.force_rtl 1; setprop sys.boot_completed 0; stop; start"
 for i in $(seq 1 60); do
     [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell service check package | grep -q ': found' && break
     sleep 3

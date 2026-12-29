@@ -65,15 +65,22 @@ final class StoryBoardGround {
             offset += dy;
         }
 
+        // Where the cards lie nothing of the cork shows: it is drawn only between and around them. A screen full of
+        // cards is then painted once and not twice, which is what a scroll of 300 cards costs most (FLD-d3).
+        private final Rect hid = new Rect();
+        private final Matrix mx = new Matrix();
+        private int[] hl = new int[64], ht = new int[64], hr = new int[64], hb = new int[64], ys = new int[130], row = new int[64];
+        private float[] gaps = new float[1024];
+
         @Override
         public void onDraw(@NonNull Canvas c, @NonNull RecyclerView rv, @NonNull RecyclerView.State state) {
             if (!on) return;
             int w = rv.getWidth(), h = rv.getHeight();
+            int n = bare(rv, w, h);
             Bitmap t = m.cork();
             if (t == null) {
                 p.setShader(null);
                 p.setColor(0xFF99693F);
-                c.drawRect(0, 0, w, h, p);
             } else {
                 if (corkOf != t) {
                     corkOf = t;
@@ -81,13 +88,13 @@ final class StoryBoardGround {
                 }
                 float s = d / m.tk, th = t.getHeight() * s;
                 float off = (float) (((offset % th) + th) % th);
-                c.save();
-                c.translate(0, -off);
-                c.scale(s, s);
+                mx.setScale(s, s);
+                mx.postTranslate(0, -off);
+                cork.setLocalMatrix(mx);
+                p.setColor(0xFF000000);
                 p.setShader(cork);
-                c.drawRect(0, 0, w / s + 1, (h + off) / s + 1, p);
-                c.restore();
             }
+            for (int i = 0; i < n; i += 4) c.drawRect(gaps[i], gaps[i + 1], gaps[i + 2], gaps[i + 3], p);
             if (light == null || lw != w || lh != h) {
                 lw = w;
                 lh = h;
@@ -100,8 +107,55 @@ final class StoryBoardGround {
                 below = StoryBoardMaterials.lin(0, h - 9 * d, 0, h, new float[]{0, 1}, new int[]{StoryBoardMaterials.rgba(12, 4, 0, 0),
                         StoryBoardMaterials.rgba(12, 4, 0, .55f)});
             }
+            p.setColor(0xFF000000);
             p.setShader(light);
-            c.drawRect(0, 0, w, h, p);
+            for (int i = 0; i < n; i += 4) c.drawRect(gaps[i], gaps[i + 1], gaps[i + 2], gaps[i + 3], p);
+        }
+
+        /** Fills {@link #gaps} with the parts of the board no card hides (left, top, right, bottom, ...); returns how many numbers. */
+        private int bare(@NonNull RecyclerView rv, int w, int h) {
+            int cards = 0, edges = 0, n = 0;
+            ys[edges++] = 0;
+            ys[edges++] = h;
+            for (int i = 0, all = rv.getChildCount(); i < all && cards < hl.length; i++) {
+                View v = rv.getChildAt(i);
+                if (!(v instanceof StoryBoardCardView) || !((StoryBoardCardView) v).hides(hid)) continue;
+                int l = Math.max(0, hid.left), t = Math.max(0, hid.top), r = Math.min(w, hid.right), b = Math.min(h, hid.bottom);
+                if (r - l < 8 * d || b - t < 8 * d) continue;
+                hl[cards] = l;
+                ht[cards] = t;
+                hr[cards] = r;
+                hb[cards++] = b;
+                ys[edges++] = t;
+                ys[edges++] = b;
+            }
+            java.util.Arrays.sort(ys, 0, edges);
+            for (int e = 0; e + 1 < edges; e++) {
+                int y0 = ys[e], y1 = ys[e + 1];
+                if (y1 <= y0) continue;
+                int in = 0;
+                for (int k = 0; k < cards; k++) {   // the cards right across this band, from left to right
+                    if (ht[k] > y0 || hb[k] < y1) continue;
+                    int at = in++;
+                    while (at > 0 && hl[row[at - 1]] > hl[k]) {
+                        row[at] = row[at - 1];
+                        at--;
+                    }
+                    row[at] = k;
+                }
+                int x = 0;
+                for (int k = 0; k <= in; k++) {
+                    int to = k < in ? hl[row[k]] : w;
+                    if (to > x && n + 4 <= gaps.length) {
+                        gaps[n++] = x;
+                        gaps[n++] = y0;
+                        gaps[n++] = to;
+                        gaps[n++] = y1;
+                    }
+                    if (k < in) x = Math.max(x, hr[row[k]]);
+                }
+            }
+            return n;
         }
 
         @Override
@@ -276,6 +330,7 @@ final class StoryBoardGround {
     /** Over a photo: the shine of its surface from the upper left, and the print's own edge. */
     static final class Gloss extends Drawable {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path lit = new Path();
         private final float d;
         private Shader shine;
 
@@ -288,6 +343,15 @@ final class StoryBoardGround {
             shine = StoryBoardMaterials.lin(b.left, b.top, b.left + b.width() * .9f, b.bottom, new float[]{0, .3f, .31f, 1}, new int[]{
                     StoryBoardMaterials.rgba(255, 255, 255, .22f), StoryBoardMaterials.rgba(255, 255, 255, .05f),
                     StoryBoardMaterials.rgba(255, 255, 255, 0), StoryBoardMaterials.rgba(255, 255, 255, 0)});
+            // the shine ends a third of the way along: only that corner is painted, not the whole photo
+            float gx = b.width() * .9f, gy = b.height(), k = .32f * (gx * gx + gy * gy);
+            lit.rewind();
+            lit.moveTo(b.left, b.top);
+            lit.lineTo(Math.min(b.right, b.left + k / gx), b.top);
+            if (k / gx > b.width()) lit.lineTo(b.right, b.top + (k - gx * b.width()) / gy);
+            if (k / gy > b.height()) lit.lineTo(b.left + (k - gy * b.height()) / gx, b.bottom);
+            lit.lineTo(b.left, Math.min(b.bottom, b.top + k / gy));
+            lit.close();
         }
 
         @Override
@@ -295,8 +359,9 @@ final class StoryBoardGround {
             Rect b = getBounds();
             if (shine == null) onBoundsChange(b);
             p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF000000);
             p.setShader(shine);
-            c.drawRect(b, p);
+            c.drawPath(lit, p);
             p.setShader(null);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(.8f * d);

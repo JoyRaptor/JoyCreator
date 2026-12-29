@@ -150,6 +150,19 @@ final class StoryBoardCardView extends FrameLayout {
         return c.getResources().getConfiguration().fontScale > 1.25f || sheetW < 200 * c.getResources().getDisplayMetrics().density;
     }
 
+    /**
+     * The part of the board this card hides for certain, in the grid's own measure: well inside its sheet, however it is
+     * tilted, and above a note's curled corner. False when it hides nothing for certain (the house look, a card on the move).
+     */
+    boolean hides(@NonNull android.graphics.Rect out) {
+        if (!pinboard || lifted || getTranslationX() != 0 || getTranslationY() != 0 || getScaleX() != 1 || getAlpha() < 1) return false;
+        int l = getLeft() + getPaddingLeft(), t = getTop() + getPaddingTop(), r = getRight() - getPaddingRight(), b = getBottom() - getPaddingBottom();
+        float sin = (float) Math.abs(Math.sin(Math.toRadians(getRotation())));
+        int ix = Math.round((b - t) * sin + 3 * d), iy = Math.round((r - l) / 2f * sin + 3 * d);
+        out.set(l + ix, t + iy, r - ix, b - iy - (isNote ? Math.round(46 * d) : 0));
+        return out.width() > 0 && out.height() > 0;
+    }
+
     /** Held and dragged: off the board, so nothing holds it. */
     void setLifted(boolean lifted) {
         if (this.lifted == lifted) return;
@@ -209,7 +222,8 @@ final class StoryBoardCardView extends FrameLayout {
         picFrame.setVisibility(VISIBLE);
         name.setVisibility(VISIBLE);
         foot.setVisibility(VISIBLE);
-        picFrame.setBackgroundColor(pinboard ? 0xFF1D1B18 : 0xFF0B0B0E);
+        picFrame.setBackgroundColor(pinboard ? 0x00000000 : 0xFF0B0B0E);   // on the pinboard the dark is the sign's own, not painted under every photo
+        glyph.setBackgroundColor(pinboard ? 0xFF1D1B18 : 0x00000000);
         name.setText(shownName);
         name.setTextColor(look.ink);
         meta.setTextColor(look.dim);

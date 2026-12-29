@@ -136,6 +136,12 @@ print("CHECK two cards across upright (three or more only where there is room): 
 PY
 swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 3 / 10)) 500; settle 3; shot day_upright_scrolled
 swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 1 / 10)) 400; swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 1 / 10)) 400; settle 3; shot day_upright_end
+# the one short shake of Send to Studio when the board seems done (its own commit; the rule is StoryBoardNudge)
+shakes() { adb logcat -d -s StoryBoard:I | grep -c "send button shakes"; }
+verdict "Send to Studio shakes once at the board's end" "$([ "$(shakes)" = 1 ] && echo yes)" "($(shakes) times)"
+swipe $((W / 2)) $((H * 3 / 10)) $((W / 2)) $((H * 6 / 10)) 400; settle 2
+swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 1 / 10)) 400; swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 1 / 10)) 400; settle 3
+verdict "and not again for the same board" "$([ "$(shakes)" = 1 ] && echo yes)" "($(shakes) times)"
 # the film: a tap on a frame brings its card
 dump; tap_text "Story order 7" >/dev/null 2>&1; settle 3; dump; shot day_after_strip_tap
 verdict "a tap on the film's frame 7 brings card 7" "$(yes_if has "7. Title card")"
@@ -198,6 +204,9 @@ stands "empty, house cards"
 echo "--- 7 reduced motion"
 adb shell settings put global animator_duration_scale 0; adb shell settings put global transition_animation_scale 0; settle 2
 open_board day; shot day_reduced_motion
+swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 1 / 10)) 400; swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 1 / 10)) 400; settle 3
+verdict "reduced motion: Send to Studio does not shake" "$([ "$(shakes)" = 0 ] && echo yes)" "($(shakes) times)"
+swipe $((W / 2)) $((H * 3 / 10)) $((W / 2)) $((H * 9 / 10)) 300; swipe $((W / 2)) $((H * 3 / 10)) $((W / 2)) $((H * 9 / 10)) 300; settle 2
 verdict "reduced motion: the board is there" "$(dump; yes_if has "1. Back door")"
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1
 stands "reduced motion"

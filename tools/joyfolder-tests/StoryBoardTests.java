@@ -44,6 +44,7 @@ public class StoryBoardTests {
         manyUndosWithPinsBetween();
         joybotsChangesFollowTheSameRules();
         cardsAcross();
+        sendButtonShake();
         System.out.println("StoryBoardTests: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
     }
@@ -67,6 +68,23 @@ public class StoryBoardTests {
         }
         check(grows, "a wider board never shows fewer across, and never fewer than two");
         check(more, "three across is always more than the usual, at every width");
+    }
+
+    /** FLD-d3: the one short shake of Send to Studio when the board seems done. */
+    static void sendButtonShake() {
+        com.fadcam.joyfolder.StoryBoardNudge n = new com.fadcam.joyfolder.StoryBoardNudge();
+        check(!n.shake("a", null, 2, false, false), "not at the board's end: no shake");
+        check(!n.shake("a", null, 1, true, false), "one piece is not a story yet: no shake");
+        check(!n.shake("a", null, 2, true, true), "reduced motion: never");
+        check(n.shake("a", null, 2, true, false), "at the end, two pieces, never sent: one shake");
+        check(!n.shake("a", null, 2, true, false), "once: the same board at its end again does not shake again");
+        check(n.shake("b", null, 3, true, false), "the board changed: once more");
+        check(!n.shake("b", null, 3, true, false), "and only once");
+        check(!n.shake("c", "c", 3, true, false), "as it was when last sent: no shake");
+        check(n.shake("d", "c", 3, true, false), "changed since the last send: a shake");
+        check(!n.shake("c", "c", 3, true, false) && !n.shake("d", "c", 3, true, false), "an undo back to what was sent, then the redo: no second shake for the same board");
+        com.fadcam.joyfolder.StoryBoardNudge m = new com.fadcam.joyfolder.StoryBoardNudge();
+        check(!m.shake("a", null, 5, true, true) && m.shake("a", null, 5, true, false), "a shake held back by reduced motion is not used up");
     }
 
     /** Undo and Redo: one step for each change, and nothing put on the board meanwhile is lost to a Redo. */

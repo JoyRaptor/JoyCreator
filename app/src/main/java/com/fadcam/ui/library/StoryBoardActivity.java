@@ -111,6 +111,10 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     /** A board is on its way to Studio: a second tap must not make a second project. */
     private boolean sending;
     private static final String KEPT_BOARD = "board";
+    /** FLD-d3: Send to Studio in the top bar, and when it gives its one short shake. */
+    private ImageView sendButton;
+    private final com.fadcam.joyfolder.StoryBoardNudge nudge = new com.fadcam.joyfolder.StoryBoardNudge();
+    @Nullable private String sendingState;
 
     public static Intent intent(@NonNull Context c) {
         return new Intent(c, StoryBoardActivity.class);
@@ -184,6 +188,9 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         grid.addItemDecoration(ground);
         grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) { ground.scrolled(dy); }
+            @Override public void onScrollStateChanged(@NonNull RecyclerView rv, int state) {
+                if (state == RecyclerView.SCROLL_STATE_IDLE) nudgeSend();
+            }
         });
         // one light, upper left: a card's shadow falls on the card after it, so the earlier card is drawn later
         grid.setChildDrawingOrderCallback((n, i) -> n - 1 - i);
@@ -297,6 +304,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         send.setOnClickListener(v -> sendToStudio());
         send.setBackground(LibraryViews.pressable(0x00000000, dp(99)));
         top.addView(send, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        sendButton = send;
 
         joy = new ImageView(this);
         joy.setImageResource(R.drawable.joybot_neutral);
@@ -774,6 +782,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
             });
         });
         sending = true;
+        sendingState = stateOf(sent);
         return getResources().getQuantityString(R.plurals.storyboard_sending, hoped.pieces.size(), hoped.pieces.size());
     }
 
@@ -818,9 +827,39 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                 if (plan.leftOut > 0) {
                     say(getResources().getQuantityString(R.plurals.storyboard_send_left_out, plan.leftOut, plan.leftOut));
                 }
+                if (board != null && sendingState != null) {   // the board as it went: no shake until it changes again
+                    getSharedPreferences(StoryBoardLook.PREFS, MODE_PRIVATE).edit().putString(SENT + board.id, sendingState).apply();
+                }
                 startActivity(i);
             });
         });
+    }
+
+    // -- the next step, said once (FLD-d3) --
+
+    private static final String SENT = "sent_";
+
+    @NonNull
+    private static String stateOf(@NonNull StoryBoard b) {
+        return b.id + ":" + java.util.Arrays.hashCode(b.toBytes());
+    }
+
+    /**
+     * The board seems done: the person has scrolled to the end of the whole of it. Then the Send to Studio button gives
+     * one short shake, once for each state of the board, and never with reduced motion ({@code StoryBoardNudge}).
+     */
+    private void nudgeSend() {
+        if (board == null || sendButton == null || sending) return;
+        boolean whole = tagShown == null && query.trim().isEmpty();
+        if (!whole || !grid.canScrollVertically(-1) || grid.canScrollVertically(1)) return;
+        int pieces = 0;
+        for (StoryBoard.Card c : board.cards()) if (c.kind != StoryBoard.Kind.NOTE) pieces++;
+        String sent = getSharedPreferences(StoryBoardLook.PREFS, MODE_PRIVATE).getString(SENT + board.id, null);
+        if (!nudge.shake(stateOf(board), sent, pieces, true, com.fadcam.ui.motion.Motion.reduced(this))) return;
+        Log.i(TAG, "send button shakes");
+        android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofFloat(sendButton, View.ROTATION, 0, -14, 11, -7, 4, 0);
+        a.setDuration(520);
+        a.start();
     }
 
     /** Detect keeps a recording as a content or file link, or (older rows) a bare path. */

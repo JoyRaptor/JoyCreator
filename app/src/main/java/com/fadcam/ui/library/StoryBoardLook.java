@@ -16,7 +16,7 @@ import com.fadcam.ui.faditor.Studio;
  */
 final class StoryBoardLook {
 
-    private static final String PREFS = "story_board";
+    static final String PREFS = "story_board";
     private static final String KEY_HOUSE = "house_cards";
     private static final String KEY_LAST = "last_board";
     private static final String KEY_THREE = "three_across";

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 335 points**
+**Total open: 341 points**
 
 | Wing | Points |
 |---|---|
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 74 |
 | Library/files/safety | 26 |
-| App-wide UI | 17 |
+| App-wide UI | 20 |
 | Play build | 3 |
-| Store and legal | 26 |
+| Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **335** |
+| **Total** | **341** |
 
 **Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 165.
@@ -278,10 +278,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (17)
+## App-wide UI (20)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| UI-explap | In the export dialog "Preparing animated slides" lies partly over the dialog's buttons: a message without buttons is lifted over a question's buttons (cause in the message kit; fix on surface/export-line) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| UI-recpill | While filming, the small "Recording 0:09" sign lies over the room's title and over Capture's tabs (seen by the Surface 12-29; fix on surface/rec-pill) | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | ROOM-icons | Straight into a room (owner, 12-26): the person picks which rooms get their own icon on the phone's home screen (each with the room's own icon and name), from Joybot and the Shortcuts page, and by holding a room's name in the lobby; a tap opens the room without the lobby, Back leaves to where they came from, first-run steps still happen once. Also a small resizable widget with the chosen rooms, and the rooms in the list when the app's own icon is held (today that list holds only torch and recording). Adding pinned icons exists (`shortcuts/ShortcutsManager`), for torch, recording and photos only. Parked until the owner sets the pace | 3 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | ~~STF-a~~ | The owner's two picks in a first film: **built and landed 12-23** (e64e757305) | 0 | [STF-1](jobs/STF-1_first_five_minutes.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
@@ -311,12 +313,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (26)
+## Store and legal (29)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| PRIV-hosts | A test that lists every host the app can call and fails on one not on the written list, so a new host cannot arrive unnoticed | 2 | [what the app sends](launch/store/what-the-app-sends.md) | worker |
+| PRIV-wiki | The privacy policy and data-safety answers name Wikipedia: the Wikipedia card (landed 12-29) asks Wikipedia and Wikimedia for words and pictures when the person searches; PRIVACY.md, docs/privacy.html, privacy-policy.md and data-safety.md do not say so yet. No store release before they do | 1 | [what the app sends](launch/store/what-the-app-sends.md) | worker |
 | SH2-a | Owner reads and approves the six store drafts in one sitting (privacy policy, data safety, listing, permissions, release checklist) | 2 | [drafts](launch/store/README.md) | owner |
 | SH2-b | Owner answers the 13 store questions (contact email, developer name, account type, category, audience, source public) | 1 | [questions](launch/store/owner-questions.md) | owner |
 | SH2-c | The owner gives his contact address and approves the policy; then two commands put them in the app, the policy and the site (`tools/play/contact.py set <address>`, `policy "<date>"`; without arguments it says what is missing). He turns on GitHub Pages | 1 | [checklist A3-A4](launch/store/release-checklist.md) | owner |
@@ -1279,3 +1283,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 owner gripes of 12-27 (GRIPES-1227): AVA-g1..g5 +10, BOT-g1 +3, FILES-1 +8, PLAY-g1..g4 +9, STU-g1 +2, JB-g1 +1, JB-g2 +2: +35
 - 2026-12-29 ICON-html landed from surface/icon-html (`< >` on the paper; merged tree compiled, emulator 52571812553 StudioHtmlFileTest 6/6): -1. Total 334
 - 2026-12-29 P110 landed (Joybot cuts a person out of a photo and draws hearts and stars round them): PC checks 41/0, emulator 5/0 for what it can run. New row P110-phone for the phone check: +1
+- 2026-12-29 new rows: PRIV-wiki +1, PRIV-hosts +2, UI-recpill +2, UI-explap +1: +6. Total 341

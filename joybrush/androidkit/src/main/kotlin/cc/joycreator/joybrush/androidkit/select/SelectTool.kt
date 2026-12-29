@@ -568,6 +568,21 @@ class SelectTool(
 
     fun lockSelection(locked: Boolean): Boolean = editRecords { it.copy(locked = locked) }
 
+    /** The selected lines as one line ([cc.joycreator.joybrush.core.vector.LineJoin]), ONE step, selected afterwards. */
+    fun joinSelection(): Boolean {
+        if (state.current !is SelectionState.Lines) return false
+        cancelWeight()
+        val picked = selectedRecords()
+        val records = picked.map { it.record }
+        val no = cc.joycreator.joybrush.core.vector.LineJoin.refusal(records)
+            ?: "These lines are on different layers or frames, so they cannot be joined.".takeIf { picked.distinctBy { it.address.layerId to it.address.celId }.size > 1 }
+        if (no != null) { host.toast(no); return false }
+        val one = cc.joycreator.joybrush.core.vector.LineJoin.join(records)
+        val at = picked.first { it.address.recordId == one.id }.address
+        if (!host.eraseParts(listOf(AddressedStroke(at, one)), picked.map { it.address }.toSet() - at)) return false
+        return selectAddresses(listOf(at))
+    }
+
     /** The selected lines into the new group [groupId] (groups they are in stay, inside it); null = out of their outermost group. */
     fun groupSelection(groupId: String?): Boolean {
         if (groupId != null && groupId.isBlank()) return false
@@ -587,6 +602,11 @@ class SelectTool(
     /** Fill the lifted paint through its coverage mask, ONE step, keeping the selection and paint clip. */
     fun fill(argb: Int, shade: cc.joycreator.joybrush.core.fill.PixelColour? = null): Boolean {
         if (state.current !is SelectionState.Pixels) return false
+        if (state.paintOnEveryLayer) {   // DAY-8: the same colour on every layer is nobody's wish
+            state.paintOnOneLayer()
+            reliftPaint()
+            host.toast("Filled on one layer.")
+        }
         val pixels = liftedPixels ?: return false
         val changed = if (shade == null) pixels.fill(argb) else pixels.fillShaded(argb, shade)
         if (changed) {
@@ -634,6 +654,48 @@ class SelectTool(
         weightRecords = null
         liftedLines?.preview(before)
         host.invalidate()
+    }
+
+    /** The last smoothing: the lines before it, as it left them, and how much. The slider goes back as well as on. */
+    private var smoothed: Triple<List<AddressedStroke>, List<AddressedStroke>, Float>? = null
+
+    /** How much the selected lines were smoothed by the last [smooth], if nothing has changed them since. */
+    val smoothing: Float get() = smoothed?.takeIf { it.second == selectedRecords() }?.third ?: 0f
+
+    /**
+     * The selected lines calmer by [amount], 0 to 1 = straight ([cc.joycreator.joybrush.core.vector.LineSmooth]): live while
+     * it is dragged, ONE step when [done]. Always from the lines as they were drawn, so dragging back gives them back.
+     */
+    fun smooth(amount: Float, done: Boolean): Boolean {
+        if (state.current !is SelectionState.Lines) return false
+        val now = selectedRecords()
+        if (now.isEmpty()) return false
+        val last = smoothed?.takeIf { it.second == now }
+        val drawn = last?.first ?: now
+        val after = drawn.map { it.copy(record = cc.joycreator.joybrush.core.vector.LineSmooth.apply(it.record, amount)) }
+        weightRecords = now
+        if (!done) { liftedLines?.preview(after); host.invalidate(); return true }
+        if (after == now) { cancelWeight(); return true }
+        weightRecords = null
+        val ok = commitLines(after)
+        if (ok) smoothed = Triple(drawn, selectedRecords(), amount) else { liftedLines?.preview(now); host.invalidate() }
+        refitBox()
+        listener?.selectionChanged()
+        return ok
+    }
+
+    /** The layers the selected lines can move to, top first: id and name. */
+    fun layersForSelection(): List<Pair<String, String>> {
+        val s = state.current as? SelectionState.Lines ?: return emptyList()
+        return host.layersForLines().filter { (id, _) -> s.ids.any { it.layerId != id } }
+    }
+
+    /** The selected lines onto another layer, on top there and in the order they had, ONE step; they stay selected. */
+    fun moveToLayer(layerId: String): Boolean {
+        val s = state.current as? SelectionState.Lines ?: return false
+        cancelWeight()
+        val there = host.moveLines(s.ids, layerId) ?: return false
+        return selectAddresses(there)
     }
 
     fun deleteSelection(): Boolean {
@@ -685,7 +747,7 @@ class SelectTool(
         val h = Homography.translate(o, o).wholePixels()
         releaseLift()
         val m = SelectionMask.polygon(s.loop)
-        val copy = host.liftPixels(m, keepSource = true) ?: run { onSelectionChanged(); return false }
+        val copy = liftPaint(m, keepSource = true) ?: run { onSelectionChanged(); return false }
         copy.setTransform(h)
         if (!copy.commit()) { copy.release(); onSelectionChanged(); return false }
         state.moved(h)
@@ -1103,7 +1165,7 @@ class SelectTool(
                 if (refusePixelMask(s.loop)) state.clear() else {
                     val m = SelectionMask.polygon(s.loop)
                     mask = m
-                    liftedPixels = host.liftPixels(m, keepSource = false)
+                    liftedPixels = liftPaint(m, keepSource = false)
                     host.paintClip = m
                     // A refused lift (nothing there, lines on the same tiles, a locked layer) is said by the host in words (G9).
                 }
@@ -1146,10 +1208,13 @@ class SelectTool(
         liftedPixels?.release(); liftedPixels = null
         val m = mask ?: SelectionMask.polygon(s.loop)
         mask = m
-        liftedPixels = host.liftPixels(m, keepSource = false)
+        liftedPixels = liftPaint(m, keepSource = false)
         host.paintClip = m
         listener?.selectionChanged()
     }
+
+    private fun liftPaint(m: SelectionMask, keepSource: Boolean): LiftedPixels? =
+        if (state.paintOnEveryLayer) host.liftPixelsEverywhere(m, keepSource) else host.liftPixels(m, keepSource)
 
     private fun releaseLift() {
         liftedLines?.release(); liftedLines = null

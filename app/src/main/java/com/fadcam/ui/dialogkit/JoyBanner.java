@@ -55,6 +55,14 @@ public final class JoyBanner {
     public static final long ACTION2_MS = 8000L;
     /** A button with more letters than this stands under the message (Undo, Watch and Try again stay beside it). */
     private static final int LONG_ACTION = 12;
+    /** A button's height in the usual letters, dp; it grows with larger ones, so its word is never shaved. */
+    private static final float PILL_H = 36f;
+    /** Letters this much larger than usual: a button goes under the message, and the card may be wider. */
+    private static final float LARGE = 1.3f;
+    /** The most of the screen's height a message and its buttons take: what is being worked on stays in sight. A longer one ends in an ellipsis. */
+    private static final float MOST = .5f;
+    /** Its round-over, dp: a full pill up to 48 tall; a taller one (words on two lines) keeps its letters off the corners. */
+    private static final float PILL_ROUND = 24f;
 
     private static WeakReference<Layer> showing = new WeakReference<>(null);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -109,12 +117,15 @@ public final class JoyBanner {
         JoyDialogCard card = new JoyDialogCard(a);
         card.setRadius(24f);
         LinearLayout row = card.content();
-        LinearLayout whole = null;
+        final float letters = a.getResources().getConfiguration().fontScale;
+        final int most = Math.round(a.getResources().getDisplayMetrics().heightPixels * MOST);
+        final int inRow = most - Math.round(16 * d);                      // (the row's own 8 dp above and below)
+        BannerParts.Column whole = null;
         if (first != null) {
-            whole = row;
-            whole.setOrientation(LinearLayout.VERTICAL);
-            whole.setClipChildren(false);
-            whole.setClipToPadding(false);
+            row.setClipChildren(false);
+            row.setClipToPadding(false);
+            whole = new BannerParts.Column(a);
+            row.addView(whole, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             row = new LinearLayout(a);
             whole.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -122,7 +133,7 @@ public final class JoyBanner {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClipChildren(false);
         row.setClipToPadding(false);    // Joybot rises above the row; a row clips at its padding even without clipChildren
-        row.setPadding(Math.round(DialogGeometry.BANNER_PAD_L * d), Math.round(8 * d), Math.round(DialogGeometry.BANNER_PAD_R * d), Math.round(8 * d));
+        row.setPaddingRelative(Math.round(DialogGeometry.BANNER_PAD_L * d), Math.round(8 * d), Math.round(DialogGeometry.BANNER_PAD_R * d), Math.round(8 * d));
 
         if (kind.act != null) {
             DialogJoybot bot = new DialogJoybot(a);
@@ -130,43 +141,47 @@ public final class JoyBanner {
             int s = Math.round(DialogGeometry.JOYBOT_BANNER * d);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(s, s);
             // Joybot's end margin comes from the kit: the words start a breath past his body, never under it.
-            lp.setMargins(Math.round(DialogGeometry.BANNER_BOT_START * d), Math.round(DialogGeometry.BANNER_BOT_TOP * d),
-                    Math.round(DialogGeometry.bannerBotEnd() * d), Math.round(DialogGeometry.BANNER_BOT_BOTTOM * d));
+            // (start and end, not left and right: read from right to left he stands at the right, and touched the words)
+            lp.setMargins(0, Math.round(DialogGeometry.BANNER_BOT_TOP * d), 0, Math.round(DialogGeometry.BANNER_BOT_BOTTOM * d));
+            lp.setMarginStart(Math.round(DialogGeometry.BANNER_BOT_START * d));
+            lp.setMarginEnd(Math.round(DialogGeometry.bannerBotEnd() * d));
             row.addView(bot, lp);
             bot.arrive(DialogKind.Arrival.POP, null, new android.graphics.Rect(), null);
         }
-        TextView t = new TextView(a);
+        BannerParts.Words t = new BannerParts.Words(a);
         t.setText(words);
+        t.most = inRow;
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         t.setTextColor(ContextCompat.getColor(a, R.color.s_ink));
         t.setTypeface(KitButtons.body(a, 500));
-        t.setMaxLines(4);
         // a button of several words goes under the message, or it squeezes it into a column of single words
         final boolean under = first != null || action2 != null || (action != null && action.length() > LONG_ACTION);
+        final boolean below = under || (action != null && letters >= LARGE);
         if (whole != null) {
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             com.google.android.material.chip.ChipGroup pills = new com.google.android.material.chip.ChipGroup(a);   // (wraps)
             pills.setChipSpacingHorizontal(Math.round(6 * d));
             pills.setChipSpacingVertical(Math.round(6 * d));
             pills.setPadding(Math.round(12 * d), Math.round(2 * d), Math.round(12 * d), Math.round(12 * d));
-            pills.addView(goPill(a, d, first, () -> { dismiss(layer); if (onFirst != null) onFirst.run(); }), pillSize(d));
-            if (action != null) pills.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }), pillSize(d));
-            if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }), pillSize(d));
+            pills.addView(goPill(a, d, first, () -> { dismiss(layer); if (onFirst != null) onFirst.run(); }), pillSize());
+            if (action != null) pills.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }), pillSize());
+            if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }), pillSize());
             whole.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        } else if (!under) {
+            whole.share(t, pills, Math.round(16 * d));
+            whole.limit = most - card.content().getPaddingTop() - card.content().getPaddingBottom();
+        } else if (!below) {
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (action != null) row.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
         } else {
-            LinearLayout col = new LinearLayout(a);
-            col.setOrientation(LinearLayout.VERTICAL);
+            BannerParts.Column col = new BannerParts.Column(a);
             col.addView(t);
-            LinearLayout pills = new LinearLayout(a);
-            pills.setOrientation(LinearLayout.HORIZONTAL);
-            pills.setGravity(Gravity.END);
+            BannerParts.Pills pills = new BannerParts.Pills(a, Math.round(6 * d));
             pills.setPadding(0, Math.round(6 * d), 0, 0);
             if (action != null) pills.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
             if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }));
-            col.addView(pills);
+            col.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            col.share(t, pills, 0);
+            col.limit = inRow;
             if (com.fadcam.BuildConfig.DEBUG) {
                 // Debug: where each pill is on screen, for checks that cannot read a screen with Joybot moving.
                 pills.postDelayed(() -> {
@@ -182,7 +197,7 @@ public final class JoyBanner {
             row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
 
-        int maxW = Math.round(300 * d) + card.getPaddingLeft() + card.getPaddingRight();
+        int maxW = Math.round(300 * d * (letters >= LARGE ? letters : 1f)) + card.getPaddingLeft() + card.getPaddingRight();
         int screenW = a.getResources().getDisplayMetrics().widthPixels;
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(Math.min(maxW, screenW - Math.round(28 * d)),
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);   // where a toast sits
@@ -192,14 +207,19 @@ public final class JoyBanner {
             if (screenH > screenW) clp.bottomMargin = Math.max(clp.bottomMargin, Math.round(screenH * .45f));
             else clp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         }
+        // A long message in large letters may fill the screen: Joybot's head, over the card, stays on it.
+        final int head = kind.act != null && (clp.gravity & Gravity.VERTICAL_GRAVITY_MASK) == Gravity.BOTTOM ? Math.round(24 * d) : 0;
+        clp.topMargin = head;
         final int rest = clp.bottomMargin;
         clp.bottomMargin = Math.max(rest, aboveButtons(host, d));     // until the layer hears what it is padded by
         layer.addView(card, clp);
         layer.raised = Math.round((24 + Math.max(0f, liftDp)) * d);
         layer.buttons = first != null || action != null || action2 != null;
+        if (layer.buttons) com.fadcam.ui.TouchDelegates.growAll(card.content(), 48);     // (the empty space round a button presses it too)
         final int gravity = clp.gravity;
         layer.onScreen = () -> {
             clp.gravity = gravity;
+            clp.topMargin = head;
             clp.bottomMargin = Math.max(rest, aboveButtons(host, d));
             layer.setPadding(0, 0, 0, 0);
             // Above every bar in the room: a header with its own elevation was drawing over Joybot's head and cutting
@@ -226,10 +246,11 @@ public final class JoyBanner {
         showing = new WeakReference<>(layer);
 
         arrive(card);
-        if (over) card.post(() -> card.announceForAccessibility(words));   // (its window is not up yet)
-        else card.announceForAccessibility(words);
-        MAIN.postDelayed(() -> dismiss(layer), stays(a, under ? Math.max(ms, ACTION2_MS)
-                : action != null ? Math.max(ms, ACTION_MS) : ms, under || action != null));
+        final String aloud = BannerSpeech.spoken(words, first, action, action2);
+        if (over) card.post(() -> card.announceForAccessibility(aloud));   // (its window is not up yet)
+        else card.announceForAccessibility(aloud);
+        long least = under ? Math.max(ms, ACTION2_MS) : action != null ? Math.max(ms, ACTION_MS) : ms;
+        MAIN.postDelayed(() -> dismiss(layer), BannerTime.of(least, words.length(), asked(a, least, under || action != null)));
     }
 
     private static void arrive(@NonNull View card) {
@@ -250,7 +271,7 @@ public final class JoyBanner {
     }
 
     /** Longer for someone who has asked their phone for more time to read or to take action. */
-    private static long stays(@NonNull Activity a, long ms, boolean buttons) {
+    private static long asked(@NonNull Activity a, long ms, boolean buttons) {
         android.view.accessibility.AccessibilityManager am = a.getSystemService(android.view.accessibility.AccessibilityManager.class);
         if (am == null || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return ms;
         return am.getRecommendedTimeoutMillis((int) ms, android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT
@@ -386,8 +407,8 @@ public final class JoyBanner {
     }
 
     @NonNull
-    private static ViewGroup.LayoutParams pillSize(float d) {
-        return new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(36 * d));
+    private static ViewGroup.LayoutParams pillSize() {
+        return new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     /** The thing to do next: the same pill, solid green with dark words. */
@@ -396,7 +417,7 @@ public final class JoyBanner {
         AppCompatButton b = (AppCompatButton) undoPill(c, d, label, tap);
         GradientDrawable g = new GradientDrawable();
         g.setColor(com.fadcam.ui.faditor.Studio.GO);
-        g.setCornerRadius(18 * d);
+        g.setCornerRadius(PILL_ROUND * d);
         b.setBackground(g);
         b.setTextColor(com.fadcam.ui.faditor.Studio.ON_GO);
         return b;
@@ -414,19 +435,19 @@ public final class JoyBanner {
         b.setTextColor(cyan);
         GradientDrawable g = new GradientDrawable();
         g.setColor(ContextCompat.getColor(c, R.color.s_ground));
-        g.setCornerRadius(18 * d);
+        g.setCornerRadius(PILL_ROUND * d);
         g.setStroke(Math.max(1, Math.round(1.5f * d)), cyan);
         b.setBackground(g);
         b.setBackgroundTintList(null);
         b.setStateListAnimator(null);
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
+        b.setMinHeight(Math.round(PILL_H * d));
+        b.setMinimumHeight(Math.round(PILL_H * d));
         b.setMinWidth(0);
         b.setMinimumWidth(0);
-        b.setPadding(Math.round(14 * d), 0, Math.round(14 * d), 0);
+        b.setPadding(Math.round(14 * d), Math.round(4 * d), Math.round(14 * d), Math.round(4 * d));
         TooltipCompat.setTooltipText(b, label);
         b.setOnClickListener(v -> tap.run());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(36 * d));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(pillSize());
         lp.setMarginStart(Math.round(12 * d));
         b.setLayoutParams(lp);
         return b;

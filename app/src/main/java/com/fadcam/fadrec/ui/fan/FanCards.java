@@ -18,7 +18,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 
 import com.fadcam.R;
-import com.fadcam.fadrec.ui.AnnotationView;
+import com.fadcam.fadrec.ui.ScreenCanvas;
 import com.fadcam.ui.dialogkit.JoyDialogCard;
 import com.fadcam.ui.dialogkit.KitButtons;
 
@@ -160,7 +160,7 @@ final class FanCards {
         pagesIdle.say(c.getString(R.string.fan_pages) + ": " + host.pageText());
         webcam.on(host.webcam());
         visualiser.on(host.visualiser());
-        AnnotationView v = host.canvas();
+        ScreenCanvas v = host.canvas();
         if (v == null) return;
         snap.value.setText(v.isSnapGuidesEnabled() ? on : off);
         int board = v.isBlackboardMode() ? 1 : v.isWhiteboardMode() ? 2 : 0;
@@ -175,7 +175,7 @@ final class FanCards {
         for (int i = 0; i < 4; i++) widths[i].on(i == w);
     }
 
-    static int widthNow(AnnotationView v) {
+    static int widthNow(ScreenCanvas v) {
         float w = v.getState() == null ? 8f : v.getState().getCurrentStrokeWidth();
         return w <= 4f ? 0 : w <= 8f ? 1 : w <= 16f ? 2 : 3;
     }

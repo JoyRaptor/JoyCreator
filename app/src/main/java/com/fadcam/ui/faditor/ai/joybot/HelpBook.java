@@ -447,8 +447,8 @@ public final class HelpBook {
                             + "and storage › Joy Creator folder.", "setup", null),
             new Topic("space", "free up|free some|free space|how much space|space left|clear cache|clear the cache"
                             + "|storage full|out of space|takes room|biggest files|room on",
-                    "Settings → Space shows what takes room on the phone, lets you clear the "
-                            + "app's rebuildable caches, and lists your biggest files so an unused one can go to Trash.",
+                    "Settings › Films and space shows how much film still fits and what takes the room. On the same page: Empty the "
+                            + "Trash, Clear previews, and Films no project uses, which can go to Trash.",
                     "space", null),
             new Topic("trash", "trash|deleted|bin|recover",
                     "Hold the Joy Creator logo at the top of the lobby to open Trash, where things you deleted wait "
@@ -1986,10 +1986,9 @@ public final class HelpBook {
                     "setup", null),
             new Topic("phone_full", "phone is full|phone+full|storage full|no space left|free up space|free up room|free+space|"
                     + "running out of space|taking up space|out of storage",
-                    "Settings › Folder and storage › Space (or tap the storage line at the top of the lobby). Clear, "
-                            + "under Inside the app, clears the part that can be made again; your work is not touched. Biggest "
-                            + "files shows what else takes room, and an unused one can go to Trash. Emptying Trash is what "
-                            + "really frees that room.",
+                    "Settings › Folder and storage › Films and space (or tap the storage line at the top of the lobby). Clear previews "
+                            + "clears only what can be made again; your work is not touched. Films no project uses can go to Trash. "
+                            + "Empty the Trash is what really frees that room.",
                     "space", null),
             new Topic("crash_report", "app crashed|crashed|crash report|crash+report|keeps crashing|keeps closing|app froze|app+closed|"
                     + "stopped working|app+freez",
@@ -2119,7 +2118,7 @@ public final class HelpBook {
                     + "didn't record|recording+work|camera+not work|camera is black|camera+black",
                     "Look at what Capture says. If it asks for the camera or microphone, tap Allow and say yes. If "
                             + "the camera didn't start, another app may be using it: close that and try again. If the phone is "
-                            + "full, free some room in Settings › Folder and storage › Space. If it only waits, set When to "
+                            + "full, free some room in Settings › Folder and storage › Films and space. If it only waits, set When to "
                             + "record to Always. For the screen, Android asks first and you say yes.",
                     "record", null),
             new Topic("studio_vertical", "vertical|tiktok|reel|9:16|shorts|portrait video|make+tall|instagram|make this square|"

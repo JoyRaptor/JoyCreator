@@ -23,7 +23,7 @@ SLIDES=app/src/main/java/com/fadcam/ui/faditor/slides
 "${JB}javac" -nowarn -encoding UTF-8 -d "$OUT/classes" -cp "$CP" \
   tools/jvm-harness/stubs/androidx/annotation/{NonNull,Nullable}.java \
   tools/jvm-harness/stubs/android/os/Build.java tools/jvm-harness/stubs-safefetch/android/util/Log.java \
-  $LIB/{CardParts,LibraryAddress,LibraryCheck,LibraryCopy,LibraryFetch,LibraryItem,LibraryList,LibraryTrouble,LibraryWeb,OnlineLibrary,StyleCleaner}.java \
+  $LIB/{CardParts,LibraryAddress,LibraryCheck,LibraryCopy,LibraryFetch,LibraryItem,LibraryList,LibraryTrouble,LibraryWeb,OnlineLibrary,StyleCleaner,WayInRule}.java \
   $SLIDES/{SlideOffline,SlideContract,SlideDesigns}.java app/src/main/java/cc/joycreator/web/{HomeNet,SafeFetch}.java \
   tools/jvm-harness/OnlineLibraryTest.java tools/jvm-harness/OnlineLibraryWebTest.java || exit 1
 "${JB}java" -cp "$OUT/classes$SEP$CP" OnlineLibraryTest || exit 1

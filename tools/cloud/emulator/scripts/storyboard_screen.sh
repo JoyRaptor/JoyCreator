@@ -52,6 +52,19 @@ done
 if dump_has "more_vert"; then echo "CHECK no ⋮ in the top bar: FAIL"; else echo "CHECK no ⋮ in the top bar: PASS"; fi
 if dump_has "STORY ORDER"; then echo "CHECK story strip shows: PASS"; else echo "CHECK story strip shows: FAIL"; fi
 
+bar_clear() {   # in the last dump: the bar with "=Undo" is our own banner, and it ends above the strip of the story order
+    python3 - "$HERE_LIB" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import uia
+ns = uia.nodes("/tmp/ui.xml")
+undo = uia.match(ns, "=Undo"); strip = uia.match(ns, "STORY ORDER")
+ours = any(n["rid"].endswith("dialogkit_banner") for n in ns); stock = any("snackbar" in n["rid"] for n in ns)
+print("INFO Undo", [n["b"] for n in undo], "strip", [n["b"] for n in strip], "ours", ours, "stock", stock)
+ok = undo and strip and ours and not stock and undo[0]["b"][3] < strip[0]["b"][1]
+print("CHECK the bar with Undo is our banner, clear of the strip: " + ("PASS" if ok else "FAIL"))
+PY
+}
 # drag card 2 onto card 1: one change, saved; Undo puts it back
 P1=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "1. Sbone"); P2=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "2. Sbtwo")
 echo "card 1 at $P1, card 2 at $P2"
@@ -73,9 +86,26 @@ J=$(board_json)
 FIRST=$(echo "$J" | grep -o '"rel":"[^"]*"' | head -1)
 echo "first after drag: $FIRST"
 if [ "$FIRST" = '"rel":"Sbtwo.png"' ]; then echo "CHECK drag moves card 2 to place 1 (saved): PASS"; else echo "CHECK drag moves card 2 to place 1 (saved): FAIL"; fi
-tap_text "=Undo" >/dev/null 2>&1; settle 4
+tap_text "=Undo" >/dev/null 2>&1; bar_clear; settle 1; shot after_undo; settle 3
 FIRST=$(board_json | grep -o '"rel":"[^"]*"' | head -1)
 if [ "$FIRST" = '"rel":"Sbone.png"' ]; then echo "CHECK Undo puts it back (one step): PASS"; else echo "CHECK Undo puts it back (one step): FAIL ($FIRST)"; fi
+
+# the largest letters: the longest sentence the bar says, and its Undo still whole, on the screen and open to a screen reader
+adb shell settings put system font_scale 2.0; settle 7
+tap_text "1. Sbone" >/dev/null 2>&1; settle 3
+adb shell input swipe 540 1700 540 700 700; settle 1
+tap_text "Take off the board" >/dev/null 2>&1; settle 1; shot banner_largest_letters; dump; bar_clear
+python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+u = [n for n in ET.parse("/tmp/ui.xml").getroot().iter("node") if n.get("text") == "Undo"]
+b = [int(x) for x in re.findall(r"\d+", u[0].get("bounds"))] if u else [0, 0, 0, 0]
+print("INFO largest letters: Undo at", b, "focusable", u and u[0].get("focusable"))
+ok = u and b[2] - b[0] > 100 and b[3] - b[1] > 80 and b[2] <= 1080 and u[0].get("focusable") == "true" and u[0].get("clickable") == "true"
+print("CHECK largest letters: Undo is whole and a screen reader can reach it: " + ("PASS" if ok else "FAIL"))
+PY
+tap_text "=Undo" >/dev/null 2>&1; settle 3
+if board_json | grep -q "Sbone"; then echo "CHECK largest letters: Undo brings the card back: PASS"; else echo "CHECK largest letters: Undo brings the card back: FAIL"; fi
+adb shell settings put system font_scale 1.0; settle 7
 
 # a card's sheet: a note and a tag
 tap_text "1. Sbone" >/dev/null 2>&1; settle 3; shot card_sheet

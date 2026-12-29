@@ -78,6 +78,7 @@
     <string name="storyboard_note_saved">Note saved.</string>
     <string name="storyboard_note_added">Note card added at the end.</string>
     <string name="storyboard_full">This board is full: %d cards is the most. Take some off, or start another board.</string>
+    <string name="storyboard_undo_full">There\'s no room for what would come back: the board is full (%d cards). Nothing changed.</string>
     <string name="storyboard_board_made">New board \"%s\".</string>
     <string name="storyboard_renamed">Renamed to \"%s\".</string>
     <string name="storyboard_showing">Showing \"%s\".</string>

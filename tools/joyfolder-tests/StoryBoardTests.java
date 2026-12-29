@@ -110,6 +110,9 @@ public class StoryBoardTests {
         check(b.cards().size() == 1 && b.card(city.id) != null, "two numbers mean the board as it was read");
         com.fadcam.joyfolder.StoryBoardLines.run(b, java.util.Arrays.asList("note 1 ="), name);
         check(b.card(city.id).note == null, "an empty note clears it");
+        String party = "Party ".repeat(9) + "at\uD83C\uDF89 the end of the day";   // the cut at 57 letters falls inside the emoji
+        String cut = com.fadcam.joyfolder.StoryBoardLines.run(b, java.util.Arrays.asList("move 1 to 1"), c -> party).get(0);
+        check(StandardCharsets.UTF_8.newEncoder().canEncode(cut), "a long name is never cut through an emoji: " + cut);
     }
 
     static String refused(StoryBoard b, java.util.function.Function<StoryBoard.Card, String> name, String... lines) {

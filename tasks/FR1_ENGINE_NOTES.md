@@ -43,8 +43,8 @@ tests (and their test hooks) put in. That branch is not for landing.
 
 ## How "the old recorder" differs from the one joy-creator had before this work
 
-"Old" behind the tick is the recorder as it was on `origin/claude/free1-engine`'s base, kept selectable; it is not byte for byte
-what joy-creator ran at `0a896a79a2`. Measured with `git diff --stat` against that commit:
+"Old" behind the tick is the recorder that was there before, with parts of it moved out into pieces both recorders share; it is
+not byte for byte what joy-creator ran at `0a896a79a2`. Measured with `git diff --stat` against that commit:
 
 - The six old film parts (`GLRecordingPipeline`, `ScreenRecordingPipeline`, `GLWatermarkRenderer`, `FragmentedMp4MuxerWrapper`,
   `WebcamEncoderPipeline` and their file writer): 220 lines added, 687 removed. Most of what went is `GLRecordingPipeline`

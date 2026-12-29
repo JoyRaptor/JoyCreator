@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
+import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.ai.AiService;
 import com.fadcam.ui.faditor.ai.ChatAssistantActivity;
@@ -21,6 +22,7 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 
 import cc.joycreator.avatar.AvatarRoomActivity;
+import cc.joycreator.avatar.file.CharacterStore;
 import cc.joycreator.joybrush.android.JoyBrushActivity;
 import cc.joycreator.joybrush.android.library.DrawingLibrary;
 
@@ -63,7 +65,7 @@ public class JoybotProductionTest extends JoybotRoomChecks {
     /** Lets the test look at a room while the AI "thinks". */
     private volatile long think = 1500;
     private ProjectStorage storage;
-    private final Set<String> projects = new HashSet<>(), drawings = new HashSet<>();
+    private final Set<String> projects = new HashSet<>(), drawings = new HashSet<>(), characters = new HashSet<>();
 
     @Before
     public void pretendAi() throws Exception {
@@ -85,6 +87,7 @@ public class JoybotProductionTest extends JoybotRoomChecks {
         storage = new ProjectStorage(app);
         for (ProjectStorage.ProjectSummary p : storage.listProjects()) projects.add(p.id);
         for (DrawingLibrary.Drawing d : DrawingLibrary.list(app)) drawings.add(d.file);
+        JoyFolderHome.io().submit(() -> { for (CharacterStore.Entry e : CharacterStore.list(app)) characters.add(e.path); }).get();
     }
 
     @After
@@ -93,6 +96,9 @@ public class JoybotProductionTest extends JoybotRoomChecks {
         server.close();
         for (ProjectStorage.ProjectSummary p : storage.listProjects()) if (!projects.contains(p.id)) storage.delete(p.id);
         for (DrawingLibrary.Drawing d : DrawingLibrary.list(app)) if (!drawings.contains(d.file) && d.name.equals(TITLE)) DrawingLibrary.delete(app, d.file);
+        JoyFolderHome.io().submit(() -> {   // the stopped one leaves a character too
+            for (CharacterStore.Entry e : CharacterStore.list(app)) if (!characters.contains(e.path) && e.path.contains(TITLE)) CharacterStore.remove(app, e.path);
+        }).get();
     }
 
     // ── the pretend AI ──

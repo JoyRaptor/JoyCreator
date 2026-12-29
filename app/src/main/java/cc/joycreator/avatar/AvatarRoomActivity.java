@@ -261,6 +261,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private final cc.joycreator.avatar.file.SaveLedger ledger = new cc.joycreator.avatar.file.SaveLedger();
     /** Saves that did not work. Kept while the app runs, so a character left unsaved is tried again when the room opens next. */
     private static final cc.joycreator.avatar.file.SaveTroubles<CharacterDoc> TROUBLES = new cc.joycreator.avatar.file.SaveTroubles<>();
+    /** Files deleted a moment ago, while a save of them may still be in the queue behind it. Only the folder's thread touches it. */
+    private static final java.util.Set<String> justDeleted = new java.util.HashSet<>();
     private static final long SAVE_AGAIN_MS = 10_000;
     private int sitting;                                              // counts who comes on the stage, so a save knows whether it is still the same visit
     private boolean paused;                                           // another screen is over the room, or it is closing
@@ -5250,13 +5252,23 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void saveDoc(final CharacterDoc d, final String startPath, final boolean speak, final java.util.function.Consumer<String> done) {
         cc.joycreator.avatar.file.FreshMark.set(d.json, character != null && d.json == character.json && fresh);   // never changed: opens faint again (checklist 8)
         final String uid = uidOf(d), name = d.name;
+        final int stamp = editStamp;
         JoyFolderHome.io().execute(() -> {
             String rel = null;
-            for (int i = 0; i < 2 && rel == null; i++)                  // (an edit made while the file is written can spoil one try)
+            final boolean deleted = startPath != null && justDeleted.contains(startPath);      // asked for before the person deleted it: it would bring it back
+            for (int i = 0; i < 2 && rel == null && !deleted; i++)      // (an edit made while the file is written can spoil one try)
                 rel = ledger.run(uid, name, d, startPath, (doc, path, renamed) -> CharacterStore.save(this, doc, path, renamed));
             final String at = rel;
             main.post(() -> {
-                if (at != null) TROUBLES.kept(uid);
+                if (at != null) {
+                    TROUBLES.kept(uid);
+                    if (editStamp != stamp && character != null && uid.equals(uidOf(character))) unsaved = true;      // changed or undone while it was written: the file is not what the stage is
+                    if (unsaved && editStamp != stamp && !paused) {
+                        main.removeCallbacks(autosave);
+                        main.postDelayed(autosave, 1500);
+                    }
+                }
+                else if (deleted) TROUBLES.forget(uid);
                 else notSaved(d, uid, startPath, speak);
                 done.accept(at);
             });
@@ -5622,9 +5634,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     if (sceneRoom != null) sceneRoom.characterRenamed(uid, arg.trim());
                 });
             }
-            else ok = CharacterStore.remove(this, entry.path);
+            else {
+                ok = CharacterStore.remove(this, entry.path);
+                if (ok) justDeleted.add(entry.path);
+            }
             main.post(() -> {
-                if (ok && gone) TROUBLES.forgetFile(entry.path);     // (deleted: a save that waited for room must not bring it back)
+                if (ok && gone) {
+                    TROUBLES.forgetFile(entry.path);     // (deleted: a save that waited for room must not bring it back)
+                    JoyFolderHome.io().execute(() -> justDeleted.remove(entry.path));       // every save asked for before now has had its turn
+                }
                 if (isFinishing()) return;
                 JoyToast.done(this, ok ? R.string.avatar_card_done : R.string.avatar_card_failed, Toast.LENGTH_SHORT).show();
                 openMenu();

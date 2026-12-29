@@ -1278,7 +1278,7 @@ public final class VisLabSession {
         return app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** Run on the main thread and return the result; from another thread, wait up to 3 s. */
+    /** Run on the main thread and return the result; from another thread, wait. Long: the work is done late all the same, and Joybot would say it wasn't. */
     private static <T> T onMain(@NonNull Callable<T> work) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             try {
@@ -1290,7 +1290,7 @@ public final class VisLabSession {
         FutureTask<T> task = new FutureTask<>(work);
         new Handler(Looper.getMainLooper()).post(task);
         try {
-            return task.get(3, TimeUnit.SECONDS);
+            return task.get(20, TimeUnit.SECONDS);
         } catch (Exception e) {
             throw new IllegalStateException("MusicScape did not answer in time", e);
         }

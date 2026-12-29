@@ -843,6 +843,22 @@ public final class StudioMirror {
         return out;
     }
 
+    /** The folder files a project's copy names. One that is no longer whole still says them: they are never offered as unused. */
+    private static java.util.Collection<String> filesNamedBy(JoyFolder jf, String rel) {
+        try {
+            String text = new String(jf.readAll(rel), StandardCharsets.UTF_8);
+            try {
+                JsonParser.parseString(text).getAsJsonObject();
+            } catch (RuntimeException damaged) {
+                java.util.List<String> all = new ArrayList<>();
+                for (FolderIndex.Item it : jf.index.items()) all.add(it.path);
+                return com.fadcam.joyfolder.UsageMap.namedIn(text, all);
+            }
+        } catch (IOException ignored) {
+        }
+        return filesOfCopy(jf, rel, false);
+    }
+
     /**
      * Carry out a gather plan: move the files, then bring every affected project's records up to
      * date (its folder copy, and the app's own copy for projects that point into the folder).
@@ -1853,7 +1869,7 @@ public final class StudioMirror {
                 if (!jf.index.scannedWithin(60_000L)) jf.index.scan(jf.fs);
                 for (FolderIndex.Item it : jf.index.items()) {
                     if (FileKind.of(Placement.nameOf(it.path)) != FileKind.PROJECT) continue;
-                    for (String f : filesOfCopy(jf, it.path, false)) used.add(usageKey(saf.documentUri(f).toString()));
+                    for (String f : filesNamedBy(jf, it.path)) used.add(usageKey(saf.documentUri(f).toString()));
                 }
             }
         } catch (Exception ignored) {

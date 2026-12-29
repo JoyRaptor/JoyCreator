@@ -1,0 +1,95 @@
+package com.fadcam.ui.faditor.slides;
+
+import android.content.Context;
+import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+
+import com.fadcam.R;
+import com.fadcam.ui.dialogkit.DialogGeometry;
+import com.fadcam.ui.dialogkit.DialogKind;
+import com.fadcam.ui.dialogkit.KitButtons;
+
+/**
+ * Stands in a card's place when it couldn't be drawn, with a way to try again. Only a small plate in the middle: the
+ * video under the card stays in sight. It shrinks to fit a small preview.
+ */
+final class SlideCalmCard extends ViewGroup {
+
+    private final LinearLayout plate;
+    private final Button again;
+
+    SlideCalmCard(@NonNull Context c, @NonNull Runnable tryAgain) {
+        super(c);
+        float d = getResources().getDisplayMetrics().density;
+        plate = new LinearLayout(c);
+        plate.setOrientation(LinearLayout.VERTICAL);
+        plate.setGravity(Gravity.CENTER_HORIZONTAL);
+        int pad = Math.round(16 * d);
+        plate.setPadding(pad, pad, pad, pad);
+        GradientDrawable ground = new GradientDrawable();
+        ground.setColor(ContextCompat.getColor(c, R.color.s_panel));
+        ground.setCornerRadius(12 * d);
+        plate.setBackground(ground);
+        TextView say = new TextView(c);
+        say.setText(R.string.slide_not_drawn);
+        say.setTextColor(ContextCompat.getColor(c, R.color.s_ink));
+        say.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        say.setTypeface(KitButtons.body(c, 500));
+        say.setGravity(Gravity.CENTER);
+        // As wide as its words: a column gives its children its own width, which then was the button's, and the words were cut.
+        plate.addView(say, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        String words = c.getString(R.string.slide_web_try_again);
+        again = KitButtons.make(c, words, DialogKind.Tone.GO, KitButtons.Look.CHOSEN, words);
+        KitButtons.shape(again, false, false, true);
+        again.setOnClickListener(v -> tryAgain.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, Math.round(DialogGeometry.BUTTON_H * d));
+        lp.topMargin = Math.round(12 * d);
+        plate.addView(again, lp);
+        addView(plate);
+    }
+
+    /** This point of the view is on the button. */
+    boolean onButton(float x, float y) {
+        float s = plate.getScaleX();
+        float left = plate.getX() + plate.getPivotX() * (1 - s) + again.getLeft() * s;
+        float top = plate.getY() + plate.getPivotY() * (1 - s) + again.getTop() * s;
+        return x >= left && y >= top && x <= left + again.getWidth() * s && y <= top + again.getHeight() * s;
+    }
+
+    /** The same, for a point of the screen. */
+    boolean buttonIsAt(float screenX, float screenY) {
+        Rect r = new Rect();
+        if (!again.isShown() || !again.getGlobalVisibleRect(r)) return false;
+        int[] window = new int[2];
+        getRootView().getLocationOnScreen(window);
+        return r.contains(Math.round(screenX) - window[0], Math.round(screenY) - window[1]);
+    }
+
+    @Override
+    protected void onMeasure(int ws, int hs) {
+        int widest = Math.round(260 * getResources().getDisplayMetrics().density);
+        plate.measure(MeasureSpec.makeMeasureSpec(widest, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        setMeasuredDimension(View.getDefaultSize(plate.getMeasuredWidth(), ws), View.getDefaultSize(plate.getMeasuredHeight(), hs));
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        int w = plate.getMeasuredWidth(), h = plate.getMeasuredHeight(), x = (r - l - w) / 2, y = (b - t - h) / 2;
+        plate.layout(x, y, x + w, y + h);
+        float s = Math.min(1f, Math.min((r - l) * 0.94f / Math.max(1, w), (b - t) * 0.94f / Math.max(1, h)));
+        plate.setPivotX(w / 2f);
+        plate.setPivotY(h / 2f);
+        plate.setScaleX(s);
+        plate.setScaleY(s);
+    }
+}

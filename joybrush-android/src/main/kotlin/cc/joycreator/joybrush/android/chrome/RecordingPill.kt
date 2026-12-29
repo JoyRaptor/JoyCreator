@@ -14,6 +14,19 @@ import cc.joycreator.joybrush.android.JbScreenRecorder
  */
 class RecordingPill(private val kit: ChromeKit) : TextView(kit.context) {
 
+    /** DAY-11: the pill beside this one: pauses the recording, or goes on with it. */
+    val pause = TextView(context).apply {
+        textSize = 14f
+        gravity = Gravity.CENTER
+        setTextColor(kit.p.drawerInk)
+        kit.words(this)
+        background = GradientDrawable().apply { cornerRadius = kit.dp(40f); setColor(kit.chrome()) }
+        setPadding(kit.dpi(16f), 0, kit.dpi(16f), 0)
+        minWidth = kit.dpi(84f)   // the row keeps still when the word changes
+        visibility = View.GONE
+        setOnClickListener { if (last == JbScreenRecorder.PAUSED) JbScreenRecorder.resume(context) else JbScreenRecorder.pause(context) }
+    }
+
     private var watch: AutoCloseable? = null
     private var last = JbScreenRecorder.IDLE
     private val tick = object : Runnable {
@@ -61,6 +74,10 @@ class RecordingPill(private val kit: ChromeKit) : TextView(kit.context) {
         val wasTicking = last == JbScreenRecorder.RECORDING
         last = now
         visibility = if (now == JbScreenRecorder.IDLE) View.GONE else View.VISIBLE
+        pause.visibility = visibility
+        val paused = now == JbScreenRecorder.PAUSED
+        pause.text = if (paused) "Go on" else "Pause"
+        kit.label(pause, if (paused) "Go on recording, in the same video" else "Pause the recording; the same video goes on when you tap again")
         text = when (now) {
             JbScreenRecorder.PAUSED -> "Paused  ·  Stop"
             JbScreenRecorder.RECORDING -> "${clock()}  ·  Stop"

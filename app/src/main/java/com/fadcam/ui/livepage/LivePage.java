@@ -148,7 +148,7 @@ public final class LivePage extends LinearLayout {
     private final LinearLayout halves, list;
     private final List<Shown> all = new ArrayList<>();
     @Nullable private Choice open;
-    private boolean held;
+    private boolean held, snug, straightOnPrint;
     /** Studio's film doodles, on the empty canvas around the picture. */
     private final RoomWallpaper print;
 
@@ -170,6 +170,9 @@ public final class LivePage extends LinearLayout {
         TextView name = text(c, title, 19f, Studio.INK);
         Type.display(name, Type.EXTRA);
         name.setLetterSpacing(-0.02f);
+        name.setSingleLine(true);   // so a cut title is seen as cut and steps down, instead of losing its last word
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        com.fadcam.ui.WordFit.bigWhenItFits(name, 13f);
         LayoutParams np = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
         np.setMarginStart(dp(4));
         top.addView(name, np);
@@ -322,6 +325,10 @@ public final class LivePage extends LinearLayout {
     }
 
     private void print(Canvas canvas) {
+        if (straightOnPrint) {
+            printFading(canvas);
+            return;
+        }
         boolean wide = halves.getOrientation() == HORIZONTAL;
         int w = wide ? stage.getRight() + dp(4) : getWidth(), h = wide ? halves.getHeight() : stage.getBottom() + dp(6);
         if (w <= 0 || h <= 0) return;
@@ -332,12 +339,51 @@ public final class LivePage extends LinearLayout {
         canvas.restoreToCount(back);
     }
 
+    /**
+     * What is on the stage stands straight on the print, with no face of its own: the print then fades out under it, or
+     * beside it on a wide window, instead of stopping at a line.
+     */
+    public void straightOnPrint() {
+        straightOnPrint = true;
+        invalidate();
+    }
+
+    private void printFading(Canvas canvas) {
+        boolean wide = halves.getOrientation() == HORIZONTAL, mirrored = wide && getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        int out = dp(wide ? 28 : 44), soft = dp(wide ? 72 : 96);
+        int left = mirrored ? Math.max(0, stage.getLeft() - out) : 0, right = wide && !mirrored ? stage.getRight() + out : getWidth();
+        int w = right - left, h = wide ? halves.getHeight() : stage.getBottom() + out;
+        if (w <= 0 || h <= 0) return;
+        int back = canvas.save();
+        canvas.translate(left, halves.getTop());
+        canvas.clipRect(0, 0, w, h);
+        print.draw(canvas, w, h);
+        GradientDrawable fade = new GradientDrawable(!wide ? GradientDrawable.Orientation.TOP_BOTTOM
+                : mirrored ? GradientDrawable.Orientation.RIGHT_LEFT : GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Studio.GROUND & 0x00FFFFFF, Studio.GROUND});
+        if (!wide) fade.setBounds(0, h - soft, w, h);
+        else fade.setBounds(mirrored ? 0 : w - soft, 0, mirrored ? soft : w, h);
+        fade.draw(canvas);
+        canvas.restoreToCount(back);
+    }
+
+    /** The stage is only as tall as what stands on it needs, within its usual height. Again when that changed. */
+    public void snug() {
+        snug = true;
+        if (getWidth() > 0) arrange(getWidth(), getHeight());
+    }
+
     private void arrange(int w, int h) {
         boolean wide = w > h;
         halves.setOrientation(wide ? HORIZONTAL : VERTICAL);
         LayoutParams a = wide ? new LayoutParams(Math.round(w * 0.46f), LayoutParams.MATCH_PARENT)
                 : new LayoutParams(LayoutParams.MATCH_PARENT, Math.max(dp(200), Math.round(h * 0.42f)));
         a.setMargins(dp(12), dp(2), dp(wide ? 0 : 12), dp(wide ? 12 : 6));
+        if (snug && !wide && stage.getChildCount() > 0) {
+            View on = stage.getChildAt(0);
+            on.measure(MeasureSpec.makeMeasureSpec(w - dp(24), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            a.height = Math.min(a.height, on.getMeasuredHeight());
+        }
         View scroll = halves.getChildAt(1);
         LayoutParams b = wide ? new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
                 : new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);

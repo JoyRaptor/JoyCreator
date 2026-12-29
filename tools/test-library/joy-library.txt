@@ -1,0 +1,7 @@
+# Joy Creator test folder
+warm-paper.css = Warm paper
+stripes.png = Blue stripes
+hill.svg = Green hill
+moving.svg = Moving ball
+brush.ttf = Brush
+broken.ttf = Broken font

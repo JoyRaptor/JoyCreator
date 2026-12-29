@@ -1,0 +1,19 @@
+{
+  "format": "joybrush.brush",
+  "version": 9,
+  "id": "joybrush.highlighter",
+  "name": "Highlighter",
+  "engine": "stamp",
+  "tip": {
+    "corner": 6,
+    "hardness": { "base": 0.95 }
+  },
+  "size": { "base": 56 },
+  "opacity": { "base": 0.45 },
+  "flow": { "base": 1 },
+  "spacing": 0.03,
+  "accumulate": "wash",
+  "blend": "multiply",
+  "smoothing": 0.45,
+  "license": "CC0"
+}

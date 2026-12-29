@@ -22,7 +22,6 @@
     <string name="settingshub_off">متوقف</string>
     <string name="settingshub_status_folder_none">لم يُختر بعد. اضغط لاختيار واحد.</string>
     <string name="settingshub_status_folder_lost">يتعذر الوصول إليه. اضغط لإعادة ربطه.</string>
-    <string name="settingshub_status_inside_app">داخل التطبيق</string>
     <string name="settingshub_status_free">%1$s فارغة على هذا الهاتف</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d fps</string>
     <string name="settingshub_status_theme">سمة %1$s</string>
@@ -54,12 +53,9 @@
     <string name="settingshub_joy_folder">مجلد Joy Creator</string>
     <string name="settingshub_joy_folder_desc">حيث يعيش عملك، فلا يضيع بإزالة التطبيق</string>
     <string name="settingshub_joy_folder_names">folder, files, backup, sd card, مجلد, ملفات, نسخ احتياطي, بطاقة, حفظ, إلغاء التثبيت, إعادة التثبيت, إعادة الاتصال, مزامنة, موقع</string>
-    <string name="settingshub_recording_location">مكان حفظ التسجيلات</string>
-    <string name="settingshub_recording_location_desc">داخل التطبيق، أو في مجلد تختاره</string>
-    <string name="settingshub_recording_location_names">تخزين, مكان التخزين, مكان الحفظ, مسار, بطاقة SD, مجلد مخصص, مجلد, تسجيلات</string>
     <string name="settingshub_space">المساحة</string>
     <string name="settingshub_space_desc">اعرف ما يشغل مساحة هاتفك، وأخلِ بعضها</string>
-    <string name="settingshub_space_names">تفريغ, تخزين, ذاكرة مؤقتة, قرص, ممتلئ, حجم, تنظيف, مساحة, ذاكرة</string>
+    <string name="settingshub_space_names">تفريغ, تخزين, ذاكرة مؤقتة, قرص, ممتلئ, حجم, تنظيف, مساحة, ذاكرة, تخزين, مكان التخزين, مكان الحفظ, مسار, بطاقة SD, مجلد مخصص, مجلد, تسجيلات</string>
     <string name="settingshub_recently_deleted">المحذوفة مؤخرًا</string>
     <string name="settingshub_recently_deleted_desc">أعد التسجيلات والمشاريع التي حذفتها</string>
     <string name="settingshub_recently_deleted_names">سلة المهملات, سلة, إعادة تدوير, استعادة, إلغاء الحذف, محذوف, تراجع</string>

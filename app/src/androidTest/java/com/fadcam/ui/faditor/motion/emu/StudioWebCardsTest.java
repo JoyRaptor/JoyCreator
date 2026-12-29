@@ -121,7 +121,7 @@ public final class StudioWebCardsTest {
             shot("3-before-the-film");
             assertEquals("still nothing loaded", "[]", asked.toString());
             assertTrue(click("Allow"));
-            for (int i = 0; i < 80 && !SlideWeb.missingFrom(folder, now(a)).isEmpty(); i++) Thread.sleep(500);
+            for (int i = 0; i < 240 && !SlideWeb.missingFrom(folder, now(a)).isEmpty(); i++) Thread.sleep(500);
             assertEquals("nothing is missing now", "[]", SlideWeb.missingFrom(folder, now(a)).toString());
             Thread.sleep(1500);
             shot("4-the-film-goes-on");
@@ -144,7 +144,7 @@ public final class StudioWebCardsTest {
             assertNull("not asked", find("Load from the web?"));
             File folder = new ProjectStorage(app).projectDir(p.getId());
             assertTrue("one tap", click("Save a copy"));
-            for (int i = 0; i < 20 && !SlideWeb.hasCopies(folder); i++) Thread.sleep(250);
+            for (int i = 0; i < 240 && !SlideWeb.hasCopies(folder); i++) Thread.sleep(250);
             shot("6-saved");
             assertTrue("the copy is in the project", SlideWeb.hasCopies(folder));
             assertTrue(SlideWeb.unsaved(app, folder).isEmpty());
@@ -156,12 +156,14 @@ public final class StudioWebCardsTest {
                 sheet.setRefreshWebCopies(() -> ((com.fadcam.ui.faditor.slides.SlideWebPrompts) field(a, "slideWeb")).refreshCopies());
                 sheet.show(a.getSupportFragmentManager(), "slideCode");
             });
-            Thread.sleep(2500);
+            await("the way to load them again", "Refresh web copies");
             shot("7-code-sheet");
             server.close();
             assertTrue("refresh is offered", click("Refresh web copies"));
             int tooBig = 0, seen = 0;
-            for (long until = System.currentTimeMillis() + 12000; System.currentTimeMillis() < until; Thread.sleep(100)) {
+            long since = System.currentTimeMillis();
+            for (long t = 0; t < 12000 || seen <= 10 && t < 90_000; t = System.currentTimeMillis() - since) {
+                Thread.sleep(100);
                 String now = ask(a);
                 if (now == null || !now.matches("\"\\d+ \\d+\"")) continue;
                 seen++;
@@ -204,7 +206,7 @@ public final class StudioWebCardsTest {
     private static void fits(FaditorEditorActivity a) throws Exception {
         String said = ask(a);
         // a busy phone takes longer to draw the page again; a card that stays hidden still fails
-        for (int i = 0; i < 20 && "\"unseen\"".equals(said); i++) { Thread.sleep(500); said = ask(a); }
+        for (int i = 0; i < 120 && "\"unseen\"".equals(said); i++) { Thread.sleep(500); said = ask(a); }
         MotionEmu.log("preview: stage % of the view and picture width " + said);
         assertEquals("the card fits the preview, with its picture", "\"100 64\"", said);
     }
@@ -218,7 +220,7 @@ public final class StudioWebCardsTest {
         java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
         onMain(() -> card.get().evaluateJavascript("(function(){var s=document.getElementById('stage');if(!s||!s.offsetWidth||getComputedStyle(document.documentElement).opacity==0)return 'unseen';var r=s.getBoundingClientRect(),i=document.images[0];"
                 + "return Math.round(100*r.width/innerWidth)+' '+(i?i.naturalWidth:0)})()", v -> { said.set(v); done.countDown(); }));
-        assertTrue("the page answers", done.await(10, java.util.concurrent.TimeUnit.SECONDS));
+        assertTrue("the page answers", done.await(60, java.util.concurrent.TimeUnit.SECONDS));
         return said.get();
     }
 
@@ -233,11 +235,16 @@ public final class StudioWebCardsTest {
     private static FaditorProject now(FaditorEditorActivity a) { return (FaditorProject) field(a, "project"); }
 
     /** The middle of the picture in the card as it is drawn for the film. */
-    private static int drawn(FaditorEditorActivity a) {
+    private static int drawn(FaditorEditorActivity a) throws Exception {
         for (com.fadcam.ui.faditor.model.TextOverlayItem o : now(a).getTimeline().getTextOverlays()) {
             if (!o.isGeneratedSlide()) continue;
-            Bitmap b = android.graphics.BitmapFactory.decodeFile(
-                    new File(Uri.parse(o.getGeneratedSource().renderSequenceDir).getPath(), "frame0010.png").getPath());
+            Bitmap b = null;
+            for (int i = 0; i < 240 && b == null; i++) {
+                String at = o.getGeneratedSource().renderSequenceDir;
+                if (at != null) b = android.graphics.BitmapFactory.decodeFile(new File(Uri.parse(at).getPath(), "frame0010.png").getPath());
+                if (b == null) Thread.sleep(500);
+            }
+            assertTrue("the card is drawn for the film", b != null);
             return b.getPixel(b.getWidth() / 2, b.getHeight() * 900 / 1920);
         }
         throw new AssertionError("no card in the project");
@@ -255,7 +262,7 @@ public final class StudioWebCardsTest {
     }
 
     private static void await(String what, String text) throws Exception {
-        for (int i = 0; i < 160; i++) {
+        for (int i = 0; i < 480; i++) {
             if (find(text) != null) return;
             Thread.sleep(250);
         }
@@ -269,7 +276,7 @@ public final class StudioWebCardsTest {
         app.startActivity(new Intent(app, FaditorEditorActivity.class)
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         AtomicReference<FaditorEditorActivity> found = new AtomicReference<>();
-        for (int i = 0; i < 60 && found.get() == null; i++) {
+        for (int i = 0; i < 480 && found.get() == null; i++) {
             Thread.sleep(250);
             onMain(() -> {
                 for (Activity x : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()

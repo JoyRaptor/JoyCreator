@@ -1,6 +1,6 @@
 # WATER-CARRY: brush water that carries between strokes (parked)
 
-**Milestone:** after launch (candidate)  ·  **State:** ⛔ parked 12-04 (lead's evaluation below; the owner's refill-on-lift way is the default)  ·  **Owner:** open (JoyBrush engine: check BOARD; the JoyBrush Lead and Codex hold the media engine)  ·  **Checked:** 2026-12-04 against `7cb8a6781`
+**Milestone:** after launch (candidate)  ·  **State:** 🟡 built 12-10 as this card asked, an option per brush, off by default (P035; refill-on-lift stays the default); the owner's look is owed  ·  **Owner:** open (JoyBrush engine: check BOARD; the JoyBrush Lead and Codex hold the media engine)  ·  **Checked:** 2026-12-04 against `7cb8a6781`
 
 ## Why it matters (for the user)
 A real watercolour brush runs out as you paint, and you blot it on a towel or dip it in the jar. The owner got the idea from Expresii, which has a water drop and a paper-towel ("napkin") icon side by side. He asked whether the napkin is worth bringing in, as its own job if so.
@@ -45,3 +45,6 @@ A real watercolour brush runs out as you paint, and you blot it on a towel or di
 **Verdict:** parked. Reopen only if, after living with A on the phone, he misses the run-down-over-strokes feel. If so, ship it as a per-brush "Keeps its water" switch, never as the default.
 
 **The napkin:** in Expresii it only takes water off the brush, which the gauge's scrub already does, so it's dropped. Blotting the **paper** (lifting wet paint from an area, a tissue lift) is a different thing, and JoyBrush already has it: the **Thirsty** watercolour brush lifts water and pigment where you paint with it (`Wet.kt`). If he wants a dab-shaped "tissue" version, that's a brush preset, not this job.
+
+## Built (12-10, checked 12-25)
+"Keeps its water" is a tick box in a held watercolour brush's settings, kept per brush, off by default. On: a stroke starts with what the last one left (`core/media/WaterCarry`), the water drop rests at that level, a tap on it fills the brush. The napkin stays dropped, as above. Picture: `tasks/screens/joybrush-p034-p035-20261225/watercolour_keeps_its_water.jpg` (PC media lab, `test=keepswater&tool=Round`). Not shown on a phone yet: the slow run-down over short strokes (queue 107's first stroke emptied Wash).

@@ -3,7 +3,7 @@
 # Usage (from your own worktree):
 #   .\tools\cloud-build.ps1 start <ref> [variant]   ref = a PUSHED branch or commit; variant defaultDebug (default), playRelease,
 #                                                   or defaultDebugTest (the debug APK plus its instrumented-test APK, for a real phone)
-#   .\tools\cloud-build.ps1 wait  [runId]           polls every 30 s until the run ends (run it in the background)
+#   .\tools\cloud-build.ps1 wait  [runId]           polls every 90 s until the run ends (run it in the background)
 #   .\tools\cloud-build.ps1 fetch [runId]           downloads the APK/AAB into build\cloud\<artifact>\ of this worktree
 #                                                   (debug builds: only the changed parts, shared by all worktrees)
 #   .\tools\cloud-build.ps1 sign  [aab]             release only: signs the bundle with the Play upload key, on this PC
@@ -23,7 +23,8 @@
 #                                                   builds <ref> and its androidTest, boots an Android emulator on GitHub and runs the Avatar Studio
 #                                                   instrumented tests (.github/workflows/avatar-emulator.yml); waits, then fetches
 #                                                   the pictures and logs into build\cloud\avatar-emulator-*\ (run it in the background).
-#                                                   tests: all (default), draw, room, studio or a test class; fault: none, shift or rest; device: pixel_4
+#                                                   tests: all (default), draw, room, studio or a test class (its full name unless it is one of
+#                                                   the avatar's; refused at once when that commit has no such class); fault: none, shift or rest; device: pixel_4
 #                                                   (default) or pixel_tablet, add :landscape or :portrait to turn it (pixel_4:landscape).
 #                                                   Exit code 0 = the tests passed.
 #   .\tools\cloud-build.ps1 gradle-cache [clear]    lists the Gradle caches all cloud builds start from; clear deletes them (the next
@@ -252,7 +253,15 @@ function Start-Build([string] $ref, [string] $variant, [string] $suites = "", [h
 function Wait-Build([string] $id) {
     $last = ""
     while ($true) {
-        $r = Api GET "/actions/runs/$id"
+        # GitHub allows 5000 questions an hour for all sessions together (12-25: six waits asked every 30 s, the rest of the
+        # sessions too, and every wait ended with "403 rate limit" while the runs went on). Ask less, and sit a refusal out.
+        try { $r = Api GET "/actions/runs/$id" }
+        catch {
+            if ("$_" -notmatch "rate limit") { throw }
+            Write-Host ("{0:HH:mm:ss} GitHub's hourly allowance is used up; the run goes on, asking again in 5 minutes" -f (Get-Date))
+            Start-Sleep -Seconds 900
+            continue
+        }
         $now = "$($r.status)"
         if ($now -ne $last) { Write-Host ("{0:HH:mm:ss} run {1}: {2}" -f (Get-Date), $id, $now); $last = $now }
         if ($r.status -eq "completed") {
@@ -637,7 +646,11 @@ switch ($Cmd) {
         if ($Rest.Count -ge 6) { $x.msaa = $Rest[5] }
         if ($env:CLOUD_EMU_API) { $x.api = $env:CLOUD_EMU_API }   # another Android than 11, e.g. 34 (with gpu swiftshader)
         # a run number instead of a branch: takes up the wait for a run that was started before
-        $id = if ("$($Rest[0])" -match '^\d{9,}$') { $Rest[0] } else { Start-Build $Rest[0] "" "" $x }
+        $id = if ("$($Rest[0])" -match '^\d{9,}$') { $Rest[0] } else {
+            . (Join-Path $PSScriptRoot "cloud\emu-classes.ps1")
+            Assert-EmuClasses $Rest[0] $x.tests      # a wrong name costs seconds here, an hour there
+            Start-Build $Rest[0] "" "" $x
+        }
         $ok = Wait-Build $id
         # "all" runs as six shards, one artifact each (avatar-emulator-<sha>-none-shardN): fetch every one
         try {

@@ -13,9 +13,8 @@ import com.fadcam.ui.faditor.model.PanShape;
  * level, mounted last in the player's sink, so the pan law and the channel choice (Both, Left,
  * Right, Mono, Swap) are the file's.
  *
- * <p>Pan keys are followed from the playhead: the owner calls {@link #apply} on every tick with the
- * clip's own clock, as the preview already follows the volume curve. At centre and Both it is a
- * multiply by one.</p>
+ * <p>Pan keys are followed on the sound's own clock ({@link SoundClock}): {@link #at} before every buffer. Until that
+ * clock has spoken the owner's {@link #apply} on every tick stands in. At centre and Both it is a multiply by one.</p>
  */
 public final class PreviewPan {
 
@@ -25,6 +24,30 @@ public final class PreviewPan {
     @NonNull
     public VolumeAudioProcessor processor() {
         return processor;
+    }
+
+    /** A clip's pan as it is now, for another thread to follow. */
+    static final class Shot {
+        final int mode;
+        final float flat;
+        final long[] times;
+        final float[] pans;
+
+        Shot(@NonNull AudioParams a) {
+            mode = a.getChannelMode();
+            flat = a.getPan();
+            java.util.SortedMap<Long, Float> k = a.getPanKeys();
+            times = new long[k.size()];
+            pans = new float[times.length];
+            int i = 0;
+            for (java.util.Map.Entry<Long, Float> e : k.entrySet()) { times[i] = e.getKey(); pans[i++] = e.getValue(); }
+        }
+    }
+
+    /** The next buffer stands at {@code clipMs}. */
+    void at(@NonNull Shot s, double clipMs) {
+        processor.setChannelMode(s.mode);
+        processor.setPan(s.times.length == 0 ? s.flat : PanShape.panAt(s.times, s.pans, Math.max(0, Math.round(clipMs)), s.flat));
     }
 
     /** Pan as {@code clip} has it at {@code clipMs} on its own clock; null = centre, Both. */

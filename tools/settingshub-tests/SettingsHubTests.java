@@ -168,7 +168,7 @@ public final class SettingsHubTests {
         eq(Arrays.asList(SettingsKey.CAMERA_VIDEO), search.find("camera bitrate"));
         eq(0, search.find("camera zzzz").size());
         List<SettingsKey> sd = search.find("sd card");
-        check(sd.contains(SettingsKey.JOY_FOLDER) && sd.contains(SettingsKey.RECORDING_LOCATION), "sd card: both storage rows");
+        check(sd.contains(SettingsKey.JOY_FOLDER) && sd.contains(SettingsKey.SPACE), "sd card: both storage rows");
     }
 
     static void plurals() {
@@ -252,9 +252,10 @@ public final class SettingsHubTests {
 
     static void loadCatalog() throws Exception {
         Map<String, String> strings = strings(read("app/src/main/res/values/strings_settings_hub.xml"));
-        // The "AI and Joybot" row keeps its words in a file of its own (Joybot lane, 10-28).
-        strings.putAll(strings(read("app/src/main/res/values/strings_joybot_settings.xml")));
-        strings.putAll(strings(read("app/src/main/res/values/strings_joybot_language.xml")));
+        // Some rows keep their words in files of their own.
+        for (java.io.File f : new java.io.File("app/src/main/res/values").listFiles((d, n) -> n.startsWith("strings") && n.endsWith(".xml"))) {
+            for (Map.Entry<String, String> e : strings(read(f.getPath())).entrySet()) strings.putIfAbsent(e.getKey(), e.getValue());
+        }
         String java = read(HUB + "SettingsCatalog.java");
         Matcher m = Pattern.compile(
                 "new Section\\(R\\.string\\.(\\w+),\\s*R\\.string\\.\\w+,\\s*\"\\w+\""

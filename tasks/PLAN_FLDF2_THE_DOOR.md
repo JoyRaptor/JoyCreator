@@ -1,4 +1,23 @@
-# FLD-f step 2, the door: one-page plan (nothing built)
+# FLD-f step 2, the door: plan and results (landed 2026-12-25)
+
+## Results
+
+- **Contract after the change:** 104 of 104 on the cloud phone (HoverMenu 18, HoverDraw 18, HoverPanels 10, HoverBubble 5, FanMenu 25,
+  FanDraw 18, FanPanels 10).
+- **Before, same code without the door:** 94 of 94 in six classes; the run was cut off at two hours in FanPanels. All seven had passed the
+  day before, on two older commits; the pictures compared are from those runs, not from the same code.
+- **Pictures:** 129 pairs compared, 47 with some difference. The 24 largest were looked at: the date and weather, file names with the time
+  in them, Joybot's pose, the moving visualiser, the test camera, the keyboard's row, and a dark backdrop there in one and not the other
+  (23 and 43; taken to be caught as it fades). The 23 smaller ones were judged by size and place only. Nothing seen comes from the
+  drawing surface.
+- **A broken door is noticed:** with undo, colour and hide broken on purpose, 6 of 18 HoverDraw tests fail.
+- **The method bodies** of `AnnotationView` are unchanged: the class line and 33 `@Override` are the only edits.
+- **Not done:** check 4 below (step 1's lesson, pixel for pixel, before and after), and the nine lines marked (hand) in the contract
+  (S3, R2, R8, R9, D11, W10, W11, W15, V7). They need a real phone and a person, so these pictures cannot show them. Only D11, the S Pen,
+  goes through the door.
+- **Taking it out:** no longer one plain revert, since step 3's test canvas is built on it; revert step 3's commit first.
+
+The plan as it was written:
 
 Written 2026-12-25 from the code at `3c915d93b3`. Design: [SPEC_FLOATING_DRAWING_JOYBRUSH.md](SPEC_FLOATING_DRAWING_JOYBRUSH.md).
 Promise: [HOVER_WIDGET_CONTRACT.md](HOVER_WIDGET_CONTRACT.md) (118 lines).

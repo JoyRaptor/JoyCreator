@@ -45,6 +45,8 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
 
     interface Host {
         fun addLayer()
+        /** DAY-2: the + held: a new layer with a picture on it. */
+        fun addPicture(anchor: View) {}
         fun selectLayer(id: String)
         fun openLayer(id: String, anchor: View)
         fun moveLayer(id: String, toIndex: Int)
@@ -127,8 +129,9 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
         // WRAP, not a weight: the column is as tall as its layers, and the screen's own limit makes the list scroll.
         addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(paper, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(PAPER_DP)))
-        kit.label(plus, "Add a layer above this one")
+        kit.label(plus, "Add a layer above this one. Hold to bring in a photo")
         plus.setOnClickListener { host.addLayer() }
+        plus.setOnLongClickListener { host.addPicture(plus); true }
         kit.label(paper, "Paper — tap to change")
         paper.setOnClickListener { host.openPaper(paper) }
     }

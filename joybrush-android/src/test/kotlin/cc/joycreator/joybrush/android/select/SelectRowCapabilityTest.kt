@@ -57,6 +57,32 @@ class SelectRowCapabilityTest {
         assertEquals(listOf("more"), actions.calls)
     }
 
+    @Test fun theShortRowFoldsTheFlipsAndSaysHowWideItIs() {
+        val (row, _) = row(canMore = true)
+        fun shown() = (0 until row.childCount).map { row.getChildAt(it) }.filter { it.visibility == View.VISIBLE }
+        fun wide(): Int { row.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED); return row.measuredWidth }
+        assertEquals(wide(), row.widthFor(false))
+        row.short = true
+        assertEquals(wide(), row.widthFor(true))
+        assertFalse(shown().any { it.contentDescription?.startsWith("Flip") == true })
+        row.showPixels(0xFF336699.toInt(), canMore = true)
+        assertFalse("a rebuilt row stays short", shown().any { it.contentDescription?.startsWith("Flip") == true })
+        row.short = false
+        assertEquals(2, shown().count { it.contentDescription?.startsWith("Flip") == true })
+    }
+
+    @Test fun aPicturesRowLeadsWithColourDistortAndBend() {
+        val row = SelectRowView(ChromeKit(RuntimeEnvironment.getApplication()), ActionsStub())
+        row.showPixels(0xFF336699.toInt(), canMore = true, picture = SelectRowView.Picture(distort = true, bend = false))
+        val said = descendants(row).filter { it.isClickable }.map { it.contentDescription.toString() }
+        assertEquals(6, said.size)
+        assertTrue(said[0].startsWith("Adjust colour") && said[1].startsWith("Distort is on") && said[2].startsWith("Bend this"))
+        assertTrue("fill and the flips are under More then", row.ofPicture && said.none { it.startsWith("F") })
+        assertTrue("no wider than a loop's row", row.widthFor(false) <= row(canMore = true).first.widthFor(false))
+        row.showPixels(0xFF336699.toInt(), canMore = true)
+        assertFalse(row.ofPicture)
+    }
+
     @Test fun supportedPixelFillAndEditActionsRemainWired() {
         val (row, actions) = row(canFill = true, canEdit = true, canMore = true)
         val controls = descendants(row)

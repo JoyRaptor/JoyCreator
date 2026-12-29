@@ -131,6 +131,7 @@ class SelectionState(
             return was != current
         }
         if (cur == null || insideBox(x, y)) return false
+        if (adding && cur is Pixels) return false   // a slip while adding or cutting loses no selection
         current = null
         return true
     }
@@ -169,9 +170,15 @@ class SelectionState(
      * them is already selected (Concepts' "lasso again to subtract", which here cannot mean "drag inside the box": that
      * moves it). Fewer than three points selects nothing and changes nothing.
      */
-    fun loop(loop: List<Pt>, here: List<SelectionLine>, everywhere: List<SelectionLine>, reading: Reading, adding: Boolean): Boolean {
+    fun loop(loop: List<Pt>, here: List<SelectionLine>, everywhere: List<SelectionLine>, reading: Reading, adding: Boolean, cutting: Boolean = false): Boolean {
         if (loop.size < 3) return false
         val cur = current
+        if (adding && cur is Pixels) {
+            // DAY-5: a paint selection grows by the loop, or loses it.
+            val next = if (cutting) LoopShapes.cut(cur.loop, loop) else LoopShapes.add(cur.loop, loop)
+            current = if (next.size < 3) null else Pixels(next, cur.reading, taken(here, next, cur.reading.reach).size)
+            return true
+        }
         if (adding && cur is Lines) {
             val scope = if (reading.allLayers) everywhere else here
             val taken = withGroups(taken(scope, loop, reading.reach), scope).toList()
@@ -191,7 +198,8 @@ class SelectionState(
      * K13, "line filters imply lines": the Select tool passes [Take.LINES] whenever the owner taps Lines, Whole, Touching
      * or All layers. Asked for lines and none is enclosed whole, this falls back to the lines the loop touches (and the
      * resulting [Lines.reading] says Touching, so the chip follows), "because that's what I was meaning anyway" (owner).
-     * Only a loop that touches no line at all stays on paint, with [NO_LINES].
+     * Only a loop that touches no line at all stays on paint, with [NO_LINES]; asked for every layer it is then the paint
+     * of every layer (DAY-8, 12-25; "Paint can be moved on one layer at a time" was the answer before).
      */
     fun reread(reading: Reading, here: List<SelectionLine>, everywhere: List<SelectionLine>): String? {
         val cur = current
@@ -199,12 +207,19 @@ class SelectionState(
         var next = read(loop, here, everywhere, reading)
         if (next is Pixels && reading.take == Take.LINES) {
             if (reading.reach == LineLasso.Reach.WHOLE) next = read(loop, here, everywhere, reading.copy(reach = LineLasso.Reach.TOUCHING))
-            if (next is Pixels) return NO_LINES
+            if (next is Pixels && !reading.allLayers) return NO_LINES
         }
-        if (next is Pixels && reading.allLayers) return PAINT_ONE_LAYER
+        // DAY-8: every layer asked for, and no line in the loop on any: the paint of every layer is meant.
+        if (next is Pixels && reading.allLayers) next = next.copy(reading = reading.copy(take = Take.PIXELS))
         current = next
         return null
     }
+
+    /** DAY-8: the paint selected is every layer's, not one's. */
+    val paintOnEveryLayer: Boolean get() = (current as? Pixels)?.reading?.allLayers == true
+
+    /** DAY-8: the paint selection on one layer again (Fill paints one). */
+    fun paintOnOneLayer() { (current as? Pixels)?.let { c -> current = c.copy(reading = c.reading.copy(allLayers = false)) } }
 
     /** After the box moved the selection through [h], the kept loop moves with it, so a later re-read reads where it is. */
     fun moved(h: Homography) {
@@ -223,7 +238,7 @@ class SelectionState(
      */
     fun bent(map: (Double, Double) -> Pt?): Boolean {
         val cur = current as? Pixels ?: return false
-        val dense = densify(cur.loop)
+        val dense = LoopShapes.strung(LoopShapes.contours(cur.loop).map(::densify))
         val out = ArrayList<Pt>(dense.size)
         for (p in dense) out += map(p.x, p.y)?.takeIf { it.x.isFinite() && it.y.isFinite() } ?: return false
         current = cur.copy(loop = out)
@@ -254,8 +269,6 @@ class SelectionState(
     companion object {
         /** Two taps this close, in screen px, are "the same spot" (JB-5.02's reach, without its time window). */
         const val CYCLE_REACH_SCREEN_PX = 6.0
-
-        const val PAINT_ONE_LAYER = "Paint can be moved on one layer at a time."
 
         const val NO_LINES = "This loop doesn't touch any lines."
 

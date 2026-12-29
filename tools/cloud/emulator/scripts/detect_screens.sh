@@ -2,6 +2,7 @@
 # (Sourced by run.sh.) The moments are rows written straight into the throwaway emulator's own database:
 # no camera, no model. Nothing here can touch a real phone's data.
 . "$HERE_LIB/lib_app.sh"
+start_clean
 
 DB="/data/data/$PKG/databases/digital_forensics.db"
 

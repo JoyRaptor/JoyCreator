@@ -5,20 +5,16 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.hardware.camera2.CameraCharacteristics;
-import android.hardware.camera2.CaptureRequest;
-import android.hardware.display.DisplayManager;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Size;
-import android.view.Display;
 import android.view.Surface;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import com.fadcam.ActiveRecordingStats;
 import com.fadcam.CameraType;
@@ -170,39 +166,9 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
                 if (f != null && s != null && s.isValid()) f.setPreviewSurface(s);
                 break;
             }
-            case Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH: torch(); break;
-            case Constants.INTENT_ACTION_SET_FRONT_VIDEO_MIRROR: mirror(i); break;
-            case Constants.INTENT_ACTION_SET_EXPOSURE_COMPENSATION: {
-                if (!i.hasExtra(Constants.EXTRA_EXPOSURE_COMPENSATION)) break;
-                int steps = i.getIntExtra(Constants.EXTRA_EXPOSURE_COMPENSATION, 0);
-                prefs.setSavedExposureCompensation(steps);
-                if (c != null) c.light(steps);
-                LocalBroadcastManager.getInstance(service).sendBroadcast(new Intent(Constants.BROADCAST_ON_EXPOSURE_CHANGED)
-                        .putExtra(Constants.EXTRA_BROADCAST_EXPOSURE_COMPENSATION, steps));
-                break;
-            }
-            case Constants.INTENT_ACTION_TOGGLE_AE_LOCK: {
-                boolean hold = i.getBooleanExtra(Constants.EXTRA_AE_LOCK, false);
-                prefs.setSavedAeLock(hold);
-                if (c != null) c.holdLight(hold);
-                break;
-            }
-            case Constants.INTENT_ACTION_SET_AF_MODE: {
-                if (!i.hasExtra(Constants.EXTRA_AF_MODE)) break;
-                int mode = i.getIntExtra(Constants.EXTRA_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO);
-                prefs.setSavedAfMode(mode);
-                if (c != null) c.focusMode(mode);
-                break;
-            }
-            case Constants.INTENT_ACTION_TAP_TO_FOCUS:
-                if (c != null && i.hasExtra(Constants.EXTRA_FOCUS_X) && i.hasExtra(Constants.EXTRA_FOCUS_Y)) {
-                    c.focus(i.getFloatExtra(Constants.EXTRA_FOCUS_X, 0.5f), i.getFloatExtra(Constants.EXTRA_FOCUS_Y, 0.5f),
-                            turned(), prefs.isFrontVideoMirrorEnabled());
-                }
-                break;
-            case Constants.INTENT_ACTION_SET_ZOOM_RATIO: zoom(i); break;
             case Constants.INTENT_ACTION_CAPTURE_PHOTO: photo(); break;
-            default: FLog.w(TAG, "nobody knows how to " + what);
+            default:
+                if (!CameraHands.obey(service, what, i, live() ? c : null, film, type)) FLog.w(TAG, "nobody knows how to " + what);
         }
     }
 
@@ -288,12 +254,12 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
             if (away) RecorderSays.tell(service, R.string.camera_is_back);
             away = false;
             toldAway = false;
-            asSaved();
+            CameraHands.asSaved(service, cameras, type);
             return;
         }
         if (state != State.OPENING || f == null || to == null) return;
         try {
-            asSaved();
+            CameraHands.asSaved(service, cameras, type);
             empty.made(service, to.file, to.uri);
             files = 1;
             ActiveRecordingStats.setActiveSegment(to.path(), to.uri == null ? null : to.uri.toString());
@@ -311,18 +277,6 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
             FLog.e(TAG, "the take did not begin", e);
             end(R.string.record_did_not_start);
         }
-    }
-
-    /** The picture begins as the person last had it, from a shortcut too. */
-    private void asSaved() {
-        TwoCameras c = cameras;
-        if (c == null) return;
-        float zoom = prefs.getSpecificZoomRatio(type);
-        if (Math.abs(zoom - 1f) > 0.01f) c.zoom(zoom);
-        int steps = prefs.getSavedExposureCompensation();
-        if (steps != 0) c.light(steps);
-        if (prefs.isAeLockedSaved()) c.holdLight(true);
-        if (prefs.getSavedAfMode() == CaptureRequest.CONTROL_AF_MODE_OFF) c.focusMode(CaptureRequest.CONTROL_AF_MODE_OFF);
     }
 
     @Override public void failed(int words) {
@@ -431,42 +385,6 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
         } else if (!whole) {
             f.setPreviewSurface(null);      // on its way to the whole screen the old one stays until the new one is there
         }
-    }
-
-    private void torch() {
-        TwoCameras c = cameras;
-        if (!live() || c == null) return;
-        boolean on = c.torch();
-        prefs.sharedPreferences.edit().putBoolean(Constants.PREF_TORCH_STATE, on).apply();
-        tell(new Intent(Constants.BROADCAST_ON_TORCH_STATE_CHANGED).putExtra(Constants.INTENT_EXTRA_TORCH_STATE, on));
-    }
-
-    private void mirror(Intent i) {
-        boolean on = i.getBooleanExtra(Constants.EXTRA_FRONT_VIDEO_MIRROR_ENABLED, prefs.isFrontVideoMirrorEnabled());
-        prefs.setFrontVideoMirrorEnabled(on);
-        CameraFilm f = film;
-        if (f != null) f.setFrontVideoMirrorEnabled(on);
-        LocalBroadcastManager.getInstance(service).sendBroadcast(
-                new Intent(Constants.BROADCAST_ON_MIRROR_CHANGED).putExtra(Constants.EXTRA_MIRROR_ENABLED, on));
-    }
-
-    private void zoom(Intent i) {
-        if (!i.hasExtra(Constants.EXTRA_ZOOM_RATIO)) return;
-        float ratio = i.getFloatExtra(Constants.EXTRA_ZOOM_RATIO, 1f);
-        TwoCameras c = cameras;
-        if (c != null) c.zoom(ratio);
-        prefs.setSpecificZoomRatio(type, ratio);
-        LocalBroadcastManager.getInstance(service).sendBroadcast(new Intent(Constants.BROADCAST_ON_ZOOM_CHANGED)
-                .putExtra(Constants.EXTRA_BROADCAST_ZOOM_RATIO, ratio)
-                .putExtra(Constants.EXTRA_BROADCAST_PAN_X, prefs.getSpecificPanX(type))
-                .putExtra(Constants.EXTRA_BROADCAST_PAN_Y, prefs.getSpecificPanY(type)));
-    }
-
-    /** How far the page is turned from upright. */
-    private int turned() {
-        DisplayManager m = service.getSystemService(DisplayManager.class);
-        Display d = m == null ? null : m.getDisplay(Display.DEFAULT_DISPLAY);
-        return d == null ? 0 : d.getRotation() * 90;
     }
 
     private void photo() {

@@ -63,6 +63,7 @@ final class TwoCameras {
     private final Host host;
     @Nullable private Cam big, small, lit;
     private boolean secondAsked, shown, running, over;
+    @Nullable private String turns;
 
     TwoCameras(@NonNull Context c, @NonNull Handler h, @NonNull Host host) {
         context = c;
@@ -101,8 +102,18 @@ final class TwoCameras {
         }
     }
 
-    /** The phone will not open the second camera beside the first. */
-    private void refused(@NonNull Cam cam) { goes(cam); }
+    /**
+     * The phone will not open the second camera beside the first: the first films, and the second has a turn every few
+     * seconds for the small picture ({@link #turnsId}).
+     */
+    private void refused(@NonNull Cam cam) {
+        if (over || cam != small || cam.gone) return;
+        cam.gone = true;
+        cam.close();
+        turns = cam.id;
+        small = null;
+        allOpen();
+    }
 
     private void allOpen() {
         h.removeCallbacks(tooLate);     // what they draw into may be long in coming
@@ -122,6 +133,9 @@ final class TwoCameras {
     @Nullable String bigId() { return big == null ? null : big.id; }
 
     @Nullable String smallId() { return small == null ? null : small.id; }
+
+    /** The camera that only gets a turn now and then, because this phone runs one at a time; null on every other phone. */
+    @Nullable String turnsId() { return turns; }
 
     /** @param file the second camera's own film, beside its picture in the corner */
     void show(@NonNull Surface forBig, @Nullable Surface forSmall, @Nullable Surface file) {

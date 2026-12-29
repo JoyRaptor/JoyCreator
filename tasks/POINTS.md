@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 320 points**
+**Total open: 321 points**
 
 | Wing | Points |
 |---|---|
@@ -30,12 +30,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 25 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 77 |
-| Library/files/safety | 20 |
+| Library/files/safety | 21 |
 | App-wide UI | 19 |
 | Play build | 3 |
 | Store and legal | 27 |
 | Wave 1 | 12 |
-| **Total** | **320** |
+| **Total** | **321** |
 
 **Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 150.
@@ -253,7 +253,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (20)
+## Library/files/safety (21)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -265,6 +265,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ~~BAK-b~~ | Send a project to another device: **closed 12-25**, packed on the Note 9 and received on the tablet (queues jbtools-bak-b-send-n9b and -recv-tab, 12-19: "is in your projects... Nothing you had was replaced"; the file went across by way of the PC) | 0 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | BAK-c | Two phones on one synced folder: built and walked on the emulator 12-23 (BAK-2). Left: once with two real phones and a real sync app | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | FILE-c | Note 9 test leftovers cleaned by someone who may delete them (not TEST-named, so the queue will not): /sdcard/Joy Creator (first test), project Restore video test, Camera 2026-10-13 23.51.mp4, z1.png. The Space move-unused-to-Trash flow is proven (emulator 51138595526) **12-24:** everything our tests left is listed with a reason for each (card). 494 project names our own scripts give are on their way to the app's Trash, back for 30 days: 15 done, the rest queued on the Note 9 (`1990-filec-clean-a` to `-h`), which waits for the owner to unlock it. The rest can't be proven ours and is left on purpose (orchestrator, 12-24): the phone is not short of room. The row closes when the 494 are in the Trash. **Closed 12-24:** all 494 names are in the app's Trash (back for 30 days), and all 429 watched projects are still there. The rest is left on purpose (orchestrator) | 0 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| FILE-len | Film lengths on the Library's cards, looked at on the Note 9 with real takes: right after filming, after a cut, and after a move | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | LIB-HUNT-a | Joybot over the player: a walk that slides his row of buttons never reaches Save this frame (stays at Rename). Find out whether the row jumps back to its start or the walk is at fault; `lib_keep_rename` step F then passes **Done 12-24:** the walk was at fault, it slid too few times. The row reaches Save this frame and the picture gets the right name: `lib_keep_rename` 11/11 (51690010282). No app change | 0 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG3-a | Lane rulings on what is left. 12-17 pass (inventory first, nothing unique lost; list in the HYG-3 card): 20 landed, clean worktrees idle 45 h+ removed (92 to 71, branches kept), 551 landed local branches deleted (1,192 to 641; names and SHAs kept in the orchestrator notes), 6 idle local-only STU-8 branches pushed to `backup/`. Left for their lanes: 61 landed branches git keeps because their remote copy moved on, 7 worktrees with a change (5 are only a missing `FadCam.wiki` gitlink), 5 pushed-unmerged and 6 backed-up STU-8 worktrees (likely landed another way), 4 on D: git will not read (safe.directory), 12 locked, 6 BOARD-named **Done 12-24:** 6 more finished helper copies and 47 landed branches removed (names and SHAs in the orchestrator notes, `hyg3a-deleted-branches-20261224.txt`). What is left is in use, held for a queued check, or git's own refusal; listed in the HYG-3 card, with the hourly disk-care taking finished copies from now on | 0 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
@@ -1298,3 +1299,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 UI-explap done (LineOverQuestionTest, failing first): -1. Total 324
 - 2026-12-29 new rows: UI-msgtight +1, UI-ts-kbd +1. Total 326
 - 2026-12-29 PLAY-g1, g2, g3 closed: every jump in the player lands where it was asked, a finger lifted off the bar goes frame by frame, a film whose own clock starts late plays in step with its words and is no longer offered an end it never lost (PC: LateFilmTest, FineScrubTest; emulator 52596378820, the same test on the old player failed 9 checks in 52584203921): -6. PLAY-g4: the owner picked the look, being built: 0. Total 320
+- 2026-12-29 Landed from the parked branches: awkward shared files said in plain words, 5,000 Library cards change order without a freeze, a film's length measured again when the film changed (no row). New row FILE-len +1

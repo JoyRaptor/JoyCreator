@@ -16,7 +16,7 @@ Library reads it, share-in, big outside files linked with a warning and a yellow
 the Space screen. Live spec: [`SPEC_20261013_FILE_MANAGEMENT.md`](../SPEC_20261013_FILE_MANAGEMENT.md) §4 (proof per piece) and §6 (open list).
 
 ## What is left
-**Next (12-25, parked on the owner's word to slow down):** rebase `claude/happy-pike-length` (awkward shared files, Library order without a freeze, film lengths) on joy-creator; Studio suite, `FilmIndexTest`, then one emulator run of `share_awkward,libmess_many,libmess_behind`; land if green. The look picker (P066) waits on `claude/happy-pike-look` for a yes on `ChatPane`.
+**Landed 12-29:** awkward shared files, Library order without a freeze, film lengths, and Joybot's look picker (P066). Left: one emulator run of `libmess_many` with the new walk, and a look at the lengths of real takes on the Note 9 (FILE-len).
 
 - [x] Undo after a Move: 11-15 PASS on the test Fold with a 44 MB file (Joybot Copy / Move / Leave card; Studio Undo then Redo kept the clip and its picture; the original is not put back in Downloads, which is the Move). [Report](../audits/device_checks_20261115.md).
 - [x] Space → "Move unused to Trash…" (multi-select): the Note 9 pass is in the next lines (11-10 PASS); this box was stale.

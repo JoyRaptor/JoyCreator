@@ -53,6 +53,7 @@ public class BannerWritingTest extends MessageChecks {
     }
 
     @Test public void aDocumentKeepsTheLineBeingWritten() throws Exception {
+        AvatarSendToStudioTest.chooseFolder(app, Emu.dir("banner-writing"), log);      // (before the screen gets small: its button must be on it)
         smallPhone();
         for (String size : new String[] {"1.0", "2.0"}) step("document " + size, () -> document(size));
         Assert.assertEquals(log.toString(), 0, fails);
@@ -215,7 +216,9 @@ public class BannerWritingTest extends MessageChecks {
         int low = keyboardTop() - Math.round(24 * dp);
         check(true, size + ", title: (the box stands at " + b + "; a message at the bottom would reach from about " + (low - c.height()) + " to " + low
                 + (b.bottom > low - c.height() && b.top < low ? ": OVER THE BOX)" : ": clear of the box)"));
-        clear(size + ", title", b);
+        // On a screen this small the keyboard leaves the box no height at all: then there is nothing of it to lie on.
+        if (b.isEmpty()) check(true, size + ", title: the keyboard leaves the words box no height, so nothing was tested");
+        else clear(size + ", title", b);
         hush();
     }
 

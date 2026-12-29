@@ -156,8 +156,11 @@ final class BannerRoom implements ViewTreeObserver.OnPreDrawListener, Runnable {
             WindowInsetsCompat i = ViewCompat.getRootWindowInsets(over);
             if (i != null && !i.isVisible(WindowInsetsCompat.Type.ime())) return null;
             int up = i == null ? 0 : i.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-            over.getLocationOnScreen(at);
-            if (up > 0) keys = Math.min(keys, at[1] + over.getHeight() - up);
+            // (counted from the window's own bottom: a room that has already made way for the keyboard ends above it, and
+            // counted from there the field itself was "behind the keyboard" and the message stayed on it)
+            View all = over.getRootView();
+            all.getLocationOnScreen(at);
+            if (up > 0) keys = Math.min(keys, at[1] + all.getHeight() - up);
         }
         f.getLocationOnScreen(at);
         Typed t = new Typed();

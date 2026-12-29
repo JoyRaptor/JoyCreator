@@ -48,7 +48,7 @@ public class ScreenRecordingService extends Service {
             next = asked;       // the last take still finishes its file
         } else if (work != null) {
             work.command(asked);
-        } else if (start) {
+        } else if (start || Constants.INTENT_ACTION_START_SCREEN_PREVIEW_ONLY.equals(what)) {
             begin(asked);
         } else {
             nothingRuns(what, asked);
@@ -59,7 +59,10 @@ public class ScreenRecordingService extends Service {
 
     private void begin(@NonNull Intent asked) {
         OldRecorder.read(this);
-        work = OldRecorder.screen() ? new OldScreenWork(this) : new ScreenSession(this);
+        // The screen shown on a page with nothing filmed: no button leads here; kept because nothing of the old app goes
+        // without the owner's yes. Only the recorder before ours knows how, so it is woken for it whichever is chosen.
+        boolean onlyShown = Constants.INTENT_ACTION_START_SCREEN_PREVIEW_ONLY.equals(asked.getAction());
+        work = OldRecorder.screen() || onlyShown ? new OldScreenWork(this) : new ScreenSession(this);
         work.command(asked);
     }
 

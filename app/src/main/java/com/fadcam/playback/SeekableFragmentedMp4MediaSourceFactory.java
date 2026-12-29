@@ -404,6 +404,8 @@ public class SeekableFragmentedMp4MediaSourceFactory {
             if (index != null && index.isSeekable) {
                 wrappedOutput.ownSeekMap = new ChunkIndex(index.getSizes(), index.getOffsets(),
                         index.getDurationsUs(), index.getTimesUs());
+                wrappedOutput.startUs = index.startUs;
+                if (index.startUs > 0) FLog.i(TAG_EXTRACTOR, "the film's clock starts at " + index.startUs + "us: counted from there");
             } else {
                 long durationUs = durationUsWithoutIndex.getAsLong();
                 if (durationUs > 0) wrappedOutput.ownSeekMap = new SeekMap.Unseekable(durationUs);
@@ -440,7 +442,7 @@ public class SeekableFragmentedMp4MediaSourceFactory {
         public void seek(long position, long timeUs) {
             FLog.d(TAG_EXTRACTOR, "seek() called: position=" + position + ", timeUs=" + timeUs + 
                   " (" + (timeUs / 1000000.0) + "s)");
-            delegate.seek(position, timeUs);
+            delegate.seek(position, timeUs + (wrappedOutput == null ? 0 : wrappedOutput.startUs));
         }
 
         @Override
@@ -459,6 +461,8 @@ public class SeekableFragmentedMp4MediaSourceFactory {
         private final ExtractorOutput delegate;
         /** Ours, set before the delegate reads its first byte; used when the file brings no index of its own. */
         @Nullable SeekMap ownSeekMap;
+        /** Where the film's own clock starts; the player counts from 0 (PLAY-g3). */
+        long startUs;
 
         SeekMapInterceptingOutput(@NonNull ExtractorOutput delegate) {
             this.delegate = delegate;
@@ -467,7 +471,14 @@ public class SeekableFragmentedMp4MediaSourceFactory {
         @NonNull
         @Override
         public TrackOutput track(int id, int type) {
-            return delegate.track(id, type);
+            TrackOutput to = delegate.track(id, type);
+            if (startUs == 0) return to;
+            return new androidx.media3.extractor.ForwardingTrackOutput(to) {
+                @Override
+                public void sampleMetadata(long timeUs, int flags, int size, int offset, @Nullable CryptoData cryptoData) {
+                    super.sampleMetadata(timeUs - startUs, flags, size, offset, cryptoData);
+                }
+            };
         }
 
         @Override

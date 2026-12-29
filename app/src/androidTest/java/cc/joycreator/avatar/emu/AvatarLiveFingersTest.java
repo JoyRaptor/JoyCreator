@@ -140,6 +140,37 @@ public class AvatarLiveFingersTest {
         return h;
     }
 
+    /**
+     * A place on the character that is its body alone: outside the head, and further from every hand and foot than a finger
+     * reaches (36 dp on the screen; a character drawn small is mostly within reach of a paw). Null when there is none.
+     */
+    private double[] bodySpot() throws Exception {
+        float[] all, head;
+        try {
+            all = (float[]) SolverStage.class.getMethod("bodyBox").invoke(gl);
+            head = (float[]) SolverStage.class.getMethod("headBox").invoke(gl);
+        } catch (NoSuchMethodException e) {
+            return null;                                                  // (the build before the fix)
+        }
+        if (all == null) return null;
+        double reach = 36 * room.getResources().getDisplayMetrics().density / stage.viewScale() + 6;
+        Map<String, double[]> tips = gl.tips();
+        double[] best = null;
+        double bd = 0;
+        for (double y = all[1]; y <= all[3]; y += 6) {
+            for (double x = all[0]; x <= all[2]; x += 6) {
+                if (head != null && x >= head[0] - 4 && x <= head[2] + 4 && y >= head[1] - 4 && y <= head[3] + 4) continue;
+                double near = 1e9;
+                for (String k : new String[]{"L", "R", "FL", "FR"}) if (tips.get(k) != null) near = Math.min(near, Math.hypot(tips.get(k)[0] - x, tips.get(k)[1] - y));
+                if (near > reach && near > bd && x + 45 <= all[2]) {
+                    bd = near;
+                    best = new double[]{x, y};
+                }
+            }
+        }
+        return best;
+    }
+
     private void goTo(int stageTab) {
         Emu.tap(tabs[stageTab]);
         Emu.sleep(2500);
@@ -218,7 +249,10 @@ public class AvatarLiveFingersTest {
             ui(open);
             Emu.sleep(4000);
             goTo(3);
-            h = drag(245, 330, 40, 0, 700, who + "-6-perform-lean");
+            double[] at = bodySpot();
+            note(who + " body spot clear of the head and the paws: " + (at == null ? "none at this size" : f(at[0]) + ", " + f(at[1])));
+            if (at == null) at = new double[]{245, 330};
+            h = drag(at[0], at[1], 40, 0, 700, who + "-6-perform-lean");
             check(h.lean > 0.3, who + " Perform: pulled by the body it leans that way (" + f(h.lean) + ")");
             check(Math.abs(num("leanX")) < 1e-6, who + " Perform: and stands up when let go");
         }

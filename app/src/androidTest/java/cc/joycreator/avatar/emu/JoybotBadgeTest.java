@@ -117,7 +117,8 @@ public class JoybotBadgeTest {
     }
 
     @Test public void theOtherRooms() throws Exception {
-        for (String name : new String[]{"com.fadcam.vislab.room.VisLabActivity", "cc.joycreator.textlab.TextLabActivity", "com.fadcam.ui.library.StoryBoardActivity"}) {
+        // MusicScape last: drawn without a graphics chip it holds a cloud phone up for half a minute, and Android then ends the room after it.
+        for (String name : new String[]{"cc.joycreator.textlab.TextLabActivity", "com.fadcam.ui.library.StoryBoardActivity", "com.fadcam.vislab.room.VisLabActivity"}) {
             enter(Class.forName(name).asSubclass(Activity.class), 5000);
             badge(name.substring(name.lastIndexOf('.') + 1));
             away();

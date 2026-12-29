@@ -1,0 +1,679 @@
+{
+ "batchcomplete": true,
+ "limits": {
+  "links": 500
+ },
+ "query": {
+  "redirects": [
+   {
+    "from": "Operation Mercury",
+    "to": "Battle of Crete"
+   },
+   {
+    "from": "Mercury Nashville",
+    "to": "Music Corporation of America",
+    "tofragment": "Mercury Nashville"
+   },
+   {
+    "from": "Mercury House (disambiguation)",
+    "to": "Mercury House"
+   },
+   {
+    "from": "English Mercury",
+    "to": "Blitum bonus-henricus"
+   },
+   {
+    "from": "Mercury 96.6",
+    "to": "Heart Hertfordshire"
+   },
+   {
+    "from": "Mercury 1 (disambiguation)",
+    "to": "Mercury 1"
+   },
+   {
+    "from": "Mercury 2 (disambiguation)",
+    "to": "Mercury 2"
+   },
+   {
+    "from": "Mercury 3 (disambiguation)",
+    "to": "Mercury 3"
+   },
+   {
+    "from": "Mercury 4 (disambiguation)",
+    "to": "Mercury 4"
+   },
+   {
+    "from": "Mercury, the Winged Messenger",
+    "to": "The Planets",
+    "tofragment": "3. Mercury, the Winged Messenger"
+   },
+   {
+    "from": "Mercure (disambiguation)",
+    "to": "Mercure"
+   },
+   {
+    "from": "Mercury project (disambiguation)",
+    "to": "Mercury project"
+   },
+   {
+    "from": "Annual mercury",
+    "to": "Mercurialis annua"
+   },
+   {
+    "from": "Mercury (plant)",
+    "to": "Mercurialis (plant)"
+   },
+   {
+    "from": "Mercury mission (disambiguation)",
+    "to": "Mercury mission"
+   },
+   {
+    "from": "Mercury City (disambiguation)",
+    "to": "Mercury City"
+   },
+   {
+    "from": "Fujita Soccer Club Mercury",
+    "to": "Fujita SC Mercury"
+   },
+   {
+    "from": "Mercury Cinema",
+    "to": "Mercury CX"
+   },
+   {
+    "from": "Mercury 5 (disambiguation)",
+    "to": "Mercury 5"
+   },
+   {
+    "from": "Mercury 6 (disambiguation)",
+    "to": "Mercury 6"
+   },
+   {
+    "from": "Mercury 8 (disambiguation)",
+    "to": "Mercury 8"
+   },
+   {
+    "from": "Mercury (cyclecar)",
+    "to": "Mercury Cyclecar Company"
+   },
+   {
+    "from": "Mercury – Act 2",
+    "to": "Mercury – Acts 1 & 2"
+   },
+   {
+    "from": "Mercury Energy",
+    "to": "Mercury NZ"
+   },
+   {
+    "from": "Merkury (disambiguation)",
+    "to": "Merkury"
+   }
+  ],
+  "pages": [
+   {
+    "pageid": 19694,
+    "ns": 0,
+    "title": "Mercury (planet)"
+   },
+   {
+    "pageid": 19726,
+    "ns": 0,
+    "title": "Mercury (programming language)"
+   },
+   {
+    "pageid": 19812,
+    "ns": 0,
+    "title": "Project Mercury"
+   },
+   {
+    "pageid": 37417,
+    "ns": 0,
+    "title": "Mercury (mythology)"
+   },
+   {
+    "pageid": 49243,
+    "ns": 0,
+    "title": "The Planets"
+   },
+   {
+    "pageid": 85500,
+    "ns": 0,
+    "title": "Mercurius (disambiguation)"
+   },
+   {
+    "pageid": 85694,
+    "ns": 0,
+    "title": "Phoenix Mercury"
+   },
+   {
+    "pageid": 140995,
+    "ns": 0,
+    "title": "Mercury Prize"
+   },
+   {
+    "pageid": 147260,
+    "ns": 0,
+    "title": "Bristol Mercury"
+   },
+   {
+    "pageid": 149773,
+    "ns": 0,
+    "title": "Battle of Crete"
+   },
+   {
+    "pageid": 154293,
+    "ns": 0,
+    "title": "Mercury program (disambiguation)"
+   },
+   {
+    "pageid": 183190,
+    "ns": 0,
+    "title": "Boeing E-6 Mercury"
+   },
+   {
+    "pageid": 256339,
+    "ns": 0,
+    "title": "Mercury (automobile)"
+   },
+   {
+    "pageid": 325909,
+    "ns": 0,
+    "title": "Mercury Records"
+   },
+   {
+    "pageid": 383407,
+    "ns": 0,
+    "title": "Mercury 5"
+   },
+   {
+    "pageid": 400045,
+    "ns": 0,
+    "title": "Anna Kavan"
+   },
+   {
+    "pageid": 474172,
+    "ns": 0,
+    "title": "The Mercury News"
+   },
+   {
+    "pageid": 607265,
+    "ns": 0,
+    "title": "Metal Men"
+   },
+   {
+    "pageid": 773845,
+    "ns": 0,
+    "title": "Shuttle America"
+   },
+   {
+    "pageid": 875961,
+    "ns": 0,
+    "title": "Mercury Communications"
+   },
+   {
+    "pageid": 941765,
+    "ns": 0,
+    "title": "Heart Hertfordshire"
+   },
+   {
+    "pageid": 1035781,
+    "ns": 0,
+    "title": "Mercury Corporation"
+   },
+   {
+    "pageid": 1120712,
+    "ns": 0,
+    "title": "Blitum bonus-henricus"
+   },
+   {
+    "pageid": 1178027,
+    "ns": 0,
+    "title": "Mercury Bay"
+   },
+   {
+    "pageid": 1233636,
+    "ns": 0,
+    "title": "Recovering the Satellites"
+   },
+   {
+    "pageid": 1455516,
+    "ns": 0,
+    "title": "Mercury, Nevada"
+   },
+   {
+    "pageid": 1499984,
+    "ns": 0,
+    "title": "Mercury Drug"
+   },
+   {
+    "pageid": 1682954,
+    "ns": 0,
+    "title": "Ferranti Mercury"
+   },
+   {
+    "pageid": 1701926,
+    "ns": 0,
+    "title": "Mercury 6"
+   },
+   {
+    "pageid": 1780343,
+    "ns": 0,
+    "title": "Mercury (Marvel Comics)"
+   },
+   {
+    "pageid": 1788314,
+    "ns": 0,
+    "title": "The American Mercury"
+   },
+   {
+    "pageid": 1911535,
+    "ns": 0,
+    "title": "Toledo Mercurys"
+   },
+   {
+    "pageid": 1967258,
+    "ns": 0,
+    "title": "Mercury Mail Transport System"
+   },
+   {
+    "pageid": 1973443,
+    "ns": 0,
+    "title": "Mercury (Longview album)"
+   },
+   {
+    "pageid": 2222169,
+    "ns": 0,
+    "title": "Music Corporation of America"
+   },
+   {
+    "pageid": 2248401,
+    "ns": 0,
+    "title": "Mercury Marine"
+   },
+   {
+    "pageid": 2278201,
+    "ns": 0,
+    "title": "Archer Maclean's Mercury"
+   },
+   {
+    "pageid": 2331362,
+    "ns": 0,
+    "title": "Failer"
+   },
+   {
+    "pageid": 2431137,
+    "ns": 0,
+    "title": "Mercurialis (plant)"
+   },
+   {
+    "pageid": 2534233,
+    "ns": 0,
+    "title": "Mercury Interactive"
+   },
+   {
+    "pageid": 2572672,
+    "ns": 0,
+    "title": "The Mercury (Pennsylvania)"
+   },
+   {
+    "pageid": 3058106,
+    "ns": 0,
+    "title": "Mercury NZ"
+   },
+   {
+    "pageid": 3385361,
+    "ns": 0,
+    "title": "List of places in Alabama: I–M"
+   },
+   {
+    "pageid": 3587634,
+    "ns": 0,
+    "title": "Mercury (cipher machine)"
+   },
+   {
+    "pageid": 3596130,
+    "ns": 0,
+    "title": "The Mercury (Hobart)"
+   },
+   {
+    "pageid": 5276935,
+    "ns": 0,
+    "title": "Mercury Boulevard"
+   },
+   {
+    "pageid": 5436452,
+    "ns": 0,
+    "title": "Cerebro's X-Men"
+   },
+   {
+    "pageid": 5463099,
+    "ns": 0,
+    "title": "Mercury 3"
+   },
+   {
+    "pageid": 5463110,
+    "ns": 0,
+    "title": "Mercury 4"
+   },
+   {
+    "pageid": 5559211,
+    "ns": 0,
+    "title": "Makkari (character)"
+   },
+   {
+    "pageid": 5577521,
+    "ns": 0,
+    "title": "Mercury House"
+   },
+   {
+    "pageid": 5691551,
+    "ns": 0,
+    "title": "Mercury 2"
+   },
+   {
+    "pageid": 5691582,
+    "ns": 0,
+    "title": "Mercury 1"
+   },
+   {
+    "pageid": 5813607,
+    "ns": 0,
+    "title": "The Mercury (South Africa)"
+   },
+   {
+    "pageid": 6132439,
+    "ns": 0,
+    "title": "Mercury (magazine)"
+   },
+   {
+    "pageid": 6406566,
+    "ns": 0,
+    "title": "Mercury (American Music Club album)"
+   },
+   {
+    "pageid": 7494520,
+    "ns": 0,
+    "title": "Mercury FM"
+   },
+   {
+    "pageid": 7978057,
+    "ns": 0,
+    "title": "Edmonton Mercurys"
+   },
+   {
+    "pageid": 8604823,
+    "ns": 0,
+    "title": "USS Mercury"
+   },
+   {
+    "pageid": 9045378,
+    "ns": 0,
+    "title": "Mercury (Madder Mortem album)"
+   },
+   {
+    "pageid": 9473114,
+    "ns": 0,
+    "title": "Mercury project"
+   },
+   {
+    "pageid": 10371588,
+    "ns": 0,
+    "title": "Miles Mercury"
+   },
+   {
+    "pageid": 11631394,
+    "ns": 0,
+    "title": "Mercury Cyclecar Company"
+   },
+   {
+    "pageid": 12054636,
+    "ns": 0,
+    "title": "Mercury (satellite)"
+   },
+   {
+    "pageid": 12112447,
+    "ns": 0,
+    "title": "Blackburn Mercury"
+   },
+   {
+    "pageid": 12608806,
+    "ns": 0,
+    "title": "Mercurey"
+   },
+   {
+    "pageid": 13115886,
+    "ns": 0,
+    "title": "Mercury City"
+   },
+   {
+    "pageid": 13264912,
+    "ns": 0,
+    "title": "Mercure"
+   },
+   {
+    "pageid": 13320166,
+    "ns": 0,
+    "title": "Mercury (Bova novel)"
+   },
+   {
+    "pageid": 13366269,
+    "ns": 0,
+    "title": "HMS Mercury"
+   },
+   {
+    "pageid": 13638632,
+    "ns": 0,
+    "title": "Mercury (ship)"
+   },
+   {
+    "pageid": 16037368,
+    "ns": 0,
+    "title": "Mercury, Savoie"
+   },
+   {
+    "pageid": 16695214,
+    "ns": 0,
+    "title": "The Mercury Mall"
+   },
+   {
+    "pageid": 18332638,
+    "ns": 0,
+    "title": "Mercury (song)"
+   },
+   {
+    "pageid": 18549680,
+    "ns": 0,
+    "title": "List of Amalgam Comics characters"
+   },
+   {
+    "pageid": 18607106,
+    "ns": 0,
+    "title": "Mercury (train)"
+   },
+   {
+    "pageid": 18617142,
+    "ns": 0,
+    "title": "Mercury (element)"
+   },
+   {
+    "pageid": 19381606,
+    "ns": 0,
+    "title": "Mercury General"
+   },
+   {
+    "pageid": 19389307,
+    "ns": 0,
+    "title": "TP-Link"
+   },
+   {
+    "pageid": 19456320,
+    "ns": 0,
+    "title": "Mercury (TV series)"
+   },
+   {
+    "pageid": 19709490,
+    "ns": 0,
+    "title": "Mercury 7 (disambiguation)"
+   },
+   {
+    "pageid": 21511891,
+    "ns": 0,
+    "title": "Russian brig Merkuriy"
+   },
+   {
+    "pageid": 21632668,
+    "ns": 0,
+    "title": "Memphis Mercury"
+   },
+   {
+    "pageid": 23577549,
+    "ns": 0,
+    "title": "Sailor Mercury"
+   },
+   {
+    "pageid": 24308120,
+    "ns": 0,
+    "title": "Mercury, Texas"
+   },
+   {
+    "pageid": 24525059,
+    "ns": 0,
+    "title": "Mercurialis annua"
+   },
+   {
+    "pageid": 25133552,
+    "ns": 0,
+    "title": "Mercury Theatre (disambiguation)"
+   },
+   {
+    "pageid": 29058083,
+    "ns": 0,
+    "title": "Mercury (metadata search system)"
+   },
+   {
+    "pageid": 36762597,
+    "ns": 0,
+    "title": "Mercury FM (disambiguation)"
+   },
+   {
+    "pageid": 37949931,
+    "ns": 0,
+    "title": "Mercury CX"
+   },
+   {
+    "pageid": 38104155,
+    "ns": 0,
+    "title": "Fujita SC Mercury"
+   },
+   {
+    "pageid": 38440687,
+    "ns": 0,
+    "title": "Mercury (name)"
+   },
+   {
+    "pageid": 39890130,
+    "ns": 0,
+    "title": "Mercury (pigeon)"
+   },
+   {
+    "pageid": 40765353,
+    "ns": 0,
+    "title": "List of RWBY characters"
+   },
+   {
+    "pageid": 44562217,
+    "ns": 0,
+    "title": "List of newspapers named Mercury"
+   },
+   {
+    "pageid": 47239254,
+    "ns": 0,
+    "title": "Mercury Browser"
+   },
+   {
+    "pageid": 50414611,
+    "ns": 0,
+    "title": "Mercury (toy manufacturer)"
+   },
+   {
+    "pageid": 51893034,
+    "ns": 0,
+    "title": "Mercury mission"
+   },
+   {
+    "pageid": 51929083,
+    "ns": 0,
+    "title": "Mercury 8"
+   },
+   {
+    "pageid": 51942292,
+    "ns": 0,
+    "title": "Mercury Filmworks"
+   },
+   {
+    "pageid": 52854279,
+    "ns": 0,
+    "title": "Mercury (Livesey novel)"
+   },
+   {
+    "pageid": 53620653,
+    "ns": 0,
+    "title": "Planetarium (album)"
+   },
+   {
+    "pageid": 54375444,
+    "ns": 0,
+    "title": "Mercury (film)"
+   },
+   {
+    "pageid": 55130775,
+    "ns": 0,
+    "title": "Mercuri"
+   },
+   {
+    "pageid": 65583781,
+    "ns": 0,
+    "title": "Mercury 18"
+   },
+   {
+    "pageid": 65590775,
+    "ns": 0,
+    "title": "Cape Cod Mercury 15"
+   },
+   {
+    "pageid": 68091111,
+    "ns": 0,
+    "title": "Mercury – Act 1"
+   },
+   {
+    "pageid": 70277331,
+    "ns": 0,
+    "title": "Mercury – Acts 1 & 2"
+   },
+   {
+    "pageid": 71307567,
+    "ns": 0,
+    "title": "Gemini Rights"
+   },
+   {
+    "pageid": 71656278,
+    "ns": 0,
+    "title": "Reading Mercury"
+   },
+   {
+    "pageid": 74209449,
+    "ns": 0,
+    "title": "Mercury Truck & Tractor Company"
+   },
+   {
+    "pageid": 74422066,
+    "ns": 0,
+    "title": "Mercury Technologies"
+   },
+   {
+    "pageid": 84870400,
+    "ns": 0,
+    "title": "Merkury"
+   }
+  ]
+ }
+}

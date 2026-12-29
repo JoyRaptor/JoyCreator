@@ -75,6 +75,7 @@ public final class SlideFilmAskTest extends SlideFilmAsk {
         Emu.tapText("=Cancel", 30_000);
         for (int i = 0; i < 60 && Emu.find("Something is missing", 0) != null; i++) Emu.sleep(500);
         assertNull("the question is gone", Emu.find("Something is missing", 500));
+        assertNotNull("the card's place is not left black: it says why", Emu.find("This card's page is missing, so it can't be shown here", 30_000));
         shows("full-2-back-at-the-card");
         long[] at = new long[1];
         for (int i = 0; i < 60 && at[0] < 2000; i++) {

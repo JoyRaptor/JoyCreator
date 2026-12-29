@@ -63,8 +63,6 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
     private static int[] parseCustomDims(@NonNull String preset) {
         return com.fadcam.ui.faditor.model.FilmSize.custom(preset);
     }
-        }
-    }
 
     /** Builds a custom-resolution preset key from literal pixel dimensions. */
     @NonNull

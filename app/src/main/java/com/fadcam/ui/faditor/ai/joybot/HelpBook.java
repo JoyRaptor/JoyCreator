@@ -1442,7 +1442,7 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_look_settings", "joybrush look|look sheet|change how joybrush looks|strip backing|invisible strip"
                     + "|chosen style|brush swash|size button|mono caps",
-                    "In JoyBrush, tap Joybot, Look, then Look…. Tap a row to change it: Headings, Chosen style, "
+                    "In JoyBrush, tap Joybot, then Look. Tap a row to change it: Headings, Chosen style, "
                             + "Chosen colour, Size button (Number or Wedge), Strip + layers backing (Very dark, Glass, "
                             + "Invisible or Pure black), Edge and Pen hover outline. Each changes at once.",
                     "joybrush", null),
@@ -1510,7 +1510,7 @@ public final class HelpBook {
                             + "fingers), a one-finger tap plays or stops an animation board.", "joybrush", null),
             new Topic("joybrush_pen_button", "pen button|s pen button|side button|pen side button|button on the pen"
                     + "|remote button|knife scrape|flip the knife|swap colours|swap colors|pen buttons",
-                    "In JoyBrush, open Joybot's menu, Fingers and pen, then the Pen buttons rows: tap a row to change what the "
+                    "In JoyBrush, tap Joybot, then Fingers and pen, then the Pen buttons rows: tap a row to change what the "
                             + "S Pen's buttons do. Holding the side button while you draw selects, or nudges. Quick presses of it "
                             + "work while the pen hovers, and the remote button has its own rows. Choices include flipping a "
                             + "palette knife between laying and scraping, swapping to your previous colour, undo, play or "
@@ -1567,7 +1567,7 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_quick_sketch", "quick sketch|sketch from the lock screen|draw from the lock screen"
                     + "|lock screen sketch|sketch on the lock screen|without unlocking|notes button|notes app shortcut",
-                    "In JoyBrush, open Joybot's menu, Fingers and pen, and tick Quick sketch from the lock screen. Then the phone's "
+                    "In JoyBrush, tap Joybot, then Fingers and pen, and tick Quick sketch from the lock screen. Then the phone's "
                             + "notes button (choose Joy Creator as your Notes app in Android settings) starts a drawing while "
                             + "the phone stays locked. Only the drawing opens, it is saved as Quick sketch with the date, and "
                             + "it ends when the screen goes off. That needs Android 14. On an older phone the row is called Quick "
@@ -2192,10 +2192,17 @@ public final class HelpBook {
                     + "cut out a person|background+gone|change the background",
                     "If the background is one plain colour, like a green screen: tap Add, then Video overlay (PiP), "
                             + "and pick that video. Double-tap it, open its Green screen tab, turn on Key out a colour, tap "
-                            + "Pick from video and tap the colour, then slide Tolerance until it's gone. I can't cut a person "
-                            + "out of an ordinary background; a Mask can hide the edges. A still picture on a plain background I "
-                            + "can cut out for you: ask me.",
+                            + "Pick from video and tap the colour, then slide Tolerance until it's gone. In a video I can't cut "
+                            + "a person out of an ordinary background; a Mask can hide the edges. In a photo I can, and a picture "
+                            + "on a plain background too: ask me.",
                     "studio", null, "add_asset"),
+            new Topic("photo_person", "person+photo|person+picture|cut out my mom|cut out my dad|cut+my mom|cut+my dad|someone+photo|"
+                    + "hearts+around|stars+around|cut us out",
+                    "Put the photo in your Library, then ask me here, by its name: who to cut out, and hearts or stars round "
+                            + "them if you like. Say where they stand, like the one on the left. Each comes back as its own "
+                            + "see-through picture you can lay over the photo, and the photo stays as it was. It needs an AI "
+                            + "connected to me.",
+                    "library", null),
             new Topic("studio_reverse", "reverse|backward|rewind a video|play+back to front",
                     "There is no reverse yet. The nearest: select the clip, tap Loop, pick Ping-pong and extend it. "
                             + "It plays forward, then backward (for clips up to 30 seconds), and the export does the same.",

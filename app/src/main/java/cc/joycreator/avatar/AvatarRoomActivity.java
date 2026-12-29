@@ -825,8 +825,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         joy.setContentDescription(getString(R.string.avatar_hover_joybot));
         com.fadcam.ui.faditor.SheetKit.press(joy);
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
-        joy.setOnClickListener(v -> {                                            // his sheet of tips (checklist 7); his chat is one tap on from it
-            cc.joycreator.avatar.ui.JoybotTips.show(this, joybotTips, v);
+        com.fadcam.ui.faditor.ai.RoomCard.give(com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.AVATAR, tipRows);
+        joy.setOnClickListener(v -> {                                            // his chat, the tips in it (BOT-g1)
+            roomChat.open(v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
+                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "AVATAR"), 0f);
             com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(v, false);
         });
         menuButton = menu;
@@ -859,14 +861,21 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
         @Override public boolean live() { return stageIndex >= 2; }
 
-        @Override public void openChat(View from) {
-            roomChat.open(from, new Intent(AvatarRoomActivity.this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
-                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "AVATAR"), 0f);
-        }
+        @Override public android.content.Context room() { return AvatarRoomActivity.this; }
 
         @Override public cc.joycreator.avatar.ui.SceneRoom scenes() { return sceneRoom; }
 
         @Override public cc.joycreator.avatar.ui.SceneUi sceneUi() { return sceneUi; }
+    };
+
+    /** The tips as his chat shows them; what one does waits until the chat has gone. */
+    private final com.fadcam.ui.faditor.ai.RoomCard.Rows tipRows = new com.fadcam.ui.faditor.ai.RoomCard.Rows() {
+        @Override public CharSequence title(android.content.Context chat) { return getString(R.string.joybot_room_avatar); }
+
+        @Override public View rows(android.content.Context chat, com.fadcam.ui.faditor.ai.RoomCard.Leave leave) {
+            return cc.joycreator.avatar.ui.JoybotTips.rows(chat, joybotTips,
+                    act -> leave.then(() -> com.fadcam.ui.faditor.ai.RoomCard.whenInFront(AvatarRoomActivity.this, act)));
+        }
     };
 
     /** Joybot's chat inside the room where the window has a panel's place (a tablet), else his own screen. */
@@ -4616,6 +4625,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     protected void onDestroy() {
         roomChat.onDestroy();
+        com.fadcam.ui.faditor.ai.RoomCard.gone(com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.AVATAR, tipRows);
         super.onDestroy();
         if (current() == this) current = null;
     }

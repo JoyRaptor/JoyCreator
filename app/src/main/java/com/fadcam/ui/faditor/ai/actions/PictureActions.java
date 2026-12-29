@@ -159,6 +159,20 @@ final class PictureActions {
                 new java.util.ArrayList<>());
     }
 
+    /** A camera keeps a photo as the sensor saw it and only notes which way is up: here it is turned that way. */
+    @NonNull
+    private static Bitmap upright(@NonNull AppCtx ctx, @NonNull Uri uri, @NonNull Bitmap b) {
+        int turn = 0;
+        try (InputStream in = ctx.app.getContentResolver().openInputStream(uri)) {
+            if (in != null) turn = new androidx.exifinterface.media.ExifInterface(in).getRotationDegrees();
+        } catch (Exception | LinkageError ignored) {   // no such note in this file: it is as it should be
+        }
+        if (turn == 0) return b;
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        m.setRotate(turn);
+        return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+    }
+
     @NonNull
     private static Bitmap read(@NonNull AppCtx ctx, @NonNull Uri uri) throws ActionError {
         try {
@@ -177,7 +191,7 @@ final class PictureActions {
                 b = BitmapFactory.decodeStream(in, null, o);
             }
             if (b == null) throw new ActionError("I couldn't read that picture.");
-            return b;
+            return upright(ctx, uri, b);
         } catch (ActionError e) {
             throw e;
         } catch (Exception e) {

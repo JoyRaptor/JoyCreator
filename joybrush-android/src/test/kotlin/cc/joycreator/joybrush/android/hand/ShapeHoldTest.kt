@@ -20,12 +20,17 @@ class ShapeHoldTest {
     private val drawings = ArrayList<List<PenSample>>()
     private var timer: Pair<Long, Runnable>? = null
     private var drawn: (() -> Unit)? = null
+    /** JB-2.11c: a brush that is slow to draw; what each drawing was. */
+    private var slow = false
+    private val quick = ArrayList<Boolean>()
 
     private val hold = ShapeHold(object : ShapeHold.Page {
         override fun later(ms: Long, run: Runnable) { timer = now + ms to run }
         override fun callOff(run: Runnable) { timer = null }
         override fun keepRough() { told += "rough" }
-        override fun draw(samples: List<PenSample>, drawn: () -> Unit) { drawings += samples; this@ShapeHoldTest.drawn = drawn }
+        override fun draw(samples: List<PenSample>, drawn: () -> Unit) { drawings += samples; quick += false; this@ShapeHoldTest.drawn = drawn }
+        override val heavy get() = slow
+        override fun drawDraft(samples: List<PenSample>, drawn: () -> Unit) { drawings += samples; quick += true; this@ShapeHoldTest.drawn = drawn }
         override fun keepShape() { told += "shape" }
         override fun tick() { told += "tick" }
     }) { now }
@@ -72,6 +77,39 @@ class ShapeHoldTest {
         hold.lift(); hold.finish()
         assertEquals("shape", told.last()); assertTrue(crooked(drawings.last()) < .01f)
         pass(500); assertEquals(1, told.count { it == "shape" })
+    }
+
+    private fun moved(x: Float, y: Float) { hold.goes(emptyList(), x, y); pass(16) }
+
+    @Test fun heavyPaintIsAQuickLineWhileItMovesAndItselfAtRestAndAtTheLift() {
+        slow = true; line(); while (told.isEmpty()) pass(16)
+        pass(200); assertTrue("it settles as a quick line", quick.all { it })
+        pass(400); assertFalse("at rest it is the brush", quick.last())
+        val rest = drawings.size; pass(500); assertEquals("and drawn once", rest, drawings.size)
+        hold.goes(emptyList(), 311f, 101f); pass(300); assertEquals("a trembling hand does not take it up", rest, drawings.size)
+        for (i in 1..20) moved(310f, 100f + 5 * i)
+        assertTrue("on the move it is quick again", quick.drop(rest).isNotEmpty() && quick.drop(rest).all { it })
+        assertTrue(hold.lift())
+        assertFalse("nothing is kept before the brush has drawn it", "shape" in told)
+        pass(48)
+        assertEquals("shape", told.last()); assertFalse("what stays is the brush's own", quick.last())
+    }
+
+    @Test fun whatStaysIsTheSameStrokeAsWithoutTheQuickLine() {
+        fun run(heavy: Boolean): List<PenSample> {
+            slow = heavy; now = 1000L; told.clear(); drawings.clear(); quick.clear()
+            line(); while (told.isEmpty()) pass(16)
+            pass(600); for (i in 1..20) moved(310f - 2 * i, 100f + 5 * i)
+            hold.lift(); pass(100); assertEquals("shape", told.last()); assertFalse(quick.last())
+            return drawings.last()
+        }
+        assertEquals(run(false), run(true))
+    }
+
+    @Test fun aNewTouchKeepsTheBrushsOwnNotTheQuickLine() {
+        slow = true; line(); while (told.isEmpty()) pass(16)
+        hold.lift(); hold.finish()
+        assertEquals("shape", told.last()); assertFalse(quick.last()); assertTrue(crooked(drawings.last()) < .01f)
     }
 
     @Test fun liftedBeforeTheHoldItIsAStroke() {

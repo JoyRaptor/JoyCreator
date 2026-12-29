@@ -91,17 +91,45 @@ public class LineOverQuestionTest extends MessageChecks {
 
     private void clear(String what, String line, Dialog d) throws Exception {
         message(line);
-        settled();
+        standsStill();
         shot(what);
-        Rect said = card();
+        Rect said = seen();
         check(ui(d::isShowing), what + ": (the question is up)");
         for (View b : ui(() -> buttons(d))) {
-            Rect r = rect(b);
+            Rect r = box(b);
             boolean off = !Rect.intersects(said, r);
             check(off, what + ": the line " + said + " is off '" + ((Button) b).getText() + "' " + r + (off ? "" : " OVER IT"));
         }
-        Rect all = rect(ui(() -> d.getWindow().getDecorView()));
+        Rect all = box(ui(() -> d.getWindow().getDecorView()));
         check(all.contains(said), what + ": all of the line is on the screen (" + said + ", " + all + ")");
+    }
+
+    /** Until the line has stood where it is for a whole second. */
+    private static void standsStill() throws Exception {
+        long end = System.currentTimeMillis() + PATIENCE;
+        Rect was = seen();
+        for (long since = System.currentTimeMillis(); System.currentTimeMillis() - since < 1000; ) {
+            if (System.currentTimeMillis() > end) throw new NotReached("a line that stands still");
+            Emu.sleep(150);
+            Rect now = seen();
+            if (!now.equals(was)) since = System.currentTimeMillis();
+            was = now;
+        }
+    }
+
+    /** What is seen of the line, without the empty edge its shadow falls on. */
+    private static Rect seen() throws Exception {
+        View c = message("").getChildAt(0);
+        Rect r = box(c);
+        return new Rect(r.left + c.getPaddingLeft(), r.top + c.getPaddingTop(), r.right - c.getPaddingRight(), r.bottom - c.getPaddingBottom());
+    }
+
+    private static Rect box(View v) throws Exception {
+        return ui(() -> {
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            return new Rect(at[0], at[1], at[0] + v.getWidth(), at[1] + v.getHeight());
+        });
     }
 
     private static List<View> buttons(Dialog d) {

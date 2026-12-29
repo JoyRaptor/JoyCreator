@@ -3,7 +3,6 @@ package com.fadcam.ui.settingshub;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
@@ -110,8 +109,9 @@ public final class AskSheetsTest {
         SystemClock.sleep(1000);
         assertEquals(45, got[0]);
         // Sliding away, with the keyboard, takes a slow emulator more than a second.
-        for (int i = 0; i < 10 && first(front(), EditText.class, null) != null; i++) SystemClock.sleep(500);
-        assertNull("the sheet is gone", first(front(), EditText.class, null));
+        // (its own box: Settings behind it has a search box too)
+        for (int i = 0; i < 10 && box.isAttachedToWindow(); i++) SystemClock.sleep(500);
+        assertFalse("the sheet is gone", box.isAttachedToWindow());
     }
 
     @Test public void oneOfAFew() throws Exception {

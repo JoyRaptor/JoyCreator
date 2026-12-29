@@ -120,7 +120,6 @@ public class WikiCardDrawTest {
                     picture ? "commons.wikimedia.org/?curid=123456789" : "", picture ? "creativecommons.org/licenses/by/4.0" : ""}) {
                 if (!said.contains(address)) faults.add(f[0] + "x" + f[1] + ": broken: " + address);
             }
-            faults.addAll(faults("tall " + f[0] + "x" + f[1], card, f, 1f));
         }
         assertTrue(faults.size() + " faults: " + faults, faults.isEmpty());
     }

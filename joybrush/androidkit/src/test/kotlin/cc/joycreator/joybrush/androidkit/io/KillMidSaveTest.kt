@@ -82,13 +82,21 @@ class KillMidSaveTest {
         // The kill: the save never goes on. This is what the next start finds.
         assertTrue(File(file.path + ".tmp").isFile, "half of the new file is on the disk")
         assertContentEquals(before, file.readBytes(), "the last save is untouched")
-        val opened = DrawingHistory.readWorking(file) { JbArchive.open(it) }!!
+        // A kill also lets go of the files the app had open; the stopped thread here still holds the half file, and Windows
+        // moves nothing onto or away from an open file. So the next start gets the same bytes in a folder of its own.
+        val after = File(dir, "next start").apply { mkdirs() }
+        dir.listFiles()!!.filter { it.isFile }.forEach { it.copyTo(File(after, it.name)) }
+        val found = File(after, file.name)
+        assertTrue(File(found.path + ".tmp").isFile, "the half file is there for the next start")
+        val opened = DrawingHistory.readWorking(found) { JbArchive.open(it) }!!
         assertFalse(opened.recoveredBackup)
         assertDrawing(first, opened.contents)
         // The next start saves again over the half file, and that save is whole.
         val third = drawing("Third", 3)
-        JbArchive.saveCarrying(file, third, null)
-        assertDrawing(third, DrawingHistory.readWorking(file) { JbArchive.open(it) }!!.contents)
+        JbArchive.saveCarrying(found, third, null)
+        assertDrawing(third, DrawingHistory.readWorking(found) { JbArchive.open(it) }!!.contents)
+        save.interrupt()   // checked: the stopped thread may let go, so the folder can be taken away
+        save.join(5000)
     }
 
     @Test fun killedBetweenTheTwoMovesTheNewestSaveOpens() = inDirectory { dir ->

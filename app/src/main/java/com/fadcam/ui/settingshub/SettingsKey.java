@@ -14,8 +14,8 @@ public enum SettingsKey {
 
     // ── Folder and storage ──
     JOY_FOLDER(null),
-    RECORDING_LOCATION("group_storage"),
-    SPACE(null),
+    /** Where films go, what takes room and freeing some up: one page since 12-25. */
+    SPACE("group_storage"),
     RECENTLY_DELETED(null),
     BACKUP(null),   // BAK-1 back up and restore the folder
 

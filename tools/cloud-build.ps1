@@ -23,7 +23,8 @@
 #                                                   builds <ref> and its androidTest, boots an Android emulator on GitHub and runs the Avatar Studio
 #                                                   instrumented tests (.github/workflows/avatar-emulator.yml); waits, then fetches
 #                                                   the pictures and logs into build\cloud\avatar-emulator-*\ (run it in the background).
-#                                                   tests: all (default), draw, room, studio or a test class; fault: none, shift or rest; device: pixel_4
+#                                                   tests: all (default), draw, room, studio or a test class (its full name unless it is one of
+#                                                   the avatar's; refused at once when that commit has no such class); fault: none, shift or rest; device: pixel_4
 #                                                   (default) or pixel_tablet, add :landscape or :portrait to turn it (pixel_4:landscape).
 #                                                   Exit code 0 = the tests passed.
 #   .\tools\cloud-build.ps1 gradle-cache [clear]    lists the Gradle caches all cloud builds start from; clear deletes them (the next
@@ -645,7 +646,11 @@ switch ($Cmd) {
         if ($Rest.Count -ge 6) { $x.msaa = $Rest[5] }
         if ($env:CLOUD_EMU_API) { $x.api = $env:CLOUD_EMU_API }   # another Android than 11, e.g. 34 (with gpu swiftshader)
         # a run number instead of a branch: takes up the wait for a run that was started before
-        $id = if ("$($Rest[0])" -match '^\d{9,}$') { $Rest[0] } else { Start-Build $Rest[0] "" "" $x }
+        $id = if ("$($Rest[0])" -match '^\d{9,}$') { $Rest[0] } else {
+            . (Join-Path $PSScriptRoot "cloud\emu-classes.ps1")
+            Assert-EmuClasses $Rest[0] $x.tests      # a wrong name costs seconds here, an hour there
+            Start-Build $Rest[0] "" "" $x
+        }
         $ok = Wait-Build $id
         # "all" runs as six shards, one artifact each (avatar-emulator-<sha>-none-shardN): fetch every one
         try {

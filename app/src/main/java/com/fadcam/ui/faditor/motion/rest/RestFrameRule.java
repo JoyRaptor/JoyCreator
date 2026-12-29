@@ -26,9 +26,10 @@ public final class RestFrameRule {
 
     public static boolean needsFrame(@NonNull Timeline timeline, long ms,
                                      @NonNull Predicate<MotionBlurItem> liveDrawn) {
-        for (int i = 0; i < timeline.getClipCount(); i++) {
+        long[] starts = timeline.clipStarts();
+        for (int i = 0; i < starts.length; i++) {
             Clip clip = timeline.getClip(i);
-            long start = timeline.getClipStartMs(i);
+            long start = starts[i];
             if (ms >= start && ms < start + timeline.getClipSpanMs(i) && owes(clip, ms, liveDrawn)) return true;
         }
         for (Clip pip : timeline.getOverlayClips()) {

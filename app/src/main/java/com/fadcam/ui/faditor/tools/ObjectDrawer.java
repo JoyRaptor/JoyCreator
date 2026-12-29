@@ -211,6 +211,15 @@ public final class ObjectDrawer extends LinearLayout {
             this.dangerWhenOn = dangerWhenOn;
             this.label = label;
         }
+
+        /** It changes what is shown or heard while working, not the film: no Undo step. */
+        boolean viewOnly;
+
+        @NonNull
+        public Toggle viewOnly() {
+            viewOnly = true;
+            return this;
+        }
     }
 
     public interface ToggleState { boolean isOn(); }
@@ -1133,7 +1142,7 @@ public final class ObjectDrawer extends LinearLayout {
                 () -> {
                     Kit.setFrostOn(getContext(), !Kit.frostOn(getContext()));
                     syncFrost();
-                }, false, getContext().getString(com.fadcam.R.string.drawer_frost));
+                }, false, getContext().getString(com.fadcam.R.string.drawer_frost)).viewOnly();
     }
 
     private final Runnable frostTick = new Runnable() {
@@ -1404,7 +1413,7 @@ public final class ObjectDrawer extends LinearLayout {
                 refreshIcons();
                 // One press, one undo step (owner rule). A header toggle flips a state, so the same
                 // tap run again is its own undo and its own redo.
-                if (undoSink != null && t.state.isOn() != before && !placeToggles.contains(t)) {
+                if (undoSink != null && t.state.isOn() != before && !t.viewOnly && !placeToggles.contains(t)) {
                     final Runnable flip = () -> { t.onTap.run(); refreshIcons(); };
                     undoSink.record(name != null ? name.toString() : "", flip, flip);
                 }

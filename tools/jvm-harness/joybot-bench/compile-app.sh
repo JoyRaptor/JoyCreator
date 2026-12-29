@@ -54,7 +54,7 @@ else
   ROOT=tools/jvm-harness/out-joybot-src
   if [ "$(cat "$ROOT/.commit" 2>/dev/null)" != "$KEY" ]; then
     rm -rf "$ROOT"; mkdir -p "$ROOT"
-    git archive "$KEY" app/src/main/java app/src/main/assets app/src/main/res/values studiokit/src/main/java | tar -x -C "$ROOT" || exit 1
+    git archive "$KEY" app/src/main/java app/src/release/java app/src/main/assets app/src/main/res/values studiokit/src/main/java | tar -x -C "$ROOT" || exit 1
     echo "$KEY" > "$ROOT/.commit"
   fi
 fi
@@ -66,6 +66,7 @@ SRCS=$(mktemp); ARGS=$(mktemp)
 { find "$ROOT/studiokit/src/main/java" -name '*.java'
   find "$ROOT/app/src/main/java" -name '*.java' | while read -r f; do
     [ -f "$ROOT/studiokit/src/main/java/${f#"$ROOT"/app/src/main/java/}" ] || echo "$f"; done
+  find "$ROOT/app/src/release/java" -name '*.java'   # the few classes that differ between debug and release builds, as in the shop's app
   find "$BCFG" -name '*.java' 2>/dev/null; } | sed 's|^|"|; s|$|"|' > "$SRCS"
 rm -rf "$OUT"; mkdir -p "$OUT"
 { echo "-nowarn"; echo "-encoding UTF-8"; echo "-d $OUT"; echo "-proc:none";

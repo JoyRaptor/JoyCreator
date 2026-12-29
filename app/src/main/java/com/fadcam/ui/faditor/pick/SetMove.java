@@ -84,8 +84,9 @@ public final class SetMove {
         gapRight = oneRun && end < n && FilmState.isGap(film.get(end)) ? FilmState.spanMs(film.get(end)) : 0L;
         blendLeft = oneRun && f > 0 ? tl.overlapBeforeClipMs(f) - tl.overlapBeforeClipMs(f - 1) : 0L;
         hops = count == 0 ? new Landing[0] : allHops();
+        long[] starts = tl.clipStarts();
         if (count > 0) for (Map.Entry<String, Long> e : riders.starts.entrySet()) {
-            clipOfRider.put(e.getKey(), clipFor(e.getValue()));
+            clipOfRider.put(e.getKey(), clipFor(e.getValue(), starts));
         }
     }
 
@@ -268,11 +269,11 @@ public final class SetMove {
 
     /** The picked clip a layer sits on, else the picked clip nearest to it. */
     @NonNull
-    private String clipFor(long startMs) {
+    private String clipFor(long startMs, @NonNull long[] starts) {
         int under = 0, near = first;
         long best = Long.MAX_VALUE;
         for (int i = 0; i < film.size(); i++) {
-            long s = tl.getClipStartMs(i);
+            long s = starts[i];
             if (s <= startMs) under = i;
             if (!picked[i]) continue;
             long e = s + FilmState.spanMs(film.get(i));

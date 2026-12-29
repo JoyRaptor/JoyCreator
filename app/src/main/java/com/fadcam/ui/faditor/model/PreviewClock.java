@@ -52,9 +52,10 @@ public final class PreviewClock {
     public static int clipAt(@NonNull Timeline tl, long editorMs) {
         int n = tl.getClipCount();
         long lengths = 0L;
+        long[] overlaps = tl.overlapsBeforeClips();
         for (int i = 0; i < n; i++) {
             lengths += tl.getClipSpanMs(i);
-            if (editorMs < lengths - tl.overlapBeforeClipMs(i)) return i;
+            if (editorMs < lengths - overlaps[i]) return i;
         }
         return n - 1;
     }

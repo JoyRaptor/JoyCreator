@@ -185,10 +185,11 @@ public final class TimelineAccess extends ExploreByTouchHelper {
             h.of = n;
             out.put(h.id, h);
         }
+        long[] starts = tl.clipStarts();
         for (int i = 0; i < n; i++) {
             Clip c = tl.getClip(i);
             Stop s = new Stop(c.getId(), FILM);
-            s.item = TimedItem.ofClip(c, tl.getClipStartMs(i));
+            s.item = TimedItem.ofClip(c, starts[i]);
             s.number = i + 1;
             s.of = n;
             out.put(s.id, s);
@@ -782,7 +783,8 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         List<Long> out = new ArrayList<>();
         Timeline tl = place.timeline();
         int n = tl == null ? 0 : FilmState.realCount(tl);
-        for (int i = 0; i < n; i++) out.add(tl.getClipStartMs(i));
+        long[] starts = n == 0 ? new long[0] : tl.clipStarts();
+        for (int i = 0; i < n; i++) out.add(starts[i]);
         return out;
     }
 

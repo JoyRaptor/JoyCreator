@@ -9,7 +9,7 @@ adb shell cmd media_session volume --stream 3 --set 0 >/dev/null 2>&1
 # a made-up video: slow colours and a soft chord; nobody's picture or voice
 ffmpeg -loglevel error -y -f lavfi -i "gradients=size=1280x720:rate=30:speed=0.02:c0=0x1b2a6b:c1=0xff7a59:c2=0xffc46b:n=3" \
     -f lavfi -i "sine=frequency=220" -f lavfi -i "sine=frequency=330" -filter_complex "[1][2]amix=inputs=2,volume=0.4[a]" -map 0:v -map "[a]" \
-    -t 40 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac /tmp/sky.mp4
+    -t 75 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac /tmp/sky.mp4
 adb shell mkdir -p /sdcard/Movies /sdcard/Documents/JoyCreatorTest
 adb push /tmp/sky.mp4 "/sdcard/Movies/Evening sky.mp4" >/dev/null
 adb shell "am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file:///sdcard/Movies/Evening%20sky.mp4'" >/dev/null 2>&1

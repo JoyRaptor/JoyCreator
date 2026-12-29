@@ -10,6 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 
 /** An export the app is closed in the middle of: cleaned up and said the next time, and nothing of the person's taken. */
 @RunWith(RobolectricTestRunner::class)
@@ -69,7 +70,8 @@ class ExportNoteTest {
     @Test fun oneOnItsWayToTheJoyCreatorFolderIsClearedFromTheCache() {
         val app = RuntimeEnvironment.getApplication()
         val staged = FolderExport.stage(app.cacheDir, "Cat.png").apply { writeText("half") }
-        note.begin(Uri.fromFile(staged)); closed()
+        // Android's Uri.fromFile takes "C:\..." for a host name, so on a Windows PC the same place is written Java's way
+        note.begin(if (File.separatorChar == '\\') Uri.parse(staged.toURI().toString()) else Uri.fromFile(staged)); closed()
         assertTrue(note.leftOver().single().startsWith("\"Cat.png\" wasn't finished"))
         assertFalse(staged.exists())
     }

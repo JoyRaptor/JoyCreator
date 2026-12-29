@@ -3036,10 +3036,11 @@ public class EditorTimelineView extends View {
      */
     private void restampSegmentStarts() {
         long cum = 0L, end = 0L;
-        int clipCount = liveTimeline != null ? liveTimeline.getClipCount() : 0;
+        long[] overlaps = liveTimeline != null ? liveTimeline.overlapsBeforeClips() : new long[1];
+        int clipCount = overlaps.length - 1;
         for (int i = 0; i < segments.size(); i++) {
             SegmentData sd = segments.get(i);
-            long overlap = liveTimeline != null && i < clipCount ? liveTimeline.overlapBeforeClipMs(i) : 0L;
+            long overlap = i < clipCount ? overlaps[i] : 0L;
             sd.startMs = Math.max(0L, cum - overlap);
             cum += sd.effectiveMs;
             end = Math.max(end, sd.startMs + sd.effectiveMs);
@@ -3650,7 +3651,8 @@ public class EditorTimelineView extends View {
             drawPickedFilm(canvas);
         }
         ties.draw(canvas, picked.ids(), this::barOf);
-        if (liveTimeline != null) stitches.draw(canvas, liveTimeline, this::barOf);
+        if (liveTimeline != null) stitches.draw(canvas, liveTimeline,
+                id -> layerRowRenderer.drawnItemBodyRect(id, getM6RowsTopPx(), drawnSpanMs(), this::timeToX));
         drawMarqueeBox(canvas);
 
         canvas.restore();
@@ -9182,12 +9184,13 @@ if (sd.clip.hasVolumeKeyframes()) {
                 layerRowRenderer.collectItemsByIds(ids);
         if (liveTimeline == null) return out;
         com.fadcam.ui.faditor.layers.Track film = null;
-        for (int i = 0; i < liveTimeline.getClipCount(); i++) {
+        long[] starts = liveTimeline.clipStarts();
+        for (int i = 0; i < starts.length; i++) {
             Clip c = liveTimeline.getClip(i);
             if (!ids.contains(c.getId())) continue;
             if (film == null) film = liveTimeline.getMasterTrack();
             out.add(new com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit(film,
-                    com.fadcam.ui.faditor.layers.TimedItem.ofClip(c, liveTimeline.getClipStartMs(i)),
+                    com.fadcam.ui.faditor.layers.TimedItem.ofClip(c, starts[i]),
                     com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemZone.BODY));
         }
         return out;

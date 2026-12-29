@@ -61,10 +61,13 @@ def main():
     if not tap("Tilt pad", exact=True):
         check(False, "the Tilt pad row is there")
     time.sleep(1)
-    j.back()
-    if not j.in_jb() or find("Tilt:"):
+    step("the tilt pad switched on", look=True)
+    time.sleep(8)                       # the hint that says when the pad shows can be all the screen reader sees
+    for _ in range(3):                  # the menu may stay open: shut it, never one Back more
+        n = ui()
+        if find("tap again for the brushes", n) and not (find("Tilt with phone", n) or find("Tilt:", n)):
+            break
         j.back()
-    time.sleep(1)
     for name, shelf, pad in (("Wash", "Watercolour", True), ("Pencil", "All", False), ("Round", "Watercolour", True)):
         if not check(j.pick_brush(name, shelf), "%s from the drawer" % name):
             continue

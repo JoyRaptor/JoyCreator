@@ -22,6 +22,6 @@ public final class StuckOldLog {
 
     public static void free(Context app) {
         LogBook.app = app;
-        LogBook.delete(app);
+        LogBook.delete(app, LogBook.all(app).keySet());
     }
 }

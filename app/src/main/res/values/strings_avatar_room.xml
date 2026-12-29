@@ -494,7 +494,7 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hover_long_card">On: Set up and Arrange show everything about a part on one card, Motion included. Off: one stage at a time.</string>
     <!-- Set up, head angles (PARITY row 6) -->
     <string name="avatar_angles_label">Its angles</string>
-    <string name="avatar_hover_angles_pad">Each dot is a drawing, where it shows as the head turns. Tap near a dot to work on that drawing.</string>
+    <string name="avatar_hover_angles_pad">Each dot is a drawing, where it shows as the head turns. Tap near a dot to work on that drawing. Tap a small diamond between two dots to work on the in-between of the two.</string>
     <string name="avatar_angles_move_dots">Move the dots</string>
     <string name="avatar_hover_angles_move_dots">On: dragging a dot in the pad changes when its drawing shows</string>
     <string name="avatar_angles_mirror">Mirror the other side</string>

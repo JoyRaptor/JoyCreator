@@ -44,6 +44,9 @@ final class AngleSections {
 
         /** Draw the card again. */
         void again();
+
+        /** Open the landmarks on two drawings of the set: what shapes the in-between of the two. */
+        void between(String setId, String a, String b);
     }
 
     /** Move the dots: on for the session, as the pilot's {@code app.moveDots} (a copied angle switches it on). */
@@ -112,6 +115,11 @@ final class AngleSections {
             @Override
             public void dotMoved(String id, double x, double y) {
                 host.partEdit(c.getString(R.string.avatar_step_angle_dot), sid, (d, s) -> AngleOps.moveDot(s, id, x, y));
+            }
+
+            @Override
+            public void between(String shownId, String otherId) {
+                host.between(sid, shownId, otherId);
             }
         });
         String padHover = c.getString(R.string.avatar_hover_angles_pad);

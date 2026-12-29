@@ -1569,6 +1569,9 @@ open class JoyBrushActivity : Activity() {
         column = LayerColumnView(kit, columnHost)
         column.visibility = View.GONE
         column.onPlaced = { placeStrip() }   // TAB-b: floated off the edge or docked again
+        column.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->   // a layer more or less: the strip under it
+            if (top != oldTop || bottom != oldBottom) strip.post { placeStrip() }
+        }
         overlays.addView(column, FrameLayout.LayoutParams(column.widthPx, WRAP, Gravity.TOP or Gravity.END).apply {
             topMargin = kit.dpi(TOP_RESERVE_DP)
             bottomMargin = kit.dpi(8f)
@@ -1759,16 +1762,28 @@ open class JoyBrushActivity : Activity() {
             val room = sheetTop - kit.dpi(6f) - strip.height
             if (top > room) top = maxOf(highest, room)
         }
-        // A strip on the right steps aside for the open layer column rather than sit on it.
-        val end = if (placement.edge == StripPlacement.Edge.RIGHT) column.edgeInsetPx(columnOpen) else 0
+        // A strip on the right shares the edge with the open layer column: under it when there is room, else beside it.
+        val columnTakes = column.edgeInsetPx(columnOpen)
+        var end = 0
+        if (placement.edge == StripPlacement.Edge.RIGHT && columnTakes > 0) {
+            val o = overlaysView
+            val gap = kit.dp(6f)
+            val lowest = popovers.sheetTopPx()?.let { it - o.paddingTop - gap } ?: ((o.height - o.paddingTop - o.paddingBottom).toFloat() - kit.dp(8f))
+            val columnTop = column.top - o.paddingTop + column.translationY
+            val stand = StripPlacement.besideColumn(top.toFloat(), strip.height.toFloat(), kit.dp(TOP_RESERVE_DP), lowest,
+                columnTop - gap, columnTop + column.height + gap)
+            top = Math.round(stand.top)
+            if (stand.aside) end = columnTakes
+        }
         if (lp.gravity != g || lp.topMargin != top || lp.marginEnd != end) {
             lp.gravity = g
             lp.topMargin = top
             lp.marginEnd = end
             strip.layoutParams = lp
         }
-        // The tilt pad takes the bottom corner on the side the strip is not on, and steps aside of the open layer column.
-        if (::tiltPad.isInitialized) tiltPad.dock(left = placement.edge == StripPlacement.Edge.RIGHT, endInsetPx = column.edgeInsetPx(columnOpen))
+        // The tilt pad takes the bottom corner on the side the strip is not on; on the right it steps aside of the open layer column.
+        val padLeft = placement.edge == StripPlacement.Edge.RIGHT
+        if (::tiltPad.isInitialized) tiltPad.dock(left = padLeft, endInsetPx = if (padLeft) 0 else columnTakes)
         // On the Invisible backing the strip's marks read the picture where the strip now sits.
         if (kit.stripInvisible) checkIcons()
     }
@@ -2894,10 +2909,11 @@ open class JoyBrushActivity : Activity() {
         if (::tiltPad.isInitialized) tiltPad.water.keepsWater = canvas.mediaKeepsWater
     }
 
-    /** The water gauge shows on the tilt pad while a watercolour brush is in hand, at its Water step. */
+    /** The tilt pad shows while the brush in hand lays paint that runs, and its water gauge with a watercolour brush, at its Water step. */
     private fun showWaterGauge() {
         if (!::tiltPad.isInitialized) return
         val media = canvas.preset?.media?.takeIf { it.medium == cc.joycreator.joybrush.core.brush.MEDIUM_WET }
+        tiltPad.setRuns(canvas.preset?.media?.runsDownhill == true)
         tiltPad.water.setBrush(media?.wetness)
         // A brush the tuning cannot reach (a Unibrush family member keeps its own settings) shows its water but is not scrubbed.
         tiltPad.water.isEnabled = media != null && brushes.any { it.id == canvas.preset?.id }
@@ -2917,10 +2933,11 @@ open class JoyBrushActivity : Activity() {
     private fun addTiltRows(box: LinearLayout, leave: (() -> Unit) -> Unit) {
         val padOn = prefs.getBoolean(PREF_TILT_PAD, false)
         box.addView(menuRow(if (padOn) "Tilt pad  ✓" else "Tilt pad",
-            "A small pad in the corner: drag its puck to tip the paper so wet paint runs downhill, double-tap to level it") { leave {
+            "A small pad in the corner while you hold a brush whose paint runs (watercolour, or oil with thinner): drag its puck to tip the paper, double-tap to level it") { leave {
             prefs.edit().putBoolean(PREF_TILT_PAD, !padOn).apply()
             tiltPad.setWanted(!padOn)
             applyTiltMode()
+            if (!padOn && canvas.preset?.media?.runsDownhill != true) toast("The tilt pad shows when you pick up a watercolour brush.")
         } })
         if (paperTilt.phoneTiltAvailable) {
             val phoneOn = paperTilt.phoneTilt

@@ -8,12 +8,9 @@ public final class FFmpegKit {
     public interface LogLine { void apply(Message m); }
     public interface Stats { void apply(Statistics s); }
     public static final class Message { public String getMessage() { return ""; } }
-    public static final class Statistics { public double getTime() { return 0; } }
-    public static FFmpegSession execute(String cmd) {
-        int end = cmd.lastIndexOf('"'), start = cmd.lastIndexOf('"', end - 1);
-        return new FFmpegSession(new ReturnCode(ffmpeg.applyAsInt(new java.io.File(cmd.substring(start + 1, end)))));
-    }
-    public static void executeAsync(String cmd, Done done, LogLine log, Stats stats) {
-        new Thread(() -> done.apply(execute(cmd))).start();
+    public static final class Statistics { public long getSize() { return 0; } }
+    public static void executeWithArgumentsAsync(String[] args, Done done, LogLine log, Stats stats) {
+        new Thread(() -> done.apply(new FFmpegSession(new ReturnCode(
+                ffmpeg.applyAsInt(new java.io.File(args[args.length - 1])))))).start();
     }
 }

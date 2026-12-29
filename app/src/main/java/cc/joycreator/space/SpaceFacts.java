@@ -21,6 +21,7 @@ import com.fadcam.joyfolder.SpaceParts.Part;
 import com.fadcam.joyfolder.TrashBatch;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.SafJoyFs;
+import com.fadcam.joyfolder.studio.RecordingsMoveRun;
 import com.fadcam.joyfolder.studio.StudioMirror;
 import com.fadcam.model.TrashItem;
 import com.fadcam.ui.trash.TrashRoom;
@@ -69,6 +70,8 @@ final class SpaceFacts {
     /** Films that lie only inside the app, and go with it. */
     int inside;
     long insideBytes;
+    /** Bringing those into the folder: what can go, what waits. */
+    RecordingsMoveRun.Status move;
     /** A folder was chosen and does not answer: its part is not in the numbers. */
     boolean away;
 
@@ -84,6 +87,7 @@ final class SpaceFacts {
         for (TrashItem t : trash) f.parts.add(Part.TRASH, TrashRoom.size(c, t));
         StorageInfoCache.StorageInfo room = StorageInfoCache.calculateAndCacheStorageInfo(c, prefs);
         if (room != null) f.parts.add(Part.FREE, room.availableBytes);
+        f.move = RecordingsMoveRun.status(c);
         last = f;
         return f;
     }
@@ -126,6 +130,8 @@ final class SpaceFacts {
     private void app(Context c) {
         parts.add(Part.PREVIEWS, Previews.size(c));
         List<File> takes = InsideTakes.list(RecordingStoragePaths.getInternalBaseDirs(c));
+        Set<String> copied = RecordingsMoveRun.hidden(c);            // safe in the folder already; these only wait for their day (FR2-d)
+        takes.removeIf(f -> copied.contains(f.getPath()));
         inside = takes.size();
         insideBytes = InsideTakes.bytes(takes);
         parts.add(Part.FILMS, insideBytes);

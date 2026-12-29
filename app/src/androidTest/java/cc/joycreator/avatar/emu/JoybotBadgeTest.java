@@ -33,7 +33,7 @@ import cc.joycreator.joybrush.android.JoyBrushActivity;
 /**
  * BOT-g1 (owner 12-27): a finger on Joybot's badge opens his one chat, in every room, and what used to be a list of its own in front
  * of him (Avatar Studio's tips, JoyBrush's menu) is a part of that conversation: every entry is there, and does what it did.
- * Settings it changes are put back. No AI is asked.
+ * Settings it changes are put back. No AI is asked. MusicScape has a run of its own ({@link JoybotBadgeMusicScapeTest}).
  */
 @RunWith(AndroidJUnit4.class)
 public class JoybotBadgeTest {
@@ -60,11 +60,15 @@ public class JoybotBadgeTest {
     @Test public void avatarStudio() throws Exception {
         enter(AvatarRoomActivity.class, 5000);
         badge("Avatar Studio");
-        entries("Start a new character", "Put a piece in the right place", "See it alive");
+        entries("Start a new character", "Put a piece in the right place");
         shot("avatar");
         press("Put a piece in the right place");
         check(until(15_000, () -> Emu.resumed() == room), "Avatar Studio: an entry puts the chat away");
         check(until(8000, () -> Integer.valueOf(1).equals(field(room, "stageIndex"))), "Avatar Studio: … and goes to Arrange (" + field(room, "stageIndex") + ")");
+        badge("Avatar Studio, building");
+        entries("See it alive");                                                 // while performing it is "Go back to building"
+        closeChat();
+        check(until(15_000, () -> Emu.resumed() == room), "Avatar Studio: ✕ puts the chat away");
         SceneRoom scenes = (SceneRoom) field(room, "sceneRoom");
         Emu.ins().runOnMainSync(() -> scenes.create("meadow", "TEST badge"));
         Emu.sleep(4000);
@@ -78,7 +82,7 @@ public class JoybotBadgeTest {
         enter(JoyBrushActivity.class, 7000);
         badge("JoyBrush");
         shot("joybrush");
-        group("Fingers and pen: ", "Stabilizer…", "Smoothing", "Pen buttons", "Draw", "Kids");
+        group("Fingers and pen: ", "Stabilizer…", "Smoothing", "PEN BUTTONS", "Draw", "Kids");
         shot("joybrush-pen");
         group("Tilt: ", "Tilt pad");
         group("Files: ", "Share a picture…", "Save a copy…", "Open…", "Bring in pictures…", "Paste a picture", "Crop or resize the page…", "New drawing", "New at size…", "Export…");
@@ -113,13 +117,15 @@ public class JoybotBadgeTest {
     }
 
     @Test public void theOtherRooms() throws Exception {
-        for (String name : new String[]{"com.fadcam.vislab.room.VisLabActivity", "cc.joycreator.textlab.TextLabActivity", "com.fadcam.ui.library.StoryBoardActivity"}) {
-            enter(Class.forName(name).asSubclass(Activity.class), 5000);
-            badge(name.substring(name.lastIndexOf('.') + 1));
-            away();
-            room = null;
-        }
+        for (String name : new String[]{"cc.joycreator.textlab.TextLabActivity", "com.fadcam.ui.library.StoryBoardActivity"}) roomOpensHim(name);
         done();
+    }
+
+    void roomOpensHim(String name) throws Exception {
+        enter(Class.forName(name).asSubclass(Activity.class), 5000);
+        badge(name.substring(name.lastIndexOf('.') + 1));
+        away();
+        room = null;
     }
 
     // ── a person's hands and eyes ──
@@ -253,5 +259,5 @@ public class JoybotBadgeTest {
         } catch (Exception e) { Log.w(Emu.TAG, "no picture " + name, e); }
     }
 
-    private void done() { Assert.assertTrue("not as it should be:" + bad, bad.length() == 0); }
+    void done() { Assert.assertTrue("not as it should be:" + bad, bad.length() == 0); }
 }

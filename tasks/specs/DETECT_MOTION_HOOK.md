@@ -78,3 +78,11 @@ the things to `Watcher`. Say so and a third form of `look` taking the things is 
 Not built: it needs a row on a Settings page (the Motion page), which the Detect helper may not edit without a yes.
 `TakeWatch.choose(context, true)` is all the row has to call; `TakeWatch.chosen(context)` is its state. Suggested words:
 "Watch with Joy Creator's own eye (trial)", under it "Sees small and far things the classic one misses. Being compared."
+
+A second row, also not built, for the owner's choice on "somebody comes in and then stands still" (difference 4 of
+DETECT_MOTION_OLD_NEW.md): `TakeWatch.personKeeps(context, on)` is all it has to call; `TakeWatch.personKeeps(context)` is its
+state, on as it comes. It only matters while ours is the watching in use, so the row belongs under the one above. Suggested words,
+not yet held against the word rules: "Keep filming while a person is in view", under it "Somebody who sits still is filmed on.
+Off: a take ends a while after the last movement." What it does, exactly: a take that runs goes on while a person is seen and
+something has moved where they are within the last two minutes (`Watcher.PERSON_STILL_MS`); a person who does not move never
+begins a take; a take that runs notices a change of the row at its next look.

@@ -259,7 +259,7 @@ public final class HelpBook {
                             + "music project I can add one for you.",
                     "studio", "visualizer", "visualizer"),
             new Topic("crop", "crop|16:9|aspect",
-                    "Crop trims the picture; Canvas changes the video's shape (9:16, 16:9, square…). "
+                    "Crop cuts one clip's picture and leaves the film as it is; Film shape changes the whole film's shape (9:16, 16:9, square…) and shows its size in pixels. "
                             + "Both are in the tool strip.", "studio", null, "crop"),
             new Topic("rotate", "rotate|flip|mirror",
                     "Rotate and Flip are in the tool strip.", "studio", null, "rotate"),
@@ -354,8 +354,8 @@ public final class HelpBook {
                     + "|joybrush menu|menu in joybrush|where did the menu go|three dots gone"
                     + "|joybot menu in joybrush|joybot panel|where is smoothing|stabilizer|clear drawing"
                     + "|save a copy of my drawing",
-                    "In JoyBrush the menu is under Joybot, top right (there is no ⋯ button now). Tiles: Brush, Fingers "
-                            + "and pen, Tilt, Paint physics, Files, Layers, Screen and Look, with Ask Joybot… below. Files has Share a "
+                    "In JoyBrush the menu is in my chat: tap Joybot, top right (there is no ⋯ button now). Tiles: Brush, Fingers "
+                            + "and pen, Tilt, Paint physics, Files, Layers, Screen and Look; tap one for its rows. Files has Share a "
                             + "picture…, Save a copy…, Open… (comes in as a new drawing) and Export…. Smoothing is under Fingers and pen. "
                             + "Once a drawing has some, Earlier versions… sits under the tiles.", "joybrush", null),
             new Topic("joybrush_tablet", "joybrush on a tablet|pull out the layer column|layer column on a tablet"
@@ -1055,9 +1055,10 @@ public final class HelpBook {
                     + "|another phone as a camera|second phone|phone as a camera|join as a camera|add a phone|multicam|multi camera"
                     + "|cut between angles|camera angles",
                     "Film with up to four phones on the same Wi-Fi. On the other phone open Remote and tap Join as a "
-                            + "camera; here, open Remote and tap Add a phone. Both show a number: if it is the same, tap Let it "
-                            + "in on the other phone. Tick who films and press record. After you stop, each phone sends its "
-                            + "recording here, locked so only your two phones can read it. Then tap Cut the angles in Studio. "
+                            + "camera; here, open Remote and tap Add a phone. Both show a number: if it is the same, tap Yes "
+                            + "here and Let it in on the other phone, within a minute. Tick who films and press record. After you "
+                            + "stop, each phone sends its recording here, locked so only your two phones can read it. Then tap Cut "
+                            + "the angles in Studio. "
                             + "Keep Join as a camera open: leaving it stops the take.",
                     "remote", null),
             new Topic("earlier_versions", "yesterday+version|yesterdays version|earlier saves|earlier save+drawing|roll back|rollback|was better before|go back+version|"
@@ -1436,7 +1437,8 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_tilt_pad", "tilt pad|tip the paper|make paint run|paint run downhill|tilt with phone|water gauge"
                     + "|drier brush|wetter brush",
-                    "In JoyBrush, tap Joybot, Tilt, then Tilt pad. Its toggle picks Phone (the puck follows how you "
+                    "In JoyBrush, tap Joybot, Tilt, then Tilt pad. It shows while the brush in hand lays paint that runs: "
+                            + "watercolour, or oil with thinner. Its toggle picks Phone (the puck follows how you "
                             + "tip the phone; hold it to override) or Manual (it stays where you put it; double-tap levels). "
                             + "With a watercolour brush a water drop sits on the pad: drag it down for drier, up for wetter.",
                     "joybrush", null),
@@ -1671,7 +1673,7 @@ public final class HelpBook {
                     "studio", null, "visualizer"),
             new Topic("studio_layer_order", "true layer order|layer order|old layer order|which layer is on top"
                     + "|layers draw in the wrong order|picture behind the video|lane order",
-                    "Tap Canvas in the tool strip and tick True layer order: layers then draw in the order of their "
+                    "Tap Film shape in the tool strip and tick True layer order: layers then draw in the order of their "
                             + "lanes, in preview and export. New projects start with it on; one Undo switches back. If a line "
                             + "says Old layer order here, it names what still needs the old order at that spot.",
                     "studio", null, "canvas"),
@@ -1926,7 +1928,7 @@ public final class HelpBook {
             new Topic("live_pill", "recording pill|export pill|exporting pill|live pill|little pill|pill at the top|pill at top"
                     + "|still exporting|export still running",
                     "While a recording, export or other job runs, a small pill at the top of the lobby, Capture, "
-                            + "Library and Settings shows its time or progress. It's only a status. A finished one fades after "
+                            + "Library and Settings shows its time or progress. While you film in Capture, its own clock does. It's only a status. A finished one fades after "
                             + "a few seconds; a failed one stays until you tap it.",
                     null, null),
             new Topic("sprite_bg_key", "bg key|background key|sprite background|sheet background|background of my sheet"
@@ -2123,7 +2125,7 @@ public final class HelpBook {
                     "record", null),
             new Topic("studio_vertical", "vertical|tiktok|reel|9:16|shorts|portrait video|make+tall|instagram|make this square|"
                     + "square video|shape of my video",
-                    "Tap Canvas in the tool strip and pick 9:16 Portrait. A wide video then sits in the middle with "
+                    "Tap Film shape in the tool strip and pick 9:16 Portrait. A wide video then sits in the middle with "
                             + "black bars; to fill the screen, tap Crop and drag the box to the part you want. Undo puts it "
                             + "back.",
                     "studio", null, "canvas"),

@@ -110,7 +110,6 @@
     <string name="library_action_save_gallery">Galeriye kaydet</string>
     <string name="library_action_open_studio">Studio\'da aç</string>
     <string name="library_action_details">Ayrıntılar</string>
-    <string name="library_save_gallery_queued">Galeriye bir kopya kaydediliyor. İlerleme Kayıtlar\'da ve bildirimde görünür.</string>
     <string name="library_save_gallery_failed">Bu galeriye kaydedilemedi</string>
     <string name="library_action_trash">Çöp kutusuna taşı</string>
     <string name="library_action_trash_confirm">Çöp kutusuna taşımak için tekrar dokun</string>
@@ -157,10 +156,6 @@
     </plurals>
     <string name="library_batch_trash">Çöp kutusu</string>
     <string name="library_batch_trash_again">Tekrar dokun</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="one">%d video galeriye kaydediliyor. İlerleme Kayıtlar\'da ve bildirimde görünür.</item>
-        <item quantity="other">%d video galeriye kaydediliyor. İlerleme Kayıtlar\'da ve bildirimde görünür.</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="one">%d öğe çöp kutusuna taşındı. Çöp kutusundan geri koyabilirsin.</item>
         <item quantity="other">%d öğe çöp kutusuna taşındı. Çöp kutusundan geri koyabilirsin.</item>

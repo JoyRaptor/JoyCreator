@@ -1043,7 +1043,8 @@ public class ProjectStorage {
 
     /**
      * Delete a saved project.
-     * Also cleans up any cached remuxed files for clips in this project.
+     * The copies made of its films for smooth playing stay: another project may use the same film.
+     * They are tidied away after an export, and by hand in Space.
      *
      * @param projectId the project ID to delete
      * @return true if deleted, false otherwise (with a Joy Creator folder: also when the project and
@@ -1063,59 +1064,6 @@ public class ProjectStorage {
             return false;
         }
 
-        // Try to load the project to get clip info for cache cleanup
-        FaditorProject project = null;
-        try {
-            project = load(projectId);
-        } catch (Exception e) {
-            FLog.w(TAG, "Could not load project for cache cleanup: " + projectId, e);
-        }
-        
-        // Clean up cache files for all clips in this project
-        if (project != null && project.getTimeline() != null) {
-            Timeline timeline = project.getTimeline();
-            
-            // Clean cache for video clips
-            for (int i = 0; i < timeline.getClipCount(); i++) {
-                Clip clip = timeline.getClip(i);
-                if (clip != null) {
-                    android.net.Uri sourceUri = clip.getSourceUri();
-                    if (sourceUri != null) {
-                        // Extract filename from URI to use as cache prefix
-                        String filename = extractFilename(sourceUri.toString());
-                        if (filename != null) {
-                            String baseName = filename.substring(0, Math.max(filename.lastIndexOf('.'), filename.length()));
-                            com.fadcam.playback.FragmentedMp4Remuxer remuxer =
-                                    new com.fadcam.playback.FragmentedMp4Remuxer(context);
-                            int deleted = remuxer.deleteCacheForPrefix(baseName);
-                            if (deleted > 0) {
-                                FLog.d(TAG, "Cleared " + deleted + " cache files for clip: " + filename);
-                            }
-                        }
-                    }
-                }
-            }
-            
-            // Clean cache for audio clips
-            List<AudioClip> audioClips = timeline.getAudioClips();
-            if (audioClips != null) {
-                for (AudioClip audioClip : audioClips) {
-                    if (audioClip != null && audioClip.getSourceUri() != null) {
-                        String filename = extractFilename(audioClip.getSourceUri().toString());
-                        if (filename != null) {
-                            String baseName = filename.substring(0, Math.max(filename.lastIndexOf('.'), filename.length()));
-                            com.fadcam.playback.FragmentedMp4Remuxer remuxer =
-                                    new com.fadcam.playback.FragmentedMp4Remuxer(context);
-                            int deleted = remuxer.deleteCacheForPrefix(baseName);
-                            if (deleted > 0) {
-                                FLog.d(TAG, "Cleared " + deleted + " cache files for audio: " + filename);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        
         // Now delete the project directory
         File dir = getProjectDir(projectId);
         if (!dir.exists()) return false;
@@ -1138,37 +1086,6 @@ public class ProjectStorage {
         return file.delete();
     }
     
-    /**
-     * Extract filename from a URI (file path or content URI).
-     *
-     * @param uri the URI string
-     * @return the filename, or null if extraction failed
-     */
-    @Nullable
-    private String extractFilename(@NonNull String uri) {
-        try {
-            if (uri.startsWith("file://")) {
-                uri = uri.substring(7);  // Remove "file://" prefix
-            } else if (uri.startsWith("content://")) {
-                // For content URIs, try to extract the last path segment
-                int lastSlash = uri.lastIndexOf('/');
-                if (lastSlash >= 0) {
-                    return uri.substring(lastSlash + 1);
-                }
-                return null;
-            }
-            
-            int lastSlash = uri.lastIndexOf('/');
-            if (lastSlash >= 0) {
-                return uri.substring(lastSlash + 1);
-            }
-            return uri;
-        } catch (Exception e) {
-            FLog.w(TAG, "Could not extract filename from URI: " + uri, e);
-            return null;
-        }
-    }
-
     /**
      * Check if a project exists on disk.
      */
@@ -2976,6 +2893,10 @@ public class ProjectStorage {
             if (src.getTimeline().isClipsOverlapAtTransitions()) {
                 stampedVersion = Math.max(stampedVersion, FaditorProject.OVERLAP_SCHEMA_VERSION);
             }
+            // A Wikipedia card's record (see the constant): an older build would drop it without a word.
+            for (com.fadcam.ui.faditor.model.TextOverlayItem part : src.getTimeline().getTextOverlays()) {
+                if (part.getWikiSource() != null) stampedVersion = Math.max(stampedVersion, FaditorProject.WIKI_CARD_SCHEMA_VERSION);
+            }
             json.addProperty("schemaVersion", stampedVersion);
             json.addProperty("id", src.getId());
             json.addProperty("name", src.getName());
@@ -3315,6 +3236,8 @@ public class ProjectStorage {
                 serializeGeneratedSource(oJson, o.getGeneratedSource());
                 // DOC-1j: a Markdown document names its file and keeps its look and keyed window (absent = not a document).
                 if (o.getDocObject() != null) oJson.add("doc", o.getDocObject().toJson());
+                // P122: the article and picture a Wikipedia card's part came from, for its credit (absent = the person's own).
+                if (o.getWikiSource() != null) oJson.add("wiki", o.getWikiSource().toJson());
                 // §4.5 per-object eye/lock (write-if-true — pre-§4.5 JSON unchanged).
                 if (o.isHidden()) oJson.addProperty("objHidden", true);
                 if (o.isProxy()) oJson.addProperty("proxy", true);
@@ -4540,6 +4463,9 @@ public class ProjectStorage {
                         }
                         if (oObj.has("doc") && oObj.get("doc").isJsonObject()) {
                             o.setDocObject(com.fadcam.ui.faditor.model.DocObject.fromJson(oObj.getAsJsonObject("doc")));
+                        }
+                        if (oObj.has("wiki") && oObj.get("wiki").isJsonObject()) {
+                            o.setWikiSource(cc.joycreator.wiki.WikiSource.fromJson(oObj.getAsJsonObject("wiki")));
                         }
                         // §4.5 per-object eye/lock (tolerant: absent = false).
                         if (hasValue(oObj, "objHidden")) o.setHidden(oObj.get("objHidden").getAsBoolean());

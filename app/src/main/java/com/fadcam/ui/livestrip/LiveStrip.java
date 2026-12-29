@@ -300,9 +300,11 @@ public final class LiveStrip {
     private final java.util.function.BooleanSupplier clockInFront;
     private boolean takeShownBelow;
     /** Another room, or a page over this one: then its clock may have come or gone. */
-    private final android.view.ViewTreeObserver.OnGlobalLayoutListener looked = () -> {
-        if (takeShownBelow != this.clockInFront.getAsBoolean()) render();
-    };
+    private final android.view.ViewTreeObserver.OnGlobalLayoutListener looked = this::look;
+
+    private void look() {
+        if (takeShownBelow != clockInFront.getAsBoolean()) render();
+    }
 
     /** A take is this old before the pill comes: Capture's own clock needs a moment, and the room must not jump for that. */
     private static final long FIRST_MS = 1500L;

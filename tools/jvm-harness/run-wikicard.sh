@@ -43,7 +43,16 @@ java @"$RUNARGS" WikiEdgeTest || CARD=1
 
 # The app from before the card, as it really was: its model and storage from the last commit without P122.
 BEFORE=cf31cc38a83195a20ff57f5ba669bd3e52af8745
-if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then echo "SKIPPED the older app's test: commit $BEFORE is not in this clone"; exit "$CARD"; fi
+# GitHub's clone holds the newest commit only: that one old commit is fetched, and without it this fails. It used to be
+# skipped with the card's own result, so GitHub never ran this half and nobody saw it had stopped compiling.
+if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+  git fetch --quiet --depth 1 origin "$BEFORE" 2>/dev/null || true
+fi
+if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+  echo "FAIL the older app's test did not run: commit $BEFORE is not in this clone and could not be fetched from origin"
+  echo "WikiOlderAppTest: 0 passed, 1 failed"
+  exit 1
+fi
 OLD=tools/jvm-harness/out-wikicard-older
 rm -rf "$OLD"; mkdir -p "$OLD"
 # FragmentedMp4Remuxer: that storage calls it, and the app has replaced it since.

@@ -103,9 +103,9 @@ public final class DetailsFacts {
         return place(Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2)));
     }
 
-    /** 0,0 is what cameras write when they did not know: it is no place. */
+    /** 0,0 is what cameras write when they did not know: it is no place. Nor is nought over nought, which reads as no number. */
     public boolean place(double la, double lo) {
-        if (Math.abs(la) > 90 || Math.abs(lo) > 180 || (la == 0 && lo == 0)) return false;
+        if (!(Math.abs(la) <= 90) || !(Math.abs(lo) <= 180) || (la == 0 && lo == 0)) return false;
         lat = la;
         lon = lo;
         hasPlace = true;
@@ -117,6 +117,7 @@ public final class DetailsFacts {
         if (iso == null || iso.length() < 19) return 0;
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
         f.setTimeZone(TimeZone.getTimeZone("UTC"));
+        f.setLenient(false);   // month 13 is no date; read loosely it becomes a day nobody filmed on
         Date d = f.parse(iso.substring(0, 19).replace(' ', 'T'), new ParsePosition(0));
         return d == null || d.getTime() < 946684800000L ? 0 : d.getTime();
     }
@@ -129,12 +130,13 @@ public final class DetailsFacts {
 
     // ── how it is written ───────────────────────────────────────────────────────────────
 
-    /** "1080p", "4K"; for a photo "12 MP". "" when the size is not known. */
+    /** "1080p", "4K"; for a photo "12 MP". "" when the size is not known, or too small to be said this way (an icon). */
     public String sizeName(boolean photo) {
         if (width <= 0 || height <= 0) return "";
         if (photo) {
             double mp = width * (double) height / 1e6;
-            return mp < 1 ? trim(mp, 2) + " MP" : Math.round(mp) + " MP";
+            String small = trim(mp, 2);
+            return mp >= 1 ? Math.round(mp) + " MP" : "0".equals(small) ? "" : small + " MP";
         }
         int s = Math.min(width, height);
         return s >= 4320 ? "8K" : s >= 2160 ? "4K" : s + "p";
@@ -146,17 +148,19 @@ public final class DetailsFacts {
     /** "30", "29.97", "" when not known. A phone's 29.99 is its 30. */
     public String speed() {
         if (fps <= 0 || fps > 1000) return "";
-        return Math.abs(fps - Math.rint(fps)) < 0.025 ? String.valueOf(Math.round(fps)) : trim(fps, 2);
+        String s = Math.abs(fps - Math.rint(fps)) < 0.025 ? String.valueOf(Math.round(fps)) : trim(fps, 2);
+        return "0".equals(s) ? "" : s;   // one still under a long sound: a speed too small to write is not 0
     }
 
     /** "12.4 Mbps", "128 kbps", "" when not known. */
     public String rate() {
         if (bitrate <= 0) return "";
-        return bitrate >= 1_000_000 ? trim(bitrate / 1e6, 1) + " Mbps" : Math.max(1, Math.round(bitrate / 1000.0)) + " kbps";
+        long kbps = Math.max(1, Math.round(bitrate / 1000.0));
+        return kbps >= 1000 ? trim(bitrate / 1e6, 1) + " Mbps" : kbps + " kbps";
     }
 
-    /** "48 kHz", "44.1 kHz", "". */
-    public String pitch() { return sampleRate <= 0 ? "" : trim(sampleRate / 1000.0, 1) + " kHz"; }
+    /** "48 kHz", "44.1 kHz", "22.05 kHz", "". */
+    public String pitch() { return sampleRate <= 0 ? "" : trim(sampleRate / 1000.0, 3) + " kHz"; }
 
     /** "40.712800, -74.006000", as maps take it. */
     public String coordinates() { return hasPlace ? String.format(Locale.US, "%.6f, %.6f", lat, lon) : ""; }
@@ -197,6 +201,8 @@ public final class DetailsFacts {
             case "mpeg4": case "mp4v-es": return "MPEG-4";
             case "opus": return "Opus";
             case "vorbis": return "Vorbis";
+            case "amr_nb": case "amr": return "AMR";
+            case "amr_wb": case "amr-wb": return "AMR-WB";
             default: return s.startsWith("pcm_") ? "PCM" : s.toUpperCase(Locale.ROOT);
         }
     }

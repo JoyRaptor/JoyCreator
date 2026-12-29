@@ -61,6 +61,46 @@ public class DetailsFactsTest {
         eq("month 0 is no date", 0, f.filmedMs);
     }
 
+    /** What the sheet itself made of them (12-29). */
+    static void sheet() {
+        // a sound effect of under a second
+        DetailsFacts f = DetailsFacts.ofProbe("{\"streams\":[{\"codec_type\":\"audio\",\"codec_name\":\"pcm_s16le\",\"channels\":1,"
+                + "\"sample_rate\":\"44100\"}],\"format\":{\"duration\":\"0.437\",\"bit_rate\":\"705600\"}}");
+        eq("under a second is not 0:00", "0:00.4", f.length());
+        f.durationMs = 40;
+        eq("nor is a click", "0:00.1", f.length());
+        f.durationMs = 1000;
+        eq("a second", "0:01", f.length());
+        f.durationMs = 36_753_400L;
+        eq("ten hours", "10:12:33", f.length());
+        f.durationMs = 0;
+        eq("not known", "", f.length());
+
+        // "ago" under a date: said for this year, not as "128mo ago" under a date ten years old, nor "just now" under one to come
+        long now = 1798034531000L, day = 86_400_000L;
+        eq("an hour old", true, DetailsFacts.saysAgo(now - day / 24, now));
+        eq("eleven months old", true, DetailsFacts.saysAgo(now - 340 * day, now));
+        eq("a year old: the date says it", false, DetailsFacts.saysAgo(now - 365 * day, now));
+        eq("ten years old", false, DetailsFacts.saysAgo(now - 3650 * day, now));
+        eq("a clock a few hours ahead", true, DetailsFacts.saysAgo(now + day / 4, now));
+        eq("a date years ahead is not just now", false, DetailsFacts.saysAgo(now + 800 * day, now));
+
+        // Copy all: the marks that stand for "nothing" or "still reading" are for the eye
+        eq("a line", "Picture: 1080 × 1920, H.264, 30 fps\n", DetailsFacts.copied("Picture", "1080 × 1920, H.264", "30 fps"));
+        eq("no dash after the words", "Picture: This file won't open\n", DetailsFacts.copied("Picture", "This file won't open", "–"));
+        eq("a length not known is left out", "", DetailsFacts.copied("Length", "–"));
+        eq("so is a line still being read", "", DetailsFacts.copied("Size", "…"));
+        eq("and one with nothing", "", DetailsFacts.copied("Camera", "", null));
+
+        // a photo's own date
+        java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
+        eq("a photo's date", 1798034531000L, DetailsFacts.whenPhoto("2026:12:23 14:02:11", utc));
+        eq("on the camera's clock", 1798034531000L - 3_600_000L, DetailsFacts.whenPhoto("2026:12:23 14:02:11", java.util.TimeZone.getTimeZone("GMT+01:00")));
+        eq("only the year is no day", 0, DetailsFacts.whenPhoto("2019:00:00 00:00:00", utc));
+        eq("blank, as cameras without a clock write it", 0, DetailsFacts.whenPhoto("    :  :     :  :  ", utc));
+        eq("none", 0, DetailsFacts.whenPhoto(null, utc));
+    }
+
     public static void main(String[] a) {
         // a phone held upright: the file is 1920 wide and says "turn me"; the sheet FadCam had called this 1920 x 1080
         DetailsFacts f = DetailsFacts.ofProbe(film("\"width\":1920,\"height\":1080,\"avg_frame_rate\":\"30000/1001\","
@@ -117,6 +157,7 @@ public class DetailsFactsTest {
         eq("another app's link", "", DetailsFacts.folders("content://media/external/video/media/7", "Phone", "Card", "Own"));
 
         edges();
+        sheet();
 
         System.out.println("DetailsFacts " + ok + " ok, " + bad + " failed");
         if (bad > 0) System.exit(1);

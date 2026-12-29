@@ -102,7 +102,13 @@ public final class MotionPageFragment extends ScenePage {
         page.row(Choice.tick("flashlight_on", getString(R.string.motion_page_light), getString(R.string.motion_page_light_hint),
                 prefs::isMotionAutoTorchEnabled, prefs::setMotionAutoTorchEnabled).id(R.id.motion_page_light));
         page.row(Choice.tick("center_focus_strong", getString(R.string.motion_page_ours), getString(R.string.motion_page_ours_hint),
-                () -> cc.joycreator.watch.TakeWatch.chosen(c), on -> cc.joycreator.watch.TakeWatch.choose(c, on)).id(R.id.motion_page_ours));
+                () -> cc.joycreator.watch.TakeWatch.chosen(c), on -> {
+                    cc.joycreator.watch.TakeWatch.choose(c, on);
+                    page.refresh();
+                }).id(R.id.motion_page_ours));
+        page.row(Choice.tick("person", getString(R.string.motion_page_person), getString(R.string.motion_page_person_hint),
+                () -> cc.joycreator.watch.TakeWatch.personKeeps(c), on -> cc.joycreator.watch.TakeWatch.personKeeps(c, on))
+                .id(R.id.motion_page_person).shown(() -> cc.joycreator.watch.TakeWatch.chosen(c)));
         page.row(new Choice("monitoring", getString(R.string.motion_page_numbers), () -> getString(R.string.motion_page_numbers_hint), this::numbers)
                 .id(R.id.motion_page_numbers));
         page.foot(SheetKit.pillButton(c, getString(R.string.camera_page_old), false,

@@ -127,6 +127,7 @@
     <item name="motion_page_wait" type="id" />
     <item name="motion_page_light" type="id" />
     <item name="motion_page_ours" type="id" />
+    <item name="motion_page_person" type="id" />
     <item name="motion_page_numbers" type="id" />
     <item name="motion_page_copy" type="id" />
     <item name="detect_page" type="id" />
@@ -154,6 +155,8 @@
     <string name="motion_page_light_hint">The phone\'s light goes on when something moves and off when it waits.</string>
     <string name="motion_page_ours">Watch with Joy Creator\'s own eye (trial)</string>
     <string name="motion_page_ours_hint">Sees small and far things the classic one misses. Being compared.</string>
+    <string name="motion_page_person">Keep filming while a person is in view</string>
+    <string name="motion_page_person_hint">Somebody who sits still is filmed on. Off: a take ends a while after the last movement.</string>
     <string name="motion_page_numbers">Numbers</string>
     <string name="motion_page_numbers_hint">What it measures, live</string>
     <string name="motion_page_numbers_say">Movement %1$.2f, starts at %2$.2f, stops under %3$.2f\nArea %4$.1f%%, strong %5$.1f%%, change %6$.1f%%, most %7$.0f%%\nSees: %8$s</string>

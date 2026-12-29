@@ -415,5 +415,4 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
         // step (a 1440 x 1080 clip in a 16:9 film is 1920 x 1080, not 1440 x 810).
         return com.fadcam.ui.faditor.model.FilmSize.of(preset, srcWidth, srcHeight);
     }
-    }
 }

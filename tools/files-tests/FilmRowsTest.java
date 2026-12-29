@@ -19,7 +19,7 @@ public final class FilmRowsTest {
     }
 
     private static List<Row> rows(float width, float... ratios) {
-        return FilmRows.rows(ratios, width, 14f, 112f, 190f);
+        return FilmRows.rows(ratios, width, 14f, 112f, 190f, 240f);
     }
 
     public static void main(String[] args) {
@@ -29,14 +29,17 @@ public final class FilmRowsTest {
 
         // Nothing: no rows.
         yes(rows(w).isEmpty(), "no films, no rows");
-        yes(FilmRows.rows(null, w, 14, 112, 190).isEmpty(), "no list, no rows");
+        yes(FilmRows.rows(null, w, 14, 112, 190, 240).isEmpty(), "no list, no rows");
         yes(rows(0f, wide).isEmpty(), "no room, no rows");
 
-        // One film alone: at most 112 high, at the left, its own shape.
+        // One film alone on the whole screen takes the full width, at most 240 high, in its own shape.
         List<Row> one = rows(w, wide);
         yes(one.size() == 1 && one.get(0).count == 1, "one film, one row");
-        near(112f, one.get(0).height, "one film alone is 112 high");
-        near(112f * wide, one.get(0).widths[0], "and keeps its shape");
+        near(w, one.get(0).widths[0], "one wide film alone takes the full width");
+        near(w / wide, one.get(0).height, "and keeps its shape");
+        List<Row> oneTall = rows(w, tall);
+        near(240f, oneTall.get(0).height, "one tall film alone is at most 240 high");
+        near(240f * tall, oneTall.get(0).widths[0], "and keeps its shape");
 
         // Two wide films: (358-14)/(2*1.778) = 96.75 is nearer to 112 than one alone at 201, so they share a row.
         List<Row> two = rows(w, wide, wide);
@@ -89,13 +92,13 @@ public final class FilmRowsTest {
             float[] ratios = new float[n];
             for (int i = 0; i < n; i++) ratios[i] = random.nextInt(10) == 0 ? 0f : 0.3f + random.nextFloat() * 3.2f;
             float width = 280f + random.nextInt(900);
-            List<Row> all = FilmRows.rows(ratios, width, 14f, 112f, 190f);
+            List<Row> all = FilmRows.rows(ratios, width, 14f, 112f, 190f, 240f);
             int next = 0;
             for (int r = 0; r < all.size(); r++) {
                 Row row = all.get(r);
                 yes(row.first == next && row.count >= 1, "films in order, none left out");
                 next += row.count;
-                yes(row.height <= 190.01f && row.height >= 1f, "a row between 1 and 190 high: " + row.height);
+                yes(row.height <= (n == 1 ? 240.01f : 190.01f) && row.height >= 1f, "a row between 1 and 190 high, one film alone up to 240: " + row.height);
                 float sum = 14f * (row.count - 1);
                 for (int i = 0; i < row.count; i++) {
                     near(FilmRows.shape(ratios[row.first + i]), row.widths[i] / row.height, "a film keeps its shape");
@@ -104,7 +107,7 @@ public final class FilmRowsTest {
                 yes(sum <= width + 0.05f, "a row is never wider than the room: " + sum + " in " + width);
                 boolean last = r == all.size() - 1;
                 if (!last && row.height < 189.9f) near(width, sum, "a full row fills the width");
-                if (last) yes(row.height <= 112.01f || Math.abs(sum - width) < 0.05f, "the last row is at most 112 unless it ended by the rule");
+                if (last) yes(n == 1 || row.height <= 112.01f || Math.abs(sum - width) < 0.05f, "the last row is at most 112 unless it ended by the rule");
             }
             yes(next == n, "every film is in a row");
         }
@@ -113,7 +116,7 @@ public final class FilmRowsTest {
         float[] many = new float[100_000];
         for (int i = 0; i < many.length; i++) many[i] = i % 3 == 0 ? tall : wide;
         long began = System.nanoTime();
-        List<Row> lots = FilmRows.rows(many, w, 14f, 112f, 190f);
+        List<Row> lots = FilmRows.rows(many, w, 14f, 112f, 190f, 240f);
         yes(!lots.isEmpty() && (System.nanoTime() - began) / 1_000_000 < 2_000, "a hundred thousand films in well under two seconds");
 
         System.out.println("FilmRowsTest: " + checks + " checks pass");

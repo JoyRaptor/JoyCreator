@@ -46,11 +46,18 @@ public final class FilmRows {
      * @param gap   the space between two films of a row
      * @param want  the height a row should have; the last row is never higher
      * @param most  the height no row exceeds
+     * @param alone the height one film alone on the whole screen may have; it takes the full width up to that
      */
-    public static List<Row> rows(float[] ratios, float width, float gap, float want, float most) {
+    public static List<Row> rows(float[] ratios, float width, float gap, float want, float most, float alone) {
         List<Row> out = new ArrayList<>();
         if (ratios == null || ratios.length == 0 || !(width > 0f)) return out;
         int n = ratios.length;
+        if (n == 1) {
+            float r = shape(ratios[0]);
+            float height = Math.max(1f, Math.min(width / r, alone));
+            out.add(new Row(0, 1, height, new float[] {r * height}));
+            return out;
+        }
         int first = 0;
         while (first < n) {
             float sum = 0f;

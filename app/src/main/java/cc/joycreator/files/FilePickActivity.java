@@ -66,7 +66,7 @@ public final class FilePickActivity extends AppCompatActivity {
     private static final String KEPT_CHOSEN = "chosen";
     /** The longest side of a still, in px. */
     private static final int STILL = 480;
-    private static final int HEAD_INK = 0xFFF2F0FB, WORDS = 0xFFA8A3C0, QUIET = 0xFFD9D5E8, QUIET_GROUND = 0xE60F0B1C;
+    private static final int HEAD_INK = 0xFFF2F0FB, QUIET = 0xFFD9D5E8, QUIET_GROUND = 0xE60F0B1C;
 
     private final ExecutorService reading = Executors.newSingleThreadExecutor();
     private final List<Found> films = new ArrayList<>();
@@ -77,6 +77,7 @@ public final class FilePickActivity extends AppCompatActivity {
     private boolean read;
     private boolean setAgain;
     private int rowsFor = -1;
+    private int bottomBar;
 
     private RecyclerView list;
     private final Films adapter = new Films();
@@ -120,7 +121,14 @@ public final class FilePickActivity extends AppCompatActivity {
         bars.setAppearanceLightNavigationBars(false);
 
         Wall root = new Wall(this);
-        list = new RecyclerView(this);
+        // Only the films fade out under the head: the wall runs on behind it.
+        list = new RecyclerView(this) {
+            @Override protected float getBottomFadingEdgeStrength() {
+                return 0f;
+            }
+        };
+        list.setVerticalFadingEdgeEnabled(true);
+        list.setFadingEdgeLength(dp(24));
         list.setId(R.id.file_pick_list);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
@@ -129,6 +137,7 @@ public final class FilePickActivity extends AppCompatActivity {
         list.setItemAnimator(null);
         list.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != rowsFor) v.post(this::setRows);
+            if (r - l != or - ol) v.post(() -> placeAdd(r - l));
         });
         root.addView(list, new FrameLayout.LayoutParams(-1, -1));
 
@@ -137,13 +146,17 @@ public final class FilePickActivity extends AppCompatActivity {
         middle.setGravity(Gravity.CENTER_HORIZONTAL);
         words = new TextView(this);
         words.setId(R.id.file_pick_words);
-        words.setTextColor(WORDS);
-        words.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        words.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         words.setGravity(Gravity.CENTER);
-        Type.body(words, Type.MEDIUM);
+        Type.body(words, Type.SEMIBOLD);
         middle.addView(words, new LinearLayout.LayoutParams(-2, -2));
-        let = SheetKit.pillButton(this, getString(R.string.file_pick_let), true, v -> asking.launch(RecentFilms.asks()));
+        // The one thing to do on that page: the same button as the one that adds.
+        let = go();
         let.setId(R.id.file_pick_let);
+        let.setText(R.string.file_pick_let);
+        let.setPadding(dp(28), 0, dp(28), 0);
+        SheetKit.label(let, getString(R.string.file_pick_let));
+        let.setOnClickListener(v -> asking.launch(RecentFilms.asks()));
         LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(-2, -2);
         under.topMargin = dp(16);
         middle.addView(let, under);
@@ -161,20 +174,23 @@ public final class FilePickActivity extends AppCompatActivity {
             head.getChildAt(0).setPadding(b.left, b.top, dp(12) + b.right, 0);
             foot.setPadding(b.left, 0, b.right, dp(18) + b.bottom);
             // The films start 12 under the head and leave 100 free under the last row, plus the system's own bar.
-            list.setPadding(b.left, b.top + dp(64 + 12), b.right, dp(100) + b.bottom);
+            FrameLayout.LayoutParams underHead = (FrameLayout.LayoutParams) list.getLayoutParams();
+            underHead.topMargin = b.top + dp(64);
+            list.setLayoutParams(underHead);
+            list.setPadding(b.left, dp(12), b.right, dp(100) + b.bottom);
+            bottomBar = b.bottom;
             return in;
         });
         setContentView(root, new ViewGroup.LayoutParams(-1, -1));
         show();
     }
 
-    /** The head, 64 high: X, the title, Joybot. The films scroll under it and fade out over 24. */
+    /** The head, 64 high: X, the title, Joybot, straight on the wall. The films fade out over 24 right under it. */
     @NonNull private LinearLayout head() {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(Studio.GROUND);
         bar.setMinimumHeight(dp(64));
 
         TextView close = SheetKit.iconButton(this, "close", Color.WHITE, getString(R.string.file_pick_close));
@@ -216,10 +232,6 @@ public final class FilePickActivity extends AppCompatActivity {
                 .putExtra(ChatAssistantActivity.EXTRA_STARTER_TEXT, getString(R.string.file_pick_joybot_starter))));
         bar.addView(joy, new LinearLayout.LayoutParams(dp(40), dp(40)));
         head.addView(bar, new LinearLayout.LayoutParams(-1, -2));
-
-        View fade = new View(this);
-        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {Studio.GROUND, Color.TRANSPARENT}));
-        head.addView(fade, new LinearLayout.LayoutParams(-1, dp(24)));
         return head;
     }
 
@@ -244,23 +256,51 @@ public final class FilePickActivity extends AppCompatActivity {
         system.setOnClickListener(v -> androids.launch(FilePick.system(new String[] {FilePickRules.VIDEO}, many)));
         foot.addView(system, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM));
 
-        add = new TextView(this);
+        add = go();
         add.setId(R.id.file_pick_add);
-        add.setTextColor(Color.WHITE);
-        add.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        add.setGravity(Gravity.CENTER);
-        Type.body(add, Type.BOLD);
-        add.setMinHeight(dp(52));
-        GradientDrawable go = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0xFFCC27FF, 0xFF5C43FD});
-        go.setCornerRadius(dp(16));
-        add.setBackground(go);
         SheetKit.label(add, getResources().getQuantityString(R.plurals.file_pick_add, 1, 1));
-        SheetKit.press(add);
         add.setOnClickListener(v -> answer());
         FrameLayout.LayoutParams across = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         across.leftMargin = across.rightMargin = dp(18);
         foot.addView(add, across);
         return foot;
+    }
+
+    /** The one button of a page: 52 high, corners 16, the room's violet pair, white words. */
+    @NonNull private TextView go() {
+        TextView go = new TextView(this);
+        go.setTextColor(Color.WHITE);
+        go.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        go.setGravity(Gravity.CENTER);
+        Type.body(go, Type.BOLD);
+        go.setMinHeight(dp(52));
+        GradientDrawable ground = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0xFFCC27FF, 0xFF5C43FD});
+        ground.setCornerRadius(dp(16));
+        go.setBackground(ground);
+        SheetKit.press(go);
+        return go;
+    }
+
+    /** From 600 of width on (the phone on its side, a tablet) the button is 360 wide and stands at the right. */
+    private void placeAdd(int width) {
+        boolean wide = width >= dp(600);
+        FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) add.getLayoutParams();
+        at.width = wide ? dp(360) : -1;
+        at.gravity = wide ? Gravity.BOTTOM | Gravity.END : Gravity.BOTTOM;
+        add.setLayoutParams(at);
+    }
+
+    /** Moves the list just far enough to show a tapped film whole, with its rings and its name, clear of the button. */
+    private void reveal(@NonNull FilmTile tile) {
+        if (!(tile.getParent() instanceof View)) return;
+        View row = (View) tile.getParent();
+        int top = row.getTop() - dp(6);
+        int bottom = row.getTop() + tile.getHeight();
+        boolean wide = list.getWidth() >= dp(600);
+        boolean beside = wide && row.getLeft() + tile.getRight() + dp(6) < list.getWidth() - dp(18 + 360);
+        int floor = list.getHeight() - bottomBar - (beside ? 0 : dp(18 + 52 + 8));
+        int by = top < 0 ? top : bottom > floor ? Math.min(bottom - floor, top) : 0;
+        if (by != 0) list.smoothScrollBy(0, by);
     }
 
     @Override protected void onResume() {
@@ -315,7 +355,7 @@ public final class FilePickActivity extends AppCompatActivity {
         rowsFor = width;
         float d = getResources().getDisplayMetrics().density;
         rows = FilmRows.rows(ratios, width - list.getPaddingLeft() - list.getPaddingRight() - 2 * FilmRowView.SIDE * d,
-                FilmRowView.GAP * d, 112f * d, 190f * d);
+                FilmRowView.GAP * d, 112f * d, 190f * d, 240f * d);
         adapter.notifyDataSetChanged();
     }
 
@@ -325,6 +365,7 @@ public final class FilePickActivity extends AppCompatActivity {
         boolean none = may && read && films.isEmpty();
         middle.setVisibility(!may || none ? View.VISIBLE : View.GONE);
         words.setText(may ? R.string.file_pick_none : R.string.file_pick_not_allowed);
+        words.setTextColor(may ? QUIET : HEAD_INK);
         let.setVisibility(may ? View.GONE : View.VISIBLE);
         int n = chosen.size();
         add.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
@@ -343,7 +384,12 @@ public final class FilePickActivity extends AppCompatActivity {
             View row = list.getChildAt(i);
             if (!(row instanceof FilmRowView)) continue;
             FilmRowView films = (FilmRowView) row;
-            for (int t = 0; t < films.getChildCount(); t++) mark(films.tile(t));
+            for (int t = 0; t < films.getChildCount(); t++) {
+                FilmTile tile = films.tile(t);
+                mark(tile);
+                Found shown = tile.film();
+                if (shown != null && shown.uri.equals(film.uri)) list.post(() -> reveal(tile));
+            }
         }
         show();
     }
@@ -354,7 +400,7 @@ public final class FilePickActivity extends AppCompatActivity {
         if (film == null) return;
         int number = FilePickRules.number(chosen, film.uri);
         tile.number(number);
-        String title = FilePickRules.title(film.name);
+        String title = FilmNames.shown(this, film);
         String length = spoken(film.lengthMs);
         String says = length.isEmpty() ? title : getString(R.string.file_pick_film, title, length);
         SheetKit.label(tile, number > 0 ? getString(R.string.file_pick_film_chosen, says, number) : says);
@@ -451,7 +497,7 @@ public final class FilePickActivity extends AppCompatActivity {
                 if (at >= films.size()) break;
                 Found film = films.get(at);
                 FilmTile tile = view.tile(i);
-                tile.show(film, STILL, () -> shapeKnown(at, tile));
+                tile.show(film, FilmNames.shown(FilePickActivity.this, film), STILL, at, () -> shapeKnown(at, tile));
                 tile.setOnClickListener(v -> tap(film));
                 mark(tile);
             }

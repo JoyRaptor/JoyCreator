@@ -171,6 +171,34 @@ public final class FilePickRules {
         return dot > 0 ? name.substring(0, dot) : name;
     }
 
+    /** Whether a name is one a camera or a recorder gave by number: eight digits in a row. */
+    public static boolean byNumber(String name) {
+        if (name == null) return false;
+        int run = 0;
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            run = c >= '0' && c <= '9' ? run + 1 : 0;
+            if (run >= 8) return true;
+        }
+        return false;
+    }
+
+    /** How long ago a film was made, as its name then says it. */
+    public static final int TODAY = 0, YESTERDAY = 1, THIS_WEEK = 2, THIS_YEAR = 3, OLDER = 4;
+
+    /** Which of those a moment is, seen from {@code now} in this time zone. What lies ahead counts as today. */
+    public static int day(long at, long now, java.util.TimeZone zone) {
+        long day = 86_400_000L;
+        long ago = Math.floorDiv(now + zone.getOffset(now), day) - Math.floorDiv(at + zone.getOffset(at), day);
+        if (ago <= 0) return TODAY;
+        if (ago == 1) return YESTERDAY;
+        if (ago <= 6) return THIS_WEEK;
+        java.util.Calendar a = java.util.Calendar.getInstance(zone), n = java.util.Calendar.getInstance(zone);
+        a.setTimeInMillis(at);
+        n.setTimeInMillis(now);
+        return a.get(java.util.Calendar.YEAR) == n.get(java.util.Calendar.YEAR) ? THIS_YEAR : OLDER;
+    }
+
     /** The number a chosen film carries, from 1; 0 when it is not chosen. */
     public static int number(List<String> chosen, String uri) {
         return chosen == null || uri == null ? 0 : chosen.indexOf(uri) + 1;

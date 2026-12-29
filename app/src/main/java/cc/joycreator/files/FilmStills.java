@@ -23,7 +23,8 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Arrays;
-import java.util.concurrent.LinkedBlockingDeque;
+import java.util.concurrent.PriorityBlockingQueue;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -31,7 +32,7 @@ import java.util.concurrent.TimeUnit;
  * Stills of films for the chooser (FILES-1): one frame from about 40% of the film (the first is
  * often black), in the film's own shape, never cropped. Kept in the app's own cache folder under
  * a limit, named by the film's address, size and time of change, so nothing is ever written
- * beside a film. Two are made at a time, the one asked last first.
+ * beside a film. Two are made at a time, in reading order: the film nearest the top left first.
  */
 final class FilmStills {
 
@@ -49,13 +50,23 @@ final class FilmStills {
     private static final String FOLDER = "filepick-stills";
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    /** Newest first: what was asked last is on the screen now. */
-    private static final ThreadPoolExecutor WORK = new ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS,
-            new LinkedBlockingDeque<Runnable>() {
-                @Override public boolean offer(Runnable r) {
-                    return offerFirst(r);
-                }
-            });
+    /** In reading order. What scrolled away is not made at all (see {@link Wanted#still}), so the screen goes first. */
+    private static final ThreadPoolExecutor WORK = new ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS, new PriorityBlockingQueue<>());
+    private static final AtomicLong ASKED = new AtomicLong();
+
+    /** One still to make: the film's place in the list decides its turn, then who asked first. */
+    private abstract static class Job implements Runnable, Comparable<Job> {
+        private final int place;
+        private final long asked = ASKED.incrementAndGet();
+
+        Job(int place) {
+            this.place = place;
+        }
+
+        @Override public int compareTo(@NonNull Job other) {
+            return place != other.place ? Integer.compare(place, other.place) : Long.compare(asked, other.asked);
+        }
+    }
     private static final LruCache<String, Bitmap> MEMORY =
             new LruCache<String, Bitmap>((int) Math.min(48L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 10)) {
                 @Override protected int sizeOf(String key, Bitmap value) {
@@ -87,11 +98,19 @@ final class FilmStills {
         return MEMORY.get(key);
     }
 
-    /** Asks for a still no longer than {@code side} on its longest side. */
-    static void want(@NonNull Context context, @NonNull Found film, int side, @NonNull Wanted who) {
+    /** Asks for a still no longer than {@code side} on its longest side. {@code place} is the film's place in the list. */
+    static void want(@NonNull Context context, @NonNull Found film, int side, int place, @NonNull Wanted who) {
         Context app = context.getApplicationContext();
         String key = key(film, side);
-        WORK.execute(() -> {
+        WORK.execute(new Job(place) {
+            @Override public void run() {
+                make(app, film, side, key, who);
+            }
+        });
+    }
+
+    private static void make(@NonNull Context app, @NonNull Found film, int side, @NonNull String key, @NonNull Wanted who) {
+        {
             if (!who.still(key)) return;
             Bitmap still = null;
             try {
@@ -111,7 +130,7 @@ final class FilmStills {
             if (still != null) MEMORY.put(key, still);
             Bitmap done = still;
             MAIN.post(() -> who.ready(key, done));
-        });
+        }
     }
 
     @NonNull private static File folder(@NonNull Context app) {

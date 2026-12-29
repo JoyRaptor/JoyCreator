@@ -11,11 +11,14 @@
 
     <string name="file_pick_title">Add a film</string>
     <string name="file_pick_close">Back without adding</string>
-    <string name="file_pick_system">Use Android\'s picker instead</string>
+    <string name="file_pick_system">Use Android’s picker instead</string>
     <string name="file_pick_none">No films on this phone yet.</string>
     <string name="file_pick_not_allowed">Joy Creator may not see your films yet.</string>
     <string name="file_pick_let">Let it see them</string>
     <string name="file_pick_more">Show more films</string>
+    <!-- In place of a camera's number name: when the film was made. %1$s is the time of day. -->
+    <string name="file_pick_today">Today, %1$s</string>
+    <string name="file_pick_yesterday">Yesterday, %1$s</string>
     <string name="file_pick_joybot_starter">"Adding a film: "</string>
     <!-- For the screen reader: a film's name and its length. -->
     <string name="file_pick_film">%1$s, %2$s</string>

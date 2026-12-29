@@ -50,6 +50,7 @@ final class FilmTile extends View implements FilmStills.Wanted {
     @Nullable private Found film;
     @Nullable private Bitmap picture;
     private String wanted = "";
+    private String label = "";
     private int number;
     private float grown = 1f;
     @Nullable private ValueAnimator growing;
@@ -78,15 +79,16 @@ final class FilmTile extends View implements FilmStills.Wanted {
     }
 
     /** Shows this film. {@code onShape} is told once when a film of unknown shape turns out to have one. */
-    void show(@NonNull Found film, int side, @Nullable Runnable onShape) {
+    void show(@NonNull Found film, @NonNull String label, int side, int place, @Nullable Runnable onShape) {
         boolean other = this.film == null || !this.film.uri.equals(film.uri);
         this.film = film;
+        this.label = label;
         this.shapeKnown = onShape;
         String key = FilmStills.key(film, side);
         if (other || !key.equals(wanted)) {
             wanted = key;
             picture = FilmStills.now(key);
-            if (picture == null) FilmStills.want(getContext(), film, side, this);
+            if (picture == null) FilmStills.want(getContext(), film, side, place, this);
             if (other) {
                 if (growing != null) growing.cancel();
                 grown = 1f;
@@ -195,7 +197,7 @@ final class FilmTile extends View implements FilmStills.Wanted {
         if (w < 100f * d) return;
         float room = w - timeWidth - (time.isEmpty() ? 0f : 8f * d);
         if (room <= 0) return;
-        CharSequence shown = TextUtils.ellipsize(FilePickRules.title(f.name), name, room, TextUtils.TruncateAt.END);
+        CharSequence shown = TextUtils.ellipsize(label, name, room, TextUtils.TruncateAt.END);
         canvas.drawText(shown, 0, shown.length(), 0, base, name);
     }
 }

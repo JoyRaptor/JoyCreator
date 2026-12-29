@@ -254,6 +254,10 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     private com.fadcam.motion.domain.policy.MotionPolicy motionPolicy =
             new com.fadcam.motion.domain.policy.MotionPolicy();
     private com.fadcam.motion.domain.state.MotionStateMachine motionStateMachine;
+    /** Our own watching (tasks/specs/DETECT_MOTION_HOOK.md), only where it is chosen; then the old rule above is not made. */
+    @Nullable private volatile cc.joycreator.watch.TakeWatch ourWatch;
+    private volatile boolean watchOurs;
+    private cc.joycreator.watch.StartStop.Stage ourStage = cc.joycreator.watch.StartStop.Stage.WAITING;
     private boolean motionAutoPaused = false;
     /** "When to record: on sound" for this recording (SHELL-51); null otherwise. */
     private volatile com.fadcam.motion.domain.trigger.SoundTrigger soundTrigger;
@@ -332,6 +336,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     }
 
     private void scheduleMotionDetectorWarmupIfNeeded() {
+        if (watchOurs) return;      // ours warms itself up; two finders would cost their memory twice
         if (!motionLabEnabledForSession || motionDetectorWarmupCompleted || motionDetectorWarmupScheduled) {
             return;
         }
@@ -1726,6 +1731,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             }
         }
 
+        closeOurWatch();
         if (motionDetectorWarmupExecutor != null) {
             try {
                 motionDetectorWarmupExecutor.shutdownNow();
@@ -2459,7 +2465,22 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         motionJpegSkipCount = 0L;
         motionJpegEncodeTotalMs = 0L;
         motionLastPerfLogMs = 0L;
-        motionStateMachine = motionLabEnabledForSession
+        closeOurWatch();
+        watchOurs = motionLabEnabledForSession && cc.joycreator.watch.TakeWatch.chosen(this);
+        if (watchOurs) {
+            cc.joycreator.watch.TakeWatch watch = new cc.joycreator.watch.TakeWatch(this);
+            watch.forget();
+            ourWatch = watch;
+            ourStage = cc.joycreator.watch.StartStop.Stage.WAITING;
+            if (motionDetectorWarmupExecutor != null) motionDetectorWarmupExecutor.execute(() -> {
+                try {
+                    watch.warmUp();     // until it is done, movement alone is watched
+                } catch (Throwable t) {
+                    FLog.w(TAG, "Our watching goes on without telling people and things apart", t);
+                }
+            });
+        }
+        motionStateMachine = motionLabEnabledForSession && !watchOurs
                 ? new com.fadcam.motion.domain.state.MotionStateMachine(motionPolicy)
                 : null;
         soundTrigger = !motionLabEnabledForSession && sharedPreferencesManager != null
@@ -2528,6 +2549,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         }
         motionLabEnabledForSession = false;
         motionStateMachine = null;
+        closeOurWatch();
         motionAutoPaused = false;
         releaseMotionAnalysisReader();
         FLog.w(TAG, "Motion Lab disabled for current session. reason=" + reason + "; continuing normal recording flow");
@@ -2570,6 +2592,17 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                             return;
                         }
                         lastMotionAnalysisTimestampMs = now;
+                        cc.joycreator.watch.TakeWatch watch = ourWatch;
+                        if (watchOurs && watch != null && sharedPreferencesManager != null) {
+                            cc.joycreator.watch.TakeWatch.Seen seen = watch.look(image, now,
+                                    sharedPreferencesManager.getMotionSensitivity(),
+                                    sharedPreferencesManager.getMotionDebounceMs(),
+                                    sharedPreferencesManager.getMotionPostRollMs());
+                            image.close();
+                            image = null;
+                            onOurLook(seen, now);
+                            return;
+                        }
                         float rawMotionScore = motionDetector.detectScore(image);
                         com.fadcam.motion.domain.detector.EfficientDetLite1Detector.FramePacket framePacket =
                                 com.fadcam.motion.domain.detector.EfficientDetLite1Detector.FramePacket.copyFrom(image);
@@ -2900,6 +2933,118 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             }
             maybeLogForensicsPerf(nowMs);
         }
+    }
+
+    /** What the old rule's names for a stage are; the Motion page shows them by name. */
+    private static com.fadcam.motion.domain.state.MotionSessionState oldName(cc.joycreator.watch.StartStop.Stage stage) {
+        switch (stage) {
+            case SOON: return com.fadcam.motion.domain.state.MotionSessionState.PENDING;
+            case FILMING: return com.fadcam.motion.domain.state.MotionSessionState.RECORDING;
+            case TAIL: return com.fadcam.motion.domain.state.MotionSessionState.POST_ROLL;
+            default: return com.fadcam.motion.domain.state.MotionSessionState.IDLE;
+        }
+    }
+
+    /**
+     * Our own watching has looked at a picture: the take begins or rests as it says, and the screens and the moment writer
+     * get what the old rule gave them. On the camera's handler thread.
+     */
+    private void onOurLook(@NonNull cc.joycreator.watch.TakeWatch.Seen seen, long nowMs) {
+        motionFramesAnalyzed++;
+        com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction action =
+                seen.say == cc.joycreator.watch.StartStop.Say.START
+                        ? com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.START_RECORDING
+                        : seen.say == cc.joycreator.watch.StartStop.Say.STOP
+                        ? com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.STOP_RECORDING
+                        : com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE;
+        applyMotionTransitionAction(action);
+
+        float person = cc.joycreator.watch.Thing.person(seen.things);
+        cc.joycreator.watch.Thing first = cc.joycreator.watch.Thing.first(seen.things);
+        List<com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult> detections = new ArrayList<>();
+        for (cc.joycreator.watch.Thing t : seen.things) {
+            detections.add(new com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult(
+                    0, t.name, t.kind, t.sure, t.x, t.y, t.width, t.height));
+        }
+        motionLastScore = seen.level;
+        motionLastPersonConfidence = person;
+        motionLastPersonDetected = person >= cc.joycreator.watch.Watcher.A_PERSON;
+        motionLastChangedArea = seen.moves.share;
+        motionLastStrongArea = 0f;
+        motionLastGlobalSuppressed = seen.moves.all;
+        if (first != null) {
+            motionLastCenterX = first.x;
+            motionLastCenterY = first.y;
+            motionLastBoxWidth = first.width;
+            motionLastBoxHeight = first.height;
+            motionLastEventType = first.kind;
+            motionLastClassName = first.name;
+            motionLastDetectionConfidence = first.sure;
+        } else {
+            motionLastEventType = null;
+            motionLastClassName = null;
+            motionLastDetectionConfidence = 0f;
+        }
+        motionLastOverlayPayload = buildOverlayPayloadFromDetections(detections);
+
+        cc.joycreator.watch.StartStop.Stage before = ourStage;
+        ourStage = seen.stage;
+        boolean changed = before != seen.stage
+                || action != com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE;
+        boolean moment = digitalForensicsEventRecorder != null && sharedPreferencesManager != null
+                && sharedPreferencesManager.isDigitalForensicsEnabled()
+                && sharedPreferencesManager.isDfEvidenceCollectionEnabled()
+                && seen.stage == cc.joycreator.watch.StartStop.Stage.FILMING
+                && (nowMs - motionLastForensicsHeartbeatMs) >= FORENSICS_HEARTBEAT_INTERVAL_MS;
+        boolean show = changed || (nowMs - motionLastDebugBroadcastMs) >= 900L;
+        byte[] jpeg = shouldEncodeFrameJpeg(moment, show) && seen.picture != null ? seen.picture.jpeg(72) : null;
+
+        if (show && sharedPreferencesManager != null) {
+            motionLastDebugBroadcastMs = nowMs;
+            int easily = sharedPreferencesManager.getMotionSensitivity();
+            Intent says = new Intent(Constants.BROADCAST_MOTION_LAB_DEBUG)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_RAW_SCORE, seen.level)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_SCORE, seen.level)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_START_THRESHOLD, cc.joycreator.watch.Watcher.start(easily))
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_STOP_THRESHOLD, cc.joycreator.watch.Watcher.hold(easily))
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_STATE, oldName(seen.stage).name())
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_ACTION, action.name())
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_PERSON, motionLastPersonDetected)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_PERSON_CONF, person)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_CLASS_NAME, motionLastClassName == null ? "" : motionLastClassName)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_CLASS_CONF, motionLastDetectionConfidence)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_EVENT_TYPE, motionLastEventType == null ? "" : motionLastEventType)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_CHANGED_AREA, seen.moves.share)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_STRONG_AREA, 0f)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_MEAN_DELTA, seen.moves.change)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_BG_DELTA, 0f)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_MAX_DELTA, seen.moves.most)
+                    .putExtra(Constants.EXTRA_MOTION_DEBUG_GLOBAL_SUPPRESSED, seen.moves.all);
+            if (jpeg != null && jpeg.length > 0) says.putExtra(Constants.EXTRA_MOTION_DEBUG_FRAME_JPEG, jpeg);
+            sendBroadcast(says.setPackage(getPackageName()));
+        }
+        if (moment) {
+            motionLastForensicsHeartbeatMs = nowMs;
+            digitalForensicsEventRecorder.onDetections(
+                    getCurrentRecordingMediaUri(),
+                    getEffectiveTimelineMs(),
+                    detections,
+                    jpeg,
+                    recordingSessionCameraSource == RecordingStoragePaths.CameraSource.FRONT,
+                    getCurrentSensorOrientationDegrees(),
+                    sharedPreferencesManager.getVideoOrientation(),
+                    shouldMirrorForensicsSnapshots());
+        }
+    }
+
+    /** Our watcher is let go of, on the thread that looks, so that no look is under way. */
+    private void closeOurWatch() {
+        cc.joycreator.watch.TakeWatch watch = ourWatch;
+        ourWatch = null;
+        watchOurs = false;
+        if (watch == null) return;
+        Handler looks = backgroundHandler;
+        if (looks == null || !looks.post(watch::close)) watch.close();
     }
 
     private void applyMotionTransitionAction(com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction action) {

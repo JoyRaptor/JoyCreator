@@ -128,7 +128,29 @@ public final class DetailsFacts {
         return when(s.substring(0, 4) + "-" + s.substring(4, 6) + "-" + s.substring(6, 11) + ":" + s.substring(11, 13) + ":" + s.substring(13, 15));
     }
 
+    /** A photo's own date, "2026:12:23 14:02:11" on the camera's clock (it names no time zone); 0 for nothing. */
+    public static long whenPhoto(String exif, TimeZone zone) {
+        if (exif == null) return 0;
+        SimpleDateFormat f = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US);
+        f.setTimeZone(zone);
+        Date d = f.parse(exif, new ParsePosition(0));
+        return d != null && d.getTime() > 0 ? d.getTime() : 0;
+    }
+
     // ── how it is written ───────────────────────────────────────────────────────────────
+
+    /** The running time, "0:47"; "" when not known. */
+    public String length() { return durationMs > 0 ? LibraryClock.of(durationMs) : ""; }
+
+    /** Whether "… ago" is said under a date. */
+    public static boolean saysAgo(long when, long now) { return true; }
+
+    /** One line of Copy all: "Picture: 1080 × 1920, H.264". */
+    public static String copied(String label, String... parts) {
+        StringBuilder b = new StringBuilder();
+        for (String p : parts) if (p != null && !p.isEmpty()) b.append(b.length() == 0 ? "" : ", ").append(p);
+        return label + ": " + b + "\n";
+    }
 
     /** "1080p", "4K"; for a photo "12 MP". "" when the size is not known, or too small to be said this way (an icon). */
     public String sizeName(boolean photo) {

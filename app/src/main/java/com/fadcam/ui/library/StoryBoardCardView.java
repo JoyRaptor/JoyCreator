@@ -41,7 +41,7 @@ final class StoryBoardCardView extends FrameLayout {
     private static final float[] TILT = {-1.5f, 1.1f, -.5f, 1.8f, -1.1f, .6f, -1.9f};
     private static final float[] DROP = {0, 3, -1, 2};
     private static final int CLIP = 0, TAPE = 1, PIN = 2, CORNERS = 3;
-    private static final int[] HELD = {CLIP, TAPE, TAPE, PIN, TAPE, CORNERS, TAPE};
+    private static final int[] HELD = {CLIP, TAPE, TAPE, PIN, TAPE, CORNERS, TAPE, CLIP};   // the clip was the rarest: a board of seven photos had none
 
     private final FrameLayout paper;
     private final FrameLayout picFrame;
@@ -58,6 +58,7 @@ final class StoryBoardCardView extends FrameLayout {
     // what the pinboard draws by itself
     private boolean pinboard, isNote, lifted, written;
     private int place, held, tapeKind, pinKind, noteColour, seed;
+    private boolean tapeFlip;
     private float tapeShift;
     private String words = "";
 
@@ -187,6 +188,7 @@ final class StoryBoardCardView extends FrameLayout {
         int mix = (card.id.hashCode() * 0x9E3779B1) >>> 8;   // ids run c1, c2, c3: stirred, or seven cards in a row are held alike
         held = HELD[mix % HELD.length];
         tapeKind = (mix / 7) % StoryBoardMaterials.TAPE_KINDS;
+        tapeFlip = (mix / 5) % 2 == 1;
         tapeShift = ((mix / 35) % 53 / 53f - .5f) * 26;
         pinKind = (mix / 11) % 3 == 1 ? StoryBoardMaterials.PIN_BLUE : StoryBoardMaterials.PIN_RED;   // ivory and steel are lost on the white border
         noteColour = StoryBoardStrip.noteColour(card);
@@ -480,7 +482,11 @@ final class StoryBoardCardView extends FrameLayout {
                 StoryBoardMaterials.Piece tape = materials.tape(tapeKind);
                 float tx = x + w / 2f + tapeShift * d;
                 if (tape != null) {
+                    // five pieces, each also the other way round: fewer cards side by side under the very same piece
+                    c.save();
+                    if (tapeFlip) c.scale(-1, 1, tx, y);
                     tape.draw(c, tx, y + 1.5f * d, bmp);
+                    c.restore();
                     // the sheet's own edge telling through the tape that holds it
                     bmp.setStrokeWidth(.8f * d);
                     bmp.setColor(StoryBoardMaterials.rgba(70, 40, 8, .26f));

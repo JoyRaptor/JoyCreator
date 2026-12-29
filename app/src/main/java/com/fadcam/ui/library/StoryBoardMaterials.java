@@ -638,7 +638,7 @@ final class StoryBoardMaterials {
         final float[] t = TAPES[n];
         final float len = t[0], wid = t[1];
         final float half = len / 2 + 14;
-        return piece("tape3:" + n, half, half, half, half, b -> {
+        return piece("tape4:" + n, half, half, half, half, b -> {
             Canvas g = b.g;
             Rnd r = new Rnd(n * 71 + 9);
             final float bow = t[8], wave = t[9];
@@ -677,7 +677,7 @@ final class StoryBoardMaterials {
             g.clipPath(p);
             g.drawRect(-len, -wid * 2, len, wid * 2, b.fill(rgba((int) t[2], (int) t[3], (int) t[4], t[5])));
             b.crepe(-len, -wid, 2 * len, 2 * wid, -n * 23, -n * 7, .09f);
-            for (int i = 0; i < 2; i++) {   // a crease or two where a thumb pressed it down
+            for (int i = 0; i < (n + 2) % 3; i++) {   // a crease or two where a thumb pressed it down, or none: not on every piece
                 float x = (r.next() - .5f) * len * .75f, k = (r.next() - .5f) * 11;
                 Path c1 = new Path();
                 c1.moveTo(x, -wid);
@@ -843,7 +843,7 @@ final class StoryBoardMaterials {
     Piece splice(int colour, int n) {
         final int col = NOTE[colour % NOTE.length][0];
         final float w = 54, h = FILM_H, t = -7, bt = h + 7;
-        return piece("splice:" + colour % NOTE.length + ":" + n % 2, w / 2 + 8, 14, w / 2 + 12, h + 20, b -> {
+        return piece("splice2:" + colour % NOTE.length + ":" + n % 2, w / 2 + 8, 14, w / 2 + 12, h + 20, b -> {
             Canvas g = b.g;
             Rnd r = new Rnd(n % 2 * 13 + 1);
             int m = 14;
@@ -856,14 +856,8 @@ final class StoryBoardMaterials {
             b.soft(1.6f, rgba(10, 4, 0, .65f), p, 1.4f, 2.2f, 0);
             g.save();
             g.clipPath(p);
-            b.fill(col).setAlpha(237);
-            g.drawRect(-40, -20, 40, h + 20, b.p);
-            for (int i = -3; i < 4; i++) {   // the film's holes tell through the tape
-                g.drawPath(roundRect(i * 10.75f - 3.6f, 2.6f, 7.3f, 6.9f, 1.9f), b.fill(rgba(40, 24, 6, .16f)));
-                g.drawPath(roundRect(i * 10.75f - 3.6f, h - 9.5f, 7.3f, 6.9f, 1.9f), b.fill(rgba(40, 24, 6, .16f)));
-            }
-            g.drawRect(-.5f, 0, .5f, h, b.fill(rgba(30, 18, 4, .3f)));   // where the two ends of film meet
-            g.drawRect(.5f, 0, 1.3f, h, b.fill(rgba(255, 255, 255, .4f)));
+            // a slip of paper, not see-through: holes showing through it and a line down its middle read as faults
+            g.drawRect(-40, -20, 40, h + 20, b.fill(col));
             g.save();
             g.rotate(90);
             b.crepe(-20, -40, h + 60, 80, n * 19, 0, .5f);

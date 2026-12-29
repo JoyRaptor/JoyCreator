@@ -41,6 +41,23 @@ Merges of joy-creator into this branch and what conflicted: `f019ed3fd2` (`tools
 "Before" for the emulator tests is run on the scratch branch `surface/fr1-engine-red`: the app as it was at `0a896a79a2` with only the
 tests (and their test hooks) put in. That branch is not for landing.
 
+## How "the old recorder" differs from the one joy-creator had before this work
+
+"Old" behind the tick is the recorder as it was on `origin/claude/free1-engine`'s base, kept selectable; it is not byte for byte
+what joy-creator ran at `0a896a79a2`. Measured with `git diff --stat` against that commit:
+
+- The six old film parts (`GLRecordingPipeline`, `ScreenRecordingPipeline`, `GLWatermarkRenderer`, `FragmentedMp4MuxerWrapper`,
+  `WebcamEncoderPipeline` and their file writer): 220 lines added, 687 removed. Most of what went is `GLRecordingPipeline`
+  (about 450 lines) and `ScreenRecordingPipeline` (278 lines changed): code that moved into the shared pieces both recorders
+  use (`EncoderOut`, `TakeSound`, `FilmWatch`, `RecordingRoomWatch`, `TakePlace`, `EmptyTake`).
+- `OldTwoCameraTake` against the old two-camera service: 47 lines added, 105 removed. `OldScreenWork` against the old screen
+  service: 60 added, 66 removed.
+- The camera service's old body (`OldCameraWork`) is the old `RecordingService` moved whole; the only change inside it is
+  joy-creator's own `2ac73b6d6e`.
+
+So the tick gives the old drawing, encoding and file writing, on top of the shared pieces that watch a take. What it proves on
+an emulator is `OldRecorderTakesTest` (each of the three recorders films a whole take with the old parts; the next take with
+the tick off is ours again). It does not prove that the old parts behave as they did on a real phone before this work.
 ## Known holes
 
 - Our own camera work cannot do yet, and the old body still does: takes that Detect begins (and the `TakeWatch` hook of

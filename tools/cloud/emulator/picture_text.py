@@ -43,21 +43,62 @@ def xml(found):
     return "<?xml version='1.0' encoding='UTF-8'?>\n<hierarchy from=\"picture\">\n" + "\n".join(rows) + "\n</hierarchy>\n"
 
 
+def patches(im, cell=8, bright=140, most=10):
+    """The bright patches on a grey picture, the largest first: a button to choose is one. Boxes in px."""
+    from PIL import Image
+    w, h = im.width // cell, im.height // cell
+    px = im.resize((w, h), Image.BOX, (0, 0, w * cell, h * cell)).tobytes()
+    left, out = {i for i in range(w * h) if px[i] > bright}, []
+    while left:
+        todo, got = [left.pop()], []
+        while todo:
+            i = todo.pop()
+            got.append(i)
+            for j in (i - w, i + w, i - 1 if i % w else -1, i + 1 if (i + 1) % w else -1):
+                if j in left:
+                    left.remove(j)
+                    todo.append(j)
+        xs, ys = [i % w for i in got], [i // w for i in got]
+        box = (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
+        # as large as a button at least, and never the whole screen: that one the plain reading reads
+        if box[2] - box[0] >= 8 and box[3] - box[1] >= 4 and len(got) < 0.5 * w * h:
+            out.append((len(got), [max(0, v * cell - (cell if k < 2 else -cell)) for k, v in enumerate(box)]))
+    return [(a, b, min(c, im.width), min(d, im.height)) for _, (a, b, c, d) in sorted(out, reverse=True)[:most]]
+
+
+def alone(im, box, scale):
+    """That patch as a page of its own, dark words on white: what is dark round its slanted ends is made white too."""
+    from PIL import Image, ImageDraw, ImageOps
+    one = im.crop(box)
+    one = ImageOps.autocontrast(one.resize((round(one.width * scale), round(one.height * scale)), Image.LANCZOS))
+    edge = Image.new("L", (one.width + 2, one.height + 2), 0)              # a dark rim, so that all of the outside hangs together
+    edge.paste(one.point(lambda v: 255 if v > 128 else 0), (1, 1))
+    ImageDraw.floodfill(edge, (0, 0), 128)
+    outside = edge.crop((1, 1, one.width + 1, one.height + 1)).point(lambda v: 255 if v == 128 else 0)
+    one.paste(255, (0, 0), outside)
+    return ImageOps.expand(one, 20, 255)
+
+
 def read(png, scale=1.5):
-    """Read twice: the cards are light on dark, but the button to choose is dark on bright."""
+    """The cards are light on dark; the button to choose is dark on bright. On a dark page tesseract takes such a button for
+    a drawing and leaves its words out (12-25), so every bright patch is read again as a page of its own."""
     from PIL import Image, ImageOps
     im = Image.open(png).convert("L")
-    im = im.resize((round(im.width * scale), round(im.height * scale)))
+    big = im.resize((round(im.width * scale), round(im.height * scale)))
     with tempfile.TemporaryDirectory() as d:
-        jobs = []
-        for name, one in (("a.png", ImageOps.invert(im)), ("b.png", im)):
-            one.save(os.path.join(d, name))
-            jobs.append(subprocess.Popen(["tesseract", os.path.join(d, name), "-", "--psm", "11", "tsv"],
-                                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
-                                         env={**os.environ, "OMP_THREAD_LIMIT": "1"}))
-        first, second = (pieces(j.communicate(timeout=60)[0], scale) for j in jobs)
-    return join(first, second)
-
+        def start(k, one, mode):
+            name = os.path.join(d, "%d.png" % k)
+            one.save(name)
+            return subprocess.Popen(["tesseract", name, "-", "--psm", mode, "tsv"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    text=True, encoding="utf-8", env={**os.environ, "OMP_THREAD_LIMIT": "1"})
+        jobs = [start(0, ImageOps.invert(big), "11"), start(1, big, "11")]
+        boxes = patches(im)
+        jobs += [start(2 + k, alone(im, box, 2), "6") for k, box in enumerate(boxes)]
+        words = [j.communicate(timeout=60)[0] for j in jobs]
+    own = []
+    for (a, b, _, _), tsv in zip(boxes, words[2:]):
+        own += [(t, [p[0] - 10 + a, p[1] - 10 + b, p[2] - 10 + a, p[3] - 10 + b]) for t, p in pieces(tsv, 2)]
+    return join(join(own, pieces(words[0], scale)), pieces(words[1], scale))
 
 def join(first, second):
     """All of the first reading, and from the second only what stands where the first saw nothing."""

@@ -249,6 +249,37 @@ final class PlayerVideo implements PlayerHands.Video {
         a.speed = s;
         ExoPlayer p = a.player();
         if (p != null) p.setPlaybackParameters(new PlaybackParameters(s));
+        a.keys().dress();
+    }
+
+    // ── PLAY-g4: how the player looks ────────────────────────────────────────
+
+    @Override public boolean look(@NonNull LookPart part) {
+        return part == LookPart.CAPTIONS ? a.words().on() : PlayerLook.on(a, part);
+    }
+
+    @NonNull @Override public PlayerHands.Result setLook(@NonNull LookPart part, boolean on) {
+        if (look(part) == on) return new PlayerHands.Result(a.getString(R.string.player_look_same), null);
+        dress(part, on);
+        return new PlayerHands.Result(a.getString(words(part, on)), () -> dress(part, !on));
+    }
+
+    private void dress(LookPart part, boolean on) {
+        if (part == LookPart.CAPTIONS) { a.keys().captions(on); return; }
+        PlayerLook.set(a, part, on);
+        a.dressLook();
+    }
+
+    private static int words(LookPart part, boolean on) {
+        switch (part) {
+            case AMBIENT: return on ? R.string.player_look_ambient_on : R.string.player_look_ambient_off;
+            case GRAFFITI: return on ? R.string.player_look_graffiti_on : R.string.player_look_graffiti_off;
+            case SLANTED: return on ? R.string.player_look_slanted_on : R.string.player_look_slanted_off;
+            case OLD_WAVE: return on ? R.string.player_look_old_wave_on : R.string.player_look_old_wave_off;
+            case SCISSORS: return on ? R.string.player_look_scissors_on : R.string.player_look_scissors_off;
+            case FILL: return on ? R.string.player_look_fill_on : R.string.player_look_fill_off;
+            default: return on ? R.string.player_look_captions_on : R.string.player_look_captions_off;
+        }
     }
 
     // ── PTK-1: quick edits; PTK-r: a recipe on the original ──────────────────

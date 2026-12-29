@@ -340,7 +340,9 @@ public class SettingsPagesTest extends CameraRoomCase {
             assertEquals("starts silent", 0f, volume(q), 0f);
             assertTrue(main(() -> ((AudioWaveformView) q.findViewById(R.id.player_wave_view)).isPlain()));
             assertFalse("the screen may sleep", main(() -> awake(q)));
-            assertTrue("a button says so", shown(byId(R.id.player_silent)));
+            assertFalse("a film opens with nothing on it", shown(byId(R.id.player_silent)));
+            tap(byId(R.id.player_touch));
+            until("a tap brings the button that says so", 3000, () -> shown(byId(R.id.player_silent)));
             rig.shot("player_silent");
             tap(byId(R.id.player_silent));
             until("one tap brings the sound back", 3000, () -> volume(q) == 1f && !shown(byId(R.id.player_silent)));

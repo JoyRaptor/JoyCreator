@@ -103,6 +103,10 @@ the app keeps closing	LOBBY	crash_report
 how do I hear the clean voice before keeping it	PLAYER	player_clean
 is my original safe	PLAYER	player_original
 what are the flags	PLAYER	player_tools
+how do I turn off the graffiti	PLAYER	player_look
+how do I get the old sound wave back	PLAYER	player_look
+how do I play a video in a small window	PLAYER	player_buttons
+how do I find an exact frame	PLAYER	player_buttons
 how do I change the song	VISLAB	vislab_song
 how do I put this look on a video	VISLAB	vislab_export
 how do I delete a character	AVATAR	avatar_delete

@@ -4,8 +4,14 @@
 # Usage:  bash tools/jvm-harness/run-watcholdnew.sh [folder of *.looks made from real films, kept outside the repository]
 set -u
 cd "$(dirname "$0")/../.." || exit 1
-OUT=tools/jvm-harness/out-watcholdnew.$$
-trap 'rm -rf "$OUT"' EXIT
+OUT=${OUT:-tools/jvm-harness/out-watcholdnew.$$}
+# What is removed at the end is this script's own folder and nothing else, whatever OUT was set to from outside.
+case "$OUT" in
+  *..*|*[[:space:]]*) echo "refused: OUT=$OUT is not a folder of this harness; nothing made, nothing removed"; exit 2 ;;
+  tools/jvm-harness/out-?*) ;;
+  *) echo "refused: OUT=$OUT does not begin with tools/jvm-harness/out-; nothing made, nothing removed"; exit 2 ;;
+esac
+trap 'case "$OUT" in *..*) ;; tools/jvm-harness/out-?*) rm -rf -- "$OUT" ;; esac' EXIT
 mkdir -p "$OUT"
 W=app/src/main/java/cc/joycreator/watch
 M=app/src/main/java/com/fadcam/motion/domain

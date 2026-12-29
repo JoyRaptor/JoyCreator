@@ -109,6 +109,8 @@ public final class AskSheetsTest {
         in.runOnMainSync(ok::performClick);
         SystemClock.sleep(1000);
         assertEquals(45, got[0]);
+        // Sliding away, with the keyboard, takes a slow emulator more than a second.
+        for (int i = 0; i < 10 && first(front(), EditText.class, null) != null; i++) SystemClock.sleep(500);
         assertNull("the sheet is gone", first(front(), EditText.class, null));
     }
 

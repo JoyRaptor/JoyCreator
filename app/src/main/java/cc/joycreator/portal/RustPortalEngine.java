@@ -73,6 +73,7 @@ final class RustPortalEngine implements PortalEngine {
             picture();
             watchPower();
             if (resting) tellRest();
+            PortalNative.command(PortalFolders.pace(metered));
             PortalPlaying.again();
             return "";
         }
@@ -126,6 +127,15 @@ final class RustPortalEngine implements PortalEngine {
     /** The default network is another one now. Never starts a stopped engine. */
     synchronized void networkChanged() {
         if (running) PortalNative.command("{\"cmd\":\"network_changed\",\"args\":{}}");
+    }
+
+    private boolean metered;
+
+    /** On a network that costs by the megabyte. Never starts a stopped engine. */
+    synchronized void metered(boolean on) {
+        if (metered == on) return;
+        metered = on;
+        if (running) PortalNative.command(PortalFolders.pace(on));
     }
 
     private boolean resting;

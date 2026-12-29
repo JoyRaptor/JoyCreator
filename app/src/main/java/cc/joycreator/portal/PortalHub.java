@@ -76,6 +76,12 @@ final class PortalHub {
                 @Override public void onLost(android.net.Network n) {
                     tell.run();
                 }
+
+                @Override public void onCapabilitiesChanged(android.net.Network n,
+                                                            android.net.NetworkCapabilities can) {
+                    boolean free = can.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+                    files.execute(() -> ((RustPortalEngine) engine).metered(!free));
+                }
             });
         } catch (RuntimeException e) {
             FLog.w("Portal", "the network is not watched: " + e);

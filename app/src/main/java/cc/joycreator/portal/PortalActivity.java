@@ -62,6 +62,11 @@ public final class PortalActivity extends AppCompatActivity {
     private ActivityResultLauncher<String[]> picker;
     private ActivityResultLauncher<Intent> scanner;
     private ActivityResultLauncher<String[]> wallPicker;
+    private ActivityResultLauncher<Uri> placePicker;
+    private ActivityResultLauncher<Intent> filesPage;
+    private ActivityResultLauncher<String> filesAsk;
+    /** The page's question that a chosen folder answers; -1 when there is none. */
+    private long placeFor = -1;
     /** The device the files being picked are for. */
     @Nullable private String sendTo;
     private final Runnable jobsChanged = () -> event("app_jobs", hub.jobs.json());
@@ -106,6 +111,9 @@ public final class PortalActivity extends AppCompatActivity {
             if (result.getResultCode() == Activity.RESULT_OK && code != null) event("app_scanned", code);
         });
         wallPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::chose);
+        placePicker = registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), this::placed);
+        filesPage = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> mayPlace());
+        filesAsk = registerForActivityResult(new ActivityResultContracts.RequestPermission(), yes -> mayPlace());
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
@@ -200,6 +208,9 @@ public final class PortalActivity extends AppCompatActivity {
                     sendTo = args.getString("to");
                     picker.launch(new String[]{"*/*"});
                     break;
+                case "app_pick_place":        // {path}, or {path: null, why: "no"|"not_allowed"|"elsewhere"|"card"}
+                    pickPlace(r.id);
+                    return;
                 case "app_stop":              // the copies being made are the service's to stop
                     hub.startService(PortalService.cancel(this));
                     break;
@@ -423,6 +434,62 @@ public final class PortalActivity extends AppCompatActivity {
                 .show();
     }
 
+    /** Choose a folder to keep the same. The first time, Android has to allow it. */
+    private void pickPlace(long id) {
+        if (placeFor >= 0) place(null, "no");
+        placeFor = id;
+        if (PortalFolders.allowed(this)) {
+            placePicker.launch(null);
+            return;
+        }
+        if (!PortalFolders.askable(this)) {
+            place(null, "not_allowed");
+            return;
+        }
+        StudioDialog.builder(this)
+                .setTitle(R.string.portal_folders_title)
+                .setMessage(R.string.portal_folders_words)
+                .setPositiveButton(R.string.portal_folders_open, (d, w) -> {
+                    try {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                            filesPage.launch(PortalFolders.page(this));
+                        } else {
+                            filesAsk.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
+                        }
+                    } catch (RuntimeException e) {
+                        com.fadcam.FLog.w("Portal", "the permission page did not open: " + e.getClass().getSimpleName());
+                        place(null, "not_allowed");
+                    }
+                })
+                .setNegativeButton(R.string.portal_cancel, (d, w) -> place(null, "no"))
+                .setOnCancelListener(d -> place(null, "no"))
+                .show();
+    }
+
+    private void mayPlace() {
+        if (placeFor < 0) return;
+        if (PortalFolders.allowed(this)) placePicker.launch(null);
+        else place(null, "not_allowed");
+    }
+
+    private void placed(@Nullable Uri tree) {
+        String path = tree == null ? null : PortalFolders.path(tree);
+        if (path == null) place(null, tree == null ? "no" : "elsewhere");
+        else if (!new java.io.File(path).canWrite()) place(null, "card");  // Android 10 and older: memory cards
+        else place(path, null);
+    }
+
+    private void place(@Nullable String path, @Nullable String why) {
+        long id = placeFor;
+        placeFor = -1;
+        if (id < 0) return;
+        try {
+            answer(id, new JSONObject().put("path", path == null ? JSONObject.NULL : path).putOpt("why", why));
+        } catch (JSONException e) {
+            post(PortalWire.reply(id, null));
+        }
+    }
+
     private void picked(List<Uri> uris) {
         if (uris == null || uris.isEmpty() || sendTo == null) return;
         if (!hub.startService(PortalService.send(this, sendTo, uris))) {
@@ -440,6 +507,11 @@ public final class PortalActivity extends AppCompatActivity {
             PortalStayService.begin(this);        // back after a restart or a force stop
             PortalAutoCopy.refresh(this);         // a permission may have been given meanwhile
             event("app_resume", new JSONObject());
+            // Android tells nobody of changes made while the app slept: look for them now.
+            if (engine instanceof RustPortalEngine && !work.isShutdown()) {
+                work.execute(() -> ((RustPortalEngine) engine)
+                        .commandIfRunning("{\"cmd\":\"folder_look\",\"args\":{}}"));
+            }
         }
     }
 

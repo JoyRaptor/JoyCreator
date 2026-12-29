@@ -155,7 +155,8 @@ fn request(msg: &Value, page: Page, engine: &Arc<dyn Engine>, proxy: &EventLoopP
             let _ = std::fs::write(data.join("told-firewall"), "");
             send(with_id(&id, json!({"ok": true, "data": {}})));
         }
-        "open_folder" => {
+        // What arrived, or a folder kept the same.
+        "open_folder" | "folder_show" => {
             let reply = reply_of(&**engine, &cmd, args);
             let shown = open_arrived(&reply["data"]["open"]);
             send(with_id(
@@ -165,6 +166,15 @@ fn request(msg: &Value, page: Page, engine: &Arc<dyn Engine>, proxy: &EventLoopP
                     Err(e) => json!({"ok": false, "error": e}),
                 },
             ));
+        }
+        // Only which folder: what is done with it is another command.
+        "pick_place" => {
+            let proxy = proxy.clone();
+            std::thread::spawn(move || {
+                let path = rfd::FileDialog::new().pick_folder().map(|p| p.to_string_lossy().into_owned());
+                let script = with_id(&id, json!({"ok": true, "data": {"path": path}}));
+                let _ = proxy.send_event(Msg::Script(page, script));
+            });
         }
         "pick_folder" | "pick_send" | "pick_share" => {
             let (engine, proxy) = (engine.clone(), proxy.clone());

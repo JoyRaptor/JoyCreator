@@ -21,6 +21,7 @@ final class FineScrub {
     private final float frameMs;
     private float x;
     private double at;
+    private long ms;
     private Step step = Step.BAR;
 
     FineScrub(float x, int width, float density, long lengthMs, float frameMs) {
@@ -30,21 +31,31 @@ final class FineScrub {
         this.frameMs = frameMs > 0 ? frameMs : 1000f / 30f;
         this.x = x;
         at = PlayerRule.fraction(x, width) * (double) this.lengthMs;
+        ms = Math.round(at);
     }
 
     /** @param offPx how far the finger is above the bar (0 or less: on it) */
     long move(float toX, float offPx) {
         step = stepAt(offPx / density);
+        if (toX == x) return ms;                                  // up or down only: the picture stays
         at += (toX - x) * msPerPx(step);
         x = toX;
         // the ends stay within reach of a finger that comes back to the bar
         if (step == Step.BAR && toX <= 0) at = 0;
         if (step == Step.BAR && toX >= width) at = lengthMs;
         at = Math.max(0, Math.min(lengthMs, at));
-        return ms();
+        ms = step == Step.FRAMES && at > 0 && at < lengthMs ? inFrame() : Math.round(at);
+        return ms;
     }
 
-    long ms() { return Math.round(at); }
+    /** The player shows the first frame that starts at or after a time. Asked for on the very line between two frames,
+     *  a rounded millisecond picks one or the other; half a frame before the wanted one it is always that one. */
+    private long inFrame() {
+        double frame = Math.ceil(at / frameMs - 0.1);
+        return Math.max(0L, Math.round((frame - 0.5) * frameMs));
+    }
+
+    long ms() { return ms; }
 
     Step step() { return step; }
 

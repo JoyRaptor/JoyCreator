@@ -15,7 +15,7 @@ import cc.joycreator.joybrush.core.brush.MEDIUM_DRY
 import cc.joycreator.joybrush.core.brush.MEDIUM_PASTE
 import cc.joycreator.joybrush.core.brush.MEDIUM_WET
 import cc.joycreator.joybrush.core.brush.MediaPresets
-import cc.joycreator.joybrush.core.tool.ToolMemory
+import cc.joycreator.joybrush.core.chrome.ToolMemory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

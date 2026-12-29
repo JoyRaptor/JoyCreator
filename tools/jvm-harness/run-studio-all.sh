@@ -141,6 +141,7 @@ STUDIO_SUITES="$STUDIO_SUITES constants debuglog bits" # FR1-bits: no saved name
 STUDIO_SUITES="$STUDIO_SUITES plaintrouble" # 12-25: plain words when the speech model cannot come; an export's process is not the app (own line)
 STUDIO_SUITES="$STUDIO_SUITES aboutlibraries" # every library About names from the ffmpeg kit is in it and has its licence text (own line)
 STUDIO_SUITES="$STUDIO_SUITES watch watcholdnew" # FR1-d3: our own watching for movement, and the old one beside it on the same pictures (own line)
+STUDIO_SUITES="$STUDIO_SUITES record-film" # FR1-engine: a take whose file fails it is told at once and goes on in another (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

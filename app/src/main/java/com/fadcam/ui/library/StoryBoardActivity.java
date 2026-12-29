@@ -189,7 +189,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) { ground.scrolled(dy); }
             @Override public void onScrollStateChanged(@NonNull RecyclerView rv, int state) {
-                if (state == RecyclerView.SCROLL_STATE_IDLE) nudgeSend();
+                if (state == RecyclerView.SCROLL_STATE_IDLE) nudgeSend(false);
             }
         });
         // one light, upper left: a card's shadow falls on the card after it, so the earlier card is drawn later
@@ -393,6 +393,8 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                         + board.cards().size() + " cards"));
                 render();
                 lengths(app, l.items);
+                grid.removeCallbacks(fitsNudge);
+                grid.postDelayed(fitsNudge, 1500);
             });
         });
     }
@@ -859,6 +861,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     // -- the next step, said once (FLD-d3) --
 
     private static final String SENT = "sent_";
+    private final Runnable fitsNudge = () -> { if (!isFinishing() && !isDestroyed()) nudgeSend(true); };
 
     @NonNull
     private static String stateOf(@NonNull StoryBoard b) {
@@ -869,10 +872,12 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
      * The board seems done: the person has scrolled to the end of the whole of it. Then the Send to Studio button gives
      * one short shake, once for each state of the board, and never with reduced motion ({@code StoryBoardNudge}).
      */
-    private void nudgeSend() {
+    private void nudgeSend(boolean fits) {
         if (board == null || sendButton == null || sending) return;
         boolean whole = tagShown == null && query.trim().isEmpty();
-        if (!whole || !grid.canScrollVertically(-1) || grid.canScrollVertically(1)) return;
+        // a board that fits the screen whole (a tablet) has no end to scroll to: it is asked once it has been looked at
+        boolean end = fits ? !grid.canScrollVertically(-1) : grid.canScrollVertically(-1);
+        if (!whole || !end || grid.canScrollVertically(1)) return;
         int pieces = 0;
         for (StoryBoard.Card c : board.cards()) if (c.kind != StoryBoard.Kind.NOTE) pieces++;
         String sent = getSharedPreferences(StoryBoardLook.PREFS, MODE_PRIVATE).getString(SENT + board.id, null);

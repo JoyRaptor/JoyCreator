@@ -100,6 +100,8 @@ echo "INFO pictures on the phone: $(adb shell ls "$F" | wc -l), tiles $(adb shel
 
 # ── 1. the board, upright ────────────────────────────────────────────────────
 echo "--- 1 upright"
+# the walk's phones come with motion switched off (run.sh); a person's phone has it on, and the shake needs it
+adb shell settings put global animator_duration_scale 1
 only day; open_board day; settle 6; dump day; shot day_upright
 verdict "the board opens with its 9 cards" "$(adb logcat -d -s StoryBoard:I | grep -q "9 cards" && echo yes)"
 verdict "cards numbered in story order" "$(has "1. Back door" && has "2. Camera" && has "3. Note: Music comes in here" && echo yes)"

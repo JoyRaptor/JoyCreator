@@ -129,7 +129,9 @@ final class BannerWindow {
         w.setTitle(NAME);
         w.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         // Buttons take touches, and a sheet's own are at the bottom; a field being typed in stands just above the keyboard.
-        boolean high = high(over.get(over.size() - 1), buttons, d);
+        // A question's own buttons are at the bottom too: "Preparing animated slides" lay on Cancel and Try again (12-29).
+        View under = over.get(over.size() - 1);
+        boolean high = high(under, buttons || asks(under), d);
         w.gravity = (high ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
         w.y = high ? 0 : Math.max(0, raised - room);
 
@@ -155,6 +157,16 @@ final class BannerWindow {
         int flags = a.getWindow().getAttributes().flags;
         for (View v : over) flags |= ((WindowManager.LayoutParams) v.getLayoutParams()).flags;
         return flags & WindowManager.LayoutParams.FLAG_SECURE;
+    }
+
+    /** Whether that window is a question of the kit's, with its row of buttons. */
+    private static boolean asks(@NonNull View over) {
+        if (over.getVisibility() != View.VISIBLE) return false;
+        if (over instanceof SlantRow) return ((SlantRow) over).getChildCount() > 0;
+        if (!(over instanceof ViewGroup)) return false;
+        ViewGroup g = (ViewGroup) over;
+        for (int i = 0; i < g.getChildCount(); i++) if (asks(g.getChildAt(i))) return true;
+        return false;
     }
 
     private static boolean high(@NonNull View over, boolean buttons, float d) {

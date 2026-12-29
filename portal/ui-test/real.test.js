@@ -15,11 +15,10 @@ test('a clip says how old it is; a picture is called by its size; an unknown id 
   assert.strictEqual(R.colourOf('me', devices, 'mine'), 'mine');
 });
 
-test('the omniclip says that a secret copy is never read; text and pictures can be used', () => {
-  const html = R.omniView({ devices, useOn: '', more: true, clips: [{ id: 'a', kind: 'files', preview: '<b>', on: ['pc'] }] }, now);
-  assert.match(html, /marked secret is never read/);
+test('the omniclip has no settings of its own; text and pictures can be used', () => {
+  const html = R.omniView({ devices, useOn: '', clips: [{ id: 'a', kind: 'files', preview: '<b>', on: ['pc'] }] }, now);
+  assert.ok(!html.includes('settings'), 'the settings are Joybot’s');
   assert.match(html, /A tap on a clip puts it on.*data-act="clipto" data-id="pc"/s);
-  assert.doesNotMatch(R.omniView({ devices, clips: [] }, now), /marked secret is never read/);
   assert.match(html, /disabled/);
   assert.match(html, /&lt;b&gt;/);
 });
@@ -44,7 +43,7 @@ test('the omniclip: wires in the list, holding chooses, then read, pin and bin; 
   const one = R.omniView({ devices, clips, chosen: { b: true } }, now), both = R.omniView({ devices, clips, chosen: { a: true, b: true }, squares: true }, now);
   assert.deepStrictEqual(R.dots(['pc', 'me'], devices).map(d => d.name), ['Laptop', 'this phone']);
   assert.deepStrictEqual(R.ordered(clips).map(c => c.id), ['b', 'a']);
-  for (const act of ['clipundo', 'clipuse', 'clipshape', 'clipmore', 'clipsend']) assert.match(html, new RegExp(`data-act="${act}"`));
+  for (const act of ['clipundo', 'clipuse', 'clipshape', 'clipsend']) assert.match(html, new RegExp(`data-act="${act}"`));
   for (const act of ['clipread', 'clippin', 'clipbin']) assert.ok(!html.includes(`data-act="${act}"`), act);
   for (const act of ['clipread', 'clippin', 'clipbin', 'clipnone', 'clippick']) assert.match(one, new RegExp(`data-act="${act}"`));
   assert.match(one, /aria-label="Unpin"/);
@@ -57,7 +56,7 @@ test('the omniclip: wires in the list, holding chooses, then read, pin and bin; 
   for (const [, label] of html.matchAll(/class="ib[^>]*aria-label="([^"]*)"/g)) assert.ok(label);
   assert.match(whole, /data-act="clipclose"/);
   assert.match(whole, /&lt;i&gt;all of it/);
-  assert.match(both, /class="clips squares"/);
+  assert.match(both, /class="clips squares/);
 });
 
 test('a copy that names a colour shows it; a pairing number does not', () => {
@@ -73,6 +72,26 @@ test('squares pack tight: nothing lost, the newest on top, columns about as tall
   const cols = R.columns(clips, 3, 120);
   assert.deepStrictEqual(cols.flat().map(c => c.id).sort(), clips.map(c => c.id).sort());
   assert.deepStrictEqual(cols.map(q => q[0].id), ['c0', 'c1', 'c2']);
+});
+
+test('one pin alone goes all the way across, two share the width', () => {
+  const c = (id, pinned) => ({ id, kind: 'text', preview: 'words', on: ['pc'], pinned }), sets = (...L) => R.omniView({ devices, clips: L, squares: true }, now).match(/<div class="clips squares[^]*?<\/div>/g);
+  const [pins, rest] = sets(c('a', true), c('b'), c('c'), c('d'), c('e'));
+  assert.match(pins, /squares solo/);
+  assert.strictEqual(pins.match(/<ul>/g).length, 1);
+  assert.ok(!rest.includes('solo'));
+  assert.strictEqual(rest.match(/<ul>/g).length, 3);
+  assert.strictEqual(sets(c('a', true), c('b', true))[0].match(/<ul>/g).length, 2);
+});
+
+test('a file shows what it is by its shape and where it is from by its colour', () => {
+  const P = require('../ui/colour.js'), color = { stops: ['#112233', '#445566'] };
+  for (const [name, kind] of [['a.PNG', 'picture'], ['sky.psd', 'layers'], ['x.kra', 'layers'], ['song.flac', 'music'], ['a.b.md', 'text'], ['f.pdf', 'pdf'], ['v.mov', 'video'], ['i.html', 'code'], ['x.zip', 'packed'], ['m.blend', 'solid'], ['none', 'other'], ['.hidden', 'other'], ['a.png\nb.jpg', 'picture'], ['a.png\nb.mp3', 'several']]) assert.strictEqual(P.kindOf(name), kind, name);
+  assert.strictEqual(P.kindOf('Art.psd', true), 'folder');
+  for (const k of P.KINDS) assert.match(P.fileIcon(k, color, 30), /^<svg[^]*<path[^]*<\/svg>$/);
+  assert.strictEqual(new Set(P.KINDS.map(k => P.fileIcon(k, color))).size, P.KINDS.length);
+  const html = R.filesView({ devices: [{ ...devices[0], color }], from: 'pc', path: '', items: [{ name: 'a.png', path: 'a.png', dir: false, size: 1, at: now }] }, now);
+  assert.ok(html.includes(P.fileIcon('picture', color, 30)));
 });
 
 test('a folder can be opened or fetched whole', () => {

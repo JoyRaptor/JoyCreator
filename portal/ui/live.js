@@ -180,6 +180,13 @@
     T(c, label, cx, y + 38, 12, FAINT, 'center', 0, 88);
     tap(name || label, cx - 36, y - 4, 72, 54, act);
   };
+  // A file: its shape says what it is, its colour which device it is from.
+  const sorts = {};
+  function sort(c, it, color, x, y, s) {
+    const svg = PortalColour.fileIcon(PortalColour.kindOf(it.name, it.dir), color, s * 2);
+    if (!sorts[svg]) { const img = sorts[svg] = new Image(); img.onload = touch; img.src = 'data:image/svg+xml,' + encodeURIComponent(svg); }
+    if (sorts[svg].complete && sorts[svg].naturalWidth) c.drawImage(sorts[svg], x - s / 2, y - s / 2, s, s);
+  }
   // Power, left of the name: a plug when plugged in, otherwise a battery as full as it is, with its number once it is low.
   function power(c, d, x, y) {
     const p = d.state === 'online' && d.power;
@@ -405,7 +412,7 @@
         const run = v.filter(going), some = run.length ? run : v, j = some.find(flying) || some[0], q = places[k.slice(1)], d = seen.devices.find(d => d.id === k.slice(1)), top_ = r => [r[0] + r[2] / 2, r[1] - 5], [a, b] = k[0] === '>' ? [top_(mine), top_(q)] : [top_(q), top_(mine)];
         if (!d) continue;
         const state = going(j) ? flying(j) ? 'moving' : 'waiting' : j.state, part_ = o => o.state === 'done' ? 1 : o.total > 0 ? Math.min(1, o.done / o.total) : 0, gone = ended[j.job];
-        arc(c, a, b, Math.max(y - 4, Math.min(a[1], b[1]) - 20 - Math.min(26, Math.abs(a[0] - b[0]) * .16) - i++ * 9), some.reduce((s, o) => s + part_(o), 0) / some.length, tone(d), state, now, gone && !going(j) ? Math.max(0, 1 - (now - gone.t) / FADE) : 1, some.length);
+        arc(c, a, b, Math.max(y - 4, Math.min(a[1], b[1]) - 20 - Math.min(26, Math.abs(a[0] - b[0]) * .16) - i++ * 9), some.reduce((s, o) => s + part_(o), 0) / some.length, k[0] === '<' ? tone(d) : tone({ color: data.me }), state, now, gone && !going(j) ? Math.max(0, 1 - (now - gone.t) / FADE) : 1, some.length);
         busy = busy || state === 'moving' || !!gone;
       }
       if (busy) setTimeout(touch, 40);                  // only as long as something really moves
@@ -421,7 +428,9 @@
     if (moving) requestAnimationFrame(touch);
     if (strip) {
       const sy = y + h - strip + 2;
-      T(c, (jobs.length > 1 ? jobs.length + ' files. ' : '') + job.name + (job.total > 0 ? ', ' + Math.floor(job.done / job.total * 100) + '%' : ''), x + 16, sy + 13, 13, '#fff', 'left', 1, w - 76);
+      const sent = seen.devices.find(d => d.id === job.from);
+      sort(c, { name: job.name }, sent ? sent.color : data.me, x + 26, sy + 13, 22);
+      T(c, (jobs.length > 1 ? jobs.length + ' files. ' : '') + job.name + (job.total > 0 ? ', ' + Math.floor(job.done / job.total * 100) + '%' : ''), x + 46, sy + 13, 13, '#fff', 'left', 1, w - 106);
       icon(c, 'close', x + w - 30, sy + 13, 16, '#fff');
       tap('cancel', x + w - 56, sy - 10, 52, 48, () => window.PortalLive.left('cancel', job.job));
     }
@@ -499,7 +508,7 @@
     else list.slice(0, rows).forEach((it, j) => {
       const top = y + 2 + head_ + j * 54;
       ground(c, X, top, W1_, 48);
-      icon(c, 'file', X + 22, top + 24, 20, '#fff');
+      sort(c, it, on.color, X + 23, top + 24, 26);
       T(c, it.name, X + 42, top + 16, 14, '#fff', 'left', 1, W1_ - 100);
       T(c, real.size(it.size || 0) + ' · ' + real.ago(it.at, Date.now()), X + 42, top + 33, 12, FAINT, 'left', 0, W1_ - 100);
       icon(c, 'get', X + W1_ - 24, top + 24, 20, '#fff');
@@ -1013,5 +1022,5 @@
     if (what === 'type' && on) { letGo(); portal.cmd('app_type', { to: on.id, name: on.name }).catch(x => problem(x.message)); }
   });
 
-  window.PortalLive = { hits: () => hits, from, middle: () => on && seen.devices.length ? middle() : null, open, hide, close, up, update, usable, shown: () => shown_, left: () => {} };
+  window.PortalLive = { hits: () => hits, tab: () => shown_ && V.open > .5 ? V.rt : -1, from, middle: () => on && seen.devices.length ? middle() : null, open, hide, close, up, update, usable, shown: () => shown_, left: () => {} };
 })();

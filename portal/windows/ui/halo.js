@@ -54,7 +54,7 @@ function core() {
   if (S.lost) return `<button type="button" class="core lost" data-act="close"><img src="/art/bot.png" alt=""><b>We’re experiencing technical difficulties.</b><small>${X(S.lost)}</small></button>`;
   if (S.note) return `<button type="button" class="core" data-act="close"><small>${X(S.note)}</small></button>`;
   const j = S.jobs.get(S.sent), d = j && byId(j.to);
-  if (d) return `<button type="button" class="core" data-act="close"><b>${X(j.name)}</b><small>${j.state === 'done' ? `Arrived on ${X(d.name)}` : j.state === 'waiting' && d.state !== 'online' ? `Waits until ${X(d.name)} is back` : `${pct(j)} to ${X(d.name)}`}</small></button>`;
+  if (d) return `<button type="button" class="core" data-act="close">${PortalColour.fileIcon(PortalColour.kindOf(j.name), S.me, 24)}<b>${X(j.name)}</b><small>${j.state === 'done' ? `Arrived on ${X(d.name)}` : j.state === 'waiting' && d.state !== 'online' ? `Waits until ${X(d.name)} is back` : `${pct(j)} to ${X(d.name)}`}</small></button>`;
   if (!S.devices.length) return '<button type="button" class="core" data-act="add"><b>Hello</b><small>Add a device</small></button>';
   const c = S.clips[0], t = c?.kind === 'picture' && S.thumbs[c.id];
   if (t) return `<button type="button" class="core shot" data-act="clips" data-f="core" aria-label="Omniclip. A picture pastes next" style="${tint(c.color)};background-image:linear-gradient(#0000 45%,#07060de6 78%),url(data:image/jpeg;base64,${t})"><small>Pastes next</small></button>`;
@@ -147,3 +147,4 @@ const on = {
   job(j) { const o = S.jobs.get(j.job); S.jobs.set(j.job, { ...o, ...j, name: o?.to && o.name !== 'Files' ? o.name : j.name || o?.name }); if (S.sent === j.job) { if (j.state === 'done') bye(1300); if (j.state === 'failed') { S.sent = ''; S.note = `${o.name} did not get through.`; stay(); } } draw(); if (!live(j) && S.sent !== j.job) S.jobs.delete(j.job); },
 };
 load();
+cmd('status').then(r => { S.me = r?.color; draw(); }, () => {});

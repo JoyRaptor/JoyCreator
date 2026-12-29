@@ -16,14 +16,15 @@ One app, two sizes. A person who knows one side should recognise the other witho
    drawers). The lit one is who the page is about, a tap changes it, holding one opens what can be done with it, and a file on
    its way travels between them. Do not write a device's name where its picture can stand.
 5. **Colour means a device.** Its name, its line, its clips and its small dots wear its colour. The app's own colours (pink,
-   violet, blue) are for the open tab and the one main action. Amber is only for "look at this": a low battery, a warning.
+   violet, blue) are for the open tab and the one main action. **A file: its shape says what it is, its colour which device it is
+   from** (the owner, 2026-12-28). The shapes are in `ui/colour.js`, for every page; the line it travels has the sender's colour too. Amber is only for "look at this": a low battery, a warning.
 6. **A frame is for what you touch without looking.** The trackpad has one, because the finger must know where it ends; so do
    Left, Right and the one main action. A drawer, a picture and a row have none: they lie on a quiet ground.
 7. **An icon where everybody knows it, a word where they would guess.** Pin, bin, close, back, add: icon alone, with a spoken
    label. Trackpad, relay, "not mine": icon with a word, or the word. The same icon always means the same thing.
    A thing in a list carries no icons at all. Hold it to choose it, tap more, and the signs come up at the bottom, once.
 8. **The things come first, the settings last.** Clips before switches, files before explanations. Settings and rarely used
-   deeds sit behind one quiet control.
+   deeds sit with Joybot, who opens with what belongs to the page he is called on (the owner, 2026-12-28: no settings icon, on any page).
    Each deed lives in one place: sending with the files, adding as the empty place after the last device. What is seldom done
    (whose device it is, forgetting it, the settings) is Joybot's, who offers it for what is on the screen.
 9. **Only what is not visible gets a sentence.** Short, plain, and only when it helps: "Asleep. Files wait for it."
@@ -44,7 +45,7 @@ One app, two sizes. A person who knows one side should recognise the other witho
 | Power | Left of the name: a plug, or a battery as full as it is; amber with its number at 20 or less; nothing when away |
 | Asleep, away | A moon and dimmed; dimmer still with a dashed edge |
 | Clips, as a list | A thin faint wire from each small device down the left, a dot where it has the clip; the time at the right |
-| Clips, as squares | Columns of one width, each clip as tall as what is in it, at most ten lines; a picture is only the picture, never wider than 16:9 |
+| Clips, as squares | Columns of one width, each clip as tall as what is in it, at most ten lines; fewer clips than columns share the whole width, one alone goes all the way across; a picture is only the picture, never wider than 16:9 |
 | A colour in a copy | A small round drop of that colour before its code |
 | Rows or squares | One gray icon in the corner |
 | Touch | At least 44 high on the phone |

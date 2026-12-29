@@ -78,12 +78,12 @@ test('a long copy gets smaller type, offers the whole text, and a very long one 
   assert.strictEqual(R.readAll({ chars: 12400 }), '12,400 characters, Read all');
   const devices = [{ id: 'pc', name: 'Laptop', color: { stops: ['#ff0000', '#ffaa00', '#ffff00'] } }];
   const clips = [{ id: 'a', kind: 'text', preview: 'two\nlines', chars: 12400, cut: true, color: devices[0].color, on: ['pc'] }];
-  const html = R.omniView({ devices, clips, auto: true, more: true }, 0);
+  const html = R.omniView({ devices, clips }, 0);
   assert.match(html, /clipcard more/);
   assert.match(html, /12,400 characters/);
   assert.match(html, /two\nlines/);
   assert.match(html, /in oklch,#ff0000,#ffaa00,#ffff00/);
-  assert.match(html, /data-id="open" role="radio" aria-checked="true"/);
+  assert.match(R.waysHtml({ auto: true }), /data-id="open" role="radio" aria-checked="true"/);
   const long = R.omniView({ devices, clips, reading: 'a', full: 'x'.repeat(5_000_000), part: 1 }, 0);
   assert.match(long, /Part 2 of 250/);
   assert.ok(long.length < 30000);
@@ -97,7 +97,7 @@ test('the limits of pinned clips: what is used said once, his own value always a
 });
 
 test('copies that go by themselves: a choice only where the phone can, and what is missing is said once it is wanted', () => {
-  const show = (alone, more) => R.omniView({ devices: [], clips: [], auto: false, more: true, alone, ...more }, 0);
+  const show = (alone, more) => R.waysHtml({ auto: false, alone, ...more });
   const can = { on: false, logs: true, overlay: false, connected: false, supported: true, say: 'Missing: "Display over other apps".' };
   assert.doesNotMatch(show(undefined), /By themselves/);
   assert.doesNotMatch(show({ ...can, supported: false }), /By themselves|Missing/);

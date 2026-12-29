@@ -113,9 +113,10 @@
     const usable = c.kind === 'text' || c.kind === 'picture', choosing = Object.keys(s.chosen || {}).length, on = !!(s.chosen && s.chosen[c.id]);
     const label = c.kind === 'picture' ? title(c) : String(c.preview || '').slice(0, 80);
     const says = [label, ago(c.at, now), held(c, s.devices), c.cut && c.chars ? count(c.chars) + ' characters' : '', usable ? '' : 'Cannot be used yet'].filter(Boolean).join('. ');
-    const pic = s.pics && s.pics[c.id];
+    const pic = s.pics && s.pics[c.id], file = c.kind === 'files';
     const inside = c.kind === 'picture'
       ? `<span class="edge" style="${paint.fill(c.color)}">${pic ? `<img alt="" src="${esc(pic)}" style="aspect-ratio:${ratio(c).toFixed(3)}">` : `<span class="wait" style="aspect-ratio:${ratio(c).toFixed(3)}"></span>`}</span>`
+      : file ? `<span class="files">${paint.fileIcon(paint.kindOf(c.preview), c.color, 30)}<span class="words" style="font-size:${s.squares ? 13 : 15}px;${paint.words(c.color)}">${esc(c.preview)}</span></span>`
       : `<span class="words" style="font-size:${(s.squares ? tileFont : fontFor)(lengthOf(c))}px;${paint.words(c.color)}">${inked(c.preview)}</span>`;
     return `<li class="clipcard${c.cut ? ' more' : ''}${c.kind === 'picture' ? ' pic' : ''}${on ? ' on' : ''}">${wires ? wiresHtml(wires, k, dots(c.on, s.devices, s.me).map(d => d.id)) : ''}`
       + `<button type="button" class="clip" data-act="${choosing ? 'clippick' : usable ? 'clipuse' : 'clipno'}" data-id="${esc(c.id)}" aria-label="${esc(says)}"${usable ? '' : ' aria-disabled="true"'}${choosing ? ` aria-pressed="${on}"` : ''}>${inside}`
@@ -136,6 +137,12 @@
       to.clips.push(c);
     }
     return cols.map(q => q.clips);
+  }
+
+  // Fewer clips than columns share the whole width: one alone goes all the way across, as in the list.
+  function across(clips, s) {
+    const n = s.columns || 3, wide = s.column || 120, use = Math.max(1, Math.min(n, clips.length));
+    return columns(clips, use, (n * (wide + 8)) / use - 8);
   }
 
   // The whole text is shown a part at a time, so that even a very long one stays quick.
@@ -164,7 +171,7 @@
   function omniView(s, now) {
     if (s.reading) return reading(s);
     const list = computers(s.devices), to = list.some(d => d.id === s.useOn) ? s.useOn : '';
-    const all = ordered(s.clips).slice(0, 40), key = [], named = {}, chosen = all.filter(c => s.chosen && s.chosen[c.id]);
+    const all = ordered(s.clips).slice(0, 40), chosen = all.filter(c => s.chosen && s.chosen[c.id]);
     const parts = [['Pinned', all.filter(c => c.pinned)], ['Recent', all.filter(c => !c.pinned)]].filter(p => p[1].length), heads = !!parts[0] && parts[0][0] === 'Pinned';
     const can = [''].concat(list.map(d => d.id));
     const having = {}, items = [];
@@ -172,20 +179,13 @@
     if (!s.squares) items.forEach((c, k) => { if (typeof c === 'object') for (const d of dots(c.on, s.devices, s.me)) having[d.id] = k; });
     const wires = s.squares ? null : [{ id: '', color: s.me }].concat(s.devices || []).filter(d => d.id in having).map(d => ({ id: d.id, color: d.color, last: having[d.id] }));
     let out = '<div class="clipbar">' + strip(s, { can, chosen: to, act: 'clipto', says: 'A tap on a clip puts it on', having })
-      + sign('clipshape', s.squares ? 'rows' : 'squares', s.squares ? 'Rows' : 'Squares', '') + sign('clipmore', s.more ? 'close' : 'tune', 'Omniclip settings', '', '', ` aria-expanded="${!!s.more}"`) + '</div>';
-    if (s.more) {
-      for (const c of all) for (const d of dots(c.on, s.devices, s.me)) if (!named[d.name]) { named[d.name] = true; key.push(d); }
-      out += '<section class="more">'
-        + waysHtml(s)
-        + '<p class="dim pad">A copy marked secret is never read.</p>'
-        + (key.length ? `<p class="dim pad key">A dot is a device that has the clip: ${key.map(d => `<span class="who">${dotsHtml([d])}<span style="${paint.words(d.color)}">${esc(d.name)}</span></span>`).join(' ')}</p>` : '') + '</section>';
-    }
+      + sign('clipshape', s.squares ? 'rows' : 'squares', s.squares ? 'Rows' : 'Squares', '') + '</div>';
     out += !s.clips ? '<p class="dim pad">Reading the clips…</p>'
       : !all.length ? '<p class="dim pad empty">No clips yet. Copy something on one of your own computers, or add what you copied here.</p>'
-        : s.squares ? parts.map(([name, clips]) => (heads ? `<h3 class="part">${name}</h3>` : '') + `<div class="clips squares">${columns(clips, s.columns || 3, s.column || 120).map(q => `<ul>${q.map(c => clipBox(c, s, now)).join('')}</ul>`).join('')}</div>`).join('')
+        : s.squares ? parts.map(([name, clips]) => (heads ? `<h3 class="part">${name}</h3>` : '') + `<div class="clips squares${clips.length === 1 ? ' solo' : clips.length < (s.columns || 3) ? ' few' : ''}">${across(clips, s).map(q => `<ul>${q.map(c => clipBox(c, s, now)).join('')}</ul>`).join('')}</div>`).join('')
           : `<ul class="clips" style="--n:${wires.length}">${items.map((c, k) => typeof c === 'string' ? `<li class="part">${wiresHtml(wires, k, [])}<h3>${c}</h3></li>` : clipBox(c, s, now, wires, k)).join('')}</ul>`;
     if (all.length && !chosen.length) out += '<p class="dim hint">Hold a clip to read, pin or bin it.</p>';
-    out = `<div class="omni${wires && wires.length && !s.more ? ' wired' : ''}">${out}</div>`;
+    out = `<div class="omni${wires && wires.length ? ' wired' : ''}">${out}</div>`;
     if (chosen.length) {
       const c = chosen[0], one = chosen.length === 1, pinned = chosen.every(q => q.pinned);
       return out + `<div class="foot chosen">${sign('clipnone', 'close', 'Choose nothing', '')}<p role="status"><b>${chosen.length} chosen</b><small>${esc(one ? [ago(c.at, now), held(c, s.devices), c.chars > 260 ? count(c.chars) + ' characters' : ''].filter(Boolean).join(' · ') : '')}</small></p>`
@@ -196,9 +196,9 @@
     return out + `<div class="foot">${said}${button('clipsend', 'Add my copy', '', 'main wide', ' aria-label="Add this phone’s clipboard"')}</div>`;
   }
 
-  // A tap on a file gets it, a tap on a folder opens it; the sign at the end gets either.
-  const row = (it, now, act) => `<li class="thing"><button type="button" class="what" data-act="${it.dir ? 'folder' : act}" data-id="${esc(it.path)}" aria-label="${it.dir ? 'Open' : 'Get'} ${esc(it.name)}">`
-    + `${svg(it.dir ? 'folder' : 'file')}<span><b>${esc(it.name)}</b><small>${[it.dir ? '' : size(it.size || 0), ago(it.at, now)].filter(Boolean).join(' · ')}</small></span></button>`
+  // The shape says what it is, the colour whose it is. A tap on a file gets it, a tap on a folder opens it; the sign at the end gets either.
+  const row = (it, now, act, color) => `<li class="thing"><button type="button" class="what" data-act="${it.dir ? 'folder' : act}" data-id="${esc(it.path)}" aria-label="${it.dir ? 'Open' : 'Get'} ${esc(it.name)}">`
+    + `${paint.fileIcon(paint.kindOf(it.name, it.dir), color, 30)}<span><b>${esc(it.name)}</b><small>${[it.dir ? '' : size(it.size || 0), ago(it.at, now)].filter(Boolean).join(' · ')}</small></span></button>`
     + sign(act, 'get', `Get ${it.name}`, it.path) + '</li>';
 
   // s: {devices, from, path, items (null while asking), error, slow}
@@ -216,11 +216,11 @@
       return out + `<p class="dim pad">${esc(none)}</p>` + button('again', 'Look again', '', 'wide');
     }
     const items = fresh ? s.items : s.items.slice().sort((a, b) => (b.dir - a.dir) || String(a.name).localeCompare(String(b.name)));
-    return out + `<ul>${items.slice(0, 300).map(it => row(it, now, 'get')).join('')}</ul>`
+    return out + `<ul>${items.slice(0, 300).map(it => row(it, now, 'get', d.color)).join('')}</ul>`
       + '<p class="dim pad">What you get is saved in Downloads, in Joy Portal.</p>';
   }
 
-  const api = { sign, ago, holders, title, fontFor, readAll, colourIn, inked, columns, strip, colourOf, computers, omniView, filesView, size, dots, ordered, PART };
+  const api = { sign, ago, holders, title, fontFor, readAll, waysHtml, across, colourIn, inked, columns, strip, colourOf, computers, omniView, filesView, size, dots, ordered, PART };
   root.PortalReal = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined' || !root.__portalNative) return;
@@ -239,7 +239,7 @@
 
   // ---------- the store both the room and the first screen read
   const portal = root.portal;
-  const data = { devices: [], me: null, clips: null, said: '', useOn: '', chosen: {}, from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, more: false, reading: '', full: null, part: 0, pics: {}, undo: [], auto: undefined };
+  const data = { devices: [], me: null, clips: null, said: '', useOn: '', chosen: {}, from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, part: 0, pics: {}, undo: [], auto: undefined };
   try { data.squares = localStorage.getItem('portalClips') === 'squares'; } catch (e) { /* rows */ }
   const watchers = [];
   const changed = () => watchers.forEach(f => f());
@@ -342,7 +342,6 @@
     try { localStorage.setItem('portalClips', data.squares ? 'squares' : 'rows'); } catch (e) { /* not kept */ }
     changed();
   };
-  api.more = to => { data.more = to === undefined ? !data.more : to; changed(); };
   // Held, a clip is chosen; then a tap chooses more. What is done next is done to all that are chosen.
   api.pick = id => { const c = Object.assign({}, data.chosen); if (c[id]) delete c[id]; else c[id] = true; data.chosen = c; changed(); };
   api.unpick = () => { data.chosen = {}; changed(); };

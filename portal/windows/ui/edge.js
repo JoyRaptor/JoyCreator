@@ -24,6 +24,8 @@ const ICONS = {
   gear: 'M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', moon: 'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10',
 };
 const ic = name => el('svg', { class: 'ic', viewBox: '0 0 24 24' }, el('path', { d: ICONS[name] }));
+// A file: its shape says what it is, its colour which device it is from. The same drawings as everywhere.
+const fi = (name, color, dir) => { const s = el('span', { class: 'fw' }); s.innerHTML = PortalColour.fileIcon(PortalColour.kindOf(name, dir), color, 26); return s; };
 const btn = (label, onclick, o = {}) => el('button', { class: `b ${o.hot ? 'hot' : ''}`, textContent: label, onclick, disabled: o.disabled, title: o.title });
 
 // ---------- the bridge
@@ -160,7 +162,7 @@ const PANELS = {
     return [head('Omniclip'),
       S.clips.length ? el('div', {}, S.clips.map((c, i) => el('button', { class: 'item', title: 'Use this: it becomes what you paste',
         onclick: () => run('clip_use', { id: c.id }).then(r => r && note('Ready to paste.')) },
-        c.kind === 'text' && colorIn(c.preview) ? el('i', { class: 'drop', style: `background:${colorIn(c.preview)}` }) : ic(c.kind === 'text' ? 'clip' : 'file'),
+        c.kind === 'text' && colorIn(c.preview) ? el('i', { class: 'drop', style: `background:${colorIn(c.preview)}` }) : c.kind === 'files' ? fi(c.preview, c.color) : c.kind === 'picture' ? fi('a.png', c.color) : ic('clip'),
         el('span', { class: 'grow' }, el('b', { textContent: c.preview, style: c.color ? `color:${c.color.stops[1]};background:${grad(c.color)};-webkit-background-clip:text;-webkit-text-fill-color:transparent` : '' }),
           el('small', { textContent: [i ? '' : 'Pastes next', ago(c.at), [...new Set((c.on || []).map(nameOf))].join(', ')].filter(Boolean).join(' · ') })))))
       : quiet('Nothing copied yet. What you copy on your own devices shows up here.')];
@@ -206,12 +208,12 @@ const PANELS = {
 function jobRow(j) {
   const pct = j.total ? j.done / j.total : 0;
   const moving = j.state === 'moving' || j.state === 'waiting';
-  const word = j.state === 'failed' ? (S.cancelled.has(j.job) ? 'Cancelled' : 'Failed') : { waiting: 'Waiting', moving: 'Moving', done: 'Done' }[j.state] || j.state;
-  const where = S.to.has(j.job) ? ` to ${nameOf(S.to.get(j.job))}` : j.dir === 'in' ? ' from another device' : '';
+  const word = j.state === 'failed' ? (S.cancelled.has(j.job) ? 'Cancelled' : 'Failed') : { waiting: 'Waiting', moving: 'Moving', done: j.dir === 'in' ? 'Arrived' : 'Done' }[j.state] || j.state;
+  const where = S.to.has(j.job) ? ` to ${nameOf(S.to.get(j.job))}` : j.dir === 'in' ? ` from ${dev(j.from)?.name || 'another device'}` : '';
   const got = j.dir === 'in' && j.state === 'done';
-  const row = el('div', { class: `item ${j.state} ${got ? 'draggable' : ''}`, 'data-job': j.job, style: `--p:${pct}`,
+  const row = el('div', { class: `item ${j.state} ${got ? 'draggable' : ''}`, 'data-job': j.job, style: `--p:${pct};--of:${grad(j.dir === 'in' ? dev(j.from)?.color : S.me) || 'linear-gradient(#f2f0fb,#f2f0fb)'}`,
     title: got ? 'Drag it from here into any folder or program' : undefined },
-    ic(got ? 'file' : 'moving'),
+    fi(j.name, j.dir === 'in' ? dev(j.from)?.color : S.me),
     el('span', { class: 'grow' }, el('b', { textContent: j.name }),
       el('small', { textContent: `${word}${where}${j.state === 'moving' ? `, ${Math.round(pct * 100)}%` : ''}` }), el('span', { class: 'line' })),
     moving ? btn('Cancel', () => { S.cancelled.add(j.job); run('cancel', { job: j.job }); }) : null,
@@ -233,7 +235,7 @@ function dragOut(row, name) {
 
 function fileRow(d, i, enter) {
   return el(i.dir && enter ? 'button' : 'div', { class: 'item', onclick: i.dir && enter ? enter : undefined },
-    ic(i.dir ? 'folder' : 'file'),
+    fi(i.name, d.color, i.dir),
     el('span', { class: 'grow' }, el('b', { textContent: i.name }), el('small', { textContent: i.dir ? 'Folder' : `${size(i.size)} · ${ago(i.at)}` })),
     i.dir ? null : btn('Get', async () => {
       const got = await run('fetch', { from: d.id, paths: [i.path] });
@@ -474,3 +476,4 @@ window.__portalDrag = ({ type, x, y, paths }) => {
   run('receive_folder').then(showFolder);
   draw();
 })();
+cmd('status').then(r => { S.me = r?.color; draw(); }, () => {});

@@ -81,7 +81,7 @@ p{margin:0 0 8px}
 button.item{width:100%}
 button.item:hover{background:#ffffff0f}
 .item.draggable{cursor:grab}
-.line{display:block;height:5px;border-radius:4px;margin-top:6px;background:linear-gradient(90deg in oklch,var(--p0),var(--p1) calc(var(--p)*100%),#ffffff24 0)}
+.line{display:block;height:5px;border-radius:4px;margin-top:6px;background:var(--of) 0/calc(var(--p)*100%) 100% no-repeat,#ffffff24}
 .item.failed small{color:#ffb0c8}
 .item.failed .line{filter:saturate(.1)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}

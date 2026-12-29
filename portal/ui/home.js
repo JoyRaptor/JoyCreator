@@ -110,11 +110,12 @@ const HandKeys = (() => {
           : (j.dir === 'in' ? 'Arriving' : 'Sending') + (j.total > 0 ? `, ${pct}% of ${size(j.total)}` : '');
   }
 
-  function job(j) {
+  function job(j, s) {
     const active = j.state === 'moving' || j.state === 'waiting';
     const pct = j.total > 0 ? Math.min(100, Math.floor(j.done / j.total * 100)) : 0;
-    return `<li class="job"><div class="row"><div class="grow"><b>${esc(j.name)}</b><span class="dim">${jobWords(j)}</span></div>${active ? root.PortalReal.sign('cancel', 'close', 'Cancel ' + j.name, j.job) : ''}</div>`
-      + (active ? `<div class="meter"><i style="width:${pct}%"></i></div>` : '') + '</li>';
+    const d = s.devices.find(x => x.id === j.from), whose = d && d.color;
+    return `<li class="job"><div class="row">${paint.fileIcon(paint.kindOf(j.name), whose, 30)}<div class="grow"><b>${esc(j.name)}</b><span class="dim">${jobWords(j)}</span></div>${active ? root.PortalReal.sign('cancel', 'close', 'Cancel ' + j.name, j.job) : ''}</div>`
+      + (active ? `<div class="meter"><i style="width:${pct}%;${paint.fill(whose)}"></i></div>` : '') + '</li>';
   }
 
   // A problem is one short line with one button.
@@ -128,7 +129,7 @@ const HandKeys = (() => {
 
   function transfers(s) {
     const mine = s.jobs.filter(j => j.dir === 'in');
-    return mine.length ? `<h2>Coming to this phone</h2><ul>${mine.slice().reverse().slice(0, 5).map(job).join('')}</ul>` : '';
+    return mine.length ? `<h2>Coming to this phone</h2><ul>${mine.slice().reverse().slice(0, 5).map(j => job(j, s)).join('')}</ul>` : '';
   }
 
   const theirs = () => `<div class="row">${button('scan', 'Scan their code', '')}${button('paste', 'Paste their code', '')}</div>`;
@@ -217,7 +218,7 @@ const HandKeys = (() => {
   $('stage').appendChild(back);
   const menu = document.createElement('dialog');
   menu.className = 'joybot';
-  menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this phone while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><div class="pins"></div><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button></div><div class="dl2 its"></div>';
+  menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="here"></div><div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this phone while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><div class="pins"></div><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button></div><div class="dl2 its"></div><div class="dl2 rest"><button type="button" data-m="all">All settings</button></div>';
   document.body.appendChild(menu);
   const room = root.PortalLive;
   // "Stay connected", as the phone has it.
@@ -230,11 +231,18 @@ const HandKeys = (() => {
   }
   // One device: what can be done with it, whose it is, and forgetting it, which asks once more. With Joybot's own list it is
   // the one in the middle; a device that is held has the list to itself.
-  let about = '';
+  let about = '', here = '';
+  // What he offers first belongs to the page he is called from. On Omniclip that is all of it; the rest is one tap further.
+  function ours() {
+    const at = document.activeElement, had = menu.contains(at) && at.dataset.act ? [at.dataset.act, at.dataset.id] : null;
+    menu.classList.toggle('ctx', !!here);
+    menu.querySelector('.here').innerHTML = !here ? '' : real.waysHtml(real.data) + '<p class="stayw">A copy marked secret is never read.</p>';
+    if (had) for (const b of menu.querySelectorAll('.here [data-act]')) if (b.dataset.act === had[0] && b.dataset.id === had[1]) b.focus();
+  }
   function its(sure) {
     const d = about ? state.devices.find(x => x.id === about) : room.middle(), row = (act, words) => `<button type="button" data-m="${act}" data-id="${esc(d.id)}">${esc(words)}</button>`;
     menu.classList.toggle('one', !!(about && d));
-    menu.querySelector('h2').textContent = about && d ? d.name : 'Joybot';
+    menu.querySelector('h2').textContent = about && d ? d.name : here ? 'Omniclip' : 'Joybot';
     menu.querySelector('.its').innerHTML = !d ? '' : (about ? `<p class="stayw">${esc(where(d))}</p>` + actions(d).filter(a => ['screen', 'type', 'send'].includes(a[0])).map(a => row(a[0], a[1])).join('') : '')
       + `<button type="button" data-m="mine" data-id="${esc(d.id)}" class="stay" role="switch" aria-checked="${!!d.mine}"><span>${esc(seldom(d)[0][1])}</span><b>${d.mine ? 'On' : 'Off'}</b></button>`
       + row(sure ? 'forgetyes' : 'forget', sure ? 'Tap again to forget ' + d.name : seldom(d)[1][1]);
@@ -257,7 +265,15 @@ const HandKeys = (() => {
     portal.cmd('joybot', { from: r ? [r.left, r.top, r.width, r.height].map(Math.round) : null }).then(a => { if (!a || !a.open) settings(); }, () => settings());
   };
   portal.on('joybot_settings', () => settings());
-  const settings = id => { about = id || ''; if (!about) { stay(); limitsOpen = false; pins(); askLimits(); } its(); menu.showModal(); };
+  const settings = id => {
+    about = id || '';
+    here = !about && (state.view === 'omni' || state.view === 'room' && room.tab() === 3) ? 'omni' : '';
+    if (!about) { stay(); limitsOpen = false; pins(); askLimits(); }
+    if (here) { real.auto(); real.alone(); }
+    ours();
+    its();
+    if (!menu.open) menu.showModal();
+  };
   const inDesign = () => !document.body.classList.contains('home') && !room.shown();
 
   let drawn = '';
@@ -316,12 +332,12 @@ const HandKeys = (() => {
   // A clip with more than fits fades out at its last line and offers the whole text.
   function clipLines() {
     // From each small device down to its lane beside the list.
-    // What is on its way travels between them: gray still to go, white what has gone.
+    // What is on its way travels between them: gray still to go, what has gone in the sender's colour.
     for (const row of home.querySelectorAll('.goes')) {
       const o = row.getBoundingClientRect(), at = b => { const q = b.querySelector('.mini').getBoundingClientRect(); return [q.left - o.left + q.width / 2, q.top - o.top - 3]; }, me = row.querySelector('.dv');
       const ways = [...row.querySelectorAll('.dv[data-way]')].map(b => {
         const a = at(me), z = at(b), [p, q] = b.dataset.way === 'in' ? [z, a] : [a, z], up = Math.min(p[1], q[1]) - 12, d = `M${p[0]} ${p[1]}C${p[0]} ${up} ${q[0]} ${up} ${q[0]} ${q[1]}`;
-        return `<path d="${d}" stroke="#ffffff38"/><path d="${d}" pathLength="1" stroke-dasharray="${b.dataset.part} 2" stroke="#fff"/>`;
+        return `<path d="${d}" stroke="#ffffff38"/><path d="${d}" pathLength="1" stroke-dasharray="${b.dataset.part} 2" stroke="${(b.dataset.way === 'in' ? b : me).style.getPropertyValue('--c') || '#fff'}"/>`;
       });
       if (ways.length) row.insertAdjacentHTML('beforeend', `<svg class="ways" aria-hidden="true">${ways.join('')}</svg>`);
     }
@@ -442,7 +458,7 @@ const HandKeys = (() => {
   const ACT = {
     up,
     home() { leaveAdd(); state.auto = !state.devices.length; go(state.devices.length ? 'room' : 'add'); },
-    omni() { leaveAdd(); real.data.said = ''; real.data.more = false; go('omni'); real.devices(state.devices); real.status(); real.auto(); real.alone(); real.clips(); },
+    omni() { leaveAdd(); real.data.said = ''; go('omni'); real.devices(state.devices); real.status(); real.auto(); real.alone(); real.clips(); },
     files() { leaveAdd(); go('files'); real.devices(state.devices); real.browse(real.data.path); },
     fresh() { leaveAdd(); go('fresh'); real.devices(state.devices); real.justNow(); },
     fix() {
@@ -465,7 +481,6 @@ const HandKeys = (() => {
     clipbin() { real.bin(); },
     clipundo() { real.undo(); },
     clipshape() { real.shape(); },
-    clipmore() { real.more(); },
     held(id) { joybot(id); },
     from(id) { real.choose(id); lookAgain(); },
     folder(path) { if (state.view !== 'files') go('files'); real.browse(path); },
@@ -505,7 +520,7 @@ const HandKeys = (() => {
   };
 
   // Back from Android's own settings: what was missing may be there now.
-  const again = () => { if (!document.hidden && state.view === 'omni' && real.data.more) real.alone(); };
+  const again = () => { if (!document.hidden && menu.open && here) real.alone(); };
   addEventListener('focus', again);
   document.addEventListener('visibilitychange', again);
   home.addEventListener('click', e => {
@@ -532,9 +547,12 @@ const HandKeys = (() => {
   home.addEventListener('input', e => { if (e.target.id === 'theirs') state.theirs = e.target.value; });
   back.addEventListener('click', () => design(false));
   menu.addEventListener('click', e => {
+    const deed = e.target.closest('.here [data-act]');
+    if (deed) { ACT[deed.dataset.act](deed.dataset.id); return; }
     const at = e.target.closest('[data-m]'), m = at && at.dataset.m;
     if (!m) return;
     if (m === 'stay') { stay(at.getAttribute('aria-checked') !== 'true'); return; }
+    if (m === 'all') { here = ''; ours(); its(); menu.querySelector('h2').focus(); return; }
     if (m === 'pins') { limitsOpen = !limitsOpen; pins(); return; }
     if (m === 'forget') { its(true); return; }
     menu.close();
@@ -563,7 +581,7 @@ const HandKeys = (() => {
   portal.on('devices', seen);
   portal.on('wallpaper', d => wall(d.to, d.jpeg));
   portal.on('app_copied', () => { real.say('Added what you copied.'); real.clips(); });
-  real.watch(draw);
+  real.watch(() => { draw(); if (menu.open && here) ours(); });
   portal.on('pair_number', d => { Object.assign(state, { number: d.number, peer: d.name, answered: false, joining: false }); go('number'); });
   portal.on('paired', d => { Object.assign(state, { ownId: d.id, ticket: '', qr: '', theirs: '' }); go('own'); devices(); });
   portal.on('job', j => {

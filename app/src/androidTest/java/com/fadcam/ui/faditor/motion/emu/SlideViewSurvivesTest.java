@@ -104,16 +104,21 @@ public final class SlideViewSurvivesTest {
         until(60, () -> moved(v).contains("28"));
         String place = moved(v);
         assertTrue("it moves with the time: " + place, place.contains("28"));
-        Bitmap before = shot("1-before", b -> count(b, GREEN) > 20_000 && count(b, RED) > 5_000);
+        // The page has moved its word before the screen shows it: until the word stands there, 28 of the card's own points in.
+        Bitmap before = shot("1-before", b -> count(b, RED) > 5_000 && word(b) > 25);
+        assertTrue("the word is seen where it moved to: " + word(before), word(before) > 25);
         assertTrue("it is seen: " + count(before, GREEN) + " " + count(before, RED), count(before, GREEN) > 20_000 && count(before, RED) > 5_000);
 
         WebView old = page(v);
+        assertTrue("no scroll bar, as in the film", !onMain(() -> old.isVerticalScrollBarEnabled() || old.isHorizontalScrollBarEnabled()));
+
         crash(app, "chrome://crash");
         MotionEmu.log("the app lives after a crash");
         assertTrue("a new page in the dead one's place, ready", until(60, () -> page(v) != null && page(v) != old && isReady(v)));
         until(60, () -> place.equals(moved(v)));
         assertEquals("at the moment it was showing", place, moved(v));
-        Bitmap after = shot("2-back", b -> away(before, b) < 0.01f);
+        Bitmap after = shot("2-back", b -> away(before, b) < 0.01f && word(b) == word(before));
+        assertEquals("the word too", word(before), word(after));
         assertTrue("the same picture: " + away(before, after), away(before, after) < 0.01f);
 
         crash(app, "chrome://crash");
@@ -130,7 +135,8 @@ public final class SlideViewSurvivesTest {
         assertTrue("Try again brings it back", until(60, () -> !calm(v) && isReady(v)));
         until(60, () -> place.equals(moved(v)));
         assertEquals("at the same moment", place, moved(v));
-        Bitmap again = shot("4-tried-again", b -> away(before, b) < 0.01f);
+        Bitmap again = shot("4-tried-again", b -> away(before, b) < 0.01f && word(b) == word(before));
+        assertEquals("the word too", word(before), word(again));
         assertTrue("the same picture again: " + away(before, again), away(before, again) < 0.01f);
 
         crash(app, "chrome://crash");
@@ -162,21 +168,7 @@ public final class SlideViewSurvivesTest {
         FaditorProject p = new FaditorProject("TEST full card survives");
         p.setCanvasPreset("9_16");
         File dir = new ProjectStorage(app).projectDir(p.getId());
-        GeneratedSource full = new GeneratedSource(GeneratedSource.MODE_FULLSCREEN, card(dir, 3000).getGeneratedSource().htmlUri, "full", 3000, 540, 960);
-        // Its film is there already: drawing one ends in ffmpeg, which this emulator can't run.
-        Clip plan = new Clip(Uri.EMPTY, 3000);
-        plan.setOutPointMs(3000);
-        String state = SlideRenderer.renderStateHash(plan, full);
-        SlideCache cache = new SlideCache(dir);
-        cache.getCacheDir().mkdirs();
-        File drawn = cache.mp4ForState("full", state);
-        MotionFootageTransitionTest.film(drawn, 540, 960, 90);
-        full.renderStateHash = state;
-        full.renderCacheUri = Uri.fromFile(drawn).toString();
-        Clip c = new Clip(Uri.fromFile(drawn), 3000);
-        c.setOutPointMs(3000);
-        c.setGeneratedSource(full);
-        p.getTimeline().addClip(c);
+        p.getTimeline().addClip(full(dir, card(dir, 3000).getGeneratedSource().htmlUri, "full"));
         assertTrue(new ProjectStorage(app).save(p));
         start(p.getId());
         GeneratedSlideView v = cardNow();
@@ -207,7 +199,103 @@ public final class SlideViewSurvivesTest {
         assertTrue("and seen: " + count(b, GREEN), count(b, GREEN) > 20_000);
     }
 
+    /** The card's page file is gone: it says so, with nothing to try, and is back by itself once the file is. */
+    @Test public void aCardWhosePageIsMissingSaysSo() throws Exception {
+        app = MotionEmu.ins().getTargetContext();
+        FaditorProject p = new FaditorProject("TEST card without its page");
+        File film = new File(app.getCacheDir(), "TEST_survives.mp4"), dir = new ProjectStorage(app).projectDir(p.getId());
+        MotionFootageTransitionTest.film(film, 640, 360, 90);
+        Clip c = new Clip(Uri.fromFile(film), 3000);
+        c.setOutPointMs(3000);
+        p.getTimeline().addClip(c);
+        p.setCanvasPreset("9_16");
+        p.getTimeline().addTextOverlay(card(dir, 3000));
+        assertTrue(new ProjectStorage(app).save(p));
+        assertTrue(new File(dir, "slides/survives.html").delete());
+        app.startActivity(new Intent(app, FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        assertTrue("it says so", until(120, () -> cardNow() != null && cardNow().isMissing()));
+        editor = editorInFront();
+        saysMissing(cardNow(), "9-no-page");
+        card(dir, 3000);
+        assertTrue("the page is there again: so is the card, by itself", until(60, () -> !cardNow().isMissing() && isReady(cardNow())));
+        assertTrue("and seen, with what is on it", drawn(shot("10-page-back", b -> drawn(b))));
+        staysAsItIs("the card's page");
+    }
+
+    private static void saysMissing(GeneratedSlideView v, String name) throws Exception {
+        assertTrue("it says so", v.isMissing());
+        assertTrue("no button that can't help", button(v) == null);
+        wordsAreWhole(v);
+        Bitmap b = shot(name, s -> count(s, GREEN) < 2_000);
+        assertTrue("no other card in its place: " + count(b, GREEN), count(b, GREEN) < 2_000);
+        staysAsItIs("the words");
+    }
+
+    /** The card with its red box. Green alone is only the page's ground: it shows before the page is ready. */
+    private static boolean drawn(Bitmap b) { return count(b, GREEN) > 20_000 && count(b, RED) > 5_000; }
+
+    /** What stands in the card's view is made once, not again and again. */
+    private static void staysAsItIs(String what) throws Exception {
+        GeneratedSlideView v = cardNow();
+        View first = onMain(() -> v.getChildAt(0));
+        assertNotNull(what, first);
+        for (int i = 0; i < 24; i++) {
+            Thread.sleep(250);
+            assertTrue(what + " made once, look " + i, cardNow() == v && onMain(() -> v.getChildCount() == 1 && v.getChildAt(0) == first));
+        }
+    }
+
+    /** Two full-screen cards; the second one's page is gone. The first one's picture must not stay in its place. */
+    @Test public void aFullScreenCardWithoutItsPageIsNotTheOneBefore() throws Exception {
+        app = MotionEmu.ins().getTargetContext();
+        FaditorProject p = new FaditorProject("TEST full card without its page");
+        p.setCanvasPreset("9_16");
+        File dir = new ProjectStorage(app).projectDir(p.getId()), gone = new File(dir, "slides/gone.html");
+        p.getTimeline().addClip(full(dir, card(dir, 3000).getGeneratedSource().htmlUri, "full"));
+        p.getTimeline().addClip(full(dir, Uri.fromFile(gone).toString(), "gone"));
+        assertTrue(new ProjectStorage(app).save(p));
+        start(p.getId());
+        assertTrue("the first one is seen", count(shot("11-the-one-before", b -> count(b, GREEN) > 20_000), GREEN) > 20_000);
+        java.lang.reflect.Method go = FaditorEditorActivity.class.getDeclaredMethod("seekMarkerPosition", long.class);
+        go.setAccessible(true);
+        onMain(() -> {
+            try {
+                go.invoke(editor, 4000L);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("the playhead", e);
+            }
+        });
+        assertTrue("the second one says so", until(60, () -> cardNow() != null && cardNow().isMissing()));
+        saysMissing(cardNow(), "12-full-no-page");
+        try (java.io.InputStream in = new java.io.FileInputStream(new File(dir, "slides/survives.html")); FileOutputStream o = new FileOutputStream(gone)) {
+            byte[] some = new byte[8192];
+            for (int n; (n = in.read(some)) > 0; ) o.write(some, 0, n);
+        }
+        assertTrue("the page is back: so is the card, by itself", until(60, () -> !cardNow().isMissing() && isReady(cardNow())));
+        assertTrue("and seen, with what is on it", drawn(shot("13-full-page-back", b -> drawn(b))));
+        staysAsItIs("the full card's page");
+    }
+
     // ---- the pieces, also for SlideFilmSurvivesTest
+
+    /** A full-screen card of three seconds. Its film is there already: drawing one ends in ffmpeg, which this emulator can't run. */
+    private static Clip full(File dir, String page, String name) throws Exception {
+        GeneratedSource full = new GeneratedSource(GeneratedSource.MODE_FULLSCREEN, page, name, 3000, 540, 960);
+        Clip plan = new Clip(Uri.EMPTY, 3000);
+        plan.setOutPointMs(3000);
+        String state = SlideRenderer.renderStateHash(plan, full);
+        SlideCache cache = new SlideCache(dir);
+        cache.getCacheDir().mkdirs();
+        File drawn = cache.mp4ForState(name, state);
+        MotionFootageTransitionTest.film(drawn, 540, 960, 90);
+        full.renderStateHash = state;
+        full.renderCacheUri = Uri.fromFile(drawn).toString();
+        Clip c = new Clip(Uri.fromFile(drawn), 3000);
+        c.setOutPointMs(3000);
+        c.setGeneratedSource(full);
+        return c;
+    }
 
     /** A card that fills the picture: green, a red box, and a word that moves with the time. */
     public static TextOverlayItem card(File project, long ms) throws Exception {
@@ -375,6 +463,24 @@ public final class SlideViewSurvivesTest {
         b.getPixels(p, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
         for (int c : p) if (near(c, colour)) n++;
         return n;
+    }
+
+    /** How far in the card's word begins, in the card's own points (it is 540 wide); -1 without one. */
+    private static int word(Bitmap b) {
+        int left = b.getWidth(), right = -1, top = b.getHeight();
+        for (int y = 0; y < b.getHeight(); y += 2) for (int x = 0; x < b.getWidth(); x++) {
+            if (!near(b.getPixel(x, y), GREEN)) continue;
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+            top = Math.min(top, y);
+        }
+        if (right < 0) return -1;
+        float point = (right - left + 1) / 540f;
+        for (int x = left; x < right; x++) for (int y = top; y < Math.min(b.getHeight(), top + 80 * point); y++) {
+            int c = b.getPixel(x, y);
+            if (Color.red(c) > 200 && Color.green(c) > 200 && Color.blue(c) > 200) return Math.round((x - left) / point);
+        }
+        return -1;
     }
 
     /** The part of the card's own points that are not the same. */

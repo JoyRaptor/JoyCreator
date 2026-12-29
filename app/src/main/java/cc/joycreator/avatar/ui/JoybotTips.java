@@ -1,13 +1,9 @@
 package cc.joycreator.avatar.ui;
 
-import android.app.Dialog;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -22,11 +18,9 @@ import org.json.JSONObject;
 import java.util.List;
 
 /**
- * Joybot's sheet (checklist 7): his round button in the room opens the pilot's bottom sheet of tips, things to do from where
- * you are, each one tap that takes you there. The pilot's #sheet: "Joybot" with a close button, a raised card per tip (bold title,
- * dim sentence), a quiet note. His full chat stays one tap away: "Talk to Joybot" at the foot of the sheet opens it out of his
- * button, as before. The ground, blur, grab pill and rise are the Menu's ({@link RoomMenu}); which tips, in which order, is
- * {@link JoybotTipList}.
+ * Joybot's tips (checklist 7): things to do from where you are, each one tap that takes you there. They stand in his chat, a bold
+ * title over a dim sentence each (BOT-g1, owner 12-27; before, a sheet of their own came up in front of him). Which tips, in which
+ * order, is {@link JoybotTipList}.
  */
 public final class JoybotTips {
     private JoybotTips() {
@@ -34,6 +28,9 @@ public final class JoybotTips {
 
     /** What the tips reach in the room. */
     public interface Host {
+        /** The room itself. */
+        Context room();
+
         void openMenu();
 
         /** The menu button in the top bar (the "new character" tip nudges it before the menu opens). */
@@ -49,33 +46,18 @@ public final class JoybotTips {
         /** Motion or Perform: the character is alive. */
         boolean live();
 
-        /** Joybot's chat about this room, out of his button. */
-        void openChat(View from);
-
         /** The scene in hand, or null on the empty scene. */
         SceneRoom scenes();
 
         SceneUi sceneUi();
     }
 
-    public static void show(Context c, Host host, View orb) {
+    /** The tips for where the person stands now, for his chat {@code c}; one puts the chat away ({@code leave}) and goes there. */
+    public static View rows(Context c, Host host, com.fadcam.ui.faditor.ai.RoomCard.Leave leave) {
         float dp = c.getResources().getDisplayMetrics().density;
-        Dialog d = new Dialog(c, android.R.style.Theme_Translucent_NoTitleBar);
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(px(dp, 16), 0, px(dp, 16), px(dp, 18));
-        box.setBackground(RoomMenu.sheetGround(c, dp));
-        SheetFrost.apply(c, box, dp);                                           // (checklist 19: frost where the window cannot blur)
-        box.addView(com.fadcam.ui.faditor.SheetKit.grab(c));
-
-        LinearLayout head = new LinearLayout(c);                                 // the pilot's sheet header: the title, then the X
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(0, px(dp, 4), 0, px(dp, 8));
-        TextView title = RoomType.heading(text(c, c.getString(R.string.avatar_joy_title), 17, Studio.DRAWER_INK));
-        head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        head.addView(closeButton(c, dp, v -> d.dismiss()));
-        box.addView(head);
-
+        box.setPadding(0, px(dp, 8), 0, 0);
         SceneRoom sc = host.scenes();
         boolean inScene = sc != null && sc.isOpen();
         List<JSONObject> cast = inScene ? sc.scene().cast() : null;
@@ -83,32 +65,9 @@ public final class JoybotTips {
                 : JoybotTipList.character(host.live(), host.roleId("body") != null || host.roleId("torso") != null);
         for (String id : ids) {
             int[] words = words(id);
-            box.addView(card(c, dp, c.getString(words[0]), c.getString(words[1]), v -> {
-                d.dismiss();
-                act(c, host, id);
-            }));
+            box.addView(card(c, dp, c.getString(words[0]), c.getString(words[1]), v -> leave.then(() -> act(host.room(), host, id))));
         }
-        TextView note = RoomType.body(text(c, c.getString(R.string.avatar_joy_note), 12.5f, Studio.INK_FAINT));
-        note.setPadding(0, px(dp, 6), 0, px(dp, 10));
-        box.addView(note);
-        box.addView(chatButton(c, dp, v -> {
-            d.dismiss();
-            host.openChat(orb);
-        }));
-
-        android.widget.ScrollView sheet = new android.widget.ScrollView(c);
-        sheet.addView(box);
-        d.setContentView(sheet);
-        RoomAnim.sheetUp(sheet);                                                  // it rises from the bottom edge, as the Menu
-        Window w = d.getWindow();
-        if (w != null) {
-            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            w.setGravity(Gravity.BOTTOM);
-            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            RoomMenu.blurBehind(w);
-        }
-        com.fadcam.ui.faditor.util.HoverLabels.watch(d);
-        d.show();
+        return box;
     }
 
     /** Title and sentence of a tip. */
@@ -225,7 +184,7 @@ public final class JoybotTips {
         }, JoybotTipList.NUDGE_OPEN_MS);
     }
 
-    // ── the sheet's pieces ──
+    // ── the pieces ──
 
     /** A tip: the pilot's .joytips button (raised ground, 14 dp corners, bold 14 sp title over a dim 12.5 sp sentence). */
     private static View card(Context c, float dp, String title, String sentence, View.OnClickListener tap) {
@@ -249,55 +208,6 @@ public final class JoybotTips {
         lp.bottomMargin = px(dp, 8);
         b.setLayoutParams(lp);
         return b;
-    }
-
-    /** "Talk to Joybot": his orb and the words, a raised pill; his chat opens out of his button in the top bar. */
-    private static View chatButton(Context c, float dp, View.OnClickListener tap) {
-        LinearLayout b = new LinearLayout(c);
-        b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setPadding(px(dp, 6), px(dp, 6), px(dp, 16), px(dp, 6));
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(Studio.RAISED);
-        g.setCornerRadius(22 * dp);
-        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Studio.PRESSED), g, null));
-        android.widget.ImageView orb = new android.widget.ImageView(c);
-        orb.setImageResource(R.drawable.joybot_neutral);
-        orb.setBackgroundResource(R.drawable.joybot_orb);
-        orb.setImageTintList(android.content.res.ColorStateList.valueOf(Studio.INK));
-        orb.setPadding(px(dp, 3), px(dp, 3), px(dp, 3), px(dp, 3));
-        b.addView(orb, new LinearLayout.LayoutParams(px(dp, 32), px(dp, 32)));
-        TextView t = RoomType.control(text(c, c.getString(R.string.avatar_joy_chat), 14, Studio.DRAWER_INK));
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tl.leftMargin = px(dp, 10);
-        b.addView(t, tl);
-        b.setOnClickListener(tap);
-        String hover = c.getString(R.string.avatar_hover_joy_chat);
-        TooltipCompat.setTooltipText(b, hover);
-        b.setContentDescription(hover);
-        com.fadcam.ui.faditor.SheetKit.press(b);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.gravity = Gravity.START;
-        b.setLayoutParams(lp);
-        return b;
-    }
-
-    /** The header's X (44 dp round, the drawer's dim ink), as the Menu's. */
-    private static View closeButton(Context c, float dp, View.OnClickListener tap) {
-        TextView t = new TextView(c);
-        t.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(c));
-        t.setText("close");
-        t.setTextSize(20);
-        t.setTextColor(Studio.DRAWER_DIM);
-        t.setGravity(Gravity.CENTER);
-        t.setIncludeFontPadding(false);
-        android.util.TypedValue tv = new android.util.TypedValue();
-        if (c.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) t.setBackgroundResource(tv.resourceId);
-        t.setOnClickListener(tap);
-        String hover = c.getString(R.string.avatar_hover_joy_close);
-        TooltipCompat.setTooltipText(t, hover);
-        t.setContentDescription(hover);
-        t.setLayoutParams(new LinearLayout.LayoutParams(px(dp, 44), px(dp, 44)));
-        return t;
     }
 
     private static void toast(Context c, int words) {

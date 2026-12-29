@@ -324,8 +324,8 @@ public class PictureViewerTest {
                 HoverRig.shell("wm density 320");       // 360 x 640 dp
             }
             if (letters != 1f) HoverRig.shell("settings put system font_scale " + letters);
-            if (sideways) HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_90);
             sleep(3000);
+            if (sideways) lieDown();
             show(of(photo));
             rig = new HoverRig();
             assertEquals("the screen lies as asked", sideways, rig.w > rig.h);
@@ -358,6 +358,19 @@ public class PictureViewerTest {
             film.delete();
             sleep(2500);
         }
+    }
+
+    /** A turn asked for while the screen is frozen for a new size can be lost: asked again until the screen lies down. */
+    private void lieDown() {
+        long end = android.os.SystemClock.uptimeMillis() + 40_000;
+        android.graphics.Point p = new android.graphics.Point();
+        do {
+            assertTrue("the screen turned", android.os.SystemClock.uptimeMillis() < end);
+            HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_90);
+            sleep(4000);
+            rig.app.getSystemService(android.hardware.display.DisplayManager.class)
+                    .getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p);
+        } while (p.x <= p.y);
     }
 
     /** The open sheet: nothing cut off, and Copy all reached. {@code caption} stands over one of its three facts. */

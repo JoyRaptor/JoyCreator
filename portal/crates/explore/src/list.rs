@@ -329,18 +329,27 @@ fn walk(
     each: &mut dyn FnMut(&[usize], &Path, Seen),
 ) -> (u32, bool) {
     let (mut left_out, mut looked_at, mut cut) = (0, 0u64, false);
-    for (n, place) in places.iter().enumerate() {
-        // Not the outermost, or the same folder named a second time.
-        if places.iter().enumerate().any(|(m, other)| {
-            m != n && place.path.starts_with(&other.path) && (place.path != other.path || m < n)
-        }) {
+    // Outer places first, so that a place inside another is met on the way.
+    // One that is not met, because it lies in a hidden folder of the outer
+    // one, is walked by itself afterwards: a folder he chose himself counts
+    // wherever it lies, and what is hidden around it still counts for nobody.
+    let mut order: Vec<usize> = (0..places.len()).collect();
+    order.sort_by_key(|&n| places[n].path.as_os_str().len());
+    let mut met = vec![false; places.len()];
+    for n in order {
+        if met[n] {
             continue;
         }
-        let mut waiting: Vec<PathBuf> = vec![place.path.clone()];
-        while let Some(dir) = waiting.pop() {
-            let within: Vec<usize> = (0..places.len())
-                .filter(|&m| dir.starts_with(&places[m].path))
-                .collect();
+        // Each folder to read, with the places it counts for.
+        let mut waiting: Vec<(PathBuf, Vec<usize>)> = vec![(places[n].path.clone(), Vec::new())];
+        while let Some((dir, mut within)) = waiting.pop() {
+            for (m, place) in places.iter().enumerate() {
+                if place.path == dir {
+                    met[m] = true;
+                    within.push(m);
+                }
+            }
+            let mut below = Vec::new();
             let read = disk.each(&dir, &mut |seen| {
                 looked_at += 1;
                 if looked_at > WALK_LIMIT {
@@ -351,7 +360,7 @@ fn walk(
                     return true;
                 }
                 if seen.dir {
-                    waiting.push(dir.join(&seen.name));
+                    below.push(dir.join(&seen.name));
                 } else {
                     each(&within, &dir, seen);
                 }
@@ -362,6 +371,7 @@ fn walk(
             if cut {
                 return (left_out, cut);
             }
+            waiting.extend(below.into_iter().map(|d| (d, within.clone())));
         }
     }
     (left_out, cut)

@@ -1087,7 +1087,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     /** The page follows its board through a crop, an Undo or typed numbers. UI thread. */
     private fun boardsChanged(doc: JbDocument) {
-        doc.boards.firstOrNull { it.id == pageBoardId }?.rect?.let { pageX = it.x; pageY = it.y; pageW = it.w; pageH = it.h }
+        // The page's own board deleted (another Image board left): the page is that one now, or nothing could crop it.
+        val page = doc.boards.firstOrNull { it.id == pageBoardId }
+            ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.also { pageBoardId = it.id }
+        page?.rect?.let { pageX = it.x; pageY = it.y; pageW = it.w; pageH = it.h }
         onBoardsChanged?.invoke(doc)
     }
 
@@ -1328,10 +1331,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     fun setLineLiftTransform(rowMajor: DoubleArray?) { val m = rowMajor?.copyOf(); onGl { engine.setLiftTransform(m) } }
     /** Re-draw the lifted lines from [records] (a live recolour or weight scrub), no history. UI thread. */
     fun previewLineLift(records: List<cc.joycreator.joybrush.core.stroke.AddressedStroke>) {
-        onGl { try { engine.previewLift(records) } catch (e: Exception) { android.util.Log.w("JoyBrushLines", "lift preview: ${e.message}") } }
+        val looks = liftLooks
+        if (looks.offer(records)) onGl { looks.take()?.let { try { engine.previewLift(it) } catch (e: Exception) { android.util.Log.w("JoyBrushLines", "lift preview: ${e.message}") } } }
     }
+    /** The looks of this lift still to be drawn; the next lift has its own, so none is ever drawn on other lines. */
+    private var liftLooks = NewestOnly<List<cc.joycreator.joybrush.core.stroke.AddressedStroke>>()
     /** Put the lifted lines back where they were (no history). UI thread. */
-    fun endLineLift() { onGl { engine.endLift() } }
+    fun endLineLift() { liftLooks.drop(); liftLooks = NewestOnly(); onGl { engine.endLift() } }
 
     /** GL thread: hands the UI a fresh copy of the engine's lines when they changed. */
     private fun publishLines() {
@@ -1453,11 +1459,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 is cc.joycreator.joybrush.androidkit.layers.MergeDownPlan.Result.Merge -> try {
                     if (!anyway) engine.mergeWouldChange(id, lower!!.id, frameBoard)?.let { why -> askBeforeChange(why, false) { mergeDown(id, animationBoardId, true) }; return@onGl }
                     // GOTO-d: the merged layer is plain paint; its words (if it kept any) are forgotten in the same step.
-                    val after = if (frameBoard != null) before else before.delete(id)!!.let { it.copy(activeId = lower!!.id) }.withText(lower!!.id, null)
+                    val after = if (frameBoard != null) before.withText(lower!!.id, null) else before.delete(id)!!.let { it.copy(activeId = lower!!.id) }.withText(lower!!.id, null)
                     val media = engine.mergeDownStep(id, lower!!.id, plan.way, plan.sheetOp, plan.flattenLower, before, after, frameBoard)
                     reportHistory(); publishLines()
                     post {
-                        if (frameBoard == null && stackEditSeq == asked) adopt(after)
+                        if ((frameBoard == null || after != before) && stackEditSeq == asked) adopt(after)
                         listOfNotNull(plan.said ?: if (frameBoard != null) "This frame of \"${upper.name}\" merged down; its other frames stay." else null, media)
                             .joinToString(" ").ifEmpty { null }?.let { onNotice?.invoke(it) }
                     }
@@ -2426,8 +2432,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private var redrawn: StrokeLuck? = null
     private var roughStep: cc.joycreator.joybrush.core.paint.UndoLog.Step<Int>? = null   // GL thread
     private var quietHistory = false   // GL thread
+    /** The stroke being started is a held shape's quick line ([ShapeDraft]): the plain round [brush], never a line item. */
+    private var draftStroke = false
 
-    private val shapeHold = cc.joycreator.joybrush.androidkit.input.ShapeHold(object : cc.joycreator.joybrush.androidkit.input.ShapeHold.Page {
+    private val shapePage = object : cc.joycreator.joybrush.androidkit.input.ShapeHold.Page {
         override fun later(ms: Long, run: Runnable) { postDelayed(run, ms) }
         override fun callOff(run: Runnable) { removeCallbacks(run) }
         override fun asOne(work: () -> Unit) = glTogether(work)
@@ -2437,6 +2445,15 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             finishStroke()
             // A watercolour line still drying is in the history only once it has dried.
             onGl { engine.settleWatercolourFade(); roughStep = engine.undo.peekUndo(); if (!engine.takeBackNewest()) roughStep = null }
+        }
+        // On a mask the plain line would paint the mask, which realistic paint never does.
+        override val heavy get() = !editingMask && cc.joycreator.joybrush.androidkit.input.ShapeDraft.heavy(preset)
+        override fun drawDraft(samples: List<PenSample>, drawn: () -> Unit) {
+            val own = brush
+            val plain = preset?.let { cc.joycreator.joybrush.androidkit.input.ShapeDraft.of(it, samples, colorArgb ?: own.argb, engine.mediaPaperStats, engine.paperArgb) }
+                ?: return draw(samples, drawn)
+            brush = plain.brush; draftStroke = true
+            try { draw(plain.samples, drawn) } finally { brush = own; draftStroke = false }
         }
         override fun draw(samples: List<PenSample>, drawn: () -> Unit) {
             asShape {
@@ -2466,7 +2483,22 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             }
             onStrokeEnded?.invoke()
         }
-    })
+    }
+    private val shapeHold = cc.joycreator.joybrush.androidkit.input.ShapeHold(shapePage)
+
+    /**
+     * Bench (JB-2.11c): a shape kept after it went through [moves], drawn on the way as [quick] says, with [seed] for its
+     * chances: the page then holds the same stroke however it got there, or the quick line changed what stays.
+     */
+    fun benchShape(moves: List<List<PenSample>>, last: List<PenSample>, quick: Boolean, seed: Long, done: () -> Unit) {
+        val had = luck
+        luck = StrokeLuck(seed, null).apply { mediaAt = 1_000_000L }
+        fun step(i: Int) {
+            if (i < moves.size) { if (quick) shapePage.drawDraft(moves[i]) { step(i + 1) } else shapePage.draw(moves[i]) { step(i + 1) } }
+            else shapePage.draw(last) { shapePage.keepShape(); luck = had; onGl { post(done) } }
+        }
+        step(0)
+    }
 
     private fun asShape(work: () -> Unit) {
         val was = redrawn; val exact = exactStroke; val clip = clipDownDoc
@@ -3318,7 +3350,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         showForPaint()
         if (redrawn == null) onBeforeStroke?.invoke()
         val b = brush
-        var p = preset
+        var p = if (draftStroke) null else preset
         // New whole-stroke contracts need the recorded lift owner. Historical unmarked
         // recipes keep their existing native dispatch; a line section/version alone is not opt-in.
         val modernStamp = p?.let { brush ->
@@ -3444,7 +3476,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             frozeForLiquify = true
         }
         var lineFrozen: FrozenBrushResult? = null
-        if (!maskStroke && watercolourPreviewSeed == null && !frozeForLiquify) {
+        if (!maskStroke && watercolourPreviewSeed == null && !frozeForLiquify && !draftStroke) {
             val holdsItems = lineSnapshot.holdsItemsOnLayer(activeLayer)
             if (editableLines || holdsItems) {
                 if (holdsItems) LineAdmission.slabRefusal(p, tileBoardId != null)?.let { why ->
@@ -3722,7 +3754,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // primary on the first real dab, as before the optional colour-dynamics adapter.
         val argb = if (p?.color?.dynamics?.isActive == true)
             checkNotNull(contactColors) { "The stroke palette was not frozen at contact" }.primaryArgb
-        else (colorArgb ?: b.argb).let { if (strokeOnMask) maskGrey(it) else it }
+        else (if (draftStroke) b.argb else colorArgb ?: b.argb).let { if (strokeOnMask) maskGrey(it) else it }
         diagnosticContact?.let { it.start = DiagnosticStrokeStart(argb, opacity, tip.hardness) }
         for (c in lineContacts) c.startArgb = argb
         strokeBegin = StrokeBegin(strokeLayerId, argb, accumulate, strokeBlend(p, eraseBlend), tip)
@@ -4423,10 +4455,39 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         super.onPause()
     }
 
+    /** The context stands but does nothing ([GlPaintEngine.graphicsAnswers]); renewed, then restored from the last save. */
+    @Volatile private var graphicsSilent = false
+
+    private fun refuseIfGraphicsGone() {
+        if (engine.graphicsAnswers()) return
+        graphicsWentAway()
+        throw JbArchiveException("the graphics chip stopped answering; your previous save is kept")
+    }
+
+    private fun graphicsWentAway() {
+        if (graphicsSilent) return
+        graphicsSilent = true
+        contentLost = true
+        android.util.Log.e("JoyBrushSave", "the graphics chip stopped answering: nothing read from it is saved")
+        post { if (!viewPaused && !surfaceGone && !closing) renewGraphics() }
+    }
+
+    /** A new graphics context: the one road that already restores the drawing ([onGraphicsLost]). */
+    private fun renewGraphics() {
+        if (!graphicsSilent) return
+        graphicsSilent = false
+        val keep = preserveEGLContextOnPause
+        preserveEGLContextOnPause = false
+        super.onPause()
+        super.onResume()
+        preserveEGLContextOnPause = keep
+    }
+
     override fun onResume() {
         viewPaused = false
         dropPausePicture()
         super.onResume()
+        renewGraphics()
     }
 
     override fun surfaceCreated(holder: android.view.SurfaceHolder) { surfaceGone = false; super.surfaceCreated(holder) }
@@ -4848,6 +4909,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (engine.hasJointPaintPublication) throw JbArchiveException(
             "This recorded drawing needs its physical-source save connection; your previous save is kept")
         val readBegan = android.os.SystemClock.elapsedRealtime()
+        // Before the lost-tile repair: on a silent chip every tile reads as lost and would be "repaired" blank into the file.
+        refuseIfGraphicsGone()
         val lost = engine.repairLostTiles()
         val repairMs = android.os.SystemClock.elapsedRealtime() - readBegan
         if (lost > 0) post { onTilesLost?.invoke(lost); requestRender() }
@@ -4947,6 +5010,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 // 40-layer drawing out of memory. The working save's writer takes each tile once; the others may come back.
                 spillDir=if(!stream && benchSpillAboveBytes >= 0) context.cacheDir else null, spillAboveBytes=benchSpillAboveBytes,
                 reusable=sparse != 1 && sparse != 2)
+            refuseIfGraphicsGone()   // it can go silent part way through a read
             if(stream && freezeAsks.isNotEmpty()) {
                 val freezeBegan=android.os.SystemClock.elapsedRealtime()
                 // No graphics memory for the copies: read the old way, in this same task.
@@ -4960,7 +5024,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 order.addAll(made.contents.tiles.keys); order.addAll(made.contents.mediaTiles.keys)
                 val source=cc.joycreator.joybrush.androidkit.io.BatchedTileSource(order,sizes,held,streamBatchBytes,
                     post={ work -> onGl(allowLost=true){ work() } },
-                    read={ k -> ice.take(index.getValue(k)) },
+                    read={ k -> ice.take(index.getValue(k)).also { if (!engine.graphicsAnswers()) { graphicsWentAway(); error("the graphics chip stopped answering") } } },
                     drop={ ice.dropAll() },
                     alive={ !closing && !viewPaused && !surfaceGone })
                 lastSparseReport="${prints.size} tiles asked, $readBack read back now, $frozenCount frozen for a streamed save in ${android.os.SystemClock.elapsedRealtime()-freezeBegan} ms, " +

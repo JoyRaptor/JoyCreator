@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 326 points**
+**Total open: 324 points**
 
 | Wing | Points |
 |---|---|
@@ -29,7 +29,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 16 |
 | Joybot | 25 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 77 |
+| FadCam freedom | 75 |
 | Library/files/safety | 26 |
 | App-wide UI | 18 |
 | Play build | 3 |
@@ -92,7 +92,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-b | 512 px oil (500-900 ms a stroke). 12-18 landed: the dab draws its edges in one go (big oil 5-8 % quicker, same pixels) and the trial ⋯ menu row "Paint detail: Fast" (16-bit planes, a step about a quarter quicker, look within run-to-run noise on the Note 9; off by default). Left: the owner tries Fast and says whether it becomes the default ([side by side](jobs/MEDIA-SPEED_large_brushes.md)) | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | owner |
-| MED-e | Large brushes on the Note 20 | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| MED-e | Large brushes on the Note 20. **Landed 12-29 (tests only):** a wide pencil lays the marks waiting in a full frame together. Left: time it on the Note 9 at 400 px, old against new (`jb_dry_thin` 0 and 0.04) | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | PAP-a | S21: owner paints with the 40 papers and flags each (Keep / Maybe a pack / Don't like) | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | PAP-c | Final paper ids, once the papers are picked (reading, saving and exporting the grey heights: done 12-24) | 1 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
@@ -109,7 +109,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JBF-a | How a photo gets into JoyBrush: DONE 12-23, the owner picked the line on the empty page, "Draw, or start from a photo" (gone with the first stroke, hidden in Kids; emulator 23/0) | 0 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | JBF-m4 | Finger modes: the full settings page in Joybot's place (each gesture a row of round pictures, save your own under a name). Waits for the owner's look at the [working page](joybrush/design/finger_modes_page.html) | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBF-mp | Owner tries the finger modes with a real hand and the S Pen: Draw, Present, Kids with a child | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | owner |
-| JB-2.11c | Hold to shape with heavy paint: on the Note 9 a shape in All-round oil is redrawn about 3 times a second and in Proto Pencil about 5 (other brushes about 18), so dragging it to size is choppy; the result is right. Draw it lighter while the pen drags, in full when it lifts | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
+| JB-2.11c | Hold to shape with heavy paint: on the Note 9 a shape in All-round oil is redrawn about 3 times a second and in Proto Pencil about 5 (other brushes about 18), so dragging it to size is choppy; the result is right. Draw it lighter while the pen drags, in full when it lifts. **Landed 12-29 (tests only):** pencil, watercolour and oil show a quick line while the pen drags. Left: film it on the Note 9 | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
 | JBR-b | Look-sheet trims from his calls | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | JBR-c | Owner, S Pen in hand: draw a watercolour stroke and watch the drop by the tilt pad go down and refill; then tilt the phone and watch the puck follow. (Layer options tick done 12-22, 757527cfc) | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
@@ -212,7 +212,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (77)
+## FadCam freedom (75)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -227,7 +227,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-d6 | Detect: Insights | 3 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d7 | Detect: Export: old and new output compared | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-classic | The classic Records, players, Trash and Gallery, and the file jobs under them (24,900 lines). The Library and our player do their work; left: move the file jobs over, then take the screens out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-pages | Settings pages. Films and space is ours since 12-25. Left to build: Location in video files, the two-camera "More", and our own choice and number sheets in place of FadCam's, which our pages still open. Then twelve old pages (8,600 lines; list with proof on the card) go **after the owner's yes** | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-pages | Settings pages. All three things left to build are built and landed 12-29 (8563e5023a): the Location row opens our Camera page, the two-camera "More" is ours, and our pages open our own choice and number sheets. Left: twelve old pages (8,600 lines; list with proof on the card) go **after the owner's yes** | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-tools | Small tools: what is left is the tool grid. The stamp on films and photos (sensors, place, noise, weather), the torch and the QR scanner are ours since 12-25; owed on a real phone: read one code with the camera, light the torch, scan while filming | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-watch | The watch app (2,300 lines) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-studio | What is left of the fork's first editor in Studio (6,900 lines, 21 files): each held against Studio as it is, no change a person can see | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
@@ -1288,3 +1288,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 STU-g1 done (the owner picked "as drawn"): Canvas is now Film shape, every shape written with the pixel size it gives the film (a shape keeps the first clip's shorter side at a standard step: a 1440 x 1080 clip in a 16:9 film is 1920 x 1080, it was 1440 x 810); Crop says it cuts this clip only, names the film's size and the kept part's, and offers "Make the film 4:3 too"; export sizes carry their pixels. FilmSizeTest 79/0, Studio 470/0 and all Joybot suites (run 52602373171's repeat), emulator studio_film_size 16/16, run 52615494871: -2
 - 2026-12-29 new rows: REC-killflag +2 (shown live), REC-slowcard +1. Total 328
 - 2026-12-29 BOT-g1 landed (Joybot's badge in Avatar Studio and JoyBrush opens his chat, every entry of the old lists in it; emulator JoybotBadgeTest 3/3, MusicScape 1/1, failing first): -3. New row BOT-g1-phone for the look on a phone: +1. Total 326
+- 2026-12-29 FR1-pages 3 to 1 (-2): Location in video files opens our Camera page, the two-camera "More" and our own number and choice sheets landed (8563e5023a; suite 52625690990 and the UI gate green; emulator CameraPageTest 7, LocationRowTest 1, AskSheetsTest 4). The twelve old pages wait for the owner's yes. Total 324
+- 2026-12-29 Landed from the parked branches, off the phone: the quick line of a held shape (JB-2.11c), wide pencil marks laid together (MED-e), and sliders on selected lines that draw only the newest look. Both rows stay open for their Note 9 look: 0
+- 2026-12-29 Landed from the parked branches: JoyBrush's 12-25 hunt through files, layers and crops (nine faults, tests failed first). They had no rows of their own: 0

@@ -71,7 +71,7 @@ public enum HomeRoom {
         return u == null || !SCHEME.equals(u.getScheme()) ? null : of(u.getSchemeSpecificPart());
     }
 
-    @Nullable static HomeRoom of(@Nullable String id) {
+    @Nullable public static HomeRoom of(@Nullable String id) {
         for (HomeRoom r : values()) if (r.id.equals(id)) return r;
         return null;
     }

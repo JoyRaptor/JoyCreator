@@ -67,10 +67,10 @@ public class FaditorProject {
      */
     public static final int OVERLAP_SCHEMA_VERSION = 16;
     /**
-     * v18: a part of a Wikipedia card ({@code "wiki"}, P122). An older build would drop the record at its next save, and with it
+     * v17: a part of a Wikipedia card ({@code "wiki"}, P122). An older build would drop the record at its next save, and with it
      * the check that the credit its licence asks for is still in the film. Stamped only while a project holds such a part.
      */
-    public static final int WIKI_CARD_SCHEMA_VERSION = 18;
+    public static final int WIKI_CARD_SCHEMA_VERSION = 17;
     public static final int SCHEMA_VERSION = WIKI_CARD_SCHEMA_VERSION;
 
     /**

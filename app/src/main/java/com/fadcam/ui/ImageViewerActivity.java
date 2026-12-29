@@ -225,6 +225,11 @@ public class ImageViewerActivity extends AppCompatActivity implements PictureVie
         if ("MINIAPPS".equals(category)) {
             ScanInfoBottomSheet.newInstance(shown.toString(), name != null ? name : shown.getLastPathSegment())
                     .show(getSupportFragmentManager(), "scan_info");
+        } else if ((film != null || PictureCaption.found(kind, event, sure)) && com.fadcam.forensics.ui.DetectChoice.classicPages(this)) {
+            // The classic details sheet, while the classic pages are chosen (the owner's yes is needed before it goes).
+            com.fadcam.forensics.ui.ForensicsEvidenceInfoBottomSheet.newInstance(kind, event, sure, takenAt, atInFilm,
+                            getIntent().getStringExtra(EXTRA_SOURCE_LABEL), film == null ? null : film.toString(), shown.toString())
+                    .show(getSupportFragmentManager(), "ForensicsEvidenceInfoBottomSheet");
         } else if (film != null || PictureCaption.found(kind, event, sure)) {
             MomentInfo.of(kind, event, sure, takenAt, atInFilm, getIntent().getStringExtra(EXTRA_SOURCE_LABEL), film, shown)
                     .show(getSupportFragmentManager(), "MomentInfo");

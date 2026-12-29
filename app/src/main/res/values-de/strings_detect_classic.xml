@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The words of Detect's classic pages (FadCam's gallery, insights, export, info sheet and side menu), kept while those
+         pages can still be chosen. They go with the pages, when the owner says so. -->
+    <string name="dialog_del_confirm">Löschen</string>
+    <string name="video_info_file_name">Dateiname</string>
+    <string name="video_info_last_modified">Zuletzt geändert</string>
+    <string name="records_batch_custom_export_started">Exportiere %1$d Videos in den ausgewählten Ordner…</string>
+    <string name="records_batch_custom_export_invalid_folder">Ausgewählter Ordner ist nicht beschreibbar.</string>
+    <string name="records_batch_custom_export_done">Export abgeschlossen. Erfolg: %1$d • Fehlgeschlagen: %2$d</string>
+    <string name="forensics_clip_style_helper">Wähle die Klammerfarbe für die Galeriekarten.</string>
+    <string name="forensics_clip_style_title">Klammer-Stil</string>
+    <string name="forensics_copy_done">Beweisdetails kopiert</string>
+    <string name="forensics_delete_selected_helper">Ausgewählte Beweise werden in den Papierkorb verschoben und können aus „Kürzlich gelöscht" wiederhergestellt werden.</string>
+    <string name="forensics_delete_selected_title">%1$d ausgewählte(s) Beweiselement(e) löschen?</string>
+    <string name="forensics_detected_label">Erkannt: %1$s</string>
+    <string name="forensics_evidence_details">Beweisdetails</string>
+    <string name="forensics_export_action">Beweispaket exportieren</string>
+    <string name="forensics_export_done">Beweisexport gespeichert unter: %1$s</string>
+    <string name="forensics_export_no_path">Noch kein Exportziel ausgewählt.</string>
+    <string name="forensics_export_pick_path">Exportziel wählen</string>
+    <string name="forensics_export_pick_path_first">Zuerst Exportziel wählen.</string>
+    <string name="forensics_export_running">Erstelle Beweisexport…</string>
+    <string name="forensics_export_selected_path">Ziel: %1$s</string>
+    <string name="forensics_export_source_warning">Quell-Video-Links sind zur Rückverfolgbarkeit enthalten. Wenn Medien vom ursprünglichen Speicherort verschoben oder gelöscht werden, können die Wiedergabelinks fehlschlagen, und die Bilder bleiben als primäre Beweise erhalten.</string>
+    <string name="forensics_export_stats">Bereit zum Export: %1$d Bilder • %2$s</string>
+    <string name="forensics_export_subtitle">Erstellt JSON-Metadaten + Bildpaket aus gespeicherten forensischen Beweisen.</string>
+    <string name="forensics_export_title">Export-Center</string>
+    <string name="forensics_gallery_deleted_toast">%1$d in Papierkorb verschoben • %2$d entfernt</string>
+    <string name="forensics_gallery_empty_subtitle_filtered">Keine Beweise entsprechen diesem Filter</string>
+    <string name="forensics_gallery_empty_subtitle_no_data">KI-erkannte Bilder aus deinen Aufnahmen werden hier erscheinen</string>
+    <plurals name="forensics_gallery_selected_count_plural">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
+    <string name="forensics_grid_1">1 Spalte</string>
+    <string name="forensics_grid_2">2 Spalten</string>
+    <string name="forensics_grid_3">3 Spalten</string>
+    <string name="forensics_grid_4">4 Spalten</string>
+    <string name="forensics_grid_5">5 Spalten</string>
+    <string name="forensics_grid_helper">Wähle, wie viele Spalten in der Galerie angezeigt werden.</string>
+    <string name="forensics_grid_option">Raster-Layout</string>
+    <string name="forensics_info_body">Die Beweisgalerie speichert Bilder, die während aktiver Aufnahmesitzungen erfasst wurden.\n\nBilder sind eigenständige Beweisdateien und bleiben auch dann sichtbar, wenn das Quellvideo verschoben oder gelöscht wird.\n\nFür videoverknüpfte Elemente verwende die Beweisdetails im Foto-Viewer, um zum Quellmaterial zu springen, wenn verfügbar.</string>
+    <string name="forensics_info_helper">Beweise erscheinen hier, sobald während der Aufnahme Bilder erfasst werden.</string>
+    <string name="forensics_info_line_1">Quellvideo-Aktionen sind nur verfügbar, solange die Originalvideoverbindung besteht.</string>
+    <string name="forensics_info_line_2">Wenn das Video geändert oder entfernt wird, bleiben die Bilder als eigenständige Beweise erhalten.</string>
+    <string name="forensics_info_line_3">Verwende das Export-Center, um Bilder und Metadaten in ein Archiv zu bündeln.</string>
+    <string name="forensics_info_title">Beweisinfo</string>
+    <string name="forensics_insights_subtitle">24-Stunden-Bedrohungsanalyse und Lagebericht.</string>
+    <string name="forensics_not_available">Nicht verfügbar</string>
+    <string name="forensics_open_source_video">Quellvideo öffnen</string>
+    <string name="forensics_section_actions">Aktionen</string>
+    <string name="forensics_section_appearance">Erscheinungsbild</string>
+    <string name="forensics_snapshot_only">Nur Bild</string>
+    <string name="forensics_tape_style_helper">Wähle das Klebeband-Design für die Beweisindex-Tags.</string>
+    <string name="forensics_tape_style_title">Klebeband-Stil</string>
+    <string name="forensics_timeline_label">Zeitleistenposition</string>
+    <string name="forensics_unknown_source">Unbekannte Quelle</string>
+    <string name="forensics_video_linked">Video verknüpft</string>
+    <string name="intel_activity_timeline">AKTIVITÄTSZEITLEISTE</string>
+    <string name="intel_animals">TIERE</string>
+    <string name="intel_detection_breakdown">ERKENNUNGSAUFSCHLÜSSELUNG</string>
+    <string name="intel_key_observations">WICHTIGE BEOBACHTUNGEN</string>
+    <string name="intel_no_data">Keine Intelligenzdaten verfügbar.\nAsset-Überwachung ist aktiv.</string>
+    <string name="intel_objects">OBJEKTE</string>
+    <string name="intel_personnel">PERSONAL</string>
+    <string name="intel_range_24h">24H</string>
+    <string name="intel_range_30d">30 TAGE</string>
+    <string name="intel_range_7d">7 TAGE</string>
+    <string name="intel_range_all">GESAMTER ZEITRAUM</string>
+    <string name="intel_range_summary_24h">Letzte 24 Stunden</string>
+    <string name="intel_range_summary_30d">Letzte 30 Tage</string>
+    <string name="intel_range_summary_7d">Letzte 7 Tage</string>
+    <string name="intel_range_summary_all">Alle aufgezeichneten Daten</string>
+    <string name="intel_tap_bar_hint">Tippe auf einen Balken für stündliche Aufschlüsselung</string>
+    <string name="intel_threat_assessment">BEDROHUNGSBEWERTUNG</string>
+    <string name="intel_time_window">24-Stunden-Überwachungsfenster</string>
+    <string name="intel_total_detections">GESAMTERKENNUNGEN</string>
+    <string name="intel_vehicles">FAHRZEUGE</string>
+    <string name="intel_zone_analysis">ZONENANALYSE</string>
+    <string name="intel_zone_desc">Kamerabild-Sektor-Aktivitätsverteilung</string>
+    <string name="intel_zone_desc_v2">Deine Kameraansicht ist in 9 Zonen unterteilt. Heller = mehr Aktivität in diesem Bereich erkannt.</string>
+    <string name="lab_hide_thumbnails_title">Geheimmodus</string>
+    <string name="lab_section_about">Über</string>
+    <string name="export_center">Exportzentrum</string>
+    <string name="forensics_export_failed">Export fehlgeschlagen</string>
+    <string name="library_save_gallery_queued">Eine Kopie wird in deiner Galerie gespeichert. Den Fortschritt siehst du unter Aufnahmen und in der Benachrichtigung.</string>
+    <plurals name="library_batch_save_queued">
+        <item quantity="one">%d Video wird in deiner Galerie gespeichert. Den Fortschritt siehst du unter Aufnahmen und in der Benachrichtigung.</item>
+        <item quantity="other">%d Videos werden in deiner Galerie gespeichert. Den Fortschritt siehst du unter Aufnahmen und in der Benachrichtigung.</item>
+    </plurals>
+    <string name="smart_detection_empty_glyph_desc">Noch nichts erkannt</string>
+    <string name="smart_detection_tip_close">Schließen</string>
+    <string name="smart_detection_tip_sort">Sortieren</string>
+    <string name="smart_detection_tip_grid">Rasteransicht ändern</string>
+    <string name="smart_detection_tip_scroll">Nach oben scrollen</string>
+</resources>

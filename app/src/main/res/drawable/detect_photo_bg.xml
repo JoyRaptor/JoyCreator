@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The picture on a flat Smart Detection card: a rounded hole in the zinc, no paper frame. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/s_ground" />
+    <corners android:radius="8dp" />
+</shape>

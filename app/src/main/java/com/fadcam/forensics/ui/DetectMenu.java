@@ -32,8 +32,21 @@ public final class DetectMenu extends BottomSheetDialogFragment {
     interface Room {
         void openActivity();
         void openExport();
-        @NonNull WallLook look();
+        /** How our own wall looks; null in the classic gallery, which is then asked as a {@link ClassicWall}. */
+        @Nullable WallLook look();
         void lookChanged();
+        /** Another wall was chosen: the room shows it. */
+        void wallChosen();
+    }
+
+    /** The classic gallery's own look, set from this menu while that gallery is the one that opens. */
+    interface ClassicWall {
+        boolean pinboard();
+        void pinboard(boolean on);
+        boolean covered();
+        void covered(boolean on);
+        void chooseClip();
+        void chooseTape();
     }
 
     private LinearLayout look;
@@ -119,6 +132,11 @@ public final class DetectMenu extends BottomSheetDialogFragment {
         if (room == null) return;
         WallLook w = room.look();
         look.removeAllViews();
+        if (w == null) {
+            classic(c, room);
+            choices(c, room);
+            return;
+        }
         ChipGroup looks = chips(c);
         chip(looks, getString(R.string.detect_look_cards), w.look == WallLook.Look.CARDS, () -> w.look = WallLook.Look.CARDS);
         chip(looks, getString(R.string.detect_look_pictures), w.look == WallLook.Look.PICTURES, () -> w.look = WallLook.Look.PICTURES);
@@ -149,6 +167,45 @@ public final class DetectMenu extends BottomSheetDialogFragment {
             w.covered = on;
             room.lookChanged();
         }));
+        choices(c, room);
+    }
+
+    /** The classic gallery's look: covered pictures, the pinboard and, on it, the clip and the tape. */
+    private void classic(Context c, Room room) {
+        if (!(room instanceof ClassicWall)) return;
+        ClassicWall wall = (ClassicWall) room;
+        look.addView(tick(c, "visibility_off", R.string.detect_menu_cover, R.string.detect_menu_cover_note, wall.covered(), wall::covered));
+        look.addView(tick(c, "push_pin", R.string.smart_detection_pinboard_title, R.string.smart_detection_pinboard_note, wall.pinboard(), on -> {
+            wall.pinboard(on);
+            fill(requireContext());
+        }));
+        if (!wall.pinboard()) return;
+        look.addView(way(c, "attach_file", R.string.forensics_clip_style_title, wall::chooseClip));
+        look.addView(way(c, "label", R.string.forensics_tape_style_title, wall::chooseTape));
+    }
+
+    private View way(Context c, String icon, int title, Runnable go) {
+        LinearLayout row = SheetKit.detailRow(c, icon, Studio.INK_DIM, getString(title), null, SheetKit.chevron(c), true);
+        row.setOnClickListener(v -> {
+            dismiss();
+            go.run();
+        });
+        return row;
+    }
+
+    /** Which wall and which pages open: ours or the classic ones. */
+    private void choices(Context c, Room room) {
+        look.addView(SheetKit.sectionLabel(c, getString(R.string.detect_choice_heading), 0));
+        View wall = tick(c, "grid_view", R.string.detect_choice_wall, R.string.detect_choice_wall_note, DetectChoice.newWall(c), on -> {
+            DetectChoice.setNewWall(c, on);
+            dismiss();
+            room.wallChosen();
+        });
+        wall.setId(R.id.detect_choice_wall);
+        look.addView(wall);
+        View pages = tick(c, "history", R.string.detect_choice_pages, R.string.detect_choice_pages_note, DetectChoice.classicPages(c), on -> DetectChoice.setClassicPages(c, on));
+        pages.setId(R.id.detect_choice_pages);
+        look.addView(pages);
     }
 
     private static ChipGroup chips(Context c) {

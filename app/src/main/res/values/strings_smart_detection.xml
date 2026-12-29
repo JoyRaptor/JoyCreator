@@ -68,6 +68,15 @@
     </plurals>
     <!-- Detect's menu (DetectMenu) and what is known of a picture (MomentInfo) -->
     <item name="detect_menu_close" type="id" />
+    <!-- Which of Detect's pages open: Joy Creator's own or the classic ones (DetectChoice) -->
+    <item name="detect_wall_holder" type="id" />
+    <item name="detect_choice_wall" type="id" />
+    <item name="detect_choice_pages" type="id" />
+    <string name="detect_choice_heading">Old and new</string>
+    <string name="detect_choice_wall">New photo wall</string>
+    <string name="detect_choice_wall_note">A trial, in the look of the Library</string>
+    <string name="detect_choice_pages">Classic pages</string>
+    <string name="detect_choice_pages_note">The earlier summary, export, menu and picture details</string>
     <string name="detect_menu_activity_note">What was seen when, hour by hour</string>
     <string name="detect_menu_export_note">All of them in one file, with a list</string>
     <string name="detect_menu_look">Look</string>

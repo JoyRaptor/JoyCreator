@@ -54,6 +54,8 @@ public class GLES30 {
      * GL_INVALID_FRAMEBUFFER_OPERATION, as an incomplete source or target does (0 = never).
      */
     public static int failBlitAt = 0;
+    /** The n-th upload of pixels from now ({@link #glTexSubImage2D}; 1 = the next) finds no memory behind the promise (0 = never). */
+    public static int outOfMemoryAtUpload = 0;
     /** The error a call left, until {@link #glGetError} reads it (GL keeps it the same way). */
     private static int pendingError = 0;
     /** Every blit that copied, in order: {source texture, target texture} (what was attached to the read and draw framebuffers). */
@@ -89,7 +91,7 @@ public class GLES30 {
     private static float[] arrayData = new float[0];
 
     /** Forget every name (call at the start of a test). */
-    public static synchronized void reset() { nextName = 1; freed.clear(); freedOrder.clear(); reuseOldestFreedFirst = false; reuseNewestFreedFirst = false; alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); refuseStorageAt = 0; storageless.clear(); boundTexture = 0; outOfMemoryAt = 0; failBlitAt = 0; pendingError = 0; blits.clear(); deadUses.clear(); feedbacks.clear(); unitTextures.clear(); activeUnit = 0; drawFramebuffer = 0; readFramebuffer = 0; framebufferTextures.clear(); nextFramebuffer = 100000; recordSubmits = false; submits.clear(); arrayData = new float[0]; }
+    public static synchronized void reset() { nextName = 1; freed.clear(); freedOrder.clear(); reuseOldestFreedFirst = false; reuseNewestFreedFirst = false; alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); refuseStorageAt = 0; storageless.clear(); boundTexture = 0; outOfMemoryAt = 0; outOfMemoryAtUpload = 0; failBlitAt = 0; pendingError = 0; blits.clear(); deadUses.clear(); feedbacks.clear(); unitTextures.clear(); activeUnit = 0; drawFramebuffer = 0; readFramebuffer = 0; framebufferTextures.clear(); nextFramebuffer = 100000; recordSubmits = false; submits.clear(); arrayData = new float[0]; }
 
     /** A draw: its target must be a texture still, and no unit may sample that same texture. */
     private static synchronized void checkDraw() {
@@ -201,7 +203,9 @@ public class GLES30 {
         if (refuseStorageAt > 0 && --refuseStorageAt == 0) storageless.add(boundTexture); else storageless.remove(boundTexture);
     }
     public static void glTexParameteri(int a, int b, int c) {}
-    public static void glTexSubImage2D(int a, int b, int c, int d, int e, int f, int g, int h, Buffer i) {}
+    public static void glTexSubImage2D(int a, int b, int c, int d, int e, int f, int g, int h, Buffer i) {
+        if (outOfMemoryAtUpload > 0 && --outOfMemoryAtUpload == 0 && pendingError == 0) pendingError = 0x0505;
+    }
     public static void glUniform1f(int a, float b) {}
     public static void glUniform1i(int a, int b) {}
     public static void glUniform2f(int a, float b, float c) {}

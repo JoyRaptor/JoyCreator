@@ -482,7 +482,7 @@ class GlPaintEngine(
         ResolvedPaper(null,null,0xFFFFFFFF.toInt(),1f,1f,1f,false))).render(rect)
 
     private fun drawPaper(w: Int, h: Int, m: FloatArray, fallback: Int, target: Int) {
-        if(boardArtOnly) {
+        if(boardArtOnly || seeThrough) {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER,target)
             GLES30.glClearColor(0f,0f,0f,0f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
             return
@@ -650,6 +650,8 @@ class GlPaintEngine(
     private var clipMovePreview: Pair<String,RectPx>? = null
     private val boardPreview = GlBoardPreview()
     private var boardArtOnly = false
+    /** FLD-f: no paper on the screen at all, so what is under the window shows between the paint ([JbCanvasView.seeThrough]). */
+    @Volatile var seeThrough = false
     private var boardCropRendering = false
     private var ghostBoardId: String? = null
     var tileBoardId: String? = null
@@ -2418,7 +2420,19 @@ class GlPaintEngine(
         requireLocalPaint()
         require(rgba.size == size * size * 4) { "tile must be ${size * size * 4} bytes, got ${rgba.size}" }
         val layer = storeOrCreate(layerId)
-        uploadTile(layer.tiles.getOrPut(key) { newLayerTile() }, rgba)
+        uploadOpened(layer.tiles.getOrPut(key) { newLayerTile() }, rgba)
+    }
+
+    /**
+     * A tile of a drawing being opened. A driver often only promises a texture's storage and finds none when the pixels
+     * arrive: that upload is refused here, or the tile would open as a hole.
+     */
+    private fun uploadOpened(tex: Int, rgba: ByteArray) = refusingShortUpload { uploadTile(tex, rgba) }
+
+    private inline fun refusingShortUpload(upload: () -> Unit) {
+        for (i in 0 until 8) if (GLES30.glGetError() == GLES30.GL_NO_ERROR) break   // an earlier pass's, not this upload's
+        upload()
+        if (GLES30.glGetError() == GLES30.GL_OUT_OF_MEMORY) throw GraphicsMemoryException("The phone has no graphics memory for this drawing")
     }
 
     /**
@@ -3058,7 +3072,7 @@ class GlPaintEngine(
         require(rgba.size==size*size*4)
         val layer=layers[layerId] ?: error("No live layer $layerId")
         val store=layer.cels[celId] ?: error("No live cel $celId")
-        uploadTile(store.getOrPut(key){newLayerTile()},rgba); invalidateProjection(layer)
+        uploadOpened(store.getOrPut(key){newLayerTile()},rgba); invalidateProjection(layer)
     }
     fun readCelTile(layerId: String,celId: String,key: Long): ByteArray? {
         paintWaitingTileStroke()
@@ -4629,6 +4643,7 @@ class GlPaintEngine(
         }
         lift = Lift(ids, originals, rest, lifted)
         liftMatrix = null
+        keepPlace.lifted()
     }
 
     /** The lifted lines' document -> document homography (row-major 3x3), null = identity. GL thread. */
@@ -4641,6 +4656,7 @@ class GlPaintEngine(
     internal fun setLiftTransform(rowMajor: DoubleArray?) {
         liftMatrix = rowMajor?.let { m -> floatArrayOf(m[0].toFloat(), m[3].toFloat(), m[6].toFloat(), m[1].toFloat(), m[4].toFloat(),
             m[7].toFloat(), m[2].toFloat(), m[5].toFloat(), m[8].toFloat()) }
+        keepPlace.moved(liftMatrix)
     }
 
     /** Re-render the lifted lines from [records] (a live recolour or re-weight), with no history. GL thread. */
@@ -4689,6 +4705,7 @@ class GlPaintEngine(
         val l = lift ?: return
         lift = null
         liftMatrix = null
+        keepPlace.letGo()
         liftMesh = null
         liftHsb = null
         val touched = HashSet<Layer>()
@@ -4834,8 +4851,9 @@ class GlPaintEngine(
      * rectangles it owns there, as [replaceTiles] would write them, so the paint leaves its place while it floats. GL thread.
      */
     internal fun beginPaintLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
-                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems? = null) {
-        settleLift()
+                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems? = null, too: Boolean = false) {
+        // DAY-8 [too]: this layer's paint joins what other layers have in the hand already, drawn above theirs.
+        if (!too) settleLift()
         check(!strokeInProgress && !mediaStrokeInProgress) { "Finish the stroke before moving paint" }
         val layer = storeOf(layerId) ?: throw IllegalArgumentException("That layer is gone")
         require(!layer.isMask) { "Masks can't be moved with Select yet" }
@@ -4876,8 +4894,11 @@ class GlPaintEngine(
             lifted.forEach { recycleLayerTex(it.second) }
             throw e
         }
-        lift = Lift(emptySet(), originals, rest, lifted)
+        val beside = lift
+        lift = if (beside == null) Lift(emptySet(), originals, rest, lifted)
+            else Lift(emptySet(), beside.originals + originals, beside.rest + rest, beside.lifted + lifted)
         liftMatrix = null
+        keepPlace.lifted()
     }
 
     /** Debug proof only: the layer's tile as the screen shows it NOW, a lift included (unlike [readTile]). GL thread. */
@@ -7380,7 +7401,8 @@ class GlPaintEngine(
 
     /** The paint selection the dim leaves alone (document space), or null (lines, or no selection). GL thread. */
     var dimKeep: cc.joycreator.joybrush.core.select.SelectionMask? = null
-        set(value) { if (value !== field) { field = value; dropDimKeepTex() } }
+        set(value) { if (value !== field) { field = value; dropDimKeepTex(); keepPlace.regionTold() } }
+    private val keepPlace = KeepPlace()
 
     private var dimProg: GlProgram? = null
     private var dimKeepTex = 0
@@ -7441,8 +7463,8 @@ class GlPaintEngine(
         val tx0 = Math.floorDiv(kotlin.math.floor(docRect[0]).toInt(), size); val tx1 = Math.floorDiv(kotlin.math.ceil(docRect[2]).toInt(), size)
         val ty0 = Math.floorDiv(kotlin.math.floor(docRect[1]).toInt(), size); val ty1 = Math.floorDiv(kotlin.math.ceil(docRect[3]).toInt(), size)
         if ((tx1 - tx0 + 1).toLong() * (ty1 - ty0 + 1) > DimMath.MAX_TILES) return
-        // document -> keep uv, through the inverse of the live drag (the paint and its region move together)
-        val docToKeep = dimKeepRect?.let { r -> DimMath.docToKeep(r.x, r.y, r.w, r.h, liftMatrix) }
+        // document -> keep uv, through the inverse of what the paint moved since its region was told (they move together)
+        val docToKeep = dimKeepRect?.let { r -> DimMath.docToKeep(r.x, r.y, r.w, r.h, keepPlace.since()) }
         val prog = dimProg ?: GlProgram(shaders.source("jb_tile.vert"), shaders.source("jb_dim.frag"), "dim the rest").also { dimProg = it }
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFbo)
         GLES30.glViewport(0, 0, w, h)
@@ -9495,7 +9517,7 @@ class GlPaintEngine(
         require(bytes.size == MediaStores.tileBytes(size, store)) { "media tile must be ${MediaStores.tileBytes(size, store)} bytes, got ${bytes.size}" }
         val layer = storeOrCreate(layerId)
         val tex = payload(layer, store, planeOf(layer, plane)).getOrPut(key) { newPayloadTile(store) }
-        if (store == MediaStores.GROUND) { uploadTile(tex, bytes); return }
+        if (store == MediaStores.GROUND) { uploadOpened(tex, bytes); return }
         // Uploaded as full floats (ES 3 takes FLOAT data for an RGBA16F texture) so the rounding is the one [HalfFloat] did.
         // A store tile is always size x size x 4 values (the require above), which is what the reused pair holds.
         val floats = if (reuseMediaStaging) mediaFloats.also { HalfFloat.decodeInto(bytes, it) } else HalfFloat.decode(bytes)
@@ -9504,7 +9526,7 @@ class GlPaintEngine(
         buf.rewind()
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex)
         GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 4)
-        GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, size, size, GLES30.GL_RGBA, GLES30.GL_FLOAT, buf)
+        refusingShortUpload { GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, size, size, GLES30.GL_RGBA, GLES30.GL_FLOAT, buf) }
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
     }
 
@@ -10385,11 +10407,16 @@ class GlPaintEngine(
 
     /** Debug bench only (DuplicateFailureBench, R2-JB-01): the layer tile that cannot be made, counted down from here; -1 in the app. */
     internal var benchFailLayerTileIn = -1
+    /** Debug bench only: how many tiles in a row fail from that one on. */
+    internal var benchFailLayerTiles = 1
     /** Debug bench only (L6): the next stroke commit's first new layer tile fails as if the driver were short; once. */
     internal var benchFailCommitTile = false
 
     private fun newLayerTile(): Int {
-        if (benchFailLayerTileIn >= 0 && benchFailLayerTileIn-- == 0) throw GraphicsMemoryException("bench: no graphics memory for a layer tile")
+        if (benchFailLayerTileIn >= 0 && benchFailLayerTileIn-- == 0) {
+            if (--benchFailLayerTiles > 0) benchFailLayerTileIn = 0
+            throw GraphicsMemoryException("bench: no graphics memory for a layer tile")
+        }
         return freeLayerTex.removeLastOrNull() ?: newTexture(size, GLES30.GL_RGBA8, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE)
     }
 

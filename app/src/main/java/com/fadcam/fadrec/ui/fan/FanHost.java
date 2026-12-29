@@ -1,6 +1,6 @@
 package com.fadcam.fadrec.ui.fan;
 
-import com.fadcam.fadrec.ui.AnnotationView;
+import com.fadcam.fadrec.ui.ScreenCanvas;
 
 import java.util.List;
 
@@ -17,7 +17,7 @@ public interface FanHost {
     boolean tinted();
     boolean webcam();
     boolean visualiser();
-    AnnotationView canvas();
+    ScreenCanvas canvas();
     String takeTime();
     String pageText();
     String layerText();

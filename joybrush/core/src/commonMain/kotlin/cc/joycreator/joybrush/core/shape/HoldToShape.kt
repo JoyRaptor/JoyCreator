@@ -101,6 +101,7 @@ class HoldToShape(
             is Shape.Curve -> Geometry.pathLength(List(41) { s.at(it / 40.0) })
             is Shape.Ellipse -> PI * (3 * (s.rx + s.ry) - sqrt((3 * s.rx + s.ry) * (s.rx + 3 * s.ry)))
             is Shape.Polygon -> Geometry.pathLength(s.corners + s.corners.first())
+            is Shape.Arrow -> Geometry.pathLength(s.way)
         }
         return hand <= clean * MAX_DETOUR
     }

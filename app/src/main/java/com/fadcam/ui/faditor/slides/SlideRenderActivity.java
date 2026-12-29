@@ -99,6 +99,12 @@ public class SlideRenderActivity extends Activity {
     private boolean finishedReported;
     private boolean awaitingPaint;
 
+    private static int drawing;
+    private static long drawnAt = -60_000;
+
+    /** A card is being drawn for the film, or was a moment ago (main thread). */
+    static boolean drawingNow() { return drawing > 0 || android.os.SystemClock.elapsedRealtime() - drawnAt < 2000; }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -222,6 +228,7 @@ public class SlideRenderActivity extends Activity {
     @SuppressWarnings({"SetJavaScriptEnabled"})
     private void setupWebView(@Nullable String html, @Nullable File htmlFile) {
         webView = new WebView(this);
+        drawing++;   // cleanupAndFinish takes it off again whenever there is a webView
         // Hardware-accelerated WebViews don't reliably hand pixels to draw().
         webView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         webView.setBackgroundColor(Color.TRANSPARENT);
@@ -240,6 +247,13 @@ public class SlideRenderActivity extends Activity {
         webView.setInitialScale(100);
 
         web = SlideOfflineClient.guard(webView);
+        web.lost = crashed -> {
+            if (finishedReported) return;
+            finishedReported = true;
+            FLog.w(TAG, "The page was lost at frame " + currentFrame + " of " + frameCount);
+            SlideCaptureEngine.publishLost(requestId, crashed, getString(com.fadcam.R.string.slide_draw_stopped), currentFrame);
+            cleanupAndFinish();
+        };
         page = htmlFile;
         webView.setWebChromeClient(new SlideChrome() {
             @Override
@@ -311,8 +325,10 @@ public class SlideRenderActivity extends Activity {
     }
 
     private void captureNextFrame() {
+        if (webView == null) return;
         if (currentFrame >= frameCount) {
-            successAndFinish();
+            // The page answers once more: had it been lost at the last frame, that frame would be blank.
+            webView.evaluateJavascript("1", in -> { if ("1".equals(in)) successAndFinish(); });
             return;
         }
         long ms = Math.round((currentFrame * 1000.0) / fps);
@@ -340,6 +356,7 @@ public class SlideRenderActivity extends Activity {
             // whichever fires first wins, the other is a no-op. All on the main
             // thread, so no synchronization needed.
             handler.post(() -> {
+                if (webView == null) return;   // lost meanwhile
                 webView.invalidate();
                 awaitingPaint = true;
                 Runnable advance = () -> {
@@ -364,6 +381,7 @@ public class SlideRenderActivity extends Activity {
     }
 
     private void captureCurrentFrameAndAdvance() {
+        if (webView == null) return;
         try {
             Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             bmp.eraseColor(Color.TRANSPARENT);
@@ -425,6 +443,8 @@ public class SlideRenderActivity extends Activity {
                 webView.destroy();
             } catch (Exception ignored) { }
             webView = null;
+            drawing--;
+            drawnAt = android.os.SystemClock.elapsedRealtime();
         }
         finish();
     }
@@ -435,6 +455,7 @@ public class SlideRenderActivity extends Activity {
             SlideCaptureEngine.publishResult(requestId, false, "Activity destroyed", currentFrame);
             finishedReported = true;
         }
+        if (webView != null) cleanupAndFinish();
         super.onDestroy();
     }
 }

@@ -39,6 +39,8 @@ class LongScrubBench(private val canvas: JbCanvasView, private val clips: BoardR
     private fun sweep(n: Int) {
         if (n == SWEEPS) return finish()
         canvas.startFrameStats {
+            // The last sweep is read as it goes, so its own numbers are a little slower than the others.
+            val sampler = if (n == SWEEPS - 1) MainThreadSampler().start() else null
             val began = SystemClock.uptimeMillis()
             var asked = -1; var asks = 0; var ticks = 0; var lagSum = 0L; var lagMax = 0; var stopped = 0L; var lastVsync = 0L; var gapMax = 0.0
             Choreographer.getInstance().postFrameCallback(object : Choreographer.FrameCallback {
@@ -56,6 +58,7 @@ class LongScrubBench(private val canvas: JbCanvasView, private val clips: BoardR
                         if (along >= 1f) stopped = now
                     }
                     if (stopped != 0L && (shown() == asked || now - stopped > 20_000)) {
+                        sampler?.stop()?.chunked(6)?.forEach { Log.i(BenchRunner.TAG, "longScrub busy ${it.joinToString(" | ")}") }
                         val caught = shown() == asked
                         canvas.finishFrameStats { s ->
                             val one = JSONObject().put("sweep", n + 1).put("asks", asks).put("uiFps", Math.round(ticks * 1000.0 / (stopped - began)))

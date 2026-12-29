@@ -1,6 +1,6 @@
 # Everything the app sends, and what is encrypted
 
-Read from the code on 2026-12-23 (branch `claude/remote-camera-only-3`). Not watched on a real network.
+Read from the code on 2026-12-23 (branch `claude/remote-camera-only-3`); rows marked 12-25 at `efec50cd24`. Not watched on a real network.
 Paths are under `app/src/main/java/`. Behind [owner question 14](owner-questions.md) and [data-safety.md](data-safety.md).
 
 ## Not encrypted (own Wi-Fi or a USB cable, never the internet)
@@ -18,10 +18,12 @@ Paths are under `app/src/main/java/`. Behind [owner question 14](owner-questions
 |---|---|---|
 | **Phones filming together: all the content** | Live picture, recordings, status, camera list (AES-GCM, keys made on the two phones) | `cc/joycreator/fleet/FleetKey.java` `seal` |
 | **Joybot on your own AI key** | Messages, project outline, transcripts, pictures you attach, the key. To OpenRouter, OpenAI, Anthropic, Google, Groq, xAI or an address you type (https only, except this phone itself) | `com/fadcam/ui/faditor/ai/joybot/AiRequest.java`, `KeyCheck.java` |
+| **Joybot tagging the Library or spare footage** (12-25) | A small picture and the file name of each photo and video, in batches (at most 6 on free models, 10 otherwise); one request can lead to many | `com/fadcam/ui/faditor/ai/AIToolExecutor.java` `toolTagLibraryMedia`, `toolTagBrollAssets` |
 | **Joybot making a picture** | Your description, a picture if you give one. To OpenRouter | `JoybotPictures.java` |
 | **Lists of AI models** | Nothing about you. From OpenRouter or your AI service | `ModelCatalog.java`, `ai/ModelCapabilities.java` |
 | **Speech model downloads** | Nothing about you. From alphacephei.com, huggingface.co | `com/fadcam/ui/faditor/transcript/TranscriptionEngine.java` |
-| **Weather, place names** (off at the start) | Your location. To Open-Meteo, OpenStreetMap | `com/fadcam/network/WeatherService.java`, `com/fadcam/services/LocationGeocoder.java` |
+| **Weather, place names** (off at the start) | Weather: your place to about 1 km, to Open-Meteo. Address: to about 1 m, to OpenStreetMap | `cc/joycreator/stamp/PlaceNews.java` |
+| **My online library** (12-25) | The address the person typed, the app's name; no cookies. Only brings files in. To that one website, https only | `cc/joycreator/library/LibraryWeb.java`, `OnlineLibrarySheet.java` |
 | **Cards (slides) that use something from the web** (landed 12-23, 65c2949e8c and 3663da6e3d; read in the code) | The full address asked for, the app's name "JoyCreator", and what any website sees (internet address, time). No cookies, no phone model. A card's script can ask for data too, and can put what is on the card into the address, so an allowed website can learn it. Asked again whenever the card is shown or drawn, until a copy is saved in the project; then only on "Refresh web copies". To the website the card names, always over https, and to another website that one passes the request on to (at most five times): **for the person's own card without asking**, for someone else's card only once that website is allowed too (with or without "www." is one website). Our own cards load nothing; a person's own card isn't asked about; someone else's card waits for Allow, which covers that website for the whole project | `com/fadcam/ui/faditor/slides/SlideWeb.java`, `SlideOfflineClient.java`, `SlideOffline.java`, `SlideWebPrompts.java` |
 | **Update check and What's New** (not in the Play build) | Nothing about you. From github.com | `cc/joycreator/updates/` |
 
@@ -33,6 +35,8 @@ Paths are under `app/src/main/java/`. Behind [owner question 14](owner-questions
   sound to its maker. The app asks for no offline-only mode. `joybot/JoybotVoice.java` `startListening`.
 - **Joybot reading aloud:** the phone's own voice speaks; some phone voices work online. Voice-overs made from text use
   offline voices only (`com/fadcam/ui/faditor/audio/TextVoiceover.java`).
+- **Town name in Library details (12-25):** by itself, each time the details of a photo or film that holds a place are opened, the exact place goes
+  to the phone's own place service, which may use the internet. No switch. `com/fadcam/ui/library/DetailsReader.java` `town`.
 - **Share, export, backup, crash report, reporting a reply:** the app or folder you pick carries it.
 
 ## To check

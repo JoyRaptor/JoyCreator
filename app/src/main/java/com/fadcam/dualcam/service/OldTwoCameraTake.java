@@ -874,6 +874,11 @@ final class OldTwoCameraTake extends android.content.ContextWrapper implements T
             }
 
             secondCameraAsked = true;
+            if (TwoCameras.secondRefusesForTest) {      // tests only: as its onError below
+                fallbackMode = true;
+                onPrimaryCameraReadyForFallback();
+                return;
+            }
             cameraManager.openCamera(secondaryId, new CameraDevice.StateCallback() {
                 @Override
                 public void onOpened(@NonNull CameraDevice camera) {

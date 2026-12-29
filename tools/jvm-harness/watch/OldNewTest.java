@@ -69,23 +69,26 @@ public final class OldNewTest {
                             + " That is wanted for a curtain, and is the price of it for a hand"},
             {"somebody in dark clothes", "- 3/10 3/11 3/11", "As for somebody walking by"},
             {"a cat runs through", "- - 3/2 3/2", "Small and low: too little of the picture for the old one, and a cat is no person, so its finder does not help. Ours films it"},
-            {"somebody comes and stays, still", "- 3/10 3/3 3/3",
-                    "THE ONE TO DECIDE. The old one never learns a thing that came and stayed (a patch that differs much from what it"
-                            + " remembers is frozen), so with the finder it films for as long as the person stands there, and would for a chair that"
-                            + " was moved too, as soon as a person is seen. Ours films the coming, goes on for the set time after the person stands"
-                            + " still, then stops although they are still there, and begins again when they move. A person seen who does not move"
-                            + " does not keep our take going (a photo on the wall must not film for ever)"},
-            {"the camera is knocked", "- - 1/1 1/1",
-                    "OURS IS WORSE HERE. Both know that the whole picture moving is not a thing in it. But in one drawing of three ours"
-                            + " takes some of the jolting for movement and films ten seconds of nothing; the old one stays quiet, alone and with"
-                            + " its finder"},
+            {"somebody comes and stays, still", "- 3/10 3/3 3/10",
+                    "DECIDED BY THE OWNER (29 December): a seen person keeps a take that runs going, and never begins one. The old one"
+                            + " never learns a thing that came and stayed (a patch that differs much from what it remembers is frozen), so with"
+                            + " the finder it films for as long as the person stands there, and would for a chair that was moved too, as soon"
+                            + " as a person is seen. Ours alone films the coming, goes on for the set time after the person stands still, then"
+                            + " stops. Ours with the finder now films on while the person is there, as the old one does, but only a person"
+                            + " near whom something moved in this take, and for two minutes at most after they last stirred"
+                            + " (Watcher.PERSON_STILL_MS): a photo on the wall begins nothing and holds nothing. It is a setting, on as it"
+                            + " comes (detect_watch_person_keeps); off, ours with the finder does what ours alone does"},
+            {"the camera is knocked", "- - - -",
+                    "Alike since 29 December. Both know that the whole picture moving is not a thing in it. Ours used to take the very"
+                            + " first moment of the jolt for a thing in one drawing of three and film ten seconds of nothing; what was seen"
+                            + " just before the whole picture moved, and had not begun a take yet, now counts as that jolt"},
             {"somebody walks by a swaying curtain", "L1/10 3/10 3/11 3/11",
                     "The curtain adds to the share of the picture that changes, and once in three that lifts the old one over the bar, seven"
                             + " and a half seconds late. Ours has learned the curtain and sees only the person"},
             {"somebody sits and talks", "- 3/10 3/10 3/10", "As for somebody walking by: the old one needs its finder, ours does not"},
     };
     /** Scenes decided rightly of 16: old, old + finder, ours, ours + finder; at easily 80, 50 and 95. */
-    private static final String SUMS = "7 13 15 15 | 7 13 13 14 | 9 12 14 14";
+    private static final String SUMS = "7 13 16 16 | 7 13 13 14 | 9 12 15 15";
     private static final String[][] PEOPLE = {
             {"nothing moves, a person surely seen (a photo on the wall)", "0 0", "Alike: neither films a person where nothing moves"},
             {"hardly anything moves, a person surely seen", "0 3",
@@ -93,9 +96,9 @@ public final class OldNewTest {
                             + " a person is seen, but the movement still has to reach the lower bar, or cover eight thousandths of the picture"},
             {"hardly anything moves, perhaps a person", "0 0", "Alike: half sure is not enough for either"},
             {"hardly anything moves, nobody", "0 0", "Alike"},
-            {"the camera is knocked, a person surely seen", "3 1",
+            {"the camera is knocked, a person surely seen", "3 0",
                     "The old one films when a person is seen while much of the picture changes, knocked or not. Ours does not let a seen"
-                            + " person outweigh a moved camera; its one take is the same slip as without a person"}};
+                            + " person outweigh a moved camera: while the whole picture moves nothing counts, whoever is seen"}};
 
     public static void main(String[] a) throws IOException {
         rules();

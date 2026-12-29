@@ -49,7 +49,7 @@ final class BannerWriting implements ViewTreeObserver.OnPreDrawListener, Runnabl
         BannerRoom.Typed t = BannerRoom.typed(host, true);
         if (t != null != typing) {
             typing = t != null;
-            if (typing) return !makeWay(t);                                     // (not drawn where it cannot stay)
+            if (typing) return !makeWay(t, false);                                     // (not drawn where it cannot stay)
             fit.to(BannerRoom.ANY);                                             // the keyboard went: every word again, where it stands
         } else if (typing && !turned && !waiting && on(t)) {
             waiting = true;
@@ -62,7 +62,7 @@ final class BannerWriting implements ViewTreeObserver.OnPreDrawListener, Runnabl
     public void run() {
         waiting = false;
         BannerRoom.Typed t = layer.getParent() == host ? BannerRoom.typed(host, true) : null;
-        if (t != null && !turned) turned = makeWay(t);
+        if (t != null && !turned) turned = makeWay(t, true);
     }
 
     private boolean high() { return (clp.gravity & Gravity.VERTICAL_GRAVITY_MASK) == Gravity.TOP; }
@@ -77,8 +77,12 @@ final class BannerWriting implements ViewTreeObserver.OnPreDrawListener, Runnabl
         return left < t.at.right && right > t.at.left && top < t.at.bottom && bottom > t.at.top;
     }
 
-    /** To the roomier side of the line, and no taller than the room there. False when it is not in the way. */
-    private boolean makeWay(@NonNull BannerRoom.Typed t) {
+    /**
+     * To the roomier side of the line, and no taller than the room there. False when it is not in the way. {@code reached}: the
+     * writing came to it. Writing runs down the page, so from the bottom it goes to the top: cut short below the line, it was
+     * reached again a line later, and it moves only once.
+     */
+    private boolean makeWay(@NonNull BannerRoom.Typed t, boolean reached) {
         if (!on(t)) return false;
         int[] at = new int[2];
         layer.getLocationOnScreen(at);
@@ -86,7 +90,7 @@ final class BannerWriting implements ViewTreeObserver.OnPreDrawListener, Runnabl
         int down = head + Math.max(0, t.top - at[1] - layer.getPaddingTop());
         int above = t.at.top - (at[1] + layer.getPaddingTop() + down + card.getPaddingTop());
         int below = at[1] + layer.getHeight() - layer.getPaddingBottom() - clp.bottomMargin - card.getPaddingBottom() - head - t.at.bottom;
-        boolean high = high() ? above >= below : above > below;
+        boolean high = high() ? above >= below : reached || above > below;
         if (high != high()) clp.gravity = (high ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
         clp.topMargin = high ? down : head;
         fit.to(Math.max(0, high ? above : below) + card.getPaddingTop() + card.getPaddingBottom());

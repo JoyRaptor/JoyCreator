@@ -58,22 +58,30 @@ final class BannerRoom implements ViewTreeObserver.OnPreDrawListener, Runnable {
     }
 
     private void stand(@NonNull WindowManager.LayoutParams w, int y) {
+        // (against a field the card's own edge is room enough. First the edges, then the fit, which counts them)
+        int foot = high && used != null ? 0 : side;
+        layer.setPadding(side, top, side, foot);
         fit.to(used == null ? ANY : Math.min(used[high ? 0 : 1], used[2]));
         // A small phone on its side in large letters: two lines and the buttons are taller than all that the keyboard leaves,
         // and behind it the buttons were a sliver nobody could read. There it stands in front of the keyboard for its seconds.
         boolean front = false;
+        int tall = 0;
         if (used != null) {
-            layer.setPadding(side, top, side, 0);
             layer.measure(View.MeasureSpec.makeMeasureSpec(w.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-            front = layer.getMeasuredHeight() > used[2];
+            tall = layer.getMeasuredHeight() - foot;
+            front = tall > used[2];
         }
-        if (front) high = true;
+        if (front) {
+            high = true;
+            layer.setPadding(side, top, side, 0);
+        }
+        // Its height in so many words: a window that was up before the keyboard is let past it a moment later, and one that
+        // only wraps its card stayed as low as it had been squeezed, with one line.
+        w.height = front ? tall : WindowManager.LayoutParams.WRAP_CONTENT;
         w.flags = front ? w.flags & ~WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM : w.flags | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
         w.softInputMode = front ? WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING : WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         w.gravity = (high ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
         w.y = y;
-        // (against a field the card's own edge is room enough)
-        layer.setPadding(side, top, side, high && used != null ? 0 : side);
     }
 
     void watch() {

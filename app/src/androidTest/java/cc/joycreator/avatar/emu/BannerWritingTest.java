@@ -253,12 +253,18 @@ public class BannerWritingTest extends MessageChecks {
     }
 
     private void keys(Activity on, EditText field, boolean up) throws Exception {
-        ui(() -> {
-            InputMethodManager m = on.getSystemService(InputMethodManager.class);
-            field.requestFocus();
-            return up ? m.showSoftInput(field, 0) : m.hideSoftInputFromWindow(field.getWindowToken(), 0);
-        });
-        reach("the keyboard " + (up ? "up" : "closed"), () -> keyboardTop() > 0 == up);
+        // (Android drops the wish while the screen is still coming up in its new letters, so it is asked again)
+        for (int i = 0; i < 5 && keyboardTop() > 0 != up; i++) {
+            until(PATIENCE / 3, field::hasWindowFocus);
+            ui(() -> {
+                InputMethodManager m = on.getSystemService(InputMethodManager.class);
+                field.requestFocus();
+                return up ? m.showSoftInput(field, 0) : m.hideSoftInputFromWindow(field.getWindowToken(), 0);
+            });
+            until(PATIENCE / 5, () -> keyboardTop() > 0 == up);
+        }
+        reach("the keyboard " + (up ? "up" : "closed") + " (" + ui(() -> "the field " + field.getWidth() + "x" + field.getHeight() + ", focus " + field.isFocused()
+                + ", its window's " + field.hasWindowFocus()) + ")", () -> keyboardTop() > 0 == up);
         Emu.sleep(1200);
     }
 

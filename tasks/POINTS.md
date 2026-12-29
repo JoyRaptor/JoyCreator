@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 328 points**
+**Total open: 326 points**
 
 | Wing | Points |
 |---|---|
@@ -27,7 +27,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
-| Joybot | 27 |
+| Joybot | 25 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 77 |
 | Library/files/safety | 26 |
@@ -171,7 +171,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| BOT-g1 | Owner 12-27: tapping Joybot's badge opens a list with a Talk to Joybot button at the bottom, not Joybot ("That's slapping a menu with the front door"). Every option of that list belongs inside his conversation, in line. Which room: asked | 3 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| BOT-g1-phone | Joybot's badge in Avatar Studio and JoyBrush opens his chat with the old list in it: a look on a real phone, upright and sideways (checked with real taps on the cloud emulator only) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | BOT1-a | Live looks only (needs an **OpenRouter key**, the app's own connection): the free-model fallback and borrowed eyes against the real free router, and one look at add_marker undo. Proven 12-22 with the pretend service, no key: fallback, borrowed-eyes routing, relink, ducking, offline wording (bench `owed-*`, cloud run 51056958131) | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | owner |
 | BOT1-b | S14: an OpenRouter key on the PC (or about $10 credit) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -1287,3 +1287,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 jb-tools: JB-g1 and JB-g2 closed (-3): the tool strip stands at the right edge under the open layers; the tilt pad shows only with paint that runs, with its water drop for watercolour. 39 of 39 suites green (run 52603357961; android 1249 tests); four of the new tests fail on the old app (52598026712). On an emulator with the Note 20's screen shape the fixed app passes 19 of 19 (52603310860), the old one shows both faults (52587625827).
 - 2026-12-29 STU-g1 done (the owner picked "as drawn"): Canvas is now Film shape, every shape written with the pixel size it gives the film (a shape keeps the first clip's shorter side at a standard step: a 1440 x 1080 clip in a 16:9 film is 1920 x 1080, it was 1440 x 810); Crop says it cuts this clip only, names the film's size and the kept part's, and offers "Make the film 4:3 too"; export sizes carry their pixels. FilmSizeTest 79/0, Studio 470/0 and all Joybot suites (run 52602373171's repeat), emulator studio_film_size 16/16, run 52615494871: -2
 - 2026-12-29 new rows: REC-killflag +2 (shown live), REC-slowcard +1. Total 328
+- 2026-12-29 BOT-g1 landed (Joybot's badge in Avatar Studio and JoyBrush opens his chat, every entry of the old lists in it; emulator JoybotBadgeTest 3/3, MusicScape 1/1, failing first): -3. New row BOT-g1-phone for the look on a phone: +1. Total 326

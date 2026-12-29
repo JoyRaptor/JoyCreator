@@ -507,6 +507,7 @@ public final class StudioEveryEffectTest {
         Bitmap all = Bitmap.createBitmap(n * CW, 3 * CH, Bitmap.Config.ARGB_8888);
         all.setDensity(Bitmap.DENSITY_NONE);   // or a phone set to another density has its screenshots drawn larger here
         Canvas c = new Canvas(all);
+        double most = 0;
         for (int i = 0; i < n; i++) {
             Bitmap[] rows = {plain[i], film[i], seen[i]};
             for (int r = 0; r < 3; r++) if (rows[r] != null) c.drawBitmap(rows[r], i * CW, r * CH, null);
@@ -520,8 +521,7 @@ public final class StudioEveryEffectTest {
             double apart = MotionFootageTransitionTest.differs(quarter(seen[i]), quarter(film[i])), off = off(seen[i], film[i]);
             double does = off(film[i], plain[i]), shows = off(seen[i], plain[i]);
             boolean bad = bad(sheet, seen[i], film[i], names.get(i).equals("HARD_MIX"));
-            // Every effect of that short list shows on a sprite: none showing means there was no sprite (12-25).
-            if (does < 0.5 && sheet.contains("-sprite")) bad = true;
+            most = Math.max(most, does);
             // Words cover little of the frame: what differs is held against what they cover, or missing ones would pass.
             if (sheet.startsWith("caps-")) {
                 double covers = MotionFootageTransitionTest.differs(quarter(film[i]), quarter(plain[i]));
@@ -532,6 +532,12 @@ public final class StudioEveryEffectTest {
                     + ", preview by " + two(shows) + (does < 0.5 ? " NOTHING" : "") + (bad ? " WRONG" : "");
             MotionEmu.log("EVERY " + line);
             if (bad) wrong.add(line);
+        }
+        // The effects of that short list show on a sprite or a bent picture: none showing means the object was not there
+        // (12-25). One faint one is no fault (12-29: a flash at its dimmest).
+        if (most < 0.5 && (sheet.contains("-sprite") || sheet.contains("-bent"))) {
+            MotionEmu.log("EVERY " + sheet + ": NOTHING shows in any case WRONG");
+            wrong.add(sheet + ": no effect shows, the object is missing");
         }
         MotionEmu.save(all, new File(MotionEmu.dir("every"), sheet + ".png"));
     }

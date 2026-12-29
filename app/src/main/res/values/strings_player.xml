@@ -8,7 +8,10 @@
     <string name="player_skip_back">Back %1$d seconds</string>
     <string name="player_skip_forward">Forward %1$d seconds</string>
     <string name="player_joybot">Joybot: share, edit, speed and more</string>
-    <string name="player_seek_bar">Where the video is: slide to move</string>
+    <string name="player_scrub_bar">%1$s  ·  finer: slide up</string>
+    <string name="player_scrub_slow">%1$s  ·  slow</string>
+    <string name="player_scrub_frames">%1$s  ·  frame by frame</string>
+    <string name="player_seek_bar">Where the video is: slide to move, and lift the finger off the bar to go slower</string>
     <!-- %1$d: percent -->
     <string name="player_volume">Volume %1$d%%</string>
     <string name="player_brightness">Brightness %1$d%%</string>

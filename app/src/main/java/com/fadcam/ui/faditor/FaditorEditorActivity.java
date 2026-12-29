@@ -37524,7 +37524,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             // Its surface alone: the player view's own opacity is the clip's, and many write it.
                             View picture = playerView == null ? null : playerView.getVideoSurfaceView();
                             float alpha = owns ? 0f : 1f;
-                            // EXPERIMENT: hiding off
+                            if (picture != null && picture.getAlpha() != alpha) { picture.setAlpha(alpha); FLog.i("FxPreviewGl", "OWNS_VIDEO " + owns + " playing=" + (playerManager != null && playerManager.isPlaying())); }
                         }
                         @Override public void onGlOwnedSprites(
                                 @NonNull java.util.Set<String> ids) {

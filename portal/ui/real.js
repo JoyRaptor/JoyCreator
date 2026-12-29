@@ -206,7 +206,7 @@
     const list = computers(s.devices);
     const d = list.find(x => x.id === s.from);
     if (!d) return nobody;
-    let out = `<div class="clipbar">${strip(s, { can: list.map(x => x.id), chosen: d.id, act: 'from', says: 'Files of' })}</div>`;
+    let out = `<div class="clipbar">${strip(s, { can: (s.keeps && !fresh ? [''] : []).concat(list.map(x => x.id)), chosen: d.id, act: 'from', says: 'Files of' })}</div>`;
     if (!fresh && s.path) out += `<div class="path">${sign('up', 'back', 'Up one folder', '')}<span>${esc(s.path.split('/').join(' / '))}</span></div>`;
     if (s.error) return out + trouble(s.error, 'again');
     if (!s.items) return out + (s.slow ? trouble(`No answer from ${d.name} yet.`, 'again') : `<p class="dim pad">Asking ${esc(d.name)}…</p>`);
@@ -220,7 +220,7 @@
       + '<p class="dim pad">What you get is saved in Downloads, in Joy Portal.</p>';
   }
 
-  const api = { sign, ago, holders, title, fontFor, readAll, waysHtml, across, colourIn, inked, columns, strip, colourOf, computers, omniView, filesView, size, dots, ordered, PART };
+  const api = { wiresHtml, sign, ago, holders, title, fontFor, readAll, waysHtml, across, colourIn, inked, columns, strip, colourOf, computers, omniView, filesView, size, dots, ordered, PART };
   root.PortalReal = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined' || !root.__portalNative) return;

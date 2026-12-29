@@ -166,7 +166,16 @@ const HandKeys = (() => {
       return HandKeys.html(d || { id: s.ownId, name: 'that device' }, 'phone');
     },
     omni(s) { return root.PortalReal.omniView(Object.assign({}, s.real, seen_(s), tiles()), Date.now()); },
-    files(s) { return root.PortalReal.filesView(Object.assign({}, s.real, seen_(s)), Date.now()) + transfers(s); },
+    // This phone's own part of Files: the folders that are the same on his devices, each on the wires of those that keep it.
+    kept(s) {
+      const L = s.folders || [], on = {}, all = [{ id: '', color: s.real.me }].concat(s.devices);
+      const has = f => [''].concat((f.with || []).map(w => w.id));
+      L.forEach((f, k) => { for (const id of has(f)) on[id] = k; });
+      const wires = all.filter(d => d.id in on).map(d => ({ id: d.id, color: d.color, last: on[d.id] }));
+      const lanes = wires.length ? Object.assign((f, k) => root.PortalReal.wiresHtml(wires, k, has(f)), { n: wires.length }) : null;
+      return `<div class="omni${wires.length ? ' wired' : ''}"><div class="clipbar">${root.PortalReal.strip(Object.assign({}, s.real, seen_(s)), { can: [''].concat(root.PortalReal.computers(s.devices).map(d => d.id)), chosen: '', act: 'from', says: 'Files of', having: on })}</div>${s.keeps(lanes)}</div>` + transfers(s);
+    },
+    files(s) { if (s.keeps && s.kept) return VIEWS.kept(s); return root.PortalReal.filesView(Object.assign({}, s.real, seen_(s), { keeps: !!s.keeps }), Date.now()) + transfers(s); },
     fresh(s) { return root.PortalReal.filesView(Object.assign({}, s.real, seen_(s), { items: s.real.fresh }), Date.now(), true) + transfers(s); }
   };
 
@@ -178,7 +187,7 @@ const HandKeys = (() => {
   function parent(s) {
     if (s.view === 'omni' && s.real.reading) return 'closeread';
     if (s.view === 'omni' && Object.keys(s.real.chosen || {}).length) return 'choosenone';
-    if (s.view === 'files' && s.real.path) return 'folderup';
+    if (s.view === 'files' && s.real.path && !(s.keeps && s.kept)) return 'folderup';
     if (s.view === 'add' && (s.typing || s.ticket)) return 'connect';
     if (s.view === 'number' || (s.view === 'own' && !s.devices.length)) return 'connect';
     if (s.view === 'add' && !s.devices.length) return 'leave';
@@ -191,7 +200,7 @@ const HandKeys = (() => {
       + `<div class="body">${notes(s)}${VIEWS[s.view](s)}</div>`;
   }
 
-  const fresh = () => ({ view: 'room', auto: false, typing: false, walls: {}, about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', message: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' } });
+  const fresh = () => ({ keeps: null, kept: true, folders: [], view: 'room', auto: false, typing: false, walls: {}, about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', message: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' } });
 
   // Who went with a removed device: what it had brought here goes too, and he is told by name. `m` is the answer of `forget`, or the
   // event `removed_by`, which also says who removed it.
@@ -274,6 +283,14 @@ const HandKeys = (() => {
     its();
     if (!menu.open) menu.showModal();
   };
+  // The folders that are the same on his devices. Before the engine knows them, Files is only what the others share.
+  const keep = root.PortalFolders && root.PortalFolders.start({
+    here: 'phone', pick: 'app_pick_place', cmd: (n, a) => portal.cmd(n, a), on: (n, f) => portal.on(n, f),
+    look: () => ({ devices: state.devices, me: real.data.me, walls: state.walls }),
+    redraw() { state.keeps = keep.known() ? keep.html : null; state.folders = keep.data.folders; root.tabDots = keep.count() ? { 2: keep.count() } : null; root.PortalKeeps = keep.known(); draw(); }
+  });
+  try { state.kept = localStorage.getItem('portalFiles') !== 'theirs'; } catch (e) { /* this phone's */ }
+  const mine_ = on => { state.kept = on; try { localStorage.setItem('portalFiles', on ? 'mine' : 'theirs'); } catch (e) { /* for this run */ } };
   const inDesign = () => !document.body.classList.contains('home') && !room.shown();
 
   let drawn = '';
@@ -414,6 +431,7 @@ const HandKeys = (() => {
       if (a.problem) return land();
       draw();
       ask('app_jobs').then(j => { state.jobs = j || []; draw(); }, fail);
+      if (keep) keep.load();
       return devices().then(lookAgain);
     }, fail);
   }
@@ -459,7 +477,7 @@ const HandKeys = (() => {
     up,
     home() { leaveAdd(); state.auto = !state.devices.length; go(state.devices.length ? 'room' : 'add'); },
     omni() { leaveAdd(); real.data.said = ''; go('omni'); real.devices(state.devices); real.status(); real.auto(); real.alone(); real.clips(); },
-    files() { leaveAdd(); go('files'); real.devices(state.devices); real.browse(real.data.path); },
+    files() { leaveAdd(); if (keep && keep.count()) mine_(true); if (keep) keep.load(); go('files'); real.devices(state.devices); real.browse(real.data.path); },
     fresh() { leaveAdd(); go('fresh'); real.devices(state.devices); real.justNow(); },
     fix() {
       if (state.about && state.about.problem) return state.about.lost ? ACT.startover() : refresh();
@@ -482,7 +500,7 @@ const HandKeys = (() => {
     clipundo() { real.undo(); },
     clipshape() { real.shape(); },
     held(id) { joybot(id); },
-    from(id) { real.choose(id); lookAgain(); },
+    from(id) { if (!id) { mine_(true); keep.load(); draw(); return; } if (state.view === 'files') mine_(false); real.choose(id); lookAgain(); },
     folder(path) { if (state.view !== 'files') go('files'); real.browse(path); },
     up_folder() { real.browse(real.data.path.split('/').slice(0, -1).join('/')); },
     again() { lookAgain(); },
@@ -601,6 +619,7 @@ const HandKeys = (() => {
 
   // The phone's back button: true when the page used it. At the top it is not used, and Joy Portal is left.
   root.portalBack = () => {
+    if (keep && keep.back()) return true;
     if (inDesign()) { design(false); return true; }
     if (state.view !== 'room') return up();
     return room.up();

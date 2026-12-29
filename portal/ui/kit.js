@@ -104,6 +104,8 @@ function pad(c,kind,x,y,w,h,on=0,px=x+w/2,py=y+h/2){const pr=Math.min(14,h*.3),P
  c.restore()}
 
 // ---------- drawers: sel is where the highlight is right now, and may be between two
+/* how much waits for him behind a tab: a small yellow number at its sign (home.js says how much) */
+function tabDot(c,i,x,y,n=(window.tabDots||{})[i]){if(!n)return;c.save();c.shadowBlur=0;c.fillStyle='#ffd166';c.beginPath();c.arc(x,y,8,0,7);c.fill();T(c,n>9?'9+':n,x,y+.5,n>9?9:11,'#14111f','center',1);c.restore()}
 function tabs(c,kind,x,y,w,h,sel,o={}){const n=o.n||TABS,cw=w/n,s=Math.round(sel),lab=!o.bare,ih=lab?h-19:h,E=.2+LV.edge,near=i=>clamp(1-Math.abs(i-sel)),fl=S.flipT=='on',SL=fl?mir(SH.slant):SH.slant;c.save();c.lineJoin='round';
  const lb=(i,k)=>{if(lab)T(c,DRAWER[i][1],x+cw*(i+.5),y+h-7,11.5,k>.5?'#fff':'rgba(196,192,220,.86)','center',k>.5)};
  if(kind=='slant'){for(let i=0;i<n;i++){const k=near(i),q=DRAWER[i][2],a=x+cw*i+1.5,P=SL(a,y,cw-3,ih);c.fillStyle='rgba(255,255,255,.07)';c.fill(P);c.save();c.beginPath();c.rect(a-3,y+ih*.72,cw+6,ih);c.clip();c.lineWidth=2.2;c.strokeStyle=col(q,.95*(1-k));c.stroke(P);c.restore();if(k){const g=gr(c,a,y,a+cw,y+ih);halo(c,P,g,k*.8);c.fillStyle=g(k);c.fill(P)}icon(c,DRAWER[i][0],a+cw/2-1.5,y+ih/2,ih*.5,k>.5?'#0b0714':q,k>.5?PAL[1]:'#0b0a12');lb(i,k)}}
@@ -112,6 +114,7 @@ function tabs(c,kind,x,y,w,h,sel,o={}){const n=o.n||TABS,cw=w/n,s=Math.round(sel
  if(kind=='strip'){const P=SL(x,y,w,ih),k=ih*.26,z=fl?-1:1,a=x+cw*sel;c.save();c.clip(P);inner(c,SL(a-k*(fl?.8:.1),y+1,cw+k*.9,ih-2),gr(c,a,y,a+cw,y+ih),1);c.restore();c.lineWidth=1.3;c.strokeStyle=W1(.38*E);c.stroke(P);for(let i=1;i<n;i++){c.beginPath();c.moveTo(x+cw*i+z*k*.5+2,y+5);c.lineTo(x+cw*i-z*k*.5+3,y+ih-5);c.strokeStyle=W1(.2*E);c.stroke()}for(let i=0;i<n;i++){icon(c,DRAWER[i][0],x+cw*(i+.5)+2,y+ih/2,ih*.48,near(i)>.5?'#fff':'rgba(206,202,230,.76)');lb(i,near(i))}}
  if(kind=='folder'){const a=x+cw*sel,b=a+cw,P=new Path2D(),r=11,B=y+ih;P.moveTo(x-20,B);P.lineTo(a-6,B);P.arcTo(a+2,B,a+2,y,8);P.arcTo(a+2,y+1,b,y+1,r);P.arcTo(b-2,y+1,b-2,B,r);P.arcTo(b-2,B,b+20,B,8);P.lineTo(x+w+20,B);const g=gr(c,a-60,0,b+60,0);c.save();const F=new Path2D(P);c.beginPath();c.rect(a-8,y,cw+16,ih);c.clip();c.fillStyle=g(.16);c.fill(F);c.restore();halo(c,P,g,.7);c.lineWidth=1.8;c.strokeStyle=g(.95);c.stroke(P);for(let i=0;i<n;i++){icon(c,DRAWER[i][0],x+cw*(i+.5),y+ih/2+1,ih*.47,near(i)>.5?'#fff':'rgba(206,202,230,.72)');lb(i,near(i))}}
  if(kind=='words'){const wide=Math.min(w*.48,176),cs=(w-wide)/(n-1);let a=x;for(let i=0;i<n;i++){const k=near(i),ww=mix(cs,wide,k),q=DRAWER[i][2];if(k>.02){const P=SL(a+1,y+2,ww-2,h-6);c.fillStyle=gr(c,a,y,a+ww,y+h)(k*.96);c.fill(P)}icon(c,DRAWER[i][0],a+(k>.5?25:ww/2),y+h/2-1,24,k>.5?'#0b0714':q,k>.5?PAL[0]:'#0b0a12');if(k>.75){c.save();c.beginPath();c.rect(a,y,ww-6,h);c.clip();c.globalAlpha=(k-.75)*4;c.font=`expanded 800 ${o.bare?11:14.5}px Archivo`;c.fillStyle='#0b0714';c.textAlign='left';c.textBaseline='middle';c.fillText(DRAWER[i][1],a+42,y+h/2);c.restore()}a+=ww}}
+ if(kind!='strip'&&kind!='words')for(let i=0;i<n;i++)tabDot(c,i,x+cw*(i+.5)+14,y+ih/2-9);
  c.restore()}
 
 // ---------- wires. P is a list of points with 45 degree bends

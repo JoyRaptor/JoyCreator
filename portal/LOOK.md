@@ -35,6 +35,9 @@ One app, two sizes. A person who knows one side should recognise the other witho
     asks to be filled, and it says how: "Add a folder", "Hook up a computer". No page that says that there is nothing.
 12. **A question can wait** (the owner, 2026-12-27). Before anything is deleted he may look first, without choosing. It then waits as
     an amber number on the thing itself and an amber dot on its tab, does not ask again by itself, and is gone when answered.
+13. **Folders that are the same everywhere** hang on the wires of the devices that keep them, and wear their newest pictures. A
+    row says one thing: what needs him, else what happens, else how many files. "Safe" is only said when the engine knows it.
+    What needs him is on top of the folder itself, with "Let me look" as large as the answer. One file for phone and PC: `ui/folders.js`.
 
 ## Both sides share
 

@@ -1,0 +1,517 @@
+// Folders that are the same on his devices (portal/SPEC.md, "Shared folders"): the list, one folder, the question when many
+// files went, two versions of one file, and what was kept from before. One file for the phone's page and the PC's; each
+// says how it reaches the engine and what its devices look like. The engine decides about files, this only shows and asks.
+// It brings its own style, because the PC's pages may load none. Pure parts are tested in portal/ui-test.
+(function (root) {
+  'use strict';
+  const paint = root.PortalColour || (typeof require === 'function' ? require('./colour.js') : null);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const files = n => num(n) + (n === 1 ? ' file' : ' files');
+  const size = n => n < 1e3 ? n + ' B' : n < 1e6 ? Math.round(n / 1e3) + ' KB' : n < 1e9 ? (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + ' MB' : (n / 1e9).toFixed(1) + ' GB';
+  const base = p => String(p || '').split(/[\\/]/).filter(Boolean).pop() || String(p || '');
+  const dir = p => String(p || '').split(/[\\/]/).slice(0, -1).join('/');
+  const DAY = 864e5, day0 = t => new Date(t).setHours(0, 0, 0, 0);
+  const two = n => String(n).padStart(2, '0');
+  const clock = t => { const d = new Date(t); return d.getHours() + ':' + two(d.getMinutes()); };
+  const dayName = (t, now) => { const n = Math.round((day0(now) - day0(t)) / DAY); return n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 7 ? new Date(t).toLocaleDateString('en-US', { weekday: 'long' }) : new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); };
+  const when = (t, now) => t > 0 ? dayName(t, now) + ' at ' + clock(t) : '';
+  const nameOf = (id, devices) => { const d = (devices || []).find(x => x.id === id); return d ? d.name : ''; };
+
+  // What needs him in a folder, the gravest first. Nothing else is ever called to his attention.
+  function needs(f) {
+    const n = f.now || {}, out = [];
+    if ((f.vanished || []).length) out.push('vanished');
+    if ((f.doubles || []).length) out.push('doubles');
+    if ((f.stuck || []).some(q => q.why === 'zeros')) out.push('zeros');
+    if ((f.stuck || []).some(q => q.why === 'capitals')) out.push('capitals');
+    if (n.is === 'no_room') out.push('room');
+    if (n.is === 'trouble') out.push('trouble');
+    return out;
+  }
+
+  // The one line under a folder's name: [words, how many wait for him].
+  function say(f, devices) {
+    const need = needs(f), n = f.now || {}, zeros = (f.stuck || []).filter(q => q.why === 'zeros');
+    const count = (f.vanished || []).length + (f.doubles || []).length + (f.stuck || []).filter(q => q.why === 'zeros' || q.why === 'capitals').length || need.length;
+    if (need[0] === 'vanished') { const v = f.vanished[0], who = nameOf(v.id, devices); return [`${num(v.files)} deleted${who ? ' on ' + who : ' here'}`, count]; }
+    if (need[0] === 'doubles') return [f.doubles.length === 1 ? 'One has two versions' : num(f.doubles.length) + ' have two versions', count];
+    if (need[0] === 'zeros') return [zeros.length === 1 ? 'One file is damaged' : num(zeros.length) + ' files are damaged', count];
+    if (need[0] === 'capitals') return ['Two have almost the same name', count];
+    if (need[0] === 'room') return [`No room. ${size(n.bytes || 0)} needed`, count];
+    if (need[0] === 'trouble') return ['Something is wrong', count];
+    const w = (f.with || []).find(x => x.here && x.lacks && x.lacks.files);
+    const calm = { paused: 'Paused', drive_away: 'Its drive is not plugged in', looking: 'Looking through it', alone: 'Waiting for the others',
+      coming: `${files(n.files || 0)} to come, ${size(n.bytes || 0)}`, giving: w ? w.name + ' is still getting its files' : 'On its way' }[n.is];
+    return [calm || (f.mode === 'same' ? files(f.files || 0) : 'Safe copy, ' + files(f.files || 0)), 0];
+  }
+
+  // What is known of one device that keeps a folder: [words, all there, calm]. "Safe" only when the engine says so.
+  function told(w, f, now) {
+    if ((f.vanished || []).some(v => v.id === w.id)) return [`${w.name} waits for your choice`, false];
+    if (f.paused) return ['Paused here', false];
+    if (!w.here) return [`${w.name} is away. It catches up when it is back.`, false];
+    if (w.joined === false) return [`${w.name} has not said yes yet`, false];
+    if (w.resting) return [`Paused on ${w.name}`, false];
+    if (w.short) return [`${w.name} has no room for it. ${size(w.short)} needed`, false];
+    if (w.has_all) return [`Everything is safe on ${w.name}${w.left_out ? `, except ${files(w.left_out)} it leaves out` : ''}`, true];
+    if (w.lacks && w.lacks.files) return [`${w.name} still needs ${files(w.lacks.files)}, ${size(w.lacks.bytes || 0)}`, false];
+    return [`${w.name} has it, and is still checking`, false];
+  }
+
+  // What went, as he would find it in the folder: a group a folder, in the order the engine gives.
+  function groups(list, name) {
+    const out = new Map();
+    for (const q of list) { const k = dir(q.path); if (!out.has(k)) out.set(k, { key: k, name: k ? k.split('/').join(' / ') : name, files: [] }); out.get(k).files.push(q); }
+    return [...out.values()];
+  }
+
+  // Where a folder that is taken goes. A place with its name, or an empty one, is it. Anywhere else it gets a folder of its
+  // own there: what already lies in that place must not be sent to all devices.
+  function goesTo(path, name, found) {
+    const cut = /[\\/]+$/, at = String(path).replace(cut, ''), clean = String(name).replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim() || 'Folder';
+    if (!found || base(at).toLowerCase() === clean.toLowerCase()) return at;
+    return at + (at.includes('\\') ? '\\' : '/') + clean;
+  }
+
+  // A place as a person would say it.
+  const place_ = p => String(p).replace(/^\/storage\/emulated\/0\//, '').split(/[\\/]/).filter(Boolean).slice(0, -1).join(' / ') || 'This phone';
+
+  const IC = {
+    plus: '<path d="M12 4v16M4 12h16"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M14.500 5 7.500 12l7 7"/>', eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',
+    wait: '<path d="M8.500 5.500v13M15.500 5.500v13"/>', play: '<path d="M8 5.500v13l10.500-6.500z"/>', pen: '<path d="M4.500 19.500l1-4L16.200 4.800l3 3L8.500 18.500zM14 7l3 3"/>', undo: '<path d="M8.500 5 4.500 9l4 4M5 9h9.500a5 5 0 0 1 0 10H9"/>',
+    open: '<path d="M3 7.500a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', less: '<path d="M4 6.500h16M4 12h10M4 17.500h6M17 14.500l4 4M21 14.500l-4 4"/>', tick: '<path d="M5 12.500l4.500 4.500L19.500 7"/>', flip: '<path d="M4 8.500h14l-3.500-3.500M20 15.500H6l3.500 3.500"/>'
+  };
+  const ic = n => `<svg class="fo-i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+  const mid = color => { const s = paint.stops(color); return s[Math.floor(s.length / 2)]; };
+  const btn = (act, words, kind, arg) => `<button type="button" class="fo-b ${kind || ''}" data-fo="${act}"${arg != null ? ` data-a="${esc(arg)}"` : ''}>${words}</button>`;
+  const sign = (act, icon, words, arg) => `<button type="button" class="fo-s" data-fo="${act}"${arg != null ? ` data-a="${esc(arg)}"` : ''}>${ic(icon)}<span>${esc(words)}</span></button>`;
+  // A small picture of a device: a screen as wide as a computer's or as tall as a phone's, in its colour.
+  const mini = (d, walls) => `<span class="fo-m ${d.kind === 'phone' ? 'ph' : ''} ${d.away ? 'away' : ''}" style="--c:${esc(mid(d.color))}${walls && walls[d.id] ? `;background-image:url(${esc(walls[d.id])})` : ''}"></span>`;
+
+  // The folder itself, in the colours of all that keep it; with a few of its own pictures as soon as there are some.
+  function pile(f, s, side) {
+    const pics = (f.pics || []).map(p => s.pics && s.pics[f.id + ':' + p]).filter(Boolean).slice(0, 3);
+    if (pics.length) return `<span class="fo-p">${pics.map(p => `<i style="background-image:url(${esc(p)})"></i>`).join('')}</span>`;
+    const all = [s.me].concat((f.with || []).map(w => ((s.devices || []).find(d => d.id === w.id) || {}).color)).filter(Boolean).map(mid);
+    return `<span class="fo-p">${paint.fileIcon('folder', all.length ? { name: 'all', stops: all } : null, side || 46)}</span>`;
+  }
+
+  // The list. `lanes(f, k)` draws the wires of a row where the page has them.
+  function rows(s, lanes) {
+    const row = (f, k) => { const [words, n] = say(f, s.devices); return `<li>${lanes ? lanes(f, k) : ''}<button type="button" class="fo-f ${n ? 'need' : ''}" data-fo="open" data-a="${esc(f.id)}" data-folder="${esc(f.id)}">${pile(f, s)}<span class="fo-t"><b>${esc(f.name)}</b><small>${esc(words)}</small></span>${n ? `<em>${num(n)}</em>` : ''}</button></li>`; };
+    const offer = o => { const d = (s.devices || []).find(x => x.id === o.from) || {}; return `<li><button type="button" class="fo-f ghost" style="--c:${esc(mid(d.color))}" data-fo="offer" data-a="${esc(o.id)}"><span class="fo-p">${paint.fileIcon('folder', d.color, 46)}</span><span class="fo-t"><b>${esc(o.name)}</b><small>From ${esc(d.name || 'your device')}, ${files(o.files)}</small></span></button></li>`; };
+    const none = !s.folders.length && !s.offers.length;
+    return `<ul class="fo-l${lanes ? ' clips' : ''}"${lanes ? ` style="--n:${lanes.n}"` : ''}>${s.folders.map(row).join('')}${s.offers.map(offer).join('')}<li><button type="button" class="fo-f add" data-fo="add" aria-label="Add a folder"><span class="fo-p">${ic('plus')}</span>${none ? '<span class="fo-t"><b>Keep a folder the same</b><small>Change it on one device, it changes on all of them.</small></span>' : '<span class="fo-t"><b>Add a folder</b></span>'}</button></li></ul>`;
+  }
+
+  // ---------- what opens on top
+  const head = (words, back) => `<header${back ? ' class="bk"' : ''}><button type="button" class="fo-x" data-fo="${back ? 'back' : 'close'}" aria-label="${back ? 'Back' : 'Close'}">${ic(back ? 'back' : 'close')}</button><h2 tabindex="-1">${esc(words)}</h2></header>`;
+  const own = s => (s.devices || []).filter(d => d.mine);
+  const plus = s => Object.assign({ away: s.state !== 'online' }, s);
+
+  // The question itself, so that a folder is opened and answered with two taps.
+  function asks(f, s) {
+    const v = (f.vanished || [])[0], d2 = f.doubles || [], bad = (f.stuck || []).filter(q => q.why === 'zeros'), cap = (f.stuck || []).filter(q => q.why === 'capitals');
+    let out = '';
+    if (v) {
+      const who = nameOf(v.id, s.devices);
+      out += `<div class="fo-q"><h3>${files(v.files)} ${v.files === 1 ? 'was' : 'were'} deleted${who ? ' on ' + esc(who) : ' here'}</h3><p>${esc(when(v.when_ms, s.now))}. Nothing is gone until you choose.</p>`
+        + `<div class="fo-3"><button type="button" class="fo-sq" data-fo="look" data-a="0">${ic('eye')}Let me look</button>${btn('keepall', 'Keep them', 'fo-go', 0)}${btn('delall', 'Delete them', '', 0)}</div></div>`;
+    }
+    if (d2.length) out += `<div class="fo-q">${btn('two', d2.length === 1 ? `<b>${esc(base(d2[0].main))}</b> has two versions` : `<b>${num(d2.length)}</b> files have two versions`, 'line')}</div>`;
+    for (const q of bad.slice(0, 5)) out += `<div class="fo-q"><h3>${esc(base(q.path))} is damaged</h3><p>It suddenly holds nothing. The good one is safe.</p>${btn('repair', 'Get the good one back', 'fo-go', q.path)}</div>`;
+    for (const q of cap.slice(0, 5)) out += `<div class="fo-q"><p><b>${esc(base(q.path))}</b> has the same name as another file but for its capitals. Give it another name.</p></div>`;
+    if (f.now.is === 'trouble') out += '<div class="fo-q"><p>Something is wrong with this folder. It keeps trying by itself.</p></div>';
+    if (f.now.is === 'no_room') out += `<div class="fo-q"><p>There is no room here. ${size(f.now.bytes || 0)} is needed.</p></div>`;
+    return out;
+  }
+
+  // Quiet things that settle by themselves, said once and only when a folder is open.
+  function calm(f) {
+    const WHY = { busy: n => `${n} waits until a program lets go of it`, no_place: n => `${n} has arrived, but something is in its way`, working: n => `${n} is not kept. Its name looks like a program’s working file`, link: n => `${n} is not kept. It only points somewhere else` };
+    const L = (f.stuck || []).filter(q => WHY[q.why]), out = L.slice(0, 3).map(q => WHY[q.why](esc(base(q.path))) + '.');
+    if (L.length > 3) out.push(`${files(L.length - 3)} more wait.`);
+    if (f.apart) out.push(`${files(f.apart)} you leave out ${f.apart === 1 ? 'is' : 'are'} only here.`);
+    return out.map(t => `<p class="fo-c">${t}</p>`).join('');
+  }
+
+  const SHEETS = {
+    folder(o, s) {
+      const f = s.folders.find(q => q.id === o.id);
+      if (!f) return '';
+      const kept = f.with || [], others = own(s).filter(d => !kept.some(w => w.id === d.id)), mv = f.moving || [];
+      const rowOf = w => {
+        const d = plus((s.devices || []).find(x => x.id === w.id) || { id: w.id, name: w.name, state: w.here ? 'online' : 'offline' }), [words, ok] = told(w, f, s.now), on = o.dev === w.id;
+        return `<li><button type="button" class="fo-d" data-fo="dev" data-a="${esc(w.id)}" aria-expanded="${on}">${mini(d, s.walls)}<span>${esc(words)}</span>${ok ? `<i>${ic('tick')}</i>` : ''}</button>${on ? `<div class="fo-u">${btn('unshare', `Stop keeping it on ${esc(w.name)}`, '', w.id)}</div>` : ''}</li>`;
+      };
+      return head(f.name) + `<div class="fo-body"><p class="fo-n">${files(f.files || 0)}, ${size(f.bytes || 0)}${f.mode === 'keep' ? '. A safe copy: it stays here if it is deleted there.' : f.mode === 'give' ? '. The others keep a safe copy.' : ''}</p>${asks(f, s)}`
+        + (mv.length ? `<ul class="fo-mv">${mv.slice(0, 3).map(m => `<li><span>${esc(base(m.path))}</span><i style="--p:${m.size ? Math.min(1, m.done / m.size) : 0}"></i></li>`).join('')}</ul>` : '')
+        + `<ul class="fo-ds">${kept.map(rowOf).join('')}${others.map(d => `<li><button type="button" class="fo-d not" data-fo="share" data-a="${esc(d.id)}">${mini(plus(d), s.walls)}<span>Keep it on ${esc(d.name)} too</span><i>${ic('plus')}</i></button></li>`).join('')}</ul>${calm(f)}`
+        + (o.name != null ? `<form class="fo-nm" data-fo-form="rename"><input name="name" value="${esc(o.name)}" aria-label="Name" maxlength="80" autocomplete="off">${btn('rename', 'Rename', 'fo-go')}</form>` : '')
+        + (o.leave ? `<ul class="fo-lv">${(s.ready || []).map((r, i) => { const on = r.what.every(w => (f.leave_out || []).includes(w)); return `<li><button type="button" role="switch" aria-checked="${on}" data-fo="leaveone" data-a="${i}"><span>${esc(r.name)}</span><b></b></button></li>`; }).join('')}</ul><p class="fo-c">Only on this ${s.here}. What lies here already stays.</p>` : '')
+        + `<div class="fo-ss">${s.canOpen ? sign('show', 'open', 'Open') : ''}${sign('earlier', 'undo', 'Earlier')}${sign('pause', f.paused ? 'play' : 'wait', f.paused ? 'Go on' : 'Pause')}${sign('nameit', 'pen', 'Rename')}${(s.ready || []).length ? sign('leave', 'less', 'Leave out') : ''}${sign('forget', 'close', o.sure ? 'Tap again' : 'Stop')}</div>${o.sure ? '<p class="fo-c">It is no longer kept the same. All files stay where they are.</p>' : ''}</div>`;
+    },
+    add(o, s) {
+      const list = own(s), many = Object.keys(o.on).filter(k => o.on[k]).length;
+      if (o.error) return head('Not this one') + `<div class="fo-body"><p class="fo-n">${esc(o.error)}</p>${btn('add', 'Choose another', 'fo-go')}</div>`;
+      return head(o.name) + `<div class="fo-body"><p class="fo-n">${o.found ? `${files(o.found.files)}, ${size(o.found.bytes)}` : 'Looking through it…'}</p>`
+        + (list.length ? `<h3 class="fo-w">On which devices?</h3><div class="fo-pick">${list.map(d => `<button type="button" data-fo="with" data-a="${esc(d.id)}" aria-pressed="${!!o.on[d.id]}">${mini(plus(d), s.walls)}<span>${esc(d.name)}</span></button>`).join('')}</div>`
+          + `<div class="fo-seg" role="radiogroup" aria-label="How">${[['same', 'The same'], ['give', 'Safe copy']].map(([k, w]) => `<button type="button" role="radio" aria-checked="${o.mode === k}" data-fo="mode" data-a="${k}">${w}</button>`).join('')}</div>`
+          + `<p class="fo-n">${o.mode === 'same' ? 'Change it anywhere, it changes everywhere.' : 'What you delete here stays safe there.'}</p>`
+          + `<button type="button" class="fo-b fo-go" data-fo="addgo"${o.found && many && !o.busy ? '' : ' disabled'}>${o.busy ? 'Starting…' : o.mode === 'same' ? 'Keep it the same' : 'Keep a safe copy'}</button>`
+          : '<p class="fo-n">It needs another device of your own. Add one first.</p>') + '</div>';
+    },
+    offer(o, s) {
+      const q = s.offers.find(x => x.id === o.id);
+      if (!q) return '';
+      const from = nameOf(q.from, s.devices) || 'your device', a = o.about;
+      return head(`Take ${q.name} too?`) + `<div class="fo-body"><p class="fo-n">${files(q.files)}, ${size(q.bytes)}, from ${esc(from)}. ${q.mode === 'same' ? 'After that it is the same on both.' : 'This is a safe copy: it stays here if it is deleted there.'}</p>`
+        + (o.error ? `<div class="fo-q"><p>${esc(o.error)}</p></div>` : '')
+        + (o.to ? `<div class="fo-to">${paint.fileIcon('folder', s.me, 28)}<span><b>${esc(base(o.to))}</b><small>${esc(place_(o.to))}</small></span>${btn('offerto', 'Change', 'small')}</div><p class="fo-n">${!a ? 'Looking what is there already…' : a.here ? `You already have ${a.here >= a.files ? 'all of them' : `${num(a.here)} of ${num(a.files)}`}. ${a.bytes ? size(a.bytes) + ' to come.' : ''}` : `${size(a.bytes)} to come.`}${a && a.room && a.bytes > a.room ? ` But there is room for only ${size(a.room)}.` : ''}</p>`
+          + `<button type="button" class="fo-b fo-go" data-fo="take"${o.busy || !a ? ' disabled' : ''}>${o.busy ? 'Taking it…' : 'Take it'}</button>`
+          : btn('offerto', 'Choose where it goes', 'fo-go')) + btn('close', 'Not now') + '</div>';
+    },
+    look(o, s) {
+      const f = s.folders.find(q => q.id === o.id), v = f && (f.vanished || []).find(q => q.id === o.from);
+      if (!v) return '';
+      const who = nameOf(v.id, s.devices), n = Object.keys(o.keep).length, total = o.list ? Math.max(o.list.length, v.files || 0) : 0;
+      const G = o.list ? groups(o.list, f.name) : [], cell = q => { const p = s.pics && q.here && s.pics[f.id + ':' + q.here]; return `<button type="button" class="fo-o ${p ? 'pic' : ''}" data-fo="one" data-a="${esc(q.path)}" aria-pressed="${!!o.keep[q.path]}" aria-label="${esc(base(q.path))}">${p ? `<img src="${esc(p)}" alt="">` : `${paint.fileIcon(paint.kindOf(q.path), (s.devices.find(d => d.id === v.id) || {}).color || s.me, 34)}`}<small>${esc(base(q.path))}</small><i>${ic('tick')}</i></button>`; };
+      return head(`Deleted${who ? ' on ' + who : ''}`, 1) + `<div class="fo-body"><p class="fo-n">${esc(when(v.when_ms, s.now))}. Tap the ones you want to keep.</p>${!o.list ? '<p class="fo-c">Looking…</p>' : G.map((g, i) => {
+        const all = g.files.every(q => o.keep[q.path]), most = o.wide === g.key ? 600 : 24;
+        return `<section><button type="button" class="fo-g" data-fo="group" data-a="${i}" aria-pressed="${all}"><b>${esc(g.name)}</b><small>${num(g.files.length)}</small><i>${ic('tick')}</i></button><div class="fo-os">${g.files.slice(0, most).map(cell).join('')}</div>${g.files.length > most && most < 600 ? btn('wide', `Show all ${num(g.files.length)}`, 'small', g.key) : g.files.length > most ? `<p class="fo-c">and ${num(g.files.length - most)} more</p>` : ''}</section>`;
+      }).join('')}</div><div class="fo-foot">${n && n < total ? btn('keepsome', `Keep ${num(n)}, delete ${num(total - n)}`, 'fo-go') : btn('keepall', 'Keep them all', 'fo-go', o.at) + (n ? '' : btn('delall', 'Delete them', '', o.at))}</div>`;
+    },
+    two(o, s) {
+      const f = s.folders.find(q => q.id === o.id), d = f && (f.doubles || []).find(q => q.other === o.other) || f && (f.doubles || [])[0];
+      if (!d) return '';
+      const here = s.here === 'phone' ? 'This phone' : 'This PC', L = [[d.main, d.times_ms[0], d.sizes[0]], [d.other, d.times_ms[1], d.sizes[1]]];
+      const pics = L.map(q => s.pics && s.pics[f.id + ':' + q[0] + '@']), both = pics[0] && pics[1], newer = L[0][1] === L[1][1] ? -1 : L[0][1] > L[1][1] ? 0 : 1;
+      const T = L.map(q => s.texts && s.texts[f.id + ':' + q[0]]), words = T[0] != null && T[1] != null && !both ? differs(T[o.i], T[1 - o.i]) : null;
+      const names = [d.from && d.from !== here ? 'The one here' : 'The first', d.from ? 'From ' + d.from : 'The other'];
+      return head(base(d.main), 1) + `<div class="fo-body fo-two">${both ? `<button type="button" class="fo-pic" data-fo="side" data-a="${1 - o.i}" aria-label="Flip between the two">${pics.map((p, i) => `<img src="${esc(p)}" alt="${esc(names[i])}" class="${o.i === i ? 'on' : ''}">`).join('')}</button>` : ''}`
+        + `<div class="fo-v" role="radiogroup" aria-label="Which one">${L.map((q, i) => `<button type="button" role="radio" aria-checked="${o.i === i}" data-fo="side" data-a="${i}">${both ? '' : paint.fileIcon(paint.kindOf(q[0]), i ? (s.devices.find(x => x.name === d.from) || {}).color : s.me, 34)}<b>${esc(names[i])}</b><small>${esc(when(q[1], s.now))}${newer === i ? ', newer' : ''}</small><small>${size(q[2])}</small></button>`).join('')}</div>`
+        + `${words ? `<div class="fo-df">${words.length ? words.slice(0, 400).map(l => l ? `<p${l.own ? ' class="own"' : ''}>${esc(l.t.slice(0, 2000)) || '&nbsp;'}</p>` : '<hr>').join('') : '<p>Nothing that the other one does not have.</p>'}</div>` : ''}${both ? `<div class="fo-ss">${sign('blink', 'flip', o.blink ? 'Stand still' : 'Flicker')}</div>` : ''}${(f.doubles || []).length > 1 ? `<p class="fo-c">${num(f.doubles.length)} files have two versions. This is one of them.</p>` : ''}</div><div class="fo-foot">${btn('keep', 'Keep this one', 'fo-go', o.i ? 'other' : 'main').replace('>', o.blink ? ' disabled>' : '>')}${btn('keep', 'Keep both', '', 'both')}</div>`;
+    },
+    earlier(o, s) {
+      const f = s.folders.find(q => q.id === o.id);
+      if (!f) return '';
+      let last = '';
+      return head('Earlier in ' + f.name, 1) + `<div class="fo-body">${!o.list ? '<p class="fo-c">Looking…</p>' : !o.list.length ? '<p class="fo-n">Nothing was replaced or deleted yet. When it is, you can bring it back from here.</p>' : `<p class="fo-n">What was replaced or deleted. Any of it can come back.</p><ul class="fo-h">${o.list.map(q => {
+        const d = dayName(q.when_ms, s.now), h = d === last ? '' : `<li class="fo-day">${d}</li>`, who = nameOf(q.by, s.devices);
+        last = d;
+        const p = s.pics && s.pics[f.id + ':#' + q.n];
+        return h + `<li><span>${p ? `<img src="${esc(p)}" alt="">` : paint.fileIcon(paint.kindOf(q.path), (s.devices.find(x => x.id === q.by) || {}).color || s.me, 26)}</span><div><b>${esc(base(q.path))}</b><small>${q.why === 'deleted' ? 'Deleted' : 'Changed'}${who ? ' on ' + esc(who) : ' here'} at ${clock(q.when_ms)}, <span class="fo-1">${size(q.size)}</span></small></div>${o.back && o.back[q.n] ? '<em>Back</em>' : btn('bring', 'Bring back', 'small', q.n)}</li>`;
+      }).join('')}</ul>${o.more ? btn('older', 'Show older', '') : ''}`}</div>`;
+    }
+  };
+
+  // Two versions of a text: the lines of the first that the other does not have, each with a line around it. null = skipped.
+  function differs(mine, other) {
+    const a = String(mine).split(/\r?\n/), left = new Map();
+    for (const l of String(other).split(/\r?\n/)) left.set(l, (left.get(l) || 0) + 1);
+    const own = a.map(l => { const n = left.get(l) || 0; if (n) left.set(l, n - 1); return !n; }), out = [];
+    a.forEach((t, i) => {
+      if (own[i] || own[i - 1] || own[i + 1]) out.push({ t, own: own[i] });
+      else if (out[out.length - 1] !== null) out.push(null);
+    });
+    return out.length === 1 && out[0] === null ? [] : out;
+  }
+
+  const api = { differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
+  root.PortalFolders = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (typeof document === 'undefined') return;
+
+  const CSS = `.fo-l,.fo ul{list-style:none;margin:0;padding:0}.fo-i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}
+.fo-l button,.fo button{border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;min-width:0}
+.fo-f{position:relative;display:flex;align-items:center;gap:16px;width:100%;min-height:72px;padding:6px 4px!important;border-radius:16px}.fo-t{flex:1;min-width:0}.fo-t b,.fo-t small{display:block;overflow-wrap:anywhere}.fo-t b{font-size:16px;font-weight:700;line-height:1.2}.fo-t small{margin-top:3px;font-size:13px;color:#b5b0ca}.need .fo-t small{color:#ffd166}
+.fo-f em{flex:none;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#ffd166;color:#14111f;font:800 13px/24px Archivo,system-ui,sans-serif;text-align:center}
+.fo-p{position:relative;flex:none;width:62px;height:54px;display:grid;place-items:center}.fo-p i{position:absolute;inset:8px 11px;border-radius:7px;background:center/cover;box-shadow:0 0 0 1px #07060d}.fo-p i:nth-child(1):not(:last-child){rotate:-13deg;translate:-7px 1px}.fo-p i:nth-child(2):not(:last-child){rotate:12deg;translate:7px 1px}.fo-p i:only-child{inset:5px 7px}.ghost .fo-p{opacity:.55}.ghost{box-shadow:inset 0 0 0 1.300px color-mix(in srgb,var(--c) 45%,#0000)}
+.add{color:#c3bfda}.add .fo-p{width:54px;height:44px;margin:0 4px;border:1.500px dotted #cfcbe480;border-radius:10px}.add .fo-i{stroke-width:1.100;width:26px;height:26px}.add .fo-t b{font-weight:600}
+.fo{position:fixed;inset:0;margin:auto;width:min(480px,calc(100vw - 24px));height:max-content;max-height:min(760px,calc(100dvh - 32px));padding:0;border:0;border-radius:24px;background:#0f0b1c;color:#f2f0fb;font:500 15px/1.35 Archivo,system-ui,sans-serif;font-stretch:112%;overflow:hidden;color-scheme:dark}.fo[open]{display:flex;flex-direction:column}.fo::backdrop{background:#030208b8}
+.fo.whole{height:min(860px,calc(100dvh - 32px));max-height:none;width:min(760px,calc(100vw - 24px))}@media(max-width:600px){.fo.whole{width:100vw;max-width:none;height:100dvh;border-radius:0}}
+.fo header{flex:none;display:flex;align-items:center;gap:4px;padding:14px 14px 4px 22px}.fo header h2{flex:1;order:-1;margin:0!important;font:800 21px/1.2 Archivo,system-ui,sans-serif!important;font-stretch:112%!important;color:#fff!important;outline:0;overflow-wrap:anywhere}.fo header.bk{padding:14px 22px 4px 8px}.fo header.bk h2{order:0}.fo-x{width:44px;height:44px;display:grid!important;place-items:center;color:#c3bfda!important;flex:none}
+.fo-body{flex:1;min-height:0;overflow-y:auto;padding:2px 22px 18px;scrollbar-width:thin;scrollbar-color:#4a4660 #0000}.fo p{margin:0}.fo-n{color:#c3bfda;font-size:14.500px;margin:0 0 14px!important}.fo-df{margin:14px 0 4px;padding:12px 0;border-radius:14px;background:#07060d;font:450 14.500px/1.5 Archivo,system-ui,sans-serif;font-stretch:100%}.fo-df p{padding:1px 14px;color:#a8a3c0;white-space:pre-wrap;overflow-wrap:anywhere}.fo-df p.own{color:#fff;box-shadow:inset 3px 0 #cc7bff;background:#cc27ff1f}.fo-df hr{height:0;margin:8px 14px;border:0;border-top:1.300px dotted #cfcbe455}.fo-1{white-space:nowrap}.fo-h li>span img{display:block;width:44px;height:44px;border-radius:10px;object-fit:cover}.fo-c{color:#a8a3c0;font-size:13px;margin:8px 0!important}
+.fo-b{position:relative;display:block;width:100%;min-height:50px;padding:10px 16px!important;margin-top:10px;border-radius:16px;box-shadow:inset 0 0 0 1.300px #c8c4e647;font-weight:700!important;text-align:center!important;overflow-wrap:anywhere}.fo-b.fo-go{background:linear-gradient(120deg in oklch,#cc27ff,#5c43fd)!important;box-shadow:none;color:#fff}.fo-b:disabled{opacity:.4}.fo-b.small{width:auto;min-height:44px;margin:0;padding:6px 14px!important;font-size:13.500px;flex:none}.fo-b.line{text-align:left!important;margin:0;font-weight:500!important;box-shadow:inset 0 0 0 1.300px #ffd16680}
+.fo-q{margin:0 0 16px}.fo-q h3{margin:0 0 4px!important;font:750 17px/1.25 Archivo,system-ui,sans-serif!important;color:#ffd166!important}.fo-q p{color:#d8d4ea;font-size:14.500px}.fo-3{display:grid;grid-template-columns:104px 1fr;gap:10px;margin-top:12px}.fo-3 .fo-b{margin:0}.fo-sq{grid-row:span 2;display:grid!important;place-content:center;justify-items:center;gap:8px;border-radius:16px;box-shadow:inset 0 0 0 1.300px #c8c4e647;font-size:13.500px!important;font-weight:650!important;text-align:center!important}.fo-sq .fo-i{width:30px;height:30px}
+.fo-ds{margin:0 -8px!important}.fo-d{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:6px 8px!important;border-radius:14px}.fo-d>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.fo-d>i{display:grid;color:#7dffd6}.fo-d.not{color:#a8a3c0}.fo-d.not .fo-m{opacity:.4}.fo-d.not>i{color:inherit}.fo-d.not .fo-i{stroke-width:1.300}.fo-u{padding:0 8px 10px 66px}.fo-u .fo-b{margin:0;min-height:44px;font-size:14px}
+.fo-m{flex:none;display:block;justify-self:center;width:44px;height:28px;border-radius:5px;background:#1b1730 center/cover;box-shadow:0 0 0 1.400px var(--c)}.fo-m.ph{width:19px;height:32px;margin:0 12.500px}.fo-m.away{opacity:.45}
+.fo-ss{display:flex;flex-wrap:wrap;gap:2px;margin:14px -10px 0}.fo-s{flex:1 1 58px;display:grid!important;justify-items:center;gap:6px;min-height:62px;align-content:center;border-radius:14px;color:#c3bfda!important;font-size:12.500px!important;text-align:center!important}
+.fo-mv{margin:0 0 12px!important}.fo-mv li{padding:4px 0;font-size:13.500px;color:#c3bfda;overflow-wrap:anywhere}.fo-mv i{display:block;height:3px;margin-top:5px;border-radius:2px;background:linear-gradient(90deg in oklch,#ff4fa3,#b14dff) 0/calc(var(--p)*100%) 100% no-repeat,#ffffff24}
+.fo-nm{display:flex;gap:10px;margin-top:14px}.fo-nm input,.fo input{flex:1;min-width:0;height:50px;padding:0 14px;border:0;border-radius:14px;background:#ffffff14;color:#fff;font:600 16px Archivo,system-ui,sans-serif;user-select:text;-webkit-user-select:text}.fo-nm .fo-b{width:auto;margin:0}
+.fo-lv{margin-top:12px!important}.fo-lv button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px}.fo-lv span{flex:1}.fo-lv b{flex:none;position:relative;width:42px;height:24px;border-radius:12px;background:#3a3749}.fo-lv b::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#c3bfda;transition:left .16s}.fo-lv [aria-checked=true] b{background:#f2f0fb}.fo-lv [aria-checked=true] b::after{left:21px;background:#14111f}
+.fo-pick{display:flex;flex-wrap:wrap;gap:6px;margin:0 -6px 16px}.fo-pick button{display:grid;justify-items:center;align-content:end;gap:8px;flex:1 1 84px;max-width:130px;min-height:78px;padding:10px 6px!important;border-radius:14px;text-align:center;font-size:13px;color:#a8a3c0}.fo-pick .fo-m{opacity:.5}.fo-pick [aria-pressed=true]{color:#fff;box-shadow:inset 0 0 0 1.500px #f2f0fb}.fo-pick [aria-pressed=true] .fo-m{opacity:1}.fo-pick span{overflow-wrap:anywhere;max-width:100%}
+.fo-w{margin:0 0 8px!important;font:700 15px/1.3 Archivo,system-ui,sans-serif!important}.fo-seg{display:flex;padding:4px;margin-bottom:12px;border-radius:16px;background:#ffffff12}.fo-seg button{flex:1;min-height:44px;border-radius:12px;text-align:center;color:#c3bfda;font-weight:650}.fo-seg [aria-checked=true]{background:#f2f0fb;color:#14111f}
+.fo-to{display:flex;align-items:center;gap:12px;margin:0 0 12px}.fo-to>span{flex:1;min-width:0}.fo-to b,.fo-to small{display:block;overflow-wrap:anywhere}.fo-to small{color:#a8a3c0;font-size:12px}
+.fo-foot{flex:none;padding:6px 22px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px}.fo-foot .fo-b{flex:1}
+.fo-g{display:flex;align-items:center;gap:10px;width:100%;min-height:50px}.fo-g b{flex:1;overflow-wrap:anywhere}.fo-g small{color:#a8a3c0}.fo-g i,.fo-o i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1.500px #c8c4e680;color:#0000}.fo-g i .fo-i,.fo-o i .fo-i{width:16px;height:16px;stroke-width:2.800}[aria-pressed=true]>i{background:#f2f0fb;color:#14111f!important}
+.fo-os{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px;margin-bottom:10px}.fo-o{position:relative;display:grid!important;align-content:center;justify-items:center;gap:8px;min-height:96px;padding:12px 6px 8px!important;border-radius:12px;box-shadow:inset 0 0 0 1px #c8c4e633}.fo-o small{max-width:100%;font-size:11.500px;line-height:1.25;color:#c3bfda;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.fo-o>i{position:absolute;right:6px;top:6px;background:#07060d99}.fo-o[aria-pressed=true]{box-shadow:inset 0 0 0 2px #f2f0fb}.fo-o.pic{padding:0!important;overflow:hidden}.fo-o.pic img{width:100%;height:100%;min-height:96px;object-fit:cover}.fo-o.pic small{display:none}.fo-o.pic[aria-pressed=true] img{opacity:.75}
+.fo-v{display:flex;gap:10px}.fo-v button{flex:1;display:grid!important;justify-items:center;align-content:center;gap:4px;min-height:128px;padding:14px 8px!important;border-radius:18px;text-align:center!important;box-shadow:inset 0 0 0 1.300px #c8c4e647}.fo-v .fi{margin-bottom:6px}.fo-v b{overflow-wrap:anywhere}.fo-v small{color:#a8a3c0;font-size:12.500px}.fo-v [aria-checked=true]{box-shadow:inset 0 0 0 2.500px #f2f0fb}.fo-pic~.fo-v button{min-height:78px;padding:8px!important}
+.fo-pic{position:relative;display:block;width:100%;height:min(48dvh,460px);margin-bottom:12px;border-radius:14px;overflow:hidden;background:#07060d}.fo-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}.fo-pic .on{opacity:1}
+.fo-h li{display:flex;align-items:center;gap:12px;min-height:58px}.fo-h div{flex:1;min-width:0}.fo-h b,.fo-h small{display:block;overflow-wrap:anywhere}.fo-h small{color:#a8a3c0;font-size:12.500px}.fo-h em{font-style:normal;color:#7dffd6;font-size:13.500px;padding:0 14px}.fo-h .fo-day{min-height:36px;align-items:end;color:#a8a3c0;font-size:13px}
+.fo-say{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));translate:-50%;z-index:70;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 28px);min-height:48px;padding:8px 18px;border-radius:24px;background:#26213a;color:#fff;font:550 14px/1.3 Archivo,system-ui,sans-serif;font-stretch:112%;box-shadow:0 6px 30px #000c}.fo-say[hidden]{display:none}.fo-say button{flex:none;min-height:40px;border:0;background:none;color:#ffd166;font:inherit;font-weight:750;cursor:pointer;padding:0 4px}
+.fo :focus-visible:not(h2),.fo-l :focus-visible{outline:3px solid #7ab8ff;outline-offset:2px}@media(hover:hover){.fo-f:hover,.fo-d:hover,.fo-s:hover{background:#ffffff0d!important}}`;
+
+  // o: { cmd, on(name, fn), here: 'phone'|'PC', pick: the command that chooses a place, canOpen, look(): {devices, me, walls}, redraw }
+  api.start = o => {
+    const style = document.createElement('style');
+    style.textContent = CSS;
+    document.head.append(style);
+    const box = document.createElement('dialog'), toast = document.createElement('div');
+    box.className = 'fo';
+    toast.className = 'fo-say';
+    toast.setAttribute('role', 'status');
+    toast.hidden = true;
+    document.body.append(box, toast);
+    const data = { known: false, folders: [], offers: [], ready: [], pics: {}, texts: {} };
+    const early = new Map(), waits = new Map(), asked = new Set();
+    let top = null, noPics = false, sayT = 0, undo = null;
+
+    const words = e => e && e.message || 'Joy Portal could not do that.';
+    const settle = (w, a) => a.ok ? w.yes(a.data) : w.no(new Error(a.error));
+    // Some answers come later, under a number; one may even be here before its number is.
+    const cmd = (name, args) => o.cmd(name, args || {}).then(r => !r || r.ask == null ? r : new Promise((yes, no) => {
+      if (early.has(r.ask)) { settle({ yes, no }, early.get(r.ask)); early.delete(r.ask); } else waits.set(r.ask, { yes, no });
+    }));
+    o.on('folder_answer', a => { const w = waits.get(a.ask); if (w) { waits.delete(a.ask); settle(w, a); } else { early.set(a.ask, a); if (early.size > 20) early.delete(early.keys().next().value); } });
+
+    const say_ = f => api.say(f, [])[1];
+    const seen = () => Object.assign({ now: Date.now(), here: o.here, canOpen: o.canOpen }, data, o.look());
+    const folder = () => top && data.folders.find(f => f.id === top.id);
+    function say(t, back) {
+      clearTimeout(sayT);
+      undo = back || null;
+      toast.innerHTML = `<span>${esc(t)}</span>${back ? '<button type="button" data-fo="undo">Undo</button>' : ''}`;
+      (box.open ? box : document.body).append(toast);      // a dialog covers everything that is not in it
+      toast.hidden = false;
+      sayT = setTimeout(() => { toast.hidden = true; undo = null; }, back ? 9000 : 5000);
+    }
+    const oops = e => say(words(e));
+
+    let was = '';
+    function paintTop() {
+      if (!top) { if (box.open) box.close(); was = ''; return; }
+      const html = SHEETS[top.k](top, seen());
+      if (!html) { shut(); return; }
+      if (html === was && box.open) return;
+      const same = box.dataset.k === top.k, body = box.querySelector('.fo-body'), y = same && body ? body.scrollTop : 0, a = document.activeElement;
+      const had = same && box.contains(a) ? a.dataset.fo ? `[data-fo="${a.dataset.fo}"]${a.dataset.a != null ? `[data-a="${CSS_(a.dataset.a)}"]` : ''}` : a.name ? `[name="${a.name}"]` : '' : '', typed = a && a.name && box.contains(a) ? [a.value, a.selectionStart] : null;
+      was = html;
+      box.dataset.k = top.k;
+      box.classList.toggle('whole', /^(look|earlier)$/.test(top.k) || top.k === 'two' && html.includes('fo-pic'));
+      const held = toast.parentNode === box ? toast : null;
+      box.innerHTML = html;
+      if (held) box.append(held);
+      if (!box.open) box.showModal();
+      if (!toast.hidden && toast.parentNode !== box) box.append(toast);
+      if (y) box.querySelector('.fo-body').scrollTop = y;
+      const back = had && box.querySelector(had);
+      if (back) { back.focus(); if (typed) { back.value = typed[0]; back.setSelectionRange(typed[1], typed[1]); } } else if (!same) (box.querySelector('input') || box.querySelector('h2')).focus();
+    }
+    const CSS_ = v => root.CSS && root.CSS.escape ? root.CSS.escape(v) : String(v).replace(/["\\]/g, '\\$&');
+    const open = q => { for (const [k] of line.splice(0)) asked.delete(k); top = q; paintTop(); pictures(); };
+    function shut() { top = null; if (box.open) box.close(); was = ''; if (toast.parentNode === box) document.body.append(toast); }
+    // Back from a look or a comparison is the folder it belongs to.
+    const back = () => top && /^(look|two|earlier)$/.test(top.k) ? open({ k: 'folder', id: top.id }) : shut();
+    box.addEventListener('cancel', e => { e.preventDefault(); back(); });
+    box.addEventListener('click', e => { if (e.target === box) shut(); });
+
+    // Small pictures, asked once each. An engine that has none says so the first time, and icons stay.
+    let running = 0, noPile = false;
+    const pilesOf = {};
+    const line = [];
+    function pic(id, path, side, n) {
+      const k = id + ':' + (n != null ? '#' + n : path) + (side > 400 ? '@' : '');
+      if (noPics || !path || asked.has(k) || !/^(picture|layers|vector|video)$/.test(paint.kindOf(path))) return;
+      asked.add(k);
+      line.push([k, n != null ? { id, n, side } : { id, path, side }]);
+      pump();
+    }
+    function pump() {
+      while (running < 4 && line.length && !noPics) {
+        const [k, args] = line.shift();
+        running++;
+        cmd('folder_picture', args).then(r => { if (r && r.jpeg) { data.pics[k] = 'data:image/jpeg;base64,' + r.jpeg; redraw(); } }, e => { if (/cannot do that|^no folder_picture/.test(words(e))) noPics = true; }).then(() => { running--; pump(); });
+      }
+    }
+    // A text is asked for when its two versions are looked at. What is no text says so, and the names and times remain.
+    function text(id, path) {
+      const k = id + ':' + path;
+      if (asked.has('t' + k) || /^(picture|layers|vector|video|audio)$/.test(paint.kindOf(path))) return;
+      asked.add('t' + k);
+      cmd('folder_text', { id, path }).then(r => { if (r && typeof r.text === 'string' && !r.cut) { data.texts[k] = r.text; redraw(); } }, () => {});
+    }
+    // The newest pictures of a folder lie on its icon. Asked again only when the folder has changed.
+    function piles() {
+      for (const f of data.folders) {
+        const p = pilesOf[f.id] = pilesOf[f.id] || { was: '', paths: [] }, now = f.files + ' ' + f.bytes;
+        f.pics = p.paths;
+        if (noPile || p.was === now) continue;
+        p.was = now;
+        cmd('folder_pile', { id: f.id }).then(r => { p.paths = r && r.paths || []; const g = data.folders.find(x => x.id === f.id); if (g) g.pics = p.paths; pictures(); redraw(); }, e => { if (/cannot do that|^no folder_pile/.test(words(e))) noPile = true; });
+      }
+    }
+    function pictures() {
+      for (const f of data.folders) for (const p of (f.pics || []).slice(0, 3)) pic(f.id, p, 160);
+      const f = folder();
+      if (!f) return;
+      if (top.k === 'look' && top.list) for (const q of top.list.slice(0, 300)) pic(f.id, q.here, 240);
+      if (top.k === 'earlier' && top.list) for (const q of top.list.slice(0, 200)) pic(f.id, q.path, 120, q.n);
+      if (top.k === 'two') { const d = (f.doubles || []).find(q => q.other === top.other) || (f.doubles || [])[0]; if (d) { pic(f.id, d.main, 1400); pic(f.id, d.other, 1400); text(f.id, d.main); text(f.id, d.other); } }
+    }
+
+    let drawT = 0;
+    const redraw = () => { if (!drawT) drawT = setTimeout(() => { drawT = 0; o.redraw(); if (top) paintTop(); }, 0); };
+    let asking = null, again = false;
+    // Many changes in a row are one question: the next is asked when the last is answered.
+    function load() {
+      if (asking) { again = true; return asking; }
+      asking = o.cmd('folders', {}).then(r => {
+        if (!r || !Array.isArray(r.folders)) return;
+        const first = !data.known;
+        Object.assign(data, { known: true, folders: r.folders, offers: r.offers || [] });
+        if (first) o.cmd('folder_ready', {}).then(l => { data.ready = Array.isArray(l) ? l : []; redraw(); }, () => {});
+        changedLook();
+        piles();
+        pictures();
+        redraw();
+      }, () => {}).then(() => { asking = null; if (again) { again = false; return load(); } });
+      return asking;
+    }
+    o.on('folder', load);
+    o.on('folder_offer', load);
+
+    // All names of what went, a part at a time; what he marked stays marked if the list changed meanwhile.
+    async function fetchGone() {
+      const q = top, f = folder(), v = f && (f.vanished || []).find(x => x.id === q.from);
+      if (!v) return;
+      q.what = v.what;
+      const all = [];
+      try {
+        for (let after; all.length < 50000;) {
+          const r = await cmd('folder_gone', Object.assign({ id: f.id, from: v.id, what: v.what }, after ? { after } : {}));
+          if (top !== q || q.what !== v.what) return;
+          if (!r.files.length) break;
+          all.push(...r.files);
+          after = r.files[r.files.length - 1].path;
+        }
+      } catch (e) { if (top === q && q.what === v.what) { oops(e); load(); } return; }
+      q.list = all;
+      const there = new Set(all.map(x => x.path));
+      for (const p of Object.keys(q.keep)) if (!there.has(p)) delete q.keep[p];
+      paintTop();
+      pictures();
+    }
+    function changedLook() {
+      if (!top || top.k !== 'look') return;
+      const f = folder(), v = f && (f.vanished || []).find(x => x.id === top.from);
+      if (!v) { back(); say('That is settled already'); } else if (v.what !== top.what) fetchGone();
+    }
+    const at = a => { const f = folder(); return f && (f.vanished || [])[+a || 0]; };
+    // The answer names the list he saw. If that is no longer the list, the engine refuses, and the new one is shown.
+    function answer(more, t) {
+      const f = folder(), v = top.k === 'look' ? (f.vanished || []).find(x => x.id === top.from) : at(0);
+      if (!v) return;
+      cmd('folder_answer', Object.assign({ id: f.id, from: v.id, what: top.what || v.what }, more)).then(() => { shut(); say(t); return load(); }, e => { oops(e); load(); });
+    }
+    const place = () => cmd(o.pick).then(r => {
+      if (r && r.path) return r.path;
+      const why = r && { not_allowed: 'Android has not allowed Joy Portal to use your files yet.', elsewhere: `That is not a folder on this ${o.here}. Choose one that is.`, card: 'Android does not let apps keep a folder on that card.' }[r.why];
+      if (why) say(why);
+      return '';
+    }, e => { oops(e); return ''; });
+    const history = older => { const q = top, last = older && q.list[q.list.length - 1]; cmd('folder_history', Object.assign({ id: q.id }, last ? { after: last.n } : {})).then(r => { if (top !== q) return; q.list = (last ? q.list : []).concat(r.files); q.more = r.files.length >= 200; paintTop(); }, e => { oops(e); if (top === q && !q.list) back(); }); };
+
+    // The newer of the two is the one that is lit at first.
+    const newer = f => { const d = (f.doubles || [])[0]; return d && d.times_ms[1] > d.times_ms[0] ? 1 : 0; };
+    const ACT = {
+      close: shut, back,
+      undo() { const u = undo; toast.hidden = true; undo = null; if (u) u(); },
+      open(id) { open({ k: 'folder', id }); },
+      dev(id) { top.dev = top.dev === id ? '' : id; paintTop(); },
+      share(id) { const f = folder(), who = nameOf(id, o.look().devices); cmd('folder_share', { id: f.id, with: id }).then(() => { say(`${who} is asked`, () => cmd('folder_unshare', { id: f.id, with: id }).then(load, oops)); return load(); }, oops); },
+      unshare(id) { const f = folder(), who = nameOf(id, o.look().devices) || 'that device'; top.dev = ''; cmd('folder_unshare', { id: f.id, with: id }).then(() => { say(`The files on ${who} stay there. Your other devices may still share it.`, () => cmd('folder_share', { id: f.id, with: id }).then(load, oops)); return load(); }, oops); },
+      pause() { const f = folder(); cmd('folder_pause', { id: f.id, on: !f.paused }).then(load, oops); },
+      show() { cmd('folder_show', { id: top.id }).catch(oops); },
+      nameit() { top.name = top.name == null ? folder().name : null; paintTop(); },
+      rename() { const v = (box.querySelector('[name=name]') || {}).value, id = top.id; if (!v || !v.trim()) return; cmd('folder_rename', { id, name: v.trim() }).then(() => { if (top && top.id === id) top.name = null; return load(); }, oops); },
+      leave() { top.leave = !top.leave; paintTop(); },
+      leaveone(i) { const f = folder(), r = data.ready[+i], have = f.leave_out || [], on = r.what.every(w => have.includes(w)); cmd('folder_leave_out', { id: f.id, what: on ? have.filter(w => !r.what.includes(w)) : have.concat(r.what.filter(w => !have.includes(w))) }).then(load, oops); },
+      forget() { if (!top.sure) { top.sure = true; paintTop(); return; } cmd('folder_forget', { id: top.id }).then(() => { shut(); say('Stopped. All files stay where they are.'); return load(); }, oops); },
+      repair(path) { cmd('folder_repair', { id: top.id, path }).then(() => { say('Getting the good one back'); return load(); }, oops); },
+      look(i) { const v = at(i); if (!v) return; open({ k: 'look', id: top.id, from: v.id, at: +i, keep: {}, list: null }); fetchGone(); },
+      one(p) { if (top.keep[p]) delete top.keep[p]; else top.keep[p] = 1; paintTop(); },
+      group(i) { const g = groups(top.list, folder().name)[+i], all = g.files.every(q => top.keep[q.path]); for (const q of g.files) if (all) delete top.keep[q.path]; else top.keep[q.path] = 1; paintTop(); },
+      wide(k) { top.wide = k; paintTop(); },
+      keepall() { answer({ delete: false }, 'They come back'); },
+      delall() { answer({ delete: true }, 'Deleted. They can still be found in Earlier.'); },
+      keepsome() { const keep = Object.keys(top.keep), n = top.list.length - keep.length; answer({ keep }, `Kept ${num(keep.length)}. The other ${num(n)} can still be found in Earlier.`); },
+      two() { open({ k: 'two', id: top.id, i: newer(folder()), blink: false }); },
+      side(i) { top.i = +i; top.blink = false; paintTop(); },
+      // About twice a second, both in the very same place; the lit one goes with it. What is kept is chosen standing still.
+      blink() {
+        const q = top;
+        q.blink = !q.blink;
+        paintTop();
+        if (!q.blink) return;
+        const t = setInterval(() => {
+          if (top !== q || !q.blink) { clearInterval(t); return; }
+          q.i = 1 - q.i;
+          box.querySelectorAll('.fo-pic img').forEach((e, i) => e.classList.toggle('on', i === q.i));
+          box.querySelectorAll('.fo-v button').forEach((e, i) => e.setAttribute('aria-checked', i === q.i));
+        }, 520);
+      },
+      keep(which) {
+        const f = folder(), d = (f.doubles || []).find(q => q.other === top.other) || (f.doubles || [])[0], q = top;
+        if (!d || q.busy) return;
+        q.busy = true;
+        cmd('folder_keep', { id: f.id, other: d.other, shown: d.shown, which }).then(r => load().then(() => {
+          const n = (data.folders.find(x => x.id === f.id) || {}).doubles || [];
+          if (top === q) { if (n.length) open({ k: 'two', id: f.id, i: newer({ doubles: n }) }); else shut(); }
+          say(which === 'both' ? 'Kept both' : 'Kept that one', r && r.undo != null ? () => cmd('folder_undo', { undo: r.undo }).then(load, oops) : null);
+        }), e => { q.busy = false; oops(e); load(); });
+      },
+      earlier() { open({ k: 'earlier', id: top.id, list: null, back: {} }); history(); },
+      older() { history(true); },
+      bring(n) { cmd('folder_bring_back', { id: top.id, n: +n }).then(() => { if (top && top.back) { top.back[n] = 1; paintTop(); } return load(); }, oops); },
+      add() {
+        place().then(path => {
+          if (!path) return;
+          const list = own(o.look()), q = { k: 'add', path, name: base(path), mode: 'same', on: list.length === 1 ? { [list[0].id]: 1 } : {}, found: null };
+          open(q);
+          return cmd('folder_look_at', { path }).then(r => { q.found = r; }, e => { q.error = words(e); }).then(() => { if (top === q) paintTop(); });
+        });
+      },
+      with(id) { if (top.on[id]) delete top.on[id]; else top.on[id] = 1; paintTop(); },
+      mode(m) { top.mode = m; paintTop(); },
+      addgo() { const q = top; q.busy = true; paintTop(); cmd('folder_add', { path: q.path, name: q.name, mode: q.mode, with: Object.keys(q.on) }).then(() => { if (top === q) shut(); say(`${q.name} is on its way. Say yes on the other device.`); return load(); }, e => { q.busy = false; q.error = words(e); if (top === q) paintTop(); }); },
+      offer(id) { open({ k: 'offer', id }); },
+      offerto() {
+        const q = top, of = data.offers.find(x => x.id === q.id);
+        place().then(async path => {
+          if (!path || top !== q) return;
+          Object.assign(q, { error: '', about: null });
+          try { q.to = goesTo(path, of.name, (await cmd('folder_look_at', { path })).files); } catch (e) { q.to = ''; q.error = words(e); }
+          if (top === q) paintTop();
+          if (!q.to) return;
+          const to = q.to;
+          try { const a = await cmd('folder_compare', { id: q.id, path: to }); if (q.to === to) q.about = a; } catch (e) { q.error = words(e); q.to = ''; }
+          if (top === q) paintTop();
+        });
+      },
+      take() { const q = top, n = (data.offers.find(x => x.id === q.id) || {}).name; q.busy = true; paintTop(); cmd('folder_accept', { id: q.id, path: q.to }).then(() => { if (top === q) shut(); say(`${n} is on its way`); return load(); }, e => { q.busy = false; q.error = words(e); if (top === q) paintTop(); }); }
+    };
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fo]'); if (!b || b.disabled) return; e.preventDefault(); if (ACT[b.dataset.fo]) ACT[b.dataset.fo](b.dataset.a); });
+    box.addEventListener('submit', e => { e.preventDefault(); ACT.rename(); });
+
+    return {
+      data, load, say,
+      known: () => data.known,
+      count: () => data.folders.reduce((n, f) => n + say_(f), 0),
+      html: lanes => rows(seen(), lanes),
+      // Android's back: true when something here closed.
+      back() { if (!top) return false; back(); return true; }
+    };
+  };
+})(typeof window === 'undefined' ? globalThis : window);

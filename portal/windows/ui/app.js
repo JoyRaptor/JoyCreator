@@ -56,7 +56,7 @@ let nextId = 0;
 const waiting = new Map();
 const cmd = (name, args = {}) => new Promise((ok, fail) => { const id = ++nextId; waiting.set(id, { ok, fail }); window.ipc.postMessage(JSON.stringify({ id, cmd: name, args })); });
 window.__portalReply = json => { const r = typeof json === 'string' ? JSON.parse(json) : json, w = waiting.get(r.id); if (!w) return; waiting.delete(r.id); r.ok ? w.ok(r.data) : w.fail(Object.assign(new Error(r.error), r.pad ? { pad: r.pad } : {})); };
-window.__portalEvent = json => { const e = typeof json === 'string' ? JSON.parse(json) : json; on[e.name]?.(e.data); if (/^(pads|apps|controller)$/.test(e.name)) $('#pads')?.contentWindow?.hubEvent?.(e.name, e.data); };
+window.__portalEvent = json => { const e = typeof json === 'string' ? JSON.parse(json) : json; on[e.name]?.(e.data); heard[e.name]?.forEach(f => f(e.data)); if (/^(pads|apps|controller)$/.test(e.name)) $('#pads')?.contentWindow?.hubEvent?.(e.name, e.data); };
 // Who went with a removed device: what it had brought here goes too, and he is told by name. `m` is the answer of `forget`, or the
 // event `removed_by`, which also says who removed it.
 const wentWith = (m, name) => {
@@ -161,7 +161,7 @@ function stand() {
 const TABS = [['files', 'Files', 'folder'], ['clips', 'Omniclip', 'clip'], ['sound', 'Sound', 'note'], ['set', 'Settings', 'bot']];
 // Controls is there once the program can read controllers and serves the page for it (portal/PADS.md).
 const tabList = () => S.hub ? [...TABS.slice(0, 3), ['pads', 'Controls', 'pad'], TABS[3]] : TABS;
-const tabs = () => `<nav class="tabs" data-key="tabs">${tabList().map(([k, n, i]) => `<button type="button" data-act="panel:${k}" aria-pressed="${S.panel === k || k === 'files' && /^(dev|take)$/.test(S.panel)}">${i === 'bot' ? '<span class="boti"></span>' : ic(i, 22)}<span>${n}</span></button>`).join('')}</nav>`;
+const tabs = () => `<nav class="tabs" data-key="tabs">${tabList().map(([k, n, i]) => `<button type="button" data-act="panel:${k}" aria-pressed="${S.panel === k || k === 'files' && /^(dev|take)$/.test(S.panel)}">${i === 'bot' ? '<span class="boti"></span>' : ic(i, 22)}${k === 'files' && keeps?.count() ? `<em class="nq" aria-label="${keeps.count()} waiting for you">${keeps.count()}</em>` : ''}<span>${n}</span></button>`).join('')}</nav>`;
 
 const jobWord = j => j.gone ? 'Stopped. Nothing half done was kept.' : j.state === 'done' ? j.dir === 'in' ? 'Arrived' : `Arrived on ${X(nameOf(j.to))}` : j.state === 'failed' ? 'It did not get through.' : flying(j) ? `${j.dir === 'in' ? j.from ? X(nameOf(j.from)) + ' to this PC' : 'Coming in' : 'This PC to ' + X(nameOf(j.to))}, <i data-jp="${X(j.job)}">${pct(j)}</i>` : part(j) > 0 ? `${pct(j)} is safe. Carries on by itself.` : j.to && byId(j.to)?.state !== 'online' ? `Waits until ${X(nameOf(j.to))} is ${byId(j.to)?.state === 'asleep' ? 'awake' : 'back'}` : 'About to start';
 const jobRow = j => { const a = j.from || (j.dir === 'in' ? '' : 'here'), b = j.to || (j.dir === 'in' ? 'here' : ''), c = colorOf(j.from || 'here'); return `<div class="job ${j.state}" data-key="j${X(j.job)}">${fi(j.name, colorObj(j.from || 'here'), 28)}<div><b>${X(j.name)}</b><small>${jobWord(j)}</small>${live(j) ? `<span class="route"><i style="color:${a ? colorOf(a) : '#8f8ab0'}">${ic(a ? iconOf(a) : 'cube', 16)}</i><span class="line ${flying(j) ? 'on' : ''}" data-jl="${X(j.job)}" style="--p:${part(j)};--c:${c}"></span><i style="color:${colorOf(b || 'here')}">${ic(iconOf(b || 'here'), 16)}</i></span>` : ''}</div>${live(j) ? btn('Stop', 'cancel:' + j.job, { l: `Stop ${j.name}` }) : j.dir === 'in' && j.state === 'done' ? btn('Open folder', 'folder:' + j.job) : ''}</div>`; };
@@ -169,6 +169,8 @@ const flip = () => `<button type="button" class="flipb" data-act="flip" aria-lab
 const clipIcon = c => c.kind === 'picture' ? 'pic' : c.kind === 'files' ? 'file' : /^https?:/.test(c.preview) ? 'link' : 'text';
 // A clip has nothing to press but itself. The ring in its corner (or the right button) chooses it, and the signs come up at the top.
 const picks = () => S.clips.filter(c => S.pick[c.id]);
+// The devices that keep at least one of the folders kept here, from left to right as they stand.
+const holdersOf = () => S.devices.map(d => d.id).filter(id => keeps?.data.folders.some(f => (f.with || []).some(w => w.id === id))).concat('here');
 const lanes = () => ['here', ...S.devices.map(d => d.id)].filter(k => S.clips.some(c => holds(c).includes(k)));
 // A color written in a copy gets a drop of it: #ff2fa8, #fab, rgb(...), or six characters that can only be one (FF2FA8, not 807807).
 const COLOR = /(^|[\s(\[{"'`,:;=])(#(?:[0-9a-f]{8}|[0-9a-f]{6}|(?=[0-9]*[a-f])[0-9a-f]{3,4})|(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{6}|f{6}|rgba?\([\d\s.,%\/]{5,40}\))(?![\w-])/gi;
@@ -242,9 +244,12 @@ function crossing() {
   const d = pcs.find(d => d.id === S.crossTo) || pcs.find(d => d.id === c.to) || pcs[0], here = s => c.on && c.to === d.id && c.side === s;
   return `<p class="tip">Where does ${X(d.name)} sit? Push the mouse off that side of this screen and it goes on over there, keys too. ${X(c.back)} always brings it back.</p>${pcs.length > 1 ? names(pcs, d.id, 'crossto', 'Which PC') : ''}<div class="four" style="${tint(d.id)}"><span class="mid" style="background-image:${X(wallOf('here', HERE))}"></span>${Object.entries(SIDES).map(([s, n]) => `<button type="button" class="${s}" data-act="cross:${s}:${d.id}" aria-pressed="${here(s)}" aria-label="${X(d.name)}: ${n}"><span>${here(s) ? X(d.name) : { left: 'Left', right: 'Right', top: 'Above', bottom: 'Below' }[s]}</span></button>`).join('')}</div>${c.on ? `<div class="row">${btn('Stop crossing', 'cross:off')}</div>` : ''}<p class="tip">While this is on, Joy Portal watches all mouse movement and typing on this PC (a system-wide hook) to pass them across. Nothing is kept.</p>`;
 }
+// Folders that are the same on his devices: the page of the phone too (portal/ui/folders.js). Without it, or before the engine knows them, nothing shows.
+const heard = {};
+const keeps = window.PortalFolders?.start({ here: 'PC', pick: 'pick_place', canOpen: true, cmd: (n, a) => cmd(n, a), on: (n, f) => (heard[n] ||= []).push(f), look: () => ({ devices: S.devices, me: S.me, walls: Object.fromEntries(S.devices.filter(d => walls[d.id]).map(d => [d.id, 'data:image/jpeg;base64,' + walls[d.id]])) }), redraw: () => draw() });
 const P = {
   pads() { return '<iframe id="pads" class="pads" data-key="pads" data-keep title="Controls" src="/pad/hub.html"></iframe>'; },
-  files() { const J = [...S.jobs.values()].reverse().slice(0, 12); return `${J.length ? J.map(jobRow).join('') : `<p>Drag files onto a device, or click it to take some.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `` : ''}<p class="land">Files land in <button type="button" class="path" data-act="landed" title="Open ${X(S.folder.replaceAll('/', '\\'))}">${X(S.folder.split(/[\\/]/).filter(Boolean).pop() || '')}</button></p>`; },
+  files() { const J = [...S.jobs.values()].reverse().slice(0, 12); return `${keeps?.known() ? `<div class="keeps" data-key="keeps">${keeps.html()}</div>` : ''}${J.length ? J.map(jobRow).join('') : `<p>Drag files onto a device, or click it to take some.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `` : ''}<p class="land">Files land in <button type="button" class="path" data-act="landed" title="Open ${X(S.folder.replaceAll('/', '\\'))}">${X(S.folder.split(/[\\/]/).filter(Boolean).pop() || '')}</button></p>`; },
   dev() {
     const d = byId(S.sel); if (!d) return P.files();
     const up = d.mine && d.state === 'online', w = powerWord(d);
@@ -291,7 +296,7 @@ function view() {
   ${messages()}
   ${S.visited ? `<p class="err seen" role="status" data-key="visit">${ic('frame', 18)} ${X(S.visited.name)} has your mouse. ${btn('Stop', 'endvisit', { c: 'hot' })}</p>` : ''}
   ${S.watched ? `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(S.watched.name)} is using this screen${S.watched.hidden ? ', and it is hidden from the room' : ''}. ${btn('Stop', 'stopwatch:' + S.watched.from, { c: 'hot' })}</p>` : ''}
-  ${first ? `<div class="first" data-key="first">${PAIR}<h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''}" style="--n:${lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>${listenCover()}`;
+  ${first ? `<div class="first" data-key="first">${PAIR}<h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''} ${!S.pair && S.panel === 'files' && keeps?.data.folders.length ? 'kept' : ''}" style="--n:${!S.pair && S.panel === 'files' ? holdersOf().length : lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>${listenCover()}`;
 }
 
 // ---------- doing things
@@ -504,7 +509,7 @@ const lostT = new Map();
 function devicesCame(list) {
   if (!Array.isArray(list)) return;
   for (const d of list) { const was = byId(d.id); if (!was || was.state === d.state) continue; if (was.state === 'online' && d.state === 'offline') { clearTimeout(lostT.get(d.id)); lostT.set(d.id, setTimeout(() => { lostT.delete(d.id); if (byId(d.id)?.state === 'offline') { S.gag = gagOf('down', d.id); } }, Math.max(0, 1500 - (d.quiet_ms || 0)))); } else if (d.state === 'online') { if (lostT.has(d.id)) { clearTimeout(lostT.get(d.id)); lostT.delete(d.id); } else if (S.gag?.who === d.id || jobsOf(d.id).length) S.gag = gagOf('up', d.id); } }
-  S.devices = list; S.ready = true; loadMe(); loadWall('here'); for (const d of list) if (d.mine && d.state === 'online') { loadWall(d.id); if (d.kind === 'phone') cmd('texts', { to: d.id }).catch(() => {}); } if (S.panel === 'dev' && !byId(S.sel)) S.panel = 'files'; draw();
+  S.devices = list; S.ready = true; keeps?.load(); loadMe(); loadWall('here'); for (const d of list) if (d.mine && d.state === 'online') { loadWall(d.id); if (d.kind === 'phone') cmd('texts', { to: d.id }).catch(() => {}); } if (S.panel === 'dev' && !byId(S.sel)) S.panel = 'files'; draw();
 }
 const refresh = () => run('devices').then(devicesCame);
 const loadMe = () => cmd('status').then(s => { if (s?.color && JSON.stringify([s.color, s.power]) !== JSON.stringify([S.me, S.mePower])) { S.me = s.color; S.mePower = s.power; draw(); } }).catch(() => {});
@@ -555,6 +560,10 @@ function wires(now) {
   // The list: a faint wire from each device down to the clips it has, a dot at each.
   const pn = $('.panel.lanes'); if (pn && !S.drag) { const q = R(pn), G = 6, L = lanes(), gap = L.length > 6 ? 8 : 12, U = L.map(k => ({ k, p: $(`.dev[data-id="${CSS.escape(k)}"]`) })).filter(u => u.p).map(u => ({ k: u.k, p: R(u.p) })).sort((a, b) => a.p.x - b.p.x), n = U.length, hand = S.clips.find(c => c.id === S.hand);
     U.forEach((u, i) => { const x = q.l + 12 + i * gap, all = S.clips.filter(v => holds(v).includes(u.k)).map(v => { const e = $(`.clip[data-clip="${CSS.escape(v.id)}"]`, pn); return e && R(e).y; }).filter(Boolean), ys = all.filter(y => y > q.t + 6 && y < q.b - 4), low = all.some(y => y >= q.b - 4); if (!ys.length && !low) return; const by = q.t - (n - i) * G + 1; s += `<g class="${hand && holds(hand).includes(u.k) ? 'lit' : ''}"><path class="lane" style="stroke:${colorOf(u.k)}" d="${poly([[u.p.x, u.p.b - 8], [u.p.x, by], [x, by], [x, low ? q.b - 2 : Math.max(...ys)]])}"/>${ys.map(y => `<circle cx="${f1(x)}" cy="${f1(y)}" r="3.6" style="fill:${colorOf(u.k)}"/>`).join('')}</g>`; }); }
+  // Kept folders: from each device down to those it keeps, in the first row of them. Under the mouse, one stands out.
+  const fl = !S.drag && !S.pair && $('.panel.p-files.kept'), F = fl && [...fl.querySelectorAll('[data-folder]')].map(e => ({ e, p: R(e.querySelector('.fo-p')), f: keeps.data.folders.find(f => f.id === e.dataset.folder) })).filter(q => q.f && Math.abs(q.p.t - R(fl.querySelector('.fo-p')).t) < 4);
+  if (F && F.length) { const q = R(fl), top = F[0].p.t - 2, U = holdersOf().map(k => ({ k, p: $(`.dev[data-id="${CSS.escape(k)}"]`) })).filter(u => u.p).map(u => ({ k: u.k, p: R(u.p) })), n = U.length;
+    if (top > q.t - 4) U.forEach((u, i) => { const by = q.t - (n - i) * 6 + 2; for (const { e, p, f } of F) { if (u.k !== 'here' && !(f.with || []).some(w => w.id === u.k)) continue; const x = p.x + (i - (n - 1) / 2) * Math.min(9, 40 / n); s += `<g class="${e.matches(':hover,:focus-visible') ? 'lit' : ''}"><path class="lane" style="stroke:${colorOf(u.k)}" d="${poly([[u.p.x, u.p.b - 8], [u.p.x, by], [x, by], [x, top]])}"/><circle cx="${f1(x)}" cy="${f1(top)}" r="3" style="fill:${colorOf(u.k)}"/></g>`; } }); }
   const c = S.hand && C.clips === 'grid' && S.panel === 'clips' && !S.pair && !S.drag && S.clips.find(c => c.id === S.hand), e = c && $(`[data-clip="${CSS.escape(c.id)}"]`), pan = e && R($('.panel'));
   for (const u of $$('.dev')) u.classList.toggle('has', !!c && holds(c).includes(u.dataset.id));
   if (c) { const q = R(e), H = holds(c).map(k => ({ k, p: $(`.dev[data-id="${CSS.escape(k)}"]`) })).filter(u => u.p).map(u => ({ k: u.k, p: R(u.p) })).sort((a, b) => a.p.x - b.p.x), G = Math.min(5, 14 / H.length), y = clamp(q.t + 22, pan.t + 8, pan.b - 8);

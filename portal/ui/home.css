@@ -139,3 +139,5 @@ body.live.choosing #livebar{visibility:hidden}
 @keyframes gin{0%{opacity:0}}@keyframes gout{to{opacity:0}}@keyframes grun{to{stroke-dashoffset:-10}}@keyframes gstrain{0%{transform:translate(-1.5px,0) rotate(-.8deg)}100%{transform:translate(1.5px,1px) rotate(.8deg)}}
 @keyframes ghop{0%,100%{transform:translate(0,0) scale(1.06,.92)}12%{transform:translate(-14%,-20%) scale(.96,1.06) rotate(-8deg)}25%{transform:translate(-24%,0) scale(1.1,.88)}40%{transform:translate(0,-24%) scale(.95,1.08)}55%{transform:translate(24%,0) scale(1.1,.88)}72%{transform:translate(12%,-18%) scale(.96,1.06) rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){#gag,#gag *{animation:none!important}}
+/* Folders kept the same, on the wires of the devices that have them (folders.js brings the rest). */
+ul.fo-l.clips>li{padding-bottom:4px}ul.fo-l.clips .fo-f{padding-left:0!important}body.home .fo button{font-family:inherit}

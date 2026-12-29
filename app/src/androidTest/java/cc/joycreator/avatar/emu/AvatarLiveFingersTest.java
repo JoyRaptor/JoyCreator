@@ -157,12 +157,12 @@ public class AvatarLiveFingersTest {
         Map<String, double[]> tips = gl.tips();
         double[] best = null;
         double bd = 0;
-        for (double y = all[1]; y <= all[3]; y += 6) {
-            for (double x = all[0]; x <= all[2]; x += 6) {
+        for (double y = all[1] + 14; y <= all[3] - 14; y += 6) {          // (well inside: breathing moves the outline a little)
+            for (double x = all[0] + 14; x <= all[2] - 14; x += 6) {
                 if (head != null && x >= head[0] - 4 && x <= head[2] + 4 && y >= head[1] - 4 && y <= head[3] + 4) continue;
                 double near = 1e9;
                 for (String k : new String[]{"L", "R", "FL", "FR"}) if (tips.get(k) != null) near = Math.min(near, Math.hypot(tips.get(k)[0] - x, tips.get(k)[1] - y));
-                if (near > reach && near > bd && x + 45 <= all[2]) {
+                if (near > reach && near > bd && x + 55 <= all[2]) {
                     bd = near;
                     best = new double[]{x, y};
                 }
@@ -316,9 +316,19 @@ public class AvatarLiveFingersTest {
                     throw new IllegalStateException(e);
                 }
             });
-            long until = SystemClock.uptimeMillis() + 30_000;
-            while (SystemClock.uptimeMillis() < until && pics.snapshot().size() < 2) Emu.sleep(500);
-            Emu.sleep(2000);
+            long asked = SystemClock.uptimeMillis(), until = asked + 60_000, own = -1, builtIn = -1;
+            while (SystemClock.uptimeMillis() < until && (own < 0 || builtIn < 0)) {
+                Emu.sleep(250);
+                for (Object k : pics.snapshot().keySet()) {
+                    if (own < 0 && String.valueOf(k).contains("TEST fingers")) own = SystemClock.uptimeMillis() - asked;
+                    if (builtIn < 0 && String.valueOf(k).contains("topps")) builtIn = SystemClock.uptimeMillis() - asked;
+                }
+                if (own < 0 && SystemClock.uptimeMillis() - asked > 1500 && !new File(out, "7-menu-cards-early.png").exists())
+                    Emu.save(Emu.screen(), new File(out, "7-menu-cards-early.png"));
+            }
+            note("Menu: Topps's picture after " + builtIn + " ms, the person's own character's after " + own + " ms");
+            check(own >= 0 && own < 20_000, "the Menu: the person's own character has its picture within 20 s (" + own + " ms)");
+            Emu.sleep(1500);
             Emu.save(Emu.screen(), new File(out, "7-menu-cards.png"));
             int drawn = 0, blank = 0;
             StringBuilder which = new StringBuilder();

@@ -44,9 +44,11 @@ BEFORE=cf31cc38a83195a20ff57f5ba669bd3e52af8745
 if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then echo "SKIPPED the older app's test: commit $BEFORE is not in this clone"; exit "$CARD"; fi
 OLD=tools/jvm-harness/out-wikicard-older
 rm -rf "$OLD"; mkdir -p "$OLD"
-for f in model/TextOverlayItem.java model/FaditorProject.java project/ProjectStorage.java; do
-  mkdir -p "$OLD/src/com/fadcam/ui/faditor/$(dirname "$f")"
-  git show "$BEFORE:app/src/main/java/com/fadcam/ui/faditor/$f" > "$OLD/src/com/fadcam/ui/faditor/$f" || exit 1
+# FragmentedMp4Remuxer: that storage calls it, and the app has replaced it since.
+for f in ui/faditor/model/TextOverlayItem.java ui/faditor/model/FaditorProject.java ui/faditor/project/ProjectStorage.java \
+    playback/FragmentedMp4Remuxer.java; do
+  mkdir -p "$OLD/src/com/fadcam/$(dirname "$f")"
+  git show "$BEFORE:app/src/main/java/com/fadcam/$f" > "$OLD/src/com/fadcam/$f" || exit 1
 done
 { echo "-nowarn"; echo "-encoding UTF-8"; echo "-d $OLD";
   printf -- '-cp "%s"\n' "$CP";

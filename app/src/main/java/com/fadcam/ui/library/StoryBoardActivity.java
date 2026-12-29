@@ -288,6 +288,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         names.addView(titleRow);
         crumb = LibraryViews.line(this, 10f, Studio.INK_FAINT, true, Type.MEDIUM);
         com.fadcam.ui.WordFit.hideWhenCut(crumb, null);
+        crumb.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);   // right to left with Latin words: under the title, not at the far side
         names.addView(crumb);
         names.setOnClickListener(v -> boardSheet());
         label(names, getString(R.string.storyboard_switch_tip));

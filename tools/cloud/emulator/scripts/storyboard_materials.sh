@@ -120,8 +120,13 @@ print("CHECK two cards across upright (three or more only where there is room): 
 PY
 # a film card says how long it runs, and the strip adds the lengths up (the films are 4:12 and 1:48)
 dump lengths
-verdict "a film card shows its length (4:12)" "$(yes_if has "4:12")"
-verdict "the strip says about how long the story runs (6:00)" "$(yes_if has "6:00")"
+if adb logcat -d | grep -q "FFmpegKit failed to start"; then
+    # the app measures a film with FFmpegKit, which has no part for this emulator's x86_64 chip: nothing here can show a length
+    echo "REPORT film lengths: this emulator cannot measure a film (FFmpegKit does not start on x86_64), so no card can show one here. A phone must show it."
+else
+    verdict "a film card shows its length (4:12)" "$(yes_if has "4:12")"
+    verdict "the strip says about how long the story runs (6:00)" "$(yes_if has "6:00")"
+fi
 swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 3 / 10)) 500; settle 3; shot day_upright_scrolled
 swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 1 / 10)) 400; swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 1 / 10)) 400; settle 3; shot day_upright_end
 # the one short shake of Send to Studio when the board seems done (its own commit; the rule is StoryBoardNudge)

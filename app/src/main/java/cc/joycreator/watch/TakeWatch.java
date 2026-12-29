@@ -25,6 +25,12 @@ public final class TakeWatch implements AutoCloseable {
     /** Which watching a take uses when the person has not chosen. The one constant to change when ours becomes the usual one. */
     public static final boolean OURS_BY_DEFAULT = false;
     public static final String KEY = "detect_watch_ours";
+    /**
+     * "Keep filming while a person is in view": somebody who came in and sits still is filmed on, see {@link Watcher}. As it
+     * comes: yes. Switched off, a take ends the set time after the last movement, whoever is still there.
+     */
+    public static final boolean PERSON_KEEPS_BY_DEFAULT = true;
+    public static final String KEY_PERSON_KEEPS = "detect_watch_person_keeps";
 
     /** What one look found, for the recorder and for whatever shows it. */
     public static final class Seen {
@@ -66,6 +72,16 @@ public final class TakeWatch implements AutoCloseable {
 
     public static void choose(@NonNull Context c, boolean ours) {
         SharedPreferencesManager.getInstance(c).sharedPreferences.edit().putBoolean(KEY, ours).apply();
+    }
+
+    /** Whether a person in view keeps a running take going on this device. */
+    public static boolean personKeeps(@NonNull Context c) {
+        return SharedPreferencesManager.getInstance(c).sharedPreferences.getBoolean(KEY_PERSON_KEEPS, PERSON_KEEPS_BY_DEFAULT);
+    }
+
+    /** Takes that run notice it at their next look. */
+    public static void personKeeps(@NonNull Context c, boolean keeps) {
+        SharedPreferencesManager.getInstance(c).sharedPreferences.edit().putBoolean(KEY_PERSON_KEEPS, keeps).apply();
     }
 
     /**
@@ -112,6 +128,7 @@ public final class TakeWatch implements AutoCloseable {
     }
 
     private Seen decide(Movement.Look moves, List<Thing> things, CameraPicture picture, long nowMs, int easily, int lastMs, int tailMs) {
+        watcher.keepWhilePerson(personKeeps(app));
         StartStop.Say say = watcher.look(moves, things, nowMs, easily, lastMs, tailMs);
         return new Seen(say, watcher.stage(), watcher.level(), moves, things, picture);
     }

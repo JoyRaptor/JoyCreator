@@ -283,13 +283,14 @@ public class WikiCardTest extends WorkLossStorageTest {
             TextOverlayItem points = role(card, WikiSource.POINTS);
             if (c[0].equals("Japanese")) check(size(points, f[1], 1f, new float[2]) == size(points, f[1], 1.03f, new float[2]),
                     "layout: no bullet left alone on its line when letters are drawn a little wider: " + what);
-            for (float wider : new float[]{1f, 1.03f}) for (int i = 1; i < card.size(); i++) {
+            for (float wider : new float[]{1f, 1.03f, 0.985f, 0.97f}) for (int i = 1; i < card.size(); i++) {
                 float[] r = box(card.get(i), f, wider);
-                check(r[0] >= 0 && r[1] >= 0 && r[2] <= f[0] + 1 && r[3] <= f[1] + 1, "layout: inside the frame: " + what + " " + card.get(i).getWikiSource().role + Arrays.toString(r));
+                steady("layout: " + what + " x" + wider, card.get(i), f, wider);
+                check(inside(card.get(i), r, f), "layout: inside the frame: " + what + " " + card.get(i).getWikiSource().role + Arrays.toString(r));
                 for (int k = 1; k < i; k++) {
                     float[] q = box(card.get(k), f, wider);
                     check(r[0] >= q[2] - 1 || q[0] >= r[2] - 1 || r[1] >= q[3] - 1 || q[1] >= r[3] - 1,
-                            "layout: nothing lies on anything: " + what + (wider > 1f ? ", letters drawn wider" : "") + " " + card.get(i).getWikiSource().role + " / " + card.get(k).getWikiSource().role);
+                            "layout: nothing lies on anything: " + what + (wider == 1f ? "" : ", letters drawn x" + wider) + " " + card.get(i).getWikiSource().role + " / " + card.get(k).getWikiSource().role);
                 }
             }
         }
@@ -319,10 +320,11 @@ public class WikiCardTest extends WorkLossStorageTest {
             TextOverlayItem points = role(card, WikiSource.POINTS), head = role(card, WikiSource.TITLE);
             check(points != null && head != null, "long words: title and at least one point are there: " + what);
             if (points == null || head == null) continue;
-            for (float wider : new float[]{1f, 1.03f}) {
+            for (float wider : new float[]{1f, 1.03f, 0.985f, 0.97f}) {
                 for (int i = 1; i < card.size(); i++) {
                     float[] r = box(card.get(i), f, wider);
-                    check(r[0] >= 0 && r[1] >= 0 && r[2] <= f[0] + 1 && r[3] <= f[1] + 1,
+                    steady("long words: " + what + " x" + wider, card.get(i), f, wider);
+                    check(inside(card.get(i), r, f),
                             "long words: inside the frame: " + what + " " + card.get(i).getWikiSource().role + Arrays.toString(r));
                     for (int k = 1; k < i; k++) {
                         float[] q = box(card.get(k), f, wider);
@@ -446,6 +448,20 @@ public class WikiCardTest extends WorkLossStorageTest {
             if (w.length < 2 || 0.5f * wider + 0.5f + em(w[1]) * wider > o.getWrapEm() + 0.001f) return true;
         }
         return false;
+    }
+
+    /** Words that go up a line when the letters come out a little narrower make the box wider, and it grows to both sides from its middle. */
+    static void steady(String what, TextOverlayItem o, float[] f, float wider) {
+        if (o.isImage()) return;
+        float[] now = box(o, f, wider), was = box(o, f, 1f);
+        float out = TextOverlayItem.ALIGN_RIGHT.equals(o.getTextAlign()) ? now[2] - was[2] : was[0] - now[0];
+        check(out <= 0.045f * f[0], what + ": the words begin where they did: " + o.getWikiSource().role + " moved out by " + out);
+    }
+
+    /** The letters are; the clear edge around them (0.35 of a letter) may go a little over. */
+    static boolean inside(TextOverlayItem o, float[] r, float[] f) {
+        float clear = o.isImage() ? 0f : 0.35f * o.getSizeFraction() * f[1];
+        return r[0] + clear >= 0 && r[1] >= 0 && r[2] - clear <= f[0] + 1 && r[3] <= f[1] + 1;
     }
 
     static float[] box(TextOverlayItem o, float[] f) { return box(o, f, 1f); }

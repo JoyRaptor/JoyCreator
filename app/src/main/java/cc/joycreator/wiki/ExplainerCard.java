@@ -266,6 +266,21 @@ public final class ExplainerCard {
     private void place(TextOverlayItem o, float left, float right, float top, boolean rightToLeft) {
         float[] wh = size(o);
         o.setCenter((rightToLeft ? right - wh[0] / 2f : left + wh[0] / 2f) / w, (top + wh[1] / 2f) / h);
+        keepLines(o, wh[0]);
+    }
+
+    /**
+     * Letters may also come out narrower, and a word that just missed its line would go up to it: the box, drawn about its
+     * middle, would grow to both sides and leave the card. Words that wrap get a box little wider than their longest line.
+     */
+    private void keepLines(TextOverlayItem o, float width) {
+        float wrap = o.getWrapEm(), em = o.getSizeFraction() * h;
+        float[] unwrapped = new float[2];
+        o.setWrapEm(0f);
+        measure.size(o, h, unwrapped);
+        o.setWrapEm(wrap);
+        if (wrap <= 0f || unwrapped[0] <= width + 1f) return;   // one line, or only breaks of its own: room to be rewritten in
+        o.setWrapEm(Math.min(wrap, (width / em - 2 * PAD_EM) * (1f + WIDER) / (1f - WIDER)));
     }
 
     private float topOf(TextOverlayItem o) { return o.getCenterY() * h - height(o) / 2f; }

@@ -158,6 +158,18 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
                 goOn();
                 break;
             case Constants.INTENT_ACTION_CHANGE_SURFACE: page(i); break;
+            case "ACTION_APP_BACKGROUND": {     // nobody looks: the page's part of the drawing is let go
+                CameraFilm f = film;
+                if (f != null) f.releasePreviewResources();
+                break;
+            }
+            case "ACTION_APP_FOREGROUND": {
+                // A page whose picture outlived the trip gives no new surface, so it is handed back here.
+                CameraFilm f = film;
+                Surface s = page;
+                if (f != null && s != null && s.isValid()) f.setPreviewSurface(s);
+                break;
+            }
             case Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH: torch(); break;
             case Constants.INTENT_ACTION_SET_FRONT_VIDEO_MIRROR: mirror(i); break;
             case Constants.INTENT_ACTION_SET_EXPOSURE_COMPENSATION: {
@@ -398,7 +410,11 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
         @Override public void run() {
             CameraFilm f = film;
             if (!away || state != State.FILMING || f == null) return;
-            f.renderBlackFrame();
+            try {
+                f.renderBlackFrame();
+            } catch (RuntimeException e) {
+                FLog.w(TAG, "one black picture less", e);
+            }
             h.postDelayed(this, BLACK_MS);
         }
     };

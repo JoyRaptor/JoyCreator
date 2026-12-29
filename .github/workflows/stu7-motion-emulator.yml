@@ -22,7 +22,7 @@ on:
         required: true
         default: joy-creator
       tests:
-        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p), outside (OutsideWorldTest: what cards load from the web, a refused Wi-Fi line is told), webcards (StudioWebCardsTest: the same in the editor), playerseek (PlayerSeekTest, JoybotPlayerTest: PLAY-g1, g2), framezoom (StudioFrameZoomTest, STU-8c), editbracket (StudioEditBracketTest, STU-8h), soundonly (StudioSoundOnlyTest, W1-P014), sounddesk (StudioSoundDeskTest, W1-P014), holds (StudioHoldsTogetherTest, UX-GRP with W1-P014), flick (StudioFlickTest, STF-b), twotaps (StudioTwoTapsTest), pausedpicture (StudioPausedPictureTest), markschip (StudioMarksChipTest), captions (StudioCaptionsTest), newpicture (StudioNewFromPictureTest), shortanim (StudioShortAnimTest), looksize (VisLookSizeTest), manylooks (StudioManyLooksTest), transitions (StudioTransitionTapTest), messyexport (StudioMessyExportTest), speed (StudioSpeedTest, PreviewSurfaceTest), speedexport (its exports), muxer (MuxerKeepsGoingTest), fullfilm (StudioFullFilmTest), hurry1, hurry2 (StudioInAHurryTest), names (StudioNamesTest, NAME-2), relink (StudioRelinkTest, lost media), stillshade (StillHoldShadeTest, STU-8ab), pictureshade (PictureShadeTest + StillHoldShadeTest, STU-8ab), speedframe, firstsound (SpeedFrameTimingTest, STU-8af) or vislook (the order class's visualizer cases, STU-8o)"
+        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p), outside (OutsideWorldTest: what cards load from the web, a refused Wi-Fi line is told), webcards (StudioWebCardsTest: the same in the editor), soundlong (StudioSoundLongTest: 20 minutes, 256 MB, W1-P014), playerseek (PlayerSeekTest, JoybotPlayerTest: PLAY-g1, g2), framezoom (StudioFrameZoomTest, STU-8c), editbracket (StudioEditBracketTest, STU-8h), soundonly (StudioSoundOnlyTest, W1-P014), sounddesk (StudioSoundDeskTest, W1-P014), holds (StudioHoldsTogetherTest, UX-GRP with W1-P014), flick (StudioFlickTest, STF-b), twotaps (StudioTwoTapsTest), pausedpicture (StudioPausedPictureTest), markschip (StudioMarksChipTest), captions (StudioCaptionsTest), newpicture (StudioNewFromPictureTest), shortanim (StudioShortAnimTest), looksize (VisLookSizeTest), manylooks (StudioManyLooksTest), transitions (StudioTransitionTapTest), messyexport (StudioMessyExportTest), speed (StudioSpeedTest, PreviewSurfaceTest), speedexport (its exports), muxer (MuxerKeepsGoingTest), fullfilm (StudioFullFilmTest), hurry1, hurry2 (StudioInAHurryTest), names (StudioNamesTest, NAME-2), relink (StudioRelinkTest, lost media), stillshade (StillHoldShadeTest, STU-8ab), pictureshade (PictureShadeTest + StillHoldShadeTest, STU-8ab), speedframe, firstsound (SpeedFrameTimingTest, STU-8af) or vislook (the order class's visualizer cases, STU-8o)"
         required: false
         default: all
       fault:
@@ -200,6 +200,13 @@ jobs:
             sleep 2
           done
           timeout 400 bash -c 'until [ "$(adb -e shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          # W1-P014: a 20 minute talk, on an app memory half a phone's (the emulator gives 576 MB whatever vm.heapSize says)
+          case "$TESTS_IN" in soundlong*)
+            adb -e root; sleep 3; adb -e wait-for-device
+            adb -e shell 'stop; setprop dalvik.vm.heapsize 256m; setprop dalvik.vm.heapgrowthlimit 256m; setprop sys.boot_completed 0; start'
+            timeout 300 bash -c 'until [ "$(adb -e shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+            echo "heap: $(adb -e shell getprop dalvik.vm.heapsize)" ;;
+          esac
           # steadier taps and screenshots: no animations, screen stays on, portrait
           adb -e shell settings put global window_animation_scale 0
           adb -e shell settings put global transition_animation_scale 0
@@ -261,6 +268,7 @@ jobs:
             cliplast) CLASSES=com.fadcam.ui.faditor.motion.emu.ClipLastFramesTest ;;
             soundonly) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest ;;
             sounddesk) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundDeskTest ;;
+            soundlong) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundLongTest#editing,com.fadcam.ui.faditor.motion.emu.StudioSoundLongTest#fifty ;;
             holds) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioHoldsTogetherTest ;;
             flick) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFlickTest ;;
             twotaps) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioTwoTapsTest ;;

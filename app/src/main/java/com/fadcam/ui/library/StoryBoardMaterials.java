@@ -621,11 +621,11 @@ final class StoryBoardMaterials {
 
     /** len, width, r, g, b, see-through, turn (degrees), end (0 torn, 1 zigzag), bow, wave, the end that has lifted (-1, 0, 1). */
     private static final float[][] TAPES = {
-            {66, 19, 246, 222, 160, .70f, -5f, 0, 1.7f, .8f, 1}, {58, 20, 249, 234, 188, .66f, 7f, 1, -1.3f, -.7f, -1},
-            {74, 17, 238, 208, 138, .72f, 2.5f, 0, 2.2f, .4f, 1}, {54, 21, 247, 227, 170, .68f, -9f, 1, -.9f, 1.1f, 0},
-            {62, 18, 230, 195, 124, .74f, 10f, 0, 1.5f, -1f, -1},
+            {74, 20, 246, 222, 160, .56f, -5f, 0, 1.7f, .8f, 1}, {66, 21, 249, 234, 188, .52f, 7f, 1, -1.3f, -.7f, -1},
+            {82, 18, 238, 208, 138, .58f, 2.5f, 0, 2.2f, .4f, 1}, {62, 22, 247, 227, 170, .54f, -9f, 1, -.9f, 1.1f, 0},
+            {70, 19, 230, 195, 124, .60f, 10f, 0, 1.5f, -1f, -1},
             // the two that hold a photo by its upper corners
-            {46, 18, 249, 234, 188, .68f, -47f, 0, 1.2f, .5f, -1}, {48, 19, 238, 208, 138, .70f, 42f, 1, -1.1f, -.6f, 1}};
+            {50, 19, 249, 234, 188, .55f, -47f, 0, 1.2f, .5f, -1}, {52, 20, 238, 208, 138, .57f, 42f, 1, -1.1f, -.6f, 1}};
     static final int TAPE_KINDS = 5, TAPE_CORNER_LEFT = 5, TAPE_CORNER_RIGHT = 6;
 
     /**
@@ -638,7 +638,7 @@ final class StoryBoardMaterials {
         final float[] t = TAPES[n];
         final float len = t[0], wid = t[1];
         final float half = len / 2 + 14;
-        return piece("tape:" + n, half, half, half, half, b -> {
+        return piece("tape2:" + n, half, half, half, half, b -> {
             Canvas g = b.g;
             Rnd r = new Rnd(n * 71 + 9);
             final float bow = t[8], wave = t[9];
@@ -676,7 +676,7 @@ final class StoryBoardMaterials {
             g.save();
             g.clipPath(p);
             g.drawRect(-len, -wid * 2, len, wid * 2, b.fill(rgba((int) t[2], (int) t[3], (int) t[4], t[5])));
-            b.crepe(-len, -wid, 2 * len, 2 * wid, -n * 23, -n * 7, .17f);
+            b.crepe(-len, -wid, 2 * len, 2 * wid, -n * 23, -n * 7, .13f);
             for (int i = 0; i < 2; i++) {   // a crease or two where a thumb pressed it down
                 float x = (r.next() - .5f) * len * .75f, k = (r.next() - .5f) * 11;
                 Path c1 = new Path();
@@ -815,18 +815,18 @@ final class StoryBoardMaterials {
     @Nullable
     Piece film(int pitchPx) {
         final float pitch = pitchPx / d, w = pitch * 8, h = FILM_H;
-        return piece("film:" + pitchPx, 0, 0, w, h, b -> {
+        return piece("film2:" + pitchPx, 0, 0, w, h, b -> {
             Canvas g = b.g;
             g.drawRect(0, 0, w, h, b.fill(lin(0, 0, 0, h, new float[]{0, .05f, .5f, .95f, 1},
                     new int[]{0xFF2A1D17, 0xFF17100D, 0xFF120D0B, 0xFF17100D, 0xFF35261D})));
-            float[] rows = {2.6f, h - 2.6f - 6.9f};
+            float[] rows = {2.2f, h - 2.2f - 7.4f};
             for (int i = 0; i < 8; i++) {
                 for (float y : rows) {
-                    Path hole = roundRect(i * pitch + 1.7f, y, 7.3f, 6.9f, 1.9f);
+                    Path hole = roundRect(i * pitch + 1.5f, y, 7.7f, 7.4f, 1.9f);
                     b.fill(0xFF000000).setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
                     g.drawPath(hole, b.p);
                     b.stroke(rgba(120, 92, 72, .5f), .7f).setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
-                    g.drawPath(roundRect(i * pitch + 1.4f, y - .3f, 7.9f, 7.5f, 2.1f), b.p);
+                    g.drawPath(roundRect(i * pitch + 1.2f, y - .3f, 8.3f, 8f, 2.1f), b.p);
                 }
             }
             b.fill(rgba(255, 235, 210, .42f)).setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));

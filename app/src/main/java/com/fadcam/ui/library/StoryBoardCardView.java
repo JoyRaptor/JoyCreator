@@ -51,6 +51,7 @@ final class StoryBoardCardView extends FrameLayout {
     private final TextView glyph, name, meta, tag, noteWords, number, kind, kindSmall;
     private final StoryBoardMaterials materials;
     private final Paint bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), ink = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float d;
     private int thumbPx;
 
@@ -65,6 +66,7 @@ final class StoryBoardCardView extends FrameLayout {
         d = c.getResources().getDisplayMetrics().density;
         materials = StoryBoardMaterials.of(c);
         materials.tell(this);
+        edge.setStyle(Paint.Style.STROKE);
         setWillNotDraw(false);
         setClipChildren(false);
         setClipToPadding(false);
@@ -171,7 +173,7 @@ final class StoryBoardCardView extends FrameLayout {
         held = HELD[own % HELD.length];
         tapeKind = (own / 7) % StoryBoardMaterials.TAPE_KINDS;
         tapeShift = ((own / 35) % 53 / 53f - .5f) * 26;
-        noteColour = (own / 11) % StoryBoardMaterials.NOTE.length;
+        noteColour = StoryBoardStrip.noteColour(card);
         if (pinboard) layPinboard(place);
         else layHouse(look);
 
@@ -308,8 +310,7 @@ final class StoryBoardCardView extends FrameLayout {
         setPivotY(dp(ABOVE) + drop);   // it turns about its upper edge, where it is held
         paper.setBackground(null);
         paper.setClipToOutline(false);
-        picFrame.setClipToOutline(true);
-        picFrame.invalidateOutline();
+        picFrame.setClipToOutline(false);   // a rounded cut of a tilted view is made anew at every frame of a scroll: too dear
         gloss.setVisibility(VISIBLE);
         margins(picFrame, dp(7), dp(7), dp(7), 0);
         int sheetW = (thumbPx > 0 ? thumbPx : dp(237)) - 2 * side;   // the adapter says how wide a cell is
@@ -421,8 +422,14 @@ final class StoryBoardCardView extends FrameLayout {
     @Override
     protected void dispatchDraw(@NonNull Canvas c) {
         super.dispatchDraw(c);
-        if (!pinboard || isNote || lifted) return;
+        if (!pinboard || isNote) return;
         int x = getPaddingLeft(), y = getPaddingTop(), w = getWidth() - x - getPaddingRight();
+        // the picture's edge in the paper: a fine dark line, smooth also on a tilted card
+        float pl = x + picFrame.getLeft(), pt = y + picFrame.getTop();
+        edge.setStrokeWidth(Math.max(1f, .7f * d));
+        edge.setColor(StoryBoardMaterials.rgba(52, 38, 22, .55f));
+        c.drawRect(pl, pt, pl + picFrame.getWidth(), pt + picFrame.getHeight(), edge);
+        if (lifted) return;
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         bmp.setColor(0xFFFFFFFF);
         switch (held) {
@@ -450,9 +457,9 @@ final class StoryBoardCardView extends FrameLayout {
                     // the sheet's own edge telling through the tape that holds it
                     bmp.setStrokeWidth(.8f * d);
                     bmp.setColor(StoryBoardMaterials.rgba(70, 40, 8, .26f));
-                    c.drawLine(tx - 24 * d, y + .3f * d, tx + 24 * d, y + .3f * d, bmp);
+                    c.drawLine(tx - 27 * d, y + .3f * d, tx + 27 * d, y + .3f * d, bmp);
                     bmp.setColor(StoryBoardMaterials.rgba(255, 255, 240, .42f));
-                    c.drawLine(tx - 24 * d, y + 1.3f * d, tx + 24 * d, y + 1.3f * d, bmp);
+                    c.drawLine(tx - 27 * d, y + 1.3f * d, tx + 27 * d, y + 1.3f * d, bmp);
                 }
             }
         }

@@ -243,7 +243,10 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     /** The cards start below the tag chips, which lie over the board. */
     private void padGrid() {
         int side = gridSide(), above = chips.getHeight() + dp(look.pinboard ? 8 : 6);
-        if (grid.getPaddingTop() != above || grid.getPaddingLeft() != side) grid.setPadding(side, above, side, dp(24));
+        if (grid.getPaddingTop() == above && grid.getPaddingLeft() == side) return;
+        boolean atTop = !grid.canScrollVertically(-1);
+        grid.setPadding(side, above, side, dp(24));
+        if (atTop) grid.scrollToPosition(0);   // or the first row stays where it was, under the chips
     }
 
     @NonNull

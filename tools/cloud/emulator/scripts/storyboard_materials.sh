@@ -126,7 +126,7 @@ stands "upright"
 
 # ── 2. three across ──────────────────────────────────────────────────────────
 echo "--- 2 three across"
-open_board day; dump; tap_text "Switch boards" >/dev/null 2>&1; settle 3; dump; shot boards_sheet
+open_board day; dump; tap_text "=Saturday at the park" >/dev/null 2>&1; settle 3; dump; shot boards_sheet
 verdict "the title's sheet offers three across" "$(yes_if has "Show three cards across")"
 tap_text "Show three cards across" >/dev/null 2>&1; settle 5; dump three; shot day_three_across
 python3 - "$HERE_LIB" <<'PY'
@@ -164,21 +164,7 @@ adb shell settings put system font_scale 1.0; settle 3
 open_board names; shot names_upright
 stands "largest letters"
 
-# ── 5. right to left ─────────────────────────────────────────────────────────
-echo "--- 5 right to left"
-adb shell "setprop debug.force_rtl 1; settings put global debug.force_rtl 1"; settle 3
-only day; open_board day; shot day_right_to_left; dump rtl
-python3 - "$HERE_LIB" "$W" <<'PY'
-import sys
-sys.path.insert(0, sys.argv[1])
-import uia
-ns = uia.nodes("/tmp/ui.xml"); W = int(sys.argv[2])
-one = [n for n in ns if n["desc"].startswith("1. ")]
-print("INFO right to left: card 1 at", [n["b"] for n in one])
-print("CHECK right to left: card 1 is on the right (LOOK at the picture if the emulator would not turn): " + ("PASS" if one and one[0]["b"][0] > W // 3 else "LOOK"))
-PY
-adb shell "setprop debug.force_rtl 0; settings put global debug.force_rtl 0"; settle 3
-stands "right to left"
+# (right to left is step 10, last: the phone has to be started again in Arabic for it)
 
 # ── 6. nothing pinned yet; the house cards ───────────────────────────────────
 echo "--- 6 empty, house cards"
@@ -236,4 +222,53 @@ adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
 for k in 1 2 3 4 5 6 7 8; do swipe $((W * 8 / 10)) $((H * 87 / 100)) $((W * 1 / 10)) $((H * 87 / 100)) 250; done; settle 2
 frames film_300; shot many_film_scrolled
 stands "300 cards"
+
+# ── 9. the same 300 cards as the house cards (the look before the materials): the fair comparison on this machine ──
+echo "--- 9 three hundred house cards"
+open_board many false true; settle 8
+for k in 1 2 3; do swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 3 / 10)) 300; done; settle 2
+adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
+for r in $(seq 1 40); do
+    for k in 1 2 3 4 5; do swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 2 / 10)) 220; done
+    if [ $((r % 4)) = 0 ]; then dump; if has "300. "; then break; fi; if has "Take off the board"; then key 4; settle 1; fi; fi
+done
+frames house_300
+python3 - "$OUT/gfx_scroll_300.txt" "$OUT/gfx_house_300.txt" <<'PY'
+import re, sys
+def read(p):
+    t = open(p, encoding="utf-8", errors="replace").read()
+    n = lambda label: int((re.search(label + r":\s*(\d+)", t) or [0, -1])[1])
+    return n("Total frames rendered"), n("50th percentile"), n("90th percentile"), n("95th percentile"), n("99th percentile")
+m, h = read(sys.argv[1]), read(sys.argv[2])
+print("INFO house cards scrolled: %d frames, 50th %d ms, 90th %d ms, 95th %d ms, 99th %d ms" % h)
+print("INFO materials against house cards: 50th %.2f times, 90th %.2f times" % (m[1] / max(1, h[1]), m[2] / max(1, h[2])))
+print("CHECK the materials cost at most 1.5 times the house cards (half the frames): " + ("PASS" if m[1] <= 1.5 * h[1] else "FAIL (%d ms against %d ms)" % (m[1], h[1])))
+print("CHECK the materials cost at most 1.5 times the house cards (nine frames in ten): " + ("PASS" if m[2] <= 1.5 * h[2] else "FAIL (%d ms against %d ms)" % (m[2], h[2])))
+PY
+shot many_house_end
+stands "300 house cards"
+
+# ── 10. right to left, for real: the phone in Arabic (the framework is started again; last, nothing is put back) ──
+echo "--- 10 right to left"
+only day
+adb shell am force-stop "$PKG"
+adb shell "setprop persist.sys.locale ar-MA; setprop sys.boot_completed 0; stop; start"
+for i in $(seq 1 60); do
+    [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell service check package | grep -q ': found' && break
+    sleep 3
+done
+sleep 15; adb shell wm dismiss-keyguard || true; adb shell input keyevent 82 || true; sleep 3
+echo "INFO language now: $(adb shell getprop persist.sys.locale | tr -d '\r')"
+open_board day; settle 4; shot day_arabic_phone; dump arabic
+python3 - "$HERE_LIB" "$W" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import uia
+ns = uia.nodes("/tmp/ui.xml"); W = int(sys.argv[2])
+one = [n for n in ns if "Back door" in n["desc"]]
+print("INFO Arabic phone: card 1 at", [n["b"] for n in one])
+print("CHECK right to left: card 1 is on the right: " + ("PASS" if one and one[0]["b"][0] > W // 3 else "FAIL"))
+PY
+swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 3 / 10)) 500; settle 3; shot day_arabic_phone_scrolled
+stands "right to left"
 echo "script done"

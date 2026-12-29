@@ -231,7 +231,15 @@ final class StoryBoardStrip extends LinearLayout {
 
     /** The paper a note is on: its own, from its id, so the note on the board and its splice on the film are the same colour. */
     static int noteColour(@NonNull StoryBoard.Card card) {
-        return ((card.id.hashCode() & 0x7FFFFFFF) / 11) % StoryBoardMaterials.NOTE.length;
+        int h = card.id.hashCode() * 0x9E3779B1;   // ids run c1, c2, c3: stirred, so that neighbours differ
+        return PAPERS[((h >>> 20) & 0x7FF) % PAPERS.length];
+    }
+
+    /** Yellow is the paper most pads are. */
+    private static final int[] PAPERS = {0, 3, 0, 1, 2};
+
+    static {
+        if (StoryBoardMaterials.NOTE.length != 4) throw new AssertionError("four papers");
     }
 
     private int dp(float v) {

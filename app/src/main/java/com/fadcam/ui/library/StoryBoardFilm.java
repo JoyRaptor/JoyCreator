@@ -94,10 +94,11 @@ final class StoryBoardFilm {
                 under = StoryBoardMaterials.lin(0, bottom - d, 0, bottom + 8 * d, new float[]{0, 1},
                         new int[]{StoryBoardMaterials.rgba(14, 5, 0, .62f), StoryBoardMaterials.rgba(14, 5, 0, 0)});
             }
+            p.setColor(0xFF000000);                   // a shader is drawn with the paint's own see-through: keep it whole
             p.setShader(under);                       // the film's shadow on the ledge
             c.drawRect(0, bottom - d, w, bottom + 8 * d, p);
             p.setShader(null);
-            p.setColor(StoryBoardMaterials.rgba(255, 214, 160, .2f));   // the wood seen through the holes is in the light
+            p.setColor(0xFFD9B182);   // the wood seen through the holes is in the light: the holes must read at a glance
             c.drawRect(0, top + 2 * d, w, top + 11 * d, p);
             c.drawRect(0, bottom - 11 * d, w, bottom - 2 * d, p);
             StoryBoardMaterials.Piece f = m.film(z.pitch);
@@ -111,6 +112,7 @@ final class StoryBoardFilm {
                 }
                 mx.setTranslate(((start % z.pitch) + z.pitch) % z.pitch, top);
                 film.setLocalMatrix(mx);
+                p.setColor(0xFF000000);
                 p.setShader(film);
                 c.drawRect(0, top, w, bottom, p);
                 p.setShader(null);
@@ -145,6 +147,7 @@ final class StoryBoardFilm {
                             StoryBoardMaterials.rgba(255, 240, 220, 0), StoryBoardMaterials.rgba(255, 240, 220, b[2]), StoryBoardMaterials.rgba(255, 240, 220, 0)});
                 }
             }
+            p.setColor(0xFF000000);
             for (Shader s : sheen) {
                 p.setShader(s);
                 c.drawRect(0, z.top, w, z.top + z.band, p);
@@ -191,8 +194,8 @@ final class StoryBoardFilm {
             nlp.setMarginStart(z.inset + Math.round(3 * z.d));
             addView(number, nlp);
             print.setTypeface(Type.mono(c, Type.SEMIBOLD));
-            print.setTextSize(5.4f * z.d);
-            print.setColor(StoryBoardMaterials.rgba(240, 164, 62, .88f));
+            print.setTextSize(7f * z.d);
+            print.setColor(0xFFF5AE4A);
             line.setStyle(Paint.Style.STROKE);
             line.setStrokeWidth(.8f * z.d);
             line.setColor(StoryBoardMaterials.rgba(0, 0, 0, .7f));
@@ -206,16 +209,15 @@ final class StoryBoardFilm {
 
         @Override
         protected void onDraw(@NonNull Canvas c) {
-            // as on real film: tiny, amber, the frame's own number, twice, and the maker's name
+            // as on real film: small, amber, the frame's own number, twice (a maker's name under the frame was only speckle on a phone)
             final float d = z.d, x = window.getLeft(), edge = StoryBoardMaterials.FILM_EDGE * d, top = z.top, bottom = z.top + z.band;
-            c.drawText(String.valueOf(place), x + 6 * d, top + edge - 1.6f * d, print);
-            c.drawText(place + "A", x + 47 * d, top + edge - 1.6f * d, print);
-            c.drawText("JOY  SAFETY  FILM", x + 11 * d, bottom - edge + 5.6f * d, print);
+            c.drawText(String.valueOf(place), x + 6 * d, top + edge - 1.2f * d, print);
+            c.drawText(place + "A", x + 47 * d, top + edge - 1.2f * d, print);
             float tx = x + 6 * d + print.measureText(String.valueOf(place)) + 3.5f * d;
             mark.rewind();
-            mark.moveTo(tx, top + edge - 5.6f * d);
-            mark.lineTo(tx + 3.4f * d, top + edge - 3.6f * d);
-            mark.lineTo(tx, top + edge - 1.6f * d);
+            mark.moveTo(tx, top + edge - 5.8f * d);
+            mark.lineTo(tx + 3.8f * d, top + edge - 3.5f * d);
+            mark.lineTo(tx, top + edge - 1.2f * d);
             mark.close();
             c.drawPath(mark, print);
         }

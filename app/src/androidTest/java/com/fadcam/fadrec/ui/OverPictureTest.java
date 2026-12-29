@@ -269,9 +269,11 @@ public class OverPictureTest extends CameraRoomCase {
     private void look(String how) {
         for (String g : GadgetPrefs.ALL) GadgetPrefs.setOn(rig.app, g, true);
         room();
+        if (how.endsWith("sideways")) onItsSide();
         page();
         live_();
         sleep(2000);
+        if (how.endsWith("sideways")) assertTrue("the screen is on its side", lies());
         rig.shot("over_" + how);
         for (int id : ROWS) {
             reach(id);
@@ -284,6 +286,27 @@ public class OverPictureTest extends CameraRoomCase {
             assertTrue("the box is whole", HoverRig.whole(box(id)));
         }
         rig.shot("over_" + how + "_end");
+        assertEquals("the screen stayed as it was held", how.endsWith("sideways"), lies());
+    }
+
+    /** Right after the letters change Android drops a turn asked for (run 52572912946: upright pictures, and it passed). */
+    private static void onItsSide() {
+        for (int i = 0; i < 3 && !lies(); i++) {
+            turn("lock 0");
+            sleep(1000);
+            turn("lock 1");
+            for (int k = 0; k < 20 && !lies(); k++) sleep(250);
+        }
+        assertTrue("the screen turned on its side", lies());
+        sleep(2000);
+    }
+
+    /** The app's own window, wider than it is tall. */
+    private static boolean lies() {
+        return main(() -> {
+            View w = activity().getWindow().getDecorView();
+            return w.getWidth() > w.getHeight();
+        });
     }
 
     private OverPicturePage page() {

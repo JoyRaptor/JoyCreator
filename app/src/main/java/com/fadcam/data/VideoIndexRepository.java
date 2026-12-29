@@ -163,6 +163,15 @@ public final class VideoIndexRepository {
         later.execute(() -> quietly(() -> rows.updateDuration(uri, ms)));
     }
 
+    /** A take lies somewhere else now (FR2-d): its row goes along, so nobody measures its length again. For background threads. */
+    public void moved(@NonNull String from, @NonNull String to) {
+        settle();
+        Long ms = lengths.remove(from);
+        if (ms != null) lengths.put(to, ms);
+        quietly(() -> rows.moved(from, to));
+        invalidateIndex();
+    }
+
     public void removeFromIndex(@NonNull String uri) { removeFromIndex(Collections.singletonList(uri)); }
 
     public void removeFromIndex(@NonNull List<String> uris) {

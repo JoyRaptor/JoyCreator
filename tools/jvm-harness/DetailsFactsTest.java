@@ -15,6 +15,52 @@ public class DetailsFactsTest {
                 + "\"format\":{\"duration\":\"14.034\",\"bit_rate\":\"12412000\",\"tags\":{" + formatTags + "}}}";
     }
 
+    static String sound(String codec, int rate, String bits) {
+        return "{\"streams\":[{\"codec_type\":\"audio\",\"codec_name\":\"" + codec + "\",\"channels\":1,\"sample_rate\":\"" + rate
+                + "\"}],\"format\":{\"duration\":\"2.5\",\"bit_rate\":\"" + bits + "\"}}";
+    }
+
+    /** Files at the edges (12-29): what a file says badly or barely is left out, never written as a wrong number. */
+    static void edges() {
+        // a picture whose place is written as nought over nought: the reader hands that on as "not a number"
+        DetailsFacts p = new DetailsFacts();
+        eq("a place that is no number is no place", false, p.place(Double.NaN, Double.NaN));
+        eq("and nothing is written for it", "", p.coordinates());
+        p = new DetailsFacts();
+        eq("half a place is no place", false, p.place(48.2, Double.NaN));
+
+        // an icon, a sprite: too small for megapixels
+        p = new DetailsFacts();
+        p.width = 64; p.height = 64;
+        eq("a tiny picture has no megapixels, not 0", "", p.sizeName(true));
+        p.width = 100; p.height = 100;
+        eq("the smallest that has", "0.01 MP", p.sizeName(true));
+
+        // one still picture under three minutes of sound
+        DetailsFacts f = DetailsFacts.ofProbe(film("\"width\":1280,\"height\":720,\"avg_frame_rate\":\"1/180\"", ""));
+        eq("a film of one still has no speed, not 0", "", f.speed());
+        f = DetailsFacts.ofProbe(film("\"width\":1280,\"height\":720,\"avg_frame_rate\":\"1/2\"", ""));
+        eq("a slow film", "0.5", f.speed());
+
+        // a voice note of an older phone
+        f = DetailsFacts.ofProbe(sound("amr_nb", 8000, "12200"));
+        eq("a voice note's kind", "AMR 8 kHz 12 kbps", f.sound + " " + f.pitch() + " " + f.rate());
+        f = DetailsFacts.ofProbe(sound("amr_wb", 16000, "23850"));
+        eq("the wide one", "AMR-WB", f.sound);
+        f = DetailsFacts.ofProbe(sound("pcm_s16le", 22050, "352800"));
+        eq("22050 is 22.05", "22.05 kHz", f.pitch());
+        f = DetailsFacts.ofProbe(sound("pcm_u8", 11025, "88200"));
+        eq("11025 is 11.025", "11.025 kHz", f.pitch());
+        f = DetailsFacts.ofProbe(sound("mp3", 44100, "999800"));
+        eq("a thousand kbps is 1 Mbps", "1 Mbps", f.rate());
+
+        // a date that is none
+        f = DetailsFacts.ofProbe(film("\"width\":720,\"height\":1280", "\"creation_time\":\"2026-13-45T99:99:99.000000Z\""));
+        eq("month 13 is no date", 0, f.filmedMs);
+        f = DetailsFacts.ofProbe(film("\"width\":720,\"height\":1280", "\"creation_time\":\"2026-00-00T00:00:00.000000Z\""));
+        eq("month 0 is no date", 0, f.filmedMs);
+    }
+
     public static void main(String[] a) {
         // a phone held upright: the file is 1920 wide and says "turn me"; the sheet FadCam had called this 1920 x 1080
         DetailsFacts f = DetailsFacts.ofProbe(film("\"width\":1920,\"height\":1080,\"avg_frame_rate\":\"30000/1001\","
@@ -69,6 +115,8 @@ public class DetailsFactsTest {
         eq("the app's own", "Own › Faditor", DetailsFacts.folders("/storage/emulated/0/Android/data/a.b/files/FadCam/Faditor/x.mp4", "Phone", "Card", "Own"));
         eq("loose in it", "Own", DetailsFacts.folders("/storage/emulated/0/Android/data/a.b/files/Joy Creator/x.mp4", "Phone", "Card", "Own"));
         eq("another app's link", "", DetailsFacts.folders("content://media/external/video/media/7", "Phone", "Card", "Own"));
+
+        edges();
 
         System.out.println("DetailsFacts " + ok + " ok, " + bad + " failed");
         if (bad > 0) System.exit(1);

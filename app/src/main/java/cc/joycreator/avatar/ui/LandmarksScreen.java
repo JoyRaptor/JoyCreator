@@ -95,6 +95,21 @@ public final class LandmarksScreen implements StageView.LandmarkLayer {
         rebuild();
     }
 
+    /** Opens it on two given drawings of the set (the angle pad's diamond between them); a mirrored one keeps the usual pair. */
+    public void open(CharacterDoc d, String setNodeId, String a, String b) {
+        open(d, setNodeId);
+        boolean hasA = false, hasB = false;
+        for (CharacterDoc.Node k : angles()) {
+            hasA |= k.id.equals(a);
+            hasB |= k.id.equals(b);
+        }
+        if (!hasA || !hasB || a.equals(b)) return;
+        aId = a;
+        bId = b;
+        rebuild();
+        stage.invalidate();
+    }
+
     public void close() {
         setId = null;
         stage.setLandmarks(null);

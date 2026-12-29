@@ -13,6 +13,8 @@ import java.util.stream.IntStream;
 /** The take that waits for movement: what makes it begin and what does not, and how long it goes on. */
 public final class WatchTest {
     private static final List<Thing> NOBODY = Collections.emptyList();
+    /** "The camera is knocked" among the sixteen scenes, and how often each knock is drawn. */
+    private static final int KNOCKED = 11, DRAWINGS = 12;
     private static int bad;
 
     private static synchronized void check(String what, boolean ok) {
@@ -34,26 +36,54 @@ public final class WatchTest {
     private static void scenes() {
         IntStream.range(0, WatchScenes.ALL.length).parallel().forEach(k -> {
             String name = WatchScenes.ALL[k][0];
-            boolean want = WatchScenes.ALL[k][1].equals("1"), knock = name.contains("knocked");
+            boolean want = WatchScenes.ALL[k][1].equals("1");
             int begun = 0, easily = 0, late = 0;
             for (int seed = 1; seed <= 3; seed++) {
-                WatchScenes scene = new WatchScenes(k, seed);
-                Movement movement = new Movement();
-                Watcher usual = new Watcher(), easy = new Watcher();
-                int at = -1;
-                boolean e = false;
-                for (int i = 0; i < 24 * WatchScenes.FPS; i++) {
-                    long now = 5000 + i * 1000L / WatchScenes.FPS;
-                    Movement.Look look = movement.look(ByteBuffer.wrap(scene.look(i)), WatchScenes.W, WatchScenes.H, WatchScenes.W, 1, now);
-                    if (usual.look(look, NOBODY, now, 80, 220, 10000) == StartStop.Say.START && at < 0) at = i;
-                    e |= easy.look(look, NOBODY, now, 95, 220, 10000) == StartStop.Say.START;
-                }
-                if (at >= 0) begun++;
-                if (e) easily++;
-                if (at > (WatchScenes.FROM + 1.5) * WatchScenes.FPS || at >= 0 && at < WatchScenes.FROM * WatchScenes.FPS) late++;
+                int[] at = begins(new WatchScenes(k, seed));
+                if (at[0] >= 0) begun++;
+                if (at[1] >= 0) easily++;
+                if (at[0] > (WatchScenes.FROM + 1.5) * WatchScenes.FPS || at[0] >= 0 && at[0] < WatchScenes.FROM * WatchScenes.FPS) late++;
             }
             if (want) check(name + ": a take begins, within a second and a half (" + begun + " of 3)", begun == 3 && late == 0);
-            else check(name + (knock ? ": at most one take of three begins (" : ": no take begins (") + begun + ", at 95 " + easily + ")", knock ? begun <= 1 : begun + easily == 0);
+            else check(name + ": no take begins (" + begun + ", at 95 " + easily + ")", begun + easily == 0);
+        });
+        knocks();
+    }
+
+    /** The look at which a take begins in this scene, or -1: as the settings come out of the box, and at the most easily. */
+    private static int[] begins(WatchScenes scene) {
+        Movement movement = new Movement();
+        Watcher usual = new Watcher(), easy = new Watcher();
+        int[] at = {-1, -1};
+        for (int i = 0; i < 24 * WatchScenes.FPS; i++) {
+            long now = 5000 + i * 1000L / WatchScenes.FPS;
+            Movement.Look look = movement.look(ByteBuffer.wrap(scene.look(i)), WatchScenes.W, WatchScenes.H, WatchScenes.W, 1, now);
+            if (usual.look(look, NOBODY, now, 80, 220, 10000) == StartStop.Say.START && at[0] < 0) at[0] = i;
+            if (easy.look(look, NOBODY, now, 95, 220, 10000) == StartStop.Say.START && at[1] < 0) at[1] = i;
+        }
+        return at;
+    }
+
+    /**
+     * The camera itself is moved, in every way drawn, twelve drawings each: no take, not even at the most easily. And somebody
+     * who walks by while it is knocked is filmed all the same, by a second and a half after the knocking is over at the latest.
+     */
+    private static void knocks() {
+        int more = WatchScenes.KNOCKS.length;
+        IntStream.range(0, more + 1).parallel().forEach(k -> {
+            String name = k == more ? WatchScenes.ALL[KNOCKED][0] : WatchScenes.KNOCKS[k][0];
+            boolean want = k < more && WatchScenes.KNOCKS[k][1].equals("1");
+            int begun = 0, easily = 0, early = 0, latest = -1;
+            for (int seed = 1; seed <= DRAWINGS; seed++) {
+                int[] at = begins(k == more ? new WatchScenes(KNOCKED, seed) : WatchScenes.knock(k, seed));
+                if (at[0] >= 0) begun++;
+                if (at[1] >= 0) easily++;
+                if (at[0] >= 0 && at[0] < WatchScenes.FROM * WatchScenes.FPS) early++;
+                latest = Math.max(latest, at[0]);
+            }
+            String when = latest < 0 ? "" : ", the latest " + Math.round((latest / (float) WatchScenes.FPS - WatchScenes.FROM) * 10) / 10f + " s in";
+            if (want) check(name + ": a take begins by second 4 of it (" + begun + " of " + DRAWINGS + when + ")", begun == DRAWINGS && early == 0 && latest <= (WatchScenes.FROM + 4) * WatchScenes.FPS);
+            else check(name + ", " + DRAWINGS + " drawings: no take begins (" + begun + ", at 95 " + easily + ")", begun + easily == 0);
         });
     }
 

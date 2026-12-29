@@ -87,7 +87,7 @@ test('one pin alone goes all the way across, two share the width', () => {
 
 test('a file shows what it is by its shape and where it is from by its colour', () => {
   const P = require('../ui/colour.js'), color = { stops: ['#112233', '#445566'] };
-  for (const [name, kind] of [['a.PNG', 'picture'], ['sky.psd', 'layers'], ['x.kra', 'layers'], ['song.flac', 'music'], ['a.b.md', 'text'], ['f.pdf', 'pdf'], ['v.mov', 'video'], ['i.html', 'code'], ['x.zip', 'packed'], ['m.blend', 'solid'], ['none', 'other'], ['.hidden', 'other'], ['a.png\nb.jpg', 'picture'], ['a.png\nb.mp3', 'several']]) assert.strictEqual(P.kindOf(name), kind, name);
+  for (const [name, kind] of [['a.PNG', 'picture'], ['sky.psd', 'layers'], ['x.kra', 'layers'], ['song.flac', 'music'], ['a.b.md', 'text'], ['f.pdf', 'pdf'], ['v.mov', 'video'], ['i.html', 'code'], ['x.zip', 'packed'], ['m.blend', 'monkey'], ['m.stl', 'print'], ['m.ztl', 'sculpt'], ['none', 'other'], ['.hidden', 'other'], ['a.png\nb.jpg', 'picture'], ['a.png\nb.mp3', 'several']]) assert.strictEqual(P.kindOf(name), kind, name);
   assert.strictEqual(P.kindOf('Art.psd', true), 'folder');
   for (const k of P.KINDS) assert.match(P.fileIcon(k, color, 30), /^<svg[^]*<path[^]*<\/svg>$/);
   assert.strictEqual(new Set(P.KINDS.map(k => P.fileIcon(k, color))).size, P.KINDS.length);

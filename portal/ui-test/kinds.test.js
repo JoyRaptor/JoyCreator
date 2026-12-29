@@ -3,9 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { kinds, look_inside } = require('../ui/kinds.json');
-const { kindOf } = require('../ui/colour.js');
+const { kindOf, KINDS } = require('../ui/colour.js');
 
-// The table that the engine and the pages share. The pages still draw the kinds they had before; this one is ahead of them.
+// The table that the engine and the pages share.
 test('every ending belongs to one kind only, and is written plainly', () => {
   const seen = new Map();
   for (const k of kinds) for (const e of k.ends) {
@@ -18,9 +18,14 @@ test('every ending belongs to one kind only, and is written plainly', () => {
   for (const k of ['folder', 'several', 'other']) assert.deepStrictEqual(kinds.find(q => q.kind === k).ends, []);
 });
 
-test('no ending the pages know today is missing from the table', () => {
-  const all = new Set(kinds.flatMap(k => k.ends)), src = require('node:fs').readFileSync(require.resolve('../ui/colour.js'), 'utf8');
-  const ends = src.slice(src.indexOf('const ENDS'), src.indexOf('const kinds = new')).match(/'[^']+'/g).flatMap(s => s.slice(1, -1).split(' '));
-  assert.ok(ends.length > 150);
-  for (const e of ends) { assert.ok(all.has(e), e); assert.notStrictEqual(kindOf('a.' + e), 'other'); }
+test('the pages know every kind and every ending of the table, and draw each', () => {
+  for (const k of kinds) {
+    assert.ok(KINDS.includes(k.kind), k.kind);
+    for (const e of k.ends) assert.strictEqual(kindOf('a.' + e), k.kind, e);
+  }
+  assert.deepStrictEqual([...KINDS].sort(), kinds.map(k => k.kind).sort());
+});
+
+test('an ending of two parts goes before its last part', () => {
+  for (const [name, kind] of [['Hop.sprite.json', 'sprites'], ['Hop.SPRITE.PNG', 'sprites'], ['plan.excalidraw.md', 'board'], ['a.b.json', 'code'], ['notes.v2.md', 'text'], ['sprite.json', 'code'], ['x.torrent', 'torrent'], ['.torrent', 'torrent'], ['a.', 'other']]) assert.strictEqual(kindOf(name), kind, name);
 });

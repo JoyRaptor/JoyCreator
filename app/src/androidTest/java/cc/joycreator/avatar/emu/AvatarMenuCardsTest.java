@@ -106,6 +106,28 @@ public class AvatarMenuCardsTest {
         return n * 50 > all;
     }
 
+    /**
+     * What the person sees: the first two character cards on the screen carry a picture (coloured pixels where the card
+     * would otherwise be plain grey). Saves the screenshot.
+     */
+    private boolean cardsShowPictures(String shot) throws Exception {
+        Bitmap b = Emu.screen();
+        Emu.save(b, new File(out, shot));
+        if (b.getConfig() != Bitmap.Config.ARGB_8888) b = b.copy(Bitmap.Config.ARGB_8888, false);
+        int w = b.getWidth(), h = b.getHeight(), ok = 0;
+        float[][] cards = {{0.31f, 0.53f}, {0.575f, 0.795f}};
+        for (float[] c : cards) {
+            int col = 0, all = 0;
+            for (int y = (int) (h * 0.19f); y < (int) (h * 0.295f); y += 3) for (int x = (int) (w * c[0]); x < (int) (w * c[1]); x += 3) {
+                int px = b.getPixel(x, y), r = (px >> 16) & 255, g = (px >> 8) & 255, bl = px & 255;
+                all++;
+                if (Math.max(r, Math.max(g, bl)) - Math.min(r, Math.min(g, bl)) > 50) col++;
+            }
+            if (col * 12 > all) ok++;
+        }
+        return ok == cards.length;
+    }
+
     private static void deleteKept(Context app) {
         File d = new File(app.getCacheDir(), "avatar-cards");
         File[] all = d.listFiles();
@@ -147,7 +169,8 @@ public class AvatarMenuCardsTest {
             openMenu();
             Set<String> first = picturesWithin(wanted, 180_000, took);
             note("first visit: " + first.size() + " of " + wanted.size() + " pictures after " + took[0] + " ms");
-            Emu.save(Emu.screen(), new File(out, "1-first-visit-all-drawn.png"));
+            Emu.sleep(1000);
+            check(cardsShowPictures("1-first-visit-all-drawn.png"), "and the cards on the screen show them");
             check(first.size() == wanted.size(), "the first visit draws every card's picture (" + first.size() + " of " + wanted.size() + ")");
             Emu.sleep(2500);                                                    // (the last pictures are kept)
             back();
@@ -155,7 +178,8 @@ public class AvatarMenuCardsTest {
             // a visit later in the same session: all at once
             openMenu();
             Set<String> again = picturesWithin(wanted, 2500, took);
-            Emu.save(Emu.screen(), new File(out, "2-same-session-after-2s.png"));
+            Emu.sleep(Math.max(0, 2500 - took[0]));
+            check(cardsShowPictures("2-same-session-after-2s.png"), "a later visit in the same session: the cards on the screen show their pictures 2.5 s after the Menu was asked for");
             note("same session: " + again.size() + " of " + wanted.size() + " pictures after " + took[0] + " ms");
             check(again.size() == wanted.size(), "a later visit in the same session shows every card's picture within 2.5 s (" + again.size() + " of " + wanted.size() + ")");
             back();
@@ -164,7 +188,8 @@ public class AvatarMenuCardsTest {
             pics.evictAll();
             openMenu();
             Set<String> cold = picturesWithin(wanted, 4000, took);
-            Emu.save(Emu.screen(), new File(out, "3-after-a-restart-after-4s.png"));
+            Emu.sleep(Math.max(0, 4000 - took[0]));
+            check(cardsShowPictures("3-after-a-restart-after-4s.png"), "after the app was closed: the cards on the screen show their pictures 4 s after the Menu was asked for");
             note("after a restart: " + cold.size() + " of " + wanted.size() + " pictures after " + took[0] + " ms");
             check(cold.size() == wanted.size(), "after the app was closed, the next visit shows every card's picture within 4 s (" + cold.size() + " of " + wanted.size() + ")");
             back();

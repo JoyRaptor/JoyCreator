@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 327 points**
+**Total open: 325 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 34 |
+| Studio | 32 |
 | JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,18 +35,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 27 |
 | Wave 1 | 12 |
-| **Total** | **327** |
+| **Total** | **325** |
 
 **Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 157.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 155.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (34)
+## Studio (32)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| STU-g1 | Owner 12-27: after cropping a film to 16:9 the project's size in pixels is nowhere to read, nor whether a crop cuts to a new size or only changes the shape; standard sizes named (1920 x 1080) | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). **Tablet queue 1036 (7cb151881): the Library pill reads 'Export did not finish. Tap to try again' after the export process ended** (03_lobby_pill.png). Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -1284,3 +1283,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 UI-recpill done (LivePillPlaceTest 7/7, failing first): -2. Total 337
 - 2026-12-29 AVA-g2, AVA-g4, AVA-g5 landed (fingers take the head and the paws, in Motion and Perform; emulator 52586811640 fails, 52610794217 passes): -6. AVA-g3: the in-between diamonds open, 1 left for the pad's drag and the owner's word: -1. AVA-g1 not reproduced, stays 2. Total 330
 - 2026-12-29 jb-tools: JB-g1 and JB-g2 closed (-3): the tool strip stands at the right edge under the open layers; the tilt pad shows only with paint that runs, with its water drop for watercolour. 39 of 39 suites green (run 52603357961; android 1249 tests); four of the new tests fail on the old app (52598026712). On an emulator with the Note 20's screen shape the fixed app passes 19 of 19 (52603310860), the old one shows both faults (52587625827).
+- 2026-12-29 STU-g1 done (the owner picked "as drawn"): Canvas is now Film shape, every shape written with the pixel size it gives the film (a shape keeps the first clip's shorter side at a standard step: a 1440 x 1080 clip in a 16:9 film is 1920 x 1080, it was 1440 x 810); Crop says it cuts this clip only, names the film's size and the kept part's, and offers "Make the film 4:3 too"; export sizes carry their pixels. FilmSizeTest 79/0, Studio 470/0 and all Joybot suites (run 52602373171's repeat), emulator studio_film_size 16/16, run 52615494871: -2

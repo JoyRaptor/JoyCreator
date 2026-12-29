@@ -10,6 +10,12 @@ is, as many kinds as possible show a real preview (moving sprites, title animati
 font), and copying, moving and deleting are safe: nothing is lost when something is interrupted, and a delete can
 be taken back.
 
+**The gripe that started it (owner, 12-27):** picking a video to import goes through Android's own file picker,
+"the worst possible", which does not even show the videos. He asked for our own premium file browser as the
+default, which the Library and Portal gain from too. So the first real use is fixed: **choosing a film, or any
+media, to bring into Studio and the other rooms through our own browser, with real previews of films.** Android's
+picker stays one tap away.
+
 ## Done when
 - [ ] Every call below answers the same way on phone and PC, with automatic tests on made-up files.
 - [ ] Tests cover: a folder of 100,000 files, odd names (all scripts, emoji, very long, trailing dots and spaces,
@@ -86,6 +92,7 @@ later from sync (the same / waiting / two versions).
 | `files_jobs` | | the jobs running or waiting, also after a restart |
 | `files_open` | `{place, path, with?}` | `{opened: "room name"|"other program"}` or `{none: true}` |
 | `files_show` | `{place, path}` | PC: shows it in Windows Explorer |
+| `files_pick` | `{only: [kinds], many, start?: {place, path}, title}` | `{picked: [{place, path, entry}]}` or `{picked: []}` when closed. The page shows the explorer as a chooser; nothing is copied or changed |
 | `files_watch` | `{place, path}` / `{}` to stop | `{}`: only the folder on the screen is watched |
 
 | Event | Data |
@@ -94,6 +101,11 @@ later from sync (the same / waiting / two versions).
 | `files_places` | the list of places changed (a drive or card came or went) |
 | `files_job` | `{job, what: "copy|move|bin", name, done, total, files_done, files, state: "waiting|moving|asking|done|failed|stopped", clash?: {name, here: entry, coming: entry}, error?}` |
 | `files_found`, `files_answer` | as above |
+
+**What the rooms call on the phone:** `cc.joycreator.files.FilePick.intent(context, kinds, many)`, started for a
+result. It answers exactly like Android's picker does today (the chosen files as `content:` addresses the room may
+read, in the result's data and clip data), so a room changes one line: which intent it starts. `FilePick.system(...)`
+gives Android's own picker for the "other picker" button and for a build where ours cannot open.
 
 Rules for every call: a path never leads out of its place (`..`, links, junctions, short names, a folder swapped
 while reading); a folder named `.joy-portal` or `.joycreator` is never shown or touched; reading never writes,
@@ -107,24 +119,28 @@ on-device proof only under the phone lock, on folders the test made.
 
 - [ ] **1. Places, list, kinds.** 100,000 files listed in pages without holding them all; order and paging equal
       to `folder_*`; odd names; path-safety tests copied from `browse.rs` and extended.
-- [ ] **2. Search and filter.** Results arrive as found; cancel stops the walk; a deep search of a large tree does
+- [ ] **2. Choosing media to import (the owner's gripe).** `files_pick` and `FilePick` with pictures of films,
+      pictures and sound first (the phone's existing video frame and waveform makers). Proven by a test room that
+      starts it and reads what comes back, then Studio's "add media" as the first real caller, with Android's
+      picker still reachable. The page for it is the designer's.
+- [ ] **3. Search and filter.** Results arrive as found; cancel stops the walk; a deep search of a large tree does
       not block listing.
-- [ ] **3. Copy, move, rename, new folder.** Temporary file then rename, size and fingerprint checked, the
+- [ ] **4. Copy, move, rename, new folder.** Temporary file then rename, size and fingerprint checked, the
       original of a move removed only after that. A diary on disk so a job cut by a crash, a pulled card or a
       restart is finished or cleanly taken back at the next start. Tests: cut at every step, full disk, locked
       file, clash answers, cancel, one Undo for a batch.
-- [ ] **4. Bin and bring back.** PC: Recycle Bin, and Undo puts it back. Phone: the one Trash. Tests on made-up
+- [ ] **5. Bin and bring back.** PC: Recycle Bin, and Undo puts it back. Phone: the one Trash. Tests on made-up
       folders only.
-- [ ] **5. Pictures, with a capped cache.** PC: Windows' thumbnail, then our own readers for kinds Windows does
+- [ ] **6. Pictures for everything else, with a capped cache.** PC: Windows' thumbnail, then our own readers for kinds Windows does
       not know (sprite grids as frames, our JSON kinds, fonts). Phone: the Library's producers behind one door.
       One cache per device with a cap in bytes and files; a broken file does no harm.
-- [ ] **6. Watching.** Only the folder on the screen; a burst is one event; a watcher that fails falls back to
+- [ ] **7. Watching.** Only the folder on the screen; a burst is one event; a watcher that fails falls back to
       looking again when the page comes to the front.
-- [ ] **7. Open in the right room.** Phone: by path into the Library's opener. PC: Windows' own "open", and
+- [ ] **8. Open in the right room.** Phone: by path into the Library's opener. PC: Windows' own "open", and
       "open with".
-- [ ] **8. The phone door.** The crate in the phone library with its own entry; Java as the disk for picked
+- [ ] **9. The rest of the phone door.** The crate in the phone library with its own entry; Java as the disk for picked
       places; the Play build's route (below).
-- [ ] **9. Hooks.** `state` per entry from sync when it has landed; deletes and moves inside a kept folder go
+- [ ] **10. Hooks.** `state` per entry from sync when it has landed; deletes and moves inside a kept folder go
       through the sync hub; "copy to Omniclip" and "send to a device" call what exists.
 
 ## For the owner to choose (not asked yet)

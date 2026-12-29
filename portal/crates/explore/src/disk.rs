@@ -41,6 +41,20 @@ pub trait Disk: Send + Sync {
     fn head(&self, path: &Path, most: usize) -> io::Result<Vec<u8>> {
         self.read(path, 0, most)
     }
+    /// One thing by its path, as its folder tells it, without following a link.
+    fn seen(&self, path: &Path) -> io::Result<Seen> {
+        let gone = || io::Error::new(io::ErrorKind::NotFound, "not there");
+        let (dir, name) = path.parent().zip(path.file_name()).ok_or_else(gone)?;
+        let name = name.to_string_lossy();
+        let mut found = None;
+        self.each(dir, &mut |seen| {
+            if seen.name == name {
+                found = Some(seen);
+            }
+            found.is_none()
+        })?;
+        found.ok_or_else(gone)
+    }
     /// Bytes of a file from `from` on, at most `most`; fewer where the file ends.
     fn read(&self, path: &Path, from: u64, most: usize) -> io::Result<Vec<u8>>;
 }
@@ -122,6 +136,25 @@ impl Disk for RealDisk {
             }
         }
         Ok(left_out)
+    }
+
+    fn seen(&self, path: &Path) -> io::Result<Seen> {
+        let meta = std::fs::symlink_metadata(path)?;
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "not there"))?;
+        let (hidden, link, away) = marks(&meta);
+        let dir = meta.is_dir();
+        Ok(Seen {
+            name: name.into(),
+            dir,
+            size: if dir { 0 } else { meta.len() },
+            at: millis(&meta),
+            hidden,
+            link,
+            away,
+        })
     }
 
     fn read(&self, path: &Path, from: u64, most: usize) -> io::Result<Vec<u8>> {

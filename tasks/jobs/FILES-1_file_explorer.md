@@ -83,7 +83,7 @@ device, plus the others only where the sync engine knows the file is the same th
 | `files_list` | `{device, path, after, count ≤ 500, kinds?, text?}` | `{items, folders, folders_total, folders_more, total, more, after}`, newest first. More folders than 500: ask again with `folders_after` = the last one's name. **Without a path: the files of all folders of the device in one list**, which is what the film chooser shows. `after` is an opaque mark of the last item, not a number, because the folder changes while he scrolls |
 | `files_search` | `{text, kinds, after}` | `{ask}`; events `files_found {ask, device, items}`, and for every device one last `{ask, device, end: "done|failed|cannot"}`; `files_search_stop {ask}` |
 | `files_kinds` | | `{kind: count}` for the row of icons |
-| `files_preview` | `{device, path, side: 16..2048, moving?}` | `{form, …}`, see below. Over 3 s: `{form: "none"}` now and the event `files_preview_ready` later. `files_preview_drop {path}` when it scrolled away |
+| `files_preview` | `{device, path, side: 16..2048, moving?}` | Kept already: `{form, file?, …}` at once (`file` is the picture's short name, `<32 letters>.<ending>`, never a path: the shell serves it from the store). Not kept: `{form: "none", wait: true}` now and the event `files_preview_ready {path, side, moving, form, file?, …}` when made. `{form: "none"}` alone: there is none; with `why`: it could not be made; with `away: true`: only in the cloud. `side` is rounded up to 64, 240, 320, 480, 720, 1600 or 2048. `files_preview_drop {path}` when it scrolled away |
 | `files_new_folder` | `{path, name}` | `{item, undo}` |
 | `files_rename` | `{path, name}` | `{item, undo}` |
 | `files_put` | `{from: [{device, path}], to: {device, path}, copy, ask?}` | `{job}`, then with the finished job `{undo, done, kept_both: [names], failed: [{path, why}]}`. One call for moving and copying, from one or several folders; **one undo for the whole call**. `ask: true` changes nothing and says `{reaches: [device ids], files, bytes}`. Into itself, or to where it already is: `failed` with a reason, nothing changed |
@@ -222,7 +222,7 @@ on-device proof only under the phone lock, on folders the test made.
 `Explore::command`; the kinds come from `portal/ui/kinds.json`. Not yet connected to the engine or to any page:
 that one line is the lead's. In `joy-portal` since 163c43cd53; the lead wires it in with the index piece.
 
-Proven by 35 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
+Proven by 44 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
 real made-up folders on this PC:
 - 100,000 files in one folder come once each, newest first, 500 a page, every mark under 64 bytes.
 - A folder that changes between pages loses and doubles nothing that stayed.
@@ -267,7 +267,51 @@ contents found at the front or at the end and never the film itself read. Rememb
 a cloud-only file is not opened. Proven on made-up bytes, also cut off at every length and with every byte spoiled
 in turn: an answer or none, never a crash. Not read: HEIC, AVIF, TIFF, raw camera files, MKV, WebM, AVI, MP3,
 WAV: those come without a shape and the page lays them out by its own guess. No real camera file was tried.
-Not built yet of piece 2: stills and strips, `files_pick`, the phone's `FilePick`.
+**Piece 2, third part: the store of previews** (`preview.rs`). `files_preview` and `files_preview_drop` work as in
+the table. The pictures themselves are made by the host behind the small trait `Maker` (Windows on the PC, Android
+on the phone): **no real maker exists yet**, so no page shows a real still or strip so far. What is made is kept
+in a folder of the program's own (`Explore::previews(dir, cap, maker)`), named by the file's path, size and time,
+never more than `cap` bytes: what was used longest ago goes first. A store named inside a folder of his is refused
+and there are no previews then; the same check now guards the index file. Two are made at a time, the one asked
+last first; what scrolled away before its turn is not made; what could not be made says why once and is not tried
+again while the file stays as it is; a maker that breaks takes nothing with it; a cloud-only file is never handed
+to a maker. Proven with a pretend maker, and on a real disk that 20 previews change not a file, byte or time
+where the pictures lie.
+A folder he takes away leaves nothing behind: `set_places` removes the saved index and every preview at once,
+drops what waits, and what was in the making is not kept (asked by the Portal lead, tested).
+
+**Piece 2, fourth part: choosing for a room.** Every list takes `opens: [kinds]` and `opener: "Studio"`: what
+the asking room cannot open stays in the list with `can: false` and `why` ("Studio cannot open this"), for the
+page to dim; folders are never dimmed; `kinds` still filters, the two are separate. `files_picked {paths}` checks
+what he chose once more before the room gets it and answers `{picked: [items], gone: [paths]}` in his order,
+nothing twice; what was removed meanwhile, lies outside, is a folder or a link comes back under `gone`.
+The chooser as a screen (`files_pick` opening the explorer for a room, and the page itself) is the shell's and the
+designer's; the engine's part of it is these two.
+**Piece 2, fifth part: the phone's chooser, begun.** Only its plain rules exist
+(`app/src/main/java/cc/joycreator/files/FilePickRules.java`, 33 checks, `bash tools/files-tests/run.sh`): the
+explorer's kinds to Android's types, what is shown (asked kinds, nothing hidden or empty, once each, newest
+first), taps in his order, the answer a room gets, lengths as a person reads them. **No screen, no `FilePick`
+class and no room uses it yet: on the phone, adding a film still goes through Android's picker.**
+
+What the map of the app showed (read 2026-12-29, nothing run), for whoever builds the rest:
+- First caller to switch is Video Studio's "add video": two launch lines in `FaditorEditorActivity`,
+  `showInternalAssetPicker(false)` (no folder pinned: straight to Android's picker) and the "Browse files"
+  button of the pinned-folder grid. Both launch `videoPickerLauncher` with `openDocumentIntent("video/*")` and
+  "allow several"; it is a `StartActivityForResult` launcher, so `FilePick.intent(...)` drops in unchanged.
+- The answer must be `content://` addresses, in `getData()` as well as in the clip list (single-pick handlers
+  read only `getData()`). Films over 10 MB (one) or 25 MB (several) are not copied: the address is stored in the
+  project and must still be readable after a restart. Rooms on the `OpenDocument` contracts (SpriteLab, VisLab,
+  Lobby, Portal) need moving to `StartActivityForResult` first. JoyBrush is its own module and may not see `:app`.
+- To build on, not copy: `faditor/assetbrowser/AssetBrowserAdapter` (grid with numbered choosing in order),
+  `VideoThumbnailCache` (stills, 50 MB / 500 files), `VideoSourceBottomSheet` (recordings with "Browse device"),
+  the Library's `VideoLengths`. There is no "recent films of the device" query in the app yet; it would be new.
+- The Play build declares only the right to read films (not pictures or sound) outside the Joy folder, so a
+  chooser for pictures or sound there needs Android's picker or the owner's choice about reach (below).
+- The Portal page host on the phone is a whole room, not a reusable host; the native engine is built only in
+  cloud builds, so a chooser on the phone must work without it.
+
+Not built yet of piece 2: the real makers (the lead brings the Windows still; a film's still at 40% and strips of
+12 need a decoder), and the phone's chooser screen, `FilePick`, and the switch of Studio's two launch lines.
 
 ## What is not proven
 Nothing on a phone. Nothing from a page. Everything after piece 1 is not built.

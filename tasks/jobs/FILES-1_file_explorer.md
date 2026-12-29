@@ -222,7 +222,7 @@ on-device proof only under the phone lock, on folders the test made.
 `Explore::command`; the kinds come from `portal/ui/kinds.json`. Not yet connected to the engine or to any page:
 that one line is the lead's. In `joy-portal` since 163c43cd53; the lead wires it in with the index piece.
 
-Proven by 30 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
+Proven by 35 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
 real made-up folders on this PC:
 - 100,000 files in one folder come once each, newest first, 500 a page, every mark under 64 bytes.
 - A folder that changes between pages loses and doubles nothing that stayed.
@@ -260,7 +260,14 @@ Proven: it answers page for page exactly as the walk does, with every filter; 10
 films with no disk behind it; it is the same after writing and reading; a cut-off, foreign or other-format file
 is not used; what changed between two walks is told as added and gone, and what did not change is not looked
 into again; a restart answers from what was remembered and then corrects itself; places that changed drop it.
-Not built yet of piece 2: picture shape and film length, stills and strips, `files_pick`, the phone's `FilePick`.
+**Piece 2, second part: shape and length** (`shape.rs`). Items of pictures carry `ratio`, films `ratio` and
+`length_ms`, songs `length_ms`, read from the file's own head: PNG, JPEG (turned as the camera's note says), GIF,
+BMP, WebP; films and songs of the MP4 family (mp4, mov, m4v, 3gp, m4a), turned as the film says, with the list of
+contents found at the front or at the end and never the film itself read. Remembered while a file stays as it is;
+a cloud-only file is not opened. Proven on made-up bytes, also cut off at every length and with every byte spoiled
+in turn: an answer or none, never a crash. Not read: HEIC, AVIF, TIFF, raw camera files, MKV, WebM, AVI, MP3,
+WAV: those come without a shape and the page lays them out by its own guess. No real camera file was tried.
+Not built yet of piece 2: stills and strips, `files_pick`, the phone's `FilePick`.
 
 ## What is not proven
 Nothing on a phone. Nothing from a page. Everything after piece 1 is not built.

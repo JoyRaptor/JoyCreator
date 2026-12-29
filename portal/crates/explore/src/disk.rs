@@ -38,7 +38,11 @@ pub trait Disk: Send + Sync {
     /// counted in the answer and left out.
     fn each(&self, dir: &Path, each: &mut dyn FnMut(Seen) -> bool) -> io::Result<u32>;
     /// The first bytes of a file, at most `most`.
-    fn head(&self, path: &Path, most: usize) -> io::Result<Vec<u8>>;
+    fn head(&self, path: &Path, most: usize) -> io::Result<Vec<u8>> {
+        self.read(path, 0, most)
+    }
+    /// Bytes of a file from `from` on, at most `most`; fewer where the file ends.
+    fn read(&self, path: &Path, from: u64, most: usize) -> io::Result<Vec<u8>>;
 }
 
 /// The real disk.
@@ -120,12 +124,14 @@ impl Disk for RealDisk {
         Ok(left_out)
     }
 
-    fn head(&self, path: &Path, most: usize) -> io::Result<Vec<u8>> {
-        use std::io::Read;
+    fn read(&self, path: &Path, from: u64, most: usize) -> io::Result<Vec<u8>> {
+        use std::io::{Read, Seek, SeekFrom};
+        let mut file = std::fs::File::open(path)?;
+        if from > 0 {
+            file.seek(SeekFrom::Start(from))?;
+        }
         let mut out = Vec::new();
-        std::fs::File::open(path)?
-            .take(most as u64)
-            .read_to_end(&mut out)?;
+        file.take(most as u64).read_to_end(&mut out)?;
         Ok(out)
     }
 }
@@ -221,7 +227,7 @@ impl PretendDisk {
             .clone()
     }
 
-    /// Gives a file its first bytes.
+    /// Gives a file its contents, or as much of their beginning as a test needs.
     pub fn begins(&self, path: impl AsRef<Path>, bytes: &[u8]) {
         self.heads
             .lock()
@@ -261,13 +267,14 @@ impl Disk for PretendDisk {
         Ok(0)
     }
 
-    fn head(&self, path: &Path, most: usize) -> io::Result<Vec<u8>> {
+    fn read(&self, path: &Path, from: u64, most: usize) -> io::Result<Vec<u8>> {
         self.opened
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .push(path.to_path_buf());
         let heads = self.heads.lock().unwrap_or_else(|e| e.into_inner());
-        let bytes = heads.get(path).cloned().unwrap_or_default();
-        Ok(bytes[..bytes.len().min(most)].to_vec())
+        let bytes = heads.get(path).map(Vec::as_slice).unwrap_or_default();
+        let from = usize::try_from(from).unwrap_or(usize::MAX).min(bytes.len());
+        Ok(bytes[from..from.saturating_add(most).min(bytes.len())].to_vec())
     }
 }

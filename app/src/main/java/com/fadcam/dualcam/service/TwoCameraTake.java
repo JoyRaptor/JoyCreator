@@ -461,9 +461,12 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
             if (turns != null) turns.stop();
         });
         turns = null;
+        // Counted before and after the film is put away: the old film part forgets its count, ours gets the last ones in.
+        long sofar = film == null ? 1 : film.picturesWritten();
         quietly("the film", () -> {
             if (film != null) film.stopRecording();
         });
+        boolean pictures = film == null || Math.max(sofar, film.picturesWritten()) > 0;
         quietly("the cameras", cameras::close);
         quietly("the second film", () -> {
             if (second != null && began) second.finish();
@@ -477,6 +480,11 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
             place.close();
             if (!began) place.giveUp(service);
             else if (empty.removeIfEmpty(service)) kept = false;
+            else if (!pictures && place.removeWithoutPictures(service)) {
+                // Sound and not one picture (the cameras gave none): that is no film, and it must not lie among the takes.
+                kept = false;
+                FLog.w(TAG, "no picture reached the film; its file is not kept");
+            }
         }
         if (why != null) RecorderSays.warn(service, why);
         else if (began && !kept && !told) RecorderSays.warn(service, R.string.record_stopped_nothing_kept);

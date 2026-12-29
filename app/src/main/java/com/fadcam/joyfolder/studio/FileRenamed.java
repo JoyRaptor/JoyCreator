@@ -72,6 +72,16 @@ public final class FileRenamed {
         // PTK-r: the player toolkit's edits (a recipe on the file) and its saved-versions trail follow it too
         com.fadcam.ui.player.edit.EditStackStore.renamedOnFolder(app, jf, fromRel, toRel);
         com.fadcam.ui.player.edit.TrailStore.change(app, t -> t.renamed(fromRel, toRel));
+        n += looks(app, jf, fromRel, toRel, oldRef, newRef);
+        try { jf.saveIndex(); } catch (Exception e) { Log.w(TAG, "index not saved", e); }
+        Log.i(TAG, "LIB-m3: " + fromRel + " -> " + toRel + ": " + n + " saved thing(s) follow");
+        return n;
+    }
+
+    /** TextLab and VisLab looks, and JoyBrush's pinned picture. How many changed. Folder thread. */
+    static int looks(@NonNull Context app, @NonNull JoyFolder jf, @NonNull String fromRel, @NonNull String toRel,
+                     @Nullable String oldRef, @Nullable String newRef) {
+        int n = 0;
         for (FolderIndex.Item it : new ArrayList<>(jf.index.items())) {
             String p = it.path.toLowerCase(Locale.ROOT);
             if (!p.endsWith(".text.json") && !p.endsWith(".vis.json") && !p.endsWith(".vispart.json")) continue;
@@ -93,8 +103,6 @@ public final class FileRenamed {
                 n++;
             }
         }
-        try { jf.saveIndex(); } catch (Exception e) { Log.w(TAG, "index not saved", e); }
-        Log.i(TAG, "LIB-m3: " + fromRel + " -> " + toRel + ": " + n + " saved thing(s) follow");
         return n;
     }
 }

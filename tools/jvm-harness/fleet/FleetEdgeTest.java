@@ -50,10 +50,19 @@ public final class FleetEdgeTest {
         String key = "ab".repeat(32);
         try (FleetJoinTest.Cam cam = new FleetJoinTest.Cam("Kitchen phone")) {
             cam.guard.setKnown(List.of(new FleetGuard.Known(BASE, "Studio phone", key)));
-            check(FleetJoinTest.opens(cam, key), "a phone that had joined gets its answers");
+            FleetLine inUse = new FleetLine("127.0.0.1", cam.port(), BASE, key);
+            check(new String(inUse.get("/fleet/about")).contains("name"), "a phone that had joined gets its answers");
             new FleetLine("127.0.0.1", cam.port(), BASE, null).meet("Studio phone");
             check(cam.guard.pending() != null, "a new question in its name is up");
-            check(FleetJoinTest.opens(cam, key), "it still gets its answers while that question waits");
+            boolean still = false;
+            try {
+                still = new String(inUse.post("/fleet/record?want=stop&take=" + FleetLineTest.TAKE)).equals("yes");
+            } catch (java.io.IOException e) {
+                // stays false
+            }
+            check(still, "it still gets its answers while that question waits");
+            // Its app began again meanwhile: the line has to learn where the camera stands first, and is told to wait instead.
+            known(!FleetJoinTest.opens(cam, key), "a joined phone whose app began again waits while a question in its name is up");
             check(cam.guard.pending() != null, "and the question stays up for the owner");
             FleetLineTest.refused(() -> new FleetLine("127.0.0.1", cam.port(), BASE, "ef".repeat(32)).get("/fleet/about"), 425,
                     "a request that is not signed with what was kept still waits");

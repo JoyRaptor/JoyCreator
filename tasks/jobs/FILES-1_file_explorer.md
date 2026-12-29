@@ -83,7 +83,7 @@ device, plus the others only where the sync engine knows the file is the same th
 | `files_list` | `{device, path, after, count ≤ 500, kinds?, text?}` | `{items, folders, folders_total, folders_more, total, more, after}`, newest first. More folders than 500: ask again with `folders_after` = the last one's name. **Without a path: the files of all folders of the device in one list**, which is what the film chooser shows. `after` is an opaque mark of the last item, not a number, because the folder changes while he scrolls |
 | `files_search` | `{text, kinds, after}` | `{ask}`; events `files_found {ask, device, items}`, and for every device one last `{ask, device, end: "done|failed|cannot"}`; `files_search_stop {ask}` |
 | `files_kinds` | | `{kind: count}` for the row of icons |
-| `files_preview` | `{device, path, side: 16..2048, moving?}` | `{form, …}`, see below. Over 3 s: `{form: "none"}` now and the event `files_preview_ready` later. `files_preview_drop {path}` when it scrolled away |
+| `files_preview` | `{device, path, side: 16..2048, moving?}` | Kept already: `{form, file?, …}` at once (`file` is the picture in the program's own store). Not kept: `{form: "none", wait: true}` now and the event `files_preview_ready {path, side, moving, form, file?, …}` when made. `{form: "none"}` alone: there is none; with `why`: it could not be made; with `away: true`: only in the cloud. `side` is rounded up to 64, 240, 320, 480, 720, 1600 or 2048. `files_preview_drop {path}` when it scrolled away |
 | `files_new_folder` | `{path, name}` | `{item, undo}` |
 | `files_rename` | `{path, name}` | `{item, undo}` |
 | `files_put` | `{from: [{device, path}], to: {device, path}, copy, ask?}` | `{job}`, then with the finished job `{undo, done, kept_both: [names], failed: [{path, why}]}`. One call for moving and copying, from one or several folders; **one undo for the whole call**. `ask: true` changes nothing and says `{reaches: [device ids], files, bytes}`. Into itself, or to where it already is: `failed` with a reason, nothing changed |
@@ -222,7 +222,7 @@ on-device proof only under the phone lock, on folders the test made.
 `Explore::command`; the kinds come from `portal/ui/kinds.json`. Not yet connected to the engine or to any page:
 that one line is the lead's. In `joy-portal` since 163c43cd53; the lead wires it in with the index piece.
 
-Proven by 35 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
+Proven by 41 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
 real made-up folders on this PC:
 - 100,000 files in one folder come once each, newest first, 500 a page, every mark under 64 bytes.
 - A folder that changes between pages loses and doubles nothing that stayed.
@@ -267,7 +267,17 @@ contents found at the front or at the end and never the film itself read. Rememb
 a cloud-only file is not opened. Proven on made-up bytes, also cut off at every length and with every byte spoiled
 in turn: an answer or none, never a crash. Not read: HEIC, AVIF, TIFF, raw camera files, MKV, WebM, AVI, MP3,
 WAV: those come without a shape and the page lays them out by its own guess. No real camera file was tried.
-Not built yet of piece 2: stills and strips, `files_pick`, the phone's `FilePick`.
+**Piece 2, third part: the store of previews** (`preview.rs`). `files_preview` and `files_preview_drop` work as in
+the table. The pictures themselves are made by the host behind the small trait `Maker` (Windows on the PC, Android
+on the phone): **no real maker exists yet**, so no page shows a real still or strip so far. What is made is kept
+in a folder of the program's own (`Explore::previews(dir, cap, maker)`), named by the file's path, size and time,
+never more than `cap` bytes: what was used longest ago goes first. A store named inside a folder of his is refused
+and there are no previews then; the same check now guards the index file. Two are made at a time, the one asked
+last first; what scrolled away before its turn is not made; what could not be made says why once and is not tried
+again while the file stays as it is; a maker that breaks takes nothing with it; a cloud-only file is never handed
+to a maker. Proven with a pretend maker, and on a real disk that 20 previews change not a file, byte or time
+where the pictures lie.
+Not built yet of piece 2: the real makers (stills at 40%, strips of 12), `files_pick`, the phone's `FilePick`.
 
 ## What is not proven
 Nothing on a phone. Nothing from a page. Everything after piece 1 is not built.

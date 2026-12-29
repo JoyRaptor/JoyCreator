@@ -9,23 +9,26 @@
 //! So far: the kinds of files, lists newest first in pages, the first page,
 //! and an index that remembers what is in all places so those answer at
 //! once. All of it only reads his folders; the one file it writes is the
-//! index, where the program is told to keep it.
+//! index, where the program is told to keep it, and the previews, in a
+//! folder of the program's own under a limit.
 
 pub mod disk;
 pub mod index;
 pub mod kinds;
 pub mod list;
 pub mod places;
+pub mod preview;
 pub mod shape;
 
-use disk::Disk;
+use disk::{Disk, RealDisk};
 use index::Index;
 use list::{Ask, Item, Page};
 use places::{Fault, Place, Places};
+use preview::{Cache, Maker, Want};
 use serde_json::{Value, json};
 use shape::Shape;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
@@ -58,7 +61,37 @@ struct Inner {
     walking: AtomicBool,
     /// Shapes and lengths already read, by path, size and time of change.
     shapes: Mutex<HashMap<(PathBuf, u64, i64), Option<Shape>>>,
+    previews: RwLock<Option<Arc<Previews>>>,
 }
+
+/// The store of previews, who makes them, and what waits to be made.
+struct Previews {
+    cache: Cache,
+    maker: Arc<dyn Maker>,
+    line: Mutex<Line>,
+}
+
+#[derive(Default)]
+struct Line {
+    /// Asked for and not begun; the one asked last is made first.
+    waiting: Vec<Job>,
+    /// Being made now, by key.
+    making: Vec<String>,
+    workers: usize,
+    /// What could not be made, by key, and why: not tried again while the file stays as it is.
+    failed: HashMap<String, String>,
+}
+
+struct Job {
+    key: String,
+    path: String,
+    want: Want,
+}
+
+/// How many previews are made at a time.
+const AT_A_TIME: usize = 2;
+/// The most failures remembered.
+const FAILED: usize = 5_000;
 
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
@@ -91,6 +124,7 @@ impl Explore {
                 behind: RwLock::new(None),
                 walking: AtomicBool::new(false),
                 shapes: Mutex::default(),
+                previews: RwLock::new(None),
             }),
         }
     }
@@ -124,6 +158,26 @@ impl Explore {
         self
     }
 
+    /// Turns previews on: made by `maker`, kept in `dir` and never more than
+    /// `cap` bytes of them. The folder is the program's own; one that lies in
+    /// a folder of his is not used, and there are no previews then.
+    pub fn previews(self, dir: impl Into<PathBuf>, cap: u64, maker: Arc<dyn Maker>) -> Self {
+        let dir = dir.into();
+        if !self.inner.in_places(&dir)
+            && let Ok(cache) = Cache::open(dir, cap)
+        {
+            write(
+                &self.inner.previews,
+                Some(Arc::new(Previews {
+                    cache,
+                    maker,
+                    line: Mutex::default(),
+                })),
+            );
+        }
+        self
+    }
+
     /// Replaces the folders the explorer may show. What was remembered of the old ones is dropped.
     pub fn set_places(&self, places: Vec<Place>) {
         write(&self.inner.places, Places::new(&*self.inner.disk, places));
@@ -139,6 +193,14 @@ impl Explore {
     /// Whether a walk behind an answer is still going.
     pub fn walking(&self) -> bool {
         self.inner.walking.load(Ordering::SeqCst)
+    }
+
+    /// Whether a preview is being made or waits to be.
+    pub fn making(&self) -> bool {
+        read(&self.inner.previews).is_some_and(|p| {
+            let line = p.line.lock().unwrap_or_else(|e| e.into_inner());
+            line.workers > 0 || !line.waiting.is_empty()
+        })
     }
 
     /// Answers a call of the pages. `None`: that call is not the explorer's.
@@ -189,12 +251,40 @@ impl Inner {
         counts
     }
 
+    /// Whether `path` lies in a folder of his, also when it is not there yet.
+    fn in_places(&self, path: &Path) -> bool {
+        let mut at = path.to_path_buf();
+        let mut rest = Vec::new();
+        let real = loop {
+            if let Ok(real) = RealDisk.real(&at) {
+                break real;
+            }
+            let (Some(up), Some(name)) = (
+                at.parent().map(Path::to_path_buf),
+                at.file_name().map(std::ffi::OsStr::to_os_string),
+            ) else {
+                break at;
+            };
+            rest.push(name);
+            at = up;
+        };
+        let full = rest.iter().rev().fold(real, |p, name| p.join(name));
+        read(&self.places)
+            .all()
+            .iter()
+            .any(|place| full.starts_with(&place.path) || path.starts_with(&place.path))
+    }
+
     /// Writes the index beside its old file and puts it in its place, so a
     /// cut never leaves half a file under the real name.
     fn keep(&self, index: &Index) {
         let Some(file) = read(&self.store) else {
             return;
         };
+        // Never in a folder of his, whatever the host said.
+        if self.in_places(&file) {
+            return;
+        }
         let mut half = file.clone().into_os_string();
         half.push(".new");
         let half = PathBuf::from(half);
@@ -283,7 +373,130 @@ impl Inner {
                 }
                 Ok(json!({"kinds": out, "cut": index.cut, "as_of": index.as_of}))
             }
+            "files_preview" => {
+                let side = args["side"]
+                    .as_u64()
+                    .and_then(preview::side_of)
+                    .ok_or("A side is between 16 and 2048")?;
+                let moving = args["moving"].as_bool().unwrap_or(false);
+                let (real, _) = places.resolve(disk, args["path"].as_str().unwrap_or_default())?;
+                let seen = disk.seen(&real).map_err(|_| "That is no longer there")?;
+                let previews = read(&self.previews).filter(|p| !self.in_places(p.cache.dir()));
+                let Some(previews) = previews else {
+                    return Ok(json!({"form": "none"}));
+                };
+                if seen.dir {
+                    return Ok(json!({"form": "none"}));
+                }
+                if seen.away {
+                    // Only in the cloud: making a preview would fetch it.
+                    return Ok(json!({"form": "none", "away": true}));
+                }
+                let kind = if kinds::needs_look(&seen.name) {
+                    list::looked(disk, &real, &seen.name)
+                } else {
+                    kinds::of(&seen.name, None)
+                };
+                let key = preview::key(&real, seen.size, seen.at, side, moving);
+                if let Some(kept) = previews.cache.get(&key) {
+                    return Ok(kept);
+                }
+                let item = Item {
+                    name: seen.name,
+                    path: real.clone(),
+                    dir: false,
+                    size: seen.size,
+                    at: seen.at,
+                    kind,
+                    away: false,
+                };
+                let length_ms = self.shape(&item).and_then(|s| s.length_ms);
+                let mut line = previews.line.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(why) = line.failed.get(&key) {
+                    return Ok(json!({"form": "none", "why": why}));
+                }
+                if !line.making.contains(&key) && !line.waiting.iter().any(|j| j.key == key) {
+                    let path = real.to_string_lossy().into_owned();
+                    line.waiting.push(Job {
+                        key,
+                        path,
+                        want: Want {
+                            file: real,
+                            kind,
+                            side,
+                            moving,
+                            length_ms,
+                        },
+                    });
+                }
+                if line.workers < AT_A_TIME {
+                    line.workers += 1;
+                    let (me, previews) = (me.clone(), previews.clone());
+                    std::thread::spawn(move || me.make_previews(&previews));
+                }
+                Ok(json!({"form": "none", "wait": true}))
+            }
+            "files_preview_drop" => {
+                let Some(previews) = read(&self.previews) else {
+                    return Ok(json!({"dropped": 0}));
+                };
+                let asked = args["path"].as_str().unwrap_or_default();
+                let real = places
+                    .resolve(disk, asked)
+                    .map(|(real, _)| real.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let mut line = previews.line.lock().unwrap_or_else(|e| e.into_inner());
+                let before = line.waiting.len();
+                line.waiting.retain(|j| j.path != asked && j.path != real);
+                Ok(json!({"dropped": before - line.waiting.len()}))
+            }
             _ => Err(format!("no {cmd}")),
+        }
+    }
+
+    /// Makes what waits, the one asked last first, until nothing waits.
+    fn make_previews(&self, previews: &Previews) {
+        loop {
+            let job = {
+                let mut line = previews.line.lock().unwrap_or_else(|e| e.into_inner());
+                let Some(job) = line.waiting.pop() else {
+                    line.workers -= 1;
+                    return;
+                };
+                line.making.push(job.key.clone());
+                job
+            };
+            // A maker that breaks must not take the line with it.
+            let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                previews.maker.make(&job.want)
+            }))
+            .unwrap_or_else(|_| Err("That preview could not be made".into()))
+            .and_then(|made| {
+                previews
+                    .cache
+                    .put(&job.key, &made)
+                    .map_err(|_| Fault::from("That preview could not be kept"))
+            });
+            let mut told = match made {
+                Ok(kept) => kept,
+                Err(why) => json!({"form": "none", "why": why}),
+            };
+            {
+                let mut line = previews.line.lock().unwrap_or_else(|e| e.into_inner());
+                line.making.retain(|k| k != &job.key);
+                if let Some(why) = told["why"].as_str() {
+                    if line.failed.len() >= FAILED {
+                        line.failed.clear();
+                    }
+                    line.failed.insert(job.key.clone(), why.into());
+                }
+            }
+            told["path"] = job.path.into();
+            told["side"] = job.want.side.into();
+            told["moving"] = job.want.moving.into();
+            if let Some(tell) = read(&self.tell) {
+                tell("files_preview_ready", told);
+            }
         }
     }
 

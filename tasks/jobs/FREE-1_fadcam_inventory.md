@@ -755,3 +755,17 @@ Some tests open old pages to photograph them beside ours (`LivePagesTest`, `Sett
 | `ShortcutsManager`, `ShortcutsPreferences` | 355 | our Home-screen page, the app icon, the shortcuts |
 
 So "all are ours but films and space" was not quite true: Location is not, nor the two-camera "More", nor the choice sheets our pages open.
+
+## 12-25 Where remote-freedom stopped (the owner asked for a slower pace); nothing below has landed or passed its tests
+**Next step, in this order: read each run, rebase, run again what is red, then land.** Helper scripts: the side-session notes, `remote-freedom-resume/`.
+
+| Branch | Holds | Runs to read |
+|---|---|---|
+| `claude/detect-wall` | Detect d4 to d7 (`detectdocs.py`, then `pairs.py` for fresh pictures) | walks 51798955553, suites 51808428004 |
+| `claude/recordings-move` | FR2-d, the move, with its button on Films and space; TEST films only (`movedocs.py`) | walks 51808427624, suites 51808428081 |
+| `claude/classic-take` | FR1-classic: film chooser, sound bar, play-on, take record; stands on detect-wall. Still owed: the Note 9 | phone tests 51808428228, suites 51808428124 |
+| `claude/old-pages` | FR1-pages: the Location row opens our Camera page; our own number and choice sheets | phone tests 51809822329, suites 51809822332 |
+| `claude/detect-motion` | FR1-d3: must not land before free1-screens says yes | none |
+
+FR2-d's day-after check on the Note 9 passed 12-25 (`1459-fr2d4-dayafter-r2-note9`): 32 of 32 films whole in the folder with their dates, no wrong link in any
+project. The PC copy stays until told otherwise. Left of FR1-pages: the two-camera "More".

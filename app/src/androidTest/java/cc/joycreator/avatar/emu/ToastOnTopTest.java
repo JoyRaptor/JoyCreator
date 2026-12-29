@@ -17,7 +17,6 @@ import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
-import androidx.fragment.app.FragmentActivity;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
@@ -42,9 +41,8 @@ import java.util.List;
  * there the first rows fail. Pictures: files/avatar-emu/toast-on-top.
  */
 @RunWith(AndroidJUnit4.class)
-public class ToastOnTopTest extends EdgeChecks {
+public class ToastOnTopTest extends MessageChecks {
 
-    private FragmentActivity a;
     private int taps;
 
     @Test
@@ -54,10 +52,10 @@ public class ToastOnTopTest extends EdgeChecks {
         out = Emu.dir("toast-on-top");
         // the bench wears the app's theme only for its sheets: it opens one, and Back closes it
         a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "sheet_studio"));
-        until(8000, () -> windows().size() > 1);
-        Emu.sleep(800);
-        for (int i = 0; i < 3 && windows().size() > 1; i++) { back(); Emu.sleep(900); }
+        bare();
         check(windows().size() == 1 && Emu.resumed() == a, "(the bench stands with nothing open)");
+        step("its own time", this::ownTime);
+        stay(true);
         step("nothing open", this::nothingOpen);
         step("the slide code sheet", this::slideCode);
         step("touches go through", this::touches);
@@ -78,11 +76,18 @@ public class ToastOnTopTest extends EdgeChecks {
 
     // ---- the rows ----------------------------------------------------------------------------------
 
+    /** Without anyone asking for more time: it comes, and goes by itself. Every other row keeps its message up until it has been looked at. */
+    private void ownTime() throws Exception {
+        say("Nobody waits for this");
+        reach("a message at its usual time", () -> up("Nobody waits for this") != null);
+        check(until(PATIENCE, () -> count() == 0), "(1) a message goes away by itself");
+    }
+
     private void nothingOpen() throws Exception {
         say("Nothing is open");
-        check(until(3000, () -> up("Nothing is open") != null), "(1) with nothing open the message shows");
+        message("Nothing is open");
+        check(up("Nothing is open") != null, "(1) with nothing open the message shows");
         check(inScreen(), "(1) and it is part of the screen itself, as ever");
-        check(until(2000, () -> { View b = up("Nothing is open"); return b != null && ((ViewGroup) b).getChildAt(0).getAlpha() == 1f; }), "(1) (it has faded in)");
         shot("1-nothing-open");
         gone("(1)");
         PopupWindow probe = ui(() -> {                                      // as KeyboardLift does, to measure the keyboard
@@ -93,7 +98,7 @@ public class ToastOnTopTest extends EdgeChecks {
         });
         Emu.sleep(300);
         say("Only a probe is open");
-        check(until(3000, () -> up("Only a probe is open") != null) && inScreen(), "(1) a pop-up of no width covers nothing");
+        check(until(PATIENCE, () -> up("Only a probe is open") != null) && inScreen(), "(1) a pop-up of no width covers nothing");
         ui(() -> { probe.dismiss(); return null; });
         gone("(1)");
     }
@@ -101,13 +106,14 @@ public class ToastOnTopTest extends EdgeChecks {
     private void slideCode() throws Exception {
         SlideCodeBottomSheet s = SlideCodeBottomSheet.newInstance();
         s.setInitialHtml("<html><body><h1>TEST</h1></body></html>");
-        ui(() -> { s.showNow(a.getSupportFragmentManager(), "code"); return null; });
+        ui(() -> { s.showNow(a.getSupportFragmentManager(), "code"); mine(s.requireDialog()); return null; });
         Emu.sleep(1200);
         String copy = app.getString(R.string.studio_slidecode_copy_all), said = app.getString(R.string.studio_slidecode_copied);
         View b = ui(() -> find(s.requireDialog().getWindow().getDecorView(), v -> v instanceof TextView && copy.contentEquals(((TextView) v).getText())));
         Emu.tap(b);
-        check(until(3000, () -> up(said) != null), "(2) Copy all says it copied");
-        check(until(1000, () -> onTop(said)), "(2) and that stands above the sheet" + order());        // (it stays 2 s: the picture comes after)
+        check(until(PATIENCE, () -> up(said) != null), "(2) Copy all says it copied");
+        check(until(PATIENCE, () -> onTop(said)), "(2) and that stands above the sheet" + order());
+        message(said);
         check(ui(() -> s.requireDialog().getWindow().getDecorView().hasWindowFocus()), "(2) the sheet keeps the focus");
         shot("2-slide-code-copied");
         gone("(2)");
@@ -120,15 +126,15 @@ public class ToastOnTopTest extends EdgeChecks {
         Dialog d = sheet("Sheet with a button", true);
         View b = d.findViewById(android.R.id.button1);
         say("The button under this still works");
-        check(until(3000, () -> onTop("The button under this still works")), "(3) the message stands above the sheet");
-        Emu.sleep(500);
+        check(until(PATIENCE, () -> onTop("The button under this still works")), "(3) the message stands above the sheet");
+        message("The button under this still works");
         shot("3-over-a-button");
         Rect card = where();
         int was = taps;
         float[] at = middle(b);
         check(card.contains((int) at[0], (int) at[1]) || Math.abs(card.exactCenterX() - at[0]) < 2, "(3) (the button is where the message stands: " + card + ")");
         touchAt(card.exactCenterX(), card.exactCenterY());
-        check(until(2000, () -> taps > was), "(3) a tap on the message reaches the button under it");
+        check(until(PATIENCE / 3, () -> taps > was), "(3) a tap on the message reaches the button under it");
         close(d);
         gone("(3)");
     }
@@ -136,7 +142,7 @@ public class ToastOnTopTest extends EdgeChecks {
     private void closesAtOnce() throws Exception {
         Dialog d = sheet("Closes at once", false);
         ui(() -> { JoyToast.done(d.getContext(), "Said as it closed", JoyToast.LENGTH_LONG).show(); d.dismiss(); return null; });
-        Emu.sleep(900);
+        message("Said as it closed");
         check(up("Said as it closed") != null, "(4) the message outlives its sheet");
         check(inScreen(), "(4) and with nothing left open it is part of the screen again");
         shot("4-sheet-closed");
@@ -147,7 +153,8 @@ public class ToastOnTopTest extends EdgeChecks {
         say("Said before the sheet");
         Emu.sleep(300);
         Dialog d = sheet("Opened after it", false);
-        check(until(1500, () -> onTop("Said before the sheet")), "(5) a sheet that opens over a message goes under it");
+        check(until(PATIENCE, () -> onTop("Said before the sheet")), "(5) a sheet that opens over a message goes under it");
+        message("Said before the sheet");
         shot("5-sheet-came-after");
         close(d);
         gone("(5)");
@@ -156,13 +163,14 @@ public class ToastOnTopTest extends EdgeChecks {
     private void threeDeep() throws Exception {
         Dialog one = sheet("The first sheet", false), two = sheet("The second sheet", false);
         say("Over all three");
-        check(until(2000, () -> onTop("Over all three")), "(6) (the message is up over two sheets)" + order());
+        check(until(PATIENCE, () -> onTop("Over all three")), "(6) (the message is up over two sheets)" + order());
         Order seen = new Order();
         Dialog three = ui(() -> { seen.start(); Dialog q = question("A question on top"); seen.over = q.getWindow().getDecorView(); return q; });
         String opened = order();
-        boolean top = until(2000, () -> onTop("Over all three"));
+        boolean top = until(PATIENCE, () -> onTop("Over all three"));
         String judged = order();
-        until(2000, () -> still(three));                                     // the question has popped up
+        reach("the question, popped up", () -> still(three));
+        message("Over all three");
         shot("6-three-deep");
         ui(() -> { seen.stop(); return null; });
         check(top, "(6) the message is above two sheets and a question; as it opened" + opened + ", as judged" + judged);
@@ -170,11 +178,11 @@ public class ToastOnTopTest extends EdgeChecks {
         close(three);
         // one that is closed before Android has put it up: nothing waits for it, and the next one still goes under
         say("Over both again");
-        check(until(2000, () -> onTop("Over both again")), "(6) (the next message is up over two sheets)" + order());
+        check(until(PATIENCE, () -> onTop("Over both again")), "(6) (the next message is up over two sheets)" + order());
         ui(() -> { Dialog q = question("Closed at once"); q.dismiss(); return null; });
         check(onTop("Over both again"), "(6) a question closed at once leaves it where it was" + order());
         Dialog next = ui(() -> question("The next question"));
-        check(until(2000, () -> onTop("Over both again")), "(6) and it goes above the next one" + order());
+        check(until(PATIENCE, () -> onTop("Over both again")), "(6) and it goes above the next one" + order());
         close(next);
         close(two);
         close(one);
@@ -191,10 +199,11 @@ public class ToastOnTopTest extends EdgeChecks {
             w.showAtLocation(a.getWindow().getDecorView(), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 40);
             return w;
         });
+        after(() -> ui(() -> { p.dismiss(); return null; }));
         Emu.sleep(500);
         say("Over a small pop-up");
-        check(until(3000, () -> onTop("Over a small pop-up")), "(7) the message is above a pop-up");
-        Emu.sleep(400);
+        check(until(PATIENCE, () -> onTop("Over a small pop-up")), "(7) the message is above a pop-up");
+        message("Over a small pop-up");
         shot("7-pop-up");
         ui(() -> { p.dismiss(); return null; });
         gone("(7)");
@@ -205,12 +214,12 @@ public class ToastOnTopTest extends EdgeChecks {
         EditText field = ui(() -> d.findViewById(android.R.id.edit));
         Emu.tap(field);
         ui(() -> a.getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(field, 0));
-        boolean keys = until(8000, () -> keyboardTop() > 0);
+        boolean keys = until(PATIENCE, () -> keyboardTop() > 0);
         check(keys, "(8) (the keyboard is up)");
         Emu.sleep(800);
         say("That name is taken");
-        check(until(3000, () -> onTop("That name is taken")), "(8) with the keyboard up the message is above the sheet");
-        Emu.sleep(500);
+        check(until(PATIENCE, () -> onTop("That name is taken")), "(8) with the keyboard up the message is above the sheet");
+        message("That name is taken");
         shot("8-keyboard");
         Rect card = where(), f = rect(field);
         check(!Rect.intersects(card, f), "(8) it is not over the field: message " + card + ", field " + f);
@@ -224,17 +233,17 @@ public class ToastOnTopTest extends EdgeChecks {
         Dialog d = sheet("A message with Undo", true);
         boolean[] undone = {false};
         ui(() -> { JoyToast.done(a, "Taken away", JoyToast.LENGTH_SHORT).action("Undo", () -> undone[0] = true).show(); return null; });
-        check(until(3000, () -> onTop("Taken away")), "(9) a message with a button is above the sheet");
-        Emu.sleep(700);
+        check(until(PATIENCE, () -> onTop("Taken away")), "(9) a message with a button is above the sheet");
+        message("Taken away");
         shot("9-undo");
         View b = d.findViewById(android.R.id.button1);
         check(!Rect.intersects(where(), rect(b)), "(9) it stands clear of the sheet's own button");
         int was = taps;
         Emu.tap(b);
-        check(until(2000, () -> taps > was), "(9) the sheet's button works meanwhile");
+        check(until(PATIENCE / 3, () -> taps > was), "(9) the sheet's button works meanwhile");
         View undo = ui(() -> { View u = up("Taken away"); return u == null ? null : find(u, v -> v instanceof Button); });
         Emu.tap(undo);
-        check(until(2000, () -> undone[0]), "(9) Undo works");
+        check(until(PATIENCE / 3, () -> undone[0]), "(9) Undo works");
         close(d);
         gone("(9)");
     }
@@ -244,20 +253,20 @@ public class ToastOnTopTest extends EdgeChecks {
         Thread t = new Thread(() -> JoyToast.done(app, "Finished in the background", JoyToast.LENGTH_SHORT).show());
         t.start();
         t.join();
-        check(until(3000, () -> onTop("Finished in the background")), "(10) with the app's own context, from another thread");
+        check(until(PATIENCE, () -> onTop("Finished in the background")), "(10) with the app's own context, from another thread");
         close(d);
         gone("(10)");
     }
 
     private void rightToLeft() throws Exception {
         View decor = a.getWindow().getDecorView();
+        after(() -> ui(() -> { decor.setLayoutDirection(View.LAYOUT_DIRECTION_LOCALE); return null; }));
         ui(() -> { decor.setLayoutDirection(View.LAYOUT_DIRECTION_RTL); return null; });
         Dialog d = sheet("\u05d9\u05de\u05d9\u05df \u05dc\u05e9\u05de\u05d0\u05dc", false);
         ui(() -> { JoyToast.done(a, "\u05d4\u05d5\u05e2\u05ea\u05e7 \u05dc\u05dc\u05d5\u05d7", JoyToast.LENGTH_LONG).show(); return null; });
-        Emu.sleep(1200);
+        message("\u05d4\u05d5\u05e2\u05ea\u05e7");
         shot("11-right-to-left");
         check(ui(() -> { View u = up("\u05d4\u05d5\u05e2\u05ea\u05e7"); return u != null && u.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }), "(11) right to left, the card is laid out so too");
-        ui(() -> { decor.setLayoutDirection(View.LAYOUT_DIRECTION_LOCALE); return null; });
         close(d);
         gone("(11)");
     }
@@ -267,14 +276,14 @@ public class ToastOnTopTest extends EdgeChecks {
         java.lang.reflect.Field f = field(Class.forName("com.fadcam.ui.dialogkit.BannerWindow"), "byRegisterOnly");
         f.setBoolean(null, true);
         try {
-            nothingOpen();
-            slideCode();
-            sheetOverMessage();
-            threeDeep();
+            step("nothing open, the old way", this::nothingOpen);
+            step("the slide code sheet, the old way", this::slideCode);
+            step("a sheet over a message, the old way", this::sheetOverMessage);
+            step("three on top of each other, the old way", this::threeDeep);
             // a dialog nobody told of: the message is drawn once, on the screen, as before
-            Dialog d = ui(() -> { Dialog x = new Dialog(a); x.setContentView(new TextView(a)); x.show(); return x; });
+            Dialog d = ui(() -> { Dialog x = mine(new Dialog(a)); x.setContentView(new TextView(a)); x.show(); return x; });
             say("An unknown dialog");
-            Emu.sleep(600);
+            message("An unknown dialog");
             check(count() == 1 && inScreen(), "(12) under a dialog it does not know of: once, on the screen itself");
             close(d);
             gone("(12)");
@@ -288,19 +297,20 @@ public class ToastOnTopTest extends EdgeChecks {
         ui(() -> { d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); return null; });
         Emu.sleep(300);
         say("Said over a private sheet");
-        check(until(3000, () -> onTop("Said over a private sheet")), "(14) the message is above a private sheet");
+        check(until(PATIENCE, () -> onTop("Said over a private sheet")), "(14) the message is above a private sheet");
         check(secret(), "(14) and is as private: no screenshot shows it");
         close(d);
         gone("(14)");
         Dialog e = sheet("An ordinary sheet", false);
         say("Said over an ordinary sheet");
-        check(until(3000, () -> onTop("Said over an ordinary sheet")) && !secret(), "(14) over an ordinary sheet it is not private");
+        check(until(PATIENCE, () -> onTop("Said over an ordinary sheet")) && !secret(), "(14) over an ordinary sheet it is not private");
         close(e);
         gone("(14)");
     }
 
     /** Studio and JoyBrush hide the system bars; Android 11 and older can bring them back for a second window. */
     private void barsHidden() throws Exception {
+        after(() -> { bars(a.getWindow(), true); Emu.sleep(500); });
         bars(a.getWindow(), false);
         Dialog d = sheet("No system bars", true);
         bars(d.getWindow(), false);
@@ -310,6 +320,7 @@ public class ToastOnTopTest extends EdgeChecks {
         Emu.sleep(500);
         say("The bars stay away");
         boolean top = false, seen = false;
+        for (long end = System.currentTimeMillis() + PATIENCE; System.currentTimeMillis() < end && !onTop("The bars stay away"); ) seen |= barsSeen(screen) || barsSeen(sheet);
         for (int i = 0; i < 25; i++) {
             top |= onTop("The bars stay away");
             seen |= barsSeen(screen) || barsSeen(sheet);
@@ -323,13 +334,11 @@ public class ToastOnTopTest extends EdgeChecks {
         check(!card.isEmpty() && !card.contains((int) x, (int) y), "(15) (the tap is beside the message: " + card + ", button " + b + ")");
         int was = taps;
         touchAt(x, y);
-        check(until(2000, () -> taps > was), "(15) a tap beside the message reaches the sheet");
+        check(until(PATIENCE / 3, () -> taps > was), "(15) a tap beside the message reaches the sheet");
         check(!barsSeen(screen) && !barsSeen(sheet), "(15) and the bars are still hidden");
         gone("(15)");
         check(!barsSeen(screen) && !barsSeen(sheet), "(15) also once the message has gone");
         close(d);
-        bars(a.getWindow(), true);
-        Emu.sleep(500);
     }
 
     private void closing() throws Exception {
@@ -338,7 +347,7 @@ public class ToastOnTopTest extends EdgeChecks {
         check(until(10_000, a::isDestroyed), "(13) the screen closes");
         Emu.sleep(500);
         check(count() == 0, "(13) and no message window is left behind");
-        ui(() -> { JoyToast.done(a, "Said after it closed", JoyToast.LENGTH_SHORT).show(); return null; });
+        ui(() -> { JoyToast.done(a, "Said after it closed", JoyToast.LENGTH_SHORT).show(); return null; });      // (Android's own toast: nothing to find)
         Emu.sleep(500);
         check(true, "(13) and nothing crashed");
     }
@@ -351,7 +360,7 @@ public class ToastOnTopTest extends EdgeChecks {
 
     private Dialog sheet(String title, boolean button) throws Exception {
         Dialog d = ui(() -> {
-            BottomSheetDialog s = new BottomSheetDialog(a, R.style.CustomBottomSheetDialogTheme);
+            BottomSheetDialog s = mine(new BottomSheetDialog(a, R.style.CustomBottomSheetDialogTheme));
             float dp = a.getResources().getDisplayMetrics().density;
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
@@ -383,7 +392,7 @@ public class ToastOnTopTest extends EdgeChecks {
     }
 
     private Dialog question(String title) {
-        return StudioDialog.builder(a).setTitle(title).setMessage("Both sheets are under it.").setPositiveButton("Fine", null).show();
+        return mine(StudioDialog.builder(a).setTitle(title).setMessage("Both sheets are under it.").setPositiveButton("Fine", null).show());
     }
 
     /** Nothing in it is still growing or fading in. */
@@ -505,7 +514,12 @@ public class ToastOnTopTest extends EdgeChecks {
         return false;
     }
 
-    private void gone(String row) { check(until(15_000, () -> count() == 0), row + " and it goes away by itself"); }
+    private void gone(String row) {
+        ui0(com.fadcam.ui.dialogkit.JoyBanner::cancelShowing);
+        check(until(PATIENCE, () -> count() == 0), row + " and it goes away, leaving nothing behind");
+    }
+
+    private static void ui0(Runnable r) { Emu.ins().runOnMainSync(r); }
 
     private static Rect rect(View v) throws Exception {
         return ui(() -> {
@@ -520,14 +534,8 @@ public class ToastOnTopTest extends EdgeChecks {
         return new float[] {r.exactCenterX(), r.exactCenterY()};
     }
 
-    /** Where the card of the message is on the screen. */
-    private static Rect where() throws Exception {
-        for (View w : windows()) {
-            View b = banner(w);
-            if (b != null) return rect(((ViewGroup) b).getChildAt(0));
-        }
-        return new Rect();
-    }
+    /** Where the card of the message is on the screen; with no message there is nothing to judge. */
+    private static Rect where() throws Exception { return rect(message("").getChildAt(0)); }
 
     /** Where the keyboard begins, or 0 when it is not up. */
     private static int keyboardTop() {

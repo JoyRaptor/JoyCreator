@@ -13,6 +13,8 @@
 > what Android may keep after removal corrected.
 > **12-23, cards:** the lines about cards loading from the web were read against the landed code (65c2949e8c, 3663da6e3d). Tested with a
 > stand-in website on an emulator, not with a real https website or on a real phone.
+> **12-25, read again at `efec50cd24`:** added: Joybot tagging the Library, town names in Library details, My online library; how exact
+> the place is that weather and the address send.
 
 **Last updated:** [PUBLISH DATE]
 
@@ -53,7 +55,7 @@ privacy policy. The same goes for the phone's voice when Joybot reads aloud. You
 
 **Location** is off unless you turn it on. Three switches use it, all off at the start: writing your location into a
 video file (the way a camera does: it stays in the file and **travels with the video if you share it**), a place name
-on a recording's label, and the weather on that label. Remote also asks for location, only if you choose "Trust this
+on a recording's label, and the weather on that label. A photo or video that already holds a place shows its town in the Library (see the table). Remote also asks for location, only if you choose "Trust this
 Wi-Fi", because Android needs it to read the name of your Wi-Fi network. The app keeps that name and the router's local
 address on the phone while the trust is on, and sends them nowhere.
 
@@ -61,14 +63,17 @@ address on the phone while the trust is on, and sends them nowhere.
 
 | When you... | What is sent | Where it goes |
 |---|---|---|
-| **Talk to Joybot with your own AI key** | Your message, and what the request needs from the open project: its outline (clip names, lengths, layers), transcripts, and any picture or video frame you attach or ask Joybot to look at | The AI service you set up: OpenRouter by default, or OpenAI, Anthropic, Google, Groq, xAI, or an address you enter. **You use your own key.** That service's own privacy policy covers what it does with your request, and its answers are its own, so check anything important. Your key is stored encrypted on your phone. Joybot also asks the service for its list of models and checks your key; these carry no project content |
+| **Talk to Joybot with your own AI key** | Your message, and what the request needs from the open project: its outline (clip names, lengths, layers), transcripts, and any picture or video frame you attach, ask Joybot to look at, or that he needs to see to do what you asked. With no project open, the name of the last one | The AI service you set up: OpenRouter by default, or OpenAI, Anthropic, Google, Groq, xAI, or an address you enter. **You use your own key.** That service's own privacy policy covers what it does with your request, and its answers are its own, so check anything important. Your key is stored encrypted on your phone. Joybot also asks the service for its list of models and checks your key; these carry no project content |
+| **Ask Joybot to tag your Library or your spare footage** | A small picture and the file name of each photo and video he goes through, a few at a time. One request can cover many files | The same AI service, on your key |
 | **Ask Joybot to make a picture** | Your description, and a picture if you hand it one | OpenRouter's picture service, on your key. Joybot shows the price first |
 | **Connect your computer's AI to Joybot** (off until you turn it on) | What your computer's AI asks Joybot to do, and Joybot's answers (project facts, pictures it asks to see) | Straight between your phone and your own computer, over your Wi-Fi or a USB cable, after you confirm a pairing code. Plain http on your own network. Never through us |
 | **Use Remote** (watch and control this phone from a browser on the same Wi-Fi; off until you turn it on) | While the camera records, the live picture and sound of the camera. A recording of your screen is never shown. Also its battery, storage and memory levels, its cameras, and whether it is recording | Straight to browsers on your Wi-Fi that entered the pairing code (or a password you set), never over the internet or through us. **It is not encrypted**, so someone else on that Wi-Fi with the right tools could see it: use a Wi-Fi you trust. More below |
 | **Film with several phones** (off unless you open "Join as a camera" or add a phone) | The camera phone sends its live picture, its battery, storage and memory levels, its list of cameras, and the recordings made for the other phone | Straight to the phone its owner said yes to, on the same Wi-Fi. Pictures, details and recordings are **encrypted** so only those two phones can read them. While "Join as a camera" is open, the phone also announces its make and model (such as "Samsung SM-N960U", not the name you gave the phone) and a random number to everyone on that Wi-Fi, so the other phone can find it |
 | **Transcribe speech for the first time** | Nothing about you: the app downloads a speech model | alphacephei.com or huggingface.co. The transcribing itself runs on your phone |
-| **Turn on a place name for recordings** | Your location, to look up the place name | OpenStreetMap's Nominatim service |
-| **Turn on weather on the label** | Your location, to fetch the weather | Open-Meteo |
+| **Turn on a place name for recordings** | Your location, exact to about a metre, to look up the address | OpenStreetMap's Nominatim service |
+| **Turn on weather on the label** | Your location, rounded to about a kilometre, to fetch the weather | Open-Meteo |
+| **Open the details of a photo or video that has a place saved in it** | That place, to show the name of the town | Your phone's own place service (often Google's), which may use the internet under its maker's privacy policy |
+| **Open My online library** (off until you type a website's address) | Requests for the list and the files you pick, with the address you typed and the app's name, "JoyCreator". No cookies. It only brings files in | The one website you typed, always over https |
 | **Send a crash report** (after a crash, the app asks; nothing is sent unless you press Send) | A short plain-text report: what went wrong in the app's own code, the app version, the phone model and the Android version. Folder paths, web addresses, email addresses, file names, quoted words and serial numbers are taken out first, and "See what's in it" shows you the exact text | Wherever you send it from Android's share menu (for example your email app). Joy Creator itself sends nothing. "Not now" deletes it |
 | **Report a Joybot reply** (the flag beside Copy; it asks first) | The reply and the question before it, saved as a file in your Joy Creator folder; your email app opens with them filled in | To [CONTACT EMAIL], only if you press send in your email app |
 | **Share, back up or export** (a drawing as a picture, a video, a project, a backup) | The files you chose | Only where you send them: a folder, SD card, USB drive or cloud drive you pick, or another app from Android's share menu |

@@ -135,6 +135,7 @@ final class BannerWindow {
 
         card.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         card.bottomMargin = 0;
+        card.topMargin = 0;                                                     // (the window has its own room round it)
         layer.setPadding(room, top, room, room);
         layer.setElevation(0f);
         layer.setTranslationZ(0f);

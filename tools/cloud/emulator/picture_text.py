@@ -80,7 +80,54 @@ def alone(im, box, scale):
     return ImageOps.expand(one.point(lambda v: min(255, 2 * v)), 60, 255)
 
 
-def read(png, scale=1.5, keep=None):
+def buttons(im, repo):
+    """The words on a question's two buttons, by their shape: the app's own words drawn in the app's own font and laid over
+    what stands on the bright button and on the dark one left of it. Tesseract read "Let it in" as "Let" and a lone "No" as
+    "-" or not at all (12-29); both are too few letters for it. A shape that is not nearly the same says nothing."""
+    from PIL import Image, ImageDraw, ImageFont
+    font = ImageFont.truetype(os.path.join(repo, "app/src/main/res/font/plex_sans_variable.ttf"), 28)
+    font.set_variation_by_axes([600 if b"eight" in a["name"] else a["default"] for a in font.get_variation_axes()])
+    known = []
+    for text in sorted({t for q in questions(repo) for t in q[3:]}):
+        one = Image.new("L", (400, 80), 0)
+        ImageDraw.Draw(one).text((20, 20), text, font=font, fill=255)
+        known.append((text, one.crop(one.getbbox())))
+
+    def alike(a, b):
+        a, b = a.tobytes(), b.tobytes()
+        ma, mb = sum(a) / len(a), sum(b) / len(b)
+        both = sum((x - ma) * (y - mb) for x, y in zip(a, b))
+        return both / ((sum((x - ma) ** 2 for x in a) * sum((y - mb) ** 2 for y in b)) ** 0.5 or 1)
+
+    def lines(ink):
+        """The pieces of writing side by side in a strip where the writing is light on black."""
+        strong = ink.point(lambda v: 255 if v > 90 else 0)
+        filled, out = [x for x in range(ink.width) if strong.crop((x, 0, x + 1, ink.height)).getbbox()], []
+        for x in filled:
+            if out and x - out[-1][1] < 20:
+                out[-1][1] = x + 1
+            else:
+                out.append([x, x + 1])
+        for x0, x1 in out:
+            _, top, _, end = strong.crop((x0, 0, x1, ink.height)).getbbox()
+            yield x0, top, x1, end
+
+    found = []
+    for box in patches(im):
+        bright = alone(im, box, 1)
+        bright = bright.crop((60, 60, bright.width - 60, bright.height - 60)).point(lambda v: 255 - v)
+        x0 = max(0, box[0] - 260)
+        dark = im.crop((x0, box[1], max(x0 + 1, box[0]), box[3])).point(lambda v: max(0, min(255, (v - 70) * 255 // 150)))
+        for ink, left in ((bright, box[0]), (dark, x0)):
+            for a, b, c, d in lines(ink):
+                best = max([(alike(ink.crop((a, b, c, d)).resize(w.size, Image.BILINEAR), w), text) for text, w in known
+                            if abs(c - a - w.width) <= 0.12 * w.width + 2 and abs(d - b - w.height) <= 4], default=(0, ""))
+                if best[0] > 0.75:
+                    found.append((best[1], [left + a, box[1] + b, left + c, box[1] + d]))
+    return found
+
+
+def read(png, repo, scale=1.5, keep=None):
     """The cards are light on dark; the button to choose is dark on bright. On a dark page tesseract takes such a button for
     a drawing and leaves its words out (12-25), so every bright patch is read again as a page of its own. keep: a folder for those pages, to see why one was not read."""
     from PIL import Image, ImageOps
@@ -104,7 +151,7 @@ def read(png, scale=1.5, keep=None):
     for k, (a, b, _, _) in enumerate(boxes):
         got = pieces(words[2 + 2 * k], 2) or pieces(words[3 + 2 * k], 2)
         own += [(t, [p[0] - 30 + a, p[1] - 30 + b, p[2] - 30 + a, p[3] - 30 + b]) for t, p in got]
-    return join(join(own, pieces(words[0], scale)), pieces(words[1], scale))
+    return join(join(join(buttons(im, repo), own), pieces(words[0], scale)), pieces(words[1], scale))
 
 def join(first, second):
     """All of the first reading, and from the second only what stands where the first saw nothing."""
@@ -194,7 +241,7 @@ def self_test(repo, folder, only_draw=False):
             if only_draw:
                 continue
             began = time.time()
-            found = spaced(read(png, keep=folder), repo)
+            found = spaced(read(png, repo, keep=folder), repo)
             took = time.time() - began
             seen = [m.group(1) for t, _ in found for m in [re.search(r"shows? (\d{4})(?!\d)", t)] if m]
             wrong = [] if seen and seen[0] == number else ["its number reads %s" % (seen or "nothing")]
@@ -212,5 +259,5 @@ def self_test(repo, folder, only_draw=False):
 if __name__ == "__main__":
     if sys.argv[1] in ("--self-test", "--draw"):
         sys.exit(1 if self_test(sys.argv[2], sys.argv[3], sys.argv[1] == "--draw") else 0)
-    found = pieces(open(sys.argv[2], encoding="utf-8").read()) if sys.argv[1] == "--tsv" else spaced(read(sys.argv[1]), ".")
+    found = pieces(open(sys.argv[2], encoding="utf-8").read()) if sys.argv[1] == "--tsv" else spaced(read(sys.argv[1], "."), ".")
     open(sys.argv[-1], "w", encoding="utf-8").write(xml(found))

@@ -134,7 +134,10 @@ gives Android's own picker for the "other picker" button and for a build where o
 **The tree, the path and putting down (owner, through the designer, 12-29).** `files_folders`, pins and recent
 folders first for this device; `files_put` first on one device. Between devices a move is: copy, check the
 fingerprint, and only then into the trash at the source, never a delete; copying from another device to here
-rides on the lead's `fetch`, the other directions need the lead. The tree begins at the drives on the PC. On the
+rides on the lead's `fetch`, the other directions need the lead. The trash step happens only on the device where
+he is; a source on a far device stays there. Never before the far side has confirmed size and content, not
+merely that the sending ended. Moving something out of a kept folder takes it from his other devices: the same
+warning as for deleting. The tree begins at the drives on the PC. On the
 phone it begins at the phone's storage only where the build may see it (the owner's Play Store choice below);
 otherwise at the Joy folder and what he picked.
 
@@ -217,9 +220,9 @@ on-device proof only under the phone lock, on folders the test made.
 **Piece 1 is built for the PC side and for any place with a plain path: `portal/crates/explore`.** It only reads.
 `files_home`, `files_list` (one folder, or all folders at once with no path) and `files_kinds` answer through
 `Explore::command`; the kinds come from `portal/ui/kinds.json`. Not yet connected to the engine or to any page:
-that one line is the lead's.
+that one line is the lead's. In `joy-portal` since 163c43cd53; the lead wires it in with the index piece.
 
-Proven by 22 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
+Proven by 23 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
 real made-up folders on this PC:
 - 100,000 files in one folder come once each, newest first, 500 a page, every mark under 64 bytes.
 - A folder that changes between pages loses and doubles nothing that stayed.
@@ -236,7 +239,9 @@ real made-up folders on this PC:
 - After the lead's review: a folder inside another (a kept folder inside a picked one) is walked once and counts
   for both, never shown as empty; more than 500 folders in a folder come in pages with their number; a file
   that lies only in the cloud is never opened (that would fetch it), is told by its name alone and carries
-  `away: true`. The cloud test is on the made-up disk only: no real cloud folder was tried.
+  `away: true`. The cloud test is on the made-up disk only: no real cloud folder was tried. A folder he chose
+  counts even when it lies inside a hidden or dot folder of another place, and what is hidden around it counts
+  for nobody.
 
 Known limits of piece 1: each page reads its folder again (not timed on its own yet; the 200 pages of the 100,000-file test take well under
 a second each in the unoptimised test build), and the newest-of-all list walks every place each time: the saved

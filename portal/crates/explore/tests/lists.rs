@@ -593,6 +593,61 @@ fn a_kept_folder_inside_a_picked_one_is_not_shown_as_empty() {
 }
 
 #[test]
+fn a_folder_he_chose_counts_even_inside_a_hidden_folder_of_another_place() {
+    let disk = PretendDisk::new();
+    disk.file(at("outer"), "top.txt", 1, 1);
+    disk.file(at("outer/.config"), "settings.json", 1, 9);
+    disk.file(at("outer/.config/Chosen"), "one.png", 1, 5);
+    disk.file(at("outer/.config/Chosen/deeper"), "two.png", 1, 6);
+    disk.put(
+        at("outer"),
+        Seen {
+            name: "Tucked".into(),
+            dir: true,
+            size: 0,
+            at: 0,
+            hidden: true,
+            link: false,
+            away: false,
+        },
+    );
+    disk.file(at("outer/Tucked"), "private.txt", 1, 8);
+    disk.file(at("outer/Tucked/Also chosen"), "three.png", 1, 7);
+    let all = [
+        ("outer", "outer"),
+        ("chosen", "outer/.config/Chosen"),
+        ("also", "outer/Tucked/Also chosen"),
+    ];
+    for order in [
+        [all[0], all[1], all[2]],
+        [all[2], all[1], all[0]],
+        [all[1], all[0], all[2]],
+    ] {
+        let places = places(&disk, &order);
+        let (shelves, recent) = list::home(&disk, &places, &Ask::default()).unwrap();
+        let of = |id: &str| shelves.iter().find(|s| s.place.id == id).unwrap();
+        let names = |id: &str| {
+            of(id)
+                .newest
+                .iter()
+                .map(|i| i.name.clone())
+                .collect::<Vec<_>>()
+        };
+        // The chosen ones count; what is hidden around them counts for nobody, and not for the outer place.
+        assert_eq!(
+            (of("outer").count, of("chosen").count, of("also").count),
+            (1, 2, 1)
+        );
+        assert_eq!(names("outer"), ["top.txt"]);
+        assert_eq!(names("chosen"), ["two.png", "one.png"]);
+        assert_eq!(names("also"), ["three.png"]);
+        let all_names: Vec<&str> = recent.items.iter().map(|i| i.name.as_str()).collect();
+        assert_eq!(all_names, ["three.png", "two.png", "one.png", "top.txt"]);
+        assert_eq!(recent.total, 4);
+    }
+}
+
+#[test]
 fn more_folders_than_a_page_come_in_pages_and_none_is_silently_missing() {
     let disk = PretendDisk::new();
     for i in 0..1_234 {

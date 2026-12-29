@@ -60,11 +60,15 @@ public class JoybotBadgeTest {
     @Test public void avatarStudio() throws Exception {
         enter(AvatarRoomActivity.class, 5000);
         badge("Avatar Studio");
-        entries("Start a new character", "Put a piece in the right place", "See it alive");
+        entries("Start a new character", "Put a piece in the right place");
         shot("avatar");
         press("Put a piece in the right place");
         check(until(15_000, () -> Emu.resumed() == room), "Avatar Studio: an entry puts the chat away");
         check(until(8000, () -> Integer.valueOf(1).equals(field(room, "stageIndex"))), "Avatar Studio: … and goes to Arrange (" + field(room, "stageIndex") + ")");
+        badge("Avatar Studio, building");
+        entries("See it alive");                                                 // while performing it is "Go back to building"
+        closeChat();
+        check(until(15_000, () -> Emu.resumed() == room), "Avatar Studio: ✕ puts the chat away");
         SceneRoom scenes = (SceneRoom) field(room, "sceneRoom");
         Emu.ins().runOnMainSync(() -> scenes.create("meadow", "TEST badge"));
         Emu.sleep(4000);
@@ -78,7 +82,7 @@ public class JoybotBadgeTest {
         enter(JoyBrushActivity.class, 7000);
         badge("JoyBrush");
         shot("joybrush");
-        group("Fingers and pen: ", "Stabilizer…", "Smoothing", "Pen buttons", "Draw", "Kids");
+        group("Fingers and pen: ", "Stabilizer…", "Smoothing", "PEN BUTTONS", "Draw", "Kids");
         shot("joybrush-pen");
         group("Tilt: ", "Tilt pad");
         group("Files: ", "Share a picture…", "Save a copy…", "Open…", "Bring in pictures…", "Paste a picture", "Crop or resize the page…", "New drawing", "New at size…", "Export…");

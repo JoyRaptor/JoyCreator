@@ -19,11 +19,12 @@ import cc.joycreator.avatar.AvatarRoomActivity;
 import cc.joycreator.avatar.ui.SceneRoom;
 
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 
 /**
- * Checklist 7 (12-05, lane G): Joybot's round button opens his sheet of tips, as the pilot's PILOT_15: in the character room
- * ("Start a new character" first) and in a scene ("Make it upright for a phone" is always there), and "Talk to Joybot" at its foot
- * is the way on to his chat. Pictures for the draft pairs: pictures/joybot-tips/.
+ * Checklist 7, BOT-g1: Joybot's round button opens his chat with the pilot's tips (PILOT_15) in it, never a sheet of its own: in the
+ * character room ("Start a new character" first) and in a scene ("Make it upright for a phone" is always there).
+ * Pictures for the draft pairs: pictures/joybot-tips/.
  */
 @RunWith(AndroidJUnit4.class)
 public class AvatarJoybotTipsTest {
@@ -63,11 +64,6 @@ public class AvatarJoybotTipsTest {
             Emu.sleep(1500);
             sceneTip = Emu.find("Make it upright for a phone", 5000);
             shot("2-scene-tips");
-            if (chatRow != null) {
-                Emu.tapText("Talk to Joybot", 3000);
-                Emu.sleep(3000);
-                shot("3-chat-from-tips");
-            }
         } finally {
             Log.i(Emu.TAG, "joybot tips:\n" + log);
             try (java.io.FileWriter w = new java.io.FileWriter(new File(out, "tips.txt"))) {
@@ -76,7 +72,7 @@ public class AvatarJoybotTipsTest {
             if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
         }
         assertNotNull("the orb did not open Joybot's tips in the character room\n" + log, roomTip);
-        assertNotNull("no Talk to Joybot on the sheet\n" + log, chatRow);
+        assertNull("a list with a door to him instead of his chat\n" + log, chatRow);
         assertNotNull("the orb did not open Joybot's tips in a scene\n" + log, sceneTip);
     }
 

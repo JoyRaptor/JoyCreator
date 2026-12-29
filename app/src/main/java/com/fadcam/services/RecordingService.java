@@ -1013,6 +1013,10 @@ public class RecordingService extends Service {
                     // You may want to trigger the same logic as when starting recording
                     // For now, just log and rely on UI/fragment to trigger full re-init
                     FLog.d(TAG, "App foregrounded and recording in progress, pipeline will be re-initialized by UI");
+                } else if (previewSurface != null && previewSurface.isValid()) {
+                    // Going away took this surface from the drawing. A room whose picture outlived the trip gives no new
+                    // one, so without this its picture stood still until the take ended.
+                    glRecordingPipeline.setPreviewSurface(previewSurface);
                 }
             }
             // Preview-only recovery path after external camera contention/background return.

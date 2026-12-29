@@ -52,6 +52,7 @@ public final class SettingsHubTests {
         run("coverage: every row's words exist in strings_settings_hub.xml", SettingsHubTests::stringsExist);
         run("search: nothing typed finds nothing", SettingsHubTests::emptyQuery);
         run("search: other names find the row (flashlight, trash, bitrate)", SettingsHubTests::synonyms);
+        run("search: what is drawn over the picture is found by each of its names", SettingsHubTests::overThePicture);
         run("search: case and accents do not matter", SettingsHubTests::caseAndAccents);
         run("search: every word must match", SettingsHubTests::everyWord);
         run("search: a plural finds its singular", SettingsHubTests::plurals);
@@ -150,6 +151,12 @@ public final class SettingsHubTests {
         eq(SettingsKey.AI_JOYBOT, first("openrouter"));
         eq(SettingsKey.SMART_DETECTION, first("detect"));
         eq(SettingsKey.REMOTE, first("remote studio"));
+    }
+
+    static void overThePicture() {
+        for (String q : new String[]{"compass", "sound meter", "level", "metal finder", "over the picture"}) eq("OVER_PICTURE", first(q).name());
+        List<SettingsKey> filming = sections.get(sectionOf.get(SettingsKey.WATERMARK));     // beside the stamp
+        eq("OVER_PICTURE", filming.get(filming.indexOf(SettingsKey.WATERMARK) + 1).name());
     }
 
     static void caseAndAccents() {

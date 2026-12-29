@@ -97,6 +97,15 @@
   }
   // The names under which the files of one press stand in the entry that put them back: a renamed one has its old name again.
   const pressed = l => l.map(x => x.what === 'renamed' && x.was || x.path);
+  // The same names as they really stand there: if one was taken meanwhile, the file came back beside it as "name (2)".
+  function standing(names, there) {
+    const low = s => s.toLowerCase(), have = new Set(there.map(low)), mine = new Set(names.map(low));
+    return names.map(n => {
+      if (have.has(low(n))) return n;
+      const [, a, b] = /^(.*?)(\.[^./]*)?$/s.exec(low(n));
+      return there.find(t => { const q = low(t); return !mine.has(q) && q.startsWith(a + ' (') && q.endsWith(')' + (b || '')) && /^\d+$/.test(q.slice(a.length + 2, q.length - 1 - (b || '').length)); }) || n;
+    });
+  }
   // Why nothing can be put back in this folder at the moment, or nothing.
   const barred = f => f.paused ? 'This folder is paused. Let it go on first, then it can be put back.' : f.now && f.now.is === 'drive_away' ? 'Its drive is not plugged in. When it is, this can be put back.' : f.mode === 'keep' ? 'This is a safe copy. It can be put back on the device it comes from.' : '';
   // A file before and after: where each of the two is to be seen. null = it was not there; none = only another device has it.
@@ -308,7 +317,7 @@
     return out.length === 1 && out[0] === null ? [] : out;
   }
 
-  const api = { pressed, did, whence, wentBack, sides, differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
+  const api = { pressed, standing, did, whence, wentBack, sides, differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
   root.PortalFolders = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
@@ -556,17 +565,21 @@
       });
     }
     const kept = up => { open({ k: 'earlier', id: top.id, list: null, back: {}, up }); history(); };
-    async function whole(q) {
+    // Every file of one entry, page by page.
+    async function filesOf(id, e) {
       const all = [];
-      try {
-        for (let after; all.length < 50000;) {
-          const r = await cmd('folder_happened', Object.assign({ id: q.id, n: q.e.n }, after ? { after } : {}));
-          if (!r.files.length) break;
-          all.push(...r.files);
-          after = r.files[r.files.length - 1].path;
-          if (all.length >= total(q.e)) break;
-        }
-      } catch (e) { if (top === q) { oops(e); back(); } return; }
+      for (let after; all.length < 50000;) {
+        const r = await cmd('folder_happened', Object.assign({ id, n: e.n }, after ? { after } : {}));
+        if (!r.files.length) break;
+        all.push(...r.files);
+        after = r.files[r.files.length - 1].path;
+        if (all.length >= total(e)) break;
+      }
+      return all;
+    }
+    async function whole(q) {
+      let all;
+      try { all = await filesOf(q.id, q.e); } catch (e) { if (top === q) { oops(e); back(); } return; }
       q.list = all;
       if (top !== q) return;
       // One file needs no list around it.
@@ -585,7 +598,7 @@
         const own = (r.entries || []).find(x => x.undoes === p.n && x.device === 'here' && x.back);
         if (!own || fresh !== p || toast.hidden || toast.dataset.of !== p.t) return;
         fresh = null;
-        say(p.t, () => putBack(p.id, own, p.only).then(z => { say(wentBack(z, folderOf(p.id), true)); return load(); }, oops));
+        say(p.t, () => filesOf(p.id, own).then(l => putBack(p.id, own, standing(p.only, l.map(x => x.path)))).then(z => { say(wentBack(z, folderOf(p.id), true)); return load(); }, oops));
       }, () => { p.busy = false; });
     }
     const folderOf = id => data.folders.find(f => f.id === id);

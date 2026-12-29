@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 330 points**
+**Total open: 327 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 34 |
-| JoyBrush | 67 |
+| JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 27 |
 | Wave 1 | 12 |
-| **Total** | **330** |
+| **Total** | **327** |
 
 **Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 165.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 157.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -79,12 +79,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipmask | The same with a masked and a blended picture-in-picture (`aMaskedAndABlendedPipDrawInTrueOrder`, 11.6 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (67)
+## JoyBrush (64)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| JB-g1 | Owner 12-27 (Note 20): the toolbar dragged from left to right does not snap to the edge, and set there by hand it pops about a centimetre away | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| JB-g2 | Owner 12-27: the roll-your-phone direction shows for brushes that do not run with tilt, and the water drop designed to go with it is not seen | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | REC-phone | Recovery on a real phone: still owed, the Joy Creator folder removed (needs the system folder picker, which no script may tap). Painted pictures beside Earlier versions proven 12-25 on the Note 9 (queue 1522); full phone checked on the emulator 12-23 | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -1285,3 +1283,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 PRIV-hosts done (tools/check_hosts.py in the UI gate, 29 sites listed in launch/store/outside-hosts.md): -2. Total 339
 - 2026-12-29 UI-recpill done (LivePillPlaceTest 7/7, failing first): -2. Total 337
 - 2026-12-29 AVA-g2, AVA-g4, AVA-g5 landed (fingers take the head and the paws, in Motion and Perform; emulator 52586811640 fails, 52610794217 passes): -6. AVA-g3: the in-between diamonds open, 1 left for the pad's drag and the owner's word: -1. AVA-g1 not reproduced, stays 2. Total 330
+- 2026-12-29 jb-tools: JB-g1 and JB-g2 closed (-3): the tool strip stands at the right edge under the open layers; the tilt pad shows only with paint that runs, with its water drop for watercolour. 39 of 39 suites green (run 52603357961; android 1249 tests); four of the new tests fail on the old app (52598026712). On an emulator with the Note 20's screen shape the fixed app passes 19 of 19 (52603310860), the old one shows both faults (52587625827).

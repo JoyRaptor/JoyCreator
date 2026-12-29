@@ -31,6 +31,16 @@ The player's present look was built to the owner's picks of 12-10 (D1: one big r
 lower left). PLAY-g4 revises both; Joybot is upper right in every room since 12-26. Their six screenshots are
 kept outside the repository.
 
+**JB-g1, fixed 12-29 (jb-tools).** The strip kept a layer column's width (60 dp, about a centimetre) free on the right for its
+whole height whenever the layers were open, though the column is only as tall as its layers. It now stands at the edge under
+the column, and steps aside only when it does not fit there. Not an inset: with the layers shut the old app was right.
+
+**JB-g2, fixed 12-29 (jb-tools).** The pad showed for every brush once switched on; it now shows only while the brush in hand
+lays paint that runs. The water drop was never missing from the app: it is tied to watercolour brushes, on the old app too, so
+with any other brush the pad stood there without it.
+
+39 of 39 suites green (run 52603357961; android 1249 tests); four of the new tests fail on the old app (52598026712). On an emulator with the Note 20's screen shape the fixed app passes 19 of 19 (52603310860), the old one shows both faults (52587625827).
+
 ## Done means
 
 Each row: a test that fails on the old build and passes on the new, landed; or, for PLAY-g4 and STU-g1, the

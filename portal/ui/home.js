@@ -95,6 +95,26 @@ const HandKeys = (() => {
   // What is seldom done to a device. Joybot has it, for the one in the middle.
   const seldom = d => [['mine', d.name + ' is my own device'], ['forget', 'Forget ' + d.name]];
 
+  // What Joybot offers in his conversation, by page (LOOK.md, "What Joybot can set"). Data only: the app draws it with the chat's
+  // own parts and says what was touched; what it does is done here. q: {d: the device meant, ways, stay, limits}.
+  function options(page, q) {
+    const d = q.d, has = L => L.filter(Boolean), own = 'Say so on both devices, and they share what you copy and can control each other. Off, it can only send files.';
+    const stay = q.stay == null ? null : { id: 'stay', kind: 'switch', words: 'Stay connected', on: !!q.stay, note: 'Your own devices reach this phone while Joy Portal is closed. Android shows a small notice, and it uses some battery.' };
+    const limits = !q.limits ? [] : LIMITS.map(([k, words, all, says]) => ({ id: 'limit:' + k, kind: 'choice', words, now: String(q.limits[k]), all: [...new Set([...all, q.limits[k]])].sort((a, b) => a - b).map(n => [String(n), says(n)]) }));
+    const pins = limits.length ? { id: 'pins', kind: 'group', words: 'Pinned clips', now: usedWords(q.limits), rows: limits } : null;
+    // To make it his own he hands over the keys, which is a page: so that way it is a way out of the chat, not a switch.
+    const its = !d ? [] : [d.mine ? { id: 'mine:' + d.id, kind: 'switch', words: seldom(d)[0][1], on: true, note: own } : { id: 'mine:' + d.id, kind: 'go', words: seldom(d)[0][1], note: own },
+      { id: 'forget:' + d.id, kind: 'ask', words: seldom(d)[1][1], sure: `Forget ${d.name}? It has to be added again to come back.`, yes: 'Yes, forget it', no: 'Keep it' }];
+    const w = q.ways, copies = !w ? [] : has([{ id: 'way', kind: 'choice', open: true, words: 'My copies go to my devices', now: w.now, all: w.all }, w.need && { id: 'allow', kind: 'fix', words: w.need, yes: w.press }]);
+    const go = (id, words) => ({ id, kind: 'go', words });
+    const all = has([stay, ...copies.map(c => ({ ...c, open: false })), pins, d && { id: 'its', kind: 'group', words: d.name, now: d.mine ? 'Your own' : '', rows: its }, go('design', 'Look and design'), go('texts', 'Messages on your computer'), go('wall', 'Choose this phone’s picture'), { id: 'ownwall', kind: 'do', words: 'Use the phone’s own wallpaper' }]);
+    const at = page === 'omni' ? [copies.length || pins ? 'Copies marked secret are never read. The rest goes where you say.' : '', has([...copies, pins])]
+      : page === 'device' && d ? [`${d.name}. ${where(d)}.`, actions(d).filter(a => ['screen', 'type', 'send'].includes(a[0])).map(a => go(a[0] + ':' + d.id, a[1])).concat(its)]
+        : page === 'room' && d ? [`${d.name}. ${where(d)}.`, has([...its, stay])]
+          : page === 'files' && stay ? ['Files can come in while Joy Portal is closed, if I stay connected.', [stay]] : ['', []];
+    return at[0] && at[1].length ? { say: at[0], rows: at[1], all: { say: 'Here is everything.', rows: all } } : { say: 'What would you like to change?', rows: all, all: null };
+  }
+
   // With nothing paired the app is the connection screen; the first pairing takes it home.
   function landing(devices, view, auto) {
     if (!devices.length && view === 'room') return 'add';
@@ -209,7 +229,7 @@ const HandKeys = (() => {
     const first = m && m.by ? (gone ? `${m.by} removed ${gone}, so it is gone here too.` : `${m.by} removed a device.`) : gone && L.length ? `${gone} is forgotten.` : '';
     return [first, all && `${all} came with it and ${L.length > 1 ? 'are' : 'is'} gone too.`].filter(Boolean).join(' ');
   };
-  root.PortalHome = { wentWith, limitRows, usedWords, render, fresh, parent, landing, actions, lineup, short, seldom, subtitle, jobWords, where, esc };
+  root.PortalHome = { options, wentWith, limitRows, usedWords, render, fresh, parent, landing, actions, lineup, short, seldom, subtitle, jobWords, where, esc };
   if (typeof module === 'object' && module.exports) module.exports = root.PortalHome;
   if (typeof document === 'undefined' || !root.__portalNative) return;
 
@@ -230,10 +250,35 @@ const HandKeys = (() => {
   menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="here"></div><div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this phone while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><div class="pins"></div><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button></div><div class="dl2 its"></div><div class="dl2 rest"><button type="button" data-m="all">All settings</button></div>';
   document.body.appendChild(menu);
   const room = root.PortalLive;
+  // What the chat shows of this page, and what he touched there. Sent anew whenever something in it has changed, so that a card
+  // always says what is true. `chat` is the page, and empty while the chat is not open.
+  let staying = null, chat = '', told = '';
+  const offer = () => root.PortalHome.options(chat, { d: about ? state.devices.find(x => x.id === about) : room.middle(), ways: root.PortalReal.ways(real.data), stay: staying, limits });
+  const tell = say => {
+    if (!chat) return;
+    const o = offer(), s = JSON.stringify(o);
+    if (s === told && !say) return;
+    told = s;
+    portal.cmd('joybot_rows', say ? { ...o, wrong: say } : o).catch(() => {});
+  };
+  portal.on('joybot_closed', () => { chat = about = ''; });
+  portal.on('joybot_set', ({ id, value }) => {
+    const [k, a] = String(id).split(/:(.*)/s), v = String(value), sorry = e => { tell(e && e.message || String(e)); };
+    if (k === 'stay') ask('app_stay', { on: value === true }).then(() => stay(), sorry);
+    else if (k === 'way') real.way(v);
+    else if (k === 'allow') real.allow();
+    else if (k === 'limit') ask('clip_limits', { [a]: +v }).then(l => { limits = l; tell(); }, sorry);
+    else if (k === 'mine') ACT.mine(a);
+    else if (k === 'forget') { if (value === 'yes') ACT.forgetyes(a); }
+    else if (k === 'screen' || k === 'type' || k === 'send') ACT[k](a);
+    else if (k === 'design') design(true);
+    else if (k === 'texts' || k === 'wall' || k === 'ownwall') ask({ texts: 'app_texts', wall: 'app_pick_wallpaper', ownwall: 'app_own_wallpaper' }[k]).catch(sorry);
+  });
   // "Stay connected", as the phone has it.
   function stay(on) {
     ask('app_stay', on === undefined ? {} : { on }).then(r => {
-      const b = menu.querySelector('.stay'), is = !!(r && r.on);
+      const b = menu.querySelector('.stay'), is = staying = !!(r && r.on);
+      tell();
       b.setAttribute('aria-checked', is);
       b.querySelector('b').textContent = is ? 'On' : 'Off';
     }, () => {});
@@ -259,6 +304,7 @@ const HandKeys = (() => {
   // Pinned clips and their limits: one line that says what is used, and opens. Not there before the engine knows the command.
   let limits = null, limitsOpen = false;
   function pins() {
+    tell();
     menu.querySelector('.pins').innerHTML = !limits ? '' : `<button type="button" data-m="pins" aria-expanded="${limitsOpen}"><span>Pinned clips</span><small>${esc(usedWords(limits))}</small></button>${limitsOpen ? limitRows(limits) : ''}`;
   }
   const askLimits = () => ask('clip_limits').then(l => { limits = l && l.used ? l : null; pins(); }, () => {});
@@ -266,12 +312,20 @@ const HandKeys = (() => {
     const k = e.target.dataset.limit;
     if (k) ask('clip_limits', { [k]: +e.target.value }).then(l => { limits = l; pins(); }, x => { askLimits(); menu.close(); fail(x); });
   });
-  // His button opens Joy Creator's own chat over this page (JOYBOT.md). Until the app can do that, and from the chat's
+  // His button opens Joy Creator's own chat over this page (LOOK.md, "What Joybot can set"). Until the app can do that, and from the chat's
   // own settings button, it is the list of settings.
   const joybot = id => {
-    if (id) { settings(id); return; }
+    about = id || '';
+    const omni = !id && (state.view === 'omni' || state.view === 'room' && room.tab() === 3);
+    chat = id ? 'device' : omni ? 'omni' : state.view;
+    const o = offer(), old = () => { chat = ''; settings(id); };
+    told = JSON.stringify(o);
     const e = document.querySelector('#room .orb, .orb'), r = e && e.getBoundingClientRect();
-    portal.cmd('joybot', { page: state.view, from: r ? [r.left, r.top, r.width, r.height].map(Math.round) : null }).then(a => { if (!a || !a.open) settings(); }, () => settings());
+    portal.cmd('joybot', { page: chat, ...o, from: r ? [r.left, r.top, r.width, r.height].map(Math.round) : null }).then(a => {
+      if (!a || !a.open) { old(); return; }
+      stay(); askLimits();
+      if (omni) { real.auto(); real.alone(); }
+    }, old);
   };
   portal.on('joybot_settings', () => settings());
   const settings = id => {
@@ -376,7 +430,7 @@ const HandKeys = (() => {
   // Stays until he has read it, like any message.
   const left_ = t => { if (t) { state.message = t; draw(); } };
   portal.on('removed_by', m => left_(wentWith(m)));
-  const fail = e => { state.message = e && e.message || 'Joy Portal could not do that.'; state.joining = false; draw(); };
+  const fail = e => { state.message = e && e.message || 'Joy Portal could not do that.'; tell(state.message); state.joining = false; draw(); };
   const ask = (name, args) => portal.cmd(name, args);
 
   function devices() {
@@ -400,6 +454,7 @@ const HandKeys = (() => {
     const gone = Object.keys(state.walls).filter(id => !state.devices.some(x => x.id === id));
     if (gone.length) keepWalls(Object.fromEntries(Object.entries(state.walls).filter(([id]) => !gone.includes(id))));
     real.devices(state.devices);
+    tell();
     for (const x of state.devices) {
       if (x.state !== 'online') asked.delete(x.id);
       else if (x.mine && !asked.has(x.id)) {
@@ -599,7 +654,9 @@ const HandKeys = (() => {
   portal.on('devices', seen);
   portal.on('wallpaper', d => wall(d.to, d.jpeg));
   portal.on('app_copied', () => { real.say('Added what you copied.'); real.clips(); });
-  real.watch(() => { draw(); if (menu.open && here) ours(); });
+  real.watch(() => { draw(); tell(); if (menu.open && here) ours(); });
+  // Known before he is called for the first time, so that his first answer is the right one at once.
+  stay(); askLimits(); real.auto(); real.alone();
   portal.on('pair_number', d => { Object.assign(state, { number: d.number, peer: d.name, answered: false, joining: false }); go('number'); });
   portal.on('paired', d => { Object.assign(state, { ownId: d.id, ticket: '', qr: '', theirs: '' }); go('own'); devices(); });
   portal.on('job', j => {

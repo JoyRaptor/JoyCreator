@@ -163,12 +163,18 @@
   // s: {devices, me (this phone's colour), clips (null until read), useOn, said, squares, reading, full, part, pics, undo, auto}
   // When what is copied on this phone goes to the others: one choice of three. What is still missing for the third is said
   // under it only once he wants it, with the one thing to press.
-  function waysHtml(s) {
-    if (s.auto === undefined) return '';
+  function ways(s) {
+    if (s.auto === undefined) return null;
     const a = s.alone && s.alone.supported ? s.alone : null, now = a && (a.on || s.wants) ? 'alone' : s.auto ? 'open' : 'hand';
     const need = now === 'alone' && !(a.on && a.connected) ? a.say || '' : '', press = !need ? '' : !a.overlay ? 'Allow it' : a.logs && !a.connected ? 'Turn it on' : '';
+    return { now, need, press, all: [['hand', 'When I add them'], ['open', 'When I open Joy Portal'], a && ['alone', 'By themselves']].filter(Boolean) };
+  }
+  function waysHtml(s) {
+    const w = ways(s);
+    if (!w) return '';
+    const { now, need, press, all } = w;
     return '<div class="copyway" role="radiogroup" aria-label="My copies go to my devices"><h3>My copies go to my devices</h3>'
-      + [['hand', 'When I add them'], ['open', 'When I open Joy Portal'], a && ['alone', 'By themselves']].filter(Boolean).map(([id, t]) =>
+      + all.map(([id, t]) =>
         `<button type="button" class="cw" data-act="way" data-id="${id}" role="radio" aria-checked="${id === now}"><i></i>${t}</button>`).join('')
       + (need ? `<div class="cneed"><p>${esc(need)}</p>${press ? `<button type="button" class="hb" data-act="allow">${press}</button>` : ''}</div>` : '') + '</div>';
   }
@@ -225,7 +231,7 @@
       + '<p class="dim pad">What you get is saved in Downloads, in Joy Portal.</p>';
   }
 
-  const api = { wiresHtml, sign, ago, holders, title, fontFor, readAll, waysHtml, across, colourIn, inked, columns, strip, colourOf, computers, omniView, filesView, size, dots, ordered, PART };
+  const api = { wiresHtml, sign, ago, holders, title, fontFor, readAll, ways, waysHtml, across, colourIn, inked, columns, strip, colourOf, computers, omniView, filesView, size, dots, ordered, PART };
   root.PortalReal = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined' || !root.__portalNative) return;

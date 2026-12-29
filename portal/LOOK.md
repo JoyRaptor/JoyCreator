@@ -184,3 +184,53 @@ something else, what is playing, and keeps its own sign.
 - The engine says how long a device has been silent (`quiet_ms`); that comes off the 1.5 seconds, so in use Joybot is there at once.
 - In use is the computer he has in front on the phone. It rests with the app away, under another page, and two minutes after the last touch.
 - A removed device says by name who went with it, on every device, and the words stay until he presses OK.
+
+## What Joybot can set (2026-12-29)
+
+The owner, 2026-12-27, about a list with "Talk to Joybot" at its end: "that is not integration! That's slapping a menu with the front door."
+So a tap on him opens his chat, and what this page can set is his first answer in it. (The design of his chat is `portal/JOYBOT.md` on the branch
+`claude/joybot-portal-design`; the part about the list under his button is over.)
+
+- **One sentence, one card.** The sentence says what is true here, the card has only what belongs to this page. Below, beside him, one quiet
+  button: "All settings". A tap on it stands in the chat as the person's own words, and he answers with everything, folded.
+- A page with nothing of its own gets everything at once: "What would you like to change?", and no button.
+- **A change happens in its place.** No new line for a switch: it shows by itself. He speaks only when something did not work.
+- A card always says what is true now, also when it stands further up. Called again, he moves his card down and does not repeat it.
+- What cannot be taken back asks in the card, by name, with "Keep it" beside it.
+- Something that is a page (handing over the keys, Look and design, a picture) closes the chat first.
+- The cards are not kept, not sent to the other device, and no AI gets them. Words that a file, copy or screen holds can never touch them.
+
+| Page | He says | In the card, in this order |
+|---|---|---|
+| Phone: the room | "Laptop. Ready, straight to it." (the one in the middle) | Laptop is my own device; Forget Laptop; Stay connected |
+| Phone: a device held | the same | See screen, Type, Send files (what it can now); its own device; Forget |
+| Phone: Omniclip | "Copies marked secret are never read. The rest goes where you say." | My copies go to my devices (three ways, open); what is still missing, with its one button; Pinned clips (folded: four limits) |
+| Phone: Files | "Files can come in while Joy Portal is closed, if I stay connected." | Stay connected |
+| Phone: everything | "Here is everything." | Stay connected; My copies; Pinned clips; the device in the middle; Look and design; Messages on your computer; Choose this phone's picture; Use the phone's own wallpaper |
+| PC: Files | "These are the folders your own devices may look into." | the folders, Stop sharing, Share another folder |
+| PC: Omniclip | "Pins stay when older copies go. This is how much I keep." | the four limits |
+| PC: a device | "Studio PC is one of your own." or "Is Studio PC yours?" | My own device; Forget Studio PC |
+| PC: everything | "Here is everything." | Color and wall; How it opens; Cross to another PC; Pinned clips; This PC; Your devices; Folders |
+
+**The PC** draws the cards itself (`Joy.offer` in `windows/ui/app.js`). Its tab and page "Settings" and the gear in the chat are gone. Without the engine's
+`joybot` the chat opens too, with only these cards and no line to write on. The engine answers `joybot {page}` with `{lines, ideas, busy, model}` as before
+and says nothing about settings.
+
+**The phone.** The words live in one place, `options()` in `ui/home.js`; the app draws the lines with the chat's own parts and knows none of them by name.
+- Page to app: `joybot {page, from, say, rows, all: {say, rows} or null}`, answered `{open: true}`. Later `joybot_rows {say, rows, all, wrong?}`: the same
+  again, for the cards that stand there. `wrong` is a sentence he says, once.
+- App to page: event `joybot_set {id, value}` for a touch, `joybot_closed {}` when the chat has gone.
+- A row is `{id, kind, words, note?}` and, by its `kind`:
+
+| `kind` | More | Looks like | `value` sent |
+|---|---|---|---|
+| `switch` | `on` | words, a switch; `note` small under it | `true` or `false` |
+| `choice` | `now`, `all: [[value, words]]`, `open` | words and what it is now; a tap shows the choices as buttons under it, and choosing folds it. `open`: they stand there at once | the value |
+| `group` | `now`, `rows` | words and what it is now; a tap unfolds its rows. One open at a time, starting at its own name | none, it stays in the app |
+| `go` | | words with an arrow. The chat closes first | none |
+| `do` | | words, done in its place | none |
+| `ask` | `sure`, `yes`, `no` | words, quiet; a tap shows the question and both buttons in its place | `"yes"`; `no` sends nothing |
+| `fix` | `yes` | a sentence, and one button if `yes` has words | none |
+
+A kind the app does not know is left out. The switch waits for `joybot_rows` before it says something else than what was touched: after 3 seconds
+without one it goes back.

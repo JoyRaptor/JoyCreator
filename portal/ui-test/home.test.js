@@ -138,3 +138,25 @@ test('a removed device says by name who went with it', () => {
   const fs = require('node:fs'), path = require('node:path'), body = f => { const s = fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r/g, ''), i = s.indexOf('const wentWith = '); return s.slice(i, s.indexOf('};', i)).replace(/\n +/g, '\n'); };
   assert.strictEqual(body('../ui/home.js'), body('../windows/ui/app.js'));
 });
+
+test('what Joybot offers belongs to the page he is called on, and everything is one step further', () => {
+  const d = { id: 'pc', name: 'Laptop', kind: 'computer', mine: true, state: 'online', path: 'direct' }, limits = { pins: 50, megabytes: 200, days: 0, list: 100, used: { pins: 12, megabytes: 33.6 } };
+  const ways = { now: 'open', need: '', press: '', all: [['hand', 'When I add them'], ['open', 'When I open Joy Portal']] }, q = { d, ways, stay: false, limits }, ids = o => o.rows.map(r => r.id);
+  assert.deepStrictEqual(ids(H.options('omni', q)), ['way', 'pins']);
+  assert.deepStrictEqual(ids(H.options('room', q)), ['mine:pc', 'forget:pc', 'stay']);
+  assert.deepStrictEqual(ids(H.options('files', q)), ['stay']);
+  assert.deepStrictEqual(ids(H.options('device', q)), ['screen:pc', 'type:pc', 'send:pc', 'mine:pc', 'forget:pc']);
+  assert.deepStrictEqual(ids(H.options('omni', { ...q, ways: { ...ways, need: 'One thing is missing.', press: 'Allow it' } })), ['way', 'allow', 'pins']);
+  // A page with nothing of its own, or before anything is known: the whole list at once, and no way to a second one.
+  for (const o of [H.options('add', q), H.options('files', { ...q, stay: null }), H.options('omni', {}), H.options('room', { limits })]) { assert.strictEqual(o.all, null); assert.ok(o.rows.length && o.say); }
+  // Every page can reach everything, and nothing that can be lost goes without a question.
+  const flat = L => L.flatMap(r => [r, ...flat(r.rows || [])]), all = flat(H.options('room', q).all.rows);
+  for (const id of ['stay', 'way', 'pins', 'limit:pins', 'limit:megabytes', 'limit:days', 'limit:list', 'mine:pc', 'forget:pc', 'design', 'texts', 'wall', 'ownwall']) assert.ok(all.some(r => r.id === id), id);
+  for (const r of all) { assert.match(r.kind, /^(switch|choice|group|go|do|ask|fix)$/); assert.ok(r.words); if (r.kind === 'choice') assert.ok(r.all.some(a => a[0] === r.now), r.id); }
+  const f = all.find(r => r.id === 'forget:pc');
+  assert.deepStrictEqual([f.kind, f.no], ['ask', 'Keep it']);
+  assert.match(f.sure, /Laptop/);
+  // Making a device his own hands over the keys, which is a page: the chat has to step aside. Taking it back is a switch.
+  assert.strictEqual(H.options('room', { ...q, d: { ...d, mine: false } }).rows[0].kind, 'go');
+  assert.strictEqual(H.options('room', q).rows[0].kind, 'switch');
+});

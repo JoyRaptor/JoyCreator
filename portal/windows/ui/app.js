@@ -64,7 +64,7 @@ const wentWith = (m, name) => {
   const first = m && m.by ? (gone ? `${m.by} removed ${gone}, so it is gone here too.` : `${m.by} removed a device.`) : gone && L.length ? `${gone} is forgotten.` : '';
   return [first, all && `${all} came with it and ${L.length > 1 ? 'are' : 'is'} gone too.`].filter(Boolean).join(' ');
 };
-let errT; const showError = t => { S.error = t; draw(); clearTimeout(errT); errT = setTimeout(() => { S.error = ''; draw(); }, 8000); };
+let errT; const showError = t => { if (S.joy) return Joy.say(t); S.error = t; draw(); clearTimeout(errT); errT = setTimeout(() => { S.error = ''; draw(); }, 8000); };
 const run = (name, args) => cmd(name, args).catch(e => { showError(e.message); return null; });
 
 // ---------- what is known now
@@ -86,7 +86,7 @@ const sayState = (d, short) => { const j = jobsOf(d.id)[0]; if (j && flying(j)) 
 // ---------- drawing: new HTML is folded into what is there, so focus and motion survive
 function morph(a, b) { const key = n => n.dataset && n.dataset.key, by = new Map([...a.childNodes].filter(key).map(n => [key(n), n])); let i = 0; for (const n of [...b.childNodes]) { const k = key(n); let o = k ? by.get(k) : a.childNodes[i]; if (o && !k && key(o)) o = null; if (!o || o.nodeName !== n.nodeName || key(o) !== k) { a.insertBefore(n, a.childNodes[i] || null); i++; continue; } if (a.childNodes[i] !== o) a.insertBefore(o, a.childNodes[i]); if (o.nodeType === 3) { if (o.data !== n.data) o.data = n.data; } else if (o.nodeName !== 'CANVAS') { /* a canvas is left alone: touching its size wipes it */ for (const t of [...o.attributes]) if (!n.hasAttribute(t.name)) o.removeAttribute(t.name); for (const t of n.attributes) if (o.getAttribute(t.name) !== t.value) o.setAttribute(t.name, t.value); if (!('keep' in o.dataset)) morph(o, n); } i++; } while (a.childNodes.length > i) a.lastChild.remove(); }
 let queued = false; const draw = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; drawNow(); }, 0); }; // not a frame timer: those stop while the window is hidden, and Portal starts hidden
-function drawNow() { const r = document.documentElement.style; COLORS[C.color].forEach((c, i) => r.setProperty('--p' + i, c)); r.setProperty('--wall', wallShade(C.wall)); const t = document.createElement('div'); t.innerHTML = view(); morph($('#app'), t); fit(); }
+function drawNow() { const r = document.documentElement.style; COLORS[C.color].forEach((c, i) => r.setProperty('--p' + i, c)); r.setProperty('--wall', wallShade(C.wall)); const t = document.createElement('div'); t.innerHTML = view(); morph($('#app'), t); fit(); if (S.joy) Joy.draw(); }
 
 const sw = (t, act, v) => `<button type="button" class="sw" role="switch" aria-checked="${!!v}" data-act="${X(act)}"><span>${X(t)}</span><i></i></button>`;
 /*SHARED END*/
@@ -158,10 +158,10 @@ function stand() {
     return `<button type="button" class="dev ${d.state} ${d.path} ${S.panel === 'dev' && S.sel === d.id || S.panel === 'sound' && (S.music || S.devices.find(x => x.mine && x.state === 'online')?.id) === d.id ? 'sel' : ''} ${j ? 'busy' : ''}" style="${tint(d.id)};--p:${j ? part(j) : 0}" data-key="d-${d.id}" data-id="${d.id}" data-act="dev:${d.id}" title="${powerWord(d)}">${screen(d.id, d.kind === 'phone' ? 'phone' : 'computer', wallOf(d.id, PICS[shadeOf(d.id) % PICS.length]), Math.round((d.kind === 'phone' ? h : h * .66) * k))}<span class="nm">${power(d)}<b class="gt">${X(d.name)}</b></span>${spoken(d)}<small>${say || `<span class="sr">${d.path === 'relay' ? 'Ready, through a relay' : 'Ready'}</span>`}</small></button>`;
   }).join('')}${roomy() ? `<button type="button" class="dev ghost" data-key="d-add" data-act="add"><span class="hole" style="height:${Math.round(h * .46)}px;width:${Math.round(h * .7)}px">${CROSS}</span><span class="nm">Add</span><small></small></button>` : ''}</div>`;
 }
-const TABS = [['files', 'Files', 'folder'], ['clips', 'Omniclip', 'clip'], ['sound', 'Sound', 'note'], ['set', 'Settings', 'bot']];
+const TABS = [['files', 'Files', 'folder'], ['clips', 'Omniclip', 'clip'], ['sound', 'Sound', 'note']];
 // Controls is there once the program can read controllers and serves the page for it (portal/PADS.md).
-const tabList = () => S.hub ? [...TABS.slice(0, 3), ['pads', 'Controls', 'pad'], TABS[3]] : TABS;
-const tabs = () => `<nav class="tabs" data-key="tabs">${tabList().map(([k, n, i]) => `<button type="button" data-act="panel:${k}" aria-pressed="${S.panel === k || k === 'files' && /^(dev|take)$/.test(S.panel)}">${i === 'bot' ? '<span class="boti"></span>' : ic(i, 22)}${k === 'files' && keeps?.count() ? `<em class="nq" aria-label="${keeps.count()} waiting for you">${keeps.count()}</em>` : ''}<span>${n}</span></button>`).join('')}</nav>`;
+const tabList = () => S.hub ? [...TABS, ['pads', 'Controls', 'pad']] : TABS;
+const tabs = () => `<nav class="tabs" data-key="tabs">${tabList().map(([k, n, i]) => `<button type="button" data-act="panel:${k}" aria-pressed="${S.panel === k || k === 'files' && /^(dev|take)$/.test(S.panel)}">${ic(i, 22)}${k === 'files' && keeps?.count() ? `<em class="nq" aria-label="${keeps.count()} waiting for you">${keeps.count()}</em>` : ''}<span>${n}</span></button>`).join('')}</nav>`;
 
 const jobWord = j => j.gone ? 'Stopped. Nothing half done was kept.' : j.state === 'done' ? j.dir === 'in' ? 'Arrived' : `Arrived on ${X(nameOf(j.to))}` : j.state === 'failed' ? 'It did not get through.' : flying(j) ? `${j.dir === 'in' ? j.from ? X(nameOf(j.from)) + ' to this PC' : 'Coming in' : 'This PC to ' + X(nameOf(j.to))}, <i data-jp="${X(j.job)}">${pct(j)}</i>` : part(j) > 0 ? `${pct(j)} is safe. Carries on by itself.` : j.to && byId(j.to)?.state !== 'online' ? `Waits until ${X(nameOf(j.to))} is ${byId(j.to)?.state === 'asleep' ? 'awake' : 'back'}` : 'About to start';
 const jobRow = j => { const a = j.from || (j.dir === 'in' ? '' : 'here'), b = j.to || (j.dir === 'in' ? 'here' : ''), c = colorOf(j.from || 'here'); return `<div class="job ${j.state}" data-key="j${X(j.job)}">${fi(j.name, colorObj(j.from || 'here'), 28)}<div><b>${X(j.name)}</b><small>${jobWord(j)}</small>${live(j) ? `<span class="route"><i style="color:${a ? colorOf(a) : '#8f8ab0'}">${ic(a ? iconOf(a) : 'cube', 16)}</i><span class="line ${flying(j) ? 'on' : ''}" data-jl="${X(j.job)}" style="--p:${part(j)};--c:${c}"></span><i style="color:${colorOf(b || 'here')}">${ic(iconOf(b || 'here'), 16)}</i></span>` : ''}</div>${live(j) ? btn('Stop', 'cancel:' + j.job, { l: `Stop ${j.name}` }) : j.dir === 'in' && j.state === 'done' ? btn('Open folder', 'folder:' + j.job) : ''}</div>`; };
@@ -268,30 +268,36 @@ const P = {
     return `${head}<div class="${L.length ? 'picking' : ''}">${parts.map(([n, V]) => `${heads ? `<h3 class="pt">${n}</h3>` : ''}${sq ? `<div class="tiles ${V.length < most() ? 'few' : ''}">${columns(V).map(q => `<div>${q.map(box).join('')}</div>`).join('')}</div>` : `<div class="clips">${V.map(box).join('')}</div>`}`).join('')}</div>`;
   },
   sound() { const L = S.devices.filter(d => d.state === 'online' && d.mine), d = L.find(d => d.id === S.music) || L[0]; if (!d) return `<div class="ph"><h3>Sound</h3></div><p>When one of your own devices is linked, its music buttons and volume are here.</p>${plays()}`; const v = S.vol[d.id]; return `<div class="ph"><h3>Sound on ${X(d.name)}</h3></div>${playing(S.now?.[d.id], d.id)}<div class="row play">${btn('', `media:${d.id}:prev`, { i: 'prev', l: 'Back' })}${btn('', `media:${d.id}:play`, { i: 'playpause', c: 'hot', l: 'Play or pause' })}${btn('', `media:${d.id}:next`, { i: 'next', l: 'Next' })}${btn('', `media:${d.id}:mute`, { i: 'mute', l: 'Mute' })}</div><label class="vol">${v == null ? 'Volume unknown. Slide to set it.' : 'Volume'}<input type="range" min="0" max="100" value="${v ?? 50}" data-vol="${d.id}" class="${v == null ? 'unk' : ''}"${v == null ? ' aria-valuetext="unknown"' : ''}></label>${plays()}`; },
-  set() {
-    const t = S.desk?.strip, k = S.cross, pc = k?.on && byId(k.to), G = [
+};
+// Everything that can be set, each with its name, what it is now, and its inside. Joybot shows them in his conversation (Joy.offer).
+const OWN = '<p class="tip">Say so on both devices, and they share what you copy and can control each other. Off, it can only send files.</p>';
+const whose = (L, one) => (one ? '' : OWN.replace('Say', 'On means it is your own. Say')) + L.map(d => sw(one ? 'My own device' : d.name, 'mine:' + d.id, d.mine) + (one && S.sure !== d.id ? OWN : '') + (S.sure === d.id ? `<p>Forget ${X(d.name)}? It has to be added again to come back.</p><div class="row">${btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' })}${btn('Keep it', 'keep')}</div>` : `<button type="button" class="lk fg" data-act="sure:${d.id}">Forget ${X(d.name)}</button>`)).join('');
+const groups = () => {
+    const t = S.desk?.strip, k = S.cross, pc = k?.on && byId(k.to);
+    return [
       ['look', 'Color and wall', C.color[0].toUpperCase() + C.color.slice(1), () => `<div class="sws">${Object.entries(COLORS).map(([k, c]) => `<button type="button" data-act="color:${k}" aria-pressed="${C.color === k}" aria-label="${k}" style="background:linear-gradient(120deg in oklch,${c})"></button>`).join('')}</div><h3 id="wl">Graffiti wall</h3><div class="slide"><span>Off</span><input type="range" min="0" max="100" value="${C.wall}" data-wall aria-labelledby="wl"><span>Strong</span></div>`],
       t && ['opens', 'How it opens', t.halo ? 'Halo' : t.on ? 'Edge' : 'Shelf', opens],
       crossing() && ['cross', 'Cross to another PC', pc ? `${pc.name}, ${SIDES[k.side].toLowerCase()}` : 'Off', crossing],
       S.limits && ['pins', 'Pinned clips', usedWords(S.limits), () => limitRows(S.limits)],
       ['pc', 'This PC', S.startup ? 'Starts with Windows' : '', () => sw('Start with Windows', 'startup', S.startup) + sw('Joybot talks when a link drops', 'bot', C.bot)],
-      S.devices.length && ['whose', 'Your devices', String(S.devices.length), () => S.devices.map(d => sw(d.name, 'mine:' + d.id, d.mine) + (S.sure === d.id ? `<div class="row">${btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' })}${btn('Keep it', 'keep')}</div>` : `<button type="button" class="lk fg" data-act="sure:${d.id}">Forget ${X(d.name)}</button>`)).join('') + '<p class="tip">On means it is your own. Say so on both devices, and they share what you copy and can control each other. Off, it can only send files.</p>'],
+      S.devices.length && ['whose', 'Your devices', String(S.devices.length), () => whose(S.devices)],
       ['folders', 'Folders your devices may look at', S.shared.length ? String(S.shared.length) : '', () => `<p class="tip">They can read them, not change them.</p>${S.shared.map((f, i) => `<div class="job">${ic('folder', 20)}<div>${f.fixed ? `<button type="button" class="path" data-act="where" title="Choose another folder">${X(f.path.replaceAll('/', '\\'))}</button><small>Where files arrive</small>` : `<b>${X(f.path.replaceAll('/', '\\'))}</b>`}</div>${f.fixed ? '' : btn('Stop sharing', 'unshare:' + i)}</div>`).join('')}<div class="row">${btn('Share another folder', 'share', { i: 'plus' })}</div>`],
-    ].filter(Boolean).sort((a, b) => (b[0] === S.first) - (a[0] === S.first));
-    return G.map(([k, name, now, body]) => { const open = S.group === k; return `<section class="grp ${open ? 'open' : ''}" data-key="g-${k}"><button type="button" class="gh" data-act="group:${k}" aria-expanded="${open}"><b>${name}</b><small>${X(open ? '' : now)}</small>${ic('down', 18)}</button>${open ? `<div class="gd">${body()}</div>` : ''}</section>`; }).join('');
-  },
+    ].filter(Boolean);
+};
+const allSet = () => groups().map(([k, name, now, body]) => { const open = S.group === k; return `<section class="grp ${open ? 'open' : ''}" data-key="g-${k}"><button type="button" class="gh" data-act="group:${k}" aria-expanded="${open}"><b>${name}</b><small>${X(open ? '' : now)}</small>${ic('down', 18)}</button>${open ? `<div class="gd">${body()}</div>` : ''}</section>`; }).join('');
+Object.assign(P, {
   pair() {
     const p = S.pair || {};
     if (p.step === 'number') return `<h2>Same number on ${X(p.name)}?</h2><p class="num">${X(p.number)}</p><div class="row">${p.said ? `<p>Waiting for ${X(p.name)} to say yes…</p>` : btn('Yes, the same', 'yes', { c: 'hot' }) + btn('No', 'no')}</div>`;
     if (p.step === 'done') return `<div data-key="hk-${X(p.id)}" data-keep>${HandKeys.html({ ...byId(p.id), id: p.id, name: p.name }, 'computer')}</div>`;
     return `<h2>Add a device</h2><div class="pair"><span class="qr">${p.qr ? `<img src="${X(p.qr)}" alt="Code to scan with the other device">` : 'Making the code…'}</span><div><p>Open Joy Portal on the other device, choose Add a device, and point it here.</p><p class="tip">No camera? Paste one device’s ticket into the other.</p>${p.ticket ? btn(p.copied ? 'Ticket copied' : 'Copy my ticket', 'ticket') : ''}<form id="join"><label for="other">The other device’s ticket</label><div class="row"><input id="other" autocomplete="off" spellcheck="false" placeholder="Paste it here"><button class="b"><span>Join</span></button></div></form></div></div><div class="row">${btn('Close', 'unpair')}</div>`;
   },
-};
+});
 // What pairing makes: this PC, the other device, and the line that will join them.
 const PAIR = '<svg class="pairart" viewBox="0 0 300 120" aria-hidden="true"><rect x="26" y="20" width="104" height="66" rx="8" stroke="var(--p2)"/><path d="M12 100h132" stroke="var(--p2)"/><rect x="230" y="20" width="44" height="82" rx="9" stroke="var(--p0)"/><path d="M246 93h12" stroke="var(--p0)"/><path class="link" d="M139 60h83" stroke="var(--p1)"/></svg>';
 function view() {
   if (S.failed) return `<div class="wall"></div><header><h1>Joy Portal</h1></header><div class="first"><h2>Joy Portal could not start</h2><p>${X(S.failed)}</p><p>Close it from the clock and open it again. Nothing can be sent until it starts.</p></div>`;
-  const first = S.ready && !S.devices.length && !S.pair && S.panel !== 'set';
+  const first = S.ready && !S.devices.length && !S.pair;
   return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1>${S.devices.length && !roomy() ? `<button type="button" class="addb" data-act="add" aria-label="Add a device" title="Add a device">${CROSS}</button>` : ''}<button type="button" class="orb" data-act="joybot" aria-label="Joybot"><span></span></button></header>${watchSign()}${hearSign()}${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}${S.gone ? `<p class="err seen" role="status" data-key="gone">${X(S.gone)} ${btn('OK', 'gone')}</p>` : ''}
   ${S.netNote ? `<p class="err seen" role="status" data-key="net">Windows may ask whether Joy Portal may use your network. Choose Allow, so that your own devices can find this computer directly. ${btn('OK', 'netok')}</p>` : ''}
   ${messages()}
@@ -318,7 +324,7 @@ const askLimits = () => cmd('clip_limits').then(l => { S.limits = l?.used ? l : 
 document.addEventListener('change', e => { const k = e.target.dataset?.limit; if (k) run('clip_limits', { [k]: +e.target.value }).then(l => { if (l) { S.limits = l; draw(); } else askLimits(); }); });
 const act = {
   joybot() { Joy.open(); }, unwatch() { cmd('keys_watch_stop').catch(e => showError(e.message)); },
-  panel(k) { S.first = ''; if (S.panel === 'pads' && k !== 'pads') leavePads(); S.panel = k; S.pick = {}; S.pair && act.unpair(); S.sure = ''; if (k === 'set') askLimits(); if (k === 'set') run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); },
+  panel(k) { if (k === 'set') { Joy.open('set'); return; } if (S.panel === 'pads' && k !== 'pads') leavePads(); S.panel = k; S.pick = {}; S.pair && act.unpair(); S.sure = ''; },
   // On the Sound page a device up there is chosen for its sound; everywhere else it opens.
   dev(id) { const d = byId(id); if (S.panel === 'sound' && !S.pair && d?.mine && d.state === 'online') act.music(id); else act.about(id); },
   about(id) { S.sel = id; S.panel = 'dev'; S.sure = ''; if (S.pair) act.unpair(); },
@@ -329,15 +335,13 @@ const act = {
   folder(j) { const v = [...S.jobs.values()].find(v => String(v.job) === j); if (v) run('open_folder', { name: v.name }); },
   landed: () => run('open_folder', { name: '' }),
   where: () => run('pick_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); } }),
-  mine(id) { const d = byId(id); if (d.mine) { run('set_mine', { id, mine: false }).then(refresh); return; } S.pair = { id, name: d.name, step: 'done', later: 1 }; }, notmine() { act.own('0'); },
+  mine(id) { const d = byId(id); if (d.mine) { run('set_mine', { id, mine: false }).then(refresh); return; } if (S.joy) Joy.close(); S.pair = { id, name: d.name, step: 'done', later: 1 }; }, notmine() { act.own('0'); },
   sure(id) { S.sure = id; }, keep() { S.sure = ''; }, forget(id) { const n = nameOf(id); S.sure = ''; run('forget', { id }).then(r => { if (r) S.gone = wentWith(r, n); refresh(); }); }, gone() { S.gone = ''; },
   use(id) { const c = S.clips.find(c => c.id === id); if (!(c && clipJob(c))) run('clip_use', { id }); }, pick(id) { S.pick[id] ? delete S.pick[id] : S.pick[id] = 1; }, unpick() { S.pick = {}; },
   pin() { const L = picks(), on = !L.every(c => c.pinned); S.pick = {}; for (const c of L) run('clip_pin', { id: c.id, pinned: on }); },
   bin() { const L = picks().map(c => c.id); S.pick = {}; if (!L.length) return; for (const id of L) run('clip_delete', { id }); S.binned = L; clearTimeout(binT); binT = setTimeout(() => { S.binned = ''; draw(); }, 8000); }, restore() { for (const id of S.binned) run('clip_restore', { id }); S.binned = ''; },
   paste(id) { run('clip_use', { id: S.clips[0].id, to: id }).then(d => { if (d) showError('It is on the clipboard of ' + nameOf(id) + '.'); }); },
-  whose() { act.panel('set'); S.group = 'whose'; },
-  // From Joybot: the settings of the page he was called on stand open.
-  ours() { const g = { clips: 'pins', files: 'folders', take: 'folders', dev: 'whose' }[S.panel]; act.panel('set'); if (g) S.group = S.first = g; },
+  whose() { Joy.open('dev'); },
   group(k) { S.group = S.group === k ? '' : k; }, crossto(id) { S.crossTo = id; },
   flip() { C.clips = C.clips === 'grid' ? 'list' : 'grid'; keep(); }, color(k) { C.color = k; keep(); }, bot() { C.bot = !C.bot; keep(); },
   music(id) { S.music = id; S.panel = 'sound'; run('media', { to: id }).then(m => { if (m?.volume != null) { S.vol[id] = m.volume; draw(); } }); }, media(id, k) { run('media', { to: id, do: k }); },
@@ -403,20 +407,44 @@ setInterval(() => { const e = S.keysOn && $('.keys .left'); if (e) e.textContent
 
 // ---------- Joybot's chat, copied from Joy Creator's own (ai/ChatPane.java, activity_chat_assistant.xml): the X where he
 // came out, his name large, his words in color with the tail toward his seat, yours in gray, his ideas beside him.
-// It draws what the engine says and decides nothing. Without the engine's `joybot` his button opens the settings.
+// It draws what the engine says and decides nothing, but for one thing: what can be set belongs to this window, so its cards are made
+// here (the owner, 2026-12-27: the options are in the conversation, no list in front of it). They are not kept, and no AI gets them.
+// Without the engine's `joybot` he has only these, and no line to write on.
+const OPENS = {
+  clips: ['pins', () => 'Pins stay when older copies go. This is how much I keep.'],
+  files: ['folders', () => 'These are the folders your own devices may look into.'],
+  dev: ['one', () => byId(S.sel).mine ? `${nameOf(S.sel)} is one of your own.` : `Is ${nameOf(S.sel)} yours?`],
+};
+OPENS.take = OPENS.files; OPENS.read = OPENS.clips;
 const Joy = {
-  on: false, lines: [], ideas: [], busy: '', model: '', el: null,
-  async open() {
+  on: false, deaf: true, lines: [], ideas: [], busy: '', model: '', el: null,
+  async open(at = S.panel) {
     let r = null;
     try { r = await cmd('joybot', { page: S.panel }); } catch { /* not there yet */ }
-    if (!r?.lines) { act.ours(); return draw(); }
-    Object.assign(this, { on: true, lines: r.lines, ideas: r.ideas || [], busy: r.busy || '', model: r.model || '' });
+    Object.assign(this, { on: true, deaf: !r?.lines, lines: r?.lines || [], ideas: r?.ideas || [], busy: r?.busy || '', model: r?.model || '' });
+    S.joy = true; S.group = S.sure = '';
+    askLimits(); cmd('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }, () => {});
+    this.offer(at);
     if (!this.el) { this.el = document.createElement('div'); this.el.id = 'joy'; this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', 'Joybot'); document.body.append(this.el); this.listen(); }
-    this.el.innerHTML = `<div class="jh"><button type="button" class="jb" data-joy="set" aria-label="Settings" title="Settings">${ic('gear', 20)}</button><button type="button" class="jb x" data-joy="close" aria-label="Close Joybot" title="Close Joybot">${ic('close', 20)}</button><h2>${[...'JOYBOT'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</h2><small></small></div><div class="jm" role="log"></div><div class="jr"><span class="seat"></span><div class="ji"></div></div><form class="jf"><textarea rows="1" placeholder="Ask anything" aria-label="Ask anything" maxlength="4000"></textarea><button type="submit" class="go2" aria-label="Send your message to Joybot"></button></form>`;
-    this.el.className = 'on'; this.draw(true); $('textarea', this.el).focus();
+    this.el.innerHTML = `<div class="jh"><button type="button" class="jb x" data-joy="close" aria-label="Close Joybot" title="Close Joybot">${ic('close', 20)}</button><h2>${[...'JOYBOT'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</h2><small></small></div><div class="jm" role="log"></div><div class="jr"><span class="seat"></span><div class="ji"></div></div><form class="jf" ${this.deaf ? 'hidden' : ''}><textarea rows="1" placeholder="Ask anything" aria-label="Ask anything" maxlength="4000"></textarea><button type="submit" class="go2" aria-label="Send your message to Joybot"></button></form>`;
+    this.el.className = 'on'; this.draw(true); $(this.deaf ? '.x' : 'textarea', this.el).focus();
   },
-  close() { this.on = false; this.el.className = ''; $('.orb')?.focus(); },
+  // What this page can set, as his answer. A page without anything of its own gets the whole list at once.
+  offer(at) {
+    const q = OPENS[at], has = q && (q[0] === 'one' ? byId(S.sel) : groups().some(g => g[0] === q[0]) || q[0] === 'pins');
+    this.lines = this.lines.filter(l => !l.own);
+    this.put(has ? q[1]() : 'What would you like to change?', has ? q[0] : 'all');
+  },
+  put(text, set, asked) { this.lines.push(...[asked && { who: 'me', text: asked }, { who: 'bot', text }, set && { set }].filter(Boolean).map((l, i) => ({ id: `own${Date.now()}.${i}`, own: 1, ...l }))); },
+  say(text) { this.put(text); this.draw(true); },
+  // Read anew at each drawing, so that a card always says what is true now, however far up it stands.
+  options(k) {
+    const d = byId(S.sel), g = groups().find(g => g[0] === k), in_ = k === 'all' ? allSet() : k === 'one' ? d ? whose([d], 1) : '' : g ? g[3]() : '';
+    return in_ && `<div class="cd set ${k}">${in_}</div>`;
+  },
+  close() { this.on = S.joy = false; S.group = S.sure = ''; this.el.className = ''; $('.orb')?.focus(); },
   line(l) {
+    if (l.set) return this.options(l.set);
     if (l.card) return this.card(l);
     if (l.who === 'tool') return `<p class="tl">${X(l.text)}</p>`;
     return `<p class="bb ${l.who === 'me' ? 'me' : ''}">${X(l.text || 'Thinking\u2026')}</p>`;
@@ -433,12 +461,17 @@ const Joy = {
     if (!this.on) return;
     const m = $('.jm', this.el), low = down || m.scrollHeight - m.scrollTop - m.clientHeight < 60;
     $('small', this.el).textContent = this.model;
-    m.innerHTML = this.lines.map(l => this.line(l)).join('');
-    $('.ji', this.el).innerHTML = this.busy ? `<span class="tl">${X(this.busy)}</span>` : this.ideas.map((i, n) => `<button type="button" class="pill ${n ? '' : 'best'}" data-joy="do:${X(i.id)}" title="${X(i.hint)}">${X(i.label)}</button>`).join('');
+    const t = document.createElement('div'), more = !this.lines.some(l => l.set === 'all');
+    t.innerHTML = this.lines.map(l => this.line(l).replace(/^<\w+/, `$& data-key="j${X(l.id)}"`)).join('');
+    morph(m, t);
+    $('.ji', this.el).innerHTML = this.busy ? `<span class="tl">${X(this.busy)}</span>` : this.ideas.map((i, n) => `<button type="button" class="pill ${n ? '' : 'best'}" data-joy="do:${X(i.id)}" title="${X(i.hint)}">${X(i.label)}</button>`).join('') + (more ? '<button type="button" class="pill" data-joy="all">All settings</button>' : '');
     const b = $('.go2', this.el);
     b.classList.toggle('stop', !!this.busy); b.setAttribute('aria-label', this.busy ? 'Stop what Joybot is doing' : 'Send your message to Joybot'); b.title = b.getAttribute('aria-label');
     b.innerHTML = this.busy ? '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 20.500 21.500 12 3 3.500v6.600l12 1.900-12 1.900z" fill="currentColor"/></svg>';
-    if (low) m.scrollTop = m.scrollHeight;
+    // What has just been opened starts at its own name, not at its end.
+    const e = S.group !== this.group && $('.grp.open', m);
+    this.group = S.group;
+    if (e) m.scrollTop += e.getBoundingClientRect().top - m.getBoundingClientRect().top - 52; else if (low) m.scrollTop = m.scrollHeight;
   },
   // {line} is new or takes the place of the one with its id; {ideas}, {busy} and {model} replace what was there.
   came(m) {
@@ -453,7 +486,7 @@ const Joy = {
     this.el.addEventListener('click', e => {
       const k = e.target.closest('[data-joy]')?.dataset.joy;
       if (!k) return;
-      if (k === 'close') this.close(); else if (k === 'set') { this.close(); act.ours(); draw(); } else this.tell('joybot_do', { id: k.slice(3) });
+      if (k === 'close') { this.close(); draw(); } else if (k === 'all') { this.put('Here is everything.', 'all', 'All settings'); this.draw(true); } else this.tell('joybot_do', { id: k.slice(3) });
     });
     const box = () => $('textarea', this.el);
     this.el.addEventListener('submit', e => {
@@ -465,7 +498,7 @@ const Joy = {
       this.tell('joybot_say', { text }); this.draw(true);
     });
     this.el.addEventListener('input', () => { const t = box(); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 110) + 'px'; });
-    this.el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') this.close(); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target === box()) { e.preventDefault(); $('form', this.el).requestSubmit(); } });
+    this.el.addEventListener('keydown', e => { if (!e.target.closest('.way')) e.stopPropagation(); if (e.key === 'Escape') { this.close(); draw(); } if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target === box()) { e.preventDefault(); $('form', this.el).requestSubmit(); } });
   }
 };
 

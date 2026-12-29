@@ -192,7 +192,7 @@ public class RoomIconsTest {
                     Rect p = new Rect();
                     pill(m).getGlobalVisibleRect(p);
                     View over = m.findViewById(R.id.overlay_fragment_container);
-                    words(over.isShown() ? over : m.findViewById(R.id.fragment_container), p, out);
+                    wordsUnder(over.isShown() ? over : m.findViewById(R.id.fragment_container), p, out);
                     return out;
                 });
                 assertTrue(r + ", under the pill: " + under, under.isEmpty());
@@ -215,13 +215,13 @@ public class RoomIconsTest {
     }
 
     /** Every word shown in {@code v} that lies under {@code pill}. */
-    private static void words(View v, Rect pill, List<String> out) {
+    private static void wordsUnder(View v, Rect pill, List<String> out) {
         if (!v.isShown() || v.getAlpha() < 0.05f) return;
         Rect r = new Rect();
         if (v instanceof TextView && ((TextView) v).length() > 0 && v.getGlobalVisibleRect(r) && Rect.intersects(r, pill)) {
             out.add("\"" + ((TextView) v).getText() + "\" " + r.toShortString() + ", the pill " + pill.toShortString());
         }
-        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) words(((ViewGroup) v).getChildAt(i), pill, out);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) wordsUnder(((ViewGroup) v).getChildAt(i), pill, out);
     }
 
     // ── one of each ─────────────────────────────────────────────────────────

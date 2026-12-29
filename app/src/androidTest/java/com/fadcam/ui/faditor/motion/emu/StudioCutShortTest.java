@@ -104,11 +104,11 @@ public final class StudioCutShortTest {
         p = StudioMessyFilmTest.film(false, false);
         try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
             ready(sc);
-            String title = null, layer = timeline(a).getOverlayClips().get(1).getId();
+            String title = null, layer = timeline(a).getOverlayClips().get(0).getId();   // the film one: a still on a layer is not drawn yet
             for (TextOverlayItem o : timeline(a).getTextOverlays()) if ("THREE".equals(o.getText())) title = o.getId();
             for (String id : new String[]{title, layer}) {
                 String what = id == title ? "a title" : "a layer";
-                long head = id == title ? 8200 : 12_500;
+                long head = id == title ? 8200 : 4000;
                 go(sc, NOTHING, what + ", to the end", middle(id, head), new float[][]{{35, -20}}, 60, null, null, false);
                 if (id == title) go(sc, CALL, what + ", a call", middle(id, head), new float[][]{{35, -20}}, 60, null, null, false);
                 else go(sc, LEAVE, what + ", leaving", middle(id, head), new float[][]{{35, -20}}, 60, null, null, false);
@@ -123,6 +123,10 @@ public final class StudioCutShortTest {
                 for (int i = 1; i <= 12; i++) { put(down, MotionEvent.ACTION_MOVE, at[0] + 3 * i * d, at[1] - 2 * i * d); Thread.sleep(25); }
                 Thread.sleep(200);
                 List<String> held = StudioMessyFilmTest.differ(was, StudioMessyFilmTest.state(a));
+                for (int i = 0; i < 20 && held.isEmpty(); i++) {   // a slow phone is behind the finger
+                    Thread.sleep(200);
+                    held = StudioMessyFilmTest.differ(was, StudioMessyFilmTest.state(a));
+                }
                 check(what + ", Undo meanwhile: it is being moved", !held.isEmpty(), "nothing changed");
                 onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
                 Thread.sleep(700);

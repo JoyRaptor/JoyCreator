@@ -97,6 +97,13 @@ final class PortalJoybotRows {
         open.clear();
     }
 
+    /** Back to what belongs to the page he was called on. */
+    void showPage() {
+        everything = false;
+        open.clear();
+        openFirst(page.rows);
+    }
+
     void touch(@NonNull String id, boolean on) { touched.put(id, on); }
 
     /** The page did not answer in time: the switch says again what the page said last. True when that changes something. */

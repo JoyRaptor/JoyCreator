@@ -140,9 +140,18 @@ final class PortalJoybot implements RoomCard.Rows {
             box.addView(w);
         }
         RoomCard.Leave away = act -> leave.then(() -> RoomCard.whenInFront(room, act));
+        if (rows.everything) {
+            TextView back = line(c, "‹  " + c.getString(R.string.portal_joybot_back), Studio.INK);
+            back.setContentDescription(c.getString(R.string.portal_joybot_back));
+            back.setOnClickListener(v -> {
+                rows.showPage();
+                again();
+            });
+            box.addView(back);
+        }
         fill(c, box, card.rows, away);
         if (rows.hasMore()) {
-            TextView more = line(c, c.getString(R.string.portal_joybot_all), Studio.INK_DIM);
+            LinearLayout more = pair(c, c.getString(R.string.portal_joybot_all), "›", "");
             more.setOnClickListener(v -> {
                 rows.showAll();
                 again();
@@ -188,7 +197,7 @@ final class PortalJoybot implements RoomCard.Rows {
                     if (unfolded) {
                         box.addView(question(c, r));
                     } else {
-                        TextView ask = line(c, r.words, Studio.INK_DIM);
+                        TextView ask = line(c, r.words, Studio.INK);
                         ask.setOnClickListener(v -> {
                             rows.fold(r, list);
                             again();
@@ -294,11 +303,12 @@ final class PortalJoybot implements RoomCard.Rows {
             set(r.id, "yes");
         });
         yes.setTextColor(Studio.DANGER);
-        row.addView(yes);
+        // The safe one lies where the finger just was.
         row.addView(button(c, r.no, false, v -> {
             rows.open.remove(r.id);
             again();
         }));
+        row.addView(yes);
         box.addView(row);
         return box;
     }
@@ -361,7 +371,9 @@ final class PortalJoybot implements RoomCard.Rows {
             b.setBackground(SheetKit.pillBackground(c, Studio.PRESSED));
         }
         b.setMinHeight(SheetKit.dp(c, 44));
-        b.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.setMarginEnd(SheetKit.dp(c, 12));
+        b.setLayoutParams(p);
         return b;
     }
 }

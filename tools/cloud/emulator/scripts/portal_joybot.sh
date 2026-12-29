@@ -21,11 +21,12 @@ portal() {
         adb shell su 0 am start -n "$PKG/cc.joycreator.portal.PortalActivity" >/dev/null 2>&1 \
             || adb shell am start -n "$PKG/cc.joycreator.portal.PortalActivity" >/dev/null
         settle 12
-        front && return
+        if front; then settle 10; front && return; fi        # and still there after those services came back
         echo "Portal is not in front, try $try"; sleep 20
     done
     shot "no_portal"; echo "FAIL: Portal is not in front"; adb shell dumpsys package com.google.android.webview | grep -m1 versionName; exit 1
 }
+down() { adb shell input swipe $((W * 2 - 120)) $((H * 13 / 10)) $((W * 2 - 120)) $((H * 7 / 10)) 500; settle 2; }
 badge() { tap $((W * 2 - 88)) "${1:-140}"; settle 5; }
 size() { W=$1; H=$2; adb shell wm size $((W * 2))x$((H * 2)); adb shell wm density 320; settle 3; }
 
@@ -43,12 +44,14 @@ for s in "412 892" "360 740" "1280 800"; do
     tap_text "Keep it"; see "${n}_kept"
     tap_text "All settings"; see "${n}_all"
     tap_text "My copies go"; see "${n}_all_copies"
+    tap_text "Back"; see "${n}_back"
+    tap_text "All settings"; down; see "${n}_all_down"
     tap_text "Look and design"; see "${n}_design" 6
 done
 size 360 740
 adb shell settings put system font_scale 1.5
 portal; badge; see "large_text"
-tap_text "All settings"; see "large_text_all"
+down; see "large_text_down"; tap_text "All settings"; see "large_text_all"
 adb shell settings put system font_scale 1.0
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d -s Portal:V RoomChat:I AndroidRuntime:E | tail -n 60

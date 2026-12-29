@@ -37,6 +37,8 @@ impl Maker for System {
         }
         let side = u16::try_from(want.side).unwrap_or(u16::MAX);
         let bytes = self.0.thumbnail(&want.file, side)?;
+        // The system may give a far larger one than was asked for. What cannot be made smaller is kept as it came.
+        let bytes = crate::pictures::small_jpeg(&bytes, want.side).unwrap_or(bytes);
         Ok(Made { form: "picture".into(), ext: "jpg".into(), bytes, more: Value::Null })
     }
 }

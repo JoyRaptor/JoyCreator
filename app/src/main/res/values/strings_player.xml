@@ -3,6 +3,9 @@
 <resources>
     <string name="player_start_over">Start over</string>
     <string name="player_play">Play</string>
+    <!-- What plays on behind other apps or with the screen off (cc.joycreator.playing.PlayOn) -->
+    <string name="play_on_channel">Playing with the screen off</string>
+    <string name="play_on_until">Until %1$s</string>
     <string name="player_pause">Pause</string>
     <!-- %1$d: seconds -->
     <string name="player_skip_back">Back %1$d seconds</string>

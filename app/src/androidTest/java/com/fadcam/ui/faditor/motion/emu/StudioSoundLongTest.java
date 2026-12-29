@@ -73,10 +73,10 @@ public final class StudioSoundLongTest {
         v.addTranscript(new NamedTranscript("TEST", "test", words));
         // The wave an added sound gets, as the editor's own import does it.
         java.util.concurrent.CountDownLatch in = new java.util.concurrent.CountDownLatch(1);
-        new com.fadcam.ui.faditor.util.AudioExtractor(MotionEmu.ins().getTargetContext()).generateWaveform(v.getSourceUri(),
-                new com.fadcam.ui.faditor.util.AudioExtractor.WaveformCallback() {
-                    @Override public void onWaveformReady(int[] w) { v.setWaveform(w); in.countDown(); }
-                    @Override public void onError(Exception e) { in.countDown(); }
+        cc.joycreator.sound.SoundShape.of(MotionEmu.ins().getTargetContext(), v.getSourceUri(),
+                new cc.joycreator.sound.SoundShape.Heard() {
+                    @Override public void ready(int[] w) { v.setWaveform(w); in.countDown(); }
+                    @Override public void failed(Exception e) { in.countDown(); }
                 });
         assertTrue("its wave", in.await(10, java.util.concurrent.TimeUnit.MINUTES) && v.getWaveform() != null);
         FaditorProject p = new FaditorProject(name);

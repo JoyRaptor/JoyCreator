@@ -47,7 +47,7 @@ jobs; any still open is checked against the code before it is listed again.
 - **PLAY-g3.** "Put it back" is Studio's offer for films an old build cut short; it restores a clip's end and touches no transcript.
   A film in pieces whose own clock starts at 3 s (cut out of a longer one, or a stream) was played 3 s late, while its words are
   counted from its beginning; and its length read 3 s too long, so the offer could put back time that never was. The index now
-  counts from the film's first moment (`FragmentedMp4IndexBuilder.startUs`). `run-latefilm.sh`; `OLD=62466f2dbc` fails 4 checks.
+  counts from the film's first moment (`FilmPieces.clockUs`, in the reader that is ours since 12-29). `run-latefilm.sh`; `OLD=8958896e4f` fails 4 checks.
   The owner's own film was not looked at: if it is still 3 s off after this build, that film is needed.
 - **PLAY-g4.** Options page made 12-29 (four directions, every part to swap, a tick list, a copy line). The owner's picks, same day:
   "mixed · P2 B3 W1 T1 A1 F1 S2 G2 · on screen: loop, speed, save frame, turn, fill, captions, small window". So: the slanted set at the

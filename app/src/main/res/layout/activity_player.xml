@@ -243,7 +243,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
 
-                <com.fadcam.ui.custom.AudioWaveformView
+                <cc.joycreator.sound.SoundBar
                     android:id="@+id/player_wave_view"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"

@@ -316,6 +316,17 @@ public class PlayerLookTest extends EdgeChecks {
         wrong = 0;
         for (float v : d.rms[BandedWaveformData.BAND_VOICE]) if (v < 0.1f) wrong++;
         check(wrong <= 1, "a cut of it is read from its own start (" + wrong + " wrong)");
+        // as our recorder writes: in pieces, which Android itself reads from the start only
+        File raw = new File(out, "TEST-pieces.mp4");
+        com.arthenica.ffmpegkit.FFmpegKit.execute("-y -i \"" + f + "\" -c copy -movflags empty_moov+default_base_moof -frag_duration 2000000 \"" + raw + "\"");
+        check(cc.joycreator.film.RawFilm.inPieces(raw), "a recording in pieces");
+        t = SystemClock.uptimeMillis();
+        d = SparseTape.read(app, Uri.fromFile(raw), 0, 240_000, new TapeWaveformStyle());
+        took = SystemClock.uptimeMillis() - t;
+        voice = d.rms[BandedWaveformData.BAND_VOICE];
+        wrong = 0;
+        for (int i = 0; i < voice.length; i++) if (voice[i] > 0.1f != i > voice.length / 2) wrong++;
+        check(wrong <= 3 && took < 60_000, "in pieces: the same wave (" + wrong + " wrong), in " + took + " ms");
         Assert.assertEquals(log.toString(), 0, fails);
     }
 }

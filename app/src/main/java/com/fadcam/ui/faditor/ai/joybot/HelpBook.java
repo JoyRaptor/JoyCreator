@@ -1927,7 +1927,7 @@ public final class HelpBook {
             new Topic("live_pill", "recording pill|export pill|exporting pill|live pill|little pill|pill at the top|pill at top"
                     + "|still exporting|export still running",
                     "While a recording, export or other job runs, a small pill at the top of the lobby, Capture, "
-                            + "Library and Settings shows its time or progress. It's only a status. A finished one fades after "
+                            + "Library and Settings shows its time or progress. While you film in Capture, its own clock does. It's only a status. A finished one fades after "
                             + "a few seconds; a failed one stays until you tap it.",
                     null, null),
             new Topic("sprite_bg_key", "bg key|background key|sprite background|sheet background|background of my sheet"

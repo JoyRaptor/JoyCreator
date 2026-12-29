@@ -13,6 +13,8 @@ import com.fadcam.ui.faditor.model.BandedWaveformData;
 
 import java.nio.ByteBuffer;
 
+import cc.joycreator.film.PieceWindow;
+
 /**
  * The four-band sound wave of a long film from a few hundred short listens spread over it (PLAY-g4). The full reading
  * ({@link BandWaveformExtractor}) of an hour takes every core for a minute while the film plays; this takes one, for a
@@ -26,6 +28,9 @@ public final class SparseTape {
     /** Frames a second of the result (its time is the bar's, not the film's). */
     private static final float RATE = 25f;
 
+    /** Nearer than this in a recording in pieces, the next listen is reached by reading on. */
+    private static final long NEAR_US = 2_000_000L;
+
     private SparseTape() {}
 
     /** The time the result is drawn over. */
@@ -38,16 +43,11 @@ public final class SparseTape {
         long t0 = System.nanoTime();
         MediaExtractor x = new MediaExtractor();
         MediaCodec codec = null;
-        try {
-            x.setDataSource(context, BandWaveformExtractor.resolveDecodeUri(context, uri), null);
-            int track = -1;
-            for (int i = 0; i < x.getTrackCount() && track < 0; i++) {
-                String m = x.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
-                if (m != null && m.startsWith("audio/")) track = i;
-            }
-            if (track < 0) throw new IllegalStateException("no audio track");
-            x.selectTrack(track);
-            MediaFormat fmt = x.getTrackFormat(track);
+        Uri from = BandWaveformExtractor.resolveDecodeUri(context, uri);
+        // Android reads a recording in pieces from its start only; this lets it in at any piece
+        try (PieceWindow pieces = PieceWindow.of(context, from)) {
+            x.setDataSource(context, from, null);
+            MediaFormat fmt = pick(x);
             long fromUs = fromMs * 1000, lengthUs = lengthMs * 1000;
             DecodedSound sound = new DecodedSound(fmt);
             codec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME));
@@ -60,13 +60,21 @@ public final class SparseTape {
             for (int i = 0; i < LISTENS; i++) {
                 if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
                 long want = fromUs + lengthUs * i / LISTENS;
-                if (want > 0 && !walk) {
+                if (pieces != null) {
+                    long now = x.getSampleTime();
+                    if (now < 0 || now > want || want - now > NEAR_US) {
+                        x.release();
+                        x = new MediaExtractor();
+                        x.setDataSource(pieces.at(want));
+                        pick(x);
+                    }
+                } else if (want > 0 && !walk) {
                     long before = x.getSampleTime();
                     x.seekTo(want, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
                     walk = x.getSampleTime() < before - 1000;      // a recording without an index goes back to its start
                 }
                 while (x.getSampleTime() >= 0 && x.getSampleTime() < want - 25_000 && x.advance()) { }   // no decoding on the way
-                if (x.getSampleTime() < 0) break;
+                if (x.getSampleTime() < 0) { if (pieces != null) continue; break; }
                 codec.flush();
                 listen(x, codec, sound, st, rms, i);
             }
@@ -80,6 +88,18 @@ public final class SparseTape {
             }
             try { x.release(); } catch (Exception ignored) { }
         }
+    }
+
+    /** Chooses the sound. */
+    private static MediaFormat pick(MediaExtractor x) {
+        for (int i = 0; i < x.getTrackCount(); i++) {
+            MediaFormat f = x.getTrackFormat(i);
+            String m = f.getString(MediaFormat.KEY_MIME);
+            if (m == null || !m.startsWith("audio/")) continue;
+            x.selectTrack(i);
+            return f;
+        }
+        throw new IllegalStateException("no audio track");
     }
 
     private static void listen(MediaExtractor x, MediaCodec codec, DecodedSound sound, TapeWaveformStyle st, float[][] rms, int at) {

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">Carte Wikipédia</string>
+    <string name="wiki_card_hint">Chercher dans Wikipédia</string>
+    <string name="wiki_card_search">Chercher</string>
+    <string name="wiki_card_language">Langue de Wikipédia</string>
+    <string name="wiki_card_start">Choisissez un article : ses points principaux et son image deviennent une carte modifiable. Rien n\'est chargé avant votre recherche.</string>
+    <string name="wiki_card_looking">Demande à Wikipédia…</string>
+    <string name="wiki_card_slow">Wikipédia est lente à répondre. Toujours en attente…</string>
+    <string name="wiki_card_stop">Arrêter</string>
+    <string name="wiki_card_again">Réessayer</string>
+    <string name="wiki_card_none">Wikipédia n\'a pas d\'article à ce sujet. Essayez d\'autres mots ou une autre langue.</string>
+    <string name="wiki_card_meanings">Ce mot a plusieurs sens. Choisissez-en un.</string>
+    <string name="wiki_card_meanings_row">Plusieurs sens</string>
+    <string name="wiki_card_no_internet">Pas d\'internet. Les cartes déjà dans votre film fonctionnent toujours.</string>
+    <string name="wiki_card_too_slow">Wikipédia n\'a pas répondu à temps.</string>
+    <string name="wiki_card_busy">Wikipédia est occupée et demande une courte pause. Réessayez dans quelques minutes.</string>
+    <string name="wiki_card_site">Wikipédia n\'a pas répondu correctement. Réessayez plus tard.</string>
+    <string name="wiki_card_no_text">Cet article n\'a pas de phrases qui tiennent sur une carte.</string>
+    <string name="wiki_card_licence">La licence de cet article n\'a pas pu être lue, aucune carte n\'a donc été créée.</string>
+    <string name="wiki_card_failed">La carte n\'a pas pu être enregistrée dans le projet. Vérifiez l\'espace libre du téléphone.</string>
+    <string name="wiki_card_added">Carte ajoutée</string>
+    <string name="wiki_card_added_no_picture">Carte ajoutée sans image : l\'article n\'en a aucune qui soit réutilisable.</string>
+    <string name="wiki_card_added_picture_failed">Carte ajoutée sans image : elle n\'a pas pu être chargée.</string>
+    <string name="wiki_card_part_panel">Fond de la carte</string>
+    <string name="wiki_card_part_picture">Image</string>
+    <string name="wiki_card_part_title">Titre</string>
+    <string name="wiki_card_part_points">Points principaux</string>
+    <string name="wiki_card_part_credit">Crédits</string>
+    <string name="wiki_card_undo_add">Ajouter une carte Wikipédia</string>
+    <string name="wiki_card_undo_credit">Rétablir les crédits</string>
+    <string name="wiki_card_credit_text">Adapté et abrégé de « %1$s », par les contributeurs de Wikipédia</string>
+    <string name="wiki_card_credit_picture">Image : %1$s, par %2$s</string>
+    <string name="wiki_card_credit_changed">modifiée</string>
+    <string name="wiki_card_credit_missing">Une carte Wikipédia de ce film n\'affiche plus tous ses crédits. Sa licence les demande.</string>
+    <string name="wiki_card_credit_put_back">Les rétablir</string>
+</resources>

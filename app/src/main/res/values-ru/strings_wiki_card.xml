@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">Карточка из Википедии</string>
+    <string name="wiki_card_hint">Искать в Википедии</string>
+    <string name="wiki_card_search">Найти</string>
+    <string name="wiki_card_language">Язык Википедии</string>
+    <string name="wiki_card_start">Выберите статью, и её главные мысли и картинка станут карточкой, которую можно менять. До поиска ничего не загружается.</string>
+    <string name="wiki_card_looking">Спрашиваем Википедию…</string>
+    <string name="wiki_card_slow">Википедия отвечает медленно. Всё ещё ждём…</string>
+    <string name="wiki_card_stop">Остановить</string>
+    <string name="wiki_card_again">Повторить</string>
+    <string name="wiki_card_none">В Википедии нет такой статьи. Попробуйте другие слова или другой язык.</string>
+    <string name="wiki_card_meanings">У этого слова несколько значений. Выберите одно.</string>
+    <string name="wiki_card_meanings_row">Несколько значений</string>
+    <string name="wiki_card_no_internet">Нет интернета. Карточки, которые уже есть в фильме, продолжают работать.</string>
+    <string name="wiki_card_too_slow">Википедия не ответила вовремя.</string>
+    <string name="wiki_card_busy">Википедия занята и просит короткую паузу. Повторите через несколько минут.</string>
+    <string name="wiki_card_site">Википедия ответила неправильно. Попробуйте позже.</string>
+    <string name="wiki_card_no_text">В этой статье нет предложений, которые поместятся на карточку.</string>
+    <string name="wiki_card_licence">Не удалось прочитать лицензию этой статьи, поэтому карточка не создана.</string>
+    <string name="wiki_card_failed">Не удалось сохранить карточку в проекте. Проверьте свободное место на телефоне.</string>
+    <string name="wiki_card_added">Карточка добавлена</string>
+    <string name="wiki_card_added_no_picture">Карточка добавлена без картинки: в статье нет такой, которую можно использовать свободно.</string>
+    <string name="wiki_card_added_picture_failed">Карточка добавлена без картинки: её не удалось загрузить.</string>
+    <string name="wiki_card_part_panel">Фон карточки</string>
+    <string name="wiki_card_part_picture">Картинка</string>
+    <string name="wiki_card_part_title">Заголовок</string>
+    <string name="wiki_card_part_points">Главные мысли</string>
+    <string name="wiki_card_part_credit">Источник</string>
+    <string name="wiki_card_undo_add">Добавить карточку из Википедии</string>
+    <string name="wiki_card_undo_credit">Вернуть источник</string>
+    <string name="wiki_card_credit_text">Переработано и сокращено из статьи «%1$s», авторы: участники Википедии</string>
+    <string name="wiki_card_credit_picture">Картинка: %1$s, автор: %2$s</string>
+    <string name="wiki_card_credit_changed">изменено</string>
+    <string name="wiki_card_credit_missing">Карточка из Википедии в этом фильме больше не показывает источник полностью. Этого требует её лицензия.</string>
+    <string name="wiki_card_credit_put_back">Вернуть</string>
+</resources>

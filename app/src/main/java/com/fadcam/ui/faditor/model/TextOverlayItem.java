@@ -766,6 +766,7 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         c.fx = fx == null ? null : fx.copy();
         c.generatedSource = generatedSource == null ? null : generatedSource.copy();
         c.docObject = docObject == null ? null : docObject.copy();
+        c.wikiSource = wikiSource;   // never changed once made, so it may be shared
         c.timerSpec = timerSpec == null ? null : timerSpec.copy();
         c.styleSpans = copySpans(styleSpans);
         c.scaleX = scaleX;
@@ -2165,6 +2166,17 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
 
     /** True if this overlay is a Markdown document (drawn by the shared document drawer, never as text). */
     public boolean isDocument() { return docObject != null; }
+
+    // -- Part of a Wikipedia card (P122) --
+
+    /** The article and picture this object's words or picture came from, for the credit; null = the person's own. */
+    @Nullable
+    private cc.joycreator.wiki.WikiSource wikiSource;
+
+    @Nullable
+    public cc.joycreator.wiki.WikiSource getWikiSource() { return wikiSource; }
+
+    public void setWikiSource(@Nullable cc.joycreator.wiki.WikiSource s) { this.wikiSource = s; }
 
     // ── Countdown / count-up timer (SPEC_TIMER_OBJECT) ──────────────────
 

@@ -62,6 +62,9 @@ public class AddAssetBottomSheet extends StudioSheet {
         /** DOC-1j: a Markdown or text document from the Joy Creator folder. */
         default void onDocumentSelected() { }
 
+        /** P122: a card with an article's main points and picture. */
+        default void onWikipediaCardSelected() { }
+
         /** The Sprites tool's own palette. */
         default void onSpriteSelected() { }
 
@@ -117,6 +120,7 @@ public class AddAssetBottomSheet extends StudioSheet {
         tile("record_voice_over", R.string.add_tile_text_voice, getString(R.string.voiceover_text_row), Callback::onVoiceoverFromTextSelected);
         tile("description", R.string.add_tile_document,
                 full(R.string.doc_studio_add_row, R.string.doc_studio_add_row_hover), Callback::onDocumentSelected);
+        tile("article", R.string.wiki_card_title, full(R.string.wiki_card_title, R.string.wiki_card_start), Callback::onWikipediaCardSelected);
         tile("auto_awesome", R.string.add_tile_slide, getString(R.string.studio_addasset_ai_slide), Callback::onGeneratedSlideSelected);
         tile("auto_fix_high", R.string.add_tile_fx, getString(R.string.studio_addasset_fx_layer), Callback::onAdjustmentLayerSelected);
         tile("image", R.string.add_tile_image_clip,

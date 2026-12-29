@@ -354,8 +354,8 @@ public final class HelpBook {
                     + "|joybrush menu|menu in joybrush|where did the menu go|three dots gone"
                     + "|joybot menu in joybrush|joybot panel|where is smoothing|stabilizer|clear drawing"
                     + "|save a copy of my drawing",
-                    "In JoyBrush the menu is under Joybot, top right (there is no ⋯ button now). Tiles: Brush, Fingers "
-                            + "and pen, Tilt, Paint physics, Files, Layers, Screen and Look, with Ask Joybot… below. Files has Share a "
+                    "In JoyBrush the menu is in my chat: tap Joybot, top right (there is no ⋯ button now). Tiles: Brush, Fingers "
+                            + "and pen, Tilt, Paint physics, Files, Layers, Screen and Look; tap one for its rows. Files has Share a "
                             + "picture…, Save a copy…, Open… (comes in as a new drawing) and Export…. Smoothing is under Fingers and pen. "
                             + "Once a drawing has some, Earlier versions… sits under the tiles.", "joybrush", null),
             new Topic("joybrush_tablet", "joybrush on a tablet|pull out the layer column|layer column on a tablet"

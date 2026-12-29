@@ -187,7 +187,7 @@ public class LogOnPhoneTest extends CameraRoomCase {
                 step(() -> assertTrue("it names both: " + asked(), asked().contains("Download/Joy Creator/JoyCreator_debug") && asked().contains("Download/FadCam/FADCAM_debug.html")));
                 step(() -> assertFalse("and only those", asked().contains("notes")));
                 step(() -> {        // however large the letters, the last line can be reached and both answers are on the screen
-                    TextView words = (TextView) HoverRig.byId(android.R.id.message);
+                    TextView words = question();
                     main(() -> words.requestRectangleOnScreen(new Rect(0, words.getHeight() - 2, words.getWidth(), words.getHeight()), true));
                     sleep(800);
                     rig.shot("log_delete_ask_end_" + letters.charAt(0));
@@ -229,9 +229,20 @@ public class LogOnPhoneTest extends CameraRoomCase {
     }
 
     /** What the question on the screen says, or null. */
-    private static String asked() {
-        View v = HoverRig.byId(android.R.id.message);
-        return v == null ? null : ((TextView) v).getText().toString();
+    private String asked() {
+        TextView v = question();
+        return v == null ? null : v.getText().toString();
+    }
+
+    /** The app's own pop-up has no name for its words: they are found by how they begin. */
+    private TextView question() {
+        String begins = rig.app.getString(R.string.debug_log_delete_ask, "\n").split("\n")[0];
+        View card = HoverRig.byId(R.id.dialogkit_card);
+        return card == null ? null : main(() -> {
+            List<TextView> out = new ArrayList<>();
+            gather(card, begins, out);
+            return out.isEmpty() ? null : out.get(0);
+        });
     }
 
     /** The row of the page with this title; a sentence on the page names the title too. */

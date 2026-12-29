@@ -5236,7 +5236,7 @@ public class RecordingService extends Service {
             String locationString = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION);
 
             if (locationString != null && !locationString.isEmpty()) {
-                FLog.d(TAG, "METADATA_CHECK: Found location data in video: " + locationString);
+                FLog.d(TAG, "METADATA_CHECK: Found location data in video");
             } else {
                 FLog.e(TAG, "METADATA_CHECK: No location metadata found in processed video!");
                 FLog.e(TAG, "METADATA_CHECK: This suggests the metadata was lost during processing");
@@ -6542,7 +6542,7 @@ public class RecordingService extends Service {
                     if (location != null) {
                         latitude = (float) location.getLatitude();
                         longitude = (float) location.getLongitude();
-                        FLog.d(TAG, "Using location for SAF recording: " + latitude + ", " + longitude);
+                        FLog.d(TAG, "Using location for SAF recording");
                     }
                 } else {
                 }
@@ -6560,7 +6560,7 @@ public class RecordingService extends Service {
                     if (location != null) {
                         latitude = (float) location.getLatitude();
                         longitude = (float) location.getLongitude();
-                        FLog.d(TAG, "Using location for internal recording: " + latitude + ", " + longitude);
+                        FLog.d(TAG, "Using location for internal recording");
                     }
                 } else {
                     FLog.d(TAG, "No location available for internal recording metadata");

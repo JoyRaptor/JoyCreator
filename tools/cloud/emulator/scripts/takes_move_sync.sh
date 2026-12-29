@@ -2,6 +2,7 @@
 # Whatever it does, each film must stay whole somewhere and no original may go while its copy is not whole.
 # VERDICT lines: batch, half-written, renamed, half-written later, back, part taken away, half fetched, same size, fetched, real, crash.
 . "$HERE_LIB/lib_owed.sh"
+start_clean
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 FILES="/sdcard/Android/data/$PKG/files"; REAL="/storage/emulated/0/Android/data/$PKG/files"; IN="$FILES/FadCam/Camera/Back"
 D=/sdcard/Documents/JoyCreatorTest; WR="$D/.joycreator/Writing"; PROJ=/data/data/$PKG/files/faditor/projects

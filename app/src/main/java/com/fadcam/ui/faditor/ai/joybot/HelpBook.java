@@ -447,8 +447,8 @@ public final class HelpBook {
                             + "and storage › Joy Creator folder.", "setup", null),
             new Topic("space", "free up|free some|free space|how much space|space left|clear cache|clear the cache"
                             + "|storage full|out of space|takes room|biggest files|room on",
-                    "Settings → Space shows what takes room on the phone, lets you clear the "
-                            + "app's rebuildable caches, and lists your biggest files so an unused one can go to Trash.",
+                    "Settings › Films and space shows how much film still fits and what takes the room. On the same page: Empty the "
+                            + "Trash, Clear previews, and Films no project uses, which can go to Trash.",
                     "space", null),
             new Topic("trash", "trash|deleted|bin|recover",
                     "Hold the Joy Creator logo at the top of the lobby to open Trash, where things you deleted wait "
@@ -1171,6 +1171,18 @@ public final class HelpBook {
                     "In JoyBrush, Palette knife 3 is held like a real knife: tilt the pen to use its tip, edge or "
                             + "face, press harder to bear down (a light touch breaks over the canvas), and push it "
                             + "point first to scrape. Palette knife 1 and 2 are still there to compare.",
+                    "joybrush", null),
+            new Topic("joybrush_keeps_water", "keeps its water|keep its water|keeps water|brush dry out|brush dries out|brush runs dry"
+                    + "|brush run dry|run out of water|runs out of water|refill the brush|fill the brush|dry out over|dip the brush",
+                    "In JoyBrush, hold a watercolour brush and tick Keeps its water. Each stroke then starts with the water the "
+                            + "last one left, so the brush dries out into broken, dry marks. Tap the water drop to fill it again. "
+                            + "Untick it and every stroke starts with a full brush.",
+                    "joybrush", null),
+            new Topic("joybrush_picks_up", "picks up colour underneath|picks up color underneath|pick up colour|pick up color"
+                    + "|picking up the colour|picking up the color|picking up colour|picking up color|colour underneath"
+                    + "|color underneath|oil brush getting dirty|oil brush gets dirty|dirty brush|muddy paint",
+                    "In JoyBrush, an oil brush picks up a little of the colour it crosses, ink and dried paint too, and carries "
+                            + "it along. To keep your colour clean, hold the brush and untick Picks up colour underneath.",
                     "joybrush", null),
             new Topic("joybrush_oil", "oil paint|oil brush|oil brushes|oil settings|thick paint|heaped paint"
                     + "|wet paint pulled|pull the paint|hairs varied|bristle marks|crossing strokes|knife passage",
@@ -1974,10 +1986,9 @@ public final class HelpBook {
                     "setup", null),
             new Topic("phone_full", "phone is full|phone+full|storage full|no space left|free up space|free up room|free+space|"
                     + "running out of space|taking up space|out of storage",
-                    "Settings › Folder and storage › Space (or tap the storage line at the top of the lobby). Clear, "
-                            + "under Inside the app, clears the part that can be made again; your work is not touched. Biggest "
-                            + "files shows what else takes room, and an unused one can go to Trash. Emptying Trash is what "
-                            + "really frees that room.",
+                    "Settings › Folder and storage › Films and space (or tap the storage line at the top of the lobby). Clear previews "
+                            + "clears only what can be made again; your work is not touched. Films no project uses can go to Trash. "
+                            + "Empty the Trash is what really frees that room.",
                     "space", null),
             new Topic("crash_report", "app crashed|crashed|crash report|crash+report|keeps crashing|keeps closing|app froze|app+closed|"
                     + "stopped working|app+freez",
@@ -2107,7 +2118,7 @@ public final class HelpBook {
                     + "didn't record|recording+work|camera+not work|camera is black|camera+black",
                     "Look at what Capture says. If it asks for the camera or microphone, tap Allow and say yes. If "
                             + "the camera didn't start, another app may be using it: close that and try again. If the phone is "
-                            + "full, free some room in Settings › Folder and storage › Space. If it only waits, set When to "
+                            + "full, free some room in Settings › Folder and storage › Films and space. If it only waits, set When to "
                             + "record to Always. For the screen, Android asks first and you say yes.",
                     "record", null),
             new Topic("studio_vertical", "vertical|tiktok|reel|9:16|shorts|portrait video|make+tall|instagram|make this square|"

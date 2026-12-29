@@ -15,7 +15,8 @@ import cc.joycreator.joybrush.core.view.ZoomReadout
  * The view only takes touches while it is showing, so it never gets in the way of drawing.
  */
 @SuppressLint("ViewConstructor")
-class ZoomReadoutView(private val kit: ChromeKit, private val onBackToHundred: () -> Unit) : View(kit.context) {
+class ZoomReadoutView(private val kit: ChromeKit, private val wholePage: () -> Boolean = { false }, private val onWholePage: () -> Unit = {},
+    private val onBackToHundred: () -> Unit) : View(kit.context) {
 
     private var zoom = 1f
     private var lastShown = Float.NaN
@@ -31,9 +32,13 @@ class ZoomReadoutView(private val kit: ChromeKit, private val onBackToHundred: (
     init {
         alpha = 0f
         visibility = INVISIBLE
-        contentDescription = "Zoom. Tap to go back to 100%"
-        tooltipText = "Zoom. Tap to go back to 100%"
-        setOnClickListener { if (!ZoomReadout.isHundred(zoom)) { onBackToHundred(); zoomMoved(1f, force = true) } }
+        contentDescription = "Zoom. Tap for the whole page"
+        tooltipText = "Zoom. Tap for the whole page, again for 100%"
+        // DAY-1: the whole page first, 100% from there; on a big photo 100% is far in, and there was no way out to all of it.
+        setOnClickListener {
+            if (!wholePage()) onWholePage()
+            else if (!ZoomReadout.isHundred(zoom)) { onBackToHundred(); zoomMoved(1f, force = true) }
+        }
     }
 
     /** Call whenever the page may have moved. Only a change of zoom wakes the pill; panning and turning do not. */
@@ -47,7 +52,7 @@ class ZoomReadoutView(private val kit: ChromeKit, private val onBackToHundred: (
         animate().cancel()
         visibility = VISIBLE
         alpha = 1f
-        contentDescription = "Zoom ${ZoomReadout.text(now)}" + if (ZoomReadout.isHundred(now)) "" else ". Tap to go back to 100%"
+        contentDescription = "Zoom ${ZoomReadout.text(now)}" + if (!wholePage()) ". Tap for the whole page" else if (ZoomReadout.isHundred(now)) "" else ". Tap for 100%"
         invalidate()
         postDelayed(fade, if (ZoomReadout.isHundred(now)) HOLD_MS else HOLD_MS * 2)
     }

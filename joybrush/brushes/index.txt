@@ -8,6 +8,7 @@ pencil
 bristle
 flatpaint
 marker
+highlighter
 softair
 sponge
 smudge

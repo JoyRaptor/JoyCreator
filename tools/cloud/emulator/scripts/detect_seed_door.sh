@@ -3,6 +3,7 @@
 # their cards on Detect's board away again. This checks both, and the pin path a phone-queue entry then walks:
 # hold a card, Select all, Pin to Story Board, then Detect's Story Board door.
 . "$HERE_LIB/lib_app.sh"
+start_clean
 F=/sdcard/Documents/JoyCreatorTest
 adb shell mkdir -p "$F"
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15

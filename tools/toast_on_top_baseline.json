@@ -1,0 +1,69 @@
+[
+ {
+  "kind": "messages",
+  "why": "Said by a service or a helper with no screen of its own, often while the app is away: Android draws it above everything.",
+  "files": {
+   "app/src/main/java/com/fadcam/dualcam/service/DualCameraRecordingService.java": 7,
+   "app/src/main/java/com/fadcam/service/FadRecScreenshotAccessibilityService.java": 1,
+   "app/src/main/java/com/fadcam/services/RecordingService.java": 6,
+   "app/src/main/java/com/fadcam/ui/faditor/avatar/MicVisemeSource.java": 1,
+   "app/src/main/java/com/fadcam/vislab/room/VisLabSession.java": 1
+  }
+ },
+ {
+  "kind": "messages",
+  "why": "Android's own Toast in a room: seen above any sheet, only in the old look. FaditorEditorActivity and SpriteSheetEditorActivity also hold one Snackbar each, drawn in the room.",
+  "files": {
+   "app/src/main/java/cc/joycreator/avatar/AvatarRoomActivity.java": 1,
+   "app/src/main/java/cc/joycreator/textlab/TextLabActivity.java": 1,
+   "app/src/main/java/cc/joycreator/textlab/TextLabDebugActivity.java": 1,
+   "app/src/main/java/com/fadcam/TorchToggleActivity.java": 1,
+   "app/src/main/java/com/fadcam/Utils.java": 2,
+   "app/src/main/java/com/fadcam/forensics/ui/ForensicsGalleryFragment.java": 3,
+   "app/src/main/java/com/fadcam/ui/RecordsAdapter.java": 4,
+   "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java": 19,
+   "app/src/main/java/com/fadcam/ui/faditor/KeyframeDiamondControl.java": 1,
+   "app/src/main/java/com/fadcam/ui/faditor/ai/joybot/ChatSlider.java": 1,
+   "app/src/main/java/com/fadcam/ui/faditor/sprite/JoyBrushBoardImportActivity.java": 3,
+   "app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java": 6,
+   "app/src/main/java/com/fadcam/ui/faditor/tools/FxPanel.java": 2
+  }
+ },
+ {
+  "kind": "messages",
+  "why": "A bar with Undo that belongs to its list or sheet and stays up to 8 seconds: a Snackbar, drawn in that screen, so a sheet opened meanwhile covers it.",
+  "files": {
+   "app/src/main/java/com/fadcam/ui/FaditorMiniFragment.java": 1,
+   "app/src/main/java/com/fadcam/ui/faditor/FilterBottomSheet.java": 1,
+   "app/src/main/java/com/fadcam/ui/library/LibraryFragment.java": 2,
+   "app/src/main/java/com/fadcam/ui/library/StoryBoardActivity.java": 2
+  }
+ },
+ {
+  "kind": "messages",
+  "why": "A module that cannot see the app's JoyToast: JoyBrush's stand-in for when the app is not there, and the colour picker's Copied.",
+  "files": {
+   "joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbPopups.kt": 1,
+   "studiokit/src/main/java/com/fadcam/ui/faditor/tools/ColorPickerDialog.java": 1
+  }
+ },
+ {
+  "kind": "sheets",
+  "why": "JoyBrush and studiokit cannot see the app's HoverLabels. From Android 10 Android itself says that they are open.",
+  "files": {
+   "joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/board/BoardExportCoordinator.kt": 1,
+   "joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbPopups.kt": 1,
+   "joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/UnibrushProfileDialogs.kt": 1,
+   "studiokit/src/main/java/com/fadcam/ui/faditor/tools/ColorPickerDialog.java": 2
+  }
+ },
+ {
+  "kind": "sheets",
+  "why": "Says nothing while it is open (the notification sheet speaks after it has closed); from Android 10 Android itself says that it is open.",
+  "files": {
+   "app/src/main/java/cc/joycreator/textlab/TextLabDebugActivity.java": 1,
+   "app/src/main/java/com/fadcam/fadrec/ui/ProjectSelectionDialogActivity.java": 1,
+   "app/src/main/java/com/fadcam/ui/NotificationSettingsFragment.java": 1
+  }
+ }
+]

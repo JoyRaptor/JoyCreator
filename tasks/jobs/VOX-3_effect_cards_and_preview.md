@@ -2,6 +2,8 @@
 
 **Milestone:** M2  ·  **State:** ⬜  ·  **Owner:** open (asked of the Studio STU worker, 12-21)  ·  **Checked:** 2026-12-21 against `c4532cadb`
 
+**Next step (12-25, paused by the owner; all on `claude/stu-land1`, not landed: AUD-live2 dissolves, the export's mix, P073 voice-overs from text):** read run 51806737128 (full Studio suite on d29c9fbcc) and the emulator run on 31e20570f (`StudioVoiceoverWordsTest`, look at its pictures); if green, rebase, compile, land. Then fetch phone build 51802397695 and queue `sound_live_any.ps1` with `blends:mix:play,blends4:mix:play,blends4:old:play` for the Note 9 (entry 1400, before the last cure: 0.6 s behind over five dissolves, sounds on lanes late or missing).
+
 ## Why it matters (for the user)
 A noise removal on a long recording takes many minutes. The owner tapped it on a 54-minute screen recording (12-21),
 waited 15 minutes, and got a short toast. He wants to hear what a clean-up does to his own sound in a few seconds,
@@ -239,8 +241,14 @@ guard before the de-esser first (`VoiceCleanChains.OVER_THE_TOP`). Then correct 
   taps were too far apart. It can send a pair in one go now (`fingers(at_once=True)`).
 - Owed: a look on the Note 9 on its side.
 
-**AUD-live2, what is left:** dissolves inside the film's running player; twenty lanes cut while they play are late as often on the Note 9 with `OpeningTime` as without (13.1 s of an hour of lane sound, queue 1504), so the next build must say which sound was late and why; the 50 ms question
+**AUD-live2, what is left:** dissolves inside the film's running player; the 50 ms question
 needs a cable from the headphone socket.
+
+**The late sounds, cured (2026-12-25).** Making a decoder takes about 25 ms; what took up to 2.4 s was finding the place. An MP3 has no table of
+its frames, and Media3 counts them from the start for every reader. `androidx/media3/extractor/mp3/Mp3Places` counts once, in the
+background, and fills the index of every reader after that (lanes only; the export and the old way read as before). Same film, same phone:
+13.1 s late before (queue 1504), 1.3 s after (1534); 20 minutes, 369 sounds on four lanes (not twenty, as this card said). The rest is up to
+about 0.1 s a lane at 13 of 200 picture cuts, where the film itself makes a step.
 
 **Waiting for others:** nothing: VOX-3a, 3d and 3f are closed (Note 9, queues 1402 and 1505). AUD-live2 (2 points) is as its row says.
 

@@ -685,7 +685,7 @@ public class WaveformStyleRenderer {
                 out[i] = shape(v * gain);
             }
         } else {
-            long window = data.bucketMs * bars;
+            long window = Math.round(data.bucketMs * bars);
             long start = atMs - window;
             for (int i = 0; i < bars; i++) {
                 long t = start + (long) ((i / (float) bars) * window);

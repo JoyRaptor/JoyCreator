@@ -32,6 +32,11 @@ public final class LaneMixer {
         Open(LanePiece p, PieceSound s, long next) { piece = p; sound = s; this.next = next; }
     }
 
+    /** Debug builds' sound proof only: told what every {@link #mix} gave and from which frame. Null in every other run. */
+    public static volatile Tap debugTap;
+
+    public interface Tap { void mixed(long at, float[] stereo, int frames); }
+
     private final PieceSound.Opener opener;
     private final Map<LanePiece, Open> open = new HashMap<>();
     /** Pieces that never overlap, in order: each list needs one decoder at a time. */
@@ -109,6 +114,8 @@ public final class LaneMixer {
             }
             missed += due - got;
         }
+        Tap tap = debugTap;
+        if (tap != null) tap.mixed(at, into, frames);
         at += frames;
         for (Open o : new ArrayList<>(open.values())) if (o.piece.end() <= at) close(o);
     }

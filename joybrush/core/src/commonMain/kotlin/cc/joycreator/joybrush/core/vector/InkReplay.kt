@@ -154,6 +154,16 @@ object InkReplay {
     }
 
     /**
+     * Why [replay] would refuse, null = it draws, without laying a stamp's dabs (L6-c): everything that can refuse a stamp is
+     * asked before its first dab (the brush, its pictures, colours and stabilizer), and the placing itself is arithmetic that
+     * never does. The other engines are replayed whole, as watercolour refuses by its dab count.
+     */
+    fun replayRefusal(record: StrokeRecord, brush: BrushPreset?, sampledTips: SampledTipSet? = null,
+                      dualMask: cc.joycreator.joybrush.core.brush.DualMask? = null): String? = try {
+        replay(if (brush?.engine == "stamp") record.copy(samples = emptyList()) else record, brush, sampledTips, dualMask); null
+    } catch (e: Exception) { e.message ?: "the replay refused" }
+
+    /**
      * Replay an unshaped stamp/WC recipe, admitting each final width-scaled/scattered dab BEFORE
      * retaining it in the result. Stamp admission runs during segment resampling/placement, so a
      * throwing sink can refuse a huge segment before its remaining points/dabs are allocated.

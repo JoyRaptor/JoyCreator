@@ -13,17 +13,23 @@ import cc.joycreator.joybrush.androidkit.io.JbArchive
 import cc.joycreator.joybrush.androidkit.io.JbContents
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.ENGINE_MEDIA
-import cc.joycreator.joybrush.core.brush.ENGINE_SMUDGE
 import cc.joycreator.joybrush.core.brush.MEDIUM_PASTE
 import cc.joycreator.joybrush.core.brush.MEDIUM_WET
 import cc.joycreator.joybrush.core.doc.BoardDocumentOps
+import cc.joycreator.joybrush.core.doc.NewFrame
 import cc.joycreator.joybrush.core.doc.RectPx
+import cc.joycreator.joybrush.core.doc.RegionDocumentOps
 import cc.joycreator.joybrush.core.guide.Guide
 import cc.joycreator.joybrush.core.shape.Pt
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+
+/** Water and its kin move what is there and lay no colour: over a dried wash a stroke of theirs may leave the picture as it was. */
+/** Cases run only when named (`jb_hunt_cases`). */
+private val ONLY_ASKED = setOf("erase", "lift", "open", "frame", "switch")
+private val LAYS_NO_COLOUR = setOf("media:wet:Water", "media:wet:Wet paper", "media:wet:Thirsty", "media:wet:Edge softener")
 
 /**
  * `paintHunt` (2026-12-24): every pencil, watercolour, oil and knife brush, interrupted at the worst moments: undo and redo
@@ -50,7 +56,11 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
 
     private class Stop(why: String) : Exception(why)
 
-    fun start() {
+    fun start() = BenchSurfaceWait({ canvas.surfaceReady && canvas.width != 0 }, { d, step -> ui.postDelayed({ step() }, d) },
+        { SystemClock.uptimeMillis() }, { Log.i(TAG, it) }).await({ ui.postDelayed({ hunt() }, spec.startMs) }) { why ->
+        Log.i(TAG, "paintHunt TOTAL brushes=0 failed=1 ($why)"); onDone() }
+
+    private fun hunt() {
         val brushes = spec.brushes.flatMap { ask ->
             val hits = all.filter { it.engine == ENGINE_MEDIA && (ask == "all" || it.id.startsWith(ask.substringBefore('#'))) }
             val share = ask.substringAfter('#', "").split('/').mapNotNull { it.toIntOrNull() }
@@ -67,7 +77,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
                 problems = ArrayList(); notes = JSONObject()
                 val t0 = SystemClock.elapsedRealtime()
                 Log.i(TAG, "paintHunt start ${b.id}")
-                for ((name, case) in cases) if (spec.huntCases.isEmpty() || name in spec.huntCases) {
+                for ((name, case) in cases) if (if (spec.huntCases.isEmpty()) name !in ONLY_ASKED else name in spec.huntCases) {
                     canvas.benchErrors.clear(); refused.clear()
                     val at = SystemClock.elapsedRealtime()
                     try { case(b) } catch (e: Stop) { problems += "$name: ${e.message}" }
@@ -77,6 +87,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
                     if (canvas.benchErrors.isNotEmpty()) problems += "$name: canvas errors ${canvas.benchErrors.toList().take(3)}"
                     if (refused.isNotEmpty()) notes.put("${name}Said", JSONArray(refused.distinct().take(4)))
                     notes.put("${name}Ms", SystemClock.elapsedRealtime() - at)
+                    if (b.id in LAYS_NO_COLOUR) problems.removeAll { it.startsWith("$name:") && ("nothing was painted" in it || "painted 0 tiles left of the line and 0 right" in it) }
                     problems.filter { it.startsWith("$name:") }.forEach { Log.w(TAG, "paintHunt PROBLEM ${b.id} $it") }
                 }
                 if (problems.isNotEmpty()) failed++
@@ -92,7 +103,8 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
 
     private val cases: List<Pair<String, (BrushPreset) -> Unit>> = listOf(
         "history" to ::history, "midUndo" to ::midUndo, "layers" to ::layers, "pause" to ::paused, "resize" to ::resize,
-        "memory" to ::memory, "mirror" to ::mirror, "tile" to ::tile, "over" to ::over, "reopen" to ::reopen)
+        "memory" to ::memory, "lift" to ::lift, "mirror" to ::mirror, "tile" to ::tile, "over" to ::over, "erase" to ::erase, "reopen" to ::reopen,
+        "open" to ::openShort, "frame" to ::frameShort, "switch" to ::switched)
 
     // ── the cases ──
 
@@ -104,15 +116,15 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         for (i in 0..2) stroke(b, i, long = true)
         val after = picture()
         painted("history: three strokes", before, after)
-        val steps = depth() - d0
-        if (steps != 3) problems += "history: three strokes made $steps steps"
+        // Read as it stands from here on: drying a wash is a change of its own, and would clear the redo.
         val back = ArrayList<Map<String, ByteArray>>()
-        repeat(3) { undo(); back += picture() }
+        repeat(3) { undo(); back += still() }
         same("history: three undos", before, back.last())
+        if (depth() != d0) problems += "history: three presses left ${depth() - d0} steps"
         repeat(3) { redo() }
-        sameOrRan(b, "history: three redos", after, picture())
+        sameOrRan(b, "history: three redos", after, still())
         // The way back after a redo is the same as the first, picture for picture.
-        for (i in 0..2) { undo(); same("history: undo ${i + 1} again", back[i], picture()) }
+        for (i in 0..2) { undo(); sameOrRan(b, "history: undo ${i + 1} again", back[i], still()) }
         repeat(3) { onUi { canvas.redo() } }; repeat(3) { onUi { canvas.undo() } }
         same("history: redo and undo mashed", before, picture())
     }
@@ -130,7 +142,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         stroke(b, 1, mid = { canvas.undo() })
         notes.put("midUndoLeftTiles", differ(before, picture()).size)
         // Whether the rest of that pen's stroke painted on or not, what is left is a stroke of its own.
-        repeat(depth() - baseDepth) { undo() }
+        back(baseDepth)
         same("midUndo: undo with the pen down", before, picture())
         stroke(b, 2)
         painted("midUndo: a stroke after it", before, picture())
@@ -176,9 +188,9 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         rest(1200); onUi { canvas.visibility = View.VISIBLE; canvas.onResume() }; rest(1200)
         val c = picture()
         painted("pause: the stroke when the window went", a, c)
-        repeat(depth() - d) { undo() }
+        presses("pause", 1, back(d))
         same("pause: undo after the window came back", a, picture())
-        repeat(depth() - baseDepth) { undo() }
+        presses("pause", 1, back(baseDepth))
         same("pause: both undone", before, picture())
         stroke(b, 2)
         painted("pause: a stroke after coming back", before, picture())
@@ -199,8 +211,8 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         stroke(b, 1, mid = { size(w.toInt(), (w * 0.6f).toInt()) })
         onUi { size(oldW, oldH) }; rest(500)
         painted("resize: a second stroke", a, picture())
-        repeat(depth() - d) { undo() }; same("resize: one undo", a, picture())
-        repeat(depth() - baseDepth) { undo() }; same("resize: two undos", before, picture())
+        presses("resize", 1, back(d)); same("resize: one undo", a, picture())
+        presses("resize", 1, back(baseDepth)); same("resize: two undos", before, picture())
     }
 
     /** No graphics memory for a tile of the stroke, early, later and late: whole or not at all, and the next stroke paints. */
@@ -217,16 +229,56 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
             onUi { canvas.benchFailLayerTile(-1) { armed = it; got.countDown() } }
             got.await(30, TimeUnit.SECONDS)
             val a = picture()
-            val made = depth() - d
-            notes.put("memory$n", "${if (armed < 0) "reached" else "not reached"}, $made steps, ${differ(before, a).size} tiles, said ${refused.size}")
+            val made = if (depth() > d) 1 else 0
+            notes.put("memory$n", "${if (armed < 0) "reached" else "not reached"}, ${if (made == 1) "kept" else "refused"}, ${differ(before, a).size} tiles, said ${refused.size}")
             if (made == 0) same("memory: refused at tile $n", before, a)
-            repeat(made) { undo() }
+            if (made == 1) presses("memory", 1, back(d))
             same("memory: undone after the fault at tile $n", before, picture())
         }
         canvas.benchErrors.clear()   // the faults asked for
         stroke(b, 1)
         painted("memory: the next stroke", before, picture())
         undo(); same("memory: the next stroke undone", before, picture())
+    }
+
+    /**
+     * The same fault in the stroke's LAST piece: the graphics thread is held until the pen is up, so the whole stroke is painted
+     * by its end (a flick on a slow phone). One press of Undo, the picture back, words for the artist, and the next stroke paints.
+     * Then again after a fault in the middle of a stroke: the atlas is small from there on and the look goes out tile by tile,
+     * so part of the stroke is kept and its step must hold all of it.
+     */
+    private fun lift(b: BrushPreset) {
+        fresh(b)
+        val before = picture()
+        for ((i, n) in listOf(1, 3, 1, 3, 6).withIndex()) {
+            if (i == 2) {
+                onUi { canvas.benchFailLayerTile(0) }; stroke(b, 0, long = true); fence(); onUi { canvas.benchFailLayerTile(-1) }; fence()
+                back(baseDepth); same("lift: undone after the fault in the middle", before, picture())
+            }
+            val d = depth()
+            canvas.benchErrors.clear(); refused.clear()
+            onUi { canvas.benchFailLayerTile(n) }; fence()
+            val up = CountDownLatch(1)
+            onUi { canvas.queueEvent { up.await(30, TimeUnit.SECONDS) } }
+            ui.post {
+                canvas.preset = b; canvas.colorArgb = COLOURS[0]
+                StrokeReplay.play(canvas, path(0, true), null, onDown = {}, onUp = { up.countDown() })
+            }
+            if (!up.await(60, TimeUnit.SECONDS)) throw Stop("a stroke never ended")
+            fence(); rest(300); fence()
+            onUi { canvas.benchFailLayerTile(-1) }; fence()
+            val errors = canvas.benchErrors.toList()
+            val atLift = errors.any { "media end" in it.toString() || "queued command" in it.toString() }
+            notes.put("lift$i at $n", "${if (atLift) "failed at the lift" else "NOT at the lift"}, depth +${depth() - d}, said ${refused.toList()}, errors ${errors.take(2)}")
+            if (!atLift) { problems += "lift: the fault at tile $n did not come at the lift, so nothing was asked"; continue }
+            if (refused.isEmpty()) problems += "lift: the fault at tile $n was not told to the artist"
+            if (depth() > d) presses("lift", 1, back(d))
+            same("lift: undone after the fault at tile $n", before, picture())
+        }
+        canvas.benchErrors.clear()   // the faults asked for
+        stroke(b, 1)
+        painted("lift: the next stroke", before, picture())
+        presses("lift: the next stroke", 1, back(baseDepth)); same("lift: the next stroke undone", before, picture())
     }
 
     /** A mirror and a ring of six: every copy is there, one undo takes them all. */
@@ -243,10 +295,9 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
             val left = x.count { it < cx }; val right = x.count { it > cx }
             notes.put("mirror$n", "$left tiles left, $right right")
             if (left == 0 || right == 0) problems += "mirror: $n copies painted $left tiles left of the line and $right right"
-            if (depth() - d != 1) problems += "mirror: $n copies made ${depth() - d} steps"
             onUi { canvas.symmetryGuide = null }
-            undo(); same("mirror: $n copies, one undo", before, picture())
-            redo(); sameOrRan(b, "mirror: $n copies, redo", a, picture())
+            presses("mirror: $n copies", 1, back(d)); same("mirror: $n copies, one undo", before, still())
+            redo(); sameOrRan(b, "mirror: $n copies, redo", a, still())
         }
     }
 
@@ -266,13 +317,32 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         val d = depth()
         stroke(b, 0)
         painted("tile: a stroke with tiling on", before, picture())
-        if (depth() - d != 1) problems += "tile: one stroke made ${depth() - d} steps"
-        undo(); same("tile: undo", before, picture())
+        presses("tile", 1, back(d)); same("tile: undo", before, picture())
+    }
+
+    /** The eraser over plain paint and over this brush's, with editable lines off and on (asked for by name only). */
+    private fun erase(b: BrushPreset) {
+        val eraser = all.first { it.id == "joybrush.eraser" }
+        val linesBefore = canvas.editableLines
+        notes.put("eraseLinesBefore", linesBefore)
+        try {
+            for (p in listOf(all.first { it.id == "joybrush.marker" }, b)) for (lines in listOf(false, true)) {
+                onUi { canvas.editableLines = lines }
+                fresh(b); stroke(p, 0)
+                val a = picture(); val d = depth()
+                play(eraser, COLOURS[0], StrokeReplay.zigzag(w * .30f, w * .70f, h * .30f, h * .55f, 4, 700.0))
+                val c = picture()
+                val (ia, ic) = ink(a) to ink(c)
+                val what = "erase: ${p.id}, editable lines ${if (lines) "on" else "off"}"
+                notes.put(what, "ink $ia -> $ic, ${depth() - d} steps, ${differ(a, c).size} tiles changed, ${canvas.lineSnapshot.slabTiles} slab tiles, said ${refused.toList().takeLast(2)}")
+                if (ic > ia * 0.97) problems += "$what: the eraser took nothing off ($ia -> $ic)"
+            }
+        } finally { onUi { canvas.editableLines = linesBefore } }
     }
 
     /** Smudge and eraser across paint the moment the pen lifts. */
     private fun over(b: BrushPreset) {
-        val tools = listOf("smudge" to all.firstOrNull { it.engine == ENGINE_SMUDGE }, "eraser" to all.firstOrNull { it.blend == "erase" })
+        val tools = listOf("smudge" to all.firstOrNull { it.id == "joybrush.smudge" }, "eraser" to all.firstOrNull { it.id == "joybrush.eraser" })
         for ((name, t) in tools) {
             if (t == null) { problems += "over: no built-in $name"; continue }
             fresh(b)
@@ -288,12 +358,8 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
             if (name == "eraser" && ic >= ia) problems += "over: the eraser took nothing off wet paint ($ia -> $ic)"
             val d = depth()
             stroke(b, 1)   // paint over the smudged or rubbed-out place, and take it back
-            val made = depth() - d
-            if (made != 1) problems += "over: a stroke after the $name made $made steps"
-            repeat(made) { undo() }; same("over: $name, painted over and undone", c, picture())
-            val steps = depth() - baseDepth
-            if (steps != 2) problems += "over: a stroke and the $name made $steps steps"
-            repeat(steps) { undo() }
+            presses("over: a stroke after the $name", 1, back(d)); same("over: $name, painted over and undone", c, picture())
+            presses("over: a stroke and the $name", 2, back(baseDepth))
             same("over: $name, all undone", before, picture())
         }
     }
@@ -332,6 +398,108 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         undo(); same("reopen: undone", back, picture())
     }
 
+    /** Opens [c] on the canvas: null when it opened, else the words it was refused with. Silence is a problem of its own. */
+    private fun open(what: String, c: JbContents, seconds: Long = 120): String? {
+        val done = CountDownLatch(1); var why: String? = null
+        onUi { canvas.load(c, { why = it; done.countDown() }) { done.countDown() } }
+        if (!done.await(seconds, TimeUnit.SECONDS)) throw Stop("$what: the drawing neither opened nor was refused in $seconds seconds")
+        return why
+    }
+
+    /**
+     * Graphics memory runs short while a drawing opens. One tile refused: the spare tiles are given back and it opens whole.
+     * Every tile refused: it is said in words and the canvas is empty, never part of a drawing; it opens whole afterwards.
+     */
+    private fun openShort(b: BrushPreset) {
+        fresh(b); stroke(b, 0); stroke(b, 1)
+        val saved = contents(); val shown = look(saved)
+        for (n in listOf(0, 3)) try {
+            onUi { canvas.benchFailLayerTile(n) }
+            val why = try { open("tile $n refused once", saved, 20) } finally { onUi { canvas.benchFailLayerTile(-1) } }
+            if (why != null) problems += "open: one refused tile ($n) ended it: $why"
+            same("open: tile $n refused once", shown, picture())
+        } catch (e: Stop) { problems += "open: ${e.message}" }
+        try {
+            onUi { canvas.benchFailLayerTile(2, 100_000) }
+            val why = try { open("no memory at all", saved, 20) } finally { onUi { canvas.benchFailLayerTile(-1) } }
+            notes.put("openRefused", why ?: "not refused")
+            if (why == null) problems += "open: said to be open with no memory for it"
+        } catch (e: Stop) { problems += "open: ${e.message}" }
+        same("open: no memory at all, so an empty canvas", emptyMap(), picture())
+        canvas.benchErrors.clear()   // the faults asked for
+        open("afterwards", saved)?.let { problems += "open: afterwards refused: $it" }
+        same("open: afterwards", shown, picture())
+        val d = depth(); stroke(b, 2); painted("open: a stroke on it", shown, picture())
+        presses("open", 1, back(d)); same("open: undone", shown, picture())
+    }
+
+    /** The same while a frame with this paint on it is duplicated: one refusal is got over; no memory: words, nothing changed. */
+    private fun frameShort(b: BrushPreset) {
+        fresh(b)
+        val s = ((w * 0.7f).toInt() / 8) * 8
+        val rect = RectPx((w.toInt() - s) / 2, h.toInt() / 5, s, s)
+        var id = 0
+        onUi { canvas.editBoards { d -> BoardDocumentOps.createAnimation(d, "Hunt frames", rect, { "hf-${++id}" }) } }
+        fun board() = state().doc?.boards?.firstOrNull { it.name == "Hunt frames" } ?: throw Stop("no board: ${refused.toList()}")
+        val which = board().id
+        stroke(b, 0)
+        fun copy() = onUi { canvas.editBoards { d -> RegionDocumentOps.addFrame(d, which, NewFrame.DUPLICATE, { "hf-${++id}" }) } }
+        val before = picture(); val frames = board().frames.size
+        // Frames lie over each other, so the page's picture cannot tell a copied one: the copy is read from its own cel.
+        val had = contents().tiles.keys.map { it.second }.toSet()
+        fun copied(): Pair<Map<String, ByteArray>, Map<String, ByteArray>> {
+            val c = contents(); val cels = c.tiles.keys.map { it.second }.toSet() - had
+            return c.tiles.filter { (k, t) -> k.second in cels && t.any { it != 0.toByte() } }.entries.associate { (k, t) -> "${k.first}/${k.third}" to t } to
+                c.mediaTiles.filter { (k, t) -> k.celId in cels && t.any { it != 0.toByte() } }.entries.associate { (k, t) -> "${k.layerId}/${k.key}.${k.store}" to t }
+        }
+        val from = depth(); copy(); fence()
+        val whole = copied(); back(from)
+        if (whole.first.isEmpty()) problems += "frame: a copy with memory to spare holds nothing, so nothing was compared"
+        notes.put("frameTiles", whole.first.size).put("framePaintTiles", whole.second.size)
+        for (n in listOf(0, 2)) {
+            val d = depth(); refused.clear()
+            onUi { canvas.benchFailLayerTile(n) }; copy(); fence(); onUi { canvas.benchFailLayerTile(-1) }; fence()
+            if (board().frames.size != frames + 1) problems += "frame: one refused tile ($n) and no frame was made (said: ${refused.toList()})"
+            else {
+                val now = copied()
+                same("frame: the copy after a refused tile ($n)", whole.first, now.first)
+                val lost = differ(whole.second, now.second)
+                if (lost.isNotEmpty()) problems += "frame: the copy's paint after a refused tile ($n): ${lost.size} of ${whole.second.size} differ"
+                presses("frame", 1, back(d))
+            }
+            same("frame: undone after tile $n", before, picture())
+        }
+        val d = depth(); refused.clear()
+        onUi { canvas.benchFailLayerTile(1, 100_000) }; copy(); fence(); onUi { canvas.benchFailLayerTile(-1) }; fence()
+        if (board().frames.size != frames) problems += "frame: a frame was made with no memory for it"
+        if (refused.isEmpty()) problems += "frame: no memory, and nothing was said"
+        refused.filter { "stroke" in it || "GL error" in it || "bench" in it }.forEach { problems += "frame: not words for an artist: $it" }
+        if (depth() != d) problems += "frame: a refused frame left ${depth() - d} steps"
+        same("frame: refused", before, picture())
+        canvas.benchErrors.clear()   // the faults asked for
+        refused.clear(); copy(); fence()
+        if (board().frames.size != frames + 1) problems += "frame: no frame afterwards (said: ${refused.toList()})"
+    }
+
+    /** Another drawing opens with the pen down on wet paint: the new drawing is exactly itself, and is painted on as usual. */
+    private fun switched(b: BrushPreset) {
+        fresh(b); stroke(b, 2)
+        val saved = contents(); val shown = look(saved)
+        for (i in 0..1) {
+            fresh(b)
+            val done = CountDownLatch(1); var why: String? = null
+            stroke(b, i, long = true, mid = { canvas.load(saved, { why = it; done.countDown() }) { done.countDown() } })
+            if (!done.await(60, TimeUnit.SECONDS)) throw Stop("the drawing did not open under the pen")
+            why?.let { throw Stop("open refused: $it") }
+            val now = picture(after = 500)
+            notes.put("switch$i", "depth ${depth()}, ${differ(shown, now).size} tiles other")
+            // What that pen still paints may be a stroke of its own on the new drawing, but Undo then takes it back.
+            back(0); same("switch: the drawing opened under the pen", shown, picture())
+        }
+        val d = depth(); stroke(b, 1); painted("switch: a stroke on it", shown, picture())
+        presses("switch", 1, back(d)); same("switch: undone", shown, picture())
+    }
+
     // ── what a person does ──
 
     private var baseDepth = 0
@@ -342,6 +510,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         onUi { canvas.symmetryGuide = null; canvas.benchFreshDrawing { made.countDown() } }
         if (!made.await(60, TimeUnit.SECONDS)) throw Stop("no fresh drawing in a minute")
         base(b)
+        if (picture().isEmpty()) throw Stop("the ground stroke painted nothing, so nothing here can be asked (said: ${refused.toList().takeLast(2)})")
         baseDepth = depth()
     }
 
@@ -375,6 +544,9 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
     }
 
     private fun undo() { onUi { canvas.undo() }; fence() }
+    /** Presses Undo until the history is back at [to]; how many it took. */
+    private fun back(to: Int): Int { var n = 0; while (depth() > to) { undo(); if (++n > 12) throw Stop("a dozen presses of Undo did not get back") }; return n }
+    private fun presses(what: String, want: Int, took: Int) { if (took != want) problems += "$what: $took presses of Undo took back $want strokes" }
     private fun redo() { onUi { canvas.redo() }; fence() }
 
     // ── what is on the page ──
@@ -400,6 +572,8 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
     }
 
     private fun picture(after: Long = 0): Map<String, ByteArray> { if (after > 0) rest(after); dry(); return look(read { ok, bad -> canvas.snapshotPicture(ok, bad) }) }
+    /** The page as it stands, a wash left wet. */
+    private fun still(): Map<String, ByteArray> { fence(); rest(150); return look(read { ok, bad -> canvas.snapshotPicture(ok, bad, keepWet = true) }) }
     private fun contents(): JbContents { dry(); return read { ok, bad -> canvas.snapshot(ok, bad) } }
 
     private fun read(ask: ((JbContents) -> Unit, (String) -> Unit) -> Unit): JbContents {
@@ -409,9 +583,10 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         return c ?: throw Stop("the drawing could not be read: $why")
     }
 
-    /** Tiles that hold anything, "layer/tx_ty". */
+    /** Tiles that show anything, "layer/tx_ty". Where editable lines (eraser marks too) cross a tile, [JbContents.tiles] is only what
+     *  lies under them; [JbContents.looks] is the tile as the screen shows it. */
     private fun look(c: JbContents): Map<String, ByteArray> =
-        c.tiles.entries.filter { (_, t) -> t.any { it != 0.toByte() } }.associate { (k, t) -> "${k.first}/${k.third}" to t }
+        (c.tiles + c.looks).entries.filter { (_, t) -> t.any { it != 0.toByte() } }.associate { (k, t) -> "${k.first}/${k.third}" to t }
 
     private fun differ(a: Map<String, ByteArray>, b: Map<String, ByteArray>) =
         (a.keys + b.keys).filter { k -> val x = a[k]; val y = b[k]; x == null || y == null || !x.contentEquals(y) }.sorted()

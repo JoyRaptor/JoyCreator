@@ -25,6 +25,8 @@ class RecordingPillTest {
         var now = JbScreenRecorder.IDLE
         var began = 0L
         var stops = 0
+        override fun pause(context: Context) { now = JbScreenRecorder.PAUSED; listener?.run() }
+        override fun resume(context: Context) { now = JbScreenRecorder.RECORDING; listener?.run() }
         var listener: Runnable? = null
         override fun state(context: Context) = now
         override fun startedAt() = began
@@ -69,6 +71,20 @@ class RecordingPillTest {
         fake.now = JbScreenRecorder.IDLE
         fake.listener!!.run()
         assertEquals(View.GONE, pill.visibility)
+    }
+
+    @Test fun itPausesAndGoesOnInTheSameVideo() {
+        val fake = FakeRecorder()
+        val pill = attached(fake)
+        assertEquals(View.GONE, pill.pause.visibility)
+        fake.now = JbScreenRecorder.RECORDING; fake.listener!!.run()
+        assertEquals("Pause", pill.pause.text.toString())
+        pill.pause.performClick()
+        assertEquals(JbScreenRecorder.PAUSED, fake.now)
+        assertEquals("Go on", pill.pause.text.toString())
+        pill.pause.performClick()
+        assertEquals(JbScreenRecorder.RECORDING, fake.now)
+        assertEquals(0, fake.stops)
     }
 
     @Test fun pausedSaysSo() {

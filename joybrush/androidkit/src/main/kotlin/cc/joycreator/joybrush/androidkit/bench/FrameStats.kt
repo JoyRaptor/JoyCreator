@@ -125,6 +125,20 @@ class FrameStats {
 
     data class FullSpan(val frameIndices: List<Int>, val busy: Pct, val finalRecordedFrameEndAfterUpMs: Double)
 
+    /**
+     * After [stop]: the last stroke frame by frame, a line each, for finding which frame was slow and what it held: ms from
+     * pen-down and from pen-up at its start, uptime ms, the gap before it, its busy time, and every phase that ran.
+     */
+    fun frameLines(): List<String> {
+        val (down, up) = synchronized(inputs) { downNs to upNs }
+        return starts.indices.filter { starts[it] >= down }.map { i ->
+            fun f(v: Double) = String.format(java.util.Locale.US, "%.1f", v)
+            "at=${f((starts[i] - down) / 1e6)} up=${if (up == 0L) "-" else f((starts[i] - up) / 1e6)} clock=${starts[i] / 1_000_000}" +
+                " gap=${if (i == 0) "-" else f((starts[i] - starts[i - 1]) / 1e6)} busy=${f(busy[i])}" +
+                phases.entries.filter { it.value[i] != 0.0 }.joinToString("") { " ${it.key.removePrefix("JB.paint.")}=${f(it.value[i])}" }
+        }
+    }
+
     fun snapshot(): Summary {
         val (down, up, ins) = synchronized(inputs) { Triple(downNs, upNs, inputs.toList()) }
         // Frames that drew the stroke: from the first frame after pen-down to the first after pen-up.

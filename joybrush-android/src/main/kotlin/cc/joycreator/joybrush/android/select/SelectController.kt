@@ -158,11 +158,14 @@ class SelectController(
             override fun overlayChanged() { overlay.invalidate() }
         }
         canvas.tool = tool
+        root.viewTreeObserver.addOnGlobalLayoutListener(layoutWatch)
         applyPicks()
     }
 
     fun detach() {
         inkGeneration++
+        root.viewTreeObserver.removeOnGlobalLayoutListener(layoutWatch)
+        root.removeCallbacks(chromeWatch)
         tool.end()
         toast.dispose()
         if (canvas.tool === tool) canvas.tool = null
@@ -237,6 +240,8 @@ class SelectController(
             showLockedOption = preferences.lockedOptionRevealed,
             perBrushLinesOverrideShelf = app.perBrushLinesOverrideShelf(),
             canPastePaint = PaintClipboard.hasPaint && host is CanvasSelectionHost,
+            pictures = preferences.takeIf { host is CanvasSelectionHost },
+            onPictures = { applyPicks(); refresh() },
             boxSelect = picks.boxSelect,
             onBoxSelect = { on -> preferences.boxSelect = on; picks = picks.copy(boxSelect = on) },
             onPastePaint = { popovers.close(); pastePaint() })
@@ -281,6 +286,8 @@ class SelectController(
         }
         // A finger that nudges pushes the line itself, not the box round it.
         if (!pen && tool.fingerNudges && !tool.selectToolInHand && hit == SelectRouter.BoxHit.BODY && tool.selection is SelectionState.Lines) return false
+        // DAY-5: adding to the paint selected or cutting from it, a drag inside the box draws the loop.
+        if (tool.reshaping && hit == SelectRouter.BoxHit.BODY && tool.selectToolInHand) return false
         val takes = SelectRouter.boxTakes(hit, if (pen) SelectRouter.Kind.PEN else SelectRouter.Kind.FINGER, button, tool.selectToolInHand)
         // A body contact the box takes may be a TAP: the box host hands an unmoved one back to the picker (D3 cycling).
         if (takes && hit == SelectRouter.BoxHit.BODY && (pen || tool.fingerSelects)) {
@@ -297,6 +304,8 @@ class SelectController(
         tool.fingerSelects = picks.fingerSelects
         tool.shape = if (picks.boxSelect) cc.joycreator.joybrush.core.select.SelectShape.BOX else cc.joycreator.joybrush.core.select.SelectShape.LASSO
         tool.state.pickLocked = picks.pickLocked
+        tool.tapPicksPictures = preferences.tapPicksPictures
+        tool.tapPicksColour = preferences.tapPicksColour
     }
 
     private fun refresh() {
@@ -333,6 +342,8 @@ class SelectController(
                 canFill = tool.canFill,
                 canEdit = tool.canTransform,
                 canMore = true,   // "Make editable lines" is always offered for paint
+                picture = if (preferences.pictureRow && tool.wholePicture && tool.canTransform && host.canAdjustColour)
+                    SelectRowView.Picture(box.isDistort, if (tool.canBend) box.isBendVisible else null) else null,
             )
             null -> {}
         }
@@ -358,6 +369,8 @@ class SelectController(
             allLayers = reading?.allLayers == true,
             keepWeights = tool.keepWeights,
             addArmed = tool.addArmed,
+            cutArmed = tool.cutArmed,
+            colourReach = if (tool.colourPicked) tool.colourReach else null,
             offerAdd = picks.plusChip,
             nudging = tool.nudging,
             ringDp = tool.nudgeRadiusDp,
@@ -369,8 +382,24 @@ class SelectController(
      * bar and the count keep clear of Joy Brush's own controls (the strip, the top bar, the layer column, the round
      * button): each slides along its band to the nearest free gap.
      */
+    private fun chromeNow() = SelectPlacement.chromeRects(root, setOf(canvas, overlay, box, row, bar, count), kit.dp(12f))
+
+    /** What the pieces were last placed round. */
+    private var placedRound: List<RectF> = emptyList()
+
+    /** The layer column opened or the strip moved while something is selected: the row and the bar step out of their way. */
+    private val chromeWatch = Runnable {
+        if (row.isAttachedToWindow && tool.selection != null && !boxMoving && !sheetOver && chromeNow() != placedRound) { place(); readInk() }
+    }
+    private val layoutWatch = android.view.ViewTreeObserver.OnGlobalLayoutListener {
+        if (tool.selection == null) return@OnGlobalLayoutListener
+        root.removeCallbacks(chromeWatch)
+        root.post(chromeWatch)
+        root.postDelayed(chromeWatch, 400)   // a panel that slides in is laid out before it stands still
+    }
+
     private fun place() {
-        val chrome = SelectPlacement.chromeRects(root, setOf(canvas, overlay, box, row, bar, count), kit.dp(12f))
+        val chrome = chromeNow().also { placedRound = it }
         val gap = kit.dp(6f)
         val q = FloatArray(8)
         val bw = (bar.width.takeIf { it > 0 } ?: bar.measuredWidth).toFloat()
@@ -387,17 +416,16 @@ class SelectController(
         val top = minOf(q[1], q[3], q[5], q[7])
         val bottom = maxOf(q[1], q[3], q[5], q[7])
         val cx = (q[0] + q[2] + q[4] + q[6]) / 4f
-        val rw = (row.width.takeIf { it > 0 } ?: row.measuredWidth).toFloat()
         val rh = kit.dp(44f)
         val above = top - kit.dp(12f) - rh
         val below = (bottom + kit.dp(46f + 10f + 12f)).coerceAtMost(by - gap - rh)
         val ys = if (above >= kit.dp(TOP_RESERVE_DP)) listOf(above, below) else listOf(below)
-        var placed = false
-        for (y in ys) {
-            val x = SelectPlacement.freeX(y, y + rh, cx - rw / 2f, rw, root.width.toFloat(), gap, chrome) ?: continue
-            row.x = x; row.y = y; placed = true; break
-        }
-        if (!placed) { row.x = (cx - rw / 2f).coerceIn(gap, maxOf(gap, root.width - rw - gap)); row.y = ys.first() }
+        val spot = SelectPlacement.rowSpot(ys, rh, row.widthFor(false).toFloat(), row.widthFor(true).toFloat(), cx, root.width.toFloat(), gap,
+            chrome, kit.dp(TOP_RESERVE_DP), by - gap)
+        row.short = spot?.short == true
+        val rw = row.widthFor(row.short).toFloat()
+        row.x = spot?.x ?: (cx - rw / 2f).coerceIn(gap, maxOf(gap, root.width - rw - gap))
+        row.y = spot?.y ?: ys.first()
         placeCount(RectF(row.x, row.y, row.x + rw, row.y + rh), chrome, top, bottom)
     }
 
@@ -493,11 +521,28 @@ class SelectController(
             popovers.show(seek, anchor, Popovers.Side.BELOW, widthDp = 220f)
         }
         override fun nudge() { tool.nudging = true; refresh() }
-        override fun duplicate() { duplicateWords { tool.duplicate { app.newLineId() }; refresh() } }
+        override fun duplicate() { duplicateWords { duplicatePicture { tool.duplicate { app.newLineId() }; refresh() } } }
         override fun delete() { tool.deleteSelection(); refresh() }
         override fun flip(horizontal: Boolean) { tool.flip(horizontal); refresh() }
         override fun more(anchor: View) = showMore(anchor)
         override fun fill() { tool.fill(canvas.strokeColor) }
+        override fun adjust(anchor: View) = showAdjust(anchor)
+        override fun distort() = switchDistort()
+        override fun bend() = switchBend()
+    }
+
+    private fun switchDistort() {
+        val on = box.isDistort
+        box.setDistort(!on)
+        refresh()
+        if (!on) toast.show(if (row.ofPicture) "Drag any corner on its own. Tap Distort again when done." else "Drag any corner on its own. Turn Distort off in More when done.", null, null)
+    }
+
+    private fun switchBend() {
+        val on = box.isBendVisible
+        box.setBendVisible(!on)
+        refresh()
+        if (!on) toast.show(if (row.ofPicture) "Drag a dot to bend. Tap Bend again when done." else "Drag a dot to bend. Turn Bend off in More when done.", null, null)
     }
 
     private fun showMore(anchor: View) {
@@ -520,6 +565,11 @@ class SelectController(
             kit.label(t, label)
             list.addView(t)
         }
+        if (row.ofPicture && tool.canFill) item(JbIcon.BUCKET, "Fill", "Fill the selection with the current colour") { tool.fill(canvas.strokeColor) }
+        if ((row.short || row.ofPicture) && tool.canTransform) {   // no room for them on the row just now
+            item(JbIcon.FLIP_H, "Flip horizontal", "Flip horizontal") { tool.flip(true); refresh() }
+            item(JbIcon.FLIP_V, "Flip vertical", "Flip vertical") { tool.flip(false); refresh() }
+        }
         if (s is SelectionState.Lines) item(JbIcon.CUT, "Cut", "Cut: copy the selected lines and take them away, ready to paste") { app.cutSelection(s) }
         if (s is SelectionState.Lines) item(JbIcon.PAPERCLIP, "Copy", "Copy the selected lines for pasting in this drawing or another") { app.copySelection(s) }
         if (LineSelectionClipboard.hasLines) item(JbIcon.PAPERCLIP, "Paste", "Paste the copied editable lines onto this layer") { pasteLines() }
@@ -533,8 +583,7 @@ class SelectController(
             item(null, if (on) "Distort corners: on" else "Distort corners",
                 if (on) "Back to the ordinary box: corners scale, a tap pins one"
                 else "Move each corner on its own, to fit this into a space or a photo's perspective") {
-                box.setDistort(!on)
-                if (!on) toast.show("Drag any corner on its own. Turn Distort off in More when done.", null, null)
+                switchDistort()
             }
         }
         if (tool.canBend) {
@@ -542,15 +591,15 @@ class SelectController(
             val on = box.isBendVisible
             item(null, if (on) "Bend: on" else "Bend",
                 if (on) "Put the bend dots away; the bend stays" else "Bend this with a net of dots") {
-                box.setBendVisible(!on)
-                if (!on) toast.show("Drag a dot to bend. Turn Bend off in More when done.", null, null)
+                switchBend()
             }
         }
-        if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation, brightness, contrast, levels and warmth") { showAdjust(anchor) }
+        if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation, brightness, contrast, levels and warmth" + if (s is SelectionState.Pixels) "; blur, sharpen and soft edge" else "") { showAdjust(anchor) }
         if (s is SelectionState.Pixels && tool.canTransform && host is CanvasSelectionHost && inkLook.available) {
             item(JbIcon.TEXT, kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_menu),
                 kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_menu_label)) { dressPaint() }
         }
+        if (s is SelectionState.Pixels) item(null, "Select the rest", "Everything on this layer but what is selected now") { tool.invertSelection(); refresh() }
         if (s is SelectionState.Pixels) item(JbIcon.BRUSH, "Make editable lines",
             "Trace the selected paint into editable lines on this layer (they replace the paint; one Undo brings it back)") { makeEditableLines(s) }
         if (s is SelectionState.Lines) {
@@ -562,6 +611,9 @@ class SelectController(
             item(JbIcon.LOCK, if (locked) "Unlock" else "Lock", if (locked) "Let these lines be selected and edited" else "Keep these lines from being selected") {
                 tool.lockSelection(!locked); refresh()
             }
+            item(JbIcon.WEIGHT, "Smooth", "Take the bumps out of these lines, or make them straight") { showSmooth(anchor) }
+            if (tool.layersForSelection().isNotEmpty()) item(null, "Move to layer", "Put these lines on another layer") { showLayers(anchor) }
+            if (selected.size > 1) item(null, "Join", "Make these lines one line, from nearest end to nearest end") { tool.joinSelection(); refresh() }
             val oneGroup = selected.map { cc.joycreator.joybrush.core.select.LineGroups.outer(it.record.groupId) }.distinct().singleOrNull() != null
             item(null, if (oneGroup) "Ungroup" else "Group", if (oneGroup) "Let these lines move separately" else "Move and select these lines together") {
                 val id = if (oneGroup) null else CanvasSelectionHost.randomId("group")
@@ -579,6 +631,37 @@ class SelectController(
         showScrollableMenu(list, anchor, Popovers.Side.BELOW, widthDp = 220f)
     }
 
+    /** Bumps out a little to a straight line (a loop: to an oval). It opens where it was left, so it goes back too. */
+    private fun showSmooth(anchor: View) {
+        val seek = SeekBar(kit.context).apply { max = 100; progress = Math.round(tool.smoothing * 100) }
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) { if (fromUser) tool.smooth(p / 100f, done = false) }
+            override fun onStartTrackingTouch(s: SeekBar) {}
+            override fun onStopTrackingTouch(s: SeekBar) { tool.smooth(s.progress / 100f, done = true) }
+        })
+        kit.label(seek, "Smooth: a little takes the bumps out, all the way is a straight line")
+        fun end(text: String) = TextView(kit.context).apply { this.text = text; textSize = 12f; setTextColor(kit.p.drawerInk) }
+        val row = LinearLayout(kit.context).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(kit.dpi(10f), kit.dpi(6f), kit.dpi(10f), kit.dpi(6f))
+            addView(end("As drawn"))
+            addView(seek, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(end("Straight"))
+        }
+        popovers.show(row, anchor, Popovers.Side.BELOW, widthDp = 280f)
+    }
+
+    private fun showLayers(anchor: View) {
+        val list = LinearLayout(kit.context).apply { orientation = LinearLayout.VERTICAL }
+        for ((id, name) in tool.layersForSelection()) list.addView(TextView(kit.context).apply {
+            text = name; textSize = 14f; setTextColor(kit.p.drawerInk); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(kit.dpi(10f), 0, kit.dpi(10f), 0); gravity = android.view.Gravity.CENTER_VERTICAL; minHeight = kit.dpi(40f)
+            setOnClickListener { popovers.close(); tool.moveToLayer(id); refresh() }
+            kit.label(this, "Put these lines on $name")
+        })
+        if (list.childCount > 0) showScrollableMenu(list, anchor, Popovers.Side.BELOW, widthDp = 220f)
+    }
+
     private val inkLook = cc.joycreator.joybrush.android.text.InkLook(kit.context) { host.toast(it) }
 
     /**
@@ -588,6 +671,7 @@ class SelectController(
     private fun dressPaint() {
         val h = host as? CanvasSelectionHost ?: return
         val lift = h.activePaint ?: return
+        if (lift is cc.joycreator.joybrush.androidkit.select.PaintLifts) { host.toast("A look goes on one layer. Tap the single layer in the bar first."); return }
         val selection = tool.selection
         lift.copy { paint ->
             if (paint == null) { host.toast(kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_no_marks)); return@copy }
@@ -644,6 +728,35 @@ class SelectController(
         }
     }
 
+    /**
+     * DAY-1: a whole picture's copy on a layer of its own, above it, so the two can be moved apart, bent and stacked: ONE
+     * undo step, the copy selected. [otherwise] when it is not a whole picture, that is switched off, or there is no room.
+     */
+    private fun duplicatePicture(otherwise: () -> Unit) {
+        val h = host as? CanvasSelectionHost
+        val lift = h?.activePaint
+        val picked = tool.selection as? SelectionState.Pixels
+        if (h == null || lift == null || picked == null || !preferences.copyOnNewLayer || !tool.wholePicture) { otherwise(); return }
+        lift.copy { clip ->
+            if (tool.selection !== picked || h.activePaint !== lift) return@copy
+            if (clip == null) { otherwise(); return@copy }
+            val name = canvas.layers[lift.layerId]?.name ?: "Picture"
+            val by = nudged(1)
+            var done = false
+            canvas.beginUndoGroup()
+            try {
+                tool.end()
+                if (canvas.addLayer()) {
+                    canvas.renameLayer(canvas.activeLayerId, "$name copy")
+                    val copy = h.pastePaint(by, clip)
+                    if (copy != null) { tool.adoptPastedPaint(picked.loop.map(by::apply), copy, whole = true); done = true }
+                }
+            } finally { canvas.endUndoGroup("import-pictures-copy-${System.nanoTime()}") }
+            refresh()
+            if (!done) host.toast("There is no room for another layer, so the picture wasn't copied.")
+        }
+    }
+
     /** The row's Copy and Duplicate (WordsBench). */
     /** Benches: the selected lines drawn with [preset], as a pick in the brush list does. */
     internal fun rebrushForBench(preset: cc.joycreator.joybrush.core.brush.BrushPreset): Boolean = host.importBrush(preset)?.let(tool::rebrush) == true
@@ -667,7 +780,7 @@ class SelectController(
     private fun pasteMove(b: cc.joycreator.joybrush.core.doc.RectPx, step: Int, fromPage: Boolean): cc.joycreator.joybrush.core.select.Homography =
         cc.joycreator.joybrush.android.select.PastePlace.move(b, nudged(step), canvas.view, canvas.width, canvas.height, page().takeIf { fromPage })
 
-    private fun page() = cc.joycreator.joybrush.core.doc.RectPx(0, 0, canvas.pageWidth, canvas.pageHeight)
+    private fun page() = canvas.pageRect
 
     /** G9: the copied paint onto the active layer ([pasteMove]), ONE step; it is then the selection. A text layer's words go on their own. */
     fun pastePaint() {
@@ -759,9 +872,10 @@ class SelectController(
         val x0 = b.x.toDouble(); val y0 = b.y.toDouble(); val x1 = (b.x + b.w).toDouble(); val y1 = (b.y + b.h).toDouble()
         val loop = listOf(cc.joycreator.joybrush.core.shape.Pt(x0, y0), cc.joycreator.joybrush.core.shape.Pt(x1, y0),
             cc.joycreator.joybrush.core.shape.Pt(x1, y1), cc.joycreator.joybrush.core.shape.Pt(x0, y1))
+            .let { box -> clip.laid?.let { box.map(it::apply) } ?: box }
         tool.updateView(canvas.view)
         val lift = h.pastePaint(cc.joycreator.joybrush.core.select.Homography.IDENTITY, clip) ?: return false
-        tool.adoptPastedPaint(loop, lift)
+        tool.adoptPastedPaint(loop, lift, whole = clip.words == null)
         refresh()
         return true
     }
@@ -926,6 +1040,7 @@ class SelectController(
                 owner = tool.selection
             },
             restore = { host.adjust(cc.joycreator.joybrush.core.select.ColourAdjust.NEUTRAL, done = true) },
+            paint = tool.selection is SelectionState.Pixels,
         )
         val scroll = SelectMenuScrollView(kit.context, panel) { popovers.topInsetPx + kit.dpi(12f) }
         popovers.show(scroll, anchor, Popovers.Side.BELOW, widthDp = 260f, onClosed = panel::cancelPreview)
@@ -938,11 +1053,17 @@ class SelectController(
             (tool.selection as? SelectionState.Lines)?.reading ?: (tool.selection as? SelectionState.Pixels)?.reading ?: SelectionState.Reading()
 
         // K13: a line filter on paint means lines; the core falls back to Touching when none is whole.
-        override fun take(lines: Boolean) { tool.reread(reading().copy(take = if (lines) SelectionState.Take.LINES else SelectionState.Take.PIXELS, allLayers = if (lines) reading().allLayers else false)) }
+        override fun take(lines: Boolean) { tool.reread(reading().copy(take = if (lines) SelectionState.Take.LINES else SelectionState.Take.PIXELS)) }
         override fun whole(whole: Boolean) { tool.reread(reading().copy(take = SelectionState.Take.LINES, reach = if (whole) cc.joycreator.joybrush.core.select.LineLasso.Reach.WHOLE else cc.joycreator.joybrush.core.select.LineLasso.Reach.TOUCHING)) }
-        override fun allLayers(all: Boolean) { tool.reread(reading().copy(take = SelectionState.Take.LINES, allLayers = all)) }
+        // DAY-8: with no line in the loop on any layer it is the paint of every layer, and from there back to one layer's paint.
+        override fun allLayers(all: Boolean) {
+            val paint = reading().allLayers && tool.selection is SelectionState.Pixels
+            tool.reread(reading().copy(take = if (paint) SelectionState.Take.PIXELS else SelectionState.Take.LINES, allLayers = all))
+        }
         override fun keepWeights(keep: Boolean) { tool.keepWeights = keep; refresh() }
         override fun add(on: Boolean) { tool.addArmed = on; refresh() }
+        override fun colourReach(reach: Float) { tool.reachFor(reach) }
+        override fun cut(on: Boolean) { tool.cutArmed = on; refresh() }
         override fun ringSize(dp: Float) { tool.nudgeRadiusDp = dp; overlay.invalidate() }
         override fun backToBox() { tool.nudging = false; refresh() }
         override fun done() { tool.end() }

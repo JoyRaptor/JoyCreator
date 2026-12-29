@@ -52,9 +52,10 @@ public final class PreviewClock {
     public static int clipAt(@NonNull Timeline tl, long editorMs) {
         int n = tl.getClipCount();
         long lengths = 0L;
+        long[] overlaps = tl.overlapsBeforeClips();
         for (int i = 0; i < n; i++) {
             lengths += tl.getClipSpanMs(i);
-            if (editorMs < lengths - tl.overlapBeforeClipMs(i)) return i;
+            if (editorMs < lengths - overlaps[i]) return i;
         }
         return n - 1;
     }
@@ -195,6 +196,9 @@ public final class PreviewClock {
     public static long mediaSpanRoundF(float speed, long timelineMs) {
         return SpeedSpan.mediaRoundF(speed, timelineMs);
     }
+
+    /** As {@link #editorSpanRound}, not rounded: for sound, where a sample is far shorter than a millisecond. */
+    public static double editorSpanExact(double speed, double mediaMs) { return speed > 0 ? mediaMs / speed : mediaMs; }
 
     /** Timeline ms of a film span, rounded UP: {@code (long) Math.ceil(mediaMs / speed)} (enough timeline for it). */
     public static long editorSpanCeil(double speed, double mediaMs) {

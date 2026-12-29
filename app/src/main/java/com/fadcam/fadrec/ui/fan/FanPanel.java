@@ -22,7 +22,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 
 import com.fadcam.R;
-import com.fadcam.fadrec.ui.AnnotationView;
+import com.fadcam.fadrec.ui.ScreenCanvas;
 import com.fadcam.ui.capture.RecordButton;
 import com.fadcam.ui.dialogkit.DialogJoybot;
 import com.fadcam.ui.dialogkit.DialogKind;
@@ -206,7 +206,7 @@ final class FanPanel extends FrameLayout {
         draw.show(drawing ? FanIcon.CLOSE : FanIcon.BRUSH);
         draw.say(getContext().getString(drawing ? R.string.fan_stop_drawing : R.string.fan_draw));
         time();
-        AnnotationView v = host.canvas();
+        ScreenCanvas v = host.canvas();
         if (v != null && v.getState() != null) {
             boolean sel = v.isSelectionMode(), rub = !sel && v.getState().isEraserMode();
             eraser.on(rub);

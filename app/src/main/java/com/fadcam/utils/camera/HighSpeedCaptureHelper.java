@@ -1,7 +1,6 @@
 package com.fadcam.utils.camera;
 
-import com.fadcam.Log;
-import com.fadcam.FLog;
+import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CaptureRequest;
@@ -12,249 +11,59 @@ import android.util.Size;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.fadcam.utils.DeviceHelper;
+import com.fadcam.FLog;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 
-/**
- * Helper class for handling high-speed video capture with the Camera2 API.
- * Provides support for constraining high-speed sessions and determining hardware capabilities.
- */
-public class HighSpeedCaptureHelper {
+import cc.joycreator.film.QuickSize;
+
+/** What a camera says of filming many frames a second. */
+public final class HighSpeedCaptureHelper {
     private static final String TAG = "HighSpeedCaptureHelper";
-    
-    /**
-     * Checks if high-speed video capture is supported for the desired frame rate
-     * 
-     * @param characteristics Camera characteristics
-     * @param targetFrameRate Target frame rate (e.g., 60)
-     * @return true if high-speed capture is supported for this frame rate
-     */
-    public static boolean isHighSpeedSupported(
-            @NonNull CameraCharacteristics characteristics, 
-            int targetFrameRate) {
-        
-        try {
-            // Unify behavior across vendors: use platform-reported high-speed capabilities when present.
-            
-            StreamConfigurationMap map = characteristics.get(
-                    CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
-                    
-            if (map == null) {
-                FLog.d(TAG, "Stream configuration map is null");
-                return false;
-            }
-            
-            Size[] highSpeedSizes = map.getHighSpeedVideoSizes();
-            if (highSpeedSizes == null || highSpeedSizes.length == 0) {
-                FLog.d(TAG, "No high speed video sizes available");
-                return false;
-            }
-            
-            // Check if any size supports the target frame rate
-            for (Size size : highSpeedSizes) {
-                Range<Integer>[] fpsRanges = map.getHighSpeedVideoFpsRangesFor(size);
-                if (fpsRanges != null) {
-                    for (Range<Integer> range : fpsRanges) {
-                        if (range.getUpper() >= targetFrameRate) {
-                            // Found a size/fps combination that supports our target
-                            FLog.d(TAG, "High speed supported: " + size.getWidth() + "x" + 
-                                  size.getHeight() + " at " + range);
-                            return true;
-                        }
-                    }
-                }
-            }
-            
-            FLog.d(TAG, "No high-speed configuration found for " + targetFrameRate + " fps");
-            return false;
-        } catch (Exception e) {
-            FLog.e(TAG, "Error checking high speed support", e);
-            return false;
-        }
+
+    private HighSpeedCaptureHelper() { }
+
+    public static boolean isHighSpeedSupported(@NonNull CameraCharacteristics about, int rate) { return !quickEnough(about, rate).isEmpty(); }
+
+    /** The size to film in at this rate: the one asked for, else the nearest, with 0 the largest; null when no size is quick enough. */
+    @Nullable public static Size getBestHighSpeedSize(@NonNull CameraCharacteristics about, int rate, int width, int height) {
+        List<Size> sizes = quickEnough(about, rate);
+        List<int[]> plain = new ArrayList<>();
+        for (Size s : sizes) plain.add(new int[]{s.getWidth(), s.getHeight()});
+        int at = QuickSize.pick(plain, width, height);
+        return at < 0 ? null : sizes.get(at);
     }
-    
-    /**
-     * Gets the best high-speed video size for the target frame rate
-     * 
-     * @param characteristics Camera characteristics
-     * @param targetFrameRate Target frame rate
-     * @param preferredWidth Preferred width (0 for any)
-     * @param preferredHeight Preferred height (0 for any)
-     * @return Best high-speed video size, or null if not found
-     */
-    @Nullable
-    public static Size getBestHighSpeedSize(
-            @NonNull CameraCharacteristics characteristics,
-            int targetFrameRate,
-            int preferredWidth,
-            int preferredHeight) {
-            
+
+    private static List<Size> quickEnough(CameraCharacteristics about, int rate) {
+        List<Size> out = new ArrayList<>();
         try {
-            StreamConfigurationMap map = characteristics.get(
-                    CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
-            if (map == null) return null;
-            
-            Size[] highSpeedSizes = map.getHighSpeedVideoSizes();
-            if (highSpeedSizes == null || highSpeedSizes.length == 0) return null;
-            
-            // Filter sizes that support our target frame rate
-            List<Size> supportedSizes = new ArrayList<>();
-            
-            for (Size size : highSpeedSizes) {
-                Range<Integer>[] fpsRanges = map.getHighSpeedVideoFpsRangesFor(size);
-                if (fpsRanges != null) {
-                    for (Range<Integer> range : fpsRanges) {
-                        if (range.getUpper() >= targetFrameRate) {
-                            supportedSizes.add(size);
-                            break;
-                        }
-                    }
+            StreamConfigurationMap map = about.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            Size[] all = map == null ? null : map.getHighSpeedVideoSizes();
+            if (all == null) return out;
+            for (Size s : all) {
+                for (Range<Integer> r : map.getHighSpeedVideoFpsRangesFor(s)) {
+                    if (r.getUpper() < rate) continue;
+                    out.add(s);
+                    break;
                 }
             }
-            
-            if (supportedSizes.isEmpty()) return null;
-            
-            // If we have preferred dimensions, try to find a matching size
-            if (preferredWidth > 0 && preferredHeight > 0) {
-                for (Size size : supportedSizes) {
-                    if (size.getWidth() == preferredWidth && size.getHeight() == preferredHeight) {
-                        return size;
-                    }
-                }
-                
-                // If exact match not found, find closest by resolution
-                final int targetArea = preferredWidth * preferredHeight;
-                Collections.sort(supportedSizes, new Comparator<Size>() {
-                    @Override
-                    public int compare(Size a, Size b) {
-                        int areaA = a.getWidth() * a.getHeight();
-                        int areaB = b.getWidth() * b.getHeight();
-                        return Math.abs(areaA - targetArea) - Math.abs(areaB - targetArea);
-                    }
-                });
-                
-                return supportedSizes.get(0);
-            }
-            
-            // Otherwise use the largest resolution
-            Collections.sort(supportedSizes, new Comparator<Size>() {
-                @Override
-                public int compare(Size a, Size b) {
-                    return b.getWidth() * b.getHeight() - a.getWidth() * a.getHeight();
-                }
-            });
-            
-            return supportedSizes.get(0);
-        } catch (Exception e) {
-            FLog.e(TAG, "Error finding best high-speed size", e);
+        } catch (RuntimeException e) {          // some cameras list a size and then deny it
+            FLog.e(TAG, "The camera did not say its high speed sizes", e);
+        }
+        return out;
+    }
+
+    /** A request that holds every frame to its time, for a film (null) or another template; null when the camera refuses. */
+    @Nullable public static CaptureRequest.Builder configureHighSpeedRequestBuilder(@NonNull CameraDevice camera, @Nullable Integer template, int rate,
+                                                                                    @NonNull CameraCharacteristics about) {
+        try {
+            CaptureRequest.Builder b = camera.createCaptureRequest(template == null ? CameraDevice.TEMPLATE_RECORD : template);
+            if (about.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP) != null) b.set(CaptureRequest.SENSOR_FRAME_DURATION, 1_000_000_000L / rate);
+            return b;
+        } catch (CameraAccessException | RuntimeException e) {
+            FLog.e(TAG, "The camera refused a high speed request", e);
             return null;
         }
     }
-    
-    /**
-     * Gets the best FPS range for high-speed recording for a given size
-     * 
-     * @param characteristics Camera characteristics
-     * @param size The target video size
-     * @param targetFrameRate The target frame rate
-     * @return Best matching FPS range, or null if not found
-     */
-    @Nullable
-    public static Range<Integer> getBestHighSpeedFpsRange(
-            @NonNull CameraCharacteristics characteristics,
-            @NonNull Size size,
-            int targetFrameRate) {
-            
-        try {
-            StreamConfigurationMap map = characteristics.get(
-                    CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
-            if (map == null) return null;
-            
-            Range<Integer>[] fpsRanges = map.getHighSpeedVideoFpsRangesFor(size);
-            if (fpsRanges == null || fpsRanges.length == 0) return null;
-            
-            // Try to find exact match first
-            for (Range<Integer> range : fpsRanges) {
-                if (range.getUpper() == targetFrameRate && range.getLower() == targetFrameRate) {
-                    return range;
-                }
-            }
-            
-            // Then try to find range that includes our target
-            for (Range<Integer> range : fpsRanges) {
-                if (range.getLower() <= targetFrameRate && range.getUpper() >= targetFrameRate) {
-                    return range;
-                }
-            }
-            
-            // Finally find closest range
-            Range<Integer> bestRange = null;
-            int minDiff = Integer.MAX_VALUE;
-            
-            for (Range<Integer> range : fpsRanges) {
-                int diff = Math.abs(range.getUpper() - targetFrameRate);
-                if (diff < minDiff) {
-                    minDiff = diff;
-                    bestRange = range;
-                }
-            }
-            
-            return bestRange;
-        } catch (Exception e) {
-            FLog.e(TAG, "Error finding best high-speed FPS range", e);
-            return null;
-        }
-    }
-    
-    /**
-     * Configure a capture request builder for high-speed recording
-     * 
-     * @param cameraDevice The camera device
-     * @param template Template type or null for default
-     * @param targetFrameRate Target frame rate
-     * @param characteristics Camera characteristics
-     * @return Configured builder or null if failed
-     */
-    @Nullable
-    public static CaptureRequest.Builder configureHighSpeedRequestBuilder(
-            @NonNull CameraDevice cameraDevice,
-            @Nullable Integer template,
-            int targetFrameRate,
-            @NonNull CameraCharacteristics characteristics) {
-            
-        try {
-            // Create builder with appropriate template
-            CaptureRequest.Builder builder;
-            if (template == null) {
-                builder = cameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_RECORD);
-            } else {
-                builder = cameraDevice.createCaptureRequest(template);
-            }
-            
-            // Find best FPS range for this device
-            StreamConfigurationMap map = characteristics.get(
-                    CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
-                    
-            if (map == null) {
-                FLog.e(TAG, "Stream configuration map is null");
-                return builder; // Return basic builder
-            }
-            
-            // Set SENSOR_FRAME_DURATION for precise frame timing (essential for high FPS)
-            // This is required for constrained high-speed sessions
-            long frameDuration = 1_000_000_000L / targetFrameRate;
-            builder.set(CaptureRequest.SENSOR_FRAME_DURATION, frameDuration);
-            FLog.d(TAG, "Set SENSOR_FRAME_DURATION to " + frameDuration + " ns for " + targetFrameRate + "fps in high-speed request builder");
-            
-            return builder;
-        } catch (Exception e) {
-            FLog.e(TAG, "Error configuring high-speed request builder", e);
-            return null;
-        }
-    }
-} 
+}

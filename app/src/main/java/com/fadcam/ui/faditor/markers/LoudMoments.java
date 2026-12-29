@@ -29,7 +29,7 @@ public final class LoudMoments {
      * @param minGapMs     two moments closer than this are one (the louder stays)
      * @return moments labelled "Loud", in time order; confidence is the level
      */
-    public static List<AutoMarkMapper.Moment> find(float[] amps, long bucketMs, long startMs, int max, long minGapMs) {
+    public static List<AutoMarkMapper.Moment> find(float[] amps, double bucketMs, long startMs, int max, long minGapMs) {
         List<AutoMarkMapper.Moment> out = new ArrayList<>();
         if (amps == null || amps.length == 0 || bucketMs <= 0 || max <= 0) return out;
         float[] sorted = amps.clone();
@@ -58,8 +58,8 @@ public final class LoudMoments {
         }
         Collections.sort(kept);
         for (int p : kept) {
-            long t = startMs + p * bucketMs;
-            out.add(new AutoMarkMapper.Moment(t, t + bucketMs, "Loud", Math.min(1f, amps[p]), null));
+            long t = startMs + Math.round(p * bucketMs);
+            out.add(new AutoMarkMapper.Moment(t, t + Math.max(1, Math.round(bucketMs)), "Loud", Math.min(1f, amps[p]), null));
         }
         return out;
     }

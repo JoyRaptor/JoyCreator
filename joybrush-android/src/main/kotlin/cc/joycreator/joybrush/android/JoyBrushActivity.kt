@@ -181,6 +181,9 @@ private const val REQUEST_EXPORT_PNG = 4104
 private const val REQUEST_BOARD_EXPORT = 4105
 /** EVD-i: the microphone, asked for before a screen recording (a permission request, not an activity result). */
 private const val REQ_RECORD_SOUND = 4106
+/** DAY-2: a photo taken for this drawing. */
+private const val REQ_CAMERA = 4107
+private const val REQUEST_CAMERA_SHOT = 4134
 /** EVD-a / EVD-e: "Bring in pictures…" (several at once). */
 private const val REQUEST_IMPORT_PICTURES = 4132
 /** Where to put an export the Joy Creator folder would not take. */
@@ -505,6 +508,9 @@ open class JoyBrushActivity : Activity() {
         override fun canRedo() = guideHistory.canRedo(canvasCanRedo)
         override fun lastColour() = runPenTrick(cc.joycreator.joybrush.core.input.PenTrick.NEXT_COLOUR)
         override fun lastTool() = takeLastTool()
+        override fun wholePage() {
+            if (!wholePageShows() || !wholePageBack()) showWholePage()
+        }
         override fun size() = tools.current?.sizePx
         override fun sizeTo(px: Float, done: Boolean) {
             tools = tools.withSize(px)
@@ -893,6 +899,11 @@ open class JoyBrushActivity : Activity() {
             JbScreenRecorder.start(this, withSound = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
             return
         }
+        if (requestCode == REQ_CAMERA) {
+            if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) takePhoto()
+            else toast("Without the camera a photo can still come from your photos.")
+            return
+        }
         if (chatMade) roomChat?.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
@@ -960,6 +971,7 @@ open class JoyBrushActivity : Activity() {
         super.onCreate(savedInstanceState)
         touched = savedInstanceState?.getBoolean("touched") == true
         stagedToSave = savedInstanceState?.getString("staged_to_save")
+        cameraShot = savedInstanceState?.getString("camera_shot")?.let(::File)
         pendingBoardExport = cc.joycreator.joybrush.android.board.BoardExportCoordinator.restore(savedInstanceState?.getBundle("board_export"))
         savedInstanceState?.getString("png_document")?.let { document ->
             val board = savedInstanceState.getString("png_board")
@@ -1399,6 +1411,7 @@ open class JoyBrushActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("touched", touched)
         outState.putString("staged_to_save", stagedToSave)
+        outState.putString("camera_shot", cameraShot?.path)
         pendingBoardExport?.let { outState.putBundle("board_export",cc.joycreator.joybrush.android.board.BoardExportCoordinator.save(it)) }
         pendingPng?.let { target ->
             outState.putString("png_document", target.documentId)
@@ -1472,7 +1485,7 @@ open class JoyBrushActivity : Activity() {
         overlays.addView(hud, FrameLayout.LayoutParams(MATCH, MATCH))
 
         // JBX-07: the zoom percent while pinching, and a tap back to 100% (the page stays where the eye is).
-        zoomReadout = ZoomReadoutView(kit) {
+        zoomReadout = ZoomReadoutView(kit, ::wholePageShows, ::showWholePage) {
             canvas.view.setZoomAbout(canvas.width / 2f, canvas.height / 2f, 1f)
             canvas.requestRender(); canvas.onViewMoved?.invoke()
         }
@@ -1523,7 +1536,11 @@ open class JoyBrushActivity : Activity() {
         })
         // EVD-i: while the screen records, a pill under the top bar (the bar's middle is too narrow on a phone).
         if (JbScreenRecorder.installed()) {
-            overlays.addView(cc.joycreator.joybrush.android.chrome.RecordingPill(kit), FrameLayout.LayoutParams(WRAP, kit.dpi(ChromeKit.TOUCH_DP), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+            val pill = cc.joycreator.joybrush.android.chrome.RecordingPill(kit)
+            overlays.addView(LinearLayout(this).apply {
+                addView(pill.pause, LinearLayout.LayoutParams(WRAP, MATCH).apply { marginEnd = kit.dpi(6f) })
+                addView(pill, LinearLayout.LayoutParams(WRAP, MATCH))
+            }, FrameLayout.LayoutParams(WRAP, kit.dpi(ChromeKit.TOUCH_DP), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
                 topMargin = kit.dpi(6f + ChromeKit.TOUCH_DP + 6f)
             })
         }
@@ -1818,6 +1835,10 @@ open class JoyBrushActivity : Activity() {
         } else {
             controller?.cancelSelection()
             tools = tools.pick(picked); applyTool()
+            if (!settings && cc.joycreator.joybrush.core.chrome.BrushShelf.tooDarkToHighlight(picked, canvas.strokeColor))
+                selectUi.say("This colour is dark for a highlighter.", "Use yellow") {
+                    canvas.colorArgb = cc.joycreator.joybrush.core.chrome.BrushShelf.HIGHLIGHTER_YELLOW; refreshColour()
+                }
             if (settings) brushes.firstOrNull { it.id == picked.id }?.let { openSettings(it) }
             else popovers.close()
         }
@@ -2456,6 +2477,7 @@ open class JoyBrushActivity : Activity() {
             // EVD-a / EVD-b / EVD-e / EVD-d: pictures in, and a new drawing at a chosen size or a photo's.
             box.addView(menuRow("Bring in pictures…", "Pictures from your phone onto this drawing, each on a layer of its own; pick several at once") { askForPictures() })
             box.addView(menuRow("Paste a picture", "A picture you copied in another app, onto a new layer") { pastePictureFromClipboard() })
+            box.addView(menuRow("Crop or resize the page…", "Drag the page's edges, or type its size; what is cut stays with the drawing, hidden") { cropPage() })
             // EVD-q: a plain New is the screen's size at once; the sizes are one row away.
             box.addView(menuRow("New drawing", "Start a new drawing the size of this screen; this one is kept as it is") {
                 popovers.close(); startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.intent(this))
@@ -3012,6 +3034,8 @@ open class JoyBrushActivity : Activity() {
         override fun addLayer() {
             canvas.addLayer()
         }
+
+        override fun addPicture(anchor: View) = pictureMenu(anchor)
 
         override fun selectLayer(id: String) = canvas.selectLayer(id)
         override fun openLayer(id: String, anchor: View) = layerPanel(id, anchor)
@@ -4713,9 +4737,47 @@ open class JoyBrushActivity : Activity() {
         if (cc.joycreator.joybrush.android.picture.PageFit.again(fittedView, v.zoom, v.panX, v.panY, v.rotation)) fitPage(w, h)
     }
 
+    /** DAY-1: where the page was before it was last shown whole, for the way back. */
+    private var beforeWhole: FloatArray? = null
+
+    private fun wholePageShows(): Boolean {
+        val v = canvas.view; val f = fittedView ?: return false
+        return cc.joycreator.joybrush.android.picture.PageFit.again(f, v.zoom, v.panX, v.panY, v.rotation)
+    }
+
+    private fun showWholePage() {
+        if (canvas.width <= 0 || canvas.height <= 0 || canvas.pageWidth <= 0 || destroyed) return
+        val v = canvas.view
+        beforeWhole = floatArrayOf(v.zoom, v.panX, v.panY, v.rotation)
+        fitPage(canvas.width, canvas.height)
+    }
+
+    /** Back to where [showWholePage] found it; false when there is nowhere to go back to. */
+    private fun wholePageBack(): Boolean {
+        val b = beforeWhole ?: return false
+        beforeWhole = null
+        canvas.view.apply { zoom = b[0]; panX = b[1]; panY = b[2]; rotation = b[3] }
+        canvas.requestRender(); canvas.onViewMoved?.invoke()
+        return true
+    }
+
+    /** DAY-4: the page a little smaller than the screen with its edges to drag. Nothing is cut away: pulled out again, it is there. */
+    private fun cropPage() {
+        popovers.close()
+        if (refuseWhileLocked()) return
+        val boards = boardController ?: return
+        boards.cropPage(canvas.pageBoardId) { free ->
+            val p = canvas.pageRect; val mx = p.w * 0.18f; val my = p.h * 0.18f
+            canvas.view.fit(p.x - mx, p.y - my, p.x + p.w + mx, p.y + p.h + my, canvas.width, canvas.height)
+            canvas.requestRender(); canvas.onViewMoved?.invoke()
+            if (!free) selectUi.say("The page is locked. Tap its lock to crop it.")
+            else selectUi.say("Drag an edge to crop, or tap the numbers. What is cut stays, hidden.", "Done") { boards.select(null); showWholePage() }
+        }
+    }
+
     private fun fitPage(w: Int, h: Int) {
         val v = canvas.view
-        v.fit(0f, 0f, canvas.pageWidth.toFloat(), canvas.pageHeight.toFloat(), w, h)
+        canvas.pageRect.let { p -> v.fit(p.x.toFloat(), p.y.toFloat(), (p.x + p.w).toFloat(), (p.y + p.h).toFloat(), w, h) }
         fittedView = cc.joycreator.joybrush.android.picture.PageFit.Held(v.zoom, v.panX, v.panY)
         canvas.requestRender()
         canvas.onViewMoved?.invoke()
@@ -5435,6 +5497,11 @@ open class JoyBrushActivity : Activity() {
         val boardTarget = if(requestCode == REQUEST_BOARD_EXPORT) pendingBoardExport.also { pendingBoardExport = null } else null
         if (resultCode != Activity.RESULT_OK) return
         if (requestCode == REQUEST_IMPORT_PICTURES) { importPictures(pickedUris(data)); return }
+        if (requestCode == REQUEST_CAMERA_SHOT) {
+            val shot = cameraShot.also { cameraShot = null }
+            if (shot != null && shot.length() > 0) importPictures(listOf(Uri.fromFile(shot))) else toast("The camera gave no photo.")
+            return
+        }
         val uri = data?.data ?: return
         if (requestCode == REQUEST_OPEN) openFrom(uri)
         if (requestCode == REQUEST_SAVE_COPY) saveCopyTo(uri)
@@ -5453,11 +5520,37 @@ open class JoyBrushActivity : Activity() {
 
     private fun askForPictures() {
         popovers.close()
-        launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "image/*"
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        }, REQUEST_IMPORT_PICTURES)
+        val ways = cc.joycreator.joybrush.android.picture.PictureSources.photos(cc.joycreator.joybrush.android.picture.PictureImport.MOST)
+        for (way in ways.dropLast(1)) try { startActivityForResult(way, REQUEST_IMPORT_PICTURES); return }
+            catch (e: ActivityNotFoundException) { } catch (e: SecurityException) { }
+        launch(ways.last(), REQUEST_IMPORT_PICTURES)
+    }
+
+    /** DAY-2: the layer column's + held: the ways a picture comes in, one touch each. */
+    private fun pictureMenu(anchor: View) {
+        if (refuseWhileLocked()) return
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(menuRow("From your photos…", "Your newest photos first; pick several at once, each gets a layer of its own") { askForPictures() })
+        box.addView(menuRow("Take a photo…", "Opens the camera; the photo comes onto a new layer") { popovers.close(); takePhoto() })
+        box.addView(menuRow("Paste a picture", "A picture you copied in another app, onto a new layer") { pastePictureFromClipboard() })
+        box.addView(menuRow("From files…", "Pictures in your folders, on a card or in a cloud drive") {
+            popovers.close(); launch(cc.joycreator.joybrush.android.picture.PictureSources.files(), REQUEST_IMPORT_PICTURES)
+        })
+        popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 220f)
+    }
+
+    /** The file the camera is writing; kept through Android closing this screen behind the camera. */
+    private var cameraShot: File? = null
+
+    private fun takePhoto() {
+        // The app names the camera among its permissions (recording), and then Android wants it allowed even to ask the camera app.
+        val camera = android.Manifest.permission.CAMERA
+        if (checkSelfPermission(camera) != android.content.pm.PackageManager.PERMISSION_GRANTED) { requestPermissions(arrayOf(camera), REQ_CAMERA); return }
+        val into = cc.joycreator.joybrush.android.picture.PictureSources.freshShot(cacheDir, System.currentTimeMillis())
+        try {
+            cameraShot = into
+            startActivityForResult(cc.joycreator.joybrush.android.picture.PictureSources.camera(this, into), REQUEST_CAMERA_SHOT)
+        } catch (e: ActivityNotFoundException) { cameraShot = null; toast("There is no camera app on this device.") }
     }
 
     /** The picker's pictures: several come as clip data, one as plain data. */
@@ -5510,7 +5603,7 @@ open class JoyBrushActivity : Activity() {
     private fun pictureArea(): cc.joycreator.joybrush.core.doc.RectPx {
         val w = canvas.width.toFloat(); val h = canvas.height.toFloat()
         return cc.joycreator.joybrush.android.picture.PicturePlacement.visibleArea(
-            listOf(0f to 0f, w to 0f, w to h, 0f to h).map { (x, y) -> canvas.view.screenToDoc(x, y) }, canvas.pageWidth, canvas.pageHeight)
+            listOf(0f to 0f, w to 0f, w to h, 0f to h).map { (x, y) -> canvas.view.screenToDoc(x, y) }, canvas.pageRect)
     }
 
     /** SelectPaintBench (EVD-m/n/o): [bitmaps] brought in as a picker's photos are, without the picker (main thread). */

@@ -63,6 +63,13 @@ class SelectTool(
 
     /** The Select tool is in the hand. False while a brush is chosen and a selection lives (the pen-button lasso). */
     var selectToolInHand = true
+    /** DAY-1: with Select in the hand, a tap on a picture picks it up (off: only lines, as before 12-25). */
+    var tapPicksPictures = true
+    /** The paint selected is a whole picture (tapped, brought in, or Select all paint), not a loop cut out of one. */
+    var wholePicture = false
+        private set
+    private var nextIsWhole = false
+    private var tapSerial = 0
     /** K18: one finger after the pen selects (default: it pans). */
     var fingerSelects = false
     /** JB-FINGERS: what one finger does beside a brush: nudge a line, pick with a tap, lift the crosshair with a hold. */
@@ -75,6 +82,55 @@ class SelectTool(
     var shape: cc.joycreator.joybrush.core.select.SelectShape = cc.joycreator.joybrush.core.select.SelectShape.LASSO
     /** P6 A: the ＋ chip. */
     var addArmed = false
+        set(value) { field = value; if (value) cutArmed = false }
+    /** DAY-5: the − chip: loops cut out of the paint selected. */
+    var cutArmed = false
+        set(value) { field = value; if (value) addArmed = false }
+    /** DAY-9: a tap selects the paint of the colour under it, as far as it joins up. */
+    var tapPicksColour = false
+    /** How close a colour counts, as last set. */
+    var colourReach = cc.joycreator.joybrush.core.select.ColourPick.REACH
+        private set
+    private class ColourTap(val x: Float, val y: Float, val base: List<Pt>?, val cut: Boolean, val made: List<Pt>)
+    private var colourTap: ColourTap? = null
+    /** What is selected came from a tap on a colour, so [reachFor] can still change how much it took. */
+    val colourPicked: Boolean get() = colourTap?.made?.let { it === (state.current as? SelectionState.Pixels)?.loop } == true
+
+    /** The last tap again, with a longer or shorter reach. */
+    fun reachFor(reach: Float) {
+        colourReach = reach.coerceIn(cc.joycreator.joybrush.core.select.ColourPick.REACHES)
+        val t = colourTap?.takeIf { colourPicked } ?: return
+        tapSerial++
+        pickColour(t.x, t.y, t.base, t.cut)
+    }
+
+    private fun pickColour(x: Float, y: Float, base: List<Pt>?, cut: Boolean) {
+        val had = state.current
+        val mine = tapSerial; val epoch = host.selectionEpoch
+        releaseLift()   // the paint is read where it lies
+        host.paintLike(x, y, colourReach) { loop, why ->
+            if (mine != tapSerial || state.current !== had) return@paintLike
+            val here = loop.takeIf { epoch == host.selectionEpoch }
+            if (here == null) {
+                if (why != null) host.toast(why)
+                else if (had == null) host.toast("No paint there on this layer.")
+                if (why == null && base == null) state.clear()
+                if (had != null) onSelectionChanged()
+                return@paintLike
+            }
+            val made = when {
+                base == null -> here
+                cut -> cc.joycreator.joybrush.core.select.LoopShapes.cut(base, here)
+                else -> cc.joycreator.joybrush.core.select.LoopShapes.add(base, here)
+            }
+            if (made.size < 3) state.clear() else state.adoptPixels(made)
+            colourTap = ColourTap(x, y, base, cut, made)
+            onSelectionChanged()
+        }
+    }
+
+    /** Loops change the paint selected instead of starting a new one, inside its box too. */
+    val reshaping: Boolean get() = (addArmed || cutArmed) && state.current is SelectionState.Pixels
     /** JB-FINGERS: what a stroke with the pen's button down does: selects (null), pushes lines (true), nothing (false). */
     var penButtonNudges: Boolean? = null
     /** A finger held still has a job of the person's own (their last tool), so it lifts no crosshair. */
@@ -126,6 +182,20 @@ class SelectTool(
         }
         return out
     }
+
+    /** DAY-5: how many points of [loopScreen] each of its pieces has, with the one that closes it; the steps between are not drawn. */
+    fun loopPieces(): List<IntRange> {
+        val s = state.current as? SelectionState.Pixels ?: return emptyList()
+        if (piecesOf !== s.loop) {
+            piecesOf = s.loop
+            var at = 0
+            pieces = cc.joycreator.joybrush.core.select.LoopShapes.contours(s.loop).mapIndexed { i, c ->
+                (at until at + c.size).also { at += c.size + if (i == 0) 1 else 2 } }
+        }
+        return pieces
+    }
+    private var piecesOf: List<Pt>? = null
+    private var pieces: List<IntRange> = emptyList()
 
     /** A paint selection's loop in screen px, following the box while it moves (the marching ants); null otherwise. */
     fun loopScreen(): FloatArray? {
@@ -220,7 +290,7 @@ class SelectTool(
         override val fingerHoldSelects get() = this@SelectTool.fingerHoldSelects
         override val penButtonNudges get() = this@SelectTool.penButtonNudges
         override val crosshair get() = this@SelectTool.crosshair && !this@SelectTool.fingerHoldTaken && (this@SelectTool.selectToolInHand || this@SelectTool.fingerHoldSelects)
-        override val addArmed get() = this@SelectTool.addArmed
+        override val addArmed get() = this@SelectTool.addArmed || this@SelectTool.cutArmed
         override fun onTip(x: Float, y: Float) = tipAt(x, y) != null
     }
 
@@ -231,7 +301,7 @@ class SelectTool(
      * A tap the box took on its BODY and never moved (the box owns body contacts so a drag can move the selection): it
      * picks exactly as a tap anywhere else does, so tapping a selected line again gives the one under it (D3).
      */
-    fun tapFromBox(x: Float, y: Float) = intents.tap(x, y, addArmed)
+    fun tapFromBox(x: Float, y: Float) = intents.tap(x, y, addArmed || cutArmed)
 
     // ── CanvasTool ──
 
@@ -498,6 +568,21 @@ class SelectTool(
 
     fun lockSelection(locked: Boolean): Boolean = editRecords { it.copy(locked = locked) }
 
+    /** The selected lines as one line ([cc.joycreator.joybrush.core.vector.LineJoin]), ONE step, selected afterwards. */
+    fun joinSelection(): Boolean {
+        if (state.current !is SelectionState.Lines) return false
+        cancelWeight()
+        val picked = selectedRecords()
+        val records = picked.map { it.record }
+        val no = cc.joycreator.joybrush.core.vector.LineJoin.refusal(records)
+            ?: "These lines are on different layers or frames, so they cannot be joined.".takeIf { picked.distinctBy { it.address.layerId to it.address.celId }.size > 1 }
+        if (no != null) { host.toast(no); return false }
+        val one = cc.joycreator.joybrush.core.vector.LineJoin.join(records)
+        val at = picked.first { it.address.recordId == one.id }.address
+        if (!host.eraseParts(listOf(AddressedStroke(at, one)), picked.map { it.address }.toSet() - at)) return false
+        return selectAddresses(listOf(at))
+    }
+
     /** The selected lines into the new group [groupId] (groups they are in stay, inside it); null = out of their outermost group. */
     fun groupSelection(groupId: String?): Boolean {
         if (groupId != null && groupId.isBlank()) return false
@@ -517,6 +602,11 @@ class SelectTool(
     /** Fill the lifted paint through its coverage mask, ONE step, keeping the selection and paint clip. */
     fun fill(argb: Int, shade: cc.joycreator.joybrush.core.fill.PixelColour? = null): Boolean {
         if (state.current !is SelectionState.Pixels) return false
+        if (state.paintOnEveryLayer) {   // DAY-8: the same colour on every layer is nobody's wish
+            state.paintOnOneLayer()
+            reliftPaint()
+            host.toast("Filled on one layer.")
+        }
         val pixels = liftedPixels ?: return false
         val changed = if (shade == null) pixels.fill(argb) else pixels.fillShaded(argb, shade)
         if (changed) {
@@ -564,6 +654,48 @@ class SelectTool(
         weightRecords = null
         liftedLines?.preview(before)
         host.invalidate()
+    }
+
+    /** The last smoothing: the lines before it, as it left them, and how much. The slider goes back as well as on. */
+    private var smoothed: Triple<List<AddressedStroke>, List<AddressedStroke>, Float>? = null
+
+    /** How much the selected lines were smoothed by the last [smooth], if nothing has changed them since. */
+    val smoothing: Float get() = smoothed?.takeIf { it.second == selectedRecords() }?.third ?: 0f
+
+    /**
+     * The selected lines calmer by [amount], 0 to 1 = straight ([cc.joycreator.joybrush.core.vector.LineSmooth]): live while
+     * it is dragged, ONE step when [done]. Always from the lines as they were drawn, so dragging back gives them back.
+     */
+    fun smooth(amount: Float, done: Boolean): Boolean {
+        if (state.current !is SelectionState.Lines) return false
+        val now = selectedRecords()
+        if (now.isEmpty()) return false
+        val last = smoothed?.takeIf { it.second == now }
+        val drawn = last?.first ?: now
+        val after = drawn.map { it.copy(record = cc.joycreator.joybrush.core.vector.LineSmooth.apply(it.record, amount)) }
+        weightRecords = now
+        if (!done) { liftedLines?.preview(after); host.invalidate(); return true }
+        if (after == now) { cancelWeight(); return true }
+        weightRecords = null
+        val ok = commitLines(after)
+        if (ok) smoothed = Triple(drawn, selectedRecords(), amount) else { liftedLines?.preview(now); host.invalidate() }
+        refitBox()
+        listener?.selectionChanged()
+        return ok
+    }
+
+    /** The layers the selected lines can move to, top first: id and name. */
+    fun layersForSelection(): List<Pair<String, String>> {
+        val s = state.current as? SelectionState.Lines ?: return emptyList()
+        return host.layersForLines().filter { (id, _) -> s.ids.any { it.layerId != id } }
+    }
+
+    /** The selected lines onto another layer, on top there and in the order they had, ONE step; they stay selected. */
+    fun moveToLayer(layerId: String): Boolean {
+        val s = state.current as? SelectionState.Lines ?: return false
+        cancelWeight()
+        val there = host.moveLines(s.ids, layerId) ?: return false
+        return selectAddresses(there)
     }
 
     fun deleteSelection(): Boolean {
@@ -615,7 +747,7 @@ class SelectTool(
         val h = Homography.translate(o, o).wholePixels()
         releaseLift()
         val m = SelectionMask.polygon(s.loop)
-        val copy = host.liftPixels(m, keepSource = true) ?: run { onSelectionChanged(); return false }
+        val copy = liftPaint(m, keepSource = true) ?: run { onSelectionChanged(); return false }
         copy.setTransform(h)
         if (!copy.commit()) { copy.release(); onSelectionChanged(); return false }
         state.moved(h)
@@ -632,8 +764,9 @@ class SelectTool(
     }
 
     /** G9: put a pasted paint selection in hand: [loop] is where it landed, [lift] floats it there. */
-    fun adoptPastedPaint(loop: List<Pt>, lift: LiftedPixels) {
+    fun adoptPastedPaint(loop: List<Pt>, lift: LiftedPixels, whole: Boolean = false) {
         end()
+        wholePicture = whole
         state.adoptPixels(loop)
         releaseLift()
         mask = SelectionMask.polygon(loop)
@@ -690,6 +823,7 @@ class SelectTool(
      */
     fun selectAllPaint(x0: Double, y0: Double, x1: Double, y1: Double): Boolean {
         if (!(x1 > x0 && y1 > y0)) return false
+        nextIsWhole = true
         state.adoptPixels(listOf(Pt(x0, y0), Pt(x1, y0), Pt(x1, y1), Pt(x0, y1)), SelectionState.Reading(take = SelectionState.Take.PIXELS))
         onSelectionChanged()
         return state.current is SelectionState.Pixels
@@ -697,6 +831,18 @@ class SelectTool(
 
     /** Replace the current selection with the active layer's pickable lines not already selected. */
     fun invertSelection(): Boolean {
+        (state.current as? SelectionState.Pixels)?.let { s ->
+            // DAY-5: the rest of the page's paint on this layer.
+            val page = host.pageBox() ?: return false
+            val edge = listOf(Pt(page.x.toDouble(), page.y.toDouble()), Pt((page.x + page.w).toDouble(), page.y.toDouble()),
+                Pt((page.x + page.w).toDouble(), (page.y + page.h).toDouble()), Pt(page.x.toDouble(), (page.y + page.h).toDouble()))
+            if (refusePixelMask(edge)) return false
+            val rest = cc.joycreator.joybrush.core.select.LoopShapes.rest(s.loop, page)
+            if (rest.size < 3) { host.toast("All of the page is selected."); return false }
+            state.adoptPixels(rest, s.reading)
+            onSelectionChanged()
+            return state.current is SelectionState.Pixels
+        }
         val selected = (state.current as? SelectionState.Lines)?.ids.orEmpty()
         val remaining = activeLines().filter { (state.pickLocked || !it.locked) && it.address !in selected }
             .map { it.address }
@@ -848,20 +994,44 @@ class SelectTool(
         onSelectionChanged()
     }
 
+    /**
+     * DAY-1: nothing of the lines is under the tap, so the picture there is picked up whole. With [letGo] the tap also let
+     * go of a picture: then only another one counts, never the photo the page is made of. A dead tap says why.
+     */
+    private fun pickPicture(x: Float, y: Float, letGo: Boolean) {
+        fun dead() { if (!letGo) host.activeLinesRefusal()?.let { host.toast(it) } }
+        if (!tapPicksPictures || !selectToolInHand) { dead(); return }
+        val mine = tapSerial; val epoch = host.selectionEpoch
+        host.paintAt(x, y) { hit ->
+            if (mine != tapSerial || epoch != host.selectionEpoch || state.current != null || !selectToolInHand) return@paintAt
+            if (hit == null) { dead(); return@paintAt }
+            if (letGo && host.isBackdrop(hit) || !host.takePaint(hit)) return@paintAt
+            val b = hit.box
+            selectAllPaint(b.x.toDouble(), b.y.toDouble(), (b.x + b.w).toDouble(), (b.y + b.h).toDouble())
+        }
+    }
+
     // ── the router's intents ──
 
     private inner class Intents : SelectRouter.Sink {
         override fun tap(x: Float, y: Float, adding: Boolean) {
             lines = visibleLines()
+            tapSerial++
             val (dx, dy) = view.screenToDoc(x, y)
+            if (tapPicksColour && selectToolInHand) {
+                pickColour(dx, dy, (state.current as? SelectionState.Pixels)?.loop?.takeIf { adding }, cutArmed)
+                return
+            }
             val order = rankAt(x, y)
+            val picture = wholePicture
             val changed = state.tap(dx.toDouble(), dy.toDouble(), view.zoom.toDouble(), geometries(activeLines()), adding) { px, py -> insideBox(px, py) }
             if (changed) {
                 val s = state.current as? SelectionState.Lines
                 val index = if (!adding && s?.ids?.size == 1) order.indexOf(s.ids.first()) else 0
                 val at = s?.pick ?: SelectionState.Pick(dx.toDouble(), dy.toDouble())
                 onSelectionChanged(countContext(order, index, at), order)
-            } else if (state.current == null) host.activeLinesRefusal()?.let { host.toast(it) }   // a dead tap says why
+                if (picture && s == null && !adding) pickPicture(dx, dy, letGo = true)
+            } else if (state.current == null) pickPicture(dx, dy, letGo = false)
         }
 
         override fun lassoMoved(drag: FloatArray) {
@@ -881,7 +1051,7 @@ class SelectTool(
             val points = shape.loop(drag)
             lassoScreen = null
             glowIds = emptyList()
-            if (state.loop(toDoc(points), geometries(activeLines()), geometries(lines), SelectionState.Reading(), adding)) onSelectionChanged()
+            if (state.loop(toDoc(points), geometries(activeLines()), geometries(lines), SelectionState.Reading(), adding, cutArmed)) onSelectionChanged()
             else listener?.overlayChanged()
         }
 
@@ -975,6 +1145,8 @@ class SelectTool(
     private fun onSelectionChanged(pick: CountPick? = null, order: List<LineAddress> = emptyList(), session: CountSession? = null,
                                    keepDeletedForUndo: Boolean = false) {
         if (!keepDeletedForUndo) deletedForUndo = null
+        if (state.current !is SelectionState.Pixels) cutArmed = false
+        wholePicture = nextIsWhole && state.current is SelectionState.Pixels; nextIsWhole = false
         selectedEpoch = host.selectionEpoch
         beforeNudge = emptyList()
         countPick = if (state.current is SelectionState.Lines) pick else null
@@ -993,7 +1165,7 @@ class SelectTool(
                 if (refusePixelMask(s.loop)) state.clear() else {
                     val m = SelectionMask.polygon(s.loop)
                     mask = m
-                    liftedPixels = host.liftPixels(m, keepSource = false)
+                    liftedPixels = liftPaint(m, keepSource = false)
                     host.paintClip = m
                     // A refused lift (nothing there, lines on the same tiles, a locked layer) is said by the host in words (G9).
                 }
@@ -1036,10 +1208,13 @@ class SelectTool(
         liftedPixels?.release(); liftedPixels = null
         val m = mask ?: SelectionMask.polygon(s.loop)
         mask = m
-        liftedPixels = host.liftPixels(m, keepSource = false)
+        liftedPixels = liftPaint(m, keepSource = false)
         host.paintClip = m
         listener?.selectionChanged()
     }
+
+    private fun liftPaint(m: SelectionMask, keepSource: Boolean): LiftedPixels? =
+        if (state.paintOnEveryLayer) host.liftPixelsEverywhere(m, keepSource) else host.liftPixels(m, keepSource)
 
     private fun releaseLift() {
         liftedLines?.release(); liftedLines = null

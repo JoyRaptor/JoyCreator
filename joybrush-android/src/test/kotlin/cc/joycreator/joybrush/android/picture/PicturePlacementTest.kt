@@ -8,6 +8,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PicturePlacementTest {
+    @Test fun onACroppedPagePicturesGoWhereThePageIs() {
+        val page = RectPx(300, -50, 600, 800)
+        assertEquals(page, PicturePlacement.visibleArea(listOf(0f to -100f, 2000f to 2000f), page))
+        assertEquals(RectPx(300, 100, 200, 400), PicturePlacement.visibleArea(listOf(100f to 100f, 500f to 500f), page))
+    }
+
     private val page = RectPx(0, 0, 1080, 2220)
 
     private fun overlap(a: JoybotPaste.Placement, b: JoybotPaste.Placement) =

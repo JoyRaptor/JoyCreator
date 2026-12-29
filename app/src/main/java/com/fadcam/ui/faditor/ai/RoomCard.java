@@ -112,11 +112,12 @@ public final class RoomCard {
         return true;
     }
 
-    /** The same card with its rows made anew (a setting changed, another group unfolded): it stays where it is. */
+    /** The same card with its line and its rows made anew (a setting changed, another group unfolded): it stays where it is. */
     private void again(@Nullable String open, boolean unfolded) {
         LinearLayout c = card;
         View rows = c == null ? null : rows(open);
         if (rows == null) return;
+        ((android.widget.TextView) c.getChildAt(0)).setText(title());     // a room's line may say what is true now (Portal)
         c.removeViewAt(c.getChildCount() - 1);
         c.addView(rows, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (unfolded) look();

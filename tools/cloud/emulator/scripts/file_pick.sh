@@ -52,8 +52,8 @@ settle 6
 adb shell wm density 420 >/dev/null 2>&1; settle 3     # 1080 px at 420 = 411 dp wide
 open_pick; wait_for "wide film" 30 || res "FAIL films: the phone's films are not listed"
 settle 8; shot films-412; dump films-412
-N=$(count "film,"); P=$(count "panorama")
-[ "$N" -ge 4 ] && [ "$P" -ge 1 ] && res "PASS films: all six are listed with their lengths ($N + $P)" || res "FAIL films: only $N + $P of six are listed"
+N=$(count "seconds")     # every film is read with its length, and nothing else on the screen says seconds
+[ "$N" = 6 ] && res "PASS films: all six are listed with their lengths" || res "FAIL films: $N of six are listed"
 has "wide film, 9 seconds" && res "PASS films: read aloud as name and length" || res "FAIL films: 'wide film, 9 seconds' is not what the screen reader gets"
 has "square film, 1 minute, 5 seconds" && res "PASS films: minutes and seconds are read" || res "FAIL films: 1 minute, 5 seconds is not read"
 
@@ -91,13 +91,40 @@ adb shell settings put system font_scale 1.3 >/dev/null 2>&1; settle 3
 open_pick; wait_for "wide film" 30; settle 8; shot films-360-large-text
 restore; settle 3
 
-# 9. One film alone.
+# 9. From Studio itself: Add, Video clip opens our chooser, and the film chosen is brought into the project.
+kept() { adb shell "run-as $PKG find files -type f -name '*.mp4'" 2>/dev/null | tr -d '\r' | grep -c . ; }
+adb shell pm disable-user --user 0 com.android.documentsui >/dev/null 2>&1
+through_intro; settle 3
+tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
+if tap_text "Record, or bring in a sound" >/dev/null 2>&1; then
+    settle 12; for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
+    K0=$(kept)
+    tap_text "=Add" >/dev/null 2>&1; settle 3; shot studio-add
+    tap_text "Video clip" >/dev/null 2>&1; settle 6
+    in_front FilePickActivity || { tap_text "Browse files" >/dev/null 2>&1; settle 6; }
+    shot studio-chooser
+    if in_front FilePickActivity; then
+        res "PASS Studio: Add, Video clip opens our chooser"
+        tap_text "wide film"; settle 2; tap_text "Add this film"; settle 25; shot studio-added
+        in_front FaditorEditorActivity && res "PASS Studio: back in Studio after adding" || res "FAIL Studio: not back in Studio after adding"
+        K1=$(kept)
+        [ "$K1" -gt "$K0" ] && res "PASS Studio: the film was brought into the project ($K0 to $K1 kept films)" || res "FAIL Studio: no film was brought in ($K0 to $K1 kept films)"
+    else
+        res "FAIL Studio: Add, Video clip did not open our chooser"
+    fi
+else
+    shot studio-no-project; res "NOTE Studio: the walk could not start a project, the Studio path was not tried"
+fi
+adb shell pm enable com.android.documentsui >/dev/null 2>&1
+adb shell am force-stop "$PKG"; settle 2
+
+# 10. One film alone.
 for f in "tall film.mp4" "square film.mp4" "a film with a very long name that does not fit under its picture at all.mp4" "panorama.mp4" "second tall.mp4"; do
     adb shell "rm -f '$FILMS/$f'"; scan "$FILMS/$f"
 done
 settle 6; adb shell wm density 420 >/dev/null 2>&1; settle 3
 open_pick; wait_for "wide film" 30; settle 6; shot one-film-alone
-[ "$(count "film,")" = 1 ] && res "PASS one alone: the films that were removed are gone from the list" || res "NOTE one alone: the phone's library still lists removed films ($(count "film,"))"
+[ "$(count "seconds")" = 1 ] && res "PASS one alone: the films that were removed are gone from the list" || res "NOTE one alone: the phone's library still lists removed films ($(count "seconds"))"
 
 # Nothing was written beside the films, and nothing of the test is left on the phone.
 LEFT=$(adb shell ls "$FILMS" 2>/dev/null | tr -d '\r' | grep -vc "^wide film.mp4$")

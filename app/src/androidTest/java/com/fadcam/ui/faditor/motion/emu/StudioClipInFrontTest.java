@@ -343,15 +343,30 @@ public final class StudioClipInFrontTest {
         File dir = MotionEmu.ins().getTargetContext().getCacheDir();
         if (colour.equals(GREY)) {
             File shot = new File(dir, "TEST_front.mp4");
-            if (!shot.isFile()) MotionFootageTransitionTest.film(shot, 640, 360, 90, true);
-            Clip c = new Clip(Uri.fromFile(shot), 3000);
-            c.setOutPointMs(3000);
+            if (!shot.isFile()) MotionFootageTransitionTest.film(shot, 640, 360, 105, true);
+            pictures(shot);
+            // From half a second in: an emulator's encoder may leave a film's very first picture black, whatever plays it.
+            Clip c = new Clip(Uri.fromFile(shot), 3500);
+            c.setInPointMs(500);
+            c.setOutPointMs(3500);
             return c;
         }
         Clip c = new Clip(still(colour), 3_600_000);
         c.setImageClip(true);
         c.setOutPointMs(3000);
         return c;
+    }
+
+    /** What the grey film itself holds, read without the player: a black preview over a black picture is no fault of the app's. */
+    private static void pictures(File film) throws Exception {
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            r.setDataSource(film.getPath());
+            for (long at : new long[]{0, 500}) {
+                Bitmap b = r.getFrameAtTime(at * 1000, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
+                MotionEmu.log("INFO  the grey film's own picture at " + at + ": " + (b == null ? "none" : Integer.toHexString(b.getPixel(b.getWidth() / 2, b.getHeight() / 2))));
+            }
+        } finally { r.release(); }
     }
 
     private static Uri still(String colour) throws Exception {

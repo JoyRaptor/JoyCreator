@@ -98,9 +98,14 @@ final class StoryBoardFilm {
             p.setShader(under);                       // the film's shadow on the ledge
             c.drawRect(0, bottom - d, w, bottom + 8 * d, p);
             p.setShader(null);
-            p.setColor(0xFFD9B182);   // the wood seen through the holes is in the light: the holes must read at a glance
+            // through the holes the ledge's own wood shows, a little lit, and the film's thickness shades each hole's upper part:
+            // cut through, not beads laid on
+            p.setColor(StoryBoardMaterials.rgba(255, 214, 160, .16f));
             c.drawRect(0, top + 2 * d, w, top + 11 * d, p);
             c.drawRect(0, bottom - 11 * d, w, bottom - 2 * d, p);
+            p.setColor(StoryBoardMaterials.rgba(8, 3, 0, .5f));
+            c.drawRect(0, top + 2 * d, w, top + 4.3f * d, p);
+            c.drawRect(0, bottom - 9.8f * d, w, bottom - 7.5f * d, p);
             StoryBoardMaterials.Piece f = m.film(z.pitch);
             if (f == null) {
                 p.setColor(0xFF17100D);

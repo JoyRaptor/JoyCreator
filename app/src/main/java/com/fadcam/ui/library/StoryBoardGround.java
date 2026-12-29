@@ -280,7 +280,7 @@ final class StoryBoardGround {
                 p.setColor(StoryBoardMaterials.rgba(12, 6, 2, .17f));
                 c.drawRoundRect(r.left - g + .8f * d, r.top - g + 1.3f * d, r.right + g + .8f * d, r.bottom + g + 1.3f * d, rad + g, rad + g, p);
             }
-            p.setColor(0xFF22D3EE);
+            p.setColor(0xFF5CC3D2);   // the house blue, as printed on matt paper: it must not outshout the photos
             c.drawRoundRect(r, rad, rad, p);
             Bitmap t = m.grain();
             if (t != null) {
@@ -422,12 +422,12 @@ final class StoryBoardGround {
                     c.save();
                     c.rotate(b[4], x + w / 2, y);
                     p.setShader(null);
-                    for (int i = 0; i < 3; i++) {
-                        p.setColor(StoryBoardMaterials.rgba(255, 222, 168, .045f));
-                        float g = i * 1.6f * d;
+                    for (int i = 0; i < 7; i++) {   // soft at its edge: a patch the sun left, not a box
+                        p.setColor(StoryBoardMaterials.rgba(255, 222, 168, .02f));
+                        float g = (i - 3) * 2.4f * d;
                         c.drawRoundRect(x + g, y + g, x + w - g, y + hh - g, 2 * d, 2 * d, p);
                     }
-                    for (float[] q : new float[][]{{-5, 7}, {2, 4}}) {   // and the holes its pins left
+                    for (float[] q : new float[0][]) {   // (the holes its pins left read as dirt on a phone: none)
                         float hx = x + w / 2 + q[0] * (n + 1) * .6f * d, hy = y + q[1] * d;
                         p.setColor(StoryBoardMaterials.rgba(32, 14, 2, .75f));
                         c.drawOval(hx - 1.1f * d, hy - .9f * d, hx + 1.1f * d, hy + .9f * d, p);

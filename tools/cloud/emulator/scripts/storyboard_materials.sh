@@ -65,9 +65,15 @@ WH=$(size); W=${WH%x*}; H=${WH#*x}; echo "INFO screen $WH, density $(adb shell w
 # ── the pictures and the boards ──────────────────────────────────────────────
 mkdir -p /tmp/sbm/pics/Many /tmp/sbm/boards
 cp "$REPO"/.claude/artifacts/FLD-storyboard-materials/*.jpg /tmp/sbm/pics/ || echo "CHECK the stand-in photos are in the checkout: FAIL"
+# two of the cards are films, so that a card shows its length (4:12, 1:48): the stand-in picture held still
+command -v ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null; }
+ffmpeg -loglevel error -loop 1 -i /tmp/sbm/pics/park.jpg -t 252 -r 2 -vf scale=640:-2 -c:v libx264 -pix_fmt yuv420p "/tmp/sbm/pics/Camera 2026-12-06 10.12.mp4" || echo "INFO no film made (park)"
+ffmpeg -loglevel error -loop 1 -i /tmp/sbm/pics/race.jpg -t 108 -r 2 -vf scale=640:-2 -c:v libx264 -pix_fmt yuv420p "/tmp/sbm/pics/Front camera 2026-12-06 11.02.mp4" || echo "INFO no film made (race)"
 python3 - <<'PY'
 import colorsys, hashlib, json, os, struct, zlib
 P = "/tmp/sbm/pics/"
+def film(src, name):
+    return name + ".mp4" if os.path.exists(P + name + ".mp4") else named(src, name)
 def fp(path):
     b = open(P + path, "rb").read()
     return "v1:%d:%s" % (len(b), hashlib.sha256(b).hexdigest()[:24])
@@ -86,8 +92,8 @@ def note(n, words, **k): return dict(id="c%d" % n, kind="note", note=words, **k)
 def board(i, name, created, cards):
     json.dump(dict(format="joy-storyboard", version=1, id=i, name=name, created=created, next=len(cards) + 1, cards=cards),
               open("/tmp/sbm/boards/%s.board.json" % i, "w", encoding="utf-8"), ensure_ascii=False)
-door, park, dog = named("door", "Back door at night"), named("park", "Camera 2026-12-06 10.12"), named("dog", "Photo 2026-12-06 10.31")
-race, draw, car, cake = named("race", "Front camera 2026-12-06 11.02"), named("draw", "Title card"), named("car", "Driveway in the morning"), named("cake", "Photo 2026-12-06 16.20")
+door, park, dog = named("door", "Back door at night"), film("park", "Camera 2026-12-06 10.12"), named("dog", "Photo 2026-12-06 10.31")
+race, draw, car, cake = film("race", "Front camera 2026-12-06 11.02"), named("draw", "Title card"), named("car", "Driveway in the morning"), named("cake", "Photo 2026-12-06 16.20")
 day = [f(1, door, tags=["opening"]), f(2, park, tags=["park"]), note(3, "Music comes in here"), f(4, dog, tags=["park"]),
        f(5, race, tags=["race"]), note(6, "Slow it down at the finish!"), f(7, draw, tags=["ending"]), f(8, car, tags=["opening"]), f(9, cake, tags=["ending"])]
 board("day", "Saturday at the park", 1000, day)
@@ -101,7 +107,7 @@ for i in range(1, 301):
     else: many.append(f(i, "Many/tile %d.png" % (i % 30 + 1), tags=["row %d" % (i % 7)]))
 board("many", "Three hundred", 3000, many)
 arabic, long1 = "تسجيل العيد في بيت الجدة مع كل الأطفال", "Donaudampfschifffahrtsgesellschaftskapitaensmuetzenabzeichen"
-os.link(P + cake, P + arabic + ".jpg"); os.link(P + park, P + long1 + ".jpg")
+os.link(P + cake, P + arabic + ".jpg"); os.link(P + dog, P + long1 + ".jpg")
 board("names", "The very long name of a board about Donaudampfschifffahrt", 4000, [
     f(1, arabic + ".jpg", tags=["عائلة"]), f(2, long1 + ".jpg", tags=["park", "two"]),
     note(3, "הערה ארוכה על המוזיקה שנכנסת כאן, ואז שקט"), note(4, "Music comes in here"), f(5, dog, tags=["opening"]), f(6, race, tags=["race"]), note(7, "")])

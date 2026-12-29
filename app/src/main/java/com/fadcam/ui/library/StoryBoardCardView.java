@@ -57,7 +57,7 @@ final class StoryBoardCardView extends FrameLayout {
 
     // what the pinboard draws by itself
     private boolean pinboard, isNote, lifted, written;
-    private int place, held, tapeKind, noteColour, seed;
+    private int place, held, tapeKind, pinKind, noteColour, seed;
     private float tapeShift;
     private String words = "";
 
@@ -183,9 +183,11 @@ final class StoryBoardCardView extends FrameLayout {
         lifted = false;
         int own = card.id.hashCode() & 0x7FFFFFFF;
         seed = own;
-        held = HELD[own % HELD.length];
-        tapeKind = (own / 7) % StoryBoardMaterials.TAPE_KINDS;
-        tapeShift = ((own / 35) % 53 / 53f - .5f) * 26;
+        int mix = (card.id.hashCode() * 0x9E3779B1) >>> 8;   // ids run c1, c2, c3: stirred, or seven cards in a row are held alike
+        held = HELD[mix % HELD.length];
+        tapeKind = (mix / 7) % StoryBoardMaterials.TAPE_KINDS;
+        tapeShift = ((mix / 35) % 53 / 53f - .5f) * 26;
+        pinKind = (mix / 11) % 3 == 1 ? StoryBoardMaterials.PIN_STEEL : StoryBoardMaterials.PIN_RED;   // ivory is lost on the white border
         noteColour = StoryBoardStrip.noteColour(card);
         if (pinboard) layPinboard(place);
         else layHouse(look);
@@ -204,7 +206,7 @@ final class StoryBoardCardView extends FrameLayout {
             noteWords.setVisibility(written ? GONE : VISIBLE);
             noteWords.setTextColor(pinboard ? StoryBoardMaterials.NOTE_INK : look.noteInk);
             noteWords.setText(all);
-            kind.setVisibility(VISIBLE);
+            kind.setVisibility(pinboard ? GONE : VISIBLE);   // a sticky note needs no sign saying it is one
             kind.setText("sticky_note_2");
             if (pinboard) {
                 kind.setTextColor(StoryBoardMaterials.rgba(58, 46, 20, .62f));
@@ -333,7 +335,8 @@ final class StoryBoardCardView extends FrameLayout {
         boolean two = fs > 1.25f;
         name.setSingleLine(!two);
         name.setMaxLines(two ? 2 : 1);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        // cut in the middle when it is one line: "Camera 2026...10.12" keeps the end, which tells two takes apart
+        name.setEllipsize(two ? android.text.TextUtils.TruncateAt.END : android.text.TextUtils.TruncateAt.MIDDLE);
         meta.setTextSize(10.5f);
         tag.setTextSize(10.5f);
         tag.setTextColor(0xFF5A3F06);
@@ -354,16 +357,20 @@ final class StoryBoardCardView extends FrameLayout {
 
         // the sticker with the place: a little turned, as stuck on by hand
         int room = StoryBoardGround.Sticker.room(c);
-        float np = 15 * d * fs;
-        number.setTextSize(15f);
+        float nf = Math.min(fs, 1.3f), np = 14 * d * nf;   // it grows with the letters, but not until it hides the photo
+        number.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14 * nf);
+        number.setTextColor(0xFF0E2A31);
         number.setRotation((((place * 37) % 11) - 5) * .7f);
         number.setMinWidth(Math.round(np * 1.72f) + 2 * room);
         number.setMinHeight(Math.round(np * 1.72f) + 2 * room);
         number.setPadding(room + Math.round(np * .32f), room, room + Math.round(np * .32f), room);
         if (!(number.getBackground() instanceof StoryBoardGround.Sticker)) number.setBackground(new StoryBoardGround.Sticker(c));
         LayoutParams nlp = (LayoutParams) number.getLayoutParams();
-        nlp.setMargins(0, dp(11) - room, dp(11) - room, 0);
-        nlp.setMarginEnd(dp(11) - room);
+        // stuck across the sheet's upper corner, a little over its edge: on the border, not on the picture
+        nlp.setMargins(0, -dp(4) - room, -dp(4) - room, 0);
+        nlp.setMarginEnd(-dp(4) - room);
+        paper.setClipChildren(false);
+        paper.setClipToPadding(false);
 
         // a note: its small sign in the upper corner, the words below the sticker
         LayoutParams klp = (LayoutParams) kind.getLayoutParams();
@@ -383,7 +390,7 @@ final class StoryBoardCardView extends FrameLayout {
 
     private int wordsTop() {
         float fs = getResources().getConfiguration().fontScale;
-        return Math.round(14 * d + 15 * d * fs * 1.72f + (fs > 1.3f ? 2 : 6) * d);
+        return Math.round(15 * d * Math.min(fs, 1.3f) * 1.72f + (fs > 1.3f ? 4 : 10) * d);
     }
 
     private static void margins(@NonNull View v, int l, int t, int r, int b) {
@@ -453,7 +460,7 @@ final class StoryBoardCardView extends FrameLayout {
                 break;
             }
             case PIN: {
-                StoryBoardMaterials.Piece pin = materials.pin(StoryBoardMaterials.PIN_IVORY);
+                StoryBoardMaterials.Piece pin = materials.pin(pinKind);
                 if (pin != null) pin.draw(c, x + w / 2f, y + 4 * d, bmp);
                 break;
             }

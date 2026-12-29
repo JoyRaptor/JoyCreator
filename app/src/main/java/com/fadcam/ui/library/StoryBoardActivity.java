@@ -166,13 +166,13 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         searchBox.setVisibility(View.GONE);
         column.addView(searchBox);
 
-        // The tag chips lie over the top of the board (FLD-d3): the cards slide under them and then under the frame.
+        // The tag chips have their own strip of the frame's wood (FLD-d3): the cards slide under it, never under the chips alone.
         chips = new HorizontalScrollView(this);
+        column.addView(chips);
         chips.setHorizontalScrollBarEnabled(false);
         chipRow = new LinearLayout(this);
         chipRow.setPadding(dp(14), dp(2), dp(14), dp(8));
         chips.addView(chipRow);
-        chips.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot) padGrid(); });
 
         FrameLayout body = new FrameLayout(this);
         grid = new RecyclerView(this);
@@ -208,7 +208,6 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         empty.setPadding(dp(32), 0, dp(32), dp(48));
         empty.setVisibility(View.GONE);
         body.addView(empty, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        body.addView(chips, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         column.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         strip = new StoryBoardStrip(this);
@@ -240,13 +239,12 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         return look.pinboard ? Math.round(4.5f * getResources().getDisplayMetrics().density) : dp(8);
     }
 
-    /** The cards start below the tag chips, which lie over the board. */
     private void padGrid() {
-        int side = gridSide(), above = chips.getHeight() + dp(look.pinboard ? 8 : 6);
+        int side = gridSide(), above = dp(look.pinboard ? 10 : 6);
         if (grid.getPaddingTop() == above && grid.getPaddingLeft() == side) return;
         boolean atTop = !grid.canScrollVertically(-1);
         grid.setPadding(side, above, side, dp(24));
-        if (atTop) grid.scrollToPosition(0);   // or the first row stays where it was, under the chips
+        if (atTop) grid.scrollToPosition(0);   // or the first row stays where it was
     }
 
     @NonNull
@@ -259,12 +257,24 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(dp(6), 0, dp(6), 0);
-        LinearLayout titleRow = new LinearLayout(this);
+        // the arrow that says "more boards" stays beside the name, however short the name is
+        LinearLayout titleRow = new LinearLayout(this) {
+            private int most = -1;
+            @Override protected void onMeasure(int ws, int hs) {
+                if (getChildCount() == 2 && MeasureSpec.getMode(ws) != MeasureSpec.UNSPECIFIED) {
+                    View arrow = getChildAt(1);
+                    arrow.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                    int w = Math.max(0, MeasureSpec.getSize(ws) - arrow.getMeasuredWidth());
+                    if (w != most) ((TextView) getChildAt(0)).setMaxWidth(most = w);
+                }
+                super.onMeasure(ws, hs);
+            }
+        };
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
         title = LibraryViews.line(this, 20f, Studio.INK, false, Type.BOLD);
         Type.display(title, Type.BOLD);
         com.fadcam.ui.WordFit.bigWhenItFits(title, 11f);   // large text on a small phone read "Story B..."
-        titleRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleRow.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView more = LibraryViews.glyph(this, 22f, Studio.INK_DIM);
         more.setText("expand_more");
         titleRow.addView(more);
@@ -311,8 +321,10 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         top.setBackground(pin ? new StoryBoardGround.Wood(this, true, 0) : null);
         if (pin) StoryBoardMaterials.of(this).tell(top);
         searchBox.setBackgroundColor(pin ? 0xFF1E130C : 0x00000000);
-        chips.setBackgroundColor(pin ? 0x00000000 : look.ground);
-        chipRow.setPadding(dp(14), dp(pin ? 9 : 2), dp(14), dp(pin ? 6 : 8));
+        if (pin) chips.setBackground(new StoryBoardGround.Wood(this, true, 47));
+        else chips.setBackgroundColor(look.ground);
+        if (pin) StoryBoardMaterials.of(this).tell(chips);
+        chipRow.setPadding(dp(14), dp(pin ? 7 : 2), dp(14), dp(pin ? 9 : 8));
         ground.on = pin;
         grid.invalidate();
         getWindow().setStatusBarColor(pin ? 0xFF1D120B : Studio.GROUND);
@@ -473,11 +485,13 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
 
     @NonNull
     private TextView chip(@NonNull String words, boolean on, @NonNull View.OnClickListener l) {
-        TextView t = LibraryViews.line(this, 12f, on ? 0xFF050507 : look.pinboard ? 0xFFF1E7D6 : Studio.INK_DIM, true, Type.MEDIUM);
+        TextView t = LibraryViews.line(this, 12f, on ? 0xFF050507 : look.pinboard ? 0xFF3A2C1E : Studio.INK_DIM, true, Type.MEDIUM);
         t.setText(words);
         t.setPadding(dp(12), dp(7), dp(12), dp(7));
         // on the pinboard the chips are the things to press, so they alone are smooth pills, a little above the cork
-        t.setBackground(LibraryViews.pressable(on ? Studio.ARMED : look.pinboard ? 0xDB1E140D : Studio.RAISED, dp(99)));
+        // on the pinboard they are paper labels on the wood: cream card with dark ink, the chosen one in the stickers' blue
+        if (look.pinboard) t.setBackground(LibraryViews.pressable(on ? 0xFF5CC3D2 : 0xFFE9DFC9, dp(4)));
+        else t.setBackground(LibraryViews.pressable(on ? Studio.ARMED : Studio.RAISED, dp(99)));
         if (look.pinboard) t.setElevation(dp(2));
         t.setOnClickListener(l);
         t.setSelected(on);

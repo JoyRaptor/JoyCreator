@@ -161,7 +161,6 @@ public final class LibraryThumbs {
     }
 
     private static final android.util.LruCache<String, float[]> WAVES = new android.util.LruCache<>(200);
-    private static com.fadcam.ui.faditor.util.AudioExtractor extractor;
     private static final int BARS = 28;
 
     /** An audio tile: the glyph shows while the loudness is read (once; kept in memory and, for files, on disk). */
@@ -173,18 +172,10 @@ public final class LibraryThumbs {
             showWaves(have, it, picture, glyph);
             return;
         }
-        if (extractor == null) extractor = new com.fadcam.ui.faditor.util.AudioExtractor(picture.getContext());
-        extractor.generateWaveform(Uri.parse(it.uri), new com.fadcam.ui.faditor.util.AudioExtractor.WaveformCallback() {
-            @Override
-            public void onWaveformReady(@NonNull int[] wave) {
-                float[] bars = LibraryPreviewPlan.bars(wave, BARS);
-                WAVES.put(key, bars);
-                if (key.equals(picture.getTag())) showWaves(bars, it, picture, glyph);
-            }
-
-            @Override
-            public void onError(@NonNull Exception error) {
-            }
+        cc.joycreator.sound.SoundShape.of(picture.getContext(), Uri.parse(it.uri), wave -> {
+            float[] bars = LibraryPreviewPlan.bars(wave, BARS);
+            WAVES.put(key, bars);
+            if (key.equals(picture.getTag())) showWaves(bars, it, picture, glyph);
         });
     }
 

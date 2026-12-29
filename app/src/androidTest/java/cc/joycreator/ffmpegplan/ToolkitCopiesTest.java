@@ -11,7 +11,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 
 /**
- * P105: today's copies and join, with the app's own arguments (FragmentedMp4Remuxer, ExportManager with JoinList). A replacement
+ * P105: today's copies and join, with the app's own arguments (FlatCopies, ExportManager with JoinList). A replacement
  * toolkit runs this same class.
  */
 @RunWith(AndroidJUnit4.class)

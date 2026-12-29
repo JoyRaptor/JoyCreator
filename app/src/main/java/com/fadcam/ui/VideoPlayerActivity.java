@@ -60,7 +60,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
     private ImageButton settingsButton; // For playback speed
     private TextView quickSpeedOverlay;
     private SharedPreferencesManager spm;
-    private com.fadcam.ui.custom.AudioWaveformView audioWaveformView;
+    private cc.joycreator.sound.SoundBar audioWaveformView;
     private android.net.Uri currentVideoUri;
     private com.google.android.material.slider.Slider timeSlider;
     // Cached duration for fragmented MP4s where player.getDuration() returns TIME_UNSET
@@ -100,9 +100,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                     long pos = player.getCurrentPosition();
                     if (Math.abs(pos - lastSavedPos) > 1000) {
                         // only save if moved >1s
-                        com.fadcam.playback.PlayerHolder holder =
-                            com.fadcam.playback.PlayerHolder.getInstance();
-                        Uri cur = holder.getCurrentUri();
+                        Uri cur = cc.joycreator.playing.SharedPlayer.film();
                         String filename = null;
                         try {
                             filename = getFileName(cur);
@@ -419,9 +417,8 @@ public class VideoPlayerActivity extends AppCompatActivity {
                             // Slider value is in milliseconds (0..duration). Seek directly using value.
                             long clamped = Math.max(0L, Math.min(dur, (long) value));
                             lastSeekPositionMs = clamped; // Remember seek position to prevent reset
-                            // Use PlayerHolder's seekToPosition for fragmented MP4 compatibility
-                            com.fadcam.playback.PlayerHolder holder = com.fadcam.playback.PlayerHolder.getInstance();
-                            holder.seekToPosition(clamped);
+                            // the shared player's own jump
+                            cc.joycreator.playing.SharedPlayer.jump(clamped);
                             FLog.d(TAG, "Seeking to: " + clamped + "ms (slider value: " + value + ")");
                         } else {
                             FLog.w(TAG, "Cannot seek - no valid duration available");
@@ -1054,7 +1051,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                             spm.setAudioWaveformEnabled(state);
 
                             // Update waveform visibility immediately
-                            com.fadcam.ui.custom.AudioWaveformView waveformView =
+                            cc.joycreator.sound.SoundBar waveformView =
                                 playerView.findViewById(R.id.audio_waveform);
                             if (waveformView != null) {
                                 waveformView.setVisibility(
@@ -1143,8 +1140,8 @@ public class VideoPlayerActivity extends AppCompatActivity {
     // *** FIX: Modified method signature to accept Uri ***
     private void initializePlayer(Uri videoUri) {
         try {
-            // VLC-like fMP4 seeking is now handled automatically by PlayerHolder
-            // using SeekableFragmentedMp4MediaSourceFactory (no remuxing needed)
+            // VLC-like fMP4 seeking is now handled by SharedPlayer
+            // using RawFilm (no remuxing needed)
             // The factory pre-scans fMP4 files to build a fragment index for seeking
             actualPlaybackUri = videoUri;
 
@@ -1178,9 +1175,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
             }
             
             // Use shared player so service + activity stay in sync
-            com.fadcam.playback.PlayerHolder holder =
-                com.fadcam.playback.PlayerHolder.getInstance();
-            player = holder.getOrCreate(this);
+            player = cc.joycreator.playing.SharedPlayer.of(this);
             playerView.setPlayer(player);
             // Apply controller auto-hide timeout from prefs (0 = never hide) and register runtime listener
             try {
@@ -1229,7 +1224,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
             // Use the actual playback URI (may be remuxed version for seeking support)
             Uri uriForPlayer = actualPlaybackUri != null ? actualPlaybackUri : videoUri;
             FLog.i(TAG, "initializePlayer() calling holder.setMediaIfNeeded for URI=" + uriForPlayer);
-            holder.setMediaIfNeeded(uriForPlayer);
+            cc.joycreator.playing.SharedPlayer.open(uriForPlayer);
             // Set initial playback speed
             float initialSpeed = speedValues[currentSpeedIndex];
             FLog.d(TAG, "Setting initial playback speed to " + initialSpeed + "x");
@@ -1641,9 +1636,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
         try {
             if (player == null) return;
             long pos = player.getCurrentPosition();
-            com.fadcam.playback.PlayerHolder holder =
-                com.fadcam.playback.PlayerHolder.getInstance();
-            Uri cur = holder.getCurrentUri();
+            Uri cur = cc.joycreator.playing.SharedPlayer.film();
             if (cur != null) {
                 // Save both URI-keyed and filename-keyed fallback
                 SharedPreferencesManager spmLoc =
@@ -2918,11 +2911,10 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
             );
         }
+        cc.joycreator.playing.PlayOn.backOnScreen();
         // Re-attach shared player to the view when coming to foreground
         if (playerView != null) {
-            com.fadcam.playback.PlayerHolder holder =
-                com.fadcam.playback.PlayerHolder.getInstance();
-            ExoPlayer p = holder.getOrCreate(this);
+            ExoPlayer p = cc.joycreator.playing.SharedPlayer.of(this);
             playerView.setPlayer(p);
         }
         // Optional: Resume playback if it was paused but ready (useful if app was
@@ -3323,49 +3315,10 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 isPlaying = player.isPlaying();
             } catch (Exception ignored) {}
             if (bg && isPlaying && hasPostNotificationsPermission()) {
-                // Only handoff to background service if currently playing
-                try {
-                    android.content.Intent svc = new android.content.Intent(
-                        this,
-                        com.fadcam.services.PlaybackService.class
-                    )
-                        .setAction(
-                            com.fadcam.services.PlaybackService.ACTION_START
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_URI,
-                            getIntent().getData()
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_SPEED,
-                            player.getPlaybackParameters().speed
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_MUTED,
-                            player.getVolume() == 0f
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_POSITION_MS,
-                            player.getCurrentPosition()
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_PLAY_WHEN_READY,
-                            true
-                        )
-                        .putExtra(
-                            com.fadcam.services.PlaybackService.EXTRA_FORCE_SHOW_NOTIFICATION,
-                            true
-                        );
-                    androidx.core.content.ContextCompat.startForegroundService(
-                        this,
-                        svc
-                    );
-                } catch (Exception e) {
-                    FLog.w(
-                        TAG,
-                        "Failed to start background playback service",
-                        e
-                    );
+                Uri film = getIntent().getData();
+                if (film != null) {
+                    String name = getFileName(film);
+                    cc.joycreator.playing.PlayOn.start(this, film, name == null ? getString(R.string.app_name) : name, name, 0L);
                 }
             } else {
                 // Not playing or background playback disabled: ensure playback is paused and
@@ -3373,15 +3326,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 try {
                     if (isPlaying) player.pause();
                 } catch (Exception ignored) {}
-                try {
-                    android.content.Intent stop = new android.content.Intent(
-                        this,
-                        com.fadcam.services.PlaybackService.class
-                    ).setAction(
-                        com.fadcam.services.PlaybackService.ACTION_STOP
-                    );
-                    startService(stop);
-                } catch (Exception ignored) {}
+                cc.joycreator.playing.PlayOn.stop();
                 FLog.d(
                     TAG,
                     "Background service stopped (no background playback or paused)."
@@ -3405,7 +3350,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
 
         // Clean up waveform analysis
         if (audioWaveformView != null) {
-            audioWaveformView.cleanup();
+            audioWaveformView.close();
             audioWaveformView = null;
         }
 
@@ -3421,13 +3366,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
         player = null;
         // Stop background playback service when activity is destroyed (if pref
         // disabled)
-        try {
-            android.content.Intent stop = new android.content.Intent(
-                this,
-                com.fadcam.services.PlaybackService.class
-            ).setAction(com.fadcam.services.PlaybackService.ACTION_STOP);
-            startService(stop);
-        } catch (Exception ignored) {}
+        cc.joycreator.playing.PlayOn.stop();
         // Unregister SharedPreferences listener if it was registered
         try {
             if (spm != null && prefsListener != null) {
@@ -3485,7 +3424,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
             }
 
             // Set initial waveform visibility based on user preference
-            com.fadcam.ui.custom.AudioWaveformView waveformView =
+            cc.joycreator.sound.SoundBar waveformView =
                 playerView.findViewById(R.id.audio_waveform);
             if (waveformView != null) {
                 boolean enabled = spm != null
@@ -3501,7 +3440,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                         "Starting real audio analysis for URI: " + currentUri +
                         " (scheme=" + currentUri.getScheme() + ")"
                     );
-                    waveformView.analyzeAudioFromVideo(currentUri);
+                    waveformView.show(currentUri);
                 } else {
                     FLog.w(TAG, "No current video URI for waveform analysis");
                 }
@@ -3562,7 +3501,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
             boolean enabled = spm != null ? spm.isAudioWaveformEnabled() : true;
             if (!enabled) return;
 
-            com.fadcam.ui.custom.AudioWaveformView waveformView =
+            cc.joycreator.sound.SoundBar waveformView =
                 playerView.findViewById(R.id.audio_waveform);
             if (
                 waveformView != null &&

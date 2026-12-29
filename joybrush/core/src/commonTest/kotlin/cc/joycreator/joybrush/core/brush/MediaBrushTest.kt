@@ -204,6 +204,18 @@ class MediaBrushTest {
         assertEquals(hb.media!!.wetness, tuned.media!!.wetness, "a knob this brush does not have is ignored")
     }
 
+    /** JB-g2: what the tilt pad shows for. */
+    @Test fun onlyPaintWithWaterOrThinnerRunsDownhill() {
+        for (p in all) when (p.media!!.medium) {
+            MEDIUM_WET -> assertTrue(p.media!!.runsDownhill, p.id)
+            MEDIUM_DRY -> assertTrue(!p.media!!.runsDownhill, p.id)
+        }
+        val oil = all.first { it.media!!.isHair }.media!!
+        assertTrue(!oil.copy(thinner = 0).runsDownhill)
+        assertTrue(oil.copy(thinner = 1).runsDownhill)
+        assertTrue(!byId("media:paste:Palette knife 2").media!!.copy(thinner = 0).runsDownhill)
+    }
+
     @Test fun halfTheSizeIsHalfTheToolAcrossTheShippedValueAtOne() {
         val hb = byId("media:dry:HB").media!!
         assertEquals(hb, hb.scaled(1.0))

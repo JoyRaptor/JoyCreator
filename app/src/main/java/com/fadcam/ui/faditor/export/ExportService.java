@@ -18,7 +18,7 @@ import androidx.core.app.NotificationCompat;
 
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.playback.FragmentedMp4Remuxer;
+import cc.joycreator.film.FlatCopies;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
@@ -852,8 +852,8 @@ public class ExportService extends Service {
                 // never take it; failures skip this so their helpers survive a retry. Anything it
                 // throws must not turn a finished export into a failure, nor stop the next one.
                 try {
-                    new FragmentedMp4Remuxer(ExportService.this)
-                            .pruneStaleRemuxedFiles(30, 8L * 1024 * 1024 * 1024);
+                    new FlatCopies(ExportService.this)
+                            .tidy(30, 8L * 1024 * 1024 * 1024);
                     new PreTrimCache(ExportService.this)
                             .prunePreTrims(14, 6L * 1024 * 1024 * 1024);
                 } catch (Throwable e) {
@@ -927,7 +927,7 @@ public class ExportService extends Service {
                 + needsPreTrim.size() + " pre-trim(s)");
         progressTextOverride = getString(R.string.faditor_export_preparing);
         notificationManager.notify(NOTIFICATION_ID, buildProgressNotification(0, true));
-        final FragmentedMp4Remuxer remuxer = new FragmentedMp4Remuxer(this);
+        final FlatCopies remuxer = new FlatCopies(this);
         final ReversedSegmentCache reversedCache = new ReversedSegmentCache(this);
         final PreTrimCache preTrimmer = new PreTrimCache(this);
         if (remuxExecutor == null) {
@@ -944,12 +944,12 @@ public class ExportService extends Service {
             for (File f : needsRemux) {
                 if (gen != exportGeneration) return;   // cancelled while preparing (E8)
                 try {
-                    File out = remuxer.remuxSync(f);
-                    if (out == null || !remuxer.hasRemuxedVersion(f)) {
+                    File out = remuxer.make(f);
+                    if (out == null || !remuxer.ready(f)) {
                         FLog.w(TAG, "Remux missing for " + f.getName() + " — retrying once");
-                        out = remuxer.remuxSync(f);
+                        out = remuxer.make(f);
                     }
-                    if (out == null || !remuxer.hasRemuxedVersion(f)) {
+                    if (out == null || !remuxer.ready(f)) {
                         FLog.e(TAG, "Remux unrecoverable for " + f.getName());
                         unpreparable.add(f.getName());
                     }
@@ -1231,7 +1231,7 @@ public class ExportService extends Service {
     private List<Clip> collectWindowsNeedingPreTrim(@NonNull FaditorProject project) {
         List<Clip> result = new ArrayList<>();
         if (project.getTimeline() == null) return result;
-        FragmentedMp4Remuxer remuxer = new FragmentedMp4Remuxer(this);
+        FlatCopies remuxer = new FlatCopies(this);
         PreTrimCache cache = new PreTrimCache(this);
         for (Clip clip : project.getTimeline().getClips()) {
             if (clip.isImageClip()) continue;
@@ -1258,13 +1258,13 @@ public class ExportService extends Service {
      */
     @Nullable
     private File resolvePreTrimInputFile(@NonNull Clip clip,
-                                         @NonNull FragmentedMp4Remuxer remuxer) {
+                                         @NonNull FlatCopies remuxer) {
         Uri uri = clip.getSourceUri();
         File raw = com.fadcam.utils.SafPaths.fileOf(uri);
         if (raw == null || !raw.exists()) return null;
         try {
-            if (remuxer.needsRemux(raw) && remuxer.hasRemuxedVersion(raw)) {
-                File remuxed = remuxer.getRemuxedFile(raw);
+            if (FlatCopies.needed(raw) && remuxer.ready(raw)) {
+                File remuxed = remuxer.place(raw);
                 if (remuxed != null && remuxed.exists()) return remuxed;
             }
         } catch (Exception e) {
@@ -1279,13 +1279,13 @@ public class ExportService extends Service {
      * file resolves (e.g. a content:// source that isn't a plain file path).
      */
     @Nullable
-    private File resolveReverseInputFile(@NonNull Clip clip, @NonNull FragmentedMp4Remuxer remuxer) {
+    private File resolveReverseInputFile(@NonNull Clip clip, @NonNull FlatCopies remuxer) {
         Uri uri = clip.getSourceUri();
         File raw = com.fadcam.utils.SafPaths.fileOf(uri);
         if (raw == null || !raw.exists()) return null;
         try {
-            if (remuxer.needsRemux(raw) && remuxer.hasRemuxedVersion(raw)) {
-                File remuxed = remuxer.getRemuxedFile(raw);
+            if (FlatCopies.needed(raw) && remuxer.ready(raw)) {
+                File remuxed = remuxer.place(raw);
                 if (remuxed != null && remuxed.exists()) return remuxed;
             }
         } catch (Exception e) {
@@ -1305,7 +1305,7 @@ public class ExportService extends Service {
                                                  @NonNull FaditorProject project) {
         List<File> result = new ArrayList<>();
         if (project.getTimeline() == null) return result;
-        FragmentedMp4Remuxer remuxer = new FragmentedMp4Remuxer(context);
+        FlatCopies remuxer = new FlatCopies(context);
         Set<String> seen = new LinkedHashSet<>();
         // PiP clips too: their picture and their audio open the source at the clip's in-point,
         // and a raw fragmented recording cannot seek there ("Illegal clipping: not seekable to
@@ -1323,7 +1323,7 @@ public class ExportService extends Service {
             if (!seen.add(src.getPath())) continue; // dedupe
             try {
                 File f = src;
-                if (remuxer.needsRemux(f) && !remuxer.hasRemuxedVersion(f)) {
+                if (FlatCopies.needed(f) && !remuxer.ready(f)) {
                     result.add(f);
                 }
             } catch (Exception e) {
@@ -1339,7 +1339,7 @@ public class ExportService extends Service {
             if (!seen.add(src.getPath())) continue;
             try {
                 File f = src;
-                if (remuxer.needsRemux(f) && !remuxer.hasRemuxedVersion(f)) result.add(f);
+                if (FlatCopies.needed(f) && !remuxer.ready(f)) result.add(f);
             } catch (Exception e) {
                 FLog.w(TAG, "collectSourcesNeedingRemux: skip " + uri, e);
             }

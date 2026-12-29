@@ -1137,12 +1137,8 @@
     <string name="faditor_browse_device">Explorar dispositivo</string>
     <string name="faditor_no_recordings">Aún no se encontraron grabaciones. Inicia grabación con Joy Creator para ver tus videos aquí.</string>
     <string name="faditor_video_count">%1$d video(s)</string>
-    <string name="faditor_fadcam_source">Joy Creator</string>
-    <string name="faditor_fadrec_source">Pantalla</string>
     <string name="faditor_browse_device_desc">Selecciona cualquier video de tu dispositivo</string>
-    <string name="faditor_scanning">Escaneando grabaciones…</string>
     <string name="faditor_source_chooser_desc">Elige un video de tu galería o selecciona uno de tus grabaciones de Joy Creator</string>
-    <string name="faditor_recordings_helper">Videos grabados con Joy Creator desde tu ubicación de almacenamiento activa</string>
     <string name="setting_audio_title">Grabación de audio</string>
     <string name="note_audio">Habilitar o deshabilitar grabación de audio para videos.\n(Predeterminado: Habilitado)</string>
     <string name="button_audio_settings">Ajustes de audio</string>

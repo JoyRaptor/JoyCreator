@@ -127,7 +127,7 @@ The 6.0 that the orchestrator read off the phone is right: the file says FFmpeg 
 
 Google: updates without 16 KB support cannot be released from 1 February 2027 ([developer.android.com](https://developer.android.com/guide/practices/page-sizes)). Ours has it.
 
-**Inside:** x264, LAME (MP3), Opus, Vorbis, Theora, VP8/VP9, WebP, PNG, JPEG, TIFF, GIF, FreeType, zimg, soxr, OpenSSL, iconv. **Not inside:** x265, OpenH264, fdk-aac, vid.stab, libass (subtitles), rubberband.
+**Inside:** x264, LAME (MP3), Opus, Vorbis, Theora, VP8/VP9, WebP, PNG, FreeType, zimg, soxr, OpenSSL, iconv. **Not inside:** x265, OpenH264, fdk-aac, vid.stab, libass (subtitles), rubberband; nor libjpeg-turbo, libtiff and giflib, whose licence texts the kit does carry (JPEG, TIFF and GIF are done by FFmpeg's own code).
 
 ### Who made it, and what if they vanish
 

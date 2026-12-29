@@ -2244,17 +2244,13 @@ Joy Creator использует фрагментированный формат
 
     <string name="faditor_video_count">%1$d видео</string>
 
-    <string name="faditor_fadcam_source">Joy Creator</string>
 
-    <string name="faditor_fadrec_source">Экран</string>
 
     <string name="faditor_browse_device_desc">Выберите любое видео с устройства</string>
 
-    <string name="faditor_scanning">Сканирование записей…</string>
 
     <string name="faditor_source_chooser_desc">Выберите видео из галереи или из записей Joy Creator</string>
 
-    <string name="faditor_recordings_helper">Видео, записанные Joy Creator из активного места хранения</string>
 
     <string name="setting_eye_color_title">Цвет глаз</string>
 

@@ -18,6 +18,8 @@ PY=$(command -v python3 || command -v python)
 
 java -Dfile.encoding=UTF-8 -cp "$OUT" cc.joycreator.log.DebugLogTest || exit 1
 
+if [ -n "$PY" ]; then PYTHONUTF8=1 "$PY" -B tools/jvm-harness/test_log_lines.py || exit 1; fi
+
 # a log an older version left on the phone: the real LogBook and LogFile on a stand-in for the phone's downloads
 rm -rf "$OUT/old"; mkdir -p "$OUT/old"
 SEP=":"; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";";; esac

@@ -396,7 +396,7 @@ public final class StudioMessyFilmTest {
         }
         put("", all, out);
         out.keySet().removeIf(k -> k.toLowerCase(java.util.Locale.US).contains("modified") || k.contains("selectedClip")
-                || k.endsWith("/clips/tail/sourceDurationMs"));
+                || k.endsWith("/clips/tail/sourceDurationMs") || k.endsWith("/cellAspect"));   // a sprite's shape is measured as it is drawn
         return out;
     }
 

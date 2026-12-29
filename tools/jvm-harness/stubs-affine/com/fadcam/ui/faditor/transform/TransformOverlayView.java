@@ -17,6 +17,7 @@ public class TransformOverlayView {
         void writeRotation(float deg);
         void commitGesture(String what);
         default void cancelGesture() { }
+        default boolean keepsCutShort() { return false; }
         default void endUncommittedGesture(boolean cleanBodyTap) { cancelGesture(); }
         float currentRotationDeg();
         void resetObjectGeometry();

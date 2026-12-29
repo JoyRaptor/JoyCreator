@@ -185,15 +185,22 @@ public final class StudioSaveAndCopyTest {
         return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(android.net.Uri.parse(c.getGeneratedSource().htmlUri).getPath())), "UTF-8");
     }
 
+    /** The film's clips, without the black Studio adds by itself where a sound outlasts the film. */
+    private int clips() {
+        int n = 0;
+        for (Clip c : timeline(a).getClips()) if (!com.fadcam.ui.faditor.model.SpineTail.AUTO_BLANK_NAME.equals(c.getDisplayName())) n++;
+        return n;
+    }
+
     private void copy(String what, String id) throws Exception {
         onMain(() -> { t.picked().clear(); t.picked().setPicking(false); t.selectLayerItemById(id); });
         Thread.sleep(500);
         Map<String, String> was = StudioMessyFilmTest.state(a);
-        int film = timeline(a).getClipCount(), sounds = timeline(a).getAudioClips().size(), steps = undos();
+        int film = clips(), sounds = timeline(a).getAudioClips().size(), steps = undos();
         onMain(() -> invoke(a, "duplicateSelectedSegment", new Class<?>[0]));
         Thread.sleep(1200);
         shot(what.replace(' ', '-'));
-        check(what + ": no film clip is copied", timeline(a).getClipCount() == film, timeline(a).getClipCount() - film + " more");
+        check(what + ": no film clip is copied", clips() == film, clips() - film + " more");
         boolean sound = what.contains("sound");
         List<AudioClip> now = timeline(a).getAudioClips();
         check(what + (sound ? ": it is copied" : ": no sound either"), now.size() == sounds + (sound ? 1 : 0), now.size() - sounds + " more");

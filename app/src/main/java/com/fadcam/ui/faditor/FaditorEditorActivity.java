@@ -27033,7 +27033,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void doConsolidateRevert() {
         if (project == null) return;
-        saveProjectNow(true);   // it works on the file: what was not in it yet would be gone
+        saveProjectNow(true);   // it works on the file: what was not in it yet would be gone (no undo step: only the media paths change)
         boolean ok = ProjectConsolidator.revert(this, project.getId());
         JoyToast.done(this, ok ? getString(R.string.studio_opt_reverted_to_external_references) : getString(R.string.studio_opt_nothing_to_revert), android.widget.Toast.LENGTH_SHORT).show();
         if (ok) {
@@ -27263,12 +27263,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 final com.fadcam.ui.faditor.effects.EffectStack look = new com.fadcam.ui.faditor.effects.EffectStack(src);
                 for (Clip c : project.getTimeline().getClips()) {
                     if (c != clip) {
+                        count++;
+                        if (c.getEffectStack().equals(look)) continue;   // it looks like that already
                         was.put(c, new com.fadcam.ui.faditor.effects.EffectStack(c.getEffectStack()));
                         c.getEffectStack().copyFrom(src);
-                        count++;
                     }
                 }
-                if (count > 0) undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_undo_copy_look),
+                if (!was.isEmpty()) undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_undo_copy_look),
                         () -> { for (Clip c : was.keySet()) c.getEffectStack().copyFrom(look); },
                         () -> { for (java.util.Map.Entry<Clip, com.fadcam.ui.faditor.effects.EffectStack> e : was.entrySet()) e.getKey().getEffectStack().copyFrom(e.getValue()); }));
                 scheduleAutoSave();
@@ -46858,7 +46859,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void putCardPage(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem item,
                              @NonNull com.fadcam.ui.faditor.model.GeneratedSource page) {
-        item.setGeneratedSource(page.copy());
+        item.setGeneratedSource(page.copy());                   // the undo step is its caller's, and is made of this
         if (overlayLayer != null) overlayLayer.rebuild();   // the same item with another page: only new views load it
         if (overlayLayerBelow != null) overlayLayerBelow.rebuild();
         syncTimelineOverlays();

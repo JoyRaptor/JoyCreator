@@ -17,7 +17,8 @@ if [ "$SDK" -ge 33 ]; then PERMS="READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECT
 allow() { for p in $PERMS; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done; }
 forbid() { for p in $PERMS; do adb shell pm revoke "$PKG" "android.permission.$p" >/dev/null 2>&1; done; }
 FILMS=/sdcard/Movies/JoyCreatorTest
-scan() { adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$1" >/dev/null 2>&1; }
+# (names with spaces: the address is written with %20, and quoted for the phone's own shell)
+scan() { adb shell "am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file://$(echo "$1" | sed 's/ /%20/g')'" >/dev/null 2>&1; }
 restore() { adb shell wm density reset >/dev/null 2>&1; adb shell settings put system font_scale 1.0 >/dev/null 2>&1; }
 trap restore EXIT
 
@@ -39,7 +40,7 @@ has "No films on this phone yet" && has "Android's picker" && res "PASS no films
 # 3. Films of several shapes.
 mk() {   # mk <name> <size> <seconds> <colour source>
     ffmpeg -loglevel error -y -f lavfi -i "$4=size=$2:rate=24" -t "$3" -pix_fmt yuv420p -c:v libx264 -preset ultrafast "/tmp/$1" \
-        && adb shell mkdir -p "$FILMS" && adb push "/tmp/$1" "$FILMS/$1" >/dev/null && scan "$FILMS/$1"; sleep 2
+        && adb shell mkdir -p "$FILMS" && adb push "/tmp/$1" "$FILMS/$1" >/dev/null && scan "$FILMS/$1"; sleep 3
 }
 mk "wide film.mp4" 1280x720 9 testsrc2
 mk "tall film.mp4" 720x1280 4 smptebars

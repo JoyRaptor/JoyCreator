@@ -634,6 +634,14 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         return ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
     }
 
+    /**
+     * The recorder draws into this room's picture. A page over it takes the idle picture, never a take's: come back from
+     * the home screen or turned while the page is open, the take must still get the new place to draw in.
+     */
+    private boolean drawsHere() {
+        return camera.live() || camera.previewOnly && !FilmLook.open();
+    }
+
     /** The camera page has the camera; ask for it back once it closes. */
     private boolean yielded;
 
@@ -724,7 +732,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             surfaceH = h;
             Context c = getContext();
             if (c == null) return;
-            if ((camera.live() || camera.previewOnly) && previewOn() && !FilmLook.open()) {
+            if (drawsHere() && previewOn()) {
                 camera.surface(c, surface, w, h, false);
             }
             syncPreview();
@@ -734,14 +742,14 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             surfaceW = w;
             surfaceH = h;
             Context c = getContext();
-            if (c != null && (camera.live() || camera.previewOnly) && previewOn() && !FilmLook.open()) {
+            if (c != null && drawsHere() && previewOn()) {
                 camera.surface(c, surface, w, h, false);
             }
         }
 
         @Override public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture st) {
             Context c = getContext();
-            if (c != null && (camera.live() || camera.previewOnly) && !FilmLook.open()) {
+            if (c != null && drawsHere()) {
                 camera.surface(c, null, -1, -1, false);
             }
             if (surface != null) {
@@ -848,10 +856,25 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (!leaveFull() && previewOn()) goFull(false);
     }
 
-    /** Holding the full-screen picture hides it and holding again brings it back, during a take too. */
+    /**
+     * Holding the full-screen picture hides it and holding again brings it back, during a take too. Else a hold on the
+     * compass, meter or level that stands on the picture opens their page, during a take too: it leaves the camera be.
+     */
     @Override
-    public void onHold() {
-        if (isFull()) toggleEye();
+    public boolean onHold(float x, float y, int width, int height) {
+        if (isFull()) {
+            toggleEye();
+            return false;
+        }
+        Context c = getContext();
+        if (camera.state == RecordingState.STARTING) return false;      // it is just being given the camera
+        if (c == null || getActivity() == null || mode != Mode.CAMERA || !previewOn() || !com.fadcam.gadgets.GadgetPrefs.anyOn(c)) return false;
+        FilmChoices film = new FilmChoices(c);
+        int screen = requireActivity().getWindowManager().getDefaultDisplay().getRotation() * 90;
+        int[] shape = film.seen(screen);
+        if (!cc.joycreator.over.OverRule.on(x, y, width, height, shape[0], shape[1], film.turned(screen))) return false;
+        OverlayNavUtil.show(getActivity(), new cc.joycreator.over.OverPicturePage(), "OverPicturePage");
+        return true;
     }
 
     private void maybeHint() {

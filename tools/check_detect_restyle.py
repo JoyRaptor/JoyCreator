@@ -81,6 +81,10 @@ if 'setFlat(' not in adapter:
 gallery = read(os.path.join(JAVA, 'forensics', 'ui', 'ForensicsGalleryFragment.java'))
 if not re.search(r'void onDraw\([^{]*\{\s*if \(!adapter\.isPinboard\(\)\)\s*return;', gallery):
     bad.append('classic gallery: the hanging string is drawn on flat cards too')
+if re.search(r'\b(?:FileOperationService|RecordsDeletion\w*|BatchMediaAction\w*)\b', re.sub(r'//[^\n]*|/\*.*?\*/', '', gallery, flags=re.S)):
+    bad.append('classic gallery: it still saves, shares or deletes through the old file services, not SaveFiles')
+if 'SaveFiles.save(' not in gallery:
+    bad.append('classic gallery: saving does not go through SaveFiles')
 choice = read(os.path.join(JAVA, 'forensics', 'ui', 'DetectChoice.java'))
 for const in ('NEW_WALL_BY_DEFAULT', 'CLASSIC_PAGES_BY_DEFAULT'):
     if len(re.findall(r'\b' + const + r'\s*=', choice)) != 1:

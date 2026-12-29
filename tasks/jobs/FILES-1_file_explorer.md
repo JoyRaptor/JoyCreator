@@ -222,7 +222,7 @@ on-device proof only under the phone lock, on folders the test made.
 `Explore::command`; the kinds come from `portal/ui/kinds.json`. Not yet connected to the engine or to any page:
 that one line is the lead's. In `joy-portal` since 163c43cd53; the lead wires it in with the index piece.
 
-Proven by 23 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
+Proven by 30 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
 real made-up folders on this PC:
 - 100,000 files in one folder come once each, newest first, 500 a page, every mark under 64 bytes.
 - A folder that changes between pages loses and doubles nothing that stayed.
@@ -244,12 +244,23 @@ real made-up folders on this PC:
   for nobody.
 
 Known limits of piece 1: each page reads its folder again (not timed on its own yet; the 200 pages of the 100,000-file test take well under
-a second each in the unoptimised test build), and the newest-of-all list walks every place each time: the saved
-index comes with the
-chooser piece. A file being written can show a slightly old size or time, because Windows' folder listing lags.
+a second each in the unoptimised test build), and the pure functions the far side will use still walk every place each time; this device's own answers
+come from the saved index. A file being written can show a slightly old size or time, because Windows' folder listing lags.
 A folder Windows marks hidden is left out of lists but could still be listed by someone who types its path.
 `ratio`, `length_ms` and `state` are not given yet. Short names (`PROGRA~1`) were not tried, since this PC may
 have them switched off.
+
+**Piece 2, first part: the saved index** (`index.rs`). The newest-of-all list, the first page and the kind counts
+answer from what was remembered, at once, with `as_of`; a walk behind the answer makes it anew and the event
+`files_recent {added, gone, as_of}` tells only what changed (`{again: true}` when more than 500 things changed).
+The index is one file of the program's own, where the host says (`Explore::remember(file)`), written beside
+itself and put in place, never in his folders; `listen(tell)` takes the events, `behind(fresh_ms)` turns on
+answering first and correcting after. Without those three an `Explore` answers from the disk as before.
+Proven: it answers page for page exactly as the walk does, with every filter; 100,000 files page through their
+films with no disk behind it; it is the same after writing and reading; a cut-off, foreign or other-format file
+is not used; what changed between two walks is told as added and gone, and what did not change is not looked
+into again; a restart answers from what was remembered and then corrects itself; places that changed drop it.
+Not built yet of piece 2: picture shape and film length, stills and strips, `files_pick`, the phone's `FilePick`.
 
 ## What is not proven
 Nothing on a phone. Nothing from a page. Everything after piece 1 is not built.

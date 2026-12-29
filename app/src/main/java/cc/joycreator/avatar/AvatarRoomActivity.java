@@ -4128,7 +4128,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             else showDirection();
         }
         boolean takeWalks = inputs.recorder.playing() && !inputs.recorder.recording() && inputs.recorder.take() != null && inputs.recorder.take().ch.containsKey("rootX");
-        if (walker != null && !takeWalks && (walker.canWalk() || walker.travels())) {
+        boolean footPut = inputs.placed("footL") != null || inputs.placed("footR") != null;   // a finger put a foot somewhere: the feet are the walker's, also on one that stands still
+        if (walker != null && !takeWalks && (walker.canWalk() || walker.travels() || footPut)) {
             boolean inScene = sceneRoom != null && sceneRoom.isOpen() && sceneRoom.hand() != null;
             walker.lim = inScene ? sceneRoom.handReach() : null;                // across the scene's stage and off either side, no further
             walker.step(dt, S, inScene ? sceneRoom.handAnchors() : glStage.anchors(), inScene ? sceneRoom.handTips() : glStage.tips());

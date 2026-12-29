@@ -109,9 +109,9 @@ public final class SlideViewSurvivesTest {
         assertTrue("the word is seen where it moved to: " + word(before), word(before) > 25);
         assertTrue("it is seen: " + count(before, GREEN) + " " + count(before, RED), count(before, GREEN) > 20_000 && count(before, RED) > 5_000);
 
-        assertTrue("no scroll bar, as in the film", !onMain(() -> page(v).isVerticalScrollBarEnabled() || page(v).isHorizontalScrollBarEnabled()));
-
         WebView old = page(v);
+        assertTrue("no scroll bar, as in the film", !onMain(() -> old.isVerticalScrollBarEnabled() || old.isHorizontalScrollBarEnabled()));
+
         crash(app, "chrome://crash");
         MotionEmu.log("the app lives after a crash");
         assertTrue("a new page in the dead one's place, ready", until(60, () -> page(v) != null && page(v) != old && isReady(v)));
@@ -220,6 +220,7 @@ public final class SlideViewSurvivesTest {
         card(dir, 3000);
         assertTrue("the page is there again: so is the card, by itself", until(60, () -> !cardNow().isMissing() && isReady(cardNow())));
         assertTrue("and seen", count(shot("10-page-back", b -> count(b, GREEN) > 20_000), GREEN) > 20_000);
+        staysAsItIs("the card's page");
     }
 
     private static void saysMissing(GeneratedSlideView v, String name) throws Exception {
@@ -228,6 +229,18 @@ public final class SlideViewSurvivesTest {
         wordsAreWhole(v);
         Bitmap b = shot(name, s -> count(s, GREEN) < 2_000);
         assertTrue("no other card in its place: " + count(b, GREEN), count(b, GREEN) < 2_000);
+        staysAsItIs("the words");
+    }
+
+    /** What stands in the card's view is made once, not again and again. */
+    private static void staysAsItIs(String what) throws Exception {
+        GeneratedSlideView v = cardNow();
+        View first = onMain(() -> v.getChildAt(0));
+        assertNotNull(what, first);
+        for (int i = 0; i < 24; i++) {
+            Thread.sleep(250);
+            assertTrue(what + " made once, look " + i, cardNow() == v && onMain(() -> v.getChildCount() == 1 && v.getChildAt(0) == first));
+        }
     }
 
     /** Two full-screen cards; the second one's page is gone. The first one's picture must not stay in its place. */
@@ -258,6 +271,7 @@ public final class SlideViewSurvivesTest {
         }
         assertTrue("the page is back: so is the card, by itself", until(60, () -> !cardNow().isMissing() && isReady(cardNow())));
         assertTrue("and seen", count(shot("13-full-page-back", b -> count(b, GREEN) > 20_000), GREEN) > 20_000);
+        staysAsItIs("the full card's page");
     }
 
     // ---- the pieces, also for SlideFilmSurvivesTest

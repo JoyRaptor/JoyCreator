@@ -215,7 +215,7 @@ public class PlayerLookTest extends EdgeChecks {
                 Emu.sleep(40);
             }
             check(shows(R.id.player_frames), "the frames beside it show");
-            check(until(25_000, () -> { try { return ui(() -> (Integer) call(p.findViewById(R.id.player_frames), "ready")) >= 5; } catch (Exception e) { return false; } }), "with their pictures");
+            check(until(25_000, () -> { try { return ui(() -> (Integer) call(p.findViewById(R.id.player_frames), "ready")) >= 7; } catch (Exception e) { return false; } }), "with their pictures");
             Emu.sleep(500);
             shot("5-frames");
             ui(() -> {
@@ -315,6 +315,7 @@ public class PlayerLookTest extends EdgeChecks {
         d = SparseTape.read(app, Uri.fromFile(f), 120_500, 60_000, new TapeWaveformStyle());
         wrong = 0;
         for (float v : d.rms[BandedWaveformData.BAND_VOICE]) if (v < 0.1f) wrong++;
+        android.util.Log.i(Emu.TAG, "the cut's voice: " + Arrays.toString(d.rms[BandedWaveformData.BAND_VOICE]));
         check(wrong <= 1, "a cut of it is read from its own start (" + wrong + " wrong)");
         // as our recorder writes: in pieces, which Android itself reads from the start only
         File raw = new File(out, "TEST-pieces.mp4");

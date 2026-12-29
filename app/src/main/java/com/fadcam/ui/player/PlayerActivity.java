@@ -122,6 +122,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
             if (state == Player.STATE_ENDED) {
                 FLog.i(TAG, "reached the end: remembers the top");
                 savePosition(0L);
+                onIsPlayingChanged(false);                    // also after a drag to the end, when nothing played
                 showControls(false);
             }
             if (state == Player.STATE_READY) waves();

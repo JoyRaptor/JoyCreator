@@ -36,7 +36,7 @@ import java.util.concurrent.Executors;
 @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public final class FrameStrip extends View {
 
-    private static final float TALL = 84f, SIDE_TALL = 68f, GAP = 2f, FOOT = 30f;
+    private static final float TALL = 84f, SIDE_TALL = 68f, GAP = 2f, FOOT = 30f, CROP = 0.74f;
 
     private final float d;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -99,9 +99,14 @@ public final class FrameStrip extends View {
         reader = null;
     }
 
-    private int beside() {
-        float side = SIDE_TALL * aspect * 0.74f * d + GAP * d, room = getWidth() / 2f - TALL * aspect * 0.74f * d / 2f;
-        return Math.max(1, Math.min(3, (int) (room / side)));
+    /** Three before and three after; the cells give way so that all seven fit. */
+    private static final int BESIDE = 3;
+
+    private int beside() { return BESIDE; }
+
+    private float fits() {
+        float wide = (TALL + 2 * BESIDE * SIDE_TALL) * aspect * CROP * d, room = getWidth() - (16 + 2 * BESIDE * GAP) * d;
+        return room <= 0 ? 1f : Math.min(1f, room / wide);
     }
 
     private void ask() {
@@ -171,7 +176,7 @@ public final class FrameStrip extends View {
 
     @Override protected void onDraw(@NonNull Canvas c) {
         if (wanted < 0) return;
-        float mid = getWidth() / 2f, k = 0.74f, big = TALL * aspect * k * d, small = SIDE_TALL * aspect * k * d;
+        float mid = getWidth() / 2f, k = CROP * fits(), big = TALL * aspect * k * d, small = SIDE_TALL * aspect * k * d;
         for (int i = beside(); i >= 1; i--) {
             float x = big / 2f + GAP * d + (i - 1) * (small + GAP * d);
             draw(c, wanted - i, mid - x - small, small, false);

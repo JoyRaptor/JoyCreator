@@ -45,7 +45,7 @@
             android:layout_width="match_parent"
             android:layout_height="230dp"
             android:layout_gravity="bottom"
-            android:background="@drawable/player_shade_bottom"
+            android:background="@drawable/player_shade_keys"
             android:importantForAccessibility="no" />
 
         <!-- A way out you can see, the name, and Joybot: share, edit, delete and the rest are with him. -->
@@ -112,6 +112,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
             android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical">
 
             <!-- PTK-1: the edit tools, one button each, behind the scissors when the person has asked for those. -->

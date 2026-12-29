@@ -25,6 +25,8 @@ public final class SparseTape {
     private static final int LISTENS = 480;
     /** Each listen: the filters settle first, then this much is measured. */
     private static final int SETTLE_MS = 30, HEAR_MS = 60;
+    /** A decoder let in halfway comes in from silence over its first two blocks (AAC: 1024 each). */
+    private static final int START = 2048;
     /** Frames a second of the result (its time is the bar's, not the film's). */
     private static final float RATE = 25f;
 
@@ -62,7 +64,7 @@ public final class SparseTape {
                 long want = fromUs + lengthUs * i / LISTENS;
                 if (pieces != null) {
                     long now = x.getSampleTime();
-                    if (now < 0 || now > want || want - now > NEAR_US) {
+                    if (x.getSampleTrackIndex() < 0 || now > want || want - now > NEAR_US) {
                         x.release();
                         x = new MediaExtractor();
                         x.setDataSource(pieces.at(want));
@@ -73,8 +75,8 @@ public final class SparseTape {
                     x.seekTo(want, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
                     walk = x.getSampleTime() < before - 1000;      // a recording without an index goes back to its start
                 }
-                while (x.getSampleTime() >= 0 && x.getSampleTime() < want - 25_000 && x.advance()) { }   // no decoding on the way
-                if (x.getSampleTime() < 0) { if (pieces != null) continue; break; }
+                while (x.getSampleTrackIndex() >= 0 && x.getSampleTime() < want - 25_000 && x.advance()) { }   // no decoding on the way
+                if (x.getSampleTrackIndex() < 0) { if (pieces != null) continue; break; }
                 codec.flush();
                 listen(x, codec, sound, st, rms, i);
             }
@@ -102,6 +104,7 @@ public final class SparseTape {
         throw new IllegalStateException("no audio track");
     }
 
+    /** (A time below 0 is not the end: a film may start with sound that is not to be heard.) */
     private static void listen(MediaExtractor x, MediaCodec codec, DecodedSound sound, TapeWaveformStyle st, float[][] rms, int at) {
         Biquad[][] chains = null;
         double[] sum = new double[rms.length];
@@ -123,7 +126,7 @@ public final class SparseTape {
             if (out < 0) { idle += fed ? 10 : 1; continue; }
             idle = 0;
             ByteBuffer b = codec.getOutputBuffer(out);
-            int settle = sound.rate * SETTLE_MS / 1000, enough = sound.rate * HEAR_MS / 1000;
+            int settle = Math.max(START, sound.rate * SETTLE_MS / 1000), enough = sound.rate * HEAR_MS / 1000;
             if (b != null && info.size > 0) {
                 if (chains == null) {
                     chains = new Biquad[rms.length][];

@@ -2019,7 +2019,7 @@ public class RecordsFragment extends BaseFragment implements
 
         // Check if an external event (e.g. Faditor export, FadShot capture) requested a refresh
         boolean needsForceReload = false;
-        if (sPendingRefresh) {
+        if (sPendingRefresh | cc.joycreator.takes.FilmsChanged.heard()) {
             sPendingRefresh = false;
             needsForceReload = true;
             FLog.i(TAG, "onResume: Pending refresh flag set, invalidating index and forcing reload");
@@ -2120,7 +2120,7 @@ public class RecordsFragment extends BaseFragment implements
             FLog.d(TAG, "onHiddenChanged: Fragment shown, checking for data refresh");
             
             // Check pending refresh (e.g., Faditor export)
-            if (sPendingRefresh) {
+            if (sPendingRefresh | cc.joycreator.takes.FilmsChanged.heard()) {
                 sPendingRefresh = false;
                 FLog.i(TAG, "onHiddenChanged: Pending refresh flag set, invalidating index");
                 com.fadcam.data.VideoIndexRepository.getInstance(requireContext()).invalidateIndex();

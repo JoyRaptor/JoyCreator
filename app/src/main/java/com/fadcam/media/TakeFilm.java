@@ -66,8 +66,12 @@ public final class TakeFilm {
     @Nullable private MediaFormat pictureIs, soundIs;
     private int pictureTrack = -1, soundTrack = -1, number;
     private boolean begun, sound, over;
+    /** The file in hand takes no more: nothing is written until whoever films has begun another. */
+    private boolean broken;
     private long bytes, waitingBytes, firstWaiting = -1, asked = Long.MIN_VALUE;
-    @Nullable private volatile Runnable lost;
+    private final Object news = new Object();
+    @Nullable private Runnable lost;
+    private boolean isLost, toldLost;
     private volatile long pictures, sounds, lastPicture, lastSound;
 
     /**
@@ -101,12 +105,39 @@ public final class TakeFilm {
         if (place != null) f.setLocation(place[0], place[1]);
     }
 
-    /** Told when a file can no longer be written. */
-    public void onLost(@Nullable Runnable listener) { lost = listener; }
+    /**
+     * Told once when a file can no longer be written, or would not begin; also when that happened before anybody listened.
+     * It runs on the thread that found out and must only hand the news on.
+     */
+    public void onLost(@Nullable Runnable listener) {
+        synchronized (news) {
+            lost = listener;
+        }
+        tellLost();
+    }
 
     private void lose() {
-        Runnable l = lost;
-        if (l != null) l.run();
+        synchronized (news) {
+            isLost = true;
+        }
+        tellLost();
+    }
+
+    private void tellLost() {
+        Runnable l;
+        synchronized (news) {
+            if (!isLost || toldLost || lost == null) return;
+            toldLost = true;
+            l = lost;
+        }
+        l.run();
+    }
+
+    /** The file in hand failed where a film is put together. The take goes on in another one, begun by whoever films. */
+    private void broke(String what, RuntimeException why) {
+        FLog.e(TAG, what, why);
+        broken = true;
+        lose();
     }
 
     public long pictures() { return pictures; }
@@ -121,14 +152,24 @@ public final class TakeFilm {
     synchronized void pictureIs(@NonNull MediaFormat f) {
         if (pictureIs != null || over) return;      // the same encoder saying it again
         pictureIs = f;
-        if (file != null) pictureTrack = file.addTrack(f);
+        try {
+            if (file != null) pictureTrack = file.addTrack(f);
+        } catch (RuntimeException e) {      // thrown on, it would end the encoder's thread, and nobody would know for seconds
+            broke("The file takes no pictures", e);
+            return;
+        }
         begin();
     }
 
     synchronized void soundIs(@NonNull MediaFormat f) {
         if (soundIs != null || over) return;
         soundIs = f;        // when the film has gone on without it, the next file has it again
-        if (file != null && !begun) soundTrack = file.addTrack(f);
+        try {
+            if (file != null && !begun) soundTrack = file.addTrack(f);
+        } catch (RuntimeException e) {
+            broke("The file takes no sound", e);
+            return;
+        }
         begin();
     }
 
@@ -139,22 +180,33 @@ public final class TakeFilm {
     }
 
     private void begin() {
-        if (begun || over || file == null || pictureTrack < 0 || sound && soundTrack < 0) return;
-        file.start();
+        if (begun || over || broken || file == null || pictureTrack < 0 || sound && soundTrack < 0) return;
+        try {
+            file.start();
+        } catch (RuntimeException e) {
+            broke("The file did not begin", e);
+            return;
+        }
         begun = true;
         for (Held h; (h = waiting.poll()) != null; ) write(h.picture, h.data, h.info);
         waitingBytes = 0;
     }
 
     synchronized void add(boolean picture, @NonNull ByteBuffer data, @NonNull MediaCodec.BufferInfo info) {
-        if (over || file == null) return;
+        if (over || broken || file == null) return;
         if (!begun) {
             hold(picture, data, info);
             return;
         }
         if (picture && bytes >= most) {
-            if ((info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0) goOn();
-            else if (asked == Long.MIN_VALUE || info.presentationTimeUs - asked >= ASK_AGAIN_US) {
+            if ((info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0) {
+                try {
+                    goOn();
+                } catch (RuntimeException e) {
+                    broke("The next file of the take did not begin", e);
+                    return;
+                }
+            } else if (asked == Long.MIN_VALUE || info.presentationTimeUs - asked >= ASK_AGAIN_US) {
                 asked = info.presentationTimeUs;
                 tell.whole();
             }
@@ -182,12 +234,12 @@ public final class TakeFilm {
 
     private void write(boolean picture, ByteBuffer data, MediaCodec.BufferInfo info) {
         int track = picture ? pictureTrack : soundTrack;
-        if (track < 0) return;
-        bytes += info.size;      // sound too: without it a file grew past the size it may have
+        if (track < 0 || broken) return;
+        bytes += info.size;     // sound too: without it a file grew past the size it may have
         try {
             file.writeSampleData(track, data, info);
         } catch (RuntimeException e) {
-            FLog.e(TAG, "A piece could not be written", e);
+            broke("A piece could not be written", e);
             return;
         }
         if (onRemote) RemoteStreamManager.getInstance().onSample(track, data, info);

@@ -42,6 +42,12 @@ public class DualCameraRecordingService extends Service {
         take.command(asked);
     }
 
+    /** That take's file takes no more: when its film is put away, another take begins in its place. */
+    void again(@NonNull TwoTake which) {
+        if (which != take || next != null) return;
+        next = new Intent(this, DualCameraRecordingService.class).setAction(Constants.INTENT_ACTION_START_DUAL_RECORDING);
+    }
+
     /** That take is over and its film whole. */
     void done(@NonNull TwoTake which) {
         if (which != take) return;

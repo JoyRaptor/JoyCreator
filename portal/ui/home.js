@@ -105,7 +105,7 @@ const HandKeys = (() => {
     // To make it his own he hands over the keys, which is a page: so that way it is a way out of the chat, not a switch.
     const its = !d ? [] : [d.mine ? { id: 'mine:' + d.id, kind: 'switch', words: seldom(d)[0][1], on: true, note: own } : { id: 'mine:' + d.id, kind: 'go', words: seldom(d)[0][1], note: own },
       { id: 'forget:' + d.id, kind: 'ask', words: seldom(d)[1][1], sure: `Forget ${d.name}? It has to be added again to come back.`, yes: 'Yes, forget it', no: 'Keep it' }];
-    const w = q.ways, copies = !w ? [] : has([{ id: 'way', kind: 'choice', open: true, words: 'My copies go to my devices', now: w.now, all: w.all }, w.need && { id: 'allow', kind: 'fix', words: w.need, yes: w.press }]);
+    const w = q.ways, copies = !w ? [] : has([{ id: 'way', kind: 'choice', open: true, words: 'My copies go to my devices', now: w.now, all: w.all }, w.need && (w.press === 'Turn it on' ? { id: 'allow', kind: 'do', words: w.press, note: w.need } : { id: 'allow', kind: 'fix', words: w.need, yes: w.press })]);
     const go = (id, words) => ({ id, kind: 'go', words });
     const all = has([stay, ...copies.map(c => ({ ...c, open: false })), pins, d && { id: 'its', kind: 'group', words: d.name, now: d.mine ? 'Your own' : '', rows: its }, go('design', 'Look and design'), go('texts', 'Messages on your computer'), go('wall', 'Choose this phone’s picture'), { id: 'ownwall', kind: 'do', words: 'Use the phone’s own wallpaper' }]);
     const at = page === 'omni' ? [copies.length || pins ? 'Copies marked secret are never read. The rest goes where you say.' : '', has([...copies, pins])]
@@ -263,7 +263,7 @@ const HandKeys = (() => {
   };
   portal.on('joybot_closed', () => { chat = about = ''; });
   portal.on('joybot_set', ({ id, value }) => {
-    const [k, a] = String(id).split(/:(.*)/s), v = String(value), sorry = e => { tell(e && e.message || String(e)); };
+    const [k, a] = String(id).split(/:(.*)/s), v = String(value), sorry = e => { if (chat) tell(e && e.message || String(e)); else fail(e); }; // once the chat has gone, the page says it
     if (k === 'stay') ask('app_stay', { on: value === true }).then(() => stay(), sorry);
     else if (k === 'way') real.way(v);
     else if (k === 'allow') real.allow();

@@ -434,17 +434,19 @@ const Joy = {
     const q = OPENS[at], has = q && (q[0] === 'one' ? byId(S.sel) : groups().some(g => g[0] === q[0]) || q[0] === 'pins');
     this.lines = this.lines.filter(l => !l.own);
     this.put(has ? q[1]() : 'What would you like to change?', has ? q[0] : 'all');
+    this.group = '';
   },
-  put(text, set, asked) { this.lines.push(...[asked && { who: 'me', text: asked }, { who: 'bot', text }, set && { set }].filter(Boolean).map((l, i) => ({ id: `own${Date.now()}.${i}`, own: 1, ...l }))); },
+  put(text, set) { this.lines.push({ id: 'own' + Date.now(), own: 1, who: 'bot', text, set }); },
   say(text) { this.put(text); this.draw(true); },
   // Read anew at each drawing, so that a card always says what is true now, however far up it stands.
-  options(k) {
+  // One card as in all rooms of Joy Creator (RoomCard): his sentence on top, last a quiet way to everything, which turns this same card.
+  options({ set: k, text }) {
     const d = byId(S.sel), g = groups().find(g => g[0] === k), in_ = k === 'all' ? allSet() : k === 'one' ? d ? whose([d], 1) : '' : g ? g[3]() : '';
-    return in_ && `<div class="cd set ${k}">${in_}</div>`;
+    return `<div class="cd set ${k}"><p class="sy">${X(text)}</p>${in_}${k === 'all' ? '' : '<button type="button" class="mo" data-joy="all">All settings</button>'}</div>`;
   },
   close() { this.on = S.joy = false; S.group = S.sure = ''; this.el.className = ''; $('.orb')?.focus(); },
   line(l) {
-    if (l.set) return this.options(l.set);
+    if (l.set) return this.options(l);
     if (l.card) return this.card(l);
     if (l.who === 'tool') return `<p class="tl">${X(l.text)}</p>`;
     return `<p class="bb ${l.who === 'me' ? 'me' : ''}">${X(l.text || 'Thinking\u2026')}</p>`;
@@ -461,10 +463,10 @@ const Joy = {
     if (!this.on) return;
     const m = $('.jm', this.el), low = down || m.scrollHeight - m.scrollTop - m.clientHeight < 60;
     $('small', this.el).textContent = this.model;
-    const t = document.createElement('div'), more = !this.lines.some(l => l.set === 'all');
+    const t = document.createElement('div');
     t.innerHTML = this.lines.map(l => this.line(l).replace(/^<\w+/, `$& data-key="j${X(l.id)}"`)).join('');
     morph(m, t);
-    $('.ji', this.el).innerHTML = this.busy ? `<span class="tl">${X(this.busy)}</span>` : this.ideas.map((i, n) => `<button type="button" class="pill ${n ? '' : 'best'}" data-joy="do:${X(i.id)}" title="${X(i.hint)}">${X(i.label)}</button>`).join('') + (more ? '<button type="button" class="pill" data-joy="all">All settings</button>' : '');
+    $('.ji', this.el).innerHTML = this.busy ? `<span class="tl">${X(this.busy)}</span>` : this.ideas.map((i, n) => `<button type="button" class="pill ${n ? '' : 'best'}" data-joy="do:${X(i.id)}" title="${X(i.hint)}">${X(i.label)}</button>`).join('');
     const b = $('.go2', this.el);
     b.classList.toggle('stop', !!this.busy); b.setAttribute('aria-label', this.busy ? 'Stop what Joybot is doing' : 'Send your message to Joybot'); b.title = b.getAttribute('aria-label');
     b.innerHTML = this.busy ? '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 20.500 21.500 12 3 3.500v6.600l12 1.900-12 1.900z" fill="currentColor"/></svg>';
@@ -486,7 +488,7 @@ const Joy = {
     this.el.addEventListener('click', e => {
       const k = e.target.closest('[data-joy]')?.dataset.joy;
       if (!k) return;
-      if (k === 'close') { this.close(); draw(); } else if (k === 'all') { this.put('Here is everything.', 'all', 'All settings'); this.draw(true); } else this.tell('joybot_do', { id: k.slice(3) });
+      if (k === 'close') { this.close(); draw(); } else if (k === 'all') { Object.assign(this.lines.find(l => l.set), { set: 'all', text: 'Here is everything.' }); this.draw(true); $('.gh', this.el)?.focus(); } else this.tell('joybot_do', { id: k.slice(3) });
     });
     const box = () => $('textarea', this.el);
     this.el.addEventListener('submit', e => {

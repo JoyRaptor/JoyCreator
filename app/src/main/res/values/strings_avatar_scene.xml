@@ -94,7 +94,7 @@
     <string name="avatar_sc_perform_hint">Nobody is in this scene yet. Bring someone in to perform them here.</string>
     <string name="avatar_sc_not_opened">That scene could not be opened.</string>
     <string name="avatar_sc_newer">That scene was made with a newer Joy Creator. Update the app, then open it again. Nothing was changed.</string>
-    <string name="avatar_sc_cut">Only part of that scene is in its file. If somebody sent it, ask for it again. Nothing was changed.</string>
+    <string name="avatar_sc_cut_off">Only part of that scene is in its file. If somebody sent it, ask for it again. Nothing was changed.</string>
     <string name="avatar_sc_new">New scene</string>
     <string name="avatar_sc_new_hover">Make a new scene on a set</string>
     <string name="avatar_sc_new_title">A new scene</string>

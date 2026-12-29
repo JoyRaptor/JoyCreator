@@ -146,6 +146,7 @@ fn every_choice_is_in_the_contract_as_it_is_in_the_code() {
     choice("Refusal", Refusal::ALL, |v| v as u8);
     choice("Button", Button::ALL, |v| v as u8);
     choice("MediaKey", MediaKey::ALL, |v| v as u8);
+    choice("BarAct", BarAct::ALL, |v| v as u8);
     choice("Edge", Edge::ALL, |v| v as u8);
     choice("ClipKind", ClipKind::ALL, |v| v as u8);
     choice("Shelf", Shelf::ALL, |v| v as u8);

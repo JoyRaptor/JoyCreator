@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.12
+# Joy Portal: the contract, version 1.18
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.12. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`. An older device is
+A version is major.minor. Now 1.18. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -169,9 +169,9 @@ never sent what it does not know, and all else is as before.
    cannot say why. While pairing is open for that device, its `Hello` is skipped instead.
 3. **Paired:** both send `Hello`; each answers with `HelloBack`, which says what the other may do. A device sends
    nothing else until it has received `HelloBack`.
-4. Messages flow. Each side sends `Ping` when it has sent nothing for 5 seconds, or for 1 second while it holds a key,
+4. Messages flow. Each side sends `Ping` when it has sent nothing for 5 seconds, or for half a second while it holds a key,
    button or pen down over there.
-5. **Three silent seconds.** While a device holds a key, button or pen down here and nothing has come from it for 3
+5. **Two silent seconds.** While a device holds a key, button or pen down here and nothing has come from it for 2
    seconds, we let go of all of it, end its pen stream, and send `HaveLetGo`, which names that stream. Later points of
    it are not drawn. **`HaveLetGo` always means: everything you held over this connection is let go.** It is also sent
    when a pen stream ends because a point is missing or time runs backwards, and when the Pen right goes. The keys are
@@ -250,6 +250,7 @@ request of ours. *Paired* means any paired device. Max is the longest body in by
 | Button | 1 Left, 2 Right, 3 Middle, 4 Back, 5 Forward |
 | TextField | 0 None, 1 Text, 2 Password |
 | MediaKey | 1 PlayPause, 2 Next, 3 Previous, 4 Stop, 5 Louder, 6 Quieter, 7 Mute |
+| BarAct | 1 Mask, 2 Chars, 3 Switch, 4 Pin, 5 Launch, 6 Lock, 7 Obs |
 | Edge | 1 Left, 2 Right, 3 Top, 4 Bottom |
 | ClipKind | 1 Text, 2 Picture, 3 Files |
 | Shelf | 1 Screenshots, 2 Downloads |
@@ -332,6 +333,7 @@ the owner's layout says so. The point is still drawn. The same holds for the era
 |---|---|---|---|---|---|
 | 0x010A | PointerTrack | Input | Control | 18 | seq 4 · mark 4 · stays yes/no · screen 1 · x 4 · y 4. Since 1.10. See "Movement that may be lost" |
 | 0x010B | IfLost | Input | Control | 1 | on yes/no. Since 1.15 |
+| 0x010C | Bar | Input | Control | 4100 | act BarAct · what private text ≤ 4096. Since 1.18. See "The key bar". `what` is empty for Mask and Lock and never for the others |
 | 0x0140 | Pen | Input | Pen | 1400 | stream 4 · first 8 · screen 1 · points up to 64 Point. At least 1. `first` is the number of the first point here; `first` plus the number of points must fit in 8 bytes, or it is refused |
 | 0x0141 | PenGone | Input | Pen | 12 | stream 4 · points 8. How many points it had. For any stream but the present one it does nothing |
 
@@ -350,7 +352,7 @@ time runs backwards it lifts the pen, draws nothing more of that stream, and wai
 cut the sender begins a new stream; it does not join two strokes. **Begin a new stream before 71 minutes**, when the
 time field is full, at a moment when the pen does not touch.
 
-So a stroke can come late, never crooked, **up to three seconds**. After three silent seconds (chapter 6) the stroke
+So a stroke can come late, never crooked, **up to two seconds**. After two silent seconds (chapter 6) the stroke
 ends where it was, and what the pen draws next begins a new one.
 
 0x0142 to 0x017F are kept for the pen (Part 2: telling the phone which points are already on the picture).
@@ -396,6 +398,10 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x0215 | KeyHeard | Talk | answer | 256 | req id · keys text ≤ 64 |
 | 0x0216 | Introduce | Talk | Control | 1500 | who key · name text ≤ 64 · device DeviceKind · relay text ≤ 256 · addrs up to 12 text ≤ 64 |
 | 0x0217 | ForgetKey | Talk | Control | 40 | who key · age_ms 8 |
+| 0x0218 | BarWatch | Talk | Control | 16 | req id. Since 1.18. Own devices only. Runs until `Cancel` |
+| 0x0219 | BarNow | Talk | answer | 64100 | req id · now private text ≤ 64_000. Since 1.18. Answers `BarWatch`: at its start and at each change. Does not end the request |
+| 0x021A | BarIcon | Talk | answer | 33000 | req id · app text ≤ 128 · png bytes ≤ 32768. Since 1.18. Once for each program and watch. Does not end the request |
+| 0x021B | BarSaid | Talk | answer | 300 | req id · act BarAct · error text ≤ 256. Since 1.18. It could not be done, in plain words. Does not end the request |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -795,7 +801,7 @@ waits `quiet_ms` less. A resting device asks nothing, and nothing is asked of on
 
 Movements, presses, scrolls, text and media keys are dropped once an answer is late (`500 + 2 x round trip`, 0.7 to
 2 s), so what arrives late after a gap is at most what was sent in that first moment; releases are always sent, and a
-`LetGo` follows when the device is called silent. The silent device itself releases held keys after 3 s, as before.
+`LetGo` follows when the device is called silent. The silent device itself releases held keys after 2 s.
 
 ## Introducing own devices (since 1.16; off until the setting is on)
 
@@ -886,6 +892,23 @@ The event `{"t":"iflost","on":true}` of `input` arms the computer: if it then lo
 for 15 s, `letgo`, `background`, a right taken back, Portal closing there) it presses Escape once. `on` false disarms;
 a page sends it when the scrub is kept or given up. Escape is all it can be. Another program coming to the front disarms
 too, so that Escape never goes into a program that was not being worked.
+
+## The key bar (since 1.18)
+
+What pieces of it say to each other in the engine's commands and events: `KEYBAR.md`. On the wire:
+
+`Bar` is one thing that a key, a click or text cannot say, on the Input lane, so it happens in its place among them.
+Mask, Chars and Lock need the right to control, as keys do; Switch, Pin, Launch and Obs are done for an own device only.
+`what` is the characters (Chars), a window's id (Switch), a program's id (Pin, Launch) or the request's name (Obs).
+
+`BarWatch` makes the computer look at its windows about four times a second and answer with `BarNow` when something is
+different. `now` is `{"front": {window, app, name, profile, terminal_claude} or null, "windows": [{window, app, name,
+title, profile}]}`. A window's id means nothing outside that computer's Portal, and only a window of the list last told
+to that device can be switched to. `title` is empty unless a program has more than one window. Nothing is looked at
+when nobody watches; `Cancel`, a lost right and the end of the connection end it. What cannot be done is answered with
+`BarSaid`, over the watch; without one nobody is told.
+
+A program is started only from the list on that computer, which `Pin` adds to: no message names a path.
 
 ## Sound (since 1.14)
 

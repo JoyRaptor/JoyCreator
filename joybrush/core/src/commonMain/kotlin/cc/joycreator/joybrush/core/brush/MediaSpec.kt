@@ -78,6 +78,9 @@ val BELLY_MODES: List<String> = listOf("off", "manual", "darker", "lighter", "wa
         else -> 1.0
     }
 
+    /** Whether this brush's paint runs on a tipped page: watercolour, and oil laid with thinner by a tool that carries it. */
+    val runsDownhill: Boolean get() = medium == MEDIUM_WET || (medium == MEDIUM_PASTE && thinner > 0 && paste != null && paste.shape < 2 && !paste.clean)
+
     /** True for a paste brush made of hair (it has a belly); a knife or scraper does not. */
     val isHair: Boolean get() = paste != null && !paste.blade && !paste.trowel
 }

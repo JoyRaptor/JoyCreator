@@ -114,6 +114,8 @@ public final class Inputs implements Walker.Body {
     public double[] placed(String held) {
         if ("handL".equals(held)) return handTo[0];       // a finger on a hand: where it put the hand (feet: not wired yet)
         if ("handR".equals(held)) return handTo[1];
+        if ("footL".equals(held)) return footTo[0];
+        if ("footR".equals(held)) return footTo[1];
         return null;
     }
 
@@ -132,6 +134,25 @@ public final class Inputs implements Walker.Body {
         handTo[i] = new double[] {x, y};
         handHeld[i] = true;
         handsUsed = true;
+    }
+
+    // a finger on a foot, or on the head itself
+
+    private final double[][] footTo = new double[2][];
+
+    /** A finger took the {@code side} foot ("L" or "R") and puts it at (x, y), stage coordinates (the pilot's pose.footL / footR). */
+    public void holdFoot(String side, double x, double y) {
+        footTo[handIndex(side)] = new double[] {x, y};
+    }
+
+    /** The finger let go. {@code stays}: the foot stays where it was put (a character that stands still); else it goes back under the body. */
+    public void letGoFoot(String side, boolean stays) {
+        if (!stays) footTo[handIndex(side)] = null;
+    }
+
+    /** Where the head pad is now (x, y; -1..1): a finger on the head itself starts from here. */
+    public double[] headTurn() {
+        return new double[] {turnX, turnY};
     }
 
     /** The finger let go: the hand stays where it was put. */
@@ -522,6 +543,7 @@ public final class Inputs implements Walker.Body {
             handTo[i] = null;
             handSm[i] = null;
             handHeld[i] = false;
+            footTo[i] = null;
         }
         handsUsed = false;
     }

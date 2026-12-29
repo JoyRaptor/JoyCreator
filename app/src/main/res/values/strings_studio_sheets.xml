@@ -21,6 +21,22 @@
     <string name="studio_sheet_canvas_4_5">"4:5  Social"</string>
     <string name="studio_sheet_canvas_21_9">"21:9  Cinematic"</string>
     <string name="studio_sheet_canvas_custom">Custom…</string>
+    <!-- STU-g1 (12-29): the film's shape and its size in pixels, said where it is chosen, at Crop and at Export -->
+    <string name="studio_film_shape_title">Film shape</string>
+    <string name="studio_film_shape_now">The film is now %1$s</string>
+    <string name="studio_film_shape_first_clip">As the first clip</string>
+    <string name="studio_film_shape_own">Your own size…</string>
+    <string name="studio_film_shape_note">Changes the whole film. Clips keep their own picture inside the new shape.</string>
+    <string name="studio_film_shape_applied">The film is now %1$s</string>
+    <string name="studio_crop_cuts_clip">Cuts this clip only. The film stays %1$s.</string>
+    <string name="studio_crop_cuts_clip_plain">Cuts this clip only. The film keeps its shape.</string>
+    <string name="studio_crop_kept">Kept part %1$s</string>
+    <string name="studio_crop_film_too">Make the film %1$s too</string>
+    <string name="studio_crop_film_too_desc">Change the whole film to this shape as well, so the cut clip fills it</string>
+    <string name="studio_export_size_title">Size</string>
+    <string name="studio_export_size_film">As the film</string>
+    <string name="studio_export_size_row">%1$s  ·  %2$s</string>
+    <string name="studio_export_size_note">Never made bigger than the film.</string>
 
     <!-- CropPickerBottomSheet -->
     <string name="studio_sheet_crop_original">Original</string>

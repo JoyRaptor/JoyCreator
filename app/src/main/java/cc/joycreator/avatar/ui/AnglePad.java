@@ -25,6 +25,10 @@ public final class AnglePad extends View {
 
         /** A dot was dragged to x, y and the finger lifted. */
         void dotMoved(String id, double x, double y);
+
+        /** A tap on the diamond between the drawing on show and a neighbour: work on the in-between of the two. */
+        default void between(String shownId, String otherId) {
+        }
     }
 
     /** One drawing's dot. */
@@ -50,6 +54,12 @@ public final class AnglePad extends View {
     private boolean small;                                    // the pilot's .pad.sm (80 dp): the eye's card, beside its angle name
     private Spot dragging;
     private float downX, downY;
+    /** The diamonds as last drawn: x, y in pixels, and the neighbour each one leads to. */
+    private final List<float[]> diamondAt = new ArrayList<>();
+    private final List<String> diamondTo = new ArrayList<>();
+
+    /** How near to a diamond a tap must land (the pilot's 11 px, a little more for a fingertip), in dp. */
+    static final float DIAMOND_REACH_DP = 14;
 
     public AnglePad(Context c) {
         super(c);
@@ -105,6 +115,8 @@ public final class AnglePad extends View {
             if (spots.get(i).id.equals(shown)) cur = i;
         }
         Spot here = cur < 0 ? null : spots.get(cur);
+        diamondAt.clear();
+        diamondTo.clear();
         for (int o : PadDiamonds.neighbours(at, cur)) {
             Spot n = spots.get(o);
             boolean has = shared.contains(n.id);
@@ -119,6 +131,8 @@ public final class AnglePad extends View {
             diamond.lineTo(mx, my + d);
             diamond.lineTo(mx - d, my);
             diamond.close();
+            diamondAt.add(new float[]{mx, my});
+            diamondTo.add(n.id);
             dot.setStyle(Paint.Style.FILL);
             dot.setColor(has ? Studio.LIVE : 0xFF111114);
             c.drawPath(diamond, dot);
@@ -179,7 +193,13 @@ public final class AnglePad extends View {
             case MotionEvent.ACTION_UP:
                 if (listener == null) return true;
                 if (dragging != null) listener.dotMoved(dragging.id, dragging.x, dragging.y);
-                else listener.tapped(fromPx(e.getX(), w), fromPx(e.getY(), h));
+                else {
+                    List<float[]> dots = new ArrayList<>();
+                    for (Spot s : spots) dots.add(new float[]{toPx(s.x, w), toPx(s.y, h)});
+                    int d = shown == null ? -1 : PadDiamonds.hit(diamondAt, dots, e.getX(), e.getY(), DIAMOND_REACH_DP * dp);
+                    if (d >= 0) listener.between(shown, diamondTo.get(d));      // the in-between of two drawings (owner 12-27)
+                    else listener.tapped(fromPx(e.getX(), w), fromPx(e.getY(), h));
+                }
                 dragging = null;
                 return true;
             case MotionEvent.ACTION_CANCEL:

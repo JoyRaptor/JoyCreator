@@ -6,6 +6,7 @@ import android.os.IBinder;
 
 import androidx.annotation.Nullable;
 
+import cc.joycreator.record.CameraSession;
 import cc.joycreator.record.CameraWork;
 
 import com.fadcam.media.OldRecorder;
@@ -14,7 +15,7 @@ import com.fadcam.media.OldRecorder;
  * Films with one camera, also with the app away. This is the service Android knows, under the name every screen, widget and
  * shortcut starts; what it is asked for are the intents named in {@link com.fadcam.Constants}. The work itself is done by a
  * {@link CameraWork}: today the recorder that was there before ours ({@link OldCameraWork}), whose film, file and drawing
- * parts are ours unless the old recorder is ticked.
+ * parts are ours unless the old recorder is ticked. Our own ({@link CameraSession}) is being built beside it.
  */
 public class RecordingService extends Service {
 
@@ -28,7 +29,8 @@ public class RecordingService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         OldRecorder.read(this);
-        work = new OldCameraWork(this);
+        // Ours only where a test asks for it, and never with the old recorder ticked: it cannot do all the old body does yet.
+        work = !OldRecorder.camera() && CameraSession.chosen(this) ? new CameraSession(this) : new OldCameraWork(this);
     }
 
     @Override public int onStartCommand(@Nullable Intent asked, int flags, int id) {

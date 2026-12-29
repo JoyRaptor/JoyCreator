@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.fadcam.R;
@@ -20,15 +21,17 @@ import com.fadcam.ui.dialogkit.DialogKind;
 import com.fadcam.ui.dialogkit.KitButtons;
 
 /**
- * Stands in a card's place when it couldn't be drawn, with a way to try again. Only a small plate in the middle: the
- * video under the card stays in sight. It shrinks to fit a small preview.
+ * Stands in a card's place when it couldn't be drawn, with a way to try again; or when its page file is missing, where
+ * trying again would do nothing. Only a small plate in the middle: the video under the card stays in sight. It shrinks to
+ * fit a small preview. In the editor only: a film is drawn by {@link SlideRenderActivity}, which has none of this.
  */
 final class SlideCalmCard extends ViewGroup {
 
     private final LinearLayout plate;
-    private final Button again;
+    @Nullable private final Button again;
 
-    SlideCalmCard(@NonNull Context c, @NonNull Runnable tryAgain) {
+    /** @param tryAgain null: the page is missing */
+    SlideCalmCard(@NonNull Context c, @Nullable Runnable tryAgain) {
         super(c);
         float d = getResources().getDisplayMetrics().density;
         plate = new LinearLayout(c);
@@ -41,13 +44,18 @@ final class SlideCalmCard extends ViewGroup {
         ground.setCornerRadius(12 * d);
         plate.setBackground(ground);
         TextView say = new TextView(c);
-        say.setText(R.string.slide_not_drawn);
+        say.setText(tryAgain != null ? R.string.slide_not_drawn : R.string.slide_page_missing);
         say.setTextColor(ContextCompat.getColor(c, R.color.s_ink));
         say.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         say.setTypeface(KitButtons.body(c, 500));
         say.setGravity(Gravity.CENTER);
         // As wide as its words: a column gives its children its own width, which then was the button's, and the words were cut.
         plate.addView(say, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        addView(plate);
+        if (tryAgain == null) {
+            again = null;
+            return;
+        }
         String words = c.getString(R.string.slide_web_try_again);
         again = KitButtons.make(c, words, DialogKind.Tone.GO, KitButtons.Look.CHOSEN, words);
         KitButtons.shape(again, false, false, true);
@@ -55,11 +63,11 @@ final class SlideCalmCard extends ViewGroup {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, Math.round(DialogGeometry.BUTTON_H * d));
         lp.topMargin = Math.round(12 * d);
         plate.addView(again, lp);
-        addView(plate);
     }
 
     /** This point of the view is on the button. */
     boolean onButton(float x, float y) {
+        if (again == null) return false;
         float s = plate.getScaleX();
         float left = plate.getX() + plate.getPivotX() * (1 - s) + again.getLeft() * s;
         float top = plate.getY() + plate.getPivotY() * (1 - s) + again.getTop() * s;
@@ -69,7 +77,7 @@ final class SlideCalmCard extends ViewGroup {
     /** The same, for a point of the screen. */
     boolean buttonIsAt(float screenX, float screenY) {
         Rect r = new Rect();
-        if (!again.isShown() || !again.getGlobalVisibleRect(r)) return false;
+        if (again == null || !again.isShown() || !again.getGlobalVisibleRect(r)) return false;
         int[] window = new int[2];
         getRootView().getLocationOnScreen(window);
         return r.contains(Math.round(screenX) - window[0], Math.round(screenY) - window[1]);

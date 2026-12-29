@@ -7,6 +7,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import cc.joycreator.joybrush.androidkit.io.JbArchive
+import cc.joycreator.joybrush.androidkit.io.JbArchiveException
 import cc.joycreator.joybrush.androidkit.io.JbContents
 import cc.joycreator.joybrush.core.doc.DocOps
 import org.junit.Assert.assertEquals
@@ -34,7 +35,7 @@ import java.lang.reflect.InvocationTargetException
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CopyWriterFailureTest {
     private class FailingDestination(private val cacheDir: File, private val failure: Throwable) : ContentProvider() {
-        var opens = 0; private set
+        var writes = 0; private set
         var wholeArchiveAtOpen = false; private set
 
         override fun onCreate() = true
@@ -44,7 +45,7 @@ class CopyWriterFailureTest {
         override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
         override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-            opens++
+            if ('w' in mode) writes++
             val temp = File(cacheDir, "joybrush-copy.tmp")
             wholeArchiveAtOpen = temp.isFile && runCatching { temp.inputStream().use { JbArchive.read(it) }.doc.id == DOC_ID }.getOrDefault(false)
             throw failure
@@ -69,7 +70,7 @@ class CopyWriterFailureTest {
         try {
             temp.delete()
             val thrown = writeCopy(activity, Uri.parse("content://$authority/copy"))
-            assertEquals("the chosen place is asked once", 1, provider.opens)
+            assertEquals("a place whose own file cannot be kept safe first is never written to", 0, provider.writes)
             assertTrue("a whole, readable archive is built before the chosen place is opened", provider.wholeArchiveAtOpen)
             assertFalse("the temporary whole drawing does not stay in the cache", temp.exists())
             return thrown
@@ -81,8 +82,7 @@ class CopyWriterFailureTest {
 
     @Test fun aPlaceThatCannotBeOpenedFailsTheCopyAndLeavesNoTemporary() {
         val thrown = check(FileNotFoundException("the chosen place went away"), "copy-io.test")
-        assertTrue("the failure reaches the save: $thrown", thrown is FileNotFoundException)
-        assertEquals("the chosen place went away", thrown?.message)
+        assertTrue("the failure reaches the save, with its reason: $thrown", thrown is JbArchiveException && "the chosen place went away" in thrown.message.orEmpty())
     }
 
     @Test fun runningOutOfMemoryAtTheChosenPlaceFailsTheCopyAndLeavesNoTemporary() {

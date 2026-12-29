@@ -39,9 +39,9 @@ import cc.joycreator.joybrush.android.JoyBrushActivity;
 public class JoybotBadgeTest {
     private final Context app = Emu.ins().getTargetContext();
     private final StringBuilder bad = new StringBuilder();
-    private Activity room;
+    Activity room;
 
-    private void check(boolean ok, String what) {
+    void check(boolean ok, String what) {
         if (ok) { Log.i(Emu.TAG, "PASS  " + what); return; }
         Log.e(Emu.TAG, "FAIL  " + what);
         bad.append("\n").append(what);
@@ -130,7 +130,7 @@ public class JoybotBadgeTest {
 
     // ── a person's hands and eyes ──
 
-    private void enter(Class<? extends Activity> type, long settle) {
+    void enter(Class<? extends Activity> type, long settle) {
         app.startActivity(new Intent(app, type).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         Emu.sleep(3000);
         room = Emu.resumed(type, 60_000);
@@ -138,7 +138,7 @@ public class JoybotBadgeTest {
     }
 
     /** One finger on his badge: his chat, and no list of its own with a door to him. */
-    private void badge(String where) {
+    void badge(String where) {
         View b = look(room.getWindow().getDecorView(), v -> JoybotOpen.BUTTON_TAG.equals(v.getTag()) && v.isShown());
         Emu.tap(b);
         check(until(15_000, this::chatUp), where + ": the badge opens Joybot's chat");
@@ -151,7 +151,7 @@ public class JoybotBadgeTest {
         for (String w : words) check(until(4000, () -> find(w) != null), "in the chat: “" + w + "”");
     }
 
-    private void group(String tile, String... rows) {
+    void group(String tile, String... rows) {
         press(tile);
         entries(rows);
     }
@@ -175,7 +175,7 @@ public class JoybotBadgeTest {
     }
 
     /** On the main thread: the screen in front. */
-    private Activity top() {
+    Activity top() {
         for (Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
                 .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) return a;
         return room;
@@ -198,7 +198,7 @@ public class JoybotBadgeTest {
     }
 
     /** The newest thing in his chat that says, or is labelled with, these words; or null. */
-    private View find(String words) {
+    View find(String words) {
         View[] v = {null};
         Emu.ins().runOnMainSync(() -> {
             ViewGroup m = top().getWindow().getDecorView().findViewById(R.id.chat_messages);

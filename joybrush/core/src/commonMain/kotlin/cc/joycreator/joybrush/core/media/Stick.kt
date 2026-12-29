@@ -455,5 +455,5 @@ class DryStroke(
         out.push(inst, doubleArrayOf(cx - rx, cy - ry, cx + rx, cy + ry))
     }
 
-    fun take(): DabBatch = out.take()
+    fun take(): DabBatch = DryThin.of(out.take(), pxPerMm)
 }

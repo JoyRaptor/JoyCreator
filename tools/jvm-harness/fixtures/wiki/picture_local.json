@@ -1,0 +1,78 @@
+{
+ "continue": {
+  "iistart": "2018-01-03T01:49:35Z",
+  "continue": "||"
+ },
+ "query": {
+  "normalized": [
+   {
+    "fromencoded": false,
+    "from": "File:Star_Wars_The_Last_Jedi.jpg",
+    "to": "File:Star Wars The Last Jedi.jpg"
+   }
+  ],
+  "pages": [
+   {
+    "pageid": 52959884,
+    "ns": 6,
+    "title": "File:Star Wars The Last Jedi.jpg",
+    "imagerepository": "local",
+    "imageinfo": [
+     {
+      "size": 131786,
+      "width": 220,
+      "height": 326,
+      "thumburl": "https://upload.wikimedia.org/wikipedia/en/7/7f/Star_Wars_The_Last_Jedi.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "thumbwidth": 1280,
+      "thumbheight": 1897,
+      "thumbattribs": {
+       "src": "//upload.wikimedia.org/wikipedia/en/7/7f/Star_Wars_The_Last_Jedi.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 1280,
+       "height": 1897
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/en/7/7f/Star_Wars_The_Last_Jedi.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://en.wikipedia.org/wiki/File:Star_Wars_The_Last_Jedi.jpg",
+      "descriptionshorturl": "https://en.wikipedia.org/wiki/Special:Redirect/page/52959884",
+      "extmetadata": {
+       "ObjectName": {
+        "value": "Star Wars The Last Jedi",
+        "source": "mediawiki-metadata"
+       },
+       "Credit": {
+        "value": "<p><a rel=\"nofollow\" class=\"external free\" href=\"http://www.impawards.com/2017/star_wars_the_last_jedi_ver9.html\">http://www.impawards.com/2017/star_wars_the_last_jedi_ver9.html</a>\n</p>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Fair use",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "<a href=\"//en.wikipedia.org/wiki/Wikipedia:Non-free_use_rationale_guideline\" title=\"Wikipedia:Non-free use rationale guideline\">Fair use</a> of copyrighted material in the context of <a href=\"//en.wikipedia.org/wiki/Star_Wars:_The_Last_Jedi\" title=\"Star Wars: The Last Jedi\">Star Wars: The Last Jedi</a>",
+        "source": "commons-desc-page"
+       },
+       "NonFree": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       }
+      },
+      "mime": "image/jpeg"
+     }
+    ]
+   }
+  ]
+ }
+}

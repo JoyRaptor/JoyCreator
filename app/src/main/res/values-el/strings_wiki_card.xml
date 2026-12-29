@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">Κάρτα Βικιπαίδειας</string>
+    <string name="wiki_card_hint">Αναζήτηση στη Βικιπαίδεια</string>
+    <string name="wiki_card_search">Αναζήτηση</string>
+    <string name="wiki_card_language">Γλώσσα της Βικιπαίδειας</string>
+    <string name="wiki_card_start">Διάλεξε ένα λήμμα και τα κύρια σημεία και η εικόνα του γίνονται κάρτα που μπορείς να αλλάξεις. Τίποτα δεν φορτώνεται πριν από την αναζήτηση.</string>
+    <string name="wiki_card_looking">Ερώτηση στη Βικιπαίδεια…</string>
+    <string name="wiki_card_slow">Η Βικιπαίδεια αργεί να απαντήσει. Ακόμη περιμένουμε…</string>
+    <string name="wiki_card_stop">Διακοπή</string>
+    <string name="wiki_card_again">Δοκίμασε ξανά</string>
+    <string name="wiki_card_none">Η Βικιπαίδεια δεν έχει λήμμα γι\' αυτό. Δοκίμασε άλλες λέξεις ή άλλη γλώσσα.</string>
+    <string name="wiki_card_meanings">Αυτή η λέξη έχει πολλές σημασίες. Διάλεξε μία.</string>
+    <string name="wiki_card_meanings_row">Πολλές σημασίες</string>
+    <string name="wiki_card_no_internet">Δεν υπάρχει ίντερνετ. Οι κάρτες που είναι ήδη στην ταινία σου λειτουργούν κανονικά.</string>
+    <string name="wiki_card_too_slow">Η Βικιπαίδεια δεν απάντησε εγκαίρως.</string>
+    <string name="wiki_card_busy">Η Βικιπαίδεια είναι απασχολημένη και ζητά μια μικρή παύση. Δοκίμασε ξανά σε λίγα λεπτά.</string>
+    <string name="wiki_card_site">Η Βικιπαίδεια δεν απάντησε σωστά. Δοκίμασε ξανά αργότερα.</string>
+    <string name="wiki_card_no_text">Αυτό το λήμμα δεν έχει προτάσεις που χωρούν σε κάρτα.</string>
+    <string name="wiki_card_licence">Η άδεια αυτού του λήμματος δεν μπόρεσε να διαβαστεί, γι\' αυτό δεν έγινε κάρτα.</string>
+    <string name="wiki_card_failed">Η κάρτα δεν μπόρεσε να αποθηκευτεί στο έργο. Έλεγξε τον ελεύθερο χώρο στο τηλέφωνό σου.</string>
+    <string name="wiki_card_added">Η κάρτα προστέθηκε</string>
+    <string name="wiki_card_added_no_picture">Η κάρτα προστέθηκε χωρίς εικόνα: το λήμμα δεν έχει κάποια που να επιτρέπεται να ξαναχρησιμοποιηθεί.</string>
+    <string name="wiki_card_added_picture_failed">Η κάρτα προστέθηκε χωρίς εικόνα: δεν μπόρεσε να φορτωθεί.</string>
+    <string name="wiki_card_part_panel">Φόντο κάρτας</string>
+    <string name="wiki_card_part_picture">Εικόνα</string>
+    <string name="wiki_card_part_title">Τίτλος</string>
+    <string name="wiki_card_part_points">Κύρια σημεία</string>
+    <string name="wiki_card_part_credit">Πηγή</string>
+    <string name="wiki_card_undo_add">Προσθήκη κάρτας Βικιπαίδειας</string>
+    <string name="wiki_card_undo_credit">Επαναφορά πηγής</string>
+    <string name="wiki_card_credit_text">Διασκευή και σύντμηση από το «%1$s» των συνεισφερόντων της Βικιπαίδειας</string>
+    <string name="wiki_card_credit_picture">Εικόνα: %1$s από %2$s</string>
+    <string name="wiki_card_credit_changed">αλλαγμένη</string>
+    <string name="wiki_card_credit_missing">Μια κάρτα Βικιπαίδειας σε αυτή την ταινία δεν δείχνει πια ολόκληρη την πηγή της. Η άδειά της το ζητά.</string>
+    <string name="wiki_card_credit_put_back">Επαναφορά</string>
+</resources>

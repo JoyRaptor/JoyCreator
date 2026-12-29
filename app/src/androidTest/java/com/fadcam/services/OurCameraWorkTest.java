@@ -5,7 +5,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Intent;
+import android.graphics.PixelFormat;
+import android.media.Image;
+import android.media.ImageReader;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.SystemClock;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -19,6 +23,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import cc.joycreator.record.CameraSession;
 
@@ -150,6 +155,58 @@ public class OurCameraWorkTest {
         assertTrue("LOST: " + all, TakeTrouble.seconds(all) > 28);
         assertTrue("the picture came back: " + all, all.get(all.size() - 1).pictureTo > 25);
         assertTrue("nobody was told: " + t.rig.heard(), t.heard("camera_taken_goes_on"));
+    }
+
+    /** The page shows what the camera sees before anything is filmed; the take that follows gets the camera, and is whole. */
+    @Test public void thePictureBeforeATake() throws Exception {
+        AtomicInteger drawn = new AtomicInteger();
+        HandlerThread looks = new HandlerThread("page");
+        looks.start();
+        ImageReader page = ImageReader.newInstance(720, 1280, PixelFormat.RGBA_8888, 3);
+        page.setOnImageAvailableListener(r -> {
+            Image seen = r.acquireLatestImage();
+            if (seen != null) seen.close();
+            drawn.incrementAndGet();
+        }, new Handler(looks.getLooper()));
+        try {
+            t.rig.app.startService(new Intent(t.rig.app, RecordingService.class)
+                    .setAction(Constants.INTENT_ACTION_START_PREVIEW_ONLY).putExtra("SURFACE", page.getSurface()));
+            assertTrue("the page shows nothing", t.until(25, () -> drawn.get() > 10));
+            assertEquals("CameraSession", TakeTrouble.camera().getClass().getSimpleName());
+            assertFalse("it says it is recording", t.rig.prefs.isRecordingInProgress());
+            assertEquals("nothing is kept of it: " + t.rig.fresh(), 0, t.rig.fresh().size());
+            int before = drawn.get();
+            SystemClock.sleep(3000);
+            assertTrue("the picture stands still", drawn.get() > before + 10);
+
+            begin();        // the take asks for the camera the picture has
+            SystemClock.sleep(10_000);
+            t.go(true, false);
+            SystemClock.sleep(8000);
+            List<TakeTrouble.Piece> all = t.kept();
+            assertEquals("one take, one file: " + all, 1, all.size());
+            assertTrue("LOST: " + all, all.get(0).pictureTo > 8 && all.get(0).soundTo > 8);
+
+            // Asked for again and then sent away: the camera is let go of, and the service with it.
+            t.rig.app.startService(new Intent(t.rig.app, RecordingService.class)
+                    .setAction(Constants.INTENT_ACTION_START_PREVIEW_ONLY).putExtra("SURFACE", page.getSurface()));
+            int then = drawn.get();
+            assertTrue("the page shows nothing after the take", t.until(25, () -> drawn.get() > then + 10));
+            ask(Constants.INTENT_ACTION_STOP_PREVIEW_ONLY);
+            assertTrue("the service stays though nobody looks", t.until(10, () -> {
+                try {
+                    TakeTrouble.service(RecordingService.class);
+                    return false;
+                } catch (AssertionError gone) {
+                    return true;
+                }
+            }));
+        } finally {
+            t.rig.app.stopService(new Intent(t.rig.app, RecordingService.class));
+            SystemClock.sleep(1500);
+            page.close();
+            looks.quitSafely();
+        }
     }
 
     private void ask(String what) {

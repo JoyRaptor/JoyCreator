@@ -40,7 +40,20 @@ bar -e page KEYS
 drag 300 $Y 300 $((Y - 260)); see "up_keyboard_out" 4
 adb shell input text "Hello%sthere"; see "up_words_in_the_box"
 adb shell input keyevent 66; see "up_after_enter"
-drag 300 $((Y - 600)) 300 $((Y - 300)); see "up_keyboard_away" 3
+# Where the row stands now, over the keyboard.
+over() { python3 - <<'PY'
+import xml.etree.ElementTree as ET, re
+b = [n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node") if (n.get("text") or n.get("content-desc") or "") in ("Enter", "Esc", "Stop")]
+x = list(map(int, re.findall(r"\d+", b[0]))) if b else [0, 730, 0, 822]
+print((x[1] + x[3]) // 2)
+PY
+}
+K=$(over); echo "row over the keyboard at $K"
+drag 300 $K 300 $((K + 300)); see "up_keyboard_away" 3
+bar -e page APP -e profile claudecode -e name Claude
+drag 300 $Y 300 $((Y - 260)); see "up_box_empty" 4
+adb shell input text "Hello%sthere"; see "up_box_words"
+adb shell input keyevent 66; see "up_box_after_enter"
 adb shell settings put system font_scale 1.5
 bar -e page KEYS; see "large_keys"
 bar -e page APP; see "large_app"

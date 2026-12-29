@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 335 points**
+**Total open: 333 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 27 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 74 |
-| Library/files/safety | 26 |
-| App-wide UI | 17 |
+| Library/files/safety | 20 |
+| App-wide UI | 20 |
 | Play build | 3 |
-| Store and legal | 26 |
+| Store and legal | 27 |
 | Wave 1 | 12 |
-| **Total** | **335** |
+| **Total** | **333** |
 
 **Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 165.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 163.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -253,15 +253,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (26)
+## Library/files/safety (20)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | FILES-1 | Our own file explorer on phone and PC (owner 12-27, 12-29): the default way to pick a film or any media to import, in place of Android's picker, with real previews; the Library and Joy Portal use it. Back end: session file-explorer; look: the Portal designer | 8 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| PLAY-g1 | Owner 12-27 (Note 20): a film paused half-way, Remove echo by Joybot, then it plays only from the half and a rewind jumps forward to where it was paused | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| PLAY-g2 | Owner 12-27: scrubbing a short clip in our player cannot reach a given frame | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| PLAY-g3 | Owner 12-27: a transcript 3 s off its sound after taking "a previous version did this, put it back" | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| PLAY-g4 | Owner 12-27, 12-29: our player's look is the weakest of four: play sits in the middle of the film every time; the others keep options along the top and bottom. An options page first, built after his picks (revises D1 of 12-10; Joybot upper right) | 3 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| PLAY-g4 | Owner 12-27, 12-29: our player's look is the weakest of four: play sits in the middle of the film every time; the others keep options along the top and bottom. An options page first, built after his picks (revises D1 of 12-10; Joybot upper right). **12-29:** options page made, the picks are in the card, being built | 3 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | JF-MIR | Joy folder copy cost: **cause found and fixed 12-22**: it asked the folder about the recording once for every clip cut from it, and each question lists the whole folder. Now once per file; each copy logs its time. ProjectRefsTest 6/0 (120 cuts: 132 questions to 2). Left: the logged time on his Note 20 | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
 | FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device **Done 12-24:** the three moved roots seen on a device (cloud emulator `fileb_roots` 51562766010, 14 of 14): each comes into the folder when the Library opens, and after the app is wiped each is still there once and the caption style is back in the app. The old FadCam recordings stay an owner question in the FILE-1 card; Bring in works for them today | 0 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
@@ -278,10 +275,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (17)
+## App-wide UI (20)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| UI-explap | In the export dialog "Preparing animated slides" lies partly over the dialog's buttons: a message without buttons is lifted over a question's buttons (cause in the message kit; fix on surface/export-line) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| UI-recpill | While filming, the small "Recording 0:09" sign lies over the room's title and over Capture's tabs (seen by the Surface 12-29; fix on surface/rec-pill) | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | ROOM-icons | Straight into a room (owner, 12-26): the person picks which rooms get their own icon on the phone's home screen (each with the room's own icon and name), from Joybot and the Shortcuts page, and by holding a room's name in the lobby; a tap opens the room without the lobby, Back leaves to where they came from, first-run steps still happen once. Also a small resizable widget with the chosen rooms, and the rooms in the list when the app's own icon is held (today that list holds only torch and recording). Adding pinned icons exists (`shortcuts/ShortcutsManager`), for torch, recording and photos only. Parked until the owner sets the pace | 3 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | ~~STF-a~~ | The owner's two picks in a first film: **built and landed 12-23** (e64e757305) | 0 | [STF-1](jobs/STF-1_first_five_minutes.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
@@ -311,12 +310,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (26)
+## Store and legal (27)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| PRIV-wiki | The privacy policy and data-safety answers name Wikipedia: the Wikipedia card (landed 12-29) asks Wikipedia and Wikimedia for words and pictures when the person searches; PRIVACY.md, docs/privacy.html, privacy-policy.md and data-safety.md do not say so yet. No store release before they do | 1 | [what the app sends](launch/store/what-the-app-sends.md) | worker |
 | SH2-a | Owner reads and approves the six store drafts in one sitting (privacy policy, data safety, listing, permissions, release checklist) | 2 | [drafts](launch/store/README.md) | owner |
 | SH2-b | Owner answers the 13 store questions (contact email, developer name, account type, category, audience, source public) | 1 | [questions](launch/store/owner-questions.md) | owner |
 | SH2-c | The owner gives his contact address and approves the policy; then two commands put them in the app, the policy and the site (`tools/play/contact.py set <address>`, `policy "<date>"`; without arguments it says what is missing). He turns on GitHub Pages | 1 | [checklist A3-A4](launch/store/release-checklist.md) | owner |
@@ -1281,3 +1281,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 P110 landed (Joybot cuts a person out of a photo and draws hearts and stars round them): PC checks 41/0, emulator 5/0 for what it can run. New row P110-phone for the phone check: +1
 - 2026-12-23 PTK, the player's quick edits walked with fresh eyes, no row was open, nothing owed: the colour looks show at once (Film took 292 s on a 3 minute clip), a running edit can be stopped (Even out the sound took 23 s to let go, now at once), a silent clip hides the sound tools, a sped-up clip's picture no longer runs behind its sound, a clip with nobody in it says so in 6 s (106 s before), sliders for times have - and + (Note 9 queues 1299-ptk2-walk-long1 to 3: 49 of 49; small 69 of 71, the two misses were the test's own; 1299-ptk3-walk-screens; JVM 549/0). Net 0
 - 2026-12-24 W1-P014, two leftovers built, no points moved (the owner's try is the 1 left). A picture-in-picture that talks is cut with the voice, by hand or by its gaps, its words keep a gap open, and the seam's + brings its stretch back (`stretch` 283/0, `soundcut` 165/0; fail without it). A 20 minute talk cut into hundreds of pieces ran the app out of memory: now one list of words and one drawn wave for all pieces (`longtalk`, and `soundlong` on a 256 MB emulator, which crashed before)
+- 2026-12-29 new rows: PRIV-wiki +1, PRIV-hosts +2, UI-recpill +2, UI-explap +1: +6. Total 341
+- 2026-12-29 PRIV-hosts done (tools/check_hosts.py in the UI gate, 29 sites listed in launch/store/outside-hosts.md): -2. Total 339
+- 2026-12-29 PLAY-g1, g2, g3 closed: every jump in the player lands where it was asked, a finger lifted off the bar goes frame by frame, a film whose own clock starts late plays in step with its words and is no longer offered an end it never lost (PC: LateFilmTest, FineScrubTest; emulator 52596378820, the same test on the old player failed 9 checks in 52584203921): -6. PLAY-g4: the owner picked the look, being built: 0. Total 333

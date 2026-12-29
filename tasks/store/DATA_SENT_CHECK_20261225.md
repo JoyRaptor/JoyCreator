@@ -1,7 +1,8 @@
 # What the app sends, and where: checked against the code
 
 Read on 2026-12-25 on `joy-creator` at `3fcc596e5e`. **Read only: nothing was run, and no network traffic was watched.**
-Brought up to date the same day after the fix for the face library's usage reports landed (`7797cf7ea4`): sections 1, 3, 4, 5 and 7. The other
+Brought up to date the same day after the fix for the face library's usage reports landed (`7797cf7ea4`): sections 1, 3, 4, 5 and 7. The Wikipedia card's
+row was added on 2026-12-29, read at `086d6e0c61`. The other
 line numbers are still those of `3fcc596e5e`.
 Compared with [DATA_SAFETY_DRAFT.md](DATA_SAFETY_DRAFT.md) (11-14), [PRIVACY.md](../../PRIVACY.md), and the newer drafts in
 [../launch/store/](../launch/store/) (`what-the-app-sends.md`, `data-safety.md`, `privacy-policy.md`). No words were
@@ -43,6 +44,7 @@ internet address and the time.
 | Update check | Nothing but the name "JoyCreator" | github.com | A tap in About; or by itself when the app or the classic camera page opens, if the switch is on (off at the start). Never in the Play build | `cc/joycreator/updates/ReleaseFeed.java:12`, `HttpFetcher.java:17-21`, `UpdateDaily.java:34-57`; `com/fadcam/ui/HomeFragment.java:1406-1425`; `SharedPreferencesManager.java:96-97` |
 | Notes of a newer version | Same | raw.githubusercontent.com | With the update sheet. Never in the Play build. "What's New" itself reads notes shipped in the app | `cc/joycreator/updates/OnlineNotes.java:9`, `Updates.java:28` |
 | **My online library** (new) | The address typed (it may hold a secret part, as some share links do), the name "JoyCreator"; no cookies | The one website typed, https only | When the person opens it or picks something; only brings files in, sends none | `cc/joycreator/library/OnlineLibrarySheet.java:188-196,293-307`, `LibraryWeb.java:25`; `cc/joycreator/web/SafeFetch.java:251,345-348` |
+| Wikipedia card (landed 12-29) | The words searched for; the title of the article tapped; its picture's file name; the language, as the first part of the address; the app's name, version and the project's page. No cookies, nothing from the project | `<language>.wikipedia.org`; the picture from `thumb.wikimedia.org` or `upload.wikimedia.org`. Passed on only within these and `commons.wikimedia.org`, https only | The person: Search, a tap on an article, Try again, or another language picked with words already typed. Nothing when its page opens or while typing, and nothing once the card is made | `cc/joycreator/wiki/WikiApi.java:20,27-52`, `WikiCardSheet.java:125-157,264-274`, `WikiFinder.java:82-139`, `WikiWeb.java:30-31`; `cc/joycreator/web/SafeFetch.java:345-348` |
 | Cards that use the web | The address asked for, the name "JoyCreator". A card's script can put what is on the card into that address | The website the card names, over https | When the card is shown or drawn. The person's own card: without asking. Someone else's: after Allow | `com/fadcam/ui/faditor/slides/SlideOfflineClient.java:85-137`, `SlideWeb.java:169-225` |
 
 **On the person's own network or cable, not to a company**
@@ -151,8 +153,7 @@ itself (`app/src/main/res/xml/network_security_config.xml:5,12-15`); location, w
 - **Web page objects** (P120, `surface/web-page-object` at `e239798f41`): the page the person names and up to 150 of its pictures, styles and fonts, https,
   from whichever websites hold them. No scripts, frames or forms (`cc/joycreator/webpage/WebPageGate.java:12-31,83-99`). Those websites see the request. The
   link is kept in the saved file, so it travels with it (`WebPageFile.java:80,205`).
-- **Wikipedia card** (P122, `surface/wiki-explainer-card-walk` at `e5cbea6293`): the words searched for and the language, to wikipedia.org; pictures from
-  Wikimedia. Only when the person asks. It names the app, its version and the project's page (`cc/joycreator/wiki/WikiApi.java:16-34`).
+- The **Wikipedia card** (P122) is in the app since 12-29: see section 2.
 
 ## 7. What reading could not show
 

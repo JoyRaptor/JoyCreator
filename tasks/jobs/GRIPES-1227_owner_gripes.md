@@ -36,3 +36,24 @@ kept outside the repository.
 Each row: a test that fails on the old build and passes on the new, landed; or, for PLAY-g4 and STU-g1, the
 owner's pick and then the same. The older entries of the same note (12-03 to 12-13) were taken up in earlier
 jobs; any still open is checked against the code before it is listed again.
+
+## What was found and done: the player (12-29)
+
+- **PLAY-g1, g2, one cause.** The shared player jumped to the nearest key frame. In a film with key frames far apart, "back a
+  little" from the middle landed in the middle again, and most frames could not be reached. `PlayerSeek` now sends every jump
+  exact; `FineScrub` slows the film as the finger is lifted off the bar, down to a frame for every 8 dp. A quick finger still gets
+  key frames where they are close together. `PlayerSeekTest` reads the frame number off the picture: old player 9 checks failed
+  (back to 7 s landed at 10.4 s, run 52584203921), new one passes (run 52596378820). Not checked on the owner's own film.
+- **PLAY-g3.** "Put it back" is Studio's offer for films an old build cut short; it restores a clip's end and touches no transcript.
+  A film in pieces whose own clock starts at 3 s (cut out of a longer one, or a stream) was played 3 s late, while its words are
+  counted from its beginning; and its length read 3 s too long, so the offer could put back time that never was. The index now
+  counts from the film's first moment (`FragmentedMp4IndexBuilder.startUs`). `run-latefilm.sh`; `OLD=62466f2dbc` fails 4 checks.
+  The owner's own film was not looked at: if it is still 3 s off after this build, that film is needed.
+- **PLAY-g4.** Options page made 12-29 (four directions, every part to swap, a tick list, a copy line). The owner's picks, same day:
+  "mixed · P2 B3 W1 T1 A1 F1 S2 G2 · on screen: loop, speed, save frame, turn, fill, captions, small window". So: the slanted set at the
+  foot, the sound as the bar with the time over it, icons beside play and over the bar, back + name + Joybot on top, share/edit/delete
+  only with Joybot, only the film in the first second, the neighbouring frames while a finger goes frame by frame, graffiti round the film.
+  And with Joybot: ambient light (optional), black instead of graffiti, slanted or round buttons, the old sound wave (the Studio's
+  four-colour wave is the default). Being built on `claude/player-look`.
+- **Seen, not done:** with the screen off, an edited film goes on as the original (its echo back): `PlayerVideo.handOffToScreenOff`
+  hands over the file, not the version that plays.

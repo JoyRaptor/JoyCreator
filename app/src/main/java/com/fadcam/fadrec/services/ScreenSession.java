@@ -80,7 +80,8 @@ final class ScreenSession implements ScreenWork {
     private volatile boolean leaves;
     private boolean stopAsked;      // on the main thread
 
-    @Nullable private ScreenFilm film;
+    /** Also read on the files' thread, which asks for the next file. */
+    @Nullable private volatile ScreenFilm film;
     @Nullable private WebcamFilm webcam;
     @Nullable private EmptyTake empty;
     /** The file it began with, and the one it is in now. */
@@ -414,8 +415,10 @@ final class ScreenSession implements ScreenWork {
         watch.cancel();
         webcamClosed();         // first: it listens along with the other
         ScreenFilm f = film;
-        film = null;
+        // Still its film while it ends: a next file that the storage has not opened yet is asked for until the last moment,
+        // and what was filmed since the cut goes into it.
         if (f != null) quietly("the film", f::stopRecording);
+        film = null;
         TakePlace p = place, b = first;
         if (p != null) p.close();
         if (b != null) b.close();

@@ -78,6 +78,11 @@ public final class StartStop {
         return Say.STOP;
     }
 
+    /** What was seen, but not for long enough yet, was nothing after all. A take that runs goes on. */
+    public void notYet() {
+        if (!filming) from = seen = NEVER;
+    }
+
     /** Back to waiting, whatever was going on. */
     public void forget() {
         filming = false;

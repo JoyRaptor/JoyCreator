@@ -14,10 +14,13 @@ import android.os.SystemClock;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.fadcam.CameraType;
 import com.fadcam.Constants;
 import com.fadcam.dualcam.service.TwoCameras;
+import com.fadcam.media.CameraSizes;
 
 import org.junit.After;
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -206,6 +209,33 @@ public class OurCameraWorkTest {
             SystemClock.sleep(1500);
             page.close();
             looks.quitSafely();
+        }
+    }
+
+    /** The other camera is asked for in the middle of a take: the same film goes on with it. */
+    @Test public void theOtherCameraInTheSameTake() throws Exception {
+        CameraType was = t.rig.prefs.getCameraSelection();
+        Assume.assumeTrue("this phone has a front camera", CameraSizes.id(t.rig.app, t.rig.prefs, CameraType.FRONT) != null
+                && CameraSizes.id(t.rig.app, t.rig.prefs, CameraType.BACK) != null);
+        t.rig.prefs.sharedPreferences.edit().putString(Constants.PREF_CAMERA_SELECTION, CameraType.BACK.toString()).commit();
+        try {
+            begin();
+            SystemClock.sleep(6000);
+            t.rig.app.startService(new Intent(t.rig.app, RecordingService.class).setAction(Constants.INTENT_ACTION_SWITCH_CAMERA)
+                    .putExtra(Constants.INTENT_EXTRA_CAMERA_TYPE_SWITCH, CameraType.FRONT.toString()));
+            SystemClock.sleep(10_000);
+            assertEquals("the app does not know which camera films", CameraType.FRONT, t.rig.prefs.getCameraSelection());
+            assertTrue("LOST: the take ended when the other camera was asked for", t.rig.prefs.isRecordingInProgress());
+            t.go(true, false);
+            SystemClock.sleep(8000);
+            List<TakeTrouble.Piece> all = t.kept();
+            assertEquals("one take, one file: " + all, 1, all.size());
+            TakeTrouble.Piece p = all.get(0);
+            assertTrue("LOST after the change: " + p, p.pictureTo > 14 && p.soundTo > 14 && p.soundHole < 0.5);
+            assertTrue("the picture stood still for long: " + p, p.pictureHole < 3);
+            assertFalse("the person was told it failed: " + t.rig.heard(), t.heard("flip_failed_goes_on"));
+        } finally {
+            t.rig.prefs.sharedPreferences.edit().putString(Constants.PREF_CAMERA_SELECTION, was.toString()).commit();
         }
     }
 

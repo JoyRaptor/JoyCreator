@@ -123,7 +123,9 @@ final class OneCameraLook implements TwoCameras.Host {
                                 prefs.getVideoOrientation(), turn == null ? 0 : turn)
                         .page(page));
                 f.prepareSurfaces();
-                if (all) f.setShowAll(true);
+                Size draws = all ? CameraSizes.all(service, id, size) : size;
+                f.setShowAll(all);
+                f.setCameraSize(draws.getWidth(), draws.getHeight());
                 f.startPreviewOnlyRendering();
                 f.updateWatermark();
             }

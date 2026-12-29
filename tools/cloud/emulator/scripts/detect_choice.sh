@@ -92,7 +92,7 @@ launch_app; settle 8
 detect 8
 shot old_gallery; both "nothing chosen: the classic gallery opens" "text_lab_stat_count" "detect_wall_count"
 dump old_gallery
-hold_text "text_gallery_title"; settle 2; shot old_gallery_selecting; shut
+hold_text "text_gallery_title"; settle 2; shot old_gallery_selecting; shut; detect 6      # Back may leave Detect: open it again
 menu; shot old_gallery_our_menu; both "nothing chosen: the menu is ours" "detect_menu_close" "row_lab_insights"
 dump old_gallery_our_menu
 up; shot old_gallery_our_menu_choices; dump old_gallery_our_menu_choices
@@ -100,25 +100,26 @@ row "Pinboard"; settle 2; shut; settle 1; shot old_gallery_pinboard
 menu; row "Pinboard"; settle 1; shut
 
 # ---- 2. Our pages from the classic gallery (d6, d7, d5)
+detect 6
 menu; tap_text "hour by hour"; settle 4
 shot our_activity; dump our_activity
-both "nothing chosen: the activity page is ours" "detect_hours" "text_lab_stat_count"
+both "nothing chosen: the activity page is ours" "detect_hours" "forensics_insights"
 shut
 menu; tap_text "in one file"; settle 4
 shot our_export; both "nothing chosen: the export page is ours" "detect_export_save" "button_export_start"
 dump our_export
-shut
+shut; detect 6
 tap_text "text_gallery_title"; settle 4
 tap_text "look_details" || tap_text "imageViewerMore"; settle 3
 shot our_picture_details; dump our_picture_details
-shut; shut
+shut; shut; detect 6
 
 # ---- 3. Classic pages ticked: the classic menu, summary, export and picture details
 menu; row "detect_choice_pages"; settle 1; shut
 menu; shot classic_menu; both "classic pages: the classic menu opens" "row_lab_insights" "detect_menu_close"
 dump classic_menu
-tap_text "row_lab_insights"; settle 4; shot classic_activity; dump classic_activity; shut
-menu; tap_text "row_lab_export"; settle 4; shot classic_export; dump classic_export; shut
+tap_text "row_lab_insights"; settle 4; shot classic_activity; dump classic_activity; shut; detect 6
+menu; tap_text "row_lab_export"; settle 4; shot classic_export; dump classic_export; shut; detect 6
 tap_text "text_gallery_title"; settle 4
 tap_text "look_details" || tap_text "imageViewerMore"; settle 3
 shot classic_picture_details; dump classic_picture_details
@@ -134,7 +135,7 @@ row "detect_choice_wall"; settle 4
 shot new_wall; both "new wall: it opens in place of the classic gallery" "detect_wall_count" "text_lab_stat_count"
 dump new_wall
 menu; shot new_wall_menu; dump new_wall_menu; up; shot new_wall_menu_look; shut
-hold_text "text_gallery_title"; settle 2; shot new_wall_selecting; dump new_wall_selecting; shut
+hold_text "text_gallery_title"; settle 2; shot new_wall_selecting; dump new_wall_selecting; shut; detect 6
 menu; row "Pinboard"; settle 2; shut; settle 1; shot new_wall_pinboard
 menu; row "=Cards"; settle 1; shut
 adb shell am force-stop "$PKG"; settle 1; launch_app; settle 8; detect 8

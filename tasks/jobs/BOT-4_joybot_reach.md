@@ -212,3 +212,12 @@ SpriteLab: grid, names, animations, sequences.
 - Found on the way, not mended: Studio's pan does nothing on a mono sound; Joybot's export card skips drawing slides ahead as the editor's
   own Export does; "waveform not cached yet, try again" never ends when the timeline is zoomed far out; the Filter sheet's "copy to
   all" has no Undo; placing shapes in a JoyBrush drawing cropped at the left or top ignores the crop.
+
+## 12-25: a mouth sheet to a talking mouth (P113), and rigging by talking (P112)
+- [x] P113 `avatar_mouth_sheet` (a picture given in the chat, on the character in hand) and `avatar_mouth_sound` ("mouth 7 is M"); the same door as
+  a button, Mouth sheet, on the mouth or the head in Set up.
+- [x] P112 `avatar_pins`, `avatar_pin_follow`, `avatar_pin_add`, `avatar_pin_name`, `avatar_rig_part`. One undo step each, undone by name. Words nobody
+  knows are refused in words and leave no step.
+- [x] New in the solver: a shape can follow "time, to and fro" (`rock`). The camera reads the shoulders when only a pin follows them.
+- Tests: `run-avatar-mouthsheet.sh`, `run-avatar-pintalk.sh`; on the emulator `JoybotMouthSheetTest`, `JoybotRigTest`, both with a scripted AI
+  over real HTTP (`ScriptedAi`). Not tried with a live AI, on a phone, or with a real camera. New help topics are in English only.

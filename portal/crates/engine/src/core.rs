@@ -77,6 +77,7 @@ pub(crate) struct Inner {
     pub host: Arc<dyn Host>,
     pub data_dir: PathBuf,
     pub receive_dir: Mutex<PathBuf>,
+    pub explorer: Mutex<crate::explore::Explorer>,
     events: EventFn,
     /// Where watched pictures go.
     pub sink: Mutex<Option<Arc<dyn crate::VideoSink>>>,
@@ -248,6 +249,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         jobs: Mutex::new(Jobs::load(&config.data_dir)),
         data_dir: config.data_dir,
         receive_dir: Mutex::new(receive_dir),
+        explorer: Mutex::default(),
         events: on_event,
         sink: Mutex::default(),
         moved: Arc::default(),

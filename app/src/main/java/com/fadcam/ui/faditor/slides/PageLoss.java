@@ -47,6 +47,14 @@ final class PageLoss {
         return c != null && c.gaveUp;
     }
 
+    /** What stands in a card's place: the card, that it couldn't be drawn, or that its page file isn't there. */
+    enum Show { PAGE, STOPPED, MISSING }
+
+    Show show(File html, long now) {
+        if (html == null || !html.isFile()) return Show.MISSING;
+        return gaveUp(key(html), now) ? Show.STOPPED : Show.PAGE;
+    }
+
     /** The person wants it tried again: once, for what was lost before still counts. */
     synchronized void askedFor(String key) {
         Card c = cards.get(key);

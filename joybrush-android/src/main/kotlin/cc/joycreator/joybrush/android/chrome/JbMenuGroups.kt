@@ -3,8 +3,8 @@ package cc.joycreator.joybrush.android.chrome
 /**
  * Joybot's menu in JoyBrush (UI-JBRAND §K "Menu groups" and "Joybot's corner", owner 12-04): the old ⋯ menu's rows in
  * eight groups with clearer homes, shown as icon tiles with a word under each, four to a row. The chosen tile inverts
- * (the same rule as the brush shelf) and its rows show under the tiles. Every ⋯ row has exactly one home here, so the
- * ⋯ button can go.
+ * (the same rule as the brush shelf) and its rows show under the tiles. Every ⋯ row has exactly one home here. Since
+ * BOT-g1 they stand in Joybot's chat, not in a panel of their own.
  */
 object JbMenuGroups {
 

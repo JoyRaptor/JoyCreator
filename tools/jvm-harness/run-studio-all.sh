@@ -7,7 +7,9 @@
 #
 # Heavy: each suite compiles part of the app with javac. It takes the machine's build lock
 # (jb-gradle.lock, see tasks/AGENT_START.md) for the whole run and refuses if someone holds it.
-# Logs: tools/jvm-harness/out-studio-all/<suite>.log. Exit code = number of failed suites (0 = all pass).
+# Logs: tools/jvm-harness/out-studio-all/<suite>.log. Exit code = number of failed suites (0 = none failed).
+# A suite that cannot run here (a program is missing) prints "NOT RUN: <reason>" and exits 77: it is counted by itself,
+# neither passed nor failed. 77 without that line, or the line without 77, counts as what it would otherwise be.
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 # Windows: Git 2.56 garbles the class lists given to java. Every runner below reads this file first; it says how.
@@ -19,6 +21,17 @@ key lane lanechain live-flow-gl mask matte mesh motion motionflow motioncard mot
 rotation scalesnap sequence sidecars specj-suite stereo speck specq specr spect splitcopy sheetcopies sheet-library sprite spritelab-audit spritescrub spritesplit textstyle
 transvol timemap footagespans motionlayer titlestyle undo visfollow snap previewclock studiopath pathplan workloss diskstamp vislab-home heroclips lobbyidle looks-home recording-room dualstream capture-trigger app-names dual-files english-lint plain-errors undo-lint undosteps copy-lint deadstate-lint orphan-lint persist-lint stub-lint marks spriteglpose finegesture captionhide itemlabel addimage rowrefresh drawerkit sharedstart vis-keyknobs chatplace vislabplace pictureshift studioback livesteps paintroundtrip updates labs-audit textlabroom drawnspan shareinprogress nofilmcanvas lobbyresize audiorows leadfiller trimtap soundcenter soundscrub textfxroute transcripthome playerhandback transparams trimbracket glslascii transdirection spritelab-post markerclock sheetreload paneswipe videosheet pipfade widetools drawertoggle doubletapdrawer doubletapclock assetpins slidermagnets audiorecut cleanalign pipsound exportdeath transtotal pipkeytwice spritelab-web knobfollow visknobfollow landingseam surround stems audiofxcards tabpreview exportinplace remotelogin remotepage remotering"
 STUDIO_SUITES="$STUDIO_SUITES playheadcatch" # W1-P013 (own line so the list above merges cleanly)
+STUDIO_SUITES="$STUDIO_SUITES avatar-drawingupdate avatar-filemoves avatar-joybrushdoor avatar-lidlimit avatar-looktones avatar-looseends avatar-meshlines avatar-topps-upgrade avatar-walkeralloc" # forgotten until 12-25: Avatar (own line)
+STUDIO_SUITES="$STUDIO_SUITES look-bench-judge sprite-v4bench spritelab-bench spritelab-features spritelab-edge" # forgotten until 12-25: the verdicts of the phone benches (own line)
+# tledges, tlgrow (and vis-letteredges) compile shaders with the NDK's glslc (glslc.sh finds it). Without one they pass on their
+# text checks alone, and a line NOT COMPLETE under their PASS says so.
+STUDIO_SUITES="$STUDIO_SUITES tledges tlgrow tlruns transitiontouch griddetector siblingrelink scenedrops sheethold stretch" # forgotten until 12-25: the timeline and transitions (own line)
+STUDIO_SUITES="$STUDIO_SUITES bundle docdrafts drawercover fontconsolidate mappedshorts oldlookpictures ownfolders projectcover recentslots storageids lookstakein" # forgotten until 12-25: files, covers and folders (own line)
+STUDIO_SUITES="$STUDIO_SUITES crashreport detailsfacts exporttimeleft gadgetmath lobbynote loudness" # forgotten until 12-25: the rest (own line)
+STUDIO_SUITES="$STUDIO_SUITES capturerules libraryrules playerrules trashrules voicerules keyguard motionref" # forgotten until 12-25: tests in folders of their own (own line)
+STUDIO_SUITES="$STUDIO_SUITES gradlewretry" # Gradle is run again after its own known faults, never after a red test (own line)
+STUDIO_SUITES="$STUDIO_SUITES notrun" # a suite that cannot run here is told as that, neither passed nor failed (own line)
+STUDIO_SUITES="$STUDIO_SUITES testlists" # every test script is on a list GitHub runs (own line)
 STUDIO_SUITES="$STUDIO_SUITES timemove playheadclock splitpoint" # P011 move-in-time (TimeMoveControllerTest; had no runner entry since 12-03)
 STUDIO_SUITES="$STUDIO_SUITES presetblob" # P017 saved looks (own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES lookpictures samepicture" # W1-P086, DR4-b (own line so the list above merges cleanly)
@@ -58,6 +71,7 @@ STUDIO_SUITES="$STUDIO_SUITES avatar-joybot-reach" # BOT4-f: character, pose and
 STUDIO_SUITES="$STUDIO_SUITES clipinsert" # owner 12-13: insert ripples layers, undo restores them exactly (ClipInsertUndoTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES avatar-keyslooks" # AVA-j: pose keys on a take and saved looks (PoseKeysLooksTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES avatar-firstrun" # AVA-i: the first-run door and Joybot's walk-through (FirstRunWalkTest; own line)
+STUDIO_SUITES="$STUDIO_SUITES avatar-livegrab" # AVA-g2/g4/g5 12-29: fingers take the head and the paws (own line)
 STUDIO_SUITES="$STUDIO_SUITES markdoc" # DOC-1a: Markdown engine parse, layout, scroll (own line)
 STUDIO_SUITES="$STUDIO_SUITES trashstore" # REB-TRASH: the rewritten Trash store against a Trash the old app wrote (own line)
 STUDIO_SUITES="$STUDIO_SUITES capturestatus" # BOT4-a: "is it recording" answered locally, no model (CaptureStatusTest; own line)
@@ -144,6 +158,7 @@ STUDIO_SUITES="$STUDIO_SUITES constants debuglog bits" # FR1-bits: no saved name
 STUDIO_SUITES="$STUDIO_SUITES plaintrouble" # 12-25: plain words when the speech model cannot come; an export's process is not the app (own line)
 STUDIO_SUITES="$STUDIO_SUITES aboutlibraries" # every library About names from the ffmpeg kit is in it and has its licence text (own line)
 STUDIO_SUITES="$STUDIO_SUITES watch watcholdnew" # FR1-d3: our own watching for movement, and the old one beside it on the same pictures (own line)
+STUDIO_SUITES="$STUDIO_SUITES finescrub latefilm" # PLAY-g2, g3: every frame in reach of a finger; a film whose clock starts late (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"
@@ -154,17 +169,22 @@ trap 'rm -f "$LOCK"' EXIT
 
 LOGS=tools/jvm-harness/out-studio-all
 mkdir -p "$LOGS"
-pass=0; fail=0; failed=""
+pass=0; fail=0; failed=""; notrun=0; skipped=""
 for s in $SUITES; do
   script="tools/jvm-harness/run-$s.sh"
   if [ ! -f "$script" ]; then echo "MISSING  $s"; fail=$((fail+1)); failed="$failed $s"; continue; fi
   start=$(date +%s)
-  if bash "$script" > "$LOGS/$s.log" 2>&1; then
+  bash "$script" > "$LOGS/$s.log" 2>&1; rc=$?
+  if [ "$rc" = 0 ]; then
     printf 'PASS     %-16s %3ss\n' "$s" "$(( $(date +%s) - start ))"; pass=$((pass+1))
+    grep '^NOT COMPLETE' "$LOGS/$s.log" | sed 's/^/           /'
+  elif [ "$rc" = 77 ] && why=$(grep -m1 '^NOT RUN: ' "$LOGS/$s.log"); then
+    printf 'NOT RUN  %-16s %3ss  %s\n' "$s" "$(( $(date +%s) - start ))" "${why#NOT RUN: }"
+    notrun=$((notrun+1)); skipped="$skipped $s"
   else
     printf 'FAIL     %-16s %3ss  (see %s)\n' "$s" "$(( $(date +%s) - start ))" "$LOGS/$s.log"
     fail=$((fail+1)); failed="$failed $s"
   fi
 done
-echo "Studio harness: $pass passed, $fail failed${failed:+ ->$failed}"
+echo "Studio harness: $pass passed, $fail failed${failed:+ ->$failed}${skipped:+, $notrun not run ->$skipped}"
 exit "$fail"

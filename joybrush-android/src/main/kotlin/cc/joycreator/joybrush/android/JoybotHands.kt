@@ -96,7 +96,11 @@ interface JoybotEnv {
     /** Every mode's name, always in the same order, and the one that is on. */
     fun fingerModes(): List<String> = emptyList()
     fun fingerMode(): String? = null
-    fun openFingerSettings() {}
+    /**
+     * JoyBrush's own rows (its settings, files and page) as a part of Joybot's chat (BOT-g1), with the group called [open] unfolded
+     * (null: none). [show]: show them again with this group; [close]: put the chat away. Null: this screen has none.
+     */
+    fun menu(open: String?, show: (String?) -> Unit, close: () -> Unit): android.view.View? = null
 }
 
 /** Joybot said something the person's screen could not do; [message] is the sentence to say back. */
@@ -203,18 +207,9 @@ object JoybotHands {
     @JvmStatic fun fingerMode(): String? = readNow { it.fingerMode() }
     /** What [fingers] understands, a line each. */
     @JvmStatic fun fingerPhrases(): String = cc.joycreator.joybrush.core.input.FingerWords.PHRASES.joinToString("\n")
-    /** Opens those settings on the screen; JoyBrush may only just be coming back to the front. */
-    @JvmStatic fun openFingerSettings() {
-        var tries = 0
-        val go = object : Runnable {
-            override fun run() {
-                val e = env
-                if (e != null && try { e.ready() } catch (t: Throwable) { false }) e.openFingerSettings()
-                else if (tries++ < 30) ui.postDelayed(this, 100)
-            }
-        }
-        ui.post(go)
-    }
+    /** JoyBrush's own rows for the chat ([JoybotEnv.menu]); null when JoyBrush isn't open. On the UI thread. */
+    @JvmStatic fun menu(open: String?, show: java.util.function.Consumer<String?>, close: Runnable): android.view.View? =
+        readNow { it.menu(open, { g -> show.accept(g) }, { close.run() }) }
 
     /** [block] on the UI thread against an open, ready screen; null when there is none, it throws, or it takes over 5 s. */
     private fun <T : Any> readNow(block: (JoybotEnv) -> T?): T? {

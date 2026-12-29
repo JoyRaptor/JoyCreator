@@ -445,8 +445,13 @@ public final class ChatPane extends android.content.ContextWrapper {
             addReviewCard(projectId, lastReview);
         }
         showBridgeTrails();
+        roomCard = new RoomCard(this, room, messagesContainer, scrollContainer, this::finish);
+        roomCard.show(null);
         refreshIdeas(true);
     }
+
+    /** BOT-g1: what the room keeps behind his badge (JoyBrush's settings and files, Avatar Studio's tips), in the conversation. */
+    private RoomCard roomCard;
 
     /** A chat opened again, or made anew by the phone, shows its old words but not its cards: the newest change's Undo comes back. */
     private void offerLastUndo() {
@@ -1547,6 +1552,8 @@ public final class ChatPane extends android.content.ContextWrapper {
             addBotMessage(com.fadcam.ui.faditor.ai.joybot.WhatHere.answer(room, projectId != null, AiService.ready(this, apiKey), roomActions()));
             return;
         }
+        // "Show me the menu": the room's own rows again, here.
+        if (RoomCard.asks(text) && roomCard.show(null)) return;
         // "Is Capture running / is it recording": answered from the recorders' real state, no model (BOT4-a).
         if (com.fadcam.ui.faditor.ai.joybot.CaptureRules.asksRecordingStatus(text)) {
             addBotMessage(recordingStatusAnswer());
@@ -1752,10 +1759,8 @@ public final class ChatPane extends android.content.ContextWrapper {
         return true;
     }
 
-    private void openFingerSettings() {
-        handToRoom();
-        cc.joycreator.joybrush.android.JoybotHands.openFingerSettings();   // it waits until JoyBrush is in front again
-    }
+    /** The page with every finger and pen setting: JoyBrush's own rows, here in the chat. */
+    private void openFingerSettings() { roomCard.show("pen"); }
 
     private void showFingerCard(@NonNull cc.joycreator.joybrush.android.fingers.FingerAnswer a) {
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, a.said, null);

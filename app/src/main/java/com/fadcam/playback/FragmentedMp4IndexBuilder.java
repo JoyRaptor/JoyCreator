@@ -87,6 +87,10 @@ public class FragmentedMp4IndexBuilder {
          *  Studio cut films to it (STU-1tl), so it tells which clips were cut: {@link OldFilmLength}. */
         public long oldDurationUs;
 
+        /** Where the film's own clock starts (PLAY-g3). Every time in this index is counted from there, as ffmpeg, and so the
+         *  film's words and its copies, count; the reader takes it off each picture and sound. */
+        public long startUs;
+
         /** False when the scan stopped on a read error: usable, but never kept. */
         public final boolean complete;
 
@@ -236,6 +240,8 @@ public class FragmentedMp4IndexBuilder {
         java.util.Map<Integer, Long> usual = new java.util.HashMap<>(); // a track's frame length when a fragment names none
         boolean complete = true;
         long oldUs = 0;
+        long filmStartUs = 0;
+        java.util.Map<Integer, Long> perSecond = new java.util.HashMap<>();
 
         try {
             Source raf = new Source(channel);
@@ -273,6 +279,7 @@ public class FragmentedMp4IndexBuilder {
                     timescale = moovInfo.videoTimescale;
                     videoTrackId = moovInfo.videoTrackId;
                     usual = moovInfo.usual;
+                    perSecond = moovInfo.perSecond;
                     break;   // one moov per file; walking on would visit every fragment twice
                 }
 
@@ -310,12 +317,13 @@ public class FragmentedMp4IndexBuilder {
 
                 if (atomType == TYPE_moof) {
                     // Found moof - read fragment duration from video track's trun
-                    TrafInfo times = readMoofTimes(raf, position, atomSize, videoTrackId, usual);
+                    TrafInfo times = readMoofTimes(raf, position, atomSize, videoTrackId, usual, perSecond);
+                    if (fragments.isEmpty() && times != null) filmStartUs = Math.max(0, times.firstUs);
                     long fragmentDurationUs = times == null ? 0 : (times.duration * 1000000L) / timescale;
                     long listedUs = times == null ? 0 : (times.oldDuration * 1000000L) / timescale;
                     oldUs += listedUs > 0 ? listedUs : 2000000;
                     if (times != null && times.start >= 0) {
-                        long startUs = times.start * 1000000L / timescale;
+                        long startUs = Math.max(0, inUs(times.start, timescale) - filmStartUs);
                         FragmentEntry before = fragments.isEmpty() ? null : fragments.get(fragments.size() - 1);
                         // one that doesn't move on (a writer that leaves them all at 0) says nothing
                         if (before == null || startUs > before.timeUs) {
@@ -371,7 +379,13 @@ public class FragmentedMp4IndexBuilder {
 
         FragmentIndex index = new FragmentIndex(fragments, totalDurationUs, timescale, complete);
         index.oldDurationUs = oldUs;
+        index.startUs = filmStartUs;
         return index;
+    }
+
+    /** Ticks to microseconds; a clock that counts from 1970 would not fit when multiplied first. */
+    private static long inUs(long ticks, long perSecond) {
+        return ticks / perSecond * 1000000L + ticks % perSecond * 1000000L / perSecond;
     }
 
     /**
@@ -388,6 +402,7 @@ public class FragmentedMp4IndexBuilder {
         long mvhdTimescale = 0;
         int videoTrackId = 0;
         java.util.Map<Integer, Long> usual = new java.util.HashMap<>();
+        java.util.Map<Integer, Long> perSecond = new java.util.HashMap<>();
         int trackNumber = 0; // Counter for track ID (1-based)
 
         while (position < moovEnd) {
@@ -438,6 +453,7 @@ public class FragmentedMp4IndexBuilder {
                 TrackInfo trackInfo = readTrakInfo(raf, position, atomSize);
                 if (trackInfo != null) {
                     trackInfo.trackId = trackNumber;
+                    perSecond.put(trackNumber, trackInfo.timescale);
                     if (firstTrackTimescale == 0) {
                         firstTrackTimescale = trackInfo.timescale;
                     }
@@ -460,6 +476,7 @@ public class FragmentedMp4IndexBuilder {
         moovInfo.videoTimescale = timescale;
         moovInfo.videoTrackId = videoTrackId;
         moovInfo.usual = usual;
+        moovInfo.perSecond = perSecond;
         return moovInfo;
     }
 
@@ -479,6 +496,7 @@ public class FragmentedMp4IndexBuilder {
         long videoTimescale;
         int videoTrackId; // Track ID of the video track
         java.util.Map<Integer, Long> usual; // track ID to its frames' usual length (trex)
+        java.util.Map<Integer, Long> perSecond; // track ID to its clock's ticks a second
     }
 
     /**
@@ -593,13 +611,14 @@ public class FragmentedMp4IndexBuilder {
      * @return in timescale units: the video track's, else the first track's; null when there is none.
      */
     private TrafInfo readMoofTimes(Source raf, long moofPosition, long moofSize,
-            int targetVideoTrackId, java.util.Map<Integer, Long> usual) throws IOException {
+            int targetVideoTrackId, java.util.Map<Integer, Long> usual, java.util.Map<Integer, Long> perSecond) throws IOException {
         long position = moofPosition + 8; // Skip moof header
         long moofEnd = moofPosition + moofSize;
         byte[] header = new byte[24];
         TrafInfo video = null;
         TrafInfo first = null;
         long oldVideo = 0, oldFirst = 0;
+        long firstUs = Long.MAX_VALUE;
 
         while (position < moofEnd) {
             raf.seek(position);
@@ -625,6 +644,8 @@ public class FragmentedMp4IndexBuilder {
                 // Read tfhd to get track_id, then trun for duration
                 TrafInfo trafInfo = readTrafInfo(raf, position, atomSize, usual);
                 if (trafInfo != null) {
+                    Long clock = perSecond.get(trafInfo.trackId);
+                    firstUs = Math.min(firstUs, trafInfo.start >= 0 && clock != null && clock > 0 ? inUs(trafInfo.start, clock) : 0);
                     if (oldFirst == 0) oldFirst = trafInfo.oldDuration;
                     if (trafInfo.trackId == targetVideoTrackId && oldVideo == 0) oldVideo = trafInfo.oldDuration;
                     if (first == null || first.duration == 0) first = trafInfo;
@@ -638,7 +659,10 @@ public class FragmentedMp4IndexBuilder {
 
         // Prefer video track duration, fall back to first track
         TrafInfo best = video != null && video.duration > 0 ? video : first;
-        if (best != null) best.oldDuration = oldVideo > 0 ? oldVideo : oldFirst;
+        if (best != null) {
+            best.oldDuration = oldVideo > 0 ? oldVideo : oldFirst;
+            best.firstUs = firstUs == Long.MAX_VALUE ? 0 : firstUs;
+        }
         return best;
     }
 
@@ -650,6 +674,7 @@ public class FragmentedMp4IndexBuilder {
         long duration;
         long oldDuration;  // as measured before 12-23: the last run's listed lengths, 0 when none are listed
         long start = -1;   // tfdt, -1 when the fragment has none
+        long firstUs;      // the earliest start of its tracks
     }
 
     /**

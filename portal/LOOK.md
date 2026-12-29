@@ -234,3 +234,13 @@ and says nothing about settings.
 
 A kind the app does not know is left out. The switch waits for `joybot_rows` before it says something else than what was touched: after 3 seconds
 without one it goes back.
+
+## The far screen's window (2026-12-29)
+
+- The graffiti stands clear all around the picture, behind the title and the buttons too, in the color and strength chosen in the main window. A lost
+  picture is dimmed itself; nothing is laid over the wall.
+- A phone has a thin ring in its own color, as in the strip, and 8 px of air.
+- Back, Home and Recent are quiet whenever a tap could do nothing: no picture yet, link lost, or "Only look" on the phone. What to do about it stands
+  directly under them, and a click on the picture says it too.
+- The page needs the event `hands {to, on}` from the engine: once when a picture starts, and at each change while it runs. Until it comes, the page claims
+  nothing: the buttons work and the hint says "If clicks do nothing".

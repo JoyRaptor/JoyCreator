@@ -9,15 +9,15 @@ import android.widget.TextView
 import cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group
 
 /**
- * The group tiles at the top of Joybot's panel in JoyBrush (UI-JBRAND §K "Menu groups"): a small descriptive icon in a
+ * The group tiles in Joybot's chat in JoyBrush (UI-JBRAND §K "Menu groups"): a small descriptive icon in a
  * 36 dp disc with a word under it, four to a row. The chosen tile inverts: its disc wears the chosen mark (the round
  * dab, or the gradient disc) and its icon takes the mark's ink; the others are grey icons with no fill.
  */
 @SuppressLint("ViewConstructor")
-class MenuTilesView(private val kit: ChromeKit, chosen: Group, locked: Boolean = false, private val onPick: (Group) -> Unit) : LinearLayout(kit.context) {
+class MenuTilesView(private val kit: ChromeKit, chosen: Group?, locked: Boolean = false, private val onPick: (Group) -> Unit) : LinearLayout(kit.context) {
 
     private val tiles = LinkedHashMap<Group, Pair<FrameLayout, ImageView>>()
-    var chosen: Group = chosen
+    var chosen: Group? = chosen
         private set
 
     init {

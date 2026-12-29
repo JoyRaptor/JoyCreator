@@ -437,7 +437,7 @@ joybrush_paper_picks	Share my picks	joybrush-android/src/main/kotlin/cc/joycreat
 joybrush_paper_picks	Don't like	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/PaperSheetView.kt	PaperFlag.CUT -> "Don't like"
 joybrush_tilt_pad	Tilt pad	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(if (padOn) "Tilt pad 
 joybrush_tilt_pad	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
-joybrush_look_settings	Look…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Look…"
+joybrush_look_settings	Look	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	LOOK("look", "Look"
 joybrush_look_settings	Strip + layers backing	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbLook.kt	"Strip + layers backing"
 joybrush_look_settings	Pen hover outline	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbLook.kt	"Pen hover outline"
 joybrush_peek	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"

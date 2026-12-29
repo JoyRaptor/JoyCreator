@@ -1443,7 +1443,7 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_look_settings", "joybrush look|look sheet|change how joybrush looks|strip backing|invisible strip"
                     + "|chosen style|brush swash|size button|mono caps",
-                    "In JoyBrush, tap Joybot, Look, then Look…. Tap a row to change it: Headings, Chosen style, "
+                    "In JoyBrush, tap Joybot, then Look. Tap a row to change it: Headings, Chosen style, "
                             + "Chosen colour, Size button (Number or Wedge), Strip + layers backing (Very dark, Glass, "
                             + "Invisible or Pure black), Edge and Pen hover outline. Each changes at once.",
                     "joybrush", null),
@@ -1511,7 +1511,7 @@ public final class HelpBook {
                             + "fingers), a one-finger tap plays or stops an animation board.", "joybrush", null),
             new Topic("joybrush_pen_button", "pen button|s pen button|side button|pen side button|button on the pen"
                     + "|remote button|knife scrape|flip the knife|swap colours|swap colors|pen buttons",
-                    "In JoyBrush, open Joybot's menu, Fingers and pen, then the Pen buttons rows: tap a row to change what the "
+                    "In JoyBrush, tap Joybot, then Fingers and pen, then the Pen buttons rows: tap a row to change what the "
                             + "S Pen's buttons do. Holding the side button while you draw selects, or nudges. Quick presses of it "
                             + "work while the pen hovers, and the remote button has its own rows. Choices include flipping a "
                             + "palette knife between laying and scraping, swapping to your previous colour, undo, play or "
@@ -1568,7 +1568,7 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_quick_sketch", "quick sketch|sketch from the lock screen|draw from the lock screen"
                     + "|lock screen sketch|sketch on the lock screen|without unlocking|notes button|notes app shortcut",
-                    "In JoyBrush, open Joybot's menu, Fingers and pen, and tick Quick sketch from the lock screen. Then the phone's "
+                    "In JoyBrush, tap Joybot, then Fingers and pen, and tick Quick sketch from the lock screen. Then the phone's "
                             + "notes button (choose Joy Creator as your Notes app in Android settings) starts a drawing while "
                             + "the phone stays locked. Only the drawing opens, it is saved as Quick sketch with the date, and "
                             + "it ends when the screen goes off. That needs Android 14. On an older phone the row is called Quick "

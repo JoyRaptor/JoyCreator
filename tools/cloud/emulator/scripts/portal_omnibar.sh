@@ -34,6 +34,8 @@ print((x[1] + x[3]) // 2)
 PY
 )))
 echo "row at $Y"
+bar -e page KEYS; tap 562 $Y; see "up_peeking_touched"
+bar -e page APP -e profile claudecode -e name Claude
 drag 500 $Y 150 $Y 400; see "up_row_scrolled"
 drag 150 $Y 500 $Y 80; see "up_after_flick"
 bar -e page KEYS

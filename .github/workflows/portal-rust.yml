@@ -1,5 +1,5 @@
 # Joy Portal's shared parts on systems other than Windows: they are meant to carry a Mac and a Linux app one day, and only a
-# run proves that. win-host and portal/windows are Windows' own and not in this workspace.
+# run proves that. win-host and portal/windows are Windows' own and not in this workspace; pen-test, a bench for Windows' pen, is left out.
 name: Portal shared parts, Linux and Mac
 on:
   workflow_dispatch:
@@ -36,6 +36,6 @@ jobs:
           git checkout -q FETCH_HEAD
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - name: Compile
-        run: cargo test --workspace --locked --no-run
+        run: cargo test --workspace --exclude joyportal-pen-test --locked --no-run
       - name: Run
-        run: cargo test --workspace --locked --no-fail-fast
+        run: cargo test --workspace --exclude joyportal-pen-test --locked --no-fail-fast

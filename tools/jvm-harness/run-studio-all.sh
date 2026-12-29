@@ -71,6 +71,7 @@ STUDIO_SUITES="$STUDIO_SUITES avatar-joybot-reach" # BOT4-f: character, pose and
 STUDIO_SUITES="$STUDIO_SUITES clipinsert" # owner 12-13: insert ripples layers, undo restores them exactly (ClipInsertUndoTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES avatar-keyslooks" # AVA-j: pose keys on a take and saved looks (PoseKeysLooksTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES avatar-firstrun" # AVA-i: the first-run door and Joybot's walk-through (FirstRunWalkTest; own line)
+STUDIO_SUITES="$STUDIO_SUITES avatar-livegrab" # AVA-g2/g4/g5 12-29: fingers take the head and the paws (own line)
 STUDIO_SUITES="$STUDIO_SUITES markdoc" # DOC-1a: Markdown engine parse, layout, scroll (own line)
 STUDIO_SUITES="$STUDIO_SUITES trashstore" # REB-TRASH: the rewritten Trash store against a Trash the old app wrote (own line)
 STUDIO_SUITES="$STUDIO_SUITES capturestatus" # BOT4-a: "is it recording" answered locally, no model (CaptureStatusTest; own line)

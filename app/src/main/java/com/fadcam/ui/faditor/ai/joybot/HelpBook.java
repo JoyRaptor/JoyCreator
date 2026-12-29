@@ -1437,7 +1437,8 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_tilt_pad", "tilt pad|tip the paper|make paint run|paint run downhill|tilt with phone|water gauge"
                     + "|drier brush|wetter brush",
-                    "In JoyBrush, tap Joybot, Tilt, then Tilt pad. Its toggle picks Phone (the puck follows how you "
+                    "In JoyBrush, tap Joybot, Tilt, then Tilt pad. It shows while the brush in hand lays paint that runs: "
+                            + "watercolour, or oil with thinner. Its toggle picks Phone (the puck follows how you "
                             + "tip the phone; hold it to override) or Manual (it stays where you put it; double-tap levels). "
                             + "With a watercolour brush a water drop sits on the pad: drag it down for drier, up for wetter.",
                     "joybrush", null),

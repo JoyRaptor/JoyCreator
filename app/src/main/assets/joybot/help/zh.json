@@ -153,7 +153,7 @@
   "joybot_report": "点我每个回答下面 Copy 旁边的小旗子。它会先问你，然后把这个回答和你的问题保存成你 Joy Creator 文件夹里的一个可读文件（Joybot/Reports），并打开一封填好两者的邮件。你不发送那封邮件，就不会发出任何东西。",
   "joybrush_wash_texture": "Paper（图层栏里的 Paper 圆圈）是整幅画下面的那张纸。Wash texture 属于 Watercolour line 笔刷：按住它，使用 Wash texture、Wash texture scale 和 Wash texture contrast。那里的 Paper breakup 决定有多少干的颜料挂在纸上。",
   "joybrush_paper_picks": "在 JoyBrush 的 Paper 页（图层栏里的 Paper 圆圈）里，点一张纸下面的 ⚑ flag，在 Keep、Maybe a pack、Don't like 或无之间循环；你当前所在的纸在顶部有按钮。勾选 Only flagged 只看这些，或点 Share my picks。精选会保存在你的 Joy Creator 文件夹里。",
-  "joybrush_tilt_pad": "在 JoyBrush 里，点 Joybot、Tilt，再点 Tilt pad。它的开关选择 Phone（小圆盘跟着你倾斜手机的方式；按住它可以覆盖）或 Manual（它停在你放的位置；双击回到水平）。使用水彩笔刷时，垫上会有一滴水：往下拖更干，往上拖更湿。",
+  "joybrush_tilt_pad": "在 JoyBrush 里，点 Joybot、Tilt，再点 Tilt pad。只有当手中的笔刷使用会流动的颜料时它才显示：水彩，或加了稀释剂的油画颜料。它的开关选择 Phone（小圆盘跟着你倾斜手机的方式；按住它可以覆盖）或 Manual（它停在你放的位置；双击回到水平）。使用水彩笔刷时，垫上会有一滴水：往下拖更干，往上拖更湿。",
   "joybrush_look_settings": "在 JoyBrush 里，点 Joybot，再点 Look。点一行来修改：Headings、Chosen style、Chosen colour、Size button（Number 或 Wedge）、Strip + layers backing（Very dark、Glass、Invisible 或 Pure black）和 Edge。每一项都会立即生效。",
   "joybrush_peek": "在 JoyBrush 里，按住笔刷设置（或 Unibrush）里的任何滑块，除了那一行之外面板都会淡出，这样你调整时能看到画。松手后面板就回来了。",
   "joybot_language": "Settings 里的 Joybot's language：Automatic 在 Joybot 会说你手机语言时用那种语言回答，或者在二十种语言里选一种。你也可以直接用你的语言写给 Joybot，他会用同一种语言回答。按钮和菜单的名称保持英文，和屏幕上显示的一样。",

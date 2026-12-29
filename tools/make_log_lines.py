@@ -13,9 +13,9 @@ The file, a line each:  T<tab>tag   the patterns under this tag follow (* any ta
                         O           under this tag are also messages with no fixed words at all
                         N<tab>name  a constant or class of the app
 """
+import argparse
 import pathlib
 import re
-import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = [ROOT / "app/src/main/java", ROOT / "studiokit/src/main/java"]
@@ -189,7 +189,9 @@ def kept(p):
 
 
 def main():
-    missing = [] if "--missing" in sys.argv else None
+    asked = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    asked.add_argument("--missing", action="store_true", help="change nothing, only count the log calls the list does not know yet")
+    missing = [] if asked.parse_args().missing else None
     had = known_lines()
     lines, names = {}, set()
     for f in FAULTS:

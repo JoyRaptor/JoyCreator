@@ -125,10 +125,13 @@ public final class PortalActivity extends AppCompatActivity {
         root.setBackground(PortalSkin.wall(this));  // until the page is there: plain black would look like a fault
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        FrameLayout beside = new FrameLayout(this);     // Joybot's chat makes room by padding this: a WebView ignores its own
+        beside.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(beside, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        joybot = new PortalJoybot(this, web, hub, this::event);
+        joybot = new PortalJoybot(this, beside, hub, this::event);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());

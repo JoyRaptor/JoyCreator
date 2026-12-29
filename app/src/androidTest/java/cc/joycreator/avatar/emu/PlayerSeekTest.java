@@ -80,6 +80,20 @@ public class PlayerSeekTest extends EdgeChecks {
         });
     }
 
+    /** Where the last jump really landed: a cloud phone's sound clock stalls and leaps, so "a moment later" cannot be read off it. */
+    private volatile long landed = -1;
+
+    private void watchJumps() throws Exception {
+        ui(() -> {
+            player().addListener(new androidx.media3.common.Player.Listener() {
+                @Override public void onPositionDiscontinuity(androidx.media3.common.Player.PositionInfo was, androidx.media3.common.Player.PositionInfo now, int why) {
+                    if (why == androidx.media3.common.Player.DISCONTINUITY_REASON_SEEK || why == androidx.media3.common.Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) landed = now.positionMs;
+                }
+            });
+            return null;
+        });
+    }
+
     private void tapBar(float share) throws Exception {
         finger(MotionEvent.ACTION_DOWN, share, 0);
         Emu.sleep(60);
@@ -105,6 +119,7 @@ public class PlayerSeekTest extends EdgeChecks {
         SharedPreferencesManager.getInstance(app).setPlaybackMuted(true);
         p = open(PlayerActivity.class, new Intent().setData(Uri.fromFile(film)));
         check(until(30_000, () -> { try { return ui(() -> player().isPlaying()); } catch (Exception e) { return false; } }), "the film plays");
+        watchJumps();
 
         step("paused in the middle, the sound cleaned, play, back", () -> {
             ui(() -> { player().pause(); return null; });
@@ -125,7 +140,7 @@ public class PlayerSeekTest extends EdgeChecks {
             check(at() > 9_000 && at() < 12_000, "it plays on from there (" + at() + " ms)");
             tapBar(0.35f);
             Emu.sleep(500);
-            check(at() >= 6_950 && at() < 9_000, "back to 7 s while it plays: it goes on from 7 s, not from the middle (" + at() + " ms)");
+            check(near(landed, 7_000, 50) && at() >= 6_950, "back to 7 s while it plays: it goes on from 7 s, not from the middle (landed at " + landed + ", now " + at() + " ms)");
             check(ui(() -> player().getPlayWhenReady()), "and it still plays");
             ui(() -> { player().pause(); return null; });
             tapBar(0.3f);
@@ -175,7 +190,7 @@ public class PlayerSeekTest extends EdgeChecks {
             check(ui(() -> ((android.widget.TextView) p.findViewById(R.id.player_play)).getText().toString()).equals("play_arrow"), "at the end the button says play");
             tapBar(0.25f);
             until(20_000, () -> { try { return ui(() -> player().isPlaying()); } catch (Exception e) { return false; } });
-            check(at() >= 4_950 && at() < 9_000 && ui(() -> player().isPlaying()), "a tap on the bar after the end plays from there (" + at() + " ms)");
+            check(near(landed, 5_000, 50) && at() >= 4_950 && ui(() -> player().getPlayWhenReady()), "a tap on the bar after the end plays from there (landed at " + landed + ", now " + at() + " ms)");
         });
         Assert.assertEquals(log.toString(), 0, fails);
     }

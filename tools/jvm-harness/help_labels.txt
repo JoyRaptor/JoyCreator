@@ -81,8 +81,7 @@ joybrush_brush_editor	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/jo
 joybrush_new_brushes	Watercolour	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.WATERCOLOUR -> "Watercolour"
 joybrush_new_brushes	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"
 joybrush_menu_open	Paint physics	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	PAINT("paint", "Paint physics"
-joybrush_menu_open	Save a copy…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Save a copy…"
-joybrush_menu_open	Ask Joybot…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	hint = "Ask Joybot…"
+joybrush_menu_open	Save a copy…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Save a copy…"
 joybrush_tablet	Mine	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	text = "Mine"
 joybrush_tablet	Paper beside panels	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	"Paper beside panels:
 detect_marks	Moments Detect found	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_moments_title">Moments Detect found<
@@ -171,7 +170,7 @@ chapters_from_bookmarks	Regions	app/src/main/res/values/strings_timeline_marks.x
 paste_picture	Add image	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_row">Add image<
 paste_picture	Paste picture	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_addasset_paste_picture">Paste picture<
 paste_picture	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
-joybrush_jpeg_webp	Export…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Export…"
+joybrush_jpeg_webp	Export…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Export…"
 joybrush_jpeg_webp	JPEG	joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormat.kt	JPEG(
 joybrush_jpeg_webp	WebP	joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormat.kt	WEBP("image/webp", ".webp", "WebP"
 avatar_stage_aids	Held pose	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_held_chip">Held pose<
@@ -341,7 +340,7 @@ library_item	Choose several	app/src/main/res/values/strings_library.xml	<string 
 vislab_words_look	Words in a look	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_words_in_look">Words in a look<
 vislab_words_look	Change the words	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_words_change">Change the words<
 vislab_words_look	Joy emblem	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_joy_emblem">Joy emblem<
-joybrush_watercolour	Dry the wash now	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Dry the wash now"
+joybrush_watercolour	Dry the wash now	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Dry the wash now"
 joybrush_watercolour	Paper fibres	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Paper fibres:
 joybrush_watercolour	Water detail	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	if (fastWater) "Water detail:
 joybrush_knife	Palette knife 3	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/media/Paste.kt	"Palette knife 3"
@@ -437,7 +436,7 @@ joybrush_paper_picks	Share my picks	joybrush-android/src/main/kotlin/cc/joycreat
 joybrush_paper_picks	Don't like	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/PaperSheetView.kt	PaperFlag.CUT -> "Don't like"
 joybrush_tilt_pad	Tilt pad	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(if (padOn) "Tilt pad 
 joybrush_tilt_pad	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
-joybrush_look_settings	Look…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Look…"
+joybrush_look_settings	Look	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	LOOK("look", "Look"
 joybrush_look_settings	Strip + layers backing	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbLook.kt	"Strip + layers backing"
 joybrush_look_settings	Pen hover outline	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbLook.kt	"Pen hover outline"
 joybrush_peek	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"
@@ -477,7 +476,7 @@ joybrush_screen_on	Quick sketch from the lock screen	joybrush-android/src/main/k
 joybrush_brush_drag	Editable lines	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushSettingsView.kt	text = "Editable lines"
 joybrush_brush_drag	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"
 joybrush_zoom	Zoom	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/ZoomReadoutView.kt	contentDescription = "Zoom.
-joybrush_autosave	Save a copy…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Save a copy…"
+joybrush_autosave	Save a copy…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Save a copy…"
 joybrush_autosave	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
 joybrush_psd_export	Export as Photoshop (PSD)	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Export as Photoshop (PSD) 
 joybrush_psd_export	This board	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(mark(!whole) + "This board"
@@ -784,10 +783,10 @@ joybrush_straight	Rulers and guides	joybrush-android/src/main/kotlin/cc/joycreat
 joybrush_straight	Grid	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	box.addView(menuRow("Grid"
 joybrush_straight	Perspective	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	val name = "Perspective,
 joybrush_photo	Files	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	FILES("files", "Files"
-joybrush_photo	Bring in pictures…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Bring in pictures…"
+joybrush_photo	Bring in pictures…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Bring in pictures…"
 joybrush_photo	Paint in JoyBrush	app/src/main/java/com/fadcam/ui/library/LibraryItemSheet.java	"Paint in JoyBrush"
 joybrush_save_picture	Files	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	FILES("files", "Files"
-joybrush_save_picture	Export…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Export…"
+joybrush_save_picture	Export…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Export…"
 joybrush_save_picture	Whole drawing	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(mark(whole) + "Whole drawing"
 joybrush_save_picture	Flat picture	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(mark(!layered) + "Flat picture"
 joybrush_animate	Animation board	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	Triple("Animation board"
@@ -871,11 +870,11 @@ remote_phones	Add a phone	app/src/main/res/values/strings_fleet.xml	<string name
 remote_phones	Let it in	app/src/main/res/values/strings_fleet.xml	<string name="fleet_ask_yes">Let it in<
 remote_phones	Yes	app/src/main/res/values/strings_fleet.xml	<string name="fleet_same_yes">Yes<
 remote_phones	Cut the angles in Studio	app/src/main/res/values/strings_fleet.xml	<string name="fleet_studio">Cut the angles in Studio<
-earlier_versions	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Earlier versions…"
+earlier_versions	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Earlier versions…"
 earlier_versions	Earlier versions	app/src/main/res/values/strings_versions.xml	<string name="versions_row">Earlier versions<
-joybrush_share	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Share a picture…"
-joybrush_menu_open	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Share a picture…"
-joybrush_menu_open	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Earlier versions…"
+joybrush_share	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Share a picture…"
+joybrush_menu_open	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Share a picture…"
+joybrush_menu_open	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Earlier versions…"
 # the floating recorder, asking once, the finished screen, the transcript question (12-23)
 record_floating	Overlay	app/src/main/res/values/strings.xml	<string name="lobby_hero_overlay">Overlay<
 record_floating	Floating recorder	app/src/main/res/values/strings.xml	<string name="overlay_tile">Floating recorder<

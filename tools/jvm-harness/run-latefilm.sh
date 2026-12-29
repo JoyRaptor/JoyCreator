@@ -4,7 +4,7 @@
 # OLD=<commit> runs that commit's cc.joycreator.film, where it fails (8958896e4f).
 set -u
 cd "$(dirname "$0")/../.." || exit 1
-command -v ffmpeg > /dev/null || { echo "LateFilmTest: SKIPPED, no ffmpeg here"; exit 0; }
+command -v ffmpeg > /dev/null || { echo "NOT RUN: no ffmpeg here"; exit 77; }
 SDK="${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}"
 ANDROID_JAR=$(ls -d "$SDK"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1 | sed 's|^/c/|C:/|')
 if [ -z "$ANDROID_JAR" ]; then echo "no android.jar under $SDK/platforms"; exit 1; fi
@@ -13,7 +13,7 @@ if [ -z "$M3" ]; then M3="/tmp/media3-patched"; fi
 CP="$ANDROID_JAR"
 for m in common container datasource decoder exoplayer extractor; do
   J=$(ls -d "$M3/libraries/$m"/buildout/intermediates/compile_library_classes_jar/*/*/classes.jar 2>/dev/null | tail -1)
-  if [ -z "$J" ]; then echo "no built Media3 ($m) under $M3"; exit 1; fi
+  if [ -z "$J" ]; then echo "NOT RUN: no built Media3 ($m) here"; exit 77; fi
   CP="$CP;$J"
 done
 G="$HOME/.gradle/caches/modules-2/files-2.1"

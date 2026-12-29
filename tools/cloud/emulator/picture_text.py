@@ -76,12 +76,13 @@ def alone(im, box, scale):
     ImageDraw.floodfill(edge, (0, 0), 128)
     outside = edge.crop((1, 1, one.width + 1, one.height + 1)).point(lambda v: 255 if v == 128 else 0)
     one.paste(255, (0, 0), outside)
-    return ImageOps.expand(one, 20, 255)
+    # the ground and the rim go white altogether: with a grey field or a thin line round them the words were still a drawing
+    return ImageOps.expand(one.point(lambda v: min(255, 2 * v)), 60, 255)
 
 
-def read(png, scale=1.5):
+def read(png, scale=1.5, keep=None):
     """The cards are light on dark; the button to choose is dark on bright. On a dark page tesseract takes such a button for
-    a drawing and leaves its words out (12-25), so every bright patch is read again as a page of its own."""
+    a drawing and leaves its words out (12-25), so every bright patch is read again as a page of its own. keep: a folder for those pages, to see why one was not read."""
     from PIL import Image, ImageOps
     im = Image.open(png).convert("L")
     big = im.resize((round(im.width * scale), round(im.height * scale)))
@@ -93,11 +94,16 @@ def read(png, scale=1.5):
                                     text=True, encoding="utf-8", env={**os.environ, "OMP_THREAD_LIMIT": "1"})
         jobs = [start(0, ImageOps.invert(big), "11"), start(1, big, "11")]
         boxes = patches(im)
-        jobs += [start(2 + k, alone(im, box, 2), "6") for k, box in enumerate(boxes)]
+        for k, box in enumerate(boxes):
+            one = alone(im, box, 2)
+            if keep:
+                one.save(os.path.join(keep, "patch_%d_%s" % (k, os.path.basename(png))))
+            jobs += [start(2 + 2 * k, one, "6"), start(3 + 2 * k, one, "7")]        # as a block of lines, and as one line
         words = [j.communicate(timeout=60)[0] for j in jobs]
     own = []
-    for (a, b, _, _), tsv in zip(boxes, words[2:]):
-        own += [(t, [p[0] - 10 + a, p[1] - 10 + b, p[2] - 10 + a, p[3] - 10 + b]) for t, p in pieces(tsv, 2)]
+    for k, (a, b, _, _) in enumerate(boxes):
+        got = pieces(words[2 + 2 * k], 2) or pieces(words[3 + 2 * k], 2)
+        own += [(t, [p[0] - 30 + a, p[1] - 30 + b, p[2] - 30 + a, p[3] - 30 + b]) for t, p in got]
     return join(join(own, pieces(words[0], scale)), pieces(words[1], scale))
 
 def join(first, second):
@@ -176,7 +182,7 @@ def self_test(repo, folder, only_draw=False):
             if only_draw:
                 continue
             began = time.time()
-            found = read(png)
+            found = read(png, keep=folder)
             took = time.time() - began
             seen = [m.group(1) for t, _ in found for m in [re.search(r"shows? (\d{4})(?!\d)", t)] if m]
             wrong = [] if seen and seen[0] == number else ["its number reads %s" % (seen or "nothing")]

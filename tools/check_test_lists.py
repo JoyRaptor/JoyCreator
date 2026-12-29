@@ -23,6 +23,9 @@ EXCEPTIONS = {
     "tools/jvm-harness/run-frame-parity-matrix.sh":
         "a drawing board, not a test of the app: it draws both pictures itself, and its half for a phone was never built. "
         "What it does prove, that the comparison can fail, run-frame-parity.sh on the Studio list proves too",
+    "tools/jvm-harness/run-fleet-edges.sh":
+        "needs a hand: seven of its lines (marked OPEN) fail until the fleet's owner has decided on each, and no app file "
+        "under fleet/ may change before that. Once they are mended it goes on the Studio list beside fleet and leaves here",
 }
 CALL = re.compile(r"(?:\$here/|\$\(dirname \"\$0\"\)/|tools/)[\w./-]*run[\w-]*\.sh")
 

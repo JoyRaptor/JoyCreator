@@ -346,7 +346,7 @@ public final class SceneRoom {
             main.post(() -> {
                 if (r == null || !r.ok()) {
                     host.toast(c.getString(r != null && r.why == cc.joycreator.avatar.file.CharacterFile.Why.NEWER ? com.fadcam.R.string.avatar_sc_newer
-                            : r != null && r.why == cc.joycreator.avatar.file.CharacterFile.Why.CUT ? com.fadcam.R.string.avatar_sc_cut
+                            : r != null && r.why == cc.joycreator.avatar.file.CharacterFile.Why.CUT ? com.fadcam.R.string.avatar_sc_cut_off
                             : com.fadcam.R.string.avatar_sc_not_opened));
                     if (after != null) after.run();
                     return;

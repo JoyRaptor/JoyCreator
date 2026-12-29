@@ -15,6 +15,7 @@ import android.view.Surface;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import com.fadcam.ActiveRecordingStats;
 import com.fadcam.CameraType;
@@ -31,7 +32,6 @@ import com.fadcam.media.RecorderSays;
 import com.fadcam.media.TakePlace;
 import com.fadcam.opengl.CameraFilm;
 import com.fadcam.services.EmptyTake;
-import com.fadcam.services.RecordingService;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.utils.PhotoStorageHelper;
 import com.fadcam.utils.RecordingRoom;
@@ -78,7 +78,9 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
     @Nullable private Stamp stamp;
     @Nullable private PowerManager.WakeLock awake;
     @Nullable private Surface page;
-    private boolean all, told, toldAway;
+    private boolean frontTake, told, toldAway;
+    /** While the other camera is being opened in the middle of the take: the one it had. */
+    @Nullable private CameraType changedFrom;
     private volatile boolean stopAsked;
     private volatile int files;
     private long startedAt, restingSince, rested;
@@ -104,7 +106,6 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
         if (state != State.NEW) return;
         state = State.OPENING;
         page = i.getParcelableExtra("SURFACE");
-        all = i.getBooleanExtra(RecordingService.EXTRA_SHOW_ALL, false);
         boolean may = TakeNotice.may(service, Manifest.permission.CAMERA), runs = notice.begin();
         prefs.setRecordingInProgress(true);
         h.post(() -> {
@@ -167,6 +168,7 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
                 break;
             }
             case Constants.INTENT_ACTION_CAPTURE_PHOTO: photo(); break;
+            case Constants.INTENT_ACTION_SWITCH_CAMERA: other(i); break;
             default:
                 if (!CameraHands.obey(service, what, i, live() ? c : null, film, type)) FLog.w(TAG, "nobody knows how to " + what);
         }
@@ -192,15 +194,17 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
     @Override public void opened() {
         TwoCameras c = cameras;
         if (c == null) return;
-        if (live()) {       // back after it was away
+        if (live()) {       // back after it was away, or the other one
             CameraFilm f = film;
             Surface into = f == null ? null : f.getCameraInputSurface();
-            if (into != null) c.show(into, null, null);
+            if (into == null) return;
+            draws(f);
+            c.show(into, null, null);
             return;
         }
         if (state != State.OPENING || id == null) return;
         try {
-            boolean front = type == CameraType.FRONT;
+            boolean front = frontTake = type == CameraType.FRONT;
             Size size = CameraSizes.film(service, prefs, id);
             Integer turn = CameraSizes.about(service, id).get(CameraCharacteristics.SENSOR_ORIENTATION);
             TakePlace to = place = next(0, null);
@@ -227,9 +231,9 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
             if (prefs.isVideoSplittingEnabled()) plan.files(prefs.getVideoSplitSizeBytes(), 1, this);
             CameraFilm f = film = CameraFilm.make(plan);
             f.prepareSurfaces();
-            if (all) f.setShowAll(true);
             Surface into = f.getCameraInputSurface();
             if (into == null) throw new IllegalStateException("the film has nothing to draw into");
+            draws(f);
             c.show(into, null, null);
             FLog.i(TAG, (front ? "the front" : "the back") + " camera is open");
         } catch (Exception e) {
@@ -238,9 +242,18 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
         }
     }
 
-    /** @param number 0 for the first file of the take */
+    /**
+     * Tells the film which size the open camera draws: its own, or after a change of camera the nearest one the other
+     * camera has (the film keeps its shape; a size a camera lacks would come out stretched).
+     */
+    private void draws(@NonNull CameraFilm f) {
+        Size d = CameraSizes.fit(service, id, f.getVideoWidth(), f.getVideoHeight());
+        f.setCameraSize(d.getWidth(), d.getHeight());
+    }
+
+    /** @param number 0 for the first file of the take. A take stays where it began, whichever camera films later. */
     @Nullable private TakePlace next(int number, @Nullable TakePlace before) {
-        boolean front = type == CameraType.FRONT;
+        boolean front = frontTake;
         return TakePlace.camera(service, front ? RecordingStoragePaths.JoyKind.FRONT_CAMERA : RecordingStoragePaths.JoyKind.CAMERA,
                 front ? RecordingStoragePaths.CameraSource.FRONT : RecordingStoragePaths.CameraSource.BACK, number, before);
     }
@@ -251,7 +264,12 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
         CameraFilm f = film;
         TakePlace to = place;
         if (live()) {
-            if (away) RecorderSays.tell(service, R.string.camera_is_back);
+            if (changedFrom != null) {
+                CameraSession.switched(service, changedFrom, type, null);
+                changedFrom = null;
+            } else if (away && toldAway) {
+                RecorderSays.tell(service, R.string.camera_is_back);
+            }
             away = false;
             toldAway = false;
             CameraHands.asSaved(service, cameras, type);
@@ -280,8 +298,48 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
     }
 
     @Override public void failed(int words) {
-        if (live()) wait(true);     // it was away, and is not back yet
-        else end(words);
+        if (!live()) {
+            end(words);
+            return;
+        }
+        CameraType from = changedFrom;
+        if (from != null) {     // the other camera will not open: the take goes on with the one it had
+            changedFrom = null;
+            CameraSession.switched(service, null, type, "The other camera did not open");
+            RecorderSays.tell(service, R.string.flip_failed_goes_on);
+            prefs.sharedPreferences.edit().putString(Constants.PREF_CAMERA_SELECTION, from.toString()).apply();
+            type = from;
+            id = CameraSizes.id(service, prefs, from);
+        }
+        wait(true);     // it is away, and is asked for again
+    }
+
+    /** The other camera films on in the same take. */
+    private void other(Intent i) {
+        CameraType to;
+        try {
+            to = CameraType.valueOf(String.valueOf(i.getStringExtra(Constants.INTENT_EXTRA_CAMERA_TYPE_SWITCH)));
+        } catch (IllegalArgumentException e) {
+            CameraSession.switched(service, null, null, "Invalid camera type");
+            return;
+        }
+        String next = to.isDual() ? null : CameraSizes.id(service, prefs, to);
+        if (state != State.FILMING || away || changedFrom != null || to == type || next == null) {
+            CameraSession.switched(service, null, to, state != State.FILMING || away ? "Recording not in progress"
+                    : to == type ? "Already on " + to : changedFrom != null ? "Switch already in progress" : "No such camera");
+            return;
+        }
+        LocalBroadcastManager.getInstance(service).sendBroadcast(new Intent(Constants.BROADCAST_ON_CAMERA_SWITCH_STARTED)
+                .putExtra(Constants.BROADCAST_EXTRA_CAMERA_TYPE_FROM, type.toString())
+                .putExtra(Constants.BROADCAST_EXTRA_CAMERA_TYPE_TO, to.toString()));
+        TwoCameras c = cameras;
+        cameras = null;
+        if (c != null) c.close();
+        prefs.sharedPreferences.edit().putString(Constants.PREF_CAMERA_SELECTION, to.toString()).apply();
+        changedFrom = type;
+        type = to;
+        id = next;
+        (cameras = new TwoCameras(service, h, this)).open(next, null);
     }
 
     // ---- the files of a long take (on the film's own thread)

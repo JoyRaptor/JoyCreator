@@ -42,7 +42,7 @@ import java.util.Set;
  *
  * <p>Steps: {@code begin --es what sound|motion|webcam [--ei split_mb N] [--ei post_ms N] [--ez folder true]} keeps the settings it
  * is about to change and changes them; {@code feed --es file <raw 44.1 kHz mono 16-bit file in the app's files folder>} and
- * {@code unfeed}; {@code cam-on}, {@code cam-off}, {@code zoom --ef by N}, {@code torch}; {@code webcam-on}, {@code webcam-off},
+ * {@code unfeed}; {@code cam-on}, {@code cam-off}, {@code zoom --ef by N}, {@code torch}; {@code two-on}, {@code two-off} (both cameras); {@code webcam-on}, {@code webcam-off},
  * {@code screen-on}, {@code screen-off}; {@code films} says what is in the films made since begin; {@code end} stops everything, deletes
  * those films (they show whatever was in front of the camera, and are never copied anywhere) and puts the settings back.</p>
  */
@@ -94,6 +94,8 @@ public final class FieldTakeProbe {
                     .putExtra(Constants.EXTRA_ZOOM_RATIO, in.getFloatExtra("by", 1f))
                     .putExtra(Constants.EXTRA_PAN_X, 0f).putExtra(Constants.EXTRA_PAN_Y, 0f)); return;
             case "torch": app.startService(camera(app, Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH)); return;
+            case "two-on": ContextCompat.startForegroundService(app, two(app, Constants.INTENT_ACTION_START_DUAL_RECORDING)); return;
+            case "two-off": app.startService(two(app, Constants.INTENT_ACTION_STOP_DUAL_RECORDING)); return;
             case "webcam-on": ContextCompat.startForegroundService(app, new Intent(app, FloatingWebcamService.class)); return;
             case "webcam-off": app.stopService(new Intent(app, FloatingWebcamService.class)); return;
             case "screen-on":
@@ -108,6 +110,10 @@ public final class FieldTakeProbe {
     }
 
     private static Intent camera(Context app, String action) { return new Intent(app, RecordingService.class).setAction(action); }
+
+    private static Intent two(Context app, String action) {
+        return new Intent(app, com.fadcam.dualcam.service.DualCameraRecordingService.class).setAction(action);
+    }
 
     private static void begin(Context app, SharedPreferences p, Intent in) throws Exception {
         SharedPreferences kept = app.getSharedPreferences(KEPT, 0);

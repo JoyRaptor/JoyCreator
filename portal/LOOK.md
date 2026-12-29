@@ -38,6 +38,10 @@ One app, two sizes. A person who knows one side should recognise the other witho
 13. **Folders that are the same everywhere** hang on the wires of the devices that keep them, and wear their newest pictures. A
     row says one thing: what needs him, else what happens, else how many files. "Safe" is only said when the engine knows it.
     What needs him is on top of the folder itself, with "Let me look" as large as the answer. One file for phone and PC: `ui/folders.js`.
+    **Earlier** is what happened there: a row a sitting ("12 deleted, 38 changed, 5 new. From Laptop at 14:53"), with its newest pictures. A row
+    opens its files with **Before** and **After**: the whole sheet flips, and Before is exactly what "Put it all back" brings. One kind can be
+    ticked ("Put the 12 deleted back"); a file opens large, a note shows its changed lines. Nothing newer is ever overwritten and it says so.
+    No room is a normal event: said on the device it is about, in calm words, without a button and without a yellow number.
 
 ## Both sides share
 

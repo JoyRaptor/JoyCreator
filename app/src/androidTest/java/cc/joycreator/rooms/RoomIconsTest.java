@@ -13,10 +13,12 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.Instrumentation;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.SystemClock;
@@ -49,6 +51,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.MethodSorters;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -108,7 +112,33 @@ public class RoomIconsTest {
         rig.inAndOut(HomeRoom.STUDIO);
     }
 
-    @Test public void a2_sprites() { rig.inAndOut(HomeRoom.SPRITES); }
+    /** With no sheet yet the room asks for a picture at once, as from the lobby: this answers for the phone's picker. */
+    @Test public void a2_sprites() throws Exception {
+        File sheet = new File(rig.app.getCacheDir(), "TEST sheet.png");
+        Bitmap b = Bitmap.createBitmap(256, 64, Bitmap.Config.ARGB_8888);
+        for (int i = 0; i < 4; i++) new Canvas(b).drawCircle(32 + 64 * i, 32, 10 + 5 * i, cyan());
+        try (FileOutputStream o = new FileOutputStream(sheet)) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        }
+        Instrumentation.ActivityMonitor picker = new Instrumentation.ActivityMonitor() {
+            @Override public Instrumentation.ActivityResult onStartActivity(Intent i) {
+                return Intent.ACTION_OPEN_DOCUMENT.equals(i.getAction())
+                        ? new Instrumentation.ActivityResult(Activity.RESULT_OK, new Intent().setData(Uri.fromFile(sheet))) : null;
+            }
+        };
+        RoomRig.ins().addMonitor(picker);
+        try {
+            rig.inAndOut(HomeRoom.SPRITES);
+        } finally {
+            RoomRig.ins().removeMonitor(picker);
+        }
+    }
+
+    private static Paint cyan() {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.CYAN);
+        return p;
+    }
 
     @Test public void a3_avatar() { rig.inAndOut(HomeRoom.AVATAR); }
 

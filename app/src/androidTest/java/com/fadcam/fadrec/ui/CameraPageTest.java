@@ -199,6 +199,17 @@ public class CameraPageTest extends CameraRoomCase {
         open(R.id.camera_page_both);
         chip("Top left");
         until("the corner", 3000, () -> prefs.getDualCameraConfig().getPipPosition() == DualCameraConfig.PipPosition.TOP_LEFT);
+        // The small picture's edges are set here, on our own page: no chip leads to the old two-camera page any more.
+        boolean edge = prefs.getDualCameraConfig().isShowPipBorder(), round = prefs.getDualCameraConfig().isRoundPipCorners();
+        chip("White edge");
+        until("the white edge", 3000, () -> prefs.getDualCameraConfig().isShowPipBorder() != edge);
+        chip("Round corners");
+        until("the round corners", 3000, () -> prefs.getDualCameraConfig().isRoundPipCorners() != round);
+        rig.shot("page_both_edges");
+        chip("White edge");
+        chip("Round corners");
+        until("as they were", 3000, () -> prefs.getDualCameraConfig().isShowPipBorder() == edge
+                && prefs.getDualCameraConfig().isRoundPipCorners() == round);
         film("page_both_one", R.id.camera_page_both, "One film", 0);
 
         open(R.id.camera_page_both);

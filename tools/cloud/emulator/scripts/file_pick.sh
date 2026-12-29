@@ -107,8 +107,10 @@ if tap_text "Record, or bring in a sound" >/dev/null 2>&1; then
         res "PASS Studio: Add, Video clip opens our chooser"
         tap_text "wide film"; settle 2; tap_text "Add this film"; settle 25; shot studio-added
         in_front FaditorEditorActivity && res "PASS Studio: back in Studio after adding" || res "FAIL Studio: not back in Studio after adding"
+        # Studio asks about the clip it just got, or keeps a copy of it among its own files
         K1=$(kept)
-        [ "$K1" -gt "$K0" ] && res "PASS Studio: the film was brought into the project ($K0 to $K1 kept films)" || res "FAIL Studio: no film was brought in ($K0 to $K1 kept films)"
+        if has "Transcribe this video" || [ "$K1" -gt "$K0" ]; then res "PASS Studio: the film was brought into the project"
+        else adb shell "run-as $PKG find files -type f -mmin -3" > "$OUT/studio_new_files.txt" 2>&1; res "FAIL Studio: no sign that the film was brought in"; fi
     else
         res "FAIL Studio: Add, Video clip did not open our chooser"
     fi

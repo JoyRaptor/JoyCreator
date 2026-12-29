@@ -1,6 +1,6 @@
 # FILES-1: the engine behind the file explorer, phone and PC
 
-**Milestone:** Joy Portal (not merged into `joy-creator`)  ·  **State:** 🔨 plan agreed with the Portal lead, nothing built  ·  **Owner:** file explorer engine session, branch `claude/file-explorer-engine-fe597c` (cut from `joy-portal` at `a8203491b2`)  ·  **Checked:** 2026-12-29 against `a8203491b2`
+**Milestone:** Joy Portal (not merged into `joy-creator`)  ·  **State:** 🔨 piece 1 of 10 built and tested on the PC, not connected yet  ·  **Owner:** file explorer engine session, branch `claude/file-explorer-engine-fe597c` (cut from `joy-portal` at `a8203491b2`)  ·  **Checked:** 2026-12-29 against `a8203491b2`
 
 The look, layout, icons and pages belong to the Portal designer. This card is only what is behind them.
 
@@ -70,8 +70,9 @@ drawing is a first version the owner has not answered). Through the bridge the p
 event `files_answer {ask, ok, data|error}`, as the folder pages do.
 
 **Colour is which device has it**, never which room made it. An **item** is
-`{id, name, path, dir, size, at, kind, ratio?, on: [device ids], state?}`: `at` in milliseconds since 1970; `kind`
-is one of the designer's ids; `ratio` is width by height where the file's head gives it cheaply; `on` is this
+`{id, name, path, dir, size, at, kind, ratio?, length_ms?, on: [device ids], state?}`: `at` in milliseconds since
+1970; `kind` is one of the designer's ids; `ratio` is width by height (after turning) and `length_ms` a film's or
+song's length, both only where the file's head gives them cheaply; `on` is this
 device, plus the others only where the sync engine knows the file is the same there (never guessed by name);
 `state` comes later from sync. `device` is left out or `"here"` for this device.
 
@@ -79,8 +80,8 @@ device, plus the others only where the sync engine knows the file is the same th
 |---|---|---|
 | `files_home` | `{device}` | `{folders: [{id, name, path, count, newest: [3 items]}], recent: [items], more, as_of?}`. The folders are the Joy folder, the folders kept the same and the ones he picked. `recent` is newest first out of all of them, without caches, thumbnails, hidden and system files |
 | `files_folder_add` / `files_folder_forget` | `{}` (the system's picker opens) / `{id}` | the folder / `{}` |
-| `files_list` | `{device, path, after, count ≤ 500, kinds?, text?}` | `{items, folders, total, more}`, newest first. `after` is a mark (time and name of the last item), not a number, because the folder changes while he scrolls |
-| `files_search` | `{text, kinds, after}` | `{ask}`; events `files_found {ask, device, items}` and `{ask, device, done}`; `files_search_stop {ask}` |
+| `files_list` | `{device, path, after, count ≤ 500, kinds?, text?}` | `{items, folders, total, more, after}`, newest first. **Without a path: the files of all folders of the device in one list**, which is what the film chooser shows. `after` is an opaque mark of the last item, not a number, because the folder changes while he scrolls |
+| `files_search` | `{text, kinds, after}` | `{ask}`; events `files_found {ask, device, items}`, and for every device one last `{ask, device, end: "done|failed|cannot"}`; `files_search_stop {ask}` |
 | `files_kinds` | | `{kind: count}` for the row of icons |
 | `files_preview` | `{device, path, side: 16..2048, moving?}` | `{form, …}`, see below. Over 3 s: `{form: "none"}` now and the event `files_preview_ready` later. `files_preview_drop {path}` when it scrolled away |
 | `files_new_folder` | `{path, name}` | `{item, undo}` |
@@ -96,12 +97,13 @@ device, plus the others only where the sync engine knows the file is the same th
 | `files_opens_in` | `{path}` | `{room}` for the button's words, or `{}` |
 | `files_show` | `{path}` | PC only: shows it in Windows Explorer |
 | `files_watch` | `{path}` / `{}` to stop | `{}`: only the folder on the screen is watched |
-| `files_pick` | `{kinds, many, start?, title}` | `{picked: [items]}`, empty when closed. The explorer as a chooser; nothing is copied or changed |
+| `files_pick` | `{kinds, many, start?, title}` | `{picked: [items]}` in the order he chose, empty when closed. What the asking room cannot open carries `can: false` and `why`, and is shown dimmed, never left out. The explorer as a chooser; nothing is copied or changed |
 
 | Event | Data |
 |---|---|
 | `files_changed` | `{device, path}`: read that folder again. At most one a second for each folder |
 | `files_job` | `{job, what: "copy|move|bin|send", from, to, name, done, total, state: "waiting|moving|done|failed|stopped", undo?, renamed?, error?}` |
+| `files_recent` | `{added: [items], gone: [ids]}`: when the first page's newest list corrects itself, only what changed, so nothing jumps under his finger |
 | `files_found`, `files_answer`, `files_preview_ready` | as above |
 
 **A name that is taken:** both are kept by itself (`Name (2)`), no question; the job says so at its end. No
@@ -112,11 +114,14 @@ device, plus the others only where the sync engine knows the file is the same th
 with alpha, the page colours it) · `font` (the font's bytes cut down to the letters needed, and `letters`) ·
 `sound` (64 loudness numbers, `ms`) · `words` (the first 600 letters) · `rows` (6 rows of 4 cells) · `colors` (up to
 12) · `look` (before and after) · `notes` (MIDI) · `project` (picture or strip, and up to 4 lanes) · `none`.
-Stills come first for everything; a strip is made only when asked with `moving: true`. Two previews at a time.
+Stills come first for everything; a strip is made only when asked with `moving: true`. A film's still is taken at
+about 40% of its length (the first frame is often black), side 480 on the phone and 720 on the PC; its strip is
+12 frames spread over the whole film, side 320, kept in the cache. Two previews at a time.
 Never a loose file in his folders: the cache is the program's own, keyed by path, time and size, under a limit.
 
-**Kinds:** one table for page and engine. The designer keeps `kindOf` in `portal/ui/colour.js` and gives the same
-table as a JSON file; the engine reads that file and has no list of its own.
+**Kinds:** one table for page and engine. It is `portal/ui/kinds.json` (44 kinds, 272 endings, the longest
+ending wins, three endings looked into), kept by the designer with its own page test. The engine builds that very
+file in and has no list of its own.
 
 **What the rooms call on the phone:** `cc.joycreator.files.FilePick.intent(context, kinds, many)`, started for a
 result. It answers exactly like Android's picker does today (the chosen files as `content:` addresses the room may
@@ -161,7 +166,7 @@ Each piece is pushed on its own with its tests and handed to the lead. Rust test
 joyportal-explore`; phone logic with the plain Java test scripts (`tools/joyfolder-tests`, `tools/jvm-harness`);
 on-device proof only under the phone lock, on folders the test made.
 
-- [ ] **1. Home, list, kinds.** 100,000 files listed in pages without holding them all; order and paging equal
+- [x] **1. Home, list, kinds.** (PC and plain paths; see Where it stands) 100,000 files listed in pages without holding them all; order and paging equal
       to `folder_*`; odd names; path-safety tests copied from `browse.rs` and extended.
 - [ ] **2. Choosing media to import (the owner's gripe).** `files_pick` and `FilePick` with pictures of films,
       pictures and sound first (the phone's existing video frame and waveform makers). Proven by a test room that
@@ -198,8 +203,37 @@ on-device proof only under the phone lock, on folders the test made.
 3. **Where it lives:** the designer proposed to him that the Library grows into it on the phone and that it is
    the Files page on the PC. Not answered yet; the engine is the same either way.
 
+## Where it stands (12-29)
+**Piece 1 is built for the PC side and for any place with a plain path: `portal/crates/explore`.** It only reads.
+`files_home`, `files_list` (one folder, or all folders at once with no path) and `files_kinds` answer through
+`Explore::command`; the kinds come from `portal/ui/kinds.json`. Not yet connected to the engine or to any page:
+that one line is the lead's.
+
+Proven by 19 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
+real made-up folders on this PC:
+- 100,000 files in one folder come once each, newest first, 500 a page, every mark under 64 bytes.
+- A folder that changes between pages loses and doubles nothing that stayed.
+- Names in many scripts, emoji, 250 letters, trailing dots and spaces, names Windows forbids: back letter for
+  letter, also through the bridge's JSON.
+- Hidden and system files, links, junctions (also one that leads in a circle), `.joy-portal`, `.joycreator`,
+  dot-folders, `desktop.ini`, `Thumbs.db`: never shown, never counted, refused when asked for by name.
+- A path never leads out (`..`, relative paths, a neighbour whose name begins the same); what is outside is
+  refused in the same words whether it exists or not.
+- Kinds and words filter; the three endings that need a look inside are looked into.
+- The newest out of all places in pages; a place inside another counts once; a place that is not there is left
+  out; a walk stops at 200,000 things and says so.
+- Reading changes nothing: sizes, times and contents of 3,000 real files are the same after every call.
+
+Known limits of piece 1: each page reads its folder again (not timed on its own yet; the 200 pages of the 100,000-file test take well under
+a second each in the unoptimised test build), and the newest-of-all list walks every place each time: the saved
+index comes with the
+chooser piece. A file being written can show a slightly old size or time, because Windows' folder listing lags.
+A folder Windows marks hidden is left out of lists but could still be listed by someone who types its path.
+`ratio`, `length_ms` and `state` are not given yet. Short names (`PROGRA~1`) were not tried, since this PC may
+have them switched off.
+
 ## What is not proven
-Everything. Nothing is built. The inventory above was read from the code and not run.
+Nothing on a phone. Nothing from a page. Everything after piece 1 is not built.
 
 ## Specs, handoffs and evidence
 - `portal/SPEC.md` (bridge, working rules), `portal/PLAN.md` (how pieces are tested), `portal/CONTRACT.md`

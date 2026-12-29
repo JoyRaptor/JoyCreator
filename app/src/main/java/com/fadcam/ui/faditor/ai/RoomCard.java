@@ -147,7 +147,7 @@ public final class RoomCard {
         scroll.postDelayed(() -> {
             if (card == null || card.getParent() == null) return;
             int gap = Math.round(8 * chat.getResources().getDisplayMetrics().density);
-            int top = card.getTop() - gap, bottom = card.getBottom() + gap - scroll.getHeight() + scroll.getPaddingBottom();
+            int top = card.getTop() - gap, bottom = card.getBottom() + messages.getPaddingBottom() - scroll.getHeight() + scroll.getPaddingBottom();   // clear of his head
             int y = scroll.getScrollY();
             if (bottom > y) y = Math.min(bottom, top);
             else if (top < y) y = top;

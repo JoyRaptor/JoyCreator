@@ -59,10 +59,10 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
     }
 
     void end() {
+        clear();                // while it still hears of the screens closing
         ((Application) app.getApplicationContext()).unregisterActivityLifecycleCallbacks(this);
         introDone(true);
         folderStep(true);
-        clear();
     }
 
     void introDone(boolean done) {

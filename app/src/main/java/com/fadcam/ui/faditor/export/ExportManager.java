@@ -5492,26 +5492,37 @@ public class ExportManager {
     @Nullable
     private static int[] capDimsToExportResolution(@Nullable int[] dims,
                                                    @Nullable ExportSettings.Resolution res) {
-        if (dims == null || res == null || res == ExportSettings.Resolution.ORIGINAL) return dims;
-        final int capLong;
-        final int capShort;
-        switch (res) {
-            case FHD_1080P: capLong = 1920; capShort = 1080; break;
-            case HD_720P:   capLong = 1280; capShort = 720;  break;
-            case SD_480P:   capLong = 854;  capShort = 480;  break;
-            default:        return dims;
-        }
-        int w = dims[0];
-        int h = dims[1];
-        if (w <= 0 || h <= 0) return dims;
-        int longEdge = Math.max(w, h);
-        int shortEdge = Math.min(w, h);
-        float scale = Math.min(1f,
-                Math.min((float) capLong / longEdge, (float) capShort / shortEdge));
-        if (scale >= 1f) return dims; // already within the cap — never upscale
-        int outW = Math.max(2, Math.round(w * scale / 2f) * 2);
-        int outH = Math.max(2, Math.round(h * scale / 2f) * 2);
-        return new int[]{outW, outH};
+        return com.fadcam.ui.faditor.model.FilmSize.capped(dims, res);   // one rule, shared with the sheets (STU-g1)
+    }
+
+    /**
+     * STU-g1: the film's size in pixels as it stands, before an export size makes it smaller: the chosen shape worked
+     * out from the first clip. Null when no clip's size can be read. For the Film shape sheet, the crop bar and the
+     * export sheet, so they write the size the file will have. Reads a clip's metadata: call it on a tap, not per frame.
+     */
+    @Nullable
+    public int[] filmSize(@NonNull FaditorProject project) {
+        Timeline timeline = project.getTimeline();
+        String shape = project.getCanvasPreset() == null ? "original" : project.getCanvasPreset();
+        int[] dims = resolveCanvasDims(timeline, shape);
+        if (dims == null) dims = inferSourceDims(timeline);
+        return dims == null || dims[0] <= 0 || dims[1] <= 0 ? null : dims;
+    }
+
+    /** STU-g1: the size of the first clip that decides the film's shape (see {@link #filmSize}), or null. */
+    @Nullable
+    public int[] firstClipSize(@NonNull FaditorProject project) {
+        int[] dims = inferSourceDims(project.getTimeline());
+        return dims == null || dims[0] <= 0 || dims[1] <= 0 ? null : dims;
+    }
+
+    /** STU-g1: a clip's own size as it is shown (its quarter turn applied), or null. */
+    @Nullable
+    public int[] clipSize(@NonNull Clip clip) {
+        int[] d = clip.isImageClip() && clip.getSourceUri() != null
+                ? pictureDisplayDims(clip.getSourceUri()) : sourceDisplayDims(clip);
+        return d[0] <= 0 || d[1] <= 0 ? null : d;
+    }
     }
 
     /**

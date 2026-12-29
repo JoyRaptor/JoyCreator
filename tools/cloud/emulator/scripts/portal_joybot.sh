@@ -13,13 +13,18 @@ print(" | ".join(out))
 PY
 }
 see() { settle "${2:-3}"; shot "$1"; dump; echo "== $1"; adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"; words; }
+front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q PortalActivity; }
+# A new emulator's Google services restart once, and Android closes every app that uses them: then it is opened again.
 portal() {
-    adb shell am force-stop "$PKG"
-    adb shell su 0 am start -n "$PKG/cc.joycreator.portal.PortalActivity" >/dev/null 2>&1 \
-        || adb shell am start -n "$PKG/cc.joycreator.portal.PortalActivity" >/dev/null
-    settle 12
-    adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q PortalActivity \
-        || { shot "no_portal"; echo "FAIL: Portal is not in front"; adb shell dumpsys package com.google.android.webview | grep -m1 versionName; exit 1; }
+    for try in 1 2 3; do
+        adb shell am force-stop "$PKG"
+        adb shell su 0 am start -n "$PKG/cc.joycreator.portal.PortalActivity" >/dev/null 2>&1 \
+            || adb shell am start -n "$PKG/cc.joycreator.portal.PortalActivity" >/dev/null
+        settle 12
+        front && return
+        echo "Portal is not in front, try $try"; sleep 20
+    done
+    shot "no_portal"; echo "FAIL: Portal is not in front"; adb shell dumpsys package com.google.android.webview | grep -m1 versionName; exit 1
 }
 badge() { tap $((W * 2 - 88)) "${1:-140}"; settle 5; }
 size() { W=$1; H=$2; adb shell wm size $((W * 2))x$((H * 2)); adb shell wm density 320; settle 3; }

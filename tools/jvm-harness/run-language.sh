@@ -13,7 +13,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 
 J=app/src/main/java/com/fadcam/ui/faditor/ai/joybot
 S=tools/jvm-harness/stubs
-javac -nowarn -encoding UTF-8 -Xprefer:source -d "$OUT" -sourcepath "tools/jvm-harness/joybot-bench/shim${SEP}$S${SEP}app/src/main/java" \
+javac -nowarn -encoding UTF-8 -Xprefer:source -d "$OUT" -sourcepath "tools/jvm-harness/joybot-bench/shim${SEP}$S${SEP}app/src/main/java${SEP}studiokit/src/main/java" \
   $S/androidx/annotation/NonNull.java $S/androidx/annotation/Nullable.java \
   $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') \
   $J/JoybotLanguageWords.java $J/JoybotWords.java $J/TipBook.java $J/Greeting.java $J/LobbyGuide.java $J/Idea.java \

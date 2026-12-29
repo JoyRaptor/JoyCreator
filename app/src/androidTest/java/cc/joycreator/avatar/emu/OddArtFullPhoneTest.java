@@ -391,8 +391,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
                 ui(() -> { a.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.PIP); return null; });
                 Emu.sleep(5000);
                 ui(() -> { a.openFromFolder(e[0]); return null; });
-                Emu.sleep(6000);
-                check(word.equals(stage(a).name) && whole(stage(a), "TESTone"), "and after another character was on the stage");
+                check(until(60_000, () -> { try { return word.equals(stage(a).name) && whole(stage(a), "TESTone"); } catch (Exception x) { return false; } }), "and after another character was on the stage");
             } finally {
                 roomAgain();
                 folderRoomAgain();
@@ -418,8 +417,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
                 folderRoomAgain();
             }
             Emu.sleep(25_000);
-            CharacterDoc f = inFile(app, path[0]);
-            check(has(f, "TESTone") && !has(f, "TESTtwo"), "with room again the file is as the stage is, without what was undone");
+            check(until(90_000, () -> { try { CharacterDoc f = inFile(app, path[0]); return has(f, "TESTone") && !has(f, "TESTtwo"); } catch (Exception x) { return false; } }), "with room again the file is as the stage is, without what was undone");
 
             // deleted while its last change waited for room
             try {

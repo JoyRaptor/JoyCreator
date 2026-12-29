@@ -14,7 +14,9 @@ public final class OnScreen<A extends Activity> implements AutoCloseable {
 
     public static <A extends Activity> OnScreen<A> open(Class<A> type, Intent i) {
         Activity was = Emu.resumed();
-        Emu.ins().getTargetContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        // From the screen that is up: as a new task, a screen the app was begun with only brings the app forward, and never opens.
+        if (was != null) Emu.ins().runOnMainSync(() -> was.startActivity(i));
+        else Emu.ins().getTargetContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         long end = System.currentTimeMillis() + 90_000;
         while (Emu.resumed() == was && System.currentTimeMillis() < end) Emu.sleep(200);
         return new OnScreen<>(Emu.resumed(type, 90_000));

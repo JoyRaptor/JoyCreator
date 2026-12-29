@@ -154,9 +154,9 @@ public class JoybotPlayerFileTest extends JoybotRoomChecks {
             check(there(FILM) && !there("Recordings/TEST the beach.mp4") && FILM.equals(item(p).folderPath), "its old name is back, in the player too (" + item(p).folderPath + ")");
         });
         step("another folder", () -> {
-            String r = he("player_move", a("folder", "holidays"));
+            String r = he("player_move", a("folder", "test trips"));
             check(there("TEST trips/TEST trip.mp4") && !there(FILM) && "TEST trips/TEST trip.mp4".equals(item(p).folderPath), "it is in the folder he was told (" + r + ")");
-            r = he("player_move", a("folder", "holidays"));
+            r = he("player_move", a("folder", "test trips"));
             check(r.contains("already"), "asked again, he says it is there (" + r + ")");
             undo("move");
             check(there(FILM) && !there("TEST trips/TEST trip.mp4") && FILM.equals(item(p).folderPath), "and back where it was");

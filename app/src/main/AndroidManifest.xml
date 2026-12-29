@@ -14,6 +14,8 @@
 
     <!-- Media permissions -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Android 14: "only the films I chose" stays chosen after a restart (the film chooser, FILES-1). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.WRITE_MEDIA_VIDEO" />
     <!-- <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" /> -->
     <!--    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />-->
@@ -165,6 +167,10 @@
 
         <!-- Joy Brush drawing screen (JB-0.05) -->
         <!-- Reached from the lobby's Joy Brush room (JB-0.09). Not exported: `adb shell am start -n` can still open it. -->
+        <activity android:name="cc.joycreator.files.FilePickActivity"
+            android:theme="@style/Theme.FadCam.FaditorEditor"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
+            android:exported="false" />
         <activity android:name="cc.joycreator.space.FilmsSpaceActivity"
             android:theme="@style/Theme.FadCam.JoyCreator"
             android:exported="false" />

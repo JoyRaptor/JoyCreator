@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Add a film" (cc.joycreator.files), the designer's measured drawing: tasks/jobs/FILES-1_file_explorer.md -->
+<resources>
+    <item name="file_pick_list" type="id" />
+    <item name="file_pick_words" type="id" />
+    <item name="file_pick_let" type="id" />
+    <item name="file_pick_close" type="id" />
+    <item name="file_pick_system" type="id" />
+    <item name="file_pick_add" type="id" />
+    <item name="file_pick_more" type="id" />
+
+    <string name="file_pick_title">Add a film</string>
+    <string name="file_pick_close">Back without adding</string>
+    <string name="file_pick_system">Use Android\'s picker instead</string>
+    <string name="file_pick_none">No films on this phone yet.</string>
+    <string name="file_pick_not_allowed">Joy Creator may not see your films yet.</string>
+    <string name="file_pick_let">Let it see them</string>
+    <string name="file_pick_more">Show more films</string>
+    <string name="file_pick_joybot_starter">"Adding a film: "</string>
+    <!-- For the screen reader: a film's name and its length. -->
+    <string name="file_pick_film">%1$s, %2$s</string>
+    <!-- For the screen reader: a chosen film and its number in the order of choosing. -->
+    <string name="file_pick_film_chosen">%1$s, chosen, number %2$d</string>
+    <!-- For the screen reader: minutes and seconds together. -->
+    <string name="file_pick_and">%1$s, %2$s</string>
+    <plurals name="file_pick_add">
+        <item quantity="one">Add this film</item>
+        <item quantity="other">Add %d films</item>
+    </plurals>
+    <plurals name="file_pick_gone">
+        <item quantity="one">%d film is no longer there.</item>
+        <item quantity="other">%d films are no longer there.</item>
+    </plurals>
+    <plurals name="file_pick_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <plurals name="file_pick_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+</resources>

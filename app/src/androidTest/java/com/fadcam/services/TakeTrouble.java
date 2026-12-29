@@ -107,7 +107,11 @@ final class TakeTrouble {
 
     /** What films in the take that is running now. */
     static Object film(boolean camera) throws Exception {
-        if (camera) return field(camera(), "glRecordingPipeline");
+        if (camera) {
+            Object work = camera();     // ours keeps it in its take
+            return work.getClass().getSimpleName().equals("CameraSession") ? field(field(work, "take"), "film")
+                    : field(work, "glRecordingPipeline");
+        }
         Object work = field(service(com.fadcam.fadrec.services.ScreenRecordingService.class), "work");
         // the recorder before ours keeps it under another name
         return field(work, work.getClass().getSimpleName().equals("OldScreenWork") ? "recordingPipeline" : "film");

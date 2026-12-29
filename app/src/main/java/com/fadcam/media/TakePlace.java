@@ -49,6 +49,20 @@ public final class TakePlace {
     }
 
     /**
+     * For a film of one camera that may go on over several files. A take keeps to where it is, as with the screen.
+     *
+     * @param number 0 for the take's first file, then the number of each that follows (2, 3, ...); @param before the one it follows
+     */
+    @Nullable public static TakePlace camera(@NonNull Context c, @NonNull RecordingStoragePaths.JoyKind kind,
+            @NonNull RecordingStoragePaths.CameraSource from, int number, @Nullable TakePlace before) {
+        if (before == null || before.file == null) {
+            TakePlace out = picked(c, kind, number, "w", tree -> RecordingStoragePaths.getSafCameraSourceDir(c, tree, from, true));
+            if (out != null) return out;
+        }
+        return inside(c, kind, number, RecordingStoragePaths.getInternalCameraSourceDir(c, from, true));
+    }
+
+    /**
      * For a film of the screen. A take keeps to where it is: one that began inside the app, or had to go there, stays there.
      *
      * @param number the file of the take, from 1; @param before the one it follows, or null

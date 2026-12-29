@@ -133,23 +133,35 @@ public final class DetailsFacts {
         if (exif == null) return 0;
         SimpleDateFormat f = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US);
         f.setTimeZone(zone);
+        f.setLenient(false);   // "2019:00:00", a year alone, is no day; read loosely it is the 30th of November before
         Date d = f.parse(exif, new ParsePosition(0));
         return d != null && d.getTime() > 0 ? d.getTime() : 0;
     }
 
     // ── how it is written ───────────────────────────────────────────────────────────────
 
-    /** The running time, "0:47"; "" when not known. */
-    public String length() { return durationMs > 0 ? LibraryClock.of(durationMs) : ""; }
+    /** The running time, "0:47"; under a second in tenths, "0:00.4", never "0:00"; "" when not known. */
+    public String length() {
+        if (durationMs <= 0) return "";
+        return durationMs < 1000 ? "0:00." + Math.max(1, durationMs / 100) : LibraryClock.of(durationMs);
+    }
 
-    /** Whether "… ago" is said under a date. */
-    public static boolean saysAgo(long when, long now) { return true; }
+    private static final long DAY = 86_400_000L;
 
-    /** One line of Copy all: "Picture: 1080 × 1920, H.264". */
+    /**
+     * Whether "… ago" is said under a date: within the year, where it says more than the date does. Under an older date it
+     * would count months ("128mo ago"), and under a date still to come (a camera's clock set wrong) it would say "just now".
+     */
+    public static boolean saysAgo(long when, long now) { return now - when < 360 * DAY && when - now <= DAY; }
+
+    /** One line of Copy all: "Picture: 1080 × 1920, H.264". The marks for nothing and for still reading are left out, and a line of nothing else with them. */
     public static String copied(String label, String... parts) {
         StringBuilder b = new StringBuilder();
-        for (String p : parts) if (p != null && !p.isEmpty()) b.append(b.length() == 0 ? "" : ", ").append(p);
-        return label + ": " + b + "\n";
+        for (String p : parts) {
+            if (p == null || p.isEmpty() || "–".equals(p) || "…".equals(p)) continue;
+            b.append(b.length() == 0 ? "" : ", ").append(p);
+        }
+        return b.length() == 0 ? "" : label + ": " + b + "\n";
     }
 
     /** "1080p", "4K"; for a photo "12 MP". "" when the size is not known, or too small to be said this way (an icon). */

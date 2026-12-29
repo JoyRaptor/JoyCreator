@@ -198,6 +198,7 @@ impl Cache {
     }
 
     /// The preview kept under `key`, as the page gets it: `{form, file?, …}`.
+    /// `file` is the picture's short name in the store's folder, never a path.
     /// Asking counts as use: what is asked for is thrown out last.
     pub fn get(&self, key: &str) -> Option<Value> {
         let ext = {
@@ -215,7 +216,7 @@ impl Cache {
         match found {
             Some(mut note) if note.is_object() && (ext.is_empty() || picture.is_file()) => {
                 if !ext.is_empty() {
-                    note["file"] = picture.to_string_lossy().into();
+                    note["file"] = format!("{key}.{ext}").into();
                 }
                 Some(note)
             }
@@ -275,8 +276,8 @@ impl Cache {
         };
         // The picture first: a note without its picture would be answered from.
         if !ext.is_empty() {
-            let picture = write(format!("{key}.{ext}"), &made.bytes)?;
-            note["file"] = picture.to_string_lossy().into();
+            write(format!("{key}.{ext}"), &made.bytes)?;
+            note["file"] = format!("{key}.{ext}").into();
         }
         if let Err(e) = write(format!("{key}.json"), &text) {
             if !ext.is_empty() {

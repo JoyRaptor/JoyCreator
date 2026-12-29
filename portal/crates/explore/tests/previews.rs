@@ -201,8 +201,12 @@ fn a_preview_is_made_once_and_kept_also_over_a_restart() {
         (ready["form"].clone(), ready["kind"].clone()),
         (json!("picture"), json!("video"))
     );
-    let file = PathBuf::from(ready["file"].as_str().unwrap());
-    assert!(file.starts_with(&own.0), "kept in the program's own folder");
+    let short = ready["file"].as_str().unwrap();
+    assert!(
+        short.len() == 36 && short.ends_with(".jpg") && !short.contains(['/', '\\', ':']),
+        "a short name, never a path: {short}"
+    );
+    let file = own.0.join(short);
     assert_eq!(std::fs::read(&file).unwrap(), vec![7; 1_000]);
 
     // Asked again, and a few pixels smaller: the same picture, at once, not made again.
@@ -357,7 +361,7 @@ fn the_store_stays_under_its_limit_and_throws_out_what_was_used_longest_ago() {
 
     // Someone took a picture away: it is not answered from.
     let kept = cache.get(&key_of(39)).unwrap();
-    std::fs::remove_file(kept["file"].as_str().unwrap()).unwrap();
+    std::fs::remove_file(own.0.join(kept["file"].as_str().unwrap())).unwrap();
     assert!(cache.get(&key_of(39)).is_none());
     drop(cache);
 
@@ -672,8 +676,9 @@ fn on_a_real_disk_a_preview_changes_nothing_where_the_file_lies() {
     }
     let events = wait_for(&told, 20);
     assert!(
-        events.iter().all(|e| e.1["form"] == "picture"
-            && Path::new(e.1["file"].as_str().unwrap()).starts_with(&own.0)),
+        events.iter().all(
+            |e| e.1["form"] == "picture" && own.0.join(e.1["file"].as_str().unwrap()).is_file()
+        ),
         "{events:?}"
     );
     assert_eq!(
@@ -706,4 +711,74 @@ impl RealForTest for RealDisk {
         use joyportal_explore::disk::Disk;
         self.real(path).unwrap()
     }
+}
+
+#[test]
+fn a_folder_he_takes_away_leaves_no_previews_and_no_saved_index_behind() {
+    let own = Own::new("taken");
+    let disk = Arc::new(PretendDisk::new());
+    for name in ["a.png", "b.png", "c.png", "d.png"] {
+        disk.file(at("joy"), name, 1, 1);
+    }
+    disk.file(at("other"), "stays.png", 1, 1);
+    let index = own.0.join("files-index");
+    let store = own.0.join("previews");
+    let maker = Pretend::new(100);
+    let (told, tell) = listener();
+    let explore = Explore::new(disk.clone(), "this-device", joy())
+        .remember(&index)
+        .listen(tell)
+        .previews(&store, 1_000_000, maker.clone());
+    explore.command("files_list", &json!({})).unwrap().unwrap();
+    assert!(index.is_file(), "the index was saved");
+    ask(&explore, &at("joy").join("a.png"), 240, false).unwrap();
+    wait_for(&told, 1);
+    assert_eq!(std::fs::read_dir(&store).unwrap().count(), 2);
+
+    // Two are being made and one waits when the folder is taken away.
+    maker.shut(true);
+    ask(&explore, &at("joy").join("b.png"), 240, false).unwrap();
+    ask(&explore, &at("joy").join("c.png"), 240, false).unwrap();
+    wait_until("two to be in the making", || {
+        maker.inside.load(Ordering::SeqCst) == 2
+    });
+    ask(&explore, &at("joy").join("d.png"), 240, false).unwrap();
+    explore.set_places(vec![Place {
+        id: "other".into(),
+        name: "Other".into(),
+        path: at("other"),
+    }]);
+    assert!(!index.exists(), "the saved index went at once");
+    assert_eq!(
+        std::fs::read_dir(&store).unwrap().count(),
+        0,
+        "and so did the previews"
+    );
+
+    // What was in the making is not kept, and what waited is never made.
+    maker.shut(false);
+    wait_until("the line to empty", || !explore.making());
+    assert_eq!(maker.calls(), 3, "d was never made");
+    assert_eq!(
+        std::fs::read_dir(&store).unwrap().count(),
+        0,
+        "nothing of the folder came back"
+    );
+    let events = told.lock().unwrap().clone();
+    assert!(
+        events[1..]
+            .iter()
+            .all(|e| e.1["form"] == "none" && e.1.get("file").is_none()),
+        "{events:?}"
+    );
+    // Asking for it now is refused like any path outside.
+    assert!(ask(&explore, &at("joy").join("a.png"), 240, false).is_err());
+    // The folder he has now works as ever, and its index is saved anew.
+    ask(&explore, &at("other").join("stays.png"), 240, false).unwrap();
+    wait_until("the new folder's preview", || {
+        std::fs::read_dir(&store).unwrap().count() == 2
+    });
+    explore.command("files_list", &json!({})).unwrap().unwrap();
+    let saved = std::fs::read_to_string(&index).unwrap();
+    assert!(saved.contains("stays.png") && !saved.contains("a.png"));
 }

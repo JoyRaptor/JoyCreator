@@ -182,6 +182,16 @@ impl Explore {
     pub fn set_places(&self, places: Vec<Place>) {
         write(&self.inner.places, Places::new(&*self.inner.disk, places));
         write(&self.inner.index, None);
+        // A folder he took away leaves nothing behind: not in the saved index, not among the previews.
+        if let Some(file) = read(&self.inner.store) {
+            let _ = std::fs::remove_file(&file);
+        }
+        if let Some(previews) = read(&self.inner.previews) {
+            let mut line = previews.line.lock().unwrap_or_else(|e| e.into_inner());
+            line.waiting.clear();
+            line.failed.clear();
+            previews.cache.clear();
+        }
     }
 
     /// Walks all places now and tells what changed since the last walk.
@@ -209,7 +219,11 @@ impl Explore {
         if !cmd.starts_with("files_") {
             return None;
         }
-        Some(self.inner.answer(cmd, args, &self.inner))
+        Some(
+            self.inner
+                .answer(cmd, args, &self.inner)
+                .and_then(|answer| dim(answer, args)),
+        )
     }
 }
 
@@ -436,6 +450,45 @@ impl Inner {
                 }
                 Ok(json!({"form": "none", "wait": true}))
             }
+            "files_picked" => {
+                // What he chose, checked once more before a room gets it, in the order he chose it.
+                let Some(paths) = args["paths"].as_array() else {
+                    return Err("What was chosen comes as a list".into());
+                };
+                if paths.len() > list::PAGE {
+                    return Err("That is too many at once".into());
+                }
+                let (mut picked, mut gone, mut had) = (Vec::new(), Vec::new(), Vec::new());
+                for path in paths {
+                    let path = path.as_str().unwrap_or_default();
+                    let found = places
+                        .resolve(disk, path)
+                        .ok()
+                        .and_then(|(real, _)| Some((disk.seen(&real).ok()?, real)));
+                    match found {
+                        Some((_, real)) if had.contains(&real) => {}
+                        Some((seen, real)) if !seen.dir && !seen.link => {
+                            let kind = if kinds::needs_look(&seen.name) && !seen.away {
+                                list::looked(disk, &real, &seen.name)
+                            } else {
+                                kinds::of(&seen.name, None)
+                            };
+                            had.push(real.clone());
+                            picked.push(Item {
+                                name: seen.name,
+                                path: real,
+                                dir: false,
+                                size: seen.size,
+                                at: seen.at,
+                                kind,
+                                away: seen.away,
+                            });
+                        }
+                        _ => gone.push(path.to_string()),
+                    }
+                }
+                Ok(json!({"picked": self.items(&picked), "gone": gone}))
+            }
             "files_preview_drop" => {
                 let Some(previews) = read(&self.previews) else {
                     return Ok(json!({"dropped": 0}));
@@ -472,6 +525,12 @@ impl Inner {
             }))
             .unwrap_or_else(|_| Err("That preview could not be made".into()))
             .and_then(|made| {
+                // The folder may have been taken away while this was made: then it is not kept.
+                // Held to the end of the keeping, so that taking a folder away cannot fall in between.
+                let places = self.places.read().unwrap_or_else(|e| e.into_inner());
+                places
+                    .resolve(&*self.disk, &job.path)
+                    .map_err(|_| Fault::from("That is no longer shown"))?;
                 previews
                     .cache
                     .put(&job.key, &made)
@@ -484,7 +543,11 @@ impl Inner {
             {
                 let mut line = previews.line.lock().unwrap_or_else(|e| e.into_inner());
                 line.making.retain(|k| k != &job.key);
-                if let Some(why) = told["why"].as_str() {
+                // A folder taken away may come back: that is not a failure of the file.
+                if let Some(why) = told["why"]
+                    .as_str()
+                    .filter(|why| *why != "That is no longer shown")
+                {
                     if line.failed.len() >= FAILED {
                         line.failed.clear();
                     }
@@ -573,6 +636,56 @@ impl Inner {
             "more": page.more, "after": page.mark, "left_out": page.left_out, "cut": page.cut,
         })
     }
+}
+
+/// Marks what the asking room cannot open: `opens` are the kinds it can,
+/// `opener` its name. Such files stay in the list with `can: false` and
+/// `why`, for the page to show dimmed; folders are never marked.
+fn dim(mut answer: Value, args: &Value) -> Result<Value, Fault> {
+    let opens = match &args["opens"] {
+        Value::Null => return Ok(answer),
+        Value::Array(all) => all
+            .iter()
+            .map(|k| {
+                k.as_str()
+                    .filter(|k| kinds::known(k))
+                    .ok_or("Not a kind of file")
+            })
+            .collect::<Result<Vec<_>, _>>()?,
+        _ => return Err("Kinds come as a list".into()),
+    };
+    let why = match args["opener"]
+        .as_str()
+        .filter(|name| !name.is_empty() && name.len() <= 40)
+    {
+        Some(name) => format!("{name} cannot open this"),
+        None => "This cannot be opened here".to_string(),
+    };
+    let mark = |items: &mut Value| {
+        for item in items.as_array_mut().into_iter().flatten() {
+            if item["dir"] != true
+                && !item["kind"]
+                    .as_str()
+                    .is_some_and(|kind| opens.contains(&kind))
+            {
+                item["can"] = false.into();
+                item["why"] = why.clone().into();
+            }
+        }
+    };
+    for list in ["items", "recent", "picked"] {
+        if answer.get(list).is_some() {
+            mark(&mut answer[list]);
+        }
+    }
+    if answer.get("folders").is_some() {
+        for folder in answer["folders"].as_array_mut().into_iter().flatten() {
+            if folder.get("newest").is_some() {
+                mark(&mut folder["newest"]);
+            }
+        }
+    }
+    Ok(answer)
 }
 
 /// Reads what a list is asked: `after`, `count`, `kinds`, `text`, `folders_after`.

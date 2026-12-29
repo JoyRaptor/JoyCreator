@@ -259,7 +259,7 @@ public final class HelpBook {
                             + "music project I can add one for you.",
                     "studio", "visualizer", "visualizer"),
             new Topic("crop", "crop|16:9|aspect",
-                    "Crop trims the picture; Canvas changes the video's shape (9:16, 16:9, square…). "
+                    "Crop cuts one clip's picture and leaves the film as it is; Film shape changes the whole film's shape (9:16, 16:9, square…) and shows its size in pixels. "
                             + "Both are in the tool strip.", "studio", null, "crop"),
             new Topic("rotate", "rotate|flip|mirror",
                     "Rotate and Flip are in the tool strip.", "studio", null, "rotate"),
@@ -1671,7 +1671,7 @@ public final class HelpBook {
                     "studio", null, "visualizer"),
             new Topic("studio_layer_order", "true layer order|layer order|old layer order|which layer is on top"
                     + "|layers draw in the wrong order|picture behind the video|lane order",
-                    "Tap Canvas in the tool strip and tick True layer order: layers then draw in the order of their "
+                    "Tap Film shape in the tool strip and tick True layer order: layers then draw in the order of their "
                             + "lanes, in preview and export. New projects start with it on; one Undo switches back. If a line "
                             + "says Old layer order here, it names what still needs the old order at that spot.",
                     "studio", null, "canvas"),
@@ -2123,7 +2123,7 @@ public final class HelpBook {
                     "record", null),
             new Topic("studio_vertical", "vertical|tiktok|reel|9:16|shorts|portrait video|make+tall|instagram|make this square|"
                     + "square video|shape of my video",
-                    "Tap Canvas in the tool strip and pick 9:16 Portrait. A wide video then sits in the middle with "
+                    "Tap Film shape in the tool strip and pick 9:16 Portrait. A wide video then sits in the middle with "
                             + "black bars; to fill the screen, tap Crop and drag the box to the part you want. Undo puts it "
                             + "back.",
                     "studio", null, "canvas"),

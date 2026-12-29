@@ -1140,7 +1140,7 @@
     <string name="faditor_tool_flip">Flip</string>
     <string name="faditor_tool_crop">Crop</string>
     <string name="faditor_tool_crop_free">Free</string>
-    <string name="faditor_tool_canvas">Canvas</string>
+    <string name="faditor_tool_canvas">Film shape</string>
     <string name="faditor_canvas_title">Canvas</string>
     <string name="faditor_canvas_applied">Canvas set to %s</string>
     <string name="faditor_tool_audio">Extract audio</string>

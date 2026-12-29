@@ -12465,6 +12465,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         // Build aspect preset chips and wire buttons
         buildCropPresetChips();
+        cropFilmWords = filmSizeWords();
+        cropClipDims = null;
+        updateCropFilmNote(getSelectedClip());
         findViewById(R.id.crop_btn_done).setContentDescription(getString(R.string.desc_done));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.crop_btn_done), getString(R.string.desc_done));
         findViewById(R.id.crop_btn_done).setOnClickListener(v -> exitCropMode(true));
@@ -12766,7 +12769,68 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /**
      * Highlights the active aspect ratio chip and dims the others.
      */
+    // STU-g1 (12-29). The owner, 12-27: "needs clarity whether I am cropping to a new size or just re ratioing". Crop
+    // cuts ONE clip and leaves the film's frame alone; the film's frame is Film shape. The crop bar says so, with the
+    // film's size and the size of the part kept, and offers the film's shape to follow in one tap.
+    @NonNull private String cropFilmWords = "";
+    @Nullable private int[] cropClipDims;
+    @NonNull private String cropRatioKey = "free";
+
+    /** The line under the crop chips: what Crop does, the film's size, the pixels of the part that is kept. */
+    private void updateCropFilmNote(@Nullable Clip clip) {
+        TextView note = findViewById(R.id.crop_film_note);
+        if (note == null) return;
+        String text = cropFilmWords.isEmpty() ? getString(R.string.studio_crop_cuts_clip_plain)
+                : getString(R.string.studio_crop_cuts_clip, cropFilmWords);
+        if (clip != null && exportManager != null) {
+            if (cropClipDims == null) {
+                int[] d = exportManager.clipSize(clip);
+                cropClipDims = d == null ? new int[]{0, 0} : d;
+            }
+            int w = Math.round(cropClipDims[0] * Math.abs(clip.getCropRight() - clip.getCropLeft()));
+            int h = Math.round(cropClipDims[1] * Math.abs(clip.getCropBottom() - clip.getCropTop()));
+            if (w > 0 && h > 0) {
+                text += "\n" + getString(R.string.studio_crop_kept, com.fadcam.ui.faditor.model.FilmSize.text(w, h));
+            }
+        }
+        note.setText(text);
+    }
+
+    /** "Make the film 4:3 too": shown while a ratio chip is lit whose shape the film does not have yet. */
+    private void updateCropFilmToo() {
+        TextView too = findViewById(R.id.crop_btn_film_too);
+        if (too == null || project == null) return;
+        String key = cropRatioKey;
+        boolean offer = com.fadcam.ui.faditor.model.FilmSize.ratio(key) != null
+                && !key.equals(project.getCanvasPreset() == null ? "" : project.getCanvasPreset().replace(':', '_'));
+        too.setVisibility(offer ? View.VISIBLE : View.GONE);
+        if (!offer) return;
+        too.setTextColor(Studio.GO);
+        too.setText(getString(R.string.studio_crop_film_too, key.replace('_', ':')));
+        String what = getString(R.string.studio_crop_film_too_desc);
+        too.setContentDescription(what);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(too, what);
+        too.setOnClickListener(v -> {
+            if (project == null) return;
+            String old = project.getCanvasPreset() == null ? "original" : project.getCanvasPreset();
+            undoManager.recordAction(new EditActions.CanvasPresetAction(project, old, key));
+            project.setCanvasPreset(key);
+            updateCanvasUI(key);
+            applyCanvasPreview(key);
+            saveProjectNow();
+            cropFilmWords = filmSizeWords();
+            updateCropFilmNote(getSelectedClip());
+            updateCropFilmToo();
+            if (!cropFilmWords.isEmpty()) {
+                JoyToast.makeText(this, getString(R.string.studio_film_shape_applied, cropFilmWords),
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
     private void highlightActivePresetChip(String activeKey) {
+        cropRatioKey = activeKey == null ? "free" : activeKey;
+        updateCropFilmToo();
         LinearLayout row = findViewById(R.id.crop_presets_row);
         if (row == null) return;
 
@@ -12825,6 +12889,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             cropOverlay.setOnCropChangeListener((left, top, right, bottom) -> {
                 clip.setCustomCropBounds(left, top, right, bottom);
+                updateCropFilmNote(clip);
                 if (!inCropMode) updatePreviewTransforms();
                 scheduleAutoSave();
             });
@@ -13151,8 +13216,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void showCanvasPicker() {
         String oldPreset = project.getCanvasPreset();
-        CanvasPickerBottomSheet sheet =
-                CanvasPickerBottomSheet.newInstance(project.getCanvasPreset());
+        int[] firstClip = exportManager == null ? null : exportManager.firstClipSize(project);
+        CanvasPickerBottomSheet sheet = CanvasPickerBottomSheet.newInstance(project.getCanvasPreset(),
+                firstClip == null ? 0 : firstClip[0], firstClip == null ? 0 : firstClip[1]);
         sheet.setCallback(preset -> {
             if (!oldPreset.equals(preset)) {
                 undoManager.recordAction(new EditActions.CanvasPresetAction(
@@ -13163,9 +13229,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             applyCanvasPreview(preset);
             saveProjectNow();
 
-            // Format label for toast
-            String displayLabel = CanvasPickerBottomSheet.displayLabel(this, preset);
-            JoyToast.makeText(this, getString(R.string.faditor_canvas_applied, displayLabel), Toast.LENGTH_SHORT).show();
+            // STU-g1: the toast says the film's new size in pixels, not only the shape's name.
+            String size = filmSizeWords();
+            JoyToast.makeText(this, size.isEmpty()
+                    ? getString(R.string.faditor_canvas_applied, CanvasPickerBottomSheet.displayLabel(this, preset))
+                    : getString(R.string.studio_film_shape_applied, size), Toast.LENGTH_SHORT).show();
         });
         if (StudioLayerOrder.enabled(this) && !project.isLoadedFromNewerVersion()) {
             String projectId = project.getId();
@@ -13182,6 +13250,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             });
         }
         sheet.show(getSupportFragmentManager(), "canvas_picker");
+    }
+
+    /**
+     * STU-g1: "1920 × 1080 (16:9)", the film's size as the export will write it before an export size makes it
+     * smaller. "" when no clip's size can be read. Reads a clip's metadata: for a tap, not for every frame.
+     */
+    @NonNull
+    private String filmSizeWords() {
+        int[] d = exportManager == null || project == null ? null : exportManager.filmSize(project);
+        if (d == null) return "";
+        String shape = com.fadcam.ui.faditor.model.FilmSize.shape(d[0], d[1]);
+        return com.fadcam.ui.faditor.model.FilmSize.text(d[0], d[1]) + (shape.isEmpty() ? "" : " (" + shape + ")");
     }
 
     /**
@@ -18186,8 +18266,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             keepAwakeBox.setOnCheckedChangeListener((b, on) -> getSharedPreferences(
                     EXPORT_PREFS, MODE_PRIVATE).edit().putBoolean(PREF_EXPORT_KEEP_AWAKE, on).apply());
 
+            // STU-g1: every size is written with the pixels it gives THIS film.
+            final int[] filmPixels = exportManager == null ? null : exportManager.filmSize(project);
             final android.widget.Spinner resSpinner = com.fadcam.ui.faditor.export.ExportSheetParts
-                    .sizeSpinner(this, root, project.getExportSettings().getResolution(), pad);
+                    .sizeSpinner(this, root, project.getExportSettings().getResolution(), pad, filmPixels);
+            if (filmPixels != null) exportNote(root, R.string.studio_export_size_note);
             final android.widget.Spinner qualSpinner = com.fadcam.ui.faditor.export.ExportSheetParts
                     .qualitySpinner(this, root, project.getExportSettings().getQuality(), pad);
             com.fadcam.ui.faditor.export.ExportSheetParts.bindDraftChip(lowBandwidthChip, resSpinner, qualSpinner);

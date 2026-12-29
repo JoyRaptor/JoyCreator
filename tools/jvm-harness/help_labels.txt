@@ -54,7 +54,7 @@ transitions	Transitions	app/src/main/res/values/strings.xml	<string name="fadito
 transitions	Crossfade	app/src/main/res/values/strings.xml	<string name="faditor_transition_crossfade">Crossfade<
 visualizer	Visualizer	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_tool_visualizer">Visualizer<
 crop	Crop	app/src/main/res/values/strings.xml	<string name="faditor_tool_crop">Crop<
-crop	Canvas	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Canvas<
+crop	Film shape	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Film shape<
 rotate	Rotate	app/src/main/res/values/strings.xml	<string name="faditor_tool_rotate">Rotate<
 rotate	Flip	app/src/main/res/values/strings.xml	<string name="faditor_tool_flip">Flip<
 opacity	Opacity	app/src/main/res/values/strings.xml	<string name="faditor_tool_opacity">Opacity<
@@ -501,7 +501,7 @@ studio_song_longer	End it with the film	app/src/main/res/values/strings_studio_t
 studio_look_missing	Look not found	app/src/main/res/values/strings_vis_fallback.xml	<string name="vis_look_missing_note">Look not found,
 studio_look_missing	Style	app/src/main/res/values/strings_studio_polish.xml	<string name="caption_tab_style">Style<
 studio_layer_order	True layer order	app/src/main/res/values/strings_studio_motion.xml	<string name="studio_true_layer_order">True layer order<
-studio_layer_order	Canvas	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Canvas<
+studio_layer_order	Film shape	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Film shape<
 studio_layer_order	Old layer order here	app/src/main/res/values/strings_studio_motion.xml	<string name="studio_lane_old_order_here">Old layer order here
 studio_effect_picker	＋ Add effect	app/src/main/res/values/strings_drawer_audit.xml	<string name="faditor_fx_add">＋ Add effect<
 studio_effect_picker	Generate	app/src/main/res/values/strings_studio_polish.xml	<string name="fx_family_generate">Generate<
@@ -694,7 +694,7 @@ capture_wont	Allow	app/src/main/res/values/strings_permissions.xml	<string name=
 capture_wont	When to record	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_title">When to record<
 capture_wont	Always	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_always">Always<
 capture_wont	Films and space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Films and space<
-studio_vertical	Canvas	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Canvas<
+studio_vertical	Film shape	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Film shape<
 studio_vertical	Crop	app/src/main/res/values/strings.xml	<string name="faditor_tool_crop">Crop<
 studio_vertical	9:16 Portrait	app/src/main/res/values/strings_studio_sheets.xml	"9:16  Portrait"
 studio_music	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<

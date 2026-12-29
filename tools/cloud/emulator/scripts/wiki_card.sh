@@ -123,15 +123,16 @@ press btn_redo; saved "redo: and one brings it back" TEST-wiki "$FULL"; shot red
 part "4: closed, opened again"
 key 3; settle 4; open_studio TEST-wiki; settle 3; shot reopened
 project_json TEST-wiki > "$OUT/project_with_card.json"
-python3 - "$OUT/project_with_card.json" <<'PY' && r=1 || r=0
+STAMP=$(sed -n 's/.*WIKI_CARD_SCHEMA_VERSION = \([0-9]*\);.*/\1/p' app/src/main/java/com/fadcam/ui/faditor/model/FaditorProject.java)
+python3 - "$OUT/project_with_card.json" "${STAMP:-0}" <<'PY' && r=1 || r=0
 import json, sys
 p = json.load(open(sys.argv[1])); t = p["timeline"]["textOverlays"]
 credit = [o for o in t if o.get("wiki", {}).get("role") == "credit"][0]["text"]; print(credit)
 pic = [o for o in t if o.get("wiki", {}).get("role") == "picture"][0]; print(pic["imageUri"], p["schemaVersion"])
 sys.exit(0 if all(w in credit for w in ("Axolotl", "Wikipedia contributors", "oldid=1392282753", "CC BY-SA 4.0", "LoKiLeCh", "CC BY-SA 3.0"))
-         and pic["imageUri"].startswith("project://assets/") and p["schemaVersion"] == 18 else 1)
+         and pic["imageUri"].startswith("project://assets/") and p["schemaVersion"] == int(sys.argv[2]) else 1)
 PY
-yes_no "reopened: the credit names article, authors, licence, picture's author and licence; picture in the project; stamp 18" $r
+yes_no "reopened: the credit names article, authors, licence, picture's author and licence; picture in the project; stamp $STAMP" $r
 export_sheet export_sheet_credited
 in_dump "Export now" && ! in_dump "no longer shows its full credit" && r=1 || r=0; yes_no "export sheet: silent while the credit is there" $r
 key 4; settle 2

@@ -1,0 +1,230 @@
+{
+ "note": "The kinds of files in Joy Creator and Joy Portal. An ending may have two parts: the longest one that fits wins, before .json, .md or .png. Without regard to capitals. No fit: other. folder and several have no ending.",
+ "look_inside": {
+  "ase": "palette when the file begins with ASEF (Adobe colors), else sprites",
+  "ts": "code when it is text, else video",
+  "key": "key when it begins with -----BEGIN, else slides"
+ },
+ "kinds": [
+  {
+   "kind": "print",
+   "name": "3D print",
+   "ends": ["stl", "3mf", "gcode", "amf", "step", "stp", "f3d", "scad"]
+  },
+  {
+   "kind": "model",
+   "name": "3D model",
+   "ends": ["obj", "fbx", "glb", "gltf", "dae", "ply", "usd", "usdz", "max", "ma", "mb", "c4d", "vrm"]
+  },
+  {
+   "kind": "sculpt",
+   "name": "ZBrush",
+   "ends": ["ztl", "zpr", "zbr"]
+  },
+  {
+   "kind": "monkey",
+   "name": "Blender",
+   "ends": ["blend"]
+  },
+  {
+   "kind": "game",
+   "name": "Game project",
+   "ends": ["unitypackage", "uproject", "uasset", "umap", "godot", "tscn"]
+  },
+  {
+   "kind": "cut",
+   "name": "Film project",
+   "ends": ["joyproject", "prproj", "aep", "drp", "fcpbundle", "kdenlive", "veg"]
+  },
+  {
+   "kind": "layers",
+   "name": "Drawing",
+   "ends": ["psd", "psb", "kra", "krz", "clip", "csp", "xcf", "ora", "sai", "sai2", "procreate", "afphoto", "mdp", "pdn", "joybrush"]
+  },
+  {
+   "kind": "sprites",
+   "name": "Sprite sheet",
+   "ends": ["sprite.json", "sprite.png", "aseprite", "ase"]
+  },
+  {
+   "kind": "avatar",
+   "name": "Avatar",
+   "ends": ["character.json", "avatar.json", "scene.json"]
+  },
+  {
+   "kind": "title",
+   "name": "Text look",
+   "ends": ["text.json", "textlook.json"]
+  },
+  {
+   "kind": "visual",
+   "name": "Visualizer",
+   "ends": ["vis.json", "vispart.json", "waveform.json"]
+  },
+  {
+   "kind": "look",
+   "name": "Look",
+   "ends": ["cube", "3dl", "grade.json", "caption.json", "fx.json", "xmp"]
+  },
+  {
+   "kind": "palette",
+   "name": "Palette",
+   "ends": ["palette.json", "aco", "gpl"]
+  },
+  {
+   "kind": "brush",
+   "name": "Brush",
+   "ends": ["abr", "brush", "brushset", "kpp", "bundle", "sut", "zbp", "gbr", "myb", "tpl", "brush.json", "paper.json"]
+  },
+  {
+   "kind": "plugin",
+   "name": "Pack or plugin",
+   "ends": ["joypack", "vst3", "mod.json", "plugin.json"]
+  },
+  {
+   "kind": "picture",
+   "name": "Picture",
+   "ends": ["png", "jpg", "jpeg", "jfif", "webp", "gif", "bmp", "tif", "tiff", "heic", "heif", "avif", "ico", "dng", "raw", "cr2", "cr3", "nef", "arw", "exr", "hdr", "tga", "dds"]
+  },
+  {
+   "kind": "vector",
+   "name": "Vector",
+   "ends": ["svg", "ai", "eps", "cdr", "afdesign", "fig", "sketch", "dxf"]
+  },
+  {
+   "kind": "video",
+   "name": "Film",
+   "ends": ["mp4", "mov", "mkv", "webm", "avi", "m4v", "wmv", "3gp", "mpg", "mpeg", "ts"]
+  },
+  {
+   "kind": "subs",
+   "name": "Subtitles",
+   "ends": ["srt", "vtt", "ass", "ssa"]
+  },
+  {
+   "kind": "music",
+   "name": "Song",
+   "ends": ["mp3", "wav", "flac", "ogg", "oga", "opus", "m4a", "aac", "wma", "aif", "aiff"]
+  },
+  {
+   "kind": "song",
+   "name": "Music project",
+   "ends": ["flp", "als", "logicx", "rpp", "ptx", "cpr"]
+  },
+  {
+   "kind": "piano",
+   "name": "MIDI",
+   "ends": ["mid", "midi"]
+  },
+  {
+   "kind": "text",
+   "name": "Note",
+   "ends": ["md", "markdown", "txt", "rtf", "log", "org"]
+  },
+  {
+   "kind": "page",
+   "name": "Document",
+   "ends": ["doc", "docx", "odt", "pages", "wpd"]
+  },
+  {
+   "kind": "pdf",
+   "name": "PDF",
+   "ends": ["pdf"]
+  },
+  {
+   "kind": "book",
+   "name": "Book or comic",
+   "ends": ["epub", "mobi", "azw", "azw3", "cbz", "cbr", "djvu"]
+  },
+  {
+   "kind": "letters",
+   "name": "Font",
+   "ends": ["ttf", "otf", "woff", "woff2"]
+  },
+  {
+   "kind": "board",
+   "name": "Board",
+   "ends": ["excalidraw", "excalidraw.md", "canvas"]
+  },
+  {
+   "kind": "table",
+   "name": "Table",
+   "ends": ["xls", "xlsx", "ods", "csv", "tsv", "numbers"]
+  },
+  {
+   "kind": "slides",
+   "name": "Slides",
+   "ends": ["ppt", "pptx", "odp", "key"]
+  },
+  {
+   "kind": "mail",
+   "name": "Mail",
+   "ends": ["eml", "msg", "mbox"]
+  },
+  {
+   "kind": "person",
+   "name": "Contact",
+   "ends": ["vcf"]
+  },
+  {
+   "kind": "day",
+   "name": "Calendar",
+   "ends": ["ics"]
+  },
+  {
+   "kind": "link",
+   "name": "Link",
+   "ends": ["url", "webloc", "lnk", "desktop"]
+  },
+  {
+   "kind": "key",
+   "name": "Key or passwords",
+   "ends": ["pem", "kdbx", "p12", "pfx", "asc", "gpg"]
+  },
+  {
+   "kind": "data",
+   "name": "Database",
+   "ends": ["db", "sqlite", "sqlite3", "mdb", "accdb"]
+  },
+  {
+   "kind": "disc",
+   "name": "Disc or backup",
+   "ends": ["iso", "img", "vhd", "vhdx", "vmdk", "bak"]
+  },
+  {
+   "kind": "packed",
+   "name": "Packed",
+   "ends": ["zip", "rar", "7z", "tar", "gz", "tgz", "xz", "bz2", "cab"]
+  },
+  {
+   "kind": "program",
+   "name": "Program",
+   "ends": ["exe", "msi", "apk", "aab", "appx", "dmg", "jar", "deb"]
+  },
+  {
+   "kind": "code",
+   "name": "Code",
+   "ends": ["html", "htm", "css", "js", "mjs", "jsx", "tsx", "json", "xml", "yaml", "yml", "toml", "py", "rs", "java", "kt", "c", "h", "cpp", "hpp", "cs", "go", "rb", "php", "sh", "ps1", "bat", "cmd", "lua", "sql", "gd", "shader", "glsl", "ini"]
+  },
+  {
+   "kind": "half",
+   "name": "Still coming",
+   "ends": ["part", "crdownload", "partial", "download"]
+  },
+  {
+   "kind": "folder",
+   "name": "Folder",
+   "ends": []
+  },
+  {
+   "kind": "several",
+   "name": "Several kinds",
+   "ends": []
+  },
+  {
+   "kind": "other",
+   "name": "Anything else",
+   "ends": []
+  }
+ ]
+}

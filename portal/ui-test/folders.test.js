@@ -37,6 +37,21 @@ test('safe is said only when the engine says so, and never of a device that wait
   }
 });
 
+test('another version of Joy Portal is said at that device, calmly, and never as safe', () => {
+  const there = [{ id: 'a', newer: false }], here = [{ id: 'a', newer: true }];
+  assert.deepStrictEqual(F.told(w('a'), f(), 1, there), ['Update Joy Portal on Laptop. Until then nothing goes to and fro', false]);
+  assert.match(F.told(w('a', { here: false }), f(), 1, here)[0], /^Update Joy Portal here/);
+  assert.deepStrictEqual(F.say(f({ now: { is: 'alone' } }), devices, there), ['Update Joy Portal on Laptop', 0]);
+  assert.deepStrictEqual(F.say(f({ paused: true, now: { is: 'paused' } }), devices, there), ['Paused', 0]);
+  assert.deepStrictEqual(F.say(f(), devices, [{ id: 'b', newer: false }]), ['1,204 files', 0]);   // not one that keeps this folder
+});
+
+test('what no device has any more is said in the folder, as plain text', () => {
+  assert.match(F.SHEETS.folder({ id: 'f' }, s({ folders: [f({ lost: ['a/<b>.flac'] })] })), /&lt;b&gt;\.flac could not be brought back\. No other device had it\./);
+  assert.match(F.SHEETS.folder({ id: 'f' }, s({ folders: [f({ lost: ['1', '2'] })] })), /2 files could not be brought back\. No other device had them\./);
+  assert.ok(!/brought back/.test(F.SHEETS.folder({ id: 'f' }, s())));
+});
+
 test('a folder that is taken never mixes with what already lies in the chosen place', () => {
   assert.strictEqual(F.goesTo('/storage/emulated/0/Documents', 'Brushes', 12), '/storage/emulated/0/Documents/Brushes');
   assert.strictEqual(F.goesTo('D:\\Art\\', 'Brushes', 12), 'D:\\Art\\Brushes');

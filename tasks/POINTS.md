@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 324 points**
+**Total open: 323 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
-| Avatar/puppets/SpriteLab | 16 |
+| Avatar/puppets/SpriteLab | 15 |
 | Joybot | 25 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 75 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 27 |
 | Wave 1 | 12 |
-| **Total** | **328** |
+| **Total** | **323** |
 
 **Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 155.
@@ -146,13 +146,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TitleScreen, Joybot; and he sees the new names MusicScape / TitleScreen) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 
-## Avatar/puppets/SpriteLab (16)
+## Avatar/puppets/SpriteLab (15)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| AVA-g1 | Owner 12-27: Topps does not show in the character preview, and the open-a-character list shows no characters **12-29: not reproduced on the cloud emulator:** in the Menu every card gets its picture, the built-in characters and one saved in the folder (`AvatarLiveFingersTest`, run 52610794217, with the time each took). Open: which screen the owner means, and which build was on their phone (the Menu's pictures were reworked 12-23, 358a36dd3e) | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| AVA-g2 | Owner 12-27: moving Topps's head changes his body's rotation in the turn-around **Done 12-29:** the same fault as AVA-g5: a finger on his head took his body, and pulled down he tipped onto all fours (old build: the body turned 107 degrees; new: 0.3) | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| AVA-g3 | Owner 12-27: in Setup and Motion the in-between angles cannot be selected to change them **12-29:** a tap on the small diamond between two angle dots opens the in-between of those two drawings (the landmarks); it did nothing before (fail-first 52586811640, new 52610794217, Topps and a hand-edited copy). The dots themselves, the quarters too, did select on the old build. Left: the pad's hint says "Drag in the pad to turn it" and the pad cannot; and the owner's word on which of the three they meant | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| AVA-g1 | Owner 12-27: Topps does not show in the character preview, and the open-a-character list shows no characters **12-29: not reproduced on the cloud emulator:** in the Menu every card gets its picture, the built-in characters and one saved in the folder (`AvatarLiveFingersTest`, run 52610794217, with the time each took). Open: which screen the owner means, and which build was on their phone (the Menu's pictures were reworked 12-23, 358a36dd3e). **Owner 12-29: the Menu's row of character cards. A fault that fits, found and fixed 12-29:** a card's picture is drawn by reading the whole character, one at a time (1 to 2 s each on the emulator), and was forgotten when the app closed, so with many characters of one's own the cards stood empty for a long while on every visit (12 own: 8 of 18 pictures after 4 s, fail-first 52628888617). The pictures are now kept between visits: all 18 on the screen at once (52630217219). The built-in ones stand after the person's own, so with many of one's own Topps is off the right edge until the row is scrolled (an earlier ruling). 1 left: the owner's look on their phone, since their case could not be seen | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| AVA-g2 | Owner 12-27: moving Topps's head changes his body's rotation in the turn-around **Done 12-29:** the same fault as AVA-g5: a finger on his head took his body, and pulled down he tipped onto all fours (old build: the body turned 107 degrees; new: 0.3). **Owner 12-29: also the pad under the picture.** Not reproduced there: on today's build a finger on the head pad, to every side and corner, turns the head and leaves the body, a leg and the tail where they stand (`AvatarHeadPadTest`, 52620993075 and 52630217219, Topps and a hand-edited copy; pictures looked at). 1 left: their look after the next install, and which build they had | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| AVA-g3 | Owner 12-27: in Setup and Motion the in-between angles cannot be selected to change them **12-29:** a tap on the small diamond between two angle dots opens the in-between of those two drawings (the landmarks); it did nothing before (fail-first 52586811640, new 52610794217, Topps and a hand-edited copy). The dots themselves, the quarters too, did select on the old build. Left: the pad's hint says "Drag in the pad to turn it" and the pad cannot; and the owner's word on which of the three they meant. **Done 12-29 (owner: all three, parity with the design page):** a finger dragged across the pad now turns the head with it, part-way between two drawings, and the nearest drawing stays when it lifts (fail-first 52621672803, new 52621756554 and 52630217219); the dots select and the diamonds open the in-between. Side by side with the design page it is the owner's to judge after the next install | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-g4 | Owner 12-27: in Motion and Arrange his head and paws cannot be moved to try a pose; they are stuck **Done 12-29 for Motion:** head, hands and feet go with the finger in Motion as in Perform, several fingers at once; a character that does not walk leans when pulled by its body. Arrange stays the stage where a part is placed with its box; if the owner wants to pose there too it is a new row | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-g5 | Owner 12-27: in Perform, grabbing his head to steer his look drags the whole body and the head does not turn **Done 12-29:** each finger takes what it lands on (a hand, a foot, the head, else the body); the head turns the way it is dragged and the body stays. Fail-first emulator 52586811640 (old build: 15 checks fail), new 52610794217, older Avatar tests 52600568245; PC `run-avatar-livegrab.sh` 26. Not on the owner's phone yet | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
@@ -167,7 +167,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (27)
+## Joybot (25)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -1292,3 +1292,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 Landed from the parked branches, off the phone: the quick line of a held shape (JB-2.11c), wide pencil marks laid together (MED-e), and sliders on selected lines that draw only the newest look. Both rows stay open for their Note 9 look: 0
 - 2026-12-29 Landed from the parked branches: JoyBrush's 12-25 hunt through files, layers and crops (nine faults, tests failed first). They had no rows of their own: 0
 - 2026-12-29 Landed from the parked branches: Joybot's look picker (P066). It had no row: 0
+- 2026-12-29 AVA-g3 done (drag across the angle pad turns the head part-way; emulator 52621672803 fails, 52621756554 passes): -1. AVA-g1: the Menu's card pictures are kept between visits (52628888617 fails, 52630217219 passes), 1 left for the owner's look: -1. AVA-g2: the head pad half not reproduced (52620993075), 1 back for their look: +1. Total 323

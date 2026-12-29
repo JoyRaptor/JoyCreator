@@ -155,6 +155,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
 
     /** Pending seek after player becomes READY (e.g. after prepare). */
     private long pendingSeekMs = -1;
+    /**
+     * A film was put in and has not been READY yet. The player can drop a seek made now, so the place stays queued for
+     * READY too: a clip selected or left in front by a delete sat at its file's first picture, before its own in-point (12-29).
+     */
+    private boolean filmLoading;
     private long lastSeekRequestMs = -1L;
     /** STU-5p diagnostic: the editor's timing-trace extra turns on discontinuity/state lines (tag PreviewTiming). */
     public static volatile boolean timingTrace = false;
@@ -182,7 +187,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             if (timingTrace && player != null) FLog.i("PreviewTiming", "state " + stateStr
                     + " raw=" + player.getCurrentPosition() + " trimStart=" + trimStartMs);
 
-            if (playbackState == Player.STATE_READY) chipRetry.ready();
+            if (playbackState == Player.STATE_READY) { chipRetry.ready(); filmLoading = false; }
             if (playbackState == Player.STATE_READY && pendingSeekMs >= 0) {
                 // Already at the start (or just past it, having played while it buffered): leave it. Seeking back here
                 // re-played the first frames of every clip that started at its in-point (STU-5p).
@@ -1048,7 +1053,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 || state == Player.STATE_BUFFERING
                 || state == Player.STATE_ENDED) {
             player.seekTo(absoluteMs);
-            pendingSeekMs = -1;
+            pendingSeekMs = filmLoading ? absoluteMs : -1;
             FLog.d(TAG, "Seek to " + positionMs + "ms (rel) / " + absoluteMs + "ms (abs)"
                     + " state=" + state);
         } else {
@@ -1170,7 +1175,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 || state == Player.STATE_BUFFERING
                 || state == Player.STATE_ENDED) {
             player.seekTo(absoluteMs);
-            pendingSeekMs = -1;
+            pendingSeekMs = filmLoading ? absoluteMs : -1;
         } else {
             pendingSeekMs = absoluteMs;
             FLog.d(TAG, "Seek absolute queued: " + absoluteMs + "ms (state=" + state + ")");
@@ -1505,6 +1510,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         // after auto-advancing from an ENDED previous clip. It is the clip's START (its in-point unless the caller
         // asked for a later one), so READY puts back a start the player lost.
         pendingSeekMs = startAbsMs;
+        filmLoading = true;
     }
 
     /**

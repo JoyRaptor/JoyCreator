@@ -223,10 +223,10 @@ public final class StudioClipInFrontTest {
         long[] at = {0};
         onMain(() -> at[0] = t.getPlayheadPositionMs());
         check(when + ": the playhead stays", Math.abs(at[0] - head) <= 40, at[0] + " ms, not " + head);
-        // Black is a picture still being decoded, which takes a slow emulator seconds; another clip's picture is wrong at once.
+        // The picture before it stays (or the view is black) while the new one is decoded, which takes a slow emulator seconds.
         String seen = seen();
         long since = android.os.SystemClock.uptimeMillis(), late = 0;
-        while (seen.startsWith("black") && late < 6000) {
+        while (!seen.startsWith(colour) && late < 6000) {
             Thread.sleep(250);
             seen = seen();
             late = android.os.SystemClock.uptimeMillis() - since;

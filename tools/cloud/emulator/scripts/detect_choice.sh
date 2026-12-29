@@ -92,7 +92,7 @@ launch_app; settle 8
 detect 8
 shot old_gallery; both "nothing chosen: the classic gallery opens" "text_lab_stat_count" "detect_wall_count"
 dump old_gallery
-hold_text "text_gallery_title"; settle 2; shot old_gallery_selecting; shut; detect 6      # Back may leave Detect: open it again
+hold_text "text_gallery_title"; settle 2; shot old_gallery_selecting; tap_text "button_lab_close_selection"; settle 2     # not Back: that leaves Detect, still selecting
 menu; shot old_gallery_our_menu; both "nothing chosen: the menu is ours" "detect_menu_close" "row_lab_insights"
 dump old_gallery_our_menu
 up; shot old_gallery_our_menu_choices; dump old_gallery_our_menu_choices

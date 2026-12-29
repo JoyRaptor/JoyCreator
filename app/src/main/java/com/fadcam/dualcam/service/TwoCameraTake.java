@@ -40,6 +40,7 @@ import com.fadcam.utils.RecordingRoom;
 import com.fadcam.utils.RecordingRoomWatch;
 import com.fadcam.utils.RecordingStoragePaths;
 
+import cc.joycreator.record.ByTurns;
 import cc.joycreator.stamp.Stamp;
 
 /**
@@ -70,6 +71,8 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
     private DualCameraConfig look;
     @Nullable private CameraFilm film;
     @Nullable private SecondCameraFile second;
+    /** On a phone that runs one camera at a time: the second one's turns for the small picture. */
+    @Nullable private ByTurns turns;
     @Nullable private TakePlace place;
     @Nullable private Stamp stamp;
     @Nullable private PowerManager.WakeLock awake;
@@ -197,6 +200,8 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
         if (state != State.OPENING) return;
         try {
             boolean both = cameras.both();
+            String byTurns = cameras.turnsId();
+            boolean corner = both || byTurns != null;       // the film has a small picture in it
             CameraType kind = look.getPrimaryCamera() == DualCameraConfig.PrimaryCamera.FRONT ? CameraType.FRONT : CameraType.BACK;
             String big = cameras.bigId();
             if (big == null) throw new IllegalStateException("no camera is open");
@@ -218,16 +223,17 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
                     .picture(size.getWidth(), size.getHeight(), prefs.getSpecificVideoFrameRate(kind), prefs.getVideoCodec(),
                             prefs.getVideoOrientation(), turn == null ? 0 : turn)
                     .into(place.path(), place.descriptor())
-                    .both(both ? look : null));     // one file, however long; the page comes later
+                    .both(corner ? look : null));     // one file, however long; the page comes later
             f.prepareSurfaces();
             Surface small = null;
-            if (both) {
-                Size s = CameraSizes.fit(service, cameras.smallId(), size.getWidth(), size.getHeight());
+            if (corner) {
+                Size s = CameraSizes.fit(service, both ? cameras.smallId() : byTurns, size.getWidth(), size.getHeight());
                 f.setSecondCameraSize(s.getWidth(), s.getHeight());
                 small = f.getSecondaryCameraInputSurface();
             }
             if (prefs.isDualTwoFiles()) secondFile(f, both);
-            cameras.show(f.getCameraInputSurface(), small, second == null ? null : second.surface());
+            if (!both && byTurns != null && small != null) turns = new ByTurns(service, h, byTurns, small);
+            cameras.show(f.getCameraInputSurface(), both ? small : null, second == null ? null : second.surface());
         } catch (Exception e) {
             FLog.e(TAG, "the take cannot begin", e);
             end(R.string.record_did_not_start);
@@ -255,12 +261,14 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
         CameraFilm f = film;
         if (state != State.OPENING || f == null || place == null) return;
         try {
-            if (cameras.left() == 1) RecorderSays.warn(service, R.string.dual_only_one);
+            if (turns != null) RecorderSays.warn(service, R.string.dual_by_turns);
+            else if (cameras.left() == 1) RecorderSays.warn(service, R.string.dual_only_one);
             asSaved();
             empty.made(service, place.file, place.uri);
             f.setWriteFailureListener(room::writeFailed);
             f.startRecording();
             if (second != null) second.start();
+            if (turns != null) turns.start();
             state = State.FILMING;
             startedAt = SystemClock.elapsedRealtime();
             room.start();
@@ -436,6 +444,10 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
         room.cancel();
         watch.cancel();
         care.stop();
+        quietly("the second camera's turns", () -> {       // first: it draws into the film
+            if (turns != null) turns.stop();
+        });
+        turns = null;
         quietly("the film", () -> {
             if (film != null) film.stopRecording();
         });

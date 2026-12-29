@@ -193,7 +193,7 @@ public final class VideoIndexRepository {
     /** A take lies somewhere else now (FR2-d): its row goes along, so nobody measures its length again. For background threads. */
     public void moved(@NonNull String from, @NonNull String to) {
         settle();
-        Long ms = lengths.remove(from);
+        Length ms = lengths.remove(from);
         if (ms != null) lengths.put(to, ms);
         quietly(() -> rows.moved(from, to));
         invalidateIndex();

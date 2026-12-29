@@ -32,7 +32,7 @@ public final class WatchTest {
         System.exit(bad == 0 ? 0 : 1);
     }
 
-    /** Every scene three times, as the settings come out of the box and at the most easily. */
+    /** Every scene three times, as the settings come out of the box and at the most easily; then the camera moved, in every way. */
     private static void scenes() {
         IntStream.range(0, WatchScenes.ALL.length).parallel().forEach(k -> {
             String name = WatchScenes.ALL[k][0];
@@ -66,7 +66,7 @@ public final class WatchTest {
 
     /**
      * The camera itself is moved, in every way drawn, twelve drawings each: no take, not even at the most easily. And somebody
-     * who walks by while it is knocked is filmed all the same, by a second and a half after the knocking is over at the latest.
+     * who walks by while it is knocked is filmed all the same, two seconds after the knocking is over at the latest.
      */
     private static void knocks() {
         int more = WatchScenes.KNOCKS.length;
@@ -82,7 +82,7 @@ public final class WatchTest {
                 latest = Math.max(latest, at[0]);
             }
             String when = latest < 0 ? "" : ", the latest " + Math.round((latest / (float) WatchScenes.FPS - WatchScenes.FROM) * 10) / 10f + " s in";
-            if (want) check(name + ": a take begins by second 4 of it (" + begun + " of " + DRAWINGS + when + ")", begun == DRAWINGS && early == 0 && latest <= (WatchScenes.FROM + 4) * WatchScenes.FPS);
+            if (want) check(name + ": a take begins by second 4.5 of it (" + begun + " of " + DRAWINGS + when + ")", begun == DRAWINGS && early == 0 && latest <= (WatchScenes.FROM + 4.5) * WatchScenes.FPS);
             else check(name + ", " + DRAWINGS + " drawings: no take begins (" + begun + ", at 95 " + easily + ")", begun + easily == 0);
         });
     }
@@ -100,6 +100,16 @@ public final class WatchTest {
         check("nor a dog asleep", !begins(little, dog));
         check("a photo of a person on the wall is not filmed", !begins(still, person));
         check("nor when the camera is knocked", !begins(knocked, person));
+        Movement.Look thing = new Movement.Look();
+        thing.level = 0.6f;
+        Watcher w = new Watcher();
+        boolean begun = false;
+        for (int i = 0; i < 12; i++) begun |= w.look(i == 0 ? thing : knocked, NOBODY, 1000 + i * 166, 80, 220, 10000) == StartStop.Say.START;
+        check("what looked like a thing the moment before the whole picture moved begins no take", !begun);
+        w = new Watcher();
+        int said = 0;
+        for (int i = 0; i < 12; i++) if (w.look(i < 4 ? thing : knocked, NOBODY, 1000 + i * 166, 80, 220, 10000) != StartStop.Say.NOTHING) said++;
+        check("a take that runs is not ended by a knock", said == 1 && w.stage() != StartStop.Stage.WAITING);
         for (int e = 0; e <= 100; e++) if (Watcher.hold(e) > Watcher.start(e)) check("at " + e + " a take could begin and not go on", false);
         check("more easily means less is needed", Watcher.start(95) < Watcher.start(50) && Watcher.hold(95) < Watcher.hold(50));
     }

@@ -28,6 +28,12 @@ public final class Watcher {
      */
     public StartStop.Say look(Movement.Look moves, Collection<Thing> things, long now, int easily, int lastMs, int tailMs) {
         float much = moves.level;
+        // The camera was moved, or the light switched. Its very first moment can look like a thing; what was seen just before,
+        // and has not begun a take yet, was that. A take that runs is left alone: it ends by its own rule.
+        if (moves.all && much == 0 && take.stage() != StartStop.Stage.FILMING && take.stage() != StartStop.Stage.TAIL) {
+            level = 0;
+            take.notYet();
+        }
         if (much > 0 && Thing.person(things) >= A_PERSON) much = Math.max(much, start(easily) + 0.03f);
         level += (much - level) * (much >= level ? 0.72f : 0.34f);              // up at once, down slowly
         if (much > start(easily)) level = Math.max(level, start(easily));       // a small beginning is not smoothed away

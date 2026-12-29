@@ -2,7 +2,7 @@ package com.fadcam.ui.faditor.project;
 
 import androidx.annotation.NonNull;
 
-import com.fadcam.playback.OldFilmLength;
+import cc.joycreator.film.OldFilmLength;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.Timeline;
 

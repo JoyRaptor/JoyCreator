@@ -2,6 +2,8 @@ package com.fadcam.ui; // Or your appropriate package
 
 import android.net.Uri;
 
+import cc.joycreator.takes.TakeFile;
+
 /**
  * Listener interface for actions performed on records (like Save to Gallery)
  * allowing the Fragment to show progress and results.
@@ -31,7 +33,7 @@ public interface RecordActionListener {
      * Called when a move to trash operation is requested.
      * @param videoItem The video item being moved to trash.
      */
-    void onMoveToTrashRequested(VideoItem videoItem);
+    void onMoveToTrashRequested(TakeFile videoItem);
 
     /**
      * Called when the "Move to Trash" operation starts.
@@ -50,12 +52,12 @@ public interface RecordActionListener {
      * Called when a delete operation is requested for a video item.
      * @param videoItem The video item to be deleted.
      */
-    void onDeleteVideo(VideoItem videoItem);
+    void onDeleteVideo(TakeFile videoItem);
 
     /**
      * Called when user chooses exporting a single item to a custom location.
      */
-    void onCustomExportRequested(VideoItem videoItem);
+    void onCustomExportRequested(TakeFile videoItem);
 
     // Add more methods here for other actions if needed (e.g., onDeleteStarted/Finished)
 }

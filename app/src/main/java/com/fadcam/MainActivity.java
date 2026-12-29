@@ -464,7 +464,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         setContentView(R.layout.activity_main);
 
         // One strip in every room for a running recording or export (SHELL-20).
-        liveStrip = com.fadcam.ui.livestrip.LiveStrip.attach(this);
+        liveStrip = com.fadcam.ui.livestrip.LiveStrip.attach(this, this::clockInFront);
 
         // Enable edge-to-edge display for Android 15 compatibility
         enableEdgeToEdge();
@@ -1306,7 +1306,6 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                     : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
             getWindow().setAttributes(lp);
         }
-        if (liveStrip != null) liveStrip.takeShownBelow(on);      // the picture shows its own time
         // Moved off the window, not hidden: whether they show belongs to the tabs.
         float away = on ? 2f * getResources().getDisplayMetrics().heightPixels : 0f;
         for (int id : new int[]{R.id.nav_container, R.id.dock_focus_gradient_scrim, R.id.status_bar_scrim}) {
@@ -1947,6 +1946,13 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         }
     }
 
+    /** Capture shows the running take's time itself, filling the screen or not, and no page lies over it. */
+    private boolean clockInFront() {
+        if (fullPicture) return true;
+        View over = findViewById(R.id.overlay_fragment_container), clock = findViewById(R.id.capture_time_pill);
+        return clock != null && clock.isShown() && (over == null || over.getVisibility() != View.VISIBLE);
+    }
+
     /**
      * Enable edge-to-edge display following Android 15 guidelines
      */
@@ -1983,6 +1989,9 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             boolean isWear = getPackageManager().hasSystemFeature("android.hardware.type.watch");
             boolean isFormFactorTV = isTV || isWear;
 
+            // While the "Recording" or "Exporting" pill is up, the rooms begin under it.
+            int pillRoom = liveStrip == null ? 0 : liveStrip.roomsBegin(insets);
+
             // Apply insets to main content areas
             View fragmentContainer = findViewById(R.id.fragment_container);
             View overlayContainer = findViewById(R.id.overlay_fragment_container);
@@ -1995,7 +2004,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 // On TV/Wear: no status bar, no dock → all padding = 0.
                 ((ViewGroup) fragmentContainer).setClipToPadding(false);
                 ((ViewGroup) fragmentContainer).setClipChildren(false);
-                int contentTopPadding = isFormFactorTV ? 0 : systemBars.top;
+                int contentTopPadding = isFormFactorTV ? 0 : Math.max(systemBars.top, pillRoom);
                 // Fragment spans full screen (floating dock UX):
                 // paddingBottom = only the system gesture bar so the last interactive
                 // element is never hidden behind the gesture area.
@@ -2010,7 +2019,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 // Apply same insets to overlay container (for Trash, Settings sheets, etc.)
                 // These fragments appear on top and need proper padding for system bars.
                 // On TV/Wear force top=0 (no status bar) and bottom=0 (no nav bar pill).
-                int overlayTop = isFormFactorTV ? 0 : systemBars.top;
+                int overlayTop = isFormFactorTV ? 0 : Math.max(systemBars.top, pillRoom);
                 int overlayBottom = isFormFactorTV ? 0 : systemBars.bottom;
                 com.fadcam.ui.window.BarPadding op = com.fadcam.ui.window.BarPadding.of(
                         0, 0, 0, 0, systemBars.left, overlayTop, systemBars.right, overlayBottom, false);

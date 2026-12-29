@@ -1055,9 +1055,10 @@ public final class HelpBook {
                     + "|another phone as a camera|second phone|phone as a camera|join as a camera|add a phone|multicam|multi camera"
                     + "|cut between angles|camera angles",
                     "Film with up to four phones on the same Wi-Fi. On the other phone open Remote and tap Join as a "
-                            + "camera; here, open Remote and tap Add a phone. Both show a number: if it is the same, tap Let it "
-                            + "in on the other phone. Tick who films and press record. After you stop, each phone sends its "
-                            + "recording here, locked so only your two phones can read it. Then tap Cut the angles in Studio. "
+                            + "camera; here, open Remote and tap Add a phone. Both show a number: if it is the same, tap Yes "
+                            + "here and Let it in on the other phone, within a minute. Tick who films and press record. After you "
+                            + "stop, each phone sends its recording here, locked so only your two phones can read it. Then tap Cut "
+                            + "the angles in Studio. "
                             + "Keep Join as a camera open: leaving it stops the take.",
                     "remote", null),
             new Topic("earlier_versions", "yesterday+version|yesterdays version|earlier saves|earlier save+drawing|roll back|rollback|was better before|go back+version|"
@@ -1926,7 +1927,7 @@ public final class HelpBook {
             new Topic("live_pill", "recording pill|export pill|exporting pill|live pill|little pill|pill at the top|pill at top"
                     + "|still exporting|export still running",
                     "While a recording, export or other job runs, a small pill at the top of the lobby, Capture, "
-                            + "Library and Settings shows its time or progress. It's only a status. A finished one fades after "
+                            + "Library and Settings shows its time or progress. While you film in Capture, its own clock does. It's only a status. A finished one fades after "
                             + "a few seconds; a failed one stays until you tap it.",
                     null, null),
             new Topic("sprite_bg_key", "bg key|background key|sprite background|sheet background|background of my sheet"

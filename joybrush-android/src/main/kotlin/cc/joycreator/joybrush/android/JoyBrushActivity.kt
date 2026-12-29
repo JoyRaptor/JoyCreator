@@ -970,6 +970,7 @@ open class JoyBrushActivity : Activity() {
         touched = savedInstanceState?.getBoolean("touched") == true
         stagedToSave = savedInstanceState?.getString("staged_to_save")
         cameraShot = savedInstanceState?.getString("camera_shot")?.let(::File)
+        keptView = savedInstanceState?.getFloatArray("view"); keptViewOf = savedInstanceState?.getString("view_of")
         pendingBoardExport = cc.joycreator.joybrush.android.board.BoardExportCoordinator.restore(savedInstanceState?.getBundle("board_export"))
         savedInstanceState?.getString("png_document")?.let { document ->
             val board = savedInstanceState.getString("png_board")
@@ -1259,6 +1260,10 @@ open class JoyBrushActivity : Activity() {
         // and a clear are history events, NOT this: they must not be able to pay — or cancel — a
         // debt a stroke owes.
         canvas.onStrokeEnded = {
+            if (afterStroke.isNotEmpty()) {
+                val held = ArrayList(afterStroke); afterStroke.clear()
+                ui.post { if (!destroyed) held.forEach { it() } }   // after the stroke's own undo step
+            }
             saves.strokeFinished()
             requestOverdueStrokeSave()
             // D.02c Decision 3: a colour joins the history when a stroke is FINISHED with it (not on every live change in the
@@ -1410,6 +1415,10 @@ open class JoyBrushActivity : Activity() {
         outState.putBoolean("touched", touched)
         outState.putString("staged_to_save", stagedToSave)
         outState.putString("camera_shot", cameraShot?.path)
+        // The place on the page: Android may end the app while it is behind another, and coming back must not move it.
+        // A kept place not yet put back (still loading) is kept again.
+        val place = keptView ?: if (::canvas.isInitialized && !loadingDrawing) canvas.view.let { floatArrayOf(it.zoom, it.rotation, it.panX, it.panY) } else null
+        if (place != null) { outState.putFloatArray("view", place); outState.putString("view_of", keptViewOf ?: workingPath()) }
         pendingBoardExport?.let { outState.putBundle("board_export",cc.joycreator.joybrush.android.board.BoardExportCoordinator.save(it)) }
         pendingPng?.let { target ->
             outState.putString("png_document", target.documentId)
@@ -4389,8 +4398,8 @@ open class JoyBrushActivity : Activity() {
                                     if (part == null) exportBytes(contents, dest.target) { warned.add(it) }
                                     else { part.outputStream().buffered().use { writeLayered(it, contents, dest.target, part.parentFile) { w -> warned.add(w) } }; null }
                                 }
-                                if (bytes != null) cc.joycreator.joybrush.android.board.ExportWrite.write(bytes, open(bytes.size.toLong()), writtenSize, remove)
-                                else cc.joycreator.joybrush.android.board.ExportWrite.write(part!!, open(part.length()), writtenSize, remove)
+                                if (bytes != null) cc.joycreator.joybrush.android.board.ExportWrite.write(bytes, open(bytes.size.toLong()), writtenSize, remove, exportNote.before(dest.uri))
+                                else cc.joycreator.joybrush.android.board.ExportWrite.write(part!!, open(part.length()), writtenSize, remove, exportNote.before(dest.uri))
                             } finally { part?.let { cc.joycreator.joybrush.android.board.FolderExport.discard(it) } }
                             if (dest.target.paperTwin) dest.uri.path?.let { p ->
                                 File(p.removeSuffix(".png") + cc.joycreator.joybrush.android.handoff.StudioPaper.ON_PAPER)
@@ -4509,15 +4518,12 @@ open class JoyBrushActivity : Activity() {
         val temp = File(cacheDir, COPY_TEMP)
         try {
             JbArchive.save(temp, contents)
-            val out = contentResolver.openOutputStream(uri, "wt")
-                ?: throw JbArchiveException("the file you chose could not be opened for writing")
-            exportNote.writing(uri, temp.length())
-            try {
-                out.use { stream -> temp.inputStream().use { source -> source.copyTo(stream) } }
-            } catch (e: Exception) {
-                removeCutOff(uri)   // a half-written copy would look like a finished one
-                throw e
-            }
+            val length = temp.length()
+            // A copy saved over an older one: the older one stays until the new one is all there.
+            cc.joycreator.joybrush.android.board.ExportWrite.write(temp,
+                { contentResolver.openOutputStream(uri, "wt")?.also { exportNote.writing(uri, length) } },
+                { cc.joycreator.joybrush.android.board.ExportNote.sizeOf(contentResolver, uri) },
+                { removeCutOff(uri); true }, exportNote.before(uri))
         } finally {
             // Whatever happened, the temporary is not left lying around: it is a whole drawing
             // sitting in a cache directory, and the next copy would overwrite it anyway.
@@ -4673,9 +4679,21 @@ open class JoyBrushActivity : Activity() {
         strokeSaveClock.reset(android.os.SystemClock.elapsedRealtime())
         saves.drain()
         if (benchLifeFile != null) benchLifeStarted(loaded)
-        if (loaded) ui.post { if (!destroyed) { fitBigPage(); android.util.Log.i("JoyBrushPage", "page ${canvas.pageWidth}x${canvas.pageHeight} zoom ${canvas.view.zoom} at ${canvas.view.panX},${canvas.view.panY}"); debugImport()
+        if (loaded) ui.post { if (!destroyed) { fitBigPage(); putViewBack(); android.util.Log.i("JoyBrushPage", "page ${canvas.pageWidth}x${canvas.pageHeight} zoom ${canvas.view.zoom} at ${canvas.view.panX},${canvas.view.panY}"); debugImport()
             // Something the last screen had to say about the drawing it opened here (a damaged screen drawing).
             intent?.getStringExtra(EXTRA_OPEN_NOTE)?.let { intent.removeExtra(EXTRA_OPEN_NOTE); toast(it) } } }
+    }
+
+    private var keptView: FloatArray? = null
+    private var keptViewOf: String? = null
+
+    private fun putViewBack() {
+        val place = keptView ?: return
+        val same = keptViewOf == workingPath()
+        keptView = null; keptViewOf = null
+        if (!same || place.size != 4) return
+        canvas.view.let { it.zoom = place[0]; it.rotation = place[1]; it.panX = place[2]; it.panY = place[3] }
+        canvas.requestRender()
     }
 
     /**
@@ -4693,11 +4711,11 @@ open class JoyBrushActivity : Activity() {
             canvas.onViewMoved?.invoke()
             return
         }
-        val pw = canvas.pageWidth; val ph = canvas.pageHeight
-        if (!cc.joycreator.joybrush.android.picture.PageFit.wanted(pw, ph, w, h)) return
         val v = canvas.view
         if (v.zoom != 1f || v.panX != 0f || v.panY != 0f || v.rotation != 0f) return
-        fitPage(w, h)
+        val p = canvas.pageRect
+        if (cc.joycreator.joybrush.android.picture.PageFit.open(v, p.x, p.y, p.w, p.h, w, h)) fitPage(w, h)
+        else if (v.panX != 0f || v.panY != 0f) { canvas.requestRender(); canvas.onViewMoved?.invoke() }
     }
 
     /** JBO-6: how the last fit left the view; while nobody has moved it, the phone turning fits the page again. */
@@ -4939,8 +4957,11 @@ open class JoyBrushActivity : Activity() {
         val part = File(target.parentFile, target.name + ".part")
         try {
             (contentResolver.openInputStream(uri) ?: throw JbArchiveException("the file could not be read")).use { input ->
-                part.outputStream().use { input.copyTo(it) }
+                part.outputStream().use { input.copyTo(it); it.fd.sync() }
             }
+            // A half-copied file has its document near the front and no end: refused here, not listed as a broken drawing.
+            if (!cc.joycreator.joybrush.androidkit.io.DrawingVersions.isWhole(part))
+                throw JbArchiveException("that file is not all there; copy it again")
             if (!part.renameTo(target)) throw JbArchiveException("the drawing could not be put in place")
         } catch (e: Exception) {
             part.delete()
@@ -5611,7 +5632,11 @@ open class JoyBrushActivity : Activity() {
         layDownPictures(bitmaps.mapIndexed { i, b -> cc.joycreator.joybrush.android.picture.PictureImport.fromBitmap(b, "bench ${i + 1}", cells[i]) }, bitmaps.size)
     }
 
+    private val afterStroke = ArrayList<() -> Unit>()
+
     private fun layDownPictures(made: List<cc.joycreator.joybrush.android.picture.PictureImport.Prepared>, asked: Int) {
+        // A layer cannot be added under the pen: it goes down when the stroke ends.
+        if (canvas.strokeInProgress) { afterStroke += { layDownPictures(made, asked) }; return }
         val s = selection
         val good = made.filter { it.clip != null }
         val tag = "JoyBrushImport"
@@ -5747,13 +5772,15 @@ open class JoyBrushActivity : Activity() {
         val resolver = applicationContext.contentResolver
         fileIo.execute {
             val problem = try {
-                (resolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("it could not be opened"))
-                    .use { out -> staged.inputStream().use { it.copyTo(out) } }
+                exportNote.begin(uri)
+                cc.joycreator.joybrush.android.board.ExportWrite.write(staged,
+                    { resolver.openOutputStream(uri, "wt")?.also { exportNote.writing(uri, staged.length()) } },
+                    { cc.joycreator.joybrush.android.board.ExportNote.sizeOf(resolver, uri) },
+                    { android.provider.DocumentsContract.deleteDocument(resolver, uri) }, exportNote.before(uri))
                 null
             } catch (e: Exception) {
-                runCatching { android.provider.DocumentsContract.deleteDocument(resolver, uri) }   // no half file
                 e.message ?: "it could not be written"
-            }
+            } finally { exportNote.end(uri) }
             if (problem == null) cc.joycreator.joybrush.android.board.FolderExport.discard(staged)
             ui.post {
                 if (problem == null) toast("Saved where you chose.")

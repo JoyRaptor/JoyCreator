@@ -43,8 +43,30 @@ public class StoryBoardTests {
         undoTakesTheTagAndPlaceNotTheCard();
         manyUndosWithPinsBetween();
         joybotsChangesFollowTheSameRules();
+        cardsAcross();
         System.out.println("StoryBoardTests: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
+    }
+
+    /** FLD-d3, the owner's picks of 12-29: two across on an upright phone, three when asked, more by itself where there is room. */
+    static void cardsAcross() {
+        for (int w : new int[]{320, 360, 412, 549, 599}) {
+            check(com.fadcam.joyfolder.StoryBoardFit.columns(w, false) == 2, "an upright phone " + w + " dp wide shows two across, got " + com.fadcam.joyfolder.StoryBoardFit.columns(w, false));
+            check(com.fadcam.joyfolder.StoryBoardFit.columns(w, true) == 3, "and three when the person set three, got " + com.fadcam.joyfolder.StoryBoardFit.columns(w, true));
+        }
+        check(com.fadcam.joyfolder.StoryBoardFit.columns(1079, false) == 5, "the owner's phone on its side shows five, got " + com.fadcam.joyfolder.StoryBoardFit.columns(1079, false));
+        check(com.fadcam.joyfolder.StoryBoardFit.columns(800, false) >= 3 && com.fadcam.joyfolder.StoryBoardFit.columns(1280, false) >= 5, "a tablet shows more by itself");
+        int last2 = 0, last3 = 0;
+        boolean grows = true, more = true;
+        for (int w = 200; w <= 2600; w++) {
+            int two = com.fadcam.joyfolder.StoryBoardFit.columns(w, false), three = com.fadcam.joyfolder.StoryBoardFit.columns(w, true);
+            grows &= two >= last2 && three >= last3 && two >= 2;
+            more &= three > two;
+            last2 = two;
+            last3 = three;
+        }
+        check(grows, "a wider board never shows fewer across, and never fewer than two");
+        check(more, "three across is always more than the usual, at every width");
     }
 
     /** Undo and Redo: one step for each change, and nothing put on the board meanwhile is lost to a Redo. */

@@ -23,8 +23,12 @@ import java.util.Map;
 
 /**
  * The story strip along the bottom of a Story Board (FLD-d, pick C2): every card in story order as a small picture
- * with its number, note cards as a dashed mark between them, the shape of the rough cut Send to Studio will make.
+ * with its number, note cards as a mark between them, the shape of the rough cut Send to Studio will make.
  * A tap on a piece scrolls the board to that card.
+ *
+ * <p>On the pinboard it is a length of film on the frame's wooden ledge (FLD-d3, owner 12-25: "like a film strip with
+ * the sprockets"): see {@link StoryBoardFilm}. A note is a tape splice 64 dp wide, so it can be hit. With the house
+ * cards it is the plain row it was.</p>
  */
 final class StoryBoardStrip extends LinearLayout {
 
@@ -33,40 +37,92 @@ final class StoryBoardStrip extends LinearLayout {
     }
 
     private final TextView title;
+    private final RecyclerView row;
     private final Pieces pieces = new Pieces();
+    private final StoryBoardFilm.Size film;
+    private final StoryBoardFilm.Base base;
+    private boolean asFilm;
+    /** Where each piece starts on the film, px from the story's start; one more entry than there are pieces. */
+    private int[] starts = {0};
 
     StoryBoardStrip(@NonNull Context c) {
         super(c);
         setOrientation(VERTICAL);
-        int pad = dp(14);
-        setPadding(pad, dp(8), pad, dp(10));
+        film = new StoryBoardFilm.Size(c);
         title = LibraryViews.line(c, 10f, 0xFF71717A, true, Type.MEDIUM);
         addView(title, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        RecyclerView row = new RecyclerView(c);   // only the pieces in sight are made: hundreds were, at every letter of a search
+        row = new RecyclerView(c);   // only the pieces in sight are made: hundreds were, at every letter of a search
         row.setLayoutManager(new LinearLayoutManager(c, LinearLayoutManager.HORIZONTAL, false));
         row.setItemAnimator(null);
         row.setAdapter(pieces);
-        LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
-        lp.topMargin = dp(6);
-        addView(row, lp);
+        row.setClipToPadding(false);
+        addView(row, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+        base = new StoryBoardFilm.Base(c, film, new StoryBoardFilm.Lengths() {
+            @Override public int before(int position) { return starts[Math.min(position, starts.length - 1)]; }
+            @Override public int total() { return starts[starts.length - 1]; }
+        });
+        StoryBoardMaterials.of(c).tell(row);
+        StoryBoardMaterials.of(c).tell(this);
+        lay(false);
+    }
+
+    private void lay(boolean film) {
+        boolean was = asFilm;
+        asFilm = film;
+        LayoutParams rl = (LayoutParams) row.getLayoutParams();
+        if (film) {
+            setPadding(0, dp(9), 0, dp(4));
+            title.setPadding(dp(14), 0, dp(14), 0);
+            rl.height = this.film.row;
+            rl.topMargin = 0;
+            row.setPaddingRelative(dp(14), 0, dp(14), 0);
+            if (!was) row.addItemDecoration(base);
+            if (!(getBackground() instanceof StoryBoardGround.Wood)) setBackground(new StoryBoardGround.Wood(getContext(), false, 31));
+        } else {
+            int pad = dp(14);
+            setPadding(pad, dp(8), pad, dp(10));
+            title.setPadding(0, 0, 0, 0);
+            rl.height = dp(48);
+            rl.topMargin = dp(6);
+            row.setPaddingRelative(0, 0, 0, 0);
+            if (was) row.removeItemDecoration(base);
+            setBackgroundColor(0xE6111114);
+        }
+        row.setLayoutParams(rl);
     }
 
     void show(@NonNull StoryBoard b, @NonNull Map<String, LibraryItem> items, @NonNull StoryBoardLook look,
               @NonNull Listener l) {
         Context c = getContext();
-        setBackgroundColor(look.pinboard ? 0xE61F1C19 : 0xE6111114);
-        title.setTextColor(look.pinboard ? 0xFFB9AE9C : 0xFF71717A);
+        if (look.pinboard != asFilm || getBackground() == null) lay(look.pinboard);
+        title.setTextColor(look.pinboard ? 0xFFF1E2C8 : 0xFF71717A);
+        title.setTextSize(look.pinboard ? 10.5f : 10f);
         int notes = 0;
-        for (StoryBoard.Card card : b.cards()) if (card.kind == StoryBoard.Kind.NOTE) notes++;
-        int files = b.cards().size() - notes;
-        pieces.cards = new ArrayList<>(b.cards());
+        List<StoryBoard.Card> cards = new ArrayList<>(b.cards());
+        int[] at = new int[cards.size() + 1];
+        for (int i = 0; i < cards.size(); i++) {
+            boolean note = cards.get(i).kind == StoryBoard.Kind.NOTE;
+            if (note) notes++;
+            at[i + 1] = at[i] + (note ? film.note : film.frame);
+        }
+        starts = at;
+        int files = cards.size() - notes;
+        pieces.cards = cards;
         pieces.items = items;
         pieces.look = look;
         pieces.listener = l;
         pieces.notifyDataSetChanged();
+        long ms = 0;   // the recordings' own lengths: about how long the rough cut will run
+        for (StoryBoard.Card card : cards) {
+            LibraryItem it = items.get(card.id);
+            if (it != null && it.durationMs > 0) ms += it.durationMs;
+        }
         title.setText(c.getResources().getQuantityString(R.plurals.storyboard_strip_title, files, files)
-                + (notes == 0 ? "" : " · " + c.getResources().getQuantityString(R.plurals.storyboard_strip_notes, notes, notes)));
-        setVisibility(b.cards().isEmpty() ? GONE : VISIBLE);
+                + (notes == 0 ? "" : " · " + c.getResources().getQuantityString(R.plurals.storyboard_strip_notes, notes, notes))
+                + (look.pinboard && ms >= 1000 ? " · " + c.getString(R.string.storyboard_strip_about, ms / 60000, ms / 1000 % 60) : ""));
+        // the pinboard keeps its ledge with unexposed film on it while nothing is pinned yet
+        title.setVisibility(cards.isEmpty() ? GONE : VISIBLE);
+        setVisibility(cards.isEmpty() && !look.pinboard ? GONE : VISIBLE);
     }
 
     private static final class Holder extends RecyclerView.ViewHolder {
@@ -77,7 +133,7 @@ final class StoryBoardStrip extends LinearLayout {
     }
 
     private final class Pieces extends RecyclerView.Adapter<Holder> {
-        private static final int PIECE = 0, NOTE = 1;
+        private static final int PIECE = 0, NOTE = 1, FRAME = 2, SPLICE = 3;
         List<StoryBoard.Card> cards = new ArrayList<>();
         Map<String, LibraryItem> items;
         StoryBoardLook look;
@@ -86,13 +142,23 @@ final class StoryBoardStrip extends LinearLayout {
         @Override public int getItemCount() { return cards.size(); }
 
         @Override public int getItemViewType(int at) {
-            return cards.get(at).kind == StoryBoard.Kind.NOTE ? NOTE : PIECE;
+            boolean note = cards.get(at).kind == StoryBoard.Kind.NOTE;
+            return look != null && look.pinboard ? (note ? SPLICE : FRAME) : (note ? NOTE : PIECE);
         }
 
         @NonNull
         @Override
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
             Context c = parent.getContext();
+            if (type == FRAME) {
+                StoryBoardFilm.Cell cell = new StoryBoardFilm.Cell(c, film);
+                Holder h = new Holder(cell);
+                h.glyph = cell.glyph;
+                h.picture = cell.picture;
+                h.number = cell.number;
+                return h;
+            }
+            if (type == SPLICE) return new Holder(new StoryBoardFilm.Splice(c, film));
             if (type == NOTE) {
                 View mark = new View(c);
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
@@ -133,11 +199,15 @@ final class StoryBoardStrip extends LinearLayout {
             int place = at + 1;
             h.itemView.setOnClickListener(v -> listener.onPiece(card));
             if (card.kind == StoryBoard.Kind.NOTE) {
+                if (h.itemView instanceof StoryBoardFilm.Splice) {
+                    ((StoryBoardFilm.Splice) h.itemView).show(place, noteColour(card), card.note == null ? "" : card.note);
+                }
                 h.itemView.setContentDescription(c.getString(R.string.storyboard_card_note_desc, place,
                         card.note == null ? "" : card.note));
                 return;
             }
-            h.itemView.setBackground(LibraryViews.fill(look.pinboard ? 0xFF2E2A25 : 0xFF1C1C22, dp(6)));
+            boolean frame = h.itemView instanceof StoryBoardFilm.Cell;
+            if (!frame) h.itemView.setBackground(LibraryViews.fill(0xFF1C1C22, dp(6)));
             LibraryItem it = items.get(card.id);
             if (it != null) {
                 LibraryThumbs.bind(it, h.picture, h.glyph, dp(96));
@@ -147,13 +217,21 @@ final class StoryBoardStrip extends LinearLayout {
                 h.glyph.setText(card.kind == StoryBoard.Kind.SNAPSHOT ? "visibility" : "link_off");
                 h.glyph.setVisibility(VISIBLE);
             }
-            h.number.setText(String.valueOf(place));
-            h.number.setTextColor(look.numberInk);
-            h.number.setBackground(LibraryViews.fill(look.number, dp(99)));
+            if (frame) ((StoryBoardFilm.Cell) h.itemView).place(place);
+            else {
+                h.number.setText(String.valueOf(place));
+                h.number.setTextColor(look.numberInk);
+                h.number.setBackground(LibraryViews.fill(look.number, dp(99)));
+            }
             String shown = StoryBoardAdapter.shownName(c, card, it);
             h.itemView.setContentDescription(c.getString(R.string.storyboard_strip_piece_desc, place, shown));
             androidx.appcompat.widget.TooltipCompat.setTooltipText(h.itemView, place + ". " + shown);
         }
+    }
+
+    /** The paper a note is on: its own, from its id, so the note on the board and its splice on the film are the same colour. */
+    static int noteColour(@NonNull StoryBoard.Card card) {
+        return ((card.id.hashCode() & 0x7FFFFFFF) / 11) % StoryBoardMaterials.NOTE.length;
     }
 
     private int dp(float v) {

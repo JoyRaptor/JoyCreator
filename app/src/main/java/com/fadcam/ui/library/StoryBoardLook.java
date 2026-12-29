@@ -19,6 +19,7 @@ final class StoryBoardLook {
     private static final String PREFS = "story_board";
     private static final String KEY_HOUSE = "house_cards";
     private static final String KEY_LAST = "last_board";
+    private static final String KEY_THREE = "three_across";
 
     /** Both looks' colours. */
     final boolean pinboard;
@@ -27,7 +28,7 @@ final class StoryBoardLook {
     private StoryBoardLook(boolean pinboard) {
         this.pinboard = pinboard;
         if (pinboard) {
-            ground = 0xFF2A2622;      // cork, darkened so the paper reads as the light thing
+            ground = 0xFF2A1B12;      // the frame's dark wood, behind the cork (FLD-d3: the cork itself is StoryBoardGround's)
             paper = 0xFFE9E2D3;
             ink = 0xFF2B2620;         // 11:1 on the paper
             dim = 0xFF5F574C;         // 5.6:1 on the paper
@@ -58,6 +59,18 @@ final class StoryBoardLook {
 
     static void setPinboard(@NonNull Context c, boolean pinboard) {
         prefs(c).edit().putBoolean(KEY_HOUSE, !pinboard).apply();
+    }
+
+    /**
+     * FLD-d3 (owner 12-29): three cards across instead of two. The person's own choice, for every board (it is about
+     * their eyes and their screen, not about one story), kept with the look.
+     */
+    static boolean three(@NonNull Context c) {
+        return prefs(c).getBoolean(KEY_THREE, false);
+    }
+
+    static void setThree(@NonNull Context c, boolean three) {
+        prefs(c).edit().putBoolean(KEY_THREE, three).apply();
     }
 
     /** The board last shown: where Pin to Story Board puts a pin, and the board the screen opens on. */

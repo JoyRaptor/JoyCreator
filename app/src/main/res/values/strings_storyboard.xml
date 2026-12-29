@@ -107,6 +107,14 @@
         <item quantity="other">%d cards were left out (missing files, or Detect moments whose recording is gone).</item>
     </plurals>
 
+    <!-- FLD-d3 (owner 12-29): two cards across on an upright phone, the person can set three -->
+    <string name="storyboard_strip_about">ABOUT %1$d:%2$02d</string>
+    <string name="storyboard_across_three">Show three cards across</string>
+    <string name="storyboard_across_two">Show two cards across</string>
+    <string name="storyboard_across_note">Smaller cards show more of the story at once. A wide screen shows more by itself.</string>
+    <string name="storyboard_across_now_three">Three cards across.</string>
+    <string name="storyboard_across_now_two">Two cards across.</string>
+
     <string name="library_open_storyboard">Story Boards</string>
 
     <!-- FLD-d second pass: Detect's door and its own board (owner's picks I3, J2, E2) -->

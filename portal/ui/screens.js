@@ -6,7 +6,7 @@ const CL=[{t:'Joybot, warm sky',s:'Pastes next. Just now',ic:'eye',who:[1]},{t:'
 const INK=['#ff3fb0','#ff9a5a','#ffd27a','#6a4cff','#3f7dff','#3fe0cc','#f4efff'];
 const PIC={};for(const f of['tide','dusk','dune','paint']){PIC[f]=new Image();PIC[f].src='art/'+f+'.jpg'}
 
-const head=(a,b)=>`<h1 class="ti ${S.title}" id="ti">${a}</h1><p class="su" id="su">${b}</p><div class="orb"><img src="art/bot.png" alt=""></div>`;
+const head=(a,b)=>{const r=a==='Laptop'&&window.PortalPreview&&PortalPreview();if(r)[a,b]=r;return `<h1 class="ti ${S.title}" id="ti">${a}</h1><p class="su" id="su">${b}</p><div class="orb"><img src="art/bot.png" alt=""></div>`};
 const outBox=(x,y,w,h,g=3)=>{const P=new Path2D();P.roundRect(x-g,y-g,w+2*g,h+2*g,10);return P};
 // a part's tie() lists what it is moving right now: itself first, then anything else that changes with it
 const box=(id,cat,x,y,w,h,f={},g=0)=>({id,cat,mid:[x+w/2,y+h/2,Math.max(w,h)],out:()=>outBox(x,y,w,h),hit:(a,b)=>a>=x-g&&a<=x+w+g&&b>=y-g&&b<=y+h+g,...f});

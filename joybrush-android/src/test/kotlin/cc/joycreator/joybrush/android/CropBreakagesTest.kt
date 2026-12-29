@@ -6,7 +6,7 @@ import cc.joycreator.joybrush.core.doc.JbDocument
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.view.ViewTransform
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.runner.RunWith
 import org.junit.Test
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment

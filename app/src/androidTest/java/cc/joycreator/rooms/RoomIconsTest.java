@@ -19,6 +19,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.SystemClock;
@@ -43,6 +44,8 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.library.LibraryFragment;
 import com.fadcam.ui.livepage.HomePageFragment;
+import com.fadcam.ui.livestrip.LiveJobs;
+import com.fadcam.ui.livestrip.LiveStrip;
 
 import org.junit.After;
 import org.junit.Before;
@@ -168,6 +171,57 @@ public class RoomIconsTest {
         rig.shot("room_studio_no_project");
         rig.backUntilGone(4);
         assertTrue("left, not shown the lobby", m.isFinishing() || m.isDestroyed());
+    }
+
+    // ── while a take runs ───────────────────────────────────────────────────
+
+    /** The two rooms that are pages of the main screen begin under its "Recording" pill, by an icon too. The other rooms carry none. */
+    @Test public void a9_underTheRecordingPill() {
+        ProjectStorage s = new ProjectStorage(rig.app);
+        for (ProjectStorage.ProjectSummary p : s.listProjects()) s.delete(p.id);
+        LiveStrip.JOBS.start(LiveJobs.Kind.RECORDING, SystemClock.elapsedRealtime());
+        try {
+            for (HomeRoom r : new HomeRoom[]{HomeRoom.CAPTURE, HomeRoom.STUDIO}) {
+                tap(r);
+                MainActivity m = rig.waitFor(MainActivity.class);
+                until(r + ": the pill", 10_000, () -> main(() -> pill(m) != null));
+                SystemClock.sleep(3000);
+                rig.shot("take_running_" + r.id);
+                List<String> under = main(() -> {
+                    List<String> out = new ArrayList<>();
+                    Rect p = new Rect();
+                    pill(m).getGlobalVisibleRect(p);
+                    View over = m.findViewById(R.id.overlay_fragment_container);
+                    words(over.isShown() ? over : m.findViewById(R.id.fragment_container), p, out);
+                    return out;
+                });
+                assertTrue(r + ", under the pill: " + under, under.isEmpty());
+                rig.clear();
+            }
+        } finally {
+            LiveStrip.JOBS.dismiss(LiveJobs.Kind.RECORDING);
+        }
+    }
+
+    /** It lies in a holder of its own over the main window. */
+    private static View pill(MainActivity m) {
+        ViewGroup all = m.findViewById(android.R.id.content);
+        for (int i = all.getChildCount() - 1; i > 0; i--) {
+            View v = all.getChildAt(i);
+            if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() == 1 && ((ViewGroup) v).getChildAt(0) instanceof TextView
+                    && ((ViewGroup) v).getChildAt(0).isShown()) return ((ViewGroup) v).getChildAt(0);
+        }
+        return null;
+    }
+
+    /** Every word shown in {@code v} that lies under {@code pill}. */
+    private static void words(View v, Rect pill, List<String> out) {
+        if (!v.isShown() || v.getAlpha() < 0.05f) return;
+        Rect r = new Rect();
+        if (v instanceof TextView && ((TextView) v).length() > 0 && v.getGlobalVisibleRect(r) && Rect.intersects(r, pill)) {
+            out.add("\"" + ((TextView) v).getText() + "\" " + r.toShortString() + ", the pill " + pill.toShortString());
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) words(((ViewGroup) v).getChildAt(i), pill, out);
     }
 
     // ── one of each ─────────────────────────────────────────────────────────

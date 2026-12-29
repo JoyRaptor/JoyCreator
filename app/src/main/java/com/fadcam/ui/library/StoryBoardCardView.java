@@ -230,6 +230,7 @@ final class StoryBoardCardView extends FrameLayout {
         picFrame.setBackgroundColor(pinboard ? 0x00000000 : 0xFF0B0B0E);   // on the pinboard the dark is the sign's own, not painted under every photo
         glyph.setBackgroundColor(pinboard ? 0xFF1D1B18 : 0x00000000);
         name.setText(shownName);
+        if (pinboard) fitName(shownName);
         name.setTextColor(look.ink);
         meta.setTextColor(look.dim);
         tag.setText(firstTag == null ? "" : firstTag);
@@ -320,6 +321,20 @@ final class StoryBoardCardView extends FrameLayout {
         nlp.setMarginEnd(dp(8));
     }
 
+    /**
+     * A name too long for one line takes two (the photo above gives up the room); only one that two lines cannot hold
+     * either is cut, and then in its middle: "Camera 2026...10.12" keeps the end, which tells two takes apart.
+     */
+    private void fitName(@NonNull String shown) {
+        if (getResources().getConfiguration().fontScale > 1.25f) return;   // large letters: two lines already
+        int sheetW = (thumbPx > 0 ? thumbPx : dp(237)) - 2 * dp(SIDE), room = Math.max(1, sheetW - dp(22));
+        int lines = android.text.StaticLayout.Builder.obtain(shown, 0, shown.length(), name.getPaint(), room).build().getLineCount();
+        boolean two = lines == 2;
+        name.setSingleLine(!two);
+        name.setMaxLines(two ? 2 : 1);
+        name.setEllipsize(two ? android.text.TextUtils.TruncateAt.END : android.text.TextUtils.TruncateAt.MIDDLE);
+    }
+
     /** The sheet lies inside the cell with room round it for its shadow and for what holds it. */
     private void layPinboard(int place) {
         Context c = getContext();
@@ -363,12 +378,12 @@ final class StoryBoardCardView extends FrameLayout {
         int room = StoryBoardGround.Sticker.room(c);
         float nf = Math.min(fs, 1.3f), np = 14 * d * nf;   // it grows with the letters, but not until it hides the photo
         number.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14 * nf);
-        number.setTextColor(0xFF0E2A31);
+        number.setTextColor(0xFF2B1D10);   // dark ink on a paper dot (the bright house blue was the loudest thing on each card)
         number.setRotation((((place * 37) % 11) - 5) * .7f);
         number.setMinWidth(Math.round(np * 1.72f) + 2 * room);
         number.setMinHeight(Math.round(np * 1.72f) + 2 * room);
         number.setPadding(room + Math.round(np * .32f), room, room + Math.round(np * .32f), room);
-        if (!(number.getBackground() instanceof StoryBoardGround.Sticker)) number.setBackground(new StoryBoardGround.Sticker(c));
+        if (!(number.getBackground() instanceof StoryBoardGround.Sticker)) number.setBackground(new StoryBoardGround.Sticker(c, StoryBoardGround.Sticker.PAPER));
         LayoutParams nlp = (LayoutParams) number.getLayoutParams();
         // stuck across the sheet's upper corner, a little over its edge: on the border, not on the picture
         nlp.setMargins(0, -dp(4) - room, -dp(4) - room, 0);

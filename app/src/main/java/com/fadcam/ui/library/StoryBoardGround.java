@@ -262,9 +262,18 @@ final class StoryBoardGround {
             return Math.round(dp(c, 3));
         }
 
+        /** The house blue as printed on matt paper (the film's frames), and a dot of brown paper for the cards. */
+        static final int BLUE = 0xFF5CC3D2, PAPER = 0xFFD8B682;
+        private final int colour;
+
         Sticker(@NonNull Context c) {
+            this(c, BLUE);
+        }
+
+        Sticker(@NonNull Context c, int colour) {
             m = StoryBoardMaterials.of(c);
             d = c.getResources().getDisplayMetrics().density;
+            this.colour = colour;
         }
 
         @Override
@@ -286,7 +295,7 @@ final class StoryBoardGround {
                 p.setColor(StoryBoardMaterials.rgba(12, 6, 2, .17f));
                 c.drawRoundRect(r.left - g + .8f * d, r.top - g + 1.3f * d, r.right + g + .8f * d, r.bottom + g + 1.3f * d, rad + g, rad + g, p);
             }
-            p.setColor(0xFF5CC3D2);   // the house blue, as printed on matt paper: it must not outshout the photos
+            p.setColor(colour);
             c.drawRoundRect(r, rad, rad, p);
             Bitmap t = m.grain();
             if (t != null) {

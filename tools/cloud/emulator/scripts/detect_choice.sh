@@ -126,8 +126,8 @@ shot classic_picture_details; dump classic_picture_details
 shut; shut
 adb shell am force-stop "$PKG"; settle 1; launch_app; settle 8; detect 8
 menu; both "classic pages: still chosen after the app was closed" "row_lab_classic_pages" "detect_menu_close"
-up; shot classic_menu_way_back
-row "row_lab_classic_pages"; settle 2
+shot classic_menu_way_back
+tap_text "row_lab_classic_pages"; settle 3          # no swipe here: beside the side menu it closes it
 menu; both "classic pages unticked: our menu is back" "detect_menu_close" "row_lab_insights"
 
 # ---- 4. The new photo wall ticked

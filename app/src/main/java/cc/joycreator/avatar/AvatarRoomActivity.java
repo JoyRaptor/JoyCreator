@@ -4078,6 +4078,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (stageIndex < 2 && !faceMask.testing()) {            // building: the still pose, nothing moving (but Try: talk; the face mask's Test runs live)
             stage.setSignals(null);
+            cc.joycreator.avatar.solve.Signals padSig = padTurnSignals();
+            if (padSig != null) {                               // a finger dragging across the angle pad: the head part-way, as the pilot's
+                glStage.frame(padSig, true, dt, stage.viewScale(), stage.viewX(), stage.viewY());
+                return;
+            }
             java.util.Map<String, Object> posed = faceMask.stillLanes();   // FACE-2: a pose open on the mask shows at See it at
             if (posed != null) {
                 glStage.frame(cc.joycreator.avatar.ui.SignalMap.toSignals(posed, inputs.time(), 0), true, dt, stage.viewScale(), stage.viewX(), stage.viewY());
@@ -4200,6 +4205,43 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         parts.show(character, inHand, stageIndex);
         refreshPins();
         if (stageIndex == 2) performPanel.bind(character, false);
+    }
+
+    /** The angle pad under a dragging finger: the set it turns, its dial's name ("" for the head's own turn), where. */
+    private String padTurnSet, padTurnDial;
+    private double[] padTurn;
+
+    /** The pad's signals while a finger drags across it; null when none does. Seen by tests. */
+    cc.joycreator.avatar.solve.Signals padTurnSignals() {
+        if (padTurn == null) return null;
+        cc.joycreator.avatar.solve.Signals s = cc.joycreator.avatar.ui.SignalMap.toSignals(new java.util.HashMap<>(), inputs.time(), 0);
+        if (padTurnDial != null && !padTurnDial.isEmpty()) s.dial.put(padTurnDial, new double[]{padTurn[0], padTurn[1]});
+        else {
+            s.turnX = padTurn[0];
+            s.turnY = padTurn[1];
+        }
+        return s;
+    }
+
+    @Override
+    public void turnPad(String setId, String dial, double[] xy) {
+        if (xy == null) {                                       // the finger lifted: the card shows the nearest drawing next
+            if (padTurn != null && stageLive()) inputs.releaseHead();
+            padTurn = null;
+            padTurnSet = null;
+            glStage.setForce(new java.util.HashMap<>(forced));
+            return;
+        }
+        if (padTurn == null) {                                  // the drawing held on show lets go, so the turn decides
+            java.util.Map<String, String> f = new java.util.HashMap<>(forced);
+            f.remove(setId);
+            glStage.setForce(f);
+            if (stageLive()) forced.remove(setId);
+        }
+        padTurnSet = setId;
+        padTurnDial = dial;
+        padTurn = xy;
+        if (stageLive() && (dial == null || dial.isEmpty())) inputs.head(xy[0], xy[1]);
     }
 
     @Override

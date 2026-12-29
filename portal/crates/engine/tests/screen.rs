@@ -152,10 +152,12 @@ fn a_right_taken_back_or_a_lost_watcher_ends_it() {
     desk.event("watched", |d| d["on"] == false);
 
     desk.ok("set_mine", json!({"id": desk.other(), "mine": true}));
-    until("the right", || {
+    let again = until("the right", || {
         let reply = phone.ask("watch", json!({"to": to, "width": 640, "lock": true}));
-        (reply["ok"] == true).then_some(())
+        (reply["ok"] == true).then(|| reply["data"]["watch"].clone())
     });
+    // Lost before it began, there is nothing to lock.
+    state(&phone, &again, "started");
     until("pictures", || (s.screens.closed.load(Ordering::SeqCst) == 1).then_some(()));
     phone.engine.stop();
     until("the lock", || {

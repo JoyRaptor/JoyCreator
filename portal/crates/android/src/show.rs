@@ -366,7 +366,9 @@ mod tests {
         assert!(!first.taken_back());
         let second = screens.open(0, 700, 60, 1000).unwrap();
         assert!(first.taken_back(), "a newer one took over");
-        screens.shelf.stopped(watch + 1);
+        // Tests beside this one take numbers too.
+        let watch = screens.shelf.lock().watch;
+        screens.shelf.stopped(watch);
         assert!(second.taken_back());
         assert_eq!(touch(phone.as_ref(), &Input::Text("ab".into())), Ok(()));
         assert!(phone.heard().contains(&"hand 5 0 0 ab".to_owned()));

@@ -99,7 +99,7 @@ tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
 if tap_text "Record, or bring in a sound" >/dev/null 2>&1; then
     settle 12; for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
     K0=$(kept)
-    tap_text "=Add" >/dev/null 2>&1; settle 3; shot studio-add
+    for k in 1 2 3; do tap_text "=Add"; settle 4; has "Video clip" && break; done; shot studio-add; dump studio-add   # (a slow emulator may miss the first tap)
     tap_text "Video clip" >/dev/null 2>&1; settle 6
     in_front FilePickActivity || { tap_text "Browse files" >/dev/null 2>&1; settle 6; }
     shot studio-chooser

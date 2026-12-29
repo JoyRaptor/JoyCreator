@@ -44,7 +44,7 @@ for s in "412 892" "360 740" "1280 800"; do
     tap_text "Keep it"; see "${n}_kept"
     tap_text "All settings"; see "${n}_all"
     tap_text "My copies go"; see "${n}_all_copies"
-    tap_text "Back"; see "${n}_back"
+    tap_text "=‹  Back"; see "${n}_back"
     tap_text "All settings"; down; see "${n}_all_down"
     tap_text "Look and design"; see "${n}_design" 6
 done

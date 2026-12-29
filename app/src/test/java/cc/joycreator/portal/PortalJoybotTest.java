@@ -71,6 +71,10 @@ public class PortalJoybotTest {
         assertTrue(r.open.contains("g2"));
         r.fold(two, r.shown().rows);
         assertTrue(r.open.isEmpty());
+        r.showPage();                                                            // the row "Back"
+        assertEquals("Hello", r.shown().say);
+        assertTrue(r.hasMore());
+        r.showAll();
         r.begin(page(STAY, all));
         assertEquals("Hello", r.shown().say);
     }

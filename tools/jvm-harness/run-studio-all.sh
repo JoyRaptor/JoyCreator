@@ -29,6 +29,7 @@ STUDIO_SUITES="$STUDIO_SUITES tledges tlgrow tlruns transitiontouch griddetector
 STUDIO_SUITES="$STUDIO_SUITES bundle docdrafts drawercover fontconsolidate mappedshorts oldlookpictures ownfolders projectcover recentslots storageids lookstakein" # forgotten until 12-25: files, covers and folders (own line)
 STUDIO_SUITES="$STUDIO_SUITES crashreport detailsfacts exporttimeleft gadgetmath lobbynote loudness" # forgotten until 12-25: the rest (own line)
 STUDIO_SUITES="$STUDIO_SUITES capturerules libraryrules playerrules trashrules voicerules keyguard motionref" # forgotten until 12-25: tests in folders of their own (own line)
+STUDIO_SUITES="$STUDIO_SUITES filepick" # the file chooser's plain rules (own line)
 STUDIO_SUITES="$STUDIO_SUITES gradlewretry" # Gradle is run again after its own known faults, never after a red test (own line)
 STUDIO_SUITES="$STUDIO_SUITES notrun" # a suite that cannot run here is told as that, neither passed nor failed (own line)
 STUDIO_SUITES="$STUDIO_SUITES testlists" # every test script is on a list GitHub runs (own line)

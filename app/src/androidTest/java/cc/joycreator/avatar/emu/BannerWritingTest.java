@@ -49,6 +49,7 @@ public class BannerWritingTest extends MessageChecks {
         Emu.shell("wm size 720x1280");
         Emu.shell("wm density 320");
         stay(true);
+        screenKeyboard();
     }
 
     @Test public void aDocumentKeepsTheLineBeingWritten() throws Exception {

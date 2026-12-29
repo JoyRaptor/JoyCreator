@@ -61,3 +61,45 @@ fn another_receive_folder_counts_at_once_and_a_restart_remembers() {
     assert_eq!(names(&again["recent"]), ["new.pdf"]);
     assert_eq!(again["as_of"], first["as_of"], "from the index, not walked again");
 }
+
+#[test]
+fn small_pictures_go_by_short_name_and_leave_with_their_folder() {
+    let a = Device::new("Desk");
+    fs::create_dir_all(a.inbox()).unwrap();
+    let file = a.inbox().join("came.png");
+    fs::write(&file, "1").unwrap();
+    let ask = json!({"path": file.to_string_lossy(), "side": 240});
+    let data = a.dir.path().join("data");
+    let kept = || fs::read_dir(data.join("previews")).unwrap().count();
+    let made = |n: &Node| {
+        for _ in 0..200 {
+            if let Some(name) = n.ok("files_preview", ask.clone())["file"].as_str() {
+                return name.to_string();
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        panic!("no picture came");
+    };
+
+    let n = a.start();
+    let name = made(&n);
+    assert_eq!(joyportal_engine::preview(&data, &name).unwrap(), (b"240 came.png".to_vec(), "image/jpeg"));
+    let note = name.replace(".jpg", ".json");
+    for no in ["", "..", "../settings.json", "files-index", note.as_str(), &format!("../previews/{name}"), &name.to_uppercase()] {
+        assert!(joyportal_engine::preview(&data, no).is_none(), "{no}");
+    }
+    // Another folder: at once, without the explorer being asked anything.
+    let other = a.dir.path().join("other");
+    fs::create_dir_all(&other).unwrap();
+    n.ok("receive_folder", json!({"path": other.to_string_lossy()}));
+    assert_eq!(kept(), 0);
+    n.ok("receive_folder", json!({"path": a.inbox().to_string_lossy()}));
+    made(&n);
+    drop(n);
+
+    // Changed while Portal was closed: gone at the first look.
+    fs::write(data.join("settings.json"), json!({"receive_dir": other.to_string_lossy()}).to_string()).unwrap();
+    let n = a.start();
+    n.ok("files_home", json!({}));
+    assert_eq!(kept(), 0);
+}

@@ -287,8 +287,31 @@ what he chose once more before the room gets it and answers `{picked: [items], g
 nothing twice; what was removed meanwhile, lies outside, is a folder or a link comes back under `gone`.
 The chooser as a screen (`files_pick` opening the explorer for a room, and the page itself) is the shell's and the
 designer's; the engine's part of it is these two.
+**Piece 2, fifth part: the phone's chooser, begun.** Only its plain rules exist
+(`app/src/main/java/cc/joycreator/files/FilePickRules.java`, 33 checks, `bash tools/files-tests/run.sh`): the
+explorer's kinds to Android's types, what is shown (asked kinds, nothing hidden or empty, once each, newest
+first), taps in his order, the answer a room gets, lengths as a person reads them. **No screen, no `FilePick`
+class and no room uses it yet: on the phone, adding a film still goes through Android's picker.**
+
+What the map of the app showed (read 2026-12-29, nothing run), for whoever builds the rest:
+- First caller to switch is Video Studio's "add video": two launch lines in `FaditorEditorActivity`,
+  `showInternalAssetPicker(false)` (no folder pinned: straight to Android's picker) and the "Browse files"
+  button of the pinned-folder grid. Both launch `videoPickerLauncher` with `openDocumentIntent("video/*")` and
+  "allow several"; it is a `StartActivityForResult` launcher, so `FilePick.intent(...)` drops in unchanged.
+- The answer must be `content://` addresses, in `getData()` as well as in the clip list (single-pick handlers
+  read only `getData()`). Films over 10 MB (one) or 25 MB (several) are not copied: the address is stored in the
+  project and must still be readable after a restart. Rooms on the `OpenDocument` contracts (SpriteLab, VisLab,
+  Lobby, Portal) need moving to `StartActivityForResult` first. JoyBrush is its own module and may not see `:app`.
+- To build on, not copy: `faditor/assetbrowser/AssetBrowserAdapter` (grid with numbered choosing in order),
+  `VideoThumbnailCache` (stills, 50 MB / 500 files), `VideoSourceBottomSheet` (recordings with "Browse device"),
+  the Library's `VideoLengths`. There is no "recent films of the device" query in the app yet; it would be new.
+- The Play build declares only the right to read films (not pictures or sound) outside the Joy folder, so a
+  chooser for pictures or sound there needs Android's picker or the owner's choice about reach (below).
+- The Portal page host on the phone is a whole room, not a reusable host; the native engine is built only in
+  cloud builds, so a chooser on the phone must work without it.
+
 Not built yet of piece 2: the real makers (the lead brings the Windows still; a film's still at 40% and strips of
-12 need a decoder), and the phone's `FilePick`.
+12 need a decoder), and the phone's chooser screen, `FilePick`, and the switch of Studio's two launch lines.
 
 ## What is not proven
 Nothing on a phone. Nothing from a page. Everything after piece 1 is not built.

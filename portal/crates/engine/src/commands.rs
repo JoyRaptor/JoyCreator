@@ -410,7 +410,7 @@ fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, Strin
     Ok(json!({}))
 }
 
-fn receive_folder(inner: &Inner, path: Option<&str>) -> Result<Value, String> {
+fn receive_folder(inner: &Arc<Inner>, path: Option<&str>) -> Result<Value, String> {
     if let Some(path) = path.filter(|p| !p.is_empty()) {
         let dir = PathBuf::from(path);
         if !dir.is_absolute() {
@@ -424,6 +424,7 @@ fn receive_folder(inner: &Inner, path: Option<&str>) -> Result<Value, String> {
         let saved = json!({"receive_dir": path}).to_string();
         std::fs::write(inner.data_dir.join("settings.json"), saved)
             .map_err(|_| "The choice could not be saved.")?;
+        crate::explore::changed(inner);
     }
     Ok(json!({"path": lock(&inner.receive_dir).to_string_lossy()}))
 }

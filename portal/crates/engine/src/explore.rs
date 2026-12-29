@@ -4,9 +4,17 @@
 //!
 //! The first answer ever walks the folders, so a shell asks for `files_*` on a thread of its own.
 
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
-use joyportal_explore::{Explore, disk::RealDisk, places::Place};
+use joyportal_explore::{
+    Explore,
+    disk::RealDisk,
+    places::Place,
+    preview::{Made, Maker, Want},
+};
 use joyportal_link::lock;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -15,6 +23,58 @@ use crate::core::{Inner, hex};
 
 /// An index older than this is made anew behind the answer.
 const FRESH_MS: i64 = 60_000;
+/// Where small pictures of his files are kept, in the engine's own folder, and the most they may take.
+const PREVIEWS: &str = "previews";
+const PREVIEWS_MAX: u64 = 200 << 20;
+
+/// Stills come from the device's own system, as in the omniclip.
+struct System(Arc<dyn crate::Host>);
+
+impl Maker for System {
+    fn make(&self, want: &Want) -> Result<Made, String> {
+        if want.moving {
+            return Err("There is no moving picture of that yet.".into());
+        }
+        let side = u16::try_from(want.side).unwrap_or(u16::MAX);
+        let bytes = self.0.thumbnail(&want.file, side)?;
+        Ok(Made { form: "picture".into(), ext: "jpg".into(), bytes, more: Value::Null })
+    }
+}
+
+/// Which folders the kept pictures and the index are of.
+const OF: &str = "files-of";
+
+fn is_preview(name: &str) -> bool {
+    name.split_once('.').is_some_and(|(stem, _)| stem.len() == 32 && stem.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+}
+
+/// Nothing stays of a folder he no longer shows, also when that changed while no explorer was open.
+fn settle(dir: &Path, now: &[(String, PathBuf)]) {
+    let all: Vec<_> = now.iter().map(|(_, p)| p.to_string_lossy()).collect();
+    let of = hex(&Sha256::digest(all.join("\0").as_bytes()));
+    if std::fs::read_to_string(dir.join(OF)).is_ok_and(|was| was == of) {
+        return;
+    }
+    let _ = std::fs::remove_file(dir.join("files-index"));
+    for item in std::fs::read_dir(dir.join(PREVIEWS)).into_iter().flatten().flatten() {
+        if item.file_name().to_str().is_some_and(is_preview) {
+            let _ = std::fs::remove_file(item.path());
+        }
+    }
+    let _ = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(dir.join(OF), of));
+}
+
+/// A kept small picture by the short name `files_preview` gave, and its type. Nothing but such a name is looked for.
+pub fn preview(data_dir: &Path, name: &str) -> Option<(Vec<u8>, &'static str)> {
+    let ending = name.split_once('.').filter(|_| is_preview(name))?.1;
+    let kind = match ending {
+        "jpg" => "image/jpeg",
+        "png" => "image/png",
+        "webp" => "image/webp",
+        _ => return None,
+    };
+    Some((std::fs::read(data_dir.join(PREVIEWS).join(name)).ok()?, kind))
+}
 
 /// The explorer, and the folders it was told.
 #[derive(Default)]
@@ -45,10 +105,12 @@ fn explorer(inner: &Arc<Inner>) -> Arc<Explore> {
     if let Some((told, explore)) = &mut slot.0 {
         if *told != now {
             explore.set_places(now.iter().map(place).collect());
+            settle(&inner.data_dir, &now);
             *told = now;
         }
         return explore.clone();
     }
+    settle(&inner.data_dir, &now);
     // Weak: a walk that outlives the engine tells nobody.
     let me = Arc::downgrade(inner);
     let explore = Explore::new(Arc::new(RealDisk), hex(&inner.me.0), now.iter().map(place).collect())
@@ -58,10 +120,16 @@ fn explorer(inner: &Arc<Inner>) -> Arc<Explore> {
                 inner.emit(name, data);
             }
         }))
-        .behind(FRESH_MS);
+        .behind(FRESH_MS)
+        .previews(inner.data_dir.join(PREVIEWS), PREVIEWS_MAX, Arc::new(System(inner.host.clone())));
     let explore = Arc::new(explore);
     slot.0 = Some((now, explore.clone()));
     explore
+}
+
+/// He chose or took away a folder.
+pub(crate) fn changed(inner: &Arc<Inner>) {
+    explorer(inner);
 }
 
 /// `None`: not a command of the explorer's.

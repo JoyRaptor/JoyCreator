@@ -71,6 +71,7 @@ public final class JoybotCues {
                     "generate_slide"},
             {"showcasing-video", "export_video", "export_project"},
             {"having-idea", "new_studio_project", "storyboard_new"},
+            {"arranging-clips", "put_room_on_home_screen"},
     };
 
     private static final Map<String, String> BY_TOOL = new HashMap<>();

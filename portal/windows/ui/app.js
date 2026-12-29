@@ -773,7 +773,9 @@ const Show = (() => {
           const k = (t - WIND) / (LAND - WIND), u = io(k), n = 1 - u, w = sm((k - .55) / .45), dx = 3 * n * n * (A.x - S.x) + 6 * n * u * (C.x - A.x) + 3 * u * u * (B.x - C.x);
           const r = clamp(12.4 * dx / W, -20, 20) * sm(u / .12) * (1 - sm((u - .8) / .2)), s = (1 - w) * (1 + 1.5 * Math.sin(Math.PI * k)) + w * .5, x = bez(u, 'x'), y = bez(u, 'y');
           put(him, { x, y, r, s, face: 1, sx: 1, sy: 1 });
-          puffs.push([x - Math.sin(r * Math.PI / 180) * PEG * s, y + Math.cos(r * Math.PI / 180) * PEG * s, t, s]);
+          // one unbroken line, however fast he goes
+          const p = [x - Math.sin(r * Math.PI / 180) * PEG * s, y + Math.cos(r * Math.PI / 180) * PEG * s, t, s], q = puffs.at(-1) || p, gaps = clamp(Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 5), 1, 12);
+          for (let i = 1; i <= gaps; i++) puffs.push(p.map((v, j) => lerp(q[j], v, i / gaps)));
         } else {
           const v = clamp((t - LAND) / 700), q = Math.exp(-6 * v) * Math.cos(v * 18) * (1 - sm((v - .85) / .15)), R = 10 + 46 * v;
           arrive();

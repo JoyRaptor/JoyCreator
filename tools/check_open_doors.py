@@ -16,6 +16,8 @@ from pathlib import Path
 A = "{http://schemas.android.com/apk/res/android}"
 T = "{http://schemas.android.com/tools}"
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))   # (python -I leaves it out)
+import library_parts  # noqa: E402
 SRC = ROOT / "app" / "src"
 
 # name (without the package) -> why another app must reach it, and what it can do there
@@ -217,6 +219,7 @@ def main(argv):
             if len(have) < 40:
                 print("  FAIL  too few parts: this is not the whole app's manifest")
                 bad += 1
+            bad += library_parts.check(library_parts.from_xml(p))
             app = ET.parse(p).getroot().find("application")
             if app.get(A + "debuggable") == "true":
                 print("  FAIL  this is a debug build's manifest")

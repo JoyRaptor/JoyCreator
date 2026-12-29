@@ -459,3 +459,6 @@ how do i refill the brush with water	JOYBRUSH	joybrush_keeps_water
 why is my oil paint picking up the colour underneath	JOYBRUSH	joybrush_picks_up
 how do i stop the oil brush getting dirty	JOYBRUSH	joybrush_picks_up
 what is picks up colour underneath	JOYBRUSH	joybrush_picks_up
+can you cut my mom out of a photo	LOBBY	photo_person
+draw hearts around a person in my picture	JOYBRUSH	photo_person
+how do I cut out someone in a photo	LIBRARY	photo_person

@@ -9,9 +9,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.content.ContentValues;
 import android.database.Cursor;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.net.Uri;
 import android.provider.MediaStore;
 import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
@@ -45,6 +47,7 @@ import org.junit.rules.ErrorCollector;
 import org.junit.runner.RunWith;
 import org.junit.runners.MethodSorters;
 
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -71,7 +74,7 @@ public class LogOnPhoneTest extends CameraRoomCase {
         prefs.sharedPreferences.edit().putBoolean(Constants.PREF_DEBUG_DATA, false).commit();
         Log.setDebugEnabled(false);
         sleep(600);
-        Log.deleteLog(rig.app);
+        Log.deleteLogs(rig.app, Log.ownLogs(rig.app).keySet());
     }
 
     @After public void offAgain() { off(); }
@@ -136,7 +139,7 @@ public class LogOnPhoneTest extends CameraRoomCase {
                 room();
                 sheet();
                 String name = "log_not_clean_" + letters.charAt(0);
-                String why = rig.app.getString(R.string.debug_log_not_clean);
+                String why = rig.app.getString(R.string.debug_log_not_clean, rig.app.getString(R.string.debug_log_delete_title));
                 step(() -> until("the page says why", 8000, () -> saying(why).size() > 0));
                 rig.shot(name + "_top");
                 step(() -> assertEquals("it says so once", 1, saying(why).size()));
@@ -154,6 +157,103 @@ public class LogOnPhoneTest extends CameraRoomCase {
             HoverRig.shell("settings put system font_scale " + (was.isEmpty() || was.equals("null") ? "1.0" : was));
             StuckOldLog.free(rig.app);
         }
+    }
+
+    /** The page says such logs can be deleted here: it asks by name, No keeps them, Yes takes them and no other file. */
+    @Test public void d_deleteTakesTheLogsThatStay() throws Exception {
+        String was = HoverRig.shell("settings get system font_scale").trim();
+        Uri notes = file("log test notes.html", "Download/Joy Creator"), first = null;
+        try {
+            StuckOldLog.lay(rig.app);
+            first = file("FADCAM_debug.html", "Download/FadCam");             // what it was called before
+            String title = rig.app.getString(R.string.debug_log_delete_title);
+            for (String letters : new String[]{"1.0", "2.0"}) {
+                boolean yes = letters.equals("2.0");
+                HoverRig.shell("settings put system font_scale " + letters);
+                sleep(1500);
+                room();
+                sheet();
+                step(() -> until("Delete is on, Share is not", 8000, () -> row(title).isEnabled() && !row(rig.app.getString(R.string.debug_log_share_title)).isEnabled()));
+                rig.shot("log_delete_on_" + letters.charAt(0));
+                step(() -> {        // with the largest letters it lies further down
+                    View delete = row(title);
+                    main(() -> delete.requestRectangleOnScreen(new Rect(0, 0, delete.getWidth(), delete.getHeight()), true));
+                    sleep(800);
+                    tap(delete);
+                });
+                step(() -> until("it asks", 5000, () -> asked() != null));
+                sleep(800);
+                rig.shot("log_delete_ask_" + letters.charAt(0));
+                step(() -> assertTrue("it names both: " + asked(), asked().contains("Download/Joy Creator/JoyCreator_debug") && asked().contains("Download/FadCam/FADCAM_debug.html")));
+                step(() -> assertFalse("and only those", asked().contains("notes")));
+                step(() -> {        // however large the letters, the last line can be reached and both answers are on the screen
+                    TextView words = question();
+                    main(() -> words.requestRectangleOnScreen(new Rect(0, words.getHeight() - 2, words.getWidth(), words.getHeight()), true));
+                    sleep(800);
+                    rig.shot("log_delete_ask_end_" + letters.charAt(0));
+                    int[] of = lines(words);
+                    assertEquals("LOST: the last line of the question can be read", of[2], of[1]);
+                    assertTrue("LOST: Delete and Cancel are whole", HoverRig.whole(HoverRig.byId(android.R.id.button1)) && HoverRig.whole(HoverRig.byId(android.R.id.button2)));
+                });
+                step(() -> tap(HoverRig.byId(yes ? android.R.id.button1 : android.R.id.button2)));
+                sleep(2500);
+                step(() -> assertEquals(yes ? "Yes takes both" : "No keeps both", yes ? 0 : 2, Log.ownLogs(rig.app).size()));
+                if (!yes) step(this::close);
+            }
+            step(() -> assertFalse(Log.oldLogLeft(rig.app)));
+            step(() -> assertTrue("the app's other file stays", there(notes)));
+        } finally {
+            HoverRig.shell("settings put system font_scale " + (was.isEmpty() || was.equals("null") ? "1.0" : was));
+            for (Uri u : new Uri[]{notes, first}) if (u != null) rig.app.getContentResolver().delete(u, null, null);
+            StuckOldLog.free(rig.app);
+        }
+    }
+
+    /** A file this app made, with one old line in it. */
+    private Uri file(String name, String folder) throws Exception {
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        v.put(MediaStore.MediaColumns.MIME_TYPE, "text/html");
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, folder);
+        Uri u = rig.app.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+        try (OutputStream out = rig.app.getContentResolver().openOutputStream(u)) {
+            out.write("<font color=\"34495e\">2026-01-02 03:04:05 INFO: [Any]old</font><br>".getBytes("UTF-8"));
+        }
+        return u;
+    }
+
+    private boolean there(Uri u) {
+        try (Cursor c = rig.app.getContentResolver().query(u, new String[]{"_id"}, null, null, null)) {
+            return c != null && c.getCount() == 1;
+        }
+    }
+
+    /** What the question on the screen says, or null. */
+    private String asked() {
+        TextView v = question();
+        return v == null ? null : v.getText().toString();
+    }
+
+    /** The app's own pop-up has no name for its words: they are found by how they begin. */
+    private TextView question() {
+        String begins = rig.app.getString(R.string.debug_log_delete_ask, "\n").split("\n")[0];
+        View card = HoverRig.byId(R.id.dialogkit_card);
+        return card == null ? null : main(() -> {
+            List<TextView> out = new ArrayList<>();
+            gather(card, begins, out);
+            return out.isEmpty() ? null : out.get(0);
+        });
+    }
+
+    /** The row of the page with this title; a sentence on the page names the title too. */
+    private static View row(String title) {
+        View v = main(() -> saying(title).stream().filter(t -> title.contentEquals(t.getText())).findFirst().orElse(null));
+        assertTrue("LOST: the row " + title, v != null);
+        return main(() -> {
+            View r = v;
+            while (!r.isClickable() && !r.hasOnClickListeners()) r = (View) r.getParent();
+            return r;
+        });
     }
 
     /** The places of the words were counted in the bare text, but the row shows it with its spaces drawn together. */

@@ -150,7 +150,7 @@ public class FilmIndexTest {
         put(cam, film.getName(), 10);
         String uri = Uri.fromFile(film).toString();
         index.invalidateIndex();
-        VideoItem was = mine().get(0);
+        TakeFile was = mine().get(0);
         index.persistDurationToDb(uri, 4000);                    // as every length saved until now
         assertEquals(1, mine().size());
         assertEquals("shown", 4000, index.getCachedDuration(uri, was.size, was.lastModified));
@@ -163,7 +163,7 @@ public class FilmIndexTest {
 
         put(cam, film.getName(), 90);                            // filmed on, and the list has looked at it...
         index.invalidateIndex();
-        VideoItem now = mine().get(0);
+        TakeFile now = mine().get(0);
         index.persistDurationToDb(uri, 5000, was.size, was.lastModified);      // ...before the measuring was done
         index.invalidateIndex();
         assertEquals(1, mine().size());

@@ -147,6 +147,9 @@ test('what Joybot offers belongs to the page he is called on, and everything is 
   assert.deepStrictEqual(ids(H.options('files', q)), ['stay']);
   assert.deepStrictEqual(ids(H.options('device', q)), ['screen:pc', 'type:pc', 'send:pc', 'mine:pc', 'forget:pc']);
   assert.deepStrictEqual(ids(H.options('omni', { ...q, ways: { ...ways, need: 'One thing is missing.', press: 'Allow it' } })), ['way', 'allow', 'pins']);
+  // What only Android can allow leads out of the chat; what the app can turn on by itself is done where it stands.
+  const need = press => H.options('omni', { ...q, ways: { ...ways, need: 'One thing is missing.', press } }).rows[1];
+  assert.deepStrictEqual([need('Allow it').kind, need('').kind, need('Turn it on').kind, need('Turn it on').note], ['fix', 'fix', 'do', 'One thing is missing.']);
   // A page with nothing of its own, or before anything is known: the whole list at once, and no way to a second one.
   for (const o of [H.options('add', q), H.options('files', { ...q, stay: null }), H.options('omni', {}), H.options('room', { limits })]) { assert.strictEqual(o.all, null); assert.ok(o.rows.length && o.say); }
   // Every page can reach everything, and nothing that can be lost goes without a question.

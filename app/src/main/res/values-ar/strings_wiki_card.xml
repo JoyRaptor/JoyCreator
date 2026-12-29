@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">بطاقة ويكيبيديا</string>
+    <string name="wiki_card_hint">ابحث في ويكيبيديا</string>
+    <string name="wiki_card_search">بحث</string>
+    <string name="wiki_card_language">لغة ويكيبيديا</string>
+    <string name="wiki_card_start">اختر مقالة، فتصبح نقاطها الرئيسية وصورتها بطاقة يمكنك تعديلها. لا يُحمَّل شيء قبل أن تبحث.</string>
+    <string name="wiki_card_looking">جارٍ سؤال ويكيبيديا…</string>
+    <string name="wiki_card_slow">ويكيبيديا بطيئة في الرد. ما زلنا ننتظر…</string>
+    <string name="wiki_card_stop">إيقاف</string>
+    <string name="wiki_card_again">حاول مرة أخرى</string>
+    <string name="wiki_card_none">لا توجد في ويكيبيديا مقالة عن ذلك. جرّب كلمات أخرى أو لغة أخرى.</string>
+    <string name="wiki_card_meanings">لهذه الكلمة عدة معانٍ. اختر واحدًا.</string>
+    <string name="wiki_card_meanings_row">عدة معانٍ</string>
+    <string name="wiki_card_no_internet">لا يوجد إنترنت. البطاقات الموجودة في فيلمك ما زالت تعمل.</string>
+    <string name="wiki_card_too_slow">لم تردّ ويكيبيديا في الوقت المناسب.</string>
+    <string name="wiki_card_busy">ويكيبيديا مشغولة وتطلب استراحة قصيرة. حاول مرة أخرى بعد بضع دقائق.</string>
+    <string name="wiki_card_site">لم تردّ ويكيبيديا كما ينبغي. حاول لاحقًا.</string>
+    <string name="wiki_card_no_text">لا توجد في هذه المقالة جمل تناسب بطاقة.</string>
+    <string name="wiki_card_licence">تعذّرت قراءة رخصة هذه المقالة، لذلك لم تُصنع بطاقة.</string>
+    <string name="wiki_card_failed">تعذّر حفظ البطاقة في المشروع. تحقّق من المساحة الخالية في هاتفك.</string>
+    <string name="wiki_card_added">أُضيفت البطاقة</string>
+    <string name="wiki_card_added_no_picture">أُضيفت البطاقة بلا صورة: ليس في المقالة صورة يُسمح بإعادة استخدامها.</string>
+    <string name="wiki_card_added_picture_failed">أُضيفت البطاقة بلا صورة: تعذّر تحميلها.</string>
+    <string name="wiki_card_part_panel">خلفية البطاقة</string>
+    <string name="wiki_card_part_picture">الصورة</string>
+    <string name="wiki_card_part_title">العنوان</string>
+    <string name="wiki_card_part_points">النقاط الرئيسية</string>
+    <string name="wiki_card_part_credit">المصدر</string>
+    <string name="wiki_card_undo_add">إضافة بطاقة ويكيبيديا</string>
+    <string name="wiki_card_undo_credit">إعادة المصدر</string>
+    <string name="wiki_card_credit_text">مقتبس ومختصر من «%1$s» لمساهمي ويكيبيديا</string>
+    <string name="wiki_card_credit_picture">الصورة: %1$s، من عمل %2$s</string>
+    <string name="wiki_card_credit_changed">مُعدّلة</string>
+    <string name="wiki_card_credit_missing">لم تعد إحدى بطاقات ويكيبيديا في هذا الفيلم تعرض مصدرها كاملًا. رخصتها تطلب ذلك.</string>
+    <string name="wiki_card_credit_put_back">إعادته</string>
+</resources>

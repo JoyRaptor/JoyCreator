@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">د ویکیپیډیا کارت</string>
+    <string name="wiki_card_hint">په ویکیپیډیا کې ولټوئ</string>
+    <string name="wiki_card_search">لټون</string>
+    <string name="wiki_card_language">د ویکیپیډیا ژبه</string>
+    <string name="wiki_card_start">یوه لیکنه وټاکئ، اصلي ټکي او انځور یې داسې کارت شي چې تاسو یې سمولی شئ. تر لټون مخکې هېڅ نه راځي.</string>
+    <string name="wiki_card_looking">له ویکیپیډیا پوښتل کېږي…</string>
+    <string name="wiki_card_slow">ویکیپیډیا ورو ځواب ورکوي. لا هم انتظار کوو…</string>
+    <string name="wiki_card_stop">ودروئ</string>
+    <string name="wiki_card_again">بیا هڅه وکړئ</string>
+    <string name="wiki_card_none">ویکیپیډیا په دې اړه لیکنه نه لري. نور ټکي یا بله ژبه وازمویئ.</string>
+    <string name="wiki_card_meanings">دا کلمه څو ماناوې لري. یوه وټاکئ.</string>
+    <string name="wiki_card_meanings_row">څو ماناوې</string>
+    <string name="wiki_card_no_internet">انټرنېټ نشته. هغه کارتونه چې ستاسو په فلم کې دي لا هم کار کوي.</string>
+    <string name="wiki_card_too_slow">ویکیپیډیا پر وخت ځواب ورنه کړ.</string>
+    <string name="wiki_card_busy">ویکیپیډیا بوخته ده او لنډ ځنډ غواړي. څو دقیقې وروسته بیا هڅه وکړئ.</string>
+    <string name="wiki_card_site">ویکیپیډیا سم ځواب ورنه کړ. وروسته بیا هڅه وکړئ.</string>
+    <string name="wiki_card_no_text">دا لیکنه داسې جملې نه لري چې په کارت کې ځای شي.</string>
+    <string name="wiki_card_licence">د دې لیکنې جواز ونه لوستل شو، نو کارت جوړ نه شو.</string>
+    <string name="wiki_card_failed">کارت په پروژه کې خوندي نه شو. د خپل تلیفون تش ځای وګورئ.</string>
+    <string name="wiki_card_added">کارت زیات شو</string>
+    <string name="wiki_card_added_no_picture">کارت بې انځوره زیات شو: لیکنه داسې انځور نه لري چې بیا کارول یې روا وي.</string>
+    <string name="wiki_card_added_picture_failed">کارت بې انځوره زیات شو: انځور رانغی.</string>
+    <string name="wiki_card_part_panel">د کارت شالید</string>
+    <string name="wiki_card_part_picture">انځور</string>
+    <string name="wiki_card_part_title">سرلیک</string>
+    <string name="wiki_card_part_points">اصلي ټکي</string>
+    <string name="wiki_card_part_credit">سرچینه</string>
+    <string name="wiki_card_undo_add">د ویکیپیډیا کارت زیاتول</string>
+    <string name="wiki_card_undo_credit">سرچینه بېرته راوستل</string>
+    <string name="wiki_card_credit_text">د ویکیپیډیا د ونډه‌والو له «%1$s» څخه اخیستل شوی او لنډ شوی</string>
+    <string name="wiki_card_credit_picture">انځور: %1$s، د %2$s</string>
+    <string name="wiki_card_credit_changed">بدل شوی</string>
+    <string name="wiki_card_credit_missing">په دې فلم کې د ویکیپیډیا یو کارت نور خپله بشپړه سرچینه نه ښيي. جواز یې دا غواړي.</string>
+    <string name="wiki_card_credit_put_back">بېرته یې راولئ</string>
+</resources>

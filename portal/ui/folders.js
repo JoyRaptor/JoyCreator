@@ -31,7 +31,9 @@
   }
 
   // The one line under a folder's name: [words, how many wait for him].
-  function say(f, devices) {
+  // `versions`: devices whose Joy Portal is of another version, so nothing goes to and fro until one of the two is updated.
+  function old(id, versions, name) { const v = (versions || []).find(x => x.id === id); return v ? v.newer ? 'Update Joy Portal here' : `Update Joy Portal on ${name}` : ''; }
+  function say(f, devices, versions) {
     const need = needs(f), n = f.now || {}, zeros = (f.stuck || []).filter(q => q.why === 'zeros');
     const count = (f.vanished || []).length + (f.doubles || []).length + (f.stuck || []).filter(q => q.why === 'zeros' || q.why === 'capitals').length || need.length;
     if (need[0] === 'vanished') { const v = f.vanished[0], who = nameOf(v.id, devices); return [`${num(v.files)} deleted${who ? ' on ' + who : ' here'}`, count]; }
@@ -43,13 +45,16 @@
     const w = (f.with || []).find(x => x.here && x.lacks && x.lacks.files);
     const calm = { paused: 'Paused', drive_away: 'Its drive is not plugged in', looking: 'Looking through it', alone: 'Waiting for the others',
       coming: `${files(n.files || 0)} to come, ${size(n.bytes || 0)}`, giving: w ? w.name + ' is still getting its files' : 'On its way' }[n.is];
+    if (!calm || n.is === 'alone') { const o = (f.with || []).find(x => old(x.id, versions)); if (o) return [old(o.id, versions, o.name), 0]; }
     return [calm || (f.mode === 'same' ? files(f.files || 0) : 'Safe copy, ' + files(f.files || 0)), 0];
   }
 
   // What is known of one device that keeps a folder: [words, all there, calm]. "Safe" only when the engine says so.
-  function told(w, f, now) {
+  function told(w, f, now, versions) {
     if ((f.vanished || []).some(v => v.id === w.id)) return [`${w.name} waits for your choice`, false];
     if (f.paused) return ['Paused here', false];
+    const o = old(w.id, versions, w.name);
+    if (o) return [`${o}. Until then nothing goes to and fro`, false];
     if (!w.here) return [`${w.name} is away. It catches up when it is back.`, false];
     if (w.joined === false) return [`${w.name} has not said yes yet`, false];
     if (w.resting) return [`Paused on ${w.name}`, false];
@@ -99,7 +104,7 @@
 
   // The list. `lanes(f, k)` draws the wires of a row where the page has them.
   function rows(s, lanes) {
-    const row = (f, k) => { const [words, n] = say(f, s.devices); return `<li>${lanes ? lanes(f, k) : ''}<button type="button" class="fo-f ${n ? 'need' : ''}" data-fo="open" data-a="${esc(f.id)}" data-folder="${esc(f.id)}">${pile(f, s)}<span class="fo-t"><b>${esc(f.name)}</b><small>${esc(words)}</small></span>${n ? `<em>${num(n)}</em>` : ''}</button></li>`; };
+    const row = (f, k) => { const [words, n] = say(f, s.devices, s.versions); return `<li>${lanes ? lanes(f, k) : ''}<button type="button" class="fo-f ${n ? 'need' : ''}" data-fo="open" data-a="${esc(f.id)}" data-folder="${esc(f.id)}">${pile(f, s)}<span class="fo-t"><b>${esc(f.name)}</b><small>${esc(words)}</small></span>${n ? `<em>${num(n)}</em>` : ''}</button></li>`; };
     const offer = o => { const d = (s.devices || []).find(x => x.id === o.from) || {}; return `<li><button type="button" class="fo-f ghost" style="--c:${esc(mid(d.color))}" data-fo="offer" data-a="${esc(o.id)}"><span class="fo-p">${paint.fileIcon('folder', d.color, 46)}</span><span class="fo-t"><b>${esc(o.name)}</b><small>From ${esc(d.name || 'your device')}, ${files(o.files)}</small></span></button></li>`; };
     const none = !s.folders.length && !s.offers.length;
     return `<ul class="fo-l${lanes ? ' clips' : ''}"${lanes ? ` style="--n:${lanes.n}"` : ''}>${s.folders.map(row).join('')}${s.offers.map(offer).join('')}<li><button type="button" class="fo-f add" data-fo="add" aria-label="Add a folder"><span class="fo-p">${ic('plus')}</span>${none ? '<span class="fo-t"><b>Keep a folder the same</b><small>Change it on one device, it changes on all of them.</small></span>' : '<span class="fo-t"><b>Add a folder</b></span>'}</button></li></ul>`;
@@ -128,10 +133,12 @@
   }
 
   // Quiet things that settle by themselves, said once and only when a folder is open.
+  const gone = l => l.length === 1 ? `${base(l[0])} could not be brought back. No other device had it.` : `${files(l.length)} could not be brought back. No other device had them.`;
   function calm(f) {
     const WHY = { busy: n => `${n} waits until a program lets go of it`, no_place: n => `${n} has arrived, but something is in its way`, working: n => `${n} is not kept. Its name looks like a program’s working file`, link: n => `${n} is not kept. It only points somewhere else` };
     const L = (f.stuck || []).filter(q => WHY[q.why]), out = L.slice(0, 3).map(q => WHY[q.why](esc(base(q.path))) + '.');
     if (L.length > 3) out.push(`${files(L.length - 3)} more wait.`);
+    if ((f.lost || []).length) out.push(esc(gone(f.lost)));
     if (f.apart) out.push(`${files(f.apart)} you leave out ${f.apart === 1 ? 'is' : 'are'} only here.`);
     return out.map(t => `<p class="fo-c">${t}</p>`).join('');
   }
@@ -142,7 +149,7 @@
       if (!f) return '';
       const kept = f.with || [], others = own(s).filter(d => !kept.some(w => w.id === d.id)), mv = f.moving || [];
       const rowOf = w => {
-        const d = plus((s.devices || []).find(x => x.id === w.id) || { id: w.id, name: w.name, state: w.here ? 'online' : 'offline' }), [words, ok] = told(w, f, s.now), on = o.dev === w.id;
+        const d = plus((s.devices || []).find(x => x.id === w.id) || { id: w.id, name: w.name, state: w.here ? 'online' : 'offline' }), [words, ok] = told(w, f, s.now, s.versions), on = o.dev === w.id;
         return `<li><button type="button" class="fo-d" data-fo="dev" data-a="${esc(w.id)}" aria-expanded="${on}">${mini(d, s.walls)}<span>${esc(words)}</span>${ok ? `<i>${ic('tick')}</i>` : ''}</button>${on ? `<div class="fo-u">${btn('unshare', `Stop keeping it on ${esc(w.name)}`, '', w.id)}</div>` : ''}</li>`;
       };
       return head(f.name) + `<div class="fo-body"><p class="fo-n">${files(f.files || 0)}, ${size(f.bytes || 0)}${f.mode === 'keep' ? '. A safe copy: it stays here if it is deleted there.' : f.mode === 'give' ? '. The others keep a safe copy.' : ''}</p>${asks(f, s)}`
@@ -264,7 +271,7 @@
     toast.setAttribute('role', 'status');
     toast.hidden = true;
     document.body.append(box, toast);
-    const data = { known: false, folders: [], offers: [], ready: [], pics: {}, texts: {} };
+    const data = { known: false, folders: [], offers: [], versions: [], ready: [], pics: {}, texts: {} };
     const early = new Map(), waits = new Map(), asked = new Set();
     let top = null, noPics = false, sayT = 0, undo = null;
 
@@ -285,7 +292,7 @@
       toast.innerHTML = `<span>${esc(t)}</span>${back ? '<button type="button" data-fo="undo">Undo</button>' : ''}`;
       (box.open ? box : document.body).append(toast);      // a dialog covers everything that is not in it
       toast.hidden = false;
-      sayT = setTimeout(() => { toast.hidden = true; undo = null; }, back ? 9000 : 5000);
+      sayT = setTimeout(() => { toast.hidden = true; undo = null; }, Math.max(back ? 9000 : 5000, t.length * 90));   // a long sentence stays long enough to be read
     }
     const oops = e => say(words(e));
 
@@ -383,7 +390,9 @@
       asking = o.cmd('folders', {}).then(r => {
         if (!r || !Array.isArray(r.folders)) return;
         const first = !data.known;
-        Object.assign(data, { known: true, folders: r.folders, offers: r.offers || [] });
+        // What nobody has any more is said once, when it turns out. After that it stands in the folder.
+        for (const f of r.folders) { const b = data.folders.find(x => x.id === f.id), n = (f.lost || []).slice(((b || f).lost || []).length); if (n.length) say(gone(n)); }
+        Object.assign(data, { known: true, folders: r.folders, offers: r.offers || [], versions: r.versions || [] });
         if (first) o.cmd('folder_ready', {}).then(l => { data.ready = Array.isArray(l) ? l : []; redraw(); }, () => {});
         changedLook();
         piles();
@@ -394,6 +403,7 @@
     }
     o.on('folder', load);
     o.on('folder_offer', load);
+    o.on('folder_version', load);
 
     // All names of what went, a part at a time; what he marked stays marked if the list changed meanwhile.
     async function fetchGone() {

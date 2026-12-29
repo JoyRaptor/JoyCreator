@@ -97,7 +97,7 @@ round() {
         [ -s "$OUT/${tag}_$n.mp4" ] || { ok "$r film" no "the film $(basename "$f") could not be fetched from the phone"; return; }
         last=$(ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "$OUT/${tag}_$n.mp4" 2>/dev/null | grep -E '^[0-9.]+' | sort -n | tail -1)
         # Two pictures with one time stamp are noted by the player and are no fault of a cut-off film; everything else counts.
-        ffmpeg -v error -i "$OUT/${tag}_$n.mp4" -f null - 2>&1 | grep -v "non monotonically increasing dts" > "$OUT/${tag}_${n}_decode.txt"
+        ffmpeg -v error -i "$OUT/${tag}_$n.mp4" -f null - 2>&1 | grep -v -e "non monotonically increasing dts" -e "Last message repeated" > "$OUT/${tag}_${n}_decode.txt"
         [ -s "$OUT/${tag}_${n}_decode.txt" ] && bad=$((bad + 1))
         total=$(python3 -c "print(round($total + float('${last:-0}'), 2))")
         echo "file $n: $(basename "$f"), $(stat -c %s "$OUT/${tag}_$n.mp4") bytes, pictures to ${last:-nothing} s, $(wc -l < "$OUT/${tag}_${n}_decode.txt") complaints when played"

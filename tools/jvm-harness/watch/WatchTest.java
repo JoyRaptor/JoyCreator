@@ -25,6 +25,7 @@ public final class WatchTest {
     public static void main(String[] a) {
         scenes();
         people();
+        staying();
         waiting();
         pictures();
         things();
@@ -112,6 +113,74 @@ public final class WatchTest {
         check("a take that runs is not ended by a knock", said == 1 && w.stage() != StartStop.Stage.WAITING);
         for (int e = 0; e <= 100; e++) if (Watcher.hold(e) > Watcher.start(e)) check("at " + e + " a take could begin and not go on", false);
         check("more easily means less is needed", Watcher.start(95) < Watcher.start(50) && Watcher.hold(95) < Watcher.hold(50));
+    }
+
+    /**
+     * A visit, six looks a second. Each stretch is seconds and what is seen: {@code m} a person who moves, {@code p} a person who
+     * does not, {@code e} a person who does not while something else moves in a corner, {@code x} only that, {@code -} nothing.
+     * Back come the seconds of start (+) and stop (-). The take goes on 10 s after the last movement.
+     */
+    private static String visit(boolean keep, String stretches) {
+        Movement.Look still = new Movement.Look(), moves = new Movement.Look(), corner = new Movement.Look();
+        moves.level = corner.level = 0.6f;
+        moves.where[22 * Movement.ACROSS + 40] = (byte) 200;
+        corner.x = corner.y = 0.05f;
+        corner.where[2 * Movement.ACROSS + 2] = (byte) 200;
+        List<Thing> person = Collections.singletonList(new Thing("person", 0.75f, 0.5f, 0.5f, 0.2f, 0.6f));
+        Watcher w = new Watcher();
+        w.keepWhilePerson(keep);
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        for (String stretch : stretches.split(" ")) {
+            char c = stretch.charAt(stretch.length() - 1);
+            for (int end = i + 6 * Integer.parseInt(stretch.substring(0, stretch.length() - 1)); i < end; i++) {
+                StartStop.Say say = w.look(c == 'm' ? moves : c == 'e' || c == 'x' ? corner : still, c == '-' || c == 'x' ? NOBODY : person, 100000 + i * 1000L / 6, 80, 220, 10000);
+                if (say != StartStop.Say.NOTHING) out.append(say == StartStop.Say.START ? "+" : "-").append(Math.round(i / 0.6f) / 10f).append(' ');
+            }
+        }
+        return out.toString().trim();
+    }
+
+    /** A person in view keeps a running take going; never begins one; and not for ever. */
+    private static void staying() {
+        String sits = "2m 60p 2m 30-";
+        check("somebody comes in, sits still for a minute and leaves: one take, to 10 s after they left (" + visit(true, sits) + ")", visit(true, sits).equals("+0.3 -74.5"));
+        check("with that switched off, it is as it was: two takes (" + visit(false, sits) + ")", visit(false, sits).equals("+0.3 -12.5 +62.3 -74.5"));
+        check("a portrait on the wall begins no take, in ten minutes (" + visit(true, "600p") + ")", visit(true, "600p").isEmpty());
+        check("a portrait does not hold a take that something else began (" + visit(true, "2e 60p") + ")", visit(true, "2e 60p").equals(visit(false, "2e 60p")) && !visit(true, "2e 60p").isEmpty());
+        check("the person is no longer seen, nothing moved: the take ends 10 s later (" + visit(true, "2m 20p 30-") + ")", visit(true, "2m 20p 30-").equals("+0.3 -32.0"));
+        float[] on = stands(true), off = stands(false);
+        check("drawn: somebody comes in and stands still till second 20, the finder sees them: the take goes on till 10 s after they are gone (stops at " + Math.round(on[0] * 10) / 10f + " s; switched off at " + Math.round(off[0] * 10) / 10f + " s, 10 s after they stood still)",
+                on[1] == 3 && on[0] >= WatchScenes.TO + 9.5f && on[0] <= WatchScenes.TO + 11 && off[1] == 3 && off[0] > 22.5f && off[0] < 24);
+        String stays = "2m 600p";
+        long limit = Watcher.PERSON_STILL_MS / 1000;
+        check("a figure carried in that never moves again holds the take " + limit + " s, not for ever (" + visit(true, stays) + ")", visit(true, stays).equals("+0.3 -" + (limit + 11.8f)));
+        check("and movement elsewhere does not make that longer (" + visit(true, "2m 100p 2x 400p") + ")", visit(true, "2m 100p 2x 400p").equals("+0.3 -" + (limit + 11.8f)));
+        check("a person who stirs now and then is filmed on (" + visit(true, "2m 100p 1m 100p 1m 100p 2m 30-") + ")", visit(true, "2m 100p 1m 100p 1m 100p 2m 30-").equals("+0.3 -316.5"));
+    }
+
+    /**
+     * The drawn scene where somebody comes in, stands still from second 13 and is gone at second 20, with a finder that is
+     * right: when the take stops, in seconds, the earliest of three drawings; and how many takes there were in all.
+     */
+    private static float[] stands(boolean keep) {
+        float earliest = 99, takes = 0;
+        for (int seed = 1; seed <= 3; seed++) {
+            WatchScenes scene = new WatchScenes(8, seed);
+            Movement movement = new Movement();
+            Watcher w = new Watcher();
+            w.keepWhilePerson(keep);
+            for (int i = 0; i < 40 * WatchScenes.FPS; i++) {
+                long now = 5000 + i * 1000L / WatchScenes.FPS;
+                float t = i / (float) WatchScenes.FPS, e = t - WatchScenes.FROM;
+                List<Thing> seen = t >= WatchScenes.FROM && t < WatchScenes.TO
+                        ? Collections.singletonList(new Thing("person", 0.75f, Math.min(150, 20 + e * 50) / WatchScenes.W, 100f / WatchScenes.H, 34f / WatchScenes.W, 110f / WatchScenes.H)) : NOBODY;
+                StartStop.Say say = w.look(movement.look(ByteBuffer.wrap(scene.look(i)), WatchScenes.W, WatchScenes.H, WatchScenes.W, 1, now), seen, now, 80, 220, 10000);
+                if (say == StartStop.Say.START) takes++;
+                if (say == StartStop.Say.STOP) earliest = Math.min(earliest, t);
+            }
+        }
+        return new float[]{earliest, takes};
     }
 
     private static boolean begins(Movement.Look look, List<Thing> things) {

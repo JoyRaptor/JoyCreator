@@ -54,7 +54,7 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
     private enum State { NEW, OPENING, FILMING, RESTING, OVER }
 
     private static final String TAG = "TwoCameraTake";
-    private static final long OVER_AT_MOST_MS = 6000, SAY_AFTER_MS = 1200, SOUND_BITS = 192_000;
+    private static final long OVER_AT_MOST_MS = 6000, SAY_AFTER_MS = 1200, SOUND_BITS = 192_000, REAL_FILM = 60;
 
     private final DualCameraRecordingService service;
     private final SharedPreferencesManager prefs;
@@ -425,6 +425,19 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
 
     private void stopFor(int words) {
         if (!live()) return;
+        CameraFilm f = film;
+        long free = place == null ? -1 : place.free();
+        boolean full = free >= 0 && RecordingRoom.mustStop(free - RecordingRoom.STOP_MARGIN_BYTES);
+        // The file takes no more though there is room (its card is out, or it is as big as the card allows): this film is
+        // put away whole, and the take goes on in another.
+        if (words == R.string.record_stopped_write_problem && !full && !stopAsked && state == State.FILMING
+                && f != null && f.picturesWritten() >= REAL_FILM) {
+            told = true;
+            RecorderSays.warn(service, R.string.record_new_file);
+            main.post(() -> service.again(this));       // before it hears that this one is over
+            end(null);
+            return;
+        }
         told = true;
         RecorderSays.warn(service, words);
         end(null);

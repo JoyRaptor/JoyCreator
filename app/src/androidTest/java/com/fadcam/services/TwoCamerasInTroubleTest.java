@@ -107,6 +107,39 @@ public class TwoCamerasInTroubleTest {
         assertTrue("an empty file is left: " + t.rig.fresh(), t.rig.fresh().isEmpty());
     }
 
+    /**
+     * A phone that will not open its second camera beside the first: the first films, and the small picture is the second
+     * camera's, taken by turns every few seconds. The person is told what the corner is.
+     */
+    @Test public void theSecondWillNotOpenBesideTheFirst() throws Exception {
+        java.lang.reflect.Field refuses = Class.forName("com.fadcam.dualcam.service.TwoCameras").getDeclaredField("secondRefusesForTest");
+        refuses.setAccessible(true);
+        refuses.setBoolean(null, true);
+        int before = turns();
+        try {
+            go(true);
+            t.filming();
+            SystemClock.sleep(16_000);
+            assertTrue("it does not film", t.rig.prefs.isRecordingInProgress());
+            go(false);
+            SystemClock.sleep(8000);
+        } finally {
+            refuses.setBoolean(null, false);
+        }
+        List<TakeTrouble.Piece> all = t.kept();
+        assertFalse("nothing is kept", all.isEmpty());
+        assertTrue("LOST: " + all, all.get(0).pictureTo > 12 && all.get(0).soundTo > 12);
+        assertEquals("what the person is told", "dual_by_turns", t.rig.heard());
+        int turns = turns() - before;
+        assertTrue("the second camera had " + turns + " turns in 16 seconds", turns >= 2);
+    }
+
+    /** Pictures the second camera has taken by turns since the app began. */
+    private static int turns() throws Exception {
+        return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("cc.joycreator.record.ByTurns")
+                .getField("turnsForTest").get(null)).get();
+    }
+
     private void go(boolean on) {
         Intent i = new Intent(t.rig.app, DualCameraRecordingService.class)
                 .setAction(on ? Constants.INTENT_ACTION_START_DUAL_RECORDING : Constants.INTENT_ACTION_STOP_DUAL_RECORDING);

@@ -48,10 +48,10 @@ detector, the one a phone uses while OpenCV loads or when it does not load. The 
 | a hand at the edge | film | **none** | **none** | 3/6 | 3/6 |
 | somebody in dark clothes | film | **none** | 3/10 | 3/11 | 3/11 |
 | a cat runs through | film | **none** | **none** | 3/2 | 3/2 |
-| somebody comes and stays, still | film | **none** | 3/10 | 3/3 | 3/3 |
+| somebody comes and stays, still | film | **none** | 3/10 | 3/3 | 3/10 |
 | the light grows and fades | leave | – | – | – | – |
 | a lamp is switched on | leave | – | – | – | – |
-| the camera is knocked | leave | – | – | **1 of 3 films** | **1 of 3 films** |
+| the camera is knocked | leave | – | – | – | – |
 | a curtain sways, always | leave | – | – | – | – |
 | rain on the window | leave | – | – | – | – |
 | somebody walks by a swaying curtain | film | 1, 7.5 s late | 3/10 | 3/11 | 3/11 |
@@ -61,9 +61,9 @@ Scenes decided rightly, of 16:
 
 | Easily | Old alone | Old + finder | Ours alone | Ours + finder |
 |---|---|---|---|---|
-| 80 | 7 | 13 | 15 | 15 |
+| 80 | 7 | 13 | 16 | 16 |
 | 50 | 7 | 13 | 13 | 14 |
-| 95 | 9 | 12 | 14 | 14 |
+| 95 | 9 | 12 | 15 | 15 |
 
 ## Every difference, and why
 
@@ -76,23 +76,25 @@ Scenes decided rightly, of 16:
    are no person). Ours films all three.
 3. **A hand that keeps waving** is filmed by ours for about six seconds less: after that it has learned that this patch always
    sways. That is exactly what keeps the curtain and the rain from filming; it is the price of it.
-4. **Somebody comes in and then stands still: the one for the owner to decide.** The old one, once a person is seen, films for as
-   long as they stand there: it never learns a thing that came and stayed. Ours films the coming, goes on for the set time after
-   the last movement (10 s), stops although the person is still there, and begins again when they move. So a person sitting
-   motionless for a minute is one take of about 13 s with ours, a whole minute with the old one. Ours does this so that a picture
-   of a person on the wall, or a chair that was moved, cannot film for ever. Choices: (a) leave it (calmest, fewest empty films);
-   (b) a seen person keeps a running take going, but never begins one; (c) a setting.
+4. **Somebody comes in and then stands still: decided by the owner, 29 December.** A seen person keeps a running take going,
+   and never begins one. The old one, once a person is seen, films for as long as they stand there: it never learns a thing that
+   came and stayed. Ours alone films the coming, goes on for the set time after the last movement (10 s) and stops. Ours with the
+   finder now films on while the person is there, as the old one does, with two limits the old one has not: it must be a person
+   near whom something moved in this take, and it lets go two minutes after they last stirred (`Watcher.PERSON_STILL_MS`, until
+   the owner picks another time). So a picture of a person on the wall begins nothing and holds nothing, and a figure carried in
+   does not film for ever. It is a setting, "Keep filming while a person is in view", on as it comes
+   (`detect_watch_person_keeps`, `TakeWatch.personKeeps`); off, ours does what ours alone does.
 5. **At night the old one films about three seconds longer** after the person has gone: the sensor's noise alone keeps its number
    near the bar. Ours takes each patch's own noise off.
 6. **A swaying curtain** adds to the old one's changed share and once in three lifts it over the bar, seven and a half seconds
    late. Ours has learned the curtain.
 7. **Ours goes on a third of a second longer** after a person walking by has left (two looks): its level is higher and takes that
    long to fall under the bar.
-8. **The camera is knocked: ours is worse.** Both know that the whole picture moving is not a thing in it. In one drawing of
-   three ours still takes some of the jolting for movement and films ten seconds of nothing; the old one stays quiet. With a
-   person surely seen during the knock it is the other way round (old films 3 of 3, ours 1): the old rule lets a seen person
-   outweigh a moved camera. **Unsolved in ours**; it is the reason one scene of 16 is wrong. If it is to be mended, a fresh helper
-   who has not read the old code does it from this paragraph (the writer of this page has read the old code and must not).
+8. **The camera is knocked: alike since 29 December.** Both know that the whole picture moving is not a thing in it. Ours used
+   to take the very first moment of the jolt for a thing in one drawing of three, and film ten seconds of nothing. A helper who
+   has not read the old code mended it: what was seen just before the whole picture moved, and had not begun a take yet, counts
+   as that jolt. Now no take in three of three. With a person surely seen during the knock the old one films 3 of 3 (its rule
+   lets a seen person outweigh a moved camera), ours 0: while the whole picture moves nothing counts, whoever is seen.
 9. **A person surely seen where hardly anything moves** (a far figure, takes set to begin hard): ours films (3 of 3), the old one
    does not (0 of 3). Ours: a person the finder is sure of (0.6 and more) needs only the least movement. Half sure (0.4) is not
    enough for either; a person where *nothing* moves films with neither.
@@ -122,7 +124,7 @@ Run by the Samsung on the Note 9 (not the owner's phone), with a build of this b
 **A. The test on the phone** (no camera needed, 5 to 10 minutes):
 `cc.joycreator.watch.OldNewPhoneTest` (how to start it is at the top of the file). Keep every line that begins `OLDNEW`.
 - `drawnScenes`: the 16 scenes through the old one **with OpenCV**, which the PC cannot run. Wanted: which scenes OpenCV decides
-  rightly. If it is right where ours is wrong (the knock), or as good as ours on the small things, that changes the verdict above.
+  rightly. If it is as good as ours on the small things, that changes the verdict above.
 - `realFilms`: up to eight of the phone's own camera films (or `-e films <folder>`), a minute of each, through old detector + old
   finder and through ours + our finder. Wanted per film: the takes each begins and ends; how often they agree; how often each
   finder is sure of a person; whether the surest thing is the same; **what a look costs in milliseconds** (the old one is two
@@ -134,8 +136,10 @@ Run by the Samsung on the Note 9 (not the owner's phone), with a build of this b
 3. Walk through at the far end of the longest room or a corridor (small in the picture).
 4. Reach a hand into the edge of the picture.
 5. Switch the room's light on, then off. No take. Open and close a curtain or a door that lets daylight in.
-6. Tap the phone or the table it stands on. No take wanted (ours is expected to slip here sometimes: count how often of ten).
-7. Come in, sit down, sit still for a minute, then move. Note how many takes and how long (difference 4).
+6. Tap the phone or the table it stands on. No take wanted, ten times of ten (the drawn knocks no longer begin one; a real knock is still unproven).
+7. Come in, sit down, sit still for a minute, then move: one take, right through (difference 4). Sit still for more than two
+   minutes: the take ends, and begins again at the next movement. The same with "Keep filming while a person is in view" off:
+   the take ends 10 s after sitting still. A photo of a person in view of the camera, nothing moving: no take.
 8. Walk through within three seconds of arming (difference 11).
 9. A fan or a curtain moving the whole time: no take after the first seconds; then walk past it.
 10. A take that splits into a next file (long recording): the moments still land in the right file (`detect_hard` covers the

@@ -7,9 +7,9 @@ use std::{
 };
 
 use joyportal_contract::{
-    DeviceId, Id, Message, Rights,
+    DeviceId, Id, Kind, Message, Rights,
     messages::{
-        Button, Bye, Going, IfLost, Key, LetGo, Media, MediaKey, PointerButton, PointerMove, PointerTo, Scroll,
+        Bar, BarAct, Button, Bye, Going, IfLost, Key, LetGo, Media, MediaKey, PointerButton, PointerMove, PointerTo, Scroll,
         Type, Volume,
     },
     wire::Private,
@@ -187,6 +187,10 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             input(inner, args)?;
             Ok(Value::Null)
         }
+        "bar_watch" => match args["on"].as_bool().ok_or("\"on\" is missing.")? {
+            true => crate::bar::watch(inner, online(inner, args, "to")?),
+            false => Ok(crate::bar::unwatch(inner, device(inner, args, "to")?)),
+        },
         "media" => media(inner, args),
         "plays" => {
             // A page that shows them is open: look once.
@@ -445,6 +449,74 @@ fn button(v: &Value) -> Option<Button> {
     })
 }
 
+/// A text in pieces that fit into one message each.
+fn pieces(mut left: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    while !left.is_empty() {
+        let mut end = left.len().min(TEXT_PIECE);
+        while !left.is_char_boundary(end) {
+            end -= 1;
+        }
+        out.push(&left[..end]);
+        left = &left[end..];
+    }
+    out
+}
+
+/// What the key bar asks beyond keys, clicks and text.
+fn bar(event: &Value, out: &mut Vec<Message>) -> Option<()> {
+    let text = |key: &str| event[key].as_str().filter(|s| !s.is_empty());
+    let (act, what) = match event["do"].as_str()? {
+        "mask" => (BarAct::Mask, ""),
+        "lock" => (BarAct::Lock, ""),
+        "switch" => (BarAct::Switch, text("window")?),
+        "pin" => (BarAct::Pin, text("app")?),
+        "launch" => (BarAct::Launch, text("app")?),
+        "obs" => (BarAct::Obs, text("ask")?),
+        "chars" => {
+            for piece in pieces(event["s"].as_str()?) {
+                out.push(Bar { act: BarAct::Chars, what: Private::new(piece).ok()? }.into());
+            }
+            return Some(());
+        }
+        // The very message the `media` command sends, here in its place among the keys.
+        "media" => {
+            let key = match event["key"].as_str()? {
+                "play" => MediaKey::PlayPause,
+                "next" => MediaKey::Next,
+                "prev" => MediaKey::Previous,
+                "up" => MediaKey::Louder,
+                "down" => MediaKey::Quieter,
+                "mute" => MediaKey::Mute,
+                _ => return None,
+            };
+            out.push(Media { key }.into());
+            return Some(());
+        }
+        _ => return None,
+    };
+    out.push(Bar { act, what: Private::new(what).ok()? }.into());
+    Some(())
+}
+
+/// Take out what that device would not take, and say why. The rest still goes: a key that comes up among it must not
+/// stay down there.
+fn without_refused(out: &mut Vec<Message>, knows_bar: bool, may_media: bool) -> Result<(), String> {
+    let mut why = Ok(());
+    out.retain(|m| match m {
+        Message::Bar(_) if !knows_bar => {
+            why = Err(crate::bar::TOO_OLD.to_owned());
+            false
+        }
+        Message::Media(_) if !may_media => {
+            why = Err("That device does not let this one control it.".to_owned());
+            false
+        }
+        _ => true,
+    });
+    why
+}
+
 fn messages(event: &Value, out: &mut Vec<Message>) -> Option<()> {
     let near = |v: f64| v.clamp(-1_000_000.0, 1_000_000.0) as i32;
     match event["t"].as_str()? {
@@ -499,17 +571,11 @@ fn messages(event: &Value, out: &mut Vec<Message>) -> Option<()> {
         "letgo" => out.push(LetGo {}.into()),
         "iflost" => out.push(IfLost { on: event["on"].as_bool()? }.into()),
         "text" => {
-            let mut left = event["s"].as_str()?;
-            while !left.is_empty() {
-                let mut end = left.len().min(TEXT_PIECE);
-                while !left.is_char_boundary(end) {
-                    end -= 1;
-                }
-                let text = Private::new(&left[..end]).ok()?;
-                out.push(Type { text }.into());
-                left = &left[end..];
+            for piece in pieces(event["s"].as_str()?) {
+                out.push(Type { text: Private::new(piece).ok()? }.into());
             }
         }
+        "bar" => bar(event, out)?,
         _ => return None,
     }
     Some(())
@@ -549,15 +615,15 @@ fn input(inner: &Inner, args: &Value) -> Result<(), String> {
     for event in events {
         messages(event, &mut out).ok_or("That input could not be read.")?;
     }
-    if !inner
-        .state()
-        .you_may
-        .get(&to)
-        .is_some_and(|r| r.has(joyportal_contract::Right::Control))
-    {
+    let may = inner.state().you_may.get(&to).copied().unwrap_or_default();
+    if !may.has(joyportal_contract::Right::Control) {
         return Err("That device does not let this one control it.".into());
     }
-    crate::remote::send_input(inner, to, out)
+    let knows = |m: &Message| inner.talk_for(to, m).is_none_or(|t| t.knows(Kind::Bar));
+    let knows_bar = out.iter().find(|m| matches!(m, Message::Bar(_))).is_none_or(knows);
+    let refused = without_refused(&mut out, knows_bar, may.has(joyportal_contract::Right::Media));
+    crate::remote::send_input(inner, to, out)?;
+    refused
 }
 
 fn media(inner: &Arc<Inner>, args: &Value) -> Result<Value, String> {
@@ -618,4 +684,40 @@ fn media(inner: &Arc<Inner>, args: &Value) -> Result<Value, String> {
 /// Ids in commands are hex.
 pub(crate) fn id_of(s: &str) -> Option<Id> {
     unhex::<16>(s).map(Id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_older_computer_is_told_of_no_bar_and_still_hears_the_release() {
+        let mut out = Vec::new();
+        for event in [
+            json!({"t": "bar", "do": "mask"}),
+            json!({"t": "key", "k": "alt", "down": false}),
+            json!({"t": "bar", "do": "media", "key": "up"}),
+        ] {
+            messages(&event, &mut out).unwrap();
+        }
+        let mut old = out.clone();
+        assert_eq!(without_refused(&mut old, false, true).unwrap_err(), crate::bar::TOO_OLD);
+        assert_eq!(old.iter().map(Message::kind).collect::<Vec<_>>(), [Kind::Key, Kind::Media]);
+        assert!(without_refused(&mut out.clone(), true, false).is_err());
+        assert!(without_refused(&mut out, true, true).is_ok());
+        assert_eq!(out.len(), 3);
+    }
+
+    #[test]
+    fn a_bar_event_that_makes_no_sense_is_not_read() {
+        for bad in [
+            json!({"t": "bar"}),
+            json!({"t": "bar", "do": "dance"}),
+            json!({"t": "bar", "do": "switch"}),
+            json!({"t": "bar", "do": "launch", "app": ""}),
+            json!({"t": "bar", "do": "media", "key": "stop it"}),
+        ] {
+            assert!(messages(&bad, &mut Vec::new()).is_none(), "{bad}");
+        }
+    }
 }

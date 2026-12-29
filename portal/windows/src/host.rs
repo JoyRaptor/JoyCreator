@@ -4,7 +4,7 @@
 //! keys, volume or clipboard. What would have happened is written to `effects.log`.
 
 use crate::smooth::Pointer;
-use joyportal_engine::{Button, FieldKind, Host, Input, Item, MediaAction, NowPlaying};
+use joyportal_engine::{Button, FieldKind, Host, Input, Item, MediaAction, NowPlaying, OpenWindow, OpenWindows};
 use serde_json::{json, Value};
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
@@ -70,6 +70,14 @@ impl WinHost {
         let Some(log) = &self.dry else { return false };
         note(log, what);
         true
+    }
+
+    /// The keyboard, once the pointer is where it must be by now.
+    fn keys(&self) -> MutexGuard<'_, win_host::input::Input> {
+        if let Some(pointer) = self.pointer.get() {
+            pointer.flush();
+        }
+        lock(&self.input)
     }
 
     pub fn set_receive(&self, path: PathBuf) {
@@ -225,6 +233,69 @@ impl Host for WinHost {
             Input::Text(text) => input.type_text(text),
         }
         .map_err(said)
+    }
+
+    fn windows(&self) -> Result<OpenWindows, String> {
+        let window = |w: win_host::taskbar::Window| OpenWindow {
+            id: w.id,
+            app: w.app,
+            name: w.name,
+            path: w.path,
+            class: w.class,
+            title: w.title,
+            started: w.started,
+            claude: w.claude,
+        };
+        let now = win_host::taskbar::list();
+        Ok(OpenWindows { front: now.front.map(window), open: now.open.into_iter().map(window).collect() })
+    }
+
+    fn icon(&self, path: &str) -> Result<Vec<u8>, String> {
+        Ok(win_host::taskbar::icon(path))
+    }
+
+    fn bring_front(&self, window: u64) -> Result<(), String> {
+        if self.would("bring_front") {
+            return Ok(());
+        }
+        let mut input = self.keys();
+        let nudge = |strong| {
+            let _ = input.nudge(strong);
+        };
+        win_host::taskbar::bring_front(window, nudge).map_err(said)
+    }
+
+    fn store_id(&self, window: u64) -> Result<String, String> {
+        win_host::taskbar::store_id(window).map_err(said)
+    }
+
+    fn start_program(&self, path: &str, store: &str) -> Result<(), String> {
+        if self.would("start_program") {
+            return Ok(());
+        }
+        win_host::taskbar::start(path, store).map_err(said)
+    }
+
+    fn mask_key(&self) -> Result<(), String> {
+        if self.would("mask_key") {
+            return Ok(());
+        }
+        self.keys().mask().map_err(said)
+    }
+
+    fn chars(&self, text: &str) -> Result<(), String> {
+        // Only that something came, never what.
+        if self.would("chars") {
+            return Ok(());
+        }
+        self.keys().chars(text).map_err(said)
+    }
+
+    fn lock_computer(&self) -> Result<(), String> {
+        if self.would("lock_computer") {
+            return Ok(());
+        }
+        win_host::taskbar::lock().map_err(said)
     }
 
     fn release_all(&self) -> Result<(), String> {
@@ -579,6 +650,14 @@ mod tests {
         assert!(host.browse("secret").is_err());
         host.set_clipboard("x").unwrap();
         host.volume(1).unwrap();
+        // The key bar: only written down, and never what was typed.
+        host.mask_key().unwrap();
+        host.chars("a secret").unwrap();
+        host.bring_front(1).unwrap();
+        host.start_program("C:\\x.exe", "").unwrap();
+        host.lock_computer().unwrap();
+        let log = std::fs::read_to_string(top.join("effects.log")).unwrap();
+        assert!(log.contains("chars\nbring_front\nstart_program\nlock_computer") && !log.contains("secret"));
         let _ = std::fs::remove_dir_all(top);
     }
 }

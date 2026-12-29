@@ -10,7 +10,7 @@ use windows::Win32::UI::HiDpi::{
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+    GetForegroundWindow, GetSystemMetrics, GetWindowThreadProcessId, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
 };
 
 /// A mouse button.
@@ -115,7 +115,7 @@ pub fn key_from_name(name: &str) -> Option<Key> {
         "printscreen" => ext(VK_SNAPSHOT),
         "pause" => plain(VK_PAUSE),
         "menu" => ext(VK_APPS),
-        "numlock" => ext(VK_NUMLOCK),
+        "numlock" => plain(VK_NUMLOCK),
         "scrolllock" => plain(VK_SCROLL),
         "minus" => plain(VK_OEM_MINUS),
         "equals" => plain(VK_OEM_PLUS),
@@ -158,6 +158,88 @@ enum Raw {
     Key(Key, bool),
     /// One UTF-16 unit, down or up.
     Unit(u16, bool),
+    /// A key of the layout in use in the program in front: virtual key and scan code.
+    Typed(u16, u16, bool),
+}
+
+/// A key nothing listens to. Tapped before Alt or Win comes up alone, it keeps the menu or Start closed.
+const MASK: Key = Key { vk: 0xE8, extended: false };
+
+/// How a layout makes a character: the key, and with which of Shift (1), Ctrl (2) and Alt (4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Way {
+    vk: u16,
+    scan: u16,
+    with: u8,
+}
+
+fn is_one(k: &Key, of: [VIRTUAL_KEY; 2]) -> bool {
+    of.iter().any(|vk| vk.0 == k.vk)
+}
+
+/// Each character as the key that makes it. What is held stays held; what the character needs beyond it goes down
+/// for that character alone. `find` is asked with whether Caps Lock matters: with Ctrl, Alt or Win it does not.
+fn char_events(text: &str, held: &[Key], find: impl Fn(char, bool) -> Option<Way>) -> Vec<Raw> {
+    let holds = |of| held.iter().any(|k| is_one(k, of));
+    let (ctrl, alt) = (holds([VK_LCONTROL, VK_RCONTROL]), holds([VK_LMENU, VK_RMENU]));
+    let shortcut = ctrl || alt || holds([VK_LWIN, VK_RWIN]);
+    let shift = holds([VK_LSHIFT, VK_RSHIFT]);
+    let mut out = Vec::new();
+    let text = text.replace("\r\n", "\n");
+    for c in text.chars() {
+        let way = if c.is_control() { None } else { find(c, !shortcut) };
+        let Some(way) = way else {
+            out.extend(text_events(c.encode_utf8(&mut [0; 4])));
+            continue;
+        };
+        let add: Vec<Key> = [("leftshift", 1, shift), ("leftctrl", 2, ctrl), ("rightalt", 4, alt)]
+            .into_iter()
+            .filter(|(_, bit, down)| way.with & bit != 0 && !down)
+            .filter_map(|(name, ..)| key_from_name(name))
+            .collect();
+        out.extend(add.iter().map(|k| Raw::Key(*k, true)));
+        out.extend([Raw::Typed(way.vk, way.scan, true), Raw::Typed(way.vk, way.scan, false)]);
+        out.extend(add.iter().rev().map(|k| Raw::Key(*k, false)));
+    }
+    out
+}
+
+/// How `layout` makes `c`, if one press does. An accent that waits for a letter does not count.
+fn way_of(c: char, layout: HKL, caps: Option<bool>) -> Option<Way> {
+    let mut units = [0u16; 2];
+    let [unit] = *c.encode_utf16(&mut units) else { return None };
+    // SAFETY: these only ask, with buffers of the sizes given.
+    unsafe {
+        let found = VkKeyScanExW(unit, layout);
+        let (vk, with) = (found as u16 & 0xFF, (found >> 8) as u8);
+        if found == -1 || with & !7 != 0 {
+            return None;
+        }
+        let scan = MapVirtualKeyExW(u32::from(vk), MAPVK_VK_TO_VSC, Some(layout));
+        let makes = |with: u8, caps: bool| {
+            let mut keys = [0u8; 256];
+            for (bit, vk) in [(1, VK_SHIFT), (2, VK_CONTROL), (4, VK_MENU)] {
+                keys[vk.0 as usize] = if with & bit != 0 { 0x80 } else { 0 };
+            }
+            keys[VK_CAPITAL.0 as usize] = u8::from(caps);
+            let mut made = [0u16; 8];
+            // 4: leave the keyboard's own state alone, as an accent waiting for its letter.
+            ToUnicodeEx(u32::from(vk), scan, &keys, &mut made, 4, Some(layout)) == 1 && made[0] == unit
+        };
+        let way = |with| Way { vk, scan: scan as u16, with };
+        match caps {
+            // A shortcut goes by the key, not by what it writes.
+            None => makes(with, false).then(|| way(with)),
+            // Caps Lock turns Shift around for some keys; the layout knows which.
+            Some(caps) => [with, with ^ 1].into_iter().find(|w| makes(*w, caps)).map(way),
+        }
+    }
+}
+
+/// The layout of the program in front, which is the one that reads the keys.
+fn layout_in_front() -> HKL {
+    // SAFETY: only asks. Thread 0 is this one, for when nothing is in front.
+    unsafe { GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), None)) }
 }
 
 /// Turns text into events. Line breaks become Enter and tabs become Tab, since
@@ -202,15 +284,18 @@ impl Held {
         match ev {
             Raw::Button(b, down) => set(&mut self.buttons, b, down),
             Raw::Key(k, down) => set(&mut self.keys, k, down),
+            Raw::Typed(vk, _, down) => set(&mut self.keys, Key { vk, extended: false }, down),
             _ => {}
         }
     }
 
-    /// Releases for everything held, newest first.
+    /// Releases for everything held, newest first. Nobody let go here, so no menu and no Start may open.
     fn releases(&self) -> Vec<Raw> {
         let buttons = self.buttons.iter().rev().map(|&b| Raw::Button(b, false));
         let keys = self.keys.iter().rev().map(|&k| Raw::Key(k, false));
-        buttons.chain(keys).collect()
+        let menu = |k: &Key| is_one(k, [VK_LMENU, VK_RMENU]) || is_one(k, [VK_LWIN, VK_RWIN]);
+        let mask = if self.keys.iter().any(menu) { vec![Raw::Key(MASK, true), Raw::Key(MASK, false)] } else { vec![] };
+        buttons.chain(mask).chain(keys).collect()
     }
 }
 
@@ -283,6 +368,7 @@ fn to_input(ev: Raw) -> INPUT {
             };
             keyboard(k.vk, scan, up(down) | ext)
         }
+        Raw::Typed(vk, scan, down) => keyboard(vk, scan, up(down)),
         Raw::Unit(u, down) => keyboard(0, u, up(down) | KEYEVENTF_UNICODE),
     }
 }
@@ -365,6 +451,26 @@ impl Input {
     /// Types any Unicode text, independent of the keyboard layout.
     pub fn type_text(&mut self, text: &str) -> Result<()> {
         self.send(&text_events(text))
+    }
+
+    /// Types each character as a key press of the layout in use in front, on top of what is held, so that programs see
+    /// keys and shortcuts work. Only what that layout cannot make comes as [`Input::type_text`] does it.
+    pub fn chars(&mut self, text: &str) -> Result<()> {
+        let layout = layout_in_front();
+        // SAFETY: only asks.
+        let caps = unsafe { GetKeyState(i32::from(VK_CAPITAL.0)) } & 1 != 0;
+        let events = char_events(text, &self.held.keys, |c, matters| way_of(c, layout, matters.then_some(caps)));
+        self.send(&events)
+    }
+
+    /// One tap of a key nothing listens to.
+    pub fn mask(&mut self) -> Result<()> {
+        self.send(&[Raw::Key(MASK, true), Raw::Key(MASK, false)])
+    }
+
+    /// Input that does nothing, so that this process is the one that sent the last: a move by nothing, or a mask tap.
+    pub fn nudge(&mut self, strong: bool) -> Result<()> {
+        if strong { self.mask() } else { self.send(&[Raw::Move(0, 0)]) }
     }
 
     /// True when no button or key is held.
@@ -460,6 +566,82 @@ mod tests {
             h.note(e);
         }
         assert!(h.releases().is_empty());
+    }
+
+    /// A layout made up for the tests: small letters plain, capitals and "!" with Shift, "@" with AltGr.
+    fn made_up(c: char, caps: bool) -> Option<Way> {
+        let way = |c: char, with| Some(Way { vk: c.to_ascii_uppercase() as u16, scan: 1, with });
+        match c {
+            'a'..='z' => way(c, 0),
+            'A'..='Z' => way(c, if caps { 1 } else { 0 }),
+            '!' => way('1', 1),
+            '@' => way('Q', 6),
+            _ => None,
+        }
+    }
+
+    fn names(events: &[Raw]) -> String {
+        let mark = |down| if down { '+' } else { '-' };
+        let word = |e: &Raw| match e {
+            Raw::Key(k, down) => format!("{}{:x}", mark(*down), k.vk),
+            Raw::Typed(vk, _, down) => format!("{}{}", mark(*down), *vk as u8 as char),
+            Raw::Unit(u, down) => format!("{}u{u:x}", mark(*down)),
+            _ => "?".into(),
+        };
+        events.iter().map(word).collect::<Vec<_>>().join(" ")
+    }
+
+    #[test]
+    fn a_character_is_the_key_that_makes_it() {
+        let ev = |text, held: &[&str]| {
+            let held: Vec<Key> = held.iter().map(|n| key_from_name(n).unwrap()).collect();
+            names(&char_events(text, &held, made_up))
+        };
+        assert_eq!(ev("a!b", &[]), "+A -A +a0 +1 -1 -a0 +B -B");
+        assert_eq!(ev("@", &[]), "+a2 +a5 +Q -Q -a5 -a2");
+        // Held keys are never let go of, and never pressed again.
+        assert_eq!(ev("v", &["ctrl"]), "+V -V");
+        assert_eq!(ev("!", &["rightshift"]), "+1 -1");
+        assert_eq!(ev("@", &["ctrl"]), "+a5 +Q -Q -a5");
+        // With Ctrl held Caps Lock is not asked for.
+        assert_eq!((ev("B", &["ctrl"]), ev("B", &[])), ("+B -B".into(), "+a0 +B -B -a0".into()));
+        // Not on this layout: as text. A line break is Enter.
+        assert_eq!(ev("é\r\n", &[]), "+ue9 -ue9 +d -d");
+        assert_eq!(ev("\u{1F600}", &[]).matches("+u").count(), 2);
+    }
+
+    #[test]
+    fn what_a_real_layout_says_makes_the_character_again() {
+        // SAFETY: only asks which layout this thread has.
+        let layout = unsafe { GetKeyboardLayout(0) };
+        for caps in [None, Some(false), Some(true)] {
+            let (space, digit) = (way_of(' ', layout, caps), way_of('1', layout, caps));
+            assert_eq!(space.map(|w| w.vk), Some(VK_SPACE.0));
+            assert!(digit.is_some());
+        }
+        assert_eq!(way_of('\u{1F600}', layout, None), None);
+        assert_eq!(way_of('\u{4E2D}', layout, None), None);
+        if let (Some(on), Some(off)) = (way_of('e', layout, Some(true)), way_of('e', layout, Some(false))) {
+            assert_eq!((on.vk, on.with), (off.vk, off.with ^ 1), "Caps Lock turns Shift around");
+        }
+    }
+
+    #[test]
+    fn a_held_alt_or_win_is_masked_when_nobody_let_go() {
+        for name in ["alt", "rightalt", "win", "rightwin"] {
+            let mut h = Held::default();
+            let k = key_from_name(name).unwrap();
+            h.note(Raw::Key(k, true));
+            assert_eq!(h.releases(), [Raw::Key(MASK, true), Raw::Key(MASK, false), Raw::Key(k, false)]);
+        }
+    }
+
+    #[test]
+    fn num_lock_is_what_windows_says() {
+        // Microsoft's pages disagree on whether it is an extended key; this table is what its own keyboards use.
+        // SAFETY: only asks.
+        let scan = unsafe { MapVirtualKeyW(u32::from(VK_NUMLOCK.0), MAPVK_VK_TO_VSC_EX) };
+        assert_eq!(key_from_name("numlock").unwrap().extended, scan >> 8 != 0, "{scan:x}");
     }
 
     #[test]

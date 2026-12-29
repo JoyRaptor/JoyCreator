@@ -132,7 +132,7 @@ fn news_about_an_old_stream_does_nothing_to_the_new_one() {
     settle(&mut [&mut a, &mut b]);
     assert!(a.did.contains(&Kind::HaveLetGo));
     assert!(a.pen.gone() == present, "the stroke was split in two");
-    // And we still know that we hold it: we speak up every second, or silence would lift it.
+    // And we still know that we hold it: we speak up often enough, or silence would lift it.
     for _ in 0..5 {
         a.now_ms += 1000;
         b.now_ms += 1000;

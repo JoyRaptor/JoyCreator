@@ -5,7 +5,7 @@
 use joyportal_contract::conn::{Conn, Event};
 use joyportal_contract::engine::Route;
 use joyportal_contract::messages::{
-    BODY_MAX, Button, Cancel, Fail, Failed, HEAD, HaveLetGo, HelloBack, Key, LetGo, NotUnderstood,
+    BODY_MAX, BarAct, Button, Cancel, Fail, Failed, HEAD, HaveLetGo, HelloBack, Key, LetGo, NotUnderstood,
     Ping, PointerButton, Pong, Refused, Rest, YouMay,
 };
 use joyportal_contract::pairing::{Card, Step};
@@ -91,13 +91,13 @@ pub enum SendError {
 }
 
 /// A device that holds a key, button or pen down here and says nothing for this long has it let go.
-pub const HOLD_MS: u64 = 3_000;
+pub const HOLD_MS: u64 = 2_000;
 /// A device that says nothing for this long is asleep or gone: the connection ends.
 pub const SILENT_MS: u64 = 15_000;
 /// We say something at least this often.
 pub const PING_MS: u64 = 5_000;
 /// The same, while we hold something down over there. Three of these fit into [`HOLD_MS`].
-pub const PING_HOLDING_MS: u64 = 1_000;
+pub const PING_HOLDING_MS: u64 = 500;
 
 /// While the other device is in use, it is asked this often, and its answer is due.
 pub const ASK_MS: u64 = 500;
@@ -463,7 +463,12 @@ impl Talk {
 
     /// Whether movement can go to them as datagrams.
     pub fn tracks(&self) -> bool {
-        self.link.loose() && lock(&self.conn).version().is_some_and(|v| v.minor >= Kind::PointerTrack.since())
+        self.link.loose() && self.knows(Kind::PointerTrack)
+    }
+
+    /// Whether the version both speak has this kind.
+    pub fn knows(&self, kind: Kind) -> bool {
+        lock(&self.conn).version().is_some_and(|v| v.minor >= kind.since())
     }
 
     /// A page that works that device is in front, or no longer is.
@@ -495,6 +500,8 @@ impl Talk {
             | Message::Media(_) | Message::Volume(_) => true,
             Message::Key(k) => k.down,
             Message::PointerButton(b) => b.down,
+            // The mask goes with a release.
+            Message::Bar(b) => b.act != BarAct::Mask,
             _ => false,
         };
         {

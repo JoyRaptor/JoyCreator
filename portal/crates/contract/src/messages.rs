@@ -144,6 +144,26 @@ choice! {
 }
 
 choice! {
+    /// What the key bar asks beyond keys, clicks and text. Since 1.18.
+    BarAct {
+        /// One tap of a key nothing listens to, so that a lone Alt or Win opens no menu.
+        Mask = 1,
+        /// Type these characters as key presses.
+        Chars = 2,
+        /// Bring this window to the front.
+        Switch = 3,
+        /// Remember where this open program lies, so that it can be started later.
+        Pin = 4,
+        /// Go to this program's window, or start it.
+        Launch = 5,
+        /// Lock the computer.
+        Lock = 6,
+        /// Ask this of OBS.
+        Obs = 7,
+    }
+}
+
+choice! {
     /// A side of a screen.
     Edge {
         /// Left.
@@ -647,6 +667,14 @@ messages! {
         on: bool,
     };
 
+    /// Something of the key bar, in order with keys, clicks and text. CONTRACT.md, "The key bar". Since 1.18.
+    0x010C Bar (Input, Does(Right::Control), 4100) {
+        /// What to do.
+        act: BarAct,
+        /// The characters, the window, the program or the request; empty for the others. Never logged.
+        what: Private<4096>,
+    } where |m| m.what.reveal().is_empty() == matches!(m.act, BarAct::Mask | BarAct::Lock);
+
     // ---- 0x0140-0x017F: pen ----
 
     /// Pen points, on the glass or hovering, in order.
@@ -908,6 +936,41 @@ messages! {
         who: DeviceId,
         /// How long ago, in milliseconds.
         age_ms: u64,
+    };
+
+    /// Tell me which window is in front and which are open, now and at each change, until I cancel. Only an own device
+    /// may. Since 1.18.
+    0x0218 BarWatch (Talk, Does(Right::Control), 16) {
+        /// Names the request.
+        req: Id,
+    };
+
+    /// The windows, as JSON; CONTRACT.md, "The key bar". Private: never logged.
+    0x0219 BarNow (Talk, Answer, 64_100) {
+        /// The request.
+        req: Id,
+        /// The one in front, and all.
+        now: Private<64_000>,
+    };
+
+    /// The picture of a program in that list, once for each watch.
+    0x021A BarIcon (Talk, Answer, 33_000) {
+        /// The request.
+        req: Id,
+        /// The program.
+        app: Line<128>,
+        /// A PNG.
+        png: Bytes<32768>,
+    };
+
+    /// Something the key bar asked for could not be done.
+    0x021B BarSaid (Talk, Answer, 300) {
+        /// The request.
+        req: Id,
+        /// What was asked.
+        act: BarAct,
+        /// Why not, in plain words.
+        error: Line<256>,
     };
 
     // ---- 0x0240-0x027F: omniclip ----
@@ -1363,6 +1426,7 @@ impl Kind {
             Kind::IfLost => 15,
             Kind::SyncTalk | Kind::SyncData => 17,
             Kind::Introduce | Kind::ForgetKey => 16,
+            Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,
             Kind::AppsAsk | Kind::Apps => 12,
             Kind::KeyListen | Kind::KeyListenStop | Kind::KeyHeard => 13,
@@ -1396,6 +1460,7 @@ impl Kind {
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
             Kind::AppsAsk => &[Kind::Apps, Kind::Failed],
             Kind::KeyListen => &[Kind::KeyHeard, Kind::Failed],
+            Kind::BarWatch => &[Kind::BarNow, Kind::BarIcon, Kind::BarSaid, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
             Kind::WatchAsk => &[
                 Kind::Watching,
@@ -1458,6 +1523,10 @@ impl Message {
             Message::KeyListen(m) => m.req,
             Message::KeyListenStop(m) => m.req,
             Message::KeyHeard(m) => m.req,
+            Message::BarWatch(m) => m.req,
+            Message::BarNow(m) => m.req,
+            Message::BarIcon(m) => m.req,
+            Message::BarSaid(m) => m.req,
             Message::FreshList(m) => m.req,
             Message::SmallPicture(m) => m.req,
             Message::ReadFile(m) => m.req,
@@ -1490,6 +1559,9 @@ impl Message {
             | Message::WallNow(_)
             | Message::PowerNow(_)
             | Message::TextNotice(_)
+            | Message::BarNow(_)
+            | Message::BarIcon(_)
+            | Message::BarSaid(_)
             | Message::FileFrom(_)
             | Message::FileKept(_)
             | Message::Watching(_)

@@ -124,6 +124,36 @@ pub struct Program {
     pub site: String,
 }
 
+/// A window that is open here, for the key bar. Its title and path are private: never logged.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct OpenWindow {
+    /// The system's own number for it. Never told to another device.
+    pub id: u64,
+    /// As [`Program::id`].
+    pub app: String,
+    /// As the program calls itself.
+    pub name: String,
+    /// The program's file. Never told to another device.
+    pub path: String,
+    /// The window's class.
+    pub class: String,
+    /// The window's title.
+    pub title: String,
+    /// When its program was started, in any unit that goes up.
+    pub started: u64,
+    /// A terminal in which Claude Code (`claude.exe`) runs, and nothing else.
+    pub claude: bool,
+}
+
+/// What is open here.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct OpenWindows {
+    /// The one in front, which may be the desktop or the task bar. `None`: no program, such as the window switcher.
+    pub front: Option<OpenWindow>,
+    /// Those a person would see on the task bar, the topmost first.
+    pub open: Vec<OpenWindow>,
+}
+
 /// A file or folder in an allowed place.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Item {
@@ -204,6 +234,46 @@ pub trait Host: Send + Sync {
     }
     /// The programs with a window open.
     fn programs(&self) -> Result<Vec<Program>, String> {
+        not_here()
+    }
+    /// The windows open here. Asked four times a second while a key bar watches.
+    fn windows(&self) -> Result<OpenWindows, String> {
+        not_here()
+    }
+    /// A small PNG of the program in this file; empty when it has none.
+    fn icon(&self, path: &str) -> Result<Vec<u8>, String> {
+        let _ = path;
+        not_here()
+    }
+    /// Bring this window ([`OpenWindow::id`]) to the front, out of minimized too. An error when it did not come.
+    /// Must return quickly, and keep its order with [`Host::input`].
+    fn bring_front(&self, window: u64) -> Result<(), String> {
+        let _ = window;
+        not_here()
+    }
+    /// The name the system starts this window's program by when it is an app of its store; empty for all others.
+    fn store_id(&self, window: u64) -> Result<String, String> {
+        let _ = window;
+        not_here()
+    }
+    /// Start a program: by its store name when there is one, else by its file. May take long.
+    fn start_program(&self, path: &str, store: &str) -> Result<(), String> {
+        let _ = (path, store);
+        not_here()
+    }
+    /// One tap of a key nothing listens to, so that a lone Alt or Win let go after it opens no menu. In order with
+    /// [`Host::input`].
+    fn mask_key(&self) -> Result<(), String> {
+        not_here()
+    }
+    /// Type each character as the key press that makes it on the keyboard layout in use, on top of what is held.
+    /// Never log it. In order with [`Host::input`].
+    fn chars(&self, text: &str) -> Result<(), String> {
+        let _ = text;
+        not_here()
+    }
+    /// Lock this computer.
+    fn lock_computer(&self) -> Result<(), String> {
         not_here()
     }
     /// What plays now.

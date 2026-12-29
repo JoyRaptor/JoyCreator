@@ -257,6 +257,8 @@ fn values_outside_their_range_are_refused() {
         }
         .into(),
         Volume { level: 1001 }.into(),
+        Bar { act: BarAct::Lock, what: Private::new("x").unwrap() }.into(),
+        Bar { act: BarAct::Switch, what: Private::new("").unwrap() }.into(),
         FileOffer {
             req,
             name: Name::new("a").unwrap(),
@@ -683,6 +685,26 @@ fn pixels_are_counted_as_the_contract_says() {
             assert_eq!(pen::pixel(middle as u32, size), p);
         }
     }
+}
+
+#[test]
+fn the_key_bar_is_new_and_needs_the_right_to_control() {
+    use joyportal_contract::{Lane, Right, Rights};
+    let without = Rights::MINE.with(Right::Control, false);
+    for k in [Kind::Bar, Kind::BarWatch] {
+        assert_eq!(k.since(), 18);
+        assert!(k.allowed_by(Rights::MINE) && !k.allowed_by(without) && !k.allowed_by(Rights::CAREFUL));
+    }
+    // In its place among keys, clicks and text.
+    assert!([Kind::Bar, Kind::Key, Kind::Type, Kind::PointerButton].iter().all(|k| k.lane() == Lane::Input));
+    // What it answers goes on until it is cancelled.
+    for m in samples::all().iter().filter(|m| Kind::BarWatch.answers().contains(&m.kind())) {
+        assert_eq!(m.is_last(), m.kind() == Kind::Failed, "{m:?}");
+        assert_eq!(m.req(), Some(samples::REQ));
+    }
+    // Typed text never shows in a log.
+    let m: Message = Bar { act: BarAct::Chars, what: Private::new("secret").unwrap() }.into();
+    assert_eq!(format!("{m:?}"), "Bar");
 }
 
 #[test]

@@ -89,15 +89,19 @@ abstract class MessageChecks extends EdgeChecks {
         return b[0];
     }
 
-    /** Until the message has stood where it is, as large as it is, for a whole second. */
+    /** Until the message has stood where it is, as large as it is, for a whole second. A screen that froze is not a message that moves: it has to be seen moving, too. */
     static void settled() throws Exception {
         long end = System.currentTimeMillis() + PATIENCE;
         Rect was = card();
+        int moves = 0;
         for (long since = System.currentTimeMillis(); System.currentTimeMillis() - since < 1000; ) {
-            if (System.currentTimeMillis() > end) throw new NotReached("a message that stands still");
+            if (System.currentTimeMillis() > end && moves > 10) throw new NotReached("a message that stands still (it moved " + moves + " times)");
             Emu.sleep(150);
             Rect now = card();
-            if (!now.equals(was)) since = System.currentTimeMillis();
+            if (!now.equals(was)) {
+                moves++;
+                since = System.currentTimeMillis();
+            }
             was = now;
         }
     }

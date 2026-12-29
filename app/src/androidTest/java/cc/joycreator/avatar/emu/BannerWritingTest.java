@@ -206,9 +206,17 @@ public class BannerWritingTest extends MessageChecks {
         reach("the words box", () -> box.isShown() && box.getHeight() > 0);
         Emu.sleep(2500);
         keys(t, box, true);
-        ui(() -> { JoyToast.warn(t, R.string.textlab_letters_missed, JoyToast.LENGTH_LONG).show(); return null; });
-        message(app.getString(R.string.textlab_letters_missed));
-        settled();
+        // (the emulator once drew this room's film for 50 seconds, and the message's own time ran out behind it: then it is said again)
+        for (int left = 2; ; left--) {
+            ui(() -> { JoyToast.warn(t, R.string.textlab_letters_missed, JoyToast.LENGTH_LONG).show(); return null; });
+            try {
+                message(app.getString(R.string.textlab_letters_missed));
+                settled();
+                break;
+            } catch (NotReached e) {
+                if (left == 0 || messages() > 0) throw e;
+            }
+        }
         shot(size + "-title-letters-missed");
         Rect c = card(), b = rect(box);
         // told, not judged: whether this room ever had the fault

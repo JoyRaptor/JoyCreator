@@ -45,6 +45,9 @@ final class BannerParts {
             if (!again || getLayout() == null) return;
             int round = getCompoundPaddingTop() + getCompoundPaddingBottom();
             int two = getLayout().getLineBottom(Math.min(2, getLayout().getLineCount()) - 1) + round;
+            // A window made exactly as tall as two lines came out a few pixels under what this counts, and one line was all it
+            // said: less than half a line short of two is two.
+            if (near != Integer.MAX_VALUE && room < two && two - room < getLineHeight() / 2) room = two;
             room = Math.min(room, Math.max(near, two));
             if (getMeasuredHeight() <= room) return;
             int left = room - round, fit = 1;

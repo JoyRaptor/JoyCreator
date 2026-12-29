@@ -55,6 +55,7 @@ public final class AskSheetsTest {
         prefs = SharedPreferencesManager.getInstance(in.getTargetContext());
         SharedPreferences kept = prefs.sharedPreferences;
         kept.edit().putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(Constants.COMPLETED_ONBOARDING_KEY, true).commit();
+        picker(false);
         main = (MainActivity) in.startActivitySync(new Intent(in.getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         SystemClock.sleep(4000);
         in.runOnMainSync(() -> SettingsHubFragment.openAt(main, SettingsKey.LOBBY_RECENTS));
@@ -65,6 +66,18 @@ public final class AskSheetsTest {
 
     @After public void close() {
         if (main != null) in.runOnMainSync(main::finish);
+        picker(true);
+    }
+
+    /** With no folder picker on the phone the first-run folder step is not due, and the app itself is what is seen. */
+    private void picker(boolean on) {
+        for (String p : new String[]{"com.google.android.documentsui", "com.android.documentsui"}) {
+            try (android.os.ParcelFileDescriptor.AutoCloseInputStream s = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                    in.getUiAutomation().executeShellCommand("pm " + (on ? "enable" : "disable-user") + " --user 0 " + p))) {
+                while (s.read() >= 0) { }
+            } catch (java.io.IOException ignored) { }
+        }
+        SystemClock.sleep(1000);
     }
 
     @Test public void aNumber() throws Exception {

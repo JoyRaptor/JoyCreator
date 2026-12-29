@@ -37,6 +37,7 @@ public final class LocationRowTest {
         Assume.assumeTrue("only on an emulator: it skips the intro", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
         SharedPreferences prefs = SharedPreferencesManager.getInstance(in.getTargetContext()).sharedPreferences;
         prefs.edit().putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(Constants.COMPLETED_ONBOARDING_KEY, true).commit();
+        picker(false);
         MainActivity main = (MainActivity) in.startActivitySync(
                 new Intent(in.getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
@@ -59,7 +60,19 @@ public final class LocationRowTest {
             });
         } finally {
             in.runOnMainSync(main::finish);
+            picker(true);
         }
+    }
+
+    /** With no folder picker on the phone the first-run folder step is not due, and the app itself is what is seen. */
+    private void picker(boolean on) {
+        for (String p : new String[]{"com.google.android.documentsui", "com.android.documentsui"}) {
+            try (android.os.ParcelFileDescriptor.AutoCloseInputStream s = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                    in.getUiAutomation().executeShellCommand("pm " + (on ? "enable" : "disable-user") + " --user 0 " + p))) {
+                while (s.read() >= 0) { }
+            } catch (java.io.IOException ignored) { }
+        }
+        SystemClock.sleep(1000);
     }
 
     private void picture() throws Exception {

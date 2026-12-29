@@ -392,8 +392,29 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                 Log.i(TAG, "shown " + boards.size() + " boards; " + (board == null ? "none" : board.name + ", "
                         + board.cards().size() + " cards"));
                 render();
+                lengths(app, l.items);
             });
         });
+    }
+
+    /** Films whose length is not known yet are measured after the board is up; the cards then say it. */
+    private void lengths(@NonNull Context app, @NonNull Map<String, Map<String, LibraryItem>> read) {
+        final List<LibraryItem> films = new ArrayList<>();   // listed here: the maps are this thread's
+        for (Map<String, LibraryItem> b : read.values()) {
+            for (LibraryItem it : b.values()) if (it.isVideo() && it.durationMs <= 0) films.add(it);
+        }
+        if (films.isEmpty()) return;
+        Thread t = new Thread(() -> {
+            if (!StoryBoardData.measure(app, films, () -> !isFinishing() && !isDestroyed())) return;
+            main.post(() -> {
+                if (items != read || isFinishing() || isDestroyed()) return;   // read again meanwhile: that reading has them
+                items = StoryBoardData.withLengths(app, read);
+                Log.i(TAG, "film lengths measured");
+                render();
+            });
+        }, "storyboard-lengths");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
     }
 
     /** Cards taken off can come back with Undo: what is known about them is kept, as a new reading no longer looks for it. */

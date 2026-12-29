@@ -22,34 +22,16 @@ wait_shown() { local i; for i in $(seq 1 60); do adb logcat -d -s StoryBoard:I |
 # open_board <id> [three] [house]: a fresh app on that board, with the person's two settings as given
 open_board() {
     adb shell am force-stop "$PKG"
-    printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n    <string name="last_board">%s</string>\n    <boolean name="three_across" value="%s" />\n    <boolean name="house_cards" value="%s" />\n</map>\n' "$1" "${2:-false}" "${3:-false}" > /tmp/sb.xml
-    adb push /tmp/sb.xml "/data/data/$PKG/shared_prefs/story_board.xml" >/dev/null
-    adb shell chown "$APPUID:$APPUID" "/data/data/$PKG/shared_prefs/story_board.xml"
-    adb shell chmod 660 "/data/data/$PKG/shared_prefs/story_board.xml"
+    sb_prefs "$1" "${2:-false}" "${3:-false}"
     adb logcat -c
     adb shell am start -n "$DOOR" -e room storyboard >/dev/null
     wait_shown; settle 6      # the materials are made on a worker the first time: the pictures wait for them
 }
 only() { adb shell "rm -f $B/*"; adb push "/tmp/sbm/boards/$1.board.json" "$B/" >/dev/null; }
 size() { adb shell wm size | tr -d '\r' | grep -o '[0-9]*x[0-9]*' | tail -1; }
-frames() {   # frames <what>: the frame times since the last reset, and where the last 120 frames spent their time
-    adb shell dumpsys gfxinfo "$PKG" framestats > "$OUT/gfx_$1.txt"
-    python3 - "$OUT/gfx_$1.txt" "$1" <<'PY'
-import sys
-rows = []
-for l in open(sys.argv[1], encoding="utf-8", errors="replace"):
-    p = l.strip().rstrip(",").split(",")
-    if len(p) >= 14 and p[0] == "0" and all(x.strip().lstrip("-").isdigit() for x in p[:14]):
-        rows.append([int(x) for x in p[:14]])
-def med(v): v = sorted(v); return v[len(v) // 2] / 1e6 if v else -1
-# 0 Flags 1 IntendedVsync 6 AnimationStart 7 PerformTraversalsStart 8 DrawStart 9 SyncQueued 10 SyncStart 11 IssueDrawCommandsStart 12 SwapBuffers 13 FrameCompleted
-if rows:
-    print("INFO %s, the middle frame of the last %d: layout and binding %.0f ms, recording the drawing %.0f ms, handing over (pictures to the chip) %.0f ms, painting %.0f ms, showing %.0f ms" % (
-        sys.argv[2], len(rows), med([r[8] - r[6] for r in rows]), med([r[9] - r[8] for r in rows]), med([r[11] - r[10] for r in rows]),
-        med([r[12] - r[11] for r in rows]), med([r[13] - r[12] for r in rows])))
-PY
-    grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile|Number Slow UI thread|Number Slow bitmap uploads|Number Slow issue draw commands|Number Missed Vsync" "$OUT/gfx_$1.txt" | sed "s/^/INFO $1: /"
-}
+# the scroll measurement is its own script, so that the very same lines can be run against a real phone
+. "$(dirname "${BASH_SOURCE[0]}")/storyboard_speed.sh"
+frames() { speed_frames "$@"; }
 
 adb shell mkdir -p "$F"
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15
@@ -134,6 +116,10 @@ across = len([n for n in row if abs(n["b"][1] - row[0]["b"][1]) < 60]) if row el
 print("INFO cards across:", across, "of", [(n["desc"][:12], n["b"]) for n in row])
 print("CHECK two cards across upright (three or more only where there is room): " + ("PASS" if (across == 2 and W < 1300) or (across >= 3 and W >= 1300) else "FAIL"))
 PY
+# a film card says how long it runs, and the strip adds the lengths up (the films are 4:12 and 1:48)
+dump lengths
+verdict "a film card shows its length (4:12)" "$(yes_if has "4:12")"
+verdict "the strip says about how long the story runs (6:00)" "$(yes_if has "6:00")"
 swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 3 / 10)) 500; settle 3; shot day_upright_scrolled
 swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 1 / 10)) 400; swipe $((W / 2)) $((H * 6 / 10)) $((W / 2)) $((H * 1 / 10)) 400; settle 3; shot day_upright_end
 # the one short shake of Send to Studio when the board seems done (its own commit; the rule is StoryBoardNudge)
@@ -217,30 +203,7 @@ only many; open_board many; settle 8
 shot many_top
 adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo_300.txt"
 echo "INFO 300 cards: $(grep -o " Views: *[0-9]*" "$OUT/meminfo_300.txt" | head -1), $(grep -m1 "TOTAL" "$OUT/meminfo_300.txt" | tr -s ' ')"
-# warm: once down a little and back, so that making the materials is not counted as scrolling
-for k in 1 2 3; do swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 3 / 10)) 300; done; settle 2
-adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
-END=""
-for r in $(seq 1 40); do
-    for k in 1 2 3 4 5; do swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 2 / 10)) 220; done
-    if [ $((r % 4)) = 0 ]; then dump; if has "300. "; then END=yes; break; fi; if has "Take off the board"; then key 4; settle 1; fi; fi
-    [ "$r" = 6 ] && shot many_middle
-done
-frames scroll_300
-python3 - "$OUT/gfx_scroll_300.txt" <<'PY'
-import re, sys
-t = open(sys.argv[1], encoding="utf-8", errors="replace").read()
-def num(label):
-    m = re.search(label + r":\s*(\d+)", t)
-    return int(m.group(1)) if m else -1
-total, janky, p50, p90, p95, p99 = num("Total frames rendered"), num("Janky frames"), num("50th percentile"), num("90th percentile"), num("95th percentile"), num("99th percentile")
-print("INFO 300 cards scrolled: %d frames, %d janky (%.1f%%), 50th %d ms, 90th %d ms, 95th %d ms, 99th %d ms" % (total, janky, 100.0 * janky / max(1, total), p50, p90, p95, p99))
-# The emulator draws without a real graphics chip, so the bar is the one the board had before the materials on the same machine
-# (see the report): half the frames within one 60 Hz frame, nine in ten within two.
-print("CHECK 300 cards: enough frames were measured: " + ("PASS" if total >= 300 else "FAIL"))
-print("CHECK 300 cards: half the frames within 16 ms: " + ("PASS" if 0 <= p50 <= 16 else "FAIL (%d ms)" % p50))
-print("CHECK 300 cards: nine frames in ten within 32 ms: " + ("PASS" if 0 <= p90 <= 32 else "FAIL (%d ms)" % p90))
-PY
+SPEED_SHOT=many_middle speed_scroll scroll_300; END=$SPEED_END
 shot many_end
 verdict "the last of 300 is reached" "$([ "$END" = yes ] && echo yes)"
 adb shell dumpsys meminfo "$PKG" > "$OUT/meminfo_300_end.txt"
@@ -255,39 +218,18 @@ stands "300 cards"
 # ── 9. the same 300 cards as the house cards (the look before the materials): the fair comparison on this machine ──
 echo "--- 9 three hundred house cards"
 open_board many false true; settle 8
-for k in 1 2 3; do swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 3 / 10)) 300; done; settle 2
-adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
-for r in $(seq 1 40); do
-    for k in 1 2 3 4 5; do swipe $((W / 2)) $((H * 7 / 10)) $((W / 2)) $((H * 2 / 10)) 220; done
-    if [ $((r % 4)) = 0 ]; then dump; if has "300. "; then break; fi; if has "Take off the board"; then key 4; settle 1; fi; fi
-done
-frames house_300
-python3 - "$OUT/gfx_scroll_300.txt" "$OUT/gfx_house_300.txt" <<'PY'
-import re, sys
-def read(p):
-    t = open(p, encoding="utf-8", errors="replace").read()
-    n = lambda label: int((re.search(label + r":\s*(\d+)", t) or [0, -1])[1])
-    return n("Total frames rendered"), n("50th percentile"), n("90th percentile"), n("95th percentile"), n("99th percentile")
-m, h = read(sys.argv[1]), read(sys.argv[2])
-print("INFO house cards scrolled: %d frames, 50th %d ms, 90th %d ms, 95th %d ms, 99th %d ms" % h)
-print("INFO materials against house cards: 50th %.2f times, 90th %.2f times" % (m[1] / max(1, h[1]), m[2] / max(1, h[2])))
-print("CHECK the materials cost at most 1.5 times the house cards (half the frames): " + ("PASS" if m[1] <= 1.5 * h[1] else "FAIL (%d ms against %d ms)" % (m[1], h[1])))
-print("CHECK the materials cost at most 1.5 times the house cards (nine frames in ten): " + ("PASS" if m[2] <= 1.5 * h[2] else "FAIL (%d ms against %d ms)" % (m[2], h[2])))
-PY
+speed_scroll house_300
+speed_say
 shot many_house_end
 stands "300 house cards"
 
-# ── 10. right to left, for real: the phone in Arabic (the framework is started again; last, nothing is put back) ──
+# ── 10. right to left: the app's own language set to Arabic (the debug build's own way in, the same setting as
+# Look > Language). The phone's language alone left the app unmirrored in two runs. ──
 echo "--- 10 right to left"
 only day
 adb shell am force-stop "$PKG"
-adb shell "settings put system system_locales ar-MA; setprop persist.sys.locale ar-MA; setprop debug.force_rtl 1; settings put global debug.force_rtl 1; setprop sys.boot_completed 0; stop; start"
-for i in $(seq 1 60); do
-    [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell service check package | grep -q ': found' && break
-    sleep 3
-done
-sleep 15; adb shell wm dismiss-keyguard || true; adb shell input keyevent 82 || true; sleep 3
-echo "INFO language now: $(adb shell getprop persist.sys.locale | tr -d '\r')"
+adb shell am start -n "$PKG/com.fadcam.MainActivity" --es debug_language ar >/dev/null; settle 10
+echo "INFO the app's language: $(adb shell cmd locale get-app-locales "$PKG" 2>/dev/null | tr -d '\r' | tail -1); Android API $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 open_board day; settle 4; shot day_arabic_phone; dump arabic
 python3 - "$HERE_LIB" "$W" <<'PY'
 import sys

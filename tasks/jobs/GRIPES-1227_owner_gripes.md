@@ -36,3 +36,23 @@ kept outside the repository.
 Each row: a test that fails on the old build and passes on the new, landed; or, for PLAY-g4 and STU-g1, the
 owner's pick and then the same. The older entries of the same note (12-03 to 12-13) were taken up in earlier
 jobs; any still open is checked against the code before it is listed again.
+
+## AVA-g1 to g5: what was found (12-29)
+
+One root for g2, g4 and g5. On the design page every finger takes what it lands on: a hand, a foot, the head (it turns the
+way it is dragged), else the body; in Motion as well as Perform. The phone only knew hands and the walking body, in Perform,
+one finger. So a finger on Topps's head took his body: he walked after it, and pulled down he went onto all fours (the "body
+changes its rotation": 107 degrees on the old build). In Motion nothing could be taken.
+
+- **Fix:** `avatar/ui/LiveGrab` (plain Java, the design page's liveGrab) behind `StageView`'s new `StageFingers`; the head's and
+  the character's outline from `SolverStage`; feet through `Inputs.holdFoot`. Set up and Arrange are untouched. A character that
+  does not walk leans when pulled by its body, and its held foot stays where it was put.
+- **Proof:** `AvatarLiveFingersTest` on the cloud emulator, built-in Topps and a hand-edited copy (walking off, head renamed):
+  old build 52586811640 fails 15 checks, new 52610794217 passes; pictures looked at. `tools/jvm-harness/run-avatar-livegrab.sh` 26.
+  Older Avatar tests on the new build: 52600568245.
+- **g3:** the angle pad drew a small diamond between two dots and a tap on it did nothing; it now opens the landmarks on those
+  two drawings (`AvatarAngleBetweenTest`, same runs). The quarter dots did select on the old build. Still open: the hint says
+  "Drag in the pad to turn it" and the phone's pad has no drag; and which of these the owner meant.
+- **g1:** not reproduced. In the Menu all seven cards get their pictures on the emulator, a folder character too. Asked the
+  owner which screen, and whether names showed with empty pictures or nothing at all.
+- **Limits:** a held foot is not yet written into a take; Studio's performing pop-up still takes hands and the body only.

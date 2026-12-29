@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 337 points**
+**Total open: 330 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 67 |
 | VisLab | 5 |
 | TextLab | 3 |
-| Avatar/puppets/SpriteLab | 23 |
+| Avatar/puppets/SpriteLab | 16 |
 | Joybot | 27 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 74 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 27 |
 | Wave 1 | 12 |
-| **Total** | **337** |
+| **Total** | **330** |
 
 **Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 165.
@@ -149,15 +149,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TitleScreen, Joybot; and he sees the new names MusicScape / TitleScreen) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 
-## Avatar/puppets/SpriteLab (23)
+## Avatar/puppets/SpriteLab (16)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| AVA-g1 | Owner 12-27: Topps does not show in the character preview, and the open-a-character list shows no characters | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| AVA-g2 | Owner 12-27: moving Topps's head changes his body's rotation in the turn-around | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| AVA-g3 | Owner 12-27: in Setup and Motion the in-between angles cannot be selected to change them | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| AVA-g4 | Owner 12-27: in Motion and Arrange his head and paws cannot be moved to try a pose; they are stuck | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| AVA-g5 | Owner 12-27: in Perform, grabbing his head to steer his look drags the whole body and the head does not turn | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| AVA-g1 | Owner 12-27: Topps does not show in the character preview, and the open-a-character list shows no characters **12-29: not reproduced on the cloud emulator:** in the Menu every card gets its picture, the built-in characters and one saved in the folder (`AvatarLiveFingersTest`, run 52610794217, with the time each took). Open: which screen the owner means, and which build was on their phone (the Menu's pictures were reworked 12-23, 358a36dd3e) | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| AVA-g2 | Owner 12-27: moving Topps's head changes his body's rotation in the turn-around **Done 12-29:** the same fault as AVA-g5: a finger on his head took his body, and pulled down he tipped onto all fours (old build: the body turned 107 degrees; new: 0.3) | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| AVA-g3 | Owner 12-27: in Setup and Motion the in-between angles cannot be selected to change them **12-29:** a tap on the small diamond between two angle dots opens the in-between of those two drawings (the landmarks); it did nothing before (fail-first 52586811640, new 52610794217, Topps and a hand-edited copy). The dots themselves, the quarters too, did select on the old build. Left: the pad's hint says "Drag in the pad to turn it" and the pad cannot; and the owner's word on which of the three they meant | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| AVA-g4 | Owner 12-27: in Motion and Arrange his head and paws cannot be moved to try a pose; they are stuck **Done 12-29 for Motion:** head, hands and feet go with the finger in Motion as in Perform, several fingers at once; a character that does not walk leans when pulled by its body. Arrange stays the stage where a part is placed with its box; if the owner wants to pose there too it is a new row | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| AVA-g5 | Owner 12-27: in Perform, grabbing his head to steer his look drags the whole body and the head does not turn **Done 12-29:** each finger takes what it lands on (a hand, a foot, the head, else the body); the head turns the way it is dragged and the body stays. Fail-first emulator 52586811640 (old build: 15 checks fail), new 52610794217, older Avatar tests 52600568245; PC `run-avatar-livegrab.sh` 26. Not on the owner's phone yet | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-k | Send one part to JoyBrush and back (owner's idea): DONE 12-11. Both halves on joy-creator; AvatarPartRoundTripTest with the REAL JoyBrush (Edit in JoyBrush, a stroke, JoyBrush's own Back to Avatar, ONE undo step 'Part painted in JoyBrush', one Undo brings the old drawing back); fail-first emulator 48853744577, real 48855450369; tablet queue 1044 PASS (TEST character and drawing trashed) | 0 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (TEXT-1 12-11) |
 | FACE1-a | Live face in the phone room on the Note 9 **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | owner |
@@ -1284,3 +1284,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 new rows: PRIV-wiki +1, PRIV-hosts +2, UI-recpill +2, UI-explap +1: +6. Total 341
 - 2026-12-29 PRIV-hosts done (tools/check_hosts.py in the UI gate, 29 sites listed in launch/store/outside-hosts.md): -2. Total 339
 - 2026-12-29 UI-recpill done (LivePillPlaceTest 7/7, failing first): -2. Total 337
+- 2026-12-29 AVA-g2, AVA-g4, AVA-g5 landed (fingers take the head and the paws, in Motion and Perform; emulator 52586811640 fails, 52610794217 passes): -6. AVA-g3: the in-between diamonds open, 1 left for the pad's drag and the owner's word: -1. AVA-g1 not reproduced, stays 2. Total 330

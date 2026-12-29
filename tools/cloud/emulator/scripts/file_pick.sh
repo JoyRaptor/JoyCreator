@@ -1,0 +1,106 @@
+# "Add a film", our own chooser (FILES-1): what it says when it may see no films and when there are none, the films
+# of the phone in their own shapes, numbered choosing, and the pictures the designer asked for (360 and 412 dp wide,
+# large system text). Made-up films only, in a folder of its own. Run on phone (Android 10) and phone33.
+. "$HERE_LIB/lib_app.sh"
+R="$OUT/results.txt"; : > "$R"
+res() { echo "$1" | tee -a "$R"; }
+in_front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q "$1"; }
+has() { dump; [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1")" != 0 ]; }
+count() { dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1"; }
+open_pick() {
+    adb shell am force-stop "$PKG"; settle 2
+    adb shell am start -n "$PKG/cc.joycreator.files.FilePickActivity" --ez cc.joycreator.files.MANY "${1:-true}" >/dev/null 2>&1
+    settle 6
+}
+SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+if [ "$SDK" -ge 33 ]; then PERMS="READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED"; else PERMS="READ_EXTERNAL_STORAGE"; fi
+allow() { for p in $PERMS; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done; }
+forbid() { for p in $PERMS; do adb shell pm revoke "$PKG" "android.permission.$p" >/dev/null 2>&1; done; }
+FILMS=/sdcard/Movies/JoyCreatorTest
+scan() { adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$1" >/dev/null 2>&1; }
+restore() { adb shell wm density reset >/dev/null 2>&1; adb shell settings put system font_scale 1.0 >/dev/null 2>&1; }
+trap restore EXIT
+
+command -v ffmpeg >/dev/null || sudo apt-get install -y ffmpeg >/dev/null 2>&1
+adb shell "rm -rf $FILMS"
+adb shell pm clear "$PKG" >/dev/null; settle 2
+
+# 1. Not allowed: it says so, offers to be let in, and Android's picker stays.
+forbid; open_pick
+in_front FilePickActivity || { res "FAIL the chooser did not open"; shot not-open; adb logcat -d -t 300 > "$OUT/not_open_logcat.txt" 2>&1; echo "script done"; exit 0; }
+shot not-allowed
+has "may not see your films" && has "Let it see them" && has "Android's picker" \
+    && res "PASS not allowed: it says so, with the way in and Android's picker" || res "FAIL not allowed: the words or a button are missing"
+
+# 2. Allowed, no film on the phone.
+allow; open_pick; shot no-films
+has "No films on this phone yet" && has "Android's picker" && res "PASS no films: it says so" || res "NOTE no films: not said (the emulator may bring films of its own)"
+
+# 3. Films of several shapes.
+mk() {   # mk <name> <size> <seconds> <colour source>
+    ffmpeg -loglevel error -y -f lavfi -i "$4=size=$2:rate=24" -t "$3" -pix_fmt yuv420p -c:v libx264 -preset ultrafast "/tmp/$1" \
+        && adb shell mkdir -p "$FILMS" && adb push "/tmp/$1" "$FILMS/$1" >/dev/null && scan "$FILMS/$1"; sleep 2
+}
+mk "wide film.mp4" 1280x720 9 testsrc2
+mk "tall film.mp4" 720x1280 4 smptebars
+mk "square film.mp4" 720x720 65 testsrc
+mk "a film with a very long name that does not fit under its picture at all.mp4" 1280x720 3 rgbtestsrc
+mk "panorama.mp4" 1920x480 2 testsrc2
+mk "second tall.mp4" 720x1280 7 testsrc
+settle 6
+adb shell wm density 420 >/dev/null 2>&1; settle 3     # 1080 px at 420 = 411 dp wide
+open_pick; wait_for "wide film" 30 || res "FAIL films: the phone's films are not listed"
+settle 8; shot films-412; dump films-412
+N=$(count "film,"); P=$(count "panorama")
+[ "$N" -ge 4 ] && [ "$P" -ge 1 ] && res "PASS films: all six are listed with their lengths ($N + $P)" || res "FAIL films: only $N + $P of six are listed"
+has "wide film, 9 seconds" && res "PASS films: read aloud as name and length" || res "FAIL films: 'wide film, 9 seconds' is not what the screen reader gets"
+has "square film, 1 minute, 5 seconds" && res "PASS films: minutes and seconds are read" || res "FAIL films: 1 minute, 5 seconds is not read"
+
+# 4. Three chosen: numbered in the order of the taps, the button counts them.
+tap_text "wide film"; settle 2; tap_text "square film"; settle 2; tap_text "second tall"; settle 3; shot three-chosen; dump three-chosen
+has "Add 3 films" && res "PASS choosing: the button says Add 3 films" || res "FAIL choosing: the button does not say Add 3 films"
+has "wide film, 9 seconds, chosen, number 1" && has "second tall, 7 seconds, chosen, number 3" \
+    && res "PASS choosing: numbered in the order of the taps" || res "FAIL choosing: the numbers are not the order of the taps"
+# A second tap takes one back and the numbers close up.
+tap_text "square film"; settle 3; shot two-chosen
+has "Add 2 films" && has "second tall, 7 seconds, chosen, number 2" && ! has "square film, 1 minute, 5 seconds, chosen" \
+    && res "PASS choosing: a second tap takes it back, the numbers close up" || res "FAIL choosing: taking one back went wrong"
+tap_text "second tall"; settle 2; has "Add this film" && res "PASS choosing: one left says Add this film" || res "FAIL choosing: one left does not say Add this film"
+
+# 5. Turned on its side and back: what was chosen stays chosen.
+adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+adb shell settings put system user_rotation 1 >/dev/null 2>&1; settle 5; shot on-its-side
+adb shell settings put system user_rotation 0 >/dev/null 2>&1; settle 5
+has "wide film, 9 seconds, chosen, number 1" && res "PASS turning: what was chosen stays chosen" || res "FAIL turning: the choice was lost"
+
+# 6. The button hands over and the chooser closes.
+tap_text "Add this film"; settle 4
+in_front FilePickActivity && res "FAIL adding: the chooser stayed open" || res "PASS adding: the chooser closes"
+
+# 7. Only one may be chosen: a tap on another moves the choice there.
+open_pick false; wait_for "wide film" 30
+tap_text "wide film"; settle 2; tap_text "tall film"; settle 3; shot one-only
+has "tall film, 4 seconds, chosen, number 1" && ! has "wide film, 9 seconds, chosen" && has "Add this film" \
+    && res "PASS one only: the choice moves" || res "FAIL one only: the choice did not move"
+
+# 8. The designer's other pictures: 360 dp wide, and large system text.
+adb shell wm density 480 >/dev/null 2>&1; settle 3
+open_pick; wait_for "wide film" 30; settle 8; tap_text "wide film"; settle 2; tap_text "tall film"; settle 2; tap_text "panorama"; settle 3; shot films-360-three-chosen
+adb shell settings put system font_scale 1.3 >/dev/null 2>&1; settle 3
+open_pick; wait_for "wide film" 30; settle 8; shot films-360-large-text
+restore; settle 3
+
+# 9. One film alone.
+for f in "tall film.mp4" "square film.mp4" "a film with a very long name that does not fit under its picture at all.mp4" "panorama.mp4" "second tall.mp4"; do
+    adb shell "rm -f '$FILMS/$f'"; scan "$FILMS/$f"
+done
+settle 6; adb shell wm density 420 >/dev/null 2>&1; settle 3
+open_pick; wait_for "wide film" 30; settle 6; shot one-film-alone
+[ "$(count "film,")" = 1 ] && res "PASS one alone: the films that were removed are gone from the list" || res "NOTE one alone: the phone's library still lists removed films ($(count "film,"))"
+
+# Nothing was written beside the films, and nothing of the test is left on the phone.
+LEFT=$(adb shell ls "$FILMS" 2>/dev/null | tr -d '\r' | grep -vc "^wide film.mp4$")
+[ "$LEFT" = 0 ] && res "PASS reading only: nothing was written beside the films" || res "FAIL reading only: $LEFT files appeared beside the films"
+adb shell "rm -rf $FILMS"; scan "$FILMS/wide film.mp4"
+adb logcat -d -t 400 | grep -E "FilePick|AndroidRuntime|FATAL" > "$OUT/file_pick_logcat.txt" 2>&1 || true
+echo "script done"

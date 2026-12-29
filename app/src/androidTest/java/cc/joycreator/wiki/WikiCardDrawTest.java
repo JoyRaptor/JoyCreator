@@ -108,6 +108,23 @@ public class WikiCardDrawTest {
         assertTrue("Do-nau-dampf-schiff-fahrts-ge-sell-schaft, not after " + at, Arrays.asList(2, 5, 10, 16, 22, 24, 28).contains(at));
     }
 
+    /** A phone's screen recording is a tall film: with real letters too, every address in the credit stays in one piece. */
+    @Test
+    public void onATallFilmTheCreditKeepsItsAddressesWhole() {
+        List<String> faults = new ArrayList<>();
+        for (int[] f : new int[][]{{1080, 2400}, {486, 1080}, {1080, 2520}, {1080, 1920}}) for (boolean picture : new boolean[]{true, false}) {
+            List<TextOverlayItem> card = card("de", "Kaffee", "Kaffee ist ein koffeinhaltiges Getr\u00e4nk aus ger\u00f6steten Kaffeebohnen.", f, picture);
+            String said = card.get(card.size() - 1).getText();
+            Log.i(TAG, "wiki card tall " + f[0] + "x" + f[1] + (picture ? " picture: " : " words: ") + said.replace("\n", " | "));
+            for (String address : new String[]{"creativecommons.org/licenses/by-sa/4.0", "de.wikipedia.org/?oldid=123456789",
+                    picture ? "commons.wikimedia.org/?curid=123456789" : "", picture ? "creativecommons.org/licenses/by/4.0" : ""}) {
+                if (!said.contains(address)) faults.add(f[0] + "x" + f[1] + ": broken: " + address);
+            }
+            faults.addAll(faults("tall " + f[0] + "x" + f[1], card, f, 1f));
+        }
+        assertTrue(faults.size() + " faults: " + faults, faults.isEmpty());
+    }
+
     /** The check itself must see the faults it is for, or a pass says nothing. */
     @Test
     public void theCheckSeesATouchABulletAloneAndWordsOffTheCard() {

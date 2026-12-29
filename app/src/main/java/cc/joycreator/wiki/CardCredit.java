@@ -145,7 +145,9 @@ public final class CardCredit {
         }
 
         private static boolean has(String all, String... each) {
-            for (String e : each) if (!all.contains(squash(e))) return false;
+            // A line break inside an address or a name, the card's own or the person's, takes nothing from the credit.
+            String tight = all.replace(" ", "");
+            for (String e : each) if (!all.contains(squash(e)) && !tight.contains(squash(e).replace(" ", ""))) return false;
             return true;
         }
     }

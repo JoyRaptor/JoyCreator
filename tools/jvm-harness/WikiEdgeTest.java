@@ -142,6 +142,9 @@ public class WikiEdgeTest extends WikiCardTest {
             Timeline tl = video("Shape").getTimeline();
             for (TextOverlayItem o : card) { o.setTimeRange(0, 8000); tl.addTextOverlay(o); }
             check(CardCredit.missing(tl, WORDS) == null, "odd shape: a card just made has its credit: " + what + " [" + role(card, WikiSource.CREDIT).getText().replace("\n", "|") + "]");
+            String said = role(card, WikiSource.CREDIT).getText();
+            check(said.contains(src.article.licenceUrl) && said.contains(src.article.link()) && (src.picture == null || said.contains(src.picture.link)),
+                    "odd shape: every address in the credit is whole, to be typed from the film: " + what + " [" + said.replace("\n", "|") + "]");
             TextOverlayItem head = role(card, WikiSource.TITLE), points = role(card, WikiSource.POINTS);
             check(head != null && head.getText().replace("\u2026", "").trim().length() >= Math.min(10, src.article.title.length()), "odd shape: the title says something: " + what + " [" + (head == null ? null : head.getText()) + "]");
             check(points != null && points.getText().length() >= 30, "odd shape: a point says something: " + what + " [" + (points == null ? null : points.getText()) + "]");

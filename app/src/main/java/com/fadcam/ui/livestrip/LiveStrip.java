@@ -127,15 +127,23 @@ public final class LiveStrip {
         }
     }
 
-    private LiveStrip(@NonNull Context context, @NonNull FrameLayout holder, @NonNull TextView pill) {
+    private LiveStrip(@NonNull Context context, @NonNull FrameLayout holder, @NonNull TextView pill,
+                      @NonNull java.util.function.BooleanSupplier clockInFront) {
+        this.clockInFront = clockInFront;
         this.context = context;
         this.holder = holder;
         this.pill = pill;
     }
 
-    /** Put the strip over {@code activity}'s content and start listening. */
+    /** The pill's height and the space above and below it, dp. */
+    private static final int TALL = 28, SPACE = 6;
+
+    /**
+     * Put the strip over {@code activity}'s content and start listening. {@code clockInFront}: whether what is in front
+     * shows the running take's time itself; this strip leaves that one job to it.
+     */
     @NonNull
-    public static LiveStrip attach(@NonNull android.app.Activity activity) {
+    public static LiveStrip attach(@NonNull android.app.Activity activity, @NonNull java.util.function.BooleanSupplier clockInFront) {
         ViewGroup content = activity.findViewById(android.R.id.content);
         float d = activity.getResources().getDisplayMetrics().density;
 
@@ -158,24 +166,37 @@ public final class LiveStrip {
         FrameLayout holder = new FrameLayout(activity);
         holder.setClipChildren(false);
         FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, (int) (28 * d), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        plp.topMargin = (int) (6 * d);
+                ViewGroup.LayoutParams.WRAP_CONTENT, (int) (TALL * d), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        plp.topMargin = (int) (SPACE * d);
         holder.addView(pill, plp);
         content.addView(holder, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        final int base = (int) (6 * d);
+        final int base = (int) (SPACE * d);
         ViewCompat.setOnApplyWindowInsetsListener(holder, (v, insets) -> {
-            int top = insets.getInsets(WindowInsetsCompat.Type.statusBars()
-                    | WindowInsetsCompat.Type.displayCutout()).top;
+            int top = topOf(insets);
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) pill.getLayoutParams();
             if (lp.topMargin != top + base) { lp.topMargin = top + base; pill.setLayoutParams(lp); }
             return insets;
         });
 
-        LiveStrip s = new LiveStrip(activity, holder, pill);
+        LiveStrip s = new LiveStrip(activity, holder, pill, clockInFront);
         pill.setOnClickListener(v -> s.onPillTapped());
         s.start();
+        holder.getViewTreeObserver().addOnGlobalLayoutListener(s.looked);
         return s;
+    }
+
+    private static int topOf(@NonNull WindowInsetsCompat insets) {
+        return insets.getInsets(WindowInsetsCompat.Type.statusBars() | WindowInsetsCompat.Type.displayCutout()).top;
+    }
+
+    /**
+     * How far down the rooms must begin, px from the top of the window, so that nothing of theirs lies under the pill: a
+     * room's title and Capture's tabs did. 0 while there is no pill. The window's insets are asked for again when it changes.
+     */
+    public int roomsBegin(@NonNull WindowInsetsCompat insets) {
+        if (pill.getVisibility() != View.VISIBLE) return 0;
+        return topOf(insets) + Math.round((SPACE + TALL + SPACE) * context.getResources().getDisplayMetrics().density);
     }
 
     private void start() {
@@ -218,6 +239,7 @@ public final class LiveStrip {
             LocalBroadcastManager.getInstance(context).unregisterReceiver(receiver);
             receiving = false;
         }
+        if (holder.getViewTreeObserver().isAlive()) holder.getViewTreeObserver().removeOnGlobalLayoutListener(looked);
         if (holder.getParent() instanceof ViewGroup) ((ViewGroup) holder.getParent()).removeView(holder);
     }
 
@@ -275,22 +297,38 @@ public final class LiveStrip {
         }
     }
 
+    private final java.util.function.BooleanSupplier clockInFront;
     private boolean takeShownBelow;
+    /** Another room, or a page over this one: then its clock may have come or gone. */
+    private final android.view.ViewTreeObserver.OnGlobalLayoutListener looked = () -> {
+        if (takeShownBelow != this.clockInFront.getAsBoolean()) render();
+    };
 
-    /** The screen underneath shows the running take's time itself: this strip leaves that one job to it. */
-    public void takeShownBelow(boolean shown) {
-        if (takeShownBelow == shown) return;
-        takeShownBelow = shown;
-        render();
+    /** A take is this old before the pill comes: Capture's own clock needs a moment, and the room must not jump for that. */
+    private static final long FIRST_MS = 1500L;
+    private final Runnable later = this::render;
+
+    private void show(boolean on) {
+        if ((pill.getVisibility() == View.VISIBLE) == on) return;
+        pill.setVisibility(on ? View.VISIBLE : View.GONE);
+        ViewCompat.requestApplyInsets(holder.getRootView());
     }
 
     private void render() {
         long now = SystemClock.elapsedRealtime();
         LiveJobs.Job j = JOBS.lead(now);
-        if (j != null && takeShownBelow && j.kind == LiveJobs.Kind.RECORDING
-                && (j.state == LiveJobs.State.RUNNING || j.state == LiveJobs.State.PAUSED)) j = null;
+        takeShownBelow = clockInFront.getAsBoolean();
+        ui.removeCallbacks(later);
+        if (j != null && j.kind == LiveJobs.Kind.RECORDING && (j.state == LiveJobs.State.RUNNING || j.state == LiveJobs.State.PAUSED)) {
+            long young = FIRST_MS - (now - j.sinceMs);
+            if (takeShownBelow) j = null;
+            else if (young > 0 && pill.getVisibility() != View.VISIBLE) {
+                ui.postDelayed(later, young);
+                j = null;
+            }
+        }
         if (j == null) {
-            pill.setVisibility(View.GONE);
+            show(false);
             pill.setClickable(false);
             return;
         }
@@ -311,7 +349,7 @@ public final class LiveStrip {
         // A hover label makes a view take every touch, so only the finished (tappable) pill has one.
         TooltipCompat.setTooltipText(pill, finished ? context.getString(R.string.livestrip_hover_done) : null);
         if (pill.getVisibility() != View.VISIBLE) {
-            pill.setVisibility(View.VISIBLE);
+            show(true);
             ui.removeCallbacks(tick);
             ui.postDelayed(tick, 1000L);
         }

@@ -218,6 +218,7 @@ public class MusicScapeEdgeTest extends EdgeChecks {
                 ui(() -> { a.scene().json().addProperty("TESTnoise", big); return null; });
                 edit(a, "TEST edge full");
                 check(OddArtFullPhoneTest.told(a, "Your phone is full, so your last changes to a look are not saved yet", 90_000), "a full phone is said, not only that it did not work");
+                log.append("INFO  he was told of a failure: ").append(EdgeChecks.get(on(s -> s), "toldFailure")).append('\n');
                 shot("2-full");
                 check(onDisk("TEST edge second") == 1, "the look as last saved is still whole");
                 int half = 0;

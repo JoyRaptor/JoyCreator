@@ -507,7 +507,7 @@ public final class VisLabSession {
                 FLog.w(TAG, "Couldn't save the part " + name + " (try " + (attempt + 1) + ")", e);
                 if (attempt == 0) {
                     main.post(() -> android.widget.Toast.makeText(app,
-                            app.getString(com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e) ? com.fadcam.R.string.vl_save_failed_full : com.fadcam.R.string.vl_save_failed),
+                            app.getString(com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e, app.getFilesDir()) ? com.fadcam.R.string.vl_save_failed_full : com.fadcam.R.string.vl_save_failed),
                             android.widget.Toast.LENGTH_LONG).show());
                 }
                 if (attempt < PART_RETRIES) {
@@ -989,7 +989,7 @@ public final class VisLabSession {
                 else ed.remove(PREF_FACTORY + j.id);
             } catch (IOException | RuntimeException e) {
                 FLog.w(TAG, "Couldn't keep look " + j.id, e);
-                full[0] |= com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e);
+                full[0] |= com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e, app.getFilesDir());
                 failed.add(j);
             }
         }

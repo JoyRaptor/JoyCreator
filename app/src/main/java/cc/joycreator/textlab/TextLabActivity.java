@@ -949,6 +949,10 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         lookBefore = look.toString();
         if (!jbGrouped) undo.before(look.toString(), words, what);
         dirty = true;
+        if (!away) {   // not every change is followed by settled() (Joybot's words): it is kept all the same
+            main.removeCallbacks(draftSoon);
+            main.postDelayed(draftSoon, DRAFT_SOON_MS);
+        }
         showName();
         showUndo();
     }

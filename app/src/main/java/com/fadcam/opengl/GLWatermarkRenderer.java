@@ -1045,6 +1045,7 @@ public class GLWatermarkRenderer implements FilmPainter {
         // Without this, callbacks run on arbitrary threads causing "no current context" errors
         // and black video frames because texture updates happen on wrong thread
         cameraSurfaceTexture.setOnFrameAvailableListener(surfaceTexture -> {
+            cc.joycreator.record.TakeTimes.mark("first picture from the camera");
             synchronized (frameSyncObject) {
                 frameAvailable = true;
                 frameSyncObject.notifyAll();

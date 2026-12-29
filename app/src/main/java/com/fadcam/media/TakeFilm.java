@@ -244,6 +244,7 @@ public final class TakeFilm {
         }
         if (onRemote) RemoteStreamManager.getInstance().onSample(track, data, info);
         if (picture) {
+            if (pictures == 0) cc.joycreator.record.TakeTimes.mark("first picture in the file");
             pictures++;
             lastPicture = info.presentationTimeUs;
         } else {

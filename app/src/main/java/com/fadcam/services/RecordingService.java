@@ -5873,6 +5873,7 @@ public class RecordingService extends Service {
      * Handle common tasks after any session is configured
      */
     private void handleSessionConfigured() {
+        cc.joycreator.record.TakeTimes.mark("session ready");
         if (previewOnlyActive && recordingState == RecordingState.NONE) {
             FLog.d(TAG, "Preview-only camera session configured");
             return;

@@ -21,7 +21,7 @@ public class VideoIndexEntity {
     /** Counts only when {@link #durationResolved}. */
     @ColumnInfo(name = "duration_ms") public long durationMs;
     @ColumnInfo(name = "duration_resolved") public boolean durationResolved;
-    /** These five are names of the kinds in {@link com.fadcam.ui.VideoItem}. */
+    /** These five are names of the kinds in {@link cc.joycreator.takes.TakeFile}. */
     @ColumnInfo(name = "category") public String category;
     @ColumnInfo(name = "media_type") public String mediaType;
     @ColumnInfo(name = "shot_subtype") public String shotSubtype;

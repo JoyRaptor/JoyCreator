@@ -117,7 +117,7 @@ public final class PhotoCaptureActivity extends QuickDoor {
 
     private void done(boolean well) {
         runOnUiThread(() -> {
-            if (well) com.fadcam.ui.RecordsFragment.requestRefresh();
+            if (well) cc.joycreator.takes.FilmsChanged.say();
             say(well ? R.string.photo_capture_saved : R.string.photo_capture_failed, well);
         });
     }

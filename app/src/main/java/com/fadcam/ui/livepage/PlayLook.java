@@ -23,7 +23,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.ui.custom.AudioWaveformView;
+import cc.joycreator.sound.SoundBar;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.lobby.JoybotActs;
@@ -46,7 +46,7 @@ public final class PlayLook extends FrameLayout {
     private final Scene scene;
     private final FrameLayout over;
     private final TextView back, play, forward, time, said, off;
-    private final AudioWaveformView wave;
+    private final SoundBar wave;
 
     private double at = 6_000;
     private long last;
@@ -81,9 +81,8 @@ public final class PlayLook extends FrameLayout {
         LinearLayout foot = new LinearLayout(c);
         foot.setOrientation(LinearLayout.VERTICAL);
         foot.setPadding(dp(12), 0, dp(12), dp(10));
-        wave = new AudioWaveformView(c);
+        wave = new SoundBar(c);
         wave.setId(R.id.play_page_wave_view);
-        wave.useJoyColours();
         wave.setLevels(sound());
         wave.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         foot.addView(wave, new LinearLayout.LayoutParams(-1, dp(30)));

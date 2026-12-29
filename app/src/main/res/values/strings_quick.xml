@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the home-screen buttons say (cc.joycreator.quick). -->
+<resources>
+    <string name="quick_already_filming">Already filming</string>
+    <string name="quick_nothing_to_stop">Nothing is being filmed</string>
+</resources>

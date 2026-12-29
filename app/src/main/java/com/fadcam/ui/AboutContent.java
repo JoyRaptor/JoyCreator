@@ -6,7 +6,8 @@ package com.fadcam.ui;
  * section is hidden until {@link #CONTACT_EMAIL} is filled. Pure Java so the harness checks it (AboutLeftoversTest).
  */
 public final class AboutContent {
-    /** The owner's contact address. Blank until he decides; fill it in and Contact appears with no other change. */
+    /** The owner's contact address. Blank until he decides; fill it in with {@code tools/play/contact.py set} and Contact,
+     *  "Report this reply" and the website all follow. */
     public static final String CONTACT_EMAIL = "";
 
     private AboutContent() { }

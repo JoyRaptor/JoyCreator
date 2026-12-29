@@ -271,6 +271,7 @@ public final class SlideContract {
      */
     @Nullable
     static String validateContent(@NonNull String html) {
+        html = withoutPictureLetters(html);
         boolean builds = html.contains("createElement(") || html.contains("innerHTML")
                 || html.contains("insertAdjacentHTML") || html.contains("appendChild(");
         // Every id the script reaches for must exist in the markup.
@@ -302,6 +303,48 @@ public final class SlideContract {
                     + " you pass to Faditor.register, not loose gsap.to calls";
         }
         return null;
+    }
+
+    /**
+     * The page without the letters of the pictures and fonts inside it: the searches above take seconds over millions of them.
+     * Only base64 letters of data:image and data:font go (not a drawing, which can hold a script), in one pass from left to
+     * right. "data:image/png;base64," stays, a space stands for what was left out, and so do the last 64 letters: in a script
+     * a name could be written straight behind them.
+     */
+    @NonNull
+    private static String withoutPictureLetters(@NonNull String html) {
+        StringBuilder out = null;
+        int kept = 0;
+        for (int at = html.indexOf("data:"); at >= 0; at = html.indexOf("data:", at + 5)) {
+            int from = pictureLetters(html, at + 5);
+            if (from < 0) continue;
+            int to = from;
+            while (to < html.length() && isBase64(html.charAt(to))) to++;
+            if (to - from > 128) {
+                if (out == null) out = new StringBuilder();
+                out.append(html, kept, from).append(' ');
+                kept = to - 64;
+            }
+            at = to - 5;   // on from where the letters end
+        }
+        return out == null ? html : out.append(html, kept, html.length()).toString();
+    }
+
+    /** Where the letters of a picture or font begin whose kind stands at {@code at}, or -1. */
+    private static int pictureLetters(@NonNull String html, int at) {
+        if (html.startsWith("image/svg", at)) return -1;
+        boolean known = false;
+        for (String kind : new String[]{"image/", "font/", "application/font-", "application/x-font-"}) known |= html.startsWith(kind, at);
+        for (int i = at; known && i < html.length() && i < at + 100; i++) {
+            char c = html.charAt(i);
+            if (c == ',') return html.startsWith(";base64", i - 7) ? i + 1 : -1;
+            if (!isBase64(c) && ".-;=_".indexOf(c) < 0) return -1;
+        }
+        return -1;
+    }
+
+    private static boolean isBase64(char c) {
+        return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '+' || c == '/';
     }
 
     /** Strips markdown fences a model may wrap around the HTML. */

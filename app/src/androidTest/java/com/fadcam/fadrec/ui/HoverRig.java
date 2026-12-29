@@ -199,6 +199,11 @@ final class HoverRig {
     // ---- the phone
 
     static String shell(String cmd) {
+        cmd = cc.joycreator.ScreenSize.filter(cmd, cc.joycreator.ScreenSize.emulator(), HoverRig::raw);
+        return cmd == null ? "" : raw(cmd);
+    }
+
+    private static String raw(String cmd) {
         try (ParcelFileDescriptor p = ui().executeShellCommand(cmd); InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(p)) {
             ByteArrayOutputStream o = new ByteArrayOutputStream();
             byte[] b = new byte[8192];

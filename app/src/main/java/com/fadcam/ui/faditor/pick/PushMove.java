@@ -44,7 +44,8 @@ public final class PushMove {
         this.before = FilmState.capture(tl);
         long from = atMs - NEAR_MS;
         int n = FilmState.realCount(tl), f = -1;
-        for (int i = 0; i < n && f < 0; i++) if (tl.getClipStartMs(i) >= from) f = i;
+        long[] starts = tl.clipStarts();
+        for (int i = 0; i < n && f < 0; i++) if (starts[i] >= from) f = i;
         if (f >= 0 && f < n && FilmState.isGap(tl.getClip(f))) f++;     // the gap itself gives; the clip after it moves
         if (f >= n) f = -1;
         firstFilm = f;
@@ -61,7 +62,8 @@ public final class PushMove {
     /** Is there anything to push from here? */
     public static boolean anything(@NonNull Timeline tl, long atMs) {
         long from = atMs - NEAR_MS;
-        for (int i = FilmState.realCount(tl) - 1; i >= 0 && tl.getClipStartMs(i) >= from; i--) {
+        long[] starts = tl.clipStarts();
+        for (int i = FilmState.realCount(tl) - 1; i >= 0 && starts[i] >= from; i--) {
             if (!FilmState.isGap(tl.getClip(i))) return true;
         }
         return !Riders.startingFrom(tl, from).isEmpty();
@@ -73,8 +75,9 @@ public final class PushMove {
         long from = atMs - NEAR_MS;
         Set<String> out = new java.util.LinkedHashSet<>();
         int n = FilmState.realCount(tl);
+        long[] starts = tl.clipStarts();
         for (int i = 0; i < n; i++) {
-            if (tl.getClipStartMs(i) >= from && !FilmState.isGap(tl.getClip(i))) out.add(tl.getClip(i).getId());
+            if (starts[i] >= from && !FilmState.isGap(tl.getClip(i))) out.add(tl.getClip(i).getId());
         }
         out.addAll(Riders.pushed(tl, from, new HashSet<>(out)));
         return out;

@@ -1069,6 +1069,17 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         }
     }
     /** Tools → Boards (owner 11-15): drag out a new board of this kind, exactly as the Boards menu's New rows do. */
+    /** DAY-4: the page's own board selected, its edges and corners ready to drag. [ready] false = it is locked. */
+    fun cropPage(id: String, ready: (Boolean) -> Unit) {
+        host.ensureDocument { d ->
+            if (doc == null || doc?.id != d.id) documentChanged(d)
+            val b = d.boards.firstOrNull { it.id == id } ?: return@ensureDocument
+            cancelInteractions()
+            select(id)
+            ready(!b.locked)
+        }
+    }
+
     fun startPlacing(kind: BoardKind, tile: Boolean = false) {
         host.ensureDocument { d ->
             if (doc == null || doc?.id != d.id) documentChanged(d)
@@ -1137,9 +1148,11 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             private fun drawWaiting(canvas: Canvas) {
                 val dp = resources.displayMetrics.density
                 val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1; textAlign = Paint.Align.CENTER; textSize = 16 * dp * resources.configuration.fontScale }
-                val room = width - 48 * dp
+                // Clear of the tool strip on either side: under it the pill's round end was cut off flat (Note 9, 12-25).
+                val room = width - 172 * dp
                 if (text.measureText(words) > room && room > 0) text.textSize *= room / text.measureText(words)
-                val x = width / 2f; val y = height / 2f; val w = text.measureText(words) / 2 + 16 * dp; val h = text.textSize / 2 + 12 * dp
+                // Under an empty page's own "Draw, or start from a photo", which stands in the middle.
+                val x = width / 2f; val y = height / 2f + 40 * dp; val w = text.measureText(words) / 2 + 16 * dp; val h = text.textSize / 2 + 12 * dp
                 val pill = android.graphics.RectF(x - w, y - h, x + w, y + h)
                 canvas.drawRoundRect(pill, h, h, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE6101014.toInt() })
                 canvas.drawRoundRect(pill, h, h, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xff42c8ed.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * dp })

@@ -1415,14 +1415,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 if (in != null) {
                     byte[] raw = readAll(in);
-                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-                    o.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                    int sample = 1;
-                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 1024) sample *= 2;
-                    o.inJustDecodeBounds = false;
-                    o.inSampleSize = sample;
-                    android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    android.graphics.Bitmap b = com.fadcam.ui.faditor.util.ArtReader.readTrimmed(raw, 1024);
                     if (b != null) {
                         ByteArrayOutputStream png = new ByteArrayOutputStream();
                         b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
@@ -1500,14 +1493,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 if (in != null) {
                     byte[] raw = readAll(in);
-                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-                    o.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                    int sample = 1;
-                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 256) sample *= 2;      // a hand or a thing to hold is small
-                    o.inJustDecodeBounds = false;
-                    o.inSampleSize = sample;
-                    android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    // a hand or a thing to hold is small; a look's new picture keeps its edges: it goes where the old one was
+                    android.graphics.Bitmap b = look ? com.fadcam.ui.faditor.util.ArtReader.read(raw, 256) : com.fadcam.ui.faditor.util.ArtReader.readTrimmed(raw, 256);
                     if (b != null) {
                         ByteArrayOutputStream png = new ByteArrayOutputStream();
                         b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
@@ -1702,14 +1689,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 if (in != null) {
                     byte[] raw = readAll(in);
-                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-                    o.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                    int sample = 1;
-                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 400) sample *= 2;
-                    o.inJustDecodeBounds = false;
-                    o.inSampleSize = sample;
-                    android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    android.graphics.Bitmap b = com.fadcam.ui.faditor.util.ArtReader.read(raw, 400);
                     if (b != null) {
                         px = new int[b.getWidth() * b.getHeight()];
                         b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
@@ -4908,22 +4888,18 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 if (in != null) {
                     byte[] raw = readAll(in);
-                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-                    o.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                    int sample = 1;
-                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 2000) sample *= 2;
-                    o.inJustDecodeBounds = false;
-                    o.inSampleSize = sample;
-                    o.inMutable = true;
-                    android.graphics.Bitmap src = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                    if (src != null) {
+                    for (int side = 2000; sheet == null; side /= 2) try {                     // smaller when the phone has no room for that
+                        android.graphics.Bitmap src = com.fadcam.ui.faditor.util.ArtReader.readTrimmed(raw, side);
+                        if (src == null) break;
                         int w = src.getWidth(), h = src.getHeight();
                         int[] px = new int[w * h];
                         src.getPixels(px, 0, w, 0, 0, w, h);
-                        sheet = cc.joycreator.avatar.intake.SheetCutter.read(px, w, h);
-                        b = android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888);
                         src.recycle();
+                        cc.joycreator.avatar.intake.SheetCutter.Sheet found = cc.joycreator.avatar.intake.SheetCutter.read(px, w, h);
+                        b = android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888);
+                        sheet = found;
+                    } catch (OutOfMemoryError e) {
+                        if (side < 500) throw e;
                     }
                 }
             } catch (Exception | OutOfMemoryError e) {
@@ -5063,14 +5039,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 if (in != null) {
                     byte[] raw = readAll(in);
-                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-                    o.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                    int sample = 1;
-                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 1400) sample *= 2;
-                    o.inJustDecodeBounds = false;
-                    o.inSampleSize = sample;
-                    b = trimmed(android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o));
+                    b = com.fadcam.ui.faditor.util.ArtReader.readTrimmed(raw, 1400);
                 }
             } catch (Exception | OutOfMemoryError e) {
                 Log.w(TAG, "drawing not read", e);
@@ -5085,24 +5054,6 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 openPinWizard(pic);
             });
         });
-    }
-
-    /** The picture without its see-through edges, or null when nothing is drawn on it. */
-    private static android.graphics.Bitmap trimmed(android.graphics.Bitmap b) {
-        if (b == null) return null;
-        int w = b.getWidth(), h = b.getHeight(), x0 = w, y0 = h, x1 = -1, y1 = -1;
-        int[] px = new int[w];
-        for (int y = 0; y < h; y++) {
-            b.getPixels(px, 0, w, 0, y, w, 1);
-            for (int x = 0; x < w; x++) if ((px[x] >>> 24) > 10) {
-                if (x < x0) x0 = x;
-                if (x > x1) x1 = x;
-                if (y < y0) y0 = y;
-                if (y > y1) y1 = y;
-            }
-        }
-        if (x1 < 0) return null;
-        return android.graphics.Bitmap.createBitmap(b, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
     }
 
     private void openPinWizard(final android.graphics.Bitmap pic) {
@@ -5210,21 +5161,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 try (InputStream in = getContentResolver().openInputStream(u)) {
                     if (in == null) continue;
                     byte[] raw = readAll(in);
-                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-                    o.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                    int sample = 1;
-                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 512) sample *= 2;
-                    o.inJustDecodeBounds = false;
-                    o.inSampleSize = sample;
-                    android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                    if (b == null) continue;
+                    com.fadcam.ui.faditor.util.ArtReader.Art art = com.fadcam.ui.faditor.util.ArtReader.readArt(raw, 512);
+                    if (art == null) continue;
+                    android.graphics.Bitmap b = art.bitmap;
                     ByteArrayOutputStream png = new ByteArrayOutputStream();
                     b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
                     String url = "data:image/png;base64," + android.util.Base64.encodeToString(png.toByteArray(), android.util.Base64.NO_WRAP);
                     n++;
                     String fileName = displayName(u);
-                    pics.add(new cc.joycreator.avatar.file.LooseCharacter.Pic(fileName.trim().isEmpty() ? getString(R.string.avatar_picture_n, n) : cc.joycreator.avatar.intake.RoleGuess.clean(fileName), b.getWidth(), b.getHeight(), url));
+                    pics.add(new cc.joycreator.avatar.file.LooseCharacter.Pic(fileName.trim().isEmpty() ? getString(R.string.avatar_picture_n, n) : cc.joycreator.avatar.intake.RoleGuess.clean(fileName), art.w, art.h, url));
                     b.recycle();
                 } catch (Exception | OutOfMemoryError e) {
                     Log.w(TAG, "picture not read", e);
@@ -5405,20 +5350,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 try (InputStream in = getContentResolver().openInputStream(u)) {
                     if (in == null) continue;
                     byte[] raw = readAll(in);
-                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-                    o.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                    int sample = 1;
-                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 512) sample *= 2;
-                    o.inJustDecodeBounds = false;
-                    o.inSampleSize = sample;
-                    android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                    if (b == null) continue;
+                    com.fadcam.ui.faditor.util.ArtReader.Art art = com.fadcam.ui.faditor.util.ArtReader.readArt(raw, 512);
+                    if (art == null) continue;
+                    android.graphics.Bitmap b = art.bitmap;
                     ByteArrayOutputStream png = new ByteArrayOutputStream();
                     b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
                     String url = "data:image/png;base64," + android.util.Base64.encodeToString(png.toByteArray(), android.util.Base64.NO_WRAP);
                     n++;
-                    pics.add(new cc.joycreator.avatar.file.LooseCharacter.Pic(getString(R.string.avatar_picture_n, n), b.getWidth(), b.getHeight(), url));
+                    pics.add(new cc.joycreator.avatar.file.LooseCharacter.Pic(getString(R.string.avatar_picture_n, n), art.w, art.h, url));
                     b.recycle();
                 } catch (Exception | OutOfMemoryError e) {
                     Log.w(TAG, "picture not read", e);

@@ -90,6 +90,8 @@
     <string name="vl_knob_echo_tip">Feedback trails on or off</string>
     <string name="vl_knob_palette_section">Palette: tap to use on this look</string>
     <string name="vl_knob_palette_use_tip">Use the %1$s palette on this look</string>
+    <string name="vl_style_brand">Brand colours</string>
+    <string name="vl_style_brand_tip">On: in your brand colours from MusicScape. Off: each look’s own colours</string>
     <string name="vl_knob_brand_section">Brand lock: every look in your colours</string>
     <string name="vl_knob_off">Off</string>
     <string name="vl_knob_on">On</string>

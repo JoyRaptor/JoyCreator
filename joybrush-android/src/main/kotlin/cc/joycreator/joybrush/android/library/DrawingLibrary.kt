@@ -10,7 +10,6 @@ import cc.joycreator.joybrush.core.doc.DocOps
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.doc.hasPixels
 import cc.joycreator.joybrush.core.render.RegionRenderer
-import cc.joycreator.joybrush.core.render.TileSource
 import com.fadcam.joyfolder.FileKind
 import com.fadcam.joyfolder.JoyFolder
 import com.fadcam.joyfolder.Placement
@@ -355,11 +354,14 @@ object DrawingLibrary {
     /**
      * After a successful save of [file] (the drawing screen's writer thread): refresh the thumbnail now and then, and
      * have the person's folder copy follow. Never throws: a library problem must not look like a failed save.
+     *
+     * With [pictures], the list is told here and the pictures are drawn there, from the file, then [afterPictures]: a
+     * Library picture took 16 s on the Note 9, and on the saving thread the drawing, reopened, stayed blank that long.
      */
     @JvmStatic
     @JvmOverloads
     fun onSaved(context: Context, file: File, contents: JbContents, whole: Boolean = true, leaving: Boolean = false,
-        view: RectPx? = null) {
+        view: RectPx? = null, pictures: java.util.concurrent.Executor? = null, afterPictures: () -> Unit = {}) {
         val app = context.applicationContext
         val dir = file.parentFile ?: return
         var shown = view
@@ -376,45 +378,15 @@ object DrawingLibrary {
                     writeIndex(dir, index)
                 }
             }
-            val thumb = File(File(dir, THUMBS), "${file.name}.png")
-            // [whole] false: a save that read back only the tiles that changed. Its contents are not the picture, so the
-            // thumbnail waits for a save that read everything (leaving the screen always is one).
-            // [leaving]: the person is about to see the Library, so its picture is made from this very save whatever its age
-            // (it could be 45 s of drawing behind).
-            // A save on leaving that read only what changed (JBX-36 S3): the picture is the file just written, read a tile
-            // at a time.
-            val fromFile = !whole && leaving
-            if ((whole || fromFile) && (leaving || !thumb.isFile || System.currentTimeMillis() - thumb.lastModified() > THUMB_EVERY_MS)) {
-                (if (fromFile) thumbnailOfFile(file, shown) else thumbnailOf(contents, shown))?.let { bmp ->
-                    thumb.parentFile?.mkdirs()
-                    val tmp = File(thumb.path + ".tmp")
-                    FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                    bmp.recycle()
-                    if (!tmp.renameTo(thumb)) { thumb.delete(); tmp.renameTo(thumb) }
-                }
-            }
         } catch (t: Throwable) {
-            Log.w(TAG, "thumbnail not refreshed for ${file.name}", t)
+            Log.w(TAG, "the list was not told of ${file.name}", t)
         }
-        // HERO-1: leaving the drawing, the person is about to see the lobby, whose hero shows this drawing: a sharp still
-        // at the hero card's real size beside the thumbnail (the thumbnail is small and point-sampled; stretched over
-        // the card it looked grainy). A save that read only what changed is drawn from the file just written.
-        if (leaving) {
-            try {
-                val hero = File(File(dir, THUMBS), heroStillName(file.name))
-                val card = heroCard(app)
-                (if (whole) heroStillOf(contents, card[0], card[1], shown) else heroStillOfFile(file, card[0], card[1], shown))?.let { bmp ->
-                    hero.parentFile?.mkdirs()
-                    val tmp = File(hero.path + ".tmp")
-                    FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
-                    bmp.recycle()
-                    if (!tmp.renameTo(hero)) { hero.delete(); tmp.renameTo(hero) }
-                }
-            } catch (t: Throwable) {
-                Log.w(TAG, "lobby picture not refreshed for ${file.name}", t)
-            }
+        val draw = Runnable {
+            drawPictures(app, dir, file, contents, whole, leaving, shown, fromFileOnly = pictures != null)
+            try { afterPictures() } catch (t: Throwable) { Log.w(TAG, "after the pictures of ${file.name}", t) }
+            onChange?.run()
         }
-        onChange?.run()
+        if (pictures == null) draw.run() else pictures.execute(draw)
         if (!JoyFolderHome.isChosen(app)) return
         // The folder copy is the whole file written again through the folder's own door (tens of megabytes for a full
         // page). Autosaves come every 15 to 30 s since 2026-11-16; the copy follows at most once in [FOLDER_COPY_EVERY_MS],
@@ -443,6 +415,50 @@ object DrawingLibrary {
                 Log.w(TAG, "folder copy of ${file.name} not written; the next save tries again", e)
                 folderCopyOwed(file); tellFolderCopyFailed(app, file.name)
             }
+        }
+    }
+
+    /** The Library's thumbnail, and on leaving the lobby's still, of the save just made ([onSaved]). Never throws. */
+    private fun drawPictures(app: Context, dir: File, file: File, contents: JbContents, whole: Boolean, leaving: Boolean,
+        shown: RectPx?, fromFileOnly: Boolean) {
+        try {
+            val thumb = File(File(dir, THUMBS), "${file.name}.png")
+            // [whole] false: a save that read back only the tiles that changed. Its contents are not the picture, so the
+            // thumbnail waits for a save that read everything (leaving the screen always is one).
+            // [leaving]: the person is about to see the Library, so its picture is made from this very save whatever its age
+            // (it could be 45 s of drawing behind).
+            // A save on leaving that read only what changed (JBX-36 S3), or pictures drawn after the save has let go of
+            // its tiles: the picture is the file just written, read a tile at a time.
+            val fromFile = fromFileOnly || (!whole && leaving)
+            if ((whole || leaving) && (leaving || !thumb.isFile || System.currentTimeMillis() - thumb.lastModified() > THUMB_EVERY_MS)) {
+                (if (fromFile) thumbnailOfFile(file, shown) else thumbnailOf(contents, shown))?.let { bmp ->
+                    thumb.parentFile?.mkdirs()
+                    val tmp = File(thumb.path + ".tmp")
+                    FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    bmp.recycle()
+                    if (!tmp.renameTo(thumb)) { thumb.delete(); tmp.renameTo(thumb) }
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "thumbnail not refreshed for ${file.name}", t)
+        }
+        // HERO-1: leaving the drawing, the person is about to see the lobby, whose hero shows this drawing: a sharp still
+        // at the hero card's real size beside the thumbnail (the thumbnail is small and point-sampled; stretched over
+        // the card it looked grainy). A save that read only what changed is drawn from the file just written.
+        if (!leaving) return
+        try {
+            val hero = File(File(dir, THUMBS), heroStillName(file.name))
+            val card = heroCard(app)
+            (if (whole && !fromFileOnly) heroStillOf(contents, card[0], card[1], shown)
+            else heroStillOfFile(file, card[0], card[1], shown))?.let { bmp ->
+                hero.parentFile?.mkdirs()
+                val tmp = File(hero.path + ".tmp")
+                FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                bmp.recycle()
+                if (!tmp.renameTo(hero)) { hero.delete(); tmp.renameTo(hero) }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "lobby picture not refreshed for ${file.name}", t)
         }
     }
 
@@ -1049,15 +1065,8 @@ object DrawingLibrary {
         val th = max(1, (r.h * scale).roundToInt())
         val paper = full.paper.color.takeIf { Regex("^#[0-9a-fA-F]{6}$").matches(it) } ?: "#FFFFFF"
         val look = paperLookOf(full.paper)
-        // The rows go down the picture, so the tiles one band of rows needs are kept while it is drawn: a tile still in its
-        // file (thumbnailOfFile) is read once, not once a row.
-        val recent = object : LinkedHashMap<Triple<String, String, String>, ByteArray?>(64, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Triple<String, String, String>, ByteArray?>) = size > 48
-        }
-        val source = TileSource { layer, cel, tx, ty ->
-            val key = Triple(layer, cel, DocOps.key(tx, ty))
-            if (recent.containsKey(key)) recent[key] else contents.tiles[key].also { recent[key] = it }
-        }
+        // The rows go down the picture: a tile still in its file (thumbnailOfFile) is read once, not once a row.
+        val source = RowTiles(contents.tiles)
         val out = IntArray(tw * th)
         if (ss == 1) {
             for (oy in 0 until th) {
@@ -1153,12 +1162,7 @@ object DrawingLibrary {
 
     /** The share of [r]'s pixels that hold paint (drawn without paper), from [INK_ROWS] rows across it, every 4th pixel. */
     private fun inkShare(doc: cc.joycreator.joybrush.core.doc.JbDocument, contents: JbContents, r: RectPx): Float {
-        // A tile still in its file is read once here, not once a sampled row.
-        val read = HashMap<Triple<String, String, String>, ByteArray?>()
-        val source = TileSource { layer, cel, tx, ty ->
-            val key = Triple(layer, cel, DocOps.key(tx, ty))
-            if (read.containsKey(key)) read[key] else contents.tiles[key].also { if (read.size < 64) read[key] = it }
-        }
+        val source = RowTiles(contents.tiles)   // read once here too, not once a sampled row
         val rows = min(INK_ROWS, r.h)
         var seen = 0
         var inked = 0

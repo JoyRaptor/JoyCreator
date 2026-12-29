@@ -39,7 +39,7 @@ public final class NewAvatar {
 
     /**
      * Puts the pictures into the character's Extras group, to be told what they are. The first drawings of an empty character
-     * lie on a tidy grid and the page grows to hold them; drawings added to a character that has art come in over its middle, each a
+     * lie on a tidy grid and the page grows to hold them (shrunk alike when they are bigger than that); drawings added to a character that has art come in over its middle, each a
      * little further along, so they are on the stage at once and easy to drag. Returns how many came in; the doc is not touched
      * when there are none.
      */
@@ -56,26 +56,31 @@ public final class NewAvatar {
         doc.put("pictures", pictures);
         boolean first = !hasArt(root);
         int w = doc.optInt("w", BLANK), h = doc.optInt("h", BLANK);
+        JSONObject fine = doc.optJSONObject("fine");
+        if (fine == null) doc.put("fine", fine = new JSONObject());
+        int cell = first ? LooseCharacter.cell(pics) : CELL;
+        double s = first ? LooseCharacter.fit(pics, cell, cell) : LooseCharacter.fit(pics, w, h);
         Random r = new Random();
         int rows = Math.max(1, (pics.size() + COLUMNS - 1) / COLUMNS);
         for (int i = 0; i < pics.size(); i++) {
             LooseCharacter.Pic p = pics.get(i);
             String imgId = "i" + Integer.toString(r.nextInt(Integer.MAX_VALUE), 36) + i;
             pictures.put(imgId, p.dataUrl);
-            double x, y;
+            double x, y, pw = Math.max(1, Math.round(p.w * s)), ph = Math.max(1, Math.round(p.h * s));
+            fine.put(imgId, new JSONArray().put(pw).put(ph));                  // (all its detail is kept)
             if (first) {
-                x = (i % COLUMNS) * CELL + Math.max(0, (CELL - p.w) / 2.0);
-                y = (i / COLUMNS) * CELL + Math.max(0, (CELL - p.h) / 2.0);
+                x = (i % COLUMNS) * cell + (cell - pw) / 2.0;
+                y = (i / COLUMNS) * cell + (cell - ph) / 2.0;
             } else {
-                x = Math.max(0, (w - p.w) / 2.0 + i * STEP);
-                y = Math.max(0, (h - p.h) / 2.0 + i * STEP);
+                x = Math.max(0, (w - pw) / 2.0 + i * STEP);
+                y = Math.max(0, (h - ph) / 2.0 + i * STEP);
             }
             extras.put(new JSONObject().put("type", "art").put("id", "a" + i + Integer.toString(r.nextInt(Integer.MAX_VALUE), 36))
                     .put("name", p.name).put("x", x).put("y", y).put("img", imgId));
         }
         if (first) {
-            doc.put("w", Math.max(w, Math.min(COLUMNS, pics.size()) * CELL));
-            doc.put("h", Math.max(h, rows * CELL));
+            doc.put("w", Math.max(w, Math.min(COLUMNS, pics.size()) * cell));
+            doc.put("h", Math.max(h, rows * cell));
         }
         return pics.size();
     }

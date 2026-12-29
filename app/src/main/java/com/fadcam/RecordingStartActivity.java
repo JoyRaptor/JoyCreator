@@ -1,98 +1,49 @@
 package com.fadcam;
 
-
-import com.fadcam.ui.dialogkit.JoyToast;
-import com.fadcam.FLog;
-import android.app.Activity;
+import android.Manifest;
 import android.content.Intent;
-import android.os.Build;
-import android.os.Bundle;
-import android.widget.Toast;
-import androidx.core.content.ContextCompat;
+
+import androidx.annotation.NonNull;
+
 import com.fadcam.dualcam.service.DualCameraRecordingService;
 import com.fadcam.services.RecordingService;
+import com.fadcam.utils.ServiceStartPolicy;
 
-public class RecordingStartActivity extends Activity {
-    private static final String TAG = "RecordingStartActivity";
+import cc.joycreator.quick.QuickDoor;
+
+/** Films at once: the home-screen buttons, the phone's own app menu and Joybot. Their names for it must stay as they are. */
+public final class RecordingStartActivity extends QuickDoor {
+
     public static final String EXTRA_SHORTCUT_CAMERA_MODE = "shortcut_camera_mode";
-    public static final String CAMERA_MODE_BACK = "back";
-    public static final String CAMERA_MODE_FRONT = "front";
-    public static final String CAMERA_MODE_CURRENT = "current";
-    public static final String CAMERA_MODE_DUAL = "dual";
+    /** "current" is the camera used last. */
+    public static final String CAMERA_MODE_BACK = "back", CAMERA_MODE_FRONT = "front", CAMERA_MODE_CURRENT = "current", CAMERA_MODE_DUAL = "dual";
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        
+    protected void open() {
+        if (filming(this) != null) {
+            say(R.string.quick_already_filming, true);
+            return;
+        }
+        boolean sound = SharedPreferencesManager.getInstance(this).isRecordAudioEnabled();
+        allowed(new String[]{Manifest.permission.CAMERA}, sound ? new String[]{Manifest.permission.RECORD_AUDIO} : new String[0], this::film);
+    }
+
+    private void film() {
+        String with = getIntent().getStringExtra(EXTRA_SHORTCUT_CAMERA_MODE);
+        boolean both = CAMERA_MODE_DUAL.equals(with);
+        if (!CAMERA_MODE_CURRENT.equals(with)) use(both ? CameraType.DUAL_PIP : CAMERA_MODE_FRONT.equals(with) ? CameraType.FRONT : CameraType.BACK);
+        Intent go = both ? tell(DualCameraRecordingService.class, Constants.INTENT_ACTION_START_DUAL_RECORDING)
+                : tell(RecordingService.class, Constants.INTENT_ACTION_START_RECORDING);
         try {
-            SharedPreferencesManager sharedPreferencesManager = SharedPreferencesManager.getInstance(this);
-            // Check if recording is already in progress
-            if (sharedPreferencesManager.isRecordingInProgress()) {
-                // Utils.showQuickToast(this, R.string.video_recording_started);
-                Utils.showQuickToast(this, R.string.video_recording_started);
-
-                finish();
-                return;
-            }
-
-            String mode = getIntent() != null
-                    ? getIntent().getStringExtra(EXTRA_SHORTCUT_CAMERA_MODE)
-                    : null;
-            if (mode == null) {
-                mode = CAMERA_MODE_BACK;
-            }
-            if (CAMERA_MODE_FRONT.equals(mode)) {
-                sharedPreferencesManager.sharedPreferences.edit()
-                        .putString(Constants.PREF_CAMERA_SELECTION, CameraType.FRONT.name())
-                        .apply();
-            } else if (CAMERA_MODE_BACK.equals(mode)) {
-                sharedPreferencesManager.sharedPreferences.edit()
-                        .putString(Constants.PREF_CAMERA_SELECTION, CameraType.BACK.name())
-                        .apply();
-            } else if (CAMERA_MODE_DUAL.equals(mode)) {
-                sharedPreferencesManager.sharedPreferences.edit()
-                        .putString(Constants.PREF_CAMERA_SELECTION, CameraType.DUAL_PIP.name())
-                        .apply();
-            }
-
-            if (CAMERA_MODE_DUAL.equals(mode)) {
-                Intent startDualIntent = new Intent(this, DualCameraRecordingService.class);
-                startDualIntent.setAction(Constants.INTENT_ACTION_START_DUAL_RECORDING);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    ContextCompat.startForegroundService(this, startDualIntent);
-                } else {
-                    startService(startDualIntent);
-                }
-            } else {
-                // Use the same intent as the main app's start recording
-                Intent startIntent = new Intent(this, RecordingService.class);
-                startIntent.setAction(Constants.INTENT_ACTION_START_RECORDING);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    ContextCompat.startForegroundService(this, startIntent);
-                } else {
-                    startService(startIntent);
-                }
-            }
-
-        } catch (Exception e) {
-            FLog.e(TAG, "Error starting recording via shortcut", e);
-            JoyToast.error(this, com.fadcam.R.string.recording_start_failed, Toast.LENGTH_SHORT).show();
-        } finally {
-            // Prevent app from coming to foreground
-            moveTaskToBack(true);
+            ServiceStartPolicy.startRecordingAction(this, go);
             finish();
+        } catch (RuntimeException e) {
+            FLog.e("QuickFilm", "it did not start", e);
+            say(R.string.recording_start_failed, false);
         }
     }
 
-    @Override
-    protected void onStop() {
-        super.onStop();
-        finish();
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        moveTaskToBack(true);
+    private void use(@NonNull CameraType camera) {
+        SharedPreferencesManager.getInstance(this).sharedPreferences.edit().putString(Constants.PREF_CAMERA_SELECTION, camera.name()).apply();
     }
 }

@@ -55,6 +55,26 @@ class ThumbnailFromFileTest {
         assertTrue("a tile was asked for $most times; read from a file each ask is a whole tile unpacked", most <= 1)
     }
 
+    /** 12-25: with ten layers or more every row unpacked them all again, and the next drawing waited to open behind it. */
+    @Test fun aPageOfManyLayersIsStillReadOnce() {
+        val one = drawing()
+        val layer = one.doc.layers.single()
+        val cel = layer.cels.single()
+        val layers = (0 until 20).map { n -> layer.copy(id = "layer$n", cels = listOf(cel.copy(id = "cel$n"))) }
+        val tiles = Counting(layers.flatMap { l -> cel.tiles.map { k -> Triple(l.id, l.cels.single().id, k) to one.tiles.getValue(Triple(layer.id, cel.id, k)) } }.toMap())
+        val many = one.copy(doc = one.doc.copy(layers = layers), tiles = tiles)
+        assertNotNull(DrawingLibrary.thumbnailOf(many))
+        assertEquals("every layer's tiles are in the picture", 20 * side * side, tiles.asked.size)
+        assertEquals("the most a tile was read", 1, tiles.asked.values.maxOrNull())
+    }
+
+    @Test fun pastTheRoomThereIsWhatIsHereStaysAndTheRestIsReadAgain() {
+        val tiles = Counting((0 until 6).associate { Triple("l", "c", DocOps.key(it, 0)) to tile(it) })
+        val rows = RowTiles(tiles, most = 4)
+        repeat(10) { for (x in 0 until 7) assertEquals(x < 6, rows.tile("l", "c", x, 0) != null) }
+        assertEquals(listOf(1, 1, 1, 1, 10, 10, 1), (0 until 7).map { tiles.asked[Triple("l", "c", DocOps.key(it, 0))] })
+    }
+
     @Test fun thePictureFromTheFileIsThePictureOfTheDrawing() {
         val d = drawing()
         val file = File.createTempFile("thumb", ".joybrush").also { it.delete(); it.deleteOnExit() }

@@ -26,6 +26,7 @@ import com.fadcam.ui.faditor.timeline.EditorTimelineView;
 import com.fadcam.ui.faditor.undo.EditActions;
 import com.fadcam.ui.faditor.undo.UndoManager;
 
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -36,6 +37,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -57,13 +60,25 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class StudioUndoPreviewTest {
     private static final long SLIDE_MS = 2000;
 
+    /** The projects this run made; they go to the app's Trash afterwards, pass or fail. */
+    private final List<String> made = new ArrayList<>();
+
+    @After public void removeTheTestProjects() throws Exception {
+        if (made.isEmpty()) return;
+        Thread.sleep(2000);   // the editor's save on the way out must land first
+        ProjectStorage storage = new ProjectStorage(MotionEmu.ins().getTargetContext());
+        for (String id : made) storage.delete(id);
+        made.clear();
+    }
+
     @Test public void undoOfJoybotsTitleSlideTakesItOffThePreviewAndRedoBringsItBack() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
         ProjectStorage storage = new ProjectStorage(app);
         File film = new File(app.getCacheDir(), "stu2-undo-film.mp4");
         MotionFootageTransitionTest.film(film);
 
-        FaditorProject p = new FaditorProject("stu2-undo-slide");
+        FaditorProject p = new FaditorProject("TEST stu2-undo-slide");
+        made.add(p.getId());
         p.getTimeline().addClip(filmClip(film));
         assertTrue("the project saves", storage.save(p));
         String before = storage.toJson(storage.load(p.getId()));
@@ -123,7 +138,8 @@ public final class StudioUndoPreviewTest {
         File film = new File(app.getCacheDir(), "stu2-undo-film.mp4");
         MotionFootageTransitionTest.film(film);
 
-        FaditorProject p = new FaditorProject("stu2-undo-playing");
+        FaditorProject p = new FaditorProject("TEST stu2-undo-playing");
+        made.add(p.getId());
         p.getTimeline().addClip(filmClip(film));
         assertTrue("the project saves", storage.save(p));
         String before = storage.toJson(storage.load(p.getId()));
@@ -183,7 +199,8 @@ public final class StudioUndoPreviewTest {
         File film = new File(app.getCacheDir(), "stu2-undo-film.mp4");
         MotionFootageTransitionTest.film(film);
 
-        FaditorProject p = new FaditorProject("stu2-undo-volume");
+        FaditorProject p = new FaditorProject("TEST stu2-undo-volume");
+        made.add(p.getId());
         p.getTimeline().addClip(filmClip(film));
         p.getTimeline().addClip(filmClip(film));
         TextOverlayItem words = new TextOverlayItem("hello", Color.WHITE, 0.5f, 0.8f, 0.2f, 0f);

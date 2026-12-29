@@ -22,7 +22,7 @@ import com.fadcam.FLog;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.media.CameraSizes;
 import com.fadcam.opengl.GLRecordingPipeline;
-import com.fadcam.watermark.WatermarkManager;
+import cc.joycreator.stamp.Stamp;
 
 import java.io.File;
 import java.util.Collections;
@@ -91,7 +91,7 @@ public final class BothPreview {
         private CameraManager cameras;
         private CameraDevice first, other;
         private GLRecordingPipeline pipeline;
-        private WatermarkManager words;
+        private Stamp words;
         private volatile boolean over;
         private boolean secondAsked;
 
@@ -120,9 +120,9 @@ public final class BothPreview {
                 String otherId = front ? can.getConcurrentBackCameraId() : can.getConcurrentFrontCameraId();
                 Size film = CameraSizes.film(app, p, mainId);
                 Integer turn = CameraSizes.about(app, mainId).get(CameraCharacteristics.SENSOR_ORIENTATION);
-                words = new WatermarkManager(app, p);
+                words = new Stamp(app);
                 main.post(() -> {
-                    if (!over) words.initialize(null);
+                    if (!over) words.wake();
                 });
                 String scratch = new File(app.getCacheDir(), "preview_gl_temp_both.mp4").getAbsolutePath();
                 int fps = p.getSpecificVideoFrameRate(front ? CameraType.FRONT : CameraType.BACK);
@@ -248,7 +248,7 @@ public final class BothPreview {
                     }
                 }
                 main.post(() -> {
-                    if (words != null) words.destroy();
+                    if (words != null) words.stop();
                     if (done != null) done.run();
                 });
                 thread.quitSafely();

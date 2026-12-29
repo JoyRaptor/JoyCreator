@@ -290,7 +290,7 @@
   "size": 2,
   "source": "tasks/audits/launch_triage_20261114.md JBX-39; memory oil-knife-owner-forensics",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P031",
@@ -329,7 +329,8 @@
   "detail": "A thick-paint brush drags bits of the colour below along with it, like a real brush.",
   "size": 5,
   "source": "tasks/joybrush/LEAD_PLAN_20261016.md (RGBA 02 thickpaint note)",
-  "status": "underway (JB paint engine, 12-09)"
+  "status": "done",
+  "proof": "12-25: engine 57a778eefb, tick box 1d74570bfd (hold an oil brush; untick for the old way), Note 9 queue 107; tasks/screens/joybrush-p034-p035-20261225/oil_picks_up_colour_underneath.jpg; Joybot help joybrush_picks_up"
  },
  {
   "id": "P035",
@@ -338,7 +339,8 @@
   "detail": "A per-brush 'keeps its water' switch so a brush slowly dries out over several strokes.",
   "size": 5,
   "source": "tasks/jobs/WATER-CARRY_brush_water_between_strokes.md (parked); tasks/ROADMAP.md After launch",
-  "status": "underway (JB paint engine, 12-09)"
+  "status": "done",
+  "proof": "12-25: engine a3b1ea7483, tick box 1d74570bfd (hold a watercolour brush; off by default), WaterCarryTest; tasks/screens/joybrush-p034-p035-20261225/watercolour_keeps_its_water.jpg; Joybot help joybrush_keeps_water"
  },
  {
   "id": "P036",
@@ -1087,5 +1089,13 @@
   "detail": "Remote's browser page, the computer link and the names phones tell each other are all encrypted, with a certificate through our own domain and a self-made one for places without internet. No cost to the live picture (measured on the Note 9). Needs a domain and a small server. Then Google can be told \"Yes, everything is encrypted\". Paper: tasks/specs/ENCRYPT_EVERYTHING.md.",
   "size": 16,
   "source": "Orchestrator 12-23, after launch; the owner chose \"No\" for Google at launch"
+ },
+ {
+  "id": "P124",
+  "wing": "Studio",
+  "title": "Change a card that sits on top of the video",
+  "detail": "Double-tap a card that lies on top of the video to change its words or pick a style, picture or font from your online library, as you already can with a full-screen card. One Undo takes it back. Today only Joybot can change such a card.",
+  "size": 3,
+  "source": "Left over from P121, 12-25. Reckoned at 40 to 60 lines in the editor plus tests; the model is set_slide in ai/actions/SlideActions.java, which changes both kinds of card with one Undo"
  }
 ]

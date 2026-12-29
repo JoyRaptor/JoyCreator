@@ -12,12 +12,12 @@ Legend: **O** = owner's hands (his account, his money, his signature), **W** = a
 |---|---|---|---|---|
 | A1 | Owner reads and approves the drafts in this folder in one sitting (privacy, data safety, listing, permissions, this list) and answers [owner-questions.md](owner-questions.md) | O | SH2-a, SH2-b | waiting |
 | A2 | **App ID** stays `cc.joycreator.app` (permanent after the first upload) | O | S1 (ROADMAP S table) | stand-in set in `gradle.properties` line 33 |
-| A3 | Contact email into the app (`ui/faditor/ai/joybot/ReplyReport.java` line 37 has the stand-in `studio@joycreator.cc`; `ui/AboutContent.java` line 10 `CONTACT_EMAIL` is empty, so About hides its contact row), the policy and the site; copy [privacy-policy.md](privacy-policy.md) over `PRIVACY.md`, run `python -B tools/make_site.py` | W | SH2-c | after A1 |
+| A3 | Contact address and policy: `python -B tools/play/contact.py set <address>`, then `policy "<publish date>"` puts them in the app, `PRIVACY.md` and the pages in `docs/`; without arguments it lists what is missing (ready since 12-25) | O gives the address and approves, then W | SH2-c | after A1 |
 | A4 | GitHub Pages switched on (repository Settings > Pages > branch `joy-creator`, folder `/docs`); the privacy URL opens in a browser | O (one setting) | SH2-c | after A3. Note: Pages publishes everything in `docs/` |
 | A5 | **Done 12-22:** Play manifest tidy (drop `HIGH_SAMPLING_RATE_SENSORS`), first Play version `1.0.0` | W | SH2-d | [permissions.md](permissions.md) section 4 |
 | A6 | The bundled What's New (`app/src/main/assets/changelog/main.md`) is Joy Creator's and uses the final room names; store text matches the names on screen (MusicScape, TitleScreen rename in progress) | W | SH2-m | changelog is Joy Creator's since 10-14; names pending the rename |
 | A7 | Store pictures: icon 512, feature graphic 1024 x 500 (the fastlane one is FadCam's), 4-8 phone screenshots | W (Fable art specialist + screenshots) | SH2-g | phone and tablet pictures drafted 12-24, the owner chooses; icon and graphic drafted 12-24 too |
-| A8 | Foreground-service demo videos, one per type, uploaded unlisted | W | SH2-f | not started; list in [permissions.md](permissions.md) 2b |
+| A8 | Foreground-service demo videos, one per type, uploaded unlisted | O | SH2-f | 12-25: all six filmed on the emulator with the Play build (files, not in git). Left for the owner: upload them unlisted, paste the links ([permissions.md](permissions.md) 2b) |
 
 ## B. Size and build (Play's hard rules)
 
@@ -25,8 +25,9 @@ Legend: **O** = owner's hands (his account, his money, his signature), **W** = a
 |---|---|---|---|---|
 | B1 | **Target SDK:** `targetSdk = 36`, `compileSdk = 36` (`app/build.gradle.kts` lines 17, 35). Play's yearly rule asks new apps to target a recent level (35 since Aug 2025; expect 36 for apps from Aug 2026). Already met | - | - | ✅ |
 | B2 | **16 KB native libraries:** all 22 arm64 libraries 16 KB aligned (12-09); `tools/play/check_play_bundle.py` fails the cloud build otherwise | - | - | ✅ |
-| B3 | **200 MB base size (SH1-c):** the 12-09 bundle was 293.6 MB (base 292.8 MB; JoyBrush papers 210.9 MB). Ship step by owner ruling: trim papers after his S21 picks, move extras into a downloadable pack, base under 200 MB. Parked starting point: branch `claude/pad-assets-1209` (never merge as is) | W after O's S21 | SH1-c (3), S21 | 🔴 over until done |
+| B3 | **Base size (SH1-c): done 12-25.** Base 116 MB; JoyBrush's pictures (211 MB) come in a pack installed with the app, none dropped or shrunk. Google's limit is 500 MB for the base since we last looked (200 before) | - | - | ✅ |
 | B4 | Play build smoke (SH1-a ✅ 12-17), storage without all-files (SH1-d ✅ 12-17), live person / speech / face tracking (SH1-b) | W | SH1-b (2) | 2 of 3 proven |
+| B4a | The debug log's list of lines made anew: `python -B tools/make_log_lines.py`, and `app/src/main/assets/log/lines.txt` committed. Without it, log lines written since lose their words in a log someone sends (nothing leaks). `--missing` tells how many | W | FREE-1 | made 12-25; again before each release |
 | B5 | Build `playRelease` bundle from today's `joy-creator` with the cloud tool | W | SH2-h | after B3 |
 
 ## C. Signing (the upload key)

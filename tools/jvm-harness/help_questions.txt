@@ -451,3 +451,11 @@ how do I make a podcast file	STUDIO	sound_send
 my guest is too quiet	STUDIO	sound_voices
 one person is louder than the other	STUDIO	sound_voices
 how do I even out two voices	STUDIO	sound_voices
+# 12-25: the two tick boxes P034 and P035 added to a held brush
+how do i make the watercolour brush dry out over a few strokes	JOYBRUSH	joybrush_keeps_water
+what does keeps its water do	JOYBRUSH	joybrush_keeps_water
+why does my brush run out of water	JOYBRUSH	joybrush_keeps_water
+how do i refill the brush with water	JOYBRUSH	joybrush_keeps_water
+why is my oil paint picking up the colour underneath	JOYBRUSH	joybrush_picks_up
+how do i stop the oil brush getting dirty	JOYBRUSH	joybrush_picks_up
+what is picks up colour underneath	JOYBRUSH	joybrush_picks_up

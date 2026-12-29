@@ -30,6 +30,7 @@ public final class StoryBoard {
     public static final int MAX_CARDS = 500;
     public static final int MAX_TAG = 40;
     public static final int MAX_NOTE = 4000;
+    public static final int MAX_NAME = 80;
 
     public enum Kind { FILE, SNAPSHOT, NOTE }
 
@@ -54,7 +55,11 @@ public final class StoryBoard {
         }
 
         Card copy() {
-            Card c = new Card(id, kind);
+            return copyAs(id);
+        }
+
+        Card copyAs(String newId) {
+            Card c = new Card(newId, kind);
             c.rel = rel;
             c.fingerprint = fingerprint;
             c.snapshot = snapshot;
@@ -105,7 +110,25 @@ public final class StoryBoard {
         return cardFor(rel) != null;
     }
 
+    /** No more cards fit. */
+    public boolean isFull() {
+        return cards.size() >= MAX_CARDS;
+    }
+
     // ── changes (each one is one undo step) ─────────────────────────────
+
+    /** False when the name is blank or the one it has. */
+    public boolean rename(String to) {
+        String n = cleanName(to);
+        if (n.isEmpty() || n.equals(name)) return false;
+        name = n;
+        return true;
+    }
+
+    /** A board's name as it is kept: trimmed, and no longer than {@link #MAX_NAME}. */
+    public static String cleanName(String name) {
+        return clip(name == null ? "" : name.trim(), MAX_NAME);
+    }
 
     /** Pin a file at the end of the story. A file already on the board is not pinned twice: its card is returned. */
     public Card pin(String rel, String fingerprint) {
@@ -140,13 +163,63 @@ public final class StoryBoard {
         return c;
     }
 
+    /** The words of a card's note, or none. False when that is what it says already. */
     public boolean setNote(String cardId, String text) {
         Card c = card(cardId);
         if (c == null) return false;
         String t = text == null || text.trim().isEmpty() ? null : clip(text, MAX_NOTE);
         if (c.kind == Kind.NOTE && t == null) t = "";
+        if (java.util.Objects.equals(t, c.note)) return false;   // left as it was: no step for Undo
         c.note = t;
         return true;
+    }
+
+    /**
+     * Puts on this board, at the end, the cards {@code read} has that are not among {@code known} (the ids both had
+     * before): pinned from somewhere else while this one was being changed. Returns how many
+     * found no room (the board is full), for the person to be told.
+     */
+    public int adopt(StoryBoard read, java.util.Set<String> known) {
+        int noRoom = 0;
+        for (Card c : read.cards) {
+            if (known.contains(c.id) || shows(c)) continue;
+            if (isFull()) noRoom++;
+            else cards.add(c.copyAs(newId()));   // the same id may have gone to a card made here meanwhile
+        }
+        return noRoom;
+    }
+
+    /**
+     * This board from before a change, as Undo is to show it on the board as it is {@code now}: only that change is
+     * taken back. {@code after} is the ids the change left on the board, so a card in neither was pinned since and
+     * stays, at the end, and one in both that is gone now was unpinned since and stays off. Where a card's file is, is
+     * no change of the person's either. Null when there is no room for them all.
+     */
+    StoryBoard undone(StoryBoard now, java.util.Set<String> after) {
+        StoryBoard b = copy();
+        b.cards.removeIf(c -> after.contains(c.id) && now.card(c.id) == null);
+        for (Card c : b.cards) {
+            Card is = now.card(c.id);
+            if (is == null || is.kind != Kind.FILE || c.kind != Kind.FILE) continue;
+            c.rel = is.rel;
+            c.fingerprint = is.fingerprint;
+            c.missing = is.missing;
+        }
+        for (Card c : now.cards) {
+            if (card(c.id) == null && !after.contains(c.id) && !b.shows(c)) b.cards.add(c.copy());
+        }
+        b.nextCard = Math.max(nextCard, now.nextCard);   // a new card never takes the number of one taken off
+        return b.cards.size() > MAX_CARDS ? null : b;
+    }
+
+    /** The file or snapshot of {@code other} is on this board already. */
+    private boolean shows(Card other) {
+        for (Card c : cards) {
+            if (c.kind != other.kind) continue;
+            if (c.kind == Kind.FILE && c.rel.equals(other.rel)) return true;
+            if (c.kind == Kind.SNAPSHOT && c.snapshot.equals(other.snapshot)) return true;
+        }
+        return false;
     }
 
     /** Take a card off the board. The file it points at is never touched. */
@@ -329,9 +402,11 @@ public final class StoryBoard {
         return clip(t, MAX_TAG);
     }
 
-    private static String clip(String s, int max) {
+    /** At most {@code max} characters, never ending in half an emoji (it was saved as a question mark). */
+    static String clip(String s, int max) {
         if (s == null) return "";
-        return s.length() <= max ? s : s.substring(0, max);
+        if (s.length() <= max) return s;
+        return s.substring(0, max > 0 && Character.isHighSurrogate(s.charAt(max - 1)) ? max - 1 : max);
     }
 
     private static String str(JsonObject o, String k) {

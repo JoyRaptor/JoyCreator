@@ -24,6 +24,25 @@ public class StoryBoardTests {
         links();
         lines();
         steps();
+        killedMidSave();
+        fullPhone();
+        editedFile();
+        goneSinceTheLastRead();
+        manyCards();
+        halfAnEmoji();
+        nothingChanged();
+        pinnedMeanwhile();
+        pinnedMeanwhileOnAFullBoard();
+        undoKeepsWhatWasPinnedElsewhere();
+        redoAfterThat();
+        undoOnAFullBoard();
+        undoWhenTheSameFileWasPinnedAgain();
+        undoLeavesOffWhatWasUnpinnedElsewhere();
+        undoNeverGivesACardAnothersNumber();
+        undoWhenAPictureWasMovedOrRemoved();
+        undoTakesTheTagAndPlaceNotTheCard();
+        manyUndosWithPinsBetween();
+        joybotsChangesFollowTheSameRules();
         System.out.println("StoryBoardTests: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
     }
@@ -33,43 +52,43 @@ public class StoryBoardTests {
         com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
         StoryBoard[] now = {board(folder())};
         java.util.function.Function<String, StoryBoard> find = id -> now[0] != null && now[0].id.equals(id) ? now[0] : null;
-        String empty = words(now[0]);
+        String empty = cards(now[0]);
         check(steps.press(false, find) == null && steps.press(true, find) == null, "nothing done yet: neither does anything");
-        steps.did(now[0].copy(), "a note", true);
-        now[0].addNote("one", 0);
-        String one = words(now[0]);
-        steps.did(now[0].copy(), "another", false);
-        now[0].addNote("two", 0);
-        String two = words(now[0]);
+        change(steps, now[0], "a note", true, b -> b.addNote("one", 0));
+        String one = cards(now[0]);
+        change(steps, now[0], "another", false, b -> b.addNote("two", 0));
+        String two = cards(now[0]);
 
         check(steps.next(false, find).said.equals("another") && !steps.next(false, find).joybot, "Undo is about the last change, and knows whose it is");
         now[0] = steps.press(false, find);
-        eq(one, words(now[0]));
+        eq(one, cards(now[0]));
         now[0] = steps.press(false, find);
-        eq(empty, words(now[0]));
+        eq(empty, cards(now[0]));
         check(steps.press(false, find) == null, "no more to undo");
         check(steps.next(true, find).said.equals("a note") && steps.next(true, find).joybot, "Redo starts with what was undone last");
         now[0] = steps.press(true, find);
-        eq(one, words(now[0]));
+        eq(one, cards(now[0]));
         now[0] = steps.press(true, find);
-        eq(two, words(now[0]));
+        eq(two, cards(now[0]));
         check(steps.press(true, find) == null, "no more to redo");
         now[0] = steps.press(false, find);
-        eq(one, words(now[0]));
+        eq(one, cards(now[0]));
 
-        steps.did(now[0].copy(), "a third", false);   // a new change: the undone one cannot come back
-        now[0].addNote("three", 0);
+        change(steps, now[0], "a third", false, b -> b.addNote("three", 0));   // a new change: the undone one cannot come back
         check(steps.next(true, find) == null, "a new change ends the Redo");
         now[0] = steps.press(false, find);
-        eq(one, words(now[0]));
+        eq(one, cards(now[0]));
 
         now[0].pin("Videos/beach.mp4", null);   // pinned from the Library while the board was not in front
-        String pinned = words(now[0]);
+        String pinned = cards(now[0]);
         check(steps.press(true, find) == null, "a Redo does not wipe out what was pinned meanwhile");
-        eq(pinned, words(now[0]));
+        eq(pinned, cards(now[0]));
         steps.forget(now[0].id);
         check(steps.next(false, find) == null, "a deleted board takes its steps along");
     }
+
+    /** The board without the number its next card gets: that one never goes back. */
+    static String cards(StoryBoard b) { return words(b).replaceFirst("\"next\":\\d+,", ""); }
 
     static String words(StoryBoard b) { return new String(b.toBytes(), StandardCharsets.UTF_8); }
 
@@ -266,6 +285,460 @@ public class StoryBoardTests {
         eq("Art/clip.mp4", StoryBoards.relFromLink("/storage/1A2B-3C4D/Pics/Joy Creator/Art/clip.mp4", "1A2B-3C4D:Pics/Joy Creator"));   // SD card
         eq("clip.mp4", StoryBoards.relFromLink("/storage/emulated/0/clip.mp4", "primary:"));             // folder at the storage top
         check(StoryBoards.relFromLink("/sdcard/Joy Creator/a.mp4", null) == null, "no folder chosen");
+    }
+
+    // ── the hunt of 12-25: a real person's board, and a phone that stops half way ─────────────────────────
+
+    /** The app being killed: not an exception anything tidies up after. */
+    static class Killed extends Error { }
+
+    /** A folder on a phone that is killed at the {@code dieAt}-th change it makes, or has no room for more than {@code room} bytes. */
+    static class Phone extends FileJoyFs {
+        int changes, dieAt = Integer.MAX_VALUE, lists, reads;
+        long room = Long.MAX_VALUE;
+
+        Phone(File root) { super(root); }
+
+        private void change() { if (++changes >= dieAt) throw new Killed(); }
+
+        @Override public List<Entry> list(String rel) { lists++; return super.list(rel); }
+        @Override public Entry stat(String rel) { lists++; return super.stat(rel); }   // on a phone a question about one file lists its folder
+        @Override public java.io.InputStream open(String rel) throws IOException { reads++; return super.open(rel); }
+        @Override public boolean rename(String rel, String name) { change(); return super.rename(rel, name); }
+        @Override public boolean delete(String rel) { change(); return super.delete(rel); }
+
+        @Override public OutputStream create(String rel) throws IOException {
+            change();
+            OutputStream to = super.create(rel);
+            return new java.io.FilterOutputStream(to) {
+                @Override public void write(byte[] b, int off, int len) throws IOException {
+                    if (++changes >= dieAt) { to.write(b, off, len / 2); to.close(); throw new Killed(); }   // half of it
+                    if (len > room) throw new IOException("No space left on device");
+                    to.write(b, off, len);
+                }
+            };
+        }
+    }
+
+    static File dir() throws IOException {
+        File d = Files.createTempDirectory("boards").toFile();
+        d.deleteOnExit();
+        return d;
+    }
+
+    /** Killed at every step of a save: after the next start the board is there, as it was or as it was saved. */
+    static void killedMidSave() throws IOException {
+        int lost = 0, steps = 0;
+        for (int at = 1; at < 40; at++) {
+            File d = dir();
+            StoryBoard b = board(JoyFolder.open(new FileJoyFs(d)));
+            Phone phone = new Phone(d);
+            JoyFolder jf = JoyFolder.open(phone);
+            StoryBoard open = StoryBoards.load(jf).get(0);
+            open.addNote("the change", 0);
+            phone.changes = 0;
+            phone.dieAt = at;
+            boolean died = false;
+            try { StoryBoards.save(jf, open); } catch (Killed k) { died = true; }
+            if (!died) break;
+            steps++;
+            StoryBoard back = StoryBoards.find(StoryBoards.load(JoyFolder.open(new FileJoyFs(d))), b.id);
+            if (back == null || !(words(back).equals(words(b)) || words(back).equals(words(open)))) {
+                lost++;
+                System.out.println("  killed at step " + at + " of a save: the board " + (back == null ? "is not there" : "is neither the old nor the new"));
+            }
+        }
+        check(steps >= 4, "the save was cut off in " + steps + " places");
+        eq(0, lost);
+
+        for (int at = 1; at < 40; at++) {              // Detect's own board, killed while it is made: never a second one next time
+            File d = dir();
+            Phone phone = new Phone(d);
+            JoyFolder jf = JoyFolder.open(phone);
+            phone.changes = 0;
+            phone.dieAt = at;
+            try {
+                StoryBoards.detectBoard(jf, StoryBoards.load(jf), "Detect", 5000L);
+                break;
+            } catch (Killed k) { }
+            jf = JoyFolder.open(new FileJoyFs(d));
+            StoryBoards.detectBoard(jf, StoryBoards.load(jf), "Detect", 6000L);
+            eq(1, StoryBoards.load(jf).size());
+        }
+    }
+
+    /** No room left: the boards still open, a save that fails says so, and the board on the phone stays whole. */
+    static void fullPhone() throws IOException {
+        File d = dir();
+        Phone phone = new Phone(d);
+        JoyFolder jf = JoyFolder.open(phone);
+        write(phone, "a.mp4", "aaaa");
+        write(phone, "b.mp4", "bbbbbbbb");
+        StoryBoard b = board(jf);
+        StoryBoards.pin(jf, b, "a.mp4");
+        StoryBoards.pin(jf, b, "b.mp4");
+        String kept = words(b);
+        phone.room = 0;
+        b.addNote("no room for this", 0);
+        boolean said = false;
+        try { StoryBoards.save(jf, b); } catch (IOException noRoom) { said = true; }
+        check(said, "a save with no room says so");
+        eq(kept, words(StoryBoard.parse(jf.readAll(StoryBoards.relOf(b)))));      // the file is whole
+        eq(words(b), words(StoryBoards.load(jf).get(0)));                          // and the change is not lost by reading again
+        phone.room = Long.MAX_VALUE;
+        StoryBoards.load(jf);
+        eq(words(b), words(StoryBoard.parse(jf.readAll(StoryBoards.relOf(b)))));   // saved as soon as there is room
+        phone.room = 0;
+        phone.delete("b.mp4");
+        jf.index.scan(phone);
+        List<StoryBoard> read = StoryBoards.load(jf);
+        try {
+            for (StoryBoard x : read) StoryBoards.relink(jf, x);
+            check(read.get(0).cards().get(1).missing, "and a file that has gone shows as missing");
+        } catch (IOException e) {
+            check(false, "a full phone still opens its boards: " + e.getMessage());
+        }
+    }
+
+    /** A pinned drawing that is painted on again is still that drawing, and is found again when it is renamed after that. */
+    static void editedFile() throws IOException {
+        JoyFolder jf = folder();
+        write(jf.fs, "Art/fox.png", "a fox");
+        jf.index.scan(jf.fs);
+        StoryBoard b = board(jf);
+        StoryBoards.pin(jf, b, "Art/fox.png");
+        write(jf.fs, "Art/fox.png", "a fox with a hat");
+        jf.index.scan(jf.fs);
+        StoryBoards.relink(jf, b);
+        check(!b.cards().get(0).missing, "a pinned file that was changed is not missing");
+        eq(List.of("Art/fox.png"), b.filesInOrder());
+        jf.fs.rename("Art/fox.png", "fox in a hat.png");
+        jf.index.scan(jf.fs);
+        StoryBoards.relink(jf, b);
+        eq("Art/fox in a hat.png", b.cards().get(0).rel);
+
+        // renamed, and another file put in its place: the card stays with the file it was made for
+        write(jf.fs, "Art/fox in a hat 2.png", "somebody else");
+        jf.fs.rename("Art/fox in a hat.png", "best fox.png");
+        jf.fs.rename("Art/fox in a hat 2.png", "fox in a hat.png");
+        jf.index.scan(jf.fs);
+        StoryBoards.relink(jf, b);
+        eq("Art/best fox.png", b.cards().get(0).rel);
+    }
+
+    /** Deleted in a file manager after the app last read the folder: the board looks for itself, it does not trust that reading. */
+    static void goneSinceTheLastRead() throws IOException {
+        JoyFolder jf = folder();
+        write(jf.fs, "a.mp4", "aaaa");
+        write(jf.fs, "b.mp4", "bb");
+        jf.index.scan(jf.fs);
+        StoryBoard b = board(jf);
+        StoryBoards.pin(jf, b, "a.mp4");
+        StoryBoards.pin(jf, b, "b.mp4");
+        jf.fs.delete("a.mp4");
+        StoryBoards.relink(jf, b);
+        check(b.cards().get(0).missing && !b.cards().get(1).missing, "a film deleted behind the app's back shows as missing");
+        eq(List.of("b.mp4"), b.filesInOrder());
+        write(jf.fs, "a.mp4", "aaaa");
+        StoryBoards.relink(jf, b);
+        check(!b.cards().get(0).missing, "and is back when it is put back");
+    }
+
+    /** 400 cards from three folders, in an app that has not read the folder yet: each folder is asked about once or twice, not once a card. */
+    static void manyCards() throws IOException {
+        File d = dir();
+        JoyFolder made = JoyFolder.open(new FileJoyFs(d));
+        StoryBoard b = board(made);
+        for (int i = 0; i < 400; i++) {
+            String rel = "F" + (i % 3) + "/clip " + i + ".mp4";
+            write(made.fs, rel, "clip " + i);
+            b.pin(rel, com.fadcam.joyfolder.Fingerprint.of(made.fs, rel));
+        }
+        StoryBoards.save(made, b);
+        Phone phone = new Phone(d);
+        JoyFolder jf = JoyFolder.open(phone);
+        StoryBoard read = StoryBoards.load(jf).get(0);
+        phone.lists = 0;
+        StoryBoards.relink(jf, read);
+        check(phone.lists <= 12, "400 cards asked the phone " + phone.lists + " times for a listing");
+        check(read.cards().stream().noneMatch(c -> c.missing), "all 400 are found");
+    }
+
+    /** Words cut at their longest never end in half an emoji: it was saved as a question mark. */
+    static void halfAnEmoji() throws IOException {
+        StoryBoard b = board(folder());
+        StoryBoard.Card c = b.pin("a.mp4", null);
+        String party = "\uD83C\uDF89";
+        b.tag(c.id, "t".repeat(StoryBoard.MAX_TAG - 1) + party);
+        b.setNote(c.id, "n".repeat(StoryBoard.MAX_NOTE - 1) + party);
+        StoryBoard read = StoryBoard.parse(b.toBytes());
+        eq("t".repeat(StoryBoard.MAX_TAG - 1), read.cards().get(0).tags.get(0));
+        check("n".repeat(StoryBoard.MAX_NOTE - 1).equals(read.cards().get(0).note), "a long note is cut before the emoji");
+        eq("m".repeat(79), StoryBoards.create(folder(), "m".repeat(79) + party, 1L).name);
+        b.setNote(c.id, "x".repeat(com.fadcam.joyfolder.StoryBoardSend.MARK_WORDS - 2) + party + " and more");
+        eq("x".repeat(com.fadcam.joyfolder.StoryBoardSend.MARK_WORDS - 2) + "\u2026", com.fadcam.joyfolder.StoryBoardSend.plan(b).marks.get(0).text);
+    }
+
+    /** Pinned from the Library while this copy was being changed: both changes stay, once each. */
+    static void pinnedMeanwhile() throws IOException {
+        StoryBoard here = board(folder());
+        here.pin("a.mp4", null);
+        here.pin("b.mp4", null);
+        java.util.Set<String> known = new java.util.HashSet<>();
+        for (StoryBoard.Card c : here.cards()) known.add(c.id);
+        StoryBoard there = here.copy();
+        there.pin("c.mp4", null);
+        there.pin("d.mp4", null);
+        here.remove(here.cardFor("a.mp4").id);
+        here.pin("d.mp4", null);                                  // takes the id c.mp4 has on the other copy
+        eq(0, here.adopt(there, known));                          // none without room
+        eq(List.of("b.mp4", "d.mp4", "c.mp4"), here.filesInOrder());
+        eq(3L, here.cards().stream().map(c -> c.id).distinct().count());
+        eq(0, here.adopt(there, known));
+        eq(3, here.cards().size());                               // once each
+    }
+
+    /** The same on a board that is full by now: the card that finds no room is counted, so the person can be told. */
+    static void pinnedMeanwhileOnAFullBoard() throws IOException {
+        StoryBoard here = board(folder());
+        for (int i = 1; i < StoryBoard.MAX_CARDS; i++) here.pin("clip " + i + ".mp4", null);
+        Set<String> known = ids(here);
+        StoryBoard there = here.copy();
+        there.pin("one more.mp4", null);
+        here.addNote("the last place", 0);
+        eq(1, here.adopt(there, known));
+        eq(StoryBoard.MAX_CARDS, here.cards().size());
+        check(!here.isPinned("one more.mp4"), "it is not on the board");
+    }
+
+    static Set<String> ids(StoryBoard b) {
+        Set<String> out = new java.util.HashSet<>();
+        for (StoryBoard.Card c : b.cards()) out.add(c.id);
+        return out;
+    }
+
+    // ── Undo, and what was pinned from the Library since the change ──────
+
+    /** One change, as StoryBoardActivity.change() makes it. */
+    static void change(com.fadcam.joyfolder.StoryBoardSteps steps, StoryBoard b, String said, boolean joybot, java.util.function.Consumer<StoryBoard> c) {
+        StoryBoard before = b.copy();
+        c.accept(b);
+        steps.did(before, b, said, joybot);
+    }
+
+    /** a (tagged) and b on the board; a taken off, one step; then {@code pinned} arrives from the Library. */
+    static StoryBoard takenOffThenPinned(com.fadcam.joyfolder.StoryBoardSteps steps, String pinned) throws IOException {
+        StoryBoard here = board(folder());
+        here.tag(here.pin("a.mp4", null).id, "opening");
+        here.pin("b.mp4", null);
+        change(steps, here, "taken off", false, b -> b.unpin("a.mp4"));
+        here.pin(pinned, null);
+        return here;
+    }
+
+    static List<String> files(StoryBoard b) { return b == null ? null : b.filesInOrder(); }
+
+    /** Undo takes back the person's own change, and only that: a card pinned from the Library since stays. */
+    static void undoKeepsWhatWasPinnedElsewhere() throws IOException {
+        com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
+        StoryBoard here = takenOffThenPinned(steps, "c.mp4");
+        eq(List.of("a.mp4", "b.mp4", "c.mp4"), files(steps.press(false, id -> here)));
+    }
+
+    /** Redo is there after such an Undo and gives the board as it was, and Undo works again after it. */
+    static void redoAfterThat() throws IOException {
+        com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
+        StoryBoard here = takenOffThenPinned(steps, "c.mp4");
+        StoryBoard undone = steps.press(false, id -> here);
+        StoryBoard again = steps.press(true, id -> undone);
+        eq(List.of("b.mp4", "c.mp4"), files(again));
+        StoryBoard back = steps.press(false, id -> again);
+        eq(List.of("a.mp4", "b.mp4", "c.mp4"), files(back));
+        back.pin("d.mp4", null);                                   // and once more, with another one pinned after it
+        check(steps.press(true, id -> back) == null, "a Redo would lose it: refused");
+        check(back.isPinned("d.mp4"), "it stays");
+    }
+
+    /** No room for both: Undo is refused and kept, rather than a card dropped. */
+    static void undoOnAFullBoard() throws IOException {
+        com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
+        StoryBoard here = board(folder());
+        for (int i = 1; i <= StoryBoard.MAX_CARDS; i++) here.pin("clip " + i + ".mp4", null);
+        change(steps, here, "taken off", false, b -> b.unpin("clip 7.mp4"));
+        here.pin("one more.mp4", null);
+        check(steps.press(false, id -> here) == null, "a full board refuses the Undo");
+        check(steps.next(false, id -> here) != null, "and keeps the step for when there is room");
+        here.unpin("one more.mp4");
+        StoryBoard undone = steps.press(false, id -> here);
+        check(undone != null && undone.placeOf(undone.cardFor("clip 7.mp4").id) == 7, "with room it comes back to its place");
+    }
+
+    /** Taken off, and the same file pinned again from the Library: Undo gives the old card, not two of them. */
+    static void undoWhenTheSameFileWasPinnedAgain() throws IOException {
+        com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
+        StoryBoard here = takenOffThenPinned(steps, "a.mp4");
+        StoryBoard undone = steps.press(false, id -> here);
+        eq(List.of("a.mp4", "b.mp4"), files(undone));
+        eq(List.of("opening"), undone.cards().get(0).tags);
+        eq(List.of("b.mp4", "a.mp4"), files(steps.press(true, id -> undone)));
+
+        com.fadcam.joyfolder.StoryBoardSteps more = new com.fadcam.joyfolder.StoryBoardSteps();   // the same for one of Detect's
+        StoryBoard moments = board(folder());
+        String first = moments.pinSnapshot("s1").id;
+        change(more, moments, "taken off", false, b -> b.remove(first));
+        moments.pinSnapshot("s1");
+        eq(1, more.press(false, id -> moments).cards().size());
+    }
+
+    /** Unpinned from the Library since: Undo of another change does not bring it back. */
+    static void undoLeavesOffWhatWasUnpinnedElsewhere() throws IOException {
+        com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
+        StoryBoard here = board(folder());
+        here.pin("a.mp4", null);
+        here.pin("b.mp4", null);
+        change(steps, here, "tagged", false, b -> b.tag(b.cardFor("a.mp4").id, "opening"));
+        here.unpin("b.mp4");
+        StoryBoard undone = steps.press(false, id -> here);
+        eq(List.of("a.mp4"), files(undone));
+        eq(List.of(), undone.tags());
+    }
+
+    /** A new card made after such an Undo never takes the number of the card that was pinned elsewhere. */
+    static void undoNeverGivesACardAnothersNumber() throws IOException {
+        com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
+        StoryBoard here = takenOffThenPinned(steps, "c.mp4");
+        String pinned = here.cardFor("c.mp4").id;
+        StoryBoard undone = steps.press(false, id -> here);
+        check(!undone.addNote("new", 0).id.equals(pinned), "a new card has a number of its own");
+        eq(undone.cards().size(), ids(undone).size());
+    }
+
+    /** The pictures of cards moved or removed since: that was no change on the board, so Undo leaves it as it is now. */
+    static void undoWhenAPictureWasMovedOrRemoved() throws IOException {
+        com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
+        StoryBoard here = board(folder());
+        here.pin("a.jpg", "old");
+        here.pin("b.jpg", null);
+        change(steps, here, "tagged", false, b -> b.tag(b.cardFor("a.jpg").id, "opening"));
+        StoryBoard.Card c = here.pin("c.jpg", null);
+        c.missing = true;                                          // as StoryBoards.relink marks them
+        here.cardFor("b.jpg").missing = true;
+        here.cardFor("a.jpg").fingerprint = "new";
+        here.cardFor("a.jpg").rel = "Photos/a.jpg";
+        StoryBoard undone = steps.press(false, id -> here);
+        check(undone.card(c.id) != null && undone.card(c.id).missing, "pinned since, its picture gone: still there, still marked");
+        check(undone.cards().get(1).missing, "one from before is still marked too");
+        eq(List.of("Photos/a.jpg"), files(undone));
+        eq("new", undone.cards().get(0).fingerprint);
+        eq(List.of(), undone.tags());
+
+        StoryBoard again = steps.press(true, id -> undone);         // Redo leaves them as they are now too
+        eq(List.of("Photos/a.jpg"), files(again));
+        eq("new", again.cards().get(0).fingerprint);
+        check(again.cards().get(1).missing && again.card(c.id) != null && again.card(c.id).missing, "still marked after Redo");
+        eq(List.of("opening"), again.tags());
+
+        StoryBoard back = steps.press(false, id -> again);
+        back.cards().get(0).rel = "Films/a.jpg";          // moved between Undo and Redo
+        StoryBoard last = steps.press(true, id -> back);
+        eq(List.of("Films/a.jpg"), files(last == null ? back : last));   // refused or not, never the old path
+    }
+
+    /** A card pinned since, given a tag and a place that Undo then takes away: the card stays, without them. */
+    static void undoTakesTheTagAndPlaceNotTheCard() throws IOException {
+        com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
+        StoryBoard[] now = {board(folder())};
+        java.util.function.Function<String, StoryBoard> find = id -> now[0];
+        String a = now[0].pin("a.mp4", null).id;
+        now[0].pin("b.mp4", null);
+        change(steps, now[0], "tagged", false, b -> b.tag(a, "opening"));
+        String c = now[0].pin("c.mp4", null).id;
+        change(steps, now[0], "tagged", false, b -> b.tag(c, "opening"));
+        change(steps, now[0], "moved", false, b -> b.move(c, 1));
+        now[0] = steps.press(false, find);
+        eq(List.of("a.mp4", "b.mp4", "c.mp4"), files(now[0]));
+        eq(2, now[0].withTag("opening").size());
+        now[0] = steps.press(false, find);
+        eq(1, now[0].withTag("opening").size());
+        now[0] = steps.press(false, find);
+        eq(List.of("a.mp4", "b.mp4", "c.mp4"), files(now[0]));
+        eq(List.of(), now[0].tags());
+    }
+
+    /** Several Undos and Redos in a row with pins in between, the second change made by Joybot. */
+    static void manyUndosWithPinsBetween() throws IOException {
+        com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
+        StoryBoard[] now = {board(folder())};
+        java.util.function.Function<String, StoryBoard> find = id -> now[0];
+        String a = now[0].pin("a.mp4", null).id;
+        now[0].pin("b.mp4", null);
+        change(steps, now[0], "tagged", false, b -> b.tag(a, "opening"));
+        now[0].pin("c.mp4", null);
+        change(steps, now[0], "moved", true, b -> joybot(b, "move 3 to first"));
+        for (int round = 0; round < 2; round++) {
+            boolean d = round == 1;
+            check(steps.next(false, find).joybot, "Joybot's step is his");
+            now[0] = steps.press(false, find);
+            eq(d ? List.of("a.mp4", "b.mp4", "c.mp4", "d.mp4") : List.of("a.mp4", "b.mp4", "c.mp4"), files(now[0]));
+            check(!steps.next(false, find).joybot, "the one before it is the person's");
+            now[0] = steps.press(false, find);
+            eq(d ? List.of("a.mp4", "b.mp4", "c.mp4", "d.mp4") : List.of("a.mp4", "b.mp4", "c.mp4"), files(now[0]));
+            eq(List.of(), now[0].tags());
+            check(steps.press(false, find) == null, "no more to undo");
+            StoryBoard one = steps.press(true, find);
+            if (one != null) now[0] = one;
+            eq(List.of("opening"), now[0].tags());
+            check(steps.next(true, find) != null && steps.next(true, find).joybot, "Joybot's step is his in Redo too");
+            StoryBoard two = steps.press(true, find);
+            if (two != null) now[0] = two;
+            eq(d ? List.of("c.mp4", "a.mp4", "b.mp4", "d.mp4") : List.of("c.mp4", "a.mp4", "b.mp4"), files(now[0]));
+            if (!d) now[0].pin("d.mp4", null);
+        }
+        now[0] = steps.press(false, find);
+        now[0].pin("e.mp4", null);                                 // between two Undos
+        now[0] = steps.press(false, find);
+        eq(List.of("a.mp4", "b.mp4", "c.mp4", "d.mp4", "e.mp4"), files(now[0]));
+        StoryBoard one = steps.press(true, find);
+        if (one != null) now[0] = one;
+        eq(List.of("a.mp4", "b.mp4", "c.mp4", "d.mp4", "e.mp4"), files(now[0]));
+        eq(List.of("opening"), now[0].tags());
+        check(steps.press(true, find) == null, "the Redo from before that pin would lose it: refused");
+    }
+
+    /** What Joybot takes off, tags and writes in one go is one step, under the same rules. */
+    static void joybotsChangesFollowTheSameRules() throws IOException {
+        com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
+        StoryBoard here = board(folder());
+        here.pin("a.mp4", null);
+        here.pin("b.mp4", null);
+        here.pin("x.mp4", null);
+        change(steps, here, "Joybot", true, b -> joybot(b, "tag b #music", "remove a"));
+        here.pin("c.mp4", null);
+        here.unpin("x.mp4");
+        StoryBoard undone = steps.press(false, id -> here);
+        eq(List.of("a.mp4", "b.mp4", "c.mp4"), files(undone));
+        eq(List.of(), undone.tags());
+        StoryBoard again = steps.press(true, id -> undone);
+        eq(List.of("b.mp4", "c.mp4"), files(again));
+        eq(List.of("music"), again == null ? null : again.tags());
+    }
+
+    static void joybot(StoryBoard b, String... lines) {
+        try {
+            com.fadcam.joyfolder.StoryBoardLines.run(b, java.util.Arrays.asList(lines), c -> c.kind == StoryBoard.Kind.NOTE ? c.note : c.rel);
+        } catch (com.fadcam.joyfolder.StoryBoardLines.Refused e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Done pressed on a note left as it was is no change, so it must not become an Undo that does nothing. */
+    static void nothingChanged() throws IOException {
+        StoryBoard b = board(folder());
+        StoryBoard.Card c = b.pin("a.mp4", null), n = b.addNote("Music", 0);
+        check(!b.setNote(c.id, " "), "no note, and still none: nothing changed");
+        check(b.setNote(c.id, "the good take") && !b.setNote(c.id, "the good take"), "the same words again: nothing changed");
+        check(!b.rename(" " + b.name + " ") && !b.rename(" ") && b.rename("Other"), "a name typed as it was: nothing changed");
+        check(!b.setNote(n.id, "Music") && b.setNote(n.id, "") && !b.setNote(n.id, ""), "nor on a note card");
     }
 
     static void write(JoyFs fs, String rel, String s) throws IOException {

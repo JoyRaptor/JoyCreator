@@ -13,6 +13,11 @@ on:
       - '.github/workflows/ui-gate.yml'
   workflow_dispatch:
 
+# 12-25: a newer push replaces the run that still waits or runs for an older one (57 runs were in line, a dozen of them replaced).
+concurrency:
+  group: ui-gate-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   gate:
     runs-on: ubuntu-latest

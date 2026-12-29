@@ -452,9 +452,7 @@ public class EditScriptApplier {
         Clip clip = findClip(project, op);
         if (clip == null) return;
         float speed = getParamFloat(op, "speed", 1f);
-        com.fadcam.ui.faditor.model.ClipKeys keys = com.fadcam.ui.faditor.model.ClipKeys.of(clip);
-        clip.setSpeedMultiplier(Math.max(0.25f, Math.min(4f, speed)));
-        keys.follow(clip);
+        new com.fadcam.ui.faditor.undo.ClipSpeedEdit(project.getTimeline(), clip).set(Math.max(0.25f, Math.min(4f, speed)));
     }
 
     private void applySetClipVolume(@NonNull FaditorProject project,

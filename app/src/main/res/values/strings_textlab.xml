@@ -32,6 +32,7 @@
     <string name="textlab_export_go">Export</string>
     <string name="textlab_export_go_hover">Make it and put it in the Joy Creator folder\'s exports</string>
     <string name="textlab_export_row_tip">%1$s: %2$s</string>
+    <string name="textlab_export_longer">This look writes your words slowly, so the video runs %1$d seconds to show them all.</string>
     <string name="textlab_export_desc_video">MP4 video, %1$s, %2$s at 30 frames a second, silent.</string>
     <string name="textlab_export_desc_sheet">Sprite sheet %1$d × %2$d: 20 frames of %3$s.</string>
     <string name="textlab_export_desc_sheet_clear">Sprite sheet %1$d × %2$d: 20 frames of %3$s, see-through.</string>

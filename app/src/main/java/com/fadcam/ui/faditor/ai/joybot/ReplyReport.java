@@ -33,8 +33,10 @@ public final class ReplyReport {
 
     private ReplyReport() {}
 
-    /** Where reports go. A stand-in until the owner confirms the mailbox (OWNER_CLICKS section 2). */
-    public static final String CONTACT = "studio@joycreator.cc";
+    /** Where reports go: the app's one contact address (AboutContent). A stand-in until the owner confirms the mailbox;
+     *  {@code tools/play/contact.py} says so before a release. */
+    public static final String CONTACT = com.fadcam.ui.AboutContent.hasContact()
+            ? com.fadcam.ui.AboutContent.CONTACT_EMAIL : "studio@joycreator.cc";
     public static final String DIR = "Joybot/Reports";
 
     /** Where the report was kept, in words the person can find again. */

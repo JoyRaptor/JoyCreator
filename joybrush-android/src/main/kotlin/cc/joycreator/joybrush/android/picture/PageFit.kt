@@ -1,5 +1,7 @@
 package cc.joycreator.joybrush.android.picture
 
+import cc.joycreator.joybrush.core.view.ViewTransform
+
 /**
  * Whether a drawing opens fitted to the screen instead of at full size from its top-left corner (EVD-a, W1-P027).
  * A page bigger than the screen does (only its corner showed); so does one well short of the screen in either direction
@@ -12,6 +14,19 @@ object PageFit {
     fun wanted(pageW: Int, pageH: Int, viewW: Int, viewH: Int): Boolean {
         if (pageW <= 0 || pageH <= 0 || viewW <= 0 || viewH <= 0) return false
         return pageW > viewW || pageH > viewH || pageW < viewW * SMALL || pageH < viewH * SMALL
+    }
+
+    /**
+     * Puts the page at [x], [y] in front, [w] by [h] in drawing pixels, as a drawing of that size alone would open: from
+     * its corner at full size when it is about the screen's own size, fitted when it is not.
+     */
+    fun goTo(view: ViewTransform, x: Int, y: Int, w: Int, h: Int, viewW: Int, viewH: Int) {
+        if (w <= 0 || h <= 0 || viewW <= 0 || viewH <= 0) return
+        if (wanted(w, h, viewW, viewH)) { view.fit(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat(), viewW, viewH); return }
+        view.zoom = 1f
+        view.rotation = 0f
+        view.panX = 0f - x
+        view.panY = 0f - y
     }
 
     /** The view a fit left the page in. */

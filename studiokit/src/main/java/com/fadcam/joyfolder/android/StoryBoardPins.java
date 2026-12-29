@@ -106,6 +106,7 @@ public final class StoryBoardPins {
             StoryBoard.Card card = StoryBoards.pin(jf, b, rel);
             if (card == null) {
                 if (made) StoryBoards.delete(jf, b, System.currentTimeMillis());
+                if (b.isFull()) return Result.no("That Story Board is full: " + StoryBoard.MAX_CARDS + " cards is the most.");
                 return Result.no("Only a file can go on a Story Board.");
             }
             final String id = b.id, cardId = card.id;

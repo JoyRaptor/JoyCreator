@@ -136,7 +136,7 @@ public class DualCameraRecordingService extends Service {
     // ── System ─────────────────────────────────────────────────────────
 
     private SharedPreferencesManager prefs;
-    private com.fadcam.watermark.WatermarkManager watermarkManager;
+    private cc.joycreator.stamp.Stamp stamp;
     private DualCameraCapability capability;
     private PowerManager.WakeLock wakeLock;
 
@@ -415,9 +415,9 @@ public class DualCameraRecordingService extends Service {
         }
 
         // Destroy watermark sensor providers
-        if (watermarkManager != null) {
-            watermarkManager.destroy();
-            watermarkManager = null;
+        if (stamp != null) {
+            stamp.stop();
+            stamp = null;
         }
 
         // Close cameras
@@ -464,7 +464,7 @@ public class DualCameraRecordingService extends Service {
             recordingPipeline.pauseRecording();
         }
         if (secondFile != null) secondFile.pause();
-        if (watermarkManager != null) watermarkManager.pauseSensors();
+        if (stamp != null) stamp.rest();
         state = DualCameraState.PAUSED;
         pauseStartedAt = SystemClock.elapsedRealtime();
         persistRecordingTimelineState();
@@ -483,7 +483,7 @@ public class DualCameraRecordingService extends Service {
             recordingPipeline.resumeRecording();
         }
         if (secondFile != null) secondFile.resume();
-        if (watermarkManager != null) watermarkManager.resumeSensors(null);
+        if (stamp != null) stamp.wake();
         state = DualCameraState.RECORDING;
         if (pauseStartedAt > 0L) {
             accumulatedPausedDurationMs += Math.max(0L, SystemClock.elapsedRealtime() - pauseStartedAt);
@@ -1215,12 +1215,9 @@ public class DualCameraRecordingService extends Service {
                 lastRecordingUriString = null;
             }
 
-            // ── Watermark provider (shared WatermarkManager) ──────────
-            watermarkManager = new com.fadcam.watermark.WatermarkManager(this, prefs);
-            // DualCameraRecordingService doesn't have its own LocationHelper,
-            // so WatermarkManager creates one internally.
-            watermarkManager.initialize(null);
-            WatermarkInfoProvider watermarkProvider = watermarkManager;
+            stamp = new cc.joycreator.stamp.Stamp(this);
+            stamp.wake();
+            WatermarkInfoProvider watermarkProvider = stamp;
             
             // ── Build unified pipeline with DualCameraConfig ──────────
             if (safRecordingPfd != null) {

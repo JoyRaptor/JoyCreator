@@ -117,6 +117,12 @@ public class Timeline {
     @Nullable
     private transient Map<String, Long> structuralOwner = null;
 
+    /** Every clip's speed, loop before its footage, and its footage's length on the timeline, as {@link #speedsOf} opened. */
+    private final transient Map<String, long[]> speedsWere = new LinkedHashMap<>();
+    /** The bracket {@link #speedsWere} belongs to (kept once it closes: the ripple check asks the other answer then). */
+    @Nullable
+    private transient Map<String, Long> speedsOf = null;
+
     /**
      * Persistent home for Track UI/edit flags (collapsed/hidden/locked/muted/zIndex),
      * keyed by the track's stable id ("master" / "text" / "audio" — see
@@ -1952,12 +1958,22 @@ public class Timeline {
     public long overlapBeforeClipMs(int index) {
         if (!clipsOverlapAtTransitions || transitions.isEmpty()) return 0L;
         long off = 0L;
-        int upto = Math.min(index, clips.size() - 1);
-        for (int s = 0; s < upto; s++) {
-            Transition t = TimeMap.transitionAtSeam(this, s);
-            if (t != null) off += TimeMap.effectiveTransitionMs(this, t, s);
-        }
+        long[] seams = TimeMap.seamLengths(this);
+        for (int s = 0; s < Math.min(index, seams.length); s++) off += seams[s];
         return off;
+    }
+
+    /**
+     * {@link #overlapBeforeClipMs} of every clip, with the whole track's at the end, in one go. Ask this in a loop over
+     * the clips.
+     */
+    @NonNull
+    public long[] overlapsBeforeClips() {
+        long[] out = new long[clips.size() + 1];
+        if (!clipsOverlapAtTransitions || transitions.isEmpty()) return out;
+        long[] seams = TimeMap.seamLengths(this);
+        for (int i = 1; i < out.length; i++) out[i] = out[i - 1] + (i - 1 < seams.length ? seams[i - 1] : 0L);
+        return out;
     }
 
     // ── Track flags side-table (M6; PLAN Part 7 M6 scope 3 / M5 status note) ──
@@ -2616,7 +2632,12 @@ public class Timeline {
     public Map<String, Long> beginStructural() {
         syncFilmKeys();
         Map<String, Long> before = captureClipStarts();
-        if (structuralOwner == null) structuralOwner = before;
+        if (structuralOwner == null) {
+            structuralOwner = before;
+            speedsOf = before;
+            speedsWere.clear();
+            for (Clip c : clips) speedsWere.put(c.getId(), speedOf(c));
+        }
         return before;
     }
 
@@ -2647,7 +2668,7 @@ public class Timeline {
         structuralOwner = null;
         syncFilmKeys();
         AnchorShiftResult shift = applyAnchorShift(beforeStarts);
-        if (!captureClipStarts().equals(beforeStarts)) {
+        if (!captureClipStarts().equals(beforeStarts) || anySpeedChanged(beforeStarts)) {
             // The shift went by what each layer lies over; kept together with a film clip it goes by that clip.
             for (com.fadcam.ui.faditor.layers.LinkGroup g : linkGroups) {
                 if (g.getHost() == null
@@ -2660,9 +2681,61 @@ public class Timeline {
     }
 
     @NonNull
+    private static long[] speedOf(@NonNull Clip c) {
+        return new long[]{Float.floatToIntBits(c.getSpeedMultiplier()), c.hasLoopExtension() ? c.getLoopBeforeMs() : 0L,
+                c.getTrimmedDurationMs()};
+    }
+
+    /**
+     * How far what lies {@code at} ms after the start of a film clip must move, beyond going with the clip's start, to stay
+     * on the same moment of its footage: 0 unless this edit changed the clip's speed. An edit that changes the speed only
+     * moves no start of the clip's own, so its layers stayed at their time while the footage ran away under them.
+     */
+    private long momentShift(@Nullable String clipId, long at, @NonNull Map<String, Long> beforeStarts) {
+        if (beforeStarts != speedsOf || clipId == null) return 0L;
+        long[] was = speedsWere.get(clipId);
+        int i = indexOfMasterClipId(clipId);
+        if (was == null || i < 0) return 0L;
+        long[] now = speedOf(clips.get(i));
+        return was[0] == now[0] ? 0L : SpeedSpan.sameMoment(at, was[1], was[2], now[2]) - at;
+    }
+
+    private boolean anySpeedChanged(@NonNull Map<String, Long> beforeStarts) {
+        if (beforeStarts != speedsOf) return false;
+        for (Clip c : clips) {
+            long[] was = speedsWere.get(c.getId());
+            if (was != null && was[0] != speedOf(c)[0]) return true;
+        }
+        return false;
+    }
+
+    /** {@link #unanchoredDeltaAt}, and on to the same moment of the clip's footage when its speed changed. */
+    private long riderDeltaAt(long startMs, @NonNull Map<String, Long> beforeStarts, @NonNull MovedStarts moved) {
+        return moved.deltaAt(startMs)
+                + (moved.retimed ? momentShift(moved.clipAt(startMs), startMs - moved.startAt(startMs), beforeStarts) : 0L);
+    }
+
+    @NonNull
     public Map<String, Long> captureClipStarts() {
         Map<String, Long> out = new LinkedHashMap<>();
-        for (int i = 0; i < clips.size(); i++) out.put(clips.get(i).getId(), segmentStartMs(i));
+        long[] starts = clipStarts();
+        for (int i = 0; i < clips.size(); i++) out.put(clips.get(i).getId(), starts[i]);
+        return out;
+    }
+
+    /**
+     * {@link #getClipStartMs} of every clip, in one go through the film. Ask this in a loop over the clips: asking for
+     * one start at a time adds the whole film up again for each clip, which an hour of film feels.
+     */
+    @NonNull
+    public long[] clipStarts() {
+        long[] out = new long[clips.size()];
+        long[] overlaps = overlapsBeforeClips();
+        long t = 0;
+        for (int i = 0; i < out.length; i++) {
+            out[i] = t - overlaps[i];
+            t += clipSpanMs(clips.get(i));
+        }
         return out;
     }
 
@@ -2696,15 +2769,19 @@ public class Timeline {
     }
 
     /**
-     * Index of the master clip covering {@code timeMs} under the HALF-OPEN rule, or -1.
-     * Delegates to {@link AnchorMath} so the editor, the export and the harness cannot drift
-     * into three different answers about which clip owns a seam.
+     * Index of the master clip covering {@code timeMs} under the HALF-OPEN rule, or -1. Where two clips overlap at a
+     * transition, the incoming one: the same clip whose start came last, as the ripple rule has it.
      */
     public int hostIndexForTime(long timeMs) {
-        int n = clips.size();
-        long[] spans = new long[n];
-        for (int i = 0; i < n; i++) spans[i] = clipSpanMs(clips.get(i));
-        return AnchorMath.hostIndexForStart(AnchorMath.startsFromSpans(spans), spans, timeMs);
+        return hostIndexForTime(timeMs, clipStarts());
+    }
+
+    /** As {@link #hostIndexForTime(long)}, for a loop that has the {@link #clipStarts()} already. */
+    public int hostIndexForTime(long timeMs, @NonNull long[] starts) {
+        for (int i = Math.min(starts.length, clips.size()) - 1; i >= 0; i--) {
+            if (starts[i] <= timeMs && timeMs < starts[i] + clipSpanMs(clips.get(i))) return i;
+        }
+        return AnchorMath.NO_HOST;
     }
 
     /**
@@ -2749,13 +2826,14 @@ public class Timeline {
     @NonNull
     public AnchorShiftResult applyAnchorShift(@NonNull Map<String, Long> beforeStarts) {
         Map<String, Long> after = captureClipStarts();
+        MovedStarts moved = new MovedStarts(beforeStarts, after, anySpeedChanged(beforeStarts));
         AnchorShiftResult res = new AnchorShiftResult();
         boolean ripple = !"gap".equals(rippleMode);
         for (TextOverlayItem o : textOverlays) {
             String host = o.getHostClipId();
             if (host == null) {
                 if (!ripple) continue;
-                long delta = unanchoredDeltaAt(o.getStartMs(), beforeStarts, after);
+                long delta = riderDeltaAt(o.getStartMs(), beforeStarts, moved);
                 if (delta == 0) continue;
                 o.setTimeRange(AnchorMath.shiftStart(o.getStartMs(), delta),
                         AnchorMath.shiftEnd(o.getEndMs(), delta));
@@ -2777,7 +2855,9 @@ public class Timeline {
             }
             Long oldStart = beforeStarts.get(host);
             if (oldStart == null) continue;           // host is new; nothing to shift relative to
-            long delta = newStart - oldStart;
+            long inside = moved.retimed ? momentShift(host, o.getStartMs() - oldStart, beforeStarts) : 0L;
+            long delta = newStart - oldStart + inside;
+            if (inside != 0) o.setHostAnchor(host, o.getHostOffsetMs() + inside);
             if (delta == 0) continue;
             int idx = indexOfMasterClipId(host);
             long[] win = AnchorMath.shiftRider(o.getStartMs(), o.getEndMs(), delta,
@@ -2786,7 +2866,7 @@ public class Timeline {
             o.setTimeRange(win[0], win[1]);
             res.movedOverlayIds.add(o.getId());
         }
-        if (ripple) rippleEverythingElse(beforeStarts, after, res);
+        if (ripple) rippleEverythingElse(beforeStarts, moved, res);
         return res;
     }
 
@@ -2806,30 +2886,30 @@ public class Timeline {
      * Only detached ones — which nothing else would ever move — are rippled.</p>
      */
     private void rippleEverythingElse(@NonNull Map<String, Long> beforeStarts,
-                                      @NonNull Map<String, Long> after,
+                                      @NonNull MovedStarts moved,
                                       @NonNull AnchorShiftResult res) {
         for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem s : spriteOverlays) {
-            long d = unanchoredDeltaAt(s.getStartMs(), beforeStarts, after);
+            long d = riderDeltaAt(s.getStartMs(), beforeStarts, moved);
             if (d == 0) continue;
             s.setTimeRange(AnchorMath.shiftStart(s.getStartMs(), d),
                     AnchorMath.shiftEnd(s.getEndMs(), d));
             res.movedObjectIds.add(s.getId());
         }
         for (Clip pip : overlayClips) {
-            long d = unanchoredDeltaAt(pip.getOverlayStartMs(), beforeStarts, after);
+            long d = riderDeltaAt(pip.getOverlayStartMs(), beforeStarts, moved);
             if (d == 0) continue;
             pip.moveOverlayTo(AnchorMath.shiftStart(pip.getOverlayStartMs(), d));
             res.movedObjectIds.add(pip.getId());
         }
         for (AudioClip a : audioClips) {
             if (a.isFreeOfFilm()) continue;                // its stitch is open: it keeps its own time
-            long d = unanchoredDeltaAt(a.getOffsetMs(), beforeStarts, after);
+            long d = riderDeltaAt(a.getOffsetMs(), beforeStarts, moved);
             if (d == 0) continue;
             a.setOffsetMs(AnchorMath.shiftStart(a.getOffsetMs(), d));
             res.movedObjectIds.add(a.getId());
         }
         for (AdjustmentLayer al : adjustmentLayers) {
-            long d = unanchoredDeltaAt(al.getStartMs(), beforeStarts, after);
+            long d = riderDeltaAt(al.getStartMs(), beforeStarts, moved);
             if (d == 0) continue;
             // Only the start moves: setDurationMs is a LENGTH, and a ripple does not stretch.
             al.setStartMs(AnchorMath.shiftStart(al.getStartMs(), d));
@@ -2837,7 +2917,7 @@ public class Timeline {
         }
         for (WaveformOverlayInstance w : waveformOverlays) {
             if (w.getAttachedClipId() != null) continue;   // resynced from its host; see the doc
-            long d = unanchoredDeltaAt(w.getStartMs(), beforeStarts, after);
+            long d = riderDeltaAt(w.getStartMs(), beforeStarts, moved);
             if (d == 0) continue;
             w.moveTimeRange(AnchorMath.shiftStart(w.getStartMs(), d),
                     AnchorMath.shiftEnd(w.getEndMs(), d));
@@ -2845,7 +2925,7 @@ public class Timeline {
         }
         for (AudioCrossfade x : audioCrossfades) {
             if (FadesAlong.freeOfFilm(this, x)) continue;
-            long d = unanchoredDeltaAt(x.getStartMs(), beforeStarts, after);
+            long d = moved.deltaAt(x.getStartMs());
             if (d == 0) continue;
             x.setTimeRange(AnchorMath.shiftStart(x.getStartMs(), d), AnchorMath.shiftEnd(x.getEndMs(), d));
             res.movedObjectIds.add(x.getId());
@@ -3010,12 +3090,14 @@ public class Timeline {
      * so running it twice, or after an Undo, is right too.
      */
     public void syncFilmKeys() {
-        for (int i = 0; i < clips.size(); i++) clips.get(i).placeKeysAt(segmentStartMs(i));
+        long[] starts = clipStarts();
+        for (int i = 0; i < clips.size(); i++) clips.get(i).placeKeysAt(starts[i]);
     }
 
     /** The film clips' project-clock keys belong exactly where they are now (a project just read). */
     public void filmKeysAreInPlace() {
-        for (int i = 0; i < clips.size(); i++) clips.get(i).setKeyClockMs(segmentStartMs(i));
+        long[] starts = clipStarts();
+        for (int i = 0; i < clips.size(); i++) clips.get(i).setKeyClockMs(starts[i]);
     }
 
     /** The master clip with {@code clipId}, or null. */
@@ -3773,6 +3855,9 @@ public class Timeline {
             }
             if (lead == null) lead = soonest;
             long went = resolveLinkStartMs(lead.kind, lead.id) - lead.virtualStartMs;
+            if (filmEdit && speedsOf != null && m.virtualStartMs != UNSET) {
+                went += momentShift(lead.id, m.virtualStartMs - lead.virtualStartMs, speedsOf);
+            }
             if ((went == 0 && !filmEdit) || m.virtualStartMs == UNSET) {
                 m.virtualStartMs = s;
             } else {

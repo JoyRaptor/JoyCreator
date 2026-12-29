@@ -757,12 +757,6 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             com.fadcam.ui.DockRevealAnimator.reveal(navContainer, bottomNavigationView);
         }
 
-        // This is the path for the osmdroid tile cache
-        File osmdroidBasePath = new File(getCacheDir().getAbsolutePath(), "osmdroid");
-        File osmdroidTileCache = new File(osmdroidBasePath, "tiles");
-        org.osmdroid.config.Configuration.getInstance().setOsmdroidBasePath(osmdroidBasePath);
-        org.osmdroid.config.Configuration.getInstance().setOsmdroidTileCache(osmdroidTileCache);
-
         // Add dynamic shortcut for torch
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
             // Asking Android takes its time and nobody is waiting for it: once the lobby has settled, off the main thread.

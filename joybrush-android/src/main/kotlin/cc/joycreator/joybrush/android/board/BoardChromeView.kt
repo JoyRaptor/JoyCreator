@@ -114,7 +114,12 @@ class BoardChromeView(context: Context) : ViewGroup(context) {
     private var hover = BoardHoverLoop()
     private var roll: RollDragController? = null
     private var rollDensity = 0f
-    private fun cell(index: Int) = layout.elements.first { it.id == "cell-$index" }.rect
+    /** A lifted frame passes over frames that are scrolled out of the strip too, and those are not in the layout. */
+    private var cells: Pair<Chrome.Input, List<Chrome.Rect>>? = null
+    private fun cell(index: Int): Chrome.Rect {
+        val now = input!!
+        return (cells?.takeIf { it.first === now } ?: (now to Chrome.frameRects(now)).also { cells = it }).second[index]
+    }
     /** Real shared stock/row and weighted renderer, in board-screen coordinates. */
     private var frameElements: Map<Int, List<Chrome.Element>> = emptyMap()
     private var stockElements: List<Chrome.Element> = emptyList()

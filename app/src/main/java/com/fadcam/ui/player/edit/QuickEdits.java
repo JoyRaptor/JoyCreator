@@ -93,7 +93,7 @@ public final class QuickEdits {
         a.add(picture(STRAIGHTEN, "Straighten", "straighten", "Straighten it",
                 "Tilt it level; the edges are trimmed so no corners show", "straightened",
                 new Value("angle", "Tilt", "°", -15, 15, 0.5, 0, false, Preview.ROTATE)));
-        // PTK-11: FFmpeg's deshake (the LGPL build has no vid.stab), then a slight zoom so the shaken edges never show
+        // PTK-11: FFmpeg's deshake (our build has no vid.stab), then a slight zoom so the shaken edges never show
         a.add(picture(STEADY, "Steady it", "video_stable", "Steady a shaky video",
                 "Smooths out the shaking; the edges are trimmed a little", "steady",
                 new Value("amount", "How much", "%", 20, 100, 10, 60, false, Preview.NONE)));

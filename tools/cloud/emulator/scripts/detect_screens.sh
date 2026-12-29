@@ -2,6 +2,7 @@
 # (Sourced by run.sh.) The moments are rows written straight into the throwaway emulator's own database:
 # no camera, no model. Nothing here can touch a real phone's data.
 . "$HERE_LIB/lib_app.sh"
+start_clean
 
 DB="/data/data/$PKG/databases/digital_forensics.db"
 
@@ -54,12 +55,16 @@ dump detect_gallery
 tap_text "button_lab_menu"; settle 2
 shot detect_menu
 dump detect_menu
-if tap_text "Pinboard look"; then
-    settle 2; shot detect_menu_pinboard_on
-    key 4; settle 2; shot detect_gallery_pinboard
-    tap_text "button_lab_menu"; settle 2
-    tap_text "Pinboard look"; settle 1
-fi
+tap_text "Pinboard look"; settle 2; shot detect_menu_pinboard_on
+key 4; settle 2; shot detect_gallery_pinboard
+tap_text "button_lab_menu"; settle 2; tap_text "Only pictures"; tap_text "=3"; settle 2
+key 4; settle 2; shot detect_gallery_pictures
+tap_text "button_lab_menu"; settle 2; tap_text "=Cards"; settle 1
+key 4; settle 2; shot detect_gallery_three
+tap_text "button_lab_menu"; settle 2; tap_text "=2"; settle 1; key 4; settle 2
+hold_text "text_gallery_title"; settle 2; shot detect_gallery_chosen; dump detect_gallery_chosen
+key 4; settle 2
+tap_text "button_lab_menu"; settle 2
 tap_text "Activity Summary"; settle 4
 shot detect_activity
 dump detect_activity
@@ -73,30 +78,40 @@ tap_text "button_lab_menu"; settle 2
 tap_text "Export pictures" || tap_text "Export Center"; settle 3
 shot detect_export
 dump detect_export
-# Really saved, and the file opened again (FR1-d7).
-if tap_text "detect_export_save"; then
-    settle 4; shot detect_export_where
-    tap_text "button1" || tap_text "SAVE" || tap_text "Save"
-    settle 5; shot detect_export_saved; dump detect_export_saved
-    Z=$(adb shell 'ls /sdcard/Download/Detect*.zip' 2>/dev/null | tr -d '\r' | head -1)
-    if [ -n "$Z" ] && adb pull "$Z" "$OUT/detect_export.zip" >/dev/null; then
-        python3 - "$OUT/detect_export.zip" <<'PY' | tee "$OUT/detect_export.txt"
+# Really saved, and the file opened again (FR1-d7): on a phone whose file picker is off (as here), and with one.
+read_export() {
+    Z=$(adb shell 'ls -t /sdcard/Download/Detect*.zip' 2>/dev/null | tr -d '\r' | head -1)
+    if [ -z "$Z" ] || ! adb pull "$Z" "$OUT/detect_export_$1.zip" >/dev/null; then
+        echo "EXPORT $1 FAIL no file" | tee -a "$OUT/detect_export.txt"
+        return
+    fi
+    python3 - "$OUT/detect_export_$1.zip" "$1" <<'PY' | tee -a "$OUT/detect_export.txt"
 import json, sys, zipfile
 z = zipfile.ZipFile(sys.argv[1])
 rows = json.loads(z.read("manifest.json"))["snapshots"]
 bad = z.testzip() or [r["snapshot_uid"] for r in rows if not r["file"] or not z.getinfo(r["file"]).file_size]
 seen = {"seeds1", "seeds2", "seeds3"} <= {r["snapshot_uid"] for r in rows}
-print("EXPORT", "PASS" if seen and not bad else "FAIL", len(rows), "moments,", len(z.namelist()) - 1, "pictures", bad or "")
+print("EXPORT", sys.argv[2], "PASS" if seen and not bad else "FAIL", len(rows), "moments,", len(z.namelist()) - 1, "pictures", bad or "")
 PY
-    else
-        echo "EXPORT FAIL no file" | tee "$OUT/detect_export.txt"
-    fi
+    adb shell "rm '$Z'"
+}
+if tap_text "detect_export_save"; then
+    settle 6; shot detect_export_saved; dump detect_export_saved
+    read_export no-picker
+    adb shell pm enable com.android.documentsui >/dev/null 2>&1; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1
+    settle 10
+    tap_text "detect_export_save"; settle 5; shot detect_export_where
+    tap_text "button1" || tap_text "SAVE" || tap_text "Save"
+    settle 6; shot detect_export_chosen
+    read_export picker
+    adb shell pm disable-user --user 0 com.android.documentsui >/dev/null 2>&1; adb shell pm disable-user --user 0 com.google.android.documentsui >/dev/null 2>&1
 fi
 key 4; settle 2
 
 # A picture opened, and what is known of it (FR1-d5).
+adb shell am force-stop "$PKG"; settle 1; launch_app; settle 8; open_overlay detect      # with a picker the app asked for its folder
 tap_text "text_gallery_title"; settle 4
-tap_text "imageViewerMore"; settle 3
+tap_text "look_details" || tap_text "imageViewerMore"; settle 3
 shot detect_info; dump detect_info
 tap_text "Copy all this" && { settle 2; shot detect_info_copied; }
 key 4; settle 2; key 4; settle 2

@@ -43,7 +43,16 @@ final class StoryBoardSheets {
 
     private StoryBoardSheets() {}
 
-    static void card(@NonNull Activity a, @NonNull StoryBoard.Card card, int place, @Nullable LibraryItem it,
+    /** The rows scroll when the sheet is taller than the screen: with a long note, many tags or a sideways phone the last were out of reach. */
+    private static android.view.View scrolling(@NonNull LinearLayout root) {
+        androidx.core.widget.NestedScrollView scroll = new androidx.core.widget.NestedScrollView(root.getContext());
+        scroll.addView(root, new android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        return SheetKit.fitNavBar(scroll);
+    }
+
+    @NonNull
+    static android.app.Dialog card(@NonNull Activity a, @NonNull StoryBoard.Card card, int place, @Nullable LibraryItem it,
                      @NonNull String shownName, @NonNull CardActions l) {
         BottomSheetDialog d = new BottomSheetDialog(a, R.style.CustomBottomSheetDialogTheme);
         SheetKit.install(d, null);
@@ -74,11 +83,13 @@ final class StoryBoardSheets {
                 SheetKit.Trail.NONE, v -> { d.dismiss(); l.takeOff(card); });
         root.addView(off.view);
         if (!isNote) root.addView(SheetKit.subtitle(a, a.getString(R.string.storyboard_take_off_note)));
-        d.setContentView(SheetKit.fitNavBar(root));
+        d.setContentView(scrolling(root));
         d.show();
+        return d;
     }
 
-    static void boards(@NonNull Activity a, @NonNull List<StoryBoard> boards, @Nullable String currentId,
+    @NonNull
+    static android.app.Dialog boards(@NonNull Activity a, @NonNull List<StoryBoard> boards, @Nullable String currentId,
                        @NonNull BoardPick l) {
         BottomSheetDialog d = new BottomSheetDialog(a, R.style.CustomBottomSheetDialogTheme);
         SheetKit.install(d, null);
@@ -99,13 +110,15 @@ final class StoryBoardSheets {
         }
         root.addView(SheetKit.row(a, "add", a.getString(R.string.storyboard_new_board), false, SheetKit.Trail.NONE,
                 v -> { d.dismiss(); l.newBoard(); }).view);
-        d.setContentView(SheetKit.fitNavBar(root));
+        d.setContentView(scrolling(root));
         d.show();
+        return d;
     }
 
-    /** A one-line (or, for notes, a few-line) text box; Done gives the words when there are any. */
-    static void ask(@NonNull Activity a, int title, int hint, @Nullable String start, int max, boolean lines,
-                    @NonNull Text l) {
+    /** A one-line (or, for notes, a few-line) text box; Done gives the words when there are any, or none with {@code mayBeEmpty}. */
+    @NonNull
+    static android.app.Dialog ask(@NonNull Activity a, int title, int hint, @Nullable String start, int max, boolean lines,
+                    boolean mayBeEmpty, @NonNull Text l) {
         EditText field = new EditText(a);
         field.setHint(hint);
         field.setTextColor(Studio.INK);
@@ -130,12 +143,13 @@ final class StoryBoardSheets {
                 .setNegativeButton(R.string.btn_cancel, null)
                 .setPositiveButton(R.string.storyboard_done, (di, w) -> {
                     String t = field.getText().toString().trim();
-                    if (!t.isEmpty()) l.done(t);
+                    if (mayBeEmpty || !t.isEmpty()) l.done(t);
                 })
                 .show();
         field.requestFocus();
         if (dlg.getWindow() != null) {
             dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         }
+        return dlg;
     }
 }

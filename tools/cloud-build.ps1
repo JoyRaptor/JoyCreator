@@ -3,14 +3,16 @@
 # Usage (from your own worktree):
 #   .\tools\cloud-build.ps1 start <ref> [variant]   ref = a PUSHED branch or commit; variant defaultDebug (default), playRelease,
 #                                                   or defaultDebugTest (the debug APK plus its instrumented-test APK, for a real phone)
-#   .\tools\cloud-build.ps1 wait  [runId]           polls every 30 s until the run ends (run it in the background)
+#   .\tools\cloud-build.ps1 wait  [runId]           polls every 90 s until the run ends (run it in the background)
 #   .\tools\cloud-build.ps1 fetch [runId]           downloads the APK/AAB into build\cloud\<artifact>\ of this worktree
 #                                                   (debug builds: only the changed parts, shared by all worktrees)
 #   .\tools\cloud-build.ps1 sign  [aab]             release only: signs the bundle with the Play upload key, on this PC
 #   .\tools\cloud-build.ps1 run   <ref> [variant]   start + wait + fetch in one go
 #   .\tools\cloud-build.ps1 test  <ref> [suites]    runs tests on GitHub and prints a short summary (run it in the background);
 #                                                   suites: all (default) or any of jb-core,jb-gl,jb-androidkit,jb-android,studio,joyfolder,joybot
-#   .\tools\cloud-build.ps1 emulator <ref> <script> [phone|tablet|both|phone33|tablet33|phone2g] [apkRunId] [defaultDebug|playRelease]
+#   .\tools\cloud-build.ps1 emulator <ref> <script> [phone|tablet|both|phone33|tablet33|phone2g] [apkRunId] [defaultDebug|playRelease|playBundle]
+#                                                   playBundle: the Play build installed from its bundle's own pieces, as Google Play does it.
+#                                                   EMU_OLD_RUN=<run> set before: that run's APK lies in apk-old/, signed with the same key (update check)
 #                                                   (apkRunId: reuse the APK of an earlier emulator run, skipping the 6 minute build)
 #                                                   builds the debug APK, boots cloud Android emulators (.github/workflows/emulator.yml),
 #                                                   runs tools/cloud/emulator/scripts/<script>.sh on them, waits (run it in the background)
@@ -21,7 +23,8 @@
 #                                                   builds <ref> and its androidTest, boots an Android emulator on GitHub and runs the Avatar Studio
 #                                                   instrumented tests (.github/workflows/avatar-emulator.yml); waits, then fetches
 #                                                   the pictures and logs into build\cloud\avatar-emulator-*\ (run it in the background).
-#                                                   tests: all (default), draw, room, studio or a test class; fault: none, shift or rest; device: pixel_4
+#                                                   tests: all (default), draw, room, studio or a test class (its full name unless it is one of
+#                                                   the avatar's; refused at once when that commit has no such class); fault: none, shift or rest; device: pixel_4
 #                                                   (default) or pixel_tablet, add :landscape or :portrait to turn it (pixel_4:landscape).
 #                                                   Exit code 0 = the tests passed.
 #   .\tools\cloud-build.ps1 gradle-cache [clear]    lists the Gradle caches all cloud builds start from; clear deletes them (the next
@@ -106,10 +109,18 @@ $script:api = $null
 function Api([string] $method, [string] $path, $body = $null) {
     # 12-23: a line that drops for a minute ended the wait while the run went on: a read is asked again for up to ten minutes.
     # (A dispatch is not: it may have arrived, and would start a second run.)
-    if ($method -ne "GET") { return (Api-Once $method $path $body) }
     for ($n = 1; ; $n++) {
-        try { return (Api-Once $method $path) }
+        try { return (Api-Once $method $path $body) }
         catch {
+            # 12-25: all sessions share one allowance an hour. When it is used up nothing was done, a dispatch neither: go on when it is back.
+            if ("$_" -match "rate limit exceeded") {
+                $s = [Math]::Max(60, [Math]::Min(3700, $script:rateReset - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())) + (Get-Random -Maximum 120)
+                Write-Host "$(Get-Date -Format 'HH:mm:ss') this hour's questions to GitHub are used up, asking again in $([Math]::Ceiling($s / 60)) minutes"
+                Start-Sleep -Seconds $s
+                $n = 0
+                continue
+            }
+            if ($method -ne "GET") { throw }
             if ("$_" -match "GitHub answered 4" -or $n -ge 20) { throw }
             if ($n -eq 1) { Write-Host "no answer from GitHub, asking again" }
             Start-Sleep -Seconds 30
@@ -127,6 +138,8 @@ function Api-Once([string] $method, [string] $path, $body = $null) {
     if ([int]$res.StatusCode -ge 300 -and [int]$res.StatusCode -lt 400) { return $res }   # caller follows it
     $text = $res.Content.ReadAsStringAsync().GetAwaiter().GetResult()
     if (-not $res.IsSuccessStatusCode) {
+        $back = $null
+        if ($res.Headers.TryGetValues("X-RateLimit-Reset", [ref] $back)) { $script:rateReset = [long](@($back)[0]) } else { $script:rateReset = 0 }
         $short = if ($text.Length -gt 300) { $text.Substring(0, 300) } else { $text }
         throw "GitHub answered $([int]$res.StatusCode) to $method $path : $short"
     }
@@ -240,7 +253,15 @@ function Start-Build([string] $ref, [string] $variant, [string] $suites = "", [h
 function Wait-Build([string] $id) {
     $last = ""
     while ($true) {
-        $r = Api GET "/actions/runs/$id"
+        # GitHub allows 5000 questions an hour for all sessions together (12-25: six waits asked every 30 s, the rest of the
+        # sessions too, and every wait ended with "403 rate limit" while the runs went on). Ask less, and sit a refusal out.
+        try { $r = Api GET "/actions/runs/$id" }
+        catch {
+            if ("$_" -notmatch "rate limit") { throw }
+            Write-Host ("{0:HH:mm:ss} GitHub's hourly allowance is used up; the run goes on, asking again in 5 minutes" -f (Get-Date))
+            Start-Sleep -Seconds 900
+            continue
+        }
         $now = "$($r.status)"
         if ($now -ne $last) { Write-Host ("{0:HH:mm:ss} run {1}: {2}" -f (Get-Date), $id, $now); $last = $now }
         if ($r.status -eq "completed") {
@@ -255,7 +276,7 @@ function Wait-Build([string] $id) {
             }
             return $true
         }
-        Start-Sleep -Seconds 30
+        Start-Sleep -Seconds $(if ($r.status -eq "queued") { 90 } else { 45 })
     }
 }
 
@@ -531,8 +552,8 @@ function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [st
     $rid = "em-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
     $wf = "emulator.yml"
     if (-not $variant) { $variant = "defaultDebug" }
-    if ($variant -notin @("defaultDebug", "playRelease")) { throw "variant: defaultDebug or playRelease" }
-    $tag = if ($variant -eq "playRelease") { "-play" } else { "" }
+    if ($variant -notin @("defaultDebug", "playRelease", "playBundle")) { throw "variant: defaultDebug, playRelease or playBundle" }
+    $tag = if ($variant -eq "playRelease") { "-play" } elseif ($variant -eq "playBundle") { "-bundle" } else { "" }
     if (-not $apkRun -and -not $env:CLOUD_BUILD_FRESH) {
         $sha = Resolve-Pushed $ref
         if ($sha) {
@@ -544,7 +565,7 @@ function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [st
             }
         }
     }
-    Api POST "/actions/workflows/$wf/dispatches" @{ ref = $WorkflowRef; inputs = @{ ref = $ref; script = $script; profiles = $profiles; apk_run = $apkRun; request_id = $rid; variant = $variant } } | Out-Null
+    Api POST "/actions/workflows/$wf/dispatches" @{ ref = $WorkflowRef; inputs = @{ ref = $ref; script = $script; profiles = $profiles; apk_run = $apkRun; request_id = $rid; variant = $variant; old_run = "$env:EMU_OLD_RUN" } } | Out-Null
     for ($i = 0; $i -lt 24; $i++) {
         Start-Sleep -Seconds 5
         $runs = Api GET "/actions/workflows/$wf/runs?event=workflow_dispatch&per_page=30"
@@ -625,7 +646,11 @@ switch ($Cmd) {
         if ($Rest.Count -ge 6) { $x.msaa = $Rest[5] }
         if ($env:CLOUD_EMU_API) { $x.api = $env:CLOUD_EMU_API }   # another Android than 11, e.g. 34 (with gpu swiftshader)
         # a run number instead of a branch: takes up the wait for a run that was started before
-        $id = if ("$($Rest[0])" -match '^\d{9,}$') { $Rest[0] } else { Start-Build $Rest[0] "" "" $x }
+        $id = if ("$($Rest[0])" -match '^\d{9,}$') { $Rest[0] } else {
+            . (Join-Path $PSScriptRoot "cloud\emu-classes.ps1")
+            Assert-EmuClasses $Rest[0] $x.tests      # a wrong name costs seconds here, an hour there
+            Start-Build $Rest[0] "" "" $x
+        }
         $ok = Wait-Build $id
         # "all" runs as six shards, one artifact each (avatar-emulator-<sha>-none-shardN): fetch every one
         try {

@@ -6,11 +6,13 @@ F=/sdcard/Documents/JoyCreatorTest
 adb shell mkdir -p "$F"
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15
 launch_app; settle 10
-for label in "Start creating" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
+for label in "Start creating" "Let me in" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 settle 3
 choose_folder || echo "choose_folder stopped early"
+adb shell "rm -f $F/.joycreator/boards/*"   # none left by a walk before this one on the same emulator
 
 make_test_png /tmp/board_pic.png
+printf "library walk" >> /tmp/board_pic.png   # its own picture: a pin whose file is renamed is found by content, and the other walks leave copies
 adb push /tmp/board_pic.png "$F/Board test.png" >/dev/null
 adb shell am force-stop "$PKG"; settle 3; launch_app; settle 9
 tap_text "Open the library" >/dev/null 2>&1; settle 6

@@ -44,6 +44,13 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class StudioShortAnimTest {
     private static final int[] COLOURS = {Color.RED, Color.GREEN, Color.BLUE, Color.YELLOW};
 
+    private String made;
+
+    /** The TEST film goes to the app's Trash: this runs on a real phone too. */
+    @org.junit.After public void removeFilm() {
+        if (made != null) new com.fadcam.ui.faditor.project.ProjectStorage(MotionEmu.ins().getTargetContext()).delete(made);
+    }
+
     @Test public void aLoopPlaysOnForAWhile() throws Exception {
         arrives("loop", new int[]{0, 1, 2, 3, 0, 1, 2, 3});
     }
@@ -98,6 +105,7 @@ public final class StudioShortAnimTest {
             Field f = FaditorEditorActivity.class.getDeclaredField("project");
             f.setAccessible(true);
             FaditorProject p = (FaditorProject) f.get(made);
+            this.made = p.getId();
             MotionEmu.save(MotionEmu.ins().getUiAutomation().takeScreenshot(), new File(MotionEmu.dir("short-anim"), type + ".png"));
             // The live preview takes the picture over about now: the drawing stays through that and after it.
             int black = 0;

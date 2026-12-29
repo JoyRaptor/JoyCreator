@@ -23,7 +23,7 @@ import java.io.OutputStream;
  * B5.E — punch-in voiceover capture against playback.
  *
  * <p>Mirrors the capture infra on the recording side of this app ({@code fadrec} —
- * {@link com.fadcam.audio.NoiseMonitor} and {@code ScreenRecordingPipeline}): open
+ * {@link cc.joycreator.stamp.RoomSound} and {@code ScreenRecordingPipeline}): open
  * {@link AudioRecord} at 44.1k mono 16-bit with {@link AudioRecord#getMinBufferSize},
  * guard {@code STATE_INITIALIZED}, drain in a dedicated thread, release on stop.
  * The file is a plain WAV (PCM 16-bit) in {@code getFilesDir()/faditor_audio} —

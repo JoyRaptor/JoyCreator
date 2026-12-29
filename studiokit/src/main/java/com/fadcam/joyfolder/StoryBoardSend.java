@@ -189,7 +189,7 @@ public final class StoryBoardSend {
         int nl = t.indexOf('\n');
         if (nl >= 0) t = t.substring(0, nl).trim();
         if (t.isEmpty()) return null;
-        return t.length() <= MARK_WORDS ? t : t.substring(0, MARK_WORDS - 1).trim() + "…";
+        return t.length() <= MARK_WORDS ? t : StoryBoard.clip(t, MARK_WORDS - 1).trim() + "…";
     }
 
     /**

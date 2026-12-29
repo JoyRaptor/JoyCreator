@@ -6,7 +6,11 @@ site builder shows its "draft" banner while any remain.
 Room colours are taken from the shared palette in tasks/design/Zai-potential-website-landing-page-desighn.html.
 """
 
-CONTACT_EMAIL = "studio@joycreator.cc"   # stand-in until the owner confirms (OWNER_CLICKS step 2)
+import pathlib as _p
+import sys as _s
+_s.path.insert(0, str(_p.Path(__file__).resolve().parent / "play"))
+import contact as _contact
+CONTACT_EMAIL = _contact.address() or _contact.STAND_IN     # the app's own address: tools/play/contact.py set <address>
 # The two labs' names (owner, 12-18, from the launch song; job NAME-1). Change them here once; every page follows.
 # The page slugs (vislab.html, textlab.html) stay, so links already shared keep working.
 VISLAB_NAME = "MusicScape"
@@ -152,10 +156,10 @@ def index_body():
 CONTACT = """
 <h1>Contact</h1>
 <p>Questions, bugs, ideas, or something that confused you: I want to hear about it.</p>
-<p><strong>Email:</strong> [CONTACT EMAIL TO BE CONFIRMED BY THE OWNER] (for now %s)</p>
+<p><strong>Email:</strong> %s</p>
 <p>If you are a beta tester, the <a href="testers.html">tester page</a> has the feedback form.</p>
 <p>How your data is handled is in the <a href="privacy.html">privacy policy</a>.</p>
-""" % CONTACT_EMAIL
+""" % (CONTACT_EMAIL if _contact.address() else "[CONTACT EMAIL TO BE CONFIRMED BY THE OWNER] (for now %s)" % CONTACT_EMAIL)
 
 SPRITELAB_WEB = """
 <div class="hero" style="--a:#f9f462;--b:#ffc341">

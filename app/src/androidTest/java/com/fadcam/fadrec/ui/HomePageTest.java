@@ -31,7 +31,7 @@ import com.fadcam.shortcuts.ShortcutsPreferences;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.ShortcutsSettingsFragment;
 import com.fadcam.ui.livepage.HomePageFragment;
-import com.fadcam.widgets.WidgetPreferences;
+import cc.joycreator.clock.ClockChoices;
 
 import org.junit.After;
 import org.junit.Assume;
@@ -63,10 +63,10 @@ public class HomePageTest extends CameraRoomCase {
     private void clean() {
         ShortcutsPreferences own = new ShortcutsPreferences(rig.app);
         for (HomeShortcut s : HomeShortcut.all()) own.reset(s.id);
-        WidgetPreferences w = new WidgetPreferences(rig.app);
+        ClockChoices w = new ClockChoices(rig.app);
         w.setTimeFormat(false);
         w.setShowDate(true);
-        w.setDateFormat(WidgetPreferences.DATE_FORMAT_MONTH_DAY_YEAR);
+        w.setDateFormat(ClockChoices.DATE_FORMAT_MONTH_DAY_YEAR);
         w.setShowArabicDate(false);
         w.setBlackBackground(false);
         w.setBranding(false);
@@ -145,7 +145,7 @@ public class HomePageTest extends CameraRoomCase {
     }
 
     @Test public void b_theClock() {
-        WidgetPreferences w = new WidgetPreferences(rig.app);
+        ClockChoices w = new ClockChoices(rig.app);
         page();
         tap(byId(R.id.home_page_clock));
         until("the clock's own choices", 3000, () -> shown(byId(R.id.home_page_hours)) && !shown(byId(R.id.home_page_name)));
@@ -156,8 +156,8 @@ public class HomePageTest extends CameraRoomCase {
         assertEquals("the widget on the page too", "HH:mm",
                 main(() -> ((TextClock) byId(R.id.clock_time)).getFormat24Hour().toString()));
         open(R.id.home_page_date_way);
-        chip(now(WidgetPreferences.DATE_FORMAT_FULL_DAY_NO_YEAR));
-        assertEquals(WidgetPreferences.DATE_FORMAT_FULL_DAY_NO_YEAR, w.getDateFormat());
+        chip(now(ClockChoices.DATE_FORMAT_FULL_DAY_NO_YEAR));
+        assertEquals(ClockChoices.DATE_FORMAT_FULL_DAY_NO_YEAR, w.getDateFormat());
         tap(byId(R.id.home_page_islamic));
         until("the Islamic date", 3000, () -> w.showArabicDate() && shown(byId(R.id.clock_date_arabic)));
         tap(byId(R.id.home_page_dark));

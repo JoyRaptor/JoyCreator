@@ -13,10 +13,12 @@ public class FadCamApplication extends Application implements LifecycleObserver 
     @Override
     public void onCreate() {
         super.onCreate();
+        cc.joycreator.joybrush.android.JoyBrushAssets.install(this);   // papers/grains from the Play asset pack when the jar has none
         com.fadcam.perf.StartClock.begin(this);                  // how long a person waits, for the timing script (debug builds, off unless asked)
         com.fadcam.ui.AppLanguage.onAppStart(this);              // the language picked in the app, for every screen
         cc.joycreator.crash.CrashCatcher.install(this);           // CRASH-1: keep a crash as a scrubbed report
         cc.joycreator.crash.CrashOffer.install(this);             // ...offered on the next launch: opt-in, every time
+        Log.init(this);                                          // the debug log, if the person switched it on
         com.fadcam.ui.faditor.audio.VoiceCleanService.install(this); // VOX-1g: a voice clean-up keeps the app in the foreground
         com.fadcam.ui.faditor.util.HoverLabels.installEverywhere(this);
         com.fadcam.ui.window.DarkBars.install(this);             // no pale strip at the bottom of the Note 9
@@ -43,10 +45,17 @@ public class FadCamApplication extends Application implements LifecycleObserver 
                 });
         cc.joycreator.textlab.JoyBrushTextLooks.install();       // JoyBrush's Text tool draws with TextLab's looks
         com.fadcam.fadrec.ui.JoyBrushScreenRecorder.install();   // EVD-i: JoyBrush's record row uses Capture's screen recorder
+        com.fadcam.fadrec.ui.annotation.ScreenDrawingReader.install();   // FLD-f: JoyBrush opens copies of screen drawings
+        if (com.fadcam.utils.AppProcess.isMain(this)) onceAtStart();
+        ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
+    }
+
+    /** Chores of the app itself. An export's own process ran them too, over the same files at the same moment. */
+    private void onceAtStart() {
+        cc.joycreator.quiet.OldReports.onAppStart(this);         // usage reports an older version still kept: deleted once, before any detector
         com.fadcam.services.EmptyTake.onAppStart(this);          // a take the app died in before any film was written
         com.fadcam.ui.trash.TrashSweep.onAppStart(this);         // the Trash rule runs even if nobody opens the Trash
         com.fadcam.joyfolder.android.PresetMirror.onAppStart(this); // P084: presets meet the folder's; missing settings come back
-        ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
     }
 
     @Override

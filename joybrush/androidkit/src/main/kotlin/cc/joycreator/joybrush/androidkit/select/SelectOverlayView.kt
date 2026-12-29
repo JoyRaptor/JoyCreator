@@ -92,7 +92,11 @@ class SelectOverlayView(context: Context, private val tool: SelectTool) : View(c
     private fun drawAnts(c: Canvas) {
         val pts = tool.loopScreen() ?: return
         if (pts.size < 6) return
-        polyline(pts, close = true)
+        path.reset()
+        for (piece in tool.loopPieces()) {
+            for (i in piece) if (i == piece.first) path.moveTo(pts[i * 2], pts[i * 2 + 1]) else path.lineTo(pts[i * 2], pts[i * 2 + 1])
+            path.close()
+        }
         line.pathEffect = null
         line.strokeWidth = 1.5f * dp
         line.color = HALO

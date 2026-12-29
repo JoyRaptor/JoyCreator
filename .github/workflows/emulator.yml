@@ -50,8 +50,13 @@ on:
         options:
           - defaultDebug
           - playRelease
+          - playBundle
+      old_run:
+        description: "Optional: id of an earlier run whose Play APK is the OLDER version for an update check; both are signed anew with one throwaway key"
+        required: false
+        default: ""
 
-run-name: "emulator ${{ inputs.script }} ${{ inputs.profiles }} @ ${{ inputs.ref }}${{ inputs.variant == 'playRelease' && ' play' || '' }} [${{ inputs.request_id }}]"
+run-name: "emulator ${{ inputs.script }} ${{ inputs.profiles }} @ ${{ inputs.ref }}${{ startsWith(inputs.variant, 'play') && ' play' || '' }} [${{ inputs.request_id }}]"
 
 concurrency:
   group: cloud-emulator-${{ inputs.ref }}-${{ inputs.script }}-${{ inputs.profiles }}-${{ inputs.variant || 'defaultDebug' }}
@@ -180,10 +185,31 @@ jobs:
           "$BT/aapt2" dump packagename apk-out/app-debug.apk | tee apk-out/pkg.txt
           ls -l apk-out
 
+      # The Play build installed from its bundle's own pieces, extras pack and all, as Google Play does it.
+      - name: Build the Play bundle and take a phone's pieces out of it (SH1-c; x86_64 only, a throwaway key; nothing is committed)
+        if: inputs.variant == 'playBundle'
+        run: |
+          sed -i 's/abiFilters += listOf("arm64-v8a")/abiFilters += listOf("x86_64")/; s/include("armeabi-v7a", "arm64-v8a")/include("x86_64")/' app/build.gradle.kts
+          # what Google Play is told about the phone, to choose the pieces by
+          echo '{"supportedAbis":["x86_64"],"supportedLocales":["en"],"screenDensity":320,"sdkVersion":29}' > "$RUNNER_TEMP/phone.json"
+          bash tools/cloud/gradlew-retry.sh :app:bundlePlayRelease :app:extractApksForPlayRelease "-Pandroid.inject.apkselect.config=$RUNNER_TEMP/phone.json" --stacktrace
+          mkdir -p apk-out
+          find app/build/intermediates/extracted_apks app/build/intermediates/apks_from_bundle -type f 2>/dev/null | xargs -r ls -l
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.jks" -storepass android -keypass android -alias t \
+            -keyalg RSA -keysize 2048 -validity 2 -dname "CN=emulator smoke" > /dev/null
+          for F in $(find app/build/intermediates/extracted_apks -name '*.apk'); do
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/throwaway.jks" --ks-pass pass:android --key-pass pass:android \
+              --out "apk-out/piece-$(basename "$F")" "$F"
+          done
+          ls -l apk-out
+          ls apk-out/piece-base-master*.apk apk-out/piece-joyassets*.apk     # both, or this is not what Play would send
+          "$BT/aapt2" dump packagename "$(ls apk-out/piece-base-master*.apk | head -1)" | tee apk-out/pkg.txt
+
       - name: Keep the APK for the emulator jobs (1 day)
         uses: actions/upload-artifact@v4
         with:
-          name: emu-apk-${{ steps.meta.outputs.sha }}${{ inputs.variant == 'playRelease' && '-play' || '' }}
+          name: emu-apk-${{ steps.meta.outputs.sha }}${{ inputs.variant == 'playRelease' && '-play' || inputs.variant == 'playBundle' && '-bundle' || '' }}
           path: apk-out/
           retention-days: 3
           if-no-files-found: error
@@ -235,6 +261,21 @@ jobs:
           path: apk
           run-id: ${{ inputs.apk_run || github.run_id }}
           github-token: ${{ github.token }}
+
+      - name: Get the older version (old_run) and sign both with one key, so that Android takes one as the other's update
+        if: inputs.old_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ inputs.old_run }}" --repo "$GITHUB_REPOSITORY" --pattern 'emu-apk-*' --dir "$RUNNER_TEMP/old"
+          mkdir -p apk-old && find "$RUNNER_TEMP/old" -name '*.apk' -exec cp {} apk-old/ \;
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/one.jks" -storepass android -keypass android -alias t \
+            -keyalg RSA -keysize 2048 -validity 2 -dname "CN=emulator update" > /dev/null
+          for F in apk/*.apk apk-old/*.apk; do
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/one.jks" --ks-pass pass:android --key-pass pass:android "$F"
+          done
+          ls -l apk apk-old
 
       - name: Let the emulator use KVM
         run: |

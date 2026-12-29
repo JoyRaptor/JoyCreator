@@ -586,7 +586,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
         getParentFragmentManager().setFragmentResultListener(resultKey, this, (k, b) -> {
             if (b.containsKey(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID)) {
                 String selected = b.getString(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID);
-                com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+                cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
 
                 if ("time_format".equals(selected)) {
                     showTimeFormatSheet();
@@ -621,7 +621,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
             }
         });
 
-        com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+        cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
         java.util.ArrayList<com.fadcam.ui.picker.OptionItem> items = new java.util.ArrayList<>();
 
         items.add(new com.fadcam.ui.picker.OptionItem(
@@ -688,7 +688,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
         getParentFragmentManager().setFragmentResultListener(resultKey, this, (k, b) -> {
             if (b.containsKey(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID)) {
                 String selected = b.getString(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID);
-                com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+                cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
                 prefs.setTimeFormat("24h".equals(selected));
                 updateAllWidgets();
                 updatePreview();
@@ -697,7 +697,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
             }
         });
 
-        com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+        cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
         String current = prefs.is24HourFormat() ? "24h" : "12h";
 
         java.util.ArrayList<com.fadcam.ui.picker.OptionItem> items = new java.util.ArrayList<>();
@@ -715,7 +715,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
         getParentFragmentManager().setFragmentResultListener(resultKey, this, (k, b) -> {
             if (b.containsKey(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID)) {
                 String selected = b.getString(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID);
-                com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+                cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
                 prefs.setDateFormat(selected);
                 updateAllWidgets();
                 updatePreview();
@@ -724,22 +724,22 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
             }
         });
 
-        com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+        cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
         String current = prefs.getDateFormat();
 
         java.util.ArrayList<com.fadcam.ui.picker.OptionItem> items = new java.util.ArrayList<>();
-        items.add(new com.fadcam.ui.picker.OptionItem(com.fadcam.widgets.WidgetPreferences.DATE_FORMAT_DAY_MONTH_YEAR,
+        items.add(new com.fadcam.ui.picker.OptionItem(cc.joycreator.clock.ClockChoices.DATE_FORMAT_DAY_MONTH_YEAR,
                 "13 Aug 2025", "day month year", null, null, null));
-        items.add(new com.fadcam.ui.picker.OptionItem(com.fadcam.widgets.WidgetPreferences.DATE_FORMAT_MONTH_DAY_YEAR,
+        items.add(new com.fadcam.ui.picker.OptionItem(cc.joycreator.clock.ClockChoices.DATE_FORMAT_MONTH_DAY_YEAR,
                 "Aug 13, 2025", "month day year", null, null, null));
-        items.add(new com.fadcam.ui.picker.OptionItem(com.fadcam.widgets.WidgetPreferences.DATE_FORMAT_DMY_NUMERIC,
+        items.add(new com.fadcam.ui.picker.OptionItem(cc.joycreator.clock.ClockChoices.DATE_FORMAT_DMY_NUMERIC,
                 "13/08/2025", "day/month/year", null, null, null));
-        items.add(new com.fadcam.ui.picker.OptionItem(com.fadcam.widgets.WidgetPreferences.DATE_FORMAT_MDY_NUMERIC,
+        items.add(new com.fadcam.ui.picker.OptionItem(cc.joycreator.clock.ClockChoices.DATE_FORMAT_MDY_NUMERIC,
                 "08/13/2025", "month/day/year", null, null, null));
-        items.add(new com.fadcam.ui.picker.OptionItem(com.fadcam.widgets.WidgetPreferences.DATE_FORMAT_FULL_DAY_NO_YEAR,
+        items.add(new com.fadcam.ui.picker.OptionItem(cc.joycreator.clock.ClockChoices.DATE_FORMAT_FULL_DAY_NO_YEAR,
                 "Wednesday, 13 Aug", "full day name", null, null, null));
         items.add(
-                new com.fadcam.ui.picker.OptionItem(com.fadcam.widgets.WidgetPreferences.DATE_FORMAT_SHORT_DAY_NO_YEAR,
+                new com.fadcam.ui.picker.OptionItem(cc.joycreator.clock.ClockChoices.DATE_FORMAT_SHORT_DAY_NO_YEAR,
                         "Wed, 13 Aug", "short day name", null, null, null));
 
         com.fadcam.ui.picker.PickerBottomSheetFragment sheet = com.fadcam.ui.picker.PickerBottomSheetFragment
@@ -749,7 +749,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
     }
 
     private void toggleArabicDate() {
-        com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+        cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
         prefs.setShowArabicDate(!prefs.showArabicDate());
         updateAllWidgets();
         updatePreview();
@@ -758,7 +758,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
     }
 
     private void toggleShowDate() {
-        com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+        cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
         prefs.setShowDate(!prefs.showDate());
         updateAllWidgets();
         updatePreview();
@@ -767,7 +767,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
     }
 
     private void toggleBlackBackground() {
-        com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+        cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
         prefs.setBlackBackground(!prefs.hasBlackBackground());
         updateAllWidgets();
         updatePreview();
@@ -796,7 +796,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
         getParentFragmentManager().setFragmentResultListener(resultKey, this, (k, b) -> {
             if (b.containsKey(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID)) {
                 String selected = b.getString(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID);
-                com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+                cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
                 prefs.setArabicDateFormat(selected);
                 updateAllWidgets();
                 updatePreview();
@@ -852,7 +852,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
     }
 
     private void toggleBranding() {
-        com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+        cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
         prefs.setBranding(!prefs.showBranding());
         updateAllWidgets();
         updatePreview();
@@ -860,7 +860,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
         new Handler(Looper.getMainLooper()).postDelayed(() -> showCustomizeSheet(), 200);
     }
 
-    private String getBrandingDescription(com.fadcam.widgets.WidgetPreferences prefs) {
+    private String getBrandingDescription(cc.joycreator.clock.ClockChoices prefs) {
         if (prefs.showBranding()) {
             return getString(R.string.widget_branding_enabled);
         } else {
@@ -875,7 +875,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
         if (preview == null)
             return;
 
-        com.fadcam.widgets.WidgetPreferences prefs = new com.fadcam.widgets.WidgetPreferences(requireContext());
+        cc.joycreator.clock.ClockChoices prefs = new cc.joycreator.clock.ClockChoices(requireContext());
 
         // Update background based on preferences
         if (prefs.hasBlackBackground()) {
@@ -954,7 +954,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
         if (arabicDateView != null) {
             if (prefs.showArabicDate()) {
                 String arabicDateFormat = prefs.getArabicDateFormat();
-                String arabicDate = com.fadcam.widgets.ArabicDateUtils.getArabicDate(arabicDateFormat);
+                String arabicDate = cc.joycreator.clock.IslamicDate.today(arabicDateFormat);
                 arabicDateView.setText(arabicDate);
                 arabicDateView.setVisibility(android.view.View.VISIBLE);
                 anyDateVisible = true;

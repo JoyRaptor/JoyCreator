@@ -1,11 +1,15 @@
 package com.fadcam.joyfolder;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -32,10 +36,53 @@ public final class StoryBoards {
         return DIR + "/" + b.id + SUFFIX;
     }
 
+    /** The Library and the board screen read and write boards from different threads: one at a time. */
+    private static final Object LOCK = new Object();
+
+    /**
+     * Boards whose last save failed (a full phone), as they should be. {@link #load} gives these instead of the older
+     * file, and tries the save again, so a change is not lost when the screen reads its boards afresh.
+     */
+    private static final Map<String, StoryBoard> UNSAVED = new HashMap<>();
+
+    /** Every board, its files found again: what the Library and the board screen show. */
+    public static List<StoryBoard> read(JoyFolder jf) throws IOException {
+        synchronized (LOCK) {
+            List<StoryBoard> boards = load(jf);
+            Folders seen = new Folders(jf);
+            for (StoryBoard b : boards) relink(jf, b, seen);
+            return boards;
+        }
+    }
+
     /** Every readable board, oldest first. Never creates a folder; empty when there are none. */
     public static List<StoryBoard> load(JoyFolder jf) throws IOException {
+        synchronized (LOCK) {
+            List<StoryBoard> boards = loadLocked(jf);
+            for (int i = 0; i < boards.size(); i++) {
+                StoryBoard newer = UNSAVED.get(boards.get(i).id);
+                if (newer == null) continue;
+                boards.set(i, newer.copy());
+                try {
+                    save(jf, newer);
+                } catch (IOException stillNoRoom) {
+                    // kept, and tried again next time
+                }
+            }
+            return boards;
+        }
+    }
+
+    private static List<StoryBoard> loadLocked(JoyFolder jf) throws IOException {
         List<StoryBoard> out = new ArrayList<>();
-        for (JoyFs.Entry e : jf.fs.list(DIR)) {
+        List<JoyFs.Entry> files = jf.fs.list(DIR);
+        for (JoyFs.Entry e : files) {   // a save the app was killed in: opening the folder repairs its other places, not this one
+            if (!e.name.endsWith(JoyFolder.OLD_SUFFIX) && !e.name.endsWith(JoyFolder.TMP_SUFFIX)) continue;
+            JoyFolder.recoverInterruptedWrites(jf.fs, DIR);
+            files = jf.fs.list(DIR);
+            break;
+        }
+        for (JoyFs.Entry e : files) {
             if (e.dir || !e.name.endsWith(SUFFIX)) continue;
             StoryBoard b;
             try {
@@ -65,33 +112,53 @@ public final class StoryBoards {
     public static StoryBoard detectBoard(JoyFolder jf, List<StoryBoard> boards, String name, long now) throws IOException {
         StoryBoard b = detectBoard(boards);
         if (b != null) return b;
-        b = create(jf, name, now);
-        b.detect = true;
-        save(jf, b);
+        b = create(jf, name, now, true);
         boards.add(b);
         return b;
     }
 
     /** A new, empty, saved board. A blank name becomes "Story Board". */
     public static StoryBoard create(JoyFolder jf, String name, long now) throws IOException {
+        return create(jf, name, now, false);
+    }
+
+    /** One save, with Detect's mark already in it: killed between two, it left a "Detect" board that was not Detect's. */
+    private static StoryBoard create(JoyFolder jf, String name, long now, boolean detect) throws IOException {
         String base = Long.toString(now, 36);
         String id = base;
         for (int n = 2; jf.fs.stat(DIR + "/" + id + SUFFIX) != null; n++) id = base + "-" + n;
-        String nm = name == null || name.trim().isEmpty() ? "Story Board" : name.trim();
-        StoryBoard b = new StoryBoard(id, nm.length() > 80 ? nm.substring(0, 80) : nm, now);
-        save(jf, b);
+        String nm = StoryBoard.cleanName(name);
+        StoryBoard b = new StoryBoard(id, nm.isEmpty() ? "Story Board" : nm, now);
+        b.detect = detect;
+        try {
+            save(jf, b);
+        } catch (IOException e) {
+            synchronized (LOCK) { UNSAVED.remove(id); }   // never made
+            throw e;
+        }
         return b;
     }
 
     public static void save(JoyFolder jf, StoryBoard b) throws IOException {
-        jf.fs.mkdirs(DIR);
-        jf.writeAtomic(relOf(b), b.toBytes());
+        synchronized (LOCK) {
+            try {
+                jf.fs.mkdirs(DIR);
+                jf.writeAtomic(relOf(b), b.toBytes());
+                UNSAVED.remove(b.id);
+            } catch (IOException | RuntimeException e) {
+                UNSAVED.put(b.id, b.copy());
+                throw e;
+            }
+        }
     }
 
     /** Move a board's file to Recently Deleted. The files its cards point at are never touched. */
     public static String delete(JoyFolder jf, StoryBoard b, long now) throws IOException {
-        if (jf.fs.stat(relOf(b)) == null) return null;
-        return jf.trash(relOf(b), now);
+        synchronized (LOCK) {
+            String in = jf.fs.stat(relOf(b)) == null ? null : jf.trash(relOf(b), now);
+            UNSAVED.remove(b.id);
+            return in;
+        }
     }
 
     /** Pin a Library file to {@code b} (fingerprinted so a later rename is found again) and save. */
@@ -111,14 +178,123 @@ public final class StoryBoards {
     }
 
     /**
-     * Find every FILE card's file again after renames and moves (by path, then fingerprint).
-     * Cards whose file is gone are marked missing, never dropped. Saves when anything changed.
+     * What one reading of the boards has seen of the folder, each subfolder listed once. Asking about the files one by
+     * one listed the whole subfolder for each on a phone, and trusting the index showed files deleted since it was read.
+     */
+    private static final class Folders {
+        private final JoyFolder jf;
+        private final Map<String, Map<String, JoyFs.Entry>> dirs = new LinkedHashMap<>();
+        private final Map<String, String> prints = new HashMap<>();
+
+        Folders(JoyFolder jf) { this.jf = jf; }
+
+        /** The file at {@code rel} as it is now, or null. */
+        JoyFs.Entry file(String rel) throws IOException {
+            String dir = Placement.parentOf(rel);
+            Map<String, JoyFs.Entry> kids = dirs.get(dir);
+            if (kids == null) {
+                kids = new LinkedHashMap<>();
+                if (dir.isEmpty() || jf.fs.stat(dir) != null) {
+                    for (JoyFs.Entry e : jf.fs.list(dir)) if (!e.dir) kids.put(e.name, e);
+                }
+                dirs.put(dir, kids);
+            }
+            return kids.get(Placement.nameOf(rel));
+        }
+
+        /** The print the index remembers, if the file has not changed since; else null. */
+        private String known(String rel, JoyFs.Entry e) {
+            FolderIndex.Item it = jf.index.get(rel);
+            return it != null && it.size == e.size && it.modified == e.modified ? it.fingerprint : null;
+        }
+
+        /** The file's print, or null when it can't be read. */
+        String print(String rel, JoyFs.Entry e) {
+            String fp = known(rel, e);
+            if (fp != null) return fp;
+            if (prints.containsKey(rel)) return prints.get(rel);
+            try (InputStream in = jf.fs.open(rel)) {
+                fp = Fingerprint.of(in, e.size);
+            } catch (IOException | RuntimeException x) {
+                fp = null;
+            }
+            prints.put(rel, fp);
+            FolderIndex.Item it = jf.index.get(rel);
+            if (fp != null && it != null && it.size == e.size && it.modified == e.modified) it.fingerprint = fp;
+            return fp;
+        }
+
+        /** Whether the file at {@code rel} is still the one pinned. The same place and size is, unless its print says not. */
+        boolean same(String rel, JoyFs.Entry e, String fingerprint) {
+            long size = Fingerprint.sizeOf(fingerprint);
+            if (size < 0 || e.size == 0) return true;      // 0: some storage apps don't say
+            if (e.size != size) return false;
+            String now = jf.index.get(rel) == null ? null : print(rel, e);
+            return now == null || now.equals(fingerprint);
+        }
+
+        /** Where the file with this print is now: anywhere the index knows, then beside the other cards' files. */
+        String elsewhere(String fingerprint, String notAt) throws IOException {
+            long size = Fingerprint.sizeOf(fingerprint);
+            if (size < 0) return null;
+            for (FolderIndex.Item it : jf.index.items()) {
+                if (it.plugin || it.size != size || it.path.equals(notAt)) continue;
+                JoyFs.Entry e = file(it.path);
+                if (e != null && fingerprint.equals(print(it.path, e))) return it.path;
+            }
+            for (String dir : new ArrayList<>(dirs.keySet())) {
+                for (JoyFs.Entry e : dirs.get(dir).values()) {
+                    String rel = Placement.join(dir, e.name);
+                    if (e.size == size && !rel.equals(notAt) && fingerprint.equals(print(rel, e))) return rel;
+                }
+            }
+            return null;
+        }
+    }
+
+    /**
+     * Find every FILE card's file again after renames and moves (by path, then fingerprint), and keep a file that was
+     * changed where it is. Cards whose file is gone are marked missing, never dropped. Saves when anything changed; no
+     * room for that is no reason not to show the board, and what was found is found again next time.
      */
     public static boolean relink(JoyFolder jf, StoryBoard b) throws IOException {
+        synchronized (LOCK) {
+            return relink(jf, b, new Folders(jf));
+        }
+    }
+
+    /** {@link #relink} for a copy that is only looked at: nothing is saved. */
+    public static boolean look(JoyFolder jf, StoryBoard b) throws IOException {
+        return find(b, new Folders(jf));
+    }
+
+    private static boolean relink(JoyFolder jf, StoryBoard b, Folders seen) throws IOException {
+        if (!find(b, seen)) return false;
+        try {
+            save(jf, b);
+        } catch (IOException noRoom) {
+            // kept by save, and tried again at the next reading
+        }
+        return true;
+    }
+
+    private static boolean find(StoryBoard b, Folders seen) throws IOException {
         boolean changed = false;
         for (StoryBoard.Card c : b.cards()) {
             if (c.kind != StoryBoard.Kind.FILE) continue;
-            String now = jf.index.find(jf.fs, c.rel, c.fingerprint);
+            JoyFs.Entry at = seen.file(c.rel);
+            String now = c.rel;
+            if (at == null || !seen.same(c.rel, at, c.fingerprint)) {
+                now = seen.elsewhere(c.fingerprint, c.rel);
+                if (now == null && at != null) {           // painted on again, or trimmed: still the file that was pinned
+                    now = c.rel;
+                    String fp = seen.print(c.rel, at);
+                    if (fp != null && !fp.equals(c.fingerprint)) {
+                        c.fingerprint = fp;
+                        changed = true;
+                    }
+                }
+            }
             boolean gone = now == null;
             if (gone != c.missing || (now != null && !now.equals(c.rel))) {
                 c.missing = gone;
@@ -126,7 +302,6 @@ public final class StoryBoards {
                 changed = true;
             }
         }
-        if (changed) save(jf, b);
         return changed;
     }
 

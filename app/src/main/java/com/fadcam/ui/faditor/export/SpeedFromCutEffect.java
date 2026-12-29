@@ -27,12 +27,16 @@ final class SpeedFromCutEffect implements GlEffect {
     private static final long FARTHEST_US = 1_000_000L;
 
     final float speed;
-    private final long cutUs;
+    private final long cutUs, lastsUs;
 
-    /** @param cutMs where the piece begins on the export's clock */
-    SpeedFromCutEffect(float speed, long cutMs) {
+    /**
+     * @param cutMs where the piece begins on the export's clock
+     * @param lastsMs how long it plays there
+     */
+    SpeedFromCutEffect(float speed, long cutMs, long lastsMs) {
         this.speed = speed;
         this.cutUs = cutMs * 1000L;
+        this.lastsUs = lastsMs * 1000L;
     }
 
     /** Where the speed is counted from, for a piece that should begin at {@code cutUs} and whose first frame is at {@code firstUs}. */
@@ -50,7 +54,7 @@ final class SpeedFromCutEffect implements GlEffect {
     @NonNull
     @Override
     public GlShaderProgram toGlShaderProgram(@NonNull Context context, boolean useHdr) {
-        return new Program(speed, cutUs);
+        return speed < 1f && !useHdr ? new HeldPicturesProgram(speed, cutUs, lastsUs) : new Program(speed, cutUs);
     }
 
     @Override

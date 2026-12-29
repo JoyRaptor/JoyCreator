@@ -27,9 +27,13 @@ public final class LibraryVideoActions {
     /** A video known only by its link (opened from Records, Detect or a notification): enough for these actions. */
     @NonNull
     public static LibraryItem item(@NonNull Uri uri, @Nullable String name, @Nullable String captureCategory) {
+        return item(uri, name, captureCategory, FileKind.VIDEO);
+    }
+
+    private static LibraryItem item(Uri uri, @Nullable String name, @Nullable String captureCategory, FileKind what) {
         String n = name != null && !name.isEmpty() ? name : uri.getLastPathSegment();
-        LibraryItem it = new LibraryItem("media:" + uri, LibraryKind.RECORDINGS, n != null ? n : "", 0L, -1L, false);
-        it.fileKind = FileKind.VIDEO;
+        LibraryItem it = new LibraryItem("media:" + uri, LibraryClassifier.ofLink(what), n != null ? n : "", 0L, -1L, false);
+        it.fileKind = what;
         it.uri = uri.toString();
         it.thumb = it.uri;
         it.fileName = n;
@@ -41,16 +45,16 @@ public final class LibraryVideoActions {
     @NonNull
     public static LibraryItem item(@NonNull Uri uri, @Nullable String name, @Nullable String captureCategory,
                                    @Nullable String mime) {
-        LibraryItem it = item(uri, name, captureCategory);
+        FileKind what = FileKind.VIDEO;
         if (mime != null && mime.startsWith("audio/")) {
-            it.fileKind = FileKind.AUDIO;
+            what = FileKind.AUDIO;
         } else if (mime != null && mime.startsWith("image/")) {
-            it.fileKind = FileKind.IMAGE;
+            what = FileKind.IMAGE;
         } else if (mime == null && n(name) != null) {
             FileKind k = FileKind.of(n(name));
-            if (k == FileKind.AUDIO || k == FileKind.IMAGE) it.fileKind = k;
+            if (k == FileKind.AUDIO || k == FileKind.IMAGE) what = k;
         }
-        return it;
+        return item(uri, name, captureCategory, what);
     }
 
     @Nullable private static String n(@Nullable String s) { return s == null || s.isEmpty() ? null : s; }

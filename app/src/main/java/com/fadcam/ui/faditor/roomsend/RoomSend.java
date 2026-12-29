@@ -64,12 +64,22 @@ public final class RoomSend {
     /** VisLab: the look {@code lookId} as a visualiser on the chosen project's music. */
     public static void vislab(@NonNull Activity a, @NonNull View joybot, @NonNull String lookId, @NonNull String lookName,
                               @NonNull Song song) {
+        final String brand = brand(a);                       // (as it looks now; a change after this is not sent)
         send(a, joybot, HandoffHost.MOVE_BALL, VIS_A, VIS_B, null, lookName, (app, storage, p) -> {
             if (!RoomLanding.hasSound(p)) addSong(app, storage, p, song);
             RoomLanding.Sound s = RoomLanding.soundAt(p.getTimeline(), 0L);
             if (s == null) throw new IllegalStateException("no sound");
-            return RoomLanding.addLook(p, lookId, s, null).getId();
+            com.fadcam.ui.faditor.model.WaveformOverlayInstance wo = RoomLanding.addLook(p, lookId, s, null);
+            wo.setVisBrand(brand);
+            return wo.getId();
         });
+    }
+
+    /** MusicScape's brand colours when they are on, as a visualizer keeps them; else null. */
+    @Nullable
+    public static String brand(@NonNull Context c) {
+        String[] five = com.fadcam.vislab.room.VisLabSession.get(c).brand();
+        return five == null ? null : String.join(",", five);
     }
 
     /** TextLab: a title saying {@code words} in {@code look}, at the chosen project's last playhead. */

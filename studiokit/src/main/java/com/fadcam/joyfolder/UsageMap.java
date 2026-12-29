@@ -24,6 +24,17 @@ public final class UsageMap {
         works.add(workRel);
     }
 
+    /**
+     * Which of these folder files a project's text names, for a copy that is damaged or cut off and can no longer be read
+     * as what it is. Rather one too many than one too few: what it names is kept.
+     */
+    public static List<String> namedIn(String text, Collection<String> files) {
+        String t = text.replace("\\u003d", "=").replace("\\u0026", "&").replace("\\u0027", "'").replace("\\/", "/");
+        List<String> out = new ArrayList<>();
+        for (String f : files) if (t.contains('"' + f)) out.add(f);
+        return out;
+    }
+
     public Set<String> worksUsing(String fileRel) {
         Set<String> s = worksByFile.get(fileRel);
         return s == null ? Collections.<String>emptySet() : Collections.unmodifiableSet(s);

@@ -456,6 +456,8 @@ public class LobbyLooksTest {
 
     private static void penEvent(View canvas, long downAt, int action, float x, float y) {
         MotionEvent.PointerProperties[] p = {new MotionEvent.PointerProperties()};
+        // Unset, the id is -1: the canvas then never sees this pen move, and the stroke becomes "hold to pick a colour".
+        p[0].id = 0;
         p[0].toolType = MotionEvent.TOOL_TYPE_STYLUS;
         MotionEvent.PointerCoords[] c = {new MotionEvent.PointerCoords()};
         c[0].x = x;

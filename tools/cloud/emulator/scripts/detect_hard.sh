@@ -2,6 +2,7 @@
 # killed, hundreds of moments deleted at once and put back, and a film that has gone. DetectHardProbe (debug builds) gives the
 # app's own recorder and index what the camera's detector would. Throwaway emulator only.
 . "$HERE_LIB/lib_app.sh"
+start_clean
 adb root >/dev/null 2>&1; settle 5; adb wait-for-device
 DB="/data/data/$PKG/databases/digital_forensics.db"
 sql() { adb shell "sqlite3 $DB \"$1\"" 2>&1 | tr -d '\r'; }
@@ -96,12 +97,10 @@ shot many_gallery; dump
 ALL=$(sql "select count(*) from ai_event_snapshot")
 XY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "image_gallery_snapshot"); set -- $XY
 adb shell input swipe $1 $2 $1 $2 1300; settle 2
-tap_text "fab_gallery_batch" >/dev/null 2>&1; settle 3
-tap_text "Select all" >/dev/null 2>&1; settle 3
-tap_text "fab_gallery_batch" >/dev/null 2>&1; settle 3
-tap_text "=Delete" >/dev/null 2>&1 || tap_text "Delete" >/dev/null 2>&1; settle 3
+tap_text "button_lab_select_all_container" >/dev/null 2>&1; settle 3
+tap_text "detect_wall_trash" >/dev/null 2>&1; settle 3
 shot many_ask; dump
-tap_text "Yes" >/dev/null 2>&1 || tap_text "=Delete" >/dev/null 2>&1 || tap_text "Delete" >/dev/null 2>&1
+tap_text "detect_wall_trash" >/dev/null 2>&1
 T0=$(date +%s)
 for i in $(seq 1 150); do [ "$(sql "select count(*) from ai_event_snapshot")" = 0 ] && break; sleep 2; done
 echo "$ALL deleted in about $(($(date +%s) - T0)) s"

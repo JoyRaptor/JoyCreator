@@ -10,6 +10,8 @@
 # Logs: tools/jvm-harness/out-studio-all/<suite>.log. Exit code = number of failed suites (0 = all pass).
 set -u
 cd "$(dirname "$0")/../.." || exit 1
+# Windows: Git 2.56 garbles the class lists given to java. Every runner below reads this file first; it says how.
+if [ -n "${MSYSTEM:-}" ] && [ -z "${BASH_ENV:-}" ]; then export BASH_ENV="$PWD/tools/jvm-harness/java-lists.sh"; fi
 
 STUDIO_SUITES="audiobuses undoreopen frameclamp wipereveal adjust dialogkit align anchor audio-fx audio-fx2 audioid avatar-draw avatar-edit avatar-format avatar-marks avatar-psd avatar-solve avatar-take avatar-voice avatar-share avatar-lipcal avatar-blink avatar-lids avatar-tone avatar-walk avatar-depth avatar-stick avatar-behaviours avatar-stack avatar-reshape avatar-whole avatar-sheet avatar-cutout avatar-signalmap avatar-ledger avatar-jobs avatar-look avatar-stagefit avatar-puppetblur avatar-stagehint avatar-motion avatar-frost avatar-joytips avatar-icons avatar-cardorder avatar-panelhead avatar-pathtabs avatar-chipicons avatar-cardleads avatar-charcard avatar-limbs avatar-partops avatar-angles avatar-shapes avatar-round avatar-stream avatar-newavatar avatar-scene-leaving avatar-still voiceover-tap solid-colour avatar-studio avatar-autolips captionrich captiontalk batchtrim batchfade bakepop beats caption
 clipwarp consolidate flipped-handles cutjumps textfxpreview ripplecheck rippleanswer spinetail justadded overlapclock spritefx gaplesselig spritekfwrite pipvolume reversebake pingpong mastersound cutspan downmix duck envelope flextime flip frame-parity frame-time drawpacer worksize exportsize fx footagetrail gestureangle pipaudiolanes
@@ -25,6 +27,9 @@ STUDIO_SUITES="$STUDIO_SUITES folderbackup" # BAK-1 whole-folder backup and rest
 STUDIO_SUITES="$STUDIO_SUITES framegrid" # STU-8c frames by deep zoom (own line)
 STUDIO_SUITES="$STUDIO_SUITES speedmaths-lint" # STU-8e speed maths through PreviewClock, play through the manager (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundspeed" # STU-8p a sound clip's own speed (own line)
+STUDIO_SUITES="$STUDIO_SUITES speedmoments" # layers over a clip whose speed changes stay on its footage (own line)
+STUDIO_SUITES="$STUDIO_SUITES fullfilmcost" # what an hour of film costs per edit (own line)
+STUDIO_SUITES="$STUDIO_SUITES compsession" # Mask, Key and Blend in an open drawer (own line)
 STUDIO_SUITES="$STUDIO_SUITES turned-screen" # REC-TURN a screen turned mid-recording (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceover" # P073 voiceover from text (own line)
 STUDIO_SUITES="$STUDIO_SUITES detectmoments" # Detect used hard (own line)
@@ -75,6 +80,7 @@ STUDIO_SUITES="$STUDIO_SUITES taketimes" # AUD-rec: a take's clock and its pause
 STUDIO_SUITES="$STUDIO_SUITES joinlist" # AUD-late: the parts of a long film are joined in their places (own line)
 STUDIO_SUITES="$STUDIO_SUITES livelanes" # AUD-live: the preview lanes, one mixed sound, stay with the film on a made-up phone (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundlayer" # GEN-1: adjustment layers for sound; key marks (own line)
+STUDIO_SUITES="$STUDIO_SUITES oldreports" # usage reports an older version left on the phone are cleared once (own line)
 STUDIO_SUITES="$STUDIO_SUITES tonecard" # GEN-1: the Tone card: pitch, keys to the sample, cover, card order (own line)
 STUDIO_SUITES="$STUDIO_SUITES stretchcard" # W1-P014 E1: Quiet, Bleep and Clean on only a stretch (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceturns" # W1-P014 F3: two voices, the quiet one brought up, names that stay on their words (own line)
@@ -118,9 +124,19 @@ STUDIO_SUITES="$STUDIO_SUITES endgrab" # STF-b: a flick that begins on an end lo
 STUDIO_SUITES="$STUDIO_SUITES linknames" # NAME-2: names on pins, links by name, a pin taken away (own line)
 STUDIO_SUITES="$STUDIO_SUITES pickmove" # UX-GRP: the picked set and the push tab move film clips, layers and sounds together; one Undo; no desync (own line)
 STUDIO_SUITES="$STUDIO_SUITES wikicard" # P122: a card from a Wikipedia article: its words, picture, licence and credit, from recorded answers (own line)
+STUDIO_SUITES="$STUDIO_SUITES slideloss" # 12-25: a card whose web page Android took away: one quiet try, then the person chooses (own line)
 STUDIO_SUITES="$STUDIO_SUITES heldcopy" # 12-22: nothing on the screen waits for a copy into the folder; the folder's own tests (own line)
 STUDIO_SUITES="$STUDIO_SUITES clipkeys layersplit keyride keymoments" # keyframes stay on their footage through split, trim, speed and heal, and ride with what moves (own line)
+STUDIO_SUITES="$STUDIO_SUITES picturelook" # FREE-1: our picture viewer: whole, 1 to 5 times about the fingers, never past an edge, pull down to put away, its words (own line)
+STUDIO_SUITES="$STUDIO_SUITES torchbeat" # FREE-1: our torch: its patterns, the time it goes out, a lamp that refuses (own line)
+STUDIO_SUITES="$STUDIO_SUITES scanread" # FREE-1: our scanner: every kind of code, turned every way, links, what is kept (own line)
+STUDIO_SUITES="$STUDIO_SUITES filmrule" # FREE-1: whether a recorder has the camera, asked by the scanner and the torch (own line)
 STUDIO_SUITES="$STUDIO_SUITES safefetch" # P120: the one web fetcher: never home, limits, redirects, one try (SafeFetchTest; own line)
+STUDIO_SUITES="$STUDIO_SUITES onlinelibrary" # P121: My online library, from the address to the card, and what it asks of a website (own line)
+STUDIO_SUITES="$STUDIO_SUITES slidepictures" # a card with pictures inside it is checked quickly, and as strictly as before (own line)
+STUDIO_SUITES="$STUDIO_SUITES htmlfile" # an HTML file from the phone as a card: its letters, its size, and what isn't one (own line)
+STUDIO_SUITES="$STUDIO_SUITES constants debuglog bits" # FR1-bits: no saved name in Constants changes its value; the debug log holds nothing private; photo stamp words (own line)
+STUDIO_SUITES="$STUDIO_SUITES plaintrouble" # 12-25: plain words when the speech model cannot come; an export's process is not the app (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

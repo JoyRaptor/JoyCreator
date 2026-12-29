@@ -18,19 +18,19 @@
 
 ## What is left, block by block (12-24)
 `python tools/fadcam_share.py` counts it (FREE-1's own way since 10-28: lines of ours that git still finds in the fork's last commit). Today
-126,679 of 704,090 lines, 18.0% on 12-25 (10-28: 160,576 of 436,804). `--files "Camera Home"` names the files of a block.
+123,393 of 703,794 lines, 17.5% on 12-25 (10-28: 160,576 of 436,804). `--files "Camera Home"` names the files of a block.
 
 | Block | FadCam lines | Row | What ends it |
 |---|---|---|---|
-| Players and classic screens | 24,175 | FR1-classic | the file jobs under them move over; the screens go after the owner's yes |
-| The rest | 17,688 | FR1-tools, -widgets, -viewer, -bits; CAP-OVL | one row each since 12-25 (POINTS); the settings store and the film index are ours; 1,240 lines are the hover button's old parts and wait for the Fan |
-| Recording engine | 20,635 | FR1-engine | rebuilt part by part behind the take tests, the old one selectable until ours has run on real phones |
-| Camera Home | 20,085 | FR1-home | nothing in Capture leans on it any more; it goes after the owner's yes |
-| Screen drawing | 14,410 | FLD-f | designed, waits for its build order |
-| Old settings pages | 12,708 | FR1-pages | films and space (the owner's pick), then the kept "old pages" go after the owner's yes |
-| Detection | 8,247 | FR1-detect | the settings pages, then the finder, its list and gallery |
-| Studio | 6,918 | FR1-studio | bits of the fork's first editor |
-| Watch | 2,310 | FR1-watch | the watch app |
+| Players and classic screens | 24,162 | FR1-classic | the file jobs under them move over; the screens go after the owner's yes |
+| The rest | 15,609 | FR1-tools, -bits; CAP-OVL | one row each since 12-25 (POINTS); the settings store, the film index, the stamp, the clock and the one-tap doors are ours; 1,240 lines are the hover button's old parts and wait for the Fan |
+| Recording engine | 19,312 | FR1-engine | rebuilt part by part behind the take tests, the old one selectable until ours has run on real phones |
+| Camera Home | 20,078 | FR1-home | nothing in Capture leans on it any more; it goes after the owner's yes |
+| Screen drawing | 14,408 | FLD-f | step 1 landed 12-25 (its drawings open in JoyBrush); step 2 planned, waits for its go-ahead |
+| Old settings pages | 12,656 | FR1-pages | films and space (the owner's pick), then the kept "old pages" go after the owner's yes |
+| Detection | 7,558 | FR1-detect | the settings pages, then the finder, its list and gallery |
+| Studio | 6,913 | FR1-studio | bits of the fork's first editor |
+| Watch | 2,309 | FR1-watch | the watch app |
 | Remote | 388 | FR1-bits | leftovers of the old server |
 
 Nothing classic is taken out before the owner says so.
@@ -404,7 +404,7 @@ Touches from the open page.
 Pictures, FadCam's beside ours: `tasks/screens/settings-pages-20261224/before_after.jpg`. FadCam's three stay one touch away, at the foot of each.
 
 **Proof (emulator):** SettingsPagesTest 5/5 and LivePagesTest 6/6 at be353d322, HoverMenuTest 18/18 and FanMenuTest 25/25 at 58c85af8a, all on joy-creator as of a514b90ae. The typing and player tests fail on the old code (339cb3568), the PIN keys at 205e59ae6. The hover widget tests now count the recorder's words in their own time only; a full phone log had failed a right one.
-**Left:** a look on a real phone. Not rebuilt: storage (three designs drawn for the owner: `tasks/screens/settings-pages-20261224/films-and-space-options.png`),
+**Left:** a look on a real phone. Storage was rebuilt 12-25 as design 3 (below, "12-25 Films and space"). Not rebuilt:
 shortcuts, appearance, motion lab, smart detection, place in films, settings backup.
 
 ## 12-24 Fill and Fit (owner: "I personally hate black bars")
@@ -519,7 +519,7 @@ Pictures: `tasks/screens/fadcam-pages-20261224/` (`intro_before_after`, `setting
 So `HomeFragment`, `FadRecHomeFragment`, `FullscreenPreviewActivity` and their helpers (about 18,000 lines) can go the day the owner says yes.
 
 ## Where it stands, 2026-12-24 (free1-ui1)
-**Waiting for the owner:** the films-and-space page (one home, pick a place, all in one; with it place in films and settings backup), the watermark
+**Waiting for the owner:** the watermark
 logo, the Fan or the small bar, and taking out the Classic screens. **Next that needs nobody:** the FR1 rows in POINTS, one block each.
 **Detect** is the Cloud jobs session's now (FR1-detect). The recorder tells it where each next file of a camera take begins, at the cut itself
 (`onNextFile`; `SlowCardTest`: within 0.6 s of the film with a card that needs 6 seconds).
@@ -561,3 +561,211 @@ its two faults above failed there (run 51729454950, 3 of 4). On ours 4 of 4 with
 51731486841), and all 26 recorder tests that check a take's place, trouble and rescue (run 51731562291). 189 lines of the record were changed
 on purpose, all of them the last two rows of the table.
 **Not done:** a real phone with a real folder on a card.
+
+
+## 12-25 Small tools: the picture viewer, the torch, the QR scanner (FR1-rest, branch `surface/fr1-small-tools`)
+Written before any code changed. FadCam share before: **133,994 of 710,251 lines (18.9%)**, "The rest" 23,374 in 96 files.
+
+### Who opens them
+| Tool | Doors (class names and extras stay as they are) |
+|---|---|
+| Picture viewer, `com.fadcam.ui.ImageViewerActivity` | Library and lobby cards (`LibraryOpener`), other apps' "Open with" (`OpenWithActivity`), Detect's gallery (`ForensicsGalleryFragment`, every `EXTRA_*`), classic Records, both Recently deleted pages; `detect_gallery.sh` reads `imageViewerMeta` |
+| Torch switch, `com.fadcam.TorchToggleActivity` | the phone's app shortcut (`res/xml/shortcuts.xml`, `MainActivity`), our home button (`HomeShortcut.LIGHT`), classic Shortcuts page |
+| Torch service, `com.fadcam.services.TorchService` | old camera Home, the remote (`RemoteControls`), the torch switch, `TorchToggleReceiver` (`com.fadcam.TOGGLE_TORCH`, no sender left in the app) |
+| Torch page, `ui.miniapps.TorchToolFragment` | Settings hub, classic settings page, old Home's side sheet; `KeyboardSheetsTest` |
+| QR scanner, `ui.miniapps.QRScannerActivity` | Settings hub, classic settings page, old Home's side sheet; `hyg5b_rows.sh` |
+
+Settings and marks they share with others, kept as they are: `PREF_TORCH_STATE`, `PREF_SELECTED_TORCH_SOURCE`, `PREF_BOTH_TORCHES_ENABLED`,
+`BROADCAST_ON_TORCH_STATE_CHANGED`, `torch_tool_pattern`, `torch_prefs/screen_light_brightness`, notification 1002 (9001, the page's own, is gone: one torch, one notification), a scan's folder
+(`MiniApps/QRScanner/<time>/metadata.json` and its JPEG), `ACTION_RECORDING_COMPLETE`.
+
+### What each does today
+**Picture viewer:** shows a picture whole on black, moving GIFs move; pinch 1 to 5 times about the fingers; drag while zoomed, never past an edge;
+a double tap goes back to whole; fits again when the phone turns; one tap hides or shows the bars; close, name, details (a scan's own sheet for scans, Detect's
+sheet for everything else); for a Detect picture: what, how sure, when, the moment's other pictures in a row, "Play the video from here"; says so when a picture will not open.
+Faults: the words are "Couldn't take the photo"; an ordinary photo's details are Detect's empty lines; a double tap on a whole picture does nothing.
+
+**Torch:** the switch works without a page: lamp on or off, through the recorder while filming or streaming, a word when it fails; both lamps or the
+chosen one; a notification that turns it off; the lamp goes off with the service. The page: big switch with glow and words, Steady / Strobe / SOS (kept, and explained),
+Screen light (white screen, brightness kept, screen stays awake), auto-off 30 s to 1 h or your own time with a countdown, a notification, follows a change made elsewhere;
+close and Back both leave the lamp on (first written here as "Back turns it off": the page asks for that, but the room closes it before the page hears of Back). Faults: the page ignores the lamp chosen in Shortcuts; "on" is written down even when the lamp refused;
+both lamps stay lit when the service ends; after close the lamp burns with no notification and no timer; the service's words are English only.
+
+**QR scanner:** asks for the camera (refused: says so, closes); back camera with a dimmed frame and drifting dots; reads QR, EAN-8/13, UPC-A/E, Code 39/93/128,
+Data Matrix, Aztec, PDF417 at any turn; a find: buzz, beep, torch off, a card with the kind and the words, Copy, Share, Scan again; reads one from a picture;
+torch button; close; every find is kept in the Library. Faults: the camera goes on scanning after a find from a picture; a link cannot be opened.
+
+### The files
+1. **Viewer:** `ui/ImageViewerActivity.java` (written anew), new `cc/joycreator/look/` (`PictureFit`, `PictureView`, `PictureCaption`), new `layout/activity_picture.xml`,
+   new `strings_look.xml` in each language; out: `ui/ZoomableImageView.java`, `layout/activity_image_viewer.xml`. Tests: `tools/jvm-harness/run-picturelook.sh`,
+   `PictureLookTest.java`, `androidTest/.../PictureViewerTest.java`.
+2. **Torch:** `TorchToggleActivity`, `receivers/TorchToggleReceiver`, `services/TorchService`, `ui/miniapps/TorchToolFragment` (anew), new `cc/joycreator/torch/`,
+   new `strings_torch.xml` in each language, the manifest's torch rows; out: `ui/miniapps/TorchManager`, `TorchNotificationReceiver`, `fragment_torch_tool.xml`,
+   `overlay_torch_screen_light.xml`. Tests: `run-torchbeat.sh`, `TorchBeatTest.java`, `androidTest/.../TorchPageTest.java`, `KeyboardSheetsTest` (its torch half).
+3. **QR scanner:** `ui/miniapps/QRScannerActivity` (anew), new `cc/joycreator/scan/`, new `strings_scan.xml` in each language; out: `ScanOverlayView`,
+   `ScanParticleView`, `activity_qr_scanner.xml` and the drawables only it used. Tests: `run-scanread.sh`, `ScanReadTest.java`, `androidTest/.../ScanPageTest.java`.
+4. `tools/jvm-harness/run-studio-all.sh` (one line for each suite), this card, `tasks/STATE.md`.
+
+### What was built (12-25)
+| Job | FadCam's | Ours |
+|---|---|---|
+| Picture viewer | Detect's empty lines for an ordinary photo; "Couldn't take the photo" when one will not open | Looks and moves like our player: close, name, film, share, details; a double tap goes close and back, a whole picture is pulled down to put it away; a photo's own details; plain words when it will not open; the moment you picked stays when the phone turns; a picture too large for the memory is read smaller |
+| Torch | "On" written down when the lamp refused; the page ignored the chosen lamp; no time and no notification once the page was closed | One lamp for the page, the home-screen button, the remote and the notification (`cc.joycreator.torch.Lamp`); our page (`LivePage`); any time you like; it blinks and goes out by itself with the screen off; a light lit elsewhere is shown and can be put out; the notification counts down |
+| QR scanner | Went on scanning after a find; a link could not be opened; closed itself without the camera | Says what a code is and opens the right page of the phone, filled in (link, Wi-Fi, number, message, mail, place, contact, event, product); white on black, on its side, grainy; two fingers zoom; without the camera it still reads pictures |
+
+**Two faults found in review and fixed** (the tests of both failed on the code before: 51748959947)
+1. **The scanner took the camera from a take** (FadCam's did too). It now leaves the camera to a take that runs or stands paused, says so, and reads pictures;
+   lets go when a take begins; looks again when it ends. `cc.joycreator.filming.Filming` answers "does a recorder have the camera?" for the scanner and the torch.
+2. **A scan could be lost without a word**: the second in one second, no folder, a full phone. Each has a folder of its own (`_2`, `_3`), nothing half is left, and the card itself says so.
+
+**What "a recording is on" (`PREF_IS_RECORDING_IN_PROGRESS`) is worth, for the next one who needs it**
+- One camera: true from before the camera opens, **false in a pause**, false at the end. Front and back: true only once both cameras run, so late; true in a pause.
+- **After Android ended the app in a take it stays true** until the next take ends: nothing sets it back at the start, and the recorder is started again with nothing to do. Never lock anything by it alone.
+- The one-camera recorder answers `BROADCAST_ON_RECORDING_STATE_REQUEST`; that is the truth. The front-and-back and the screen recorder cannot be asked: "in the foreground" is the best sign. `Filming` does all this.
+- A screen recording uses a camera only while the webcam bubble stands (`FloatingWebcamService.isRunning`); its own saved word can be old in the same way.
+- Not closed: the phone may refuse the front camera to a front-and-back take begun from outside in the very moment the scanner lets the back one go.
+
+Share: 133,994 of 710,251 lines (18.9%) before, 131,264 of 709,958 (18.5%) after.
+Proof on the PC: `run-picturelook` 28/0, `run-torchbeat` 25/0, `run-scanread` 46/0 and 11/0, `run-filmrule` 22/0.
+Emulator: viewer 10/10 (51732648240; the old one failed 5), scanner 6/6 and torch 7/8 at f71f351f8 (the eighth expected Back to put the lamp out, which it never did).
+Before the rebase, all green: `ScanTakeTest` 7 and `ScanPageTest` 10 (f91e199d6, 51755676855), `TorchPageTest` 12 (71a6e9448, 51755183452), `PictureViewerTest` 10 and `KeyboardSheetsTest` 2 (abd41bbfa, 51749001960). A take of 15.4 s with the scanner opened over it is a film of 15.8 s.
+Never tried: a real camera, a real lamp, the webcam bubble, zoom, a real network joined.
+
+## 12-25 The stamp, the home-screen clock and the one-tap shortcuts are ours
+One `cc.joycreator.stamp.Stamp` writes on every film and photo (it was written three times: camera, two cameras, screen); `cc.joycreator.clock` draws
+the clock; `cc.joycreator.quick` holds the doors that film, stop, photograph or save the screen at one tap. Settings, chosen words and clocks already on
+a home screen carry on.
+
+### Scoreboard: what the stamp says
+| What | FadCam | Ours |
+|---|---|---|
+| Map grid (UTM) | about 640 km too far north at the Eiffel Tower | right, against published places |
+| Compass | where the phone's top edge points | where the camera looks |
+| Address | the last one, kept for up to about 1 km | asked again as you move |
+| Speed and height on a photo | always 0 | the real ones |
+| Weather | the exact place sent, and asked again every second after a failure | a rounded place, and a pause after a failure |
+| After leaving the settings page | the place finder went on | it stops |
+
+### Scoreboard: clock
+| What | FadCam | Ours |
+|---|---|---|
+| A long date in a small clock | cut, on some days of the year | whole at every size, with large text too; under the time when there is no room beside it |
+| Islamic date | a picture, with a made-up date when it failed | words, worked out |
+| Phone held the other way | the same size | its own size |
+| The Joy Creator mark behind the time | full strength, words lost on its white stripes | stands back, words read first |
+
+### Scoreboard: one-tap shortcuts (touches: 1 each, as before)
+| What | FadCam | Ours |
+|---|---|---|
+| Photo with the phone on its side | the picture lies on its side, about 2 MP | upright, at the camera's own size |
+| First use, when Android asks for the camera | the answer never arrived | it goes on after the answer |
+| Film, after a recording ended badly | said "started" and filmed nothing | films |
+| Stop | the camera film only | the screen film too |
+| "Photo saved" | said before it was | said when it is |
+
+**Proof:** `StampTest` (6), `ClockFaceTest` (4: every size, three text sizes, every day of a year), `QuickDoorsTest` (3) on the emulator, with the
+recorder's own tests (record state, look page, both cameras, the film tells the truth). The FadCam column is read from its code, except the UTM distance,
+which was worked out.
+**Not done:** a real phone. The logo on films waits for the owner. The two old icon-picker pieces (270 lines) go with the old pages.
+
+## 12-25 FadCam's tool grid ("Mini Apps"): what is on it, and what goes if it goes (FR1-tools)
+A list only; nothing was built or taken away. Read from the code at afad77b2d, not tried on a phone.
+
+**The grid stands in two places, with the same 11 entries.** The cards on the classic settings page (`SettingsHomeFragment.setupMiniAppCards`; Settings › About ›
+Classic settings), and the side sheet of the old camera Home (`HomeSidebarFragment`; its menu button or a swipe there, only while "The old camera screen" is ticked).
+The watch app's camera opens that same sheet.
+
+| Entry | What it does | Where else today | Lost without the grid |
+|---|---|---|---|
+| Torch | our torch page | Settings › Torch; the lobby's Bits floor. The lamp alone: Capture's torch button, the home-screen button | nothing |
+| QR scanner | our scanner | Settings › QR scanner; the lobby's Bits floor | nothing |
+| **Compass** | a switch: a compass drawn over the camera picture and into the film | **none.** Near it: the stamp can write the heading as words | **the drawn compass** |
+| **Sound meter** | a switch: a moving loudness bar, seen and filmed | **none.** Near it: the stamp can write the noise in dB | **the moving bar** |
+| **Level** | a switch: shows how far the phone leans, seen and filmed | **none, and nothing near it** | **all of it** |
+| **Metal finder** | a switch: a magnet meter, seen and filmed | **none, and nothing near it** | **all of it** |
+| Sensor dashboard, Speedometer, Pedometer, Parking marker, QR generator | nothing: never built, always hidden (`LaunchList.GADGET_STUBS`) | the stamp can write the speed | nothing anybody has seen |
+
+**The four switches work with today's Capture**, not only the old camera: one camera or two (`GLRecordingPipeline`, `CaptureGadgets`), not the screen recorder. Yet neither
+Capture, Settings, search nor Joybot can turn them on or off. **So the grid must not go first: a switch left on would stay in every film, with no way to turn it off.** The settings backup carries these choices too (`SettingsFile`), so a restore can bring one back on.
+
+**The rest of the old Home's side sheet**
+| Entry | Where else today | Lost if the sheet went |
+|---|---|---|
+| Camera picture on or off | Capture's eye button | nothing |
+| "Preview quick actions always visible" | none, but it only changes the old Home | goes with the old Home |
+| New version cards, stable and beta | Settings › About, and the daily check; beta: the About page's own answer | nothing, only the shorter way to a beta |
+| What's new, Tips | Settings | only the "new" mark beside What's new |
+| Profiles | none; says "coming soon", was never built | nothing |
+| "About Mini Apps" sheet | none; explains the grid itself | nothing once the grid is gone |
+
+**Advice, for the orchestrator to decide**
+1. Give the four switches one home of ours first, "Over the picture", in Capture's settings, beside the stamp; and one Joybot action to turn each on or off.
+   Same saved choices (`GadgetPrefs`, file `capture_gadgets`), so what a person has on stays on. The drawing (`com.fadcam.gadgets`) is not part of the grid and stays.
+2. Then the cards can leave the classic settings page, and with them the five that were never built.
+3. The side sheet waits: the old Home and the watch camera open it, and the watch app waits for the owner.
+
+## 12-25 Films and space (front door + files): design 3, "All in one", is the page
+Settings has one row, Films and space, where it had two (Space, and where recordings go). The page says how much film still fits, shows what takes
+the room as one bar, says where films go, and frees some up in place: empty the Trash, clear previews, move films no project uses.
+Nothing is deleted without asking, and unused films only go to the Trash. A film counts as used when a damaged project names it too.
+Designs 1 and 2 stay as drawings (`tasks/screens/settings-pages-20261224/films-and-space-options.png`): the owner says if they'd rather have one of
+those. The old page is one touch away at the foot. Before and after: `tasks/screens/settings-pages-20261224/films-and-space-built.jpg`.
+**Code:** `cc/joycreator/space/`, `SpaceParts`, `TrashRoom`. **Proof:** `space_page`, `owed_space_trash` on the emulator (51765118742).
+**Left:** a look on a real phone.
+
+## 12-25 The kept old settings pages: who still opens each (remote-freedom; a list, nothing removed)
+Read from the code at 3be35bba3e: every place that names the class, comments left out. Lines are FadCam's, by `tools/fadcam_share.py`.
+"The old page" is the row at the foot of our own page. "Gear tab" is the classic Settings tab in the bottom bar.
+
+**A. No door at all in the app people get**
+| Piece | Lines | Proof |
+|---|---:|---|
+| `TextInputBottomSheetFragment` | 155 | only `DialogBenchActivity` makes one, and that is in the test build only; two other files merely mention it |
+
+**B. Only an old door left: these can go together, after the owner's yes**
+| Old page | Lines | Its doors | Ours |
+|---|---:|---|---|
+| `VideoSettingsFragment` | 1,833 | The old page | `CameraPageFragment` |
+| `VideoPlayerSettingsFragment` | 1,469 | The old page | `PlayPageFragment` |
+| `WatermarkSettingsFragment` | 994 | The old page | `StampPageFragment` |
+| `ShortcutsSettingsFragment` | 962 | The old page, gear tab | `HomePageFragment` |
+| `SettingsHomeFragment` | 629 | the gear tab itself (`MainActivity`, place 4) | `SettingsHubFragment` |
+| `ScreenRecordingSettingsFragment` | 582 | The old page | `ScreenPageFragment` |
+| `AppearanceSettingsFragment` | 541 | The old page, gear tab, and `MainActivity` after a theme change; two of our files borrow its `themeLabel` | `LookPageFragment` |
+| `MotionLabSettingsFragment` | 462 | The old page, gear tab | `MotionPageFragment` |
+| `AudioSettingsFragment` | 399 | The old page | `SoundPageFragment` |
+| `StorageSettingsFragment` | 325 | gear tab only | `FilmsSpaceActivity` |
+| `NotificationSettingsFragment` | 226 | The old page | `NoticePageFragment` |
+| `DigitalForensicsSettingsFragment` | 217 | The old page, gear tab | `DetectPageFragment` |
+
+8,639 lines. If the gear tab goes, the bottom bar's gear must open our Settings instead.
+Some tests open old pages to photograph them beside ours (`LivePagesTest`, `SettingsPagesTest`, `LookPageTest`, `HomePageTest`); `HoverMenuTest` reads
+`ScreenRecordingSettingsFragment`, so the recorder lane is asked first about that one.
+
+**C. Still the live one: not "old", and must be replaced before it can go**
+| Piece | Lines | Who needs it |
+|---|---:|---|
+| `DualCameraSettingsFragment` | 501 | "More" in Capture's two-camera controls, and "Edges" on our Camera page |
+| `LocationPrivacySettingsFragment` | 102 | Settings, "Location in video files": there is no page of ours |
+| `SecuritySettingsFragment` | 369 | an old door on the phone (`LockPageFragment` is ours), but the watch app opens it |
+| `WatchSettingsFragment` | 66 | the watch app |
+| `PickerBottomSheetFragment`, `OptionItem` | 1,877 | our Settings' switch sheets, the full-screen camera, the player, the classic screens, the Trash |
+| `NumberInputBottomSheetFragment` | 216 | seven of our own pages and the player |
+| `InputActionBottomSheetFragment` | 376 | the Trash and the classic Records |
+| `ShortcutsManager`, `ShortcutsPreferences` | 355 | our Home-screen page, the app icon, the shortcuts |
+
+So "all are ours but films and space" was not quite true: Location is not, nor the two-camera "More", nor the choice sheets our pages open.
+
+## 12-25 Where remote-freedom stopped (the owner asked for a slower pace); nothing below has landed or passed its tests
+**Next step, in this order: read each run, rebase, run again what is red, then land.** Helper scripts: the side-session notes, `remote-freedom-resume/`.
+
+| Branch | Holds | Runs to read |
+|---|---|---|
+| `claude/detect-wall` | Detect d4 to d7 (`detectdocs.py`, then `pairs.py` for fresh pictures) | walks 51798955553, suites 51808428004 |
+| `claude/recordings-move` | FR2-d, the move, with its button on Films and space; TEST films only (`movedocs.py`) | walks 51808427624, suites 51808428081 |
+| `claude/classic-take` | FR1-classic: film chooser, sound bar, play-on, take record; stands on detect-wall. Still owed: the Note 9 | phone tests 51808428228, suites 51808428124 |
+| `claude/old-pages` | FR1-pages: the Location row opens our Camera page; our own number and choice sheets | phone tests 51809822329, suites 51809822332 |
+| `claude/detect-motion` | FR1-d3: must not land before free1-screens says yes | none |
+
+FR2-d's day-after check on the Note 9 passed 12-25 (`1459-fr2d4-dayafter-r2-note9`): 32 of 32 films whole in the folder with their dates, no wrong link in any
+project. The PC copy stays until told otherwise. Left of FR1-pages: the two-camera "More".

@@ -5,7 +5,7 @@ import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 
-import com.fadcam.audio.NoiseMonitor;
+import cc.joycreator.stamp.RoomSound;
 
 /**
  * Where the sound meter (P090) hears from. It never opens a microphone of its own while one is
@@ -13,9 +13,8 @@ import com.fadcam.audio.NoiseMonitor;
  * <ul>
  *   <li>Recording: the recorder's own microphone. The recording pipeline hands each PCM read to
  *       {@link #onPcm}; nothing else is opened. With sound off for the recording, the meter says so.</li>
- *   <li>Camera picture only (no recording, so no recorder microphone): the app's existing
- *       {@link NoiseMonitor}, the one the watermark's Noise line uses. If it is already running it
- *       is only read; if the meter started it, the meter stops it again.</li>
+ *   <li>Camera picture only (no recording, so no recorder microphone): {@link RoomSound}, which the stamp's Noise line hears
+ *       with too.</li>
  * </ul>
  */
 final class SoundMeterSource {
@@ -28,7 +27,6 @@ final class SoundMeterSource {
     private volatile boolean recording;
     private volatile float tapDbfs = SoundLevel.FLOOR_DBFS;
     private volatile long tapAtMs;
-    private boolean ownsMonitor;
 
     /** Audio thread, recording only. Cheap: one pass over the read. */
     void onPcm(byte[] pcm, int length) {
@@ -41,22 +39,11 @@ final class SoundMeterSource {
     void start(@NonNull Context c, boolean recording) {
         this.recording = recording;
         if (recording) return;
-        NoiseMonitor nm = NoiseMonitor.getInstance();
-        if (nm.isRunning()) return;
-        ownsMonitor = nm.start(c.getApplicationContext());
+        RoomSound.hold(c.getApplicationContext(), this);
     }
 
     void stop(@NonNull Context c) {
-        if (ownsMonitor) {
-            ownsMonitor = false;
-            // The watermark's Noise line may have come to rely on it meanwhile; then it stays.
-            boolean watermarkWants = false;
-            try {
-                watermarkWants = com.fadcam.SharedPreferencesManager.getInstance(c).isNoiseEnabled();
-            } catch (Exception ignored) {
-            }
-            if (!watermarkWants) NoiseMonitor.getInstance().stop();
-        }
+        RoomSound.drop(this);
         tapAtMs = 0L;
     }
 
@@ -66,8 +53,6 @@ final class SoundMeterSource {
             if (SystemClock.uptimeMillis() - tapAtMs > STALE_MS) return -1f;
             return SoundLevel.shownDb(tapDbfs);
         }
-        NoiseMonitor nm = NoiseMonitor.getInstance();
-        if (!nm.isRunning()) return -1f;
-        return (float) nm.getCurrentDb();
+        return RoomSound.db();
     }
 }

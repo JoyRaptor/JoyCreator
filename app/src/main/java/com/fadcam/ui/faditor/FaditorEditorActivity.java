@@ -92,6 +92,7 @@ import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.model.MovePlan;
 import com.fadcam.ui.faditor.move.MoveSubject;
 import com.fadcam.ui.faditor.tools.MoveTab;
+import com.fadcam.ui.faditor.undo.ClipSpeedEdit;
 import com.fadcam.ui.faditor.undo.EditActions;
 import com.fadcam.ui.faditor.undo.UndoManager;
 import com.fadcam.ui.faditor.util.SilenceDetector;
@@ -2763,25 +2764,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 new ActivityResultContracts.OpenDocument(),
                 uri -> {
                     if (uri == null) return;
-                    String html = null;
-                    try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-                        if (in != null) {
-                            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-                            byte[] buf = new byte[8192];
-                            int n;
-                            while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
-                            html = new String(bos.toByteArray(),
-                                    java.nio.charset.StandardCharsets.UTF_8);
+                    final String into = project == null ? null : project.getId();
+                    final boolean asObject = slideFileImportAsObject;
+                    cc.joycreator.cards.PickedHtml.read(this, uri, cc.joycreator.cards.HtmlFile.CARD_LIMIT, got -> {
+                        // Read elsewhere: by now the editor may be closed, or have another project in it.
+                        if (isFinishing() || isDestroyed() || project == null || (into != null && !into.equals(project.getId()))) return;
+                        if (got.text == null) {
+                            JoyToast.error(this, cc.joycreator.cards.PickedHtml.says(got.trouble, false), Toast.LENGTH_LONG).show();
+                            return;
                         }
-                    } catch (Exception e) {
-                        FLog.w(TAG, "Slide HTML file read failed", e);
-                    }
-                    if (html == null || html.trim().isEmpty()) {
-                        // TODO(strings)
-                        JoyToast.error(this, R.string.studio_toast_could_not_read_that_file, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    importSlideHtml(html, "external-file", slideFileImportAsObject);
+                        importSlideHtml(got.text, "external-file", asObject);
+                    });
                 });
 
         // ── True fullscreen: hide status bar and nav bar ────────────
@@ -3913,6 +3906,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         hideTransitionPreview();
         // M-COMP-2: park the overlay decoder while backgrounded.
         if (overlayVideoLayer != null) overlayVideoLayer.pausePlayback();
+        if (speedSheetStep != null) speedSheetStep.run();
         // A touch cut off by leaving may never deliver its lift: end it here, before the save below, so a trim or a
         // drag in progress is either finished as one Undo step or put back, never saved half done.
         if (editorTouchDown) {
@@ -3924,6 +3918,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         editorTouchDown = false;
         releaseHeldBaselineRefresh();
         if (restFrame != null) restFrame.stop();
+        settleOpenDrawers();   // saved with its Undo step
+        resumeOpenDrawers();
         // Save project on pause (e.g. user switches away) — force-flush undo history.
         saveProjectNow(true);
         editorOnScreen = false;
@@ -4827,6 +4823,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }
                 }
             }
+
+            @Override public void onNextMoveJoins() { undoManager.mergeNextIntoTop(); }
 
             @Override
             public void onSegmentReordered(int fromIndex, int toIndex) {
@@ -7955,9 +7953,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             android.content.Context app, String uri, long inMs, long outMs) {
         try {
             com.fadcam.ui.faditor.model.WaveformData d = new com.fadcam.ui.faditor.waveform.WaveformExtractor(app)
-                    .extractCached(android.net.Uri.parse(uri), 8);
+                    .extractWithLevels(android.net.Uri.parse(uri), 8);
             java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment> found =
-                    com.fadcam.ui.faditor.markers.LoudMoments.find(d.amplitudes, d.bucketMs, d.startOffsetMs, 200, 2000L);
+                    com.fadcam.ui.faditor.markers.LoudMoments.find(d.levels, d.bucketMs, d.startOffsetMs, 200, 2000L);
             java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment> out = new java.util.ArrayList<>();
             for (com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment m : found) {
                 out.add(new com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment(m.startMs, m.endMs, m.label, m.confidence, uri));
@@ -8814,8 +8812,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      *
      * <p>Idempotent, so calling it on every drop costs nothing when the drop was already legal.</p>
      */
-    private void enforceLaneInvariantUndoably() {
-        if (project == null || undoManager == null) return;
+    private boolean enforceLaneInvariantUndoably() {
+        if (project == null || undoManager == null) return false;
         final Timeline tl = project.getTimeline();
         final java.util.Map<String, String> before = new java.util.HashMap<>();
         for (Clip oc : tl.getOverlayClips()) before.put(oc.getId(), oc.getLayerId());
@@ -8834,7 +8832,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         int moved = tl.enforceNoOverlapVideoLanes() + tl.enforceNoOverlapTextLanes()
                 + tl.enforceNoOverlapAdjustmentLanes() + tl.enforceNoOverlapAudioLanes();
-        if (moved <= 0) return;
+        if (moved <= 0) return false;
         final java.util.Map<String, String> after = new java.util.HashMap<>();
         for (Clip oc : tl.getOverlayClips()) after.put(oc.getId(), oc.getLayerId());
         for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
@@ -8847,6 +8845,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         FLog.i(TAG, "lane invariant: separated " + moved + " overlapping object(s)");
         undoManager.amendOrRecord(new EditActions.LambdaAction(getString(R.string.studio_label_separate_overlapping_objects),
                 () -> applyLaneMap(after), () -> applyLaneMap(before)));
+        return true;
     }
 
     private void applyLaneMap(@NonNull java.util.Map<String, String> map) {
@@ -9325,11 +9324,23 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             r = answer != null ? answer.result : new Timeline.AnchorShiftResult();
             android.util.Log.i("RippleAnswer", "close[" + where + "] change=" + check.changeMs + " after=" + check.layers
                     + " differ=" + (answer == null ? -1 : answer.layersThatDiffer()));
-            if (answer != null && !check.nothingToAsk() && answer.layersThatDiffer() > 0) {
+            // A new speed moves the layers over the clip itself too, not only those after it.
+            boolean ask = !check.nothingToAsk() || ("speed".equals(where) && check.changeMs != 0);
+            if (answer != null && ask && answer.layersThatDiffer() > 0) {
                 com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), answer, check.changeMs);
             }
         } else {
             r = tl.endStructural(before);
+        }
+        if (outermost && !r.isEmpty() && com.fadcam.ui.faditor.model.RippleCheck.asksAfter(where)) {
+            // A layer that went with its clip may lie on a longer one that stayed: it gets a lane of its own. Once the
+            // edit has recorded its step, in this same turn, so it is part of that one (as RippleAnswerLine's offer).
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                if (!isFinishing() && project != null && project.getTimeline() == tl && enforceLaneInvariantUndoably()) {
+                    syncTimelineOverlays();
+                    scheduleAutoSave();
+                }
+            });
         }
         if (!r.isEmpty()) {
             FLog.d(TAG, "ANCHOR[" + where + "] moved=" + r.movedOverlayIds.size()
@@ -10169,7 +10180,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private float opacityDragBaseline() {
         Clip clip = getSelectedClip();
         if (clip == null) return 1f;
-        if (clipOpacityKeyframeMode && clip.hasOpacityKeyframes()) {
+        if (clip.hasOpacityKeyframes()) {
             return clip.opacityAtClipMs(lastPositionInSegmentMs);
         }
         return 1f;
@@ -10194,7 +10205,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Clip clip = getSelectedClip();
         if (clip == null) return;
         opacity = Math.max(0f, Math.min(1f, opacity));
-        if (clipOpacityKeyframeMode) {
+        if (!clipOpacityKeyframeMode && clip.getOpacityKeyframes().size() < 2) {
+            // Not keyframing: one opacity for the whole clip, which one key is. This only faded the preview, so what
+            // the slider showed was never saved and never in the film.
+            long at = clip.hasOpacityKeyframes() ? clip.getOpacityKeyframes().get(0).timeMs : 0L;
+            clip.clearOpacityKeyframes();
+            if (opacity < 1f) clip.addOrUpdateOpacityKeyframe(at, opacity);
+            editorTimeline.invalidate();
+        } else {
             // SNAP FIRST. lastPositionInSegmentMs comes back from the player rounded to a frame
             // boundary, so editing the keyframe you just jumped to could land outside its
             // window and add a second one beside it. Snapping means re-editing a keyframe
@@ -11024,6 +11042,46 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         opacityDrawerClip = null;
     }
 
+    /**
+     * Undo or Redo with the Opacity drawer open: what it changed so far becomes its own step first, a finger still on
+     * the slider let go of. Its changes were only written down on closing, so Undo took back an older edit instead.
+     */
+    private void settleOpenDrawers() {
+        if (objectDrawer != null && objectDrawer.isShowing()) letGoOf(objectDrawer);   // a slider still held writes its step now
+        if (compSession != null && compSession.changed()) compSession.settle();
+        settleTextSession();
+        settleOpacitySession();
+    }
+
+    /** After {@link #settleOpenDrawers}: an open drawer goes on from what is there now. */
+    private void resumeOpenDrawers() {
+        if (compSession != null) compSession.goOnFromHere();
+        if (textSession != null) textSession.goOnFromHere();
+        resumeOpacitySession();
+    }
+
+    /** A slider still held is let go where it is. */
+    private static void letGoOf(@Nullable View drawer) {
+        if (drawer == null) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        MotionEvent stop = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
+        drawer.dispatchTouchEvent(stop);
+        stop.recycle();
+    }
+
+    private void settleOpacitySession() {
+        if (!opacityDrawerOpen) return;
+        letGoOf(opacityDrawer);
+        commitOpacitySession();
+    }
+
+    /** After {@link #settleOpacitySession}: the drawer goes on from what the clip has now. */
+    private void resumeOpacitySession() {
+        if (!opacityDrawerOpen || opacityUndoClip != null) return;
+        startOpacitySession(getSelectedClip());
+        refreshOpacityDrawer();
+    }
+
     /** The drawer is aimed at {@code clip}: capture its keyframes, so the editing session is ONE undo entry. */
     private void startOpacitySession(@Nullable Clip clip) {
         opacityDrawerClip = clip;
@@ -11237,6 +11295,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         int prevMode = clip.getLoopMode();
         long prevBefore = clip.getLoopBeforeMs();
         long prevAfter = clip.getLoopAfterMs();
+        // The mode it already has: nothing to do, and no step that undoes nothing.
+        if (mode == prevMode && (prevBefore + prevAfter > 0) == (mode != Clip.LOOP_MODE_OFF)) return;
         // A loop extension is part of the clip's on-timeline span (clipSpanMs reads
         // getVisualDurationMs when hasLoopExtension), so turning one on or off is a length change
         // like any other and everything after it has to move.
@@ -11280,7 +11340,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void extendLoop(long deltaMs) {
         Clip clip = getSelectedClip();
         if (clip == null) return;
-        int mode = clip.getLoopMode();
+        final int prevMode = clip.getLoopMode();   // Undo turns the loop off again when this turned it on
+        int mode = prevMode;
         if (mode == Clip.LOOP_MODE_OFF) {
             // Auto-enable normal loop when extending
             clip.setLoopMode(Clip.LOOP_MODE_NORMAL);
@@ -11295,7 +11356,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             clip.setLoopAfterMs(Math.max(0, clip.getLoopAfterMs() + deltaMs));
         }
         endStructuralEdit(loopBefore, "loopExtend");
-        undoManager.recordAction(new EditActions.LoopAction(clip, mode, prevBefore, prevAfter,
+        undoManager.recordAction(new EditActions.LoopAction(clip, prevMode, prevBefore, prevAfter,
                 mode, clip.getLoopBeforeMs(), clip.getLoopAfterMs()));
         refreshLoopDrawer();
         editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
@@ -11756,26 +11817,32 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
-        float oldSpeed = clip.getSpeedMultiplier();
-        boolean oldPitch = clip.isPitchCompensationEnabled();
-        final com.fadcam.ui.faditor.model.ClipKeys keysBefore = com.fadcam.ui.faditor.model.ClipKeys.of(clip);
+        final Timeline tl = project.getTimeline();
+        final float firstSpeed = clip.getSpeedMultiplier();
+        final ClipSpeedEdit[] edit = {new ClipSpeedEdit(tl, clip)};
+        // One visit to the sheet is one step, as for a sound: the slider passes dozens of speeds on its way. Leaving Studio
+        // with the sheet still open (a call) ends the step before the save; going on afterwards is a step of its own.
+        final Runnable done = () -> {
+            if (project == null || project.getTimeline() != tl || !edit[0].changed()) return;
+            float speed = clip.getSpeedMultiplier();
+            undoManager.recordAction(edit[0].step());
+            speedEdit(edit[0], tl, speed, "speed");
+            enforceLaneInvariantUndoably();   // slowed, a picture-in-picture reaches the next one; sped, two titles meet
+            edit[0] = new ClipSpeedEdit(tl, clip);
+            syncTimelineOverlays();
+            if (clip.isOverlayClip()) refreshOverlayPreview();
+        };
+        speedSheetStep = done;
         SpeedSliderBottomSheet sheet = SpeedSliderBottomSheet.newInstance(
                 clip.getSpeedMultiplier(), clip.isPitchCompensationEnabled());
         sheet.setCallback(new SpeedSliderBottomSheet.Callback() {
             @Override
             public void onSpeedChanged(float speed) {
-                if (oldSpeed != speed) {
-                    undoManager.recordAction(new EditActions.SpeedAction(
-                            clip, oldSpeed, speed, keysBefore));
-                }
                 // A speed change IS a length change — getTrimmedDurationMs is raw/speed — so it
                 // moves every later clip's start, and until this bracket every object after the
                 // clip stayed put while its footage slid. A PiP's speed does not touch the spine,
                 // so there the bracket sees no delta and does nothing.
-                java.util.Map<String, Long> speedBefore = beginStructuralEdit();
-                clip.setSpeedMultiplier(speed);
-                keysBefore.follow(clip);   // every keyframe stays on the footage it was put on
-                endStructuralEdit(speedBefore, "speed");
+                speedEdit(edit[0], tl, speed, "speedLive");
                 // §3.5: for a selected PiP the model IS the target — the master player rate must
                 // NOT follow (adversarial review #2: it played the master at the PiP's speed).
                 if (clip.isOverlayClip()) {
@@ -11803,12 +11870,32 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Only re-bake if the speed ACTUALLY changed: a rebuild is a visible hitch,
                 // and merely peeking at the sheet during playback used to cost one. The gapless
                 // bake is the MASTER clip's concern — a PiP's speed rides the model/compositor.
-                if (clip.getSpeedMultiplier() != oldSpeed && !clip.isOverlayClip()) {
-                    commitClipSpeedToGaplessEngine(clip);
-                }
+                boolean changed = clip.getSpeedMultiplier() != firstSpeed;
+                done.run();
+                if (speedSheetStep == done) speedSheetStep = null;
+                if (changed && !clip.isOverlayClip()) commitClipSpeedToGaplessEngine(clip);
+                scheduleAutoSave();
             }
         });
         sheet.show(getSupportFragmentManager(), "speed_slider");
+    }
+
+    /** Ends the open speed sheet's step (leaving Studio saves what is there); null while none is open. */
+    @Nullable private Runnable speedSheetStep;
+
+    /** The clip at {@code speed}, from how it was when the sheet opened: its keys and the layers over it on their moments. */
+    private void speedEdit(@NonNull ClipSpeedEdit edit, @NonNull Timeline tl, float speed, @NonNull String where) {
+        edit.back();
+        java.util.Map<String, Long> before = beginStructuralEdit();
+        edit.set(speed);
+        endStructuralEdit(before, where);
+        if (edit.ofLayer()) {
+            syncTimelineOverlays();
+            return;
+        }
+        editorTimeline.setTimeline(tl, selectedClipIndex);
+        editorTimeline.invalidate();
+        refreshTotalTimeDisplay();
     }
 
     /**
@@ -15009,11 +15096,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 Timeline mt = project.getTimeline();
                 int mc = mt.getClipCount();
                 java.util.List<Clip> spine = new java.util.ArrayList<>(mc);
-                long[] spineStarts = new long[mc];
-                for (int i = 0; i < mc; i++) {
-                    spine.add(mt.getClip(i));
-                    spineStarts[i] = mt.getClipStartMs(i);
-                }
+                long[] spineStarts = mt.clipStarts();
+                for (int i = 0; i < mc; i++) spine.add(mt.getClip(i));
                 meter.setSpine(spine, spineStarts);
                 if (editorTimeline != null) {
                     meter.setSpineAmplitude((clip, sourceMs) ->
@@ -15608,6 +15692,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // JoyRaptor 2026-07-16: double-tap the slide in the preview → its code
         // editor (view / tweak / paste-replace the HTML, then re-render).
         slidePreview.setOnDoubleTapListener(this::showSlideCodeSheetForCurrentSlide);
+        cc.joycreator.library.CardWayIn.on(slidePreview, playerContainer, () -> transformOverlay, () -> oldOrderLine, this::showOnlineLibraryForCurrentSlide);
         return true;
     }
 
@@ -17481,14 +17566,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             advanceToSegment(seam + 1, true);
         }
         if (liveRan && playerManager != null && !overlap) {
-            long bOffsetMs = (long) (transition.durationMs * Math.max(0.01f, next.getSpeedMultiplier()));
+            long bOffsetMs = com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(project.getTimeline(), seam + 1);
             // A transition can be LONGER than the clip it hands off to, in which case this offset addresses a
             // position past the end of B. Measured on the Note 9: a 600ms blend into a 500ms clip (SEEKRANGE
             // "rel=600 window=500"), which parks B at its out point with play still on: the same "wants to play,
-            // will never play" park as LEDGER section 2a, reached by a different road. Clamp to B's own length, a
-            // frame short of the end so it still has something to play.
-            long bTrimmedMs = Math.max(0L, next.getTrimmedDurationMs());
-            bOffsetMs = Math.min(bOffsetMs, Math.max(0L, bTrimmedMs - 40L));
+            // will never play" park as LEDGER section 2a, reached by a different road. headMediaMs stays inside B's own
+            // footage, a frame short of its end so it still has something to play.
             // Trim-relative; queued as a pending seek if B isn't READY yet.
             playerManager.seekInClip(next, bOffsetMs);
         }
@@ -17497,9 +17580,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /** Where in the incoming clip's file the blend is: over as long as the blend really lasts, which a short clip cuts down. */
     private long transitionNextSourceMs(@NonNull Transition transition, @NonNull Clip next, float progress) {
-        long transitionSourceDuration = Math.max(1L,
-                (long) (transition.durationMs * Math.max(0.01f, next.getSpeedMultiplier())));
+        if (progress <= 0f) return next.getInPointMs();
+        long transitionSourceDuration = Math.max(1L, com.fadcam.ui.faditor.model.PreviewClock.mediaSpan(next.getSpeedMultiplier(),
+                com.fadcam.ui.faditor.model.TimeMap.effectiveTransitionMs(project.getTimeline(), transition, transition.clipIndex)));
         long local = (long) (transitionSourceDuration * progress);
         return Math.max(next.getInPointMs(), Math.min(next.getOutPointMs(), next.getInPointMs() + local));
     }
@@ -18833,27 +18918,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         JoyToast.makeText(this, getString(R.string.studio_export_preparing_slides,
                 pendingSlides.size() + pendingOverlaySlides.size()), Toast.LENGTH_SHORT).show();
         lastExportWasAudioOnly = audioOnly;
+        drawCardsForFilm(slideProjectDir, com.fadcam.ui.faditor.slides.SlideRenderer.cardsForFilm(
+                project.getTimeline(), pendingSlides, pendingOverlaySlides), audioOnly || stems, queued, checkThenMakeIt);
+    }
+
+    /** Draws the cards, then makes the film. A card that can't be drawn is never left out unsaid: the person chooses. */
+    private void drawCardsForFilm(java.io.File folder, com.fadcam.ui.faditor.slides.FilmCards cards,
+                                  boolean soundOnly, boolean queued, Runnable makeIt) {
         exportStartedLocallyAtMs = System.currentTimeMillis();
-        final java.io.File pd = slideProjectDir;
-        final java.util.List<Clip> pending = pendingSlides;
-        final java.util.List<com.fadcam.ui.faditor.model.TextOverlayItem> pendingOv =
-                pendingOverlaySlides;
         slideRenderExecutor().execute(() -> {
-            String clipErr = com.fadcam.ui.faditor.slides.SlideRenderer
-                    .renderAll(this, pd, pending);
-            final String err = clipErr != null ? clipErr
-                    : com.fadcam.ui.faditor.slides.SlideRenderer
-                            .renderAllOverlays(this, pd, pendingOv);
+            final com.fadcam.ui.faditor.slides.FilmCards left =
+                    com.fadcam.ui.faditor.slides.SlideRenderer.drawForFilm(this, folder, cards);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (err != null) {
-                    exportStartedLocallyAtMs = 0;
-                    if (!queued) hideExportProgress();
-                    JoyToast.error(this, getString(R.string.studio_fmt_could_not_render_slide_1, err), Toast.LENGTH_LONG).show();
+                resolvableCache.clear();
+                if (!slideWeb.notDrawn(left, soundOnly,
+                        () -> exportGoesOn(queued, () -> drawCardsForFilm(folder, left, soundOnly, queued, makeIt)),
+                        () -> exportGoesOn(queued, makeIt), () -> seekMarkerPosition(left.backToMs()))) {
+                    makeIt.run();
                     return;
                 }
-                resolvableCache.clear();
-                checkThenMakeIt.run();
+                exportStartedLocallyAtMs = 0;
+                if (!queued) hideExportProgress();
             });
         });
     }
@@ -19426,7 +19512,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void performUndo() {
         if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
         if (angleStrip != null && angleStrip.takeBack()) return;   // a cut made while playing, not in the film yet
-        if (!undoManager.canUndo()) return;
+        settleOpenDrawers();
+        if (!undoManager.canUndo()) { resumeOpenDrawers(); return; }
         stopTransportForHistoryStep();
         // Read the description BEFORE undoing — afterwards this entry has moved to the redo stack.
         String what = undoManager.peekUndoDescription();
@@ -19435,14 +19522,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.util.List<String> idsBefore = masterClipIds();
         captureAudioStateForUndoRefresh();
         snapshotRestoreFailed = false;
+        final String titleWas = textSaid(textSession);
         boolean undone = undoManager.undo();
         endStructuralEditUnlessRestored(openedOn, anchorsBefore, "undo");
         undoManager.applyPendingPositionRestore();
         if (undone && !snapshotRestoreFailed) announceHistoryStep("Undid", what);
         else announceHistoryFailed(true);
         clipMembershipChanged = !idsBefore.equals(masterClipIds());
-        refreshEditorAfterUndoRedo();
+        showHistoryStep(titleWas);
         scheduleAutoSave();
+    }
+
+    /** Undo or Redo happened: the editor and any open drawer show what is there now, and count their own changes from it. */
+    private void showHistoryStep(@Nullable String titleWas) {
+        if (compSession != null) compSession.goOnFromHere();   // before a drawer is built anew
+        if (textSession != null) textSession.goOnFromHere();
+        refreshEditorAfterUndoRedo();
+        showTextDrawerAgainIfChanged(titleWas);
+        resumeOpenDrawers();
     }
 
     /**
@@ -19461,7 +19558,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void performRedo() {
         if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
-        if (!undoManager.canRedo()) return;
+        settleOpenDrawers();
+        if (!undoManager.canRedo()) { resumeOpenDrawers(); return; }
         stopTransportForHistoryStep();
         String what = undoManager.peekRedoDescription();
         Timeline openedOn = project == null ? null : project.getTimeline();
@@ -19469,13 +19567,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.util.List<String> idsBefore = masterClipIds();
         captureAudioStateForUndoRefresh();
         snapshotRestoreFailed = false;
+        final String titleWas = textSaid(textSession);
         boolean redone = undoManager.redo();
         endStructuralEditUnlessRestored(openedOn, anchorsBefore, "redo");
         undoManager.applyPendingPositionRestore();
         if (redone && !snapshotRestoreFailed) announceHistoryStep("Redid", what);
         else announceHistoryFailed(false);
         clipMembershipChanged = !idsBefore.equals(masterClipIds());
-        refreshEditorAfterUndoRedo();
+        showHistoryStep(titleWas);
         scheduleAutoSave();
     }
 
@@ -19518,6 +19617,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * ONE UI refresh + save at the end (mirrors performUndo()/performRedo()).
      */
     private void showUndoRedoHistoryPopup(@NonNull View anchor) {
+        settleOpenDrawers();   // what the open drawer changed is in the list too
+        resumeOpenDrawers();
         java.util.List<com.fadcam.ui.faditor.undo.UndoManager.HistoryEntry> redoEntries =
                 undoManager.getRedoHistory(); // index 0 = nearest redo (+1)
         java.util.List<com.fadcam.ui.faditor.undo.UndoManager.HistoryEntry> undoEntriesOldestFirst =
@@ -19825,6 +19926,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void jumpUndoRedoBy(int steps, boolean isRedo) {
         if (steps <= 0) return;
         if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
+        settleOpenDrawers();
+        stopTransportForHistoryStep();
+        final String titleWas = textSaid(textSession);
         boolean changed = false;
         Timeline openedOn = project == null ? null : project.getTimeline();
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
@@ -19838,8 +19942,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         endStructuralEditUnlessRestored(openedOn, anchorsBefore, isRedo ? "jumpRedo" : "jumpUndo");
         undoManager.applyPendingPositionRestore();
         clipMembershipChanged = !idsBefore.equals(masterClipIds());
-        if (!changed) return;
-        refreshEditorAfterUndoRedo();
+        if (!changed) { resumeOpenDrawers(); return; }
+        showHistoryStep(titleWas);
         scheduleAutoSave();
     }
 
@@ -19900,7 +20004,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Nullable
     private String captureEditorUndoSnapshot() {
         if (project == null || projectStorage == null) return null;
-        String projectJson = projectStorage.toJson(project);
+        String projectJson = projectStorage.toCompactJson(project);
         if (projectJson == null) return null;
         try {
             // All ordinary open paths wire before resetBaseline; also cover a lazy/blank baseline.
@@ -19914,9 +20018,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             String marksJson = com.fadcam.ui.faditor.markers.MarkerWorkspaceStore
                     .toSnapshotJson(snapshotMarks);
             if (marksJson == null) return projectJson;
-            org.json.JSONObject snapshot = new org.json.JSONObject(projectJson);
-            snapshot.put(UNDO_MARKER_WORKSPACE_KEY, new org.json.JSONObject(marksJson));
-            return snapshot.toString();
+            return com.fadcam.ui.faditor.markers.SnapshotMarks.with(projectJson, UNDO_MARKER_WORKSPACE_KEY, marksJson);
         } catch (Exception exception) {
             FLog.w(TAG, "Could not attach timeline marks to undo snapshot", exception);
             return projectJson;
@@ -23584,6 +23686,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     long beforeDur = ctrl.getAdjustBeforeDurationMs();
                     long afterStart = a.getStartMs();
                     long afterDur = a.getDurationMs();
+                    final long keysFrom = ctrl.getAdjustBeforeKeysFromMs();
                     boolean changed = beforeStart != afterStart || beforeDur != afterDur;
                     // A move carries the sound cards' keys along; a trim leaves them on their sound (GEN-1).
                     final boolean moved = beforeDur == afterDur;
@@ -23595,7 +23698,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         undoManager.recordAction(mergedAction(desc,
                                 changed ? () -> { if (moved) a.setStartMs(afterStart); else a.trimStartMs(afterStart);
                                                   a.setDurationMs(afterDur); } : null,
-                                changed ? () -> { if (moved) a.setStartMs(beforeStart); else a.trimStartMs(beforeStart);
+                                changed ? () -> { if (moved) a.setStartMs(beforeStart); else a.restoreStartMs(beforeStart, keysFrom);
                                                   a.setDurationMs(beforeDur); } : null,
                                 trackChange));
                     }
@@ -30070,13 +30173,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         swatch.setBackground(bg);
         com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(swatch, label);   // named (drawer audit 2026-09-24, C4)
         // LIVE, both ways: dragging any control in the picker re-styles the caption on the
-        // preview immediately (tweakCaptionStyle records no undo, so calling it on every tick
-        // costs nothing extra), and Cancel replays the original colour back through the same
+        // preview immediately (one Undo step in all), and Cancel replays the original colour back through the same
         // path so the caption returns to exactly what it looked like before the dialog opened.
-        swatch.setOnClickListener(v -> com.fadcam.ui.faditor.tools.ColorPickerDialog.show(
-                this, label, get.get(), false,
-                c -> { if (c != null) { set.accept(c); bg.setColor(c); } },
-                c -> { if (c != null) { set.accept(c); bg.setColor(c); } }));
+        swatch.setOnClickListener(v -> pickCaptionColour(label, get.get(),
+                c -> { set.accept(c); bg.setColor(c); }));
         row.addView(swatch);
     }
 
@@ -30106,10 +30206,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         bg.setStroke((int)(1*d), Studio.DRAWER_LABEL);   // drawer ring (audit 2026-09-24, C3)
         swatch.setBackground(bg);
         com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(swatch, label);   // named (drawer audit 2026-09-24, C4)
-        swatch.setOnClickListener(v -> com.fadcam.ui.faditor.tools.ColorPickerDialog.show(
-                this, label, getColor.get(), false,
-                c -> { if (c != null) { setColor.accept(c); bg.setColor(c); com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.setChipOn(toggle, true); } },
-                c -> { if (c != null) { setColor.accept(c); bg.setColor(c); com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.setChipOn(toggle, true); } }));
+        swatch.setOnClickListener(v -> pickCaptionColour(label, getColor.get(),
+                c -> { setColor.accept(c); bg.setColor(c); com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.setChipOn(toggle, true); }));
         row.addView(swatch);
     }
 
@@ -30277,10 +30375,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         styleDrawerChip(colorRow, d);
         colorRow.setText(R.string.studio_caption_box_colour_opacity);
         colorRow.setTooltipText(colorRow.getContext().getString(com.fadcam.R.string.studio_caption_box_colour_opacity));
-        colorRow.setOnClickListener(v -> com.fadcam.ui.faditor.tools.ColorPickerDialog.show(
-                this, "Box", currentCaptionStyle().pillColor, false,
-                c -> { if (c != null) tweakCaptionStyle(st -> { st.pillColor = c; st.pill = true; }); },
-                c -> { if (c != null) tweakCaptionStyle(st -> { st.pillColor = c; st.pill = true; }); }));
+        colorRow.setOnClickListener(v -> pickCaptionColour("Box", currentCaptionStyle().pillColor,
+                c -> tweakCaptionStyle(st -> { st.pillColor = c; st.pill = true; })));
         root.addView(colorRow);
 
         // ── The old long-press behaviour, kept ──
@@ -30357,7 +30453,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             com.fadcam.ui.faditor.transcript.CaptionStyle cur = currentCaptionStyle();
             final com.fadcam.ui.faditor.transcript.CaptionStyle was = cur.id.equals(draftId) ? cur.copyAs(draftId, cur.label) : null;
             com.fadcam.ui.faditor.transcript.CaptionStyle working = cur.id.equals(draftId) ? cur : cur.copyAs(draftId, cur.label);
+            final com.fadcam.ui.faditor.transcript.CaptionStyle asItWas = was != null ? was : cur.copyAs(draftId, cur.label);
             mutation.accept(working);
+            if (working.drawsAs(asItWas)) return;   // the same again: no draft, no step
             com.fadcam.ui.faditor.transcript.CaptionStyleStore.put(working);
             applyCaptionStyle(draftId);
             recordCaptionTweak(draftId, was, working);
@@ -30379,7 +30477,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.transcript.CaptionStyle was = cur.id.equals(draftId) ? cur.copyAs(draftId, cur.label) : null;
         com.fadcam.ui.faditor.transcript.CaptionStyle working =
                 cur.id.equals(draftId) ? cur : cur.copyAs(draftId, cur.label);
+        final com.fadcam.ui.faditor.transcript.CaptionStyle asItWas = was != null ? was : cur.copyAs(draftId, cur.label);
         mutation.accept(working);
+        if (working.drawsAs(asItWas)) return;
         com.fadcam.ui.faditor.transcript.CaptionStyleStore.put(working);
         applyCaptionStyle(draftId);
         recordCaptionTweak(draftId, was, working);
@@ -30407,7 +30507,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     @NonNull com.fadcam.ui.faditor.transcript.CaptionStyle working) {
         long now = android.os.SystemClock.uptimeMillis();
         boolean sameGesture = undoManager.getHistoryVersion() == captionTweakVersion
-                && now - captionTweakAt < CAPTION_TWEAK_GESTURE_MS;
+                && (captionColourOpen || now - captionTweakAt < CAPTION_TWEAK_GESTURE_MS);
         captionTweakAt = now;
         if (sameGesture) {
             if (captionTweakAfter != null) captionTweakAfter[0] = working.copyAs(draftId, working.label);
@@ -30427,6 +30527,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private static final long CAPTION_TWEAK_GESTURE_MS = 600;
+    /** The colour picker is open for a caption: all it does until it closes is one step. */
+    private boolean captionColourOpen;
+
+    /** A caption colour, live on the preview; Cancel gives the first one back. One Undo step for the visit, however long. */
+    private void pickCaptionColour(@NonNull String label, int now, @NonNull java.util.function.IntConsumer set) {
+        captionColourOpen = true;
+        captionTweakVersion = -1;   // not the step before it
+        float[] hsv = new float[3];
+        android.graphics.Color.colorToHSV(now, hsv);
+        final int asPicked = android.graphics.Color.HSVToColor(android.graphics.Color.alpha(now), hsv);   // what the picker makes of it untouched
+        java.util.function.Consumer<Integer> put = c -> { if (c != null) set.accept(c == asPicked ? now : c); };
+        com.fadcam.ui.faditor.tools.ColorPickerDialog.show(this, label, now, false, put::accept, put::accept,
+                null, () -> captionColourOpen = false);
+    }
 
     /** Undo/redo of a caption tweak: the draft's content back in the store and on screen. */
     private void putCaptionStyleBack(@NonNull com.fadcam.ui.faditor.transcript.CaptionStyle s) {
@@ -37596,14 +37710,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     R.drawable.ic_volume_off_24, R.drawable.ic_volume_up_24,
                     c::isAudioMuted,
                     () -> {
-                        final boolean was = c.isAudioMuted();
-                        final Runnable redo = () -> { c.setAudioMuted(!was); sound.synth.setMuted(!was); applyClipVolumeLive(c); refreshClipSoundCards(c);
-                                if (editorTimeline != null) editorTimeline.invalidate(); };
-                        final Runnable undo = () -> { c.setAudioMuted(was); sound.synth.setMuted(was); applyClipVolumeLive(c); refreshClipSoundCards(c);
-                                if (editorTimeline != null) editorTimeline.invalidate(); };
-                        redo.run();
-                        undoManager.recordAction(new EditActions.LambdaAction(
-                                getString(R.string.desc_volume_mute), redo, undo));
+                        // The drawer records the tap as the Undo step; a second one here left Undo doing nothing.
+                        final boolean muted = !c.isAudioMuted();
+                        c.setAudioMuted(muted);
+                        sound.synth.setMuted(muted);
+                        applyClipVolumeLive(c);
+                        refreshClipSoundCards(c);
+                        if (editorTimeline != null) editorTimeline.invalidate();
                         scheduleAutoSave();
                     }, true, getString(R.string.desc_volume_mute)));
         }
@@ -38190,21 +38303,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // with no per-frame undo of its own (PipDrawerTabs.Host.recordUndo is declared and never
         // called from those tabs, exactly as it was for the PiP drawer) — so they get ONE
         // session-snapshot step, taken and committed the same way showPipDrawer's does.
-        final String compBefore = spec.toJson().toString();
-        pendingCompUndoCommit = () -> {
-            String compAfter = spec.toJson().toString();
-            if (compAfter.equals(compBefore)) return;   // opened and closed, or looked only
-            final com.fadcam.ui.faditor.model.CompositingSpec undoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compBefore).getAsJsonObject());
-            final com.fadcam.ui.faditor.model.CompositingSpec redoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compAfter).getAsJsonObject());
-            undoManager.recordAction(new EditActions.LambdaAction(
-                    getString(R.string.faditor_mask_title),
-                    () -> { spec.copyFrom(redoState); applyComp.run(); },
-                    () -> { spec.copyFrom(undoState); applyComp.run(); }));
-        };
+        compSession = compositingSession(spec, applyComp);
 
         // The drawer wears the OBJECT's colour, so its own controls say what you
         // are editing without a row spent announcing it.
@@ -38214,7 +38313,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         offerAdjustmentRename(layer);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
-        ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
+        ensureObjectDrawer().setOnClose(endOf(compSession));
     }
 
     /**
@@ -38443,13 +38542,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         long total = Math.max(1L, project.getTimeline().getTotalDurationMs());
         final long beforeStart = layer.getStartMs();
         final long beforeDur = layer.getDurationMs();
+        final long keysFrom = layer.soundKeysFromMs();
         if (beforeStart == 0L && beforeDur == total) return;
         layer.trimStartMs(0L);
         layer.setDurationMs(total);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_span_whole_timeline),
                 () -> { layer.trimStartMs(0L); layer.setDurationMs(total);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
-                () -> { layer.trimStartMs(beforeStart); layer.setDurationMs(beforeDur);
+                () -> { layer.restoreStartMs(beforeStart, keysFrom); layer.setDurationMs(beforeDur);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         scheduleAutoSave();
@@ -38476,6 +38576,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         final long beforeStart = layer.getStartMs();
         final long beforeDur = layer.getDurationMs();
+        final long keysFrom = layer.soundKeysFromMs();
         if (cut == beforeStart) return;
         layer.trimStartMs(cut);
         layer.setDurationMs(layer.getDurationMs() > 0L ? end - cut : 0L);
@@ -38483,7 +38584,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 () -> { layer.trimStartMs(cut);
                         layer.setDurationMs(layer.getDurationMs() > 0L ? end - cut : 0L);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
-                () -> { layer.trimStartMs(beforeStart); layer.setDurationMs(beforeDur);
+                () -> { layer.restoreStartMs(beforeStart, keysFrom); layer.setDurationMs(beforeDur);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         scheduleAutoSave();
@@ -39255,7 +39356,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      *
      * @see #commitPendingCompUndo()
      */
-    @Nullable private Runnable pendingCompUndoCommit;
+    @Nullable private com.fadcam.ui.faditor.tools.CompositingSession compSession;
+
+    @NonNull
+    private com.fadcam.ui.faditor.tools.CompositingSession compositingSession(
+            @NonNull com.fadcam.ui.faditor.model.CompositingSpec spec, @NonNull Runnable apply) {
+        return new com.fadcam.ui.faditor.tools.CompositingSession(spec, apply, getString(R.string.faditor_mask_title),
+                (label, redo, undo) -> undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo)));
+    }
 
     /**
      * End the current mask/chroma editing session, recording one undo step if anything actually
@@ -39268,9 +39376,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * clip's whole editing session would silently vanish from the undo stack.</p>
      */
     private void commitPendingCompUndo() {
-        Runnable r = pendingCompUndoCommit;
-        pendingCompUndoCommit = null;
-        if (r != null) r.run();
+        com.fadcam.ui.faditor.tools.CompositingSession session = compSession;
+        compSession = null;
+        if (session != null) session.settle();
+    }
+
+    /** For a closing drawer: its own session ends. When the next drawer opened over it, that one's went too, and nothing done there had an Undo. */
+    @NonNull
+    private Runnable endOf(@NonNull com.fadcam.ui.faditor.tools.CompositingSession session) {
+        return () -> {
+            session.settle();
+            if (compSession == session) compSession = null;
+        };
     }
 
     private void showPipDrawer(@NonNull Clip c,
@@ -39475,7 +39592,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     () -> editorTimeline != null
                             && editorTimeline.isLaneAudioDrawerOpen(pipLaneId(c)),
                     () -> togglePipSoundStrip(c),
-                    false, getString(R.string.pip_sound_strip_desc)));
+                    false, getString(R.string.pip_sound_strip_desc)).viewOnly());
         }
         toggles.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle(
                 R.drawable.ic_visibility_off, R.drawable.ic_visibility_on_24,
@@ -39518,32 +39635,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // The JSON is re-parsed into DETACHED specs before the lambdas capture them
         // (MaskKeyPanel:371 explains why): holding the live `spec` would make both directions
         // point at the same mutating object, and undo would restore the state it was undoing.
-        final String compBefore = spec.toJson().toString();
-        // The blend mode lives on the clip, not in the compositing spec, so the snapshot below
-        // never saw it: picking Multiply on a video overlay could not be undone. Same close-time
-        // idiom, one more step.
-        final String blendBefore = c.getOverlayBlendMode();
-        pendingCompUndoCommit = () -> {
-            final String blendAfter = c.getOverlayBlendMode();
-            if (blendAfter != null && !blendAfter.equals(blendBefore)) {
-                undoManager.recordAction(new EditActions.LambdaAction(
-                        getString(R.string.faditor_blend_title),
-                        () -> { c.setOverlayBlendMode(blendAfter); applyComp.run(); },
-                        () -> { c.setOverlayBlendMode(blendBefore); applyComp.run(); }));
-            }
-            String compAfter = spec.toJson().toString();
-            if (compAfter.equals(compBefore)) return;   // opened and closed, or looked only
-            final com.fadcam.ui.faditor.model.CompositingSpec undoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compBefore).getAsJsonObject());
-            final com.fadcam.ui.faditor.model.CompositingSpec redoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compAfter).getAsJsonObject());
-            undoManager.recordAction(new EditActions.LambdaAction(
-                    getString(R.string.faditor_mask_title),
-                    () -> { spec.copyFrom(redoState); applyComp.run(); },
-                    () -> { spec.copyFrom(undoState); applyComp.run(); }));
-        };
+        // The blend mode lives on the clip, not in the compositing spec: a step of its own.
+        compSession = compositingSession(spec, applyComp).andBlend(getString(R.string.faditor_blend_title),
+                c::getOverlayBlendMode, c::setOverlayBlendMode);
 
         // The drawer wears the OBJECT's colour, so its own controls say what you
         // are editing without a row spent announcing it.
@@ -39556,7 +39650,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
-        ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
+        ensureObjectDrawer().setOnClose(endOf(compSession));
     }
 
     /**
@@ -39729,7 +39823,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed = now;
                     JoyToast.makeText(this, now ? getString(R.string.studio_opt_a_b_fx_chain_off) : getString(R.string.studio_opt_a_b_fx_chain_on),
                             Toast.LENGTH_SHORT).show();
-                }, true));
+                }, true).viewOnly());
         // B9: audio-only projects raise the drawer's height cap to 0.75 (§2.3 rider) —
         // there is no picture being covered worth protecting.
         ensureObjectDrawer().setAudioOnly(isAudioOnlyProject());
@@ -41269,7 +41363,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         /** The mutable span list the drawer edits through TextStyleResolver. */
         @NonNull final java.util.List<com.fadcam.ui.faditor.model.StyleSpan> spans;
         /** The spans as the session opened them (deep copy) — the undo pre-state. */
-        @Nullable final java.util.List<com.fadcam.ui.faditor.model.StyleSpan> startSpans;
+        @Nullable java.util.List<com.fadcam.ui.faditor.model.StyleSpan> startSpans;
         /** The drawer's live selection, both {@code < 0}/equal meaning none. */
         int selStart = -1;
         int selEnd = -1;
@@ -41281,7 +41375,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         boolean addUndoRecordedHere;
 
         /** The whole-box look (colour, font, outline, glow, shadow, plate...) as the session opened. */
-        @NonNull final com.fadcam.ui.faditor.undo.TextBoxLook startLook;
+        @NonNull com.fadcam.ui.faditor.undo.TextBoxLook startLook;
+        /** The words as the session opened: retyped ones go in the same step. */
+        @Nullable String startText;
         /** A saved look put a text look on the words (or took it off): it goes in this visit's one step. The drawer
          *  re-opens right after, so no other look change can come between. */
         boolean wordsSwapped;
@@ -41292,6 +41388,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             this.spans = item.getOrCreateStyleSpans();
             this.startSpans = copySpansForUndo(item.getStyleSpans());
             this.startLook = com.fadcam.ui.faditor.undo.TextBoxLook.of(item);
+            this.startText = item.getText();
+        }
+
+        /** What changed so far has its step, or was taken back: the next one starts from here. */
+        void goOnFromHere() {
+            startSpans = copySpansForUndo(item.getStyleSpans());
+            startLook = com.fadcam.ui.faditor.undo.TextBoxLook.of(item);
+            startText = item.getText();
+            wordsSwapped = false;
+            wordsBefore = null;
+            addUndoRecordedHere = false;
         }
 
         /** True when the drawer is really editing a RANGE (not base, not a caret, not a timer). */
@@ -41472,7 +41579,49 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.background(t, g);
     }
 
-    /** One undo step for the whole session's span edits, recorded at drawer CLOSE. */
+    /** A box made in this visit is one step with whatever it was made to look like. */
+    private void recordTextAdded(@NonNull TextStyleSession session) {
+        final com.fadcam.ui.faditor.model.TextOverlayItem item = session.item;
+        if (!project.getTimeline().getTextOverlays().contains(item) || !textOverlayAddRecorded.add(item)) return;
+        session.addUndoRecordedHere = true;
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_add_text_overlay),
+                () -> project.getTimeline().addTextOverlay(item),
+                () -> project.getTimeline().removeTextOverlay(item)));
+    }
+
+    /** The open text drawer's visit, or null. */
+    @Nullable private TextStyleSession textSession;
+
+    /** What the open text drawer did so far becomes a step now: Undo was pressed, or Studio is left. */
+    private void settleTextSession() {
+        TextStyleSession session = textSession;
+        if (session == null || session.destroyed) return;
+        if (textOverlayCreatedHere.remove(session.item.getId())) recordTextAdded(session);
+        recordTextStyleUndo(session);
+        session.goOnFromHere();
+    }
+
+    /** After Undo or Redo took the open drawer's title somewhere else, the drawer and the words in the picture read it again. */
+    private void showTextDrawerAgainIfChanged(@Nullable String was) {
+        TextStyleSession session = textSession;
+        if (session == null || was == null || was.equals(textSaid(session))) return;
+        session.goOnFromHere();
+        if (!project.getTimeline().getTextOverlays().contains(session.item)) return;   // gone: the refresh closes it
+        if (overlayLayer != null) overlayLayer.endTextEditing();
+        showTextOverlayEditor(session.item);
+    }
+
+    @Nullable
+    private static String textSaid(@Nullable TextStyleSession session) {
+        if (session == null) return null;
+        StringBuilder all = new StringBuilder().append(session.item.getText()).append('|')
+                .append(com.fadcam.ui.faditor.undo.TextBoxLook.of(session.item).toJson());
+        java.util.List<com.fadcam.ui.faditor.model.StyleSpan> spans = session.item.getStyleSpans();
+        if (spans != null) for (com.fadcam.ui.faditor.model.StyleSpan sp : spans) all.append('|').append(new com.google.gson.Gson().toJson(sp));
+        return all.append('|').append(session.item.getTextLook() == null ? "" : session.item.getTextLook().toJson()).toString();
+    }
+
+    /** One undo step for the whole session's span edits, recorded at drawer CLOSE or when Undo is pressed with it open. */
     private void recordTextStyleUndo(@NonNull TextStyleSession session) {
         java.util.List<com.fadcam.ui.faditor.model.StyleSpan> endSpans =
                 TextStyleSession.copySpansForUndo(session.spans);
@@ -41485,19 +41634,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final cc.joycreator.textlab.TitleLook wordsAfter = wordsNow == null ? null : wordsNow.copy();
         final boolean wordsChanged = session.wordsSwapped && !(session.wordsBefore == null ? wordsAfter == null
                 : wordsAfter != null && session.wordsBefore.toJson().equals(wordsAfter.toJson()));
-        if (!spansChanged && !lookChanged && !wordsChanged) return;
+        final String textBefore = session.startText, textAfter = session.item.getText();
+        final boolean retyped = !java.util.Objects.equals(textBefore, textAfter);
+        if (!spansChanged && !lookChanged && !wordsChanged && !retyped) return;
+        // The session goes on after a step taken with the drawer open: the step keeps its own start.
+        final java.util.List<com.fadcam.ui.faditor.model.StyleSpan> spansBefore = session.startSpans;
+        final com.fadcam.ui.faditor.undo.TextBoxLook lookBefore = session.startLook;
+        final cc.joycreator.textlab.TitleLook wordsBefore = session.wordsBefore;
         EditActions.LambdaAction act = new EditActions.LambdaAction(
-                getString(R.string.faditor_text_style_undo),
+                getString(retyped ? R.string.faditor_text_edit_title : R.string.faditor_text_style_undo),
                 () -> {
+                    if (retyped) session.item.setText(textAfter);
                     if (spansChanged) session.item.setStyleSpans(endSpans);
                     endLook.applyTo(session.item);
                     if (wordsChanged) session.item.setTextLook(wordsAfter == null ? null : wordsAfter.copy());
                     refreshOverlayPreview();
                 },
                 () -> {
-                    if (spansChanged) session.item.setStyleSpans(session.startSpans);
-                    session.startLook.applyTo(session.item);
-                    if (wordsChanged) session.item.setTextLook(session.wordsBefore == null ? null : session.wordsBefore.copy());
+                    if (retyped) session.item.setText(textBefore);
+                    if (spansChanged) session.item.setStyleSpans(spansBefore);
+                    lookBefore.applyTo(session.item);
+                    if (wordsChanged) session.item.setTextLook(wordsBefore == null ? null : wordsBefore.copy());
                     refreshOverlayPreview();
                 });
         // Fold ONLY into the add-undo this very close recorded (amendTopAction undoes the fold
@@ -43835,21 +43992,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // ── Undo for the mask and chroma-key controls (SPEC_ADJUSTMENT_LAYERS_FX §1.5) ──
         // Identical session idiom to showPipDrawer: one undo step for the whole drawer session,
         // captured as detached JSON so both directions point at immutable states.
-        final String compBefore = spec.toJson().toString();
-        pendingCompUndoCommit = () -> {
-            String compAfter = spec.toJson().toString();
-            if (compAfter.equals(compBefore)) return;   // opened and closed, or looked only
-            final com.fadcam.ui.faditor.model.CompositingSpec undoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compBefore).getAsJsonObject());
-            final com.fadcam.ui.faditor.model.CompositingSpec redoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compAfter).getAsJsonObject());
-            undoManager.recordAction(new EditActions.LambdaAction(
-                    getString(R.string.faditor_mask_title),
-                    () -> { spec.copyFrom(redoState); applyComp.run(); },
-                    () -> { spec.copyFrom(undoState); applyComp.run(); }));
-        };
+        compSession = compositingSession(spec, applyComp).andBlend(getString(R.string.faditor_blend_title),
+                o::getOverlayBlendMode, o::setOverlayBlendMode);
         // The pins live on the PICTURE, so the drawer has to say when its tab comes and goes.
         // ensureObjectDrawer() is what CREATES it -- reaching for the field before this line is
         // a null dereference, and it crashed the editor on every double-tap of an image until
@@ -43889,7 +44033,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         offerItemRename(drawer, o.getName(), o::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
-        ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
+        ensureObjectDrawer().setOnClose(endOf(compSession));
     }
 
     /**
@@ -44907,7 +45051,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void deleteTextOverlayNow(
             @NonNull com.fadcam.ui.faditor.model.TextOverlayItem item,
             @NonNull TextStyleSession session) {
-        boolean wasCommitted = textOverlayAddRecorded.remove(item);
+        // Only a box made in this very visit has no step to go back to: taking it away again leaves nothing behind.
+        boolean wasCommitted = textOverlayAddRecorded.remove(item) || !textOverlayCreatedHere.contains(item.getId());
         String emptiedLane = item.getLayerId();
         project.getTimeline().removeTextOverlay(item);
         textOverlayCreatedHere.remove(item.getId());
@@ -45235,8 +45380,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // "OK" used to be: text/colour/font/style all write live as the user works, so all that
         // is left on the way out is recording the ADD undo the first time the box survives a
         // close — same convention FxPanel/PipDrawerTabs use.
+        textSession = session;
         ensureObjectDrawer().setOnClose(() -> {
             textDrawerItemId = null;
+            if (textSession == session) textSession = null;
             // Closed with the box still selected (✕, BACK, grip): its handles come back, as the
             // Text tab had stood them down. A retarget selected something else already.
             if (editorTimeline != null && transformItemId == null
@@ -45305,15 +45452,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             //
             // The intent is preserved exactly: a box created by accident in this session is
             // still one undo press away, because createdHere is true for precisely those.
-            if (createdHere
-                    && project.getTimeline().getTextOverlays().contains(item)
-                    && !textOverlayAddRecorded.contains(item)) {
-                textOverlayAddRecorded.add(item);
-                session.addUndoRecordedHere = true;
-                undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_add_text_overlay),
-                        () -> project.getTimeline().addTextOverlay(item),
-                        () -> project.getTimeline().removeTextOverlay(item)));
-            }
+            if (createdHere) recordTextAdded(session);
             scheduleAutoSave();
             // W5-2: the style entry lands AFTER the add-undo so recordTextStyleUndo can fold
             // into it (amendTopAction) for a session-created item — one press undoes both.
@@ -51083,10 +51222,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         editorTimeline.setTransitions(project.getTimeline().getTransitions());
         if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
         recordTransitionChange(t, index, before, getString(R.string.faditor_transition_type_title));
-        resyncPlayerForTransitionChange();
         updateTransitionSelection();
         showTransitionInspector(index);
-        saveProjectNow();
         return true;
     }
 
@@ -51372,7 +51509,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (editorTimeline != null) {
                         editorTimeline.setTransitions(project.getTimeline().getTransitions());
                     }
-                    saveProjectNow();
                     recordTransitionChange(transition, index, before,
                             getString(R.string.faditor_transition_duration_title));
                     showTransitionInspector(index);
@@ -51394,7 +51530,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (editorTimeline != null) {
                         editorTimeline.setTransitions(project.getTimeline().getTransitions());
                     }
-                    saveProjectNow();
                     recordTransitionChange(transition, index, before,
                             getString(R.string.studio_transition_motion_title));
                     showTransitionInspector(index);
@@ -51680,6 +51815,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         undoManager.recordAction(new EditActions.LambdaAction(label,
                 () -> applyTransitionLook(t, index, after),
                 () -> applyTransitionLook(t, index, before)));
+        resyncPlayerForTransitionChange();
+        saveProjectNow();       // the whole change: a new length has moved the layers above by now
     }
 
     private void applyTransitionLook(@NonNull Transition t, int index, @NonNull TransitionLook look) {
@@ -59311,6 +59448,22 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         showSlideCodeSheet(findClipById(loadedSlideClipId));
     }
 
+    /** "Style, picture, font" on the card in the preview: My online library, without the code. */
+    private void showOnlineLibraryForCurrentSlide() {
+        Clip shown = findClipById(loadedSlideClipId);   // none for a moment after Joybot or another screen changed the project
+        final Clip clip = shown != null ? shown : getSelectedClip();
+        if (clip == null || !clip.isGeneratedSlide()) return;
+        java.io.File file = slideHtmlFile(clip.getGeneratedSource().htmlUri);
+        final String html = file == null ? null : com.fadcam.ui.faditor.slides.SlideHtmlReader.read(file);
+        if (html == null) {
+            JoyToast.error(this, R.string.studio_toast_slide_code_not_found, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        cc.joycreator.library.OnlineLibrarySheet.over(html,
+                com.fadcam.ui.faditor.slides.SlideFiles.slidesDir(projectStorage.projectDir(project.getId())),
+                picked -> applySlideCodeEdit(clip, html, picked, false)).show(getSupportFragmentManager(), "onlineLibrary");
+    }
+
     private void showSlideCodeSheet(@Nullable Clip clipArg) {
         final Clip clip = clipArg;
         if (clip == null || !clip.isGeneratedSlide()) return;
@@ -59328,6 +59481,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         sheet.setCallback((newHtml, pastedWhole) -> applySlideCodeEdit(clip, before, newHtml, pastedWhole));
         if (slideWeb.hasCopies()) sheet.setRefreshWebCopies(slideWeb::refreshCopies);
         if (slideWeb.hasSomethingToSave()) sheet.setSaveWebCopies(slideWeb::saveCopies);
+        sheet.setOnlineLibrary(com.fadcam.ui.faditor.slides.SlideFiles.slidesDir(projectStorage.projectDir(project.getId())));
         sheet.show(getSupportFragmentManager(), "slideCode");
     }
 

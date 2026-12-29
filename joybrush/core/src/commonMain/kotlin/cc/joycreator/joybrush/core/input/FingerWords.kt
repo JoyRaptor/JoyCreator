@@ -29,6 +29,7 @@ object FingerWords {
         "a gesture and its job: \"four fingers up and down for hardness\", \"three finger tap: undo\", \"hold one finger for the last tool\". " +
             "Gestures: one finger drag, tap or hold; two fingers tap or hold; three or four fingers tap, hold, up and down, or sideways",
         "jobs: " + FingerJob.entries.filter { it != FingerJob.ERASE }.joinToString(", ") { it.word },
+        "\"quick pinch off\", \"quick pinch shows the whole page\"",
         "\"every finger paints\", \"one finger at a time\"",
         "\"the side button nudges\", \"double press the pen button for undo\", \"the eraser end does nothing\"",
         "\"make holding quicker\", \"make holding slower\"",
@@ -49,7 +50,7 @@ object FingerWords {
             !t.has("\\b(reset|default|normal|undo)\\b") && known(t.replace(Regex("^(open|show me|find) "), ""))) return Heard(now, "Here are your finger and pen settings.", opens = true)
         shapeTime(t, now, at)?.let { return it }
         if (!known(t)) return cannot(t, now)
-        return lock(t, now, at) ?: everyFinger(t, now, at) ?: back(t, now, at) ?: holdTime(t, now, at) ?: pen(t, now, at) ?: gesture(t, now, at)
+        return quickPinch(t, now, at) ?: lock(t, now, at) ?: everyFinger(t, now, at) ?: back(t, now, at) ?: holdTime(t, now, at) ?: pen(t, now, at) ?: gesture(t, now, at)
     }
 
     /** A finger in the picture, not on the glass: "draw two fingers", "make the finger thinner", "a painting of a finger". */
@@ -84,6 +85,13 @@ object FingerWords {
     }
 
     // ── the page, every finger, back to normal, hold time ──
+
+    private fun quickPinch(t: String, now: FingerModes, at: Long): Heard? {
+        if (!t.has("\\bquick(ly)? pinch(es|ing)?\\b|\\bpinch(es|ing)? quick(ly)?\\b")) return null
+        val on = !t.has(NO)
+        if (now.settings.quickPinch == on) return Heard(now, if (on) "A quick pinch already shows the whole page." else "A quick pinch only zooms already.")
+        return Heard(now.change(at) { it.copy(quickPinch = on) }, if (on) "A quick pinch shows the whole page." else "A quick pinch only zooms now.")
+    }
 
     private fun lock(said: String, now: FingerModes, at: Long): Heard? {
         val t = said.replace(Regex("\\bturns? (it |that )?(off|on)\\b"), "$2")   // "turn off zooming" turns nothing round

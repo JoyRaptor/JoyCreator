@@ -2,6 +2,8 @@ package com.fadcam.joyfolder;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Function;
 
 /** The Story Board's Undo and Redo: one step for each change, whoever made it. The newest is last in both. */
@@ -11,13 +13,16 @@ public final class StoryBoardSteps {
     /** One change: the board to go to, what the change was, and whether Joybot made it (his "undo that" asks about the person's). */
     public static final class Step {
         final StoryBoard board;
+        /** Undo only: the cards the change left on the board, to tell them from those pinned since from elsewhere. */
+        final Set<String> after;
         /** Redo only: the board as Undo left it. Something else put on it since then must not be lost to a Redo. */
         final byte[] left;
         public final String said;
         public final boolean joybot;
 
-        Step(StoryBoard board, byte[] left, String said, boolean joybot) {
+        Step(StoryBoard board, Set<String> after, byte[] left, String said, boolean joybot) {
             this.board = board;
+            this.after = after;
             this.left = left;
             this.said = said;
             this.joybot = joybot;
@@ -26,9 +31,9 @@ public final class StoryBoardSteps {
 
     private final ArrayDeque<Step> undos = new ArrayDeque<>(), redos = new ArrayDeque<>();
 
-    /** A change was made; {@code before} is a copy from before it. What was undone cannot come back after that. */
-    public void did(StoryBoard before, String said, boolean joybot) {
-        undos.addLast(new Step(before, null, said, joybot));
+    /** A change was made to {@code after}; {@code before} is a copy from before it. What was undone cannot come back after that. */
+    public void did(StoryBoard before, StoryBoard after, String said, boolean joybot) {
+        undos.addLast(new Step(before, ids(after), null, said, joybot));
         while (undos.size() > MOST) undos.removeFirst();
         redos.clear();
     }
@@ -43,14 +48,27 @@ public final class StoryBoardSteps {
         return null;
     }
 
-    /** Takes the change back, or puts it back: the board to show and keep, or null when there is nothing to do. */
+    /**
+     * Takes the change back, or puts it back: the board to show and keep, or null when there is nothing to do. Undo
+     * leaves what was pinned from elsewhere since; when the board has no room for that it is null too, and the step
+     * stays ({@link #next} still gives it).
+     */
     public StoryBoard press(boolean redo, Function<String, StoryBoard> now) {
         Step s = next(redo, now);
         if (s == null) return null;
-        (redo ? redos : undos).pollLast();
         StoryBoard was = now.apply(s.board.id);
-        if (was != null) (redo ? undos : redos).addLast(new Step(was.copy(), redo ? null : s.board.toBytes(), s.said, s.joybot));
-        return s.board.copy();
+        StoryBoard to = redo || was == null ? s.board.copy() : s.board.undone(was, s.after);
+        if (to == null) return null;
+        (redo ? redos : undos).pollLast();
+        if (was != null && redo) undos.addLast(new Step(was.copy(), ids(to), null, s.said, s.joybot));
+        else if (was != null) redos.addLast(new Step(was.copy(), null, to.toBytes(), s.said, s.joybot));
+        return to;
+    }
+
+    private static Set<String> ids(StoryBoard b) {
+        Set<String> out = new HashSet<>();
+        for (StoryBoard.Card c : b.cards()) out.add(c.id);
+        return out;
     }
 
     /** The board is gone, and its steps with it. */

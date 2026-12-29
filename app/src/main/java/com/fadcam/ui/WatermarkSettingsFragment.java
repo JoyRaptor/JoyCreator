@@ -61,7 +61,6 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
     private ViewPager2 previewPager;
     private PreviewPagerAdapter previewAdapter;
     private View dotFadCam, dotFadRec;
-    private LocationHelper locationHelper;
     private ActivityResultLauncher<String> permissionLauncher;
     private Runnable pendingGrantAction;
     private View locationRow;
@@ -326,7 +325,6 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
         if(target){
             ensurePermissionThen(() -> {
                 prefs.setLocationEnabled(true);
-                startLocationHelperIfNeeded();
                 refreshLocationValue();
                 updatePreview();
                 updateLocationRowState();
@@ -334,7 +332,6 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
             });
         } else {
             prefs.setLocationEnabled(false);
-            stopLocationIfAllDisabled();
             refreshLocationValue();
             updatePreview();
             updateLocationRowState();
@@ -406,21 +403,6 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
     private void onPermissionDeniedPostRequest() {
         pendingGrantAction = null;
         JoyToast.warn(requireContext(), R.string.location_permission_denied, Toast.LENGTH_SHORT).show();
-    }
-
-    private void startLocationHelperIfNeeded() {
-        if (locationHelper == null) {
-            locationHelper = new LocationHelper(requireContext());
-        }
-    }
-
-    private void stopLocationIfAllDisabled() {
-        if (!prefs.isLocalisationEnabled() && !prefs.isLocationEmbeddingEnabled()) {
-            if (locationHelper != null) {
-                locationHelper.stopLocationUpdates();
-                locationHelper = null;
-            }
-        }
     }
 
     private void showWatermarkStyleBottomSheet(){
@@ -559,7 +541,7 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
 
         // Append extended sensor data preview
         String extendedPreview = "";
-        if (prefs.isSpeedEnabled()) extendedPreview += "\nSpeed: 80km/h";
+        if (prefs.isSpeedEnabled()) extendedPreview += "\nSpeed: 80 km/h";
         if (prefs.isAltitudeEnabled()) extendedPreview += "\nAlt: 59m";
         if (prefs.isAccuracyEnabled()) extendedPreview += "\nAccuracy: 12m";
         if (prefs.isCompassEnabled()) extendedPreview += "\nCompass: 220° SW";

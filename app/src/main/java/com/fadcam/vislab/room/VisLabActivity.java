@@ -130,8 +130,13 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         askMic = registerForActivityResult(new ActivityResultContracts.RequestPermission(), ok -> {
             if (ok) useSource(SRC_MIC, null);
             else {
-                JoyToast.error(this, getString(R.string.vl_room_mic_needed), Toast.LENGTH_LONG).show();
                 sources.setSelected(sourceKind);
+                JoyToast says = JoyToast.error(this, getString(R.string.vl_room_mic_needed), Toast.LENGTH_LONG);
+                if (!shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {   // Android asks no more: only its settings can
+                    says.action(getString(R.string.access_open_settings), () -> startActivity(new Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
+                }
+                says.show();
             }
         });
         pickSong = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {

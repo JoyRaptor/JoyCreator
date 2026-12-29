@@ -164,6 +164,14 @@ public final class SoundLayerTest {
         check(a.soundKeysFromMs() == 3000 && a.getAudioFx().get(0).keyTimes().equals(Arrays.asList(1000L, 5000L)), "and undoing the trim is exact");
         a.trimStartMs(1000);
         check(a.soundKeysFromMs() + a.getAudioFx().get(0).keyTimes().get(0) == 4000, "pulled out to the left, still on their sound");
+        for (long[] t : new long[][]{{3000, 500}, {3000, 4500}, {500, 0}}) {     // from here, to there; undone, it is as it was
+            a.trimStartMs(t[0]);
+            String was = a.toJson().toString();
+            long keysFrom = a.soundKeysFromMs();
+            a.trimStartMs(t[1]);
+            a.restoreStartMs(t[0], keysFrom);
+            check(a.toJson().toString().equals(was), "a trim from " + t[0] + " to " + t[1] + " undone leaves nothing behind");
+        }
         AdjustmentLayer second = back.copy();
         second.trimStartMs(5000);
         check(second.soundKeysFromMs() == 2000 && Math.abs(second.getAudioFx().get(0).getAt("g0", 3000) - back.getAudioFx().get(0).getAt("g0", 3000)) < 1e-6, "cut in two, the second half carries on where the first left off");

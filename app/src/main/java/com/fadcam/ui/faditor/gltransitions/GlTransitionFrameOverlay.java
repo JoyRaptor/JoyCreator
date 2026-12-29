@@ -65,7 +65,7 @@ public class GlTransitionFrameOverlay extends BitmapOverlay {
         this.timelineStartMs = timelineStartMs;
         this.canvasDims = canvasDims == null ? null : new int[]{canvasDims[0], canvasDims[1]};
         this.sourceUri = sourceUri;
-        this.sourceDurationMs = Math.max(1L, transitionSourceDuration(transition, clip));
+        this.sourceDurationMs = Math.max(1L, transitionSourceDuration(this.durationMs, clip));
     }
 
     @Override
@@ -276,8 +276,9 @@ public class GlTransitionFrameOverlay extends BitmapOverlay {
                 (outW - w) / 2f + w, (outH - h) / 2f + h);
     }
 
-    private static long transitionSourceDuration(@NonNull Transition transition, @NonNull Clip clip) {
-        long requested = Math.max(1L, (long) (transition.durationMs * Math.max(0.01f, clip.getSpeedMultiplier())));
+    /** How much of the incoming clip's footage plays under a blend lasting {@code blendMs}: what it really lasts, not what was asked. */
+    private static long transitionSourceDuration(long blendMs, @NonNull Clip clip) {
+        long requested = Math.max(1L, com.fadcam.ui.faditor.model.PreviewClock.mediaSpan(clip.getSpeedMultiplier(), blendMs));
         return Math.min(Math.max(0L, clip.getOutPointMs() - clip.getInPointMs()), requested);
     }
 

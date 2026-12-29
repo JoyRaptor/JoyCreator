@@ -51,5 +51,23 @@ internal object SelectPlacement {
         return gaps.filter { it.second - it.first >= w }.map { (a, b) -> want.coerceIn(a, b - w) }.minByOrNull { abs(it - want) }
     }
 
+    /** Where the row goes: its corner, and whether it is the [short] one (the flips folded into More). */
+    data class Spot(val x: Float, val y: Float, val short: Boolean)
+
+    /**
+     * The row, [h] tall and [full] wide, centred on [cx] at the first of [ys] (above the box, else below it) with room
+     * clear of [blocks]. With the tool strip and the layer column both out, a phone has no band that wide: then the row
+     * [short] wide, at the same places, then on whichever free band lies nearest the first (from [top] to [bottom]).
+     * Before 12-25 it was put there all the same, its last buttons under the column.
+     */
+    fun rowSpot(ys: List<Float>, h: Float, full: Float, short: Float, cx: Float, width: Float, gap: Float, blocks: List<RectF>,
+        top: Float, bottom: Float): Spot? {
+        fun at(y: Float, w: Float) = freeX(y, y + h, cx - w / 2f, w, width, gap, blocks)?.let { Spot(it, y, w != full) }
+        for (w in listOf(full, short).distinct()) ys.firstNotNullOfOrNull { at(it, w) }?.let { return it }
+        // A free band starts under a block or ends above one.
+        return (blocks.flatMap { listOf(it.bottom + gap, it.top - gap - h) } + listOf(top, bottom - h))
+            .filter { it >= top && it + h <= bottom }.sortedBy { abs(it - ys.first()) }.firstNotNullOfOrNull { at(it, short) }
+    }
+
     fun hits(r: RectF, blocks: List<RectF>): Boolean = blocks.any { RectF.intersects(it, r) }
 }

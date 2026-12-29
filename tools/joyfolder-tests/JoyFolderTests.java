@@ -1,3 +1,4 @@
+import com.fadcam.joyfolder.SpaceParts;
 import com.fadcam.joyfolder.ConsolidatePlan;
 import com.fadcam.joyfolder.FileJoyFs;
 import com.fadcam.joyfolder.FileKind;
@@ -56,6 +57,8 @@ public final class JoyFolderTests {
     }
 
     public static void main(String[] args) throws Exception {
+        run("space: every part is seen, the bar is full and never wider, small ones too (films and space)", JoyFolderTests::spaceBar);
+        run("space: which part a file is, and how long can still be filmed", JoyFolderTests::spaceWords);
         run("index: a whole-folder scan is fresh right after it, and not before the first (LIB-trash one walk)", JoyFolderTests::indexScanFresh);
         run("index: a clip another app took out is copied again, a moved one is found, one look a folder (JF-gone)", JoyFolderTests::indexGone);
         run("index: a subfolder deleted during the read is gone, the rest is read; one listing a folder (LIB-MESS)", JoyFolderTests::indexFolderGoes);
@@ -106,6 +109,7 @@ public final class JoyFolderTests {
         run("crash recovery reaches subfolders", JoyFolderTests::atomicInSubfolder);
         run("trash: a lost log is rebuilt from the Trash folder", JoyFolderTests::trashLogRebuilt);
         run("trash: an item whose log line was never written", JoyFolderTests::trashUnlisted);
+        run("unused films: a damaged project still keeps the films it names", JoyFolderTests::damagedCopyNames);
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -1555,6 +1559,16 @@ public final class JoyFolderTests {
         }
     }
 
+    /** A project's copy cut off half way (a phone that switched off, a sync that stopped) is no reason to offer its films. */
+    static void damagedCopyNames() {
+        List<String> all = Arrays.asList("Clips/beach.mp4", "Recordings/Mum's birthday & cake.mp4", "Clips/other.mp4", "Clips/last.mp4");
+        String whole = "{\"clips\":[],\"joyFolder\":{\"files\":{\"Clips/beach.mp4\":{},\"Recordings/Mum\\u0027s birthday \\u0026 cake.mp4\":{},"
+                + "\"Clips/last.mp4\":{\"size\":12";
+        eq(Arrays.asList("Clips/beach.mp4", "Recordings/Mum's birthday & cake.mp4", "Clips/last.mp4"), UsageMap.namedIn(whole, all));
+        eq(Arrays.asList("Clips/beach.mp4"), UsageMap.namedIn(whole.substring(0, whole.indexOf("Mum")), all));
+        eq(new ArrayList<String>(), UsageMap.namedIn("", all));
+    }
+
     static void check(boolean ok, String what) {
         if (!ok) throw new AssertionError(what);
     }
@@ -1579,6 +1593,46 @@ public final class JoyFolderTests {
         try (OutputStream out = fs.create(rel)) {
             out.write(b);
         }
+    }
+
+    static void spaceBar() {
+        long gb = 1L << 30;
+        long[][] all = {{18 * gb, 7 * gb, 4 * gb, 3 * gb, 0, 0, 0, 2 * gb, 41 * gb}, {1, 1, 1, 1, 1, 1, 1, 1, 200 * gb},
+                {0, 0, 0, 0, 0, 0, 0, 0, 5}, {5, 0, 0, 0, 0, 0, 0, 0, 0}, {1, 900 * gb, 2, 900 * gb, 3, 4, 5, 6, 0}};
+        for (long[] b : all) {
+            for (float width : new float[]{900, 200, 60, 40}) {
+                float[] w = SpaceParts.widths(b, width, 3, 4);
+                float sum = 0;
+                int n = 0;
+                for (int i = 0; i < b.length; i++) {
+                    check((b[i] > 0) == (w[i] > 0), "a part that is there has a width, one that is not has none");
+                    check(b[i] == 0 || width < 100 || w[i] >= 3.999f, "wide enough to see: " + w[i]);
+                    if (b[i] > 0) { sum += w[i]; n++; }
+                }
+                check(Math.abs(sum + 3 * (n - 1) - width) < 0.1, "fills the bar: " + sum + " of " + width);
+            }
+        }
+        eq(0f, SpaceParts.widths(new long[9], 900, 3, 4)[0]);
+    }
+
+    static void spaceWords() {
+        eq(SpaceParts.Part.PROJECTS, SpaceParts.partOf("a.joyproject", "recording", true));
+        eq(SpaceParts.Part.EXPORTS, SpaceParts.partOf("a.mp4", "export", true));
+        eq(SpaceParts.Part.FILMS, SpaceParts.partOf("Camera 2026-12-09 11.30.mp4", null, true));
+        eq(SpaceParts.Part.FILMS, SpaceParts.partOf("a.mp4", "recording", false));
+        eq(SpaceParts.Part.PICTURES, SpaceParts.partOf("a.mp4", null, false));
+        eq(SpaceParts.Part.OTHER, SpaceParts.partOf("a.xyz", null, false));
+        SpaceParts p = new SpaceParts();
+        p.add(SpaceParts.Part.OTHER, -5);
+        p.add(SpaceParts.Part.OTHER, 7);
+        eq(7L, p.of(SpaceParts.Part.OTHER));
+        eq(SpaceParts.Unit.UNKNOWN, SpaceParts.unit(-1));
+        eq(SpaceParts.Unit.NONE, SpaceParts.unit(59));
+        eq(SpaceParts.Unit.MINUTES, SpaceParts.unit(3599));
+        eq(59, SpaceParts.count(3599));
+        eq(SpaceParts.Unit.HOURS, SpaceParts.unit(172_799));
+        eq(47, SpaceParts.count(172_799));
+        eq(2, SpaceParts.count(172_800));
     }
 
     static String read(FileJoyFs fs, String rel) throws IOException {

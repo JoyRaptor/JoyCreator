@@ -194,3 +194,22 @@ gone. The same checks pass on the fixed code.
 - [x] Webcam as its own file with parts: 6 and 6, each pair within 0.2 s. (The run says FAIL: my check knew only the ending `_webcam`, the parts end in ` webcam`; Studio knows both.)
 - [x] Loud marks: six for one bang, as silence between sentences was the "typical" level. `LoudMoments` now also asks 2.5 times the talk; `LoudMomentsTest` failed first (8 marks), then 1. Not yet seen again on the phone.
 - [ ] Detect's moments as timeline marks from a real take.
+
+## 12-25 Story Board bug hunt (emulator and Java tests; no phone)
+- [x] Nothing lost: a save cut off half way, a full phone, a change made while the boards are read, a pin made elsewhere meanwhile.
+- [x] Undo takes back only its own change: a card pinned from the Library since stays, one unpinned stays off, a card number is never used twice. No room for them all: Undo is refused with the full-board words and kept.
+- [x] Each board its own pictures; 300 cards without 300 cards' worth of views; cards keep their size when turned; the sheet scrolls to "Take off the board"; a chip pressed as a dropped card settles no longer crashes.
+- [x] `StoryBoardTests` holds the faults (19, then 21 checks failed on the code before); the walk is `storyboard_hunt.sh`.
+- [ ] Not tried: a real phone or tablet, real split screen, turning with a card held.
+- [ ] A change still waiting for room on a full phone is lost if the app is closed first (the file stays whole; "Couldn't save the board" was said).
+- [ ] Joybot says there is nothing to undo when a full board refuses his Undo (`StoryBoardActions`, `VisLabActions.undone`); the screen says why.
+- [ ] Owner's taste: the note mark in the story strip is 3 dp wide and hard to tap; wider is recommended.
+- [x] A card just pinned in the Library showed no pin until the Library was opened again (`LibraryItem.sameShown` did not look at it); tested in `tools/library-tests`.
+- Known limit, older than this: with exact copies of a picture in the folder, a pin whose file is renamed outside the app can go to a copy. To see it: put the same picture in twice, pin one, rename that one in a file manager, open the Library. A fix: among files with the same content, take one that no card holds and that the index did not know before the rename.
+
+## 12-25 FLD-f, floating drawing on JoyBrush ([spec](../SPEC_FLOATING_DRAWING_JOYBRUSH.md))
+- [x] 1 JoyBrush opens a copy of a screen drawing.
+- [x] 2 The door: [plan and results](../PLAN_FLDF2_THE_DOOR.md).
+- [ ] 3 JoyBrush in the recorder's window, test build only: built, good on the emulator; Note 9 measures and the silent 20-minute take queued.
+- [ ] 4 Brushes in the Fan: waits for the owner's picks, and Undo must first outlive switching the drawing off.
+- [ ] By hand: one line with the S Pen over another app (D11).

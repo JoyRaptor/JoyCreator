@@ -77,6 +77,7 @@
     <string name="storyboard_taken_off">Taken off the board. The file is still in the Library.</string>
     <string name="storyboard_note_saved">Note saved.</string>
     <string name="storyboard_note_added">Note card added at the end.</string>
+    <string name="storyboard_full">This board is full: %d cards is the most. Take some off, or start another board.</string>
     <string name="storyboard_board_made">New board \"%s\".</string>
     <string name="storyboard_renamed">Renamed to \"%s\".</string>
     <string name="storyboard_showing">Showing \"%s\".</string>

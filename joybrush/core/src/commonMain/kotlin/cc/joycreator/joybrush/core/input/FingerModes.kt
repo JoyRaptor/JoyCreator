@@ -36,9 +36,10 @@ enum class FingerJob(val word: String, val label: String, val about: String) {
     LAYER_OPACITY("layer opacity", "Layer opacity", "Fades the layer you are on"),
     ERASE("erase", "Erase", "Rubs out with the brush in your hand"),
     LAST_TOOL("last tool", "Last tool", "Back to the brush or tool you used before; again to return"),
+    WHOLE_PAGE("whole page", "Whole page", "Shows all of the page; the same again goes back to where you were"),
 }
 
-private val TAPS = listOf(FingerJob.NOTHING, FingerJob.UNDO, FingerJob.REDO, FingerJob.HIDE, FingerJob.LAST_TOOL, FingerJob.LAST_COLOUR, FingerJob.NEXT_MODE)
+private val TAPS = listOf(FingerJob.NOTHING, FingerJob.UNDO, FingerJob.REDO, FingerJob.HIDE, FingerJob.LAST_TOOL, FingerJob.LAST_COLOUR, FingerJob.NEXT_MODE, FingerJob.WHOLE_PAGE)
 private val DRAGS = listOf(FingerJob.MOVE_PAGE, FingerJob.NOTHING, FingerJob.BRUSH_SIZE, FingerJob.HISTORY, FingerJob.HARDNESS, FingerJob.LAYER_OPACITY)
 
 /**
@@ -76,6 +77,8 @@ data class FingerSettings(
     /** Pinching zooms, twisting turns. Off = locked; two fingers still move the page. */
     val zoom: Boolean = true,
     val turn: Boolean = true,
+    /** A quick pinch shows the whole page, wherever it was zoomed to; off = it only zooms as far as the fingers went. */
+    val quickPinch: Boolean = true,
     /** One finger paints until a pen has touched or hovered over the page, so anyone can draw without a pen. */
     val paintUntilPen: Boolean = true,
     /** Kids: every finger paints, several at once, one Undo for the lot. No other finger gesture exists then. */
@@ -214,6 +217,7 @@ data class FingerModes(val modes: List<FingerMode> = SHIPPED, val currentId: Str
                 for (move in FingerMove.entries) put(move.key, s.job(move).word)
                 put("pinch zooms", s.zoom)
                 put("twist turns", s.turn)
+                put("quick pinch shows the whole page", s.quickPinch)
                 put("one finger paints until a pen is used", s.paintUntilPen)
                 put("every finger paints", s.everyFingerPaints)
                 put("hold ms", s.holdMs)
@@ -270,6 +274,7 @@ data class FingerModes(val modes: List<FingerMode> = SHIPPED, val currentId: Str
             return FingerMode(id, o.word("name")?.takeIf { it.isNotBlank() }?.take(NAME_MAX) ?: "My mode", s.copy(
                 zoom = o.yes("pinch zooms", d.zoom),
                 turn = o.yes("twist turns", d.turn),
+                quickPinch = o.yes("quick pinch shows the whole page", d.quickPinch),
                 paintUntilPen = o.yes("one finger paints until a pen is used", d.paintUntilPen),
                 everyFingerPaints = o.yes("every finger paints", d.everyFingerPaints),
                 holdMs = ((o["hold ms"] as? JsonPrimitive)?.intOrNull ?: d.holdMs).coerceIn(FingerSettings.HOLD_MIN_MS, FingerSettings.HOLD_MAX_MS),

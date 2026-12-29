@@ -9,7 +9,10 @@ package cc.joycreator.joybrush.androidkit
  *
  * [alive] is asked before every unit: false (another load began, the screen is going) ends the chain where it is, with
  * neither [onFinish] nor [onFailed]. A unit that throws ends it with [onFailed]; no unit after it runs. [onFinish] runs once,
- * in the task that ran the last unit. One thread (the GL thread): no locking.
+ * in the task that ran the last unit; if it throws, [onFailed] hears it.
+ *
+ * [relieve] is asked when a unit throws: true means room was made (graphics memory ran short and spare textures were given
+ * back), and that unit runs once more. A unit must be safe to run twice. One thread (the GL thread): no locking.
  */
 internal class LoadSteps(
     private val units: List<() -> Unit>,
@@ -20,6 +23,7 @@ internal class LoadSteps(
     private val onFinish: () -> Unit,
     private val onFailed: (Exception) -> Unit,
     private val clock: () -> Long = System::nanoTime,
+    private val relieve: (Exception) -> Boolean = { false },
 ) {
     private var next = 0
     var tasks = 0; private set
@@ -34,7 +38,8 @@ internal class LoadSteps(
             if (!alive()) return
             val unit = units[next]
             // Exceptions only: an Error (out of memory) goes on up as it did from the one-task load.
-            try { unit() } catch (e: Exception) { next = units.size; onFailed(e); return }
+            try { try { unit() } catch (e: Exception) { if (relieve(e)) unit() else throw e } }
+            catch (e: Exception) { next = units.size; onFailed(e); return }
             next++
             if (next < units.size && clock() - began >= budgetNanos) break
         }
@@ -43,7 +48,7 @@ internal class LoadSteps(
             onProgress(next, units.size)
             schedule(::runTask)
         } else {
-            onFinish()
+            try { onFinish() } catch (e: Exception) { onFailed(e) }
         }
     }
 

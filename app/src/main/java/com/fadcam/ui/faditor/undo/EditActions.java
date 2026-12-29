@@ -176,16 +176,6 @@ public final class EditActions {
             this.keysBefore = com.fadcam.ui.faditor.model.ClipKeys.of(clip, clip.getInPointMs(), clip.getOutPointMs(), oldSpeed);
         }
 
-        /** @param keysBefore the clip's keys as they were at {@code oldSpeed} (a slider has moved them since) */
-        public SpeedAction(@NonNull Clip clip, float oldSpeed, float newSpeed,
-                           @NonNull com.fadcam.ui.faditor.model.ClipKeys keysBefore) {
-            this.timeline = null;
-            this.clip = clip;
-            this.oldSpeed = oldSpeed;
-            this.newSpeed = newSpeed;
-            this.keysBefore = keysBefore;
-        }
-
         private final com.fadcam.ui.faditor.model.ClipKeys keysBefore;
 
         /** Apply a speed change and carry the riders with it, as the live edit paths do. */

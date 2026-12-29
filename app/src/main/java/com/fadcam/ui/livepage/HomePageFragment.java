@@ -34,9 +34,9 @@ import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.livepage.LivePage.Body;
 import com.fadcam.ui.livepage.LivePage.Choice;
 import com.fadcam.ui.type.Type;
-import com.fadcam.widgets.ArabicDateUtils;
+import cc.joycreator.clock.IslamicDate;
 import com.fadcam.widgets.ClockWidgetProvider;
-import com.fadcam.widgets.WidgetPreferences;
+import cc.joycreator.clock.ClockChoices;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -48,17 +48,17 @@ public final class HomePageFragment extends Fragment {
             R.mipmap.ic_launcher_notes, R.mipmap.ic_launcher_calculator, R.mipmap.ic_launcher_black};
     private static final int[] PICTURE_NAMES = {R.string.theme_joycreator, R.string.app_icon_clock, R.string.app_icon_weather,
             R.string.app_icon_notes, R.string.app_icon_calculator, R.string.app_icon_blank};
-    private static final String[] DATES = {WidgetPreferences.DATE_FORMAT_DAY_MONTH_YEAR, WidgetPreferences.DATE_FORMAT_MONTH_DAY_YEAR,
-            WidgetPreferences.DATE_FORMAT_DMY_NUMERIC, WidgetPreferences.DATE_FORMAT_MDY_NUMERIC,
-            WidgetPreferences.DATE_FORMAT_FULL_DAY_NO_YEAR, WidgetPreferences.DATE_FORMAT_SHORT_DAY_NO_YEAR};
-    private static final String[] ISLAMIC = {"FULL_ARABIC", "MONTH_ARABIC_NUMBERS_ENGLISH", "FULL_ENGLISH"};
+    private static final String[] DATES = {ClockChoices.DATE_FORMAT_DAY_MONTH_YEAR, ClockChoices.DATE_FORMAT_MONTH_DAY_YEAR,
+            ClockChoices.DATE_FORMAT_DMY_NUMERIC, ClockChoices.DATE_FORMAT_MDY_NUMERIC,
+            ClockChoices.DATE_FORMAT_FULL_DAY_NO_YEAR, ClockChoices.DATE_FORMAT_SHORT_DAY_NO_YEAR};
+    private static final String[] ISLAMIC = {IslamicDate.ARABIC, IslamicDate.MIXED, IslamicDate.ENGLISH};
     private static final String KEPT = "home_page_chosen";
 
     private LivePage page;
     private HomeLook look;
     private ShortcutsPreferences own;
     private ShortcutsManager phone;
-    private WidgetPreferences clock;
+    private ClockChoices clock;
     private TextView does;
     /** Null: the clock. */
     @Nullable private HomeShortcut chosen = HomeShortcut.FILM_BACK;
@@ -86,7 +86,7 @@ public final class HomePageFragment extends Fragment {
         Context c = requireContext();
         own = new ShortcutsPreferences(c);
         phone = new ShortcutsManager(c);
-        clock = new WidgetPreferences(c);
+        clock = new ClockChoices(c);
         page = new LivePage(c, getString(R.string.home_page_title), () -> OverlayNavUtil.dismiss(requireActivity()));
         page.setId(R.id.home_page);
         look = new HomeLook(c, this::pick);
@@ -167,9 +167,9 @@ public final class HomePageFragment extends Fragment {
             });
         }).id(R.id.home_page_date_way).shown(() -> chosen == null && clock.showDate()));
         page.row(tick("dark_mode", R.string.home_page_islamic, clock::showArabicDate, clock::setShowArabicDate).id(R.id.home_page_islamic));
-        page.row(new Choice("translate", getString(R.string.home_page_islamic_way), () -> ArabicDateUtils.getArabicDate(clock.getArabicDateFormat()), b -> {
+        page.row(new Choice("translate", getString(R.string.home_page_islamic_way), () -> IslamicDate.today(clock.getArabicDateFormat()), b -> {
             List<String> words = new ArrayList<>();
-            for (String d : ISLAMIC) words.add(ArabicDateUtils.getArabicDate(d));
+            for (String d : ISLAMIC) words.add(IslamicDate.today(d));
             b.chips(words, Math.max(0, Arrays.asList(ISLAMIC).indexOf(clock.getArabicDateFormat())), i -> {
                 clock.setArabicDateFormat(ISLAMIC[i]);
                 changed();

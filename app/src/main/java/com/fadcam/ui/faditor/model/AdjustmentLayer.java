@@ -106,6 +106,13 @@ public final class AdjustmentLayer implements com.fadcam.ui.faditor.motion.Motio
         }
     }
 
+    /** Undo of {@link #trimStartMs}: the start, and the keys' clock ({@link #soundKeysFromMs}), as they were before it. */
+    public void restoreStartMs(long start, long keysFrom) {
+        audioFx.moveKeys(keysFrom - soundKeysFromMs());   // nothing, unless the trim pulled out past where they began
+        startMs = Math.max(0L, start);
+        soundShiftMs = startMs - keysFrom;
+    }
+
     @NonNull public com.fadcam.ui.faditor.audio.fx.AudioFxStack getAudioFx() { return audioFx; }
 
     /** Timeline time where the sound cards' clock (their keys) reads 0. */

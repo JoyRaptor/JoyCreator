@@ -44,6 +44,17 @@ public final class SpeedSpan {
         return speed > 0d ? (long) Math.ceil(mediaMs / speed) : (long) Math.ceil(mediaMs);
     }
 
+    /**
+     * Where a moment {@code at} ms into a clip on the timeline is once the clip's speed has changed: on the same footage.
+     * {@code lead}: how long the clip loops before its own footage (that part keeps its time); {@code was}, {@code now}: how
+     * long its footage lasted on the timeline before and lasts after. What lies past it keeps its distance from its end.
+     */
+    public static long sameMoment(long at, long lead, long was, long now) {
+        long in = at - lead;
+        if (in <= 0 || was <= 0) return at;
+        return in >= was ? at + now - was : lead + Math.round(in * (now / (double) was));
+    }
+
     /** A moment at {@code t} when the clip played at {@code was} is at {@code t} times this now that it plays at {@code now}. */
     public static double ratio(float was, float now) {
         return was / (double) now;

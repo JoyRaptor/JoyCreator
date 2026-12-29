@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The picture viewer (FREE-1). -->
+<resources>
+    <string name="look_cannot_open">Не удаётся открыть это изображение.</string>
+    <!-- %1$d: per cent, for a picture Detect found -->
+    <string name="look_sure">уверенность %1$d%%</string>
+    <!-- Detect found something but does not say what -->
+    <string name="look_found">Найдено</string>
+</resources>

@@ -26,6 +26,7 @@ dependencyResolutionManagement {
 rootProject.name = "FadCam"
 include(":app")
 include(":joybrush-android")
+include(":joyassets")   // SHOW-1: install-time Play asset pack with JoyBrush's papers (bundle builds only)
 include(":studiokit")   // the Studio's shared UI kit (D.02): colours, colour picker, transform tool
 includeBuild("joybrush")   // Joy Brush core (standalone build, substituted as cc.joycreator.joybrush:core)
 

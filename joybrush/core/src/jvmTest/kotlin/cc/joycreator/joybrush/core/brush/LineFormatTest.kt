@@ -30,6 +30,8 @@ class LineFormatTest {
             // This gate pins the pre-v9 brushes. The newly shipped v10 watercolor engine has
             // its own approved-preset/golden tests and legitimately uses multiply.
             if (p.engine == ENGINE_WATERCOLOUR) continue
+            // DAY-3: the highlighter came later, needs multiply, and so ships as version 9.
+            if (p.id == "joybrush.highlighter") { assertEquals(VERSION_LINES, p.version); assertEquals(p, BrushJson.decode(BrushJson.encode(p))); continue }
             assertNull(p.line, "$name: an older brush has no line section")
             assertTrue(p.blend in setOf("normal", "erase", BLEND_BEHIND), "$name: blend word unchanged (${p.blend})")
             assertTrue(p.version < VERSION_LINES, "$name: shipped as version ${p.version}")

@@ -199,6 +199,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         fullHint = v.findViewById(R.id.capture_full_hint);
         timePill = v.findViewById(R.id.capture_time_pill);
         row = v.findViewById(R.id.capture_row);
+        // Opened on Audio the row has no size yet: its buttons get their places when it first shows, or they lie on Record.
+        row.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) placeRow();
+        });
         torch = v.findViewById(R.id.capture_torch);
         flip = v.findViewById(R.id.capture_flip);
         pause = v.findViewById(R.id.capture_pause);

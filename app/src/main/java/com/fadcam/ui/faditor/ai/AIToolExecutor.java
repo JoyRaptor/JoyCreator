@@ -3250,10 +3250,9 @@ public class AIToolExecutor {
         if (clip == null) return "Error: clip not found: " + clipId;
         float asked = speed;
         speed = Math.max(0.25f, Math.min(4f, speed));
-        com.fadcam.ui.faditor.model.ClipKeys keys = com.fadcam.ui.faditor.model.ClipKeys.of(clip);
+        com.fadcam.ui.faditor.undo.ClipSpeedEdit edit = new com.fadcam.ui.faditor.undo.ClipSpeedEdit(tl, clip);
         java.util.Map<String, Long> before = tl.beginStructural();   // a new length moves what comes after, titles and all
-        clip.setSpeedMultiplier(speed);
-        keys.follow(clip);
+        edit.set(speed);
         tl.endStructural(before);
         storage.save(proj);
         AIChatState.signalModified(projectId);

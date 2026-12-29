@@ -58,7 +58,7 @@ public class BandWaveformExtractor {
 
     private static final String TAG = "BandWaveformExtractor";
     private static final int HOP = 128;          // samples per envelope frame (~345 fps @ 44.1k)
-    private static final int CACHE_VERSION = 1;
+    private static final int CACHE_VERSION = 2;   // 2: songs once misread are read again (DecodedSound.stillHolds)
 
     /** endMs sentinel meaning "to the end of the source". */
     public static final long FULL_END = Long.MAX_VALUE;
@@ -747,7 +747,7 @@ public class BandWaveformExtractor {
         if (!f.exists()) return null;
         try (DataInputStream in = new DataInputStream(
                 new java.io.BufferedInputStream(new FileInputStream(f)))) {
-            if (in.readInt() != CACHE_VERSION) return null;
+            if (!DecodedSound.stillHolds(context, uri, f, in.readInt(), CACHE_VERSION, 1)) return null;
             long durationMs = in.readLong();
             long startOffsetMs = in.readLong();
             float envRate = in.readFloat();

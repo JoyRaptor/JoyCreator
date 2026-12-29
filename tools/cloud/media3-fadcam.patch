@@ -1178,3 +1178,20 @@ index a701768..a2b4f9d 100644
      }
    }
  }
+diff --git a/libraries/transformer/src/main/java/androidx/media3/transformer/MuxerWrapper.java b/libraries/transformer/src/main/java/androidx/media3/transformer/MuxerWrapper.java
+index ede52b2..1df41ce 100644
+--- a/libraries/transformer/src/main/java/androidx/media3/transformer/MuxerWrapper.java
++++ b/libraries/transformer/src/main/java/androidx/media3/transformer/MuxerWrapper.java
+@@ -717,9 +717,9 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+         return true;
+       }
+     }
+-    if (trackType != previousTrackType) {
+-      minTrackTimeUs = checkNotNull(getTrackInfoWithMinTimeUs(trackTypeToInfo)).timeUs;
+-    }
++    // FadCam patch: measured afresh for every sample. Kept from when the tracks last took turns, it held pictures back
++    // as too far ahead of a place both tracks had passed, while the sound had nothing to write until they went on.
++    minTrackTimeUs = checkNotNull(getTrackInfoWithMinTimeUs(trackTypeToInfo)).timeUs;
+     return presentationTimeUs - minTrackTimeUs <= MAX_TRACK_WRITE_AHEAD_US;
+   }
+ 

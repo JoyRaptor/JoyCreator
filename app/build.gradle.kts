@@ -19,6 +19,11 @@ android {
 
     val isBundle = gradle.startParameter.taskNames.any { it.lowercase().contains("bundle") }
 
+    // SHOW-1: JoyBrush's papers, grains and watercolour pictures (211 MB) ride in the install-time asset pack
+    // :joyassets instead of the base module, which stays under 200 MB (Play itself takes 500, its page on 12-25). Only bundle builds do this; APK builds keep
+    // the pictures inside the library jar.
+    assetPacks += listOf(":joyassets")
+
     splits {
         abi {
             // arm64-v8a + armeabi-v7a with a universal APK
@@ -178,6 +183,8 @@ android {
                 "**/*.proto",
                 "assets/PSDs/**"  // Exclude PSD source files from release APK
             )
+            // SHOW-1: bundle builds take JoyBrush's pictures from the :joyassets pack, not the base module.
+            if (isBundle) excludes += "joybrush/assets/**"
         }
     }
 
@@ -227,8 +234,6 @@ dependencies {
     // TensorFlow Lite and its Task Vision library were removed 2026-11-13: Smart Detection now runs through
     // MediaPipe's ObjectDetector (below), because libtask_vision_jni.so is not 16 KB aligned.
     implementation(libs.opencv.android)
-    implementation(libs.osmdroid.android)
-    implementation(libs.osmdroid.wms)
     implementation(libs.swiperefreshlayout)
     implementation(libs.viewpager2)
     implementation(libs.lifecycle.process)

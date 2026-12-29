@@ -43,12 +43,13 @@ object PicturePlacement {
      * The part of the page the person can see: the box around the screen's [corners] (in document px, the view may be
      * turned), cut to the page. The whole page when the view shows none of it, or too little to hold a picture.
      */
-    fun visibleArea(corners: List<Pair<Float, Float>>, pageW: Int, pageH: Int): RectPx {
-        val page = RectPx(0, 0, pageW, pageH)
+    fun visibleArea(corners: List<Pair<Float, Float>>, pageW: Int, pageH: Int): RectPx = visibleArea(corners, RectPx(0, 0, pageW, pageH))
+
+    fun visibleArea(corners: List<Pair<Float, Float>>, page: RectPx): RectPx {
         if (corners.isEmpty()) return page
-        val x0 = max(0, corners.minOf { it.first }.toInt()); val y0 = max(0, corners.minOf { it.second }.toInt())
-        val x1 = min(pageW, ceil(corners.maxOf { it.first }.toDouble()).toInt())
-        val y1 = min(pageH, ceil(corners.maxOf { it.second }.toDouble()).toInt())
+        val x0 = max(page.x, corners.minOf { it.first }.toInt()); val y0 = max(page.y, corners.minOf { it.second }.toInt())
+        val x1 = min(page.x + page.w, ceil(corners.maxOf { it.first }.toDouble()).toInt())
+        val y1 = min(page.y + page.h, ceil(corners.maxOf { it.second }.toDouble()).toInt())
         if (x1 - x0 < MIN_VISIBLE || y1 - y0 < MIN_VISIBLE) return page
         return RectPx(x0, y0, x1 - x0, y1 - y0)
     }
@@ -68,6 +69,19 @@ object PicturePlacement {
     }
 
     private const val MIN_VISIBLE = 64
+
+    /**
+     * DAY-6: the longest side to read a picture at so that it can be enlarged on the page and stay sharp: up to [SHARP] times
+     * what fills [cell], as far as [free] bytes of memory allow. Never less than [decodeSide].
+     */
+    fun sharpSide(cell: RectPx, cap: Int, free: Long, bytesPerTile: Long): Int {
+        val plain = decodeSide(cell, cap)
+        // half of what is free, for a square picture: a longer one needs less
+        val fits = kotlin.math.sqrt((free / 2).coerceAtLeast(0L).toDouble() / bytesPerTile).toInt() * 256 - 256
+        return min(min((max(cell.w, cell.h) * SHARP).toInt(), cap), min(SHARP_MOST, fits)).coerceAtLeast(plain)
+    }
+    private const val SHARP = 2.0
+    private const val SHARP_MOST = 3072
 
     /** The longest side a picture needs to be decoded at to fill [cell] (never more than [cap]). */
     fun decodeSide(cell: RectPx, cap: Int): Int = min(cap, max(cell.w, cell.h))

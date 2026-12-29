@@ -1,5 +1,6 @@
 package com.fadcam.ui.faditor.util;
 
+import com.fadcam.ui.faditor.waveform.DecodedSound;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.content.Context;
@@ -13,7 +14,6 @@ import androidx.annotation.Nullable;
 
 import java.io.File;
 import java.nio.ByteBuffer;
-import java.nio.ShortBuffer;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -116,7 +116,7 @@ public class AudioExtractor {
         });
     }
 
-    private static final int WAVEFORM_CACHE_VERSION = 1;
+    private static final int WAVEFORM_CACHE_VERSION = 2;   // 2: songs once misread are read again
 
     /**
      * Cache file keyed by the URI string plus the source's length+mtime when it resolves
@@ -144,7 +144,7 @@ public class AudioExtractor {
         if (!f.exists()) return null;
         try (java.io.DataInputStream in = new java.io.DataInputStream(
                 new java.io.BufferedInputStream(new java.io.FileInputStream(f)))) {
-            if (in.readInt() != WAVEFORM_CACHE_VERSION) return null;
+            if (!DecodedSound.stillHolds(context, uri, f, in.readInt(), WAVEFORM_CACHE_VERSION, 1)) return null;
             int n = in.readInt();
             if (n < 0 || n > 20_000_000) return null; // sanity: ~110h at 20ms bins
             int[] bins = new int[n];
@@ -307,12 +307,9 @@ public class AudioExtractor {
             codec.configure(inputFormat, null, null, 0);
             codec.start();
 
-            int sampleRate = inputFormat.containsKey(MediaFormat.KEY_SAMPLE_RATE)
-                    ? inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE) : 44100;
-            int channels = inputFormat.containsKey(MediaFormat.KEY_CHANNEL_COUNT)
-                    ? inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT) : 1;
+            DecodedSound sound = new DecodedSound(inputFormat);
             // Time advance per audio frame (one sample across all channels).
-            double msPerFrame = 1000.0 / sampleRate;
+            double msPerFrame = 1000.0 / sound.rate;
 
             // Bin index = realTimeMs / WAVEFORM_WINDOW_MS. We place each window at
             // the decoder's REPORTED presentation timestamp (not a count from zero),
@@ -355,9 +352,7 @@ public class AudioExtractor {
                     }
                     ByteBuffer outputBuf = codec.getOutputBuffer(outputBufIndex);
                     if (outputBuf != null && info.size > 0) {
-                        outputBuf.position(info.offset);
-                        outputBuf.limit(info.offset + info.size);
-                        ShortBuffer shortBuf = outputBuf.asShortBuffer();
+                        int shorts = sound.read(outputBuf, info), channels = sound.channels, at = 0;
 
                         // Time of the first frame in this buffer (re-anchored each
                         // buffer from pts to avoid float drift over long files).
@@ -365,11 +360,11 @@ public class AudioExtractor {
                         int bin = tMs > 0 ? (int) (tMs / WAVEFORM_WINDOW_MS) : 0;
                         double nextBoundaryMs = (bin + 1) * (double) WAVEFORM_WINDOW_MS;
 
-                        int frames = shortBuf.remaining() / channels;
+                        int frames = shorts / channels;
                         for (int f = 0; f < frames; f++) {
                             int peak = 0;
                             for (int c = 0; c < channels; c++) {
-                                int a = Math.abs(shortBuf.get());
+                                int a = Math.abs(sound.pcm[at++]);
                                 if (a > peak) peak = a;
                             }
                             while (tMs >= nextBoundaryMs) {
@@ -389,6 +384,9 @@ public class AudioExtractor {
                         }
                     }
                     codec.releaseOutputBuffer(outputBufIndex, false);
+                } else if (outputBufIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    sound.changed(codec.getOutputFormat());
+                    msPerFrame = 1000.0 / sound.rate;
                 }
             }
 

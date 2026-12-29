@@ -15,21 +15,21 @@ public final class LoudMoments {
     private LoudMoments() {}
 
     /** Never below this, even in a very quiet recording (quiet rooms must not make every rustle a moment). */
-    static final float FLOOR = 0.2f;
+    static final float FLOOR = 0.08f;
     /** A moment must stand this many times above the clip's typical level. */
     static final float TIMES_TYPICAL = 4f;
     /** ...and this many times above its talk: in a take with pauses the typical level is the silence, and every sentence stood out. */
     static final float TIMES_TALK = 2.5f;
 
     /**
-     * @param amps         peak level per bucket, 0..1
+     * @param amps         peak level per bucket as it is in the file, 0..1 (WaveformData.levels; in its amplitudes a bang is cut off)
      * @param bucketMs     milliseconds per bucket
      * @param startMs      source time of the first bucket
      * @param max          the most moments to give (the loudest are kept)
      * @param minGapMs     two moments closer than this are one (the louder stays)
      * @return moments labelled "Loud", in time order; confidence is the level
      */
-    public static List<AutoMarkMapper.Moment> find(float[] amps, long bucketMs, long startMs, int max, long minGapMs) {
+    public static List<AutoMarkMapper.Moment> find(float[] amps, double bucketMs, long startMs, int max, long minGapMs) {
         List<AutoMarkMapper.Moment> out = new ArrayList<>();
         if (amps == null || amps.length == 0 || bucketMs <= 0 || max <= 0) return out;
         float[] sorted = amps.clone();
@@ -58,8 +58,8 @@ public final class LoudMoments {
         }
         Collections.sort(kept);
         for (int p : kept) {
-            long t = startMs + p * bucketMs;
-            out.add(new AutoMarkMapper.Moment(t, t + bucketMs, "Loud", Math.min(1f, amps[p]), null));
+            long t = startMs + Math.round(p * bucketMs);
+            out.add(new AutoMarkMapper.Moment(t, t + Math.max(1, Math.round(bucketMs)), "Loud", Math.min(1f, amps[p]), null));
         }
         return out;
     }

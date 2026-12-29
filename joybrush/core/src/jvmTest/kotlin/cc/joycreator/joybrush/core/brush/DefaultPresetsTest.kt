@@ -109,6 +109,8 @@ class DefaultPresetsTest {
 
         val expected = setOf(
             "joybrush.ink", "joybrush.pencil", "joybrush.marker",
+            // DAY-3 (12-25): over written words without hiding them.
+            "joybrush.highlighter",
             "joybrush.softair", "joybrush.eraser", "fill",
             // 11-27: the whole-line eraser (Concepts' stroke eraser); its strokes are handled by StrokeEraserTool.
             "joybrush.eraser.lines", "joybrush.eraser.trim", "joybrush.eraser.part",

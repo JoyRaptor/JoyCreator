@@ -160,6 +160,16 @@ function runSheet(sheet, offset = [0, 0]) {
   const until = Number(qs.get('until') || 1e9);
   // ?waitCap= (s): stop the water after this much waiting in all, so a frame can be caught mid-drip (MED-a comparison).
   let waitLeft = Number(qs.get('waitCap') || 1e9);
+  if (sheet.ground) {   // the layer's own pixels under the paint, drawn upright on a 2D canvas (P034)
+    const c = new OffscreenCanvas(sheet.size[0], sheet.size[1]), g = c.getContext('2d');
+    g.translate(0, sheet.size[1]); g.scale(1, -1);   // y up, as the sheets are; the rows below come out bottom first
+    sheet.ground(g, DOC_PX_PER_MM);
+    const d = g.getImageData(0, 0, c.width, c.height).data, up = new Uint8Array(d.length), w4 = c.width * 4;
+    for (let y = 0; y < c.height; y++) up.set(d.subarray(y * w4, (y + 1) * w4), (c.height - 1 - y) * w4);
+    engine.setGround(up);
+  }
+  const kept = {};   // "Keeps its water" (WaterCarry.kt): what the last stroke of each brush left
+  window.__water = [];
   for (const st of sheet.strokes(DOC_PX_PER_MM)) {
     if (n++ >= until) break;
     if (st.tiltDeg !== undefined) { engine.slope = tiltSlope(st.tiltDeg, st.tiltDir); continue; }
@@ -172,6 +182,7 @@ function runSheet(sheet, offset = [0, 0]) {
     for (const s of st.samples) { s.x += offset[0]; s.y += offset[1]; }
     if (st.kind === 'paste') {
       const brush = PASTE_BRUSHES[st.tool];
+      if (st.pick !== undefined) engine.groundPick = st.pick;
       if (!st.dirty) engine.reloadBrush(opaquePaint(st.color), brush, seed, st.belly ? opaquePaint(st.belly) : null);
       const ps = new PasteStroke(brush, DOC_PX_PER_MM, 1, { edge: st.edge || qs.get('edge') || undefined, press: st.press || qs.get('press') || undefined, face: st.face || qs.get('face') || undefined });
       const sd = seed++;
@@ -189,12 +200,17 @@ function runSheet(sheet, offset = [0, 0]) {
       continue;
     }
     if (st.kind === 'wet') {
-      const ws = new WetStroke(WET_BRUSHES[st.tool], paintFromColor(st.color), paper, DOC_PX_PER_MM, seed++, st.wetness !== undefined ? WETNESS[st.wetness] : null);
+      let wetness = st.wetness !== undefined ? WETNESS[st.wetness] : null;
+      // As the app does it (MediaCanvas): the stroke is made with the kept water as its load, so its paint strengthens as it dries.
+      if (st.keeps && kept[st.tool] !== undefined) wetness = { ...wetness, load: Math.min(kept[st.tool], wetness.load) };
+      const ws = new WetStroke(WET_BRUSHES[st.tool], paintFromColor(st.color), paper, DOC_PX_PER_MM, seed++, wetness);
       for (let i = 0; i < st.samples.length; i++) {
         ws.add(st.samples[i]);
         if (i === st.samples.length - 1) ws.finish();
         if (i % 4 === 3 || i === st.samples.length - 1) engine.wetFrame(ws.take(), paper, DOC_PX_PER_MM);
       }
+      if (st.keeps) kept[st.tool] = Math.max(0.05, ws.water);
+      window.__water.push([st.tool, !!st.keeps, +ws.water.toFixed(3)]);
       continue;
     }
     const stick = STICKS[st.tool];

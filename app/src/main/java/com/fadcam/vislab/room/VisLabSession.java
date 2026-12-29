@@ -150,10 +150,16 @@ public final class VisLabSession {
     /** Parts that came in Joy packs, in pack order. Main thread. */
     private List<PackLooks.Part> packParts = new ArrayList<>();
     private boolean loaded;
+    /**
+     * False in an export's process: it reads the looks and leaves the folder to the app. The first export on a new phone
+     * had both copy the built-in looks out at once, and the Library filled with "Living Veins 2" and 43 more.
+     */
+    private final boolean writes;
     private final Runnable syncSoon = this::sync;
 
     private VisLabSession(@NonNull Context c) {
         app = c.getApplicationContext();
+        writes = com.fadcam.utils.AppProcess.isMain(app);
         for (VisScene s : VisLab.get(app).builtInLooks()) {
             looks.add(s.copy());
             factory.put(s.id(), fileText(s));
@@ -808,7 +814,7 @@ public final class VisLabSession {
 
     /** Send every look whose text differs from its file to be written; trash files of looks gone. */
     private void sync() {
-        if (!loaded) return;   // the read of the folder syncs when it is done
+        if (!loaded || !writes) return;   // the read of the folder syncs when it is done
         List<Job> jobs = new ArrayList<>();
         Set<String> alive = new HashSet<>();
         List<String> unkept = new ArrayList<>();   // pack looks back as the pack has them: no copy of the person's
@@ -984,7 +990,7 @@ public final class VisLabSession {
             SharedPreferences p = prefs();
             // Looks made on a day the Joy Creator folder was out of reach come home first, so the
             // read below finds them (LookFiles.bringHome).
-            if (h.folder != null) {
+            if (h.folder != null && writes) {
                 int came = LookFiles.bringHome(LookFiles.fallbackHome(app), h,
                         f -> untouchedBuiltIn(f.text, factoryCopy, p));
                 if (came > 0) FLog.i(TAG, came + " look(s) made while the folder was out of reach are now in it");
@@ -1028,6 +1034,11 @@ public final class VisLabSession {
                 boolean untouchedOld = had != null && copied != null && copied.equals(fingerprint(had))
                         && !copied.equals(fingerprint(now));
                 if (had != null && !untouchedOld) continue;   // the person's copy wins
+                if (!writes) {
+                    mine.remove(id);
+                    text.remove(id);
+                    continue;
+                }
                 try {
                     String nm = names.get(id);
                     String kept = LookFiles.write(h, files.get(id), nm != null ? nm : id, now);
@@ -1040,9 +1051,11 @@ public final class VisLabSession {
                     FLog.w(TAG, "Couldn't copy out " + id, ex);
                 }
             }
-            BuiltInFiles.write(ed, builtIn);
-            ed.apply();
-            LookFiles.saveIndex(h);
+            if (writes) {
+                BuiltInFiles.write(ed, builtIn);
+                ed.apply();
+                LookFiles.saveIndex(h);
+            }
             PackLooks.Read packs = h.folder == null ? PackLooks.none()
                     : PackLooks.read(h.fs, factoryCopy.keySet(), VisLab.get(app).types());
             List<com.fadcam.vislab.model.VisPart> found = new ArrayList<>();

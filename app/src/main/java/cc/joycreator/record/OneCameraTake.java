@@ -386,10 +386,12 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
         h.postDelayed(back, AGAIN_MS);
     }
 
-    private final Runnable back = () -> {
+    private final Runnable back = this::askAgain;
+
+    private void askAgain() {
         if (!live() || !away || id == null || cameras != null) return;
         (cameras = new TwoCameras(service, h, this)).open(id, null);
-    };
+    }
 
     /** So that the film has pictures, and its sound a place, while there is no camera. */
     private final Runnable black = new Runnable() {

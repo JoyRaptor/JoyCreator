@@ -5,13 +5,18 @@ For whoever lands this. Kept up to date by the helper that does the work. "Prove
 ## How the old and the new recorder are chosen
 
 One tick: Settings, Playing videos, "The old recorder" (`com.fadcam.media.OldRecorder`, saved as `recorder_use_old`). It is read when a
-recorder wakes, so a change never lands in the middle of a take. Off (the default) is ours. The camera's service
-(`RecordingService`) has no split of its own yet: its body is the old one, and only the parts under it are chosen.
+recorder wakes, so a change never lands in the middle of a take. Off (the default) is ours.
+
+The camera's service (`RecordingService`) is a thin shell since `b6c61e7589`. The work is done behind one seam,
+`cc/joycreator/record/CameraWork`: by `com/fadcam/services/OldCameraWork` (the whole old body, moved unchanged; its film, file and
+drawing parts are ours unless the tick is on), or by our own `cc/joycreator/record/CameraSession`. Ours is NOT finished and no
+button leads to it: only a test turns it on (`CameraSession.choose`), and never with the tick on.
 
 ## Take these commits together
 
 `1221278ac0` to `05e5048279` do **not compile** (a field read in its own lambda in `cc/joycreator/record/ByTurns.java`).
 `477993963b` mends it. Anyone who picks commits must take that whole stretch with `477993963b`.
+The same fault again in `92a3d8c62d` and `4dfbd5a155` (`OneCameraTake.java`): take them with the commit that follows them.
 
 ## Parts
 
@@ -25,12 +30,22 @@ recorder wakes, so a change never lands in the middle of a take. Off (the defaul
 | The app killed in a take: film kept, the app stops saying it films, told, next take | `574e042630` walk, `05e5048279` | `tools/cloud/emulator/scripts/take_killed.sh` | owed | owed |
 | The screen shown on a page with nothing filmed (no button leads there) | `0209c2d754` | none | - | compiled only |
 | The old recorder stays one tick away | `bb6df584de` test, `153e74b4d2` | `OldRecorderTakesTest` | owed | owed |
+| P3: the camera service split into shell and old body | `b6c61e7589`, `60d11d2ac4` merge, `d329f83dc8` | every camera take test, hover, `OverPictureTest#i_duringATake` | - | compiled only; small suites pass (capture-trigger 27/0, hover static 118/109/9, toast-on-top, recorders-watch-room) |
+| P3: our own camera work, first part (take, files, rest, controls, camera away) | `92a3d8c62d` test, `4dfbd5a155` | `OurCameraWorkTest` (6 cases) | red by construction (nothing wakes ours) | compiled only |
+
+Merges of joy-creator into this branch and what conflicted: `f019ed3fd2` (`tools/jvm-harness/run-studio-all.sh`, both lines kept);
+`60d11d2ac4` (`RecordingService.java`: the shell kept, and joy-creator's `2ac73b6d6e` carried into `OldCameraWork.java`).
 
 "Before" for the emulator tests is run on the scratch branch `surface/fr1-engine-red`: the app as it was at `0a896a79a2` with only the
 tests (and their test hooks) put in. That branch is not for landing.
 
 ## Known holes
 
+- Our own camera work cannot do yet, and the old body still does: the picture before a take, the other camera in the middle of a
+  take, takes that Detect begins (and the `TakeWatch` hook of `tasks/specs/DETECT_MOTION_HOOK.md`), a take sent to the Remote
+  while it is filmed, moving the picture sideways when zoomed, the lamp without a take, more than 60 pictures a second.
+- After the app is killed in a take, ours answers Android with "do not wake me again" (START_NOT_STICKY): the old body was woken
+  again only to sit idle. What was filmed is in its file either way, and the next start of the app says so (`AfterKill`, `EmptyTake`).
 - Nothing here has filmed on a real phone. Owed there: real camera and microphone takes, the app killed in a take, a phone call,
   heat, two cameras on a phone that really opens one at a time, a folder on a card.
 - Two cameras by turns with the OLD recorder is reached in the tests only through a test hook (`TwoCameras.secondRefusesForTest`).

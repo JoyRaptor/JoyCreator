@@ -262,6 +262,15 @@ public class PlayerLookTest extends EdgeChecks {
             laidOut("with the round button");
             look("old_wave", "on");
             check(shows(R.id.player_wave_view) && !shows(R.id.player_tape), "the old wave is the bar");
+            java.lang.reflect.Field f = cc.joycreator.sound.SoundBar.class.getDeclaredField("bars");
+            f.setAccessible(true);
+            check(until(30_000, () -> {
+                try {
+                    float[] b = (float[]) f.get(p.findViewById(R.id.player_wave_view));
+                    if (b != null) for (float v : b) if (v > 0.3f) return true;
+                    return false;
+                } catch (IllegalAccessException e) { throw new RuntimeException(e); }
+            }), "with the film's sound in it");
             look("scissors", "on");
             check(shows(R.id.player_edit), "the scissors are on the player");
             Emu.sleep(2500);

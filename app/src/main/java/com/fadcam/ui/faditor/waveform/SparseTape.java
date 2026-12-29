@@ -30,7 +30,7 @@ public final class SparseTape {
     /** Frames a second of the result (its time is the bar's, not the film's). */
     private static final float RATE = 25f;
 
-    /** Nearer than this in a recording in pieces, the next listen is reached by reading on. */
+    /** Nearer than this, the next listen is reached by reading on: a jump in the file costs more. */
     private static final long NEAR_US = 2_000_000L;
 
     private SparseTape() {}
@@ -62,14 +62,15 @@ public final class SparseTape {
             for (int i = 0; i < LISTENS; i++) {
                 if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
                 long want = fromUs + lengthUs * i / LISTENS;
-                if (pieces != null) {
-                    long now = x.getSampleTime();
-                    if (x.getSampleTrackIndex() < 0 || now > want || want - now > NEAR_US) {
-                        x.release();
-                        x = new MediaExtractor();
-                        x.setDataSource(pieces.at(want));
-                        pick(x);
-                    }
+                long now = x.getSampleTime();
+                boolean near = x.getSampleTrackIndex() >= 0 && now <= want && want - now <= NEAR_US;
+                if (near) {
+                    // read on, below
+                } else if (pieces != null) {
+                    x.release();
+                    x = new MediaExtractor();
+                    x.setDataSource(pieces.at(want));
+                    pick(x);
                 } else if (want > 0 && !walk) {
                     x.seekTo(want, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
                     walk = x.getSampleTrackIndex() >= 0 && x.getSampleTime() < want - 5_000_000L;   // no index: it goes back to its start
@@ -110,17 +111,17 @@ public final class SparseTape {
         int heard = 0, passed = 0, idle = 0;
         boolean fed = false;
         // no more than this listen needs: the next one starts close by
-        long until = x.getSampleTime() + START * 1_000_000L / Math.max(8000, sound.rate) + (HEAR_MS + 100) * 1000L;
+        long until = x.getSampleTime() + START * 1_000_000L / Math.max(8000, sound.rate) + (HEAR_MS + 40) * 1000L;
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         while (idle < 60) {
-            if (!fed && (x.getSampleTime() < until || idle > 8)) {
-                int in = codec.dequeueInputBuffer(5000);
-                if (in >= 0) {
-                    ByteBuffer b = codec.getInputBuffer(in);
-                    int n = b == null ? -1 : x.readSampleData(b, 0);
-                    if (n < 0) { codec.queueInputBuffer(in, 0, 0, 0, 0); fed = true; }
-                    else { codec.queueInputBuffer(in, 0, n, x.getSampleTime(), 0); x.advance(); }
-                }
+            // all it takes at once, so that no waiting stands between one block and the next
+            for (boolean more = idle > 8; !fed && (more || x.getSampleTime() < until); more = false) {
+                int in = codec.dequeueInputBuffer(0);
+                if (in < 0) break;
+                ByteBuffer b = codec.getInputBuffer(in);
+                int n = b == null ? -1 : x.readSampleData(b, 0);
+                if (n < 0) { codec.queueInputBuffer(in, 0, 0, 0, 0); fed = true; }
+                else { codec.queueInputBuffer(in, 0, n, x.getSampleTime(), 0); x.advance(); }
             }
             int out = codec.dequeueOutputBuffer(info, 5000);
             if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { sound.changed(codec.getOutputFormat()); chains = null; continue; }

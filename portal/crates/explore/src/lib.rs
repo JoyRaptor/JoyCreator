@@ -16,18 +16,24 @@ pub mod index;
 pub mod kinds;
 pub mod list;
 pub mod places;
+pub mod shape;
 
 use disk::Disk;
 use index::Index;
 use list::{Ask, Item, Page};
 use places::{Fault, Place, Places};
 use serde_json::{Value, json};
+use shape::Shape;
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 
 /// How the explorer tells the pages something they did not ask for: a name and what goes with it.
 pub type Tell = Arc<dyn Fn(&str, Value) + Send + Sync>;
+
+/// The most shapes remembered; beyond that they are forgotten and read again when asked for.
+const SHAPES: usize = 20_000;
 
 /// The most changes told one by one; beyond that the page is told to read again.
 const TOLD: usize = 500;
@@ -50,6 +56,8 @@ struct Inner {
     /// anew behind the answer.
     behind: RwLock<Option<i64>>,
     walking: AtomicBool,
+    /// Shapes and lengths already read, by path, size and time of change.
+    shapes: Mutex<HashMap<(PathBuf, u64, i64), Option<Shape>>>,
 }
 
 fn now_ms() -> i64 {
@@ -82,6 +90,7 @@ impl Explore {
                 tell: RwLock::new(None),
                 behind: RwLock::new(None),
                 walking: AtomicBool::new(false),
+                shapes: Mutex::default(),
             }),
         }
     }
@@ -291,9 +300,57 @@ impl Inner {
                     // Only in the cloud: its contents are not on this device.
                     item["away"] = true.into();
                 }
+                if let Some(shape) = self.shape(i) {
+                    if shape.w > 0 && shape.h > 0 {
+                        // Width by height as it is shown, to four places.
+                        item["ratio"] = ((f64::from(shape.w) / f64::from(shape.h) * 10_000.0).round() / 10_000.0).into();
+                    }
+                    if let Some(ms) = shape.length_ms {
+                        item["length_ms"] = ms.into();
+                    }
+                }
                 item
             })
             .collect()
+    }
+
+    /// The shape of a picture and the length of a film or song, from the
+    /// file's head. A file that lies only in the cloud is not opened for it.
+    fn shape(&self, i: &Item) -> Option<Shape> {
+        if i.dir || i.away || !matches!(i.kind, "picture" | "video" | "music") {
+            return None;
+        }
+        let key = (i.path.clone(), i.size, i.at);
+        if let Some(known) = self
+            .shapes
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&key)
+        {
+            return *known;
+        }
+        let disk = &*self.disk;
+        let found = if i.kind == "picture" {
+            let head = disk.read(&i.path, 0, shape::FIRST).ok()?;
+            shape::picture(&head).or_else(|| {
+                // A camera's JPEG can carry a long note before its size.
+                let more = head.starts_with(&[0xff, 0xd8]) && head.len() == shape::FIRST;
+                more.then(|| disk.read(&i.path, 0, shape::SECOND).ok())
+                    .flatten()
+                    .and_then(|head| shape::picture(&head))
+            })
+        } else {
+            shape::film(
+                &mut |from, most| disk.read(&i.path, from, most).ok(),
+                i.size,
+            )
+        };
+        let mut shapes = self.shapes.lock().unwrap_or_else(|e| e.into_inner());
+        if shapes.len() >= SHAPES {
+            shapes.clear();
+        }
+        shapes.insert(key, found);
+        found
     }
 
     fn page(&self, page: &Page) -> Value {

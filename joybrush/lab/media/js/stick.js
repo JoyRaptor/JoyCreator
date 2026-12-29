@@ -359,6 +359,24 @@ function lutAt(arr, maxMm, c) {
 }
 
 // One stroke of a dry stick. Samples in → instanced dabs out (20 floats each, see jb_dry_dab.vert).
+/** Twin of core DryThin.kt (MED-e): a wide pencil's marks waiting for one frame, the middle ones laid together. ?drythin=0: all. */
+export const DRY_THIN = { share: Number((globalThis.location && new URLSearchParams(location.search).get('drythin')) ?? 0.04), ends: 8 };
+function thinMarks(p, pxPerMm) {
+  const { share, ends } = DRY_THIN;
+  if (!(share > 0) || p.length <= 2 * ends + 1) return p;
+  const wide = p.reduce((w, d) => Math.min(w, Math.min(d[5] - d[4], 2 * d[6]) * pxPerMm), Infinity), together = Math.floor(share * wide / 2.5);
+  if (together < 2) return p;
+  const out = [];
+  for (let i = 0; i < p.length;) {
+    const k = i < ends || i >= p.length - ends ? 1 : Math.min(together, p.length - ends - i), d = p[i + (k >> 1)].slice();
+    d[15] = 0;
+    for (let j = i; j < i + k; j++) d[15] += p[j][15];
+    out.push(d);
+    i += k;
+  }
+  return out;
+}
+
 export class DryStroke {
   constructor(stick, paper, pxPerMm, press = PRESS) {
     this.stick = stick;
@@ -437,7 +455,8 @@ export class DryStroke {
   }
 
   take() {
-    const out = { dabs: new Float32Array(this.pending.flat()), count: this.pending.length, dirty: this.dirty, travel: this.travel };
+    const marks = thinMarks(this.pending, this.pxPerMm);
+    const out = { dabs: new Float32Array(marks.flat()), count: marks.length, dirty: this.dirty, travel: this.travel };
     this.pending = [];
     this.dirty = null;
     return out;

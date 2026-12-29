@@ -872,14 +872,11 @@
     <string name="timer_hours_short">%1$dj</string>
     <string name="timer_custom_label">Kustom...</string>
     <string name="timer_custom_title">Timer latar belakang kustom</string>
-    <string name="number_input_default_helper">Masukkan angka dan tekan OK untuk menyimpan.</string>
-    <string name="number_input_ok_helper">Terlihat bagus — tekan OK untuk menyimpan.</string>
     <string name="timer_custom_low_hint">Timer yang sangat singkat mungkin menghentikan pemutaran lebih cepat dari yang diharapkan.</string>
     <string name="timer_custom_high_hint">Timer yang sangat lama mungkin tetap aktif dalam waktu lama. Maksimal 24 jam.</string>
     <string name="timer_custom_description">Masukkan jumlah menit. Contoh: 5 = 5 menit (300 detik). Timer akan menghentikan pemutaran setelah sekian menit.</string>
     <string name="timer_custom_placeholder">mis. 5 (menit)</string>
     <string name="timer_custom_helper_static">Masukkan menit (bilangan bulat). Gunakan kalkulator di bawah untuk melihat jam/menit.</string>
-    <string name="timer_custom_calc_format">Akan menghentikan pemutaran setelah %1$s (%2$.2f jam)</string>
     <string name="timer_disabled_hint">Pemutaran latar belakang dinonaktifkan — aktifkan Putar di latar belakang untuk menggunakan timer.</string>
     <!-- Shortcuts customization UI -->
     <string name="shortcuts_customize_title">Kustomisasi</string>

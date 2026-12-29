@@ -242,9 +242,24 @@ public final class ChatArrival {
         kind = JoybotArrival.place(a, intent.getFloatExtra(EXTRA_PICTURE_ASPECT, 0f));
         card = kind != ChatPlace.Kind.SCREEN;
         frame.setCornerDp(kind.panel() ? 0f : 24f);
+        clearStatusBar();
+    }
+
+    /** A panel at the side of a room reaches the window's top: where a status bar shows there, its buttons and X start under it. */
+    private void clearStatusBar() {
+        int top = 0;
+        if (inRoom && (kind == ChatPlace.Kind.RIGHT || kind == ChatPlace.Kind.LEFT)) {
+            androidx.core.view.WindowInsetsCompat wi = androidx.core.view.ViewCompat.getRootWindowInsets(root);
+            if (wi != null) top = wi.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top;   // 0 while hidden
+        }
+        top += Math.round(HEADER_TOP_DP * d);
+        if (header.getPaddingTop() != top) header.setPaddingRelative(header.getPaddingStart(), top, header.getPaddingEnd(), header.getPaddingBottom());
     }
 
     private float cornerPx() { return card && !kind.panel() ? 24f * d : 0f; }
+
+    /** The header's own space at the top (activity_chat_assistant.xml), dp. */
+    private static final int HEADER_TOP_DP = 8;
 
     /** Where the card or panel goes in the window. */
     @NonNull

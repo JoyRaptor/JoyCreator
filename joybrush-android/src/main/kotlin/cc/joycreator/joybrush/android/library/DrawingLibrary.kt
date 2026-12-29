@@ -521,7 +521,7 @@ object DrawingLibrary {
             // LIB-MESS (12-23): one that can't be copied (a full phone) doesn't stop the rest, and leaves nothing behind.
             val says: String
             try {
-                says = jf.fs.open(it.path).use { input -> FileOutputStream(tmp).use { out -> SharedCopy.hashOf(input, out) } }
+                says = jf.fs.open(it.path).use { input -> FileOutputStream(tmp).use { out -> SharedCopy.hashOf(input, out).also { out.fd.sync() } } }
             } catch (e: Exception) {
                 Log.w(TAG, "not brought in now: ${it.path}", e)
                 tmp.delete()
@@ -666,6 +666,8 @@ object DrawingLibrary {
             if (id == null) id = e.optString("docId", "").ifEmpty { null }
         }
         if (rel != null && jf.fs.stat(rel!!) == null) rel = null
+        // A working file cut off (a power cut, a full phone) never goes over the folder's copy, which may be the good one.
+        if (!isWhole(working)) return rel
         if (rel != null && FolderAdoption.someoneElses(id, docIdIn(jf, rel!!))) {
             Log.w(TAG, "$rel holds another drawing; $file gets a file of its own")
             rel = null

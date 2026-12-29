@@ -1,5 +1,71 @@
-# FR1-engine: the recording engine, part by part (branch `surface/fr1-engine`)
+# FR1-engine: the recording engine, part by part (branch `surface/fr1-engine-2`)
 
+## Read this first: which branch lands
+
+**`surface/fr1-engine-2` is the branch to land. `surface/fr1-engine` and `surface/fr1-engine-red` are never to land.** They stay as
+they are, untouched.
+
+Why: the old branch was begun from `claude/free1-engine`, which carries twelve commits of a Studio rewrite (`6ca3afed38` to
+`6c776a17ea`, 45 files under `com/fadcam/ui/faditor`) that are not on joy-creator and that nobody proved in this work. The new
+branch was made on 29 December from joy-creator `17a6b5c700` and holds only the recorder commits, brought over one by one
+(cherry-pick) in the order below: the earlier session's nine recorder commits, then P1, P2, the camera service's split, our own
+camera work, the Detect hook. The fix `477993963b` now stands right after the commit it mends, so P1 compiles from end to end.
+
+Checked two ways on `f6ee60c140` (before this note):
+- `git diff origin/joy-creator...surface/fr1-engine-2 --stat`: 114 files, none under `com/fadcam/ui/faditor`, its tests or `studiokit`.
+- Of those 114 files, 113 are byte for byte what the old branch has. The one that differs is `tools/jvm-harness/run-studio-all.sh`:
+  the same lines, the `record-film` line two lines further down (it is added after joy-creator's newer lines now).
+
+Conflicts while bringing over: `tools/jvm-harness/run-studio-all.sh` at the first P1 commit (all lines kept), and
+`RecordingService.java` at the split (the thin shell taken; the body file taken with joy-creator's four lines of `2ac73b6d6e` in
+it; the moved body differs from joy-creator's service by exactly the lines it differed by on the old branch: 42 added, 26 removed).
+
+**Every commit number further down in this file is the OLD branch's.** This table turns them into the new ones. Emulator runs done
+on the old branch do not count for the new one; "green on the emulator, run N" below is only written for runs on the new branch.
+
+| old | new | what |
+|---|---|---|
+| `49fece1860` | `eb4835f188` | The film file a take is written into is ours: a take that is only let go of keeps its last two ... |
+| `8a37533ec6` | `85ba2b8817` | A take is drawn by our own painter: the same film pixel by pixel, a photo no longer puts a pict... |
+| `53fa32210b` | `c3fb16c2b2` | The cameras' recorder is ours: picture, sound and file each on their own thread, so slow pictur... |
+| `5ecf57d3f1` | `9e6a55f9a4` | Test: a phone that draws four pictures a second still films every word |
+| `3520247b7a` | `83210e9b3e` | The screen's recorder is ours too: the same parts as the cameras', a take that cannot be painte... |
+| `5c6c1916f1` | `939553a6d0` | Which two cameras film together is ours: a pair the phone says works is taken before one it doe... |
+| `28ea3aba72` | `e01ac5a0f7` | Filming with two cameras is ours: one camera gone and the other films on, focus goes where it w... |
+| `79228d7947` | `4a50066e70` | The recorder's last loose ends compile; tests: the big camera goes and the other films on, stop... |
+| `d70e8f851b` | `26fb70f48c` | The screen recorder's service is ours: Record pressed while the last film is being finished is ... |
+| `29b9c77a08` | `f9f9f3827a` | Test: a take whose file will not begin or takes no more tells whoever films at once (fails toda... |
+| `4b0b029cc1` | `7030bd063c` | A take whose file fails it says so at once, so it goes on in another file instead of twelve sec... |
+| `b0a631774a` | `a90b1f2264` | Test: Stop pressed while a slow card opens the take's next file keeps what was filmed since the... |
+| `93328ec82a` | `afbd7d1097` | The screen's recorder keeps its film until it has ended, so a next file still on its way is ask... |
+| `1221278ac0` | `7260b5561b` | Test: on a phone that will not open its second camera beside the first, the small picture is ta... |
+| `cc20aed605` | `d232acd66b` | Two cameras on a phone that runs one at a time: the first films and the second takes the small ... |
+| `477993963b` | `b487d0ec22` | Fix: the by-turns camera did not compile (a field read in a field's own lambda) |
+| `7ffb5f9653` | `a6156aafb0` | Test: two cameras whose file takes no more go on in another file, like one camera and the scree... |
+| `fd20eeeb04` | `27be8c7f3b` | Two cameras whose file takes no more go on in another file; what was filmed before is whole [sk... |
+| `78fc0e5f33` | `7d07992e34` | Test: when the film's sound maker stops in a take, the pictures go on and the person is told (n... |
+| `0e71489fda` | `52aa1f859a` | When the film's sound maker stops in a take the person is told that the end is silent [skip ci] |
+| `574e042630` | `f43b4f170c` | Test: the app killed in the middle of a take, with each recorder: the film is kept and plays, t... |
+| `05e5048279` | `dabddaacf4` | After the app is killed in a take it no longer says it is filming, so the Library looks again a... |
+| `0209c2d754` | `e11da1a596` | The screen shown on a page with nothing filmed is answered again, by the recorder before ours [... |
+| `bb6df584de` | `73905da9d5` | Test: with the old recorder ticked, the camera, the screen and both cameras film with the old p... |
+| `153e74b4d2` | `6910b7c94e` | The take tests find the old screen recorder's film too [skip ci] |
+| `e486cb4cb3` | `203de7fbd2` | Notes for the recording engine's branch: parts, their commits, what must be taken together [ski... |
+| `b6c61e7589` | `097ce17680` | The camera's service is a thin host; the recorder that was there before ours is its work, moved... |
+| `d329f83dc8` | `ce0e315fef` | Two checks read the camera recorder's body in its new file [skip ci] |
+| `92a3d8c62d` | `a159f3c986` | FR1-engine P3: our own camera work, not wired yet, and its test |
+| `4dfbd5a155` | `fdb26224ac` | FR1-engine P3: the camera service wakes our own work where a test asks |
+| `4473538029` | `e157ed250d` | FR1-engine P3: the one-camera take compiles; notes brought up to date |
+| `66496aaf17` | `0759e6605c` | FR1-engine: the take tests as a workflow, as a patch for whoever may change workflows [skip ci] |
+| `8429b6ecc8` | `569f79ea5c` | FR1-engine P3: our take lets go of the page's drawing when the app goes away |
+| `d4d7b00f38` | `f603f79436` | FR1-engine P3: test of the picture before a take in our own camera work [skip ci] |
+| `a3ffeb2dfa` | `786f920650` | FR1-engine P3: the picture before a take, in our own camera work [skip ci] |
+| `e59f71afb8` | `9594774cb5` | FR1-engine P3: the other camera in the middle of our take, with its test [skip ci] |
+| `112ae608a3` | `93257a4dc0` | FR1-engine: notes brought up to date [skip ci] |
+| `eee4f9bf33` | `a182eddd2b` | FR1-engine: notes say how the old recorder differs from joy-creator's [skip ci] |
+| `fc4d556c7f` | `648a3efc9c` | FR1-engine: notes, one sentence made exact [skip ci] |
+| `95f0398a35` | `8d8fbaf18e` | Test: the camera recorder's old body is joined to our own watching (fails: not joined yet) [ski... |
+| `11621cc1f5` | `f6ee60c140` | FR1-engine P3: the camera recorder's old body feeds our own watching where it is chosen [skip c... |
 For whoever lands this. Kept up to date by the helper that does the work. "Proven" means run and seen; "compiled" means only that.
 
 ## How the old and the new recorder are chosen

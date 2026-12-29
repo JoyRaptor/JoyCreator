@@ -102,6 +102,7 @@ public class JoybotTitleMusicTest extends JoybotRoomChecks {
                 check(r.startsWith("Error") && r.contains("Save this one first"), "a built-in look has no name to change (" + r + ")");
                 check(!he("textlab_save", with("as_new", "TEST glow")).startsWith("Error"), "it is saved as their own");
             });
+            check(until(60_000, () -> { try { return TextLabHands.mine(false).name.equals("TEST glow"); } catch (Exception e) { return false; } }), "and it is the one on screen");
             String rel = TextLabHands.mine(false).path, dir = rel.substring(0, rel.lastIndexOf('/') + 1), end = rel.substring(rel.indexOf('.', rel.lastIndexOf('/')));
             step("rename", () -> there("TEXTLAB", "textlab_rename", "new name for “TEST glow”", () -> file(dir + "TEST shine" + end) && !file(rel)
                     && TextLabHands.mine(false).name.equals("TEST shine"), "name", "TEST shine"));

@@ -41,9 +41,15 @@ final class PortalSight {
 
         /** The zoom or the pan changed. */
         void moved();
+
+        /** As a trackpad: move the far pointer by this much of the picture's width and height. */
+        default void move(double du, double dv) { }
     }
 
     private final Out out;
+    /** The glass is a trackpad: one finger pushes the pointer from where it is, and clicks where that stands. */
+    boolean pad;
+    private static final double PUSH = 1.3;
     private final double density;
     private double viewW = 1, viewH = 1, picW = 16, picH = 9;
     private double zoom = 1, panX, panY;
@@ -223,7 +229,7 @@ final class PortalSight {
             } else if (Math.hypot(midX - x0, midY - y0) > 10 * density) {
                 mode = Mode.SCROLL;
                 moved = true;
-                out.point(u(midX), v(midY));      // the wheel turns where the fingers are
+                if (!pad) out.point(u(midX), v(midY));      // the wheel turns where the fingers are
             }
             return;
         }
@@ -250,7 +256,11 @@ final class PortalSight {
         f[1] = y;
         if (mode == Mode.ONE && Math.hypot(x - x0, y - y0) > 8 * density) {
             moved = true;
-            if (zoom > 1 && !inside(x0, y0)) {      // the wall around it is taken hold of, not the far screen
+            if (pad) {
+                mode = again ? Mode.DRAG : Mode.HOVER;
+                if (again) out.button("left", true);
+                push(dx, dy);
+            } else if (zoom > 1 && !inside(x0, y0)) {      // the wall around it is taken hold of, not the far screen
                 mode = Mode.PAN;
                 pan(x - x0, y - y0);
                 out.moved();
@@ -267,13 +277,18 @@ final class PortalSight {
             pan(dx, dy);
             out.moved();
         } else if (mode == Mode.DRAG || mode == Mode.HOVER) {
-            out.point(u(x), v(y));
+            if (pad) push(dx, dy);
+            else out.point(u(x), v(y));
         }
+    }
+
+    private void push(double dx, double dy) {
+        out.move(dx * PUSH / width(), dy * PUSH / height());
     }
 
     /** Looked at by a timer: true when the finger has been held still long enough, and the right click went. */
     boolean held(long t) {
-        if (mode != Mode.ONE || moved || t - started < HOLD_MS || !inside(x0, y0)) return false;
+        if (pad || mode != Mode.ONE || moved || t - started < HOLD_MS || !inside(x0, y0)) return false;
         mode = Mode.SPENT;
         out.point(u(x0), v(y0));
         click("right");
@@ -285,16 +300,16 @@ final class PortalSight {
         if (!fingers.isEmpty()) return;
         boolean quick = !moved && t - started < TAP_MS;
         if (mode == Mode.DRAG) {
-            out.point(u(x), v(y));
+            if (!pad) out.point(u(x), v(y));
             out.button("left", false);
-        } else if (quick && mode == Mode.ONE && inside(x, y)) {
-            out.point(u(x), v(y));
+        } else if (quick && mode == Mode.ONE && (pad || inside(x, y))) {
+            if (!pad) out.point(u(x), v(y));
             click("left");
             tapAt = t;
             tapX = x;
             tapY = y;
         } else if (quick && mode == Mode.TWO) {
-            out.point(u(x0), v(y0));
+            if (!pad) out.point(u(x0), v(y0));
             click("right");
         }
         mode = Mode.NONE;

@@ -134,6 +134,12 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** Where the last click went, down the far screen, and the place now being typed in. */
     private double clickV, fieldV = -1;
     private String field = "none";
+    /** The omnibar: only for a computer new enough to speak of its windows. The plain strip stands in for others. */
+    private PortalOmnibar omni;
+    private PortalProfiles profiles;
+    private View tab;
+    private boolean omniOn, omniOut, omniRight, turning;
+    private ImageButton glass;
     private final Runnable fieldLeft = this::fieldLeft;
     private final Runnable fieldAgain = () -> {
         if (!typingOn && !"none".equals(field) && fieldV >= 0 && Math.abs(clickV - fieldV) < 0.08) {
@@ -209,6 +215,13 @@ public final class PortalScreenActivity extends AppCompatActivity
                 if (muted) return;
                 if (down) clicked("left".equals(name));
                 waiting.button(name, down);
+                if (!down && omniOn) omni.keys.clicked();
+            }
+
+            @Override public void move(double du, double dv) {
+                JSONObject s = screens.optJSONObject(at);
+                double w = s == null ? 0 : s.optDouble("width"), h = s == null ? 0 : s.optDouble("height");
+                waiting.move(du * (w > 0 ? w : 1920), dv * (h > 0 ? h : 1080));
             }
 
             @Override public void scroll(int dx, int dy) {
@@ -253,6 +266,7 @@ public final class PortalScreenActivity extends AppCompatActivity
 
         addMap();
         addTyping();
+        addOmnibar();
         addBar();
         root.addView(stage, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -353,6 +367,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             if (soundWanted) hear();
             else unhear();
         });
+        glass = top.sign(R.drawable.ic_portal_touch, R.string.portal_omni_touch, v -> glass(!sight.pad));
+        glass.setVisibility(View.GONE);
         top.sign(R.drawable.ic_portal_keys, R.string.portal_live_type, v -> {
             list(false);
             if (typingOn) {
@@ -404,6 +420,15 @@ public final class PortalScreenActivity extends AppCompatActivity
             lock = on;
             wishes();
         });
+        omniRows.add(toggle(R.string.portal_omni_reverse, omni.reversed, on -> {
+            omni.reversed = on;
+            getPreferences(MODE_PRIVATE).edit().putBoolean("omni_reverse", on).apply();
+        }));
+        omniRows.add(toggle(R.string.portal_omni_side, omniRight, on -> {
+            omniRight = on;
+            getPreferences(MODE_PRIVATE).edit().putBoolean("omni_right", on).apply();
+            omniPlace();
+        }));
         menu.setVisibility(View.GONE);
         FrameLayout.LayoutParams m = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
@@ -546,6 +571,21 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void type(boolean auto, boolean password) {
         main.removeCallbacks(fieldLeft);
         byField = auto;
+        if (omniOn) {
+            if (fieldV >= 0 || !typingOn) sight.focus(Math.max(0, fieldV));
+            hidden(password);
+            typingOn = omniOut = true;
+            keysSeen = false;
+            omniPlace();
+            omni.box.requestFocus();
+            android.view.inputmethod.InputMethodManager glassKeys =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            omni.box.post(() -> {
+                if (typingOn && glassKeys != null) glassKeys.showSoftInput(omni.box, 0);
+            });
+            main.post(this::lift);
+            return;
+        }
         if (fieldV >= 0 || !typingOn) sight.focus(Math.max(0, fieldV));
         if (typing.hidden() != password || !typingOn) typing.hide(password);
         if (typingOn) {
@@ -573,6 +613,16 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void typeEnd() {
         if (!typingOn) return;
         typingOn = false;
+        if (omniOn) {
+            hidden(false);
+            android.view.inputmethod.InputMethodManager glassKeys =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (glassKeys != null) glassKeys.hideSoftInputFromWindow(omni.box.getWindowToken(), 0);
+            if (wide()) omniOut = false;
+            omniPlace();
+            lift();
+            return;
+        }
         typing.rest();
         typing.lock();
         typing.close();
@@ -602,7 +652,8 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void lift() {
-        double goal = typingOn ? keysTall + strip.getHeight() : 0;
+        double goal = omniOn ? (typingOn ? keysTall : 0) + (wide() && !typingOn || !omniOut ? 0 : omni.getHeight())
+                : typingOn ? keysTall + strip.getHeight() : 0;
         if (lifting != null) lifting.cancel();
         if (Math.abs(goal - lift) < 1) {
             lifted(goal);
@@ -617,6 +668,11 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void lifted(double px) {
         lift = px;
         sight.cover(px);
+        if (omniOn) {
+            omni.setTranslationY((float) Math.min(0, omni.getHeight() - px));
+            place();
+            return;
+        }
         strip.setTranslationY((float) Math.min(0, strip.getHeight() - px));
         if (!typingOn && px < strip.getHeight()) strip.setVisibility(View.GONE);
         place();
@@ -624,7 +680,7 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     /** A click over there: words typed so far belong to where the cursor was. */
     private void clicked(boolean left) {
-        if (typingOn) typing.leaveSpot();
+        if (typingOn && !omniOn) typing.leaveSpot();
         if (!left) return;
         clickedAt = SystemClock.elapsedRealtime();
         main.removeCallbacks(fieldAgain);
@@ -640,6 +696,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             clickedAt = 0;
             fieldV = clickV;
             type(true, "password".equals(now));
+        } else if (omniOn) {
+            if (typingOn) hidden("password".equals(now));
         } else if (typingOn && typing.hidden() != "password".equals(now)) {
             typing.hide("password".equals(now));
         }
@@ -647,6 +705,10 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private void fieldLeft() {
         if (!typingOn || !"none".equals(field)) return;
+        if (omniOn) {
+            if (omni.keys.draft().isEmpty() && !omni.keys.armed()) typeEnd();
+            return;
+        }
         if (typing.pending()) typing.keep();        // they would land where nobody meant them
         else typeEnd();
     }
@@ -660,7 +722,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             if (!why.isEmpty()) main.post(() -> {
                 if (isDestroyed()) return;
                 say(getString(R.string.portal_type_failed, why));
-                typing.failed(words);
+                if (!omniOn) typing.failed(words);
+                else if (!words.isEmpty() && omni.keys.draft().isEmpty()) omni.keys.draft(words);
             });
         });
     }
@@ -671,6 +734,295 @@ public final class PortalScreenActivity extends AppCompatActivity
     @Override public void secret(boolean on) {
         if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
+    // ---------------------------------------------------------------- the omnibar
+
+    private final java.util.List<Flag> omniRows = new java.util.ArrayList<>();
+
+    private boolean wide() {
+        return stage.getWidth() > stage.getHeight();
+    }
+
+    private void addOmnibar() {
+        android.content.SharedPreferences kept = getSharedPreferences("portal_omnibar", MODE_PRIVATE);
+        try (java.io.InputStream in = getAssets().open("portalui/keybar-profiles.json")) {
+            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+            byte[] piece = new byte[16384];
+            for (int n; (n = in.read(piece)) > 0; ) all.write(piece, 0, n);
+            profiles = new PortalProfiles(all.toString("UTF-8"), kept.getString("own", ""));
+        } catch (java.io.IOException | JSONException e) {
+            throw new IllegalStateException("the omnibar's keys are not in the app", e);
+        }
+        PortalKeys keys = new PortalKeys(profiles, new PortalKeys.Out() {
+            @Override public void carry(java.util.List<JSONObject> events_) {
+                StringBuilder words = new StringBuilder();
+                for (JSONObject e : events_) if ("text".equals(e.optString("t"))) words.append(e.optString("s"));
+                PortalScreenActivity.this.carry(events_, words.toString());
+            }
+
+            @Override public void changed() {
+                if (omni != null) omni.show();
+            }
+        });
+        keys.choices(kept.getString("choices", "{}"));
+        omni = new PortalOmnibar(this, keys, new PortalOmnibar.Host() {
+            @Override public void keyboard(boolean out_) {
+                if (out_ && !typingOn) {
+                    fieldV = cursorOn ? cursorV : -1;
+                    type(false, "password".equals(field));
+                } else if (!out_ && typingOn) {
+                    typeEnd();
+                } else if (!out_ && wide()) {
+                    omniOut = false;
+                    omniPlace();
+                }
+            }
+
+            @Override public void more(PortalKeys.Key key) {
+                omniMore(key);
+            }
+
+            @Override public void addKey() {
+                PortalOmniSheet.key(PortalScreenActivity.this, getString(R.string.portal_omni_add, keys.app()), "", "",
+                        (label, send) -> profiles.add(keys.owner(), label, send) && omniKeep());
+            }
+
+            @Override public void addFavorite() {
+                java.util.List<PortalKeys.Window> open = new java.util.ArrayList<>();
+                java.util.List<String> names = new java.util.ArrayList<>();
+                for (PortalKeys.Window w : keys.windows()) {
+                    if (keys.favorite(w.app) || names.contains(w.name)) continue;
+                    open.add(w);
+                    names.add(w.name);
+                }
+                if (open.isEmpty()) {
+                    omni.tell(getString(R.string.portal_omni_none_open));
+                    return;
+                }
+                PortalOmniSheet.list(PortalScreenActivity.this, getString(R.string.portal_omni_pin), names, i -> {
+                    keys.favor(open.get(i));
+                    omniKeep();
+                });
+            }
+
+            @Override public void pick() {
+                java.util.List<String> ids = new java.util.ArrayList<>();
+                java.util.List<String> rows = PortalOmniSheet.programs(PortalScreenActivity.this, profiles.names(), ids);
+                if (profiles.changed(keys.owner())) {
+                    ids.add(1, "\n");
+                    rows.add(1, getString(R.string.portal_omni_restore));
+                }
+                PortalOmniSheet.list(PortalScreenActivity.this, getString(R.string.portal_omni_pick,
+                        keys.app().isEmpty() ? computer : keys.app()), rows, i -> {
+                    if (ids.get(i).equals("\n")) profiles.restore(keys.owner());
+                    else keys.pick(ids.get(i));
+                    omniKeep();
+                });
+            }
+
+            @Override public void keep() {
+                omniKeep();
+            }
+        });
+        omni.reversed = getPreferences(MODE_PRIVATE).getBoolean("omni_reverse", false);
+        omniRight = getPreferences(MODE_PRIVATE).getBoolean("omni_right", false);
+        omni.setVisibility(View.GONE);
+        stage.addView(omni, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
+        omni.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) main.post(this::lift);
+        });
+        PortalOmnibar.Cap mark = new PortalOmnibar.Cap(this);
+        mark.set(new PortalKeys.Key(PortalKeys.Do.KEY, "\u2328", "", ""), null);
+        mark.setContentDescription(getString(R.string.portal_omni_open));
+        mark.setOnClickListener(v -> {
+            omniOut = true;
+            omniPlace();
+        });
+        mark.setAlpha(0.6f);                        // over the picture: there, and not in the way
+        tab = mark;
+        tab.setVisibility(View.GONE);
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(48), dp(44), Gravity.BOTTOM | Gravity.START);
+        p.setMargins(dp(8), 0, dp(8), dp(8));
+        stage.addView(tab, p);
+    }
+
+    private boolean omniKeep() {
+        getSharedPreferences("portal_omnibar", MODE_PRIVATE).edit().putString("own", profiles.own())
+                .putString("choices", omni.keys.choices()).apply();
+        omni.show();
+        return true;
+    }
+
+    /** Upright it stays at the bottom, the keyboard coming in under it. On its side it is short, and away until asked for. */
+    private void omniPlace() {
+        if (omni == null) return;
+        boolean lying = wide();
+        if (!lying) omniOut = true;
+        int side = omniRight && lying ? Gravity.END : Gravity.START;
+        FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) omni.getLayoutParams();
+        int w = lying ? Math.min(stage.getWidth(), dp(420)) : ViewGroup.LayoutParams.MATCH_PARENT;
+        if (p.width != w || p.gravity != (Gravity.BOTTOM | side)) {
+            p.width = w;
+            p.gravity = Gravity.BOTTOM | side;
+            omni.setLayoutParams(p);
+            FrameLayout.LayoutParams t = (FrameLayout.LayoutParams) tab.getLayoutParams();
+            t.gravity = Gravity.BOTTOM | side;
+            tab.setLayoutParams(t);
+            FrameLayout.LayoutParams m = (FrameLayout.LayoutParams) map.getLayoutParams();
+            m.gravity = Gravity.BOTTOM | (omniRight && lying ? Gravity.START : Gravity.END);
+            map.setLayoutParams(m);
+        }
+        omni.setVisibility(omniOn && omniOut ? View.VISIBLE : View.GONE);
+        tab.setVisibility(omniOn && !omniOut ? View.VISIBLE : View.GONE);
+        main.post(this::lift);
+    }
+
+    /** Ask the computer to tell of its windows. One that cannot keeps the plain strip. */
+    private void omniStart() {
+        send("{\"cmd\":\"bar_watch\",\"args\":{\"to\":" + JSONObject.quote(to) + ",\"on\":true}}", data -> {
+            if (!started || omniOn) return;
+            if (typingOn) typeEnd();
+            omniOn = true;
+            omniOut = !wide();
+            glass.setVisibility(View.VISIBLE);
+            omni.show();
+            omniPlace();
+        }, why -> FLog.i("Portal", "no omnibar here: " + why));
+    }
+
+    private void omniEnd() {
+        if (!omniOn) return;
+        omni.keys.letGo();
+        send("{\"cmd\":\"bar_watch\",\"args\":{\"to\":" + JSONObject.quote(to) + ",\"on\":false}}");
+        omniOn = false;
+        omniPlace();
+    }
+
+    private void omniSaid(String name, JSONObject d) {
+        if ("bar".equals(name)) {
+            JSONObject f = d.optJSONObject("front");
+            JSONArray list = d.optJSONArray("windows");
+            java.util.List<PortalKeys.Window> open = new java.util.ArrayList<>();
+            for (int i = 0; list != null && i < list.length(); i++) {
+                JSONObject w = list.optJSONObject(i);
+                if (w != null) open.add(new PortalKeys.Window(w.optString("window"), w.optString("app"),
+                        w.optString("name"), w.optString("title")));
+            }
+            if (f == null) f = new JSONObject();
+            omni.keys.front(f.optString("window"), f.optString("app"), f.optString("name"), f.optString("profile"),
+                    open, SystemClock.uptimeMillis());
+        } else if ("bar_icon".equals(name)) {
+            byte[] png = Base64.decode(d.optString("png"), Base64.DEFAULT);
+            Bitmap made = png.length == 0 ? null : android.graphics.BitmapFactory.decodeByteArray(png, 0, png.length);
+            if (made != null) omni.icon(d.optString("app"), made);
+            omni.show();
+        } else if ("bar_let_go".equals(name)) {
+            omni.keys.lost();
+        } else if ("bar_said".equals(name)) {
+            say(d.optString("error"));
+        }
+    }
+
+    /** What can be done with a held key. */
+    private void omniMore(PortalKeys.Key k) {
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        if (k.what == PortalKeys.Do.FAVORITE) {
+            rows.add(getString(R.string.portal_omni_unfavor));
+            PortalOmniSheet.list(this, k.sub, rows, i -> {
+                omni.keys.unfavor(k.arg);
+                omniKeep();
+            });
+            return;
+        }
+        String owner = omni.keys.owner();
+        rows.add(getString(R.string.portal_omni_edit));
+        rows.add(getString(k.entry.own ? R.string.portal_omni_remove : R.string.portal_omni_hide));
+        String sends = PortalKeys.shortcut(k);
+        PortalOmniSheet.list(this, sends.equals(k.entry.desc) ? sends : k.entry.desc + "   " + sends, rows, i -> {
+            if (i == 1) {
+                profiles.hide(owner, k.entry);
+                omniKeep();
+            } else {
+                PortalOmniSheet.key(this, getString(R.string.portal_omni_change), k.entry.label, k.entry.send,
+                        (label, send) -> profiles.edit(owner, k.entry, label, send) && omniKeep());
+            }
+        });
+    }
+
+    /** A password's box: no picture of it, nothing learned from it. */
+    private void hidden(boolean on) {
+        omni.secret(on);
+        secret(on);
+    }
+
+    private void glass(boolean pad) {
+        letGo();
+        sight.pad = pad;
+        glass.setImageResource(pad ? R.drawable.ic_portal_trackpad : R.drawable.ic_portal_touch);
+        String now = getString(pad ? R.string.portal_omni_trackpad : R.string.portal_omni_touch);
+        glass.setContentDescription(now);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(glass, now);
+    }
+
+    /** As a trackpad, zoomed in: the view goes with the pointer when that leaves it. */
+    private void follow() {
+        if (!sight.pad || !cursorOn || sight.zoom() <= 1.05) return;
+        double[] s = sight.seen();
+        if (cursorU < s[0] || cursorV < s[1] || cursorU > s[2] || cursorV > s[3]) sight.center(cursorU, cursorV);
+    }
+
+    private double turnX, turnY;
+
+    /** While Orbit or Pan is lit, one finger holds that button and turns the view. True: the touch was that. */
+    private boolean turned(MotionEvent e, int action) {
+        if (!omniOn) return false;
+        if (action == MotionEvent.ACTION_DOWN) {
+            if (omni.keys.dragging() == null || !sight.pad && !sight.inside(e.getX(), e.getY())) return false;
+            work();
+            turnX = e.getX();
+            turnY = e.getY();
+            if (!sight.pad) pointer(sight.u(turnX), sight.v(turnY));
+            turnButton = omni.keys.dragStart();
+            waiting.button(turnButton, true);
+            turning = true;
+            return true;
+        }
+        if (!turning) return turnRest(action);
+        if (action == MotionEvent.ACTION_MOVE) {
+            if (sight.pad) {
+                JSONObject s = screens.optJSONObject(at);
+                double k = (s != null && s.optDouble("width") > 0 ? s.optDouble("width") : 1920) / sight.width();
+                waiting.move((e.getX() - turnX) * k, (e.getY() - turnY) * k);
+                turnX = e.getX();
+                turnY = e.getY();
+            } else {
+                pointer(sight.u(e.getX()), sight.v(e.getY()));
+            }
+        } else {
+            turn(action != MotionEvent.ACTION_UP);
+        }
+        return true;
+    }
+
+    private String turnButton = "";
+    /** The rest of a touch that turned the view and got a second finger: it does nothing more. */
+    private boolean turnedOut;
+
+    private boolean turnRest(int action) {
+        boolean was = turnedOut;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) turnedOut = false;
+        return was;
+    }
+
+    private void turn(boolean cut) {
+        if (!turning) return;
+        turning = false;
+        turnedOut = cut;
+        waiting.button(turnButton, false);
+        omni.keys.dragEnd();
+        omni.keys.clicked();
     }
 
     private void list(boolean open) {
@@ -861,6 +1213,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             started = false;
             typeEnd();
             letGo();
+            omniEnd();
             unhear();
             stopWatch();
             hub.engine.removeListener(events);
@@ -878,6 +1231,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         out.shutdown();                             // what was handed over still goes
         closeDecoder();
         if (typing != null) typing.close();
+        if (omni != null) omni.close();
         if (lifting != null) lifting.cancel();
         main.removeCallbacksAndMessages(null);
         AccessibilityManager spoken = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
@@ -909,6 +1263,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 return;
             }
             if (!id.isEmpty() && !id.equals(dead)) watch = id;
+            omniStart();
         }, why -> {
             asking = false;
             cover(why, true);
@@ -1083,6 +1438,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 cursorU = d.optDouble("x");
                 cursorV = d.optDouble("y");
                 cursorOn = d.optBoolean("visible");
+                follow();
                 over.invalidate();
             } else if ("cursor_shape".equals(name) && d.optString("watch").equals(watch)) {
                 shape(d);
@@ -1090,6 +1446,8 @@ public final class PortalScreenActivity extends AppCompatActivity
                 field(d.optString("field"));
             } else if ("sound".equals(name) && to.equals(d.optString("to"))) {
                 sound(d.optBoolean("on"), d.optString("why"));
+            } else if (name.startsWith("bar") && to.equals(d.optString("to"))) {
+                omniSaid(name, d);
             }
         } catch (JSONException | IllegalArgumentException e) {
             FLog.w("Portal", "an event could not be read");
@@ -1103,6 +1461,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             colour(d);
             if (!"online".equals(d.optString("state"))) {
                 letGo();
+                if (omniOn) omni.keys.lost();
                 stopWatch();
                 cover("Lost " + computer + ". Nothing is being sent.", true);
             } else if (watch != null && shown) {
@@ -1181,6 +1540,7 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     // ---------------------------------------------------------------- fingers and pen
 
+    private boolean penTouched;
     private boolean penDown, penHover, penIsMouse, fingersSpoilt;
     private long penAway;
     private long penSince;
@@ -1202,6 +1562,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void letGo() {
         main.removeCallbacks(holding);
         sight.cancel();
+        turn(false);
         if (penDown && penIsMouse) waiting.button("left", false);
         if (penDown || penHover) penLeft.run();
         penDown = penHover = false;
@@ -1242,10 +1603,11 @@ public final class PortalScreenActivity extends AppCompatActivity
         long t = e.getEventTime();
         if (action == MotionEvent.ACTION_DOWN) fingersSpoilt = penHover || t - penAway < 300;
         if (fingersSpoilt) return true;
+        if (turned(e, action)) return true;
         blackTouch(action, e.getX(), e.getY(), t);
         if (action == MotionEvent.ACTION_DOWN) {
             pull.start(e.getX(), e.getY(), dp(32), bar.shown());
-            muted = !sight.inside(e.getX(), e.getY());
+            muted = !sight.pad && !sight.inside(e.getX(), e.getY());
             if (!muted) work();
         } else if (pull.taken()) {
             if (action == MotionEvent.ACTION_MOVE) pulled(e.getX(), e.getY());
@@ -1308,6 +1670,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             if (first || last) {
                 if (first) clicked(!side);
                 waiting.button("left", first);
+                if (last && omniOn) omni.keys.clicked();
             }
         } else {
             int flags = (touching ? PortalStylus.TOUCHING : 0) | (side ? PortalStylus.SIDE : 0)
@@ -1331,6 +1694,11 @@ public final class PortalScreenActivity extends AppCompatActivity
                 clicked(true);
             }
             penSend(PortalStylus.command(to, screen(), points));
+            if (touching && !last) penTouched = true;
+            if (last && penTouched) {
+                penTouched = false;
+                if (omniOn) omni.keys.clicked();
+            }
         }
         if (last) penDown = false;
     }

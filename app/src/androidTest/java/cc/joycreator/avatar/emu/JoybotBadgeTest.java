@@ -33,7 +33,7 @@ import cc.joycreator.joybrush.android.JoyBrushActivity;
 /**
  * BOT-g1 (owner 12-27): a finger on Joybot's badge opens his one chat, in every room, and what used to be a list of its own in front
  * of him (Avatar Studio's tips, JoyBrush's menu) is a part of that conversation: every entry is there, and does what it did.
- * Settings it changes are put back. No AI is asked.
+ * Settings it changes are put back. No AI is asked. MusicScape has a run of its own ({@link JoybotBadgeMusicScapeTest}).
  */
 @RunWith(AndroidJUnit4.class)
 public class JoybotBadgeTest {
@@ -117,14 +117,15 @@ public class JoybotBadgeTest {
     }
 
     @Test public void theOtherRooms() throws Exception {
-        // MusicScape last: drawn without a graphics chip it holds a cloud phone up for half a minute, and Android then ends the room after it.
-        for (String name : new String[]{"cc.joycreator.textlab.TextLabActivity", "com.fadcam.ui.library.StoryBoardActivity", "com.fadcam.vislab.room.VisLabActivity"}) {
-            enter(Class.forName(name).asSubclass(Activity.class), 5000);
-            badge(name.substring(name.lastIndexOf('.') + 1));
-            away();
-            room = null;
-        }
+        for (String name : new String[]{"cc.joycreator.textlab.TextLabActivity", "com.fadcam.ui.library.StoryBoardActivity"}) roomOpensHim(name);
         done();
+    }
+
+    void roomOpensHim(String name) throws Exception {
+        enter(Class.forName(name).asSubclass(Activity.class), 5000);
+        badge(name.substring(name.lastIndexOf('.') + 1));
+        away();
+        room = null;
     }
 
     // ── a person's hands and eyes ──
@@ -258,5 +259,5 @@ public class JoybotBadgeTest {
         } catch (Exception e) { Log.w(Emu.TAG, "no picture " + name, e); }
     }
 
-    private void done() { Assert.assertTrue("not as it should be:" + bad, bad.length() == 0); }
+    void done() { Assert.assertTrue("not as it should be:" + bad, bad.length() == 0); }
 }

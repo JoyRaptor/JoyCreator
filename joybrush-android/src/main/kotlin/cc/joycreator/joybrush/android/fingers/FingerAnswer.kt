@@ -9,7 +9,7 @@ class FingerAnswer(
     @JvmField val changed: Boolean,
     /** For [cc.joycreator.joybrush.android.JoybotHands.fingersUndo]; 0 when nothing changed. */
     @JvmField val undoId: Long,
-    /** They asked for the settings: close the chat, then openFingerSettings(). */
+    /** They asked for the settings: the chat shows them (JoybotHands.menu, the "pen" group). */
     @JvmField val opens: Boolean,
     /** Buttons to offer under [said]; tapping one says its [Choice.words] to fingers(). */
     @JvmField val choices: List<Choice>,

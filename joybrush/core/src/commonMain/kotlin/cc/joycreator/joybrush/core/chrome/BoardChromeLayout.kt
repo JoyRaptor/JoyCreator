@@ -106,6 +106,26 @@ object BoardChromeLayout {
                 i.wiggleElapsedMs % (2 * WIGGLE_MS) else 0)
     }
 
+    /** Shadow and stroke reach past a frame's own box: a frame this near the strip's ends is still drawn. */
+    private const val STRIP_SLACK_DP = 8f
+    private fun isFolded(i: Input) = i.kind==BoardKind.ANIMATION && (i.penDown || i.penLiftElapsedMs<FADE_BACK_MS)
+
+    /** Where every frame of the strip lies, also those scrolled out of it: [layout] lists only the ones that show. */
+    fun frameRects(i: Input): List<Rect> {
+        val d=i.density; val b=i.board; val folded=isFolded(i)
+        val film=FilmStrip(Board("chrome",i.name,i.kind,RectPx(0,0,1,1),frames=i.holds.mapIndexed { n,h->Frame("$n",h) }),d)
+        var heldTicks=0L
+        return i.holds.mapIndexed { n,h ->
+            val cellLeft=heldTicks*film.tickPx
+            heldTicks+=h.toLong()
+            val x=b.left+(if(folded)4*d+cellLeft*14/44 else 8*d+cellLeft)-i.stripScrollPx
+            val y=if(folded)b.bottom+16*d else b.bottom+8*d+21*d+7*d
+            val current=n+1==i.currentFrame
+            val w=if(folded)(if(current)2f else 1f)*d else ((film.cellWidth(n)/d)-4f)*d
+            Rect(x,y,x+w,y+(if(folded)(if(current)12f else 6f) else 26f)*d)
+        }
+    }
+
     fun layout(i: Input): Layout {
         require(i.density.isFinite() && i.density>0 && i.board.width>0 && i.board.height>0)
         require(i.columns>0 && i.rows>0 && i.columns.toLong()*i.rows<=SpriteGridMath.MAX_CELLS && i.holds.all { it>0 })
@@ -223,7 +243,7 @@ object BoardChromeLayout {
         }
         ring()
         val a=fadeAlpha()
-        val folded=i.kind==BoardKind.ANIMATION && (i.penDown || i.penLiftElapsedMs<FADE_BACK_MS)
+        val folded=isFolded(i)
         val pillH=if(i.kind==BoardKind.ANIMATION)148f else 128f
         // BRD-col: the column stands left of the board. Where the tool strip would cover it though the board's edge is in
         // view, it goes to the board's right, or with no room there just past the strip: reachable without moving the page.
@@ -339,13 +359,14 @@ object BoardChromeLayout {
             }else add("ruler-line",Rect(b.left, b.bottom+28*d,b.right-22*d,b.bottom+28*d),Shape.LINE,Colour.PAPER,RULER_ALPHA*.55f,stroke=1f)
             val model=Board("chrome",i.name,i.kind,RectPx(0,0,1,1),frames=i.holds.mapIndexed { n,h->Frame("$n",h) })
             val film=FilmStrip(model,d)
-            var heldTicks=0L
+            // 12-25: only the frames that show. All 300 of a long clip were built and drawn on every step of a scrub.
+            val rects=frameRects(i); val slack=STRIP_SLACK_DP*d
             for(n in i.holds.indices){
+                val x=rects[n].left; val y=rects[n].top
+                val reach=if(folded)max(18f,i.holds[n]*14f)*d else rects[n].width
+                if(i.liftedFrame!=n+1 && (x+reach<b.left-slack || x>b.right+slack)) continue
                 val firstElement=e.size
-                val cellLeft=heldTicks*film.tickPx
-                val x=b.left+(if(folded)4*d+cellLeft*14/44 else 8*d+cellLeft)-i.stripScrollPx
-                val y=if(folded)b.bottom+16*d else sy+7*d
-                val r=if(folded)rect(x,y,if(n+1==i.currentFrame)2f else 1f,if(n+1==i.currentFrame)12f else 6f) else rect(x,y,(film.cellWidth(n)/d)-4f,26f)
+                val r=rects[n]
                 val tweening=i.tweens.getOrNull(n)==true && i.holds[n]>1
                 val col=if(i.liftedFrame==n+1)Colour.AMBER else if(n+1==i.currentFrame)Colour.PINK else if(tweening)Colour.CYAN else Colour.PAPER
                 add("cell-$n",r,col=col,a=if(folded)RULER_ALPHA else if(col==Colour.PAPER).55f else 1f,stroke=if(folded)0f else if(col==Colour.PAPER)1f else 1.5f,radius=if(folded)0f else 5f,
@@ -356,8 +377,8 @@ object BoardChromeLayout {
                 if(!folded && i.liftedFrame==n+1)for(index in firstElement until e.size){
                     e[index]=e[index].copy(rotationDeg=-2f,scale=1.1f,transformOrigin=Point(r.cx,r.cy))
                 }
-                heldTicks+=i.holds[n].toLong()
             }
+            val heldTicks=i.holds.sumOf { it.toLong() }
             if(!folded){
                 val ar=rect(b.left+8*d+heldTicks*film.tickPx-i.stripScrollPx,sy+7*d,26f,26f)
                 add("add-cell",ar,col=Colour.PAPER,a=.55f,stroke=1f,radius=5f,dashed=true,clip=strip)

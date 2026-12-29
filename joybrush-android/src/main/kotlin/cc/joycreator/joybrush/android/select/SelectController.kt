@@ -611,6 +611,9 @@ class SelectController(
             item(JbIcon.LOCK, if (locked) "Unlock" else "Lock", if (locked) "Let these lines be selected and edited" else "Keep these lines from being selected") {
                 tool.lockSelection(!locked); refresh()
             }
+            item(JbIcon.WEIGHT, "Smooth", "Take the bumps out of these lines, or make them straight") { showSmooth(anchor) }
+            if (tool.layersForSelection().isNotEmpty()) item(null, "Move to layer", "Put these lines on another layer") { showLayers(anchor) }
+            if (selected.size > 1) item(null, "Join", "Make these lines one line, from nearest end to nearest end") { tool.joinSelection(); refresh() }
             val oneGroup = selected.map { cc.joycreator.joybrush.core.select.LineGroups.outer(it.record.groupId) }.distinct().singleOrNull() != null
             item(null, if (oneGroup) "Ungroup" else "Group", if (oneGroup) "Let these lines move separately" else "Move and select these lines together") {
                 val id = if (oneGroup) null else CanvasSelectionHost.randomId("group")
@@ -628,6 +631,37 @@ class SelectController(
         showScrollableMenu(list, anchor, Popovers.Side.BELOW, widthDp = 220f)
     }
 
+    /** Bumps out a little to a straight line (a loop: to an oval). It opens where it was left, so it goes back too. */
+    private fun showSmooth(anchor: View) {
+        val seek = SeekBar(kit.context).apply { max = 100; progress = Math.round(tool.smoothing * 100) }
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) { if (fromUser) tool.smooth(p / 100f, done = false) }
+            override fun onStartTrackingTouch(s: SeekBar) {}
+            override fun onStopTrackingTouch(s: SeekBar) { tool.smooth(s.progress / 100f, done = true) }
+        })
+        kit.label(seek, "Smooth: a little takes the bumps out, all the way is a straight line")
+        fun end(text: String) = TextView(kit.context).apply { this.text = text; textSize = 12f; setTextColor(kit.p.drawerInk) }
+        val row = LinearLayout(kit.context).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(kit.dpi(10f), kit.dpi(6f), kit.dpi(10f), kit.dpi(6f))
+            addView(end("As drawn"))
+            addView(seek, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(end("Straight"))
+        }
+        popovers.show(row, anchor, Popovers.Side.BELOW, widthDp = 280f)
+    }
+
+    private fun showLayers(anchor: View) {
+        val list = LinearLayout(kit.context).apply { orientation = LinearLayout.VERTICAL }
+        for ((id, name) in tool.layersForSelection()) list.addView(TextView(kit.context).apply {
+            text = name; textSize = 14f; setTextColor(kit.p.drawerInk); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(kit.dpi(10f), 0, kit.dpi(10f), 0); gravity = android.view.Gravity.CENTER_VERTICAL; minHeight = kit.dpi(40f)
+            setOnClickListener { popovers.close(); tool.moveToLayer(id); refresh() }
+            kit.label(this, "Put these lines on $name")
+        })
+        if (list.childCount > 0) showScrollableMenu(list, anchor, Popovers.Side.BELOW, widthDp = 220f)
+    }
+
     private val inkLook = cc.joycreator.joybrush.android.text.InkLook(kit.context) { host.toast(it) }
 
     /**
@@ -637,6 +671,7 @@ class SelectController(
     private fun dressPaint() {
         val h = host as? CanvasSelectionHost ?: return
         val lift = h.activePaint ?: return
+        if (lift is cc.joycreator.joybrush.androidkit.select.PaintLifts) { host.toast("A look goes on one layer. Tap the single layer in the bar first."); return }
         val selection = tool.selection
         lift.copy { paint ->
             if (paint == null) { host.toast(kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_no_marks)); return@copy }
@@ -1018,9 +1053,13 @@ class SelectController(
             (tool.selection as? SelectionState.Lines)?.reading ?: (tool.selection as? SelectionState.Pixels)?.reading ?: SelectionState.Reading()
 
         // K13: a line filter on paint means lines; the core falls back to Touching when none is whole.
-        override fun take(lines: Boolean) { tool.reread(reading().copy(take = if (lines) SelectionState.Take.LINES else SelectionState.Take.PIXELS, allLayers = if (lines) reading().allLayers else false)) }
+        override fun take(lines: Boolean) { tool.reread(reading().copy(take = if (lines) SelectionState.Take.LINES else SelectionState.Take.PIXELS)) }
         override fun whole(whole: Boolean) { tool.reread(reading().copy(take = SelectionState.Take.LINES, reach = if (whole) cc.joycreator.joybrush.core.select.LineLasso.Reach.WHOLE else cc.joycreator.joybrush.core.select.LineLasso.Reach.TOUCHING)) }
-        override fun allLayers(all: Boolean) { tool.reread(reading().copy(take = SelectionState.Take.LINES, allLayers = all)) }
+        // DAY-8: with no line in the loop on any layer it is the paint of every layer, and from there back to one layer's paint.
+        override fun allLayers(all: Boolean) {
+            val paint = reading().allLayers && tool.selection is SelectionState.Pixels
+            tool.reread(reading().copy(take = if (paint) SelectionState.Take.PIXELS else SelectionState.Take.LINES, allLayers = all))
+        }
         override fun keepWeights(keep: Boolean) { tool.keepWeights = keep; refresh() }
         override fun add(on: Boolean) { tool.addArmed = on; refresh() }
         override fun colourReach(reach: Float) { tool.reachFor(reach) }

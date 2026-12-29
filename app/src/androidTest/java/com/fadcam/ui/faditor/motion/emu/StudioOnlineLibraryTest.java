@@ -122,6 +122,8 @@ public final class StudioOnlineLibraryTest {
         online(true);
         shell("wm size reset");
         shell("wm density reset");
+        shell("settings put system font_scale 1.0");
+        MotionEmu.ins().getUiAutomation().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
         WebDoor.standInPort = LibraryAddress.standInPort = SlideWeb.standInPort = -1;
         server.close();
         if (remembered == null) memory.delete();
@@ -347,6 +349,373 @@ public final class StudioOnlineLibraryTest {
         }
     }
 
+    /** "Style, picture, font" on the card itself: seen, gone, brought back, and never in the way of what is under it. */
+    @Test public void theWordsOnTheCard() throws Exception {
+        FaditorEditorActivity a = open(project("TEST online library on card"));
+        try {
+            fullScreenCard(a);
+            String plain = written(a);
+            android.widget.TextView words = wayIn(a);
+            faded(words);
+            tap(words);
+            until("a tap where they were brings them back", () -> words.isShown());
+            seen("26-words-on-card", words);
+            Thread.sleep(700);
+            assertNull("and opens nothing", tagged(a, "onlineLibrary"));
+            float d = words.getResources().getDisplayMetrics().density;
+            MotionEmu.log("the words: " + words.getWidth() / d + " x " + words.getHeight() / d + " dp, hover " + words.getTooltipText());
+            assertTrue("a finger's size", words.getWidth() >= 48 * d - 1 && words.getHeight() >= 48 * d - 1);
+            assertEquals("its hover label", "Pick a style, picture or font for this card from my online library", String.valueOf(words.getTooltipText()));
+
+            shownNow(a, words);
+            drag(words);
+            Thread.sleep(700);
+            assertTrue("a drag that starts on them opens nothing", tagged(a, "onlineLibrary") == null && tagged(a, "slideCode") == null);
+
+            shownNow(a, words);
+            int[] at = middleOf(words);
+            for (int i = 0; i < 4 && !twice(a, at[0], at[1]); i++) {   // too slow: that was two single taps, and they may have opened the library
+                Thread.sleep(1500);
+                onMain(() -> { if (tagged(a, "onlineLibrary") != null) ((androidx.fragment.app.DialogFragment) tagged(a, "onlineLibrary")).dismiss(); });
+                Thread.sleep(500);
+                shownNow(a, words);
+            }
+            until("a double tap that starts on them opens Slide code", () -> tagged(a, "slideCode") != null);
+            assertNull("and not the library", tagged(a, "onlineLibrary"));
+            onMain(() -> ((androidx.fragment.app.DialogFragment) tagged(a, "slideCode")).dismiss());
+            until("it closes", () -> tagged(a, "slideCode") == null);
+            Thread.sleep(500);
+
+            faded(words);
+            shownNow(a, words);
+            tap(words);
+            until("a tap on them opens the library", () -> tagged(a, "onlineLibrary") != null);
+            assertNull("without the code", tagged(a, "slideCode"));
+            await("the address is asked for", "How to set it up");
+            type(site + "/art/?token=SECRET");
+            assertTrue(click("Open"));
+            await("the list", "Warm paper");
+            assertTrue(click("Warm paper"));
+            applied(a, "library/warm-");
+            Thread.sleep(3000);
+            assertTrue("the style is on the card in the preview", ask(a).startsWith("\"rgb(255, 0, 0)"));
+            shot("27-picked-from-the-card");
+            onMain(() -> invoke(a, "performUndo"));
+            Thread.sleep(3000);
+            assertEquals("one Undo and the film has the old card", plain, written(a));
+            String said = ask(a);
+            shot("28-undone");
+            assertTrue("and so has the preview: " + said, said.startsWith("\"rgb(255, 255, 255)"));
+
+            // For a moment after Joybot changed the project the editor doesn't know which card is shown.
+            set(a, "loadedSlideClipId", null);
+            shownNow(a, words);
+            tap(words);
+            until("the library opens all the same", () -> tagged(a, "onlineLibrary") != null);
+            onMain(() -> ((androidx.fragment.app.DialogFragment) tagged(a, "onlineLibrary")).dismiss());
+            until("it closes", () -> tagged(a, "onlineLibrary") == null);
+        } finally {
+            close(a);
+        }
+    }
+
+    /** What else can be in that corner, and when there is no card to pick for. */
+    @Test public void theWordsMakeRoom() throws Exception {
+        FaditorEditorActivity a = open(project("TEST online library on card room"));
+        try {
+            fullScreenCard(a);
+            android.widget.TextView words = wayIn(a);
+            faded(words);
+
+            // As when it is put in front of the film: hidden, then shown twice in a row.
+            Clip card = fullCard(a);
+            onMain(() -> invoke(a, "hideSlidePreview"));
+            until("they go with the card", () -> !words.isShown());
+            onMain(() -> {
+                for (int i = 0; i < 2; i++) invoke(a, "showSlidePreview", new Class<?>[]{Clip.class, long.class}, card, 0L);
+            });
+            until("and come with it", () -> words.isShown() && words.getAlpha() == 1f);
+            onMain(() -> invoke(a, "showSlidePreview", new Class<?>[]{Clip.class, long.class}, card, 100L));
+            Thread.sleep(200);
+            AtomicReference<Float> alpha = new AtomicReference<>();
+            onMain(() -> alpha.set(words.getAlpha()));
+            assertTrue("shown again, they don't fade in again: " + alpha.get(), alpha.get() == 1f || !words.isShown());
+            faded(words);
+            wayIn(a);
+
+            onMain(() -> invoke(a, "showOldOrderLine", new Class<?>[]{String.class}, "waveforms"));
+            until("the preview's own line is there", () -> ((View) field(a, "oldOrderLine")).isShown());
+            Thread.sleep(500);
+            shownNow(a, words);
+            seen("29-below-the-line", words);
+            int[] line = new int[2], at = new int[2];
+            View note = (View) field(a, "oldOrderLine");
+            onMain(() -> { note.getLocationOnScreen(line); words.getLocationOnScreen(at); });
+            assertTrue("they start below it", at[1] >= line[1] + note.getHeight());
+            onMain(() -> invoke(a, "showOldOrderLine", new Class<?>[]{String.class}, new Object[]{null}));
+
+            // An object on top, selected: its handles have the corner.
+            put(a, card());
+            until("its handles are there", () -> field(a, "transformOverlay") != null && ((View) field(a, "transformOverlay")).isShown());
+            until("the words aren't", () -> !words.isShown());
+            Thread.sleep(1000);
+            shot("30-object-on-top");
+            assertFalse("nor do they come while it is selected", words.isShown());
+
+            onMain(() -> invoke(a, "performUndo"));
+            Thread.sleep(1000);
+            int film = now(a).getTimeline().getClip(0).isGeneratedSlide() ? 1 : 0;
+            onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, film));
+            Thread.sleep(1500);
+            shot("31-the-film-clip");
+            assertFalse("no words on a video", words.isShown());
+        } finally {
+            close(a);
+        }
+    }
+
+    @Test public void theWordsInLargestLettersAndSideways() throws Exception {
+        shell("settings put system font_scale 2.0");
+        Thread.sleep(2000);
+        FaditorEditorActivity a = open(project("TEST online library on card large"));
+        try {
+            fullScreenCard(a);
+            whole(a, "32-largest-letters");
+            assertTrue(MotionEmu.ins().getUiAutomation().setRotation(android.view.Surface.ROTATION_90));
+            Thread.sleep(4000);
+            onMain(() -> invoke(a, "showSlidePreview", new Class<?>[]{Clip.class, long.class}, fullCard(a), 0L));
+            whole(a, "33-largest-letters-sideways");
+        } finally {
+            close(a);
+        }
+    }
+
+    @Test public void theWordsOnATablet() throws Exception {
+        shell("wm size 1600x2560");
+        shell("wm density 320");
+        Thread.sleep(3000);
+        FaditorEditorActivity a = open(project("TEST online library on card tablet"));
+        try {
+            fullScreenCard(a);
+            whole(a, "34-tablet-words");
+            android.widget.TextView words = wayIn(a);
+            faded(words);
+            shownNow(a, words);
+            tap(words);
+            until("a tap on them opens the library", () -> tagged(a, "onlineLibrary") != null);
+            Thread.sleep(1500);
+            shot("35-tablet-library");
+        } finally {
+            close(a);
+        }
+    }
+
+    /** The words are seen, all of them, a finger's size, within the card. */
+    private static void whole(FaditorEditorActivity a, String name) throws Exception {
+        android.widget.TextView words = wayIn(a);
+        faded(words);
+        shownNow(a, words);
+        seen(name, words);
+        AtomicReference<GeneratedSlideView> card = new AtomicReference<>();
+        StringBuilder wrong = new StringBuilder();
+        onMain(() -> {
+            look(a.getWindow().getDecorView(), card);
+            int[] at = new int[2], from = new int[2];
+            words.getLocationOnScreen(at);
+            card.get().getLocationOnScreen(from);
+            float d = words.getResources().getDisplayMetrics().density;
+            android.text.Layout l = words.getLayout();
+            String is = "words " + at[0] + "," + at[1] + " " + words.getWidth() + "x" + words.getHeight() + ", card " + from[0] + "," + from[1]
+                    + " " + card.get().getWidth() + "x" + card.get().getHeight() + ", " + l.getLineCount() + " lines";
+            MotionEmu.log(name + ": " + is);
+            if (words.getWidth() < 48 * d - 1 || words.getHeight() < 48 * d - 1) wrong.append("small; ");
+            if (at[0] < from[0] || at[1] < from[1] || at[0] + words.getWidth() > from[0] + card.get().getWidth()
+                    || at[1] + words.getHeight() > from[1] + card.get().getHeight()) wrong.append("outside the card; ");
+            if (l.getHeight() > words.getHeight() - words.getCompoundPaddingTop() - words.getCompoundPaddingBottom()) wrong.append("cut off; ");
+            for (int i = 1; i < l.getLineCount(); i++) {
+                char before = words.getText().charAt(l.getLineStart(i) - 1);
+                if (before != ' ') wrong.append("a word broken in two; ");
+            }
+            if (wrong.length() > 0) wrong.append(is);
+        });
+        assertEquals("", wrong.toString());
+    }
+
+    /** The words on the card, seen or not; there is only one of them. */
+    private static android.widget.TextView wayIn(FaditorEditorActivity a) {
+        List<android.widget.TextView> all = new ArrayList<>();
+        onMain(() -> {
+            ViewGroup stage = (ViewGroup) field(a, "playerContainer");
+            for (int i = 0; i < stage.getChildCount(); i++) {
+                View v = stage.getChildAt(i);
+                if (v instanceof android.widget.TextView && "Style, picture, font".contentEquals(((android.widget.TextView) v).getText())) all.add((android.widget.TextView) v);
+            }
+        });
+        assertEquals("the words are in the preview once", 1, all.size());
+        return all.get(0);
+    }
+
+    private static void faded(View words) throws Exception { until("they fade", () -> !words.isShown()); }
+
+    /** Seen, with most of their time left. */
+    private static void shownNow(FaditorEditorActivity a, View words) throws Exception {
+        faded(words);
+        tap(words);
+        until("they come back", () -> words.isShown());
+        assertNull("without opening anything", tagged(a, "onlineLibrary"));
+    }
+
+    private static androidx.fragment.app.Fragment tagged(FaditorEditorActivity a, String tag) { return a.getSupportFragmentManager().findFragmentByTag(tag); }
+
+    private static void until(String what, java.util.function.BooleanSupplier is) throws Exception {
+        boolean[] yes = {false};
+        for (int i = 0; i < 200; i++, Thread.sleep(50)) {
+            onMain(() -> yes[0] = is.getAsBoolean());
+            if (yes[0]) return;
+        }
+        shot("never");
+        throw new AssertionError(what);
+    }
+
+    private static int[] middleOf(View v) {
+        int[] at = new int[2];
+        onMain(() -> v.getLocationOnScreen(at));
+        return new int[]{at[0] + v.getWidth() / 2, at[1] + v.getHeight() / 2};
+    }
+
+    private static void tap(View v) {
+        int[] at = middleOf(v);
+        touch(at[0], at[1]);
+    }
+
+    private static void touch(float x, float y) {
+        long t = android.os.SystemClock.uptimeMillis();
+        finger(t, android.view.MotionEvent.ACTION_DOWN, x, y);
+        finger(t, android.view.MotionEvent.ACTION_UP, x, y);
+    }
+
+    /** A touch as the app got it. */
+    private static final class Came {
+        final int what; final long began, at, handled;
+        Came(android.view.MotionEvent e) {
+            what = e.getActionMasked(); began = e.getDownTime(); at = e.getEventTime(); handled = android.os.SystemClock.uptimeMillis();
+        }
+    }
+
+    /** What came to the editor's window, and what of that came to the card. Main thread only. */
+    private static final List<Came> toWindow = new ArrayList<>(), toCard = new ArrayList<>();
+    private static FaditorEditorActivity watched;
+
+    /** Notes the touches on their way; every one goes on as before. */
+    private static void watch(FaditorEditorActivity a) {
+        onMain(() -> {
+            toWindow.clear();
+            toCard.clear();
+            if (watched == a) return;
+            android.view.Window.Callback was = a.getWindow().getCallback();
+            a.getWindow().setCallback((android.view.Window.Callback) java.lang.reflect.Proxy.newProxyInstance(StudioOnlineLibraryTest.class.getClassLoader(),
+                    new Class<?>[]{android.view.Window.Callback.class}, (me, m, with) -> {
+                        if (m.getName().equals("dispatchTouchEvent")) toWindow.add(new Came((android.view.MotionEvent) with[0]));
+                        try {
+                            return m.invoke(was, with);
+                        } catch (java.lang.reflect.InvocationTargetException e) {
+                            throw e.getCause();
+                        }
+                    }));
+            AtomicReference<GeneratedSlideView> card = new AtomicReference<>();
+            look(a.getWindow().getDecorView(), card);
+            try {
+                Field f = GeneratedSlideView.class.getDeclaredField("gestureDetector");
+                f.setAccessible(true);
+                android.view.GestureDetector own = (android.view.GestureDetector) f.get(card.get());
+                f.set(card.get(), new android.view.GestureDetector(a, new android.view.GestureDetector.SimpleOnGestureListener()) {
+                    @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+                        toCard.add(new Came(e));
+                        return own.onTouchEvent(e);
+                    }
+                });
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+            watched = a;
+        });
+    }
+
+    /**
+     * Two taps. False only when they came to the app too far apart (or too close) for a phone to call them a double tap, by
+     * the touches' own times, so they prove nothing. A touch that never came is not excused.
+     */
+    private static boolean twice(FaditorEditorActivity a, float x, float y) throws Exception {
+        watch(a);
+        touch(x, y);
+        Thread.sleep(60);
+        touch(x, y);
+        boolean[] counts = {true};
+        onMain(() -> {
+            List<Came> downs = new ArrayList<>();
+            Came up = null;
+            for (Came c : toWindow) {
+                if (c.what == android.view.MotionEvent.ACTION_DOWN) downs.add(c);
+                else if (c.what == android.view.MotionEvent.ACTION_UP && up == null) up = c;
+            }
+            StringBuilder said = new StringBuilder("double tap: ");
+            if (downs.size() == 2 && up != null) {
+                long apart = downs.get(1).at - up.at;
+                counts[0] = apart >= 40 && apart <= android.view.ViewConfiguration.getDoubleTapTimeout();
+                said.append("second finger down ").append(apart).append(" ms after the first went up; the app got to them ")
+                        .append(downs.get(1).handled - downs.get(0).handled).append(" ms apart");
+            } else {
+                said.append("only ").append(downs.size()).append(" of 2 came to the editor's window");
+            }
+            for (Came d : downs) {
+                boolean card = false;
+                for (Came c : toCard) card |= c.what == android.view.MotionEvent.ACTION_DOWN && c.began == d.began;
+                said.append(card ? "; the card took it" : "; the card did NOT get it, there are:" + under(a.getWindow().getDecorView(), x, y));
+            }
+            MotionEmu.log(said.toString());
+        });
+        return counts[0];
+    }
+
+    /** The views seen at a place, the lowest first. */
+    private static String under(View v, float x, float y) {
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        if (!v.isShown() || x < at[0] || y < at[1] || x >= at[0] + v.getWidth() || y >= at[1] + v.getHeight()) return "";
+        StringBuilder all = new StringBuilder(" ").append(v.getClass().getSimpleName()).append(v.isClickable() ? "(takes touches)" : "");
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) all.append(under(((ViewGroup) v).getChildAt(i), x, y));
+        return all.toString();
+    }
+
+    /** A picture with the words really in it, not only said to be there. */
+    private static void seen(String name, android.widget.TextView words) throws Exception {
+        until("they have faded in", () -> words.isShown() && words.getAlpha() == 1f);
+        Thread.sleep(300);
+        int[] at = new int[2];
+        onMain(() -> words.getLocationOnScreen(at));
+        Bitmap b = MotionEmu.ins().getUiAutomation().takeScreenshot();
+        MotionEmu.save(b, picture(name));
+        // Between the edge of the pill and its first letter.
+        int is = b.getPixel(at[0] + Math.round(11 * words.getResources().getDisplayMetrics().density), at[1] + words.getHeight() / 2);
+        int want = com.fadcam.ui.faditor.Studio.SURFACE, off = 0;
+        for (int shift = 0; shift < 24; shift += 8) off = Math.max(off, Math.abs((is >> shift & 255) - (want >> shift & 255)));
+        assertTrue(name + ": the words are in the picture: " + Integer.toHexString(is) + ", not " + Integer.toHexString(want), off <= 4);
+    }
+
+    private static void drag(View v) throws Exception {
+        int[] at = middleOf(v);
+        long t = android.os.SystemClock.uptimeMillis();
+        finger(t, android.view.MotionEvent.ACTION_DOWN, at[0], at[1]);
+        for (int i = 1; i <= 10; i++, Thread.sleep(16)) finger(t, android.view.MotionEvent.ACTION_MOVE, at[0] + i * 12, at[1] + i * 12);
+        finger(t, android.view.MotionEvent.ACTION_UP, at[0] + 120, at[1] + 120);
+    }
+
+    private static void finger(long from, int what, float x, float y) {
+        android.view.MotionEvent e = android.view.MotionEvent.obtain(from, android.os.SystemClock.uptimeMillis(), what, x, y, 0);
+        e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        MotionEmu.ins().getUiAutomation().injectInputEvent(e, true);
+        e.recycle();
+    }
     /** A full-screen card in the preview, and no film made of it: FFmpeg's ARM code crashes this kind of emulator. */
     private static void fullScreenCard(FaditorEditorActivity a) throws Exception {
         java.util.concurrent.ExecutorService none = new java.util.concurrent.ThreadPoolExecutor(1, 1, 1, TimeUnit.SECONDS,
@@ -404,14 +773,9 @@ public final class StudioOnlineLibraryTest {
             int[] at = new int[2];
             onMain(() -> card.get().getLocationOnScreen(at));
             float x = at[0] + card.get().getWidth() / 2f, y = at[1] + card.get().getHeight() / 2f;
-            for (int i = 0; i < 2; i++, Thread.sleep(90)) {
-                long t = android.os.SystemClock.uptimeMillis();
-                for (int what : new int[]{android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP}) {
-                    android.view.MotionEvent e = android.view.MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), what, x, y, 0);
-                    e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
-                    MotionEmu.ins().getUiAutomation().injectInputEvent(e, true);
-                    e.recycle();
-                }
+            for (int i = 0; i < 4 && !twice(a, x, y); i++) {
+                Thread.sleep(1500);
+                if (find("My online library") != null) break;
             }
         }
         for (int i = 0; i < 16; i++, Thread.sleep(250)) {
@@ -805,6 +1169,18 @@ public final class StudioOnlineLibraryTest {
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("could not read " + name, e);
         }
+    }
+
+    private static void set(FaditorEditorActivity a, String name, Object to) {
+        onMain(() -> {
+            try {
+                Field f = FaditorEditorActivity.class.getDeclaredField(name);
+                f.setAccessible(true);
+                f.set(a, to);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("could not write " + name, e);
+            }
+        });
     }
 
     private static Object invoke(Object on, String name) { return invoke(on, name, new Class<?>[0]); }

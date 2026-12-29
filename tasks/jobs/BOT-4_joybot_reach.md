@@ -2,6 +2,8 @@
 
 **Milestone:** M1 (the parts the owner wants before launch) and after launch  Â·  **State:** ðŸ”¨  Â·  **Owner:** Joybot lane (Claude Opus 5.5, 11-13)  Â·  **Checked:** 2026-11-15 on `joy-creator` (BOT-A39: ideas 1,239, bench 65/65, flights 88, bridge 33, actions 43, prompt budget 50, item names 28; all pass)
 
+**Next step (12-25, paused by the owner):** the rest of the reach list and P109 wait on `claude/hunt-land` (JoyBrush on `claude/joybot-hunt`, which also needs the yes of the `JoybotHands.kt` owner). Read runs 51809553251 (Studio), 51813641622 (TitleScreen, MusicScape), 51817091701 (P109), 51818267071 (Studio reach) and 51817843270 (JoyBrush); rebase, rerun `JoybotCaptureTest`, land what is green; then a phone run of the player's edited copies, MusicScape and P109; then the 12-25 asks: `TroubleE2E` line 333, and Joybot help for "JoyBrush for every day".
+
 ## Why it matters (for the user)
 The goal is "anything you can do in Joy Creator, Joybot can do with you", in any wing, and whole jobs that
 cross wings (a sprite sheet â†’ an animation â†’ placed in the video). Each line below is one thing a person can

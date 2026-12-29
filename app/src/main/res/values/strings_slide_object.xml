@@ -31,6 +31,14 @@
     <string name="slide_web_not_refreshed">These didn\'t load, so their old copies stay:\n%1$s</string>
     <string name="slide_web_try_again">Try again</string>
     <string name="slide_web_export_anyway">Export anyway</string>
+    <!-- Android stopped the card's page, twice. The first stands in the card's place, with "Try again" under it. -->
+    <string name="slide_not_drawn">This card couldn\'t be drawn</string>
+    <string name="slide_draw_stopped">Drawing the card stopped before it was done</string>
+    <!-- Before a film is made. %1$s is one card a line: its name and where it starts. -->
+    <string name="slide_film_without">This couldn\'t be drawn, so the film would be made without it:\n%1$s</string>
+    <string name="slide_film_not_without">This couldn\'t be drawn, and the film can\'t be made without it:\n%1$s</string>
+    <string name="slide_film_card">Card at %1$s</string>
+    <string name="slide_film_card_named">%1$s, at %2$s</string>
     <!-- Joybot, after making a card with a picture the person asked for from the web. -->
     <string name="slide_from_the_web">It uses something from the web (%1$s), so it needs the internet until you save a copy in the project.</string>
 </resources>

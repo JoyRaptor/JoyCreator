@@ -176,7 +176,7 @@ public class TranscriptionEngine {
                 postResult(cb, transcript);
             } catch (Throwable e) {
                 FLog.e(TAG, "Transcription failed", e);
-                postError(cb, e.getMessage() != null ? e.getMessage() : "Transcription failed");
+                postError(cb, wordsFor(e));
             } finally {
                 if (recognizer != null) try { recognizer.close(); } catch (Exception ignored) {}
                 if (model != null) try { model.close(); } catch (Exception ignored) {}
@@ -244,7 +244,7 @@ public class TranscriptionEngine {
             postResult(cb, transcript);
         } catch (Throwable e) {
             FLog.e(TAG, "Whisper transcription failed", e);
-            postError(cb, e.getMessage() != null ? e.getMessage() : "Transcription failed");
+            postError(cb, wordsFor(e));
         } finally {
             if (ctx != 0) try { WhisperNative.freeContext(ctx); } catch (Throwable ignored) {}
             if (pcm != null) pcm.delete();
@@ -589,6 +589,13 @@ public class TranscriptionEngine {
 
     private void postPartial(@NonNull Callback cb, @NonNull Transcript t) {
         main.post(() -> cb.onPartial(t));
+    }
+
+    @NonNull
+    private String wordsFor(@NonNull Throwable e) {
+        int words = SpeechTrouble.words(e);
+        if (words != 0) return context.getString(words);
+        return cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(e.getMessage(), "something went wrong. Try again.");
     }
 
     private void postError(@NonNull Callback cb, @NonNull String msg) {

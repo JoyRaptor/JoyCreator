@@ -67,6 +67,54 @@ class HoldToShapeTest {
         }
     }
 
+    /** An arrow [long] mm long, pointing [deg], its head's sides [side] mm at [open] degrees; the hand misses the tip on its way back. */
+    private fun arrow(long: Double, deg: Double, side: Double, open: Double, side2: Double = side, open2: Double = open, miss: Double = 0.6): (Double) -> Pt {
+        val a = deg * PI / 180
+        val tail = Pt(60.0, 60.0); val tip = Pt(60 + long * cos(a), 60 + long * sin(a))
+        fun out(l: Double, d: Double) = Pt(tip.x - l * cos(a + d * PI / 180), tip.y - l * sin(a + d * PI / 180))
+        return corners(tail, tip, out(side, open), Pt(tip.x + miss, tip.y - miss / 2), out(side2, -open2))
+    }
+
+    @Test fun aHeldArrow() {
+        for (seed in 1..12) for (zoom in listOf(0.4f, 1f, 5f)) for (deg in listOf(0.0, 35.0, 90.0, 200.0, 310.0)) for (side in listOf(5.0, 9.0, 14.0)) {
+            val say = "seed $seed zoom $zoom pointing $deg, side $side"
+            val a = assertIs<Shape.Arrow>(held(drawn(arrow(42.0, deg, side, 32.0, side * 1.2, 40.0), 120.0, seed, zoom), zoom), say)
+            val px = mm / zoom
+            assertEquals(42.0 * px, Geometry.dist(a.tail, a.tip), 1.5 * px, say)
+            assertEquals(Geometry.dist(a.tip, a.first), Geometry.dist(a.tip, a.second), 1e-6 * px, "an even head, $say")
+            assertEquals(Geometry.dist(a.tail, a.first), Geometry.dist(a.tail, a.second), 1e-6 * px, "even about the shaft, $say")
+            assertEquals(side * 1.1 * px, Geometry.dist(a.tip, a.first), 1.5 * px, say)
+        }
+    }
+
+    @Test fun zigzagsTicksAndBentLinesAreNoArrows() {
+        val no = mapOf(
+            "a zigzag" to corners(Pt(0.0, 0.0), Pt(10.0, 30.0), Pt(20.0, 0.0), Pt(30.0, 30.0), Pt(40.0, 0.0)),
+            "a flat zigzag" to corners(Pt(0.0, 0.0), Pt(40.0, 0.0), Pt(30.0, 8.0), Pt(50.0, 14.0), Pt(38.0, 20.0)),
+            "both sides on one side" to corners(Pt(0.0, 0.0), Pt(40.0, 0.0), Pt(32.0, 6.0), Pt(40.0, 0.0), Pt(36.0, 9.0)),
+            "a cross bar" to corners(Pt(0.0, 0.0), Pt(40.0, 0.0), Pt(40.0, 10.0), Pt(40.0, 0.0), Pt(40.0, -10.0)),
+            "a head as big as the shaft" to corners(Pt(0.0, 0.0), Pt(20.0, 0.0), Pt(5.0, 12.0), Pt(20.0, 0.0), Pt(5.0, -12.0)),
+        )
+        for ((name, path) in no) for (seed in 1..8) assertFalse(held(drawn(path, 120.0, seed)) is Shape.Arrow, "$name, seed $seed")
+    }
+
+    /** The pen passes the tip twice, close together in a small head: each side must settle onto its own side. */
+    @Test fun anArrowSettlesWithoutASideCollapsing() {
+        for (side in listOf(4.0, 8.0, 15.0)) for (seed in 1..6) {
+            val s = drawn(arrow(45.0, 20.0, side, 34.0), 120.0, seed)
+            val shape = assertIs<Shape.Arrow>(held(s), "side $side, seed $seed")
+            val settle = ShapeSettle(s, shape, 1f, density)
+            val clean = settle.at(1.0)
+            for (c in shape.way) assertTrue(near(clean, c.x, c.y) < 0.01, "every corner is there, side $side, seed $seed")
+            for (q in clean) assertTrue((0..3).minOf { Geometry.segmentDistance(Pt(q.x.toDouble(), q.y.toDouble()), shape.way[it], shape.way[it + 1]) } < 0.01)
+            val rough = settle.at(0.0)
+            for (i in clean.indices) assertTrue(hypot(clean[i].x - rough[i].x, clean[i].y - rough[i].y) < 3 * mm, "nothing goes far, side $side, seed $seed")
+            assertEquals(shape.tail.x, clean.first().x.toDouble(), 0.01)
+            val moved = settle.at(1.0, (12 * mm).toFloat(), 0f)
+            assertEquals(clean.first().x, moved.first().x, 0.01f, "it swings and grows about its tail")
+        }
+    }
+
     @Test fun onlyAfterTheHoldAndOnlyOnce() {
         val s = drawn(corners(Pt(5.0, 10.0), Pt(48.0, 31.0)), 120.0)
         val h = HoldToShape(1f, density, 800)

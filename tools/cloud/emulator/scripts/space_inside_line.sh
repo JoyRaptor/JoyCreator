@@ -3,6 +3,7 @@
 # and two files that are not takes (three recordings).
 # VERDICT lines: none, one, three, crash. Before the change: one and three fail.
 . "$HERE_LIB/lib_app.sh"
+start_clean
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 FILES="/sdcard/Android/data/$PKG/files"
 head -c 2000000 /dev/urandom > /tmp/t.bin

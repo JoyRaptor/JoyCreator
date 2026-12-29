@@ -82,3 +82,5 @@ exports a film and compares it with the paused preview at four moments: top row 
 - A title late in a film full of transitions was tied to the wrong clip; fixed.
 - Left: a caption colour changed and then cancelled leaves one empty Undo step.
 - Studio suite green (51772780344), `hurry6` 51784273353. The cloud emulator, except the numbers above.
+
+**Next step (paused 12-25):** `claude/studio-1225` holds the clip put in front, drawers, taps, two fingers, length edits, saves and copies, not landed; start from `tasks/jobs/STU-TIMELINE-HUNT.md` on that branch.

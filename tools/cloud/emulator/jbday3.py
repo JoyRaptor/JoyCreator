@@ -24,6 +24,16 @@ def spots(names):
     return out
 
 
+BAR = {"+": 190 / 290, "-": 210 / 290, "every layer": 169 / 290, "done": 231 / 290}
+
+
+def chip(name):
+    """A button of the bar at the foot of the screen, for a paint loop: Android's screen reader gives it no place there."""
+    w, h = j.size_now
+    j.tap_xy(int(w * BAR[name]), int(h * 579 / 596))
+    time.sleep(1.5)
+
+
 def ring(x0, y0, x1, y1):
     """A loop round a box given in shares of the screen."""
     w, h = j.size_now
@@ -68,10 +78,10 @@ def main():
     ring(.18, .33, .50, .47)
     n = step("one loop", look=True)
     check(bool(find("Add: another loop", n)) and bool(find("Cut: a loop", n)), "paint selected offers + and -")
-    tap("Add: another loop", n)
+    chip("+")
     ring(.65, .50, .85, .60)
     step("a second loop added", look=True)
-    tap("Cut: a loop")
+    chip("-")
     ring(.35, .37, .45, .43)
     n = step("a hole cut out of the first", look=True)
     tap("Delete", n, exact=True)

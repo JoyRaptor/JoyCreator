@@ -116,7 +116,10 @@ backup	Back up now	app/src/main/res/values/strings_backup.xml	<string name="back
 folder	Joy Creator folder	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_joy_folder">Joy Creator folder<
 syncfolder	Folder and storage	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_section_folder">Folder and storage<
 folder	Folder and storage	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_section_folder">Folder and storage<
-space	Space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Space<
+space	Films and space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Films and space<
+space	Empty the Trash	app/src/main/res/values/strings_space_page.xml	<string name="space_page_empty">Empty the Trash<
+space	Clear previews	app/src/main/res/values/strings_space_page.xml	<string name="space_page_clear">Clear previews<
+space	Films no project uses	app/src/main/res/values/strings_space_page.xml	<string name="space_page_unused">Films no project uses<
 trash	Trash	app/src/main/res/values/strings_trash.xml	<string name="trash_title">Trash<
 trash	Trash	app/src/main/res/values/strings_library.xml	<string name="library_open_trash">Trash<
 bridge	Connect my computer	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/SetupFlow.java	button(c, "Connect my computer"
@@ -607,11 +610,11 @@ lost_drawing	Restore	app/src/main/res/values/strings_trash.xml	name="trash_resto
 uninstall_keep	Folder and storage	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_section_folder">Folder and storage<
 uninstall_keep	Back up and restore	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_backup">Back up and restore<
 phone_full	Folder and storage	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_section_folder">Folder and storage<
-phone_full	Space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Space<
-phone_full	Inside the app	app/src/main/java/com/fadcam/joyfolder/studio/SpaceActivity.java	"Inside the app 
+phone_full	Films and space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Films and space<
+phone_full	Empty the Trash	app/src/main/res/values/strings_space_page.xml	<string name="space_page_empty">Empty the Trash<
+phone_full	Clear previews	app/src/main/res/values/strings_space_page.xml	<string name="space_page_clear">Clear previews<
+phone_full	Films no project uses	app/src/main/res/values/strings_space_page.xml	<string name="space_page_unused">Films no project uses<
 phone_full	Trash	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_recently_deleted">Trash<
-phone_full	Clear	app/src/main/java/com/fadcam/joyfolder/studio/SpaceActivity.java	pill("Clear 
-phone_full	Biggest files	app/src/main/java/com/fadcam/joyfolder/studio/SpaceActivity.java	"Biggest files 
 crash_report	Send this crash report?	app/src/main/res/values/strings_crash.xml	<string name="crash_offer_title">Send this crash report?<
 crash_report	Send	app/src/main/res/values/strings_crash.xml	<string name="crash_offer_send">Send<
 crash_report	Not now	app/src/main/res/values/strings_crash.xml	<string name="crash_offer_not_now">Not now<
@@ -690,7 +693,7 @@ capture_audio	Record voiceover	app/src/main/res/values/strings_studio_sheets.xml
 capture_wont	Allow	app/src/main/res/values/strings_permissions.xml	<string name="access_allow">Allow<
 capture_wont	When to record	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_title">When to record<
 capture_wont	Always	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_always">Always<
-capture_wont	Space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Space<
+capture_wont	Films and space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Films and space<
 studio_vertical	Canvas	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Canvas<
 studio_vertical	Crop	app/src/main/res/values/strings.xml	<string name="faditor_tool_crop">Crop<
 studio_vertical	9:16 Portrait	app/src/main/res/values/strings_studio_sheets.xml	"9:16  Portrait"

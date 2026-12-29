@@ -17,7 +17,7 @@ Legend: **O** = owner's hands (his account, his money, his signature), **W** = a
 | A5 | **Done 12-22:** Play manifest tidy (drop `HIGH_SAMPLING_RATE_SENSORS`), first Play version `1.0.0` | W | SH2-d | [permissions.md](permissions.md) section 4 |
 | A6 | The bundled What's New (`app/src/main/assets/changelog/main.md`) is Joy Creator's and uses the final room names; store text matches the names on screen (MusicScape, TitleScreen rename in progress) | W | SH2-m | changelog is Joy Creator's since 10-14; names pending the rename |
 | A7 | Store pictures: icon 512, feature graphic 1024 x 500 (the fastlane one is FadCam's), 4-8 phone screenshots | W (Fable art specialist + screenshots) | SH2-g | phone and tablet pictures drafted 12-24, the owner chooses; icon and graphic drafted 12-24 too |
-| A8 | Foreground-service demo videos, one per type, uploaded unlisted | W | SH2-f | not started; list in [permissions.md](permissions.md) 2b |
+| A8 | Foreground-service demo videos, one per type, uploaded unlisted | O | SH2-f | 12-25: all six filmed on the emulator with the Play build (files, not in git). Left for the owner: upload them unlisted, paste the links ([permissions.md](permissions.md) 2b) |
 
 ## B. Size and build (Play's hard rules)
 
@@ -27,6 +27,7 @@ Legend: **O** = owner's hands (his account, his money, his signature), **W** = a
 | B2 | **16 KB native libraries:** all 22 arm64 libraries 16 KB aligned (12-09); `tools/play/check_play_bundle.py` fails the cloud build otherwise | - | - | ✅ |
 | B3 | **Base size (SH1-c): done 12-25.** Base 116 MB; JoyBrush's pictures (211 MB) come in a pack installed with the app, none dropped or shrunk. Google's limit is 500 MB for the base since we last looked (200 before) | - | - | ✅ |
 | B4 | Play build smoke (SH1-a ✅ 12-17), storage without all-files (SH1-d ✅ 12-17), live person / speech / face tracking (SH1-b) | W | SH1-b (2) | 2 of 3 proven |
+| B4a | The debug log's list of lines made anew: `python -B tools/make_log_lines.py`, and `app/src/main/assets/log/lines.txt` committed. Without it, log lines written since lose their words in a log someone sends (nothing leaks). `--missing` tells how many | W | FREE-1 | made 12-25; again before each release |
 | B5 | Build `playRelease` bundle from today's `joy-creator` with the cloud tool | W | SH2-h | after B3 |
 
 ## C. Signing (the upload key)

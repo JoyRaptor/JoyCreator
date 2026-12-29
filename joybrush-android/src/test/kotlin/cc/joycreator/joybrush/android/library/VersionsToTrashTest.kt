@@ -46,7 +46,7 @@ class VersionsToTrashTest {
         File(DrawingVersions.directory(working), "$day-xolder.joybrush.png").writeText("picture")
         PutAwayVersions.toFolder(jf, rel, working)
         assertFalse("the app's own copies are gone", DrawingVersions.directory(working).exists())
-        assertEquals(listOf("newer", "older"), Versions.list(jf.fs, rel).map { jf.fs.open(it.rel).reader().readText() })
+        assertEquals(listOf("newer", "older"), Versions.list(jf.fs, rel).map { jf.fs.open(it.rel).reader().use { r -> r.readText() } })
 
         val trashed = jf.trash(rel, day)
         assertTrue(Versions.list(jf.fs, rel).isEmpty())

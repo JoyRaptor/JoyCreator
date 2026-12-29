@@ -2764,25 +2764,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 new ActivityResultContracts.OpenDocument(),
                 uri -> {
                     if (uri == null) return;
-                    String html = null;
-                    try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-                        if (in != null) {
-                            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-                            byte[] buf = new byte[8192];
-                            int n;
-                            while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
-                            html = new String(bos.toByteArray(),
-                                    java.nio.charset.StandardCharsets.UTF_8);
+                    final String into = project == null ? null : project.getId();
+                    final boolean asObject = slideFileImportAsObject;
+                    cc.joycreator.cards.PickedHtml.read(this, uri, cc.joycreator.cards.HtmlFile.CARD_LIMIT, got -> {
+                        // Read elsewhere: by now the editor may be closed, or have another project in it.
+                        if (isFinishing() || isDestroyed() || project == null || (into != null && !into.equals(project.getId()))) return;
+                        if (got.text == null) {
+                            JoyToast.error(this, cc.joycreator.cards.PickedHtml.says(got.trouble, false), Toast.LENGTH_LONG).show();
+                            return;
                         }
-                    } catch (Exception e) {
-                        FLog.w(TAG, "Slide HTML file read failed", e);
-                    }
-                    if (html == null || html.trim().isEmpty()) {
-                        // TODO(strings)
-                        JoyToast.error(this, R.string.studio_toast_could_not_read_that_file, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    importSlideHtml(html, "external-file", slideFileImportAsObject);
+                        importSlideHtml(got.text, "external-file", asObject);
+                    });
                 });
 
         // ── True fullscreen: hide status bar and nav bar ────────────
@@ -15700,6 +15692,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // JoyRaptor 2026-07-16: double-tap the slide in the preview → its code
         // editor (view / tweak / paste-replace the HTML, then re-render).
         slidePreview.setOnDoubleTapListener(this::showSlideCodeSheetForCurrentSlide);
+        cc.joycreator.library.CardWayIn.on(slidePreview, playerContainer, () -> transformOverlay, () -> oldOrderLine, this::showOnlineLibraryForCurrentSlide);
         return true;
     }
 
@@ -18925,27 +18918,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         JoyToast.makeText(this, getString(R.string.studio_export_preparing_slides,
                 pendingSlides.size() + pendingOverlaySlides.size()), Toast.LENGTH_SHORT).show();
         lastExportWasAudioOnly = audioOnly;
+        drawCardsForFilm(slideProjectDir, com.fadcam.ui.faditor.slides.SlideRenderer.cardsForFilm(
+                project.getTimeline(), pendingSlides, pendingOverlaySlides), audioOnly || stems, queued, checkThenMakeIt);
+    }
+
+    /** Draws the cards, then makes the film. A card that can't be drawn is never left out unsaid: the person chooses. */
+    private void drawCardsForFilm(java.io.File folder, com.fadcam.ui.faditor.slides.FilmCards cards,
+                                  boolean soundOnly, boolean queued, Runnable makeIt) {
         exportStartedLocallyAtMs = System.currentTimeMillis();
-        final java.io.File pd = slideProjectDir;
-        final java.util.List<Clip> pending = pendingSlides;
-        final java.util.List<com.fadcam.ui.faditor.model.TextOverlayItem> pendingOv =
-                pendingOverlaySlides;
         slideRenderExecutor().execute(() -> {
-            String clipErr = com.fadcam.ui.faditor.slides.SlideRenderer
-                    .renderAll(this, pd, pending);
-            final String err = clipErr != null ? clipErr
-                    : com.fadcam.ui.faditor.slides.SlideRenderer
-                            .renderAllOverlays(this, pd, pendingOv);
+            final com.fadcam.ui.faditor.slides.FilmCards left =
+                    com.fadcam.ui.faditor.slides.SlideRenderer.drawForFilm(this, folder, cards);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (err != null) {
-                    exportStartedLocallyAtMs = 0;
-                    if (!queued) hideExportProgress();
-                    JoyToast.error(this, getString(R.string.studio_fmt_could_not_render_slide_1, err), Toast.LENGTH_LONG).show();
+                resolvableCache.clear();
+                if (!slideWeb.notDrawn(left, soundOnly,
+                        () -> exportGoesOn(queued, () -> drawCardsForFilm(folder, left, soundOnly, queued, makeIt)),
+                        () -> exportGoesOn(queued, makeIt), () -> seekMarkerPosition(left.backToMs()))) {
+                    makeIt.run();
                     return;
                 }
-                resolvableCache.clear();
-                checkThenMakeIt.run();
+                exportStartedLocallyAtMs = 0;
+                if (!queued) hideExportProgress();
             });
         });
     }
@@ -59452,6 +59446,22 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void showSlideCodeSheetForCurrentSlide() {
         showSlideCodeSheet(findClipById(loadedSlideClipId));
+    }
+
+    /** "Style, picture, font" on the card in the preview: My online library, without the code. */
+    private void showOnlineLibraryForCurrentSlide() {
+        Clip shown = findClipById(loadedSlideClipId);   // none for a moment after Joybot or another screen changed the project
+        final Clip clip = shown != null ? shown : getSelectedClip();
+        if (clip == null || !clip.isGeneratedSlide()) return;
+        java.io.File file = slideHtmlFile(clip.getGeneratedSource().htmlUri);
+        final String html = file == null ? null : com.fadcam.ui.faditor.slides.SlideHtmlReader.read(file);
+        if (html == null) {
+            JoyToast.error(this, R.string.studio_toast_slide_code_not_found, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        cc.joycreator.library.OnlineLibrarySheet.over(html,
+                com.fadcam.ui.faditor.slides.SlideFiles.slidesDir(projectStorage.projectDir(project.getId())),
+                picked -> applySlideCodeEdit(clip, html, picked, false)).show(getSupportFragmentManager(), "onlineLibrary");
     }
 
     private void showSlideCodeSheet(@Nullable Clip clipArg) {

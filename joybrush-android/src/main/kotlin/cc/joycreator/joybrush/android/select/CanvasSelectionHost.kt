@@ -62,10 +62,14 @@ interface HostCanvas {
      */
     fun liftPaint(mask: SelectionMask, keepSource: Boolean, picked: ((from: String, to: String) -> Unit)?,
                   refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
+    /** DAY-8: the paint of every layer that can be seen and is not locked, in one hand. */
+    fun liftPaintEverywhere(mask: SelectionMask, keepSource: Boolean, refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.HeldPaint? = null
     /** Why the active layer's lines can't be selected (locked, hidden), in words; null = they can. */
     fun activeLinesRefusal(): String? = null
     /** EVD-m: a layer's name as the Layers column shows it (null: no such layer). */
     fun layerName(id: String): String? = null
+    /** The layers a line can be put on by name (shown, unlocked, not words), top first. */
+    fun lineLayers(): List<String> = emptyList()
     /** EVD-m: [id] into the hand (the screen ends a selection then, as any layer switch does). */
     fun selectLayer(id: String) {}
     /** EVD-c: the active layer's painted tiles as one rectangle (document px), on the UI thread; null = no paint. */
@@ -126,9 +130,12 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
         tipResolvers.getOrPut(brush.id) { cc.joycreator.joybrush.androidkit.gl.StampTipResolver() }
             .resolve(brush, pictures, record.seed)
     override fun brushPngs(preset: BrushPreset): FrozenBrushPngs? = canvas.brushPngs?.invoke(preset)
+    override fun liftPaintEverywhere(mask: SelectionMask, keepSource: Boolean, refused: (String) -> Unit) =
+        canvas.liftPaintEverywhere(mask, keepSource, refused)
     override fun liftPaint(mask: SelectionMask, keepSource: Boolean, picked: ((from: String, to: String) -> Unit)?,
                            refused: (String) -> Unit) = canvas.liftPaint(mask, keepSource, picked, refused)
     override fun layerName(id: String): String? = canvas.layers[id]?.name
+    override fun lineLayers(): List<String> = canvas.layers.let { s -> s.layers.filter { it.text == null && !it.locked && s.shows(it.id) }.map { it.id }.asReversed() }
     override fun selectLayer(id: String) = canvas.selectLayer(id)
     override fun activePaintBounds(done: (cc.joycreator.joybrush.core.doc.RectPx?) -> Unit) = canvas.activePaintBounds(done)
     override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography, refused: (String) -> Unit) =
@@ -550,6 +557,38 @@ class CanvasSelectionHost(
         return submit(LineEdit.Split(shortened, removed.toSet(), cuts))
     }
 
+    /** One cel that shows everywhere: an animation's layer would need to be told which frame. */
+    private fun wholePlane(layerId: String): LinePlane? =
+        if (canvas.paintPlans()[layerId]?.frames.orEmpty().isNotEmpty()) null
+        else canvas.visibleLinePlanes().filter { it.layerId == layerId }.singleOrNull()
+
+    override fun layersForLines(): List<Pair<String, String>> =
+        canvas.lineLayers().filter { wholePlane(it) != null }.map { it to (canvas.layerName(it) ?: it) }
+
+    override fun moveLines(ids: Set<LineAddress>, layerId: String): Set<LineAddress>? {
+        val plane = wholePlane(layerId)?.takeIf { layerId in canvas.lineLayers() } ?: run { refuse("That layer can't take lines right now."); return null }
+        // Drawing order over all the layers they come from, bottom to top.
+        val from = visibleLines().filter { it.address in ids && it.layerId != layerId }
+        if (from.isEmpty()) return null
+        if (ids.any { a -> a.layerId != layerId && from.none { it.address == a } }) { refuse(GONE); return null }
+        if (from.any { it.locked }) { refuse("Unlock the lines first."); return null }
+        val taken = effective(plane).mapTo(HashSet()) { it.id }
+        val moved = LinkedHashMap<LineAddress, List<LineAddress>>()
+        val arrived = from.map { l ->
+            var id = l.id
+            while (!taken.add(id)) id = newLineId()
+            val to = plane.address(id)
+            moved[l.address] = listOf(to)
+            AddressedStroke(to, l.record.copy(id = id))
+        }
+        checkDrawable(arrived)?.let { refuse(it); return null }
+        val records = arrived.map { it.record }
+        if (!submit(LineEdit.Replace(emptyList(), brushesFor(records), assetsFor(records), moved.keys.toSet(), arrived))) return null
+        remember(moved)
+        canvas.selectLayer(layerId)
+        return ids.filterTo(LinkedHashSet()) { it.layerId == layerId } + arrived.map { it.address }
+    }
+
     override fun deleteLines(ids: Set<LineAddress>): Boolean {
         if (ids.isEmpty()) return false
         if (!allHere(ids)) return refuse(GONE)
@@ -678,13 +717,19 @@ class CanvasSelectionHost(
         canvas.page().let { (w, h) -> cc.joycreator.joybrush.core.select.PaintExtent.coversPage(hit.box, w, h) }
 
     /** The paint lifted now (Copy reads it). */
-    var activePaint: cc.joycreator.joybrush.androidkit.select.PaintLift? = null
+    var activePaint: cc.joycreator.joybrush.androidkit.select.HeldPaint? = null
         private set
 
-    override fun liftPixels(mask: SelectionMask, keepSource: Boolean): LiftedPixels? {
+    override fun liftPixels(mask: SelectionMask, keepSource: Boolean): LiftedPixels? =
+        take { no -> canvas.liftPaint(mask, keepSource, ::paintLayerPicked, no) }
+
+    override fun liftPixelsEverywhere(mask: SelectionMask, keepSource: Boolean): LiftedPixels? =
+        take { no -> canvas.liftPaintEverywhere(mask, keepSource, no) }
+
+    private fun take(ask: ((String) -> Unit) -> cc.joycreator.joybrush.androidkit.select.HeldPaint?): LiftedPixels? {
         var said = false
         lifting = true
-        val lift = try { canvas.liftPaint(mask, keepSource, ::paintLayerPicked) { why -> paintRefused(why); said = true } } finally { lifting = false }
+        val lift = try { ask { why -> paintRefused(why); said = true } } finally { lifting = false }
         if (lift == null || said) { if (!said) ui.say(PAINT_CANT); activePaint = null; return null }
         activePaint = lift
         return lift
@@ -714,7 +759,7 @@ class CanvasSelectionHost(
     }
 
     /** W1-P037 Text look…: [clip] in the lifted paint's place as ONE step; the new lift (now the active one), or null. */
-    fun replacePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): cc.joycreator.joybrush.androidkit.select.PaintLift? =
+    fun replacePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): cc.joycreator.joybrush.androidkit.select.HeldPaint? =
         activePaint?.replaceWith(clip)?.also { activePaint = it }
 
     /** G9 Copy: the lifted paint, as it is now, onto [PaintClipboard]; [done] = it was copied. */

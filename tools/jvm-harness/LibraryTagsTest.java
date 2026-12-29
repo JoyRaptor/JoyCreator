@@ -38,6 +38,7 @@ public class LibraryTagsTest {
 
     public static void main(String[] a) throws Exception {
         tagsModel();
+        manyProjects();
         handEdited();
         tagsFile();
         filter();
@@ -49,6 +50,35 @@ public class LibraryTagsTest {
     }
 
     // ── ProjectTags ─────────────────────────────────────────────────────────
+
+    /** Thousands of cards get their tags in one go; each must be what asking for that one project says. */
+    private static void manyProjects() {
+        StringBuilder b = new StringBuilder("{\"projects\":[{\"name\":\"  \",\"tags\":[\"nobody\"]}");
+        List<LibraryItem> all = new ArrayList<>();
+        for (int i = 0; i < 4000; i++) {
+            // By id, by hand with no id, the same name twice (the first wins), an id that is not this project's, none at all.
+            String name = i % 5 == 2 ? "Café twin" : i % 5 == 4 ? " " : "Café project " + i;
+            if (i % 5 != 4) b.append(",{\"name\":\"").append(i % 5 == 1 ? name.toUpperCase() + " " : name).append("\",\"tags\":[\"b").append(i % 7).append("\",\"a\"]")
+                    .append(i % 5 == 0 ? ",\"id\":\"id" + i + "\"" : i % 5 == 3 ? ",\"id\":\"other" + i + "\"" : "").append("}");
+            LibraryItem it = new LibraryItem("p" + i, LibraryKind.PROJECTS, name, i, -1, false);
+            it.projectId = "id" + i;
+            all.add(it);
+        }
+        ProjectTags t = ProjectTags.parse(b.append("]}").toString());
+        java.lang.management.ThreadMXBean cpu = java.lang.management.ManagementFactory.getThreadMXBean();
+        long at = cpu.getCurrentThreadCpuTime();
+        t.applyTo(all);
+        long ms = (cpu.getCurrentThreadCpuTime() - at) / 1_000_000;
+        int wrong = 0, tagged = 0;
+        for (LibraryItem it : all) {
+            if (!it.tags.equals(t.tagsOf(it.projectId, ProjectTags.nameFor(it)))) wrong++;
+            if (!it.tags.isEmpty()) tagged++;
+        }
+        eq(0, wrong, "4,000 cards carry what asking for each says");
+        eq(2400, tagged, "and the ones that have tags have them");
+        check(ms < 700, "4,000 projects tagged by hand are put on their cards at once (" + ms + " ms)");
+    }
+
 
     static void tagsModel() {
         ProjectTags t = ProjectTags.parse(null);

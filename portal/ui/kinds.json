@@ -172,6 +172,11 @@
    "ends": ["ics"]
   },
   {
+   "kind": "torrent",
+   "name": "Torrent",
+   "ends": ["torrent"]
+  },
+  {
    "kind": "link",
    "name": "Link",
    "ends": ["url", "webloc", "lnk", "desktop"]

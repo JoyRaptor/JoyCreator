@@ -330,7 +330,7 @@
     const line = [];
     function pic(id, path, side, n) {
       const k = id + ':' + (n != null ? '#' + n : path) + (side > 400 ? '@' : '');
-      if (noPics || !path || asked.has(k) || !/^(picture|layers|vector|video)$/.test(paint.kindOf(path))) return;
+      if (noPics || !path || asked.has(k) || !/^(picture|layers|vector|video|sprites)$/.test(paint.kindOf(path))) return;
       asked.add(k);
       line.push([k, n != null ? { id, n, side } : { id, path, side }]);
       pump();
@@ -345,7 +345,7 @@
     // A text is asked for when its two versions are looked at. What is no text says so, and the names and times remain.
     function text(id, path) {
       const k = id + ':' + path;
-      if (asked.has('t' + k) || /^(picture|layers|vector|video|audio)$/.test(paint.kindOf(path))) return;
+      if (asked.has('t' + k) || /^(picture|layers|vector|video|music|song|piano)$/.test(paint.kindOf(path))) return;
       asked.add('t' + k);
       cmd('folder_text', { id, path }).then(r => { if (r && typeof r.text === 'string' && !r.cut) { data.texts[k] = r.text; redraw(); } }, () => {});
     }

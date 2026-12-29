@@ -519,7 +519,7 @@ fn changed(inner: &Inner, ids: &[String]) {
 
 /// A pad is new, changed or gone: whatever is held was meant for the pads as they were.
 fn told(inner: &Inner) {
-    crate::remote::drop_holds(inner);
+    crate::remote::drop_holds(inner, &Default::default());
     inner.emit("pads", list(inner));
 }
 

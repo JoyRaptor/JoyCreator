@@ -1,0 +1,41 @@
+# Joy Portal's shared parts on systems other than Windows: they are meant to carry a Mac and a Linux app one day, and only a
+# run proves that. win-host and portal/windows are Windows' own and not in this workspace.
+name: Portal shared parts, Linux and Mac
+on:
+  workflow_dispatch:
+  push:
+    branches: [joy-portal, claude/portal-elsewhere]
+    paths: ['portal/crates/**', 'portal/Cargo.*', '.github/workflows/portal-rust.yml']
+permissions:
+  contents: read
+concurrency:
+  group: portal-rust-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: portal
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      # Plain git, no login: actions/checkout stops on an old wiki submodule that has no address.
+      - name: Fetch portal only
+        working-directory: .
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git sparse-checkout set portal
+          git fetch -q --depth 1 --filter=blob:none origin $GITHUB_SHA
+          git checkout -q FETCH_HEAD
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Compile
+        run: cargo test --workspace --locked --no-run
+      - name: Run
+        run: cargo test --workspace --locked --no-fail-fast

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The omnibar on the live screen (portal/KEYBAR_SPEC.md). The keys' own names are data, not here. -->
+<resources>
+    <string name="portal_omni_media">Media</string>
+    <string name="portal_omni_pc">PC</string>
+    <string name="portal_omni_nav">Nav</string>
+    <string name="portal_omni_app">App</string>
+    <string name="portal_omni_keys">Keys</string>
+    <string name="portal_omni_taskbar">Taskbar</string>
+    <string name="portal_omni_favorites">Favorites</string>
+    <string name="portal_omni_enter">Enter</string>
+    <string name="portal_omni_esc">Esc</string>
+    <string name="portal_omni_more">Drag for more</string>
+    <string name="portal_omni_box">Text box</string>
+    <string name="portal_omni_direct">Keys to PC</string>
+    <string name="portal_omni_box_say">Typing waits in the box until Enter. Tap to send each key at once.</string>
+    <string name="portal_omni_direct_say">Each key goes at once. Tap to type in a box first.</string>
+    <string name="portal_omni_type">Type or speak here</string>
+    <string name="portal_omni_back_to_keys">Show the keys</string>
+    <string name="portal_omni_open">Open the omnibar</string>
+    <string name="portal_omni_touch">Fingers touch the screen. Use as a trackpad</string>
+    <string name="portal_omni_trackpad">Fingers are a trackpad. Touch the screen</string>
+    <string name="portal_omni_locked">%1$s, locked</string>
+    <string name="portal_omni_armed">%1$s, on</string>
+    <string name="portal_omni_add">Add a key for %1$s</string>
+    <string name="portal_omni_change">Change this key</string>
+    <string name="portal_omni_name">Name on the key</string>
+    <string name="portal_omni_save">Save</string>
+    <string name="portal_omni_cancel">Cancel</string>
+    <string name="portal_omni_need">Give it a name and pick a key.</string>
+    <string name="portal_omni_edit">Change</string>
+    <string name="portal_omni_hide">Hide this key</string>
+    <string name="portal_omni_remove">Remove this key</string>
+    <string name="portal_omni_unfavor">Remove from Favorites</string>
+    <string name="portal_omni_pin">Pin an open program</string>
+    <string name="portal_omni_none_open">Open the program on the computer first, then pin it here.</string>
+    <string name="portal_omni_pick">Keys for %1$s</string>
+    <string name="portal_omni_auto">Let the computer choose</string>
+    <string name="portal_omni_restore">Bring back the original keys</string>
+    <string name="portal_omni_reverse">Reverse swipe</string>
+    <string name="portal_omni_side">Omnibar on the right side</string>
+</resources>

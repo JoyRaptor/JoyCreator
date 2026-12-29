@@ -1,5 +1,6 @@
 //! Joy Portal's engine: one library for both apps. It draws nothing and never touches the system itself.
 
+mod bar;
 mod bell;
 mod clips;
 mod colors;
@@ -7,6 +8,7 @@ mod listen;
 mod pads;
 mod pictures;
 mod pins;
+mod profiles;
 mod hub;
 mod intro;
 mod plays;
@@ -36,7 +38,7 @@ use std::sync::Arc;
 
 pub use explore::preview;
 pub use power::Power;
-pub use host::{Button, FieldKind, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying, Program};
+pub use host::{Button, FieldKind, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying, OpenWindow, OpenWindows, Program};
 pub use joyportal_trust::{Vault, VaultError};
 pub use joyportal_screen::{
     Frame, LiveSource, PointerImage, PointerNews, ScreenInfo, ScreenSource, SourceStep,

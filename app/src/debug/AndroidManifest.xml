@@ -337,5 +337,12 @@
             android:name="com.fadcam.ui.faditor.waveform.WaveformDebugActivity"
             android:exported="true"
             tools:replace="android:exported" />
+        <!-- The live screen's omnibar on its own, no computer (tools/cloud/emulator/scripts/portal_omnibar.sh) -->
+        <activity
+            android:name="cc.joycreator.portal.OmnibarLookActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Material3.Dark.NoActionBar" />
     </application>
 </manifest>

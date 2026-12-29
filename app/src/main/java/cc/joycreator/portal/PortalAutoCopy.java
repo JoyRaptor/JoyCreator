@@ -26,8 +26,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.Locale;
 
 /**
@@ -146,7 +144,7 @@ final class PortalAutoCopy {
         public void run() {
             while (!ended) {
                 try {
-                    String from = new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(new Date());
+                    String from = String.format(Locale.US, "%.3f", System.currentTimeMillis() / 1000.0);
                     Process p = new ProcessBuilder("logcat", "-v", "brief", "-T", from, "ClipboardService:E", "*:S")
                             .redirectErrorStream(true).start();
                     log = p;

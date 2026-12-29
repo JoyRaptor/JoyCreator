@@ -138,10 +138,10 @@ newest wins, clicks and keys still wait for the movement before them. Send one `
 
 ## When the computer lets go by itself
 
-Keys and buttons another device holds come up when: the link is silent for 3 s or ends, its app or Portal here closes,
+Keys and buttons another device holds come up when: the link is silent for 2 s or ends, its app or Portal here closes,
 it loses the right, it says `letgo` (the engine says it by itself at `background {on}`), the program in front changes
 (not the title), or a pad here is new, changed or deleted. A button pressed in the last second is kept at those two:
-it is the click that changed the program. A page that switches pads or is left must send `letgo`. Nothing covers Joy
+it is the click that changed the program; a device that watches the key bar keeps what it holds. A page that switches pads or is left must send `letgo`. Nothing covers Joy
 Portal on the computer being killed.
 
 ## Clips, what plays, fetching (contract 1.3)
@@ -211,6 +211,7 @@ an open folder window, a folder icon, or the desktop; anything else is not certa
 | Command | Args | |
 |---|---|---|
 | `hop` | `{to, edge, along}` | Our pointer left this screen by `edge` (`left` `right` `top` `bottom`), `along` it 0 to 1. Then ordinary `input`. The first time may say the far screens are not known yet |
+| `bar_watch` | `{to, on}` | The key bar: the windows of that own computer as the events `bar`, `bar_icon`, `bar_said`, `bar_let_go`, and `{t:"bar"}` events in `input`. All in `portal/KEYBAR.md` |
 | `hop_end` | `{}` | Home again; on the visited computer, sends the visitor home |
 | `wallpaper` | `{to}` or `{}` | `{jpeg}` base64: theirs as known (then the event `wallpaper {to, jpeg}`), or our own |
 

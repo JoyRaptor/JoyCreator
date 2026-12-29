@@ -91,12 +91,13 @@ public final class PortalShowActivity extends Activity {
         }
         // Said once. Later the way there is in the notice.
         getPreferences(MODE_PRIVATE).edit().putBoolean(TOLD, true).apply();
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        AlertDialog told = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(R.string.portal_hands_title)
                 .setMessage(R.string.portal_hands_why)
                 .setPositiveButton(R.string.portal_hands_open, (d, w) -> startActivity(PortalShow.handsSettings()))
                 .setNegativeButton(R.string.portal_hands_not, null)
                 .setOnDismissListener(d -> finish())
                 .show();
+        com.fadcam.ui.faditor.util.HoverLabels.watch(told);
     }
 }

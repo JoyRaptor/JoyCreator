@@ -62,6 +62,11 @@ pub struct Shell {
     pub folder: Mutex<Option<PathBuf>>,
     /// What the pens here were told; `None`: this device cannot draw.
     pub pen: Mutex<Option<Arc<Mutex<Vec<String>>>>>,
+    /// The made-up windows; `None`: this device cannot say.
+    pub open: Mutex<Option<OpenWindows>>,
+    pub looks: AtomicUsize,
+    /// Keys, and what the key bar asked, in the order it came.
+    pub did: Mutex<Vec<String>>,
 }
 
 /// Two made-up screens: a scaled laptop as the main one and a second left of it. Its pictures are numbered bytes.
@@ -189,7 +194,42 @@ impl Shell {
     }
 }
 
+impl Shell {
+    fn note(&self, word: String) -> Result<(), String> {
+        self.did.lock().unwrap().push(word);
+        Ok(())
+    }
+}
+
 impl Host for Shell {
+    fn windows(&self) -> Result<OpenWindows, String> {
+        self.looks.fetch_add(1, Ordering::SeqCst);
+        self.open.lock().unwrap().clone().ok_or_else(|| NOT_HERE.into())
+    }
+    fn icon(&self, path: &str) -> Result<Vec<u8>, String> {
+        Ok(path.as_bytes().to_vec())
+    }
+    fn bring_front(&self, window: u64) -> Result<(), String> {
+        if window == 666 {
+            return Err("Windows did not let that window come to the front.".into());
+        }
+        self.note(format!("front {window}"))
+    }
+    fn store_id(&self, window: u64) -> Result<String, String> {
+        Ok(if window == 7 { "Shop.App!Main".into() } else { String::new() })
+    }
+    fn start_program(&self, path: &str, store: &str) -> Result<(), String> {
+        self.note(format!("start {path}{store}"))
+    }
+    fn mask_key(&self) -> Result<(), String> {
+        self.note("mask".into())
+    }
+    fn chars(&self, text: &str) -> Result<(), String> {
+        self.note(format!("chars {text}"))
+    }
+    fn lock_computer(&self) -> Result<(), String> {
+        self.note("lock".into())
+    }
     fn thumbnail(&self, path: &std::path::Path, side: u16) -> Result<Vec<u8>, String> {
         Ok(format!("{side} {}", path.file_name().unwrap().to_string_lossy()).into_bytes())
     }
@@ -197,6 +237,10 @@ impl Host for Shell {
         vec![("Share".into(), self.share.clone())]
     }
     fn input(&self, event: &Input) -> Result<(), String> {
+        match event {
+            Input::Key { usage, down } => self.note(format!("{usage:x} {}", if *down { "down" } else { "up" }))?,
+            _ => {}
+        }
         self.inputs
             .lock()
             .unwrap()
@@ -264,8 +308,8 @@ impl Host for Shell {
         }])
     }
 
-    fn media(&self, _: joyportal_engine::MediaAction) -> Result<(), String> {
-        Ok(())
+    fn media(&self, key: joyportal_engine::MediaAction) -> Result<(), String> {
+        self.note(format!("{key:?}"))
     }
     fn now_playing(&self) -> Result<NowPlaying, String> {
         self.played_asks.fetch_add(1, Ordering::SeqCst);

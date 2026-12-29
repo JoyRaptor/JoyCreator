@@ -1,6 +1,6 @@
 # Timeline hunt, 2026-12-25 (UX-GRP builder)
 
-Found by reading the code; nothing here had been reported. Fixed ones are on branches, not landed yet.
+Found by reading the code; nothing here had been reported. The fixed ones landed 2026-12-29.
 
 ## Faults, in the order they are being taken
 | # | What a person does | What goes wrong | State |
@@ -41,7 +41,12 @@ Found by reading the code; nothing here had been reported. Fixed ones are on bra
 Plain split and its transition, trim of a clip shorter than its transition, group moves, align and edge flags (zero, past the end, blocker, locked), the project file (written aside, checked, renamed, with a backup), marker file, card films and reversed copies (made under another name first), snapshot Undo with old steps, marker edits, group/ungroup, transition edits, long-press timers with a second finger, Undo while the timeline is held. Line numbers are in the helpers' reports in this session.
 Not traced: speed, freeze, volume and paste-of-picture end to end; puppet pins and helper views under two fingers.
 
-## Paused 2026-12-25 (owner: a light sip). Nothing of this has landed
+## Landed 2026-12-29, with P124 (`claude/card-on-top-3`)
+
+The black picture after Undo was the test film's own first picture; one real fault was behind it: after a delete the player stood at the start of the next clip's file, not at its cut. Fixed in `FaditorPlayerManager`.
+Left: the Note 9 look (STU-hunt9). The notes from the pause follow, as they were.
+
+## As it stood on 2026-12-25
 
 **Next step:** read the runs below; when the black picture after Undo is explained and `claude/studio-1225` is green, rebase it on joy-creator, run the full Studio suite once more and land it.
 

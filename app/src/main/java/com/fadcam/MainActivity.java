@@ -6,11 +6,8 @@ import com.fadcam.FLog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.ShortcutInfo;
-import android.content.pm.ShortcutManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -27,7 +24,6 @@ import com.fadcam.ui.OverlayNavUtil;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -39,7 +35,6 @@ import com.fadcam.ui.FaditorMiniFragment;
 import com.fadcam.ui.SettingsHomeFragment;
 import com.fadcam.forensics.ui.ForensicIntelligenceFragment;
 import com.fadcam.ui.utils.NewFeatureManager;
-import com.fadcam.utils.RuntimeCompat;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
 
@@ -438,43 +433,8 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         // Initialize SharedPreferencesManager instance first
         this.sharedPreferencesManager = SharedPreferencesManager.getInstance(this);
 
-        // Check if this is a first launch by looking for a special flag
-        boolean firstInstallChecked = sharedPreferencesManager.sharedPreferences
-                .getBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, false);
-
-        if (!firstInstallChecked) {
-            // This is definitely a first install or app data was cleared
-            // Force onboarding to show by setting the flag to false
-            FLog.d("MainActivity", "First install detected! Forcing onboarding to show.");
-            sharedPreferencesManager.sharedPreferences.edit()
-                    .putBoolean(Constants.COMPLETED_ONBOARDING_KEY, false)
-                    .putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true)
-                    .commit(); // Use commit() for immediate effect
-        }
-
-        // Check for onboarding BEFORE applying theme or language
-        boolean completedOnboarding = sharedPreferencesManager.sharedPreferences.getBoolean(Constants.COMPLETED_ONBOARDING_KEY, false);
-        boolean showOnboarding = sharedPreferencesManager.isShowOnboarding();
-        FLog.d("MainActivity", "DEBUG - COMPLETED_ONBOARDING_KEY raw value: " + completedOnboarding);
-        FLog.d("MainActivity", "DEBUG - isShowOnboarding() result: " + showOnboarding);
-        FLog.d("MainActivity", "Should show onboarding: " + showOnboarding);
-
-        if (showOnboarding) {
-            // Check if onboarding was actually completed (user went through it)
-            if (!completedOnboarding) {
-                // User has NOT completed onboarding yet - show full onboarding first
-                Intent intent = new Intent(this, cc.joycreator.intro.IntroScreen.class);
-                startActivity(intent);
-            } else {
-                // User HAS completed onboarding - show What's New screen instead
-                // Skip What's New on Wear OS: the screen is made for phones and tablets
-                if (!RuntimeCompat.isWatchDevice(this)) {
-                    Intent intent = new Intent(this, cc.joycreator.updates.WhatsNewScreen.class);
-                    startActivity(intent);
-                    finish();
-                    return;
-                }
-            }
+        // The first time: the intro before anything else, whichever door this is.
+        if (cc.joycreator.rooms.FirstSteps.takeOver(this, null)) {
             finish(); // Finish this activity so it's not in the back stack
             return;
         }
@@ -667,7 +627,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         if (savedInstanceState == null) {
             // Fresh launch — load Home tab
             FLog.d("FragmentNav", "onCreate: No saved state, loading Home fragment");
-            switchFragment(TAB_LOBBY, false); // Uses commitNow() for instant, synchronous load
+            switchFragment(cc.joycreator.rooms.RoomPage.first(this), false); // Uses commitNow() for instant, synchronous load
             FLog.d("FragmentNav", "onCreate: Initial fragment load completed");
             scheduleTabPrewarm();
         } else {
@@ -757,14 +717,14 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             com.fadcam.ui.DockRevealAnimator.reveal(navContainer, bottomNavigationView);
         }
 
-        // Add dynamic shortcut for torch
+        // The list a finger held on the app's icon brings up
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
             // Asking Android takes its time and nobody is waiting for it: once the lobby has settled, off the main thread.
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 new Thread(() -> {
                     try {
-                        createDynamicShortcuts();
+                        new com.fadcam.shortcuts.ShortcutsManager(this).publishAllDynamic();
                     } catch (RuntimeException e) {
                         FLog.w("MainActivity", "the icon's shortcuts were not set", e);
                     }
@@ -849,6 +809,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         // shortcuts)-----------
         handleWidgetIntent();
         // shortcuts)-----------
+        if (savedInstanceState == null) cc.joycreator.rooms.RoomPage.begin(this);
     }
 
     /**
@@ -1217,50 +1178,6 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 }, 250);
             }
         }
-    }
-
-    @RequiresApi(api = Build.VERSION_CODES.N_MR1)
-    private void createDynamicShortcuts() {
-        ShortcutManager shortcutManager = getSystemService(ShortcutManager.class);
-
-        // Torch Toggle Shortcut
-        Intent torchIntent = new Intent(this, TorchToggleActivity.class);
-        torchIntent.setAction(Intent.ACTION_VIEW);
-
-        ShortcutInfo torchShortcut = new ShortcutInfo.Builder(this, "torch_toggle")
-                .setShortLabel(getString(R.string.torch_shortcut_short_label))
-                .setLongLabel(getString(R.string.torch_shortcut_long_label))
-                .setIcon(Icon.createWithResource(this, R.drawable.flashlight_shortcut))
-                .setIntent(torchIntent)
-                .build();
-
-        // Recording Start Shortcut
-        Intent startRecordIntent = new Intent(this, RecordingStartActivity.class);
-        startRecordIntent.setAction(Intent.ACTION_VIEW);
-
-        ShortcutInfo startRecordShortcut = new ShortcutInfo.Builder(this, "record_start")
-                .setShortLabel(getString(R.string.start_recording))
-                .setLongLabel(getString(R.string.start_recording))
-                .setIcon(Icon.createWithResource(this, R.drawable.start_back_shortcut))
-                .setIntent(startRecordIntent)
-                .build();
-
-        // Recording Stop Shortcut
-        Intent stopRecordIntent = new Intent(this, RecordingStopActivity.class);
-        stopRecordIntent.setAction(Intent.ACTION_VIEW);
-
-        ShortcutInfo stopRecordShortcut = new ShortcutInfo.Builder(this, "record_stop")
-                .setShortLabel(getString(R.string.stop_recording))
-                .setLongLabel(getString(R.string.stop_recording))
-                .setIcon(Icon.createWithResource(this, R.drawable.stop_shortcut))
-                .setIntent(stopRecordIntent)
-                .build();
-
-        // Set all shortcuts
-        shortcutManager.setDynamicShortcuts(Arrays.asList(
-                torchShortcut,
-                startRecordShortcut,
-                stopRecordShortcut));
     }
 
     public void applyLanguage(String languageCode) {
@@ -1780,10 +1697,11 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
     private boolean handleOverlayBack() {
         View overlayContainer = findViewById(R.id.overlay_fragment_container);
         if (overlayContainer == null || overlayContainer.getVisibility() != View.VISIBLE)
-            return leaveFullPicture();
+            return leaveFullPicture() || cc.joycreator.rooms.RoomPage.leave(this);
         Fragment top = getSupportFragmentManager().findFragmentById(R.id.overlay_fragment_container);
         if (top == null)
-            return leaveFullPicture();
+            return leaveFullPicture() || cc.joycreator.rooms.RoomPage.leave(this);
+        if (cc.joycreator.rooms.RoomPage.leaveOverlay(this)) return true;
         // Use popLevel: pops one sub-fragment if stacked, dismisses overlay if only one
         OverlayNavUtil.popLevel(this);
         return true;

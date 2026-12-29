@@ -748,7 +748,7 @@ const Show = (() => {
         put(him, p);
         const heat = shine(t, p, E);
         // the air bends where he has just been
-        if (p.mode !== 'calm') { was.unshift([p.x, p.y + PEG * p.s, p.s]); was.length = Math.min(was.length, 14); }
+        if (p.mode !== 'calm') { const th = p.r * Math.PI / 180; was.unshift([p.x - Math.sin(th) * PEG * p.s, p.y + Math.cos(th) * PEG * p.s, p.s]); was.length = Math.min(was.length, 14); }
         hz.forEach((h, i) => { const w = was[i * 6]; h.style.opacity = w ? heat * (1 - i / 3) : 0; if (w) h.style.transform = `translate(${w[0] - 30}px,${w[1] - 30}px) scale(${.9 * w[2]})`; });
         if (over > 1200) el.style.opacity = 1 - clamp((over - 1200) / 500);
         if (over > 1700) { stop(); return false; }

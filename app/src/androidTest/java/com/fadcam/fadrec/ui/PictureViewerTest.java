@@ -325,8 +325,9 @@ public class PictureViewerTest {
             }
             if (letters != 1f) HoverRig.shell("settings put system font_scale " + letters);
             sleep(3000);
-            if (sideways) lieDown();
+            if (sideways) HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_90);
             show(of(photo));
+            if (sideways) liesDown();
             rig = new HoverRig();
             assertEquals("the screen lies as asked", sideways, rig.w > rig.h);
             assertEquals("the letters", letters, open.getResources().getConfiguration().fontScale, 0.01f);
@@ -360,17 +361,16 @@ public class PictureViewerTest {
         }
     }
 
-    /** A turn asked for while the screen is frozen for a new size can be lost: asked again until the screen lies down. */
-    private void lieDown() {
-        long end = android.os.SystemClock.uptimeMillis() + 40_000;
+    /** The phone's own home screen never turns: the screen lies down only once the viewer is in front, and that makes the viewer anew. */
+    private void liesDown() {
         android.graphics.Point p = new android.graphics.Point();
-        do {
-            assertTrue("the screen turned", android.os.SystemClock.uptimeMillis() < end);
-            HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_90);
-            sleep(4000);
+        until("the screen lies down", 20_000, () -> {
             rig.app.getSystemService(android.hardware.display.DisplayManager.class)
                     .getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p);
-        } while (p.x <= p.y);
+            return p.x > p.y;
+        });
+        sleep(2500);
+        until("the viewer, lying", 15_000, this::inFront);
     }
 
     /** The open sheet: nothing cut off, and Copy all reached. {@code caption} stands over one of its three facts. */

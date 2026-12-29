@@ -113,6 +113,18 @@ def join(first, second):
     return first + [(t, b) for t, b in second if all(apart(b, o) for _, o in first)]
 
 
+def spaced(found, repo):
+    """Tesseract drops a space now and then ("Let itin"). Where every letter is that of one of the app's own texts about
+    adding a phone, and in its order, the text gets that one's spaces; any other letter leaves it as it was read."""
+    root = ET.parse(os.path.join(repo, "app/src/main/res/values/strings_fleet.xml")).getroot()
+    own = {}
+    for n in root.iter("string"):
+        t = "".join(n.itertext()).replace("\\'", "'")
+        if "%" not in t and "\\n" not in t:
+            own.setdefault(t.replace(" ", ""), t)
+    return [(own.get(t.replace(" ", ""), t), b) for t, b in found]
+
+
 def draw(repo, png, title, message, no, yes):
     """A question as the app's pop-up shows it on the emulator (1080 wide, density 315). Returns the buttons' boxes."""
     from PIL import Image, ImageDraw, ImageFont
@@ -182,7 +194,7 @@ def self_test(repo, folder, only_draw=False):
             if only_draw:
                 continue
             began = time.time()
-            found = read(png, keep=folder)
+            found = spaced(read(png, keep=folder), repo)
             took = time.time() - began
             seen = [m.group(1) for t, _ in found for m in [re.search(r"shows? (\d{4})(?!\d)", t)] if m]
             wrong = [] if seen and seen[0] == number else ["its number reads %s" % (seen or "nothing")]
@@ -200,5 +212,5 @@ def self_test(repo, folder, only_draw=False):
 if __name__ == "__main__":
     if sys.argv[1] in ("--self-test", "--draw"):
         sys.exit(1 if self_test(sys.argv[2], sys.argv[3], sys.argv[1] == "--draw") else 0)
-    found = pieces(open(sys.argv[2], encoding="utf-8").read()) if sys.argv[1] == "--tsv" else read(sys.argv[1])
+    found = pieces(open(sys.argv[2], encoding="utf-8").read()) if sys.argv[1] == "--tsv" else spaced(read(sys.argv[1]), ".")
     open(sys.argv[-1], "w", encoding="utf-8").write(xml(found))

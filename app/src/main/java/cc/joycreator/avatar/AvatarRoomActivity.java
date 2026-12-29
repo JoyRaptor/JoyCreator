@@ -803,8 +803,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         joy.setContentDescription(getString(R.string.avatar_hover_joybot));
         com.fadcam.ui.faditor.SheetKit.press(joy);
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
-        joy.setOnClickListener(v -> {                                            // his sheet of tips (checklist 7); his chat is one tap on from it
-            cc.joycreator.avatar.ui.JoybotTips.show(this, joybotTips, v);
+        com.fadcam.ui.faditor.ai.RoomCard.give(com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.AVATAR, tipRows);
+        joy.setOnClickListener(v -> {                                            // his chat, the tips in it (BOT-g1)
+            roomChat.open(v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
+                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "AVATAR"), 0f);
             com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(v, false);
         });
         menuButton = menu;
@@ -837,14 +839,21 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
         @Override public boolean live() { return stageIndex >= 2; }
 
-        @Override public void openChat(View from) {
-            roomChat.open(from, new Intent(AvatarRoomActivity.this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
-                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "AVATAR"), 0f);
-        }
+        @Override public android.content.Context room() { return AvatarRoomActivity.this; }
 
         @Override public cc.joycreator.avatar.ui.SceneRoom scenes() { return sceneRoom; }
 
         @Override public cc.joycreator.avatar.ui.SceneUi sceneUi() { return sceneUi; }
+    };
+
+    /** The tips as his chat shows them; what one does waits until the chat has gone. */
+    private final com.fadcam.ui.faditor.ai.RoomCard.Rows tipRows = new com.fadcam.ui.faditor.ai.RoomCard.Rows() {
+        @Override public CharSequence title(android.content.Context chat) { return getString(R.string.joybot_room_avatar); }
+
+        @Override public View rows(android.content.Context chat, com.fadcam.ui.faditor.ai.RoomCard.Leave leave) {
+            return cc.joycreator.avatar.ui.JoybotTips.rows(chat, joybotTips,
+                    act -> leave.then(() -> com.fadcam.ui.faditor.ai.RoomCard.whenInFront(AvatarRoomActivity.this, act)));
+        }
     };
 
     /** Joybot's chat inside the room where the window has a panel's place (a tablet), else his own screen. */
@@ -4078,6 +4087,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (stageIndex < 2 && !faceMask.testing()) {            // building: the still pose, nothing moving (but Try: talk; the face mask's Test runs live)
             stage.setSignals(null);
+            cc.joycreator.avatar.solve.Signals padSig = padTurnSignals();
+            if (padSig != null) {                               // a finger dragging across the angle pad: the head part-way, as the pilot's
+                glStage.frame(padSig, true, dt, stage.viewScale(), stage.viewX(), stage.viewY());
+                return;
+            }
             java.util.Map<String, Object> posed = faceMask.stillLanes();   // FACE-2: a pose open on the mask shows at See it at
             if (posed != null) {
                 glStage.frame(cc.joycreator.avatar.ui.SignalMap.toSignals(posed, inputs.time(), 0), true, dt, stage.viewScale(), stage.viewX(), stage.viewY());
@@ -4200,6 +4214,43 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         parts.show(character, inHand, stageIndex);
         refreshPins();
         if (stageIndex == 2) performPanel.bind(character, false);
+    }
+
+    /** The angle pad under a dragging finger: the set it turns, its dial's name ("" for the head's own turn), where. */
+    private String padTurnSet, padTurnDial;
+    private double[] padTurn;
+
+    /** The pad's signals while a finger drags across it; null when none does. Seen by tests. */
+    cc.joycreator.avatar.solve.Signals padTurnSignals() {
+        if (padTurn == null) return null;
+        cc.joycreator.avatar.solve.Signals s = cc.joycreator.avatar.ui.SignalMap.toSignals(new java.util.HashMap<>(), inputs.time(), 0);
+        if (padTurnDial != null && !padTurnDial.isEmpty()) s.dial.put(padTurnDial, new double[]{padTurn[0], padTurn[1]});
+        else {
+            s.turnX = padTurn[0];
+            s.turnY = padTurn[1];
+        }
+        return s;
+    }
+
+    @Override
+    public void turnPad(String setId, String dial, double[] xy) {
+        if (xy == null) {                                       // the finger lifted: the card shows the nearest drawing next
+            if (padTurn != null && stageLive()) inputs.releaseHead();
+            padTurn = null;
+            padTurnSet = null;
+            glStage.setForce(new java.util.HashMap<>(forced));
+            return;
+        }
+        if (padTurn == null) {                                  // the drawing held on show lets go, so the turn decides
+            java.util.Map<String, String> f = new java.util.HashMap<>(forced);
+            f.remove(setId);
+            glStage.setForce(f);
+            if (stageLive()) forced.remove(setId);
+        }
+        padTurnSet = setId;
+        padTurnDial = dial;
+        padTurn = xy;
+        if (stageLive() && (dial == null || dial.isEmpty())) inputs.head(xy[0], xy[1]);
     }
 
     @Override
@@ -4666,6 +4717,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     protected void onDestroy() {
         roomChat.onDestroy();
+        com.fadcam.ui.faditor.ai.RoomCard.gone(com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.AVATAR, tipRows);
         super.onDestroy();
         if (current() == this) current = null;
     }

@@ -28,7 +28,7 @@ object DrawingVersions {
         val kept = DrawingHistory.list(directory)
         val newest = kept.firstOrNull()?.let(::timeOf)
         val already = kept.any { timeOf(it) == time && it.length() == length }
-        if (!drawing.isFile || length == 0L || already || (newest != null && gapMs > 0 && time - newest < gapMs)) null
+        if (!drawing.isFile || length == 0L || !isWhole(drawing) || already || (newest != null && gapMs > 0 && time - newest < gapMs)) null
         else if (!directory.isDirectory && !directory.mkdirs()) null
         else if (directory.usableSpace < length * 3 + (64L shl 20)) null
         else {
@@ -48,6 +48,13 @@ object DrawingVersions {
         }
     } catch (_: Exception) {
         null
+    }
+
+    /** Whether [file] has its end: a drawing cut off while being copied or written lacks it and will never open. */
+    fun isWhole(file: File): Boolean = try {
+        ZipFile(file).use { it.size() > 0 }
+    } catch (_: java.io.IOException) {
+        false
     }
 
     /** When the work in a version was done. */

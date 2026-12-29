@@ -611,14 +611,11 @@
     <string name="timer_hours_short">%1$d小时</string>
     <string name="timer_custom_label">自定义...</string>
     <string name="timer_custom_title">自定义后台计时器</string>
-    <string name="number_input_default_helper">输入数字并按“确定”保存。</string>
-    <string name="number_input_ok_helper">确认无误后，按“确定”保存。</string>
     <string name="timer_custom_low_hint">计时过短可能导致播放提前停止。</string>
     <string name="timer_custom_high_hint">计时过长将导致功能长时间处于活动状态。最长24小时。</string>
     <string name="timer_custom_description">输入分钟数。示例：5 = 5分钟 (300秒)。计时器将在此指定时间后停止播放。</string>
     <string name="timer_custom_placeholder">例如：5 (分钟)</string>
     <string name="timer_custom_helper_static">输入分钟数 (整数)。使用下方计算器查看对应的小时/分钟数。</string>
-    <string name="timer_custom_calc_format">将在 %1$s 后停止播放 (约 %2$.2f 小时)</string>
     <string name="timer_disabled_hint">后台播放已禁用 - 请启用“后台播放”功能以使用此计时器。</string>
     <string name="shortcuts_customize_title">自定义</string>
     <string name="shortcuts_customize_subtitle">名称与图标</string>

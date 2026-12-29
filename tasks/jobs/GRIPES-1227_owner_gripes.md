@@ -17,7 +17,7 @@ is a matter of look.
 | AVA-g3 | "in the setup or in the motion I can't select the in between that angles to change them" | rooms-closeout |
 | AVA-g4 | "in the motion and arrange I can't move his head or his paws around to play with them or to trial emotion with them they're just stuck" | rooms-closeout |
 | AVA-g5 | In Perform: grabs his head to steer his look, "instead his whole body comes and his head doesn't rotate" | rooms-closeout |
-| BOT-g1 | "clicking joybot badge doesn't bring up Joybot it brings up a list of things with a talk to Joybot button at the bottom; that is not integration! That's slapping a menu with the front door. Any option that come up from clicking that Joy bought button into the menu should be integrated in in line since I bought conversation" | joybot-closeout, once the room is known |
+| BOT-g1 | "clicking joybot badge doesn't bring up Joybot it brings up a list of things with a talk to Joybot button at the bottom; that is not integration! That's slapping a menu with the front door. Any option that come up from clicking that Joy bought button into the menu should be integrated in in line since I bought conversation" | joybot-closeout, once the room is known. **Landed 12-29.** Wrong were Avatar Studio (a sheet of tips with Talk to Joybot at its foot) and JoyBrush (the menu panel with an ask box at its foot); every other room's badge already opened the chat. Now both open it: the tips are buttons in it, JoyBrush's eight groups unfold in it and settings change there. Only JoyBrush over the lock screen keeps a small panel (the chat shows earlier talks). Portal takes the same piece (`RoomCard`). Owed: a look on a phone |
 | PLAY-g1 | A clip paused half-way, echo removed by Joybot: "the rest sounded better but then it could only play from halfway and if I rewound it it would still jump forward to the part I first paused" | player-toolkit |
 | PLAY-g2 | "scrubbing a short clip couldn't get a specific frame" | player-toolkit |
 | PLAY-g3 | "one of my videos was off by three seconds in audio to transcribing ... it said a previous version did this and offered to put it back which I took but I do not think it did it well" | player-toolkit |
@@ -66,3 +66,21 @@ changes its rotation": 107 degrees on the old build). In Motion nothing could be
 - **g1:** not reproduced. In the Menu all seven cards get their pictures on the emulator, a folder character too. Asked the
   owner which screen, and whether names showed with empty pictures or nothing at all.
 - **Limits:** a held foot is not yet written into a take; Studio's performing pop-up still takes hands and the body only.
+
+## AVA-g1 to g3, second round (12-29, after the owner's answers)
+
+- **g3, "all of these ... at least parity with" the design page:** the pad had dots and diamonds but no drag. A finger dragged
+  across it now turns the head with it (`AnglePad.turning/turned` to the room's `turnPad`: the stage is drawn with the pad's
+  turn, part-way between drawings); when it lifts the nearest drawing stays, as on the design page. `AvatarAngleBetweenTest`:
+  old build 52621672803 fails (the head does not move while the finger drags), new 52621756554 passes; pictures looked at.
+  In Motion the Perform panel's head pad was already there.
+- **g2, "also on the left controller underneath":** not reproduced. `AvatarHeadPadTest` puts a real finger on Perform's head pad,
+  to each side and corner: the head goes there, and the body, a leg and the tail keep their turn and place (run 52620993075).
+  The earlier and today's built-in Topps do not differ in anything that could do it. Open: which build was on the phone.
+- **g1, the Menu's row of cards:** a fault that fits. Each card's picture is drawn by reading the whole character, one at a
+  time, and only sixteen were remembered, none after the app closed. With twelve characters of one's own, the next visit
+  after a restart showed 8 of 18 pictures after 4 s (52628888617). `CardPictureFiles` keeps each picture as a small PNG in the
+  app's cache under the file's name and date; a later visit shows all at once, a changed character is drawn again
+  (`AvatarMenuCardsTest`, 52630217219; the screenshot's own pixels are checked). Also: the built-in characters stand after the
+  person's own, so Topps can be off the right edge. Whether this was the owner's case is theirs to say.
+- Older Avatar tests on the final build: 52630217219 and 52630219956.

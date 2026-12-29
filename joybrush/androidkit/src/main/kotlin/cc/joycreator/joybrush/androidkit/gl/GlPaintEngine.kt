@@ -290,6 +290,34 @@ class GlPaintEngine(
     private var unitVbo = 0
     private var instanceVbo = 0
     private var fbo = 0
+
+    private val answerDot = java.nio.ByteBuffer.allocateDirect(4)
+    private val graphicsAnswer = GraphicsAnswer { red ->
+        val tex = IntArray(1); GLES30.glGenTextures(1, tex, 0)
+        if (tex[0] == 0) 0 else {
+            val bound = IntArray(1); GLES30.glGetIntegerv(GLES30.GL_TEXTURE_BINDING_2D, bound, 0)
+            val scissor = GLES30.glIsEnabled(GLES30.GL_SCISSOR_TEST)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex[0])
+            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, 1, 1, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo); attach(tex[0])
+            if (scissor) GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+            GLES30.glColorMask(true, true, true, true)
+            GLES30.glClearColor(red / 255f, 0f, 0f, 1f)
+            GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+            answerDot.clear(); answerDot.putInt(0, 0)
+            GLES30.glReadPixels(0, 0, 1, 1, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, answerDot)
+            val read = if (GLES30.glIsTexture(tex[0])) answerDot.get(0).toInt() and 0xff else 0
+            GLES30.glClearColor(0f, 0f, 0f, 0f)
+            if (scissor) GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, bound[0])
+            GLES30.glDeleteTextures(1, tex, 0)
+            read
+        }
+    }
+
+    /** GL thread: false once the context has gone silent ([GraphicsAnswer]); nothing read from it then is the drawing. */
+    fun graphicsAnswers(): Boolean = graphicsAnswer.answers()
     private var readFbo = 0
     private var copyFbo = 0
     private var clearTex = 0
@@ -436,7 +464,9 @@ class GlPaintEngine(
     }
 
     private var mediaPaperFor: PaperResources.Loaded? = null
-    private var mediaPaperGl: cc.joycreator.joybrush.androidkit.gl.media.MediaPaperGl? = null
+    @Volatile private var mediaPaperGl: cc.joycreator.joybrush.androidkit.gl.media.MediaPaperGl? = null
+    /** The paper as the last media stroke read it, for a held shape's quick line; null before the first. Any thread. */
+    val mediaPaperStats: cc.joycreator.joybrush.core.media.MediaPaper? get() = mediaPaperGl?.stats
 
     /**
      * The document paper as the media passes read it (M5.4): the same surface and fluid maps the brushes bind, plus the
@@ -1419,6 +1449,20 @@ class GlPaintEngine(
 
     fun mergeDownStep(upperId: String, lowerId: String, way: MergeDownPlan.Way, sheetOp: String, flattenLower: Boolean,
                       before: LayerStack, after: LayerStack, frameBoardId: String? = null): String? {
+        val depth = undo.undoDepth
+        val said = mergeDownPaint(upperId, lowerId, way, sheetOp, flattenLower, before, after, frameBoardId)
+        // A frame merged into a text layer: its words go in the same Undo step, or the next word edit erases the paint.
+        if (frameBoardId != null && undo.undoDepth > depth && layers[lowerId]?.text != null) {
+            val now = stack(lowerId)
+            val made = undo.undoDepth
+            pushStackStep(now, now.withText(lowerId, null))
+            if (undo.undoDepth > made) undo.mergeNewest(2)
+        }
+        return said
+    }
+
+    private fun mergeDownPaint(upperId: String, lowerId: String, way: MergeDownPlan.Way, sheetOp: String, flattenLower: Boolean,
+                               before: LayerStack, after: LayerStack, frameBoardId: String?): String? {
         requireLocalPaint()
         settleLift()
         settleWatercolourFade()

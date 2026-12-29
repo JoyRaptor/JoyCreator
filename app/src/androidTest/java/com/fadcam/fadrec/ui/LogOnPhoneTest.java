@@ -175,7 +175,12 @@ public class LogOnPhoneTest extends CameraRoomCase {
                 sheet();
                 step(() -> until("Delete is on, Share is not", 8000, () -> row(title).isEnabled() && !row(rig.app.getString(R.string.debug_log_share_title)).isEnabled()));
                 rig.shot("log_delete_on_" + letters.charAt(0));
-                step(() -> tap(row(title)));
+                step(() -> {        // with the largest letters it lies further down
+                    View delete = row(title);
+                    main(() -> delete.requestRectangleOnScreen(new Rect(0, 0, delete.getWidth(), delete.getHeight()), true));
+                    sleep(800);
+                    tap(delete);
+                });
                 step(() -> until("it asks", 5000, () -> asked() != null));
                 sleep(800);
                 rig.shot("log_delete_ask_" + letters.charAt(0));
@@ -229,9 +234,10 @@ public class LogOnPhoneTest extends CameraRoomCase {
         return v == null ? null : ((TextView) v).getText().toString();
     }
 
-    /** The row of the page with this title. */
+    /** The row of the page with this title; a sentence on the page names the title too. */
     private static View row(String title) {
-        View v = saying(title).get(0);
+        View v = main(() -> saying(title).stream().filter(t -> title.contentEquals(t.getText())).findFirst().orElse(null));
+        assertTrue("LOST: the row " + title, v != null);
         return main(() -> {
             View r = v;
             while (!r.isClickable() && !r.hasOnClickListeners()) r = (View) r.getParent();

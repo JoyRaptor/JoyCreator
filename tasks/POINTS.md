@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 334 points**
+**Total open: 335 points**
 
 | Wing | Points |
 |---|---|
@@ -27,7 +27,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 23 |
-| Joybot | 26 |
+| Joybot | 27 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 74 |
 | Library/files/safety | 26 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 26 |
 | Wave 1 | 12 |
-| **Total** | **334** |
+| **Total** | **335** |
 
-**Owner (needs the owner): 169 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 122.
+**Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 165.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -170,7 +170,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (26)
+## Joybot (27)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -192,6 +192,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT7-b | Model-picked trick and the connected-AI checks of the create tree (needs a live OpenRouter key on the phone: the app's own connection). "Sprite (edit one)" landed 12-22 on the cloud emulator (run 51044260919: Which sheet? -> Stars opens Sprite Lab with the sheet) | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | PTK-o | Owner tries the player toolkit on his own recordings | 1 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | owner |
+| P110-phone | Owed: the person cut-out on a real phone (the body model is ARM only, the emulator cannot run it). `PeopleFinderPhoneTest` finds the three people of the drawn photo, cuts each out and draws hearts and stars; look at its pictures, then try one real photo | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 
 ## Lobby/first-run (18)
 
@@ -1277,3 +1278,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 ICON-html added (owner): +1. Story Board picks written into FLD-d3. Films and space's new look approved by the owner: 0
 - 2026-12-29 owner gripes of 12-27 (GRIPES-1227): AVA-g1..g5 +10, BOT-g1 +3, FILES-1 +8, PLAY-g1..g4 +9, STU-g1 +2, JB-g1 +1, JB-g2 +2: +35
 - 2026-12-29 ICON-html landed from surface/icon-html (`< >` on the paper; merged tree compiled, emulator 52571812553 StudioHtmlFileTest 6/6): -1. Total 334
+- 2026-12-29 P110 landed (Joybot cuts a person out of a photo and draws hearts and stars round them): PC checks 41/0, emulator 5/0 for what it can run. New row P110-phone for the phone check: +1

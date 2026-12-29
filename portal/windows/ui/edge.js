@@ -161,9 +161,9 @@ const PANELS = {
   clip() {
     return [head('Omniclip'),
       S.clips.length ? el('div', {}, S.clips.map((c, i) => el('button', { class: 'item', title: 'Use this: it becomes what you paste',
-        onclick: () => run('clip_use', { id: c.id }).then(r => r && note('Ready to paste.')) },
-        c.kind === 'text' && colorIn(c.preview) ? el('i', { class: 'drop', style: `background:${colorIn(c.preview)}` }) : c.kind === 'files' ? fi(c.preview, c.color) : c.kind === 'picture' ? fi('a.png', c.color) : ic('clip'),
-        el('span', { class: 'grow' }, el('b', { textContent: c.preview, style: c.color ? `color:${c.color.stops[1]};background:${grad(c.color)};-webkit-background-clip:text;-webkit-text-fill-color:transparent` : '' }),
+        onclick: () => run('clip_use', { id: c.id }).then(r => r && note(c.kind === 'files' && !(c.on || []).some(id => !dev(id)) ? 'Getting them. Then they paste.' : 'Ready to paste.')) },
+        c.kind === 'text' && colorIn(c.preview) ? el('i', { class: 'drop', style: `background:${colorIn(c.preview)}` }) : c.kind === 'files' ? fi(c.preview, c.color, c.folders?.length && c.folders.every(Boolean)) : c.kind === 'picture' ? fi('a.png', c.color) : ic('clip'),
+        el('span', { class: 'grow' }, el('b', { textContent: c.kind === 'files' ? (f => [f.few[0].name, f.more].filter(Boolean).join(' '))(PortalColour.clipFiles(c, 1)) : c.preview, style: c.color ? `color:${c.color.stops[1]};background:${grad(c.color)};-webkit-background-clip:text;-webkit-text-fill-color:transparent` : '' }),
           el('small', { textContent: [i ? '' : 'Pastes next', ago(c.at), [...new Set((c.on || []).map(nameOf))].join(', ')].filter(Boolean).join(' · ') })))))
       : quiet('Nothing copied yet. What you copy on your own devices shows up here.')];
   },

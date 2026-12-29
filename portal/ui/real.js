@@ -32,7 +32,11 @@
   // What a clip is called where its words cannot be shown whole.
   const title = clip => clip.kind === 'picture'
     ? ['Picture', clip.width && clip.height ? clip.width + ' × ' + clip.height : '', bytes(clip.size)].filter(Boolean).join(' ')
-    : String(clip.preview || '');
+    : clip.kind === 'files' ? (f => [f.few[0].name, f.more].filter(Boolean).join(' '))(paint.clipFiles(clip, 1)) : String(clip.preview || '');
+  // An id that no device of the list has is this phone's own.
+  const isHere = (clip, devices) => (clip.on || []).some(id => !(devices || []).some(d => d.id === id));
+  // Files of a clip on their way here, or null.
+  const coming = (clip, s) => { const j = s.going && s.going[clip.id]; return j && /^(moving|waiting)$/.test(j.state) ? Math.min(1, j.total > 0 ? j.done / j.total : 0) : null; };
 
   // Short copies are big; longer ones get smaller so that they fit, never under 13 px.
   const fontFor = chars => chars <= 40 ? 19 : chars <= 100 ? 16.5 : chars <= 220 ? 15 : 13;
@@ -110,17 +114,18 @@
   // One clip: its words or its picture and nothing to press but itself. Held, it is chosen, and the signs come up below.
   // `wires` in the list: [{color, last}], one a device, `last` the last row that device has.
   function clipBox(c, s, now, wires, k) {
-    const usable = c.kind === 'text' || c.kind === 'picture', choosing = Object.keys(s.chosen || {}).length, on = !!(s.chosen && s.chosen[c.id]);
-    const label = c.kind === 'picture' ? title(c) : String(c.preview || '').slice(0, 80);
+    const usable = /^(text|picture|files)$/.test(c.kind), choosing = Object.keys(s.chosen || {}).length, on = !!(s.chosen && s.chosen[c.id]);
+    const label = c.kind === 'picture' ? title(c) : c.kind === 'files' ? paint.clipFiles(c, 1).words + ': ' + title(c) : String(c.preview || '').slice(0, 80);
     const says = [label, ago(c.at, now), held(c, s.devices), c.cut && c.chars ? count(c.chars) + ' characters' : '', usable ? '' : 'Cannot be used yet'].filter(Boolean).join('. ');
-    const pic = s.pics && s.pics[c.id], file = c.kind === 'files';
+    const pic = s.pics && s.pics[c.id], file = c.kind === 'files' && paint.clipFiles(c, 4), come = file ? coming(c, s) : null;
+    const small = file ? [file.more, bytes(c.size)].filter(Boolean).join(', ') : '';
     const inside = c.kind === 'picture'
       ? `<span class="edge" style="${paint.fill(c.color)}">${pic ? `<img alt="" src="${esc(pic)}" style="aspect-ratio:${ratio(c).toFixed(3)}">` : `<span class="wait" style="aspect-ratio:${ratio(c).toFixed(3)}"></span>`}</span>`
-      : file ? `<span class="files">${paint.fileIcon(paint.kindOf(c.preview), c.color, 30)}<span class="words" style="font-size:${s.squares ? 13 : 15}px;${paint.words(c.color)}">${esc(c.preview)}</span></span>`
+      : file ? `<span class="files${file.few.length > 1 ? ' many' : ''}">${file.few.map(f => `<span class="ff">${paint.fileIcon(paint.kindOf(f.name, f.dir), c.color, file.few.length > 1 ? 21 : 30)}<span class="words" style="font-size:${file.few.length > 1 || s.squares ? 13 : 15}px;${paint.words(c.color)}">${esc(f.name)}</span></span>`).join('')}${small ? `<span class="fs">${esc(small)}</span>` : ''}</span>`
       : `<span class="words" style="font-size:${(s.squares ? tileFont : fontFor)(lengthOf(c))}px;${paint.words(c.color)}">${inked(c.preview)}</span>`;
     return `<li class="clipcard${c.cut ? ' more' : ''}${c.kind === 'picture' ? ' pic' : ''}${on ? ' on' : ''}">${wires ? wiresHtml(wires, k, dots(c.on, s.devices, s.me).map(d => d.id)) : ''}`
       + `<button type="button" class="clip" data-act="${choosing ? 'clippick' : usable ? 'clipuse' : 'clipno'}" data-id="${esc(c.id)}" aria-label="${esc(says)}"${usable ? '' : ' aria-disabled="true"'}${choosing ? ` aria-pressed="${on}"` : ''}>${inside}`
-      + `${s.squares ? '' : `<small>${esc(ago(c.at, now))}</small>`}${choosing ? `<i class="ring">${on ? '✓' : ''}</i>` : ''}</button></li>`;
+      + `${s.squares ? '' : `<small>${esc(come != null ? Math.floor(come * 100) + '%' : ago(c.at, now))}</small>`}${come != null ? `<i class="come" style="width:${(come * 100).toFixed(1)}%;${paint.fill(c.color)}"></i>` : ''}${choosing ? `<i class="ring">${on ? '✓' : ''}</i>` : ''}</button></li>`;
   }
   // The wires beside one row of the list: each runs down to the last clip its device has, with a dot at every clip it has.
   const wiresHtml = (wires, k, has) => `<span class="lanes" aria-hidden="true">${wires.map((w, i) => w.last < k ? '' :
@@ -239,7 +244,7 @@
 
   // ---------- the store both the room and the first screen read
   const portal = root.portal;
-  const data = { devices: [], me: null, clips: null, said: '', useOn: '', chosen: {}, from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, part: 0, pics: {}, undo: [], auto: undefined };
+  const data = { devices: [], me: null, clips: null, said: '', useOn: '', chosen: {}, from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, part: 0, pics: {}, going: {}, undo: [], auto: undefined };
   try { data.squares = localStorage.getItem('portalClips') === 'squares'; } catch (e) { /* rows */ }
   const watchers = [];
   const changed = () => watchers.forEach(f => f());
@@ -273,6 +278,15 @@
     portal.cmd('clip_picture', { id: c.id, side: 360 }).then(r => { if (r && !r.pending) keep(c.id, r.jpeg); }, () => { asked[c.id] = false; });
   });
   portal.on('clip_picture', r => keep(r.id, r.jpeg));
+  // Copied files come only when somebody uses them; their clip shows how far they are and says where they went.
+  portal.on('job', j => {
+    if (!j.clip) return;
+    const was = data.going[j.clip];
+    data.going[j.clip] = j;
+    if (j.state === 'done' && !(was && was.state === 'done')) done('In your Joy Portal folder.');
+    else if (j.state === 'failed' && !(was && was.state === 'failed')) done('They did not come through. Tap to try again.');
+    else changed();
+  });
   api.picture = id => {
     const url = data.pics[id];
     if (!url) return null;
@@ -314,6 +328,12 @@
   api.useClip = (id, to) => {
     const d = data.devices.find(x => x.id === to);
     waiting = null;
+    // Files can only be sent on by the device they were copied on, so here a tap always brings them to this phone.
+    const c = (data.clips || []).find(x => x.id === id);
+    if (c && c.kind === 'files') {
+      if (coming(c, data) != null) return Promise.resolve(done('They are on their way.'));
+      return portal.cmd('clip_use', { id }).then(() => done(isHere(c, data.devices) ? 'In your Joy Portal folder.' : 'Getting ' + paint.clipFiles(c, 1).words.replace(/^M/, 'm') + '…'), e => done(words(e)));
+    }
     if (!d) return portal.cmd('clip_use', { id }).then(() => done('It goes on this phone’s clipboard.'), e => done(words(e)));
     const sent = () => done('Sent to ' + d.name + '’s clipboard.');
     return portal.cmd('clip_use', { id, to }).then(sent, e => {

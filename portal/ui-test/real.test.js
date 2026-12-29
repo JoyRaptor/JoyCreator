@@ -15,11 +15,12 @@ test('a clip says how old it is; a picture is called by its size; an unknown id 
   assert.strictEqual(R.colourOf('me', devices, 'mine'), 'mine');
 });
 
-test('the omniclip has no settings of its own; text and pictures can be used', () => {
+test('the omniclip has no settings of its own; files can be used like the rest', () => {
   const html = R.omniView({ devices, useOn: '', clips: [{ id: 'a', kind: 'files', preview: '<b>', on: ['pc'] }] }, now);
   assert.ok(!html.includes('settings'), 'the settings are Joybot’s');
   assert.match(html, /A tap on a clip puts it on.*data-act="clipto" data-id="pc"/s);
-  assert.match(html, /disabled/);
+  assert.match(html, /data-act="clipuse" data-id="a"/);
+  assert.match(R.omniView({ devices, useOn: '', clips: [{ id: 'a', kind: 'new', preview: 'x', on: ['pc'] }] }, now), /disabled/);
   assert.match(html, /&lt;b&gt;/);
 });
 
@@ -101,3 +102,16 @@ test('a folder can be opened or fetched whole', () => {
   assert.match(R.filesView({ devices, from: 'pc', path: 'Art/New', items: [] }, now), /data-act="up" aria-label="Up one folder".*Art \/ New/);
 });
 
+test('a clip of files: each with its shape, what is left is counted, and it can be used', () => {
+  const paint = require('../ui/colour.js');
+  const c = { id: 'q', kind: 'files', preview: 'Sketches\nSea.psd\n<b>.md\nd\ne', folders: [true, false, false, false, false], size: 2e6, at: 1, on: ['a'], color: null };
+  const f = paint.clipFiles(c, 4);
+  assert.deepStrictEqual([f.few.length, f.more, f.words, f.few[0].dir], [3, 'and 2 more', '4 files, 1 folder', true]);
+  assert.strictEqual(paint.clipFiles({ preview: 'a\nb', cut: true }, 4).more, 'and many more');
+  assert.strictEqual(paint.clipFiles({ preview: 'a' }, 4).words, '1 file');
+  const s = { devices: [], me: null, clips: [c], chosen: {}, going: { q: { state: 'moving', done: 1, total: 4 } } };
+  const html = R.omniView(s, 2);
+  assert.match(html, /data-act="clipuse"/);
+  assert.match(html, /25%/);
+  assert.ok(!html.includes('<b>.md'));
+});

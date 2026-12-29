@@ -546,8 +546,8 @@
     else real.ordered(list).every((q, j, all) => {
       // What is left, shared among the clips still to come: at least a line, at most six, and a picture as tall as that.
       const share = (end - top) / Math.min(all.length - j, Math.max(1, Math.floor((end - top) / 54))), most = Math.max(2, Math.min(6, Math.floor((share - 20) / 17)));
-      const img = q.kind === 'picture' && real.picture(q.id), ink = q.kind === 'text' && real.colourIn(q.preview);
-      let left = X + (ink ? 34 : 14);
+      const img = q.kind === 'picture' && real.picture(q.id), file = q.kind === 'files' && PortalColour.clipFiles(q, 1).all, ink = q.kind === 'text' && real.colourIn(q.preview);
+      let left = X + (ink ? 34 : file ? 42 : 14);
       if (img) {
         const ih = Math.max(48, Math.min(150, share - 6)), iw = Math.min(W1_, ih * Math.min(16 / 9, Math.max(9 / 16, (q.width || 16) / (q.height || 10))));
         if (top + ih > end) return false;
@@ -566,9 +566,10 @@
       if (top + tall > end) return false;
       ground(c, X, top, W1_, tall);
       if (ink) { c.fillStyle = ink; c.strokeStyle = '#ffffff40'; c.lineWidth = 1; c.beginPath(); c.arc(X + 20, top + tall / 2, 6, 0, TAU); c.fill(); c.stroke(); }
+      if (file) sort(c, { name: file.some(f => !f.dir) ? file.map(f => f.name).join('\n') : file[0].name, dir: file.every(f => f.dir) }, q.color, X + 23, top + tall / 2, 22);
       const paint = inColour(c, q.color, left, top, wide);
       lines.forEach((t, k) => T(c, t, left, top + (lines.length > 1 ? 16 + k * 17 : tall / 2), 14, paint, 'left', 0, wide));
-      if (q.kind !== 'files') tap('clip' + j, X, top, W1_, tall + 4, () => real.useClip(q.id, on.id).then(tell));
+      tap('clip' + j, X, top, W1_, tall + 4, () => real.useClip(q.id, on.id).then(tell));
       top += tall + 6;
       return true;
     });
@@ -608,7 +609,7 @@
     });
     portal.on('job', j => {
       if (!on || j.dir !== 'in') return;
-      tell(j.state === 'done' ? j.name + ' is in Downloads, in Joy Portal'
+      tell(j.state === 'done' ? j.name + ' is in your Joy Portal folder'
         : j.state === 'failed' ? j.name + ' stopped'
           : 'Getting ' + j.name + (j.total > 0 ? ', ' + Math.floor(j.done / j.total * 100) + '%' : ''));
     });

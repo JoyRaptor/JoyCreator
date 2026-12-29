@@ -131,6 +131,13 @@
     const all = [...new Set(String(name || '').split('\n').map(t => t.trim()).filter(Boolean).map(t => kinds.get((/\.([a-z0-9]{1,10})$/i.exec(t) || ['', ''])[1].toLowerCase()) || 'other'))];
     return all.length > 1 ? 'several' : all[0] || 'other';
   }
+  // A clip of files (`preview`: names, one a line; `folders`: which are folders; `cut`: there are more). `few`: what is shown.
+  function clipFiles(c, most) {
+    const all = String(c.preview || '').split('\n').map((name, i) => ({ name, dir: !!(c.folders || [])[i] })), n = all.length, dirs = all.filter(f => f.dir).length;
+    const few = n > most || c.cut ? all.slice(0, Math.max(1, most - 1)) : all, rest = n - few.length;
+    const of = (q, one) => q + ' ' + one + (q === 1 ? '' : 's'), words = [n - dirs ? of(n - dirs, 'file') : '', dirs ? of(dirs, 'folder') : ''].filter(Boolean).join(', ');
+    return { all, few, more: c.cut ? 'and many more' : rest ? `and ${rest} more` : '', words: c.cut ? `More than ${n} files` : words };
+  }
   // A whole picture of it, in the device's own gradient. It needs no style from the page, so that every page has the same.
   function fileIcon(kind, color, side) {
     const q = SHAPES[kind] || SHAPES.other, all = ramp(stops(color), 4), id = 'fi' + all.join('').replace(/[^0-9a-z]/gi, '').slice(0, 90), ink = all.length > 1 ? `url(#${id})` : all[0], dark = '#0b0a12';
@@ -159,7 +166,7 @@
     };
   }
 
-  const api = { parse, toLch, mix, ramp, stops, main, words, fill, PLAIN, kindOf, fileIcon, KINDS: Object.keys(SHAPES) };
+  const api = { parse, toLch, mix, ramp, stops, main, words, fill, PLAIN, kindOf, clipFiles, fileIcon, KINDS: Object.keys(SHAPES) };
   root.PortalColour = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -176,7 +176,7 @@
       const f = s.folders.find(q => q.id === o.id), v = f && (f.vanished || []).find(q => q.id === o.from);
       if (!v) return '';
       const who = nameOf(v.id, s.devices), n = Object.keys(o.keep).length, total = o.list ? Math.max(o.list.length, v.files || 0) : 0;
-      const G = o.list ? groups(o.list, f.name) : [], cell = q => { const p = s.pics && q.here && s.pics[f.id + ':' + q.here]; return `<button type="button" class="fo-o ${p ? 'pic' : ''}" data-fo="one" data-a="${esc(q.path)}" aria-pressed="${!!o.keep[q.path]}" aria-label="${esc(base(q.path))}">${p ? `<img src="${esc(p)}" alt="">` : `${paint.fileIcon(paint.kindOf(q.path), (s.devices.find(d => d.id === v.id) || {}).color || s.me, 34)}`}<small>${esc(base(q.path))}</small><i>${ic('tick')}</i></button>`; };
+      const G = o.list ? groups(o.list, f.name) : [], cell = q => { const p = s.pics && q.here && s.pics[f.id + ':' + q.here]; return `<button type="button" class="fo-o ${p ? 'pic' : ''}" data-fo="one" data-pic="${esc(q.here || '')}" data-a="${esc(q.path)}" aria-pressed="${!!o.keep[q.path]}" aria-label="${esc(base(q.path))}">${p ? `<img src="${esc(p)}" alt="">` : `${paint.fileIcon(paint.kindOf(q.path), (s.devices.find(d => d.id === v.id) || {}).color || s.me, 34)}`}<small>${esc(base(q.path))}</small><i>${ic('tick')}</i></button>`; };
       return head(`Deleted${who ? ' on ' + who : ''}`, 1) + `<div class="fo-body"><p class="fo-n">${esc(when(v.when_ms, s.now))}. Tap the ones you want to keep.</p>${!o.list ? '<p class="fo-c">Looking…</p>' : G.map((g, i) => {
         const all = g.files.every(q => o.keep[q.path]), most = o.wide === g.key ? 600 : 24;
         return `<section><button type="button" class="fo-g" data-fo="group" data-a="${i}" aria-pressed="${all}"><b>${esc(g.name)}</b><small>${num(g.files.length)}</small><i>${ic('tick')}</i></button><div class="fo-os">${g.files.slice(0, most).map(cell).join('')}</div>${g.files.length > most && most < 600 ? btn('wide', `Show all ${num(g.files.length)}`, 'small', g.key) : g.files.length > most ? `<p class="fo-c">and ${num(g.files.length - most)} more</p>` : ''}</section>`;
@@ -201,7 +201,7 @@
         const d = dayName(q.when_ms, s.now), h = d === last ? '' : `<li class="fo-day">${d}</li>`, who = nameOf(q.by, s.devices);
         last = d;
         const p = s.pics && s.pics[f.id + ':#' + q.n];
-        return h + `<li><span>${p ? `<img src="${esc(p)}" alt="">` : paint.fileIcon(paint.kindOf(q.path), (s.devices.find(x => x.id === q.by) || {}).color || s.me, 26)}</span><div><b>${esc(base(q.path))}</b><small>${q.why === 'deleted' ? 'Deleted' : 'Changed'}${who ? ' on ' + esc(who) : ' here'} at ${clock(q.when_ms)}, <span class="fo-1">${size(q.size)}</span></small></div>${o.back && o.back[q.n] ? '<em>Back</em>' : btn('bring', 'Bring back', 'small', q.n)}</li>`;
+        return h + `<li data-pic="${esc(q.path)}" data-n="${+q.n}"><span>${p ? `<img src="${esc(p)}" alt="">` : paint.fileIcon(paint.kindOf(q.path), (s.devices.find(x => x.id === q.by) || {}).color || s.me, 26)}</span><div><b>${esc(base(q.path))}</b><small>${q.why === 'deleted' ? 'Deleted' : 'Changed'}${who ? ' on ' + esc(who) : ' here'} at ${clock(q.when_ms)}, <span class="fo-1">${size(q.size)}</span></small></div>${o.back && o.back[q.n] ? '<em>Back</em>' : btn('bring', 'Bring back', 'small', q.n)}</li>`;
       }).join('')}</ul>${o.more ? btn('older', 'Show older', '') : ''}`}</div>`;
     }
   };
@@ -310,7 +310,7 @@
       if (back) { back.focus(); if (typed) { back.value = typed[0]; back.setSelectionRange(typed[1], typed[1]); } } else if (!same) (box.querySelector('input') || box.querySelector('h2')).focus();
     }
     const CSS_ = v => root.CSS && root.CSS.escape ? root.CSS.escape(v) : String(v).replace(/["\\]/g, '\\$&');
-    const open = q => { for (const [k] of line.splice(0)) asked.delete(k); top = q; paintTop(); pictures(); };
+    const open = q => { top = q; paintTop(); pictures(); };
     function shut() { top = null; if (box.open) box.close(); was = ''; if (toast.parentNode === box) document.body.append(toast); }
     // Back from a look or a comparison is the folder it belongs to.
     const back = () => top && /^(look|two|earlier)$/.test(top.k) ? open({ k: 'folder', id: top.id }) : shut();
@@ -318,7 +318,7 @@
     box.addEventListener('click', e => { if (e.target === box) shut(); });
 
     // Small pictures, asked once each. An engine that has none says so the first time, and icons stay.
-    let running = 0, noPile = false;
+    let running = 0, noPile = false, shown_ = false, seeT = 0;
     const pilesOf = {};
     const line = [];
     function pic(id, path, side, n) {
@@ -329,7 +329,7 @@
       pump();
     }
     function pump() {
-      while (running < 4 && line.length && !noPics) {
+      while (running < 2 && line.length && !noPics) {
         const [k, args] = line.shift();
         running++;
         cmd('folder_picture', args).then(r => { if (r && r.jpeg) { data.pics[k] = 'data:image/jpeg;base64,' + r.jpeg; redraw(); } }, e => { if (/cannot do that|^no folder_picture/.test(words(e))) noPics = true; }).then(() => { running--; pump(); });
@@ -342,27 +342,40 @@
       asked.add('t' + k);
       cmd('folder_text', { id, path }).then(r => { if (r && typeof r.text === 'string' && !r.cut) { data.texts[k] = r.text; redraw(); } }, () => {});
     }
-    // The newest pictures of a folder lie on its icon. Asked again only when the folder has changed.
+    // The newest pictures of a folder lie on its icon. It walks the disk, so it is asked once,
+    // when folders are first shown, and at most every ten minutes after that if the folder has changed.
     function piles() {
+      if (!shown_) return;
       for (const f of data.folders) {
-        const p = pilesOf[f.id] = pilesOf[f.id] || { was: '', paths: [] }, now = f.files + ' ' + f.bytes;
+        const p = pilesOf[f.id] = pilesOf[f.id] || { was: '', at: -1e9, paths: [] }, now = f.files + ' ' + f.bytes;
         f.pics = p.paths;
-        if (noPile || p.was === now) continue;
+        if (noPile || p.was === now || performance.now() - p.at < 6e5) continue;
         p.was = now;
+        p.at = performance.now();
         cmd('folder_pile', { id: f.id }).then(r => { p.paths = r && r.paths || []; const g = data.folders.find(x => x.id === f.id); if (g) g.pics = p.paths; pictures(); redraw(); }, e => { if (/cannot do that|^no folder_pile/.test(words(e))) noPile = true; });
       }
     }
+    // What waited is asked anew, so that what he looks at now always comes first.
     function pictures() {
+      for (const [k] of line.splice(0)) asked.delete(k);
+      if (top && folder()) looked(folder());
       for (const f of data.folders) for (const p of (f.pics || []).slice(0, 3)) pic(f.id, p, 160);
-      const f = folder();
-      if (!f) return;
-      if (top.k === 'look' && top.list) for (const q of top.list.slice(0, 300)) pic(f.id, q.here, 240);
-      if (top.k === 'earlier' && top.list) for (const q of top.list.slice(0, 200)) pic(f.id, q.path, 120, q.n);
+    }
+    function looked(f) {
+      // In a long list only what can be seen, and a little below it.
+      if (/^(look|earlier)$/.test(top.k)) {
+        for (const e of box.querySelectorAll('[data-pic]')) {
+          const r = e.getBoundingClientRect();
+          if (r.bottom > 0 && r.top < root.innerHeight + 200) pic(f.id, e.dataset.pic, top.k === 'look' ? 240 : 120, e.dataset.n ? +e.dataset.n : undefined);
+        }
+      }
       if (top.k === 'two') { const d = (f.doubles || []).find(q => q.other === top.other) || (f.doubles || [])[0]; if (d) { pic(f.id, d.main, 1400); pic(f.id, d.other, 1400); text(f.id, d.main); text(f.id, d.other); } }
     }
 
+    box.addEventListener('scroll', () => { clearTimeout(seeT); seeT = setTimeout(pictures, 120); }, true);
+
     let drawT = 0;
-    const redraw = () => { if (!drawT) drawT = setTimeout(() => { drawT = 0; o.redraw(); if (top) paintTop(); }, 0); };
+    const redraw = () => { if (!drawT) drawT = setTimeout(() => { drawT = 0; o.redraw(); if (top) paintTop(); }, 40); };
     let asking = null, again = false;
     // Many changes in a row are one question: the next is asked when the last is answered.
     function load() {
@@ -509,7 +522,7 @@
       data, load, say,
       known: () => data.known,
       count: () => data.folders.reduce((n, f) => n + say_(f), 0),
-      html: lanes => rows(seen(), lanes),
+      html: lanes => { if (!shown_) { shown_ = true; setTimeout(() => { piles(); pictures(); }, 0); } return rows(seen(), lanes); },
       // Android's back: true when something here closed.
       back() { if (!top) return false; back(); return true; }
     };

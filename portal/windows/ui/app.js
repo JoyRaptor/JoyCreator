@@ -194,7 +194,8 @@ function columns(L) {
 // A short copy is big, a long one smaller, never under 12 px; what still does not fit fades and can be read whole.
 const step = (n, tile) => (tile ? [24, 24, 24] : [40, 110, 260]).findIndex(m => n <= m) + 1 || 4;
 const shade = c => `--c:${c.color?.stops?.[1] || '#d8d4ea'};--g:${grad(c.color)}`;
-const words = c => c.kind === 'picture' ? `Picture ${c.width ? `${c.width} \u00d7 ${c.height}` : ''}` : String(c.preview).replace(/\s+/g, ' ').slice(0, 60);
+const clipJob = c => [...S.jobs.values()].reverse().find(j => j.clip === c.id && live(j));
+const words = c => c.kind === 'files' ? (f => `${f.words}: ${f.few[0].name} ${f.more}`)(PortalColour.clipFiles(c, 1)) : c.kind === 'picture' ? `Picture ${c.width ? `${c.width} \u00d7 ${c.height}` : ''}` : String(c.preview).replace(/\s+/g, ' ').slice(0, 60);
 const clipText = (c, tile) => `<span class="txt s${step(c.chars ?? (c.cut ? 9999 : c.preview.length), tile)}" data-fit="${c.cut ? 1 : 0}">${inked(c.preview)}</span>`;
 const thumb = c => { const j = S.thumbs[c.id]; if (!j && !(Date.now() - S.asked[c.id] < 30000)) { S.asked[c.id] = Date.now(); cmd('clip_picture', { id: c.id, side: 480 }).then(d => { if (d?.jpeg) { S.thumbs[c.id] = d.jpeg; draw(); } }).catch(() => {}); } return j ? `<img class="thumb" style="aspect-ratio:${ratio(c).toFixed(3)}" alt="${X(words(c))}" src="data:image/jpeg;base64,${j}">` : `<span class="thumb wait" style="aspect-ratio:${ratio(c).toFixed(3)}">${ic('pic', 26)}</span>`; };
 function fit() { for (const e of $$('[data-fit]')) e.closest('.clip,.tile')?.classList.toggle('more', e.dataset.fit === '1' || e.scrollHeight > e.clientHeight + 1); }
@@ -261,8 +262,8 @@ const P = {
     const L = picks(), one = L.length === 1 && L[0], sq = C.clips === 'grid', pin = L.length && L.every(c => c.pinned), tool = (a, i, t, on) => `<button type="button" class="flipb ${on ? 'on' : ''}" data-act="${a}" aria-label="${t}" title="${t}">${ic(i, 19)}</button>`;
     const head = `<div class="ph">${L.length ? `<h3><b>${L.length} chosen</b>${one ? ` \u00b7 ${ago(one.at)}, on ${X(holds(one).map(nameOf).join(', '))}${one.chars > 260 ? ` \u00b7 ${one.chars.toLocaleString('en-US')} characters` : ''}` : ''}</h3>${one && one.kind !== 'picture' && one.kind !== 'files' ? tool('read:' + one.id, 'eye', 'Read all') : ''}${tool('pin', 'pin', pin ? 'Unpin' : 'Pin', pin)}${tool('bin', 'bin', 'Delete from this PC’s list')}${tool('unpick', 'close', 'Choose nothing')}` : `<h3>Omniclip</h3>${S.clips.length ? flip() : ''}`}</div>${S.binned ? `<p class="undo" role="status">${S.binned.length > 1 ? S.binned.length + ' deleted from this PC’s list.' : 'Deleted from this PC’s list.'} <button type="button" class="lk" data-act="restore">Undo</button></p>` : ''}`;
     if (!S.clips.length) return `${head}<p>Nothing copied yet. What you copy on any of your own devices shows up here.</p>`;
-    const body = c => c.kind === 'picture' ? thumb(c) : c.kind === 'files' ? `<span class="fl">${fi(c.preview, c.color, 28)}<b class="gt">${X(c.preview)}</b></span>` : clipText(c, sq);
-    const box = c => `<div class="${sq ? 'tile' : 'clip'} ${c.kind === 'picture' ? 'ispic' : ''} ${S.pick[c.id] ? 'picked' : ''}" data-key="${X(c.id)}" data-clip="${X(c.id)}" style="${shade(c)}"><button type="button" class="cm" data-act="${L.length ? 'pick' : 'use'}:${X(c.id)}" aria-label="${L.length ? 'Choose' : 'Use'} ${X(words(c))}">${body(c)}</button>${sq ? '' : `<small>${c === S.clips[0] ? 'Pastes next' : ago(c.at)}</small>`}${'pinned' in c ? `<button type="button" class="ck" data-act="pick:${X(c.id)}" aria-pressed="${!!S.pick[c.id]}" aria-label="Choose ${X(words(c))}">${S.pick[c.id] ? '\u2713' : ''}</button>` : ''}</div>`;
+    const body = c => c.kind === 'picture' ? thumb(c) : c.kind === 'files' ? (f => `<span class="fls">${f.few.map(q => `<span class="fl ${f.few.length > 1 ? 'n' : ''}">${fi(q.name, c.color, f.few.length > 1 ? 21 : 28, q.dir)}<b class="gt">${X(q.name)}</b></span>`).join('')}${f.more || c.size ? `<small>${X([f.more, c.size ? size(c.size) : ''].filter(Boolean).join(', '))}</small>` : ''}</span>`)(PortalColour.clipFiles(c, 4)) : clipText(c, sq);
+    const box = (c, _, __, j = clipJob(c)) => `<div class="${sq ? 'tile' : 'clip'} ${c.kind === 'picture' ? 'ispic' : ''} ${S.pick[c.id] ? 'picked' : ''}" data-key="${X(c.id)}" data-clip="${X(c.id)}" style="${shade(c)}"><button type="button" class="cm" data-act="${L.length ? 'pick' : 'use'}:${X(c.id)}" aria-label="${L.length ? 'Choose' : 'Use'} ${X(words(c))}">${body(c)}</button>${sq ? '' : `<small>${j ? `<i data-jp="${X(j.job)}">${pct(j)}</i>` : c === S.clips[0] && (c.kind !== 'files' || holds(c).includes('here')) ? 'Pastes next' : ago(c.at)}</small>`}${j ? `<span class="line cl ${flying(j) ? 'on' : ''}" data-jl="${X(j.job)}" style="--p:${part(j)}"></span>` : ''}${'pinned' in c ? `<button type="button" class="ck" data-act="pick:${X(c.id)}" aria-pressed="${!!S.pick[c.id]}" aria-label="Choose ${X(words(c))}">${S.pick[c.id] ? '\u2713' : ''}</button>` : ''}</div>`;
     const parts = [['Pinned', S.clips.filter(c => c.pinned)], ['Recent', S.clips.filter(c => !c.pinned)]].filter(p => p[1].length), heads = parts[0][0] === 'Pinned';
     return `${head}<div class="${L.length ? 'picking' : ''}">${parts.map(([n, V]) => `${heads ? `<h3 class="pt">${n}</h3>` : ''}${sq ? `<div class="tiles ${V.length < most() ? 'few' : ''}">${columns(V).map(q => `<div>${q.map(box).join('')}</div>`).join('')}</div>` : `<div class="clips">${V.map(box).join('')}</div>`}`).join('')}</div>`;
   },
@@ -330,7 +331,7 @@ const act = {
   where: () => run('pick_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); } }),
   mine(id) { const d = byId(id); if (d.mine) { run('set_mine', { id, mine: false }).then(refresh); return; } S.pair = { id, name: d.name, step: 'done', later: 1 }; }, notmine() { act.own('0'); },
   sure(id) { S.sure = id; }, keep() { S.sure = ''; }, forget(id) { const n = nameOf(id); S.sure = ''; run('forget', { id }).then(r => { if (r) S.gone = wentWith(r, n); refresh(); }); }, gone() { S.gone = ''; },
-  use: id => run('clip_use', { id }), pick(id) { S.pick[id] ? delete S.pick[id] : S.pick[id] = 1; }, unpick() { S.pick = {}; },
+  use(id) { const c = S.clips.find(c => c.id === id); if (!(c && clipJob(c))) run('clip_use', { id }); }, pick(id) { S.pick[id] ? delete S.pick[id] : S.pick[id] = 1; }, unpick() { S.pick = {}; },
   pin() { const L = picks(), on = !L.every(c => c.pinned); S.pick = {}; for (const c of L) run('clip_pin', { id: c.id, pinned: on }); },
   bin() { const L = picks().map(c => c.id); S.pick = {}; if (!L.length) return; for (const id of L) run('clip_delete', { id }); S.binned = L; clearTimeout(binT); binT = setTimeout(() => { S.binned = ''; draw(); }, 8000); }, restore() { for (const id of S.binned) run('clip_restore', { id }); S.binned = ''; },
   paste(id) { run('clip_use', { id: S.clips[0].id, to: id }).then(d => { if (d) showError('It is on the clipboard of ' + nameOf(id) + '.'); }); },
@@ -407,7 +408,7 @@ const Joy = {
   on: false, lines: [], ideas: [], busy: '', model: '', el: null,
   async open() {
     let r = null;
-    try { r = await cmd('joybot'); } catch { /* not there yet */ }
+    try { r = await cmd('joybot', { page: S.panel }); } catch { /* not there yet */ }
     if (!r?.lines) { act.ours(); return draw(); }
     Object.assign(this, { on: true, lines: r.lines, ideas: r.ideas || [], busy: r.busy || '', model: r.model || '' });
     if (!this.el) { this.el = document.createElement('div'); this.el.id = 'joy'; this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', 'Joybot'); document.body.append(this.el); this.listen(); }

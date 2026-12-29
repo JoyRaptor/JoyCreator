@@ -104,7 +104,7 @@ const HandKeys = (() => {
 
   function jobWords(j) {
     const pct = j.total > 0 ? Math.min(100, Math.floor(j.done / j.total * 100)) : 0;
-    return j.state === 'done' ? (j.dir === 'in' ? 'Saved in Downloads, in Joy Portal' : 'Sent')
+    return j.state === 'done' ? (j.dir === 'in' ? 'In your Joy Portal folder' : 'Sent')
       : j.state === 'failed' ? 'Stopped'
         : j.state === 'waiting' ? 'Waiting for the other device'
           : (j.dir === 'in' ? 'Arriving' : 'Sending') + (j.total > 0 ? `, ${pct}% of ${size(j.total)}` : '');
@@ -271,7 +271,7 @@ const HandKeys = (() => {
   const joybot = id => {
     if (id) { settings(id); return; }
     const e = document.querySelector('#room .orb, .orb'), r = e && e.getBoundingClientRect();
-    portal.cmd('joybot', { from: r ? [r.left, r.top, r.width, r.height].map(Math.round) : null }).then(a => { if (!a || !a.open) settings(); }, () => settings());
+    portal.cmd('joybot', { page: state.view, from: r ? [r.left, r.top, r.width, r.height].map(Math.round) : null }).then(a => { if (!a || !a.open) settings(); }, () => settings());
   };
   portal.on('joybot_settings', () => settings());
   const settings = id => {

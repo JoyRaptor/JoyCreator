@@ -20,13 +20,32 @@ public final class WatchScenes {
             {"the camera is knocked", "0"}, {"a curtain sways, always", "0"}, {"rain on the window", "0"},
             {"somebody walks by a swaying curtain", "1"}, {"somebody sits and talks", "1"}};
 
+    /**
+     * More ways a camera itself is moved, and one where somebody walks by meanwhile. Kept apart from the sixteen, so that those
+     * stay as they were drawn, point for point. Made with {@link #knock}.
+     */
+    public static final String[][] KNOCKS = {
+            {"the camera is tapped once and rings out", "0"}, {"the camera shakes a little for five seconds", "0"},
+            {"the camera is pushed slowly to another view", "0"}, {"somebody walks by while the camera is knocked", "1"}};
+
     private final String what;
     private final Random r;
     private final float[] place = new float[(W + 40) * (H + 40)];
+    /** How hard the one tap is, in points of the picture, and to which side. */
+    private final float tap;
 
     public WatchScenes(int kind, long seed) {
-        what = ALL[kind][0];
-        r = new Random(seed * 100 + kind);
+        this(ALL[kind][0], seed * 100 + kind);
+    }
+
+    /** Scene {@code kind} of {@link #KNOCKS}. */
+    public static WatchScenes knock(int kind, long seed) {
+        return new WatchScenes(KNOCKS[kind][0], seed * 100 + ALL.length + kind);
+    }
+
+    private WatchScenes(String scene, long number) {
+        what = scene;
+        r = new Random(number);
         float[][] waves = new float[14][];
         for (int i = 0; i < waves.length; i++) {
             waves[i] = new float[]{0.01f + r.nextFloat() * 0.12f, 0.01f + r.nextFloat() * 0.12f, r.nextFloat() * 6, 3 + r.nextFloat() * 9};
@@ -40,6 +59,7 @@ public final class WatchScenes {
                 place[y * (W + 40) + x] = v;
             }
         }
+        tap = what.contains("tapped") ? (3 + r.nextFloat() * 5) * (r.nextBoolean() ? 1 : -1) : 0;
     }
 
     /** Look number {@code n}; to be asked for in order. */
@@ -55,6 +75,21 @@ public final class WatchScenes {
         if (what.contains("knocked") && on && e < 2.5f) {
             jx = r.nextInt(15) - 7;
             jy = r.nextInt(11) - 5;
+        }
+        if (what.contains("tapped") && on) {                                          // to one side, back beyond, and less each time
+            float swing = tap * (float) (Math.exp(-e * FPS / 1.5) * Math.cos(Math.PI * Math.round(e * FPS)));
+            if (Math.abs(swing) > 0.1f) {
+                jx = swing;
+                jy = swing / 2;
+            }
+        }
+        if (what.contains("shakes") && on && e < 5) {
+            jx = (r.nextFloat() * 2 - 1) * 2;
+            jy = r.nextInt(3) - 1;
+        }
+        if (what.contains("pushed") && t >= FROM) {                                   // and there it stays
+            jx = 5 * Math.min(3, e);
+            jy = 2 * Math.min(3, e);
         }
         float sway = what.contains("curtain") ? 3.2f * (float) Math.sin(t * 2.4) : 0;
         byte[] out = new byte[W * H];

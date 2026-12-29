@@ -33,6 +33,8 @@ final class AboutCredits {
     /** DeepFilterNet3 (voice clean-up) and ONNX Runtime: where they come from, hashes, MIT licences. */
     static final String DEEPFILTERNET_NOTICE = "licenses/deepfilternet3.txt";
     static final String LOCALVQE_NOTICE = "licenses/localvqe.txt";
+    /** FFmpeg, x264 and the libraries with them in the ffmpeg kit: the kit's own licence texts (AboutLibrariesTest). */
+    static final String FFMPEG_NOTICE = "licenses/ffmpeg-kit.txt";
 
     private AboutCredits() {}
 
@@ -105,6 +107,16 @@ final class AboutCredits {
         card.addView(linkRow(c, "description", R.string.aboutjoy_localvqe_read, R.string.aboutjoy_localvqe_hint, null,
                 () -> showNotice(c, LOCALVQE_NOTICE, R.string.aboutjoy_localvqe_read, R.string.aboutjoy_localvqe)),
                 echoLp);
+
+        TextView ffmpeg = AboutKit.text(c, 12.5f, Studio.INK_DIM, AboutKit.BODY, Type.REGULAR);
+        ffmpeg.setText(R.string.aboutjoy_ffmpeg);
+        ffmpeg.setLineSpacing(0, 1.25f);
+        card.addView(ffmpeg, gap(c, 8));
+        LinearLayout.LayoutParams ffmpegLp = gap(c, 4);
+        ffmpegLp.setMarginStart(-AboutKit.dp(c, 8));
+        ffmpegLp.setMarginEnd(-AboutKit.dp(c, 8));
+        card.addView(linkRow(c, "description", R.string.aboutjoy_ffmpeg_read, R.string.aboutjoy_ffmpeg_hint, null,
+                () -> showNotice(c, FFMPEG_NOTICE, R.string.aboutjoy_ffmpeg_read, R.string.aboutjoy_ffmpeg)), ffmpegLp);
         return col;
     }
 
@@ -135,27 +147,20 @@ final class AboutCredits {
         return row;
     }
 
-    /** A licence notice in a plain scrolling box (read from the app itself: no internet needed). */
+    /** A licence notice in a plain scrolling box (read from the app itself: no internet needed). The box opens before the text is read. */
     private static void showNotice(@NonNull Context c, @NonNull String asset, int title, int fallback) {
-        StringBuilder text = new StringBuilder();
-        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
-                c.getAssets().open(asset), java.nio.charset.StandardCharsets.UTF_8))) {
-            for (String line; (line = r.readLine()) != null; ) text.append(line).append((char) 10);
-        } catch (java.io.IOException e) {
-            text.append(c.getString(fallback));
-        }
-        TextView body = AboutKit.text(c, 10f, Studio.INK_DIM, AboutKit.MONO, Type.REGULAR);
-        body.setText(text);
-        body.setTextIsSelectable(true);
-        int pad = AboutKit.dp(c, 16);
-        body.setPadding(pad, pad, pad, pad);
-        android.widget.ScrollView scroll = new android.widget.ScrollView(c);
-        scroll.addView(body);
         com.fadcam.ui.faditor.StudioDialog.builder(c).kind(com.fadcam.ui.dialogkit.DialogKind.HELP)
                 .setTitle(title)
-                .setView(scroll)
+                .setView(new LongNotice(c, asset, fallback))
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
+    }
+
+    @NonNull
+    static TextView noticeText(@NonNull Context c) {
+        TextView t = AboutKit.text(c, 10f, Studio.INK_DIM, AboutKit.MONO, Type.REGULAR);
+        t.setTextIsSelectable(true);
+        return t;
     }
 
     @NonNull

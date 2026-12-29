@@ -138,8 +138,9 @@ final class DetailsSheet {
                 : it.isAudio()
                 ? new int[] {R.string.details_big_length, R.string.details_big_channels, R.string.details_big_rate}
                 : new int[] {R.string.details_big_length, R.string.details_picture, R.string.details_big_speed};
-        for (int i = 0; i < 3; i++) facts.addView(fact(i, captions[i]), new LinearLayout.LayoutParams(FILL, 0, 1f));
-        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, dp(PICTURE_DP), 1f);
+        for (int i = 0; i < 3; i++) facts.addView(fact(i, captions[i]), new LinearLayout.LayoutParams(FILL, WRAP, 1f));
+        facts.setMinimumHeight(dp(PICTURE_DP));   // as tall as the picture, taller with large letters
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, WRAP, 1f);
         fp.setMarginStart(dp(16));
         row.addView(facts, fp);
         return row;
@@ -156,6 +157,8 @@ final class DetailsSheet {
         one.addView(cap);
         big[i] = LibraryViews.line(c, 20f, Studio.INK_OFF, false, Type.REGULAR);
         Type.display(big[i], Type.EXTRA);
+        big[i].setSingleLine(false);              // large letters: a second line, no dots
+        big[i].setEllipsize(null);
         big[i].setText("…");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(FILL, WRAP);
         lp.topMargin = dp(3);

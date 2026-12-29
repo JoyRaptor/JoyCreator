@@ -198,6 +198,8 @@ So a tap on him opens his chat, and what this page can set is his first answer i
 - A card always says what is true now, also when it stands further up. Called again, he moves his card down and does not repeat it.
 - What cannot be taken back asks in the card, by name, with "Keep it" beside it.
 - Something that is a page (handing over the keys, Look and design, a picture, a permission of Android's) closes the chat first. If that goes wrong, the page says it.
+- **The wall stands clear behind him.** No layer over the window, on the PC neither: under 1000 px the page steps aside for the chat, above that both
+  stand side by side, the page stays usable, and his card follows when another page or device is chosen. Only cards, lines and the writing line have a ground.
 - The cards are not kept, not sent to the other device, and no AI gets them. Words that a file, copy or screen holds can never touch them.
 
 | Page | He says | In the card, in this order |

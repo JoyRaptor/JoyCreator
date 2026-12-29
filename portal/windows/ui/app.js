@@ -86,7 +86,9 @@ const sayState = (d, short) => { const j = jobsOf(d.id)[0]; if (j && flying(j)) 
 // ---------- drawing: new HTML is folded into what is there, so focus and motion survive
 function morph(a, b) { const key = n => n.dataset && n.dataset.key, by = new Map([...a.childNodes].filter(key).map(n => [key(n), n])); let i = 0; for (const n of [...b.childNodes]) { const k = key(n); let o = k ? by.get(k) : a.childNodes[i]; if (o && !k && key(o)) o = null; if (!o || o.nodeName !== n.nodeName || key(o) !== k) { a.insertBefore(n, a.childNodes[i] || null); i++; continue; } if (a.childNodes[i] !== o) a.insertBefore(o, a.childNodes[i]); if (o.nodeType === 3) { if (o.data !== n.data) o.data = n.data; } else if (o.nodeName !== 'CANVAS') { /* a canvas is left alone: touching its size wipes it */ for (const t of [...o.attributes]) if (!n.hasAttribute(t.name)) o.removeAttribute(t.name); for (const t of n.attributes) if (o.getAttribute(t.name) !== t.value) o.setAttribute(t.name, t.value); if (!('keep' in o.dataset)) morph(o, n); } i++; } while (a.childNodes.length > i) a.lastChild.remove(); }
 let queued = false; const draw = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; drawNow(); }, 0); }; // not a frame timer: those stop while the window is hidden, and Portal starts hidden
-function drawNow() { const r = document.documentElement.style; COLORS[C.color].forEach((c, i) => r.setProperty('--p' + i, c)); r.setProperty('--wall', wallShade(C.wall)); const t = document.createElement('div'); t.innerHTML = view(); morph($('#app'), t); fit(); if (S.joy) Joy.draw(); }
+// The page's own width: a chat beside it takes its part.
+function roomW() { return innerWidth - (S.joy && innerWidth >= 1000 ? 470 : 0); }
+function drawNow() { const r = document.documentElement.style; COLORS[C.color].forEach((c, i) => r.setProperty('--p' + i, c)); r.setProperty('--wall', wallShade(C.wall)); const t = document.createElement('div'); t.innerHTML = view(); morph($('#app'), t); fit(); if (S.joy) { if (Joy.at !== S.panel + S.sel) Joy.offer(S.panel); Joy.draw(); } }
 
 const sw = (t, act, v) => `<button type="button" class="sw" role="switch" aria-checked="${!!v}" data-act="${X(act)}"><span>${X(t)}</span><i></i></button>`;
 /*SHARED END*/
@@ -147,9 +149,9 @@ function lineup() {
 }
 const CROSS = '<svg class="cross" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M3 16h26"/></svg>';
 // Is there room for the empty place after the last device?
-const roomy = () => S.devices.length < 4 && innerWidth / (S.devices.length + 1) >= 110;
+const roomy = () => S.devices.length < 4 && roomW() / (S.devices.length + 1) >= 110;
 function stand() {
-  const n = S.devices.length, w = innerWidth, far = d => d.state === 'online' || S.drag ? 1 : .68;
+  const n = S.devices.length, w = roomW(), far = d => d.state === 'online' || S.drag ? 1 : .68;
   const h = Math.floor(clamp(Math.min(innerHeight * .22, (w - 60) / (S.devices.reduce((s, d) => s + (d.kind === 'phone' ? .62 : 1.12) * (d.state === 'online' ? 1 : .68), 1.12) + (roomy() ? .8 : 0)) - 18), 40, 170));
   const few = n > 5 || w / (n + 1) < 92;
   return `<div class="stand ${S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand">${lineup().map(d => {
@@ -182,9 +184,9 @@ function inked(t) {
 const ratio = c => clamp((c.width || 16) / (c.height || 10), 9 / 16, 16 / 9);
 // Squares: columns of one width, each clip under the shortest one, so that nothing leaves a hole.
 // Fewer clips than columns share the whole width: one alone goes all the way across, as in the list.
-const most = () => Math.max(2, Math.floor((innerWidth - 34) / 168));
+const most = () => Math.max(2, Math.floor((roomW() - 34) / 168));
 function columns(L) {
-  const n = clamp(L.length, 1, most()), wide = (innerWidth - 40) / n - 8, cols = Array.from({ length: n }, () => ({ h: 0, L: [] }));
+  const n = clamp(L.length, 1, most()), wide = (roomW() - 40) / n - 8, cols = Array.from({ length: n }, () => ({ h: 0, L: [] }));
   for (const c of L) {
     const big = (c.chars ?? c.preview.length) <= 24, lines = String(c.preview).split('\n').reduce((s, t) => s + Math.max(1, Math.ceil(t.length * (big ? 9.5 : 7.2) / (wide - 26))), 0), to = cols.reduce((a, b) => b.h < a.h - 1 ? b : a);
     to.h += (c.kind === 'picture' ? wide / ratio(c) : Math.min(big ? 4 : 10, lines) * (big ? 22 : 17.5) + 24) + 8; to.L.push(c);
@@ -232,7 +234,7 @@ function plays() {
     const go = backOn(p), who = p.device ? nameOf(p.device) : 'This PC', far = p.length ? line(clamp((p.position || 0) / p.length, 0, 1)) : '', in_ = `<b class="gt">${X(p.title)}</b><small>${sq ? '' : `${X(who)}, `}${ago(p.at)}${p.position && p.length ? `, ${clock(p.position)}` : ''}</small>${far}`, say = `${X(p.title)}, ${X(who)}, ${ago(p.at)}`;
     return `<div class="${sq ? 'tile' : 'clip'} pl" data-key="pl${X(p.id)}" style="${tint(p.device || 'here')}">${go ? `<button type="button" class="cm" data-act="goon:${X(p.id)}" title="Carry on ${go === 'here' ? 'here' : 'on ' + X(who)}" aria-label="Carry on: ${say}">${in_}</button>` : `<div class="cm" aria-label="${say}">${in_}</div>`}</div>`;
   };
-  return `<div class="ph om"><h3>Omniplay</h3>${flip()}</div>${sq ? `<div class="tiles">${(n => Array.from({ length: n }, (_, i) => `<div>${L.filter((_, k) => k % n === i).map(box).join('')}</div>`).join(''))(Math.max(2, Math.floor((innerWidth - 34) / 168)))}</div>` : `<div class="clips">${L.map(box).join('')}</div>`}`;
+  return `<div class="ph om"><h3>Omniplay</h3>${flip()}</div>${sq ? `<div class="tiles">${(n => Array.from({ length: n }, (_, i) => `<div>${L.filter((_, k) => k % n === i).map(box).join('')}</div>`).join(''))(Math.max(2, Math.floor((roomW() - 34) / 168)))}</div>` : `<div class="clips">${L.map(box).join('')}</div>`}`;
 }
 // Messages from a phone of your own. Kept only while this window lives.
 const texts = [];
@@ -427,14 +429,15 @@ const Joy = {
     this.offer(at);
     if (!this.el) { this.el = document.createElement('div'); this.el.id = 'joy'; this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', 'Joybot'); document.body.append(this.el); this.listen(); }
     this.el.innerHTML = `<div class="jh"><button type="button" class="jb x" data-joy="close" aria-label="Close Joybot" title="Close Joybot">${ic('close', 20)}</button><h2>${[...'JOYBOT'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</h2><small></small></div><div class="jm" role="log"></div><div class="jr"><span class="seat"></span><div class="ji"></div></div><form class="jf" ${this.deaf ? 'hidden' : ''}><textarea rows="1" placeholder="Ask anything" aria-label="Ask anything" maxlength="4000"></textarea><button type="submit" class="go2" aria-label="Send your message to Joybot"></button></form>`;
-    this.el.className = 'on'; this.draw(true); $(this.deaf ? '.x' : 'textarea', this.el).focus();
+    this.el.className = 'on'; document.body.classList.add('joy'); draw(); this.draw(true); $(this.deaf ? '.x' : 'textarea', this.el).focus();
   },
   // What this page can set, as his answer. A page without anything of its own gets the whole list at once.
   offer(at) {
     const q = OPENS[at], has = q && (q[0] === 'one' ? byId(S.sel) : groups().some(g => g[0] === q[0]) || q[0] === 'pins');
     this.lines = this.lines.filter(l => !l.own);
     this.put(has ? q[1]() : 'What would you like to change?', has ? q[0] : 'all');
-    this.group = '';
+    this.group = S.group = S.sure = '';
+    this.at = S.panel + S.sel;
   },
   put(text, set) { this.lines.push({ id: 'own' + Date.now(), own: 1, who: 'bot', text, set }); },
   say(text) { this.put(text); this.draw(true); },
@@ -444,7 +447,7 @@ const Joy = {
     const d = byId(S.sel), g = groups().find(g => g[0] === k), in_ = k === 'all' ? allSet() : k === 'one' ? d ? whose([d], 1) : '' : g ? g[3]() : '';
     return `<div class="cd set ${k}"><p class="sy">${X(text)}</p>${in_}${k === 'all' ? '' : '<button type="button" class="mo" data-joy="all">All settings</button>'}</div>`;
   },
-  close() { this.on = S.joy = false; S.group = S.sure = ''; this.el.className = ''; $('.orb')?.focus(); },
+  close() { this.on = S.joy = false; S.group = S.sure = ''; this.el.className = ''; document.body.classList.remove('joy'); draw(); $('.orb')?.focus(); },
   line(l) {
     if (l.set) return this.options(l);
     if (l.card) return this.card(l);

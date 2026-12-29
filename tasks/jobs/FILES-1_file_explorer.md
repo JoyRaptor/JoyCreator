@@ -130,6 +130,22 @@ messages at first (slower, stills only); newest-first lists, search and the othe
 are the lead's to add to the contract. Renaming, moving or deleting on another device is not in the first
 version: the contract forbids it on purpose.
 
+Agreed with the lead (12-29): the three new messages (home, newest first, search) come after sync has landed and
+after my list and search pieces are in; the lead writes the contract part and the far side answers by calling
+this crate. So list, home and search are each a pure function: allowed roots in, one page out, with an opaque
+mark of at most 64 bytes to go on from. They are read only; the allowed folders are checked again at every page;
+a search answers in pages with a limit on time and size and can be stopped; nothing outside the allowed folders
+shows, not even as a count or a name. An older device that does not know the messages is shown by name, stills
+only. Previews from afar: JPEG stills and a few frames as separate stills first; font bytes through the ordinary
+read of a file.
+
+**Kept folders.** The lead gives `kept(path) -> Option<{id, name, with: [device ids]}>`, true also deep inside a
+kept folder and for a folder that contains one. Until sync has landed it is a callback that answers "unknown",
+and unknown is never read as "no": `files_bin_ask` then says it cannot tell.
+
+**A rename he typed himself** that meets a taken name also keeps both, and the answer carries the name it got so
+the page can tell him.
+
 **Dear or slow, told to the designer:** `recent` over all folders needs a saved index that is kept current (first
 answer from the index with `as_of`, then corrected), not a walk each time; a film strip on the PC needs a film
 decoder Windows' thumbnail does not give (still first, strip later); a turn of a 3D model needs a small renderer

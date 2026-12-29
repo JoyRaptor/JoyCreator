@@ -2,7 +2,8 @@
 # recorder (camera, two cameras, screen). Afterwards the film must be in its place and play up to a few seconds before the
 # kill, the app must no longer say that it is filming, the person must be told, and another take must be possible.
 # The real recorders, through the debug door (FieldTakeProbe). The films are deleted at the end. Emulator only.
-# VERDICT lines, for each of camera, two, screen: killed, film, plays, not filming, told, next take; then crash.
+# VERDICT lines: self-check kill, self-check crash; then for each death that works and each of camera, two, screen:
+# killed, film, plays, not filming, told, next take, no other fault.
 . "$HERE_LIB/lib_owed.sh"
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 ok() { if [ "$2" = yes ]; then say "PASS $1: $3"; else say "FAIL $1: $3"; fi; }
@@ -26,18 +27,42 @@ films() { adb shell "find $FILES -name '*.mp4' -newer $FILES/TEST_mark" 2>/dev/n
 alive() { adb shell pidof "$PKG" | tr -d '\r'; }
 # kill_app <pid>: the way the phone does it, no goodbye. Says how it was done, or "no" when the process is still there:
 # a walk that goes on after a kill that did not happen proves nothing (it did, once: every line after it was worthless).
+# Two deaths, which may leave different things behind: "kill" is the system taking the process away (as when memory runs
+# out), "crash" is the app dying of a fault of its own (am crash). Never am force-stop: that also stops the app from
+# being woken again, which a kill does not.
 kill_app() {
-    local pid=$1 how
-    for how in "run-as $PKG kill -9 $pid" "su 0 kill -9 $pid" "su root kill -9 $pid"; do
-        adb shell "$how" >/dev/null 2>&1; sleep 2
+    local pid=$1 death=${2:-kill} how
+    if [ "$death" = crash ]; then
+        adb shell am crash "$PKG" >/dev/null 2>&1; sleep 3
+        case " $(alive) " in *" $pid "*) echo no; return 1 ;; *) echo "am crash"; return 0 ;; esac
+    fi
+    for how in "run-as $PKG kill -9 $pid" "su 0 kill -9 $pid" "su root kill -9 $pid" "ADB-ROOT kill -9 $pid"; do
+        case "$how" in
+            ADB-ROOT*) adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; adb shell "kill -9 $pid" >/dev/null 2>&1; how="adb root, kill -9 $pid" ;;
+            *) adb shell "$how" >/dev/null 2>&1 ;;
+        esac
+        sleep 2
         case " $(alive) " in *" $pid "*) ;; *) echo "$how"; return 0 ;; esac
     done
     echo no; return 1
 }
+# self_check <death>: the idle app is made to die that way and its process number must change. Without this the walk
+# once reported on kills that never happened.
+self_check() {
+    local death=$1 pid how now
+    adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room settings >/dev/null; settle 5
+    pid=$(alive); [ -n "$pid" ] || { ok "self-check $death" no "the app has no process to end"; return 1; }
+    how=$(kill_app "$pid" "$death"); now=$(alive)
+    if [ "$how" = no ]; then ok "self-check $death" no "the idle app (process $pid) is still there: this emulator cannot do a $death"; return 1; fi
+    ok "self-check $death" yes "the idle app's process $pid is gone ($how); now: '${now:-none}'"
+    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1      # a "has stopped" window, if the phone shows one
+    return 0
+}
 
 # round <name> <step that starts it>
 round() {
-    local r=$1 on=$2 i f n=0 last=0 total=0 bad=0 pid how list
+    local r="$1 $3" on=$2 death=$3 i f n=0 last=0 total=0 bad=0 pid how list faults
+    local tag="$1_$3"
     echo "######## $r"
     adb shell "touch $FILES/TEST_mark"; sleep 1; adb logcat -c
     step begin --es what plain | grep -q "field: ok begin" || { ok "$r film" no "the probe would not begin"; return; }
@@ -46,26 +71,26 @@ round() {
         f=$(films | head -1); [ -n "$f" ] && [ "$(adb shell "stat -c %s '$f'" | tr -d '\r')" -gt 200000 ] && break; sleep 1
     done
     settle 20
-    pid=$(alive); how=$(kill_app "$pid")
+    pid=$(alive); how=$(kill_app "$pid" "$death")
     if [ "$how" = no ]; then
-        ok "$r killed" no "process $pid could not be killed on this emulator: nothing after this was looked at"
+        ok "$r killed" no "process $pid is still there after the $death: nothing after this was looked at"
         step end | grep -E "back|NOT"; mapfile -t list < <(films); for f in "${list[@]}"; do adb shell "rm -f '$f'"; done
         return
     fi
-    ok "$r killed" yes "process $pid killed ($how), $(films | wc -l) file(s) there"
+    ok "$r killed" yes "process $pid gone ($how), $(films | wc -l) file(s) there"
     settle 25
     echo "25 s later, nobody touched the phone: process '$(alive)', the app says it films: $(filming)"
     adb shell dumpsys notification --noredact | tr -d '\r' | grep -oE "android\.(title|text)=String \([^)]*\)" | sort -u | head -8
     mapfile -t list < <(films)                    # the films' names have spaces in them
     for f in "${list[@]}"; do
-        n=$((n + 1)); adb pull "$f" "$OUT/${r}_$n.mp4" >/dev/null 2>&1
-        [ -s "$OUT/${r}_$n.mp4" ] || { ok "$r film" no "the film $(basename "$f") could not be fetched from the phone"; return; }
-        last=$(ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "$OUT/${r}_$n.mp4" 2>/dev/null | grep -E '^[0-9.]+' | sort -n | tail -1)
-        ffmpeg -v error -i "$OUT/${r}_$n.mp4" -f null - > "$OUT/${r}_${n}_decode.txt" 2>&1
-        [ -s "$OUT/${r}_${n}_decode.txt" ] && bad=$((bad + 1))
+        n=$((n + 1)); adb pull "$f" "$OUT/${tag}_$n.mp4" >/dev/null 2>&1
+        [ -s "$OUT/${tag}_$n.mp4" ] || { ok "$r film" no "the film $(basename "$f") could not be fetched from the phone"; return; }
+        last=$(ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "$OUT/${tag}_$n.mp4" 2>/dev/null | grep -E '^[0-9.]+' | sort -n | tail -1)
+        ffmpeg -v error -i "$OUT/${tag}_$n.mp4" -f null - > "$OUT/${tag}_${n}_decode.txt" 2>&1
+        [ -s "$OUT/${tag}_${n}_decode.txt" ] && bad=$((bad + 1))
         total=$(python3 -c "print(round($total + float('${last:-0}'), 2))")
-        echo "file $n: $(basename "$f"), $(stat -c %s "$OUT/${r}_$n.mp4") bytes, pictures to ${last:-nothing} s, $(wc -l < "$OUT/${r}_${n}_decode.txt") complaints when played"
-        rm -f "$OUT/${r}_$n.mp4"                  # whatever was in front of the camera is copied nowhere
+        echo "file $n: $(basename "$f"), $(stat -c %s "$OUT/${tag}_$n.mp4") bytes, pictures to ${last:-nothing} s, $(wc -l < "$OUT/${tag}_${n}_decode.txt") complaints when played"
+        rm -f "$OUT/${tag}_$n.mp4"                  # whatever was in front of the camera is copied nowhere
     done
     ok "$r film" "$(python3 -c "print('yes' if $total >= 14 else 'no')")" "$total s kept in $n file(s) of a take killed at about 20 s"
     ok "$r plays" "$([ "$n" -gt 0 ] && [ "$bad" = 0 ] && echo yes)" "$bad of $n file(s) with complaints from the player"
@@ -77,7 +102,10 @@ round() {
     step begin --es what plain | grep -q "field: ok begin" && i=yes || i=no; ok "$r next take" $i "another take can begin: $i"
     step end | grep -E "back|NOT"
     mapfile -t list < <(films); for f in "${list[@]}"; do adb shell "rm -f '$f'"; done
-    adb logcat -d > "$OUT/log_$r.txt"
+    adb logcat -d > "$OUT/log_$tag.txt"
+    adb logcat -d -b crash > "$OUT/crash_$tag.txt"; faults=$(grep -c "FATAL EXCEPTION" "$OUT/crash_$tag.txt")
+    [ "$death" = crash ] && i=1 || i=0
+    ok "$r no other fault" "$([ "$faults" -le "$i" ] && echo yes)" "$faults fault(s) of the app in the phone's crash log, $i made by the walk"
 }
 
 adb shell mkdir -p "$FILES"
@@ -88,10 +116,15 @@ through_intro; settle 5
 adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room settings >/dev/null; settle 5
 adb logcat -G 16M
 
-round camera cam-on
-round two two-on
-round screen screen-on
+DEATHS=""
+self_check kill && DEATHS="kill"
+self_check crash && DEATHS="$DEATHS crash"
+[ -n "$DEATHS" ] || say "FAIL walk: this emulator can neither kill nor crash the app; a take cut off is proven on a real phone only"
+for d in $DEATHS; do
+    round camera cam-on "$d"
+    round two two-on "$d"
+    round screen screen-on "$d"
+done
 
 adb shell rm -f "$FILES/TEST_mark"
-adb logcat -d -b crash | tee "$OUT/crash.txt" | grep -q "$PKG" && say "FAIL crash: see crash.txt" || say "PASS crash: none"
 say "INFO script done"

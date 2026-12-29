@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LateFilmTest - PLAY-g3 (12-29): a film in pieces whose clock does not start at 0 plays from 0, in step with its words, and
 # is not offered an end it never lost. The app's own reader on the real Media3; ffmpeg makes the films, so it needs ffmpeg.
-# OLD=<commit> runs that commit's playback classes, where it fails.
+# OLD=<commit> runs that commit's cc.joycreator.film, where it fails (8958896e4f).
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 command -v ffmpeg > /dev/null || { echo "LateFilmTest: SKIPPED, no ffmpeg here"; exit 0; }
@@ -25,15 +25,15 @@ SRC=app/src/main/java
 if [ -n "${OLD:-}" ]; then
   OUT=$OUT-old; SRC=$OUT/src
 fi
-rm -rf "$OUT"; mkdir -p "$OUT/classes" "$OUT/src/com/fadcam/playback"
+rm -rf "$OUT"; mkdir -p "$OUT/classes" "$OUT/src/cc/joycreator/film"
 if [ -n "${OLD:-}" ]; then
-  for f in FragmentedMp4IndexBuilder FragmentedMp4IndexCache OldFilmLength SeekableFragmentedMp4MediaSourceFactory; do
-    git show "$OLD:app/src/main/java/com/fadcam/playback/$f.java" > "$SRC/com/fadcam/playback/$f.java" || exit 1
+  for f in $(git ls-tree --name-only "$OLD:app/src/main/java/cc/joycreator/film"); do
+    git show "$OLD:app/src/main/java/cc/joycreator/film/$f" > "$SRC/cc/joycreator/film/$f" || exit 1
   done
 fi
 S=tools/jvm-harness
 # the reader's log lines only; everything else is the real thing
-javac -nowarn -encoding UTF-8 -d "$OUT/classes" -cp "$CP" -sourcepath "$SRC;studiokit/src/main/java" \
+javac -nowarn -encoding UTF-8 -d "$OUT/classes" -cp "$CP" -sourcepath "$SRC;app/src/main/java;studiokit/src/main/java" \
   $S/stubs-fmp4/com/fadcam/FLog.java $S/stubs-fmp4/com/fadcam/Log.java $S/stubs-fmp4/androidx/annotation/OptIn.java $S/latefilm/*.java $S/LateFilmTest.java 2>&1 | grep -v "^Note:\|warning"
-[ -f "$OUT/classes/com/fadcam/playback/LateFilmTest.class" ] || { echo "it did not compile"; exit 1; }
-java -cp "$OUT/classes;$CP" com.fadcam.playback.LateFilmTest
+[ -f "$OUT/classes/cc/joycreator/film/LateFilmTest.class" ] || { echo "it did not compile"; exit 1; }
+java -cp "$OUT/classes;$CP" cc.joycreator.film.LateFilmTest

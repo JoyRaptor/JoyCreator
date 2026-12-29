@@ -11,7 +11,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.SeekParameters;
 
-import com.fadcam.playback.PlayerHolder;
+import cc.joycreator.playing.SharedPlayer;
 import com.fadcam.ui.faditor.player.ScrubSeek;
 
 /**
@@ -129,7 +129,7 @@ final class PlayerSeek implements Player.Listener {
         exactSentAt = exact ? SystemClock.uptimeMillis() : -1L;
         keySentTo = exact ? -1L : ms;
         player.setSeekParameters(exact ? SeekParameters.EXACT : SeekParameters.CLOSEST_SYNC);
-        PlayerHolder.getInstance().seekToPosition(ms);
+        SharedPlayer.jump(ms);
         player.setSeekParameters(SeekParameters.EXACT);
     }
 }

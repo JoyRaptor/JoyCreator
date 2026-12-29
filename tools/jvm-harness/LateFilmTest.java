@@ -1,4 +1,4 @@
-package com.fadcam.playback;
+package cc.joycreator.film;
 
 import androidx.media3.common.DataReader;
 import androidx.media3.common.Format;
@@ -14,12 +14,10 @@ import androidx.media3.extractor.TrackOutput;
 import java.io.File;
 import java.io.RandomAccessFile;
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.LongSupplier;
 
 /**
  * PLAY-g3 (12-29): a film in pieces whose clock starts at 3 s and not at 0 (a stretch cut out of a longer recording or a
@@ -56,13 +54,10 @@ public class LateFilmTest {
 
     /** The app's own reader of such films, from the start ({@code us} below 0) or after a seek. */
     static Read read(File f, long us) throws Exception {
-        FragmentedMp4IndexBuilder.FragmentIndex index = new FragmentedMp4IndexBuilder().buildIndex(f);
-        String factory = SeekableFragmentedMp4MediaSourceFactory.class.getName();
-        Class<?> source = Class.forName(factory + "$IndexSource");
-        Constructor<?> make = Class.forName(factory + "$SeekMapInjectingExtractor").getDeclaredConstructor(source, LongSupplier.class);
+        Constructor<?> make = Class.forName(RawFilm.class.getName() + "$Reader").getDeclaredConstructor(
+                android.content.Context.class, PieceShelf.class, File.class, android.net.Uri.class);
         make.setAccessible(true);
-        Extractor x = (Extractor) make.newInstance(Proxy.newProxyInstance(source.getClassLoader(), new Class<?>[]{source}, (p, m, a) -> index),
-                (LongSupplier) () -> -1L);
+        Extractor x = (Extractor) make.newInstance(null, new PieceShelf(new File(f.getParentFile(), "shelf")), f, null);
         Read r = new Read();
         x.init(r);
         try (RandomAccessFile raf = new RandomAccessFile(f, "r")) {
@@ -143,7 +138,7 @@ public class LateFilmTest {
         late(plain, late, 3);
         for (File f : new File[]{plain, late}) {
             String name = f == plain ? "starts at 0: " : "starts at 3 s: ";
-            FragmentedMp4IndexBuilder.FragmentIndex index = new FragmentedMp4IndexBuilder().buildIndex(f);
+            FilmPieces index = PieceScan.of(f);
             Read r = read(f, -1);
             long heard = heardMs(f, dir), played = r.sounds.get(0) / 1000 + 5000;
             check(name + "its length is 20 s, got " + index.durationUs / 1000 + " ms", Math.abs(index.durationUs - 20_000_000L) < 50_000);

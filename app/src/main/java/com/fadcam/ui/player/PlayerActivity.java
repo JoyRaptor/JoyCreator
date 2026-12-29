@@ -27,11 +27,12 @@ import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
 
+import cc.joycreator.playing.SharedPlayer;
+
 import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.playback.PlayerHolder;
-import com.fadcam.ui.custom.AudioWaveformView;
+import cc.joycreator.sound.SoundBar;
 import com.fadcam.ui.faditor.ai.RoomChat;
 import com.fadcam.ui.library.LibraryItem;
 
@@ -42,7 +43,7 @@ import com.fadcam.ui.library.LibraryItem;
  * and Joybot lower left whenever the controls show: his chat holds share, Studio, frame, details, Recently deleted,
  * screen-off play, the sleep timer and the speeds ({@link PlayerHands}, {@link PlayerVideo}).
  *
- * <p>It plays through the same shared player as the classic one ({@link PlayerHolder}: fMP4 recordings keep their
+ * <p>It plays through the same shared player as the classic one ({@link SharedPlayer}: fMP4 recordings keep their
  * seeking) and saves where you were in the same place, so the two players and the Library agree. The classic player
  * stays selectable in Settings &gt; Video player.
  */
@@ -63,7 +64,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private PlayerView picture;
     private View controls;
     private TextView play, time, length, startOver, readout;
-    private AudioWaveformView wave;
+    private SoundBar wave;
     private ImageView joybot;
     private AudioManager audio;
     private RoomChat chat;
@@ -145,6 +146,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private final Runnable hideStartOver = () -> fade(startOver, false);
     private final Runnable hideReadout = () -> fade(readout, false);
 
+    /** Only to look at, such as a film in the Trash: no Joybot, whose edits and moves are for films one keeps. */
+    public static final String EXTRA_ONLY_LOOK = "only_look";
+
     /** Opens the player on a Library card (the card goes with it, for the Library's own actions). */
     public static void open(@NonNull Context c, @NonNull LibraryItem it, @NonNull Uri uri) {
         PlayerSubject.hand(it);
@@ -174,9 +178,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         startOver = findViewById(R.id.player_start_over);
         readout = findViewById(R.id.player_readout);
         wave = findViewById(R.id.player_wave_view);
-        wave.useJoyColours();
         wave.setPlain(!prefs.isAudioWaveformEnabled());
         joybot = findViewById(R.id.player_joybot);
+        if (getIntent().getBooleanExtra(EXTRA_ONLY_LOOK, false)) joybot.setVisibility(View.GONE);
         ((TextView) findViewById(R.id.player_title)).setText(item.name);
         if (item.isAudio()) PlayerSound.dress(this);   // LIB-v3: a sound plays here too, never Android's chooser
 
@@ -188,11 +192,11 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         findViewById(R.id.player_touch).setOnTouchListener(new PlayerTouch(this, this));
 
         holder = this;
-        player = PlayerHolder.getInstance().getOrCreate(this);
+        player = SharedPlayer.of(this);
         picture.setPlayer(player);
         seek = new PlayerSeek(player);
         player.addListener(listen);
-        PlayerHolder.getInstance().setMediaIfNeeded(uri);
+        SharedPlayer.open(uri);
         speed = prefs.sharedPreferences.getFloat("pref_default_playback_speed", 1f);
         player.setPlaybackParameters(new PlaybackParameters(speed));
         silent = prefs.isPlaybackMuted();
@@ -210,10 +214,10 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
                 FLog.i(TAG, "carries on at " + at + " ms, with Start over");
             }
         }
-        if (at > 0) seek.to(at);
+        seek.to(at);                                         // to its start too: the player may still have it somewhere
         player.play();
 
-        wave.analyzeAudioFromVideo(uri);
+        wave.show(uri);
         showControls(true);
         edits.opened();                                       // PTK-r: an edited file plays with its edits
     }
@@ -509,16 +513,16 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         Uri link = edits && version != null ? Uri.fromFile(version) : uri;
         com.fadcam.ui.player.edit.LiveLook l = edits ? look : null;
         if (l != null && (l.startS > 0 || l.endS >= 0)) {
-            PlayerHolder.getInstance().setMediaClipped(link, Math.round(l.startS * 1000), l.endS < 0 ? -1 : Math.round(l.endS * 1000));
+            SharedPlayer.open(link, Math.round(l.startS * 1000), l.endS < 0 ? -1 : Math.round(l.endS * 1000));
         } else {
-            PlayerHolder.getInstance().setMediaIfNeeded(link);
+            SharedPlayer.open(link);
         }
         sound();
         if (liveFx == null) liveFx = new LiveEffects(picture);
         liveFx.show(l);
         seek.to(Math.max(0L, at));
         if (player != null && was) player.play();
-        wave.analyzeAudioFromVideo(link);
+        wave.show(link);
         if (strip != null) strip.refresh();
         showControls(true);
     }
@@ -551,11 +555,11 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         showOriginal = false;
         versionPill();
         FLog.i(TAG, "follows " + now.key);
-        PlayerHolder.getInstance().setMediaIfNeeded(uri);
+        SharedPlayer.open(uri);
         sound();
         seek.to(0L);
         if (player != null) player.play();
-        wave.analyzeAudioFromVideo(uri);
+        wave.show(uri);
         if (strip != null) strip.refresh();
         showControls(true);
     }
@@ -769,7 +773,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
                 if (!video.playsWithScreenOff() || isFinishing()) player.pause();
             }
         }
-        if (wave != null) wave.cleanup();
+        if (wave != null) wave.close();
         super.onDestroy();
     }
 

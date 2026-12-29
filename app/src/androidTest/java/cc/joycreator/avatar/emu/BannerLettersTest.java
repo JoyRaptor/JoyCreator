@@ -133,6 +133,7 @@ public class BannerLettersTest extends MessageChecks {
         Emu.shell("wm size 720x1280");
         Emu.shell("wm density 320");
         stay(true);
+        screenKeyboard();
         for (String at : new String[] {"1.0 upright", "2.0 upright", "2.0 sideways"}) step("typing, " + at, () -> typing(at.substring(0, 3), at.endsWith("sideways"), at));
         Assert.assertEquals(log.toString(), 0, fails);
     }

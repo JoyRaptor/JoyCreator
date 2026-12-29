@@ -46,6 +46,27 @@ abstract class MessageChecks extends EdgeChecks {
 
     @After public void usualTime() { stay(false); }
 
+    private String hardKeys;
+
+    /**
+     * The emulator has a keyboard plugged in, and Android then keeps its own off the screen: this asks for it all the same.
+     * A test sees the keyboard's window only when it has asked for the windows, too. Put back afterwards.
+     */
+    void screenKeyboard() {
+        if (hardKeys == null) hardKeys = String.valueOf(Emu.shell("settings get secure show_ime_with_hard_keyboard")).trim();
+        Emu.shell("settings put secure show_ime_with_hard_keyboard 1");
+        android.app.UiAutomation u = Emu.ins().getUiAutomation();
+        android.accessibilityservice.AccessibilityServiceInfo i = u.getServiceInfo();
+        i.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        u.setServiceInfo(i);
+        Emu.sleep(1000);
+    }
+
+    @After public void usualKeyboard() {
+        if (hardKeys == null) return;
+        Emu.shell(hardKeys.isEmpty() || hardKeys.equals("null") ? "settings delete secure show_ime_with_hard_keyboard" : "settings put secure show_ime_with_hard_keyboard " + hardKeys);
+    }
+
     static void reach(String what, BooleanSupplier s) {
         if (!until(PATIENCE, s)) throw new NotReached(what);
     }

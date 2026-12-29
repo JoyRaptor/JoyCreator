@@ -25,7 +25,6 @@
     if ((f.doubles || []).length) out.push('doubles');
     if ((f.stuck || []).some(q => q.why === 'zeros')) out.push('zeros');
     if ((f.stuck || []).some(q => q.why === 'capitals')) out.push('capitals');
-    if (n.is === 'no_room') out.push('room');
     if (n.is === 'trouble') out.push('trouble');
     return out;
   }
@@ -40,10 +39,9 @@
     if (need[0] === 'doubles') return [f.doubles.length === 1 ? 'One has two versions' : num(f.doubles.length) + ' have two versions', count];
     if (need[0] === 'zeros') return [zeros.length === 1 ? 'One file is damaged' : num(zeros.length) + ' files are damaged', count];
     if (need[0] === 'capitals') return ['Two have almost the same name', count];
-    if (need[0] === 'room') return [`No room. ${size(n.bytes || 0)} needed`, count];
     if (need[0] === 'trouble') return ['Something is wrong', count];
     const w = (f.with || []).find(x => x.here && x.lacks && x.lacks.files);
-    const calm = { paused: 'Paused', drive_away: 'Its drive is not plugged in', looking: 'Looking through it', alone: 'Waiting for the others',
+    const calm = { paused: 'Paused', drive_away: 'Its drive is not plugged in', looking: 'Looking through it', no_room: `Waiting for room, ${size(n.bytes || 0)}`, alone: 'Waiting for the others',
       coming: `${files(n.files || 0)} to come, ${size(n.bytes || 0)}`, giving: w ? w.name + ' is still getting its files' : 'On its way' }[n.is];
     if (!calm || n.is === 'alone') { const o = (f.with || []).find(x => old(x.id, versions)); if (o) return [old(o.id, versions, o.name), 0]; }
     return [calm || (f.mode === 'same' ? files(f.files || 0) : 'Safe copy, ' + files(f.files || 0)), 0];
@@ -58,7 +56,7 @@
     if (!w.here) return [`${w.name} is away. It catches up when it is back.`, false];
     if (w.joined === false) return [`${w.name} has not said yes yet`, false];
     if (w.resting) return [`Paused on ${w.name}`, false];
-    if (w.short) return [`${w.name} has no room for it. ${size(w.short)} needed`, false];
+    if (w.short) return [`${w.name} waits for room, ${size(w.short)}. Nothing is lost, it goes on by itself.`, false];
     if (w.has_all) return [`Everything is safe on ${w.name}${w.left_out ? `, except ${files(w.left_out)} it leaves out` : ''}`, true];
     if (w.lacks && w.lacks.files) return [`${w.name} still needs ${files(w.lacks.files)}, ${size(w.lacks.bytes || 0)}`, false];
     return [`${w.name} has it, and is still checking`, false];
@@ -70,6 +68,45 @@
     for (const q of list) { const k = dir(q.path); if (!out.has(k)) out.set(k, { key: k, name: k ? k.split('/').join(' / ') : name, files: [] }); out.get(k).files.push(q); }
     return [...out.values()];
   }
+
+  // What happened: one sitting of one device, in as few words as it takes.
+  const KINDS = [['deleted', 'deleted', 'Deleted'], ['changed', 'changed', 'Changed'], ['renamed', 'renamed', 'New name'], ['made', 'new', 'New']];   // what he may miss comes first
+  const total = e => KINDS.reduce((n, k) => n + (e[k[0]] || 0), 0);
+  function did(e, list) {
+    const n = total(e), one = n === 1 && (e.names || [])[0], K = KINDS.filter(k => e[k[0]]);
+    if (e.undoes && (list || []).some(x => x.n === e.undoes && x.undoes)) return (n === 1 && one ? base(one.path) : files(n)) + ' undone';
+    if (e.undoes) return n === 1 ? (one ? base(one.path) : 'One file') + ' put back' : files(n) + ' put back';
+    if (one) return base(one.path) + { changed: ' changed', made: ' is new', renamed: ' has a new name', deleted: ' was deleted' }[K[0][0]];
+    if (K.length === 1) return K[0][0] === 'made' ? num(n) + (n === 1 ? ' new file' : ' new files') : files(n) + ' ' + K[0][1];
+    return K.map(k => num(e[k[0]]) + ' ' + k[1]).join(', ');
+  }
+  // Where and when. What another device did is known from the moment it arrived here, so it is "from" there. Not known is not said.
+  function whence(e, devices, day) {
+    const who = nameOf(e.device, devices), at = (day ? day.replace(/^(T|Y)(?=oday|esterday)/, c => c.toLowerCase()) + ' ' : '') + 'at ' + clock(e.to_ms);
+    const t = (e.device === 'here' ? 'Here ' : who ? `From ${who} ` : '') + (e.growing ? 'just now' : at);
+    return t[0].toUpperCase() + t.slice(1);
+  }
+  // What came of putting back. Nothing newer is ever overwritten, and what another device has comes from there: both are said.
+  function wentBack(r, f, undo) {
+    const now = (r.back || 0) - (r.coming || 0), out = [], away = (f && f.with || []).some(w => !w.here);
+    if (!r.back && !r.since) return 'That cannot be put back now. Nothing was changed.';
+    if (now > 0) out.push(undo ? 'That is undone.' : now === 1 ? 'One file is back.' : `${files(now)} are back.`);
+    if (r.coming) out.push(`${files(r.coming)} still ${r.coming === 1 ? 'has' : 'have'} to come from another device${away ? '. That can wait until it is here again' : ''}.`);
+    if (r.since) out.push(`${files(r.since)} ${r.since === 1 ? 'was' : 'were'} changed since, so ${r.since === 1 ? 'it stays as it is' : 'they stay as they are'}.`);
+    return out.join(' ');
+  }
+  // The names under which the files of one press stand in the entry that put them back: a renamed one has its old name again.
+  const pressed = l => l.map(x => x.what === 'renamed' && x.was || x.path);
+  // Why nothing can be put back in this folder at the moment, or nothing.
+  const barred = f => f.paused ? 'This folder is paused. Let it go on first, then it can be put back.' : f.now && f.now.is === 'drive_away' ? 'Its drive is not plugged in. When it is, this can be put back.' : f.mode === 'keep' ? 'This is a safe copy. It can be put back on the device it comes from.' : '';
+  // A file before and after: where each of the two is to be seen. null = it was not there; none = only another device has it.
+  function sides(q) {
+    const there = { path: q.path, n: q.new || 0 }, then = q.old ? { path: q.path, n: q.old } : { path: q.path, none: true };
+    return q.what === 'made' ? [null, there] : q.what === 'deleted' ? [then, null] : q.what === 'renamed' ? [{ path: q.was || q.path, pic: q.path, n: q.new || 0 }, there] : [then, there];
+  }
+  const picOf = (s, f, v, big) => v && !v.none && s.pics ? s.pics[f.id + ':' + (v.n ? '#' + v.n : v.pic || v.path) + (big ? '@' : '')] : '';
+  const attr = v => v && !v.none ? ` data-pic="${esc(v.pic || v.path)}"${v.n ? ` data-n="${+v.n}"` : ''}` : '';
+  const colorOf = (s, id) => ((s.devices || []).find(d => d.id === id) || {}).color || s.me;
 
   // Where a folder that is taken goes. A place with its name, or an empty one, is it. Anywhere else it gets a folder of its
   // own there: what already lies in that place must not be sent to all devices.
@@ -128,16 +165,16 @@
     for (const q of bad.slice(0, 5)) out += `<div class="fo-q"><h3>${esc(base(q.path))} is damaged</h3><p>It suddenly holds nothing. The good one is safe.</p>${btn('repair', 'Get the good one back', 'fo-go', q.path)}</div>`;
     for (const q of cap.slice(0, 5)) out += `<div class="fo-q"><p><b>${esc(base(q.path))}</b> has the same name as another file but for its capitals. Give it another name.</p></div>`;
     if (f.now.is === 'trouble') out += '<div class="fo-q"><p>Something is wrong with this folder. It keeps trying by itself.</p></div>';
-    if (f.now.is === 'no_room') out += `<div class="fo-q"><p>There is no room here. ${size(f.now.bytes || 0)} is needed.</p></div>`;
     return out;
   }
 
   // Quiet things that settle by themselves, said once and only when a folder is open.
   const gone = l => l.length === 1 ? `${base(l[0])} could not be brought back. No other device had it.` : `${files(l.length)} could not be brought back. No other device had them.`;
-  function calm(f) {
+  function calm(f, here) {
     const WHY = { busy: n => `${n} waits until a program lets go of it`, no_place: n => `${n} has arrived, but something is in its way`, working: n => `${n} is not kept. Its name looks like a program’s working file`, link: n => `${n} is not kept. It only points somewhere else` };
     const L = (f.stuck || []).filter(q => WHY[q.why]), out = L.slice(0, 3).map(q => WHY[q.why](esc(base(q.path))) + '.');
     if (L.length > 3) out.push(`${files(L.length - 3)} more wait.`);
+    if (f.now && f.now.is === 'no_room') out.unshift(`Some files wait for room: ${size(f.now.bytes || 0)} on this ${esc(here || 'device')}. Nothing is lost, notes still come, and it goes on by itself.`);
     if ((f.lost || []).length) out.push(esc(gone(f.lost)));
     if (f.apart) out.push(`${files(f.apart)} you leave out ${f.apart === 1 ? 'is' : 'are'} only here.`);
     return out.map(t => `<p class="fo-c">${t}</p>`).join('');
@@ -154,7 +191,7 @@
       };
       return head(f.name) + `<div class="fo-body"><p class="fo-n">${files(f.files || 0)}, ${size(f.bytes || 0)}${f.mode === 'keep' ? '. A safe copy: it stays here if it is deleted there.' : f.mode === 'give' ? '. The others keep a safe copy.' : ''}</p>${asks(f, s)}`
         + (mv.length ? `<ul class="fo-mv">${mv.slice(0, 3).map(m => `<li><span>${esc(base(m.path))}</span><i style="--p:${m.size ? Math.min(1, m.done / m.size) : 0}"></i></li>`).join('')}</ul>` : '')
-        + `<ul class="fo-ds">${kept.map(rowOf).join('')}${others.map(d => `<li><button type="button" class="fo-d not" data-fo="share" data-a="${esc(d.id)}">${mini(plus(d), s.walls)}<span>Keep it on ${esc(d.name)} too</span><i>${ic('plus')}</i></button></li>`).join('')}</ul>${calm(f)}`
+        + `<ul class="fo-ds">${kept.map(rowOf).join('')}${others.map(d => `<li><button type="button" class="fo-d not" data-fo="share" data-a="${esc(d.id)}">${mini(plus(d), s.walls)}<span>Keep it on ${esc(d.name)} too</span><i>${ic('plus')}</i></button></li>`).join('')}</ul>${calm(f, s.here)}`
         + (o.name != null ? `<form class="fo-nm" data-fo-form="rename"><input name="name" value="${esc(o.name)}" aria-label="Name" maxlength="80" autocomplete="off">${btn('rename', 'Rename', 'fo-go')}</form>` : '')
         + (o.leave ? `<ul class="fo-lv">${(s.ready || []).map((r, i) => { const on = r.what.every(w => (f.leave_out || []).includes(w)); return `<li><button type="button" role="switch" aria-checked="${on}" data-fo="leaveone" data-a="${i}"><span>${esc(r.name)}</span><b></b></button></li>`; }).join('')}</ul><p class="fo-c">Only on this ${s.here}. What lies here already stays.</p>` : '')
         + `<div class="fo-ss">${s.canOpen ? sign('show', 'open', 'Open') : ''}${sign('earlier', 'undo', 'Earlier')}${sign('pause', f.paused ? 'play' : 'wait', f.paused ? 'Go on' : 'Pause')}${sign('nameit', 'pen', 'Rename')}${(s.ready || []).length ? sign('leave', 'less', 'Leave out') : ''}${sign('forget', 'close', o.sure ? 'Tap again' : 'Stop')}</div>${o.sure ? '<p class="fo-c">It is no longer kept the same. All files stay where they are.</p>' : ''}</div>`;
@@ -166,6 +203,7 @@
         + (list.length ? `<h3 class="fo-w">On which devices?</h3><div class="fo-pick">${list.map(d => `<button type="button" data-fo="with" data-a="${esc(d.id)}" aria-pressed="${!!o.on[d.id]}">${mini(plus(d), s.walls)}<span>${esc(d.name)}</span></button>`).join('')}</div>`
           + `<div class="fo-seg" role="radiogroup" aria-label="How">${[['same', 'The same'], ['give', 'Safe copy']].map(([k, w]) => `<button type="button" role="radio" aria-checked="${o.mode === k}" data-fo="mode" data-a="${k}">${w}</button>`).join('')}</div>`
           + `<p class="fo-n">${o.mode === 'same' ? 'Change it anywhere, it changes everywhere.' : 'What you delete here stays safe there.'}</p>`
+          + ((o.found || {}).fits || []).map(i => (s.ready || [])[i] ? `<ul class="fo-lv fit"><li><button type="button" role="switch" aria-checked="${!(o.all || {})[i]}" data-fo="fit" data-a="${+i}"><span>Leave out ${esc(s.ready[i].name[0].toLowerCase() + s.ready[i].name.slice(1))}</span><b></b></button></li></ul>` : '').join('')
           + `<button type="button" class="fo-b fo-go" data-fo="addgo"${o.found && many && !o.busy ? '' : ' disabled'}>${o.busy ? 'Starting…' : o.mode === 'same' ? 'Keep it the same' : 'Keep a safe copy'}</button>`
           : '<p class="fo-n">It needs another device of your own. Add one first.</p>') + '</div>';
     },
@@ -213,6 +251,51 @@
     }
   };
 
+  // Everything that happened in a folder, one row a sitting, newest on top. A row opens what it was.
+  SHEETS.diary = (o, s) => {
+    const f = s.folders.find(q => q.id === o.id);
+    if (!f) return '';
+    let last = '';
+    const row = e => {
+      const d = dayName(e.to_ms, s.now), h = d === last ? '' : `<li class="fo-day">${d}</li>`, n = total(e), back = Math.min(e.undone || 0, n);
+      last = d;
+      const pics = (e.names || []).filter(q => q.what !== 'deleted').slice(0, 12).map(q => s.pics && s.pics[f.id + ':' + q.path]).filter(Boolean).slice(0, 3);
+      return h + `<li><button type="button" class="fo-f" data-fo="did" data-a="${+e.n}"><span class="fo-p">${pics.length ? pics.map(p => `<i style="background-image:url(${esc(p)})"></i>`).join('') : paint.fileIcon(paint.kindOf(((e.names || [])[0] || {}).path || ''), colorOf(s, e.device), 34)}</span><span class="fo-t"><b>${esc(did(e, o.list))}</b><small>${esc(whence(e, s.devices))}${back ? `, <span class="fo-ok">${back < n ? num(back) + ' ' : ''}${e.undoes ? 'undone' : 'put back'}</span>` : ''}</small></span></button></li>`;
+    };
+    return head('Earlier in ' + f.name, 1) + `<div class="fo-body">${!o.list ? '<p class="fo-c">Looking…</p>' : (o.list.length ? `<ul class="fo-e">${o.list.map(row).join('')}</ul>` : '<p class="fo-n">Nothing has happened here yet. From now on you find it here for half a year, and can put it back.</p>') + (o.more ? btn('elder', 'Show older', '') : `<div class="fo-ss">${sign('kept', 'undo', 'Single files kept from before')}</div>`)}</div>`;
+  };
+
+  const seg = side => `<div class="fo-seg" role="radiogroup" aria-label="Before or after">${['Before', 'After'].map((w, i) => `<button type="button" role="radio" aria-checked="${side === i}" data-fo="when" data-a="${i}">${w}</button>`).join('')}</div>`;
+
+  // One of them, with all its files: how it was before, and after. "Before" is what putting back brings.
+  SHEETS.did = (o, s) => {
+    const f = s.folders.find(q => q.id === o.id), e = o.e;
+    if (!f) return '';
+    const bar = barred(f), G = KINDS.map(k => ({ k, files: (o.list || []).filter(q => q.what === k[0]) })).filter(g => g.files.length), can = l => l.filter(q => q.back).length;
+    const some = G.filter(g => o.pick[g.k[0]] && can(g.files)), n = can((some.length ? some : G).flatMap(g => g.files)), all = total(e), since = e.since || 0;
+    const cell = q => {
+      const V = sides(q), v = V[o.side], w = v || V[1 - o.side], p = picOf(s, f, w), name = base(w.path), there = !!v;
+      return `<button type="button" class="fo-o ${p ? 'pic' : ''} ${there ? '' : 'none'}" data-fo="this" data-a="${esc(q.path)}"${attr(w)} aria-label="${esc(name)}${there ? '' : o.side ? ', deleted' : ', not there yet'}">${p ? `<img src="${esc(p)}" alt="">` : paint.fileIcon(paint.kindOf(w.path), colorOf(s, e.device), 34)}<small>${esc(name)}</small>${v && V[1 - o.side] ? `<span class="fo-pre"${attr(V[1 - o.side])}></span>` : ''}</button>`;
+    };
+    return head(did(e, (o.up || {}).list), 1) + `<div class="fo-body"><p class="fo-n">${esc(whence(e, s.devices, dayName(e.to_ms, s.now)))}.${since > 0 && !bar && o.list ? ` ${files(since)} ${since === 1 ? 'was' : 'were'} changed since and ${since === 1 ? 'stays as it is' : 'stay as they are'}.` : ''}</p>${!o.list ? '<p class="fo-c">Looking…</p>' : seg(o.side) + G.map(g => {
+      const wide = o.wide === g.k[0] ? 600 : 24, tick = G.length > 1 && can(g.files) && !bar, name = `<b>${g.k[2]}</b><small>${num(g.files.length)}</small>`;
+      return `<section>${tick ? `<button type="button" class="fo-g" data-fo="kind" data-a="${g.k[0]}" aria-pressed="${!!o.pick[g.k[0]]}">${name}<i>${ic('tick')}</i></button>` : `<div class="fo-g">${name}</div>`}<div class="fo-os">${g.files.slice(0, wide).map(cell).join('')}</div>${g.files.length > wide && wide < 600 ? btn('wide', `Show all ${num(g.files.length)}`, 'small', g.k[0]) : g.files.length > wide ? `<p class="fo-c">and ${num(g.files.length - wide)} more</p>` : ''}</section>`;
+    }).join('')}${bar ? `<p class="fo-c">${bar}</p>` : ''}</div>${o.list && n && !bar ? `<div class="fo-foot"><button type="button" class="fo-b fo-go" data-fo="putback"${o.busy ? ' disabled' : ''}>${o.busy ? 'Putting it back…' : e.undoes ? n === all ? 'Undo that' : `Undo ${files(n)}` : n === all ? 'Put it all back' : some.length === 1 ? `Put the ${num(n)} ${some[0].k[1]} back` : `Put ${files(n)} back`}</button></div>` : ''}`;
+  };
+
+  // One file of it, as large as it goes: its picture before and after in the same place, or the lines that are different.
+  SHEETS.then = (o, s) => {
+    const f = s.folders.find(q => q.id === o.id), e = o.e, q = o.q;
+    if (!f || !q) return '';
+    const V = sides(q), P = V.map(v => picOf(s, f, v, 1)), T = V.map(v => v && !v.none && s.texts ? s.texts[f.id + ':' + (v.n ? '#' + v.n : v.pic || v.path)] : null), v = V[o.side], bar = barred(f), i = o.side;
+    const lines = q.what === 'changed' && T[0] != null && T[1] != null ? differs(T[i], T[1 - i]) : T[i] != null ? String(T[i]).split(/\r?\n/).map(t => ({ t })) : null;
+    const none = !v ? i ? 'It was deleted.' : 'It was not there yet.' : v.none ? 'This version is not on this device. If another one still has it, it comes from there when you put it back.' : '';
+    const body = P[0] || P[1] ? `<button type="button" class="fo-pic" data-fo="when" data-a="${1 - i}" aria-label="Flip between before and after">${P.map((p, k) => p ? `<img src="${esc(p)}" alt="${k ? 'After' : 'Before'}" class="${k === i ? 'on' : ''}">` : '').join('')}${P[i] ? '' : `<span>${none || 'No picture of it'}</span>`}</button>`
+      : lines ? `<div class="fo-df">${lines.length ? lines.slice(0, 400).map(l => l ? `<p${l.own ? ` class="own${i ? '' : ' was'}"` : ''}>${esc(l.t.slice(0, 2000)) || '&nbsp;'}</p>` : '<hr>').join('') : `<p>${i ? 'Nothing was added, only taken away.' : 'Nothing was taken away, only added.'}</p>`}</div>`
+        : `<div class="fo-one ${v ? '' : 'none'}">${paint.fileIcon(paint.kindOf(q.path), colorOf(s, e.device), 64)}<p>${none || (q.what === 'renamed' ? esc(base(v.path)) : size(q.size || 0))}</p></div>`;
+    return head(base(v ? v.path : q.path), 1) + `<div class="fo-body fo-two"><p class="fo-n">${esc(whence(e, s.devices, dayName(e.to_ms, s.now)))}.${q.what === 'renamed' && i ? ` It was called ${esc(base(q.was || ''))}.` : ''}</p>${seg(i)}${body}${bar ? `<p class="fo-c">${bar}</p>` : !q.back ? `<p class="fo-c">${e.undone >= total(e) ? 'It is put back.' : e.undone ? 'It was put back, or changed since.' : 'It was changed since, so it stays as it is.'}</p>` : ''}</div>${q.back && !bar ? `<div class="fo-foot"><button type="button" class="fo-b fo-go" data-fo="putback"${o.busy ? ' disabled' : ''}>${o.busy ? 'Putting it back…' : e.undoes ? 'Undo that' : 'Put it back'}</button></div>` : ''}`;
+  };
+
   // Two versions of a text: the lines of the first that the other does not have, each with a line around it. null = skipped.
   function differs(mine, other) {
     const a = String(mine).split(/\r?\n/), left = new Map();
@@ -225,7 +308,7 @@
     return out.length === 1 && out[0] === null ? [] : out;
   }
 
-  const api = { differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
+  const api = { pressed, did, whence, wentBack, sides, differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
   root.PortalFolders = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
@@ -237,7 +320,7 @@
 .fo-p{position:relative;flex:none;width:62px;height:54px;display:grid;place-items:center}.fo-p i{position:absolute;inset:8px 11px;border-radius:7px;background:center/cover;box-shadow:0 0 0 1px #07060d}.fo-p i:nth-child(1):not(:last-child){rotate:-13deg;translate:-7px 1px}.fo-p i:nth-child(2):not(:last-child){rotate:12deg;translate:7px 1px}.fo-p i:only-child{inset:5px 7px}.ghost .fo-p{opacity:.55}.ghost{box-shadow:inset 0 0 0 1.300px color-mix(in srgb,var(--c) 45%,#0000)}
 .add{color:#c3bfda}.add .fo-p{width:54px;height:44px;margin:0 4px;border:1.500px dotted #cfcbe480;border-radius:10px}.add .fo-i{stroke-width:1.100;width:26px;height:26px}.add .fo-t b{font-weight:600}
 .fo{position:fixed;inset:0;margin:auto;width:min(480px,calc(100vw - 24px));height:max-content;max-height:min(760px,calc(100dvh - 32px));padding:0;border:0;border-radius:24px;background:#0f0b1c;color:#f2f0fb;font:500 15px/1.35 Archivo,system-ui,sans-serif;font-stretch:112%;overflow:hidden;color-scheme:dark}.fo[open]{display:flex;flex-direction:column}.fo::backdrop{background:#030208b8}
-.fo.whole{height:min(860px,calc(100dvh - 32px));max-height:none;width:min(760px,calc(100vw - 24px))}@media(max-width:600px){.fo.whole{width:100vw;max-width:none;height:100dvh;border-radius:0}}
+.fo.fo-big{height:min(860px,calc(100dvh - 32px));max-height:none;width:min(760px,calc(100vw - 24px))}@media(max-width:600px){.fo.fo-big{width:100vw;max-width:none;height:100dvh;border-radius:0}}
 .fo header{flex:none;display:flex;align-items:center;gap:4px;padding:14px 14px 4px 22px}.fo header h2{flex:1;order:-1;margin:0!important;font:800 21px/1.2 Archivo,system-ui,sans-serif!important;font-stretch:112%!important;color:#fff!important;outline:0;overflow-wrap:anywhere}.fo header.bk{padding:14px 22px 4px 8px}.fo header.bk h2{order:0}.fo-x{width:44px;height:44px;display:grid!important;place-items:center;color:#c3bfda!important;flex:none}
 .fo-body{flex:1;min-height:0;overflow-y:auto;padding:2px 22px 18px;scrollbar-width:thin;scrollbar-color:#4a4660 #0000}.fo p{margin:0}.fo-n{color:#c3bfda;font-size:14.500px;margin:0 0 14px!important}.fo-df{margin:14px 0 4px;padding:12px 0;border-radius:14px;background:#07060d;font:450 14.500px/1.5 Archivo,system-ui,sans-serif;font-stretch:100%}.fo-df p{padding:1px 14px;color:#a8a3c0;white-space:pre-wrap;overflow-wrap:anywhere}.fo-df p.own{color:#fff;box-shadow:inset 3px 0 #cc7bff;background:#cc27ff1f}.fo-df hr{height:0;margin:8px 14px;border:0;border-top:1.300px dotted #cfcbe455}.fo-1{white-space:nowrap}.fo-h li>span img{display:block;width:44px;height:44px;border-radius:10px;object-fit:cover}.fo-c{color:#a8a3c0;font-size:13px;margin:8px 0!important}
 .fo-b{position:relative;display:block;width:100%;min-height:50px;padding:10px 16px!important;margin-top:10px;border-radius:16px;box-shadow:inset 0 0 0 1.300px #c8c4e647;font-weight:700!important;text-align:center!important;overflow-wrap:anywhere}.fo-b.fo-go{background:linear-gradient(120deg in oklch,#cc27ff,#5c43fd)!important;box-shadow:none;color:#fff}.fo-b:disabled{opacity:.4}.fo-b.small{width:auto;min-height:44px;margin:0;padding:6px 14px!important;font-size:13.500px;flex:none}.fo-b.line{text-align:left!important;margin:0;font-weight:500!important;box-shadow:inset 0 0 0 1.300px #ffd16680}
@@ -257,6 +340,8 @@
 .fo-v{display:flex;gap:10px}.fo-v button{flex:1;display:grid!important;justify-items:center;align-content:center;gap:4px;min-height:128px;padding:14px 8px!important;border-radius:18px;text-align:center!important;box-shadow:inset 0 0 0 1.300px #c8c4e647}.fo-v .fi{margin-bottom:6px}.fo-v b{overflow-wrap:anywhere}.fo-v small{color:#a8a3c0;font-size:12.500px}.fo-v [aria-checked=true]{box-shadow:inset 0 0 0 2.500px #f2f0fb}.fo-pic~.fo-v button{min-height:78px;padding:8px!important}
 .fo-pic{position:relative;display:block;width:100%;height:min(48dvh,460px);margin-bottom:12px;border-radius:14px;overflow:hidden;background:#07060d}.fo-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}.fo-pic .on{opacity:1}
 .fo-h li{display:flex;align-items:center;gap:12px;min-height:58px}.fo-h div{flex:1;min-width:0}.fo-h b,.fo-h small{display:block;overflow-wrap:anywhere}.fo-h small{color:#a8a3c0;font-size:12.500px}.fo-h em{font-style:normal;color:#7dffd6;font-size:13.500px;padding:0 14px}.fo-h .fo-day{min-height:36px;align-items:end;color:#a8a3c0;font-size:13px}
+.fo-e .fo-f{min-height:64px}.fo-e .fo-day{display:flex;align-items:end;min-height:36px;padding-bottom:4px;color:#a8a3c0;font-size:13px}.fo-ok{color:#7dffd6}
+.fo-o.none{box-shadow:none;border:1.500px dotted #cfcbe466!important}.fo-o.none>:not(.fo-pre){opacity:.28}.fo-pre{position:absolute;inset:0;pointer-events:none}.fo-pic>span{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#a8a3c0;text-align:center}.fo-df p.was{box-shadow:inset 3px 0 #ff9d5c;background:#ff9d5c1c}.fo-one{display:grid;justify-items:center;gap:16px;padding:34px 12px;color:#c3bfda;text-align:center;overflow-wrap:anywhere}.fo-one.none .fi{opacity:.28}.fo-lv.fit{margin:0 0 6px!important}
 .fo-say{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));translate:-50%;z-index:70;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 28px);min-height:48px;padding:8px 18px;border-radius:24px;background:#26213a;color:#fff;font:550 14px/1.3 Archivo,system-ui,sans-serif;font-stretch:112%;box-shadow:0 6px 30px #000c}.fo-say[hidden]{display:none}.fo-say button{flex:none;min-height:40px;border:0;background:none;color:#ffd166;font:inherit;font-weight:750;cursor:pointer;padding:0 4px}
 .fo :focus-visible:not(h2),.fo-l :focus-visible{outline:3px solid #7ab8ff;outline-offset:2px}@media(hover:hover){.fo-f:hover,.fo-d:hover,.fo-s:hover{background:#ffffff0d!important}}`;
 
@@ -289,6 +374,7 @@
     function say(t, back) {
       clearTimeout(sayT);
       undo = back || null;
+      toast.dataset.of = t;
       toast.innerHTML = `<span>${esc(t)}</span>${back ? '<button type="button" data-fo="undo">Undo</button>' : ''}`;
       (box.open ? box : document.body).append(toast);      // a dialog covers everything that is not in it
       toast.hidden = false;
@@ -306,21 +392,21 @@
       const had = same && box.contains(a) ? a.dataset.fo ? `[data-fo="${a.dataset.fo}"]${a.dataset.a != null ? `[data-a="${CSS_(a.dataset.a)}"]` : ''}` : a.name ? `[name="${a.name}"]` : '' : '', typed = a && a.name && box.contains(a) ? [a.value, a.selectionStart] : null;
       was = html;
       box.dataset.k = top.k;
-      box.classList.toggle('whole', /^(look|earlier)$/.test(top.k) || top.k === 'two' && html.includes('fo-pic'));
+      box.classList.toggle('fo-big', /^(look|earlier|diary|did)$/.test(top.k) || /^(two|then)$/.test(top.k) && html.includes('fo-pic'));
       const held = toast.parentNode === box ? toast : null;
       box.innerHTML = html;
       if (held) box.append(held);
       if (!box.open) box.showModal();
       if (!toast.hidden && toast.parentNode !== box) box.append(toast);
-      if (y) box.querySelector('.fo-body').scrollTop = y;
+      if (y || !same && top.y) box.querySelector('.fo-body').scrollTop = y || top.y;
       const back = had && box.querySelector(had);
       if (back) { back.focus(); if (typed) { back.value = typed[0]; back.setSelectionRange(typed[1], typed[1]); } } else if (!same) (box.querySelector('input') || box.querySelector('h2')).focus();
     }
     const CSS_ = v => root.CSS && root.CSS.escape ? root.CSS.escape(v) : String(v).replace(/["\\]/g, '\\$&');
-    const open = q => { top = q; paintTop(); pictures(); };
+    const open = q => { const b = box.querySelector('.fo-body'); if (top && b) top.y = b.scrollTop; top = q; paintTop(); pictures(); };
     function shut() { top = null; if (box.open) box.close(); was = ''; if (toast.parentNode === box) document.body.append(toast); }
     // Back from a look or a comparison is the folder it belongs to.
-    const back = () => top && /^(look|two|earlier)$/.test(top.k) ? open({ k: 'folder', id: top.id }) : shut();
+    const back = () => top && top.up ? open(top.up) : top && /^(look|two|earlier|diary)$/.test(top.k) ? open({ k: 'folder', id: top.id }) : shut();
     box.addEventListener('cancel', e => { e.preventDefault(); back(); });
     box.addEventListener('click', e => { if (e.target === box) shut(); });
 
@@ -343,11 +429,11 @@
       }
     }
     // A text is asked for when its two versions are looked at. What is no text says so, and the names and times remain.
-    function text(id, path) {
-      const k = id + ':' + path;
+    function text(id, path, n) {
+      const k = id + ':' + (n ? '#' + n : path);
       if (asked.has('t' + k) || /^(picture|layers|vector|video|music|song|piano)$/.test(paint.kindOf(path))) return;
       asked.add('t' + k);
-      cmd('folder_text', { id, path }).then(r => { if (r && typeof r.text === 'string' && !r.cut) { data.texts[k] = r.text; redraw(); } }, () => {});
+      cmd('folder_text', n ? { id, n } : { id, path }).then(r => { if (r && typeof r.text === 'string' && !r.cut) { data.texts[k] = r.text; redraw(); } }, () => {});
     }
     // The newest pictures of a folder lie on its icon. It walks the disk, so it is asked once,
     // when folders are first shown, and at most every ten minutes after that if the folder has changed.
@@ -370,10 +456,17 @@
     }
     function looked(f) {
       // In a long list only what can be seen, and a little below it.
-      if (/^(look|earlier)$/.test(top.k)) {
+      if (top.k === 'diary') {
+        for (const e of box.querySelectorAll('[data-fo=did]')) {
+          const r = e.getBoundingClientRect(), x = (top.list || []).find(q => q.n === +e.dataset.a);
+          if (x && r.bottom > 0 && r.top < root.innerHeight + 200) (x.names || []).filter(q => q.what !== 'deleted' && /^(picture|layers|vector|video|sprites)$/.test(paint.kindOf(q.path))).slice(0, 3).forEach(q => pic(f.id, q.path, 120));
+        }
+      }
+      if (top.k === 'then') for (const v of sides(top.q)) if (v && !v.none) { pic(f.id, v.pic || v.path, 1400, v.n || undefined); text(f.id, v.pic || v.path, v.n); }
+      if (/^(look|earlier|did)$/.test(top.k)) {
         for (const e of box.querySelectorAll('[data-pic]')) {
           const r = e.getBoundingClientRect();
-          if (r.bottom > 0 && r.top < root.innerHeight + 200) pic(f.id, e.dataset.pic, top.k === 'look' ? 240 : 120, e.dataset.n ? +e.dataset.n : undefined);
+          if (r.bottom > 0 && r.top < root.innerHeight + 200) pic(f.id, e.dataset.pic, top.k === 'earlier' ? 120 : 240, e.dataset.n ? +e.dataset.n : undefined);
         }
       }
       if (top.k === 'two') { const d = (f.doubles || []).find(q => q.other === top.other) || (f.doubles || [])[0]; if (d) { pic(f.id, d.main, 1400); pic(f.id, d.other, 1400); text(f.id, d.main); text(f.id, d.other); } }
@@ -395,6 +488,8 @@
         Object.assign(data, { known: true, folders: r.folders, offers: r.offers || [], versions: r.versions || [] });
         if (first) o.cmd('folder_ready', {}).then(l => { data.ready = Array.isArray(l) ? l : []; redraw(); }, () => {});
         changedLook();
+        if (top && top.k === 'diary' && top.list) diary();
+        offerUndo();
         piles();
         pictures();
         redraw();
@@ -446,6 +541,56 @@
     }, e => { oops(e); return ''; });
     const history = older => { const q = top, last = older && q.list[q.list.length - 1]; cmd('folder_history', Object.assign({ id: q.id }, last ? { after: last.n } : {})).then(r => { if (top !== q) return; q.list = (last ? q.list : []).concat(r.files); q.more = r.files.length >= 200; paintTop(); }, e => { oops(e); if (top === q && !q.list) back(); }); };
 
+    // What happened. The newest part is asked again when something changes; what he has scrolled to stays.
+    let noDiary = false;
+    function diary(older, of) {
+      const q = of || top, last = older && q.list[q.list.length - 1];
+      return cmd('folder_diary', Object.assign({ id: q.id }, last ? { before: last.n } : {})).then(r => {
+        const L = r.entries || [], low = L.length ? L[L.length - 1].n : 0;
+        q.list = last ? q.list.concat(L) : L.concat((q.list || []).filter(e => e.n < low));
+        if (older || q.more == null) q.more = L.length >= 50;
+        if (top === q) { paintTop(); pictures(); }
+      }, e => {
+        if (/cannot do that|^no folder_diary/.test(words(e))) { noDiary = true; if (top === q) kept(); return; }
+        if (top === q && !older) { oops(e); if (!q.list) back(); }
+      });
+    }
+    const kept = up => { open({ k: 'earlier', id: top.id, list: null, back: {}, up }); history(); };
+    async function whole(q) {
+      const all = [];
+      try {
+        for (let after; all.length < 50000;) {
+          const r = await cmd('folder_happened', Object.assign({ id: q.id, n: q.e.n }, after ? { after } : {}));
+          if (!r.files.length) break;
+          all.push(...r.files);
+          after = r.files[r.files.length - 1].path;
+          if (all.length >= total(q.e)) break;
+        }
+      } catch (e) { if (top === q) { oops(e); back(); } return; }
+      q.list = all;
+      if (top !== q) return;
+      // One file needs no list around it.
+      if (all.length === 1) open({ k: 'then', id: q.id, e: q.e, q: all[0], side: q.side, up: q.up }); else { paintTop(); pictures(); }
+    }
+    // Undo is offered once the files are really in place, which is when their own entry is there, and only while the sentence about
+    // them is still to be read. Two presses may share an entry, so Undo names the files of its own press.
+    let fresh = null;
+    function offerUndo() {
+      const p = fresh;
+      if (!p || p.busy) return;
+      if (toast.hidden || toast.dataset.of !== p.t) { fresh = null; return; }
+      p.busy = true;
+      cmd('folder_diary', { id: p.id }).then(r => {
+        p.busy = false;
+        const own = (r.entries || []).find(x => x.undoes === p.n && x.device === 'here' && x.back);
+        if (!own || fresh !== p || toast.hidden || toast.dataset.of !== p.t) return;
+        fresh = null;
+        say(p.t, () => putBack(p.id, own, p.only).then(z => { say(wentBack(z, folderOf(p.id), true)); return load(); }, oops));
+      }, () => { p.busy = false; });
+    }
+    const folderOf = id => data.folders.find(f => f.id === id);
+    const putBack = (id, e, only) => cmd('folder_put_back', Object.assign({ id, n: e.n }, only ? { only } : {}));
+
     // The newer of the two is the one that is lit at first.
     const newer = f => { const d = (f.doubles || [])[0]; return d && d.times_ms[1] > d.times_ms[0] ? 1 : 0; };
     const ACT = {
@@ -495,7 +640,31 @@
           say(which === 'both' ? 'Kept both' : 'Kept that one', r && r.undo != null ? () => cmd('folder_undo', { undo: r.undo }).then(load, oops) : null);
         }), e => { q.busy = false; oops(e); load(); });
       },
-      earlier() { open({ k: 'earlier', id: top.id, list: null, back: {} }); history(); },
+      earlier() { if (noDiary) { kept(); return; } open({ k: 'diary', id: top.id, list: null }); diary(); },
+      elder() { diary(true); },
+      kept() { kept(top); },
+      did(n) { const e = top.list.find(x => x.n === +n); if (!e) return; const q = { k: 'did', id: top.id, e, list: null, pick: {}, side: 1, up: top }; open(q); whole(q); },
+      this(p) { const q = top.list.find(x => x.path === p); if (q) open({ k: 'then', id: top.id, e: top.e, q, side: top.side, up: top }); },
+      when(i) { top.side = +i; paintTop(); pictures(); },
+      kind(k) { if (top.pick[k]) delete top.pick[k]; else top.pick[k] = 1; paintTop(); },
+      putback() {
+        const q = top, f = folder(), e = q.e, kinds = q.k === 'did' ? Object.keys(q.pick) : [], only = q.k === 'then' ? [q.q.path] : kinds.length ? q.list.filter(x => x.back && q.pick[x.what]).map(x => x.path) : null;
+        if (q.busy) return;
+        q.busy = true;
+        paintTop();
+        const names = pressed(q.k === 'then' ? [q.q] : q.list.filter(x => x.back && (!kinds.length || q.pick[x.what])));
+        putBack(q.id, e, only).then(async r => {
+          let list = q.up;
+          while (list.k !== 'diary') list = list.up;
+          if (top === q) open(list);
+          const t = wentBack(r, f, !!e.undoes);
+          say(t);
+          if (r.back) fresh = { id: q.id, n: e.n, only: names, t };
+          await diary(false, list);
+          offerUndo();
+          return load();
+        }, x => { q.busy = false; if (top === q) paintTop(); oops(x); load(); });
+      },
       older() { history(true); },
       bring(n) { cmd('folder_bring_back', { id: top.id, n: +n }).then(() => { if (top && top.back) { top.back[n] = 1; paintTop(); } return load(); }, oops); },
       add() {
@@ -506,9 +675,14 @@
           return cmd('folder_look_at', { path }).then(r => { q.found = r; }, e => { q.error = words(e); }).then(() => { if (top === q) paintTop(); });
         });
       },
+      fit(i) { top.all = top.all || {}; top.all[i] = !top.all[i]; paintTop(); },
       with(id) { if (top.on[id]) delete top.on[id]; else top.on[id] = 1; paintTop(); },
       mode(m) { top.mode = m; paintTop(); },
-      addgo() { const q = top; q.busy = true; paintTop(); cmd('folder_add', { path: q.path, name: q.name, mode: q.mode, with: Object.keys(q.on) }).then(() => { if (top === q) shut(); say(`${q.name} is on its way. Say yes on the other device.`); return load(); }, e => { q.busy = false; q.error = words(e); if (top === q) paintTop(); }); },
+      addgo() { const q = top; q.busy = true; paintTop(); cmd('folder_add', { path: q.path, name: q.name, mode: q.mode, with: Object.keys(q.on) }).then(r => {
+        // What only makes work is left out before the other device has said yes, so none of it ever travels.
+        const out = (q.found.fits || []).filter(i => data.ready[i] && !(q.all || {})[i]).flatMap(i => data.ready[i].what);
+        return out.length && r && r.id ? cmd('folder_leave_out', { id: r.id, what: out }).catch(oops) : null;
+      }).then(() => { if (top === q) shut(); say(`${q.name} is on its way. Say yes on the other device.`); return load(); }, e => { q.busy = false; q.error = words(e); if (top === q) paintTop(); }); },
       offer(id) { open({ k: 'offer', id }); },
       offerto() {
         const q = top, of = data.offers.find(x => x.id === q.id);

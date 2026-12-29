@@ -21,7 +21,6 @@ test('a folder says one thing, the gravest, and only calls when he is needed', (
   assert.deepStrictEqual(F.say(f({ now: { is: 'alone' } }), devices), ['Waiting for the others', 0]);
   assert.strictEqual(F.say(f({ stuck: [{ path: 'x', why: 'busy' }], now: { is: 'held', files: 1 } }), devices)[1], 0);
   assert.deepStrictEqual(F.say(f({ vanished: [v], doubles: [{}], now: { is: 'vanished' } }), devices), ['430 deleted on Laptop', 2]);
-  assert.strictEqual(F.say(f({ now: { is: 'no_room', bytes: 4.2e9 } }), devices)[0], 'No room. 4.2 GB needed');
 });
 
 test('safe is said only when the engine says so, and never of a device that waits for his answer', () => {
@@ -114,4 +113,59 @@ test('names from files and devices are never read as page code', () => {
     F.SHEETS.earlier({ id: 'f', list: [{ n: 1, path: bad, when_ms: 1, size: 1, by: 'a', why: 'deleted' }] }, st)
   ];
   for (const html of pages) assert.ok(!html.includes('<img src=x'), html.slice(0, 200));
+});
+
+test('no room is a normal event: said calmly, on which device, and nobody is called', () => {
+  const full = f({ now: { is: 'no_room', bytes: 4.2e9 }, with: [w('a', { has_all: false, short: 4.2e9 })] });
+  assert.deepStrictEqual(F.say(full, devices), ['Waiting for room, 4.2 GB', 0]);
+  const html = F.SHEETS.folder({ id: 'f' }, s({ folders: [full] }));
+  assert.match(html, /4\.2 GB on this phone\. Nothing is lost/);
+  assert.match(html, /Laptop waits for room, 4\.2 GB\. Nothing is lost/);
+  assert.ok(!html.includes('fo-q'));
+});
+
+const e = more => Object.assign({ n: 7, device: 'a', from_ms: 1, to_ms: 2, made: 0, changed: 0, renamed: 0, deleted: 0, bytes: 1, names: [], growing: false, back: 0, undoes: 0, undone: 0 }, more);
+test('what happened is said in as few words as it takes', () => {
+  assert.strictEqual(F.did(e({ changed: 40 })), '40 files changed');
+  assert.strictEqual(F.did(e({ changed: 40, made: 3, deleted: 1 })), '1 deleted, 40 changed, 3 new');
+  assert.strictEqual(F.did(e({ made: 1 })), '1 new file');
+  assert.strictEqual(F.did(e({ deleted: 1, names: [{ path: 'a/b.md', what: 'deleted' }] })), 'b.md was deleted');
+  assert.strictEqual(F.did(e({ changed: 12, undoes: 3 })), '12 files put back');
+  assert.match(F.whence(e(), devices), /^From Laptop at /);
+  assert.match(F.whence(e({ device: 'here' }), devices, 'Yesterday'), /^Here yesterday at /);
+  assert.match(F.whence(e({ device: '' }), devices, 'Monday'), /^Monday at /);
+  assert.strictEqual(F.whence(e({ growing: true }), devices), 'From Laptop just now');
+});
+
+test('what came of putting back: nothing newer is overwritten, and what still has to come is said', () => {
+  assert.strictEqual(F.wentBack({ back: 40, since: 0, coming: 0 }, f()), '40 files are back.');
+  assert.strictEqual(F.wentBack({ back: 1, since: 1, coming: 0 }, f()), 'One file is back. 1 file was changed since, so it stays as it is.');
+  assert.match(F.wentBack({ back: 5, since: 0, coming: 5 }, f({ with: [w('a', { here: false })] })), /^5 files still have to come from another device\. That can wait/);
+  assert.match(F.wentBack({ back: 0, since: 0, coming: 0 }, f()), /Nothing was changed/);
+});
+
+test('the button says how many go back; only one kind of them can be chosen; and none where it cannot be', () => {
+  const list = [{ path: 'a.png', what: 'changed', size: 1, back: true, old: 3 }, { path: 'b.png', what: 'changed', size: 1, back: false, old: 4 }, { path: 'c.png', what: 'deleted', size: 1, back: true }, { path: 'd.png', what: 'made', size: 1, back: true }];
+  const o = { id: 'f', e: e({ changed: 2, deleted: 1, made: 1, back: 3, since: 1 }), list, pick: {}, side: 1 };
+  assert.match(F.SHEETS.did(o, s()), /Put 3 files back/);
+  assert.match(F.SHEETS.did(o, s()), /1 file was changed since and stays as it is/);
+  assert.match(F.SHEETS.did({ ...o, pick: { deleted: 1 } }, s()), /Put the 1 deleted back/);
+  for (const more of [{ paused: true }, { mode: 'keep' }, { now: { is: 'drive_away' } }]) assert.ok(!F.SHEETS.did(o, s({ folders: [f(more)] })).includes('data-fo="putback"'));
+  assert.deepStrictEqual(F.sides(list[2]), [{ path: 'c.png', none: true }, null]);
+  assert.deepStrictEqual(F.sides(list[3]), [null, { path: 'd.png', n: 0 }]);
+});
+
+test('names in what happened are never read as page code', () => {
+  const bad = '<img src=x onerror=1>"', q = { path: bad, was: bad, what: 'renamed', size: 1, back: true }, x = e({ renamed: 1, names: [{ path: bad, what: 'renamed' }] });
+  for (const html of [F.SHEETS.diary({ id: 'f', list: [x] }, s()), F.SHEETS.did({ id: 'f', e: x, list: [q], pick: {}, side: 0 }, s()), F.SHEETS.then({ id: 'f', e: x, q, side: 0 }, s())]) assert.ok(!html.includes('<img src=x'), html.slice(0, 300));
+});
+
+test('what programs make again is offered to be left out where a folder has it', () => {
+  const st = s({ ready: [{ name: 'Films', what: ['*.mp4'] }, { name: 'Search indexes that programs make again', what: ['x'] }] }), o = { name: 'Notes', on: { a: 1 }, mode: 'same', found: { files: 1, bytes: 1, fits: [1] } };
+  assert.match(F.SHEETS.add(o, st), /aria-checked="true" data-fo="fit"[^>]*><span>Leave out search indexes/);
+  assert.ok(!F.SHEETS.add({ ...o, found: { files: 1, bytes: 1 } }, st).includes('data-fo="fit"'));
+});
+
+test('undo names the files of its own press, a renamed one by the name it has again', () => {
+  assert.deepStrictEqual(F.pressed([{ path: 'a.png', what: 'changed' }, { path: 'new.png', was: 'old.png', what: 'renamed' }]), ['a.png', 'old.png']);
 });

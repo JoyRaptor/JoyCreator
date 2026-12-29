@@ -190,6 +190,9 @@ impl Shell {
 }
 
 impl Host for Shell {
+    fn thumbnail(&self, path: &std::path::Path, side: u16) -> Result<Vec<u8>, String> {
+        Ok(format!("{side} {}", path.file_name().unwrap().to_string_lossy()).into_bytes())
+    }
     fn folders(&self) -> Vec<(String, PathBuf)> {
         vec![("Share".into(), self.share.clone())]
     }

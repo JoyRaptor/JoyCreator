@@ -227,6 +227,14 @@ impl Real {
         let _ = joyportal_engine::Host::release_all(&*self.host);
     }
 
+    /// The explorer hears of it at once: nothing it kept of a folder taken away stays.
+    fn reshared(&self) -> Value {
+        if let Some(engine) = &*self.engine.read().unwrap_or_else(|e| e.into_inner()) {
+            engine.folders_changed();
+        }
+        self.host.shared()
+    }
+
     fn engine_status(&self) -> Value {
         self.ask("status", json!({}))
     }
@@ -245,8 +253,8 @@ impl Real {
             "share_add" => self
                 .host
                 .share(PathBuf::from(text("path")))
-                .map(|()| self.host.shared()),
-            "share_remove" => self.host.unshare(text("path")).map(|()| self.host.shared()),
+                .map(|()| self.reshared()),
+            "share_remove" => self.host.unshare(text("path")).map(|()| self.reshared()),
             "open_folder" => Ok(json!({"open": self.arrived(text("name"))})),
             _ => return None,
         })

@@ -734,6 +734,23 @@ const Show = (() => {
 
   return {
     CELL, lerp, io, sm, rnd, stop,
+    // Everything that takes time is done once while nothing happens, so that his first coming is as smooth as the later ones.
+    warm() {
+      tinted();
+      Him.load();
+      pic.decode().then(() => {
+        if (el || !tinted()) return;                 // he is out already
+        // His light and the bent air are drawn once where nobody sees them: a corner, a hundredth strong, three frames.
+        const { him, hz, g } = layer(), mine = el;
+        him.style.opacity = .01;
+        hz.forEach(h => { h.style.opacity = .01; });
+        light(g, innerWidth, innerHeight)(0, { x: 0, y: 0, r: 0, s: 1, face: 1, mode: 'fly' }, { x: 0, y: 0 });
+        mine.style.opacity = .01;
+        let n = 3;
+        const next = () => { if (el === mine) n-- ? requestAnimationFrame(next) : stop(); };
+        next();
+      }, () => {});
+    },
     // From his button to his seat; landed() once he sits. The last of his light goes out after that.
     come(button, seat, landed) {
       const { him, hz, g } = layer(), s = seat.getBoundingClientRect(), E = { x: s.left + s.width / 2, y: s.bottom - 4 - PEG }, F = plan(mid(button.getBoundingClientRect()), E), shine = light(g, innerWidth, innerHeight), was = [];
@@ -748,7 +765,7 @@ const Show = (() => {
         put(him, p);
         const heat = shine(t, p, E);
         // the air bends where he has just been
-        if (p.mode !== 'calm') { was.unshift([p.x, p.y + PEG * p.s, p.s]); was.length = Math.min(was.length, 14); }
+        if (p.mode !== 'calm') { const th = p.r * Math.PI / 180; was.unshift([p.x - Math.sin(th) * PEG * p.s, p.y + Math.cos(th) * PEG * p.s, p.s]); was.length = Math.min(was.length, 14); }
         hz.forEach((h, i) => { const w = was[i * 6]; h.style.opacity = w ? heat * (1 - i / 3) : 0; if (w) h.style.transform = `translate(${w[0] - 30}px,${w[1] - 30}px) scale(${.9 * w[2]})`; });
         if (over > 1200) el.style.opacity = 1 - clamp((over - 1200) / 500);
         if (over > 1700) { stop(); return false; }
@@ -801,11 +818,17 @@ const Him = {
   sit(seat, greet) {
     this.leave();
     this.el = document.createElement('i'); this.el.className = 'him'; seat.append(this.el);
-    if (!this.sheet) { this.sheet = 1; const i = new Image(); i.onload = () => { this.sheet = 2; }; i.src = '/joybot.webp'; }
+    this.load();
     const now = performance.now();
     Object.assign(this, { act: 'idle', want: greet ? Math.random() < .5 ? 'salute' : 'bow' : 'idle', until: 0, film: [], at: 0, since: now, puffed: now, habit: null, was: null });
     const go = t => { this.raf = requestAnimationFrame(go); if (!document.hidden) this.frame(t); };
     this.raf = requestAnimationFrame(go);
+  },
+  // Kept, and unpacked before it is first shown. Without the file he keeps his home pose.
+  load() {
+    if (this.sheet) return;
+    this.sheet = 1; this.pic = new Image(); this.pic.src = '/joybot.webp';
+    this.pic.decode().then(() => { this.sheet = 2; }, () => {});
   },
   leave() { cancelAnimationFrame(this.raf); this.el?.remove(); this.el = null; },
   // act, and for how long; without a time until something else is wanted
@@ -1029,6 +1052,7 @@ function gag(n) {
 let beat = 0; (function tick() { const n = performance.now(); if (!document.hidden) { wires(n); gag(n); if (n - beat > 1500) { beat = n; if ([...S.jobs.values()].some(live)) draw(); } } !document.hidden && (S.gag || [...S.jobs.values()].some(j => live(j) || j.end && n - j.end < 900)) ? requestAnimationFrame(tick) : setTimeout(tick, 200); })();
 
 drawNow();
+(window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => Show.warm(), { timeout: 4000 });
 // The picture is served only together with the page.
 cmd('controllers').then(() => { const i = new Image(); i.onload = () => { S.hub = true; draw(); }; i.src = '/pad/art/bot.png'; }, () => {});
 run('status').then(s => {

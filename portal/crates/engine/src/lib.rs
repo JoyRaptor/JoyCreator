@@ -34,6 +34,7 @@ mod whereabouts;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+pub use explore::preview;
 pub use power::Power;
 pub use host::{Button, FieldKind, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying, Program};
 pub use joyportal_trust::{Vault, VaultError};
@@ -124,6 +125,11 @@ impl Engine {
     pub fn send_as_is(&self, to: [u8; 32], m: &joyportal_contract::Message) -> bool {
         let talk = self.inner.talk_for(joyportal_contract::DeviceId(to), m);
         talk.is_some_and(|t| t.send(m).is_ok())
+    }
+
+    /// The shell calls this when he chose or took away a shared folder: nothing kept of it stays.
+    pub fn folders_changed(&self) {
+        explore::changed(&self.inner);
     }
 
     /// One bridge command, `{"cmd":…,"args":{…}}`. Never waits for the network. Any thread.

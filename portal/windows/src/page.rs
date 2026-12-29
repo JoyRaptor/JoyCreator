@@ -82,6 +82,7 @@ pub fn file(path: &str) -> Option<(&'static str, Vec<u8>)> {
         "/favicon.ico" => ("image/png", include_bytes!("../../ui/art/bot.png").to_vec()),
         "/art/bot.png" => ("image/png", include_bytes!("../../ui/art/bot.png").to_vec()),
         "/art/wall.webp" => ("image/webp", include_bytes!("../../ui/art/wall.webp").to_vec()),
+        "/joybot.webp" => ("image/webp", include_bytes!("../ui/joybot.webp").to_vec()),
         _ => {
             let &(_, kind, body) = PACK.iter().chain(HUB).find(|p| p.0 == path)?;
             (kind, body.to_vec())

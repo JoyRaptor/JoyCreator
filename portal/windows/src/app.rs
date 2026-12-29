@@ -312,6 +312,17 @@ fn webview(
                         responder.respond(response(200, "application/octet-stream", bytes));
                     }),
                 ),
+                // A small picture of one of his files, for his own pages; read off this thread.
+                None if page != Page::Far && req.uri().path().starts_with("/preview/") => {
+                    std::thread::spawn(move || {
+                        let name = req.uri().path().trim_start_matches("/preview/");
+                        let engine = Setup::from_env().data.join("engine");
+                        responder.respond(match joyportal_engine::preview(&engine, name) {
+                            Some((bytes, kind)) => response(200, kind, bytes),
+                            None => response(404, "text/plain", Vec::new()),
+                        });
+                    });
+                }
                 None => responder.respond(serve(req)),
             }
         })

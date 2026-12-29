@@ -26,6 +26,7 @@ Owner, 2026-10-31: larger brushes felt far too slow, wants 10-20x. He was on Pal
 - **MED-c (knives): one draw a knife step, landed 12-18** (same pixels, Palette knife 2 at 110 px 18 % quicker); with Fast,
   knives 25-45 % quicker. Left: paired steps with bands; a fast Scraper scribble is still thousands of steps.
 - **MED-e:** the Note 20 is the owner's own phone; agents do not run on it.
+  **Next (paused 12-25):** built, not landed, on the same commit as JB-2.11c (`claude/jb-paint-shape-land`, `29ba5104e4`): a pencil's marks lay 2.5 px apart at any size, so twice the size was four times the pixels, with no relief when it fell behind; now the middle marks of a full frame are laid together, ends untouched (`DryThin`). Time old against new on the Note 9 at 400 px (`jb_dry_thin` 0 and 0.04), then land. Oil already spaces its steps out when behind.
 
 ## 12-18: MED-b/c landed (jb-paint; branch `claude/jb-paint-medbc-20261218`)
 

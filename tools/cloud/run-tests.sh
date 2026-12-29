@@ -117,6 +117,7 @@ for s in $SUITES; do
             harness joybot-flight "flights," bash tools/jvm-harness/run-joybot-flight.sh
             harness joybot-body "body language" bash tools/jvm-harness/run-joybot-body.sh
             harness open-doors "open-doors:" python3 -B tools/check_open_doors.py
+            harness library-parts "library parts:" python3 -B tools/play/test_library_parts.py
             harness joybot-play "checks, .* failed" bash tools/jvm-harness/run-joybot-play.sh
             harness joybot-idles "checks, .* failed" bash tools/jvm-harness/run-joybot-idles.sh
             harness joybot-cues "checks, .* failed" bash tools/jvm-harness/run-joybot-cues.sh
@@ -126,6 +127,7 @@ for s in $SUITES; do
             harness joybot-ideas "passed, .* failed" bash tools/jvm-harness/run-ideas.sh
             harness joybot-spriteframes "passed, .* failed" bash tools/jvm-harness/run-spriteframes.sh
             [ -f tools/jvm-harness/run-cutout.sh ] && harness joybot-cutout "passed, .* failed" bash tools/jvm-harness/run-cutout.sh
+            harness joybot-personcut "passed, .* failed" bash tools/jvm-harness/run-personcut.sh
             harness slide-offline "passed, .* failed" bash tools/jvm-harness/run-slideoffline.sh
             [ -f tools/jvm-harness/run-aiapps.sh ] && harness joybot-aiapps "passed, .* failed" bash tools/jvm-harness/run-aiapps.sh
             [ -f tools/jvm-harness/run-helppick.sh ] && harness joybot-helppick "passed, .* failed" bash tools/jvm-harness/run-helppick.sh

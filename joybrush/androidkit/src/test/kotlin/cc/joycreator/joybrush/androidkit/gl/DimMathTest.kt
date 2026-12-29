@@ -48,4 +48,33 @@ class DimMathTest {
         val (uOld, _) = DimMath.apply(m, 125f, 220f) // where it was: now dimmed
         assertTrue(uOld < 0f, "the old place is outside")
     }
+
+    private fun by(dx: Float) = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, dx, 0f, 1f)
+    /** How far the region is moved to the right. */
+    private fun KeepPlace.off() = since()?.get(6) ?: 0f
+
+    /** 12-25, two photos moved together: after the move the bright region lay as far again beside the paint. */
+    @Test fun afterAMoveTheRegionLiesOnThePaint() {
+        val k = KeepPlace()
+        k.regionTold(); k.lifted(); k.moved(by(0f))
+        near(k.off(), 0f, "picked up")
+        k.moved(by(70f)); near(k.off(), 70f, "dragged")
+        k.letGo(); k.lifted(); k.moved(by(70f))       // written into the page, and still in the hand
+        near(k.off(), 70f, "until the region is told anew")
+        k.regionTold(); near(k.off(), 0f, "told where it lies now: not moved a second time")
+        k.moved(by(100f)); near(k.off(), 30f, "the next drag counts from there")
+        k.letGo(); k.lifted(); k.moved(by(100f)); k.regionTold()
+        near(k.off(), 0f, "and again")
+    }
+
+    @Test fun aLiftThatBeginsAwayFromItsPictureIsBrightWhereItLies() {
+        val k = KeepPlace()
+        k.regionTold(); k.lifted(); k.moved(by(40f))   // picked up again: the picture is kept from where it first was
+        near(k.off(), 0f, "it rests")
+        k.moved(by(55f)); near(k.off(), 15f, "dragged")
+        k.letGo()
+        near(k.off(), 0f, "nothing lifted")
+        k.lifted(); k.moved(by(0f)); near(k.off(), 0f, "another piece, its own beginning")
+        k.regionTold(); k.moved(null); near(k.off(), 0f, "no move at all")
+    }
 }

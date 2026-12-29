@@ -65,6 +65,10 @@ public final class LivePage extends LinearLayout {
         @Nullable BooleanSupplier ticked;
         @Nullable Consumer<Boolean> onTick;
         int id = View.NO_ID;
+        /** Stands in the row in place of the icon. */
+        @Nullable View picture;
+        /** True while there is nothing here to tick: the row only says why. */
+        BooleanSupplier noBox = () -> false;
 
         public Choice(@NonNull String icon, @NonNull CharSequence title, @NonNull Supplier<CharSequence> value,
                 @NonNull Consumer<Body> fill) {
@@ -102,6 +106,17 @@ public final class LivePage extends LinearLayout {
             return this;
         }
 
+        /** What a tick puts on the film, small, in place of the icon. */
+        public Choice picture(@NonNull View small) {
+            picture = small;
+            return this;
+        }
+
+        public Choice noBox(@NonNull BooleanSupplier when) {
+            noBox = when;
+            return this;
+        }
+
         public Choice id(int id) {
             this.id = id;
             return this;
@@ -133,7 +148,7 @@ public final class LivePage extends LinearLayout {
     private final LinearLayout halves, list;
     private final List<Shown> all = new ArrayList<>();
     @Nullable private Choice open;
-    private boolean held, snug;
+    private boolean held, snug, straightOnPrint;
     /** Studio's film doodles, on the empty canvas around the picture. */
     private final RoomWallpaper print;
 
@@ -310,6 +325,10 @@ public final class LivePage extends LinearLayout {
     }
 
     private void print(Canvas canvas) {
+        if (straightOnPrint) {
+            printFading(canvas);
+            return;
+        }
         boolean wide = halves.getOrientation() == HORIZONTAL;
         int w = wide ? stage.getRight() + dp(4) : getWidth(), h = wide ? halves.getHeight() : stage.getBottom() + dp(6);
         if (w <= 0 || h <= 0) return;
@@ -317,6 +336,34 @@ public final class LivePage extends LinearLayout {
         canvas.translate(0, halves.getTop());
         canvas.clipRect(0, 0, w, h);
         print.draw(canvas, w, h);
+        canvas.restoreToCount(back);
+    }
+
+    /**
+     * What is on the stage stands straight on the print, with no face of its own: the print then fades out under it, or
+     * beside it on a wide window, instead of stopping at a line.
+     */
+    public void straightOnPrint() {
+        straightOnPrint = true;
+        invalidate();
+    }
+
+    private void printFading(Canvas canvas) {
+        boolean wide = halves.getOrientation() == HORIZONTAL, mirrored = wide && getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        int out = dp(wide ? 28 : 44), soft = dp(wide ? 72 : 96);
+        int left = mirrored ? Math.max(0, stage.getLeft() - out) : 0, right = wide && !mirrored ? stage.getRight() + out : getWidth();
+        int w = right - left, h = wide ? halves.getHeight() : stage.getBottom() + out;
+        if (w <= 0 || h <= 0) return;
+        int back = canvas.save();
+        canvas.translate(left, halves.getTop());
+        canvas.clipRect(0, 0, w, h);
+        print.draw(canvas, w, h);
+        GradientDrawable fade = new GradientDrawable(!wide ? GradientDrawable.Orientation.TOP_BOTTOM
+                : mirrored ? GradientDrawable.Orientation.RIGHT_LEFT : GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Studio.GROUND & 0x00FFFFFF, Studio.GROUND});
+        if (!wide) fade.setBounds(0, h - soft, w, h);
+        else fade.setBounds(mirrored ? 0 : w - soft, 0, mirrored ? soft : w, h);
+        fade.draw(canvas);
         canvas.restoreToCount(back);
     }
 
@@ -414,7 +461,13 @@ public final class LivePage extends LinearLayout {
         icon.setTypeface(SheetKit.icons(c));
         icon.setGravity(Gravity.CENTER);
         icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        r.addView(icon, new LayoutParams(dp(24), dp(24)));
+        if (choice.picture == null) {
+            r.addView(icon, new LayoutParams(dp(24), dp(24)));
+        } else {
+            choice.picture.setBackgroundColor(Studio.SUNK);
+            round(choice.picture);
+            r.addView(choice.picture, new LayoutParams(dp(100), dp(56)));
+        }
         TextView title = text(c, choice.title, 14f, Studio.INK), value = text(c, "", 13f, Studio.INK_DIM);
         Type.body(title, Type.MEDIUM);
         Type.body(value, Type.REGULAR);
@@ -489,6 +542,7 @@ public final class LivePage extends LinearLayout {
     }
 
     private void tapped(Shown s) {
+        if (s.choice.noBox.getAsBoolean()) return;
         if (s.choice.onTick != null && s.choice.cannot.get() == null) {
             s.choice.onTick.accept(!s.choice.ticked.getAsBoolean());
             refresh();
@@ -527,7 +581,12 @@ public final class LivePage extends LinearLayout {
             s.title.setTextColor(lit ? Studio.ON_GO : s.tile ? Studio.INK_DIM : Studio.INK);
             s.value.setTextColor(lit ? Studio.ON_GO : s.tile ? Studio.INK : on ? Studio.ARMED : Studio.INK_DIM);
             s.view.setSelected(on);
-            if (s.box != null) s.box.setChecked(s.choice.ticked.getAsBoolean());
+            if (s.box != null) {
+                boolean none = s.choice.noBox.getAsBoolean();
+                s.box.setChecked(s.choice.ticked.getAsBoolean());
+                s.box.setVisibility(none ? GONE : VISIBLE);
+                s.view.setClickable(!none);
+            }
             SheetKit.label(s.view, s.choice.title + ": " + value + (why == null ? "" : ". " + why));
             if (on) {
                 used.add(s.body);

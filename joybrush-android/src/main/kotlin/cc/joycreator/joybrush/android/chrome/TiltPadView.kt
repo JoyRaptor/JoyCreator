@@ -21,6 +21,8 @@ import cc.joycreator.joybrush.core.media.PaperTilt
  * - A **toggle** at the pad's lower edge switches **Phone** (the start: the puck shows the phone's tilt; a finger
  *   overrides it, and on release the puck glides back) and **Manual** (the puck stays where it is put; double-tap
  *   levels it, as before). A phone that cannot feel tilt starts in Manual, the toggle hatched ("switched off for now").
+ * - It shows only while the brush in hand lays paint that runs ([setRuns]; JB-g2, owner 12-27): with a pen, a pencil or
+ *   neat oil it has nothing to tip.
  * - The **water gauge** sits in the pad's top-right corner while a watercolour brush is in hand ([WaterGaugeView]).
  *
  * The rules live in [TiltPadModel] and [WaterGaugeModel]. The pad speaks in SCREEN axes (y down); [PaperTiltController]
@@ -48,6 +50,7 @@ class TiltPadView(private val kit: ChromeKit, hasSensor: Boolean = true, startPh
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     private var wanted = false
+    private var runs = false
     private var chromeShown = true
 
     /** True while the puck is off the middle: the pad is tipping the paper. */
@@ -97,6 +100,16 @@ class TiltPadView(private val kit: ChromeKit, hasSensor: Boolean = true, startPh
         refreshVisibility()
     }
 
+    /**
+     * Whether the brush in hand lays paint that runs downhill. Away, the pad keeps its puck: the page stays as it was tipped
+     * for paint that is still wet, and the pad comes back as it was left.
+     */
+    fun setRuns(on: Boolean) {
+        if (runs == on) return
+        runs = on
+        refreshVisibility()
+    }
+
     /** Four fingers hide the chrome; the pad goes with it and comes back with it. */
     fun setChromeShown(shown: Boolean) {
         chromeShown = shown
@@ -104,7 +117,7 @@ class TiltPadView(private val kit: ChromeKit, hasSensor: Boolean = true, startPh
     }
 
     private fun refreshVisibility() {
-        visibility = if (wanted && chromeShown) VISIBLE else GONE
+        visibility = if (wanted && runs && chromeShown) VISIBLE else GONE
     }
 
     /** Puck back to the middle: level (Manual). */

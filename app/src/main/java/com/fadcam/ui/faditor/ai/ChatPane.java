@@ -1538,7 +1538,7 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     /** The rooms with no project open: what he is asked to change there is the person's to pick, never his to guess. */
     private boolean noProjectRoom() {
-        return room == IdeaEngine.Room.LOBBY || room == IdeaEngine.Room.LIBRARY;
+        return room == IdeaEngine.Room.LOBBY || room == IdeaEngine.Room.LIBRARY || room == IdeaEngine.Room.PORTAL;
     }
 
     /** The rest of {@link #sendMessage}: the words are not a project change asked for where no project is open. */
@@ -2187,7 +2187,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         checkRecipes();
         if (room == IdeaEngine.Room.VISLAB || room == IdeaEngine.Room.JOYBRUSH || room == IdeaEngine.Room.TEXTLAB
                 || room == IdeaEngine.Room.PLAYER || room == IdeaEngine.Room.STORYBOARD
-                || room == IdeaEngine.Room.LIBRARY) {
+                || room == IdeaEngine.Room.LIBRARY || room == IdeaEngine.Room.PORTAL) {
             // VisLab's ideas are about the look on screen, JoyBrush's about the open drawing: no
             // project is needed (without this JoyBrush showed the lobby's "Start a project").
             com.fadcam.ui.faditor.ai.joybot.ProjectFacts f = new com.fadcam.ui.faditor.ai.joybot.ProjectFacts();
@@ -3096,6 +3096,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             case VISLAB: return "MusicScape";
             case JOYBRUSH: return "JoyBrush";
             case TEXTLAB: return "TitleScreen";
+            case PORTAL: return "Joy Portal";
             default: return "the Studio";
         }
     }

@@ -84,6 +84,8 @@ public final class PortalActivity extends AppCompatActivity {
     private final android.os.Handler calls = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable callLook = this::lookForCall;
     @Nullable private WebView web;
+    /** Joybot's chat over this room, with what the page can set in it. */
+    @Nullable private PortalJoybot joybot;
     /** How to talk back to the page; known once it has said something. UI thread only. */
     @Nullable private JavaScriptReplyProxy page;
 
@@ -126,6 +128,7 @@ public final class PortalActivity extends AppCompatActivity {
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
+        joybot = new PortalJoybot(this, web, hub, this::event);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
@@ -141,7 +144,7 @@ public final class PortalActivity extends AppCompatActivity {
                     PortalWire.Request r = PortalWire.parse(message.getData());
                     // "hello" only tells us where events go.
                     if (r == null || "hello".equals(r.cmd)) return;
-                    if (r.cmd.startsWith("app_")) {
+                    if (r.cmd.startsWith("app_") || "joybot".equals(r.cmd) || "joybot_rows".equals(r.cmd)) {
                         app(r);
                         return;
                     }
@@ -183,6 +186,17 @@ public final class PortalActivity extends AppCompatActivity {
         try {
             JSONObject args = new JSONObject(r.engineJson).getJSONObject("args");
             switch (r.cmd) {
+                case "joybot":                // his chat, with the page's rows in it
+                    if (joybot == null || web == null) {
+                        post(PortalWire.reply(r.id, null));
+                        return;
+                    }
+                    joybot.open(args, web);
+                    answer(r.id, new JSONObject().put("open", true));
+                    return;
+                case "joybot_rows":
+                    if (joybot != null) joybot.update(args);
+                    break;
                 case "app_about":
                     about(r.id);
                     return;
@@ -533,6 +547,7 @@ public final class PortalActivity extends AppCompatActivity {
     protected void onPause() {
         if (live) event("app_release", new JSONObject());
         calls.removeCallbacks(callLook);
+        if (joybot != null) joybot.chat.onPause();
         super.onPause();
     }
 
@@ -557,6 +572,7 @@ public final class PortalActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (joybot != null) joybot.onResume();
         watchForCall();
         if (engine != null) pictureAgain();           // the wallpaper may have changed meanwhile
     }
@@ -565,6 +581,31 @@ public final class PortalActivity extends AppCompatActivity {
     protected void onStop() {
         if (hub != null) hub.release();
         super.onStop();
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if (joybot != null) joybot.chat.onConfigurationChanged(c);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (joybot != null) joybot.chat.onTouch(e);
+        return super.dispatchTouchEvent(e);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")      // the chat inside the room asks this way
+    protected void onActivityResult(int request, int result, @Nullable Intent data) {
+        super.onActivityResult(request, result, data);
+        if (joybot != null) joybot.chat.onActivityResult(request, result, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, @NonNull String[] names, @NonNull int[] grants) {
+        super.onRequestPermissionsResult(request, names, grants);
+        if (joybot != null) joybot.chat.onRequestPermissionsResult(request, names, grants);
     }
 
     @Override
@@ -631,6 +672,7 @@ public final class PortalActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (joybot != null) joybot.onDestroy();
         if (engine != null) engine.removeListener(events);
         if (hub != null) hub.unwatch(jobsChanged);
         input.shutdown();

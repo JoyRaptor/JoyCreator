@@ -57694,7 +57694,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override
             public void onWikipediaCardSelected() {   // P122
                 if (project == null) return;
-                if (inCropMode) exitCropMode(false);
+                if (cropping()) cropTool.close(false);
                 cc.joycreator.wiki.WikiCardDoor.open(FaditorEditorActivity.this, wikiCardStudio());
             }
 

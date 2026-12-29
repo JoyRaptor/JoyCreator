@@ -5341,7 +5341,7 @@ public class ExportManager {
     @Nullable
     public int[] clipSize(@NonNull Clip clip) {
         int[] d = clip.isImageClip() && clip.getSourceUri() != null
-                ? pictureDisplayDims(clip.getSourceUri()) : sourceDisplayDims(clip);
+                ? pictureDisplayDims(clip.getSourceUri()) : films.size(clip);
         return d[0] <= 0 || d[1] <= 0 ? null : d;
     }
 

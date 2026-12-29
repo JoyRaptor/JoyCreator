@@ -23,6 +23,7 @@ import androidx.annotation.Nullable;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.fadcam.Constants;
+import com.fadcam.MainActivity;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.SplashActivity;
 
@@ -92,14 +93,28 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
     }
 
     void home() {
+        settle();
         ui().performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
         until("the home screen", 15_000, () -> front == null);
         SystemClock.sleep(1200);
     }
 
     void back() {
+        settle();
         ui().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
-        SystemClock.sleep(1500);
+        SystemClock.sleep(500);
+        settle();
+        SystemClock.sleep(1000);
+    }
+
+    /** The app answers again: this emulator draws in software, and a key it cannot take in five seconds ends the run. */
+    void settle() {
+        for (int quick = 0, i = 0; quick < 3 && i < 60; i++) {
+            long t = SystemClock.uptimeMillis();
+            main(() -> null);
+            quick = SystemClock.uptimeMillis() - t < 300 ? quick + 1 : 0;
+            SystemClock.sleep(200);
+        }
     }
 
     /** Back until the app is left; a room may first close something of its own. */
@@ -109,6 +124,26 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
             if (front == null) return i;
         }
         throw new AssertionError("still in the app after " + most + " times Back: " + front);
+    }
+
+    /** As a tap on the room's own icon. */
+    void tap(HomeRoom r) {
+        app.startActivity(r.door(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    /** In by its icon and out by Back, and the lobby never made. */
+    void inAndOut(HomeRoom r) {
+        tap(r);
+        Activity room = waitFor(r.screen);
+        org.junit.Assert.assertEquals(r + ": the app's main screen was never made", 0, times(MainActivity.class));
+        org.junit.Assert.assertEquals(r + ": one of it", 1, times(r.screen));
+        SystemClock.sleep(2500);
+        shot("room_" + r.id);
+        int presses = backUntilGone(5);
+        android.util.Log.i("RoomIcons", r + " left after Back x" + presses);
+        SystemClock.sleep(1500);
+        org.junit.Assert.assertEquals(r + ": Back leads home, not through the app: " + made, 0, times(MainActivity.class));
+        until(r + " is closed", 10_000, room::isDestroyed);
     }
 
     int times(@NonNull Class<?> screen) {

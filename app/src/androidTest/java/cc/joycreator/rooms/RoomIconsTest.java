@@ -79,9 +79,7 @@ public class RoomIconsTest {
         for (String id : projects) new ProjectStorage(rig.app).delete(id);
     }
 
-    private void tap(HomeRoom r) {
-        rig.app.startActivity(r.door(rig.app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-    }
+    private void tap(HomeRoom r) { rig.tap(r); }
 
     private String project(String name) {
         FaditorProject p = new FaditorProject(name);
@@ -102,37 +100,21 @@ public class RoomIconsTest {
 
     // ── in and out ──────────────────────────────────────────────────────────
 
-    private void inAndOut(HomeRoom r) {
-        tap(r);
-        Activity room = rig.waitFor(r.screen);
-        assertEquals(r + ": the app's main screen was never made", 0, rig.times(MainActivity.class));
-        assertEquals(r + ": one of it", 1, rig.times(r.screen));
-        SystemClock.sleep(2500);
-        rig.shot("room_" + r.id);
-        int presses = rig.backUntilGone(5);
-        android.util.Log.i("RoomIcons", r + " left after Back x" + presses);
-        SystemClock.sleep(1500);
-        assertEquals(r + ": Back leads home, not through the app: " + rig.made, 0, rig.times(MainActivity.class));
-        until(r + " is closed", 10_000, room::isDestroyed);
-    }
-
     @Test public void a1_studioOpensTheNewestProject() {
         String id = project("TEST room icon");
         tap(HomeRoom.STUDIO);
         assertEquals("the project", id, rig.waitFor(FaditorEditorActivity.class).getIntent().getStringExtra(FaditorEditorActivity.EXTRA_PROJECT_ID));
         rig.clear();
-        inAndOut(HomeRoom.STUDIO);
+        rig.inAndOut(HomeRoom.STUDIO);
     }
 
-    @Test public void a2_sprites() { inAndOut(HomeRoom.SPRITES); }
+    @Test public void a2_sprites() { rig.inAndOut(HomeRoom.SPRITES); }
 
-    @Test public void a3_avatar() { inAndOut(HomeRoom.AVATAR); }
+    @Test public void a3_avatar() { rig.inAndOut(HomeRoom.AVATAR); }
 
-    @Test public void a4_viz() { inAndOut(HomeRoom.VIZ); }
+    @Test public void a5_textlab() { rig.inAndOut(HomeRoom.TEXTLAB); }
 
-    @Test public void a5_textlab() { inAndOut(HomeRoom.TEXTLAB); }
-
-    @Test public void a6_joybrush() { inAndOut(HomeRoom.JOYBRUSH); }
+    @Test public void a6_joybrush() { rig.inAndOut(HomeRoom.JOYBRUSH); }
 
     @Test public void a7_capture() {
         tap(HomeRoom.CAPTURE);

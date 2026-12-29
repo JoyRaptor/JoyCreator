@@ -64,7 +64,7 @@ public final class RoomWatch implements Application.ActivityLifecycleCallbacks {
         for (ActivityManager.AppTask t : tasks(door)) {
             ActivityManager.RecentTaskInfo i = info(t);
             if (i == null || roomOf(i) != room) continue;
-            boolean open = false;
+            boolean open = i.persistentId == door.getTaskId();
             for (Activity a : OPEN) open |= a.getTaskId() == i.persistentId;
             if (!open) t.finishAndRemoveTask();
         }

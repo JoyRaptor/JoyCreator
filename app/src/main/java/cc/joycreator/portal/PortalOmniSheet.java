@@ -28,8 +28,9 @@ final class PortalOmniSheet {
     private PortalOmniSheet() { }
 
     static void list(Context c, String title, List<String> rows, java.util.function.IntConsumer picked) {
-        new AlertDialog.Builder(c).setTitle(title)
+        AlertDialog shown = new AlertDialog.Builder(c).setTitle(title)
                 .setItems(rows.toArray(new String[0]), (d, at) -> picked.accept(at)).show();
+        com.fadcam.ui.faditor.util.HoverLabels.watch(shown);
     }
 
     /** Name, modifiers and a key. `was` is a combination to begin with, or empty. */
@@ -103,6 +104,7 @@ final class PortalOmniSheet {
         AlertDialog d = new AlertDialog.Builder(c).setTitle(title).setView(all)
                 .setPositiveButton(R.string.portal_omni_save, null)
                 .setNegativeButton(R.string.portal_omni_cancel, null).show();
+        com.fadcam.ui.faditor.util.HoverLabels.watch(d);
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String send = key[0].isEmpty() ? was : join(mods, key[0]);
             if (made.with(name.getText().toString(), send)) d.dismiss();

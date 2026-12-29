@@ -1,5 +1,6 @@
 package cc.joycreator.portal;
 
+import com.fadcam.R;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
@@ -34,7 +35,7 @@ public final class PortalTextsActivity extends Activity {
         boolean granted = granted();
         say(granted ? "Access is on." : "Access is off. Nothing is read.", 18);
         Button open = new Button(this);
-        open.setText("Open Android's permission page");
+        open.setText(R.string.portal_texts_open);
         open.setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));

@@ -95,6 +95,8 @@
     if (r.since) out.push(`${files(r.since)} ${r.since === 1 ? 'was' : 'were'} changed since, so ${r.since === 1 ? 'it stays as it is' : 'they stay as they are'}.`);
     return out.join(' ');
   }
+  // The names under which the files of one press stand in the entry that put them back: a renamed one has its old name again.
+  const pressed = l => l.map(x => x.what === 'renamed' && x.was || x.path);
   // Why nothing can be put back in this folder at the moment, or nothing.
   const barred = f => f.paused ? 'This folder is paused. Let it go on first, then it can be put back.' : f.now && f.now.is === 'drive_away' ? 'Its drive is not plugged in. When it is, this can be put back.' : f.mode === 'keep' ? 'This is a safe copy. It can be put back on the device it comes from.' : '';
   // A file before and after: where each of the two is to be seen. null = it was not there; none = only another device has it.
@@ -270,7 +272,7 @@
     const f = s.folders.find(q => q.id === o.id), e = o.e;
     if (!f) return '';
     const bar = barred(f), G = KINDS.map(k => ({ k, files: (o.list || []).filter(q => q.what === k[0]) })).filter(g => g.files.length), can = l => l.filter(q => q.back).length;
-    const some = G.filter(g => o.pick[g.k[0]] && can(g.files)), n = can((some.length ? some : G).flatMap(g => g.files)), all = total(e), since = all - (e.back || 0) - Math.min(e.undone || 0, all);
+    const some = G.filter(g => o.pick[g.k[0]] && can(g.files)), n = can((some.length ? some : G).flatMap(g => g.files)), all = total(e), since = e.since || 0;
     const cell = q => {
       const V = sides(q), v = V[o.side], w = v || V[1 - o.side], p = picOf(s, f, w), name = base(w.path), there = !!v;
       return `<button type="button" class="fo-o ${p ? 'pic' : ''} ${there ? '' : 'none'}" data-fo="this" data-a="${esc(q.path)}"${attr(w)} aria-label="${esc(name)}${there ? '' : o.side ? ', deleted' : ', not there yet'}">${p ? `<img src="${esc(p)}" alt="">` : paint.fileIcon(paint.kindOf(w.path), colorOf(s, e.device), 34)}<small>${esc(name)}</small>${v && V[1 - o.side] ? `<span class="fo-pre"${attr(V[1 - o.side])}></span>` : ''}</button>`;
@@ -287,7 +289,7 @@
     if (!f || !q) return '';
     const V = sides(q), P = V.map(v => picOf(s, f, v, 1)), T = V.map(v => v && !v.none && s.texts ? s.texts[f.id + ':' + (v.n ? '#' + v.n : v.pic || v.path)] : null), v = V[o.side], bar = barred(f), i = o.side;
     const lines = q.what === 'changed' && T[0] != null && T[1] != null ? differs(T[i], T[1 - i]) : T[i] != null ? String(T[i]).split(/\r?\n/).map(t => ({ t })) : null;
-    const none = !v ? i ? 'It was deleted.' : 'It was not there yet.' : v.none ? 'This version is on another device. It comes from there when you put it back.' : '';
+    const none = !v ? i ? 'It was deleted.' : 'It was not there yet.' : v.none ? 'This version is not on this device. If another one still has it, it comes from there when you put it back.' : '';
     const body = P[0] || P[1] ? `<button type="button" class="fo-pic" data-fo="when" data-a="${1 - i}" aria-label="Flip between before and after">${P.map((p, k) => p ? `<img src="${esc(p)}" alt="${k ? 'After' : 'Before'}" class="${k === i ? 'on' : ''}">` : '').join('')}${P[i] ? '' : `<span>${none || 'No picture of it'}</span>`}</button>`
       : lines ? `<div class="fo-df">${lines.length ? lines.slice(0, 400).map(l => l ? `<p${l.own ? ` class="own${i ? '' : ' was'}"` : ''}>${esc(l.t.slice(0, 2000)) || '&nbsp;'}</p>` : '<hr>').join('') : `<p>${i ? 'Nothing was added, only taken away.' : 'Nothing was taken away, only added.'}</p>`}</div>`
         : `<div class="fo-one ${v ? '' : 'none'}">${paint.fileIcon(paint.kindOf(q.path), colorOf(s, e.device), 64)}<p>${none || (q.what === 'renamed' ? esc(base(v.path)) : size(q.size || 0))}</p></div>`;
@@ -306,7 +308,7 @@
     return out.length === 1 && out[0] === null ? [] : out;
   }
 
-  const api = { did, whence, wentBack, sides, differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
+  const api = { pressed, did, whence, wentBack, sides, differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
   root.PortalFolders = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
@@ -372,6 +374,7 @@
     function say(t, back) {
       clearTimeout(sayT);
       undo = back || null;
+      toast.dataset.of = t;
       toast.innerHTML = `<span>${esc(t)}</span>${back ? '<button type="button" data-fo="undo">Undo</button>' : ''}`;
       (box.open ? box : document.body).append(toast);      // a dialog covers everything that is not in it
       toast.hidden = false;
@@ -486,6 +489,7 @@
         if (first) o.cmd('folder_ready', {}).then(l => { data.ready = Array.isArray(l) ? l : []; redraw(); }, () => {});
         changedLook();
         if (top && top.k === 'diary' && top.list) diary();
+        offerUndo();
         piles();
         pictures();
         redraw();
@@ -568,6 +572,23 @@
       // One file needs no list around it.
       if (all.length === 1) open({ k: 'then', id: q.id, e: q.e, q: all[0], side: q.side, up: q.up }); else { paintTop(); pictures(); }
     }
+    // Undo is offered once the files are really in place, which is when their own entry is there, and only while the sentence about
+    // them is still to be read. Two presses may share an entry, so Undo names the files of its own press.
+    let fresh = null;
+    function offerUndo() {
+      const p = fresh;
+      if (!p || p.busy) return;
+      if (toast.hidden || toast.dataset.of !== p.t) { fresh = null; return; }
+      p.busy = true;
+      cmd('folder_diary', { id: p.id }).then(r => {
+        p.busy = false;
+        const own = (r.entries || []).find(x => x.undoes === p.n && x.device === 'here' && x.back);
+        if (!own || fresh !== p || toast.hidden || toast.dataset.of !== p.t) return;
+        fresh = null;
+        say(p.t, () => putBack(p.id, own, p.only).then(z => { say(wentBack(z, folderOf(p.id), true)); return load(); }, oops));
+      }, () => { p.busy = false; });
+    }
+    const folderOf = id => data.folders.find(f => f.id === id);
     const putBack = (id, e, only) => cmd('folder_put_back', Object.assign({ id, n: e.n }, only ? { only } : {}));
 
     // The newer of the two is the one that is lit at first.
@@ -631,15 +652,16 @@
         if (q.busy) return;
         q.busy = true;
         paintTop();
+        const names = pressed(q.k === 'then' ? [q.q] : q.list.filter(x => x.back && (!kinds.length || q.pick[x.what])));
         putBack(q.id, e, only).then(async r => {
           let list = q.up;
           while (list.k !== 'diary') list = list.up;
           if (top === q) open(list);
-          say(wentBack(r, f, !!e.undoes));
+          const t = wentBack(r, f, !!e.undoes);
+          say(t);
+          if (r.back) fresh = { id: q.id, n: e.n, only: names, t };
           await diary(false, list);
-          // Putting back is an entry of its own, so it goes back the same way.
-          const own = r.back && list.list.find(x => x.undoes === e.n && x.device === 'here');
-          if (own && !toast.hidden) say(wentBack(r, f, !!e.undoes), () => putBack(q.id, own).then(z => { say(wentBack(z, f, true)); return load(); }, oops));
+          offerUndo();
           return load();
         }, x => { q.busy = false; if (top === q) paintTop(); oops(x); load(); });
       },

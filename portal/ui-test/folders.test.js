@@ -146,7 +146,7 @@ test('what came of putting back: nothing newer is overwritten, and what still ha
 
 test('the button says how many go back; only one kind of them can be chosen; and none where it cannot be', () => {
   const list = [{ path: 'a.png', what: 'changed', size: 1, back: true, old: 3 }, { path: 'b.png', what: 'changed', size: 1, back: false, old: 4 }, { path: 'c.png', what: 'deleted', size: 1, back: true }, { path: 'd.png', what: 'made', size: 1, back: true }];
-  const o = { id: 'f', e: e({ changed: 2, deleted: 1, made: 1, back: 3 }), list, pick: {}, side: 1 };
+  const o = { id: 'f', e: e({ changed: 2, deleted: 1, made: 1, back: 3, since: 1 }), list, pick: {}, side: 1 };
   assert.match(F.SHEETS.did(o, s()), /Put 3 files back/);
   assert.match(F.SHEETS.did(o, s()), /1 file was changed since and stays as it is/);
   assert.match(F.SHEETS.did({ ...o, pick: { deleted: 1 } }, s()), /Put the 1 deleted back/);
@@ -164,4 +164,8 @@ test('what programs make again is offered to be left out where a folder has it',
   const st = s({ ready: [{ name: 'Films', what: ['*.mp4'] }, { name: 'Search indexes that programs make again', what: ['x'] }] }), o = { name: 'Notes', on: { a: 1 }, mode: 'same', found: { files: 1, bytes: 1, fits: [1] } };
   assert.match(F.SHEETS.add(o, st), /aria-checked="true" data-fo="fit"[^>]*><span>Leave out search indexes/);
   assert.ok(!F.SHEETS.add({ ...o, found: { files: 1, bytes: 1 } }, st).includes('data-fo="fit"'));
+});
+
+test('undo names the files of its own press, a renamed one by the name it has again', () => {
+  assert.deepStrictEqual(F.pressed([{ path: 'a.png', what: 'changed' }, { path: 'new.png', was: 'old.png', what: 'renamed' }]), ['a.png', 'old.png']);
 });

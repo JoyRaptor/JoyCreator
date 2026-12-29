@@ -59,6 +59,40 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("takes".equals(room)) {
+            // FR2-d: --es do plan|move|back, --el ahead_h <hours the clock runs ahead>, --el free_mb <pretend room>. Logs "takes: …"
+            // lines (tag RoomDoor). Only "TEST fr2d" takes can move (RecordingsMoveRun.REAL_TAKES), unless this call says
+            // --ez real_takes true (step 4 on the Note 9, agreed 12-23; never on the owner's phone); --ei most <so many at most>.
+            final android.content.Context app = getApplicationContext();
+            final String what = getIntent().getStringExtra("do");
+            final long ahead = getIntent().getLongExtra("ahead_h", 0L), free = getIntent().getLongExtra("free_mb", -1L);
+            final boolean real = getIntent().getBooleanExtra("real_takes", false);
+            final int most = getIntent().getIntExtra("most", 0);
+            new Thread(() -> {
+                try {
+                    com.fadcam.joyfolder.studio.RecordingsMoveRun.realForTest = real;
+                    com.fadcam.joyfolder.studio.RecordingsMoveRun.mostForTest = most;
+                    for (String s : com.fadcam.joyfolder.studio.RecordingsMoveRun.dryRun(app)) Log.i(TAG, "takes: " + s);
+                    if (!"plan".equals(what)) {
+                        com.fadcam.joyfolder.studio.RecordingsMoveRun.aheadForTest = ahead * 3_600_000L;
+                        if (free >= 0) com.fadcam.ui.player.edit.EditStackStore.freeOverride = free * 1_000_000L;
+                        com.fadcam.joyfolder.RecordingsMove.Result r = com.fadcam.joyfolder.studio.RecordingsMoveRun.work(app, "move".equals(what), "back".equals(what));
+                        Log.i(TAG, r == null ? "takes: no folder" : "takes: copied " + r.copied + " trashed " + r.trashed + " kept " + r.kept + " left " + r.left
+                                + " busy " + r.busy + " waiting " + r.waiting + " back " + r.back + " stopped " + r.stopped);
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "takes: failed", t);
+                } finally {
+                    com.fadcam.joyfolder.studio.RecordingsMoveRun.aheadForTest = 0;
+                    com.fadcam.joyfolder.studio.RecordingsMoveRun.realForTest = false;
+                    com.fadcam.joyfolder.studio.RecordingsMoveRun.mostForTest = 0;
+                    com.fadcam.ui.player.edit.EditStackStore.freeOverride = -2;
+                    Log.i(TAG, "takes: done");
+                }
+            }, "takes-door").start();
+            finish();
+            return;
+        }
         if ("keep-sound".equals(room) || "keep-frame".equals(room)) {
             // LIB-m1 / LIB-m2 on a phone without screen reading: --es rel "<folder path of a video>" and --es as m4a|mp3
             // (keep-sound) or png|jpg with --el ms <moment> (keep-frame). The same VideoKeepRun call the Library sheet,

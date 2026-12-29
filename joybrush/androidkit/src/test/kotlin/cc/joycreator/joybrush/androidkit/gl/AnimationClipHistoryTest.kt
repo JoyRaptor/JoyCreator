@@ -69,7 +69,10 @@ class AnimationClipHistoryTest {
     }
     /** Merged into a text layer, the frame is paint: kept words would erase it at the next word edit. */
     @Test fun mergingAFrameIntoATextLayerForgetsItsWordsInTheSameUndoStep() {
-        val d=scene(); val a=d.boards.first { it.name=="A" }
+        var d=scene(); val a=d.boards.first { it.name=="A" }
+        // The other clip out of the way, and the words' layer with a frame of its own in A, as in the test above.
+        d=AnimationBoardOps.moveAll(d,d.boards.first { it.name=="B" }.id,100,100).doc
+        d=RegionDocumentOps.setHeld(d,a.id,"lower",false).doc
         val words=cc.joycreator.joybrush.core.text.TextRecipe(words="hello", letterPx=12.0, w=8, h=8)
         val before=stack(d).withText("lower", words)
         val e=engine(d).apply { setStack(before) }

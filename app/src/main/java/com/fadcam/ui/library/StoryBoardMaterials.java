@@ -761,8 +761,9 @@ final class StoryBoardMaterials {
         });
     }
 
-    static final int PIN_RED = 0, PIN_IVORY = 1, PIN_STEEL = 2;
-    private static final int[][] PINS = {{0xFFFFB3AB, 0xFFD8302F, 0xFF6D080C}, {0xFFFFFFFF, 0xFFF3EAD6, 0xFF8F7A56}, {0xFFFFFFFF, 0xFFB7BCC2, 0xFF5B6066}};
+    static final int PIN_RED = 0, PIN_IVORY = 1, PIN_STEEL = 2, PIN_BLUE = 3;
+    private static final int[][] PINS = {{0xFFFFB3AB, 0xFFD8302F, 0xFF6D080C}, {0xFFFFFFFF, 0xFFF3EAD6, 0xFF8F7A56}, {0xFFFFFFFF, 0xFFB7BCC2, 0xFF5B6066},
+            {0xFFB5D6FF, 0xFF2C6FCB, 0xFF0C2C63}};
 
     private static void oval(@NonNull Bake b, float cx, float cy, float rx, float ry, @NonNull float[] at, @NonNull int[] colours) {
         b.g.drawOval(cx - rx, cy - ry, cx + rx, cy + ry, b.fill(lin(cx - rx, cy - ry, cx + rx, cy + ry, at, colours)));

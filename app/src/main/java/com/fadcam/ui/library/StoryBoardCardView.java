@@ -125,7 +125,8 @@ final class StoryBoardCardView extends FrameLayout {
 
         number = LibraryViews.line(c, 13f, 0xFF050507, false, Type.BOLD);
         number.setGravity(Gravity.CENTER);
-        paper.addView(number, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+        // the card's own child, after the paper: what holds the sheet is drawn under it, so tape never hides the number
+        addView(number, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.END));
 
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -187,7 +188,7 @@ final class StoryBoardCardView extends FrameLayout {
         held = HELD[mix % HELD.length];
         tapeKind = (mix / 7) % StoryBoardMaterials.TAPE_KINDS;
         tapeShift = ((mix / 35) % 53 / 53f - .5f) * 26;
-        pinKind = (mix / 11) % 3 == 1 ? StoryBoardMaterials.PIN_STEEL : StoryBoardMaterials.PIN_RED;   // ivory is lost on the white border
+        pinKind = (mix / 11) % 3 == 1 ? StoryBoardMaterials.PIN_BLUE : StoryBoardMaterials.PIN_RED;   // ivory and steel are lost on the white border
         noteColour = StoryBoardStrip.noteColour(card);
         if (pinboard) layPinboard(place);
         else layHouse(look);
@@ -306,6 +307,7 @@ final class StoryBoardCardView extends FrameLayout {
         klp.setMarginStart(dp(8));
         kind.setTextSize(16f);
         number.setTextSize(13f);
+        number.setTextColor(0xFF050507);
         number.setRotation(0);
         number.setMinWidth(dp(26));       // a circle that grows: "128", or large text, was cut to "1..."
         number.setMinHeight(dp(26));
@@ -441,8 +443,12 @@ final class StoryBoardCardView extends FrameLayout {
     }
 
     @Override
-    protected void dispatchDraw(@NonNull Canvas c) {
-        super.dispatchDraw(c);
+    protected boolean drawChild(@NonNull Canvas c, View child, long time) {
+        if (child == number) holders(c);
+        return super.drawChild(c, child, time);
+    }
+
+    private void holders(@NonNull Canvas c) {
         if (!pinboard || isNote) return;
         int x = getPaddingLeft(), y = getPaddingTop(), w = getWidth() - x - getPaddingRight();
         // the picture's edge in the paper: a fine dark line, smooth also on a tilted card

@@ -176,6 +176,7 @@ final class StoryBoardGround {
         private final boolean rail;
         private final float d, shift;
         private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+        private static final android.graphics.ColorFilter DARK = new android.graphics.LightingColorFilter(0xFF4C4947, 0x00060301);
         private Bitmap woodOf;
         private BitmapShader wood;
         private Shader shade, lit;
@@ -218,11 +219,16 @@ final class StoryBoardGround {
                     wood.setLocalMatrix(mx);
                 }
                 p.setShader(wood);
+                // the rail is the wood in shade: darkened as it is painted, not by a second coat over it
+                p.setColorFilter(rail ? DARK : null);
                 c.drawRect(b, p);
+                p.setColorFilter(null);
             }
             if (shade == null) onBoundsChange(b);
-            p.setShader(shade);
-            c.drawRect(b, p);
+            if (!rail || t == null) {
+                p.setShader(shade);
+                c.drawRect(b, p);
+            }
             p.setShader(null);
             if (rail) {
                 p.setColor(StoryBoardMaterials.rgba(255, 214, 160, .2f));

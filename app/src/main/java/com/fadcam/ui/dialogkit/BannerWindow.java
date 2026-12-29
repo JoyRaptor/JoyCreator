@@ -115,7 +115,7 @@ final class BannerWindow {
         float d = a.getResources().getDisplayMetrics().density;
         int room = Math.round(ROOM * d), top = Math.round(ROOM_TOP * d);
         int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM              // (with the one above: it makes way for the keyboard)
+                | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM              // (with the one above: it makes way for the keyboard; BannerRoom may say else)
                 | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
                 | secret(a, over);
         if (!buttons) flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;

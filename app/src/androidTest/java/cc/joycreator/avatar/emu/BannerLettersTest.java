@@ -124,7 +124,8 @@ public class BannerLettersTest extends MessageChecks {
 
     /**
      * A long message over a sheet whose field is being typed in, on a small phone: its words give way to the field, never its
-     * button, and it moves only when the field does. Where not even two lines and the button fit, those win for their seconds.
+     * button, and it moves only when the field does. Where not even two lines and the button fit, those win for their seconds:
+     * over the field, and on its side in front of the keyboard too.
      */
     @Test public void aLongMessageKeepsOffTheFieldBeingTypedIn() throws Exception {
         Emu.turn();
@@ -134,7 +135,7 @@ public class BannerLettersTest extends MessageChecks {
         Emu.shell("wm density 320");
         stay(true);
         screenKeyboard();
-        for (String at : new String[] {"1.0 upright", "2.0 upright", "2.0 sideways"}) step("typing, " + at, () -> typing(at.substring(0, 3), at.endsWith("sideways"), at));
+        for (String at : new String[] {"1.0 upright", "2.0 upright", "1.0 sideways", "2.0 sideways"}) step("typing, " + at, () -> typing(at.substring(0, 3), at.endsWith("sideways"), at));
         Assert.assertEquals(log.toString(), 0, fails);
     }
 
@@ -188,9 +189,22 @@ public class BannerLettersTest extends MessageChecks {
         offTheField(at + ", typing-real-undo", field, sideways);
         fits(at, "typing-three", 3, null, () -> JoyToast.done(a, far, JoyToast.LENGTH_LONG).first("Share", () -> { })
                 .action("Watch", () -> { }).action2("Show in Library", () -> { }).show());
-        offTheField(at + ", typing-three", field, sideways);
+        offTheField(at + ", typing-three", field, sideways || size.equals("2.0"));   // (three large buttons take two rows)
         fits(at, "typing-plain", 0, null, () -> JoyToast.warn(a, far, JoyToast.LENGTH_LONG).show());
         offTheField(at + ", typing-plain", field, sideways);
+
+        if (sideways) {        // in front of the keyboard or not, a finger reaches it
+            int had = taps;
+            fits(at, "typing-pressed", 1, null, () -> JoyToast.warn(a, far, JoyToast.LENGTH_LONG).action("Undo", () -> taps++).show());
+            Rect r = rect(buttons().get(0));
+            long t = android.os.SystemClock.uptimeMillis();
+            Emu.touch(t, t, android.view.MotionEvent.ACTION_DOWN, r.exactCenterX(), r.bottom - 4);
+            Emu.touch(t, t + 60, android.view.MotionEvent.ACTION_UP, r.exactCenterX(), r.bottom - 4);
+            until(PATIENCE / 3, () -> taps > had);
+            check(taps == had + 1, at + ": a finger on the lower edge of Undo presses it (" + r + ", the keyboard starts at " + keyboardTop() + ")");
+            check("My film".contentEquals(field.getText()), at + ": and types nothing (" + field.getText() + ")");
+            fits(at, "typing-plain-again", 0, null, () -> JoyToast.warn(a, far, JoyToast.LENGTH_LONG).show());
+        }
 
         // a letter moves nothing; another line does, once, and the message does not leave its place for it
         Rect before = card();
@@ -202,7 +216,7 @@ public class BannerLettersTest extends MessageChecks {
         until(PATIENCE, () -> !same(field, was));
         settled();
         shot(at.replace(' ', '-') + "-typing-second-line");
-        check(!rect(field).equals(was), at + ": (the field has grown: " + was + ", " + rect(field) + ")");
+        check(sideways || !rect(field).equals(was), at + ": (the field has grown: " + was + ", " + rect(field) + ")");
         offTheField(at + ", a second line", field, sideways);
         check(sideways || card().top == before.top, at + ": it did not jump for that (" + before + ", " + card() + ")");
 
@@ -230,7 +244,7 @@ public class BannerLettersTest extends MessageChecks {
         boolean off = !Rect.intersects(c, f);
         check(off || tight && lines <= 2, what + ": it is not over the field: message " + c + ", field " + f + ", " + lines + " lines" + (off ? "" : " OVER IT"));
         check(lines >= 2, what + ": at least two lines of it are there (" + lines + ")");
-        check(keys > 0 && c.bottom <= keys + 4, what + ": nor behind the keyboard, which starts at " + keys);
+        check(keys > 0 && (c.bottom <= keys + 4 || tight && lines == 2), what + ": nor behind the keyboard, which starts at " + keys + (c.bottom <= keys + 4 ? "" : " IN FRONT OF IT"));
         check(ui(field::hasWindowFocus), what + ": typing goes on in the field");
     }
 

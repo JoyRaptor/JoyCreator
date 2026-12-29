@@ -279,7 +279,11 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "clip_restore" => crate::clips::restore(inner, text(args, "id")?).map(|()| json!({})),
         "copied" => {
             let private = args["private"].as_bool().ok_or("\"private\" is missing.")?;
-            if args["picture"].is_string() {
+            if args["files"].is_array() {
+                let files: Vec<PathBuf> = args["files"].as_array().into_iter().flatten()
+                    .filter_map(|f| f.as_str().map(PathBuf::from)).collect();
+                crate::clips::copied_files(inner, &files, private)?;
+            } else if args["picture"].is_string() {
                 crate::clips::copied_picture(inner, text(args, "picture")?, private)?;
             } else {
                 crate::clips::copied(inner, text(args, "text")?, private);

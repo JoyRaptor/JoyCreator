@@ -47,6 +47,7 @@ pub struct Shell {
     pub clipboard: Mutex<Vec<String>>,
     /// Pictures put on the clipboard.
     pub pictures: Mutex<Vec<Vec<u8>>>,
+    pub files: Mutex<Vec<Vec<std::path::PathBuf>>>,
     /// Like a phone: no picture clipboard of its own, so the engine sends `paste_picture`.
     pub playing: AtomicBool,
     pub played_asks: std::sync::atomic::AtomicUsize,
@@ -271,6 +272,10 @@ impl Host for Shell {
     }
     fn media_position(&self) -> Option<(u32, u32)> {
         Some((5_000, 200_000))
+    }
+    fn set_clipboard_files(&self, paths: &[std::path::PathBuf]) -> Result<(), String> {
+        self.files.lock().unwrap().push(paths.to_vec());
+        Ok(())
     }
     fn set_clipboard_picture(&self, png: &[u8]) -> Result<(), String> {
         if self.like_a_phone.load(Ordering::SeqCst) {

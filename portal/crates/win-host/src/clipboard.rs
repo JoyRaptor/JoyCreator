@@ -271,6 +271,28 @@ pub fn write_image(picture: &[u8]) -> Result<()> {
     write(&[(png_format(), &png), (CF_DIB, &dib)])
 }
 
+/// What `CF_HDROP` holds: a head of 20 bytes that says "wide letters, from byte 20 on", then each path ending in zero
+/// and one more zero.
+fn drop_bytes(paths: &[PathBuf]) -> Vec<u8> {
+    use std::os::windows::ffi::OsStrExt;
+    let mut out = Vec::new();
+    for n in [20u32, 0, 0, 0, 1] {
+        out.extend(n.to_le_bytes());
+    }
+    for path in paths {
+        out.extend(path.as_os_str().encode_wide().chain(Some(0)).flat_map(u16::to_le_bytes));
+    }
+    out.extend([0, 0]);
+    out
+}
+
+/// Replaces the clipboard with files, as if they had been copied in Explorer.
+pub fn write_files(paths: &[PathBuf]) -> Result<()> {
+    const COPY: u32 = 1;
+    let effect = register(w!("Preferred DropEffect"));
+    write(&[(CF_HDROP, &drop_bytes(paths)), (effect, &COPY.to_le_bytes())])
+}
+
 /// Reports clipboard changes made by other programs. Dropping it stops it.
 pub struct Watcher {
     thread_id: u32,
@@ -364,6 +386,14 @@ mod tests {
     #[test]
     fn text_gets_crlf_and_a_terminator() {
         assert_eq!(text_bytes("a\n"), [b'a', 0, 13, 0, 10, 0, 0, 0]);
+    }
+
+    #[test]
+    fn copied_files_are_laid_out_as_windows_wants_them() {
+        let b = drop_bytes(&[PathBuf::from("a"), PathBuf::from("b")]);
+        assert_eq!(b[..4], [20, 0, 0, 0]);
+        assert_eq!(b[16..20], [1, 0, 0, 0]);
+        assert_eq!(b[20..], [b'a', 0, 0, 0, b'b', 0, 0, 0, 0, 0]);
     }
 
     // Reads only; the contents are never printed.

@@ -542,8 +542,9 @@ item": in the code an offer cannot be made without `NotSecret::check`. It cannot
 - The fingerprint of a text or picture fetched with `ClipWant` **must** be checked before it is pasted.
 - **Copied files** are read like an allowed folder that holds just the copied things: `ClipFolder` lists, at most 128
   entries in one answer, with `more` when there are others; `ClipWant` reads one file. Both need the same right as the
-  clip itself (ClipTake), follow the same rules for paths as files do, and are answered **only while this clip is what
-  is on offer now**: when something else has been copied, or the clip was forgotten, the answer is `Failed` (not found).
+  clip itself (ClipTake), follow the same rules for paths as files do, and are answered **only while this clip is in
+  the list of the device it was copied on**: when it was deleted there or has dropped out, the answer is `Failed` (not
+  found). They are fetched only when somebody uses them, never by themselves.
   Nothing outside the copied files and folders can be reached, also not through a shortcut, link or junction inside
   them: whoever opens a file follows none that leads out. More than 128 copied things are listed with `ClipFolder` and
   an empty path.

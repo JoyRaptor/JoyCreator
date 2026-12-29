@@ -174,3 +174,99 @@ fn own_devices_tell_each_other_how_they_are_powered_and_others_hear_nothing() {
     nb.engine.stop();
     until("nothing old", || seen().is_null().then_some(()));
 }
+
+fn copy(n: &Node, files: &[&std::path::Path]) -> Value {
+    n.ok("copied", json!({"files": files, "private": false}));
+    list(n)[0].clone()
+}
+
+fn over_there(n: &Node, id: &Value) {
+    until("the clip there", || list(n).iter().any(|c| c["id"] == *id).then_some(()));
+}
+
+#[test]
+fn copied_files_come_when_they_are_used_and_paste_there() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let top = a.dir.path().join("work");
+    fs::create_dir_all(top.join("Sea/deep/empty")).unwrap();
+    let song = write_random(&top.join("song.wav"), 3 << 20);
+    fs::write(top.join("Sea/deep/note.md"), "waves").unwrap();
+    fs::write(top.join("nothing.txt"), "").unwrap();
+    fs::write(top.join("secret.txt"), "not copied").unwrap();
+
+    na.ok("copied", json!({"files": [top.join("song.wav")], "private": true}));
+    assert!(list(&na).is_empty(), "a private copy is not even listed");
+
+    let ours = copy(&na, &[&top.join("song.wav"), &top.join("Sea"), &top.join("nothing.txt")]);
+    assert_eq!((ours["kind"].as_str(), ours["preview"].as_str()), (Some("files"), Some("song.wav\nSea\nnothing.txt")));
+    assert_eq!(ours["folders"], json!([false, true, false]));
+    over_there(&nb, &ours["id"]);
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    assert!(!b.inbox().join("song.wav").exists(), "it came by itself");
+
+    // Something of that name is there already: it stays.
+    fs::create_dir_all(b.inbox()).unwrap();
+    fs::write(b.inbox().join("song.wav"), "mine").unwrap();
+    // Copied since: the older one can still be used.
+    na.ok("copied", json!({"text": "later", "private": false}));
+    nb.ok("clip_use", json!({"id": ours["id"]}));
+    let got = until("the files on the clipboard", || b.shell.files.lock().unwrap().first().cloned());
+    assert_eq!(got.len(), 3);
+    assert!(fs::read(&got[0]).unwrap() == song);
+    assert_eq!(got[0].file_name().unwrap(), "song (2).wav");
+    assert_eq!(fs::read_to_string(got[1].join("deep/note.md")).unwrap(), "waves");
+    assert!(got[1].join("deep/empty").is_dir());
+    assert_eq!(fs::metadata(&got[2]).unwrap().len(), 0);
+    assert_eq!(fs::read_to_string(b.inbox().join("song.wav")).unwrap(), "mine");
+    let there = |n: &Node| list(n).into_iter().find(|c| c["id"] == ours["id"]).unwrap();
+    assert_eq!(there(&nb)["on"].as_array().unwrap().len(), 2);
+
+    // Again: they are here already.
+    nb.ok("clip_use", json!({"id": ours["id"]}));
+    assert_eq!(b.shell.files.lock().unwrap().len(), 2);
+    assert!(!b.inbox().join("song (3).wav").exists());
+    // On the device itself, the originals.
+    na.ok("clip_use", json!({"id": ours["id"]}));
+    assert_eq!(a.shell.files.lock().unwrap()[0][0], top.join("song.wav"));
+
+    // One that is gone meanwhile: the rest comes, the clipboard stays, and nothing stands in for it.
+    let two = copy(&na, &[&top.join("secret.txt"), &top.join("Sea/deep/note.md")]);
+    over_there(&nb, &two["id"]);
+    fs::remove_file(top.join("secret.txt")).unwrap();
+    nb.ok("clip_use", json!({"id": two["id"]}));
+    nb.event("job", |j| j["clip"] == two["id"] && j["state"] == "failed");
+    assert!(b.inbox().join("note.md").exists() && !b.inbox().join("secret.txt").exists());
+    assert_eq!(b.shell.files.lock().unwrap().len(), 2);
+
+    // Sent on to the other's clipboard from here.
+    let three = copy(&na, &[&top.join("nothing.txt")]);
+    na.ok("clip_use", json!({"id": three["id"], "to": na.other()}));
+    until("pushed there", || (b.shell.files.lock().unwrap().len() == 3).then_some(()));
+}
+
+#[test]
+fn more_copied_things_than_an_offer_holds_all_come() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let top = a.dir.path().join("many");
+    fs::create_dir_all(top.join("z folder")).unwrap();
+    fs::write(top.join("z folder/in it.txt"), "x").unwrap();
+    let mut all: Vec<std::path::PathBuf> = (0..299).map(|i| top.join(format!("{i:03}.txt"))).collect();
+    for p in &all {
+        fs::write(p, p.to_string_lossy().as_bytes()).unwrap();
+    }
+    all.push(top.join("z folder"));
+    let ours = copy(&na, &all.iter().map(|p| p.as_path()).collect::<Vec<_>>());
+    assert_eq!(ours["cut"], true);
+    over_there(&nb, &ours["id"]);
+    nb.ok("clip_use", json!({"id": ours["id"]}));
+    let got = until("all of them", || b.shell.files.lock().unwrap().first().cloned());
+    assert_eq!(got.len(), 300);
+    assert_eq!(fs::read_to_string(b.inbox().join("298.txt")).unwrap(), all[298].to_string_lossy());
+    assert!(b.inbox().join("z folder/in it.txt").exists());
+}

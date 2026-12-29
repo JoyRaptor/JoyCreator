@@ -4,15 +4,16 @@
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     fs,
+    path::PathBuf,
     sync::Arc,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use joyportal_contract::{
     DeviceId, Id, Message, Right,
-    clip::{Marks, NotSecret},
-    messages::{ClipHeld, ClipKind, ClipOffer, ClipPaste, ClipWant},
-    names::RelPath,
+    clip::{Marks, NotSecret, files_hash},
+    messages::{ClipHeld, ClipKind, ClipOffer, ClipPaste, ClipWant, Entry, Fail},
+    names::{Name, RelPath},
     wire::{List, Private},
 };
 use joyportal_link::{Talk, lock};
@@ -67,7 +68,22 @@ struct Clip {
     pinned: bool,
     /// When it was pinned or last used here, by this device's clock.
     used_ms: u64,
+    files: Files,
 }
+
+/// Copied files and folders.
+#[derive(Clone, Default)]
+struct Files {
+    /// As the offer names them, at most 128.
+    names: Vec<Entry>,
+    /// There are others.
+    more: bool,
+    /// Where each one lies: what was copied here under the name it was offered by, or what came of another device's.
+    here: Vec<(String, PathBuf)>,
+}
+
+/// The most copied things that are offered.
+const COPIED_MAX: usize = 10_000;
 
 /// How long a deleted clip can be brought back.
 const UNDO: Duration = Duration::from_secs(60);
@@ -163,8 +179,8 @@ fn offer_of(c: &Clip, me: DeviceId) -> Option<ClipOffer> {
             Some(t) => Some(Private::new(t.to_string()).ok()?),
             None => None,
         },
-        files: List::new(Vec::new()).ok()?,
-        more: false,
+        files: List::new(c.files.names.clone()).ok()?,
+        more: c.files.more,
         checked: NotSecret::check(Marks::default())?,
     })
 }
@@ -236,9 +252,160 @@ pub(crate) fn copied_picture(inner: &Inner, path: &str, private: bool) -> Result
     Ok(())
 }
 
+/// The shell saw files or folders copied. Only what they are is told; nothing is read until somebody uses them.
+pub(crate) fn copied_files(inner: &Inner, paths: &[PathBuf], private: bool) -> Result<(), String> {
+    if NotSecret::check(Marks { secret: private }).is_none() {
+        return Ok(());
+    }
+    if paths.len() > COPIED_MAX {
+        return Err("Too many things were copied at once to share them.".into());
+    }
+    let (mut names, mut here, mut taken) = (Vec::new(), Vec::new(), HashSet::new());
+    for path in paths {
+        let Ok(meta) = std::fs::metadata(path) else { continue };
+        let Some(name) = path.file_name().map(|n| Name::tidy(&n.to_string_lossy())) else { continue };
+        // Two of the same name, from different folders, cannot be told apart: the first counts.
+        if !(meta.is_file() || meta.is_dir()) || !taken.insert(name.as_str().to_lowercase()) {
+            continue;
+        }
+        here.push((name.as_str().to_owned(), path.clone()));
+        if names.len() < 128 {
+            let size = if meta.is_file() { meta.len() } else { 0 };
+            names.push(Entry { name, folder: meta.is_dir(), size, changed_ms: crate::remote::changed_ms(&meta) });
+        }
+    }
+    if names.is_empty() {
+        return Ok(());
+    }
+    let more = here.len() > names.len();
+    let size = names.iter().fold(0u64, |n, e| n.saturating_add(e.size));
+    let list = List::new(names.clone()).map_err(|_| GONE)?;
+    let hash = files_hash(&inner.me, &list, more);
+    let offer = {
+        let mut state = inner.state();
+        state.clips.set = None;
+        let mut clip = own(inner, ClipKind::Files, 0, hash);
+        clip.size = size;
+        clip.files = Files { names, more, here };
+        add(inner, &mut state.clips, clip)
+    };
+    tell(inner, offer.map(Message::from));
+    changed(inner);
+    Ok(())
+}
+
+pub(crate) fn is_files(inner: &Inner, id: Id) -> bool {
+    inner.state().clips.list.iter().any(|c| c.id == id && c.what == ClipKind::Files)
+}
+
+/// Where something copied here lies, for a device that asks. Never outside what was copied, also not through a link.
+pub(crate) fn copied_place(inner: &Inner, id: Id, path: &RelPath) -> Result<PathBuf, Fail> {
+    let (first, rest) = path.names().split_first().ok_or(Fail::NotFound)?;
+    let top = {
+        let state = inner.state();
+        let c = state.clips.list.iter().find(|c| c.id == id && c.origin == inner.me).ok_or(Fail::NotFound)?;
+        let found = c.files.here.iter().find(|h| h.0 == first.as_str());
+        found.map(|h| h.1.clone()).ok_or(Fail::NotFound)?
+    };
+    let top = top.canonicalize().map_err(|_| Fail::NotFound)?;
+    let full = rest.iter().fold(top.clone(), |p, n| p.join(n.as_str()));
+    let full = full.canonicalize().map_err(|_| Fail::NotFound)?;
+    full.starts_with(&top).then_some(full).ok_or(Fail::NotFound)
+}
+
+type Part = (List<Entry, 128>, bool, u32);
+
+/// What is in a copied folder, or with no path what was copied, from the `skip`th on.
+pub(crate) fn copied_folder(inner: &Inner, id: Id, path: &RelPath, skip: usize) -> Result<Part, Fail> {
+    let mut left_out = 0;
+    let all: Vec<(String, std::fs::Metadata)> = if path.names().is_empty() {
+        let here = {
+            let state = inner.state();
+            let c = state.clips.list.iter().find(|c| c.id == id && c.origin == inner.me);
+            c.ok_or(Fail::NotFound)?.files.here.clone()
+        };
+        here.into_iter().filter_map(|(n, p)| Some((n, std::fs::metadata(p).ok()?))).collect()
+    } else {
+        let read = std::fs::read_dir(copied_place(inner, id, path)?).map_err(|_| Fail::NotFound)?;
+        // Links are neither files nor folders here.
+        let real = |m: &std::fs::Metadata| m.is_file() || m.is_dir();
+        let mut all: Vec<_> = read
+            .flatten()
+            .filter_map(|e| Some((e.file_name().to_string_lossy().into_owned(), e.metadata().ok().filter(real)?)))
+            .collect();
+        // The same order each time it is asked for the next part.
+        all.sort_by(|a, b| a.0.cmp(&b.0));
+        all
+    };
+    let mut safe: Vec<Entry> = Vec::new();
+    for (name, meta) in all {
+        let Ok(name) = Name::new(name) else {
+            left_out += 1;
+            continue;
+        };
+        let size = if meta.is_file() { meta.len() } else { 0 };
+        safe.push(Entry { name, folder: meta.is_dir(), size, changed_ms: crate::remote::changed_ms(&meta) });
+    }
+    let more = safe.len() > skip + 128;
+    let part = List::new(safe.into_iter().skip(skip).take(128).collect()).map_err(|_| Fail::Unable)?;
+    Ok((part, more, left_out))
+}
+
+/// Copied things of another device have all come, or not (`None`).
+pub(crate) fn files_came(inner: &Inner, id: Id, placed: Option<&Vec<PathBuf>>) {
+    {
+        let mut state = inner.state();
+        let clips = &mut state.clips;
+        clips.wanted.remove(&id.0);
+        let Some(placed) = placed else { return };
+        if let Some(c) = clips.list.iter_mut().find(|c| c.id == id) {
+            c.files.here = placed.iter().map(|p| (String::new(), p.clone())).collect();
+            if !c.held_by.contains(&inner.me) {
+                c.held_by.push(inner.me);
+            }
+        }
+    }
+    if let Some(placed) = placed
+        && let Err(why) = inner.host.set_clipboard_files(placed)
+    {
+        inner.error(&format!("They have come, but the clipboard was not set: {why}"));
+    }
+    changed(inner);
+}
+
+/// On this clipboard: at once when they are here, else when they have come into the receive folder.
+fn use_files(inner: &Inner, id: Id) -> Result<(), String> {
+    let (origin, files) = {
+        let state = inner.state();
+        let c = state.clips.list.iter().find(|c| c.id == id).ok_or(GONE)?;
+        (c.origin, c.files.clone())
+    };
+    let here: Vec<PathBuf> = files.here.iter().map(|h| h.1.clone()).filter(|p| p.exists()).collect();
+    if !here.is_empty() && here.len() == files.here.len() {
+        return inner.host.set_clipboard_files(&here);
+    }
+    if origin == inner.me {
+        return Err("They are not where they were copied from any more.".into());
+    }
+    if !inner.talks(origin).iter().any(|t| t.is_ready()) {
+        return Err("The device they were copied on cannot be reached.".into());
+    }
+    let want = if files.more {
+        vec![(RelPath::new(Vec::new()).map_err(|_| GONE)?, false)]
+    } else {
+        let one = |e: Entry| Some((RelPath::new(vec![e.name]).ok()?, !e.folder));
+        files.names.into_iter().filter_map(one).collect()
+    };
+    if inner.state().clips.wanted.insert(id.0) {
+        crate::remote::fetch_copied(inner, origin, id, want);
+    }
+    Ok(())
+}
+
 fn own(inner: &Inner, what: ClipKind, size: usize, hash: [u8; 32]) -> Clip {
     Clip {
         used_ms: 0,
+        files: Files::default(),
         pinned: false,
         id: Id(random()),
         origin: inner.me,
@@ -291,6 +458,10 @@ pub(crate) fn changed(inner: &Inner) {
 
 /// The start of a text with its line breaks, and whether there is more.
 fn preview(c: &Clip) -> (String, bool) {
+    if c.what == ClipKind::Files {
+        let names: Vec<&str> = c.files.names.iter().map(|e| e.name.as_str()).collect();
+        return (names.join("\n"), c.files.more);
+    }
     if c.what == ClipKind::Picture {
         let words = match c.shape {
             (0, _) => format!("Picture, {} KB", c.size / 1024 + 1),
@@ -328,6 +499,10 @@ pub(crate) fn list(inner: &Inner) -> Value {
         }
         if c.text.is_some() {
             item["chars"] = c.chars.into();
+        }
+        if c.what == ClipKind::Files {
+            item["size"] = c.size.into();
+            item["folders"] = c.files.names.iter().map(|e| e.folder).collect();
         }
         if c.what == ClipKind::Picture {
             (item["width"], item["height"], item["size"]) =
@@ -394,7 +569,7 @@ pub(crate) fn use_clip(inner: &Inner, id: &str) -> Result<(), String> {
         (c.what, c.text.clone(), c.picture.clone(), c.hash, holders(c))
     };
     match (what, text, picture) {
-        (ClipKind::Files, ..) => Err("Copied files cannot be used from here yet.".into()),
+        (ClipKind::Files, ..) => use_files(inner, id),
         (_, Some(text), _) => paste(inner, hash, &text),
         (_, _, Some(png)) => paste_picture(inner, hash, &png),
         _ => fetch(inner, id, holders, |clips, id| {
@@ -492,7 +667,10 @@ pub(crate) fn use_there(inner: &Inner, id: &str, to: DeviceId) -> Result<(), Str
     let (offer, hash) = {
         let state = inner.state();
         let c = state.clips.list.iter().find(|c| c.id == id).ok_or(gone)?;
-        if c.text.is_none() && c.picture.is_none() {
+        if c.what == ClipKind::Files && c.origin != inner.me {
+            return Err("Send these from the device they were copied on.".into());
+        }
+        if c.text.is_none() && c.picture.is_none() && c.what != ClipKind::Files {
             return Err("Open it on this device first, then send it on.".into());
         }
         (offer_of(c, inner.me).ok_or(gone)?, c.hash)
@@ -529,8 +707,10 @@ pub(crate) fn pin(inner: &Inner, id: &str, pinned: bool) -> Result<(), String> {
         let at = clips.list.iter().position(|c| c.id == id).ok_or(gone)?;
         if pinned && !clips.list[at].pinned {
             let held = clips.list.iter().filter(|c| c.pinned);
-            let (count, bytes) = held.fold((0, 0), |(n, b), c| (n + 1, b + c.size));
-            if count >= clips.limits.pins || bytes + clips.list[at].size > clips.limits.megabytes << 20 {
+            // Of copied files only the names are held.
+            let room = |c: &Clip| if c.what == ClipKind::Files { 0 } else { c.size };
+            let (count, bytes) = held.fold((0, 0), |(n, b), c| (n + 1, b + room(c)));
+            if count >= clips.limits.pins || bytes + room(&clips.list[at]) > clips.limits.megabytes << 20 {
                 return Err(pins::FULL.into());
             }
         }
@@ -578,7 +758,8 @@ fn keep(inner: &Inner) {
     let mut store = lock(&inner.pins);
     let pinned: Vec<Want> = {
         let state = inner.state();
-        let list = state.clips.list.iter().filter(|c| c.pinned);
+        // Copied files may be anywhere else tomorrow: that pin lasts as long as the app runs.
+        let list = state.clips.list.iter().filter(|c| c.pinned && c.what != ClipKind::Files);
         list.map(|c| {
             let whole = c.text.is_some() || c.picture.is_some();
             Want {
@@ -634,6 +815,7 @@ pub(crate) fn load(store: &mut Store, limits: Limits) -> Clips {
                 shape: (head["width"].as_u64()?.try_into().ok()?, head["height"].as_u64()?.try_into().ok()?),
                 pinned: true,
                 used_ms,
+                files: Files::default(),
             })
         })();
         match clip {
@@ -850,9 +1032,7 @@ pub(crate) fn fetched(inner: &Inner, id: Id, bytes: Vec<u8>) {
 }
 
 pub(crate) fn offered(inner: &Inner, m: &ClipOffer) {
-    // Files wait until the shells can use them.
-    let too_large = m.size > FETCH_MAX;
-    if m.what == ClipKind::Files || too_large {
+    if m.what != ClipKind::Files && m.size > FETCH_MAX {
         return;
     }
     let at_ms = now_ms().saturating_sub(m.age_ms);
@@ -881,6 +1061,7 @@ pub(crate) fn offered(inner: &Inner, m: &ClipOffer) {
             shape: (0, 0),
             pinned: false,
             used_ms: 0,
+            files: Files { names: m.files.as_slice().to_vec(), more: m.more, here: Vec::new() },
         };
         let mut news = true;
         if let Some(mut old) = old {
@@ -896,6 +1077,7 @@ pub(crate) fn offered(inner: &Inner, m: &ClipOffer) {
                 (clip.picture, clip.shape) = (old.picture.take(), old.shape);
             }
             (clip.pinned, clip.used_ms) = (old.pinned, old.used_ms);
+            clip.files.here = std::mem::take(&mut old.files.here);
             // The same content is shown once, at the newest time. Offered again, its age wanders a little.
             if old.id == clip.id || old.at_ms >= clip.at_ms {
                 news = false;
@@ -908,7 +1090,8 @@ pub(crate) fn offered(inner: &Inner, m: &ClipOffer) {
         let fresh = Duration::from_millis(m.age_ms) < PASTE_AGE;
         let found = clips.list.iter().find(|c| c.id == id);
         let paste_it = found
-            .filter(|_| news && newest && fresh)
+            // Files come when somebody uses them, not by themselves: they may be a whole film.
+            .filter(|c| news && newest && fresh && c.what != ClipKind::Files)
             .map(|c| (c.text.clone(), c.picture.clone(), holders(c)));
         clips.trim_pictures(inner.me);
         paste_it.map(|p| (id, p))
@@ -965,6 +1148,7 @@ mod tests {
     fn two_copies_in_one_millisecond_leave_the_later_one_on_top() {
         let clip = |id: u8| Clip {
             used_ms: 0,
+            files: Files::default(),
             pinned: false,
             id: Id([id; 16]),
             origin: DeviceId([1; 32]),

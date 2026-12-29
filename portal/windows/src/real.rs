@@ -64,8 +64,10 @@ fn copy(data: &std::path::Path, content: Content, tell: impl FnOnce(Value)) {
                 let _ = std::fs::remove_file(&file);
             }
         }
-        // Copied files are not in the omniclip yet.
-        Content::Files(_) => {}
+        Content::Files(files) => {
+            let files: Vec<_> = files.iter().map(|f| f.to_string_lossy()).collect();
+            tell(json!({"files": files, "private": false}));
+        }
     }
 }
 

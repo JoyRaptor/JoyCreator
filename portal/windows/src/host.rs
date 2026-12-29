@@ -446,6 +446,13 @@ impl Host for WinHost {
         win_host::clipboard::write_text(text).map_err(said)
     }
 
+    fn set_clipboard_files(&self, paths: &[PathBuf]) -> Result<(), String> {
+        if self.would("set_clipboard_files") {
+            return Ok(());
+        }
+        win_host::clipboard::write_files(paths).map_err(said)
+    }
+
     fn set_clipboard_picture(&self, png: &[u8]) -> Result<(), String> {
         if self.would("set_clipboard_picture") {
             if let Some(echo) = self.echo.get() {
@@ -505,6 +512,15 @@ impl Host for WinHost {
     fn file(&self, path: &str) -> Result<PathBuf, String> {
         let (browser, full) = self.place(path)?;
         browser.resolve(full).map_err(said)
+    }
+
+    fn thumbnail(&self, path: &Path, side: u16) -> Result<Vec<u8>, String> {
+        let folder = path.parent().ok_or("no picture for that")?;
+        Browser::new(&[folder])
+            .map_err(said)?
+            .preview(path, u32::from(side), Format::Jpeg)
+            .map_err(said)?
+            .ok_or_else(|| "no picture for that".into())
     }
 
     fn preview(&self, path: &str, side: u16) -> Result<Vec<u8>, String> {

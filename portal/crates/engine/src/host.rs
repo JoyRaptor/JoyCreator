@@ -230,6 +230,11 @@ pub trait Host: Send + Sync {
         let _ = png;
         not_here()
     }
+    /// Put files on the clipboard. A device without such a clipboard does nothing: they lie in the receive folder.
+    fn set_clipboard_files(&self, paths: &[std::path::PathBuf]) -> Result<(), String> {
+        let _ = paths;
+        Ok(())
+    }
     /// List a folder. An empty path lists the allowed folders. Refuse everything outside them.
     fn browse(&self, path: &str) -> Result<Vec<Item>, String> {
         let _ = path;
@@ -242,6 +247,11 @@ pub trait Host: Send + Sync {
     /// The real file behind a path from [`Host::browse`], to be read. Refuse everything outside the allowed folders.
     fn file(&self, path: &str) -> Result<PathBuf, String> {
         let _ = path;
+        not_here()
+    }
+    /// A small JPEG of a file of the owner's own folders, by its full path, for what the engine cannot open itself.
+    fn thumbnail(&self, path: &std::path::Path, side: u16) -> Result<Vec<u8>, String> {
+        let _ = (path, side);
         not_here()
     }
     /// A small JPEG of a file, no larger than `side` pixels a side.

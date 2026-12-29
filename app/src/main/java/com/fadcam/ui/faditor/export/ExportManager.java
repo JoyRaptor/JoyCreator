@@ -5523,7 +5523,6 @@ public class ExportManager {
                 ? pictureDisplayDims(clip.getSourceUri()) : sourceDisplayDims(clip);
         return d[0] <= 0 || d[1] <= 0 ? null : d;
     }
-    }
 
     /**
      * Video bitrate (bps) for the project's chosen export {@link ExportSettings.Quality},

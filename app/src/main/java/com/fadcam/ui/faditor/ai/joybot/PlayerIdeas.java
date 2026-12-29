@@ -65,7 +65,7 @@ public final class PlayerIdeas {
         out.add(speed(1f, 47));
         out.add(speed(1.5f, 46));
         out.add(speed(2f, 45));
-        out.add(direct(LOOK, "Player look…", "Change how the player looks", "Light or graffiti around the film, the buttons, the sound wave", 44));
+        out.add(direct("player_look", "Player look…", "Change how the player looks", "Light or graffiti around the film, the buttons, the sound wave", 44));
         out.add(Idea.of("player_trash", Idea.Kind.DIRECT, "Delete")
                 .say("Move this video to Trash").hint("Asks first; you can bring it back")
                 .step(Idea.Step.of("player_trash")).priority(40).build());

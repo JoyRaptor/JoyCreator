@@ -2067,8 +2067,8 @@ public final class HelpBook {
                     "library", "player_look"),
             new Topic("player_buttons", "small window|picture in picture|floating video|loop+video+player|play+over and over|play again and again|"
                     + "captions+player|subtitles+player|fill the screen|frame by frame|exact frame|find+frame",
-                    "Tap the film and its buttons show. Beside play: loop, save this frame, turn, and the speed. Above the "
-                            + "bar: small window, captions and fill the screen. Captions listen to the film once, on your phone. For one "
+                    "Tap the film and its buttons show. Beside play: loop, Save this frame, turn, and the speed. Above the "
+                            + "bar: small window, Captions and Fill the screen. Captions listen to the film once, on your phone. For one "
                             + "exact frame, slide on the bar, then move your finger up: the higher, the finer, and the frames beside "
                             + "it show.",
                     "library", null),

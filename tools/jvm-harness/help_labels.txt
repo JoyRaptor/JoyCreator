@@ -649,6 +649,9 @@ player_tools	Delete after here	app/src/main/java/com/fadcam/ui/player/edit/Quick
 player_tools	Cut out this bit	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Cut out this bit"
 player_tools	Remove the silences	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(sound(SILENCES, "Remove the silences"
 player_tools	Steady it	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(picture(STEADY, "Steady it"
+player_buttons	Save this frame	app/src/main/res/values/strings_player.xml	<string name="keep_save_frame">Save this frame<
+player_buttons	Captions	app/src/main/res/values/strings_player.xml	<string name="player_key_captions">Captions<
+player_buttons	Fill the screen	app/src/main/res/values/strings_player.xml	<string name="player_key_fill">Fill the screen<
 player_look	Player look…	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Player look…"
 player_look	Light around the film	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Light around the film"
 player_look	Graffiti around it	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Graffiti around it"

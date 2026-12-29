@@ -54,6 +54,9 @@ final class TwoCameras {
     private static final long SECOND_AFTER_MS = 300;
     private static final long OPEN_AT_MOST_MS = 12_000, FOCUS_HOLDS_MS = 4000;
 
+    /** Tests only: the second camera answers as on a phone that cannot run two at once. */
+    static volatile boolean secondRefusesForTest;
+
     private final Context context;
     private final CameraManager cameras;
     private final Handler h;
@@ -86,6 +89,10 @@ final class TwoCameras {
     private void openSecond() {
         if (over || small == null) return;
         secondAsked = true;
+        if (secondRefusesForTest) {
+            refused(small);
+            return;
+        }
         try {
             cameras.openCamera(small.id, small, h);
         } catch (Exception e) {
@@ -93,6 +100,9 @@ final class TwoCameras {
             goes(small);
         }
     }
+
+    /** The phone will not open the second camera beside the first. */
+    private void refused(@NonNull Cam cam) { goes(cam); }
 
     private void allOpen() {
         h.removeCallbacks(tooLate);     // what they draw into may be long in coming
@@ -301,7 +311,8 @@ final class TwoCameras {
         @Override public void onError(@NonNull CameraDevice camera, int error) {
             FLog.w(TAG, "camera " + id + " stopped with error " + error);
             device = camera;
-            goes(this);
+            if (this == small && !running && !shown && !over) refused(this);
+            else goes(this);
         }
 
         // ---- filming

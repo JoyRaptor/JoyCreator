@@ -512,6 +512,54 @@ public final class StageView extends View {
         void release();
     }
 
+    /** Fingers on a live stage (Motion and Perform), each on its own; {@link LiveGrab} decides what each one takes. */
+    private StageFingers fingers;
+
+    public void setFingers(StageFingers f) {
+        if (fingers != null) fingers.upAll();
+        fingers = f;
+    }
+
+    /** True when the fingers have this event: nothing else on the stage reads it. */
+    private boolean fingersTook(android.view.MotionEvent e) {
+        if (fingers == null) return false;
+        if (marks != null || picking) {                                   // building, or picking a piece: nothing is held
+            if (fingers.any()) fingers.upAll();
+            return false;
+        }
+        int act = e.getActionMasked(), i = e.getActionIndex();
+        switch (act) {
+            case android.view.MotionEvent.ACTION_DOWN:
+                fingers.upAll();                                          // (a gesture whose end never came)
+                // fall through
+            case android.view.MotionEvent.ACTION_POINTER_DOWN: {
+                boolean had = fingers.any();
+                boolean took = fingers.down(e.getPointerId(i), (e.getX(i) - fitX) / fitS, (e.getY(i) - fitY) / fitS);
+                return took || had && fingers.any();
+            }
+            case android.view.MotionEvent.ACTION_MOVE: {
+                if (!fingers.any()) return false;
+                for (int k = 0; k < e.getPointerCount(); k++)
+                    if (fingers.holds(e.getPointerId(k))) fingers.move(e.getPointerId(k), (e.getX(k) - fitX) / fitS, (e.getY(k) - fitY) / fitS);
+                return true;
+            }
+            case android.view.MotionEvent.ACTION_POINTER_UP:
+            case android.view.MotionEvent.ACTION_UP: {
+                boolean had = fingers.any();
+                fingers.up(e.getPointerId(i));
+                if (act == android.view.MotionEvent.ACTION_UP) fingers.upAll();
+                return had;
+            }
+            case android.view.MotionEvent.ACTION_CANCEL: {
+                boolean had = fingers.any();
+                fingers.upAll();
+                return had;
+            }
+            default:
+                return fingers.any();
+        }
+    }
+
     private BodyDrag body;
     private boolean bodyHeld;
 
@@ -522,6 +570,7 @@ public final class StageView extends View {
 
     @Override
     public boolean onTouchEvent(android.view.MotionEvent e) {
+        if (fingersTook(e)) return true;
         if (body != null && marks == null && !picking && e.getPointerCount() == 1) {
             float bx = (e.getX() - fitX) / fitS, by = (e.getY() - fitY) / fitS;
             switch (e.getActionMasked()) {

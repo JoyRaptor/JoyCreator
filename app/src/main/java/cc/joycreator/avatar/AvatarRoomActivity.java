@@ -493,30 +493,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stageBox.addView(glStage, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         stageBox.addView(stage, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         stage.setGlBacked(true);
-        // Perform: a finger on a hand takes the hand (it wins over the body); anywhere else on the body walks it
-        stage.setBodyDrag(new cc.joycreator.avatar.ui.HandGrab(stage, () -> stageIndex == 3 && glWorks ? glStage.tips() : null,
-                glStage::toInner, new cc.joycreator.avatar.ui.HandGrab.Hands() {
-                    @Override public void hold(String side, double x, double y) { inputs.holdHand(side, x, y); }
-
-                    @Override public void letGo(String side) { inputs.letGoHand(side); }
-                }, new cc.joycreator.avatar.ui.StageView.BodyDrag() {
-            @Override
-            public boolean grab(float x, float y) {
-                if (stageIndex != 3 || walker == null || !walker.travels()) return false;
-                walker.grab(x, y);
-                return true;
-            }
-
-            @Override
-            public void drag(float x, float y) {
-                if (walker != null) walker.drag(x, y);
-            }
-
-            @Override
-            public void release() {
-                if (walker != null) walker.release();
-            }
-        }));
+        // Motion and Perform: each finger takes what it lands on (a hand, a foot, the head; anywhere else the body), several at once
+        stage.setFingers(new cc.joycreator.avatar.ui.LiveGrab(liveHost()));
         cc.joycreator.avatar.ui.SceneStage sceneGl = new cc.joycreator.avatar.ui.SceneStage(this);
         sceneRoom = new cc.joycreator.avatar.ui.SceneRoom(new cc.joycreator.avatar.ui.SceneRoom.Host() {
             @Override
@@ -825,8 +803,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         joy.setContentDescription(getString(R.string.avatar_hover_joybot));
         com.fadcam.ui.faditor.SheetKit.press(joy);
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
-        joy.setOnClickListener(v -> {                                            // his sheet of tips (checklist 7); his chat is one tap on from it
-            cc.joycreator.avatar.ui.JoybotTips.show(this, joybotTips, v);
+        com.fadcam.ui.faditor.ai.RoomCard.give(com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.AVATAR, tipRows);
+        joy.setOnClickListener(v -> {                                            // his chat, the tips in it (BOT-g1)
+            roomChat.open(v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
+                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "AVATAR"), 0f);
             com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(v, false);
         });
         menuButton = menu;
@@ -859,14 +839,21 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
         @Override public boolean live() { return stageIndex >= 2; }
 
-        @Override public void openChat(View from) {
-            roomChat.open(from, new Intent(AvatarRoomActivity.this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
-                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "AVATAR"), 0f);
-        }
+        @Override public android.content.Context room() { return AvatarRoomActivity.this; }
 
         @Override public cc.joycreator.avatar.ui.SceneRoom scenes() { return sceneRoom; }
 
         @Override public cc.joycreator.avatar.ui.SceneUi sceneUi() { return sceneUi; }
+    };
+
+    /** The tips as his chat shows them; what one does waits until the chat has gone. */
+    private final com.fadcam.ui.faditor.ai.RoomCard.Rows tipRows = new com.fadcam.ui.faditor.ai.RoomCard.Rows() {
+        @Override public CharSequence title(android.content.Context chat) { return getString(R.string.joybot_room_avatar); }
+
+        @Override public View rows(android.content.Context chat, com.fadcam.ui.faditor.ai.RoomCard.Leave leave) {
+            return cc.joycreator.avatar.ui.JoybotTips.rows(chat, joybotTips,
+                    act -> leave.then(() -> com.fadcam.ui.faditor.ai.RoomCard.whenInFront(AvatarRoomActivity.this, act)));
+        }
     };
 
     /** Joybot's chat inside the room where the window has a panel's place (a tablet), else his own screen. */
@@ -2691,6 +2678,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
+    public void openLandmarks(String setId, String a, String b) {
+        if (character == null || landmarks == null) return;
+        landmarks.open(character, setId, a, b);
+        applyPanels();
+    }
+
+    @Override
     public void closeLandmarks() {
         if (landmarks != null) landmarks.close();
         applyPanels();
@@ -4143,7 +4137,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             else showDirection();
         }
         boolean takeWalks = inputs.recorder.playing() && !inputs.recorder.recording() && inputs.recorder.take() != null && inputs.recorder.take().ch.containsKey("rootX");
-        if (walker != null && !takeWalks && (walker.canWalk() || walker.travels())) {
+        boolean footPut = inputs.placed("footL") != null || inputs.placed("footR") != null;   // a finger put a foot somewhere: the feet are the walker's, also on one that stands still
+        if (walker != null && !takeWalks && (walker.canWalk() || walker.travels() || footPut)) {
             boolean inScene = sceneRoom != null && sceneRoom.isOpen() && sceneRoom.hand() != null;
             walker.lim = inScene ? sceneRoom.handReach() : null;                // across the scene's stage and off either side, no further
             walker.step(dt, S, inScene ? sceneRoom.handAnchors() : glStage.anchors(), inScene ? sceneRoom.handTips() : glStage.tips());
@@ -4613,9 +4608,74 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         for (Runnable r : answers) r.run();
     }
 
+    /** True when a finger on the stage moves the character: Motion or Perform, drawn by the solver. */
+    private boolean stageLive() {
+        return stageIndex >= 2 && glWorks;
+    }
+
+    private boolean inScene() {
+        return sceneRoom != null && sceneRoom.isOpen();
+    }
+
+    /** What fingers on the live stage drive (the owner's note of 12-27: the head could not be taken, nor a foot, nor anything in Motion). */
+    private cc.joycreator.avatar.ui.LiveGrab.Host liveHost() {
+        return new cc.joycreator.avatar.ui.LiveGrab.Host() {
+            @Override
+            public java.util.Map<String, double[]> tips() {
+                if (inScene()) {                                        // a scene: hands only, in Perform, as before
+                    if (stageIndex != 3 || !glWorks) return null;
+                    java.util.Map<String, double[]> t = glStage.tips(), hands = new java.util.HashMap<>();
+                    for (String k : new String[]{"L", "R"}) if (t.get(k) != null) hands.put(k, t.get(k));
+                    return hands;
+                }
+                return stageLive() ? glStage.tips() : null;
+            }
+
+            @Override public float[] headBox() { return stageLive() && !inScene() ? glStage.headBox() : null; }
+
+            @Override public float[] bodyBox() { return stageLive() && !inScene() ? glStage.bodyBox() : null; }
+
+            @Override public float reach() {
+                float sc = stage.viewScale();
+                return cc.joycreator.avatar.ui.HandGrab.REACH_PX * getResources().getDisplayMetrics().density / (sc > 0 ? sc : 1);
+            }
+
+            @Override public double[] toInner(double[] q) { return glStage.toInner(q); }
+
+            @Override public double[] headTurn() { return inputs.headTurn(); }
+
+            @Override public void head(double x, double y) { inputs.head(x, y); }
+
+            @Override public void releaseHead() { inputs.releaseHead(); }
+
+            @Override public void holdHand(String side, double x, double y) { inputs.holdHand(side, x, y); }
+
+            @Override public void letGoHand(String side) { inputs.letGoHand(side); }
+
+            @Override public void holdFoot(String side, double x, double y) { inputs.holdFoot(side, x, y); }
+
+            @Override public void letGoFoot(String side) { inputs.letGoFoot(side, walker == null || !walker.canWalk()); }   // (one that does not walk keeps its foot where it was put, as the pilot)
+
+            @Override public boolean walks() {
+                return (stageIndex == 3 || stageLive() && !inScene()) && walker != null && walker.travels();   // (Perform: as it always was)
+            }
+
+            @Override public void walkGrab(float x, float y) { if (walker != null) walker.grab(x, y); }
+
+            @Override public void walkDrag(float x, float y) { if (walker != null) walker.drag(x, y); }
+
+            @Override public void walkRelease() { if (walker != null) walker.release(); }
+
+            @Override public boolean leans() { return stageLive() && !inScene() && (walker == null || !walker.travels()); }
+
+            @Override public void lean(double x, double y) { inputs.lean(x, y); }
+        };
+    }
+
     @Override
     protected void onDestroy() {
         roomChat.onDestroy();
+        com.fadcam.ui.faditor.ai.RoomCard.gone(com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.AVATAR, tipRows);
         super.onDestroy();
         if (current() == this) current = null;
     }

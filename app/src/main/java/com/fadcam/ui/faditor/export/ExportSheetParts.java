@@ -121,6 +121,34 @@ public final class ExportSheetParts {
                 Arrays.asList(SIZES).indexOf(current), pad);
     }
 
+    /**
+     * STU-g1: the size row with the pixels each choice gives a film of {@code film} pixels ("As the film  ·
+     * 1920 × 1080", "720p  ·  1280 × 720"). An export size only ever makes a film smaller, so a choice
+     * bigger than the film shows the film's own size. Without {@code film} the row is the plain one.
+     */
+    @NonNull
+    public static Spinner sizeSpinner(@NonNull Context c, @NonNull LinearLayout root,
+                                      @Nullable ExportSettings.Resolution current, int pad, @Nullable int[] film) {
+        if (film == null) return sizeSpinner(c, root, current, pad);
+        return spinner(c, root, c.getString(R.string.studio_export_size_title), sizeLabels(c, film),
+                Arrays.asList(SIZES).indexOf(current), pad);
+    }
+
+    /** {@link #sizeLabels(Context)} with each size's pixels for a film of {@code film} pixels. */
+    @NonNull
+    public static String[] sizeLabels(@NonNull Context c, @NonNull int[] film) {
+        String[] plain = sizeLabels(c);
+        String[] out = new String[SIZES.length];
+        for (int i = 0; i < SIZES.length; i++) {
+            int[] d = com.fadcam.ui.faditor.model.FilmSize.capped(film, SIZES[i]);
+            String name = SIZES[i] == ExportSettings.Resolution.ORIGINAL
+                    ? c.getString(R.string.studio_export_size_film) : plain[i];
+            out[i] = c.getString(R.string.studio_export_size_row, name,
+                    com.fadcam.ui.faditor.model.FilmSize.text(d[0], d[1]));
+        }
+        return out;
+    }
+
     /** The quality row, set to {@code current}. */
     @NonNull
     public static Spinner qualitySpinner(@NonNull Context c, @NonNull LinearLayout root,

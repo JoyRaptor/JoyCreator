@@ -87,6 +87,14 @@ public class CardOrderTest {
         sh.setAccessible(true);
         org.json.JSONObject set = new org.json.JSONObject("{\"marks\":{\"\":{\"pts\":[[1,2]],\"at\":{\"a\":[[1,2,\"on\"]],\"b\":[[3,4,\"on\"]]}}}}");
         check((Boolean) sh.invoke(null, set, "a", "b") && !(Boolean) sh.invoke(null, set, "a", "c"), "shared landmarks: pink only where both drawings have places");
+
+        // owner 12-27: a tap on a diamond is the in-between of the two drawings; a tap on a dot stays that dot
+        Method hit = pd.getDeclaredMethod("hit", List.class, List.class, float.class, float.class, float.class);
+        hit.setAccessible(true);
+        List<float[]> dia = Arrays.asList(new float[]{50, 66}, new float[]{82, 66}), dots = Arrays.asList(new float[]{66, 66}, new float[]{34, 66}, new float[]{98, 66});
+        check((Integer) hit.invoke(null, dia, dots, 51f, 68f, 14f) == 0 && (Integer) hit.invoke(null, dia, dots, 85f, 60f, 14f) == 1, "a tap on a diamond means that diamond");
+        check((Integer) hit.invoke(null, dia, dots, 60f, 66f, 14f) == -1, "a tap nearer a dot stays a tap on the dot");
+        check((Integer) hit.invoke(null, dia, dots, 50f, 100f, 14f) == -1, "a tap away from every diamond is no diamond");
     }
 
     static void order() throws Exception {

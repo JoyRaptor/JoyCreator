@@ -1,5 +1,5 @@
 # UI-JBRAND (JoyBrush on brand): a shot of each rebuilt surface, upright and sideways. Starts JoyBrush directly.
-# Joybot's panel (tiles + each group's rows + ask box), the Look sheet and the strip backings, the brush editor's
+# Joybot's chat (tiles + each group's rows, BOT-g1), the Look rows and the strip backings, the brush editor's
 # top bar (check, not x), the tilt pad in Phone and Manual with the water gauge (watercolour in hand).
 # The emulator draws live paint blank (software GPU): judge the chrome, not the strokes.
 ORIG_USER_ROT=$(adb shell settings get system user_rotation 2>/dev/null | tr -d '\r')
@@ -25,7 +25,6 @@ panels() {   # $1 = up | side
         name=$(echo "$g" | tr -d ': ' | tr 'A-Z' 'a-z')
         shot "group_${name}_$s"
     done
-    tap_text "Look…" >/dev/null 2>&1; settle 2
     shot "look_sheet_$s"; dump "look_sheet_$s"
     away
 }
@@ -36,10 +35,10 @@ rot 0
 panels up
 
 # The strip's four backings (Look: Strip + layers backing), upright.
-joybot; tap_text "Look:" >/dev/null 2>&1; settle 2; tap_text "Look…" >/dev/null 2>&1; settle 2
+joybot; tap_text "Look:" >/dev/null 2>&1; settle 2
 for b in glass invisible black dark; do
     tap_text "Strip + layers backing" >/dev/null 2>&1; settle 2
-    away; shot "strip_$b"; joybot; tap_text "Look…" >/dev/null 2>&1; settle 2
+    away; shot "strip_$b"; joybot; tap_text "Look:" >/dev/null 2>&1; settle 2
 done
 # ART-1 round 3: the upright size wedge beside its number, and headings on the gradient underline (both Look settings).
 tap_text "Size button" >/dev/null 2>&1; settle 2

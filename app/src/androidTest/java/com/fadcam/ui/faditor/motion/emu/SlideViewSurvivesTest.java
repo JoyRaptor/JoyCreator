@@ -219,7 +219,7 @@ public final class SlideViewSurvivesTest {
         saysMissing(cardNow(), "9-no-page");
         card(dir, 3000);
         assertTrue("the page is there again: so is the card, by itself", until(60, () -> !cardNow().isMissing() && isReady(cardNow())));
-        assertTrue("and seen", count(shot("10-page-back", b -> count(b, GREEN) > 20_000), GREEN) > 20_000);
+        assertTrue("and seen, with what is on it", drawn(shot("10-page-back", b -> drawn(b))));
         staysAsItIs("the card's page");
     }
 
@@ -231,6 +231,9 @@ public final class SlideViewSurvivesTest {
         assertTrue("no other card in its place: " + count(b, GREEN), count(b, GREEN) < 2_000);
         staysAsItIs("the words");
     }
+
+    /** The card with its red box. Green alone is only the page's ground: it shows before the page is ready. */
+    private static boolean drawn(Bitmap b) { return count(b, GREEN) > 20_000 && count(b, RED) > 5_000; }
 
     /** What stands in the card's view is made once, not again and again. */
     private static void staysAsItIs(String what) throws Exception {
@@ -270,7 +273,7 @@ public final class SlideViewSurvivesTest {
             for (int n; (n = in.read(some)) > 0; ) o.write(some, 0, n);
         }
         assertTrue("the page is back: so is the card, by itself", until(60, () -> !cardNow().isMissing() && isReady(cardNow())));
-        assertTrue("and seen", count(shot("13-full-page-back", b -> count(b, GREEN) > 20_000), GREEN) > 20_000);
+        assertTrue("and seen, with what is on it", drawn(shot("13-full-page-back", b -> drawn(b))));
         staysAsItIs("the full card's page");
     }
 

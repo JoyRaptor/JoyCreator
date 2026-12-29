@@ -113,6 +113,9 @@ public final class TakeSound {
                 info.presentationTimeUs = Math.max(0, info.presentationTimeUs - runUp);
                 film.add(false, data, info);
             }
+        }, () -> {
+            // The pictures go on. Somebody who wanted no word about the microphone (tell is null) gets none about this.
+            if (tell != null && !muted) RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
         });
         out.start();
 

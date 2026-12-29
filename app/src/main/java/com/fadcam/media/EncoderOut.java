@@ -4,6 +4,7 @@ import android.media.MediaCodec;
 import android.media.MediaFormat;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.fadcam.FLog;
 
@@ -28,12 +29,17 @@ final class EncoderOut extends Thread {
 
     private final MediaCodec from;
     private final Into into;
+    @Nullable private final Runnable died;
     private volatile boolean enough;
 
-    EncoderOut(@NonNull String name, @NonNull MediaCodec from, @NonNull Into into) {
+    EncoderOut(@NonNull String name, @NonNull MediaCodec from, @NonNull Into into) { this(name, from, into, null); }
+
+    /** @param died told once, on this thread, when the encoder breaks in the middle of its work; it only hands the news on */
+    EncoderOut(@NonNull String name, @NonNull MediaCodec from, @NonNull Into into, @Nullable Runnable died) {
         super(name);
         this.from = from;
         this.into = into;
+        this.died = died;
     }
 
     @Override public void run() {
@@ -43,7 +49,13 @@ final class EncoderOut extends Thread {
                 if (one(info)) return;
             } catch (IllegalStateException e) {
                 if (e instanceof MediaCodec.CodecException && ((MediaCodec.CodecException) e).isTransient()) continue;
-                if (!enough) FLog.e(TAG, getName() + ": the encoder gives no more", e);
+                if (enough) return;
+                FLog.e(TAG, getName() + ": the encoder gives no more", e);
+                try {
+                    if (died != null) died.run();
+                } catch (RuntimeException said) {
+                    FLog.w(TAG, getName() + ": nobody could be told", said);
+                }
                 return;
             }
         }

@@ -134,7 +134,10 @@ gives Android's own picker for the "other picker" button and for a build where o
 **The tree, the path and putting down (owner, through the designer, 12-29).** `files_folders`, pins and recent
 folders first for this device; `files_put` first on one device. Between devices a move is: copy, check the
 fingerprint, and only then into the trash at the source, never a delete; copying from another device to here
-rides on the lead's `fetch`, the other directions need the lead. The tree begins at the drives on the PC. On the
+rides on the lead's `fetch`, the other directions need the lead. The trash step happens only on the device where
+he is; a source on a far device stays there. Never before the far side has confirmed size and content, not
+merely that the sending ended. Moving something out of a kept folder takes it from his other devices: the same
+warning as for deleting. The tree begins at the drives on the PC. On the
 phone it begins at the phone's storage only where the build may see it (the owner's Play Store choice below);
 otherwise at the Joy folder and what he picked.
 
@@ -217,9 +220,9 @@ on-device proof only under the phone lock, on folders the test made.
 **Piece 1 is built for the PC side and for any place with a plain path: `portal/crates/explore`.** It only reads.
 `files_home`, `files_list` (one folder, or all folders at once with no path) and `files_kinds` answer through
 `Explore::command`; the kinds come from `portal/ui/kinds.json`. Not yet connected to the engine or to any page:
-that one line is the lead's.
+that one line is the lead's. In `joy-portal` since 163c43cd53; the lead wires it in with the index piece.
 
-Proven by 22 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
+Proven by 35 automatic tests (`cargo test -p joyportal-explore`, clippy and fmt clean), on a made-up disk and on
 real made-up folders on this PC:
 - 100,000 files in one folder come once each, newest first, 500 a page, every mark under 64 bytes.
 - A folder that changes between pages loses and doubles nothing that stayed.
@@ -236,15 +239,35 @@ real made-up folders on this PC:
 - After the lead's review: a folder inside another (a kept folder inside a picked one) is walked once and counts
   for both, never shown as empty; more than 500 folders in a folder come in pages with their number; a file
   that lies only in the cloud is never opened (that would fetch it), is told by its name alone and carries
-  `away: true`. The cloud test is on the made-up disk only: no real cloud folder was tried.
+  `away: true`. The cloud test is on the made-up disk only: no real cloud folder was tried. A folder he chose
+  counts even when it lies inside a hidden or dot folder of another place, and what is hidden around it counts
+  for nobody.
 
 Known limits of piece 1: each page reads its folder again (not timed on its own yet; the 200 pages of the 100,000-file test take well under
-a second each in the unoptimised test build), and the newest-of-all list walks every place each time: the saved
-index comes with the
-chooser piece. A file being written can show a slightly old size or time, because Windows' folder listing lags.
+a second each in the unoptimised test build), and the pure functions the far side will use still walk every place each time; this device's own answers
+come from the saved index. A file being written can show a slightly old size or time, because Windows' folder listing lags.
 A folder Windows marks hidden is left out of lists but could still be listed by someone who types its path.
 `ratio`, `length_ms` and `state` are not given yet. Short names (`PROGRA~1`) were not tried, since this PC may
 have them switched off.
+
+**Piece 2, first part: the saved index** (`index.rs`). The newest-of-all list, the first page and the kind counts
+answer from what was remembered, at once, with `as_of`; a walk behind the answer makes it anew and the event
+`files_recent {added, gone, as_of}` tells only what changed (`{again: true}` when more than 500 things changed).
+The index is one file of the program's own, where the host says (`Explore::remember(file)`), written beside
+itself and put in place, never in his folders; `listen(tell)` takes the events, `behind(fresh_ms)` turns on
+answering first and correcting after. Without those three an `Explore` answers from the disk as before.
+Proven: it answers page for page exactly as the walk does, with every filter; 100,000 files page through their
+films with no disk behind it; it is the same after writing and reading; a cut-off, foreign or other-format file
+is not used; what changed between two walks is told as added and gone, and what did not change is not looked
+into again; a restart answers from what was remembered and then corrects itself; places that changed drop it.
+**Piece 2, second part: shape and length** (`shape.rs`). Items of pictures carry `ratio`, films `ratio` and
+`length_ms`, songs `length_ms`, read from the file's own head: PNG, JPEG (turned as the camera's note says), GIF,
+BMP, WebP; films and songs of the MP4 family (mp4, mov, m4v, 3gp, m4a), turned as the film says, with the list of
+contents found at the front or at the end and never the film itself read. Remembered while a file stays as it is;
+a cloud-only file is not opened. Proven on made-up bytes, also cut off at every length and with every byte spoiled
+in turn: an answer or none, never a crash. Not read: HEIC, AVIF, TIFF, raw camera files, MKV, WebM, AVI, MP3,
+WAV: those come without a shape and the page lays them out by its own guess. No real camera file was tried.
+Not built yet of piece 2: stills and strips, `files_pick`, the phone's `FilePick`.
 
 ## What is not proven
 Nothing on a phone. Nothing from a page. Everything after piece 1 is not built.

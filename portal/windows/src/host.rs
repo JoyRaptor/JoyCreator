@@ -463,6 +463,10 @@ impl Host for WinHost {
         win_host::clipboard::write_image(png).map_err(said)
     }
 
+    fn folders(&self) -> Vec<(String, PathBuf)> {
+        self.roots()
+    }
+
     fn browse(&self, path: &str) -> Result<Vec<Item>, String> {
         if path.is_empty() {
             return Ok(self

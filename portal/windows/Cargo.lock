@@ -2484,6 +2484,7 @@ dependencies = [
  "getrandom 0.2.17",
  "image",
  "joyportal-contract",
+ "joyportal-explore",
  "joyportal-link",
  "joyportal-pen",
  "joyportal-screen",
@@ -2494,6 +2495,14 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "zeroize",
+]
+
+[[package]]
+name = "joyportal-explore"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "sha2 0.11.3",
 ]
 
 [[package]]

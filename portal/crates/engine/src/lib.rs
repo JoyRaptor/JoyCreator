@@ -22,6 +22,7 @@ mod keys;
 mod pair;
 mod remote;
 mod dropping;
+mod explore;
 mod media;
 mod pen;
 mod texts;

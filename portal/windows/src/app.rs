@@ -209,6 +209,14 @@ fn request(msg: &Value, page: Page, engine: &Arc<dyn Engine>, proxy: &EventLoopP
                 let _ = proxy.send_event(Msg::Script(page, script));
             });
         }
+        // The first look walks his folders: the window keeps drawing meanwhile.
+        files if files.starts_with("files_") => {
+            let (engine, proxy) = (engine.clone(), proxy.clone());
+            std::thread::spawn(move || {
+                let script = answer(&*engine, &id, &cmd, args);
+                let _ = proxy.send_event(Msg::Script(page, script));
+            });
+        }
         _ => send(answer(&**engine, &id, &cmd, args)),
     }
 }

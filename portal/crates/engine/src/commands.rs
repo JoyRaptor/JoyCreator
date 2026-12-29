@@ -104,6 +104,9 @@ fn paths(args: &Value) -> Result<Vec<String>, String> {
 }
 
 fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
+    if let Some(answer) = crate::explore::command(inner, cmd, args) {
+        return answer;
+    }
     match cmd {
         "devices" => Ok(inner.devices()),
         "status" => Ok(json!({"color": crate::colors::value(inner.colors_now().get(&inner.me)),

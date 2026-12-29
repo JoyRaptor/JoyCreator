@@ -191,13 +191,22 @@ The owner, 2026-12-27, about a list with "Talk to Joybot" at its end: "that is n
 So a tap on him opens his chat, and what this page can set is his first answer in it. (The design of his chat is `portal/JOYBOT.md` on the branch
 `claude/joybot-portal-design`; the part about the list under his button is over.)
 
-- **One sentence, one card.** The sentence says what is true here, the card has only what belongs to this page. Below, beside him, one quiet
-  button: "All settings". A tap on it stands in the chat as the person's own words, and he answers with everything, folded.
-- A page with nothing of its own gets everything at once: "What would you like to change?", and no button.
+- **One card, the same in all rooms** (`RoomCard` in Joy Creator). On top his sentence, which says what is true here; then only what belongs to this page;
+  last a quiet row, "All settings", which turns this same card into everything, folded.
+- A page with nothing of its own gets everything at once: "What would you like to change?", and no such row.
 - **A change happens in its place.** No new line for a switch: it shows by itself. He speaks only when something did not work.
 - A card always says what is true now, also when it stands further up. Called again, he moves his card down and does not repeat it.
 - What cannot be taken back asks in the card, by name, with "Keep it" beside it.
-- Something that is a page (handing over the keys, Look and design, a picture) closes the chat first.
+- Something that is a page (handing over the keys, Look and design, a picture, a permission of Android's) closes the chat first. If that goes wrong, the page says it.
+- **He comes down from his button, as in Studio** (the owner, 2026-12-29: "tapping on it brings it down ... It would blur what's behind it. It wouldn't take
+  up the whole window, it would just take up a chat width"). 400 px at the right, full height, the X where his button was. Ground `#09090c` at 55 %
+  over a blur of 14, no frame. The page beside it stays as it is, in sight and in reach; his card follows when another page or device is chosen.
+- **His arrival is the original one**, moved from his first page (`tasks/design/UI-Joybot-chat-arrival-options.html`) with the owner's picks and what
+  the app added since: the curtain, one of the owner's seven flight paths and never the same twice running, rocket, plop or skim, two bounces, up to his
+  hover on the lit seat. While he is out his button is empty; closed, he swoops home into it, and a press anywhere skips that. The chat can be used from the
+  first moment: nothing waits for him. He always moves, also when the system asks for less motion (the owner's ruling for Joy Creator).
+- On his seat he shows what is going on: thinks while he works, takes notes while you type, talks when he answers. The pictures are `windows/ui/joybot.webp`
+  (six acts of his real sheet, 170 px a cell, asked for as `/joybot.webp`); without that file he keeps his home pose and still hovers.
 - The cards are not kept, not sent to the other device, and no AI gets them. Words that a file, copy or screen holds can never touch them.
 
 | Page | He says | In the card, in this order |
@@ -218,8 +227,8 @@ and says nothing about settings.
 
 **The phone.** The words live in one place, `options()` in `ui/home.js`; the app draws the lines with the chat's own parts and knows none of them by name.
 - Page to app: `joybot {page, from, say, rows, all: {say, rows} or null}`, answered `{open: true}`. Later `joybot_rows {say, rows, all, wrong?}`: the same
-  again, for the cards that stand there. `wrong` is a sentence he says, once.
-- App to page: event `joybot_set {id, value}` for a touch, `joybot_closed {}` when the chat has gone.
+  again, for the cards that stand there. `wrong` is a sentence in amber over the rows, until the next one.
+- App to page: event `joybot_set {id, value}` for a touch, `joybot_closed {}` when the chat has gone. For `go` and `fix`: closed first, then set.
 - A row is `{id, kind, words, note?}` and, by its `kind`:
 
 | `kind` | More | Looks like | `value` sent |
@@ -230,7 +239,17 @@ and says nothing about settings.
 | `go` | | words with an arrow. The chat closes first | none |
 | `do` | | words, done in its place | none |
 | `ask` | `sure`, `yes`, `no` | words, quiet; a tap shows the question and both buttons in its place | `"yes"`; `no` sends nothing |
-| `fix` | `yes` | a sentence, and one button if `yes` has words | none |
+| `fix` | `yes` | a sentence, and one button if `yes` has words. It leads to a page of Android's, so the chat closes first | none |
 
 A kind the app does not know is left out. The switch waits for `joybot_rows` before it says something else than what was touched: after 3 seconds
 without one it goes back.
+
+## The far screen's window (2026-12-29)
+
+- The graffiti stands clear all around the picture, behind the title and the buttons too, in the color and strength chosen in the main window. A lost
+  picture is dimmed itself; nothing is laid over the wall.
+- A phone has a thin ring in its own color, as in the strip, and 8 px of air.
+- Back, Home and Recent are quiet whenever a tap could do nothing: no picture yet, link lost, or "Only look" on the phone. What to do about it stands
+  directly under them, and a click on the picture says it too.
+- The page needs the event `hands {to, on}` from the engine: once when a picture starts, and at each change while it runs. Until it comes, the page claims
+  nothing: the buttons work and the hint says "If clicks do nothing".

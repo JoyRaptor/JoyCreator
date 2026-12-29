@@ -190,6 +190,9 @@ impl Shell {
 }
 
 impl Host for Shell {
+    fn folders(&self) -> Vec<(String, PathBuf)> {
+        vec![("Share".into(), self.share.clone())]
+    }
     fn input(&self, event: &Input) -> Result<(), String> {
         self.inputs
             .lock()

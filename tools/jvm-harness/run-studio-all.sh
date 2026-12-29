@@ -10,6 +10,8 @@
 # Logs: tools/jvm-harness/out-studio-all/<suite>.log. Exit code = number of failed suites (0 = all pass).
 set -u
 cd "$(dirname "$0")/../.." || exit 1
+# Windows: Git 2.56 garbles the class lists given to java. Every runner below reads this file first; it says how.
+if [ -n "${MSYSTEM:-}" ] && [ -z "${BASH_ENV:-}" ]; then export BASH_ENV="$PWD/tools/jvm-harness/java-lists.sh"; fi
 
 STUDIO_SUITES="audiobuses undoreopen frameclamp wipereveal adjust dialogkit align anchor audio-fx audio-fx2 audioid avatar-draw avatar-edit avatar-format avatar-marks avatar-psd avatar-solve avatar-take avatar-voice avatar-share avatar-lipcal avatar-blink avatar-lids avatar-tone avatar-walk avatar-depth avatar-stick avatar-behaviours avatar-stack avatar-reshape avatar-whole avatar-sheet avatar-cutout avatar-signalmap avatar-ledger avatar-jobs avatar-look avatar-stagefit avatar-puppetblur avatar-stagehint avatar-motion avatar-frost avatar-joytips avatar-icons avatar-cardorder avatar-panelhead avatar-pathtabs avatar-chipicons avatar-cardleads avatar-charcard avatar-limbs avatar-partops avatar-angles avatar-shapes avatar-round avatar-stream avatar-newavatar avatar-scene-leaving avatar-still voiceover-tap solid-colour avatar-studio avatar-autolips captionrich captiontalk batchtrim batchfade bakepop beats caption
 clipwarp consolidate flipped-handles cutjumps textfxpreview ripplecheck rippleanswer spinetail justadded overlapclock spritefx gaplesselig spritekfwrite pipvolume reversebake pingpong mastersound cutspan downmix duck envelope flextime flip frame-parity frame-time drawpacer worksize exportsize fx footagetrail gestureangle pipaudiolanes
@@ -78,6 +80,7 @@ STUDIO_SUITES="$STUDIO_SUITES taketimes" # AUD-rec: a take's clock and its pause
 STUDIO_SUITES="$STUDIO_SUITES joinlist" # AUD-late: the parts of a long film are joined in their places (own line)
 STUDIO_SUITES="$STUDIO_SUITES livelanes" # AUD-live: the preview lanes, one mixed sound, stay with the film on a made-up phone (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundlayer" # GEN-1: adjustment layers for sound; key marks (own line)
+STUDIO_SUITES="$STUDIO_SUITES oldreports" # usage reports an older version left on the phone are cleared once (own line)
 STUDIO_SUITES="$STUDIO_SUITES tonecard" # GEN-1: the Tone card: pitch, keys to the sample, cover, card order (own line)
 STUDIO_SUITES="$STUDIO_SUITES stretchcard" # W1-P014 E1: Quiet, Bleep and Clean on only a stretch (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceturns" # W1-P014 F3: two voices, the quiet one brought up, names that stay on their words (own line)
@@ -129,6 +132,8 @@ STUDIO_SUITES="$STUDIO_SUITES scanread" # FREE-1: our scanner: every kind of cod
 STUDIO_SUITES="$STUDIO_SUITES filmrule" # FREE-1: whether a recorder has the camera, asked by the scanner and the torch (own line)
 STUDIO_SUITES="$STUDIO_SUITES safefetch" # P120: the one web fetcher: never home, limits, redirects, one try (SafeFetchTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES onlinelibrary" # P121: My online library, from the address to the card, and what it asks of a website (own line)
+STUDIO_SUITES="$STUDIO_SUITES slidepictures" # a card with pictures inside it is checked quickly, and as strictly as before (own line)
+STUDIO_SUITES="$STUDIO_SUITES htmlfile" # an HTML file from the phone as a card: its letters, its size, and what isn't one (own line)
 STUDIO_SUITES="$STUDIO_SUITES constants debuglog bits" # FR1-bits: no saved name in Constants changes its value; the debug log holds nothing private; photo stamp words (own line)
 STUDIO_SUITES="$STUDIO_SUITES plaintrouble" # 12-25: plain words when the speech model cannot come; an export's process is not the app (own line)
 STUDIO_SUITES="$STUDIO_SUITES aboutlibraries" # every library About names from the ffmpeg kit is in it and has its licence text (own line)

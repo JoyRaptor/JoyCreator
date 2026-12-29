@@ -6,6 +6,10 @@
 
 ## 12-25 (store lane)
 
+- **Next step (paused 12-25, light sip):** rewrite the privacy answers in About (`strings.xml` 685 to 690, every language; wording in
+  [owner-questions](../launch/store/owner-questions.md) 18), then bring `PRIVACY.md` and `docs/privacy.html` up to date as drafts, after checking whether GitHub
+  publishes `docs/` by itself. After that, not started: "VisLab" to MusicScape in `strings_capture_more.xml` 11-12, all languages; FanButton's RAINBOW as
+  an explained exception in `check_palette_hex`; the 12 languages for `strings_fleet.xml` and `strings_online_library.xml`.
 - **SH1-c closed: the base is 116 MB** (321 MB before). JoyBrush's 231 papers, grains and watercolour pictures (211 MB) ride in an install-time pack,
   `:joyassets`: it comes with the app, nothing to tap or fetch. Nothing was dropped or shrunk: `check_play_bundle.py` compares every picture byte for byte
   (run 51750916116). Only bundles use the pack; every other build keeps the pictures inside. Proven installed from the bundle's own pieces, as Google Play
@@ -14,6 +18,16 @@
 - **Google's limit is 500 MB for the base now, not 200** ([their page](https://support.google.com/googleplay/android-developer/answer/9859372), read 12-25;
   500 MB per module, 4 GB with install-time packs; above 200 MB people on mobile data get a notice). So the papers never have to be trimmed
   for Google; a smaller download is the only reason left (S21, the owner's).
+- **The Play build walked** (`play_walk.py`, cloud emulator, Android 13):
+  - *An update* over the 19 December version (run 51783519630): all pass; folder, drawing, clip and project are there and open, no intro again.
+  - *Every permission refused, twice* (run 51799802966, 36 of 36): every room stays usable. The first time a room says what it needs; when Android asks no
+    more, MusicScape and Studio offer **Open settings** (picture in run 51813446490).
+  - *No internet from the first second* (24 of 24, same run): every room opens. The speech model says "it needs the internet once" instead of the system's error.
+  - Found and fixed on the way: Capture's buttons lay over Record when it opened on Audio; the first export doubled MusicScape's looks in the Library; start-up
+    chores ran again in the export's process; MusicScape's refusal left the microphone chosen.
+  - *One freeze in MusicScape* in some runs (51771462360, 51787511949, 51813446490) and none in others. The records show the emulator's software graphics
+    copying the screen, or a busy machine, and no work of the app's own. Not seen on a phone, and not tried on one here.
+- **The six foreground-service films** (SH2-f) are made; see [permissions 2b](../launch/store/permissions.md). The upload is the owner's.
 - The cloud emulator can install the bundle's pieces (`emulator <ref> <script> phone "" playBundle`) and lay an older version ready for an
   update (`EMU_OLD_RUN=<run>`).
 

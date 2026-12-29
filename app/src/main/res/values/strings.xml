@@ -1478,7 +1478,7 @@
     <string name="faditor_transcript_image">This clip has no audio to transcribe</string>
     <string name="faditor_transcript_empty">No speech detected</string>
     <string name="faditor_transcript_error">Couldn\'t transcribe: %1$s</string>
-    <string name="transcript_model_no_internet">the speech model comes from the internet the first time, and it could not be reached. Check the phone\'s connection and try again. After that it works without internet.</string>
+    <string name="transcript_model_no_internet">it needs the internet once, to fetch the speech model. Connect and try again.</string>
     <string name="transcript_no_room">the phone has no room left. Free some space and try again.</string>
     <string name="faditor_transcript_cleaned">Struck %1$d filler words</string>
     <string name="faditor_transcript_no_edits">Nothing struck out yet — long-press words to remove them</string>

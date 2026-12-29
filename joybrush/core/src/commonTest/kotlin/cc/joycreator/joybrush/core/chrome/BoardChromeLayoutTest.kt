@@ -20,6 +20,23 @@ class BoardChromeLayoutTest {
     private val b=BoardChromeLayout.Rect(100f,100f,324f,226f)
     private fun input(kind:BoardKind=BoardKind.ANIMATION)=BoardChromeLayout.Input(b,1f,kind)
     private fun element(i:BoardChromeLayout.Input,id:String)=BoardChromeLayout.layout(i).elements.first { it.id==id }
+    /** 12-25: a 300-frame clip built and drew 900 parts on every step of a scrub, ten of them on the screen. */
+    @Test fun aLongStripListsOnlyTheFramesThatShow(){
+        for(scroll in listOf(0f,5000f,13000f)) for(pen in listOf(false,true)) for(hold in listOf(1,3)) {
+            val i=input().copy(selected=true,holds=List(300){hold},currentFrame=140,stripScrollPx=scroll,penDown=pen)
+            val l=BoardChromeLayout.layout(i); val rects=BoardChromeLayout.frameRects(i)
+            val listed=l.elements.filter { it.id.startsWith("cell-") && !it.id.startsWith("cell-number-") }.associate { it.id.removePrefix("cell-").toInt() to it.rect }
+            assertTrue(listed.size<=(if(pen)30 else 10),"${listed.size} at $scroll pen $pen hold $hold")
+            listed.forEach { (n,r) -> assertEquals(rects[n],r) }
+            // whatever is left out cannot be seen: with its shadow it lies outside the strip
+            rects.forEachIndexed { n,r -> if(n !in listed) assertTrue(r.right+7f<b.left || r.left-7f>b.right,"frame ${n+1} is missing from the strip") }
+        }
+    }
+    @Test fun aFrameLiftedOutOfTheStripIsStillDrawn(){
+        val i=input().copy(selected=true,holds=List(300){1},liftedFrame=200)
+        assertEquals(BoardChromeLayout.Colour.AMBER,element(i,"cell-199").colour)
+        assertEquals(300,BoardChromeLayout.frameRects(i).size)
+    }
     @Test fun restKeepsAnimationOutlineAndEveryKindHasItsTab(){for(k in listOf(BoardKind.ANIMATION,BoardKind.CANVAS,BoardKind.SPRITE)){
         val l=BoardChromeLayout.layout(input(k));assertEquals(if(k==BoardKind.ANIMATION)listOf("clip-outline","kind") else listOf("kind"),l.elements.map {it.id});val r=l.elements.first {it.id=="kind"}.rect
         assertEquals(18f,r.width);assertEquals(73f,r.cx);assertEquals(119f,r.cy)

@@ -51,6 +51,13 @@ public class DialogKitJoybotClearTest {
                 && src.contains("DialogGeometry.BANNER_BOT_BOTTOM") && src.contains("DialogGeometry.BANNER_PAD_L"),
                 "JoyBanner takes his other margins and the row padding from DialogGeometry");
 
+        // Undo is the one word that must be readable in the largest letters: no pill of a height that stays when they grow (12-25).
+        String pill = src.substring(src.indexOf("private static ViewGroup.LayoutParams pillSize("));
+        check(!java.util.regex.Pattern.compile("LayoutParams\\(ViewGroup\\.LayoutParams\\.WRAP_CONTENT,\\s*Math\\.round").matcher(pill).find(),
+                "banner: a button is as tall as its word needs, not a fixed height");
+        check(pill.contains("setMinHeight(Math.round(PILL_H * d))") && src.contains("PILL_H = 36f"), "banner: and never lower than the page's 36 dp");
+        check(src.contains("TouchDelegates.growAll(card.content(), 48)"), "banner: a button takes a touch 48 dp tall and wide");
+
         // ── Every dialog type with a Joybot: his body against the words, short and long ──
         for (DialogKind k : DialogKind.values()) {
             if (!k.hasJoybot()) continue;

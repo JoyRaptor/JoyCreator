@@ -34,6 +34,12 @@ object ShapeRecognizer {
     private const val ARC_RESIDUAL = 0.05
     private const val ARC_MAX_SWEEP = 330.0 * PI / 180
     private const val ARC_MAX_RADIUS_PER_DIAGONAL = 4.0
+    private const val ARROW_SIDE_MIN = 0.07
+    private const val ARROW_SIDE_MAX = 0.6
+    private const val ARROW_UNEVEN = 2.2
+    private const val ARROW_TIP_MISS = 0.4
+    private const val ARROW_OPEN_MIN = 12.0 * PI / 180
+    private const val ARROW_OPEN_MAX = 75.0 * PI / 180
     private const val CURVE_WORST = 0.05
     private const val CURVE_MEAN = 0.02
     private const val CURVE_PASSES = 8
@@ -67,7 +73,7 @@ object ShapeRecognizer {
         val shape = if (closed) {
             polygon(p, v, length) ?: ellipse(p, length)
         } else {
-            line(p, v) ?: arc(p, diagonal) ?: curve(p, diagonal)
+            line(p, v) ?: arrow(v, eps) ?: arc(p, diagonal) ?: curve(p, diagonal)
         }
         return shape?.let { scale(it, 1.0 / k) }
     }
@@ -111,6 +117,30 @@ object ShapeRecognizer {
         if (chord <= 0.0) return null
         val worst = p.maxOf { Geometry.segmentDistance(it, a, b) }
         return if (worst < LINE_DEVIATION * chord) Shape.Line(a, b) else null
+    }
+
+    /**
+     * DAY-7: shaft, one side of the head, back to the tip, the other side. The head comes out even: both sides as long and as
+     * wide open as the two were on average.
+     */
+    private fun arrow(corners: List<Pt>, eps: Double): Shape? {
+        // A tip turned slowly leaves two corners close together: one is enough.
+        val v = ArrayList<Pt>()
+        for (q in corners) if (v.isEmpty() || dist(v.last(), q) > 1.2 * eps) v += q
+        if (v.size != 5) return null
+        val (tail, tip, first, again, second) = v
+        val shaft = dist(tail, tip)
+        val a = dist(tip, first); val b = dist(again, second)
+        if (min(a, b) < ARROW_SIDE_MIN * shaft || max(a, b) > ARROW_SIDE_MAX * shaft || max(a, b) > ARROW_UNEVEN * min(a, b)) return null
+        if (dist(tip, again) > ARROW_TIP_MISS * max(a, b)) return null
+        val back = atan2(tail.y - tip.y, tail.x - tip.x)
+        val u = Geometry.wrap(atan2(first.y - tip.y, first.x - tip.x) - back)
+        val w = Geometry.wrap(atan2(second.y - again.y, second.x - again.x) - back)
+        if (u * w >= 0 || min(abs(u), abs(w)) < ARROW_OPEN_MIN || max(abs(u), abs(w)) > ARROW_OPEN_MAX) return null
+        val open = (abs(u) + abs(w)) / 2 * if (u < 0) -1 else 1
+        val side = (a + b) / 2
+        fun end(angle: Double) = Pt(tip.x + side * cos(back + angle), tip.y + side * sin(back + angle))
+        return Shape.Arrow(tail, tip, end(open), end(-open))
     }
 
     /** Decision 5. */
@@ -269,6 +299,7 @@ object ShapeRecognizer {
             is Shape.Arc -> Shape.Arc(q(s.center), s.radius * f, s.startAngle, s.sweep)
             is Shape.Curve -> Shape.Curve(q(s.a), q(s.b), q(s.c), q(s.d))
             is Shape.Polygon -> Shape.Polygon(s.corners.map(::q))
+            is Shape.Arrow -> Shape.Arrow(q(s.tail), q(s.tip), q(s.first), q(s.second))
         }
     }
 }

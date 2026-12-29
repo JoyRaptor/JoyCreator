@@ -379,6 +379,23 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         requestRender()
     }
 
+    /**
+     * FLD-f: the canvas floats over another app, with nothing behind the paint: no paper, and a surface that lets what is under
+     * the window through. The paper itself is unchanged (paint still feels its grain). Set before the view is put in a window.
+     */
+    var seeThrough: Boolean
+        get() = engine.seeThrough
+        set(on) {
+            engine.seeThrough = on
+            holder.setFormat(if (on) android.graphics.PixelFormat.TRANSLUCENT else android.graphics.PixelFormat.OPAQUE)
+            requestRender()
+        }
+
+    /** The colour a frame without the engine starts from: the paper, or nothing at all when [seeThrough]. */
+    private fun clearToPaper(argb: Int) =
+        if (engine.seeThrough) GLES30.glClearColor(0f, 0f, 0f, 0f)
+        else GLES30.glClearColor(((argb shr 16) and 0xFF) / 255f, ((argb shr 8) and 0xFF) / 255f, (argb and 0xFF) / 255f, 1f)
+
     /** GL thread, after the frame: answers every waiting [sampleScreen]. A point off the surface reads as black. */
     private fun answerScreenSample() {
         while (true) answerOne(screenSamples.poll() ?: return)
@@ -2132,7 +2149,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
                         GLES30.glViewport(0, 0, viewW, viewH)
                         val pa = paperArgb
-                        GLES30.glClearColor(((pa shr 16) and 0xFF) / 255f, ((pa shr 8) and 0xFF) / 255f, (pa and 0xFF) / 255f, 1f)
+                        clearToPaper(pa)
                         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
                         if (graphicsStart.willRetry) postDelayed({ requestRender() }, GRAPHICS_RETRY_MS)
                         return
@@ -2153,7 +2170,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                     GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
                     GLES30.glViewport(0, 0, viewW, viewH)
                     val pa = paperArgb
-                    GLES30.glClearColor(((pa shr 16) and 0xFF) / 255f, ((pa shr 8) and 0xFF) / 255f, (pa and 0xFF) / 255f, 1f)
+                    clearToPaper(pa)
                     GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
                     frameStats.afterDisplay()
                     while (afterFrameWork.isNotEmpty()) afterFrameWork.removeFirst()()
@@ -3209,6 +3226,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
         flushPaperVisits()
         if (redrawn == null) onStrokeEnded?.invoke()
+    }
+
+    /** GL thread: the driver ran short of graphics memory; every spare texture goes back to it. */
+    private fun giveSpareTexturesBack(whenWords: String) {
+        val freed = engine.freeSpareTextures()
+        android.util.Log.w("JoyBrushMediaMemory", "graphics memory ran short $whenWords: $freed spare textures given back")
     }
 
     /** GL thread, after a media frame failed and its stroke is closed: the media engine goes, and a driver that ran short gets room. */
@@ -4551,14 +4574,24 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 onProgress = { _, _ -> post { onLoadProgress?.invoke() } },
                 onFailed = { e ->
                     // Whatever ends the load (a failed upload, the graphics going), the file is let go: a retry opens its own.
+                    // And whatever ended it, the part that went on goes: the canvas is empty and the person hears why. (A failure
+                    // that was not the file's used to leave half a drawing on the canvas, in silence, for a save to find.)
                     cc.joycreator.joybrush.androidkit.io.DeferredMedia.release(contents)
                     loadingSteps = false
-                    if (e !is JbArchiveException) throw e   // as from the one-task load: logged by the frame, the host's watchdog answers
-                    cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("a drawing could not be opened: a picture tile could not be read again", e)
+                    cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("a drawing could not be opened: " +
+                        if (e is JbArchiveException) "a picture tile could not be read again" else "it could not be put on the canvas", e)
                     noteBenchError("open", e)
                     engine.resetDocument()
-                    post { loadEmptyAfterFailure("This drawing could not be read from the phone's storage just now. Your saved drawing was kept.", onFailed, onDone) }
+                    val why = when (e) {
+                        is JbArchiveException -> "This drawing could not be read from the phone's storage just now. Your saved drawing was kept."
+                        is cc.joycreator.joybrush.androidkit.gl.GraphicsMemoryException ->
+                            "There is not enough graphics memory to open this drawing just now. Your saved drawing was kept. Close other apps and open it again."
+                        else -> "This drawing could not be put on the canvas just now. Your saved drawing was kept."
+                    }
+                    // Another drawing asked for meanwhile (a restore after lost graphics too) has the canvas now.
+                    post { if (generation == loadGeneration) loadEmptyAfterFailure(why, onFailed, onDone) }
                 },
+                relieve = { e -> (e is cc.joycreator.joybrush.androidkit.gl.GraphicsMemoryException).also { if (it) giveSpareTexturesBack("while a drawing opened") } },
                 onFinish = finish@{
                     cc.joycreator.joybrush.androidkit.io.DeferredMedia.release(contents)
                     loadingSteps = false
@@ -5187,7 +5220,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 if (change.transfers.isNotEmpty() || change.clears.isNotEmpty() || change.copies.isNotEmpty() ||
                     change.drops.isNotEmpty() || change.frameDuplicate != null) mediaCanvas.releaseWindow(printSheet = false)
                 // A sentence when editable lines became pixels for this change (v1.2 H4), shown like any other notice.
-                engine.applyBoardChange(change)?.let { said -> post { onNotice?.invoke(said) } }; reportHistory()
+                // A change that found no graphics memory put everything back: once more with the spare textures and the paint
+                // window (written back, so nothing of it is lost) given to the driver.
+                val said = try { engine.applyBoardChange(change) } catch (e: cc.joycreator.joybrush.androidkit.gl.GraphicsMemoryException) {
+                    giveSpareTexturesBack("in a board or frame change")
+                    mediaCanvas.releaseWindow(printSheet = false)
+                    engine.applyBoardChange(change)
+                }
+                said?.let { post { onNotice?.invoke(it) } }; reportHistory()
+            } catch (e: cc.joycreator.joybrush.androidkit.gl.GraphicsMemoryException) {
+                noteBenchError("board change", e)
+                android.util.Log.w("JoyBrushCanvas", "a board or frame change found no graphics memory", e)
+                post { onRefused?.invoke("There was not enough graphics memory for that. Nothing was changed.") }
             } catch(e:Exception) { post{onRefused?.invoke(e.message ?: "That board change could not be applied")} }
         }
     }
@@ -5278,13 +5322,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /**
      * Debug bench only (R2-JB-01): the [n]th layer tile made from now on fails as if the phone had no graphics memory; -1
      * switches it off. Queued like any canvas command, so it takes effect between the commands around it. [was] hears the
-     * count it replaced (below zero after a fault was reached).
+     * count it replaced (below zero after a fault was reached). [inARow] of them fail, one after another.
      */
-    fun benchFailLayerTile(n: Int, was: ((Int) -> Unit)? = null) {
+    fun benchFailLayerTile(n: Int, inARow: Int = 1, was: ((Int) -> Unit)? = null) {
         val debug = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         onGl(allowLost = true) {
             val old = engine.benchFailLayerTileIn
             engine.benchFailLayerTileIn = if (debug) n else -1
+            engine.benchFailLayerTiles = inARow
             if (was != null) post { was(old) }
         }
     }
@@ -6229,6 +6274,19 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }, refused)
     }
 
+    /** DAY-8: [mask]'s paint on every layer that can be seen and is not locked, in one hand; null = refused, said in words. */
+    fun liftPaintEverywhere(mask: cc.joycreator.joybrush.core.select.SelectionMask, keepSource: Boolean,
+                            refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.HeldPaint? {
+        val layers = cc.joycreator.joybrush.core.select.PaintLayerPick.everywhere(stackUi)
+        val no = when {
+            drawing || editingMask -> paintLiftRefusal()
+            layers.isEmpty() -> "Every layer is hidden or locked."
+            else -> null
+        }
+        if (no != null) { refused(no); return null }
+        return cc.joycreator.joybrush.androidkit.select.PaintLifts.lift(paintLiftGl, layers, activeLayer, mask, keepSource, refused)
+    }
+
     /** EVD-m: true while a paint selection brings the layer its paint is on into the hand (the screen keeps the selection). */
     var pickingPaintLayer = false
         private set
@@ -6349,6 +6407,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         override fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?) =
             engine.beginPaintLift(layerId, shownInstead, floating, items)
+        override fun beginLiftToo(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
+                                  items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?) =
+            engine.beginPaintLift(layerId, shownInstead, floating, items, too = true)
+        override fun mergeNewest(count: Int) = engine.undo.mergeNewest(count)
         override fun setLiftTransform(rowMajor: DoubleArray?) = engine.setLiftTransform(rowMajor)
         override fun setLiftMesh(mesh: Map<Long, FloatArray>?) { engine.setLiftMesh(mesh); requestRender() }
         override fun setLiftColour(hsb: FloatArray?) { engine.setLiftColour(hsb); requestRender() }

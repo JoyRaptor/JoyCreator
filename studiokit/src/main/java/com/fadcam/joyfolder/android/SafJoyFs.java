@@ -45,6 +45,12 @@ public final class SafJoyFs implements JoyFs {
         idByPath.put("", rootId);
     }
 
+    /** The picked tree: another folder, or the same name on another card, is another tree. */
+    @Override
+    public String place() {
+        return tree.toString();
+    }
+
     public Uri treeUri() {
         return tree;
     }

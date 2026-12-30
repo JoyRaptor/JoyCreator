@@ -64,11 +64,14 @@ public class PresetFilesTest {
             check("a preset added in the folder comes in", obj(s.blob).has("Film"), s.blob);
             app = s.blob;
 
-            // deleted in the folder: goes from the app too (it had been mirrored)
+            // deleted in the folder: it stays, unwritten, until GonePass has put it in the Trash (run-foldergone.sh)
             jf.fs.delete(PresetFiles.held(jf, G).get("Cold/Blue").rel);
             s = PresetFiles.sync(jf, G, app, s.mirrored);
-            check("a preset deleted in the folder goes from the app", !obj(s.blob).has("Cold/Blue") && s.changed, s.blob);
-            app = s.blob;
+            check("a preset deleted in the folder is not dropped without a copy, nor written again", obj(s.blob).has("Cold/Blue") && !s.changed
+                    && s.written == 0 && !PresetFiles.held(jf, G).containsKey("Cold/Blue"), s.blob);
+            JsonObject without = obj(s.blob);
+            without.remove("Cold/Blue");
+            app = without.toString();
 
             // a new one saved in the app after the first run: written through on save, kept
             PresetFiles.save(jf, G, "Night", obj("{\"exposure\":-0.5}"));

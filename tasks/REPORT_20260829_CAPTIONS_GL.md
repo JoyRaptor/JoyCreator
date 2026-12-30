@@ -137,6 +137,14 @@ grep -c 'â' on touched files = 0 (after BOM strip), strings.xml still UTF-8 wit
 - FitMode per binding: key includes fittedPx and style.fitMode, so track2 does not inherit track1 size.
 - Export must not change: verified CompositeExportOverlay unchanged, still draws captions after text. Preview is side fixed.
 
+## Settled 2026-12-30
+
+Items 1 to 3 are settled by `StudioEveryEffectTest#captions` (cloud emulator, 12-30 emulator runs 293d4b107, 925e8e2f0 on c57d5aa0a2: 298 pictures, none wrong): the screen and the exported film are compared for captions alone, under a blended picture and video, under an effect layer, and with three tracks at once, in Latin and Arabic. Place, wrapping, order and blend match. It found one difference, fixed the same day: paused, the spoken word stood at its resting size in the live preview. While playing it still does, on purpose, so that a word is drawn once and not on every frame.
+
+Item 4 (one drawing per cue while playing) is not settled by this: the check looks at a paused preview.
+
+`frame_parity_matrix.py`, quoted above, drew both of its sides itself and could not see a fault in the app; it is removed.
+
 ## Remaining device work (owed after watcher recovers / manual gradle)
 
 - `.\tools\phone.ps1 install` + `launch` + navigate to project with 3 captions + blended image, screenshots v* for 2 and 3, 30s play logcat, gfxinfo, meminfo, 15s export + PSNR harness tools/psnr_parity.sh

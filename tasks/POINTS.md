@@ -1309,3 +1309,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 REC-killflag mended, 2 to 1 (a real phone left). Total 319
 - 2026-12-29 new rows: WIKI-tall +1, DATE-odd +1. Total 321
 - 2026-12-29 PLAY-g4 built to the owner's picks (nothing on the film, back, play and on at the foot, seven buttons, Studio's coloured wave, ambient light or black, frames beside the finger; the earlier look is a switch): -3. New rows PLAY-g4-phone +1, PLAY-wave +1. Total 320
+- 2026-12-29 The player, found beside PLAY-g1, no row of its own: an edited film played its original for a moment before its edits were looked up, so an echo taken off was heard as it opened. It now waits until it knows (EditedFilmPlaysTest: 3 of 4 fail before, run 52662347322; 4 of 4 after, run 52662388675): 0

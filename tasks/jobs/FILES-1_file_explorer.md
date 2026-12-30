@@ -335,11 +335,22 @@ place with a plain path; not connected to a page). As built, where it differs fr
 How it keeps its promises: a copy is written under a name of our own, read back and compared, then given its name
 by first taking that name with an empty file, which only succeeds where nothing is; the original of a move goes
 only after that, and only while it is as it was; every step is in a diary in the program's own folder, and the
-next start tidies a cut job. Proof, 14 tests in `tests/putting.rs` on made-up files on the real disk: a disk full
+next start tidies a cut job. Proof, 18 tests in `tests/putting.rs` on made-up files on the real disk: a disk full
 or locked at every single step, and the power going at every single step (both within a drive and between
 drives), lose nothing, overwrite nothing and leave nothing of ours behind; stopping leaves no half file; one
 press takes a batch back; names; nothing outside his folders; the first 200 of 10,000 folders in 74 ms. Each of
-five deliberate breaks of the code fails these tests. Crate: 58 tests, fmt and clippy clean, Windows only so far.
+six deliberate breaks of the code fails these tests. Crate: 62 tests, fmt and clippy clean, Windows only so far.
+After the lead's reading (12-30): the original of a folder moved between drives is removed file by file, only
+the very files that were copied, each looked at again right before and only while unchanged; folders only when
+empty by then. A file saved into the original meanwhile, or saved again at the same length, stays there, and the
+job says so (test). Between the last look at a file and its removal a moment remains that only the system's own
+file service could close. A folder that has one of the program's own folders in it, at any depth, is kept the
+same on his devices or holds such a folder: it is not moved or renamed until the folder service can tell a moved
+folder from an unplugged one (test); what lies in it moves as ever. A folder never goes into itself under any
+spelling: both paths are the real ones by then (test). What a copy between drives carries: the bytes, the time
+of last change, and on Windows the mark that a file came from the internet (test). What it does not carry:
+read-only and hidden, who may open it, the time it was made, and any other second stream. A move within a drive
+is a renaming and keeps everything.
 Not built of piece 4: pins and recent folders; jobs wait for nothing (each runs at once); a job cut by a restart
 is tidied, not finished; between devices; the warning for kept folders; the real Recycle Bin and `.lnk` (lead).
 Not proven: nothing from a page, nothing by hand, no drive that is really another one (the tests tell the engine

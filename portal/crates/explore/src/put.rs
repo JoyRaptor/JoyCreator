@@ -292,8 +292,17 @@ pub struct Run<'a> {
     stop: &'a AtomicBool,
     tick: &'a mut dyn FnMut(&str, u64),
     parts: u32,
+    /// While a folder is moved between volumes: every file of it that was
+    /// copied, as it was then, and every folder that was gone through.
+    copied: Option<Copied>,
     /// What it did so far.
     pub report: Report,
+}
+
+#[derive(Default)]
+struct Copied {
+    files: Vec<(PathBuf, u64, i64)>,
+    dirs: Vec<PathBuf>,
 }
 
 impl<'a> Run<'a> {
@@ -319,6 +328,7 @@ impl<'a> Run<'a> {
             stop,
             tick,
             parts: 0,
+            copied: None,
             report: Report::default(),
         })
     }
@@ -418,6 +428,13 @@ impl<'a> Run<'a> {
         }
         let same_dir = src.parent() == Some(dest);
         let name = name.unwrap_or(&seen.name).to_string();
+        // The folder service takes a kept folder that is gone for one that is
+        // unplugged, until it can tell a moved one apart: such a folder stays.
+        let kept = if how == How::Move && seen.dir && !(same_dir && name == seen.name) {
+            holds_ours(&*disk, src)
+        } else {
+            Some(false)
+        };
         match how {
             How::Link => {
                 let Some(shell) = self.work.shell.clone() else {
@@ -440,6 +457,8 @@ impl<'a> Run<'a> {
                 self.did("copy", src, &to)
             }
             How::Move if same_dir && name == seen.name => Err("It is already there".into()),
+            How::Move if kept == Some(true) => Err("A folder that is kept the same on his devices, or holds one, cannot be moved or renamed yet".into()),
+            How::Move if kept.is_none() => Err("That folder is too big to move or rename yet".into()),
             // Only its capitals change, on a disk that takes both for one name.
             How::Move
                 if same_dir
@@ -473,9 +492,11 @@ impl<'a> Run<'a> {
             }
             How::Move if seen.dir => {
                 let (to, both) = self.claim(dest, &name, true, exact)?;
+                self.copied = Some(Copied::default());
                 let filled = self.fill_dir(src, &to, 0);
+                let copied = self.copied.take().unwrap_or_default();
                 self.both(both, &to);
-                let whole = matches!(filled, Ok(true)) && weigh(&*disk, src) == weigh(&*disk, &to);
+                let whole = matches!(filled, Ok(true));
                 // Written down as a move before the first original goes: from
                 // then on taking back must never treat this as a mere copy.
                 self.did(if whole { "move" } else { "copy" }, src, &to)?;
@@ -483,10 +504,8 @@ impl<'a> Run<'a> {
                 if !whole {
                     return Err("It was copied; what could not be moved stays where it was".into());
                 }
-                if !self.remove_tree(src, 0) {
-                    return Err(
-                        "It was moved, but some of the original could not be removed".into(),
-                    );
+                if !self.remove_copied(&copied) {
+                    return Err("It was moved, but what was new or changed in the original, or could not be removed, stays there".into());
                 }
                 Ok(())
             }
@@ -619,6 +638,7 @@ impl<'a> Run<'a> {
             at += bytes.len() as u64;
             (self.tick)(&seen.name, bytes.len() as u64);
         }
+        self.work.hands.marks(src, part);
         sink.finish(seen.at)?;
         let now = disk.seen(src)?;
         if at != seen.size || now.size != seen.size || now.at != seen.at {
@@ -658,6 +678,9 @@ impl<'a> Run<'a> {
             list.push(seen);
             true
         })?;
+        if let Some(copied) = &mut self.copied {
+            copied.dirs.push(src.to_path_buf());
+        }
         list.sort_by(|a, b| a.name.cmp(&b.name));
         let mut whole = left_out == 0;
         for seen in list {
@@ -679,8 +702,11 @@ impl<'a> Run<'a> {
                     Err(e) => Err(e.into()),
                 }
             } else {
-                self.copy_file(&from, &seen, to, &seen.name, true)
-                    .map(|_| true)
+                let made = self.copy_file(&from, &seen, to, &seen.name, true);
+                if let (Ok(_), Some(copied)) = (&made, &mut self.copied) {
+                    copied.files.push((from.clone(), seen.size, seen.at));
+                }
+                made.map(|_| true)
             };
             match done {
                 Ok(all) => whole &= all,
@@ -694,33 +720,54 @@ impl<'a> Run<'a> {
         Ok(whole)
     }
 
-    /// Removes the original of a folder whose copy is whole and weighs the same.
-    fn remove_tree(&self, dir: &Path, depth: usize) -> bool {
+    /// Removes the original of a folder that was copied whole: only the very
+    /// files that were copied, each looked at again right before and only
+    /// while it is as it was when its copy was made; then the folders, deepest
+    /// first, and only those that are empty by then. Whatever is new or
+    /// changed stays, with every folder above it. `true`: all of it went.
+    fn remove_copied(&self, copied: &Copied) -> bool {
         let (disk, hands) = (&*self.work.disk, &*self.work.hands);
-        let mut list = Vec::new();
-        if depth > DEPTH
-            || disk
-                .each(dir, &mut |seen| {
-                    list.push(seen);
-                    true
-                })
-                .is_err()
-        {
-            return false;
-        }
         let mut all = true;
-        for seen in list {
-            let path = dir.join(&seen.name);
-            all &= if seen.link || places::ours(&seen.name) {
-                false
-            } else if seen.dir {
-                self.remove_tree(&path, depth + 1)
-            } else {
-                hands.remove_file(&path).is_ok()
-            };
+        for (path, size, at) in &copied.files {
+            let same = disk
+                .seen(path)
+                .is_ok_and(|now| !now.dir && !now.link && now.size == *size && now.at == *at);
+            all &= same && hands.remove_file(path).is_ok();
         }
-        all && hands.remove_dir(dir).is_ok()
+        // Gone through from the top down, so the deepest come last.
+        for dir in copied.dirs.iter().rev() {
+            all &= hands.remove_dir(dir).is_ok();
+        }
+        all
     }
+}
+
+/// Whether a folder is one that is kept the same on his devices, or holds
+/// one: such a folder has the program's own folder in it. `None`: too big to tell.
+fn holds_ours(disk: &dyn Disk, dir: &Path) -> Option<bool> {
+    fn walk(disk: &dyn Disk, dir: &Path, depth: usize, looked: &mut u64) -> Option<bool> {
+        let mut list = Vec::new();
+        let _ = disk.each(dir, &mut |seen| {
+            list.push(seen);
+            true
+        });
+        for seen in &list {
+            *looked += 1;
+            if *looked > WEIGH || depth > DEPTH {
+                return None;
+            }
+            if seen.dir && places::ours(&seen.name) {
+                return Some(true);
+            }
+        }
+        for seen in list {
+            if seen.dir && !seen.link && walk(disk, &dir.join(&seen.name), depth + 1, looked)? {
+                return Some(true);
+            }
+        }
+        Some(false)
+    }
+    walk(disk, dir, 0, &mut 0)
 }
 
 /// Takes a finished job back, once. A moved thing goes back where it was, a

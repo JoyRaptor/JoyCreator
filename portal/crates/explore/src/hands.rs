@@ -35,6 +35,13 @@ pub trait Hands: Send + Sync {
     fn remove_file(&self, path: &Path) -> io::Result<()>;
     /// Removes a folder, which must be empty.
     fn remove_dir(&self, path: &Path) -> io::Result<()>;
+    /// Carries over to the copy `to`, which is still being written, what a
+    /// copy would otherwise lose and should not: on Windows the mark that a
+    /// file came from the internet. Missing marks and disks that cannot hold
+    /// them are no failure.
+    fn marks(&self, from: &Path, to: &Path) {
+        let _ = (from, to);
+    }
     /// Whether two existing places lie on one volume, so that a move between
     /// them is a renaming and not a copy.
     fn one_volume(&self, a: &Path, b: &Path) -> bool {
@@ -117,5 +124,20 @@ impl Hands for RealHands {
 
     fn remove_dir(&self, path: &Path) -> io::Result<()> {
         std::fs::remove_dir(path)
+    }
+
+    #[cfg(windows)]
+    fn marks(&self, from: &Path, to: &Path) {
+        // Windows keeps it in a second stream of the file, which has this name.
+        let stream = |path: &Path| {
+            let mut name = path.as_os_str().to_os_string();
+            name.push(":Zone.Identifier");
+            PathBuf::from(name)
+        };
+        if let Ok(mark) = std::fs::read(stream(from))
+            && mark.len() <= 4096
+        {
+            let _ = std::fs::write(stream(to), mark);
+        }
     }
 }

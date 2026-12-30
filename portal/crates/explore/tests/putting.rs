@@ -1056,3 +1056,268 @@ fn ten_thousand_folders_are_told_quickly() {
     }
     assert_eq!((seen, inside), (10_000, 1000));
 }
+
+/// Hands that say every two places are on different drives, and that do
+/// something of the test's choosing right before the n-th original is removed.
+struct Meddler {
+    under: PathBuf,
+    calls: AtomicU32,
+    acts: Vec<(u32, Box<dyn Fn() + Send + Sync>)>,
+}
+
+impl Hands for Meddler {
+    fn new_file(&self, path: &Path) -> io::Result<Box<dyn Sink>> {
+        RealHands.new_file(path)
+    }
+
+    fn new_dir(&self, path: &Path) -> io::Result<()> {
+        RealHands.new_dir(path)
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        RealHands.rename(from, to)
+    }
+
+    fn remove_file(&self, path: &Path) -> io::Result<()> {
+        if path.starts_with(&self.under) {
+            let n = self.calls.fetch_add(1, Ordering::Relaxed);
+            for (at, act) in &self.acts {
+                if *at == n {
+                    act();
+                }
+            }
+        }
+        RealHands.remove_file(path)
+    }
+
+    fn remove_dir(&self, path: &Path) -> io::Result<()> {
+        RealHands.remove_dir(path)
+    }
+
+    fn one_volume(&self, _: &Path, _: &Path) -> bool {
+        false
+    }
+}
+
+/// Writes other bytes of the same length into a file, as a program saving it again would.
+fn saved_again(path: &Path, bytes: &[u8]) {
+    let file = fs::File::options()
+        .write(true)
+        .truncate(true)
+        .open(path)
+        .unwrap();
+    io::Write::write_all(&mut &file, bytes).unwrap();
+    file.set_modified(std::time::SystemTime::now() + Duration::from_secs(5))
+        .unwrap();
+}
+
+#[test]
+fn what_is_new_or_changed_in_a_moved_folder_stays_in_the_original() {
+    let tree = Tree::new("meddle");
+    for (rest, salt) in [
+        ("a.jpg", 20),
+        ("b.jpg", 21),
+        ("c.jpg", 22),
+        ("in/d.jpg", 23),
+    ] {
+        tree.write(&format!("shown/album/{rest}"), &bytes(5000, salt));
+    }
+    let album = tree.at("shown/album");
+    let (new, b, c) = (
+        album.join("in").join("saved meanwhile.txt"),
+        album.join("b.jpg"),
+        album.join("in").join("d.jpg"),
+    );
+    let (new2, b2, c2) = (new.clone(), b.clone(), c.clone());
+    let hands = Meddler {
+        under: album.clone(),
+        calls: AtomicU32::new(0),
+        acts: vec![
+            // After the whole folder was copied, before the first original goes:
+            // a new file appears, and one is saved again at the same length.
+            (
+                0,
+                Box::new(move || {
+                    fs::write(&new2, b"saved after the folder was copied").unwrap();
+                    saved_again(&b2, &bytes(5000, 91));
+                }),
+            ),
+            // And one is saved again between two removals: b.jpg stayed, so the second to go is c.jpg,
+            // and the one after it is saved again while c.jpg goes.
+            (1, Box::new(move || saved_again(&c2, &bytes(5000, 92)))),
+        ],
+    };
+    let work = tree.work(Arc::new(hands));
+    let stop = AtomicBool::new(false);
+    let mut quiet = |_: &str, _: u64| {};
+    let id = put::fresh_id();
+    let mut run = Run::begin(&work, &id, "move", &stop, &mut quiet).unwrap();
+    assert!(!run.one(&album, &tree.at("shown/sub"), How::Move, None, false));
+    let report = run.end();
+    assert_eq!(report.failed.len(), 1, "{:?}", report.failed);
+    assert!(
+        report.failed[0].1.contains("stays there"),
+        "{:?}",
+        report.failed
+    );
+
+    // All three are still in the original, as he left them.
+    assert_eq!(
+        fs::read(&new).unwrap(),
+        b"saved after the folder was copied"
+    );
+    assert_eq!(fs::read(&b).unwrap(), bytes(5000, 91));
+    assert_eq!(fs::read(&c).unwrap(), bytes(5000, 92));
+    // What was copied and not touched since is gone from there, and whole at the far end.
+    assert!(!album.join("a.jpg").exists() && !album.join("c.jpg").exists());
+    for (rest, salt) in [
+        ("a.jpg", 20),
+        ("b.jpg", 21),
+        ("c.jpg", 22),
+        ("in/d.jpg", 23),
+    ] {
+        assert_eq!(
+            fs::read(tree.at(&format!("shown/sub/album/{rest}"))).unwrap(),
+            bytes(5000, salt)
+        );
+    }
+    // Taking it back does not put anything over what stayed.
+    let back = put::undo(&tree.work(Arc::new(RealHands)), &id).unwrap();
+    assert_eq!(back, json!({"back": 0, "stayed": ["album"]}));
+    assert_eq!(fs::read(&b).unwrap(), bytes(5000, 91));
+    assert!(tree.at("shown/sub/album/a.jpg").exists());
+    tree.tidy(&[]);
+}
+
+#[test]
+fn a_folder_goes_into_itself_under_no_spelling() {
+    let tree = Tree::new("spell");
+    tree.write("shown/album/deep/x.jpg", &bytes(100, 30));
+    let (explore, told) = explore(&tree);
+    let album = text(&tree.at("shown/album"));
+    // Other capitals, and a path that stands still on its way.
+    let shown = text(&tree.at("shown"));
+    let sep = std::path::MAIN_SEPARATOR;
+    for to in [
+        format!("{shown}{sep}ALBUM{sep}Deep"),
+        format!("{shown}{sep}album{sep}.{sep}deep"),
+    ] {
+        let said = explore
+            .command(
+                "files_put",
+                &json!({"from": [album], "to": to, "how": "copy"}),
+            )
+            .unwrap();
+        if let Ok(began) = said {
+            let job = began["job"].as_str().unwrap().to_string();
+            let until = Instant::now() + Duration::from_secs(30);
+            while !told.lock().unwrap().iter().any(|(n, d)| {
+                n == "files_job" && d["job"] == job.as_str() && d["state"] == "failed"
+            }) {
+                assert!(
+                    Instant::now() < until,
+                    "copying a folder into itself did not fail: {to}"
+                );
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+        assert_eq!(
+            fs::read_dir(tree.at("shown/album/deep")).unwrap().count(),
+            1,
+            "{to}"
+        );
+    }
+}
+
+#[test]
+fn a_folder_kept_the_same_on_his_devices_is_not_moved_or_renamed() {
+    let tree = Tree::new("kept");
+    tree.write("shown/kept/.joy-portal/state", b"ours");
+    tree.write("shown/kept/song.mp3", b"la");
+    tree.write("shown/holder/deeper/kept too/.joycreator/state", b"ours");
+    tree.write("shown/free/in/x.txt", b"x");
+    let (explore, told) = explore(&tree);
+    let sub = text(&tree.at("shown/sub"));
+    let no = "A folder that is kept the same on his devices, or holds one, cannot be moved or renamed yet";
+
+    assert_eq!(
+        call(
+            &explore,
+            "files_rename",
+            json!({"path": text(&tree.at("shown/kept")), "name": "other"})
+        )
+        .unwrap_err(),
+        no
+    );
+    for folder in ["shown/kept", "shown/holder"] {
+        let end = put(
+            &explore,
+            &told,
+            json!({"from": [text(&tree.at(folder))], "to": sub, "how": "move"}),
+        );
+        assert_eq!(
+            (end["state"].as_str(), end["failed"][0]["why"].as_str()),
+            (Some("failed"), Some(no)),
+            "{end}"
+        );
+        assert!(tree.at(folder).exists());
+    }
+    assert_eq!(fs::read_dir(tree.at("shown/sub")).unwrap().count(), 0);
+    // What lies in it is his to move, and a folder that holds none moves as ever.
+    let from = [
+        text(&tree.at("shown/kept/song.mp3")),
+        text(&tree.at("shown/free")),
+    ];
+    let end = put(
+        &explore,
+        &told,
+        json!({"from": from, "to": sub, "how": "move"}),
+    );
+    assert_eq!(end["count"], 2, "{end}");
+    assert!(
+        tree.at("shown/sub/free/in/x.txt").exists()
+            && tree.at("shown/kept/.joy-portal/state").exists()
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn the_mark_of_the_internet_travels_with_a_copy() {
+    let tree = Tree::new("mark");
+    let from = tree.write("shown/setup.bin", &bytes(3000, 40));
+    let stream = |path: &Path| PathBuf::from(format!("{}:Zone.Identifier", text(path)));
+    fs::write(stream(&from), "[ZoneTransfer]\r\nZoneId=3\r\n").unwrap();
+    let before = fs::metadata(&from).unwrap().modified().unwrap();
+    let (explore, told) = explore(&tree);
+    let sub = text(&tree.at("shown/sub"));
+    let end = put(
+        &explore,
+        &told,
+        json!({"from": [text(&from)], "to": sub, "how": "copy"}),
+    );
+    assert_eq!(end["state"], "done", "{end}");
+    let to = tree.at("shown/sub/setup.bin");
+    assert_eq!(
+        fs::read_to_string(stream(&to)).unwrap(),
+        "[ZoneTransfer]\r\nZoneId=3\r\n"
+    );
+    assert_eq!(fs::read(&to).unwrap(), bytes(3000, 40));
+    // Writing the mark did not move the copy's time (kept to the millisecond).
+    let after = fs::metadata(&to).unwrap().modified().unwrap();
+    let apart = after
+        .duration_since(before)
+        .or_else(|_| before.duration_since(after))
+        .unwrap();
+    assert!(
+        apart < Duration::from_millis(2),
+        "the mark moved the copy's time by {apart:?}"
+    );
+    // A file without the mark gets none.
+    let plain = tree.write("shown/plain.bin", b"p");
+    put(
+        &explore,
+        &told,
+        json!({"from": [text(&plain)], "to": sub, "how": "copy"}),
+    );
+    assert!(fs::read(stream(&tree.at("shown/sub/plain.bin"))).is_err());
+}

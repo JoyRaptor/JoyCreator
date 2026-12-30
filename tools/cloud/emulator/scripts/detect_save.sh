@@ -99,15 +99,24 @@ INTRASH=$(adb shell "find /sdcard/Android/data/$PKG /data/data/$PKG -ipath '*tra
 said "classic delete: it is in the Trash" "$([ -n "$GONE" ] && [ -n "$INTRASH" ] && echo yes)" "'$GONE' left its place; in the Trash as: $INTRASH"
 adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay trash >/dev/null; settle 7
 shot trash; texts trash 30
-dump; XY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "${GONE:-p1.png}" 0 | head -1)
-[ -n "$XY" ] || XY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "trash2_grid" 0 | head -1)
-echo "the Trash's card at: $XY"
-[ -n "$XY" ] && hold $XY 1300; settle 3
-shot trash_chosen; texts trash_chosen 30
-tap_text "=Restore" || tap_text "Restore"; settle 4
-shot trash_restore_asked; texts trash_restore_asked 30
-for way in "Where it was" "where it was" "Original" "Put back" "Downloads Folder"; do tap_text "$way" >/dev/null 2>&1 && { echo "chose '$way'"; break; }; done
-settle 6; shot trash_after_restore; texts trash_after_restore 20
+# The Trash never comes to rest for uiautomator (run 52650443814: every dump there was the one before it), so its card and
+# its Restore are pressed by place: the first card is at the top left, Restore the last pill of the dock, 31 dp above the foot.
+DENS=$(adb shell wm density | tr -d '\r' | sed -n 's/.*: *\([0-9]*\).*/\1/p' | tail -1)
+FOOT=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+try: print(max(int(re.findall(r"\d+", n.get("bounds", "0 0 0 0"))[3]) for n in ET.parse("/tmp/ui.xml").getroot().iter("node")))
+except Exception: print("")
+PY
+)
+echo "the app's foot: $FOOT, density $DENS"
+hold $((WIDE / 8)) 340 1300; settle 3
+shot trash_chosen
+tap $((WIDE - 130)) $((${FOOT:-$HIGH} - 31 * ${DENS:-320} / 160)); settle 4
+shot trash_restore_asked
+adb shell rm -f /sdcard/ui.xml                      # so that an old dump cannot be taken for this sheet
+texts trash_restore_asked 20
+if tap_text "Internal Storage"; then echo "chose 'Internal Storage': Detect's pictures go back into Detect from there"; else echo "the sheet's rows could not be read"; fi
+settle 6; shot trash_after_restore
 said "brought back from the Trash: the picture is a file where it was" "$([ -n "$GONE" ] && [ -n "$(size_on_phone "$SEED/$GONE")" ] && echo yes)" "$(size_on_phone "$SEED/$GONE") bytes at its place; elsewhere: $(saved_list | tr '\n' ' ')"
 key 4; settle 2
 adb shell am force-stop "$PKG"; settle 1; launch_app; settle 9; detect 15
@@ -155,8 +164,11 @@ set -- $BOX
 if [ -n "${4:-}" ] && [ -n "$DENS" ]; then
     HX=$(($3 - 10)); HY=$(($4 - 120 * DENS / 160 - 12 * DENS / 160))        # at the end of the wall the handle stands 96 dp above the foot; its middle 24 dp higher
     # a short stroke down brings the handle out; the next finger takes it and drags it up, slowly, so it can be photographed held
-    adb shell "input swipe $((WIDE / 2)) $((HIGH / 2)) $((WIDE / 2)) $((HIGH / 2 + 140)) 500; input swipe $HX $HY $HX $(($2 + ($4 - $2) / 3)) 5000" &
-    sleep 3.6
+    # The handle stays 1.4 s after the wall last moved, and an `input` takes about a second to begin: both are started
+    # together, the second 0.9 s behind, so its finger comes down shortly after the first has lifted (run 52650443814: one
+    # after the other came too late, the handle had gone).
+    adb shell "input swipe $((WIDE / 2)) $((HIGH / 2)) $((WIDE / 2)) $((HIGH / 2 + 140)) 300 & sleep 0.9; input swipe $HX $HY $HX $(($2 + ($4 - $2) / 3)) 5000; wait" &
+    sleep 4
     shot wall_handle_held
     wait
     settle 1; shot wall_handle_let_go

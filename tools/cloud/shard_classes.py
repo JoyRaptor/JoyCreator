@@ -4,8 +4,8 @@
     shard_classes.py <part> <parts> [folder]      the classes of that part, whole names with commas between them
 
 Every class of the folder with a @Test (the Store ones, which make the shop's pictures, are left out), sorted and dealt out in
-turn. The HEAVY ones come last, each at the end of a part of its own: the emulator died after three of them in the full run of
-12-30 and took nine classes with it that had done nothing wrong.
+turn. The HEAVY ones come last, each at the end of a part of its own: the emulator died after four of them on 12-30 (three in
+one full run, where it took nine classes with it that had done nothing wrong).
 Used by .github/workflows/avatar-emulator.yml. Test: tools/cloud/test_shard_classes.py
 """
 import os
@@ -13,8 +13,8 @@ import sys
 
 PACKAGE = "cc.joycreator.avatar.emu"
 FOLDER = os.path.join("app", "src", "androidTest", "java", *PACKAGE.split("."))
-# They make whole films, or open every room, in a look drawn by the graphics chip, which the emulator does in software.
-HEAVY = ("EveryMusicRoomTest", "MusicScapeFilmTest", "MusicShareTest", "ShareInterruptedTest")
+# They end with a room open that the graphics chip draws, which the emulator does in software; most of them make whole films too.
+HEAVY = ("EveryMusicRoomTest", "JoybotBadgeMusicScapeTest", "MusicScapeFilmTest", "MusicShareTest", "ShareInterruptedTest")
 
 
 def classes(folder):

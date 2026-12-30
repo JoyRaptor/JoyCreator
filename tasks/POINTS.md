@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 325 points**
+**Total open: 327 points**
 
 | Wing | Points |
 |---|---|
@@ -27,7 +27,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 17 |
-| Joybot | 26 |
+| Joybot | 28 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 69 |
 | Library/files/safety | 22 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **325** |
+| **Total** | **327** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -173,10 +173,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (26)
+## Joybot (28)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| BOT-bgcpu | Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 2 | Portal lead, 12-30 | Surface |
 | BOT-cover | While Joybot shows off in his chat (salute, loop) he grows over the card's buttons and takes the finger meant for them: “Carry on” did nothing until tapped again (emulator run 52631668073). A button under him should win while he is away from his place | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | open |
 | BOT-g1-phone | Joybot's badge in Avatar Studio and JoyBrush opens his chat with the old list in it: a look on a real phone, upright and sideways (checked with real taps on the cloud emulator only) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | BOT1-a | Live looks only (needs an **OpenRouter key**, the app's own connection): the free-model fallback and borrowed eyes against the real free router, and one look at add_marker undo. Proven 12-22 with the pretend service, no key: fallback, borrowed-eyes routing, relink, ducking, offline wording (bench `owed-*`, cloud run 51056958131) | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | owner |
@@ -1343,3 +1344,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 FR1-studio -3 (built 12-25, landed 12-30): what was left of the first editor in Studio is ours, and nothing a person sees moved. On the way: one drag of Speed is one Undo step, a visit to Crop that changes nothing leaves nothing behind, a copy or a sound that stops half-way leaves no cut-off file. Old and new compared on 2,400 projects. Not on a real phone. Total 322
 - 2026-12-30 JB-sendback done: all four ways out work on the real Note 9 (Portal lead; JPEG and PSD, SVG not tried), -1; new row FOLDER-delete +2. Total 323
 - 2026-12-30 new row AVA-stucut +2 (Studio cuts a character at its drawing's edge). Total 325
+- 2026-12-30 new row BOT-bgcpu +2 (an animation runs on in the background). Total 327

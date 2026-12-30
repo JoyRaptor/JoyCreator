@@ -1263,12 +1263,23 @@ public final class PortalScreenActivity extends AppCompatActivity
                 return;
             }
             if (!id.isEmpty() && !id.equals(dead)) watch = id;
+            main.removeCallbacks(nudge);
+            main.postDelayed(nudge, 1000);
             omniStart();
         }, why -> {
             asking = false;
             cover(why, true);
         });
     }
+
+    /** Covered and still nothing to see: ask for a whole picture again, whatever became of the first one. */
+    private final Runnable nudge = new Runnable() {
+        @Override public void run() {
+            if (!started || watch == null || shown) return;
+            needKey();
+            main.postDelayed(this, 1000);
+        }
+    };
 
     private static String stop(String id) {
         return "{\"cmd\":\"watch_stop\",\"args\":{\"watch\":" + JSONObject.quote(id) + "}}";
@@ -1361,6 +1372,12 @@ public final class PortalScreenActivity extends AppCompatActivity
             picH = height;
             sight.picture(width, height);
             place();
+            // The surface came in between: its decoder could not know the size yet, and nobody else would tell it.
+            PortalDecoder late = decoder;
+            if (late != null && late != d) {
+                late.size(width, height);
+                needKey();
+            }
         });
     }
 

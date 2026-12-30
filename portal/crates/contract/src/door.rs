@@ -29,6 +29,8 @@ choice! {
         Focus = 7,
         /// See a screen, live. Since 1.2.
         Screen = 8,
+        /// Ask this device's AI through Joybot. Never part of "mine". Since 1.19.
+        Think = 9,
     }
 }
 
@@ -43,6 +45,15 @@ impl Rights {
     pub const CAREFUL: Rights = Rights(1 << Right::SendFiles as u32);
     /// "This one is mine too": everything. Browsing still sees only folders the owner allowed.
     pub const MINE: Rights = Rights(0x1FF);
+    /// Asking the AI. Off for every device until it is turned on by itself.
+    pub const THINK: Rights = Rights(1 << Right::Think as u32);
+    /// Every right this version knows.
+    const KNOWN: u32 = Rights::MINE.0 | Rights::THINK.0;
+
+    /// "This one is mine too", with or without the rights that stand apart from it.
+    pub fn is_mine(self) -> bool {
+        self.without(Rights::THINK) == Rights::MINE
+    }
 
     /// With this right on or off.
     #[must_use]
@@ -78,7 +89,7 @@ impl Field for Rights {
     }
     fn take(r: &mut Reader) -> Result<Self, Bad> {
         // A right that a later version added means nothing here.
-        Ok(Rights(u32::take(r)? & Rights::MINE.0))
+        Ok(Rights(u32::take(r)? & Rights::KNOWN))
     }
 }
 
@@ -244,7 +255,7 @@ impl Door {
     /// Add a device that `from` introduces: only while `from` is an own device here and `id` is not paired, decided
     /// in one step, so that a pairing by hand is never raised or lowered by it.
     pub fn introduce(&mut self, from: &DeviceId, id: DeviceId, peer: Peer) -> bool {
-        let own = self.peers.get(from).is_some_and(|p| p.rights == Rights::MINE);
+        let own = self.peers.get(from).is_some_and(|p| p.rights.is_mine());
         if !own || id == self.me || self.peers.contains_key(&id) {
             return false;
         }

@@ -7,7 +7,7 @@ use std::{
 };
 
 use joyportal_contract::{
-    DeviceId, Id, Kind, Message, Rights,
+    DeviceId, Id, Kind, Message, Right, Rights,
     messages::{
         Bar, BarAct, Button, Bye, Going, IfLost, Key, LetGo, Media, MediaKey, PointerButton, PointerMove, PointerTo, Scroll,
         Type, Volume,
@@ -111,6 +111,9 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         return done;
     }
     if let Some(done) = crate::joybot::command(inner, cmd, args) {
+        return done;
+    }
+    if let Some(done) = crate::think::command(inner, cmd, args) {
         return done;
     }
     match cmd {
@@ -410,12 +413,17 @@ pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
     crate::plays::forget_device(inner, id);
     crate::folders::forget_device(inner, id);
     crate::joybot::forget_device(inner, id);
+    crate::think::forget_device(inner, id);
     inner.list_changed();
 }
 
 fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, String> {
-    let rights = if mine { Rights::MINE } else { Rights::CAREFUL };
-    lock(&inner.door).allow(&id, rights);
+    {
+        let mut door = lock(&inner.door);
+        // "Mine" never turns asking the AI on; said again it does not turn it off either.
+        let think = door.peer(&id).is_some_and(|p| p.rights.is_mine() && p.rights.has(Right::Think));
+        door.allow(&id, if mine { Rights::MINE.with(Right::Think, think) } else { Rights::CAREFUL });
+    }
     // The conversation tells the device at its next look, and stops what needed a lost right.
     for talk in inner.talks(id) {
         if mine {
@@ -428,7 +436,9 @@ fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, Strin
         crate::whereabouts::pass(inner);
         crate::pads::pass(inner);
         crate::folders::meet(inner, id);
+        crate::think::listen(inner, id);
     } else {
+        crate::think::revoked(inner, id);
         crate::folders::forget_device(inner, id);
     }
     inner.list_changed();

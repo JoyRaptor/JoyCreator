@@ -176,6 +176,8 @@ pub struct Conn {
     sent: [u64; 4],
     refusals: u32,
     closed: bool,
+    /// The minor version spoken here; less than ours only in tests.
+    speaks: u16,
     /// A device we do not know said Hello.
     greeted_unknown: bool,
 }
@@ -190,6 +192,7 @@ impl Conn {
             sent: [0; 4],
             refusals: 0,
             closed: false,
+            speaks: VERSION.minor,
             greeted_unknown: false,
         }
     }
@@ -201,7 +204,14 @@ impl Conn {
 
     /// The version both speak, once greeted.
     pub fn version(&self) -> Option<Version> {
-        self.state.theirs.and_then(|v| VERSION.agree(v))
+        let ours = Version { minor: self.speaks, ..VERSION };
+        self.state.theirs.and_then(|v| ours.agree(v))
+    }
+
+    /// For tests: behave as an older version on this connection. Before the greeting.
+    #[doc(hidden)]
+    pub fn speak_as(&mut self, minor: u16) {
+        self.speaks = minor.min(VERSION.minor);
     }
 
     /// Whether ordinary messages may be sent.
@@ -219,7 +229,7 @@ impl Conn {
             Class::Answer => self.state.serving(&req, kind).is_some(),
             _ if carries_file(kind)
                 || of_a_watch(kind)
-                || matches!(kind, Kind::Cancel | Kind::HopEnd) =>
+                || matches!(kind, Kind::Cancel | Kind::HopEnd | Kind::AskStop) =>
             {
                 self.state.asked.contains_key(&req)
             }
@@ -294,7 +304,7 @@ impl Conn {
             if opens {
                 self.state.asked_before.forget(&req);
                 self.state.asked.insert(req, (kind, number));
-            } else if matches!(kind, Kind::Cancel | Kind::HopEnd) {
+            } else if matches!(kind, Kind::Cancel | Kind::HopEnd | Kind::AskStop) {
                 self.state.end_asked(req);
             } else if message.is_last() {
                 self.state.end_served(req);
@@ -549,7 +559,7 @@ impl Conn {
                     if !kind.answers().is_empty() {
                         self.state.served_before.forget(&req);
                         self.state.serving.insert(req, kind);
-                    } else if matches!(kind, Kind::Cancel | Kind::HopEnd) {
+                    } else if matches!(kind, Kind::Cancel | Kind::HopEnd | Kind::AskStop) {
                         let known =
                             self.state.end_served(req) || self.state.served_before.has(&req);
                         if !known && kind == Kind::Cancel {

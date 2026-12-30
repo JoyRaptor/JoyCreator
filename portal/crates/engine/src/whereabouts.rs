@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use joyportal_contract::{
-    DeviceId, Rights,
+    DeviceId,
     messages::Whereabouts as Message,
     wire::{Line, List},
 };
@@ -16,7 +16,7 @@ use crate::core::Inner;
 pub(crate) type Told = Vec<(Arc<Talk>, Whereabouts)>;
 
 fn own(inner: &Inner, id: DeviceId) -> bool {
-    inner.peer(&id).is_some_and(|p| p.rights == Rights::MINE)
+    inner.peer(&id).is_some_and(|p| p.rights.is_mine())
 }
 
 /// Say it to each own device that has not heard it as it is now. Called when a conversation begins, when rights

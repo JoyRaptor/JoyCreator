@@ -4,7 +4,7 @@
 use std::{sync::Arc, time::Duration};
 
 use joyportal_contract::{
-    Id, Rights,
+    Id,
     wire::Line,
     messages::{KeyHeard, KeyListen, KeyListenStop},
 };
@@ -23,7 +23,7 @@ fn heard(talk: &Talk, req: Id, keys: &str) {
 }
 
 fn own(inner: &Inner, talk: &Talk) -> bool {
-    inner.peer(&talk.peer()).is_some_and(|p| p.rights == Rights::MINE)
+    inner.peer(&talk.peer()).is_some_and(|p| p.rights.is_mine())
 }
 
 /// End it, if `which` is the one running; `keys` goes to the device that asked.

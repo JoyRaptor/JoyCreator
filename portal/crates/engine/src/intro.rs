@@ -97,7 +97,7 @@ pub(crate) fn setting(inner: &Inner, on: Option<bool>) -> Value {
     // What own devices told while it was off was dropped here: a new conversation makes them tell it again.
     if began {
         let talks = inner.state().talks.clone();
-        for t in talks.iter().filter(|t| inner.peer(&t.peer()).is_some_and(|p| p.rights == Rights::MINE)) {
+        for t in talks.iter().filter(|t| inner.peer(&t.peer()).is_some_and(|p| p.rights.is_mine())) {
             t.link().close();
         }
     }
@@ -208,8 +208,8 @@ impl Speaker {
 }
 
 fn speaker(inner: &Inner, id: DeviceId) -> Speaker {
-    let ours = inner.peer(&id).is_some_and(|p| p.rights == Rights::MINE);
-    let theirs = inner.state().you_may.get(&id).is_some_and(|r| *r == Rights::MINE);
+    let ours = inner.peer(&id).is_some_and(|p| p.rights.is_mine());
+    let theirs = inner.state().you_may.get(&id).is_some_and(|r| r.is_mine());
     let intro = lock(&inner.intro);
     Speaker { on: intro.on, ours, theirs, introduced: intro.by.contains_key(&id) }
 }

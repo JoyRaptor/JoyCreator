@@ -11,7 +11,7 @@ use std::{
 };
 
 use joyportal_contract::{
-    DeviceId, Id, Kind, Message, Right, Rights,
+    DeviceId, Id, Kind, Message, Right,
     messages::{Bar, BarAct, BarIcon, BarNow, BarSaid, BarWatch, Cancel, Fail, Failed},
     wire::{Bytes, Line, Private},
 };
@@ -248,7 +248,7 @@ fn moved(bars: &mut Bars, told: &[Told]) {
 }
 
 fn own(inner: &Inner, peer: DeviceId) -> bool {
-    inner.peer(&peer).is_some_and(|p| p.rights == Rights::MINE)
+    inner.peer(&peer).is_some_and(|p| p.rights.is_mine())
 }
 
 /// The thread that looks, for as long as somebody watches.

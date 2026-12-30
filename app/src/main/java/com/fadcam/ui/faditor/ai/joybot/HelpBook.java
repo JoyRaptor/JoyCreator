@@ -2061,9 +2061,10 @@ public final class HelpBook {
                             + "Player look… tap Scissors on the player. Your original is never changed.",
                     "library", null),
             new Topic("player_look", "player look|look+player|graffiti|black+around|ambient|light around|glow+film|round play|slanted play|"
-                    + "sound wave+player|old sound wave|coloured sound wave|colored sound wave",
+                    + "play+middle|earlier look|old look+player|new look+player|sound wave+player|old sound wave|coloured sound wave|colored sound wave",
                     "Open a video, tap me, then Player look…: Light around the film, Graffiti around it or Black around it, "
-                            + "Slanted play buttons or Round play button, and Coloured sound wave or Old sound wave. It stays like "
+                            + "Slanted play buttons or Round play button, and Coloured sound wave or Old sound wave. The earlier "
+                            + "look puts play back in the middle of the film; The new look takes it away again. It stays like "
                             + "that for every video.",
                     "library", "player_look"),
             new Topic("player_buttons", "small window|picture in picture|floating video|loop+video+player|play+over and over|play again and again|"

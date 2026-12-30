@@ -106,6 +106,16 @@
             android:textSize="13sp"
             android:visibility="gone" />
 
+        <!-- The earlier look (a choice): back, play and on over the film. PlayRow puts them here. -->
+        <LinearLayout
+            android:id="@+id/player_centre"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/player_bottom"
             android:layout_width="match_parent"

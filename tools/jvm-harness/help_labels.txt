@@ -659,6 +659,8 @@ player_look	Slanted play buttons	app/src/main/java/com/fadcam/ui/faditor/ai/joyb
 player_look	Round play button	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Round play button"
 player_look	Coloured sound wave	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Coloured sound wave"
 player_look	Old sound wave	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Old sound wave"
+player_look	The earlier look	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"The earlier look"
+player_look	The new look	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"The new look"
 player_tools	Player look…	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Player look…"
 player_tools	Scissors on the player	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Scissors on the player"
 player_trim	Delete before here	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Delete before here"

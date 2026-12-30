@@ -31,9 +31,10 @@ public final class PlayerIdeas {
         if (v == null) return out;
         if (v.hasPicture()) look(out, v, LookPart.AMBIENT, "Light around the film", "No light around it", "The film's own colours glow on the wall", 50);
         look(out, v, LookPart.GRAFFITI, "Graffiti around it", "Black around it", "What is behind the film", 49);
-        look(out, v, LookPart.SLANTED, "Slanted play buttons", "Round play button", "The buttons at the foot", 48);
+        if (!v.look(LookPart.MIDDLE)) look(out, v, LookPart.SLANTED, "Slanted play buttons", "Round play button", "The buttons at the foot", 48);
         look(out, v, LookPart.OLD_WAVE, "Old sound wave", "Coloured sound wave", "The sound as the bar", 47);
         look(out, v, LookPart.SCISSORS, "Scissors on the player", "Hide the scissors", "The edit tools, one tap away", 46);
+        look(out, v, LookPart.MIDDLE, "The earlier look", "The new look", "Play in the middle, black around it, the old wave", 45);
         return out;
     }
 

@@ -470,6 +470,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     /** Everything the person can set about the player's look, as it is set now. */
     void dressLook() {
         row.setSlanted(PlayerLook.on(this, LookPart.SLANTED));
+        row.setMiddle(PlayerLook.on(this, LookPart.MIDDLE) ? findViewById(R.id.player_centre) : null, 1f);
         ground.dress(PlayerLook.on(this, LookPart.GRAFFITI), PlayerLook.on(this, LookPart.AMBIENT) && !item.isAudio());
         strip.offer(PlayerLook.on(this, LookPart.SCISSORS));
         waves();

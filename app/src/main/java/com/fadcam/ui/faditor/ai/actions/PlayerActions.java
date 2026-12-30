@@ -156,11 +156,12 @@ final class PlayerActions {
                 .help("Sets one part of the video player's look, for every video from now on. part: ambient (the film's own light"
                         + " glows around it), graffiti (off = black around the film), slanted (the slanted play buttons; off = a round"
                         + " one in the row), old_wave (the old sound wave; off = the Studio's coloured one), scissors (the edit tools'"
-                        + " button on the player), fill (the film fills the screen), captions (what is said, as text). on: on, off or"
+                        + " button on the player), middle (the earlier look: play in the middle of the film, black around it, the"
+                        + " old wave; off = the new look), fill (the film fills the screen), captions (what is said, as text). on: on, off or"
                         + " toggle. Without a part it shows the person all of these as buttons.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Player look…")
                 .choice("part", false, "Which part of the look", java.util.Arrays.asList("ambient", "graffiti", "slanted", "old_wave",
-                        "scissors", "fill", "captions"))
+                        "scissors", "middle", "fill", "captions"))
                 .text("on", false, "on, off or toggle")
                 .build(), (c, a) -> {
                     LookPart part = LookPart.of(lower(a.str("part")));

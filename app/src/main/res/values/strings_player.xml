@@ -97,6 +97,8 @@
     <string name="player_look_old_wave_off">The Studio\'s coloured sound wave.</string>
     <string name="player_look_scissors_on">The scissors are on the player: tap them for the edit tools.</string>
     <string name="player_look_scissors_off">The scissors are off the player. The edit tools stay here with me.</string>
+    <string name="player_look_middle_on">Play is in the middle of the film, as before.</string>
+    <string name="player_look_middle_off">Play is at the foot again, off the film.</string>
     <string name="player_look_fill_on">The film fills the screen.</string>
     <string name="player_look_fill_off">The whole film shows.</string>
     <string name="player_look_captions_on">Captions on.</string>

@@ -56,6 +56,8 @@ public final class PlayLook extends FrameLayout {
     /** The bar and the buttons as the player has them now (PLAY-g4). */
     private final PlayerWave tape;
     private final PlayRow row;
+    /** Where the buttons stand in the earlier look. */
+    private final LinearLayout middle;
 
     private double at = 6_000;
     private long last;
@@ -105,6 +107,10 @@ public final class PlayLook extends FrameLayout {
         rp.topMargin = dp(8);
         foot.addView(row, rp);
         over.addView(foot, new LayoutParams(-1, -2, Gravity.BOTTOM));
+        middle = new LinearLayout(c);
+        middle.setGravity(Gravity.CENTER_VERTICAL);
+        middle.setVisibility(GONE);
+        over.addView(middle, new LayoutParams(-2, -2, Gravity.CENTER));
         addView(over);
 
         said = LivePage.glass(c, "", true);
@@ -243,6 +249,7 @@ public final class PlayLook extends FrameLayout {
         wave.setVisibility(old ? VISIBLE : GONE);
         tape.setVisibility(old ? GONE : VISIBLE);
         row.setSlanted(PlayerLook.on(getContext(), LookPart.SLANTED));
+        row.setMiddle(PlayerLook.on(getContext(), LookPart.MIDDLE) ? middle : null, 0.7f);
         off.setVisibility(prefs.isPlaybackMuted() ? VISIBLE : GONE);
         draw();
     }

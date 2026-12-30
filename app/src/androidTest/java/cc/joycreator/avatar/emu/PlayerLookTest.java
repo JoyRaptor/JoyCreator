@@ -72,6 +72,13 @@ public class PlayerLookTest extends EdgeChecks {
         Emu.sleep(1200);
     }
 
+    private static void tapOn(Rect r) {
+        long now = SystemClock.uptimeMillis();
+        Emu.touch(now, now, MotionEvent.ACTION_DOWN, r.exactCenterX(), r.exactCenterY());
+        Emu.touch(now, now + 40, MotionEvent.ACTION_UP, r.exactCenterX(), r.exactCenterY());
+        Emu.sleep(700);
+    }
+
     private void look(String part, String on) throws Exception {
         String r = AppActions.execute(app, null, "player_look", new JSONObject().put("part", part).put("on", on));
         Emu.sleep(700);
@@ -279,6 +286,24 @@ public class PlayerLookTest extends EdgeChecks {
             while (PlayerHands.newest() != null && left++ < 12) { Runnable u = PlayerHands.newest(); ui(() -> { PlayerHands.undo((step, his, what) -> true); return null; }); if (PlayerHands.newest() == u) break; }
             Emu.sleep(500);
             check(shows(R.id.player_tape) && !shows(R.id.player_edit) && ui(() -> (Boolean) call(p.findViewById(R.id.player_ground), "isGraffiti")), "Undo, one by one, brings the first look back");
+        });
+
+        step("the earlier look", () -> {
+            look("middle", "on");
+            Rect play = place(p.findViewById(R.id.player_play)), all = place(p.findViewById(R.id.player_root));
+            check(Math.abs(play.centerX() - all.centerX()) < 4 && Math.abs(play.centerY() - all.centerY()) < 4 && play.width() > 80 * app.getResources().getDisplayMetrics().density,
+                    "play is large in the middle (" + play + " in " + all + ")");
+            check(shows(R.id.player_wave_view) && !ui(() -> (Boolean) call(p.findViewById(R.id.player_ground), "isGraffiti")), "with the old wave and black around it");
+            check(place(p.findViewById(R.id.player_joybot)).top < all.height() * 0.2f && place(p.findViewById(R.id.player_joybot)).left > all.width() * 0.7f, "Joybot is upper right");
+            boolean was = ui(() -> player().getPlayWhenReady());
+            tapOn(play);
+            check(until(4000, () -> { try { return ui(() -> player().getPlayWhenReady()) != was; } catch (Exception e) { return false; } }), "a finger on it plays or stops");
+            ui(() -> { player().pause(); return null; });
+            Emu.sleep(1500);
+            shot("13-earlier-look");
+            look("middle", "off");
+            check(shows(R.id.player_tape) && ui(() -> (Boolean) call(p.findViewById(R.id.player_ground), "isGraffiti")), "off: the new look as it was");
+            laidOut("the new look again");
         });
 
         step("on its side", () -> {

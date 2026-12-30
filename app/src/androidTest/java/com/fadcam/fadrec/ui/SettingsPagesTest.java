@@ -174,6 +174,13 @@ public class SettingsPagesTest extends CameraRoomCase {
         rig.shot("play_5_all");
         chip("3 s");
         until("3 is kept", 5000, () -> prefs.getPlayerControlsTimeoutSeconds() == 3);
+        android.view.View play = byId(R.id.play_page_play);
+        android.view.ViewParent foot = play.getParent();
+        tap(byId(R.id.play_page_middle));
+        until("play stands in the middle of the film", 3000, () -> play.getParent() != foot && play.isShown());
+        rig.shot("play_6_middle");
+        tap(byId(R.id.play_page_middle));
+        until("and at the foot again", 3000, () -> play.getParent() == foot && play.isShown());
         leavePage(R.id.play_page);
     }
 

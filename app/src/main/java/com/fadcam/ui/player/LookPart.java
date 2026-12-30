@@ -5,7 +5,7 @@ import androidx.annotation.Nullable;
 /** One switch of the player's look ({@link PlayerLook}). Its word is the one Joybot's action takes. Plain Java. */
 public enum LookPart {
     AMBIENT("ambient", false), GRAFFITI("graffiti", true), SLANTED("slanted", true), OLD_WAVE("old_wave", false),
-    SCISSORS("scissors", false), FILL("fill", false), CAPTIONS("captions", false);
+    SCISSORS("scissors", false), MIDDLE("middle", false), FILL("fill", false), CAPTIONS("captions", false);
 
     public final String word;
     /** How it is until the person sets it. */

@@ -257,6 +257,12 @@ final class PlayerVideo implements PlayerHands.Video {
     }
 
     @NonNull @Override public PlayerHands.Result setLook(@NonNull LookPart part, boolean on) {
+        if (part == LookPart.SLANTED && look(LookPart.MIDDLE)) {      // buttons for the foot: they go back there
+            boolean was = look(part);
+            PlayerLook.set(a, part, on);
+            dress(LookPart.MIDDLE, false);
+            return new PlayerHands.Result(a.getString(words(part, on)), () -> { PlayerLook.set(a, part, was); dress(LookPart.MIDDLE, true); });
+        }
         if (look(part) == on) return new PlayerHands.Result(a.getString(R.string.player_look_same), null);
         dress(part, on);
         return new PlayerHands.Result(a.getString(words(part, on)), () -> dress(part, !on));
@@ -264,7 +270,8 @@ final class PlayerVideo implements PlayerHands.Video {
 
     private void dress(LookPart part, boolean on) {
         if (part == LookPart.CAPTIONS) { a.keys().captions(on); return; }
-        PlayerLook.set(a, part, on);
+        if (part == LookPart.MIDDLE) PlayerLook.before(a, on);
+        else PlayerLook.set(a, part, on);
         a.dressLook();
     }
 
@@ -275,6 +282,7 @@ final class PlayerVideo implements PlayerHands.Video {
             case SLANTED: return on ? R.string.player_look_slanted_on : R.string.player_look_slanted_off;
             case OLD_WAVE: return on ? R.string.player_look_old_wave_on : R.string.player_look_old_wave_off;
             case SCISSORS: return on ? R.string.player_look_scissors_on : R.string.player_look_scissors_off;
+            case MIDDLE: return on ? R.string.player_look_middle_on : R.string.player_look_middle_off;
             case FILL: return on ? R.string.player_look_fill_on : R.string.player_look_fill_off;
             default: return on ? R.string.player_look_captions_on : R.string.player_look_captions_off;
         }

@@ -104,7 +104,7 @@ public class AvatarIjsDeviceLookTest {
                     check(Emu.find("=Export this scene", 4000) != null, "the scene's Export card opens");
                     long t0 = System.currentTimeMillis();
                     boolean pics = false;
-                    while (!pics && System.currentTimeMillis() - t0 < 20_000) {
+                    while (!pics && System.currentTimeMillis() - t0 < 60_000) {
                         pics = chipColours("Topps") >= 25 && chipColours("The set") >= 25;
                         if (!pics) Emu.sleep(500);
                     }

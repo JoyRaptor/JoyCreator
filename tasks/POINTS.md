@@ -18,15 +18,15 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 354 points**
+**Total open: 370 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 51 |
-| JoyBrush | 77 |
+| JoyBrush | 79 |
 | VisLab | 5 |
 | TextLab | 3 |
-| Avatar/puppets/SpriteLab | 17 |
+| Avatar/puppets/SpriteLab | 31 |
 | Joybot | 28 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 69 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **354** |
+| **Total** | **370** |
 
 **Owner (needs the owner): 173 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 168.
@@ -87,10 +87,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (77)
+## JoyBrush (79)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| JB-fingerhint | On a phone that has used a pen a finger draws nothing (meant: fingers control, pen draws) but all a person sees is "The selection has no area": say plainly that fingers move and the pen draws, and offer the way to draw with a finger, once (37) | 2 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
 | JB-walk | The owner's standard of 12-30 for JoyBrush: every feature STATE claims works by hand from the UI, alone and stacked, export equal to the canvas (tasks/specs/STATE_WALK_JOYBRUSH.md: 162 features, 40 with a whole-task test, none stacked; no test picks a photo in the phone's own picker). Walk each on a phone, pin each with an emulator test; every finding gets its own row | 8 | owner, 12-30 | Surface + walk session |
 | JB-openrecent | No Open / Recent in JoyBrush's own menu (listed at JbMenuGroups.kt:44, no row built): the drawings list opens only from the lobby or by asking Joybot | 2 | Surface, 12-30 (read) | open |
 | JB-smallfinds | Read, not run: the paint bucket forgets its gradient after JoyBrush is reopened (JoyBrushActivity.kt: checked at 1656, 6007, 6009 before it is loaded at 5938+); "Dim the rest while selecting" cannot be turned off (the switch is never shown, SelectSettingsView.kt:38); Flatten's question still points to the "..." menu that is gone (line 2112); nine STATE lines send people to doors that moved into Joybot's tiles (STATE to be corrected) | 3 | Surface, 12-30 (read) | open |
@@ -158,10 +159,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TitleScreen, Joybot; and he sees the new names MusicScape / TitleScreen) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 
-## Avatar/puppets/SpriteLab (17)
+## Avatar/puppets/SpriteLab (31)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| AVA-w1 | A puppet drawn in JoyBrush cannot be made to work: it arrives invisible on the dark stage, as one Torso piece though it had 3 layers and pins, and nothing moves (pictures 65, 67, 74) | 5 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
+| AVA-w2 | A blank new puppet cannot get a picture from inside the app: only Android's file boxes, no "draw it here" and no pick from the app's own pictures (27, 28). And drawing-to-puppet is buried: JoyBrush > Joybot > Files > Puppet pins, its button off the screen's edge (62) | 3 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
+| AVA-w3 | Owner's gripe 3 stands on the phone: the in-between diamond opens "Landmarks"; there is no way to change the in-between angle (15, 93, 97) | 3 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
+| AVA-w4 | Small things seen on the walk: on entering the room Joybot says a file is not a character it can open (03); a black-ink puppet is nearly invisible in the Studio film and export (79, 82); white pin names on white paper and a blank card preview for the drawn puppet (62, 75); Avatar Studio is found only by swiping room names; the Scene/Character strip covers feet and paws; the head pad barely turns right; identical project names in "Send to which project?" | 3 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
 | AVA-stucut | In Studio and in the exported film a character is cut off at the edge of its own drawing (CharacterItemPuppet.java:94 clips to the drawing's size); Avatar Studio's stage does not cut. A part held outside the drawing (a square held by the foot lost about 12 of 120 units) is missing in the film. Taking the cut away changes how characters look in existing projects: the owner rules. AvatarImpatientTest#hurried goes red now and then until then | 2 | Surface, 12-30 | owner rules |
 | AVA-g1 | Owner 12-27: Topps does not show in the character preview, and the open-a-character list shows no characters **12-29: not reproduced on the cloud emulator:** in the Menu every card gets its picture, the built-in characters and one saved in the folder (`AvatarLiveFingersTest`, run 52610794217, with the time each took). Open: which screen the owner means, and which build was on their phone (the Menu's pictures were reworked 12-23, 358a36dd3e). **Owner 12-29: the Menu's row of character cards. A fault that fits, found and fixed 12-29:** a card's picture is drawn by reading the whole character, one at a time (1 to 2 s each on the emulator), and was forgotten when the app closed, so with many characters of one's own the cards stood empty for a long while on every visit (12 own: 8 of 18 pictures after 4 s, fail-first 52628888617). The pictures are now kept between visits: all 18 on the screen at once (52630217219). The built-in ones stand after the person's own, so with many of one's own Topps is off the right edge until the row is scrolled (an earlier ruling). 1 left: the owner's look on their phone, since their case could not be seen | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-g2 | Owner 12-27: moving Topps's head changes his body's rotation in the turn-around **Done 12-29:** the same fault as AVA-g5: a finger on his head took his body, and pulled down he tipped onto all fours (old build: the body turned 107 degrees; new: 0.3). **Owner 12-29: also the pad under the picture.** Not reproduced there: on today's build a finger on the head pad, to every side and corner, turns the head and leaves the body, a leg and the tail where they stand (`AvatarHeadPadTest`, 52620993075 and 52630217219, Topps and a hand-edited copy; pictures looked at). 1 left: their look after the next install, and which build they had | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
@@ -1355,3 +1360,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 the owner's end-to-end standard: STU-walk +8 and its first three findings +6. Total 341
 - 2026-12-30 STU-stillwhite, STU-pip2, STU-pipmask closed: `order` passes 29 of 29 on the cloud emulator, and every effect, blend, mask, key and transition was held against the film (`StudioEveryEffectTest`); what differed is fixed in the same landing; new rows STU-trailset, STU-playrim, STU-filmpic for what stays open: -3 +3
 - 2026-12-30 JoyBrush walk JB-walk +8 and its first findings +5. Total 354
+- 2026-12-30 the first hands-on walk (Avatar Studio, Note 9): five rows, +16. Total 370

@@ -1,6 +1,6 @@
 # FILES-1: the engine behind the file explorer, phone and PC
 
-**Milestone:** Joy Portal (not merged into `joy-creator`)  ·  **State:** 🔨 piece 1 of 10 built and tested on the PC, not connected yet  ·  **Owner:** file explorer engine session, branch `claude/file-explorer-engine-fe597c` (cut from `joy-portal` at `a8203491b2`)  ·  **Checked:** 2026-12-29 against `a8203491b2`
+**Milestone:** Joy Portal (not merged into `joy-creator`)  ·  **State:** 🔨 pieces 1, 2 and part of 4 of 10 built and tested on the PC, not connected yet; the phone film chooser is in `joy-creator`  ·  **Owner:** file explorer engine session, branch `claude/file-explorer-engine-fe597c` (cut from `joy-portal` at `a8203491b2`)  ·  **Checked:** 2026-12-29 against `a8203491b2`
 
 The look, layout, icons and pages belong to the Portal designer. This card is only what is behind them.
 

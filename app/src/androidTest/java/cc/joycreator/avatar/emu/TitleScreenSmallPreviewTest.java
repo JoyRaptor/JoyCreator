@@ -52,6 +52,19 @@ public class TitleScreenSmallPreviewTest extends EdgeChecks {
         return null;
     }
 
+    /** The preview beside the still the lobby shows now, or null. */
+    private static File besideHero(File dir, android.content.SharedPreferences p) {
+        String image = p.getString("hero_image", null);
+        if (image == null) return null;
+        String base = new File(image).getName().replace(".jpg", "") + ".";
+        File[] all = dir.listFiles();
+        if (all != null) for (File f : all) {
+            String n = f.getName();
+            if (n.startsWith(base) && n.contains(".sprite.") && !n.endsWith(".part") && f.length() > 0) return f;
+        }
+        return null;
+    }
+
     private static String names(File dir) {
         String[] n = dir.list();
         if (n == null) return "(no folder)";
@@ -114,8 +127,9 @@ public class TitleScreenSmallPreviewTest extends EdgeChecks {
     /**
      * The fault the first test met by chance (run 52702291253): the room saved a newer still a moment after it was
      * left, while the first still's moving picture was being asked for. The newer still was turned away, the first
-     * one's answer was thrown away, and the lobby's card stood still. Here that order is made on purpose: the main
-     * thread is held between the leaving and its answer, and the newer still is saved in between.
+     * one's answer was thrown away, and the lobby's card stood still. Here that order is made on purpose, after the
+     * room is gone so that nobody else saves a still: the main thread is held between the leaving and its answer, and
+     * the newer still is saved in between.
      */
     @Test
     public void aStillSavedJustAfterLeavingGetsThePreviewToo() throws Exception {
@@ -129,6 +143,13 @@ public class TitleScreenSmallPreviewTest extends EdgeChecks {
         TextLabActivity a = open(TextLabActivity.class, new Intent().putExtra(TextLabActivity.EXTRA_LOOK_ID, "dark-steel"));
         folderDone();
         check(until(60_000, () -> p.getString("hero_image", null) != null), "the room keeps its picture for the lobby");
+        // The room is left first and its still has its preview: from here on nobody but this test saves a still.
+        ui(() -> {
+            field(a.getClass(), "dirty").set(a, false);
+            a.finish();
+            return null;
+        });
+        check(until(LONGEST_MS, () -> besideHero(dir, p) != null), "the room's own still has its small preview first (" + names(dir) + ")");
         String first = p.getString("hero_image", "");
         Class<?> hero = Class.forName("cc.joycreator.textlab.TlLobbyHero");
         java.lang.reflect.Method leaving = hero.getDeclaredMethod("leaving", Context.class);
@@ -153,23 +174,15 @@ public class TitleScreenSmallPreviewTest extends EdgeChecks {
         Log.i(Emu.TAG, "small preview: first still " + new File(first).getName() + ", newer still " + new File(newer).getName());
         long t0 = System.currentTimeMillis();
         File sheet = null;
-        while (System.currentTimeMillis() - t0 < LONGEST_MS) {
-            File s = sheetIn(dir);
-            if (s != null && s.getName().startsWith(base + ".")) {
-                sheet = s;
-                break;
-            }
-            Emu.sleep(2000);
+        while (sheet == null && System.currentTimeMillis() - t0 < 90_000) {
+            Emu.sleep(1000);
+            File s = besideHero(dir, p);
+            if (s != null && s.getName().startsWith(base + ".")) sheet = s;
         }
         long took = System.currentTimeMillis() - t0;
         Log.i(Emu.TAG, "small preview: newer still: " + (sheet == null ? "no preview" : sheet.getName() + ", " + sheet.length() + " bytes,") + " "
                 + took / 1000 + " s after; beside the still " + names(dir));
         check(sheet != null, "the newer still has its small preview (" + took / 1000 + " s after; " + names(dir) + ")");
-        ui(() -> {
-            field(a.getClass(), "dirty").set(a, false);
-            a.finish();
-            return null;
-        });
         assertEquals(log.toString(), 0, fails);
     }
 }

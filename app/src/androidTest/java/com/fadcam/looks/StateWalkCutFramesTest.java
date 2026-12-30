@@ -44,7 +44,7 @@ public final class StateWalkCutFramesTest {
             String film = h.export();
             h.look.step("4-the-film-is-the-preview", () -> h.filmIsThePreview(film, "4-film", at, cut));
             h.look.step("5-cut-between-two-frames", () -> oneByOne(f, film, 1200, 1850));
-            h.look.step("5-cut-on-a-frame", () -> oneByOne(f, film, 2650, 2990));
+            h.look.step("5-cut-on-a-frame", () -> oneByOne(f, film, 2650, 3190));
             h.look.step("6-last-frames-of-the-fast-piece", () -> {
                 List<StateWalkFilmHand.Seen> seen = f.frames(film, 3200, 3800, new ArrayList<>());
                 int b = 0;
@@ -55,6 +55,13 @@ public final class StateWalkCutFramesTest {
                 for (int i = 1; i < b; i++) {
                     double by = seen.get(i).frame - seen.get(i - 1).frame;
                     if (by < 0.5 || by > 3.5) throw new AssertionError("twice as fast, " + seen.get(i - 1) + " is followed by " + seen.get(i));
+                }
+            });
+            h.look.step("6-first-frames-of-the-next-film", () -> {
+                List<StateWalkFilmHand.Seen> seen = f.frames(film, 3495, 3990, new ArrayList<>());
+                for (int i = 1; i < seen.size(); i++) {
+                    double by = seen.get(i).frame - seen.get(i - 1).frame;
+                    if (seen.get(i).film != 'B' || by < 0.5 || by > 1.5) throw new AssertionError(seen.get(i - 1) + " is followed by " + seen.get(i));
                 }
             });
             h.end();

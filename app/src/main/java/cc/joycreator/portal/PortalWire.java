@@ -18,6 +18,16 @@ final class PortalWire {
             this.cmd = cmd;
             this.engineJson = engineJson;
         }
+
+        /** Takes a device off his other devices too. */
+        boolean everywhere() {
+            if (!"forget".equals(cmd)) return false;
+            try {
+                return new org.json.JSONObject(engineJson).getJSONObject("args").optBoolean("everywhere");
+            } catch (org.json.JSONException e) {
+                return false;
+            }
+        }
     }
 
     private PortalWire() { }
@@ -41,6 +51,10 @@ final class PortalWire {
     }
 
     /** The engine's answer with the request's id on it; a broken answer becomes a plain failure. */
+    static String no(long id, String why) {
+        return "{\"id\":" + id + ",\"ok\":false,\"error\":" + org.json.JSONObject.quote(why) + "}";
+    }
+
     static String reply(long id, String engineReply) {
         try {
             JSONObject out = engineReply == null ? null : new JSONObject(engineReply);

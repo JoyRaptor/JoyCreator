@@ -39,6 +39,8 @@ final class StoryBoardSheets {
     interface BoardPick {
         void pick(@NonNull StoryBoard b);
         void newBoard();
+        /** FLD-d3: two or three cards across. */
+        void across(boolean three);
     }
 
     private StoryBoardSheets() {}
@@ -90,7 +92,7 @@ final class StoryBoardSheets {
 
     @NonNull
     static android.app.Dialog boards(@NonNull Activity a, @NonNull List<StoryBoard> boards, @Nullable String currentId,
-                       @NonNull BoardPick l) {
+                       boolean three, @NonNull BoardPick l) {
         BottomSheetDialog d = new BottomSheetDialog(a, R.style.CustomBottomSheetDialogTheme);
         SheetKit.install(d, null);
         LinearLayout root = new LinearLayout(a);
@@ -110,6 +112,10 @@ final class StoryBoardSheets {
         }
         root.addView(SheetKit.row(a, "add", a.getString(R.string.storyboard_new_board), false, SheetKit.Trail.NONE,
                 v -> { d.dismiss(); l.newBoard(); }).view);
+        // FLD-d3 (owner 12-29): the size of the cards is the person's to set; the row says what a tap will do
+        root.addView(SheetKit.row(a, "view_module", a.getString(three ? R.string.storyboard_across_two
+                : R.string.storyboard_across_three), false, SheetKit.Trail.NONE, v -> { d.dismiss(); l.across(!three); }).view);
+        root.addView(SheetKit.subtitle(a, a.getString(R.string.storyboard_across_note)));
         d.setContentView(scrolling(root));
         d.show();
         return d;

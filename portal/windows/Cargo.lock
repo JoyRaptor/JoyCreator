@@ -2465,6 +2465,7 @@ dependencies = [
  "tray-icon",
  "win-host",
  "windows 0.101.0",
+ "windows-future 0.101.0",
  "windows-sys 0.60.2",
  "winreg",
  "wry",

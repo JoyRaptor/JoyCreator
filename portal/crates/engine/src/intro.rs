@@ -1,4 +1,5 @@
 //! Own devices come to know each other (contract 1.16). Off unless `introduce` is on, on every device concerned.
+//! A removal the owner asked for "everywhere" (`forget {everywhere: true}`) is told and taken without that setting.
 //!
 //! A device that holds two others as its own, paired by hand, and is held as own by them, tells each of the other.
 //! Each statement travels only over the speaker's own authenticated connection, so nobody else can say or replay it.
@@ -103,10 +104,6 @@ pub(crate) fn setting(inner: &Inner, on: Option<bool>) -> Value {
     json!({"on": now})
 }
 
-pub(crate) fn on(inner: &Inner) -> bool {
-    lock(&inner.intro).on
-}
-
 /// Who introduced this one, when nobody here paired it by hand.
 pub(crate) fn by(inner: &Inner, id: &DeviceId) -> Option<DeviceId> {
     lock(&inner.intro).by.get(id).copied()
@@ -201,7 +198,12 @@ struct Speaker {
 
 impl Speaker {
     fn believed(self) -> bool {
-        self.on && self.ours && self.theirs && !self.introduced
+        self.on && self.believed_removing()
+    }
+
+    /// A removal gives nobody anything, and the owner said "everywhere" on a device of his: no setting is needed.
+    fn believed_removing(self) -> bool {
+        self.ours && self.theirs && !self.introduced
     }
 }
 
@@ -214,9 +216,13 @@ fn speaker(inner: &Inner, id: DeviceId) -> Speaker {
 
 /// Say what each own device has not heard over its conversation: removals, then introductions.
 pub(crate) fn pass(inner: &Inner) {
-    if !on(inner) {
-        return;
-    }
+    let introducing = {
+        let intro = lock(&inner.intro);
+        if !intro.on && !intro.forgotten.values().any(|v| v.1) {
+            return;
+        }
+        intro.on
+    };
     let talks = inner.state().talks.clone();
     let heard: Vec<(Arc<Talk>, Speaker)> = talks
         .iter()
@@ -251,7 +257,7 @@ pub(crate) fn pass(inner: &Inner) {
             }
         }
         // Only those paired by hand here, and only to one that is: a device we were told of is not passed on.
-        if intro.by.contains_key(&talk.peer()) {
+        if !introducing || intro.by.contains_key(&talk.peer()) {
             continue;
         }
         for (other, _) in &heard {
@@ -328,7 +334,7 @@ pub(crate) struct Taken {
 /// An own device says one key was removed: remove it here, and all it brought.
 pub(crate) fn forget_key(inner: &Inner, talk: &Arc<Talk>, m: &ForgetKey) -> Option<Taken> {
     let from = talk.peer();
-    if !speaker(inner, from).believed() || m.who == from || m.who == inner.me {
+    if !speaker(inner, from).believed_removing() || m.who == from || m.who == inner.me {
         return None;
     }
     let at = now_ms().saturating_sub(m.age_ms);
@@ -362,6 +368,8 @@ mod tests {
             Speaker { introduced: true, ..good },
         ] {
             assert!(!bad.believed());
+            // Only the setting does not matter for a removal.
+            assert_eq!(bad.believed_removing(), !bad.on);
         }
     }
 }

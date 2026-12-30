@@ -168,14 +168,32 @@ public final class QuickEdits {
     public static List<QuickEdit> all() { return ALL; }
 
     /** The tools that make sense for this file. */
-    public static List<QuickEdit> forFile(boolean hasPicture) {
+    public static List<QuickEdit> forFile(boolean hasPicture) { return forFile(hasPicture, true); }
+
+    /** The tools that make sense for this file: a clip with no sound is not offered the ones that only work on sound. */
+    public static List<QuickEdit> forFile(boolean hasPicture, boolean hasSound) {
         List<QuickEdit> out = new ArrayList<>();
-        for (QuickEdit e : ALL) if (hasPicture || e.forSound) out.add(e);
+        for (QuickEdit e : ALL) if (fits(e, hasPicture, hasSound)) out.add(e);
         return out;
     }
 
+    /** True for the tools that could only say "there's no sound in it" on a silent clip. */
+    public static boolean needsSound(QuickEdit e) {
+        switch (e.id) {
+            case CLEAN_VOICE: case SILENCES: case EVEN_SOUND: case MUTE: case CAPTIONS: return true;
+            default: return false;
+        }
+    }
+
+    private static boolean fits(QuickEdit e, boolean hasPicture, boolean hasSound) {
+        return (hasPicture || e.forSound) && (hasSound || !needsSound(e));
+    }
+
     /** The tools of a group Joybot offers to pick from (see {@link QuickEditWords}), for this file. */
-    public static List<QuickEdit> group(String g, boolean hasPicture) {
+    public static List<QuickEdit> group(String g, boolean hasPicture) { return group(g, hasPicture, true); }
+
+    /** The same for a clip that may have no sound. */
+    public static List<QuickEdit> group(String g, boolean hasPicture, boolean hasSound) {
         String[] ids;
         switch (g == null ? "" : g) {
             case QuickEditWords.GROUP_TURN: ids = new String[]{TURN_RIGHT, TURN_LEFT, TURN_OVER, STRAIGHTEN}; break;
@@ -190,13 +208,16 @@ public final class QuickEdits {
         List<QuickEdit> out = new ArrayList<>();
         for (String id : ids) {
             QuickEdit e = byId(id);
-            if (e != null && (hasPicture || e.forSound)) out.add(e);
+            if (e != null && fits(e, hasPicture, hasSound)) out.add(e);
         }
         return out;
     }
 
     /** What Joybot's first row offers, in order: a tool id, or "group:&lt;name&gt;" for a group to pick from. */
-    public static List<String> chatRow(boolean hasPicture) {
+    public static List<String> chatRow(boolean hasPicture) { return chatRow(hasPicture, true); }
+
+    /** The same for a clip that may have no sound. */
+    public static List<String> chatRow(boolean hasPicture, boolean hasSound) {
         List<String> out = new ArrayList<>(Arrays.asList(CLEAN_VOICE, CUT_BEFORE, CUT_AFTER, CUT_BIT, SILENCES));
         if (hasPicture) {
             out.add(STEADY);
@@ -209,6 +230,7 @@ public final class QuickEdits {
         out.add("group:" + QuickEditWords.GROUP_SOUND);
         out.add(SHRINK);
         out.add("group:" + QuickEditWords.GROUP_SPEED);
+        if (!hasSound) out.removeIf(id -> byId(id) != null && needsSound(byId(id)));
         return out;
     }
 

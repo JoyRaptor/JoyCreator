@@ -38,6 +38,10 @@ public final class QuietTogether {
         public final Map<AudioClip, List<AudioClip>> cuts = new LinkedHashMap<>();
         public int gaps;
         public long savedMs;
+        /** The same cuts as stretches of the timeline. */
+        @NonNull public List<long[]> spans = Collections.emptyList();
+        /** The picture-in-pictures whose stand-ins are among {@link #cuts}. */
+        @NonNull public PipsAlong pips = PipsAlong.none();
         /** Gaps left whole because something else is heard there. */
         public int kept;
     }
@@ -107,6 +111,7 @@ public final class QuietTogether {
             return p;
         }
         p.cuts.put(voice, pieces);
+        p.spans = cut;
         for (AudioClip a : recordings) {
             List<AudioClip> own = without(a, cut);
             if (own != null && !own.isEmpty()) p.cuts.put(a, own);

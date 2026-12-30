@@ -35,7 +35,7 @@ public final class JoinListTest {
         check(!JoinList.of(List.of("a", "b"), null).contains("duration"), "with no places known it is the list it always was");
         boolean ffmpeg;
         try { run("ffmpeg", "-version"); ffmpeg = true; } catch (java.io.IOException e) { ffmpeg = false; }
-        if (!ffmpeg) System.out.println("NOT CHECKED here: a real join, 2 checks (no ffmpeg on this machine)");
+        if (!ffmpeg) System.out.println("NOT RUN: a real join, 2 checks: no ffmpeg on this machine");
         else {
             File dir = Files.createTempDirectory("joinlist").toFile();
             List<String> files = new ArrayList<>();

@@ -272,7 +272,8 @@ const P = {
 };
 // Everything that can be set, each with its name, what it is now, and its inside. Joybot shows them in his conversation (Joy.offer).
 const OWN = '<p class="tip">Say so on both devices, and they share what you copy and can control each other. Off, it can only send files.</p>';
-const whose = (L, one) => (one ? '' : OWN.replace('Say', 'On means it is your own. Say')) + L.map(d => sw(one ? 'My own device' : d.name, 'mine:' + d.id, d.mine) + (one && S.sure !== d.id ? OWN : '') + (S.sure === d.id ? `<p>Forget ${X(d.name)}? It has to be added again to come back.</p><div class="row">${btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' })}${btn('Keep it', 'keep')}</div>` : `<button type="button" class="lk fg" data-act="sure:${d.id}">Forget ${X(d.name)}</button>`)).join('');
+const more = d => d.mine && S.devices.some(x => x.mine && x.id !== d.id); // "everywhere" means more than "only here"
+const whose = (L, one) => (one ? '' : OWN.replace('Say', 'On means it is your own. Say')) + L.map(d => sw(one ? 'My own device' : d.name, 'mine:' + d.id, d.mine) + (one && S.sure !== d.id ? OWN : '') + (S.sure === d.id ? more(d) ? `<p>Remove ${X(d.name)}? Your files stay. Everywhere takes it off your other devices too, and Windows asks that it is you.</p><div class="row">${btn('Keep it', 'keep')}${btn('Only here', 'forget:' + d.id)}${btn('Everywhere', 'forgetall:' + d.id)}</div>` : `<p>Forget ${X(d.name)}? It has to be added again to come back.</p><div class="row">${btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' })}${btn('Keep it', 'keep')}</div>` : `<button type="button" class="lk fg" data-act="sure:${d.id}">Forget ${X(d.name)}</button>`)).join('');
 const groups = () => {
     const t = S.desk?.strip, k = S.cross, pc = k?.on && byId(k.to);
     return [
@@ -337,7 +338,8 @@ const act = {
   landed: () => run('open_folder', { name: '' }),
   where: () => run('pick_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); } }),
   mine(id) { const d = byId(id); if (d.mine) { run('set_mine', { id, mine: false }).then(refresh); return; } if (S.joy) Joy.close(); S.pair = { id, name: d.name, step: 'done', later: 1 }; }, notmine() { act.own('0'); },
-  sure(id) { S.sure = id; }, keep() { S.sure = ''; }, forget(id) { const n = nameOf(id); S.sure = ''; run('forget', { id }).then(r => { if (r) S.gone = wentWith(r, n); refresh(); }); }, gone() { S.gone = ''; },
+  sure(id) { S.sure = id; }, keep() { S.sure = ''; }, forget(id) { const n = nameOf(id); S.sure = ''; run('forget', { id, everywhere: false }).then(r => { if (r) S.gone = wentWith(r, n); refresh(); }); },
+  forgetall(id) { const n = nameOf(id); S.sure = ''; run('forget', { id, everywhere: true }).then(r => { if (r) S.gone = [`${n} is gone here. Your other devices take it off when they are next connected.`, wentWith(r, '')].filter(Boolean).join(' '); refresh(); }); }, gone() { S.gone = ''; },
   use(id) { const c = S.clips.find(c => c.id === id); if (!(c && clipJob(c))) run('clip_use', { id }); }, pick(id) { S.pick[id] ? delete S.pick[id] : S.pick[id] = 1; }, unpick() { S.pick = {}; },
   pin() { const L = picks(), on = !L.every(c => c.pinned); S.pick = {}; for (const c of L) run('clip_pin', { id: c.id, pinned: on }); },
   bin() { const L = picks().map(c => c.id); S.pick = {}; if (!L.length) return; for (const id of L) run('clip_delete', { id }); S.binned = L; clearTimeout(binT); binT = setTimeout(() => { S.binned = ''; draw(); }, 8000); }, restore() { for (const id of S.binned) run('clip_restore', { id }); S.binned = ''; },

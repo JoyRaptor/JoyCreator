@@ -55,6 +55,9 @@ pub(crate) fn id_of(path: &str) -> String {
 
 /// `FileDescription` and the file version, as far as the file says.
 pub(crate) fn about(path: &str) -> (String, String) {
+    if id_of(path) == "joy-portal" {
+        return ("Joy Portal".into(), env!("CARGO_PKG_VERSION").into()); // our own file carries no description
+    }
     let wide = HSTRING::from(path);
     // SAFETY: the buffer has the size Windows asked for; what is queried points into it and is read within it.
     unsafe {

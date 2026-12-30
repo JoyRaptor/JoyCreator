@@ -816,8 +816,9 @@ sender nor already paired nor on B's removed list, and the sender has had fewer 
 8 letters made from the key, also in `devices` with `added_by`. They connect and prove their keys as paired devices do.
 A device known only through an introduction introduces nobody and removes nobody.
 
-`forget {id, everywhere?}` (`everywhere` true by default while the setting is on) removes here and keeps the key as
-removed; `ForgetKey {who, age_ms}` tells each own device at its next meeting, however long it was away. A device that
+`forget {id, everywhere?}` (`everywhere` false by default, and not tied to the setting) removes here and keeps the key as
+removed; with `everywhere` the shell first asks for the owner's fingerprint, face or PIN (Android's lock, Windows Hello; the
+page's question alone where none is set up), then `ForgetKey {who, age_ms}` tells each own device at its next meeting, however long it was away. A device that
 takes it (sender believed, `who` neither itself nor the sender, not paired by hand there since) removes the key, keeps
 it as removed, tells its own others, and emits `removed_by {id, name, by}`. Only pairing by hand brings a removed key
 back.

@@ -134,7 +134,7 @@ public final class RoomEchoTest {
 
     static void reference(EchoModel m) throws Exception {
         String in16 = System.getenv("ECHO_IN16"), c48 = System.getenv("ECHO_CLEAN48"), ref = System.getenv("ECHO_REF");
-        if (in16 == null || c48 == null || ref == null) { System.out.println("SKIP reference (ECHO_IN16/ECHO_CLEAN48/ECHO_REF not set)"); return; }
+        if (in16 == null || c48 == null || ref == null) { System.out.println("NOT RUN: our sound against the reference render: ECHO_IN16, ECHO_CLEAN48 and ECHO_REF are not set"); return; }
         File out = File.createTempFile("echo", ".f32");
         long t0 = System.nanoTime();
         RoomEcho.CHUNK_FRAMES = 5 * 125; RoomEcho.WARM16 = 2 * 16000;

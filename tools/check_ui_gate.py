@@ -14,6 +14,7 @@ Runs the label and word checks that already exist, one after another, and fails 
   - every lobby demo clip has the right shape, length and size             (check_lobby_demos)
   - a message is seen above an open sheet or dialog                         (check_toast_on_top)
   - every test script runs on GitHub by itself                             (check_test_lists, test_check_test_lists)
+  - a test that leaves work out says so, and is on a list                  (check_no_silent_skips, test_check_no_silent_skips)
 Each check keeps its own baseline file, so an old gap never fails the gate; only a NEW one does.
 
 Usage: python -B tools/check_ui_gate.py            (from anywhere in the repo; exit 0 = all clear)
@@ -45,6 +46,8 @@ CHECKS = [
     ("messages show above open sheets", "check_toast_on_top.py"),
     ("every test script is on a list", "check_test_lists.py"),
     ("the list check itself", "test_check_test_lists.py"),
+    ("a test says what it leaves out", "check_no_silent_skips.py"),
+    ("the silent skip check itself", "test_check_no_silent_skips.py"),
 ]
 
 

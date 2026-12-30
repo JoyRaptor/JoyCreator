@@ -111,6 +111,10 @@ public class LoudnessRealFfmpegTest {
         check(hasVideo(out), "the picture is still in the file");
 
         File clean = new File(dir, "clean.loudnorm.tmp");
+        java.util.List<Object> told = new java.util.ArrayList<>();
+        File told2 = new File(dir, "told.loudnorm.tmp");
+        check(LoudnessAnalyzer.normalize(take, told2, -16.0, false, told::add) && told.size() == 2 && told2.length() == out.length(),
+                "whoever asks is told of both runs, so Stop can call them off, and the sound is the same");
         check(LoudnessAnalyzer.normalize(take, clean, -14.0, true), "the Clean chain ahead of loudnorm runs");
         LoudnessAnalyzer.Result afterClean = LoudnessAnalyzer.measure(clean);
         check(afterClean != null && Math.abs(afterClean.integratedLUFS + 14.0) <= 1.5, "Clean + -14 LUFS measured: " + afterClean);

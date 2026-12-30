@@ -81,8 +81,11 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
                 super.onSelectedChanged(h, state);
                 if (state == ItemTouchHelper.ACTION_STATE_DRAG && h != null) {
                     android.util.Log.i("StoryBoard", "drag start at " + h.getBindingAdapterPosition());
-                    h.itemView.setScaleX(1.05f);
-                    h.itemView.setScaleY(1.05f);
+                    if (!com.fadcam.ui.motion.Motion.reduced(h.itemView.getContext())) {   // reduced motion: it is held, it does not grow
+                        h.itemView.setScaleX(1.05f);
+                        h.itemView.setScaleY(1.05f);
+                    }
+                    if (h.itemView instanceof StoryBoardCardView) ((StoryBoardCardView) h.itemView).setLifted(true);   // off the board: its tape stays behind
                     h.itemView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                 }
             }
@@ -92,6 +95,7 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
                 super.clearView(rv, h);
                 h.itemView.setScaleX(1f);
                 h.itemView.setScaleY(1f);
+                if (h.itemView instanceof StoryBoardCardView) ((StoryBoardCardView) h.itemView).setLifted(false);
                 StoryBoard.Card moved = dragging;
                 dragging = null;
                 if (moved == null) return;

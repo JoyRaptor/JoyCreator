@@ -2041,7 +2041,7 @@ public final class HelpBook {
                     + "send+video|send+finished+video|share+finished+video|send+friend|share+video|share+friend|send it to|email+video|whatsapp|post it|"
                     + "post+video|email+movie|send+movie|send+film|send+clip|give+video+friend|text+video",
                     "In the Library, hold it and tap Share, then pick the app. Too big to send? Open the video, tap "
-                            + "the scissors beside me and pick Shrink to send. (If Location in video files is on in Settings, "
+                            + "me and pick Shrink to send. (If Location in video files is on in Settings, "
                             + "the video says where it was filmed.)",
                     "library", "player_share"),
             new Topic("rename_file", "rename a video|rename+video|rename+recording|rename a file|rename+file|rename+drawing|"
@@ -2055,20 +2055,34 @@ public final class HelpBook {
                             + "see it, and yours stays. For many at once, tap Choose several at the top first.",
                     "library", null),
             new Topic("player_tools", "scissors|quick edit|quick edits|edit in the player|flags|finish flag",
-                    "Open a video from the Library and tap the scissors beside me: Clean my voice, the two flags "
+                    "Open a video from the Library and tap me: Clean my voice, the two flags "
                             + "(Delete before here and Delete after here), Cut out this bit, Remove the silences, Steady it, "
-                            + "turning, cropping, looks, captions, speed, a GIF and more. My own row in this chat has the same "
-                            + "ones. Your original is never changed.",
+                            + "turning, cropping, looks, captions, speed, a GIF and more. Want them on the player itself? In "
+                            + "Player look… tap Scissors on the player. Your original is never changed.",
+                    "library", null),
+            new Topic("player_look", "player look|look+player|graffiti|black+around|ambient|light around|glow+film|round play|slanted play|"
+                    + "play+middle|earlier look|old look+player|new look+player|sound wave+player|old sound wave|coloured sound wave|colored sound wave",
+                    "Open a video, tap me, then Player look…: Light around the film, Graffiti around it or Black around it, "
+                            + "Slanted play buttons or Round play button, and Coloured sound wave or Old sound wave. The earlier "
+                            + "look puts play back in the middle of the film; The new look takes it away again. It stays like "
+                            + "that for every video.",
+                    "library", "player_look"),
+            new Topic("player_buttons", "small window|picture in picture|floating video|loop+video+player|play+over and over|play again and again|"
+                    + "captions+player|subtitles+player|fill the screen|frame by frame|exact frame|find+frame",
+                    "Tap the film and its buttons show. Beside play: loop, Save this frame, turn, and the speed. Above the "
+                            + "bar: small window, Captions and Fill the screen. Captions listen to the film once, on your phone. For one "
+                            + "exact frame, slide on the bar, then move your finger up: the higher, the finer, and the frames beside "
+                            + "it show.",
                     "library", null),
             new Topic("player_trim", "trim a video quickly|trim+quick|trim+video|cut the start|cut the beginning|cut the end off|"
                     + "cut+beginning|shorten+video|make+video+shorter|delete before|delete after",
-                    "Open the video from the Library, stop where it should start, tap the scissors beside me, then "
+                    "Open the video from the Library, stop where it should start, tap me, then "
                             + "Delete before here. For the end, stop where it should finish and tap Delete after here. Your "
                             + "original is never changed, and Undo in my row takes a cut back.",
                     "library", null),
             new Topic("player_cut_middle", "middle of a video|out of the middle|cut+middle|cut a bit out|cut+bit+video|remove+middle|"
                     + "remove a part of a video",
-                    "Open the video from the Library, stop where the bit starts, tap the scissors beside me, then "
+                    "Open the video from the Library, stop where the bit starts, tap me, then "
                             + "Cut out this bit. Slide From and To round the bit and tap Do it: the rest closes up. Your "
                             + "original is never changed. In the Studio: Split at both ends of the bit, select it and tap "
                             + "Delete.",
@@ -2080,13 +2094,13 @@ public final class HelpBook {
                             + "Studio, select the clip and tap Rotate.",
                     "library", null),
             new Topic("player_speed", "speed+player|watch it faster|watch+faster|play it faster|playback speed",
-                    "In the player, tap me: 0.5×, 1×, 1.5× and 2× speed change how it plays, and nothing is saved. "
-                            + "To make the video itself faster or slower, tap Speed, GIF, loop…: 2× speed, Slow motion, "
+                    "In the player, tap the 1× button beside play and pick a speed: it changes how it plays, and nothing is saved. "
+                            + "To make the video itself faster or slower, tap me, then Speed, GIF, loop…: 2× speed, Slow motion, "
                             + "Time-lapse or Any speed. Your original is never changed.",
                     "library", null),
             new Topic("player_clean", "clean+voice+player|clean+sound+player|preview the clean|before keeping|hear it before|"
                     + "wind noise|wind+noise|background noise|remove+noise|rid+noise",
-                    "Open the video from the Library, tap the scissors beside me, then Clean my voice: it takes out "
+                    "Open the video from the Library, tap me, then Clean my voice: it takes out "
                             + "noise, like wind and fans, room echo and hum. It plays the cleaned one straight away. Tap "
                             + "“Edited · see original” at the top left to hear the two in turn. Undo takes it off; Save as new "
                             + "video keeps it as a file.",
@@ -2168,7 +2182,7 @@ public final class HelpBook {
                     "studio", null, "transitions"),
             new Topic("studio_blur_face", "blur a face|blur+face|hide a face|hide+face|blur something|blur+out|pixelate|censor a face|"
                     + "blur+number plate|blur part",
-                    "Quickest: open the video from the Library, tap the scissors beside me, then Blur faces. The "
+                    "Quickest: open the video from the Library, tap me, then Captions, title, blur… and Blur faces. The "
                             + "blur follows each face, and your original is never changed. For anything else, in the Studio: "
                             + "tap Add, then FX adjustment layer, add Gaussian Blur, then in its Mask tab tap + and turn on "
                             + "Show only inside the box. That one stays where you put it.",
@@ -2369,7 +2383,7 @@ public final class HelpBook {
                             + "to follow the sound in the room.",
                     "vislab", null),
             new Topic("make_gif", "a gif|make+gif|animated gif|gif+video|gif from|video into a gif",
-                    "From a video: open it from the Library, tap the scissors beside me, then Make a GIF, slide From "
+                    "From a video: open it from the Library, tap me, then Speed, GIF, loop… and Make a GIF, slide From "
                             + "and To (up to 15 seconds) and tap Do it. From a drawing: a JoyBrush Animation board's export "
                             + "icon has GIF. From a sprite: in Sprite Lab's Clips tab, tap a clip, then Send as GIF.",
                     "spritelab", null),

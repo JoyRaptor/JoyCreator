@@ -43,6 +43,7 @@ public final class QuickEditTest {
         straighten();
         shrink();
         keepCut();
+        picky();
         looks();
         recipes();
         trail();
@@ -194,13 +195,53 @@ public final class QuickEditTest {
         check(KeepCut.audio(k).startsWith("aselect='") && KeepCut.audio(k).contains("asetpts='"), "the sound is cut the same way");
     }
 
+    /** 12-22: a clip with no sound, a bit picked at the very end, a bit too long, a fast or tall clip. */
+    static void picky() {
+        java.util.Set<String> silent = new java.util.HashSet<>();
+        for (QuickEdit e : QuickEdits.forFile(true)) if (!QuickEdits.forFile(true, false).contains(e)) silent.add(e.id);
+        eq(new java.util.TreeSet<>(silent).toString(), "[captions, clean_voice, even_sound, mute, silences]", "what a silent clip isn't offered");
+        MediaFacts quiet = new MediaFacts(20_000, 720, 1280, 30, true, false, 8_000_000, "", 20_000_000, "mp4");
+        for (QuickEdit e : QuickEdits.forFile(true, false)) {
+            if (!e.texts.isEmpty()) continue;
+            Map<String, Double> v = new HashMap<>();
+            v.put("angle", 5.0);
+            try { EditRecipe.plan(e, v, 10, quiet, "in", "out"); }
+            catch (EditRecipe.Refused r) { check(!r.getMessage().contains("sound"), e.id + " on a silent clip never talks of sound: " + r.getMessage()); }
+            catch (IllegalStateException twoPass) { /* made by the runner */ }
+        }
+        check(!QuickEdits.chatRow(true, false).contains(QuickEdits.CLEAN_VOICE) && QuickEdits.chatRow(true, false).contains(QuickEdits.CUT_BIT)
+                && QuickEdits.chatRow(true, false).contains("group:sound"), "the chat's first row for a silent clip");
+        eq(QuickEdits.group("sound", true, false).size() + "", "1", "its sound row is Add music alone");
+        QuickEdit gif = QuickEdits.byId(QuickEdits.GIF), loop = QuickEdits.byId(QuickEdits.LOOP), bit = QuickEdits.byId(QuickEdits.CUT_BIT);
+        eq(gif.start(gif.value("from"), 20, 20) + " " + gif.start(gif.value("to"), 20, 20), "17.0 20.0", "a bit at the very end keeps its three seconds");
+        eq(gif.start(gif.value("from"), 5, 20) + " " + gif.start(gif.value("to"), 5, 20), "5.0 8.0", "elsewhere it starts at the playhead");
+        eq(bit.start(bit.value("from"), 1, 2) + " " + bit.start(bit.value("to"), 1, 2), "0.0 2.0", "a very short clip");
+        Map<String, Double> none = new HashMap<>(), far = new HashMap<>();
+        for (QuickEdit e : new QuickEdit[]{gif, loop, bit}) check(!EditRecipe.plan(e, none, 20, quiet, "in", "out").tries.isEmpty(), e.id + " at the very end works");
+        far.put("from", 0.0); far.put("to", 20.0);
+        check(EditRecipe.shortened(gif, far, 0, quiet).contains("first 15 s") && EditRecipe.shortened(loop, far, 0, quiet).contains("first 6 s"),
+                "a bit cut short says so");
+        check(EditRecipe.shortened(gif, none, 0, quiet) == null && EditRecipe.shortened(bit, far, 0, quiet) == null, "and only then");
+        MediaFacts fast = new MediaFacts(20_000, 1080, 1920, 60, true, true, 20_000_000, "aac", 50_000_000, "mp4");
+        check(String.join(" ", EditRecipe.plan(loop, none, 0, fast, "in", "out").tries.get(0)).contains("fps=30,"), "a 60 fps loop is held at 30");
+        check(!String.join(" ", EditRecipe.plan(loop, none, 0, quiet, "in", "out").tries.get(0)).contains("fps=30,"), "a 30 fps one as it is");
+        check(String.join(" ", EditRecipe.plan(gif, none, 0, fast, "in", "out").tries.get(0)).contains("scale=360:"), "a tall GIF is 360 wide");
+    }
+
     static void looks() {
         for (String id : new String[]{"look_bw", "look_warm", "look_cool", "look_film", "look_punchy", "look_faded"}) {
             String f = LookFilters.of(id, 1.0);
             check(f != null && !f.isEmpty(), "a filter for " + id);
             check(!f.equals(LookFilters.of(id, 0.4)), "strength changes " + id);
         }
-        eq(LookFilters.of("look_bw", 1.0), "hue=s=0.000", "full black and white has no colour");
+        double[] bw = LookFilters.yuv("look_bw", 1.0);
+        check(bw[0] == 1 && bw[1] == 0 && bw[2] == 0 && bw[4] == 0, "full black and white keeps the light and has no colour");
+        check(LookFilters.of("look_film", 1).endsWith(",noise=alls=8:allf=t") && LookFilters.of("look_punchy", 1).contains("unsharp")
+                && LookFilters.finish("look_film") != null && LookFilters.finish("look_punchy") != null && LookFilters.finish("look_warm") == null,
+                "what only the saved video gets is in its filter, and said");
+        for (String id : new String[]{"look_bw", "look_warm", "look_cool", "look_film", "look_punchy", "look_faded"})
+            check(!LookFilters.of(id, 1).contains("haldclut") && !LookFilters.of(id, 1).contains("colorbalance") && !LookFilters.of(id, 1).contains("curves"),
+                    id + " works on the video's own channels");
         check(LookFilters.of("nope", 1) == null, "not a look");
     }
 
@@ -238,6 +279,12 @@ public final class QuickEditTest {
         eq(g.get(g.indexOf("-t") + 1), "15.000", "a GIF is at most 15 s");
         EditRecipe.Plan slow = EditRecipe.plan(QuickEdits.byId("slow_mo"), none, 0, v, "in", "out");
         check(slow.tries.get(0).contains("setpts=PTS/0.500") && slow.tries.get(0).contains("atempo=0.500"), "slow motion halves picture and sound");
+        for (double fps : new double[]{30, 60, 120}) {   // the encoder dropping frames by itself put the picture 1-2 frames behind its sound
+            MediaFacts sf = new MediaFacts(v.durationMs, v.width, v.height, fps, true, true, 16_000_000, "aac", 245_000_000, "mp4");
+            check(EditRecipe.plan(QuickEdits.byId("speed_fast"), none, 0, sf, "in", "out").tries.get(0)
+                    .contains("setpts=PTS/2.000,fps=" + (fps < 60 ? "30.000" : "60.000")), "twice as fast from " + fps + " says its frame rate outright");
+        }
+        check(!slow.tries.get(0).toString().contains("fps="), "slow motion keeps every frame");
         EditRecipe.Plan lapse = EditRecipe.plan(QuickEdits.byId("timelapse"), map("times", 10.0), 0, v, "in", "out");
         check(lapse.tries.get(0).contains("-an") && lapse.tries.get(0).toString().contains("fps=30"), "a time-lapse drops the sound and extra frames");
         EditRecipe.Plan mix = EditRecipe.withSound(v, "in.mp4", "clean.m4a", "out.mp4");
@@ -344,11 +391,13 @@ public final class QuickEditTest {
         List<EditStack.Step> r = new ArrayList<>(Arrays.asList(st(QuickEdits.LOOK_WARM, "amount", 60, 0),
                 st(QuickEdits.CUT_BEFORE, null, 0, 5), st(QuickEdits.TURN_RIGHT, null, 0, 0),
                 st(QuickEdits.CROP_SQUARE, null, 0, 0), st(QuickEdits.LOOK_BW, "amount", 100, 0)));
-        eq(String.valueOf(LiveLook.bakedCount(r)), "1", "only the warm look is rendered; the trim, turn, crop and B&W are live");
+        eq(String.valueOf(LiveLook.bakedCount(r)), "0", "nothing is rendered: the warm look is live too");
+        r.set(0, st(QuickEdits.AUTO_FIX, "amount", 60, 0));
+        eq(String.valueOf(LiveLook.bakedCount(r)), "1", "only the auto fix is rendered; the trim, turn, crop and B&W are live");
         LiveLook l = LiveLook.of(r, hd);
         check(l.startS == 5 && l.endS < 0, "delete before 5 s plays the render from 5 s: " + l.startS + ".." + l.endS);
         check(l.ops.size() == 3 && l.ops.get(0).kind == LiveLook.Kind.TURN && l.ops.get(0).amount == -90
-                && l.ops.get(1).kind == LiveLook.Kind.CROP && l.ops.get(2).kind == LiveLook.Kind.GRAY && l.ops.get(2).amount == 1.0,
+                && l.ops.get(1).kind == LiveLook.Kind.CROP && l.ops.get(2).kind == LiveLook.Kind.COLOUR && l.ops.get(2).amount == 1.0,
                 "turn right (90 degrees clockwise), then the square crop, then full black and white, in the recipe's order");
         LiveLook.Op crop = l.ops.get(1);
         check(crop.inW == 720 && crop.inH == 1280 && crop.cw == 720 && crop.ch == 720 && crop.cy == 280,
@@ -365,15 +414,24 @@ public final class QuickEditTest {
         LiveLook tilt = LiveLook.of(Arrays.asList(st(QuickEdits.STRAIGHTEN, "angle", 5, 0)), hd);
         check(tilt.ops.get(0).kind == LiveLook.Kind.STRAIGHTEN && Math.abs(tilt.ops.get(0).zoom - FrameMath.straightenZoom(1280, 720, 5)) < 1e-9
                 && tilt.out.width == 1280, "straighten grows just enough to hide the corners, same size");
-        check(!LiveLook.live(QuickEdits.SPEED) && !LiveLook.live(QuickEdits.CUT_BIT) && !LiveLook.live(QuickEdits.LOOK_FILM),
-                "speed, cutting out a bit and the colour grades stay rendered");
+        check(!LiveLook.live(QuickEdits.SPEED) && !LiveLook.live(QuickEdits.CUT_BIT) && LiveLook.live(QuickEdits.LOOK_FILM),
+                "speed and cutting out a bit stay rendered; the colour looks show at once");
+        for (String id : new String[]{QuickEdits.LOOK_WARM, QuickEdits.LOOK_COOL, QuickEdits.LOOK_FILM, QuickEdits.LOOK_PUNCHY, QuickEdits.LOOK_FADED}) {
+            double[] c = LiveLook.of(Arrays.asList(st(id, "amount", 100, 0)), hd).colour(), faint = LiveLook.of(Arrays.asList(st(id, "amount", 10, 0)), hd).colour();
+            double grey = 0.5, dr = c[0] * grey + c[1] * grey + c[2] * grey + c[3] - grey, db = c[8] * grey + c[9] * grey + c[10] * grey + c[11] - grey;
+            check(id.equals(QuickEdits.LOOK_WARM) ? dr > 0.02 && db < -0.02 : id.equals(QuickEdits.LOOK_COOL) ? dr < 0 && db > 0.02 : Math.abs(dr) < 0.05 && Math.abs(db) < 0.05,
+                    id + " tints a middle grey the right way: red " + dr + ", blue " + db);
+            for (int i = 0; i < 12; i++) check(Math.abs(faint[i] - (i % 5 == 0 ? 1 : 0)) < 0.06, id + " at 10 is faint");
+        }
+        double[] both = LiveLook.of(Arrays.asList(st(QuickEdits.LOOK_WARM, "amount", 100, 0), st(QuickEdits.LOOK_BW, "amount", 100, 0)), hd).colour();
+        check(Math.abs(both[3] - both[7]) < 1e-9 && Math.abs(both[0] - both[8]) < 1e-9 && Math.abs(both[1] - both[5]) < 1e-9, "warm then black and white is grey: in the recipe's order");
         check(LiveLook.of(new ArrayList<>(), hd).isEmpty(), "no steps: nothing live");
         // the geometry the player draws must be the render's: turn right is FFmpeg's transpose=1, the crop its window
         double[] m = l.affine();
         at(m, 0, 0, 720, -280, "turn right + square: the top-left corner goes to the top right, above the square");
         at(m, 1280, 0, 720, 1000, "turn right + square: the top-right corner goes to the bottom right, below the square");
         at(m, 640, 360, 360, 360, "turn right + square: the middle stays the middle of the 720x720");
-        check(l.moves() && Math.abs(l.gray() - 1) < 1e-9 && l.baseW == 1280 && l.baseH == 720, "it moves the picture, fully grey, drawn on the 1280x720 render");
+        check(l.moves() && Math.abs(l.colour()[0] - l.colour()[4]) < 1e-9 && l.baseW == 1280 && l.baseH == 720, "it moves the picture, fully grey, drawn on the 1280x720 render");
         double[] left = LiveLook.of(Arrays.asList(st(QuickEdits.TURN_LEFT, null, 0, 0)), hd).affine();
         at(left, 0, 0, 0, 1280, "turn left (transpose=2): the top-left corner goes to the bottom left");
         double[] over = LiveLook.of(Arrays.asList(st(QuickEdits.TURN_OVER, null, 0, 0)), hd).affine();
@@ -383,7 +441,7 @@ public final class QuickEditTest {
         at(t, 740, 360, 640 + 100 * z * Math.cos(Math.toRadians(5)), 360 + 100 * z * Math.sin(Math.toRadians(5)),
                 "straighten +5: turned clockwise (FFmpeg's rotate) and grown about the middle");
         LiveLook bwOnly = LiveLook.of(Arrays.asList(st(QuickEdits.LOOK_BW, "amount", 40, 0)), hd);
-        check(!bwOnly.moves() && Math.abs(bwOnly.gray() - 0.4) < 1e-9, "black and white at 40 only greys the picture");
+        check(!bwOnly.moves() && Math.abs(bwOnly.colour()[0] - (0.6 + 0.4 * 0.2126)) < 1e-9 && tilt.colour() == null, "black and white at 40 only greys the picture");
     }
 
     static void autoFix() {

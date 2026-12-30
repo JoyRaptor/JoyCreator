@@ -3911,13 +3911,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     }
 
     private String ago(long ts) {
-        long d = System.currentTimeMillis() - ts;
-        if (d < TimeUnit.MINUTES.toMillis(2)) return getString(R.string.lobbyv2_ago_now);
-        if (d < TimeUnit.HOURS.toMillis(1)) return getString(R.string.lobbyv2_ago_minutes, (int) TimeUnit.MILLISECONDS.toMinutes(d));
-        if (d < TimeUnit.DAYS.toMillis(1)) return getString(R.string.lobbyv2_ago_hours, (int) TimeUnit.MILLISECONDS.toHours(d));
-        long days = TimeUnit.MILLISECONDS.toDays(d);
-        if (days < 30) return getString(R.string.lobbyv2_ago_days, (int) days);
-        return getString(R.string.lobbyv2_ago_months, (int) (days / 30));
+        return cc.joycreator.clock.Ago.say(ts, System.currentTimeMillis(), this::getString,
+                t -> com.fadcam.ui.library.LibraryFormat.day(requireContext(), t), R.string.lobbyv2_ago_now,
+                R.string.lobbyv2_ago_minutes, R.string.lobbyv2_ago_hours, R.string.lobbyv2_ago_days, R.string.lobbyv2_ago_months);
     }
 
     /** Capitals for a tag or a meta line, in the reader's own language rules. */

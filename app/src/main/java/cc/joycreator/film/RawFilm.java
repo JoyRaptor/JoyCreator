@@ -22,6 +22,7 @@ import androidx.media3.extractor.ExtractorOutput;
 import androidx.media3.extractor.PositionHolder;
 import androidx.media3.extractor.SeekMap;
 import androidx.media3.extractor.SniffFailure;
+import androidx.media3.extractor.ForwardingTrackOutput;
 import androidx.media3.extractor.TrackOutput;
 import androidx.media3.extractor.mp4.FragmentedMp4Extractor;
 import androidx.media3.extractor.text.DefaultSubtitleParserFactory;
@@ -129,6 +130,8 @@ public final class RawFilm {
         private final Uri link;
         private boolean asked;
         @Nullable private SeekMap ours;
+        /** Where the film's own clock starts; the player counts from 0 (PLAY-g3). */
+        private long clockUs;
 
         Reader(Context app, PieceShelf shelf, @Nullable File file, Uri link) {
             this.app = app;
@@ -144,12 +147,22 @@ public final class RawFilm {
         @Override
         public void init(@NonNull ExtractorOutput player) {
             film.init(new ExtractorOutput() {
-                @NonNull @Override public TrackOutput track(int id, int type) { return player.track(id, type); }
+                @NonNull @Override public TrackOutput track(int id, int type) {
+                    TrackOutput to = player.track(id, type);
+                    if (clockUs == 0) return to;
+                    return new ForwardingTrackOutput(to) {
+                        @Override public void sampleMetadata(long us, int flags, int size, int offset, @Nullable CryptoData c) {
+                            super.sampleMetadata(us - clockUs, flags, size, offset, c);
+                        }
+                    };
+                }
+
                 @Override public void endTracks() { player.endTracks(); }
 
                 @Override public void seekMap(@NonNull SeekMap own) {
                     boolean use = ours != null && !own.isSeekable();
                     SeekMap map = use ? ours : own;
+                    if (!use) clockUs = 0;                    // its own list has its own times
                     FLog.i(TAG, (use ? "our list" : "the film's own list") + ", can jump: " + map.isSeekable()
                             + ", " + map.getDurationUs() / 1000 + " ms");
                     player.seekMap(map);
@@ -171,6 +184,8 @@ public final class RawFilm {
         private SeekMap list() throws InterruptedIOException {
             FilmPieces p = file != null ? shelf.of(file) : shelf.of(app, link);
             if (p != null && p.count > 0) {
+                clockUs = p.clockUs;
+                if (clockUs > 0) FLog.i(TAG, "the film's clock starts at " + clockUs + "us: counted from there");
                 int[] sizes = new int[p.count];
                 for (int i = 0; i < p.count; i++) sizes[i] = (int) Math.min(Integer.MAX_VALUE, p.bytes[i]);
                 return new ChunkIndex(sizes, p.at, p.lengthUs, p.startUs);
@@ -197,7 +212,7 @@ public final class RawFilm {
         @Override
         public void seek(long position, long timeUs) {
             FLog.d(TAG, "seek() called: position=" + position + ", timeUs=" + timeUs);   // the emulator's walk reads this
-            film.seek(position, timeUs);
+            film.seek(position, timeUs + clockUs);
         }
 
         @Override public void release() { film.release(); }

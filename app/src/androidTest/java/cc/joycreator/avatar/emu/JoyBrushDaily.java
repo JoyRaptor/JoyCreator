@@ -57,17 +57,20 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         boolean named = Emu.find(name, 30_000) != null;
         shot("0-picker");
         String it = named ? name : "Photo taken";                                          // (a picker of photos alone says when, not what)
-        // the phone's picker is another app's window: the shell's finger reaches it, and a quick tap is not always taken for one
-        for (int press : new int[]{0, 180, 300}) {
-            float[] at = Emu.resumed() == jb ? null : Emu.centreOf(it, 5000);
-            if (at == null) break;
-            int x = (int) (at[0] - at[2] / 5), y = (int) at[1];
-            Emu.shell(press == 0 ? "input -d 0 tap " + x + " " + y : "input -d 0 swipe " + x + " " + y + " " + x + " " + y + " " + press);
-            if (until(6000, () -> Emu.resumed() == jb)) break;
-            shot("0-picker-after-" + press);
-            for (String yes : new String[]{"=Add", "=Select", "=Open", "=Done", "Add ("})  // (a picker for several asks once more)
-                if (Emu.find(yes, 300) != null) { Emu.clickText(yes, 1000); break; }
+        // the phone's picker is another app's window: a finger first; the emulator's own picker takes no touch from a test
+        // (AvatarSendToStudioTest found the same), so there the keyboard walks to the photo and presses Enter
+        float[] at = Emu.centreOf(it, 5000);
+        if (at != null) Emu.shell("input touchscreen swipe " + (int) (at[0] - at[2] / 5) + " " + (int) at[1] + " " + (int) (at[0] - at[2] / 5) + " " + (int) at[1] + " 120");
+        boolean finger = until(8000, () -> Emu.resumed() == jb);
+        for (int i = 0; i < 30 && !finger && Emu.resumed() != jb; i++) {
+            Emu.shell("input keyevent 61");
+            Emu.sleep(300);
+            if (!Emu.focusedSays(name) && !Emu.focusedSays("Photo taken")) continue;
+            Emu.shell("input keyevent 66");
+            if (until(10_000, () -> Emu.resumed() == jb)) break;
         }
+        log.append("the photo picked by ").append(finger ? "a finger\n" : "the keyboard\n");
+        if (Emu.resumed() != jb) shot("0-picker-stays");
         check(until(30_000, () -> Emu.resumed() == jb), "the picker gives the photo back to JoyBrush");
         if (Emu.resumed() != jb) throw new AssertionError("no photo came");
         Emu.sleep(6000);

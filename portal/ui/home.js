@@ -102,7 +102,7 @@ const HandKeys = (() => {
   const more = (L, d) => !!d.mine && (L || []).some(x => x.mine && x.id !== d.id);
 
   // What Joybot offers in his conversation, by page (LOOK.md, "What Joybot can set"). Data only: the app draws it with the chat's
-  // own parts and says what was touched; what it does is done here. q: {d: the device meant, ways, stay, limits}.
+  // own parts and says what was touched; what it does is done here. q: {d: the device meant, ways, stay, limits, ai: {service}}.
   function options(page, q) {
     const d = q.d, has = L => L.filter(Boolean), one = hand();
     // It counts only once both have said it, so that comes first.
@@ -111,8 +111,11 @@ const HandKeys = (() => {
     const stay = q.stay == null ? null : { id: 'stay', kind: 'switch', words: 'Stay connected', on: !!q.stay, note: `Your own devices reach this ${one} while Joy Portal is closed. Android shows a small notice, and it uses some battery.` };
     const limits = !q.limits ? [] : LIMITS.map(([k, words, all, says]) => ({ id: 'limit:' + k, kind: 'choice', words, now: String(q.limits[k]), all: [...new Set([...all, q.limits[k]])].sort((a, b) => a - b).map(n => [String(n), says(n)]) }));
     const pins = limits.length ? { id: 'pins', kind: 'group', words: 'Pinned clips', now: usedWords(q.limits), rows: limits } : null;
+    // Whether his computer may ask this phone's AI. The key is never here; only the service's name is.
+    const think = d => !q.ai || !d.mine || d.kind !== 'computer' ? [] : [{ id: 'think:' + d.id, kind: 'switch', words: `Joybot on ${d.name} may use this ${one}’s AI`, on: !!d.think, note: `Your key stays on this ${one}. What you ask there goes through it to ${q.ai.service || 'the AI service you set up'}.` }];
     // To make it his own he hands over the keys, which is a page: so that way it is a way out of the chat, not a switch.
     const about = d => !d ? [] : [d.mine ? { id: 'mine:' + d.id, kind: 'switch', words: seldom(d)[0][1], on: true, note: own(d) } : { id: 'mine:' + d.id, kind: 'go', words: seldom(d)[0][1], note: own(d) },
+      ...think(d),
       { id: 'forget:' + d.id, kind: 'ask', words: seldom(d)[1][1], sure: `Forget ${d.name}? It has to be added again to come back.`, yes: 'Yes, forget it', no: 'Keep it', ...(more(q.devices, d) ? { sure: `Remove ${d.name}? Your files stay. Everywhere takes it off your other devices too, and asks for your fingerprint or PIN.`, yes: 'Only here', other: 'Everywhere' } : {}) }], its = about(d);
     // Everything is everything: all his devices, the one in the middle first, each folded with its own two rows.
     const each = d ? [d, ...(q.devices || []).filter(x => x.id !== d.id)] : [];
@@ -264,7 +267,7 @@ const HandKeys = (() => {
   // What the chat shows of this page, and what he touched there. Sent anew whenever something in it has changed, so that a card
   // always says what is true. `chat` is the page, and empty while the chat is not open.
   let staying = null, chat = '', told = '';
-  const offer = () => root.PortalHome.options(chat, { d: about ? state.devices.find(x => x.id === about) : room.middle(), devices: state.devices, ways: root.PortalReal.ways(real.data), stay: staying, limits });
+  const offer = () => root.PortalHome.options(chat, { d: about ? state.devices.find(x => x.id === about) : room.middle(), devices: state.devices, ways: root.PortalReal.ways(real.data), stay: staying, limits, ai });
   const tell = say => {
     if (!chat) return;
     const o = offer(), s = JSON.stringify(o);
@@ -280,6 +283,7 @@ const HandKeys = (() => {
     else if (k === 'allow') real.allow();
     else if (k === 'limit') ask('clip_limits', { [a]: +v }).then(l => { limits = l; tell(); }, sorry);
     else if (k === 'mine') ACT.mine(a);
+    else if (k === 'think') ask('set_think', { id: a, on: value === true }).then(devices, sorry);
     else if (k === 'forget') { if (value === 'yes') ACT.forgetyes(a); else if (value === 'other') ACT.forgetall(a); }
     else if (k === 'screen' || k === 'type' || k === 'send') ACT[k](a);
     else if (k === 'design') design(true);
@@ -323,6 +327,9 @@ const HandKeys = (() => {
     const k = e.target.dataset.limit;
     if (k) ask('clip_limits', { [k]: +e.target.value }).then(l => { limits = l; pins(); }, x => { askLimits(); menu.close(); fail(x); });
   });
+  // The AI this phone has set up, by the name of its service. Not there in an app that cannot say.
+  let ai = null;
+  const askAi = () => ask('app_ai').then(a => { ai = a || null; tell(); }, () => {});
   // His button opens Joy Creator's own chat over this page (LOOK.md, "What Joybot can set"). Until the app can do that, and from the chat's
   // own settings button, it is the list of settings.
   const joybot = id => {
@@ -334,7 +341,7 @@ const HandKeys = (() => {
     const e = document.querySelector('#room .orb, .orb'), r = e && e.getBoundingClientRect();
     portal.cmd('joybot', { page: chat, ...o, from: r ? [r.left, r.top, r.width, r.height].map(Math.round) : null }).then(a => {
       if (!a || !a.open) { old(); return; }
-      stay(); askLimits();
+      stay(); askLimits(); askAi();
       if (omni) { real.auto(); real.alone(); }
     }, old);
   };

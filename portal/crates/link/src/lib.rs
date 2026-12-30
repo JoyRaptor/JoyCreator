@@ -374,29 +374,50 @@ pub struct Talk {
     link: Arc<dyn Link>,
     door: Arc<Mutex<Door>>,
     card: Card,
+    minor: Option<u16>,
     conn: Mutex<Conn>,
     watch: Mutex<Watch>,
     said_ready: AtomicBool,
+    /// How many of each kind went and came. Kinds only: to find what keeps a quiet line awake.
+    counts: Mutex<std::collections::BTreeMap<Kind, (u64, u64)>>,
 }
 
 impl Talk {
     /// Begin. A paired device is greeted at once; a stranger is told nothing.
     pub fn new(link: Arc<dyn Link>, door: Arc<Mutex<Door>>, card: Card) -> Talk {
-        let conn = Mutex::new(Conn::new(link.peer()));
+        Talk::speaking(link, door, card, None)
+    }
+
+    /// For tests: a conversation of an older minor version.
+    #[doc(hidden)]
+    pub fn speaking(link: Arc<dyn Link>, door: Arc<Mutex<Door>>, card: Card, minor: Option<u16>) -> Talk {
+        let mut conn = Conn::new(link.peer());
+        if let Some(minor) = minor {
+            conn.speak_as(minor);
+        }
+        let conn = Mutex::new(conn);
         let talk = Talk {
             link,
             door,
             card,
+            minor,
             conn,
             watch: Mutex::default(),
             said_ready: AtomicBool::new(false),
+            counts: Mutex::default(),
         };
         talk.greet();
         talk
     }
 
+    /// How many messages of each kind went and came on this conversation.
+    pub fn counts(&self) -> Vec<(Kind, u64, u64)> {
+        lock(&self.counts).iter().map(|(k, (went, came))| (*k, *went, *came)).collect()
+    }
+
     fn greet(&self) {
-        let hello = Conn::hello(self.card.device, self.card.name.clone());
+        let mut hello = Conn::hello(self.card.device, self.card.name.clone());
+        hello.minor = self.minor.unwrap_or(hello.minor);
         // To a stranger the door refuses this, which is right.
         let _ = self.send(&hello.into());
     }
@@ -526,6 +547,7 @@ impl Talk {
             .send(&lock(&self.door), message)
             .map_err(SendError::Refused)?;
         self.link.send(lane, &bytes).map_err(SendError::Link)?;
+        lock(&self.counts).entry(kind).or_default().0 += 1;
         let mut watch = lock(&self.watch);
         watch.said = true;
         watch.ours.note(message);
@@ -784,6 +806,7 @@ impl Talk {
             let Some(e) = e else { break };
             match e {
                 Event::Do(ok) => {
+                    lock(&self.counts).entry(ok.message().kind()).or_default().1 += 1;
                     if self.take(ok, now_ms, out) {
                         return self.over(None, out);
                     }

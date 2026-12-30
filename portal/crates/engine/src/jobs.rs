@@ -143,6 +143,11 @@ impl Jobs {
         events
     }
 
+    /// Each job that is not over, as its event says it.
+    pub(crate) fn events(&self) -> Vec<Value> {
+        self.groups.iter().map(|(id, g)| Jobs::event(id, g)).collect()
+    }
+
     /// The transfers behind a job.
     pub(crate) fn parts(&self, job: &str) -> Option<Vec<String>> {
         let g = self.groups.get(job)?;

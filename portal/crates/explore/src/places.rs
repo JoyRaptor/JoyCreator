@@ -16,6 +16,12 @@ const OURS: [&str; 2] = [".joy-portal", ".joycreator"];
 /// Windows' own files that only clutter a folder.
 const CLUTTER: [&str; 3] = ["desktop.ini", "thumbs.db", ".ds_store"];
 
+/// Whether this is the name of one of the program's own folders, which are
+/// never shown, copied, moved or removed, wherever they lie.
+pub fn ours(name: &str) -> bool {
+    OURS.contains(&name.to_lowercase().as_str())
+}
+
 /// Whether a thing of this name is left out of every list.
 pub fn unseen(name: &str) -> bool {
     let small = name.to_lowercase();

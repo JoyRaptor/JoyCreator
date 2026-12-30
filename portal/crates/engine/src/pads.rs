@@ -9,7 +9,7 @@ use std::{
     sync::Arc,
 };
 
-use joyportal_contract::{DeviceId, Id, Rights, messages::PadIs, wire::Private};
+use joyportal_contract::{DeviceId, Id, messages::PadIs, wire::Private};
 use joyportal_link::{Talk, lock};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -494,7 +494,7 @@ fn keep(inner: &Inner, pads: &mut Pads, id: &str, record: Record) -> Result<(), 
 // ---------------------------------------------------------------- commands
 
 fn own(inner: &Inner, id: DeviceId) -> bool {
-    inner.peer(&id).is_some_and(|p| p.rights == Rights::MINE)
+    inner.peer(&id).is_some_and(|p| p.rights.is_mine())
 }
 
 fn message(id: &str, r: &Record) -> Option<joyportal_contract::Message> {

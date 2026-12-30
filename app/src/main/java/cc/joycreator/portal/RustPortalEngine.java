@@ -33,6 +33,8 @@ final class RustPortalEngine implements PortalEngine {
     };
     private boolean running;
     private volatile boolean lost;
+    /** Told each time the engine has started; it may not call back on this thread. */
+    private volatile Runnable started = () -> {};
 
     RustPortalEngine(Context context) {
         app = context.getApplicationContext();
@@ -75,6 +77,7 @@ final class RustPortalEngine implements PortalEngine {
             if (resting) tellRest();
             PortalNative.command(PortalFolders.pace(metered));
             PortalPlaying.again();
+            started.run();
             return "";
         }
         FLog.e("Portal", "engine did not start: " + said);
@@ -152,9 +155,13 @@ final class RustPortalEngine implements PortalEngine {
         PortalNative.command("{\"cmd\":\"background\",\"args\":{\"on\":" + resting + "}}");
     }
 
-    /** For what must never start a stopped engine. */
-    synchronized void commandIfRunning(String json) {
-        if (running) PortalNative.command(json);
+    /** For what must never start a stopped engine. Its answer, or null when stopped. */
+    synchronized String commandIfRunning(String json) {
+        return running ? PortalNative.command(json) : null;
+    }
+
+    void whenStarted(Runnable r) {
+        started = r;
     }
 
     synchronized void stop() {

@@ -11,7 +11,7 @@ use std::{
 };
 
 use joyportal_contract::{
-    DeviceId, Id, Rights,
+    DeviceId, Id,
     engine::Route,
     messages::{SoundAsk, SoundPiece, SoundState, SoundStop},
     wire::Bytes,
@@ -76,7 +76,7 @@ fn why(n: u8) -> &'static str {
 }
 
 fn own(inner: &Inner, talk: &Talk) -> bool {
-    inner.peer(&talk.peer()).is_some_and(|p| p.rights == Rights::MINE)
+    inner.peer(&talk.peer()).is_some_and(|p| p.rights.is_mine())
 }
 
 fn tell(talk: &Talk, req: Id, why: u8) {

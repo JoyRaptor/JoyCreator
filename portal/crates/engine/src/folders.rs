@@ -20,7 +20,7 @@ use std::{
 };
 
 use joyportal_contract::{
-    DeviceId, Kind, Lane, Message, Rights,
+    DeviceId, Kind, Lane, Message,
     messages::{SyncData, SyncTalk},
     wire::Bytes,
 };
@@ -96,7 +96,7 @@ fn number(id: &DeviceId) -> u64 {
 /// apart, and one could be given what is meant for the other.
 fn own(inner: &Inner) -> Vec<(DeviceId, u64)> {
     let peers: Vec<(DeviceId, bool)> =
-        lock(&inner.door).peers().map(|(id, p)| (*id, p.rights == Rights::MINE)).collect();
+        lock(&inner.door).peers().map(|(id, p)| (*id, p.rights.is_mine())).collect();
     let mut times: HashMap<u64, usize> = HashMap::from([(number(&inner.me), 1)]);
     for (id, _) in &peers {
         *times.entry(number(id)).or_default() += 1;
@@ -190,8 +190,8 @@ pub(crate) fn meet(inner: &Arc<Inner>, peer: DeviceId) {
     if inner.me > peer || inner.stopping() {
         return;
     }
-    let mine = inner.peer(&peer).is_some_and(|p| p.rights == Rights::MINE);
-    let ours = inner.state().you_may.get(&peer) == Some(&Rights::MINE);
+    let mine = inner.peer(&peer).is_some_and(|p| p.rights.is_mine());
+    let ours = inner.state().you_may.get(&peer).is_some_and(|r| r.is_mine());
     if !mine || !ours {
         return;
     }

@@ -51,11 +51,15 @@ final class PortalHub {
     }
 
     private final PortalUnfinished unfinished;
+    /** Joybot's AI for his computers; null without the real engine. */
+    final PortalBrain brain;
 
     private PortalHub(Context app) {
         this.app = app;
         unfinished = new PortalUnfinished(new File(app.getNoBackupFilesDir(), "portal/unfinished"));
         engine = PortalEngines.get(app);
+        brain = engine instanceof RustPortalEngine ? new PortalBrain(app, (RustPortalEngine) engine) : null;
+        if (brain != null) ((RustPortalEngine) engine).whenStarted(brain::tell);
         engine.addListener(this::onEvent);
         watchNetwork();
     }
@@ -211,6 +215,7 @@ final class PortalHub {
     }
 
     private void onEvent(String json) {
+        if (brain != null && brain.took(json)) return;
         if (PortalTexts.answered(app, engine, json)) return;
         if (PortalClip.isPicture(json)) {
             String path = PortalClip.picture(json);

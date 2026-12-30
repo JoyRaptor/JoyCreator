@@ -77,8 +77,11 @@ public final class PortalActivity extends AppCompatActivity {
     private final ExecutorService input = Executors.newSingleThreadExecutor();
     private final ExecutorService work = Executors.newCachedThreadPool();
     private final PortalEngine.Listener events = json -> {
-        // Clipboard text stays in the app (PortalHub puts it on the clipboard); the page never gets it.
-        if (!PortalClip.isClipboard(json) && !PortalClip.isPicture(json)) runOnUiThread(() -> post(json));
+        // Clipboard text stays in the app (PortalHub puts it on the clipboard); the page never gets it. Nor what
+        // his computer asks the AI, which PortalBrain answers.
+        if (!PortalClip.isClipboard(json) && !PortalClip.isPicture(json) && !PortalBrain.isPrivate(json)) {
+            runOnUiThread(() -> post(json));
+        }
     };
 
     /** True while the page controls a computer. UI thread, like the next three. */
@@ -247,6 +250,10 @@ public final class PortalActivity extends AppCompatActivity {
                     break;
                 case "app_about":
                     about(r.id);
+                    return;
+                case "app_ai":
+                    if (hub.brain == null) post(PortalWire.reply(r.id, null));
+                    else answer(r.id, hub.brain.about());
                     return;
                 case "app_type":
                     String field = args.optString("field");
@@ -623,6 +630,7 @@ public final class PortalActivity extends AppCompatActivity {
         if (joybot != null) joybot.onResume();
         watchForCall();
         if (engine != null) pictureAgain();           // the wallpaper may have changed meanwhile
+        if (hub != null && hub.brain != null) hub.brain.tell();   // and the AI that is set up
     }
 
     @Override

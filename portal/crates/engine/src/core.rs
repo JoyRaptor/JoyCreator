@@ -109,6 +109,12 @@ pub(crate) struct Inner {
     /// Taken last: nothing else is locked while it is held but the door.
     pub folders: Mutex<crate::folders::Folders>,
     pub jobs: Mutex<Jobs>,
+    /// Never held while anything else is locked.
+    pub joybot: Mutex<crate::joybot::Joybot>,
+    /// Never held while anything else is locked but the door and a conversation.
+    pub think: Mutex<crate::think::Think>,
+    /// For tests only: an older minor version.
+    speaks: Option<u16>,
     /// Held back input of each conversation, to let go of exactly that.
     pub held: Mutex<HashMap<usize, Held>>,
     /// Input of ours that waits for a link that is behind. Taken before `state`, never while holding it.
@@ -157,7 +163,12 @@ pub(crate) fn random<const N: usize>() -> [u8; N] {
     out
 }
 
-pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Arc<Inner>, String> {
+pub(crate) fn start(
+    config: Config,
+    on_event: EventFn,
+    local: bool,
+    speaks: Option<u16>,
+) -> Result<Arc<Inner>, String> {
     fs::create_dir_all(&config.data_dir).map_err(|e| format!("cannot use the data folder: {e}"))?;
     // Two data folders must never share entries in one vault.
     let folder = config.data_dir.to_string_lossy().to_lowercase();
@@ -241,8 +252,10 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
     let intro = crate::intro::load(&config.data_dir);
     let plays = crate::plays::load(&config.data_dir);
     let bars = crate::bar::load(&config.data_dir);
+    let think = crate::think::Think::load(&config.data_dir);
     let inner = Arc::new(Inner {
         me,
+        speaks,
         card: Card {
             device: kind,
             name: Line::tidy(&config.name),
@@ -283,6 +296,8 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         texts: Mutex::default(),
         drops: Mutex::default(),
         folders: Mutex::default(),
+        joybot: Mutex::default(),
+        think: Mutex::new(think),
         held: Mutex::default(),
         pending: Mutex::default(),
         fetcher,
@@ -361,6 +376,9 @@ impl Inner {
 
     /// Tell the shell. Call it with no lock held.
     pub(crate) fn emit(&self, name: &str, data: Value) {
+        if name == "job" {
+            crate::joybot::job(self, &data);
+        }
         (self.events)(json!({"name": name, "data": data}).to_string());
     }
 
@@ -408,7 +426,7 @@ impl Inner {
     pub(crate) fn colors_now(&self) -> HashMap<DeviceId, usize> {
         let (mut own, mut others) = (vec![self.me], Vec::new());
         for (id, p) in lock(&self.door).peers() {
-            if p.rights == Rights::MINE {
+            if p.rights.is_mine() {
                 own.push(*id);
             } else {
                 others.push(*id);
@@ -452,13 +470,14 @@ impl Inner {
                 _ => "computer",
             };
             // Never an old number: only a device that is here, and our own, shows its power.
-            let power = (presence == "online" && p.rights == Rights::MINE)
+            let power = (presence == "online" && p.rights.is_mine())
                 .then(|| crate::power::of(self, id))
                 .flatten();
             json!({"id": hex(&id.0), "name": p.name.as_str(), "kind": kind,
                    "power": crate::power::value(power),
                    "quiet_ms": quiet_ms,
-                   "state": presence, "path": path, "slow": slow, "mine": p.rights == Rights::MINE,
+                   "state": presence, "path": path, "slow": slow, "mine": p.rights.is_mine(),
+                   "think": p.rights.has(Right::Think),
                    "mark": crate::intro::mark(&id),
                    "added_by": crate::intro::by(self, &id).and_then(|b| self.peer(&b)).map(|p| p.name.as_str().to_owned()),
                    "color": crate::colors::value(colors.get(&id))})
@@ -481,6 +500,7 @@ impl Inner {
             self.emit("devices", list);
             // Clips wear their device's colour.
             crate::clips::changed(self);
+            crate::joybot::refresh(self);
         }
     }
 
@@ -503,7 +523,7 @@ impl Inner {
             link.close();
             return None;
         }
-        let talk = Arc::new(Talk::new(link, self.door.clone(), self.card.clone()));
+        let talk = Arc::new(Talk::speaking(link, self.door.clone(), self.card.clone(), self.speaks));
         self.state().talks.push(talk.clone());
         let (me, t) = (self.clone(), talk.clone());
         if !self.spawn("portal-talk", move || me.listen(&t)) {
@@ -616,6 +636,8 @@ impl Inner {
                 crate::pads::pass(self);
                 crate::bar::again(self, peer);
                 crate::folders::ready(self, peer);
+                crate::joybot::met(self, peer);
+                crate::think::listen(self, peer);
                 self.list_changed();
             }
             Heard::Do(allowed) => {
@@ -635,6 +657,9 @@ impl Inner {
                 self.courier.lost(talk, rights);
                 crate::folders::closed(self, talk);
                 crate::texts::lost(self, peer, rights);
+                if rights.has(Right::Think) {
+                    crate::think::revoked(self, peer);
+                }
                 if rights.has(Right::Screen) {
                     crate::watch::lost(self, peer);
                     crate::walls::lost(self, peer);
@@ -654,6 +679,8 @@ impl Inner {
             }
             Heard::Closed(_) => {
                 self.courier.closed(talk);
+                crate::joybot::gone(self, peer);
+                crate::think::closed(self, talk);
                 crate::remote::release(self, talk);
                 self.state().talks.retain(|t| !Arc::ptr_eq(t, talk));
                 // Input is never kept for a later connection.
@@ -691,8 +718,10 @@ impl Inner {
         };
         if let Some(rights) = may {
             self.state().you_may.insert(peer, rights);
+            crate::joybot::knows_us(self, peer);
+            crate::think::told(self, peer, rights);
             crate::remote::watch_focus(self, talk, rights);
-            if rights == Rights::MINE {
+            if rights.is_mine() {
                 crate::folders::meet(self, peer);
             } else {
                 crate::folders::closed(self, talk);
@@ -718,6 +747,7 @@ impl Inner {
                         self.state().asleep.insert(peer);
                     }
                     Bye::Removed => {
+                        crate::joybot::forgot_us(self, peer);
                         let name = name.unwrap_or_default();
                         self.error(&format!(
                             "{name} has removed this device. Forget it here, or pair again."
@@ -729,6 +759,7 @@ impl Inner {
             // One we were only just told of may not have been told of us yet.
             Message::NotPaired(_) if crate::intro::by(self, &peer).is_some() => {}
             Message::NotPaired(_) => {
+                crate::joybot::forgot_us(self, peer);
                 self.error(
                     "A device says it is not paired with this one. Forget it and pair again.",
                 );
@@ -767,6 +798,7 @@ impl Inner {
             crate::remote::look_at_field(self);
             crate::power::pass(self);
             crate::folders::pass(self);
+            crate::joybot::pass(self);
             let look = {
                 let mut pins = lock(&self.pins);
                 let due = pins.looked.elapsed() >= crate::pins::LAPSE_LOOK;
@@ -802,6 +834,7 @@ impl Inner {
         }
         let peers: Vec<DeviceId> = lock(&self.door).peers().map(|(id, _)| *id).collect();
         let now = Instant::now();
+        let joybot = crate::joybot::due(self).unwrap_or(PAUSE_RESTING);
         let state = self.state();
         // Somebody watches where our keyboard is: a device that can say is looked at as ever.
         if !state.remote.watchers.is_empty() && self.host.field().is_ok() {
@@ -815,6 +848,7 @@ impl Inner {
             })
             .min()
             .unwrap_or(PAUSE_RESTING)
+            .min(joybot)
             .clamp(short, PAUSE_RESTING)
     }
 

@@ -18,6 +18,8 @@ pub const BODY_MAX: usize = 70_000;
 pub const PIECE_MAX: usize = 64 * 1024;
 /// The longest frame of the folder service.
 pub const SYNC_MAX: usize = 60_000;
+/// The most characters in one question to a phone's AI.
+pub const WORDS_MAX: usize = 4000;
 
 choice! {
     /// The four lanes, most urgent first.
@@ -274,6 +276,21 @@ record! {
         /// Last change.
         changed_ms: u64,
     }
+}
+
+record! {
+    /// One line he and Joybot exchanged with the AI.
+    Said {
+        /// His, or else Joybot's.
+        me: bool,
+        /// The words.
+        text: Private<8000>,
+    }
+}
+
+fn ask_ok(m: &Ask) -> bool {
+    let words = m.words.reveal();
+    !words.is_empty() && words.chars().count() <= WORDS_MAX
 }
 
 fn folders_are_empty(list: &[Entry]) -> bool {
@@ -1391,6 +1408,56 @@ messages! {
         pcm: Bytes<960>,
     };
 
+    // ---- 0x0700-0x0705: Joybot asks a phone's AI ----
+
+    /// Ask your AI this. Since 1.19. Own devices only. Private: never logged.
+    0x0700 Ask (Talk, Does(Right::Think), 64_100) {
+        /// Names the question.
+        req: Id,
+        /// The last lines he and Joybot exchanged with the AI, the oldest first.
+        past: List<Said, 6>,
+        /// At least one character, at most [`WORDS_MAX`].
+        words: Private<16_000>,
+    } where |m| ask_ok(m);
+
+    /// More of the answer, in order. Private: never logged.
+    0x0701 AnswerPiece (Talk, Answer, 4114) {
+        /// The question.
+        req: Id,
+        /// At least one byte.
+        text: Private<4096>,
+    } where |m| !m.text.reveal().is_empty();
+
+    /// The answer is over: 0 whole, else why not. CONTRACT.md, "Joybot's AI".
+    0x0702 AnswerEnd (Talk, Answer, 17) {
+        /// The question.
+        req: Id,
+        /// The reason.
+        why: u8,
+    };
+
+    /// No more of it.
+    0x0703 AskStop (Talk, Does(Right::Think), 16) {
+        /// The question.
+        req: Id,
+    };
+
+    /// Tell me whether your AI is set up, and its model's name, now and at each change, until I cancel.
+    0x0704 ThinkWatch (Talk, Does(Right::Think), 16) {
+        /// Names the watch.
+        req: Id,
+    };
+
+    /// How it is now.
+    0x0705 ThinkNow (Talk, Answer, 147) {
+        /// The watch.
+        req: Id,
+        /// An AI is set up.
+        ready: bool,
+        /// Its model, or empty.
+        model: Line<128>,
+    };
+
     // ---- 0x0800-0x0801: folders kept the same ----
 
     /// A frame of the folder service: small, urgent things. What is in it is the service's own affair.
@@ -1425,6 +1492,7 @@ impl Kind {
             Kind::PointerTrack => 10,
             Kind::IfLost => 15,
             Kind::SyncTalk | Kind::SyncData => 17,
+            Kind::Ask | Kind::AnswerPiece | Kind::AnswerEnd | Kind::AskStop | Kind::ThinkWatch | Kind::ThinkNow => 19,
             Kind::Introduce | Kind::ForgetKey => 16,
             Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,
@@ -1456,6 +1524,8 @@ impl Kind {
             Kind::TextsWatch => &[Kind::TextNotice, Kind::Failed],
             Kind::TextReply => &[Kind::TextReplied, Kind::Failed],
             Kind::PowerWatch => &[Kind::PowerNow, Kind::Failed],
+            Kind::Ask => &[Kind::AnswerPiece, Kind::AnswerEnd, Kind::Failed],
+            Kind::ThinkWatch => &[Kind::ThinkNow, Kind::Failed],
             Kind::FolderAsk | Kind::ClipFolder => &[Kind::Folder, Kind::Failed],
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
             Kind::AppsAsk => &[Kind::Apps, Kind::Failed],
@@ -1479,7 +1549,7 @@ impl Kind {
         match self.class() {
             Does(r) => rights.has(r),
             Either(a, b) => rights.has(a) || rights.has(b),
-            Own => rights == Rights::MINE,
+            Own => rights.is_mine(),
             _ => true,
         }
     }
@@ -1509,6 +1579,12 @@ impl Message {
             Message::TextReplied(m) => m.req,
             Message::PowerWatch(m) => m.req,
             Message::PowerNow(m) => m.req,
+            Message::Ask(m) => m.req,
+            Message::AnswerPiece(m) => m.req,
+            Message::AnswerEnd(m) => m.req,
+            Message::AskStop(m) => m.req,
+            Message::ThinkWatch(m) => m.req,
+            Message::ThinkNow(m) => m.req,
             Message::DropAsk(m) => m.req,
             Message::DropAt(m) => m.req,
             Message::ClipWant(m) => m.req,
@@ -1558,6 +1634,8 @@ impl Message {
             | Message::MediaNow(_)
             | Message::WallNow(_)
             | Message::PowerNow(_)
+            | Message::AnswerPiece(_)
+            | Message::ThinkNow(_)
             | Message::TextNotice(_)
             | Message::BarNow(_)
             | Message::BarIcon(_)

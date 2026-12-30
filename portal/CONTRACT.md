@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.18
+# Joy Portal: the contract, version 1.19
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.18. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. An older device is
+A version is major.minor. Now 1.19. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -241,7 +241,7 @@ request of ours. *Paired* means any paired device. Max is the longest body in by
 | Choice | Numbers |
 |---|---|
 | Lane | 0 Input, 1 Talk, 2 Files, 3 Screen |
-| Right | 0 Control, 1 Pen, 2 Media, 3 SendFiles, 4 ClipGive, 5 ClipTake, 6 Browse, 7 Focus, 8 Screen |
+| Right | 0 Control, 1 Pen, 2 Media, 3 SendFiles, 4 ClipGive, 5 ClipTake, 6 Browse, 7 Focus, 8 Screen, 9 Think |
 | DeviceKind | 1 Windows, 2 Android, 3 Mac, 4 Other |
 | Bye | 1 Sleeping, 2 Closing, 3 Removed |
 | PairEnd | 1 No, 2 Late, 3 Broken, 4 Version, 5 Gone |
@@ -257,8 +257,9 @@ request of ours. *Paired* means any paired device. Max is the longest body in by
 | VideoCodec | 1 H264 |
 
 **Rights** are one number of 4 bytes. Each right that is on adds 2 to the power of its number: Control 1, Pen 2, Media 4,
-SendFiles 8, ClipGive 16, ClipTake 32, Browse 64, Focus 128, Screen 256. A new device gets 8; "this one is mine too" is 511. (Before 1.2 it was 255; a saved
-255 is read as 511.)
+SendFiles 8, ClipGive 16, ClipTake 32, Browse 64, Focus 128, Screen 256, Think 512. A new device gets 8; "this one is mine too" is 511. (Before 1.2 it was 255; a saved
+255 is read as 511.) Think (since 1.19) stands apart: "mine" does not turn it on, and a device is still your own with
+it or without it.
 
 ### Records inside messages
 
@@ -268,6 +269,7 @@ SendFiles 8, ClipGive 16, ClipTake 32, Browse 64, Focus 128, Screen 256. A new d
 | Root | root 4 · name text ≤ 255 |
 | Entry | name file name · folder yes/no · size 8 · changed_ms 8. A folder has size 0 |
 | Fresh | root 4 · path path · size 8 · changed_ms 8 |
+| Said | me yes/no · text private text ≤ 8000. One line of the talk with the AI: his, or else Joybot's |
 | Seen | size 8 · changed_ms 8. A file as the asker last saw it |
 | Point | at_us 4 · x 4 · y 4 · pressure 2 · tilt_x ±2 · tilt_y ±2 · twist 2 · flags 1. See "Pen" |
 
@@ -469,6 +471,19 @@ together by name.
 
 `PictureGot`, `KeyAsk` and `WatchWishes` are taken only for a watch that runs. None of these ends the request.
 
+### Joybot's AI (since 1.19)
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0700 | Ask | Talk | Think | 64100 | req id · past up to 6 Said · words private text ≤ 16_000. At least 1 character, at most 4000. Own devices only |
+| 0x0701 | AnswerPiece | Talk | answer | 4114 | req id · text private text ≤ 4096. At least 1 byte. Does not end the request |
+| 0x0702 | AnswerEnd | Talk | answer | 17 | req id · why 1. Ends it |
+| 0x0703 | AskStop | Talk | Think | 16 | req id. No more of it: ends the request on both sides |
+| 0x0704 | ThinkWatch | Talk | Think | 16 | req id. Runs until `Cancel` |
+| 0x0705 | ThinkNow | Talk | answer | 147 | req id · ready yes/no · model text ≤ 128. Answers `ThinkWatch`: at its start and at each change. Does not end the request |
+
+See "Joybot's AI" below.
+
 ### Folders kept the same (since 1.17)
 
 | Number | Name | Lane | Needs | Max | Fields and limits |
@@ -489,7 +504,7 @@ then after twice as long each time, at most 5 minutes.
 ### Kept free
 
 0x0500 to 0x05FF phone's clipboard and power · 0x0600 to 0x06FF links into art programs
-(Krita) · 0x0700 to 0x07FF agents. Nothing is designed for these yet.
+(Krita) · 0x0706 to 0x07FF agents. Nothing is designed for these yet.
 
 ## 8. How each piece uses them
 
@@ -657,6 +672,7 @@ device in" after three calls that ended at once.)
 | Browse | see the folders the owner allowed | off | on, but no folder is allowed until the owner picks one |
 | Focus | know which program is in front | off | on |
 | Screen | see a screen live, cover it and lock it afterwards | off | on |
+| Think | ask this phone's AI through Joybot | off | **off** |
 
 Rights are kept per device, count from the very next message, and work in both directions: we also do not *tell* a
 device what it may no longer see, even if it asked before.
@@ -910,6 +926,36 @@ when nobody watches; `Cancel`, a lost right and the end of the connection end it
 `BarSaid`, over the watch; without one nobody is told.
 
 A program is started only from the list on that computer, which `Pin` adds to: no message names a path.
+
+## Joybot's AI (since 1.19)
+
+Joybot on a computer answers by plain rules. What they know nothing about it may ask a phone's AI. **The AI key stays on
+the phone**: it is in no message, and the computer never talks to the AI service.
+
+**Who may.** The right Think, which only the phone's owner turns on, on the phone, for a computer that is their own. It
+is off after pairing, after "this one is mine too" and for every device saved before 1.19. Turned off, the device no
+longer their own, or forgotten: a running answer ends at once and the next question is refused. At most 60 questions an
+hour from one device, counted by the phone, and one at a time.
+
+**What goes.** The words typed to Joybot and at most the last 6 lines exchanged with the AI. Never copies, file or folder
+names, device names or ids, window titles, what the plain rules answered, or anything from the screen.
+
+**How it runs.** `ThinkWatch` tells the computer whether the phone has an AI set up, and the model's name. `Ask` is
+answered by any number of `AnswerPiece` and then one `AnswerEnd`. `AskStop` ends it, and the phone gives up its request
+to the service. A connection that ends ends the question.
+
+`why` of `AnswerEnd`: 0 whole, 1 no AI set up, 2 the service refused, 3 the service's limit is used up, 4 no internet on
+the phone, 5 too many questions this hour, 6 already answering, 7 anything else. A number we do not know is read as 7.
+No text of the service's errors is ever sent.
+
+**An answer is words to show.** It starts nothing, makes no button and opens nothing, and a link in it is plain text.
+Questions and answers are never logged or written to disk, on either side. The phone keeps only the times of the
+questions of the last hour.
+
+**Between engine and shell** (the phone). The shell says `think_ai {ready, model}` when it starts and whenever that may
+have changed. The engine tells it `think_ask {ask, words, past: [{me, text}]}` and `think_stop {ask}`; the
+shell answers `think_piece {ask, text}` and `think_end {ask, why}`. `think_ask` holds the owner's words: the shell never
+passes it to the page or a log. The page says `set_think {id, on}`, and each device in `devices` has `think`.
 
 ## Sound (since 1.14)
 

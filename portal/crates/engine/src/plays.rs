@@ -9,7 +9,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use joyportal_contract::{DeviceId, Rights};
+use joyportal_contract::{DeviceId};
 use joyportal_link::{Talk, lock};
 use serde_json::{Value, json};
 
@@ -141,7 +141,7 @@ pub(crate) fn pass(inner: &Arc<Inner>, resting: bool) {
     let online: Vec<Arc<Talk>> = inner.state().talks.iter().filter(|t| t.is_ready()).cloned().collect();
     for talk in online {
         let peer = talk.peer();
-        if !inner.peer(&peer).is_some_and(|p| p.rights == Rights::MINE)
+        if !inner.peer(&peer).is_some_and(|p| p.rights.is_mine())
             || lock(&inner.plays).asked.get(&peer).is_some_and(|t| Arc::ptr_eq(t, &talk))
         {
             continue;
@@ -156,7 +156,7 @@ pub(crate) fn pass(inner: &Arc<Inner>, resting: bool) {
 
 /// An own device said what plays there.
 pub(crate) fn heard(inner: &Inner, peer: DeviceId, m: &joyportal_contract::messages::MediaNow) {
-    if !inner.peer(&peer).is_some_and(|p| p.rights == Rights::MINE) {
+    if !inner.peer(&peer).is_some_and(|p| p.rights.is_mine()) {
         return;
     }
     let mut plays = lock(&inner.plays);

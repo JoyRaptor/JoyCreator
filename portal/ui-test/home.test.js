@@ -166,12 +166,32 @@ test('what Joybot offers belongs to the page he is called on, and everything is 
   // Making a device his own hands over the keys, which is a page: the chat has to step aside. Taking it back is a switch.
   assert.strictEqual(H.options('room', { ...q, d: { ...d, mine: false } }).rows[0].kind, 'go');
   assert.strictEqual(H.options('room', q).rows[0].kind, 'switch');
+  // The phone's AI: one switch, only for a computer that is his own, and only where the app can say what the AI is.
+  const think = (x, ai) => H.options('room', { ...q, ai, d: { ...d, ...x } }).rows.find(r => r.id === 'think:pc');
+  assert.deepStrictEqual(think({}, { service: 'OpenRouter' }), { id: 'think:pc', kind: 'switch', words: 'Joybot on Laptop may use this phone’s AI', on: false, note: 'Your key stays on this phone. What you ask there goes through it to OpenRouter.' });
+  assert.strictEqual(think({ think: true }, {}).on, true);
+  for (const [x, ai] of [[{ mine: false }, {}], [{ kind: 'phone' }, {}], [{}, undefined]]) assert.strictEqual(think(x, ai), undefined);
   // He says plainly how it is, and that it takes both; "everything" has every device, the middle one first.
   const say = x => H.options('room', { ...q, d: { ...d, ...x } }).say;
   assert.deepStrictEqual([say({}), say({ path: 'relay' }), say({ state: 'asleep' }), say({ state: 'offline' })], ['Laptop is connected.', 'Laptop is connected, through a relay.', 'Laptop is asleep.', 'Laptop is not reachable right now.']);
   assert.match(H.options('room', q).rows[0].note, /^Has to be on in both places: here and on Laptop\./);
   const every = H.options('room', { ...q, devices: [{ ...d, id: 'desk', name: 'Desk', mine: false, state: 'asleep' }, d] }).all.rows.filter(r => r.id.startsWith('its:'));
   assert.deepStrictEqual(every.map(r => [r.words, r.now, r.rows.map(x => x.id).join()]), [['Laptop', 'My own device', 'mine:pc,forget:pc'], ['Desk', '', 'mine:desk,forget:desk']]);
+});
+
+test('on the PC: opened again the card stands above the last exchange, ideas that do not fit are left out, and his buttons reach pages that exist', () => {
+  const fs = require('node:fs'), path = require('node:path'), pc = fs.readFileSync(path.join(__dirname, '../windows/ui/app.js'), 'utf8').replace(/\r/g, '');
+  const take = name => eval('(' + pc.match(new RegExp(`^const ${name} = (.*);$`, 'm'))[1] + ')');
+  const above = take('above'), own = { id: 'own', own: 1, who: 'bot' }, l = (id, who = 'bot') => ({ id, who }), ids = L => above(L).map(x => x.id);
+  assert.deepStrictEqual(ids([l('q', 'me'), l('a'), l('r', 'me'), l('b'), l('c'), own]), ['q', 'a', 'own', 'r', 'b', 'c']);
+  assert.deepStrictEqual(ids([l('a'), l('b'), own]), ['own', 'a', 'b']);
+  assert.deepStrictEqual(ids([own]), ['own']);
+  const fit = take('fit_ideas'), row = (...widths) => { const kids = widths.slice(); return { kids, clientWidth: 315, get scrollWidth() { return kids.reduce((a, b) => a + b, 0); }, get lastElementChild() { return kids.length ? { remove: () => kids.pop() } : null; } }; };
+  for (const [widths, left] of [[[150, 150], 2], [[150, 150, 150], 2], [[200, 150], 1], [[400], 0]]) { const r = row(...widths); fit(r); assert.strictEqual(r.kids.length, left, String(widths)); }
+  // What the engine asks the page to show, the page can show.
+  assert.match(pc, /const TABS = \[.*\['clips', 'Omniclip'/);
+  assert.match(pc, /open_landed\(\) \{ act\.landed\(\); \},/);
+  assert.match(pc, /landed: \(\) => run\('open_folder', \{ name: '' \}\),/);
 });
 
 test('on a tablet the words say tablet', () => {

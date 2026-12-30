@@ -26,9 +26,9 @@ object ExportWrite {
     /**
      * What the person may already have at the chosen place: [read] opens it, [spare] is a file of the app's own that
      * holds it until the new one is proven whole, and [kept] is told once it does (so it can be put back after the app
-     * is killed part-way).
+     * is killed part-way). [nothing] is true only when it is certain that no file is there: a new one, with none to keep.
      */
-    class Before(val read: () -> InputStream?, val spare: File, val kept: (File) -> Unit = {})
+    class Before(val read: () -> InputStream?, val spare: File, val nothing: () -> Boolean = { false }, val kept: (File) -> Unit = {})
 
     fun write(bytes: ByteArray, open: () -> OutputStream?, writtenSize: () -> Long?, remove: () -> Boolean, before: Before? = null) =
         copy(bytes.size.toLong(), { it.write(bytes) }, open, writtenSize, remove, before)
@@ -63,6 +63,7 @@ object ExportWrite {
 
     /** True when something was at the place and is now held in the spare. Nothing may be written over what cannot be kept. */
     private fun keepAside(before: Before, writtenSize: () -> Long?): Boolean {
+        if (before.nothing()) return false
         try {
             val had = (before.read() ?: throw java.io.IOException("it could not be read")).use { from ->
                 before.spare.parentFile?.mkdirs()

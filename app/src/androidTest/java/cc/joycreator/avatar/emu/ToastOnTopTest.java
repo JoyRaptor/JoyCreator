@@ -521,14 +521,6 @@ public class ToastOnTopTest extends MessageChecks {
 
     private static void ui0(Runnable r) { Emu.ins().runOnMainSync(r); }
 
-    private static Rect rect(View v) throws Exception {
-        return ui(() -> {
-            int[] at = new int[2];
-            v.getLocationOnScreen(at);
-            return new Rect(at[0], at[1], at[0] + v.getWidth(), at[1] + v.getHeight());
-        });
-    }
-
     private static float[] middle(View v) throws Exception {
         Rect r = rect(v);
         return new float[] {r.exactCenterX(), r.exactCenterY()};
@@ -536,17 +528,6 @@ public class ToastOnTopTest extends MessageChecks {
 
     /** Where the card of the message is on the screen; with no message there is nothing to judge. */
     private static Rect where() throws Exception { return rect(message("").getChildAt(0)); }
-
-    /** Where the keyboard begins, or 0 when it is not up. */
-    private static int keyboardTop() {
-        for (android.view.accessibility.AccessibilityWindowInfo w : Emu.ins().getUiAutomation().getWindows()) {
-            if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue;
-            Rect r = new Rect();
-            w.getBoundsInScreen(r);
-            return r.top;
-        }
-        return 0;
-    }
 
     private static void touchAt(float x, float y) {
         long t = android.os.SystemClock.uptimeMillis();

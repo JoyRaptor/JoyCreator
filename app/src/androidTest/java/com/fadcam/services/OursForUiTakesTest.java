@@ -25,7 +25,7 @@ import java.io.FileInputStream;
 public class OursForUiTakesTest {
 
     @Before public void emulatorOnly() {
-        Assume.assumeTrue("emulator only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
+        Assume.assumeTrue("SKIPPED: a throwaway emulator only, never a phone", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
     }
 
     /** The classes after this one film with our recorder, and fail if the old one wakes. */

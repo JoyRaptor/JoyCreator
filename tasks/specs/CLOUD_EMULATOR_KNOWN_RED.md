@@ -18,7 +18,8 @@ classes by themselves, and list only what fails every time for the emulator's ow
 | MusicScapeImpatientTest | The test, not the app and not a phone matter: its 440 Hz note fell between the eight bars of its look, so they stayed flat and the film had no colour. | mended, green (run 52705127832) |
 | AvatarIjsDeviceLookTest | The test: it counted colours in the empty strip above the chips. Their pictures were there; no wait was too short. | mended, green (run 52709126941) |
 | SmallButtonsTest | Copy beside Joybot's words shows just under the 47 dp the test asks for. A near miss still copies. The app is about 1 dp short, or the test is too strict. | open, Joybot's chat |
-| JoybotUndoRoomsTest, storyBoard | Not known. "I already have one" was tapped, and the phone's folder picker never opened. The other four methods passed. In run 52718991636 it came further and failed at another place: the undo took back Joybot's change where the person's own was due. | open |
+| JoybotUndoRoomsTest, storyBoard | The test: it compared the number the board's next card gets, which Undo leaves on purpose. | mended, green by itself (run 52753739600). After the class's four other rooms the phone's folder picker can stop responding (run 52750682199): the emulator, not the app |
+| AvatarImpatientTest | App fault: Studio cuts a character off at the edge of its own drawing (`CharacterItemPuppet`, `clipRect`), the room's stage does not. What the foot holds loses its lowest part in the film. The test's allowance hides it on most days (off by 0.053, 0.063; allowed 0.06). | open, Avatar and Studio |
 
 ## Listed: the same words in two runs (52680989812, 52705429773)
 
@@ -49,6 +50,8 @@ ShareInterrupted) whose process had just been killed. One is proven: a fault in 
 The other two left no cause in the logs. Listing these would hide tests that prove nothing. Instead five classes now run
 last, each in a part of its own, so that a death takes nobody along: those three, EveryMusicRoomTest, and JoybotBadgeMusicScapeTest, after
 which it died in run 52705127832. A part that runs out of its 65 minutes loses that last class.
+`tools/cloud/shard_classes.py` deals by the minutes in `tools/cloud/class-minutes.txt`; eight parts are a patch
+(`tasks/patches/emulator-deal-by-minutes.md`).
 
 The first full run with all this, 52718991636 on `5e6c5446b4`: the emulator died in no part, and both listed faults were read as known. Parts
 3 and 4 ran out of time, so five classes were not finished or never began, MusicScapeFilmTest and JoybotBadgeMusicScapeTest among them.

@@ -316,7 +316,9 @@ public class JoybotUndoRoomsTest extends EdgeChecks {
         folderDone();
         say("a new board", "", "storyboard_new", new JSONObject().put("name", "TEST undo"));
         folderDone();
-        step("Story Board", () -> rule("Story Board", "storyboard_undo", () -> ui(() -> new String((byte[]) call(get(a, "board"), "toBytes"))),
+        // without the number the next card gets: Undo leaves that one on purpose, so no new card is taken for one taken off
+        step("Story Board", () -> rule("Story Board", "storyboard_undo",
+                () -> ui(() -> new String((byte[]) call(get(a, "board"), "toBytes"))).replaceFirst("\"next\":\\d+,", ""),
                 () -> say("note the music", "", "storyboard_note", new JSONObject().put("words", "music comes in")), "ote",
                 () -> ui(() -> { call(a, "rename", "TEST board " + System.nanoTime()); return null; }), "TEST board"));
         end();

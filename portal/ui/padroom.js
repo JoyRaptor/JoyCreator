@@ -250,7 +250,7 @@
   const head = (t, right, line, orb) => `<header><h1 data-act="up" class="${t.length > 11 ? 'long' : t.length > 7 ? 'mid' : ''}">${X(t)}</h1>${right}${orb ? '<button type="button" class="orb" data-act="orb" aria-label="Joybot"><img src="art/bot.png" alt=""></button>' : ''}</header>${line == null ? '' : `<p class="say" role="status">${X(line)}</p>`}`;
   const lit = d => d && d.parts.find(p => p.t === 'shift' && p.stay && here(d, p));
   const useLine = d => S.layer ? lit(d) ? `${label('', lit(d))} is on. Tap it again to go back.` : S.once ? 'On for the next tap.' : 'Held.' : S.next ? 'The next pad comes when you let go.' : S.held && follow() !== d ? `Stays on ${d.name}.` : '';
-  const say = () => { const e = $('.say'); if (e && S.mode === 'use') e.textContent = useLine(cur()); };
+  const say = () => { const e = $('.say'); if (e && S.mode === 'use') window.softly ? window.softly(e, useLine(cur())) : e.textContent = useLine(cur()); };
   const listOf = (p, k) => k.startsWith('giz-') ? gizOf(k).start : /^(turns|when)\d$/.test(k) ? p[k.slice(0, -1)][+k.slice(-1)].s : k === 'item' ? (p.items = p.items || [])[S.wedge] = (p.items[S.wedge] || []) : p[k] = p[k] || [];
   function slot(b, k, words, L, big) {
     if (!L.length) return big ? `${words ? `<p class="way">${words}</p>` : ''}<button type="button" class="press" data-act="rec:${k}">Choose the keys</button>` : `<div class="row slim"><span class="way g">${words}</span><button type="button" class="pk" data-act="rec:${k}">Choose keys</button></div>`;

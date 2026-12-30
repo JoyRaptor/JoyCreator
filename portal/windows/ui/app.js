@@ -101,15 +101,22 @@ const HandKeys = (() => {
     file: '<path d="M6 3.500h7.500L18.500 8.500v12H6z"/><path d="M13.500 3.500v5h5"/>', copies: '<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 5.500V5A1.500 1.500 0 0 0 14 3.500H5.500A2 2 0 0 0 3.500 5.500V14a1.500 1.500 0 0 0 1.500 1.500h.5"/>',
     screen: '<rect x="3" y="4.500" width="18" height="12" rx="2"/><path d="M8.500 20h7"/>', keys: '<rect x="2.500" y="6.500" width="19" height="11.500" rx="2.500"/><path d="M6.500 10.200h.01M10.200 10.200h.01M13.900 10.200h.01M17.500 10.200h.01M8 14.200h8"/>',
     sound: '<path d="M4 9.500v5h3.200l4.300 3.700V5.800L7.200 9.500z"/><path d="M15 9.300a4 4 0 0 1 0 5.400M17.700 6.700a7.600 7.600 0 0 1 0 10.600"/>', words: '<path d="M4 5h16v11h-8.500L7 19.800V16H4z"/>',
-    key: '<circle cx="7.500" cy="12" r="4"/><path d="M11.500 12h9.500M17.500 12v3.500M21 12v2.500"/>', computer: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 18.800h19"/>', phone: '<rect x="7" y="2.800" width="10" height="18.400" rx="2.500"/><path d="M10.700 18.300h2.600"/>'
+    phone: '<rect x="7" y="2.800" width="10" height="18.400" rx="2.500"/><path d="M10.700 18.300h2.600"/>'
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
   const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['phone', 'Screen'], ['copies', 'Copies'], ['words', 'Messages']] };
+  // The key and the lock it goes into: the other device, with a keyhole. The key is cut off where it goes in, so that it goes in.
+  const lock = d => '<div class="lock"><svg class="hk-lock" viewBox="0 0 76 84" aria-hidden="true">'
+    + (d.kind === 'phone' ? '<rect x="20" y="6" width="36" height="72" rx="8"/>' : '<rect x="4" y="17" width="68" height="48" rx="7"/><path d="M0 76h76"/>')
+    + '<path class="hk-in" d="M38 31a7 7 0 0 1 3.600 13l2.200 9h-11.600l2.200-9A7 7 0 0 1 38 31z"/></svg><span>Slide it in</span>'
+    + '<div class="hk-way"><i></i><button type="button" class="key" aria-label="It’s mine, hand over the keys"><svg viewBox="0 0 104 52" aria-hidden="true">'
+    + '<defs><linearGradient id="hkg" gradientUnits="userSpaceOnUse" x1="2" y1="8" x2="102" y2="40"><stop stop-color="#ff3d98"/><stop offset=".55" stop-color="#b06bff"/><stop offset="1" stop-color="#38c8ff"/></linearGradient></defs>'
+    + '<g fill="url(#hkg)" stroke="none"><path fill-rule="evenodd" d="M25 3a23 23 0 1 1 0 46a23 23 0 1 1 0-46zM21 17a9 9 0 1 0 0 18a9 9 0 1 0 0-18z"/><rect x="44" y="21" width="58" height="10" rx="5"/><rect x="82" y="26" width="7" height="16" rx="2.500"/><rect x="93" y="26" width="7" height="19" rx="2.500"/></g>'
+    + '<path class="hk-shine" d="M8.500 18a18.500 18.500 0 0 1 28-6.500M50 23.500h47"/></svg></button></div></div>';
   const html = (d, here) => `<div class="hk" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> yours?</h2>`
     + `<ul>${GIVES[here].map(([i, w], n) => `<li class="${n ? '' : 'lit'}">${ic(i)}<span>${w}</span></li>`).join('')}</ul>`
     + `<p class="scam">If somebody asked you to do this, it isn’t yours.</p>`
-    + `<div class="lock"><i></i><span>Slide to hand over</span>${ic(d.kind === 'phone' ? 'phone' : 'computer')}<button type="button" class="key" aria-label="It’s mine, hand over the keys">${ic('key')}</button></div>`
-    + `<button type="button" class="nope" data-act="notmine">Not mine</button></div>`;
+    + lock(d) + `<button type="button" class="nope" data-act="notmine">Not mine</button></div>`;
   // Paired anew while one of his own of that name is out of reach: the same machine with a new key, or a second one. Only he knows.
   // Asked after he said that the new one is his, never of somebody else's device that happens to be called the same.
   const same = (d, q) => `<div class="hk same" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> the same one as before?</h2>`
@@ -118,25 +125,48 @@ const HandKeys = (() => {
     + `<div class="end"><button type="button" class="sure" data-act="sameyes">Yes, replace the old one</button><button type="button" class="nope" data-act="sameno">No, keep both</button></div></div>`;
   // Is there still something to ask? The new one is his, and the old one is still there and still out of reach.
   const asks = (q, devices) => { const at = id => (devices || []).find(d => d.id === id), old = q && at(q.old), d = q && at(q.id); return !!(old && d && old.mine && q.old !== q.id && old.state !== 'online'); };
+  // The lock opens: circuits run out from the keyhole, the same as from a key of the omnibar that counts (PortalTouchLight).
+  const RUNS = ['#ff4f9a', '#b14dff', '#38c8ff'], LASTS = 620, R = 180;
+  function circuits(at, starts) {
+    const b = at.getBoundingClientRect(), k = document.createElement('canvas'), c = k.getContext('2d'), z = Math.min(3, window.devicePixelRatio || 1), t0 = performance.now(), TAU = 2 * Math.PI;
+    k.width = k.height = 2 * R * z; k.style.cssText = `position:fixed;z-index:60;pointer-events:none;left:${b.left + b.width / 2 - R}px;top:${b.top + b.height / 2 - R}px;width:${2 * R}px;height:${2 * R}px`;
+    const hits = starts.map(from => ({ from, ways: Array.from({ length: 11 }, () => { let a = Math.round(Math.random() * 8) * TAU / 8, q = [0, 0]; const p = [q]; for (let i = 0; i < 4; i++) { const l = 14 + Math.random() * 26; q = [q[0] + Math.cos(a) * l, q[1] + Math.sin(a) * l]; p.push(q); a += (Math.random() < .5 ? 1 : -1) * TAU / 8; } return p; }) }));
+    const frame = now => {
+      let more = false; c.setTransform(z, 0, 0, z, R * z, R * z); c.clearRect(-R, -R, 2 * R, 2 * R); c.lineCap = c.lineJoin = 'round';
+      for (const h of hits) {
+        const u = (now - t0 - h.from) / LASTS, a = 1 - u; if (u < 1) more = true; if (u < 0 || u >= 1) continue;
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, 70); g.addColorStop(0, RUNS[0]); g.addColorStop(1, '#ff4f9a00'); c.globalAlpha = .75 * a; c.fillStyle = g; c.fillRect(-70, -70, 140, 140);
+        c.globalAlpha = a; c.lineWidth = 2.6 * a + .4; c.strokeStyle = '#ff9cc8'; c.beginPath(); c.arc(0, 0, 14 + 62 * (1 - a * a), 0, TAU); c.stroke();
+        h.ways.forEach((p, i) => {
+          const l = c.createLinearGradient(0, 0, p[4][0], p[4][1]), s = Math.min(4, u * 9); l.addColorStop(0, '#fff'); l.addColorStop(.4, RUNS[i % 3]); l.addColorStop(1, RUNS[(i + 1) % 3]);
+          c.strokeStyle = l; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0);
+          for (let n = 1; n <= Math.ceil(s); n++) { const f = Math.min(1, s - n + 1), v = p[n - 1], w = p[n]; c.lineTo(v[0] + (w[0] - v[0]) * f, v[1] + (w[1] - v[1]) * f); }
+          c.stroke(); if (s >= 4) { c.fillStyle = RUNS[(i + 1) % 3]; c.beginPath(); c.arc(p[4][0], p[4][1], 2.4, 0, TAU); c.fill(); }
+        });
+      }
+      if (more) requestAnimationFrame(frame); else k.remove();
+    };
+    document.body.append(k); requestAnimationFrame(frame);
+  }
   // done(id) once the key has arrived. A slide let go before the end gives nothing: the key goes home and the lights go out.
   function listen(done) {
     let q = null;
     const at = (box, v) => { box.style.setProperty('--k', v); const L = [...box.querySelectorAll('li')]; L.forEach((e, i) => e.classList.toggle('lit', !i || v >= i / (L.length - 1) * .96)); };
     const home = box => { box.classList.add('glide'); at(box, 0); setTimeout(() => box.classList.remove('glide'), 320); };
-    const give = box => { if (box.classList.contains('given')) return; box.classList.add('glide', 'given'); at(box, 1); setTimeout(() => done(box.dataset.id), 700); };
+    const give = (box, wait) => { if (box.classList.contains('given')) return; box.style.setProperty('--w', wait + 'ms'); box.classList.add('glide', 'given'); at(box, 1); const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; if (!calm) setTimeout(() => box.isConnected && circuits(box.querySelector('.hk-in'), [0, 190]), wait + 210); setTimeout(() => done(box.dataset.id), calm ? 500 : wait + 1050); };
     addEventListener('pointerdown', e => {
       const lock = e.target.closest && e.target.closest('.hk .lock'), box = lock && lock.closest('.hk');
       if (!box || e.button || box.classList.contains('given')) return;
       const key = lock.querySelector('.key');
       if (!e.target.closest('.key')) { box.classList.add('glide'); at(box, .12); setTimeout(() => home(box), 200); return; }   // a tap shows how it goes
-      q = { box, x: e.clientX, w: lock.clientWidth - key.offsetWidth - 8, id: e.pointerId, v: 0 };
+      q = { box, x: e.clientX, w: lock.clientWidth - 128, id: e.pointerId, v: 0 };
       try { key.setPointerCapture(e.pointerId); } catch (x) { /* followed on the window all the same */ }
     });
     addEventListener('pointermove', e => { if (!q || e.pointerId !== q.id) return; q.v = Math.max(0, Math.min(1, (e.clientX - q.x) / q.w)); at(q.box, q.v); });
-    const up = e => { if (!q || e.pointerId !== q.id) return; const { box, v } = q; q = null; if (e.type === 'pointerup' && v > .94) give(box); else home(box); };
+    const up = e => { if (!q || e.pointerId !== q.id) return; const { box, v } = q; q = null; if (e.type === 'pointerup' && v > .94) give(box, 90); else home(box); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
     // From a keyboard or a screen reader there is nothing to slide.
-    addEventListener('click', e => { const k = !e.detail && e.target.closest && e.target.closest('.hk .key'); if (k) give(k.closest('.hk')); });
+    addEventListener('click', e => { const k = !e.detail && e.target.closest && e.target.closest('.hk .key'); if (k) give(k.closest('.hk'), 330); });
   }
   return { html, same, asks, listen };
 })();

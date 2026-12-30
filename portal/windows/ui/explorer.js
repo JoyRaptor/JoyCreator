@@ -299,10 +299,12 @@
       } catch (e) { this.say(e.message); }
     }
     toast(t, undo, job = '', html, yes) {
-      this.$toast?.remove(); clearTimeout(this.tt); const e = this.$toast = el('fx-toast', html || `<span role="status">${X(t)}</span>${undo ? '<button type="button" data-undo>Put back</button>' : ''}`); if (job) e.dataset.job = job;
+      this.leaves(this.$toast); clearTimeout(this.tt); const e = this.$toast = el('fx-toast', html || `<span role="status">${X(t)}</span>${undo ? '<button type="button" data-undo>Put back</button>' : ''}`); if (job) e.dataset.job = job;
       e.onclick = q => { const b = q.target.closest('button'); if (!b) return; const s = b.dataset; if ('undo' in s) this.back(undo); else if ('stop' in s) this.host.cmd('files_cancel', { job }); else { e.remove(); this.$toast = null; if ('yes' in s) yes(); } };
-      this.shelf(e); this.toastAt(); if (!job && !yes) this.tt = setTimeout(() => { e.remove(); if (this.$toast === e) this.$toast = null; }, undo ? 9000 : 6000);
+      this.shelf(e); this.toastAt(); if (!job && !yes) this.tt = setTimeout(() => { this.leaves(e); if (this.$toast === e) this.$toast = null; }, undo ? 9000 : 6000);
     }
+    // Words that told him something fade as they came.
+    leaves(e) { if (!e?.isConnected || !e.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return e?.remove(); e.style.pointerEvents = 'none'; e.animate([{ opacity: 1 }, { opacity: 0, translate: '-50% 6px' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).onfinish = () => e.remove(); }
     shelf(e) { document.body.append(e); if (e === this.$tray) { e.onclick = this.click; e.onpointerdown = this.grab; } }
     toastAt() { this.$toast?.style.setProperty('--up', (this.$tray?.isConnected ? this.$tray.offsetHeight + 10 : 14) + 'px'); }
     gone() { document.body.classList.remove('fx-line'); this.$tray?.remove(); this.$tray = null; if (this.$toast && !this.$toast.dataset.job) { this.$toast.remove(); this.$toast = null; } this.host.holds(false); }

@@ -287,17 +287,25 @@ public final class JoyBanner {
 
     /**
      * How far from the bottom of the screen a banner sits to clear the row of buttons marked {@code dialogkit_keep_clear} (Studio's, for what is
-     * picked): "Together now" lay on the very buttons wanted next (12-23). 0 with no such row at the bottom.
+     * picked): "Together now" lay on the very buttons wanted next (12-23). The main screen's row of tabs is such a row in every
+     * room that shows it: "Saved" lay on the tabs (12-29). 0 with no such row at the bottom.
      */
     private static int aboveButtons(@NonNull ViewGroup host, float d) {
-        View row = host.findViewById(R.id.dialogkit_keep_clear);
+        // (a screen opened over the rooms, the Library or Settings, covers the tabs: they are not in sight then)
+        View over = host.findViewById(R.id.overlay_fragment_container);
+        View tabs = over != null && over.getVisibility() == View.VISIBLE ? null : host.findViewById(R.id.nav_container);
+        int above = Math.max(reach(host, host.findViewById(R.id.dialogkit_keep_clear)), reach(host, tabs));
+        return above == 0 ? 0 : above + Math.round(8 * d);
+    }
+
+    /** How far up from the bottom of the screen {@code row} reaches, px; 0 when it is not there or not at the bottom. */
+    private static int reach(@NonNull ViewGroup host, @Nullable View row) {
         if (row == null || !row.isShown() || row.getHeight() == 0) return 0;
         int[] h = new int[2], r = new int[2];
         host.getLocationInWindow(h);
         row.getLocationInWindow(r);
         int above = h[1] + host.getHeight() - r[1];
-        if (above <= 0 || above > host.getHeight() / 3) return 0;     // it floats higher up, beside what is picked
-        return above + Math.round(8 * d);
+        return above <= 0 || above > host.getHeight() / 3 ? 0 : above;     // (higher up: it floats beside what is picked)
     }
 
     /**

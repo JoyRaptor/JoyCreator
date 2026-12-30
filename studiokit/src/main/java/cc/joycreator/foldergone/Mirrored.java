@@ -171,6 +171,11 @@ public final class Mirrored {
         if (question.add(kind + "\n" + key)) dirty = true;
     }
 
+    /** Only what is in {@code open} is still to be asked about. */
+    synchronized void askOnly(Set<String> open) {
+        if (question.retainAll(open)) dirty = true;
+    }
+
     synchronized void answered(String kind, String key) {
         if (question.remove(kind + "\n" + key)) dirty = true;
     }

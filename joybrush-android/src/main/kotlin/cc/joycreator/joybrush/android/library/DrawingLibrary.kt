@@ -875,12 +875,15 @@ object DrawingLibrary {
         // Also a copy that is there but older than its working copy ([copyBehind], FILE-b).
         // One listing per folder, not one per drawing.
         val names = HashMap<String, Set<String>?>()
+        // FOLDER-delete: one that was in its place in this very folder and is gone was deleted there, or is just being replaced by
+        // the sync tool. It is not written again here; [cc.joycreator.foldergone.GonePass] sees what became of it.
+        val seenHere = if (placed.isEmpty()) emptySet<String>() else cc.joycreator.foldergone.android.GoneHome.notes(context).here(jf, GONE_KIND)
         for ((file, rel) in placed) {
             val parent = Placement.parentOf(rel)
             val there = names.getOrPut(parent) {
                 try { jf.fs.list(parent).mapTo(HashSet()) { it.name } } catch (e: Exception) { null }
             } ?: continue   // that folder can't be listed right now: say nothing about its drawings
-            if (Placement.nameOf(rel) in there && file !in behind) continue
+            if (file !in behind && (Placement.nameOf(rel) in there || file in seenHere)) continue
             try { mirrorFile(context, jf, dir, file, null, look = true) }
             catch (e: Throwable) { Log.w(TAG, "folder copy of $file not remade; the next sync tries again", e) }
         }

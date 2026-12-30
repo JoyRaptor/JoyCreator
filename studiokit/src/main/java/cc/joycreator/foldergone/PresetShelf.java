@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +24,8 @@ public final class PresetShelf implements Shelf {
     }
 
     private final Store store;
+    /** What the files said when this look began, by their place: each is read once a look. */
+    private final Map<String, String> said = new HashMap<>();
 
     public PresetShelf(Store store) {
         this.store = store;
@@ -54,9 +57,14 @@ public final class PresetShelf implements Shelf {
 
     @Override public List<Thing> things(JoyFolder jf) throws IOException {
         List<Thing> out = new ArrayList<>();
+        said.clear();
         for (PresetFiles.Kind k : PresetFiles.Kind.values()) {
-            Map<String, String> places = PresetFiles.places(jf, k);
-            for (String name : PresetFiles.parse(store.read(k)).keySet()) out.add(new Thing(key(k, name), null, places.get(name)));
+            Map<String, PresetFiles.Held> held = PresetFiles.held(jf, k);
+            for (PresetFiles.Held h : held.values()) said.put(h.rel, k.id + h.settings);
+            for (String name : PresetFiles.parse(store.read(k)).keySet()) {
+                PresetFiles.Held h = held.get(name);
+                out.add(new Thing(key(k, name), null, h == null ? null : h.rel));
+            }
         }
         return out;
     }
@@ -81,7 +89,7 @@ public final class PresetShelf implements Shelf {
     }
 
     @Override public Step inStep(JoyFolder jf, Thing t, FolderIndex.Item item) {
-        String says = says(t), file = saysIn(jf, item.path);
+        String says = says(t), file = said.get(item.path);
         return says != null && says.equals(file) ? new Step(says, file) : null;
     }
 

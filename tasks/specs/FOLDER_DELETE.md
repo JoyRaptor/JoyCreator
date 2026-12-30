@@ -44,8 +44,10 @@ the ones this app writes itself. So a start of the app always waits the full 10 
 | the app's own move to Trash | the item is no longer in the app; its note goes | nothing |
 | never mirrored | no note | written, as today |
 | changed here since it was mirrored | what the item says now is not what the note says | written again: newer work wins over a deletion |
-| open on the screen, opened in this run, an export running | asked of the item's shelf | kept, looked at again |
+| a drawing open on its screen, a project opened in this run, an export running | asked of the item's shelf | kept, looked at again |
 | a project with files missing but its own file there | only the project's own file counts | nothing; the missing files show as they do today |
+
+The price of the wholly empty folder: when the very last file of the folder is deleted elsewhere, its work stays in the app.
 
 A sync cut off between the two halves of an update for longer than the wait looks exactly like a deletion. Then the older version is
 in the Trash, and the new one comes in as usual when the sync goes on. Nothing is lost, one Trash entry is left over.
@@ -66,7 +68,8 @@ The Trash gets a copy first; it is read back and compared; only then does the it
 
 - **Drawings:** the app's file is copied with its earlier versions; then the same steps as a delete in the app.
 - **Projects:** the folder form of the project is written into the Trash. The app's own project folder is moved whole to
-  `files/faditor/put_away/<id>` with everything in it, and comes back when the project does. It is never deleted by this.
+  `files/faditor/put_away/<id>` with everything in it, and comes back when the project does. It is never deleted by this, also not
+  when the Trash is emptied: its room is not given back yet.
 - **Presets:** the Trash takes them too (a preset deleted in the app goes there already): the preset's file is written there and the
   preset leaves its list. Until now a preset deleted in the folder vanished from the app with no copy.
 

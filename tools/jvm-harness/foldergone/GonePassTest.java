@@ -340,6 +340,7 @@ public class GonePassTest {
 
         run("the app's own delete", () -> {
             Rig r = two();
+            r.make("Stays", "three");      // a folder with nothing left in it is not believed
             r.jf.trash("Dino.joybrush", NOW);
             r.works.takeOut(r.jf, new Shelf.Thing("Dino", null, null), "");
             r.look();

@@ -51,10 +51,10 @@ public final class PresetFiles {
     }
 
     /** One preset file found in the folder. */
-    static final class Held {
-        final String rel;
-        final String name;
-        final JsonObject settings;
+    public static final class Held {
+        public final String rel;
+        public final String name;
+        public final JsonObject settings;
 
         Held(String rel, String name, JsonObject settings) {
             this.rel = rel;
@@ -64,7 +64,7 @@ public final class PresetFiles {
     }
 
     /** The presets of {@code kind} in the folder, by name. A file that can't be read is skipped, never fatal. */
-    static Map<String, Held> held(JoyFolder jf, Kind kind) throws IOException {
+    public static Map<String, Held> held(JoyFolder jf, Kind kind) throws IOException {
         Map<String, Held> out = new LinkedHashMap<>();
         for (JoyFs.Entry e : jf.fs.list(DIR)) {
             if (e.dir || !e.name.toLowerCase(java.util.Locale.ROOT).endsWith(kind.ending)) continue;
@@ -92,13 +92,6 @@ public final class PresetFiles {
             return null;
         }
     }
-    /** Where each preset of {@code kind} is in the folder, by name. */
-    public static Map<String, String> places(JoyFolder jf, Kind kind) throws IOException {
-        Map<String, String> out = new LinkedHashMap<>();
-        for (Held h : held(jf, kind).values()) out.put(h.name, h.rel);
-        return out;
-    }
-
     /** The kind of preset a file of this name holds; null for any other file. */
     public static Kind kindOf(String path) {
         String name = Placement.nameOf(path).toLowerCase(java.util.Locale.ROOT);
@@ -177,7 +170,10 @@ public final class PresetFiles {
      *   <li>in both: the folder's settings (an edit made in the folder comes in);</li>
      *   <li>only in the folder: comes in (another phone's, or a fresh install's);</li>
      *   <li>only in the app, never mirrored: written to the folder (the first time this runs);</li>
-     *   <li>only in the app, mirrored before: it was deleted in the folder, so it goes from the app too.</li>
+     *   <li>only in the app, seen in the folder before: neither written again nor taken out here. Whether it was deleted there, and
+     *       then goes to the Trash, is for {@code GonePass} to say. (It used to go from the app at once, with no copy kept, and also
+     *       when another folder was chosen or its file was not readable for a moment.) Only a rename is followed at once: the same
+     *       settings under a name the app has not got.</li>
      * </ul>
      */
     public static Sync sync(JoyFolder jf, Kind kind, String appBlob, Collection<String> mirroredBefore) throws IOException {
@@ -191,7 +187,7 @@ public final class PresetFiles {
             if (h != null) {
                 out.add(name, h.settings);
             } else if (mirroredBefore != null && mirroredBefore.contains(name)) {
-                // deleted in the folder: follow it
+                if (!renamedIn(folder, app, e.getValue())) out.add(name, e.getValue());
             } else if (e.getValue().isJsonObject()) {
                 save(jf, kind, name, e.getValue().getAsJsonObject());
                 out.add(name, e.getValue());
@@ -200,6 +196,11 @@ public final class PresetFiles {
         }
         for (Held h : folder.values()) if (!out.has(h.name)) out.add(h.name, h.settings);
         return new Sync(out.toString(), new LinkedHashSet<>(out.keySet()), !out.equals(app), written);
+    }
+
+    private static boolean renamedIn(Map<String, Held> folder, JsonObject app, JsonElement settings) {
+        for (Held h : folder.values()) if (!app.has(h.name) && h.settings.equals(settings)) return true;
+        return false;
     }
 
     public static JsonObject parse(String blob) {

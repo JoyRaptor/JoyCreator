@@ -771,3 +771,50 @@ FR2-d's day-after check on the Note 9 passed 12-25 (`1459-fr2d4-dayafter-r2-note
 
 FR2-d's edges (12-30): the last known fault of the hunt is mended. Where the folder already had a take's film, the move writes down which projects played the folder's film before it sends the take's own projects there; putting back, or a move that takes itself back, sends only those home. Hunt 1549 ok, 0 failed (13 failed without the mend). Not on a real phone; `REAL_TAKES` stays off until the orchestrator says so.
 project. The PC copy stays until told otherwise. FR1-pages landed 12-29 (8563e5023a): the Location row, the two-camera "More" (`CameraPageFragment.both`, `BothSketch`) and our own sheets (`cc.joycreator.ask`), with `CameraPageTest`, `LocationRowTest` and `AskSheetsTest` green on a cloud phone. Left: the twelve old pages, after the owner's yes; not yet looked at on a real phone.
+
+## 12-25 What was left of the fork's first editor in Studio is ours (FR1-studio)
+Small sheets, crop, undo, the clip, the timeline, the project and its file, export and its copies, taking the sound out of a film, the timeline
+view with its ruler, little pictures and Reorder window. No look, place or number of touches changed; what is listed here is what was wrong before.
+
+### Scoreboard
+| What | FadCam | Ours |
+|---|---|---|
+| One drag of Speed | an Undo step for every tick of the slider | one step for the whole visit |
+| "Maintain pitch" and Reset of Flip | no step; two steps | one step each |
+| 1.25x | read "1.3x" | reads "1.25x" |
+| Crop's handles | could be caught 40 screen dots away, a few millimetres on a sharp screen | the same on every phone |
+| Crop on an uncropped film, then Done or Cancel | the film counted as cropped from then on, with an empty Undo step after Done | nothing changes, no step |
+| A crop shape on reopening | stayed locked though the row said "Free" | free, as it says |
+| Crop with nothing chosen; Cancel after choosing another clip | the app closed; the old crop went into the wrong clip | does nothing; the right clip |
+| Moving a clip's film to another place | found silences and moving layers were lost | nothing is lost |
+| A copy of an export that stops half-way | a cut-off film stayed in the chosen folder | none is left |
+| An export of sound alone | listed as a film | listed as sound |
+| Taking the sound out, stopped half-way | a cut-off sound file, used again later | none is left |
+| 24-bit and HE-AAC sound | its line in the timeline was wrong | right |
+| Deleting a project | its working copies stayed on the phone for ever | they go too |
+
+### Proof
+Old and new side by side on this computer: 2,400 random and damaged projects come out byte for byte the same, 1,800,000 undo steps without a
+difference. In the real editor on the emulator by its own buttons: `StudioSheetUndoTest`, `StudioSheetsTest`, `StudioCropAndTakeSoundTest`, with the
+older `ClipLastFrames`, `CutShort`, `EditBracket`, `FrameZoom`, `Relink`, `SoundOnly`, `Speed` and `FilmstripStepsAside`. Not seen on a real phone.
+
+Left as they were, because changing them would be seen: with a locked crop shape the lower edge cannot be dragged and the far corner drifts.
+
+## 12-25 For the owner to decide: the old camera Home, or Capture alone
+The old Home (camera and screen) opens only while "The old camera screen" is ticked in Settings. Taken from the lists of 12-24 and 12-25 above
+and the code, not from a new side-by-side on a phone.
+| What the old Home still does | In Capture | If the old Home goes |
+|---|---|---|
+| Compass, sound meter, level and metal finder drawn into the film (its side sheet) | drawn when on, but no switch there; the classic settings page has one | the switch must get a home in Capture first (FR1-tools) |
+| Shows your own screen live inside the app (screen Home) | no | gone |
+| Twelve looks for its clock and recording counter, and its own logo | no | gone; the home-screen clock is another thing and stays |
+| Shows a recorder error's technical text to copy | plain words; the text is in the debug log | gone from the screen |
+| "Preview quick actions always visible" | not needed: the buttons are always there | gone |
+| Recording, two cameras, mute, sound on the film, long takes, torch lamp, webcam and hover controls | yes | nothing |
+
+**Goes at the same time:** about 18,000 lines. **Stays:** the side sheet itself, until the watch app is decided. **No recording is touched either way.**
+
+## Resume here (12-25, stopped for the owner's light pace)
+Next step: read the emulator runs of `claude/free1-engine` d70e8f851b (runs 51813278578, 51813285134, 51813292252, 51813300849), fix, rebase, and push
+as `claude/free1-engine-land-1` for the full suite. That branch has our file writer, painter, camera, screen and two-camera recorders and the screen
+recorder's service, the old ones one tick away; none has run on a phone or emulator yet. After it: `RecordingService`. Small, after that: our fonts on the home-screen clock.

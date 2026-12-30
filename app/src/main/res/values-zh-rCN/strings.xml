@@ -1506,7 +1506,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="faditor_crop_reset">裁剪已重置</string>
 
 <!-- faditor_crop_title -->
-<string name="faditor_crop_title">裁剪宽高比</string>
 
 <!-- faditor_delete_confirm -->
 <string name="faditor_delete_confirm">删除</string>
@@ -1798,18 +1797,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 
 <!-- faditor_video_count -->
 <string name="faditor_video_count">%1$d 个视频</string>
-
-<!-- faditor_volume_mute -->
-<string name="faditor_volume_mute">静音音频</string>
-
-<!-- faditor_volume_title -->
-<string name="faditor_volume_title">音量</string>
-
-<!-- faditor_volume_unmute -->
-<string name="faditor_volume_unmute">取消静音音频</string>
-
-<!-- faditor_volume_warning -->
-<string name="faditor_volume_warning">超过100%%可能会降低音频质量</string>
 
 <!-- faditor_your_recordings -->
 <string name="faditor_your_recordings">您的录制文件</string>

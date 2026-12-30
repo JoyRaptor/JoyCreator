@@ -302,5 +302,43 @@
                     android:tint="@color/s_ink_faint" />
             </LinearLayout>
         </LinearLayout>
+        <!-- Added 12-29: the way back from the classic pages to Joy Creator's own (DetectChoice). -->
+        <TextView
+            style="@style/DetectSection"
+            android:text="@string/detect_choice_heading" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/settings_group_card_bg"
+            android:orientation="vertical"
+            android:padding="4dp">
+
+            <LinearLayout
+                android:id="@+id/row_lab_classic_pages"
+                style="@style/SettingsGroupRow"
+                android:tooltipText="@string/detect_choice_pages_note">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_photo"
+                    android:tint="@color/s_ink_faint" />
+
+                <TextView
+                    style="@style/DetectRowTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/detect_choice_pages" />
+
+                <com.fadcam.forensics.ui.view.DetectTickBox
+                    android:id="@+id/row_lab_classic_pages_tick"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:contentDescription="@string/detect_choice_pages" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

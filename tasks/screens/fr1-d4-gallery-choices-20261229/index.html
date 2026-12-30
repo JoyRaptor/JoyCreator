@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detect's photo wall: four ways it could look</title>
+<style>
+  body { margin: 0; background: #0d0d10; color: #e4e4e7; font: 17px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 28px 24px 80px; }
+  h1 { font-size: 34px; margin: 0 0 6px; }
+  h2 { font-size: 26px; margin: 64px 0 4px; padding-top: 20px; border-top: 1px solid #2c2c35; }
+  h3 { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: #a1a1aa; margin: 28px 0 10px; }
+  p { max-width: 62em; margin: 8px 0; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 99px; margin-left: 10px; vertical-align: middle; }
+  .real { background: #35f6bf; color: #000; }
+  .drawn { background: #35d6f5; color: #000; }
+  .row { display: flex; gap: 18px; overflow-x: auto; padding-bottom: 10px; align-items: flex-start; }
+  figure { margin: 0; flex: none; }
+  figcaption { font-size: 14px; color: #a1a1aa; margin-top: 6px; }
+  img { display: block; border: 1px solid #2c2c35; border-radius: 10px; background: #000; }
+  /* Shown at their true proportions: a phone picture 360 wide (a third of its 1080), a tablet picture 1280 (half of its 2560).
+     Click a picture for every pixel. */
+  .phone img { width: 360px; height: auto; }
+  .tablet img { width: 1280px; max-width: 100%; height: auto; }
+  table { border-collapse: collapse; margin-top: 12px; font-size: 15px; }
+  th, td { border: 1px solid #2c2c35; padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: #111114; }
+  a { color: #35d6f5; }
+  nav a { margin-right: 18px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Detect's photo wall: four ways it could look</h1>
+<p>For choosing. Nothing is decided. A and B are photographs of the app itself; C and D are drawings of what could be built.
+The little garden scenes are stand-ins, the same sixteen in every direction, so that only the layout differs.
+Click any picture to see it at full size.</p>
+<nav><a href="#a">A. Classic gallery</a><a href="#b">B. The wall as built</a><a href="#c">C. Days in rows</a><a href="#d">D. Tight grid</a><a href="#table">Side by side</a></nav>
+
+<h2 id="a">A. The classic gallery <span class="tag real">real, in the app, what opens today</span></h2>
+<p>Two cards side by side, each with a number, "Detected: person", how long ago, how sure, and the file's size.
+Filters are the slanted chips. Long-press a card to select; a round button appears bottom left for what to do with them.
+On a tablet the cards grow wide and the pictures are cut off at top and bottom.</p>
+<h3>Phone</h3>
+<div class="row phone">
+  <figure><a href="a_classic_phone.png"><img src="a_classic_phone.png" alt="Classic gallery on a phone"></a><figcaption>The wall</figcaption></figure>
+  <figure><a href="a_classic_phone_selecting.png"><img src="a_classic_phone_selecting.png" alt="Classic gallery on a phone, selecting"></a><figcaption>Selecting</figcaption></figure>
+</div>
+<h3>Tablet</h3>
+<div class="row tablet">
+  <figure><a href="a_classic_tablet.png"><img src="a_classic_tablet.png" alt="Classic gallery on a tablet"></a><figcaption>The wall</figcaption></figure>
+</div>
+<div class="row tablet">
+  <figure><a href="a_classic_tablet_selecting.png"><img src="a_classic_tablet_selecting.png" alt="Classic gallery on a tablet, selecting"></a><figcaption>Selecting</figcaption></figure>
+</div>
+
+<h2 id="b">B. The wall as built <span class="tag real">real, in the app, as a trial</span></h2>
+<p>Already written; "New photo wall" in Detect's menu shows it. Cards with a short caption and a coloured corner for the kind
+of thing, days as headings. Two side by side on a phone, six on a tablet; the menu sets one to five, cards or pictures only,
+days or months. Long-press to select: circles on every card and every day, and a bar with Save, Board, Studio and Trash.</p>
+<h3>Phone</h3>
+<div class="row phone">
+  <figure><a href="b_wall_phone.png"><img src="b_wall_phone.png" alt="The built wall on a phone"></a><figcaption>The wall</figcaption></figure>
+  <figure><a href="b_wall_phone_selecting.png"><img src="b_wall_phone_selecting.png" alt="The built wall on a phone, selecting"></a><figcaption>Selecting, saving, deleting</figcaption></figure>
+  <figure><a href="b_wall_phone_menu.png"><img src="b_wall_phone_menu.png" alt="The built wall's menu on a phone"></a><figcaption>Its menu: the look, and old or new</figcaption></figure>
+</div>
+<h3>Tablet</h3>
+<div class="row tablet">
+  <figure><a href="b_wall_tablet.png"><img src="b_wall_tablet.png" alt="The built wall on a tablet"></a><figcaption>The wall</figcaption></figure>
+  <figure><a href="b_wall_tablet_selecting.png"><img src="b_wall_tablet_selecting.png" alt="The built wall on a tablet, selecting"></a><figcaption>Selecting, saving, deleting</figcaption></figure>
+  <figure><a href="b_wall_tablet_handle.png"><img src="b_wall_tablet_handle.png" alt="The built wall on a tablet, its pull handle at the right edge"></a><figcaption>The end of the wall: the pull handle stands at the right edge while the wall moves</figcaption></figure>
+</div>
+
+<h2 id="c">C. Days in rows <span class="tag drawn">drawn, not built</span></h2>
+<p>Every day is one row of large pictures that slides sideways, like shelves. Few pictures on screen, but each big enough to
+see what happened without opening it. Filters stay as chips. Long-press to select; "Choose the day" takes a whole row;
+Save to phone, Share and Delete take the place of the bottom bar. Best with a few moments a day; with fifty, the sliding gets long.</p>
+<h3>Phone</h3>
+<div class="row phone">
+  <figure><a href="c_rows_phone.png"><img src="c_rows_phone.png" alt="Days in rows on a phone"></a><figcaption>The wall</figcaption></figure>
+  <figure><a href="c_rows_phone_choosing.png"><img src="c_rows_phone_choosing.png" alt="Days in rows on a phone, selecting"></a><figcaption>Selecting, saving, deleting</figcaption></figure>
+</div>
+<h3>Tablet</h3>
+<div class="row tablet">
+  <figure><a href="c_rows_tablet.png"><img src="c_rows_tablet.png" alt="Days in rows on a tablet"></a><figcaption>The wall</figcaption></figure>
+</div>
+<div class="row tablet">
+  <figure><a href="c_rows_tablet_choosing.png"><img src="c_rows_tablet_choosing.png" alt="Days in rows on a tablet, selecting"></a><figcaption>Selecting, saving, deleting</figcaption></figure>
+</div>
+
+<h2 id="d">D. Tight grid <span class="tag drawn">drawn, not built</span></h2>
+<p>Pictures only, edge to edge, three side by side on a phone and eight on a tablet, like a phone's own photo app. No
+captions; only the coloured corner says what kind. Filters go out of sight into one button that opens a sheet. Every picture
+and every day has a circle to tick; save, share and delete are signs at the top. Shows the most at once, says the least about each.</p>
+<h3>Phone</h3>
+<div class="row phone">
+  <figure><a href="d_grid_phone.png"><img src="d_grid_phone.png" alt="Tight grid on a phone"></a><figcaption>The wall</figcaption></figure>
+  <figure><a href="d_grid_phone_filters.png"><img src="d_grid_phone_filters.png" alt="Tight grid on a phone, filters"></a><figcaption>Filters</figcaption></figure>
+  <figure><a href="d_grid_phone_choosing.png"><img src="d_grid_phone_choosing.png" alt="Tight grid on a phone, selecting"></a><figcaption>Selecting, saving, deleting</figcaption></figure>
+</div>
+<h3>Tablet</h3>
+<div class="row tablet">
+  <figure><a href="d_grid_tablet.png"><img src="d_grid_tablet.png" alt="Tight grid on a tablet"></a><figcaption>The wall</figcaption></figure>
+</div>
+<div class="row tablet">
+  <figure><a href="d_grid_tablet_filters.png"><img src="d_grid_tablet_filters.png" alt="Tight grid on a tablet, filters"></a><figcaption>Filters</figcaption></figure>
+</div>
+<div class="row tablet">
+  <figure><a href="d_grid_tablet_choosing.png"><img src="d_grid_tablet_choosing.png" alt="Tight grid on a tablet, selecting"></a><figcaption>Selecting, saving, deleting</figcaption></figure>
+</div>
+
+<h2 id="table">Side by side</h2>
+<table>
+<tr><th></th><th>A classic</th><th>B wall as built</th><th>C days in rows</th><th>D tight grid</th></tr>
+<tr><th>Pictures on a phone screen</th><td>6</td><td>6 (1 to 5 side by side can be set)</td><td>3 to 4 large</td><td>about 12</td></tr>
+<tr><th>Words under a picture</th><td>many</td><td>a few</td><td>a few</td><td>none</td></tr>
+<tr><th>Filters</th><td>chips, always there</td><td>chips, always there</td><td>chips, always there</td><td>one button, a sheet</td></tr>
+<tr><th>Selecting</th><td>long-press, a box on each card</td><td>long-press, circles, or a whole day</td><td>long-press, or a whole day</td><td>tick circles, or a whole day</td></tr>
+<tr><th>Save and delete</th><td>one round button, bottom left</td><td>a bar: Save, Board, Studio, Trash</td><td>a bar: Save to phone, Share, Delete</td><td>signs at the top</td></tr>
+<tr><th>On a tablet</th><td>two wide cards; pictures cut off</td><td>six side by side</td><td>more of each row</td><td>eight side by side</td></tr>
+<tr><th>Exists today</th><td>yes, it is what opens</td><td>yes, as a trial</td><td>no</td><td>no</td></tr>
+</table>
+<p>A mix is possible too: for example B's cards with C's bar of words for saving and deleting, or D's grid as one more look in B's menu.</p>
+</main>
+</body>
+</html>

@@ -30,7 +30,7 @@ public class JoyBrushDailyLockTest extends JoyBrushDaily {
         said = null;
         Thread t = new Thread(() -> {                                                       // (what it says goes by itself, sooner than the line is judged)
             android.view.accessibility.AccessibilityNodeInfo n = Emu.find("\"Layer", 6000);
-            if (n != null) { said = String.valueOf(n.getText()); shot(shot + "-said"); }
+            if (n != null) said = String.valueOf(n.getText());
         });
         t.start();
         drag(.25, row, .75, row);

@@ -110,4 +110,7 @@
         <item quantity="one">Take out %d um</item>
         <item quantity="other">Take out %d ums</item>
     </plurals>
+    <!-- STU-w-fade: the Volume tool and its panel, for a clip without a sound. -->
+    <string name="sound_none">No sound</string>
+    <string name="sound_none_in_clip">No sound in this clip</string>
 </resources>

@@ -173,19 +173,7 @@ public final class AudioDrawerTabs {
         }
         rows.add(envelopeStateRow(ctx, root, clip, host));
         // A zero-length clip has nothing to fade — omit the rows rather than show dead ones.
-        if (clip.getTrimmedDurationMs() > 0) {
-            // Both fades share ONE line (JoyRaptor 2026-08-23) — see fadeRow's `half`.
-            LinearLayout fades = new LinearLayout(ctx);
-            fades.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-            fades.setGravity(Gravity.CENTER_VERTICAL);
-            root.addView(fades);
-            // The short "In" / "Out" words fit the half-width label column; each slider
-            // still says its full name ("Fade in") to TalkBack.
-            rows.add(fadeRow(ctx, fades,
-                    ctx.getString(R.string.lane_b_audio_fade_in_short), true, clip, host, !narrow, rows::all));
-            rows.add(fadeRow(ctx, fades,
-                    ctx.getString(R.string.lane_b_audio_fade_out_short), false, clip, host, !narrow, rows::all));
-        }
+        if (clip.getTrimmedDurationMs() > 0) root.addView(fadeLine(ctx, clip, host, narrow, rows, rows::all));
         // One pass NOW. The rows are built empty and only fill in on refresh, so without this
         // a drawer opened on a paused playhead showed blank value pills and every slider at
         // zero until something moved the playhead (PipDrawerTabs.videoTab does the same).
@@ -486,6 +474,35 @@ public final class AudioDrawerTabs {
     }
 
     // ── Rows 2–3: FADE IN / FADE OUT ─────────────────────────────────────────────────────
+
+    /**
+     * STU-w-fade: the two fades by themselves, for the Volume panel. Re-read them through the view's row-refresh tag.
+     *
+     * @param after run when a fade was set
+     */
+    @NonNull
+    public static View fades(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host, @NonNull Runnable after) {
+        final RowRefreshers rows = new RowRefreshers();
+        boolean narrow = ctx.getResources().getConfiguration().screenWidthDp < 360;
+        View line = fadeLine(ctx, clip, host, narrow, rows, () -> { rows.all(); after.run(); });
+        rows.all();
+        line.setTag(R.id.faditor_tag_row_refresh, (Runnable) rows::all);
+        return line;
+    }
+
+    /** Both fades share ONE line (JoyRaptor 2026-08-23) — see fadeRow's {@code half}. */
+    @NonNull
+    private static LinearLayout fadeLine(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host, boolean narrow,
+                                         @NonNull RowRefreshers rows, @NonNull Runnable everyRow) {
+        LinearLayout fades = new LinearLayout(ctx);
+        fades.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        fades.setGravity(Gravity.CENTER_VERTICAL);
+        // The short "In" / "Out" words fit the half-width label column; each slider
+        // still says its full name ("Fade in") to TalkBack.
+        rows.add(fadeRow(ctx, fades, ctx.getString(R.string.lane_b_audio_fade_in_short), true, clip, host, !narrow, everyRow));
+        rows.add(fadeRow(ctx, fades, ctx.getString(R.string.lane_b_audio_fade_out_short), false, clip, host, !narrow, everyRow));
+        return fades;
+    }
 
     /**
      * Writes through {@link AudioClip#setFadeInMs(long)} / {@code setFadeOutMs} — the same

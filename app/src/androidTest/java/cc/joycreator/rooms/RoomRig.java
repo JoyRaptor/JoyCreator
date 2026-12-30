@@ -16,7 +16,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inspector.WindowInspector;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -31,6 +33,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -109,7 +112,7 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
 
     /** The app answers again: this emulator draws in software, and a key it cannot take in five seconds ends the run. */
     void settle() {
-        for (int i = 0; i < 150 && !drawn(); i++) SystemClock.sleep(200);
+        until("the screen in front has its window: " + front, 90_000, this::drawn);
         for (int quick = 0, i = 0; quick < 3 && i < 60; i++) {
             long t = SystemClock.uptimeMillis();
             main(() -> null);
@@ -122,8 +125,12 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
     private boolean drawn() {
         Activity a = front;
         if (a == null || a.hasWindowFocus()) return true;
-        AccessibilityNodeInfo root = ui().getRootInActiveWindow();
-        return root != null && app.getPackageName().contentEquals(root.getPackageName());
+        return main(() -> {
+            List<View> screens = new ArrayList<>();
+            for (Activity other : alive) screens.add(other.getWindow().getDecorView());
+            for (View v : WindowInspector.getGlobalWindowViews()) if (v.hasWindowFocus() && !screens.contains(v)) return true;
+            return front == null;
+        });
     }
 
     /** Back until the app is left; a room may first close something of its own. */

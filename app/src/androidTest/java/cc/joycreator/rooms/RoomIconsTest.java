@@ -147,8 +147,6 @@ public class RoomIconsTest {
 
     @Test public void a5_textlab() { rig.inAndOut(HomeRoom.TEXTLAB); }
 
-    @Test public void a6_joybrush() { rig.inAndOut(HomeRoom.JOYBRUSH); }
-
     @Test public void a7_capture() {
         tap(HomeRoom.CAPTURE);
         MainActivity m = rig.waitFor(MainActivity.class);

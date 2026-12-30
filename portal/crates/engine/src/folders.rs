@@ -34,7 +34,7 @@ use sha2::{Digest, Sha256};
 
 use crate::{
     core::{Inner, hex, random, unhex},
-    pictures,
+    facts, pictures,
     watch::base64,
 };
 
@@ -439,6 +439,7 @@ fn state_json(s: &State, who: &HashMap<u64, String>) -> Value {
         "doubles": s.doubles.iter().map(|d| json!({
             "main": d.main, "other": d.other, "from": d.from, "times_ms": [ms(d.times.0), ms(d.times.1)],
             "sizes": [d.sizes.0, d.sizes.1], "shown": shown_as(d),
+            "same": d.hashes.0 == d.hashes.1,
         })).collect::<Vec<_>>(),
         "moving": s.moving.iter().map(|m| json!({"path": m.path, "done": m.done, "size": m.size})).collect::<Vec<_>>(),
         "stuck": s.stuck.iter().map(|x| json!({"path": x.path, "why": reason(x.why)})).collect::<Vec<_>>(),
@@ -841,6 +842,16 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "folder_text" => {
             let path = inside(&hub, &folder(&hub, args)?, args)?;
             later(inner, move |_| note(&path))
+        }
+        "folder_apart" => {
+            let f = folder(&hub, args)?;
+            let (a, b) = (inside(&hub, &f, args)?, inside(&hub, &f, &json!({"path": args["other"]}))?);
+            later(inner, move |inner| {
+                facts::apart(&a, &b, |p| {
+                    let _one = lock(&PICTURE);
+                    pictures::small_of(p, 512).or_else(|_| inner.host.thumbnail(p, 512)).ok()
+                })
+            })
         }
         "folder_files" => {
             let path = inside(&hub, &folder(&hub, args)?, &json!({"path": args["path"]}))?;

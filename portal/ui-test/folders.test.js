@@ -63,7 +63,7 @@ test('the question is answered in the folder; an own device can be added, a frie
   const html = F.SHEETS.folder({ id: 'f' }, s({ folders: [f({ vanished: [v] })] }));
   for (const act of ['look', 'keepall', 'delall']) assert.match(html, new RegExp(`data-fo="${act}"`));
   assert.match(html, /Nothing is gone until you choose/);
-  assert.match(html, /Keep it on Old phone too/);
+  assert.match(html, /Add it to Old phone/);
   assert.ok(!html.includes('A friend'));
 });
 
@@ -83,7 +83,7 @@ test('two versions of a note: only what is different, with a line around it', ()
   assert.deepStrictEqual(F.differs('a\r\nb', 'a\nb\nc'), []);
   assert.deepStrictEqual(F.differs('x\nx', 'x'), [{ t: 'x', own: false }, { t: 'x', own: true }]);
   const st = s({ texts: { 'f:a.md': '<b>one</b>', 'f:b.md': 'two' }, folders: [f({ doubles: [{ main: 'a.md', other: 'b.md', from: 'Laptop', times_ms: [1, 2], sizes: [1, 2], shown: 'q' }] })] });
-  assert.match(F.SHEETS.two({ id: 'f', i: 0 }, st), /class="own">&lt;b>one|class="own">&lt;b&gt;one/);
+  assert.match(F.SHEETS.two({ id: 'f', i: 0 }, st), /class="own" style="[^"]*">&lt;b(>|&gt;)one/);
 });
 
 test('two texts as one: what is only here, what is only there, and the changed words', () => {
@@ -100,6 +100,25 @@ test('a file with two versions shows at once how they differ', () => {
   const d = { main: 'a.md', other: 'b.md', from: 'Laptop', times_ms: [1e12, 1e12 + 72e5], sizes: [1300, 36], shown: 'q' };
   const html = F.SHEETS.folder({ id: 'f' }, s({ now: 1e12 + 9e6, texts: { 'f:a.md': 'one\ntwo\nthree', 'f:b.md': 'one' }, folders: [f({ doubles: [d] })] }));
   for (const w of [/a\.md has two versions/, /From this phone/, /From Laptop/, /Newer by 2 hours/, /1\.3 KB, 1\.3 KB bigger/, /36 B/, /2 lines only here/, /Nothing only here/, /Compare them/]) assert.match(html, w);
+});
+
+test('each kind of file says in its own words what the difference is', () => {
+  const g = (main, apart, more) => { const d = { main, other: 'o', from: 'Laptop', times_ms: [1, 2], sizes: [1000, 1000], shown: 'q', ...more }, st = s({ apart: { 'f:o:q': apart }, folders: [f({ doubles: [d] })] }); return [F.gist(d, st.folders[0], st), F.SHEETS.two({ id: 'f', i: 0 }, st)]; };
+  const song = g('a.mp3', { sides: [{ long_ms: 183200, kbps: 320, hz: 44100, channels: 2 }, { long_ms: 183900, kbps: 128, hz: 44100, channels: 2 }], alike: { front: 0, back: 0, of: 9 } });
+  assert.match(song[1], /3:03\.200 long.*class="df">320 kbps.*<small>44\.1 kHz, stereo.*3:03\.900 long.*128 kbps/);
+  assert.match(g('a.mp3', { sides: [{}, {}], core: true })[0], /sound itself is exactly the same/);
+  assert.match(g('a.png', { sides: [{ wide: 1920, high: 1080 }, { wide: 1280, high: 720 }], seen: { share: .031, where: [0, 0, .2, .2] } }).join(), /About 3% of the picture.*1,920 × 1,080/s);
+  assert.match(g('a.png', { sides: [{}, {}], seen: { share: 0 } })[0], /look the same/);
+  const cut = g('a.joyproject', { sides: [{}, {}], changes: { all: 2, list: [{ at: ['timeline', 'clips', '1 (beach.mp4)', 'speedMultiplier'], is: ['1', '2'] }, { at: ['title'], is: [null, '<b>'] }] } });
+  assert.match(cut.join(), /2 things are different.*speed multiplier.*From|2 things are different.*speed multiplier/s);
+  assert.match(cut[1], /does not have it.*&lt;b/s);
+  assert.match(g('a.joyproject', { sides: [{}, {}], changes: { all: 0, saved: true, list: [] } })[0], /Only the time/);
+  assert.match(g('a.zip', { sides: [{}, {}], inside: { all: 1, same: 4, list: [{ name: 'x/b.png', is: [2000, null] }] } }).join(), /1 of the 5 parts.*B\.png.*2\.0 KB/s);
+  assert.match(g('a.blend', { sides: [{}, {}], alike: { front: 82000, back: 0, of: 100000 } })[0], /82% of it is the same/);
+  const one = g('a.blend', { sides: [{}, {}], same: true });
+  assert.match(one[0], /exactly the same/);
+  assert.ok(!one[1].includes('Keep both'));
+  assert.match(g('a.docx', { sides: [{}, {}], texts: ['one\ntwo', 'one\n2'] }).join(), /1 line is the same.*From Laptop/s);
 });
 
 test('of two versions, none is said to be from here when it is not', () => {

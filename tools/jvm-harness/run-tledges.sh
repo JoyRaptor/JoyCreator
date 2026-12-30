@@ -9,7 +9,7 @@ grep -q 'SOFTEN_EDGES_ONLY' $R && grep -q 'SOFTEN_EDGE_TABLE' $R && grep -q '"uE
 grep -q 'float edgeAt(' $S/soften.frag || { echo "FAIL: soften.frag has no edge table lookup"; exit 1; }
 echo "ok   renderer makes the edge table and hands it to the drip and splash passes"
 . tools/jvm-harness/glslc.sh
-[ -n "$GLSLC" ] || { no_glslc; exit 0; }
+[ -n "$GLSLC" ] || { echo "NOT RUN: the shaders put through the compiler: no glslc on this machine"; exit 0; }
 T=tools/jvm-harness/out-tledges; mkdir -p $T
 n=0
 for defs in "SOFTEN_PARTS SOFTEN_EDGES_ONLY" \

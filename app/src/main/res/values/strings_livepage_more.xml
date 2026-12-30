@@ -20,6 +20,7 @@
     <item name="play_page_silent" type="id" />
     <item name="play_page_behind" type="id" />
     <item name="play_page_stop" type="id" />
+    <item name="play_page_middle" type="id" />
     <item name="play_page_old_player" type="id" />
     <item name="play_page_old_camera" type="id" />
     <item name="lock_page" type="id" />
@@ -75,6 +76,7 @@
     <string name="play_page_stop_hint">Counted from when you leave the video or turn the screen off.</string>
     <string name="play_page_stop_needs">Tick Keep playing when you leave first.</string>
     <string name="play_page_before">As it was before</string>
+    <string name="play_page_middle">Play in the middle of the video</string>
     <string name="play_page_old_player">The old video player</string>
     <string name="play_page_old_camera">The old camera screen</string>
 

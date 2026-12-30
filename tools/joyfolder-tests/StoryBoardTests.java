@@ -43,8 +43,48 @@ public class StoryBoardTests {
         undoTakesTheTagAndPlaceNotTheCard();
         manyUndosWithPinsBetween();
         joybotsChangesFollowTheSameRules();
+        cardsAcross();
+        sendButtonShake();
         System.out.println("StoryBoardTests: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
+    }
+
+    /** FLD-d3, the owner's picks of 12-29: two across on an upright phone, three when asked, more by itself where there is room. */
+    static void cardsAcross() {
+        for (int w : new int[]{320, 360, 412, 549, 599}) {
+            check(com.fadcam.joyfolder.StoryBoardFit.columns(w, false) == 2, "an upright phone " + w + " dp wide shows two across, got " + com.fadcam.joyfolder.StoryBoardFit.columns(w, false));
+            check(com.fadcam.joyfolder.StoryBoardFit.columns(w, true) == 3, "and three when the person set three, got " + com.fadcam.joyfolder.StoryBoardFit.columns(w, true));
+        }
+        check(com.fadcam.joyfolder.StoryBoardFit.columns(1079, false) == 5, "the owner's phone on its side shows five, got " + com.fadcam.joyfolder.StoryBoardFit.columns(1079, false));
+        check(com.fadcam.joyfolder.StoryBoardFit.columns(800, false) >= 3 && com.fadcam.joyfolder.StoryBoardFit.columns(1280, false) >= 5, "a tablet shows more by itself");
+        int last2 = 0, last3 = 0;
+        boolean grows = true, more = true;
+        for (int w = 200; w <= 2600; w++) {
+            int two = com.fadcam.joyfolder.StoryBoardFit.columns(w, false), three = com.fadcam.joyfolder.StoryBoardFit.columns(w, true);
+            grows &= two >= last2 && three >= last3 && two >= 2;
+            more &= three > two;
+            last2 = two;
+            last3 = three;
+        }
+        check(grows, "a wider board never shows fewer across, and never fewer than two");
+        check(more, "three across is always more than the usual, at every width");
+    }
+
+    /** FLD-d3: the one short shake of Send to Studio when the board seems done. */
+    static void sendButtonShake() {
+        com.fadcam.joyfolder.StoryBoardNudge n = new com.fadcam.joyfolder.StoryBoardNudge();
+        check(!n.shake("a", null, 2, false, false), "not at the board's end: no shake");
+        check(!n.shake("a", null, 1, true, false), "one piece is not a story yet: no shake");
+        check(!n.shake("a", null, 2, true, true), "reduced motion: never");
+        check(n.shake("a", null, 2, true, false), "at the end, two pieces, never sent: one shake");
+        check(!n.shake("a", null, 2, true, false), "once: the same board at its end again does not shake again");
+        check(n.shake("b", null, 3, true, false), "the board changed: once more");
+        check(!n.shake("b", null, 3, true, false), "and only once");
+        check(!n.shake("c", "c", 3, true, false), "as it was when last sent: no shake");
+        check(n.shake("d", "c", 3, true, false), "changed since the last send: a shake");
+        check(!n.shake("c", "c", 3, true, false) && !n.shake("d", "c", 3, true, false), "an undo back to what was sent, then the redo: no second shake for the same board");
+        com.fadcam.joyfolder.StoryBoardNudge m = new com.fadcam.joyfolder.StoryBoardNudge();
+        check(!m.shake("a", null, 5, true, true) && m.shake("a", null, 5, true, false), "a shake held back by reduced motion is not used up");
     }
 
     /** Undo and Redo: one step for each change, and nothing put on the board meanwhile is lost to a Redo. */
@@ -110,6 +150,9 @@ public class StoryBoardTests {
         check(b.cards().size() == 1 && b.card(city.id) != null, "two numbers mean the board as it was read");
         com.fadcam.joyfolder.StoryBoardLines.run(b, java.util.Arrays.asList("note 1 ="), name);
         check(b.card(city.id).note == null, "an empty note clears it");
+        String party = "Party ".repeat(9) + "at\uD83C\uDF89 the end of the day";   // the cut at 57 letters falls inside the emoji
+        String cut = com.fadcam.joyfolder.StoryBoardLines.run(b, java.util.Arrays.asList("move 1 to 1"), c -> party).get(0);
+        check(StandardCharsets.UTF_8.newEncoder().canEncode(cut), "a long name is never cut through an emoji: " + cut);
     }
 
     static String refused(StoryBoard b, java.util.function.Function<StoryBoard.Card, String> name, String... lines) {

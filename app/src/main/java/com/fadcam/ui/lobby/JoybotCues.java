@@ -40,7 +40,7 @@ public final class JoybotCues {
                     "vislab_undo", "textlab_undo", "avatar_undo", "edit_sprite_cells"},
             {"color-grading", "set_color_grade", "apply_look", "set_chroma_key", "set_blend_mode", "add_effect", "change_effect", "vislab_apply_look"},
             {"adjusting-colors", "add_adjustment_layer", "set_visualizer_look", "add_visualizer", "vislab_change", "vislab_brand",
-                    "add_opacity_keyframe", "set_fades", "set_title_look", "set_text_style", "set_caption_look",
+                    "player_look", "add_opacity_keyframe", "set_fades", "set_title_look", "set_text_style", "set_caption_look",
                     "textlab_change", "storyboard_look"},
             {"choosing-video", "vislab_pick_look", "textlab_pick_look", "list_transitions", "list_fonts",
                     "list_caption_styles", "vislab_looks", "textlab_looks", "vislab_layer_types",

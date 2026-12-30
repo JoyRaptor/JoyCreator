@@ -8,8 +8,9 @@ import androidx.annotation.NonNull;
 
 import com.fadcam.R;
 
+import cc.joycreator.clock.Ago;
+
 import java.util.Calendar;
-import java.util.concurrent.TimeUnit;
 
 /**
  * The words and numbers under a card. Same voice as the lobby's recents ("RECORDING · 2h ago"), so a
@@ -19,16 +20,18 @@ public final class LibraryFormat {
 
     private LibraryFormat() {}
 
-    /** "just now", "12m ago", "3h ago", "5d ago", "2mo ago". */
+    /** "just now", "12m ago", "3h ago", "5d ago", "2mo ago"; beyond a year the day it was, "15 Jun 2016" ({@link Ago}). */
     @NonNull
     public static String ago(@NonNull Context c, long when) {
-        long d = Math.max(0, System.currentTimeMillis() - when);
-        if (d < TimeUnit.MINUTES.toMillis(2)) return c.getString(R.string.library_ago_now);
-        if (d < TimeUnit.HOURS.toMillis(1)) return c.getString(R.string.library_ago_minutes, (int) TimeUnit.MILLISECONDS.toMinutes(d));
-        if (d < TimeUnit.DAYS.toMillis(1)) return c.getString(R.string.library_ago_hours, (int) TimeUnit.MILLISECONDS.toHours(d));
-        long days = TimeUnit.MILLISECONDS.toDays(d);
-        if (days < 30) return c.getString(R.string.library_ago_days, (int) days);
-        return c.getString(R.string.library_ago_months, (int) (days / 30));
+        return Ago.say(when, System.currentTimeMillis(), c::getString, t -> day(c, t), R.string.library_ago_now,
+                R.string.library_ago_minutes, R.string.library_ago_hours, R.string.library_ago_days, R.string.library_ago_months);
+    }
+
+    /** The day alone, "13 Oct 2026", written as {@link #date} writes it: a card's one line has no room for the hour. */
+    @NonNull
+    public static String day(@NonNull Context c, long when) {
+        if (when <= 0) return c.getString(R.string.details_unknown);
+        return DateUtils.formatDateTime(c, when, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH);
     }
 
     /** "24 MB", or "" when the size is not known. */

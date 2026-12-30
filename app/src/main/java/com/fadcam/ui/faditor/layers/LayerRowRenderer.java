@@ -1838,12 +1838,10 @@ public final class LayerRowRenderer {
             }
             // A film of an hour has a thousand of these and a dozen in sight. The held, trimmed and chosen ones are
             // always painted: their painting also notes where they are.
-            if (!lifted && !item.getId().equals(selectedItemId) && !item.getId().equals(trimmingItemId)) {
-                float l = timeToX.map(item.getTimelineStartMs());
-                float r = timeToX.map(item.getTimelineStartMs() + item.getDisplayDurationMs(totalMs));
-                float around = OUT_OF_SIGHT_DP * density;
-                if (canvas.quickReject(l - around, top - around, Math.max(l, r) + around, bottom + around,
-                        Canvas.EdgeType.AA)) continue;
+            if (!lifted && !item.getId().equals(selectedItemId) && !item.getId().equals(trimmingItemId)
+                    && offScreen(item, totalMs, timeToX)) {
+                readAhead(item);
+                continue;
             }
             // F-COLOR: per-ITEM colour. This used to hoist baseColorFor(t.getKind()) out of the
             // loop, so every object on a row wore its LANE's colour — the neutral substrate made
@@ -1868,6 +1866,29 @@ public final class LayerRowRenderer {
     }
 
     /**
+     * Whether nothing of this item can be seen, with room for what an item draws past its own ends. A talk whose
+     * gaps were cut is hundreds of pieces, and drawing them all was most of every frame while scrolling (W1-P014).
+     * The selected, lifted and trimmed items are always drawn: their drawing also says where they are.
+     */
+    private boolean offScreen(@NonNull TimedItem item, long totalMs, @NonNull TimeToX timeToX) {
+        if (lastWidthPx <= 0f) return false;
+        float room = OUT_OF_SIGHT_DP * density;
+        float x0 = timeToX.map(item.getTimelineStartMs());
+        if (x0 > lastHScrollOffsetPx + lastWidthPx + room) return true;
+        return Math.max(x0, timeToX.map(item.getTimelineStartMs() + item.getDisplayDurationMs(totalMs)))
+                < lastHScrollOffsetPx - room;
+    }
+
+    /** A sound off the screen is still read, so its wave is there when it is scrolled to; asked for only until it is. */
+    private void readAhead(@NonNull TimedItem item) {
+        com.fadcam.ui.faditor.model.AudioClip a = item.getAudioClip();
+        if (a == null || tapeProvider == null || tapeRead.contains(item.getId())) return;
+        if (tapeProvider.get(a) != null) tapeRead.add(item.getId());
+    }
+
+    private final java.util.Set<String> tapeRead = new java.util.HashSet<>();
+
+    /**
      * SPEC_PIP_AUDIO slice D: draw the lane's open audio shelf — each opted-in PiP on this row
      * gets its waveform under its own body, aligned to the SAME x span, so picture and audio
      * read together. No-op unless the drawer is open (empty {@code drawerRect}), so a closed
@@ -1890,6 +1911,7 @@ public final class LayerRowRenderer {
             if (clip == null || !clip.isOverlayClip() || !clip.isOverlayAudioEnabled()) continue;
             com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped tape =
                     laneTapeProvider.get(clip);
+            if (offScreen(item, totalMs, timeToX)) continue;
             if (tape == null) continue; // still extracting
             float x0 = timeToX.map(item.getTimelineStartMs());
             float x1 = Math.max(x0 + 2f * density,

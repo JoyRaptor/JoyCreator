@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Motion blur on footage when storage is slow: may the preview use a result before its cache file is flushed?
-# Green while the fault it found is there: it prints "KNOWN FAULT, still there: ..." and passes. The day it is mended the
-# check fails with "mended: turn this check round", so whoever mends it turns the check from known() back to is().
+# It must: a result is usable as soon as it is worked out, and a frame's second result does not wait for the first one's file.
 # Usage: bash tools/jvm-harness/run-flow-ready.sh
 set -eu
 cd "$(dirname "$0")/../.."

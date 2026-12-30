@@ -40,7 +40,7 @@ public final class JoybotCues {
                     "vislab_undo", "textlab_undo", "avatar_undo", "edit_sprite_cells"},
             {"color-grading", "set_color_grade", "apply_look", "set_chroma_key", "set_blend_mode", "add_effect", "change_effect", "vislab_apply_look"},
             {"adjusting-colors", "add_adjustment_layer", "set_visualizer_look", "add_visualizer", "vislab_change", "vislab_brand",
-                    "add_opacity_keyframe", "set_fades", "set_title_look", "set_text_style", "set_caption_look",
+                    "player_look", "add_opacity_keyframe", "set_fades", "set_title_look", "set_text_style", "set_caption_look",
                     "textlab_change", "storyboard_look"},
             {"choosing-video", "vislab_pick_look", "textlab_pick_look", "list_transitions", "list_fonts",
                     "list_caption_styles", "vislab_looks", "textlab_looks", "vislab_layer_types",
@@ -64,13 +64,14 @@ public final class JoybotCues {
             {"listening", "make_voiceover", "fix_audio", "set_audio_volume", "set_audio_fade", "set_audio_mix", "set_sound_group", "crossfade_sounds", "mark_beats", "align_sounds", "set_ducking",
                     "set_volume_point", "set_clip_muted", "set_clip_keep_pitch", "avatar_mic"},
             {"painting", "joybrush_draw", "joybrush_brush", "joybrush_brush_knobs", "joybrush_tune_brush", "joybrush_make_brush", "joybrush_frames", "joybrush_undo", "joybrush_guides", "joybrush_fingers",
-                    "joybrush_paper", "joybrush_select", "joybrush_trace", "joybrush_picture", "joybrush_place_picture", "joybrush_send_board", "joybrush_send_to_studio", "cut_out_picture", "design_picture", "author_sprite_animation",
+                    "joybrush_paper", "joybrush_select", "joybrush_trace", "joybrush_picture", "joybrush_place_picture", "joybrush_send_board", "joybrush_send_to_studio", "cut_out_picture", "cut_out_person", "design_picture", "author_sprite_animation",
                     "apply_sprite_proposal", "place_sprite", "sprite_to_gif", "bake_sprite_sheet", "add_vislab_look", "add_textlab_title", "set_sprite_playback", "edit_sprite_animation", "set_sprite_options",
                     "apply_avatar_rig", "author_avatar_rig", "avatar_stage", "avatar_pose", "studio_add_character",
                     "character_act_from", "character_bake_acting", "add_motion", "set_text_animation", "vislab_float",
                     "generate_slide"},
             {"showcasing-video", "export_video", "export_project"},
             {"having-idea", "new_studio_project", "storyboard_new"},
+            {"arranging-clips", "put_room_on_home_screen"},
     };
 
     private static final Map<String, String> BY_TOOL = new HashMap<>();

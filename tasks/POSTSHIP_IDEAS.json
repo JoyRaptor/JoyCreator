@@ -641,7 +641,8 @@
   "title": "Joybot skins",
   "detail": "Pick from several looks for Joybot.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.8 B-1; tasks/audits/launch_triage_20261114.md BOT-A34"
+  "source": "tasks/FUTURE_PLANS.md 1.8 B-1; tasks/audits/launch_triage_20261114.md BOT-A34",
+  "status": "done"
  },
  {
   "id": "P067",
@@ -1031,7 +1032,8 @@
   "title": "Find someone in a photo and decorate them",
   "detail": "\"Here's my family, here's my mom: find her, cut her out and draw hearts and stars around her.\" Joybot picks the person, cuts them out and decorates on a new layer.",
   "size": 5,
-  "source": "Owner ideas 12-05 (sent 12-09)"
+  "source": "Owner ideas 12-05 (sent 12-09)",
+  "status": "done"
  },
  {
   "id": "P111",

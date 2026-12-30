@@ -2,7 +2,6 @@ package com.fadcam.ui.player;
 
 import android.Manifest;
 import android.content.ContentValues;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -23,7 +22,6 @@ import androidx.media3.exoplayer.ExoPlayer;
 import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.services.PlaybackService;
 import com.fadcam.ui.library.LibraryVideoActions;
 
 import java.io.OutputStream;
@@ -80,18 +78,8 @@ final class PlayerVideo implements PlayerHands.Video {
         if (a.player() == null) return new PlayerHands.Result(a.getString(R.string.player_cannot_play), null);
         final long was = positionMs(), dur = a.duration();
         final long to = dur > 0 ? Math.max(0L, Math.min(ms, dur)) : Math.max(0L, ms);
-        seekExactly(to);
-        return new PlayerHands.Result(a.getString(R.string.player_hands_at, clock(to)), () -> seekExactly(was));
-    }
-
-    /** The player's own seeks land on the nearest key frame, seconds off; a time he names is the time he goes to. */
-    private void seekExactly(long ms) {
-        ExoPlayer p = a.player();
-        if (p == null) return;
-        androidx.media3.exoplayer.SeekParameters own = p.getSeekParameters();
-        p.setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT);
-        com.fadcam.playback.PlayerHolder.getInstance().seekToPosition(ms);
-        p.setSeekParameters(own);
+        a.seek().to(to);
+        return new PlayerHands.Result(a.getString(R.string.player_hands_at, clock(to)), () -> a.seek().to(was));
     }
 
     @NonNull @Override public PlayerHands.Result soundOn() {
@@ -259,11 +247,52 @@ final class PlayerVideo implements PlayerHands.Video {
         a.speed = s;
         ExoPlayer p = a.player();
         if (p != null) p.setPlaybackParameters(new PlaybackParameters(s));
+        a.keys().dress();
+    }
+
+    // ── PLAY-g4: how the player looks ────────────────────────────────────────
+
+    @Override public boolean look(@NonNull LookPart part) {
+        return part == LookPart.CAPTIONS ? a.words().on() : PlayerLook.on(a, part);
+    }
+
+    @NonNull @Override public PlayerHands.Result setLook(@NonNull LookPart part, boolean on) {
+        if (part == LookPart.SLANTED && look(LookPart.MIDDLE)) {      // buttons for the foot: they go back there
+            boolean was = look(part);
+            PlayerLook.set(a, part, on);
+            dress(LookPart.MIDDLE, false);
+            return new PlayerHands.Result(a.getString(words(part, on)), () -> { PlayerLook.set(a, part, was); dress(LookPart.MIDDLE, true); });
+        }
+        if (look(part) == on) return new PlayerHands.Result(a.getString(R.string.player_look_same), null);
+        dress(part, on);
+        return new PlayerHands.Result(a.getString(words(part, on)), () -> dress(part, !on));
+    }
+
+    private void dress(LookPart part, boolean on) {
+        if (part == LookPart.CAPTIONS) { a.keys().captions(on); return; }
+        if (part == LookPart.MIDDLE) PlayerLook.before(a, on);
+        else PlayerLook.set(a, part, on);
+        a.dressLook();
+    }
+
+    private static int words(LookPart part, boolean on) {
+        switch (part) {
+            case AMBIENT: return on ? R.string.player_look_ambient_on : R.string.player_look_ambient_off;
+            case GRAFFITI: return on ? R.string.player_look_graffiti_on : R.string.player_look_graffiti_off;
+            case SLANTED: return on ? R.string.player_look_slanted_on : R.string.player_look_slanted_off;
+            case OLD_WAVE: return on ? R.string.player_look_old_wave_on : R.string.player_look_old_wave_off;
+            case SCISSORS: return on ? R.string.player_look_scissors_on : R.string.player_look_scissors_off;
+            case MIDDLE: return on ? R.string.player_look_middle_on : R.string.player_look_middle_off;
+            case FILL: return on ? R.string.player_look_fill_on : R.string.player_look_fill_off;
+            default: return on ? R.string.player_look_captions_on : R.string.player_look_captions_off;
+        }
     }
 
     // ── PTK-1: quick edits; PTK-r: a recipe on the original ──────────────────
 
     @Override public boolean hasPicture() { return !a.item.isAudio(); }
+
+    @Override public boolean hasSound() { return a.hasSound(); }
 
     @Override public boolean edited() { return a.edited(); }
 
@@ -291,44 +320,27 @@ final class PlayerVideo implements PlayerHands.Video {
         a.edits().tidy(c, then);
     }
 
-    // ── screen off (the classic player's hand-off to PlaybackService) ─────────
+    // ── screen off (cc.joycreator.playing.PlayOn) ─────────
 
     /** On leaving the screen: true when the video carries on with the screen off (a notification shows it). */
     boolean handOffToScreenOff() {
         ExoPlayer p = a.player();
         if (p == null || !p.isPlaying() || !prefs.isBackgroundPlaybackEnabled() || !mayNotify()) return false;
-        // The service's own timer counts from the hand-off: give it what is left of ours.
-        if (sleepAtMs > 0L) prefs.setBackgroundPlaybackTimerSeconds(
-                (int) Math.max(1L, (sleepAtMs - System.currentTimeMillis()) / 1000L));
-        try {
-            Intent svc = new Intent(a, PlaybackService.class).setAction(PlaybackService.ACTION_START)
-                    .putExtra(PlaybackService.EXTRA_URI, a.uri)
-                    .putExtra(PlaybackService.EXTRA_SPEED, p.getPlaybackParameters().speed)
-                    .putExtra(PlaybackService.EXTRA_MUTED, p.getVolume() == 0f)
-                    .putExtra(PlaybackService.EXTRA_POSITION_MS, p.getCurrentPosition())
-                    .putExtra(PlaybackService.EXTRA_PLAY_WHEN_READY, true)
-                    .putExtra(PlaybackService.EXTRA_FORCE_SHOW_NOTIFICATION, true);
-            ContextCompat.startForegroundService(a, svc);
-            handedOff = true;
-            return true;
-        } catch (Exception e) {
-            FLog.w(TAG, "screen-off play not started", e);
-            return false;
-        }
+        handedOff = cc.joycreator.playing.PlayOn.start(a, a.uri, a.item.name, a.item.fileName, sleepAtMs);
+        return handedOff;
     }
 
-    /** Back on screen: the picture takes the shared player again (the service keeps playing, as before). */
+    /** Back on screen: the picture takes the shared player again and the film goes on; its notice goes. */
     void backFromScreenOff() {
         handedOff = false;
+        cc.joycreator.playing.PlayOn.backOnScreen();
         inFrontAgain();
     }
 
-    /** The player is going: the screen-off service stops with it, as the classic player's did. */
+    /** The player is going: what plays on behind it stops with it. */
     void closing() {
         main.removeCallbacks(sleep);
-        try {
-            a.startService(new Intent(a, PlaybackService.class).setAction(PlaybackService.ACTION_STOP));
-        } catch (Exception ignored) {}
+        if (a.isFinishing()) cc.joycreator.playing.PlayOn.stop();      // closed by Android to save memory, it plays on
     }
 
     private boolean mayNotify() {

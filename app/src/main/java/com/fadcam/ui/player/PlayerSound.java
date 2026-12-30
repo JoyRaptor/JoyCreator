@@ -25,7 +25,7 @@ final class PlayerSound {
         mark.setImportantForAccessibility(ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO);
         int side = Math.round(140 * a.getResources().getDisplayMetrics().density);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(side, side, Gravity.CENTER);
-        mark.setTranslationY(-1.6f * side);   // well above the play button, never behind it
-        root.addView(mark, 1, lp);   // above the (empty) picture, under the touch layer and the controls
+        mark.setTranslationY(-0.35f * side);
+        root.addView(mark, 2, lp);   // above the wall and the (empty) picture, under the touch layer and the controls
     }
 }

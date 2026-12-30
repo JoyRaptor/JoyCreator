@@ -118,7 +118,9 @@
     <string name="camera_page_small">Small</string>
     <string name="camera_page_medium">Medium</string>
     <string name="camera_page_large">Large</string>
-    <string name="camera_page_edges">Edges…</string>
+    <string name="camera_page_white_edge">White edge</string>
+    <string name="camera_page_round_corners">Round corners</string>
+    <string name="camera_page_edge_space">Space between the small picture and the film\'s edge</string>
     <string name="camera_page_zoom">Starting zoom</string>
     <string name="camera_page_zoom_hint">Every take starts here. You can still pinch while you film.</string>
     <string name="camera_page_zoom_not_both">This phone can\'t zoom while both cameras film.</string>

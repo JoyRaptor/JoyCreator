@@ -190,7 +190,7 @@
                     android:requiresFadingEdge="vertical"
                     android:scrollbarStyle="insideOverlay">
 
-                    <!-- paddingBottom leaves room for his head, which rises above his seat in the row below. -->
+                    <!-- paddingBottom leaves room for his head, which rises 37 dp above his seat in the row below. -->
                     <LinearLayout
                         android:id="@+id/chat_messages"
                         android:layout_width="match_parent"
@@ -199,7 +199,7 @@
                         android:paddingStart="8dp"
                         android:paddingTop="8dp"
                         android:paddingEnd="8dp"
-                        android:paddingBottom="30dp" />
+                        android:paddingBottom="44dp" />
                 </ScrollView>
 
                 <LinearLayout

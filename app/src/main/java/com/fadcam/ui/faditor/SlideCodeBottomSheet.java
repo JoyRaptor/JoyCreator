@@ -127,7 +127,7 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
 
         undoFile = headerIcon("undo", R.string.html_file_undo, this::swapBack);
         undoFile.setVisibility(View.GONE);
-        openFile = headerIcon("file_open", R.string.html_file_open, () -> {
+        openFile = headerIcon("", R.string.html_file_open, () -> {
             sayOfFile(0);
             try {
                 chooser.launch(HtmlFile.types());
@@ -135,6 +135,7 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
                 sayOfFile(R.string.html_file_no_chooser);
             }
         });
+        drawn(openFile, R.drawable.ic_html_file_24);
         outer.addView(SheetKit.header(requireContext(), getString(R.string.studio_slidecode_title), null)
                 .addTrailing(undoFile).addTrailing(openFile).view);
         fileWords = SheetKit.subtitle(requireContext(), "");
@@ -277,6 +278,19 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
         b.setMinHeight(SheetKit.dp(requireContext(), 48));
         b.setOnClickListener(v -> onClick.run());
         return b;
+    }
+
+    /** Our own drawing in place of an icon letter, the size the letter would be, so it grows with the phone's letters. */
+    private static void drawn(TextView icon, int drawing) {
+        android.graphics.drawable.Drawable d = java.util.Objects.requireNonNull(
+                androidx.appcompat.content.res.AppCompatResources.getDrawable(icon.getContext(), drawing)).mutate();
+        d.setTint(icon.getCurrentTextColor());
+        android.graphics.drawable.LayerDrawable sized =
+                new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{d});
+        int side = Math.round(icon.getTextSize());
+        sized.setLayerSize(0, side, side);
+        icon.setForegroundGravity(Gravity.CENTER);
+        icon.setForeground(sized);
     }
 
     private void sayOfFile(int words) {

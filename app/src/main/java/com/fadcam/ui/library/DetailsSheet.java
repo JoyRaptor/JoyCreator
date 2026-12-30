@@ -138,8 +138,9 @@ final class DetailsSheet {
                 : it.isAudio()
                 ? new int[] {R.string.details_big_length, R.string.details_big_channels, R.string.details_big_rate}
                 : new int[] {R.string.details_big_length, R.string.details_picture, R.string.details_big_speed};
-        for (int i = 0; i < 3; i++) facts.addView(fact(i, captions[i]), new LinearLayout.LayoutParams(FILL, 0, 1f));
-        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, dp(PICTURE_DP), 1f);
+        for (int i = 0; i < 3; i++) facts.addView(fact(i, captions[i]), new LinearLayout.LayoutParams(FILL, WRAP, 1f));
+        facts.setMinimumHeight(dp(PICTURE_DP));   // as tall as the picture, taller with large letters
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, WRAP, 1f);
         fp.setMarginStart(dp(16));
         row.addView(facts, fp);
         return row;
@@ -156,6 +157,8 @@ final class DetailsSheet {
         one.addView(cap);
         big[i] = LibraryViews.line(c, 20f, Studio.INK_OFF, false, Type.REGULAR);
         Type.display(big[i], Type.EXTRA);
+        big[i].setSingleLine(false);              // large letters: a second line, no dots
+        big[i].setEllipsize(null);
         big[i].setText("…");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(FILL, WRAP);
         lp.topMargin = dp(3);
@@ -247,7 +250,8 @@ final class DetailsSheet {
         boolean known = f != null && f.filmedMs > 0;
         long made = known ? f.filmedMs : file[1];
         if (!known) whenLabel.setText(R.string.details_saved);
-        String when = made <= 0 ? null : LibraryFormat.date(c, made) + "\n" + LibraryFormat.ago(c, made);
+        String when = made <= 0 ? null : LibraryFormat.date(c, made)
+                + (DetailsFacts.saysAgo(made, System.currentTimeMillis()) ? "\n" + LibraryFormat.ago(c, made) : "");
         // a copy keeps the day it was filmed; the day it was put here is worth saying when it is another one
         if (when != null && file[1] - made > DateUtils.DAY_IN_MILLIS) {
             when += "\n" + c.getString(R.string.details_saved_here, LibraryFormat.date(c, file[1]));
@@ -269,7 +273,7 @@ final class DetailsSheet {
             big(1, f.pixels());
             big(2, f.picture);
         } else {
-            big(0, f.durationMs > 0 ? LibraryClock.of(f.durationMs) : null);
+            big(0, f.length());
             big(1, it.isAudio() ? channels(f) : f.sizeName(false));
             big(2, it.isAudio() ? f.pitch() : f.speed().isEmpty() ? null : c.getString(R.string.details_fps, f.speed()));
         }
@@ -316,11 +320,11 @@ final class DetailsSheet {
             int label = e.getKey();
             String said = label == R.string.details_kept ? StudioMirror.usageKey(it.uri)
                     : e.getValue().getText().toString().replace("\n", ", ");
-            if (label == R.string.details_picture && it.isVideo()) said = join(said, big[2].getText().toString());
+            String speed = label == R.string.details_picture && it.isVideo() ? big[2].getText().toString() : null;
             boolean date = label == R.string.details_taken || label == R.string.details_made;
-            b.append(date ? whenLabel.getText() : c.getString(label)).append(": ").append(said).append('\n');
+            b.append(DetailsFacts.copied(date ? whenLabel.getText().toString() : c.getString(label), said, speed));
             if (label == R.string.details_name && !it.isImage()) {
-                b.append(c.getString(R.string.details_big_length)).append(": ").append(big[0].getText()).append('\n');
+                b.append(DetailsFacts.copied(c.getString(R.string.details_big_length), big[0].getText().toString()));
             }
         }
         ClipboardManager m = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);

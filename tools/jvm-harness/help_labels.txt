@@ -54,7 +54,7 @@ transitions	Transitions	app/src/main/res/values/strings.xml	<string name="fadito
 transitions	Crossfade	app/src/main/res/values/strings.xml	<string name="faditor_transition_crossfade">Crossfade<
 visualizer	Visualizer	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_tool_visualizer">Visualizer<
 crop	Crop	app/src/main/res/values/strings.xml	<string name="faditor_tool_crop">Crop<
-crop	Canvas	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Canvas<
+crop	Film shape	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Film shape<
 rotate	Rotate	app/src/main/res/values/strings.xml	<string name="faditor_tool_rotate">Rotate<
 rotate	Flip	app/src/main/res/values/strings.xml	<string name="faditor_tool_flip">Flip<
 opacity	Opacity	app/src/main/res/values/strings.xml	<string name="faditor_tool_opacity">Opacity<
@@ -81,8 +81,7 @@ joybrush_brush_editor	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/jo
 joybrush_new_brushes	Watercolour	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.WATERCOLOUR -> "Watercolour"
 joybrush_new_brushes	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"
 joybrush_menu_open	Paint physics	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	PAINT("paint", "Paint physics"
-joybrush_menu_open	Save a copy…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Save a copy…"
-joybrush_menu_open	Ask Joybot…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	hint = "Ask Joybot…"
+joybrush_menu_open	Save a copy…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Save a copy…"
 joybrush_tablet	Mine	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	text = "Mine"
 joybrush_tablet	Paper beside panels	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	"Paper beside panels:
 detect_marks	Moments Detect found	app/src/main/res/values/strings_timeline_marks.xml	<string name="timeline_marks_moments_title">Moments Detect found<
@@ -171,7 +170,7 @@ chapters_from_bookmarks	Regions	app/src/main/res/values/strings_timeline_marks.x
 paste_picture	Add image	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_row">Add image<
 paste_picture	Paste picture	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_addasset_paste_picture">Paste picture<
 paste_picture	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
-joybrush_jpeg_webp	Export…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Export…"
+joybrush_jpeg_webp	Export…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Export…"
 joybrush_jpeg_webp	JPEG	joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormat.kt	JPEG(
 joybrush_jpeg_webp	WebP	joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormat.kt	WEBP("image/webp", ".webp", "WebP"
 avatar_stage_aids	Held pose	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_held_chip">Held pose<
@@ -341,7 +340,7 @@ library_item	Choose several	app/src/main/res/values/strings_library.xml	<string 
 vislab_words_look	Words in a look	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_words_in_look">Words in a look<
 vislab_words_look	Change the words	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_words_change">Change the words<
 vislab_words_look	Joy emblem	app/src/main/res/values/strings_vislab.xml	<string name="vl_knob_joy_emblem">Joy emblem<
-joybrush_watercolour	Dry the wash now	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Dry the wash now"
+joybrush_watercolour	Dry the wash now	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Dry the wash now"
 joybrush_watercolour	Paper fibres	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Paper fibres:
 joybrush_watercolour	Water detail	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	if (fastWater) "Water detail:
 joybrush_knife	Palette knife 3	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/media/Paste.kt	"Palette knife 3"
@@ -437,7 +436,7 @@ joybrush_paper_picks	Share my picks	joybrush-android/src/main/kotlin/cc/joycreat
 joybrush_paper_picks	Don't like	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/PaperSheetView.kt	PaperFlag.CUT -> "Don't like"
 joybrush_tilt_pad	Tilt pad	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(if (padOn) "Tilt pad 
 joybrush_tilt_pad	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
-joybrush_look_settings	Look…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Look…"
+joybrush_look_settings	Look	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	LOOK("look", "Look"
 joybrush_look_settings	Strip + layers backing	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbLook.kt	"Strip + layers backing"
 joybrush_look_settings	Pen hover outline	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbLook.kt	"Pen hover outline"
 joybrush_peek	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"
@@ -477,7 +476,7 @@ joybrush_screen_on	Quick sketch from the lock screen	joybrush-android/src/main/k
 joybrush_brush_drag	Editable lines	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushSettingsView.kt	text = "Editable lines"
 joybrush_brush_drag	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"
 joybrush_zoom	Zoom	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/ZoomReadoutView.kt	contentDescription = "Zoom.
-joybrush_autosave	Save a copy…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Save a copy…"
+joybrush_autosave	Save a copy…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Save a copy…"
 joybrush_autosave	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
 joybrush_psd_export	Export as Photoshop (PSD)	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Export as Photoshop (PSD) 
 joybrush_psd_export	This board	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(mark(!whole) + "This board"
@@ -501,7 +500,7 @@ studio_song_longer	End it with the film	app/src/main/res/values/strings_studio_t
 studio_look_missing	Look not found	app/src/main/res/values/strings_vis_fallback.xml	<string name="vis_look_missing_note">Look not found,
 studio_look_missing	Style	app/src/main/res/values/strings_studio_polish.xml	<string name="caption_tab_style">Style<
 studio_layer_order	True layer order	app/src/main/res/values/strings_studio_motion.xml	<string name="studio_true_layer_order">True layer order<
-studio_layer_order	Canvas	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Canvas<
+studio_layer_order	Film shape	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Film shape<
 studio_layer_order	Old layer order here	app/src/main/res/values/strings_studio_motion.xml	<string name="studio_lane_old_order_here">Old layer order here
 studio_effect_picker	＋ Add effect	app/src/main/res/values/strings_drawer_audit.xml	<string name="faditor_fx_add">＋ Add effect<
 studio_effect_picker	Generate	app/src/main/res/values/strings_studio_polish.xml	<string name="fx_family_generate">Generate<
@@ -649,6 +648,21 @@ player_tools	Delete after here	app/src/main/java/com/fadcam/ui/player/edit/Quick
 player_tools	Cut out this bit	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Cut out this bit"
 player_tools	Remove the silences	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(sound(SILENCES, "Remove the silences"
 player_tools	Steady it	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	a.add(picture(STEADY, "Steady it"
+player_buttons	Save this frame	app/src/main/res/values/strings_player.xml	<string name="keep_save_frame">Save this frame<
+player_buttons	Captions	app/src/main/res/values/strings_player.xml	<string name="player_key_captions">Captions<
+player_buttons	Fill the screen	app/src/main/res/values/strings_player.xml	<string name="player_key_fill">Fill the screen<
+player_look	Player look…	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Player look…"
+player_look	Light around the film	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Light around the film"
+player_look	Graffiti around it	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Graffiti around it"
+player_look	Black around it	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Black around it"
+player_look	Slanted play buttons	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Slanted play buttons"
+player_look	Round play button	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Round play button"
+player_look	Coloured sound wave	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Coloured sound wave"
+player_look	Old sound wave	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Old sound wave"
+player_look	The earlier look	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"The earlier look"
+player_look	The new look	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"The new look"
+player_tools	Player look…	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Player look…"
+player_tools	Scissors on the player	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java	"Scissors on the player"
 player_trim	Delete before here	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Delete before here"
 player_trim	Delete after here	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Delete after here"
 player_cut_middle	Cut out this bit	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	"Cut out this bit"
@@ -694,7 +708,7 @@ capture_wont	Allow	app/src/main/res/values/strings_permissions.xml	<string name=
 capture_wont	When to record	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_title">When to record<
 capture_wont	Always	app/src/main/res/values/strings_capture_trigger.xml	<string name="capture_trigger_always">Always<
 capture_wont	Films and space	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_space">Films and space<
-studio_vertical	Canvas	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Canvas<
+studio_vertical	Film shape	app/src/main/res/values/strings.xml	<string name="faditor_tool_canvas">Film shape<
 studio_vertical	Crop	app/src/main/res/values/strings.xml	<string name="faditor_tool_crop">Crop<
 studio_vertical	9:16 Portrait	app/src/main/res/values/strings_studio_sheets.xml	"9:16  Portrait"
 studio_music	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
@@ -771,10 +785,10 @@ joybrush_straight	Rulers and guides	joybrush-android/src/main/kotlin/cc/joycreat
 joybrush_straight	Grid	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	box.addView(menuRow("Grid"
 joybrush_straight	Perspective	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	val name = "Perspective,
 joybrush_photo	Files	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	FILES("files", "Files"
-joybrush_photo	Bring in pictures…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Bring in pictures…"
+joybrush_photo	Bring in pictures…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Bring in pictures…"
 joybrush_photo	Paint in JoyBrush	app/src/main/java/com/fadcam/ui/library/LibraryItemSheet.java	"Paint in JoyBrush"
 joybrush_save_picture	Files	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	FILES("files", "Files"
-joybrush_save_picture	Export…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Export…"
+joybrush_save_picture	Export…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Export…"
 joybrush_save_picture	Whole drawing	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(mark(whole) + "Whole drawing"
 joybrush_save_picture	Flat picture	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow(mark(!layered) + "Flat picture"
 joybrush_animate	Animation board	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	Triple("Animation board"
@@ -856,12 +870,13 @@ remote_trust	Trust this Wi-Fi	app/src/main/res/values/strings_remote_card.xml	<s
 remote_phones	Join as a camera	app/src/main/res/values/strings_fleet.xml	<string name="fleet_join">Join as a camera<
 remote_phones	Add a phone	app/src/main/res/values/strings_fleet.xml	<string name="fleet_add">Add a phone<
 remote_phones	Let it in	app/src/main/res/values/strings_fleet.xml	<string name="fleet_ask_yes">Let it in<
+remote_phones	Yes	app/src/main/res/values/strings_fleet.xml	<string name="fleet_same_yes">Yes<
 remote_phones	Cut the angles in Studio	app/src/main/res/values/strings_fleet.xml	<string name="fleet_studio">Cut the angles in Studio<
-earlier_versions	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Earlier versions…"
+earlier_versions	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Earlier versions…"
 earlier_versions	Earlier versions	app/src/main/res/values/strings_versions.xml	<string name="versions_row">Earlier versions<
-joybrush_share	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Share a picture…"
-joybrush_menu_open	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Share a picture…"
-joybrush_menu_open	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Earlier versions…"
+joybrush_share	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Share a picture…"
+joybrush_menu_open	Share a picture…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Share a picture…"
+joybrush_menu_open	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	goRow("Earlier versions…"
 # the floating recorder, asking once, the finished screen, the transcript question (12-23)
 record_floating	Overlay	app/src/main/res/values/strings.xml	<string name="lobby_hero_overlay">Overlay<
 record_floating	Floating recorder	app/src/main/res/values/strings.xml	<string name="overlay_tile">Floating recorder<
@@ -913,3 +928,4 @@ sound_voices	Who	app/src/main/res/values/strings_sound.xml	<string name="sound_w
 joybrush_keeps_water	Keeps its water	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/MediaChoices.kt	"Keeps its water"
 joybrush_keeps_water	water drop	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/MediaChoices.kt	tap the water drop
 joybrush_picks_up	Picks up colour underneath	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/MediaChoices.kt	"Picks up colour underneath"
+photo_person	Library	app/src/main/res/values/strings.xml	<string name="records_title">Library<

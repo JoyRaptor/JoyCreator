@@ -8,8 +8,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import android.content.Intent;
-import android.content.pm.ResolveInfo;
 import android.os.SystemClock;
 
 import androidx.core.content.pm.ShortcutManagerCompat;
@@ -68,8 +66,10 @@ public class RoomJoybotTest {
     @Test public void heSaysSoWhenTheHomeScreenTakesNone() {
         rig.appIcon();
         rig.waitFor(MainActivity.class);
-        ResolveInfo home = rig.app.getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
-        String pkg = home.activityInfo.packageName;
+        // The shell is asked: Android tells an app nothing of the other apps it did not ask for by name.
+        String[] home = shell("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME").trim().split("\\s+");
+        String pkg = home[home.length - 1].split("/")[0];
+        assertTrue("the home screen, not " + pkg, pkg.contains("launcher"));
         shell("pm disable-user --user 0 " + pkg);
         try {
             until("no home screen that takes icons", 15_000, () -> !ShortcutManagerCompat.isRequestPinShortcutSupported(rig.app));

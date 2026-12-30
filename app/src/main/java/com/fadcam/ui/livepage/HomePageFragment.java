@@ -141,7 +141,7 @@ public final class HomePageFragment extends Fragment {
         does.setGravity(Gravity.CENTER);
         does.setMinLines(2);
         Type.body(does, Type.REGULAR);
-        top.addView(does);
+        top.addView(does);        // as wide as its words, not as the button
         View put = SheetKit.pillButton(c, getString(R.string.home_page_put), true, v -> put());
         put.setId(R.id.home_page_put);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);

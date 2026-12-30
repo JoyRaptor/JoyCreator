@@ -61,6 +61,12 @@ public final class LibraryVideoActions {
 
     public static void share(@NonNull Context c, @NonNull LibraryItem it) { LibraryActions.share(c, it); }
 
+    /** The share itself, for a caller that opens the sheet its own way (Joybot); null with the words for why not. Off the main thread where it can be. */
+    @Nullable
+    public static android.content.Intent toSend(@NonNull Context app, @NonNull LibraryItem it, @NonNull int[] whyNot) {
+        return LibraryActions.toSend(app, it, whyNot);
+    }
+
     /** What a rename or move did: words for the person, and the file's card now (null when nothing changed). */
     public interface Moved {
         void done(@NonNull String message, @Nullable LibraryItem now);

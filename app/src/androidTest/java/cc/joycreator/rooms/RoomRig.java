@@ -14,9 +14,13 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inspector.WindowInspector;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -31,6 +35,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -45,6 +50,7 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
     final List<Activity> made = new CopyOnWriteArrayList<>();
     final List<Activity> alive = new CopyOnWriteArrayList<>();
     @Nullable volatile Activity front;
+    private static boolean watched;
     private final SharedPreferences prefs = SharedPreferencesManager.getInstance(app).sharedPreferences;
 
     interface Is { boolean so() throws Exception; }
@@ -55,6 +61,8 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
         for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) ui().grantRuntimePermission(app.getPackageName(), "android.permission." + p);
         clear();
         ((Application) app.getApplicationContext()).registerActivityLifecycleCallbacks(this);
+        if (!watched) watchForStalls();
+        watched = true;
         introDone(true);
         folderStep(false);
     }
@@ -64,6 +72,28 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
         ((Application) app.getApplicationContext()).unregisterActivityLifecycleCallbacks(this);
         introDone(true);
         folderStep(true);
+    }
+
+    /** Says in the log what the app's main thread was doing each time it did not answer for two seconds. */
+    private void watchForStalls() {
+        Handler h = new Handler(Looper.getMainLooper());
+        Thread t = new Thread(() -> {
+            while (true) {
+                long asked = SystemClock.uptimeMillis();
+                AtomicReference<Long> answered = new AtomicReference<>();
+                h.post(() -> answered.set(SystemClock.uptimeMillis()));
+                for (long say = 2000; answered.get() == null; SystemClock.sleep(50)) {
+                    if (SystemClock.uptimeMillis() - asked < say) continue;
+                    StringBuilder s = new StringBuilder("no answer for " + say + " ms");
+                    for (StackTraceElement e : Looper.getMainLooper().getThread().getStackTrace()) s.append("\n  at ").append(e);
+                    android.util.Log.w("RoomStall", s.toString());
+                    say += 1500;
+                }
+                SystemClock.sleep(200);
+            }
+        }, "room-stalls");
+        t.setDaemon(true);
+        t.start();
     }
 
     void introDone(boolean done) {
@@ -109,12 +139,25 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
 
     /** The app answers again: this emulator draws in software, and a key it cannot take in five seconds ends the run. */
     void settle() {
+        until("the screen in front has its window: " + front, 90_000, this::drawn);
         for (int quick = 0, i = 0; quick < 3 && i < 60; i++) {
             long t = SystemClock.uptimeMillis();
             main(() -> null);
             quick = SystemClock.uptimeMillis() - t < 300 ? quick + 1 : 0;
             SystemClock.sleep(200);
         }
+    }
+
+    /** The screen in front has its window, or a dialog of its own has: before that a key belongs to nobody. */
+    private boolean drawn() {
+        Activity a = front;
+        if (a == null || a.hasWindowFocus()) return true;
+        return main(() -> {
+            List<View> screens = new ArrayList<>();
+            for (Activity other : alive) screens.add(other.getWindow().getDecorView());
+            for (View v : WindowInspector.getGlobalWindowViews()) if (v.hasWindowFocus() && !screens.contains(v)) return true;
+            return front == null;
+        });
     }
 
     /** Back until the app is left; a room may first close something of its own. */
@@ -160,6 +203,7 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
     <T extends Activity> T waitFor(@NonNull Class<T> screen) {
         until(screen.getSimpleName() + " is in front, not " + front, LONG, () -> infront(screen) != null);
         SystemClock.sleep(1500);
+        settle();
         until(screen.getSimpleName() + " stays in front", LONG, () -> infront(screen) != null);
         return infront(screen);
     }

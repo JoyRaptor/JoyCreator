@@ -13,10 +13,13 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.Instrumentation;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.SystemClock;
@@ -41,6 +44,8 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.library.LibraryFragment;
 import com.fadcam.ui.livepage.HomePageFragment;
+import com.fadcam.ui.livestrip.LiveJobs;
+import com.fadcam.ui.livestrip.LiveStrip;
 
 import org.junit.After;
 import org.junit.Before;
@@ -49,6 +54,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.MethodSorters;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -56,8 +63,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import cc.joycreator.avatar.AvatarRoomActivity;
 import cc.joycreator.intro.IntroScreen;
-import cc.joycreator.textlab.TextLabActivity;
 
 /** A room's own icon on the home screen: into the room and out again, never through the lobby, never two of one editor. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -108,13 +115,35 @@ public class RoomIconsTest {
         rig.inAndOut(HomeRoom.STUDIO);
     }
 
-    @Test public void a2_sprites() { rig.inAndOut(HomeRoom.SPRITES); }
+    /** With no sheet yet the room asks for a picture at once, as from the lobby: this answers for the phone's picker. */
+    @Test public void a2_sprites() throws Exception {
+        File sheet = new File(rig.app.getCacheDir(), "TEST sheet.png");
+        Bitmap b = Bitmap.createBitmap(256, 64, Bitmap.Config.ARGB_8888);
+        for (int i = 0; i < 4; i++) new Canvas(b).drawCircle(32 + 64 * i, 32, 10 + 5 * i, cyan());
+        try (FileOutputStream o = new FileOutputStream(sheet)) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        }
+        Instrumentation.ActivityMonitor picker = new Instrumentation.ActivityMonitor() {
+            @Override public Instrumentation.ActivityResult onStartActivity(Intent i) {
+                return Intent.ACTION_OPEN_DOCUMENT.equals(i.getAction())
+                        ? new Instrumentation.ActivityResult(Activity.RESULT_OK, new Intent().setData(Uri.fromFile(sheet))) : null;
+            }
+        };
+        RoomRig.ins().addMonitor(picker);
+        try {
+            rig.inAndOut(HomeRoom.SPRITES);
+        } finally {
+            RoomRig.ins().removeMonitor(picker);
+        }
+    }
+
+    private static Paint cyan() {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.CYAN);
+        return p;
+    }
 
     @Test public void a3_avatar() { rig.inAndOut(HomeRoom.AVATAR); }
-
-    @Test public void a5_textlab() { rig.inAndOut(HomeRoom.TEXTLAB); }
-
-    @Test public void a6_joybrush() { rig.inAndOut(HomeRoom.JOYBRUSH); }
 
     @Test public void a7_capture() {
         tap(HomeRoom.CAPTURE);
@@ -138,6 +167,57 @@ public class RoomIconsTest {
         rig.shot("room_studio_no_project");
         rig.backUntilGone(4);
         assertTrue("left, not shown the lobby", m.isFinishing() || m.isDestroyed());
+    }
+
+    // ── while a take runs ───────────────────────────────────────────────────
+
+    /** The two rooms that are pages of the main screen begin under its "Recording" pill, by an icon too. The other rooms carry none. */
+    @Test public void a9_underTheRecordingPill() {
+        ProjectStorage s = new ProjectStorage(rig.app);
+        for (ProjectStorage.ProjectSummary p : s.listProjects()) s.delete(p.id);
+        LiveStrip.JOBS.start(LiveJobs.Kind.RECORDING, SystemClock.elapsedRealtime());
+        try {
+            for (HomeRoom r : new HomeRoom[]{HomeRoom.CAPTURE, HomeRoom.STUDIO}) {
+                tap(r);
+                MainActivity m = rig.waitFor(MainActivity.class);
+                until(r + ": the pill", 10_000, () -> main(() -> pill(m) != null));
+                SystemClock.sleep(3000);
+                rig.shot("take_running_" + r.id);
+                List<String> under = main(() -> {
+                    List<String> out = new ArrayList<>();
+                    Rect p = new Rect();
+                    pill(m).getGlobalVisibleRect(p);
+                    View over = m.findViewById(R.id.overlay_fragment_container);
+                    wordsUnder(over.isShown() ? over : m.findViewById(R.id.fragment_container), p, out);
+                    return out;
+                });
+                assertTrue(r + ", under the pill: " + under, under.isEmpty());
+                rig.clear();
+            }
+        } finally {
+            LiveStrip.JOBS.dismiss(LiveJobs.Kind.RECORDING);
+        }
+    }
+
+    /** It lies in a holder of its own over the main window. */
+    private static View pill(MainActivity m) {
+        ViewGroup all = m.findViewById(android.R.id.content);
+        for (int i = all.getChildCount() - 1; i > 0; i--) {
+            View v = all.getChildAt(i);
+            if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() == 1 && ((ViewGroup) v).getChildAt(0) instanceof TextView
+                    && ((ViewGroup) v).getChildAt(0).isShown()) return ((ViewGroup) v).getChildAt(0);
+        }
+        return null;
+    }
+
+    /** Every word shown in {@code v} that lies under {@code pill}. */
+    private static void wordsUnder(View v, Rect pill, List<String> out) {
+        if (!v.isShown() || v.getAlpha() < 0.05f) return;
+        Rect r = new Rect();
+        if (v instanceof TextView && ((TextView) v).length() > 0 && v.getGlobalVisibleRect(r) && Rect.intersects(r, pill)) {
+            out.add("\"" + ((TextView) v).getText() + "\" " + r.toShortString() + ", the pill " + pill.toShortString());
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) wordsUnder(((ViewGroup) v).getChildAt(i), pill, out);
     }
 
     // ── one of each ─────────────────────────────────────────────────────────
@@ -195,13 +275,13 @@ public class RoomIconsTest {
     @Test public void c1_theFirstStepsOnceThenTheRoom() {
         rig.introDone(false);
         rig.folderStep(true);
-        tap(HomeRoom.TEXTLAB);
+        tap(HomeRoom.AVATAR);
         rig.waitFor(IntroScreen.class);
         rig.home();
-        tap(HomeRoom.TEXTLAB);              // away and back in the middle of it
+        tap(HomeRoom.AVATAR);              // away and back in the middle of it
         FirstStepsTest.through(rig);
         FirstStepsTest.folder(rig);
-        rig.waitFor(TextLabActivity.class);
+        rig.waitFor(AvatarRoomActivity.class);
         assertEquals("the intro", 1, rig.times(IntroScreen.class));
         assertEquals("the folder step", 1, rig.times(JoyFolderSetupActivity.class));
         assertEquals("the app's main screen", 0, rig.times(MainActivity.class));
@@ -210,15 +290,15 @@ public class RoomIconsTest {
         rig.appIcon();
         assertTrue(lobbyThere(rig.waitFor(MainActivity.class)));
         rig.home();
-        tap(HomeRoom.TEXTLAB);
-        rig.waitFor(TextLabActivity.class);
+        tap(HomeRoom.AVATAR);
+        rig.waitFor(AvatarRoomActivity.class);
         assertEquals("nothing is asked again, by either icon: " + rig.made, 0,
                 rig.times(IntroScreen.class) + rig.times(JoyFolderSetupActivity.class));
     }
 
     @Test public void c2_backFromTheFolderStepLeaves() {
         rig.folderStep(true);
-        tap(HomeRoom.TEXTLAB);
+        tap(HomeRoom.AVATAR);
         rig.waitFor(JoyFolderSetupActivity.class);
         rig.back();
         until("left", 8000, () -> rig.front == null);
@@ -313,8 +393,8 @@ public class RoomIconsTest {
         assertEquals("as many as there is room for", 4, widget("widget_all_in_one_row", 270, 60).size());
         List<View> cells = widget("widget_all_big", 340, 260);
         assertEquals(7, cells.size());
-        main(() -> cells.get(5).performClick());
-        rig.waitFor(TextLabActivity.class);
+        main(() -> cells.get(3).performClick());
+        rig.waitFor(AvatarRoomActivity.class);
         rig.clear();
         pick();
         assertEquals(0, widget("widget_none", 200, 80).size());
@@ -329,6 +409,11 @@ public class RoomIconsTest {
         main(() -> m.findViewById(R.id.home_page_look).findViewWithTag(HomeShortcut.ROOM_JOYBRUSH).performClick());
         SystemClock.sleep(1200);
         rig.shot("page_room");
+        main(() -> {
+            TextView does = m.findViewById(R.id.home_page_does);
+            assertTrue("all of " + does.getText(), does.getLayout().getHeight() <= does.getHeight());
+            return null;
+        });
         assertTrue(main(() -> m.findViewById(R.id.home_page_rooms).isShown()));
         main(() -> m.findViewById(R.id.home_page_rooms).performClick());
         SystemClock.sleep(1200);
@@ -342,7 +427,7 @@ public class RoomIconsTest {
         MainActivity m = rig.waitFor(MainActivity.class);
         ShortcutsManager phone = new ShortcutsManager(rig.app);
         assertTrue("this home screen takes icons", phone.isPinSupported());
-        HomeShortcut s = HomeShortcut.ROOM_TEXTLAB;
+        HomeShortcut s = HomeShortcut.ROOM_AVATAR;
         String name = rig.app.getString(s.name);
         main(() -> { phone.requestPin(phone.buildShortcutForPin(s.id, s.intent(m), s.picture, name)); return null; });
         SystemClock.sleep(4000);
@@ -355,7 +440,7 @@ public class RoomIconsTest {
         android.util.Log.i("RoomIcons", "put on the home screen: " + put);
         if (!put || words(name) == null) return;        // said in the pictures
         assertTrue(press(words(name)));
-        rig.waitFor(TextLabActivity.class);
+        rig.waitFor(AvatarRoomActivity.class);
         assertEquals("with the lobby under nothing", 1, rig.times(MainActivity.class));
         rig.backUntilGone(4);
         rig.shot("home_again");

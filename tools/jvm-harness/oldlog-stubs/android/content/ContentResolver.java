@@ -34,8 +34,12 @@ public class ContentResolver {
     }
     public Cursor query(Uri all, String[] what, String where, String[] with, String order) {
         List<Long> ids = new ArrayList<>();
-        for (Row r : rows) if (r.name.matches(with[0].replace(".", "\\.").replace("%", ".*").replace("_", ".")) && (with.length < 2 || with[1].equals(r.owner))) ids.add(0, r.id);
-        return new Cursor(ids);
+        List<String[]> words = new ArrayList<>();       // name and folder
+        for (Row r : rows) if (r.name.matches(with[0].replace(".", "\\.").replace("%", ".*").replace("_", ".")) && (with.length < 2 || with[1].equals(r.owner))) {
+            ids.add(0, r.id);
+            words.add(0, new String[]{r.name, "Download/Joy Creator/"});
+        }
+        return new Cursor(ids, words);
     }
     public Uri insert(Uri all, ContentValues v) {
         Row r = new Row(rows.isEmpty() ? 1 : rows.get(rows.size() - 1).id + 1, v.of.get("_display_name"), "app.test", "");

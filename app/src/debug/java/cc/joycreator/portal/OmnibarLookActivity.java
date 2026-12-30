@@ -83,11 +83,14 @@ public final class OmnibarLookActivity extends Activity {
             List<PortalKeys.Window> open = new ArrayList<>();
             String[] apps = {"blender", "Blender", "krita", "Krita", "chrome", "Google Chrome", "explorer", "File Explorer",
                     "code", "Visual Studio Code", "discord", "Discord", "spotify", "Spotify", "obs64", "OBS Studio"};
+            String[] titles = {"* [C:\\Art\\room.blend] - Blender 4.2", "horse.kra - Krita", "Dinosaurs for children - YouTube - Google Chrome",
+                    "Downloads - File Explorer", "main.js - portal - Visual Studio Code", "#general | Friends - Discord", "Spotify Premium", "OBS Studio"};
             int many = Integer.parseInt(extra("open", "8"));
-            for (int i = 0; i < apps.length && open.size() < many; i += 2) open.add(new PortalKeys.Window("w" + i, apps[i], apps[i + 1], ""));
+            for (int i = 0; i < apps.length && open.size() < many; i += 2) open.add(new PortalKeys.Window("w" + i, apps[i], apps[i + 1], titles[i / 2]));
             if (!extra("same", "").isEmpty()) {
                 open.subList(1, open.size()).clear();
-                for (String t : new String[]{"Downloads", "Documents - File Explorer", "Screenshots", "Sanctification Video", "Pictures"}) {
+                for (String t : new String[]{"Downloads and 1 more tab - File Explorer",
+                        "Documents - File Explorer", "Xpadder.v2015.10.01 - File Explorer", "Holiday pictures and 3 more tabs - File Explorer", "Screenshots"}) {
                     open.add(new PortalKeys.Window("f" + t, "explorer", "File Explorer", t));
                 }
             }

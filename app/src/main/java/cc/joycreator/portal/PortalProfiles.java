@@ -54,7 +54,7 @@ final class PortalProfiles {
             Entry.of("Paste", "", "Ctrl+V", "Paste", false, false),
             Entry.of("Undo", "", "Ctrl+Z", "Undo", true, false),
             Entry.of("Cut", "", "Ctrl+X", "Cut", false, false),
-            Entry.of("All", "Select", "Ctrl+A", "Select all", false, false),
+            Entry.of("Select", "All", "Ctrl+A", "Select all", false, false),
             Entry.of("Save", "", "Ctrl+S", "Save", false, false),
             Entry.of("Find", "", "Ctrl+F", "Find", false, false));
 

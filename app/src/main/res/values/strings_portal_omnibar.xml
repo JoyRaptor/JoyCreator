@@ -13,7 +13,9 @@
     <string name="portal_omni_let_go">Let go</string>
     <string name="portal_omni_more">Drag for more</string>
     <string name="portal_omni_box">Text box</string>
-    <string name="portal_omni_direct">Keys to PC</string>
+    <string name="portal_omni_direct">Live</string>
+    <string name="portal_omni_box_told">Sent with Enter</string>
+    <string name="portal_omni_direct_told">Sent as you type</string>
     <string name="portal_omni_box_say">Typing waits in the box until Enter. Tap to send each key at once.</string>
     <string name="portal_omni_direct_say">Each key goes at once. Tap to type in a box first.</string>
     <string name="portal_omni_type">Type or speak here</string>

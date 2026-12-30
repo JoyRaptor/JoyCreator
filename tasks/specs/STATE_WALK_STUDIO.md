@@ -25,7 +25,7 @@ for this page.
 2. **Masks on titles, sprites, visualizers, cards, documents and main-track clips** (STATE 289 says "Masks" with no limit). No way in: the Mask
    tab is built only for a picture layer, a video overlay and an FX adjustment layer.
 3. **Project menu, "Link selected" and "Unlink selected"** (title, then More). Both rows only show a line of words ("Pick target to link",
-   "Unlinked"); nothing is linked or unlinked. The working door is the Link button.
+   "Unlinked"); nothing is linked or unlinked. The working door is the Link button. **Mended 12-30** (STU-linkmenu): both rows now do the work; test `StudioLinkMenuTest` (key `linkmenu`).
 
 Doors that moved, so STATE sends people to the wrong place (the feature is still reachable):
 
@@ -35,9 +35,8 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
    has no caller); bold is the **B** chip in the word drawer.
 6. **Gather, bundle out and bundle in** (STATE 979, 988) have one door: tap the project title, then More. The link button that also led there
    shows only when a file is missing.
-7. **A mask on a picture does not show while editing** (STATE 289), and the Mask tab says so itself: "Masks on an image are applied when you
-   export. The preview shows the whole image, unless the image also carries an effect, a green screen or a blend mode." So the preview is not
-   the film there. Read from the app's words, not yet seen; the mask walk checks it.
+7. **Not so: a mask on a picture does show while editing** (STATE 289). The mask walk (StateWalkMaskPictureTest, StateWalkMaskStackTest) proved
+   that the preview shows it as the film does; the note that said otherwise is taken out. Stacks with an effect layer: STU-maskfx, STU-fxexport.
 ## Film, cuts and time
 
 | STATE | Feature | Way in | Works | Stacked with | Test |

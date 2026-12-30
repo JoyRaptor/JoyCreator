@@ -25858,8 +25858,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 getString(joy ? R.string.studio_sheet_link_gather : R.string.studio_sheet_link_consolidate),
                 getString(R.string.studio_sheet_link_export_bundle), getString(R.string.studio_sheet_link_import_bundle)};
         StudioDialog.builder(this).kind(DialogKind.MENU).setTitle(R.string.studio_ui_project).setItems(opts, (d,which)-> {
-            if (which==0) android.widget.Toast.makeText(this, R.string.studio_toast_pick_target_to_link, android.widget.Toast.LENGTH_SHORT).show();
-            else if (which==1) android.widget.Toast.makeText(this, R.string.studio_toast_unlinked, android.widget.Toast.LENGTH_SHORT).show();
+            if (which==0) linkSelectedFromMenu();
+            else if (which==1) unlinkSelectedFromMenu();
             else if (which==2) showRelinkCatalog();
             else if (which==3) { if (joy) showGatherDialog(); else showConsolidateDialog(); }
             else if (which==4) startBundleExport();
@@ -43159,16 +43159,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // capture is worse than no row, so "Move with the object" waits for a rebased
                 // source. See build-list item.
                 // Masks are real in the export now (ImageOverlayDraw runs the same MaskPathBuilder
-                // a PiP does, so BOTH export paths honour them) — export-only caveat, not inert.
+                // a PiP does, so BOTH export paths honour them), and the preview shows them too: no caveat.
                 // "Move with the object" is offered now: the image supplies its pose on the
                 // timeline clock (TextOverlayItem.timelinePose), which is what was missing.
-                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.withInertNote(ctx,
-                        com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
-                                ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource)
-                                        o::timelinePose,
-                                spec, applyComp,
-                                () -> Math.max(0, lastPlayheadAbsoluteMs)),
-                        R.string.faditor_image_mask_export_note)));
+                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                        ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource) o::timelinePose,
+                        spec, applyComp,
+                        () -> Math.max(0, lastPlayheadAbsoluteMs))));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.faditor_key_section), R.drawable.ic_pip_chroma_24,
                 // Chroma key reaches the export shader (ImageBlendGlEffect, the same shared
@@ -44779,6 +44776,42 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Nullable
     private com.fadcam.ui.faditor.model.LinkFollower followerById(@Nullable String id) {
         return id == null || project == null ? null : project.getTimeline().linkFollowerById(id);
+    }
+
+    /** The project menu's "Link selected": what one tap of the Link button does, never a tap that cancels. */
+    private void linkSelectedFromMenu() {
+        if (linkTool == null || editorTimeline == null) return;
+        String sel = editorTimeline.getSelectedLayerItemId();
+        if (followerById(sel) == null) {
+            if (linkTool.isArmed()) linkTool.disarm();
+            JoyToast.selectFirst(this, sel == null ? R.string.link_select_first : R.string.link_cant_kind,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (linkTool.isArmed()) {
+            if (sel.equals(linkTool.armedSource())) return;     // it is asking already
+            linkTool.disarm();
+        }
+        linkTool.toggle(sel);
+    }
+
+    /** The project menu's "Unlink selected": the selected object stops following and stays where it is. One undo step. */
+    private void unlinkSelectedFromMenu() {
+        if (editorTimeline == null) return;
+        if (linkTool != null && linkTool.isArmed()) linkTool.disarm();
+        String sel = editorTimeline.getSelectedLayerItemId();
+        com.fadcam.ui.faditor.model.LinkFollower me = followerById(sel);
+        if (me == null) {
+            JoyToast.selectFirst(this, sel == null ? R.string.link_select_first : R.string.link_cant_kind,
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (me.getSpaceLink() == null) {
+            JoyToast.makeText(this, getString(R.string.link_not_linked, linkName(me)), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        unlinkKeepingPlace(me);
+        JoyToast.done(this, R.string.studio_toast_unlinked, Toast.LENGTH_SHORT).show();
     }
 
     private void onLinkButtonTap() {

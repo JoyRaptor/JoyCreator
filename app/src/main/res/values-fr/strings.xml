@@ -4579,7 +4579,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="faditor_image_inert_key">Pas encore appliqué aux images en incrustation — ton retrait de couleur est enregistré, mais il n\'aura aucun effet sur l\'aperçu ni sur l\'export.</string>
     <string name="faditor_image_inert_fx">Pas encore appliqué aux images en incrustation — tes effets sont enregistrés, mais ils n\'auront aucun effet sur l\'aperçu ni sur l\'export.</string>
     <string name="faditor_image_fx_export_note">Le flou et les autres effets qui demandent leur propre passe sont ignorés — à l\'export comme ici.</string>
-    <string name="faditor_image_mask_export_note">Les masques sur une image s\'appliquent à l\'export. L\'aperçu montre toute l\'image, sauf si elle porte aussi un effet, un retrait de couleur ou un mode de fusion — alors elle est masquée ici aussi.</string>
     <string name="faditor_blend_normal">Normal</string>
     <string name="faditor_blend_multiply">Produit</string>
     <string name="faditor_blend_screen">Écran</string>

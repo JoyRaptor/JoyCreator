@@ -5,6 +5,7 @@ use crate::{Error, Result};
 use windows::core::GUID;
 use windows::Win32::Graphics::Gdi::HBITMAP;
 use windows::Win32::Graphics::Imaging::*;
+use windows::Win32::UI::WindowsAndMessaging::HICON;
 use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
 use windows::Win32::System::Com::{
     CoCreateInstance, CLSCTX_INPROC_SERVER, STATFLAG_NONAME, STATSTG, STREAM_SEEK_SET,
@@ -123,6 +124,13 @@ pub(crate) fn hbitmap_encode(bitmap: HBITMAP, jpeg: bool) -> Result<Vec<u8>> {
         GUID_ContainerFormatPng
     };
     encode(&f, &source.into(), &container)
+}
+
+/// A PNG of an icon, with what is see-through in it. The caller still owns and frees the icon.
+pub(crate) fn icon_png(icon: HICON) -> Result<Vec<u8>> {
+    let f = factory()?;
+    let source = unsafe { f.CreateBitmapFromHICON(icon)? };
+    encode(&f, &source.into(), &GUID_ContainerFormatPng)
 }
 
 fn u32_at(b: &[u8], at: usize) -> Option<u32> {

@@ -6,12 +6,9 @@ use crate::focus;
 use std::collections::HashMap;
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM};
-use windows::Win32::Graphics::Gdi::{
-    CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS,
-};
 use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
 use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
-use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, EnumWindows, GetIconInfo, ICONINFO};
+use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, EnumWindows};
 
 /// At most this many programs.
 const MOST: usize = 40;
@@ -97,39 +94,16 @@ pub(crate) fn icon(path: &str) -> Option<Vec<u8>> {
     let wide = HSTRING::from(path);
     let mut info = SHFILEINFOW::default();
     crate::com_init();
-    // SAFETY: the icon and the two bitmaps made here are given back before returning; the pixel buffer is as large as
-    // the header says.
+    // SAFETY: the icon made here is given back before returning.
     unsafe {
         let size = std::mem::size_of::<SHFILEINFOW>() as u32;
         SHGetFileInfoW(&wide, Default::default(), Some(&mut info), size, SHGFI_ICON | SHGFI_LARGEICON);
         if info.hIcon.is_invalid() {
             return None;
         }
-        let mut parts = ICONINFO::default();
-        let got = GetIconInfo(info.hIcon, &mut parts);
+        let png = crate::image::icon_png(info.hIcon);
         let _ = DestroyIcon(info.hIcon);
-        got.ok()?;
-        let side = 32i32;
-        let mut head = BITMAPINFO::default();
-        head.bmiHeader = BITMAPINFOHEADER {
-            biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: side,
-            biHeight: -side,
-            biPlanes: 1,
-            biBitCount: 32,
-            ..Default::default()
-        };
-        let mut pixels = vec![0u8; (side * side * 4) as usize];
-        let dc = CreateCompatibleDC(None);
-        let lines = GetDIBits(dc, parts.hbmColor, 0, side as u32, Some(pixels.as_mut_ptr().cast()), &mut head, DIB_RGB_COLORS);
-        let _ = DeleteDC(dc);
-        let _ = DeleteObject(parts.hbmColor.into());
-        let _ = DeleteObject(parts.hbmMask.into());
-        if lines != side {
-            return None;
-        }
-        let bmp = crate::image::dib_to_bmp(&crate::image::bgra_to_dib(side as u32, side as u32, &pixels))?;
-        crate::image::to_png(&bmp).ok()
+        png.ok()
     }
 }
 
@@ -190,6 +164,11 @@ mod tests {
         }
         let explorer = std::env::var("WINDIR").unwrap() + "\\explorer.exe";
         assert!(!about(&explorer).0.is_empty());
-        assert!(icon(&explorer).is_some_and(|png| png.starts_with(b"\x89PNG")));
+        let png = icon(&explorer).unwrap();
+        assert!(png.starts_with(b"\x89PNG"));
+        // The corners of a folder are see-through, its middle is not: without that it stands on a black block.
+        let (w, h, pixels) = crate::image::decode_bgra(&png).unwrap();
+        assert_eq!(pixels[3], 0);
+        assert_eq!(pixels[((h / 2 * w + w / 2) * 4 + 3) as usize], 255);
     }
 }

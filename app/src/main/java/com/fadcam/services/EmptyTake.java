@@ -36,7 +36,13 @@ public final class EmptyTake {
     }
 
     /** After the recorder has let go of the file. True when one with no film was there and is gone. */
-    public boolean removeIfEmpty(@NonNull Context c) {
+    public boolean removeIfEmpty(@NonNull Context c) { return removeIfEmpty(c, true); }
+
+    /**
+     * The same; and when the recorder knows that not one picture reached the file ({@code pictures} false), the file goes
+     * whatever else is in it: sound alone is no take, and the person has been told that it did not record.
+     */
+    public boolean removeIfEmpty(@NonNull Context c, boolean pictures) {
         File f = file;
         Uri d = doc;
         file = null;
@@ -44,7 +50,19 @@ public final class EmptyTake {
         String name = f != null ? f.getAbsolutePath() : d != null ? d.toString() : null;
         SharedPreferences n = notes(c);
         if (name != null && name.equals(n.getString(OPEN, null))) n.edit().clear().apply();
-        return remove(c, f, d);
+        if (pictures) return remove(c, f, d);
+        boolean gone = false;
+        try {
+            if (f != null) gone = f.isFile() && f.delete();
+            else if (d != null) {
+                DocumentFile df = DocumentFile.fromSingleUri(c, d);
+                gone = df != null && df.delete();
+            }
+        } catch (Exception e) {
+            FLog.w(TAG, "could not remove the file of a take without pictures; it stays", e);
+        }
+        if (gone) FLog.i(TAG, "removed the file of a take that got no picture");
+        return gone;
     }
 
     /** The app died in the middle of a take: when no film had reached the file yet, it goes. */

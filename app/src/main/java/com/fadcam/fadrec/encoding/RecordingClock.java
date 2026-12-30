@@ -76,7 +76,7 @@ public final class RecordingClock {
     private static final long ON_ITS_WAY_MS = 200;
 
     /** An encoder takes no more pictures from its surface, or takes them again: a pause is not in the film, and costs nothing. */
-    static void rest(@NonNull android.media.MediaCodec pictures, boolean on) {
+    public static void rest(@NonNull android.media.MediaCodec pictures, boolean on) {
         try {
             android.os.Bundle b = new android.os.Bundle();
             b.putInt(android.media.MediaCodec.PARAMETER_KEY_SUSPEND, on ? 1 : 0);

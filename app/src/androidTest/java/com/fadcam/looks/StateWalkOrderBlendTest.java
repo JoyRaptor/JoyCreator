@@ -32,6 +32,7 @@ public final class StateWalkOrderBlendTest {
         title.setLayerId("title");
         title.setTimeRange(0, StateWalkPictureOrder.MS);
         title.setOpacity(0.5f);
+        title.setShadowColorInt(0);   // its own shadow would darken the colour worked out below
         w.project.getTimeline().addTextOverlay(title);
         w.project.getTimeline().getOrCreateTrackFlags("title").zIndex = 4;
         w.shows("the title, once", 0.5f, 0.5f, StateWalkPictureOrder.inverted(

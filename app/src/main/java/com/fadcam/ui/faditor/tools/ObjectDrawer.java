@@ -303,7 +303,8 @@ public final class ObjectDrawer extends LinearLayout {
      * one header line: Text's other tabs had no width at all and the ✕ was cut by the edge. When the line cannot hold
      * everything, the tabs (and the drawer's own extra button) get a line of their own; beside the picture that covers
      * nothing. Dropped down over the picture the one line stays, as the owner asked, until even a short name would push
-     * the close button off the screen (the biggest text on a small phone).
+     * the close button off the screen (the biggest text on a small phone), or its tabs would have no room to be touched: a
+     * sound's seven buttons left Effects and Move no width at all on a phone (STU-w-sndmore, 12-30).
      */
     private void fitHeader() {
         android.view.ViewGroup.LayoutParams own = getLayoutParams();
@@ -317,7 +318,8 @@ public final class ObjectDrawer extends LinearLayout {
             int window = getParent() instanceof View ? ((View) getParent()).getWidth() : 0;
             if (window == 0) window = getResources().getDisplayMetrics().widthPixels;
             int room = window - fixed - (middleView != null ? wide(middleView) + dp(6) : 0);
-            over = room < Math.min(wide(titleView), dp(48));
+            over = room < Math.min(wide(titleView), dp(48))
+                    || tabs.size() > 1 && room - Math.min(wide(titleView), titleCap) < dp(TAB_ROOM_DP);
             if (over) width = window;
             else titleView.setMaxWidth(Math.min(titleCap, room));
         }
@@ -326,6 +328,11 @@ public final class ObjectDrawer extends LinearLayout {
         // A sound has eight buttons up here: the name was squeezed to three letters and the close button pushed off the edge.
         int own2 = two && width - fixed < dp(64) ? placeToggles.size() + (frostSource != null ? 1 : 0) : 0;
         while (two && own2 < toggles.size() && width - fixed + dp(32) * own2 < dp(48)) own2++;     // the ✕ whole, always
+        // Dropped over the picture the second line has room beside the tabs: buttons go there until the name is whole.
+        if (over) {
+            int free = (width - dp(4) - (tabs.size() > 1 ? wide(tabRow) : 0) - (middleView != null ? wide(middleView) : 0)) / dp(32);
+            while (own2 < Math.min(toggles.size(), free) && width - fixed + dp(32) * own2 < Math.min(titleCap, wide(titleView))) own2++;
+        }
         fixed -= dp(32) * own2;
         placeIcons(own2);
         if (width > 0) titleView.setMaxWidth(Math.max(dp(48), Math.min(titleCap, width - fixed)));
@@ -350,6 +357,9 @@ public final class ObjectDrawer extends LinearLayout {
         tabLine.setVisibility(two ? VISIBLE : GONE);
         tuck.set(two && sidePanelHeightPx > 0 && sidePanelHeightPx < dp(DrawerTuck.LOW_DP), bodyScroll);
     }
+
+    /** The least the tabs may have on the name's line: about one of them. */
+    private static final int TAB_ROOM_DP = 56;
 
     /** The last {@code own} header buttons go to {@link #placeLine}, the rest stay in the header, in their order. */
     private void placeIcons(int own) {
@@ -887,6 +897,7 @@ public final class ObjectDrawer extends LinearLayout {
         // A height dragged on one tab must not follow the drawer to a different object: sizing
         // the FX tab tall and then opening a one-row tab left three-quarters of a screen empty.
         userHeightPx = -1;
+        allShown = false;
         tabs.clear();
         tabs.addAll(tabList);
         toggles.clear();
@@ -1617,7 +1628,7 @@ public final class ObjectDrawer extends LinearLayout {
                 // dragging DOWN did nothing at all and the grip read as broken.
                 int mode = userHeightPx > 0 ? MeasureSpec.EXACTLY : MeasureSpec.AT_MOST;
                 super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(cap, mode));
-                if (userHeightPx <= 0) {
+                if (userHeightPx <= 0 && !allShown) {
                     // The rows are measured now, so the peek height can be added up; a second
                     // pass only while the user has not dragged a height of their own. A floor
                     // (Tab#fitAbove) is the same kind of opening limit, so the lower one wins.
@@ -1734,20 +1745,32 @@ public final class ObjectDrawer extends LinearLayout {
         // kept in a tall panel, where nothing takes its place, so the end does not move away.
         boolean side = sideEdge != 0;
         boolean scrollable = sv != null && sv.getChildCount() > 0 && (side ? sv.canScrollVertically(1)
-                : sv.getChildAt(0).getHeight() > sv.getHeight() + 1);
+                : lowest(sv.getChildAt(0)) > sv.getHeight() + dp(2));
         moreHint.setVisibility(scrollable ? VISIBLE : side && !tuck.on() && moreHint.getVisibility() != GONE ? INVISIBLE : GONE);
         tuck.more(scrollable);
     }
 
-    /** The tap behind MORE: grow to the default cap, never past it. A side panel cannot grow: it shows the next rows. */
+    /** Where the last thing to see on a page ends. A page's empty foot under it is nothing more to show: MORE promised it. */
+    private static int lowest(@NonNull View v) {
+        if (v.getVisibility() != VISIBLE) return 0;
+        if (!(v instanceof ViewGroup) || v.isClickable() || ((ViewGroup) v).getChildCount() == 0) return v.getHeight();
+        int far = 0;
+        for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            View c = ((ViewGroup) v).getChildAt(i);
+            int e = lowest(c);
+            if (e > 0) far = Math.max(far, c.getTop() + e);
+        }
+        return far;
+    }
+
+    /** The tap behind MORE: grow to the default cap, never past it, nor past the page's own end. A side panel cannot grow: it shows the next rows. */
     private void expandToFull() {
         if (sideEdge != 0) {
             if (bodyScroll != null) bodyScroll.smoothScrollBy(0, Math.max(dp(48), bodyScroll.getHeight() - tuck.room() - dp(16)));
             return;
         }
-        int screen = getResources().getDisplayMetrics().heightPixels;
-        float frac = audioOnly ? MAX_HEIGHT_FRACTION_AUDIO_ONLY : MAX_HEIGHT_FRACTION;
-        userHeightPx = Math.round(screen * frac);
+        userHeightPx = -1;
+        allShown = true;
         if (bodyScroll != null) bodyScroll.requestLayout();
         post(this::reportHeight);
         post(this::syncMoreHint);
@@ -1790,6 +1813,8 @@ public final class ObjectDrawer extends LinearLayout {
     @Nullable private ScrollView bodyScroll;
     /** Height the user dragged to, or 0 for "use the default fraction". Session-scoped. */
     private int userHeightPx = -1;
+    /** MORE was tapped: this drawer is as tall as its page, up to the default cap, until it is opened anew. */
+    private boolean allShown;
 
     private int dp(int v) { return Math.round(v * density); }
 
@@ -2014,7 +2039,7 @@ public final class ObjectDrawer extends LinearLayout {
             t.setSingleLine(true);
             t.setAllCaps(true);   // after setSingleLine: both are TransformationMethods, last one wins
             t.setPadding(0, dp(ctx, 7), 0, dp(ctx, 3));
-            return t;
+            return overPicture(t);
         }
 
         /** {@code .dr}: a horizontal row, centred, at least 46dp tall. */
@@ -2068,14 +2093,21 @@ public final class ObjectDrawer extends LinearLayout {
             return t;
         }
 
-        /** A quiet one-line-or-more note under or over a tab: 10sp {@code --dlabel}. */
+        /** Small words over a see-through fill get a dark edge, so a busy picture behind them does not eat them. */
+        @NonNull
+        public static TextView overPicture(@NonNull TextView t) {
+            t.setShadowLayer(3f * t.getResources().getDisplayMetrics().density, 0f, 0f, Studio.GROUND);
+            return t;
+        }
+
+        /** A quiet one-line-or-more note under or over a tab: 11sp {@code --dlabel}. */
         @NonNull
         public static TextView note(@NonNull Context ctx, @NonNull CharSequence text) {
             TextView t = new TextView(ctx);
             t.setText(text);
             t.setTextColor(Studio.DRAWER_LABEL);
-            t.setTextSize(10);
-            return t;
+            t.setTextSize(11);
+            return overPicture(t);
         }
 
         /**

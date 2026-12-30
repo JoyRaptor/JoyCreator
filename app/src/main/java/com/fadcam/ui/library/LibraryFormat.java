@@ -30,7 +30,7 @@ public final class LibraryFormat {
     /** The day alone, "13 Oct 2026", written as {@link #date} writes it: a card's one line has no room for the hour. */
     @NonNull
     public static String day(@NonNull Context c, long when) {
-        if (when <= 0) return c.getString(R.string.details_unknown);
+        if (when <= 0) return c.getString(R.string.project_meta_unknown_date);   // these words are in the app's other languages too
         return DateUtils.formatDateTime(c, when, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH);
     }
 
@@ -40,9 +40,10 @@ public final class LibraryFormat {
         return bytes < 0 ? "" : Formatter.formatShortFileSize(c, bytes);
     }
 
-    /** A full date for the item sheet: "13 Oct 2026, 14:32" in the phone's own style. */
+    /** A full date for the item sheet: "13 Oct 2026, 14:32" in the phone's own style; for no date the card's words, not a day in 1970. */
     @NonNull
     static String date(@NonNull Context c, long when) {
+        if (when <= 0) return c.getString(R.string.project_meta_unknown_date);
         return DateUtils.formatDateTime(c, when, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME
                 | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH);
     }

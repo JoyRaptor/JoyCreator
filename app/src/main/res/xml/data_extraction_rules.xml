@@ -35,6 +35,7 @@
         <exclude domain="sharedpref" path="handoff.xml"/>
         <exclude domain="sharedpref" path="joybot_carried_ask.xml"/>
         <exclude domain="sharedpref" path="fadrec_screenshot_shortcut.xml"/>
+        <exclude domain="sharedpref" path="room_picks.xml"/>
         <exclude domain="sharedpref" path="joybrush_exports_in_hand.xml"/>
         <exclude domain="sharedpref" path="capture_access.xml"/>
         <exclude domain="sharedpref" path="player_access.xml"/>
@@ -105,6 +106,7 @@
         <exclude domain="sharedpref" path="handoff.xml"/>
         <exclude domain="sharedpref" path="joybot_carried_ask.xml"/>
         <exclude domain="sharedpref" path="fadrec_screenshot_shortcut.xml"/>
+        <exclude domain="sharedpref" path="room_picks.xml"/>
         <exclude domain="sharedpref" path="joybrush_exports_in_hand.xml"/>
         <exclude domain="sharedpref" path="capture_access.xml"/>
         <exclude domain="sharedpref" path="player_access.xml"/>

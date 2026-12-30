@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rooms on the phone's home screen: their icons and the widget (cc.joycreator.rooms). -->
+<resources>
+    <item name="home_page_rooms" type="id" />
+    <item name="home_page_rooms_put" type="id" />
+    <string name="room_icon_does">One tap opens %1$s straight away. Back takes you to your home screen.</string>
+    <string name="room_icon_gone">This room is not in this version of Joy Creator.</string>
+    <string name="rooms_widget_title">Rooms widget</string>
+    <string name="rooms_widget_say">These rooms are on the widget, and in the list you get by holding Joy Creator\'s own icon.</string>
+    <string name="rooms_widget_put">Put the widget on the home screen</string>
+    <string name="rooms_widget_none">Choose rooms</string>
+</resources>

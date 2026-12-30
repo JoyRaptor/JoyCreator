@@ -27,7 +27,8 @@ import javax.crypto.spec.GCMParameterSpec;
  * leaves it (same scheme as the removed cloud key manager). Before this the key sat
  * in plain preferences, readable by anything that could read the app's files.</p>
  *
- * <p>A key saved by an older build is moved in on first read and the plain copy deleted. If the
+ * <p>A key saved by an older build is moved in when the app starts and the plain copy deleted. A key
+ * this phone cannot encrypt is not kept at all: the person is told and asked for it again. If the
  * Keystore key is gone (data kept across an uninstall, a restored phone), the ciphertext can't be
  * read: it is dropped and the user is asked for the key again, which beats a crash or a wrong key.</p>
  */
@@ -40,6 +41,8 @@ public final class AiKey {
     private static final String BLOB = "api_key_enc";     // Base64 of iv || ciphertext+tag
     /** Where older builds kept the key in plain text. */
     private static final String LEGACY = "ai_api_key";
+    /** Set while the person is still to be told that a key was not kept. */
+    private static final String OWED = "key_not_kept";
     private static final int IV_LEN = 12;
     private static final int TAG_BITS = 128;
 
@@ -64,39 +67,51 @@ public final class AiKey {
 
     @NonNull
     private static String rawGet(@NonNull Context context) {
-        SharedPreferences legacy = SharedPreferencesManager.getInstance(context).sharedPreferences;
-        String plain = legacy.getString(LEGACY, "");
-        if (plain != null && !plain.isEmpty()) {
-            if (store(context, plain)) legacy.edit().remove(LEGACY).apply();
-            return plain;
-        }
-        String blob = prefs(context).getString(BLOB, null);
-        if (blob == null) return "";
+        return AiKeyRules.get(shelf(context), LOCK);
+    }
+
+    /**
+     * Save {@code key}; empty clears it. False when this phone could not lock it away: it is then not kept at all, and
+     * {@link #takeNotKept} says so once, for the screen to tell the person.
+     */
+    public static synchronized boolean set(@NonNull Context context, @NonNull String key) {
+        if (AiService.hasStandIn()) return true;
+        return AiKeyRules.set(shelf(context), LOCK, clean(key));
+    }
+
+    /** When the app starts, off the main thread: a key an earlier build left unlocked is locked away or removed. */
+    public static synchronized void onStart(@NonNull Context context) {
         try {
-            byte[] all = Base64.decode(blob, Base64.NO_WRAP);
-            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-            c.init(Cipher.DECRYPT_MODE, wrapKey(), new GCMParameterSpec(TAG_BITS, all, 0, IV_LEN));
-            return new String(c.doFinal(all, IV_LEN, all.length - IV_LEN), StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            FLog.w(TAG, "Saved AI key can't be read on this install; asking for it again", e);
-            prefs(context).edit().remove(BLOB).apply();
-            return "";
+            AiKeyRules.tidy(shelf(context), LOCK);
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "The saved AI key could not be looked at on start", e);
         }
     }
 
-    /** Save {@code key}; empty clears it. */
-    public static synchronized void set(@NonNull Context context, @NonNull String key) {
-        if (AiService.hasStandIn()) return;
-        key = clean(key);
-        SharedPreferencesManager.getInstance(context).sharedPreferences.edit().remove(LEGACY).apply();
-        if (key.isEmpty()) {
-            prefs(context).edit().remove(BLOB).apply();
-            return;
-        }
-        if (!store(context, key)) {
-            // No usable Keystore on this phone: keep it working the way it always did.
-            SharedPreferencesManager.getInstance(context).sharedPreferences.edit().putString(LEGACY, key).apply();
-        }
+    /** True once after a key could not be kept: the screen then tells the person and asks for it again. */
+    public static synchronized boolean takeNotKept(@NonNull Context context) {
+        return AiKeyRules.takeOwed(shelf(context));
+    }
+
+    private static final AiKeyRules.Lock LOCK = new AiKeyRules.Lock() {
+        @Override public String seal(String key) { return AiKey.seal(key); }
+        @Override public String open(String blob) { return AiKey.open(blob); }
+    };
+
+    private static AiKeyRules.Shelf shelf(Context context) {
+        final SharedPreferences sealed = prefs(context);
+        final SharedPreferences legacy = SharedPreferencesManager.getInstance(context).sharedPreferences;
+        return new AiKeyRules.Shelf() {
+            @Override public String sealed() { return sealed.getString(BLOB, null); }
+            @Override public void keepSealed(String blob) {
+                if (blob == null) sealed.edit().remove(BLOB).apply();
+                else sealed.edit().putString(BLOB, blob).apply();
+            }
+            @Override public String plain() { return legacy.getString(LEGACY, null); }
+            @Override public void dropPlain() { legacy.edit().remove(LEGACY).apply(); }
+            @Override public boolean owesTelling() { return sealed.getBoolean(OWED, false); }
+            @Override public void oweTelling(boolean owed) { sealed.edit().putBoolean(OWED, owed).apply(); }
+        };
     }
 
     /** {@code key} encrypted with the same Keystore key, for a saved account; null if it can't be. */
@@ -127,21 +142,6 @@ public final class AiKey {
         } catch (Exception e) {
             FLog.w(TAG, "Saved account key can't be read on this install", e);
             return "";
-        }
-    }
-
-    private static boolean store(Context context, String key) {
-        try {
-            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-            c.init(Cipher.ENCRYPT_MODE, wrapKey());
-            byte[] iv = c.getIV();
-            byte[] ct = c.doFinal(key.getBytes(StandardCharsets.UTF_8));
-            byte[] all = ByteBuffer.allocate(iv.length + ct.length).put(iv).put(ct).array();
-            prefs(context).edit().putString(BLOB, Base64.encodeToString(all, Base64.NO_WRAP)).apply();
-            return true;
-        } catch (Exception e) {
-            FLog.w(TAG, "Keystore unavailable; AI key not encrypted", e);
-            return false;
         }
     }
 

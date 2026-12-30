@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rooms on the phone's home screen: their icons and the widget (cc.joycreator.rooms). -->
+<resources>
+    <string name="room_icon_does">点一下直接打开%1$s。返回键回到主屏幕。</string>
+    <string name="room_icon_gone">这个版本的 Joy Creator 没有这个房间。</string>
+    <string name="rooms_widget_title">房间小组件</string>
+    <string name="rooms_widget_say">这些房间会出现在小组件里，也会出现在长按 Joy Creator 图标时的列表里。</string>
+    <string name="rooms_widget_put">把小组件放到主屏幕</string>
+    <string name="rooms_widget_none">选择房间</string>
+</resources>

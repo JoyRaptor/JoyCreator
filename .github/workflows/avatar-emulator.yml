@@ -4,7 +4,7 @@
 #   AvatarDrawParityTest  Topps and Pip, five poses, solved and drawn with CharacterGl, against the web pilot's pictures
 #   AvatarRoomSmokeTest   the room opens with Topps, real taps through the four stages, then Pip the same way
 # "all" (the default, and every push) runs EVERY test class in that folder, found by name, so a new test cannot be left out:
-# split over six emulators (shards), each class run on its own, so one crash fails only that class.
+# split over eight emulators (shards), each class run on its own, so one crash fails only that class.
 # Pictures (phone, pilot difference, room screenshots), the instrument output and logcat are the run's artifact.
 #
 # Started by:  .\tools\cloud-build.ps1 avatar-emu <ref> [tests] [fault] [device] [gpu] [msaa]   (or the Actions tab, "Run workflow"),
@@ -22,7 +22,7 @@ on:
         required: true
         default: joy-creator
       tests:
-        description: "all (every class in androidTest/.../avatar/emu, over six emulators), draw (AvatarDrawParityTest), room (AvatarRoomSmokeTest), studio (AvatarStudioDrawTest), send (AvatarSendToStudioTest: room to Studio), hand (AvatarStudioHandTest: a finger on a hand in Studio), face (AvatarFaceReplayTest: his face take in the room), shoulders (AvatarShoulderTest: shrugs in the room), cameras (AvatarCameraTest: a camera per tracker), or a test class name"
+        description: "all (every class in androidTest/.../avatar/emu, over eight emulators), draw (AvatarDrawParityTest), room (AvatarRoomSmokeTest), studio (AvatarStudioDrawTest), send (AvatarSendToStudioTest: room to Studio), hand (AvatarStudioHandTest: a finger on a hand in Studio), face (AvatarFaceReplayTest: his face take in the room), shoulders (AvatarShoulderTest: shrugs in the room), cameras (AvatarCameraTest: a camera per tracker), or a test class name"
         required: false
         default: all
       fault:
@@ -109,11 +109,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # "all": six shards, each running every sixth class; a named test: one job
-        shard: ${{ fromJSON((inputs.tests || 'all') == 'all' && '[0,1,2,3,4,5]' || '[0]') }}
+        # "all": eight shards, about as long as each other (tools/cloud/class-minutes.txt); a named test: one job
+        shard: ${{ fromJSON((inputs.tests || 'all') == 'all' && '[0,1,2,3,4,5,6,7]' || '[0]') }}
     env:
       API: ${{ inputs.api || '30' }}
-      SHARDS: 6
+      SHARDS: 8
       SHARD: ${{ matrix.shard }}
     steps:
       - name: The list of tests and the group's name are short enough
@@ -283,6 +283,8 @@ jobs:
                   # as it is in the commit this workflow comes from: the tested branch may be older)
                   git cat-file -e "$GITHUB_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$GITHUB_SHA"
                   git show "$GITHUB_SHA:tools/cloud/shard_classes.py" > "$RUNNER_TEMP/shard_classes.py"
+                  # the minutes it deals by, beside it; without them it deals by number and says so
+                  git show "$GITHUB_SHA:tools/cloud/class-minutes.txt" > "$RUNNER_TEMP/class-minutes.txt" || rm -f "$RUNNER_TEMP/class-minutes.txt"
                   CLASSES=$(python3 "$RUNNER_TEMP/shard_classes.py" "$SHARD" "$SHARDS") && [ -n "$CLASSES" ] || { echo "FAIL tools/cloud/shard_classes.py gave no classes"; exit 1; }
                   echo "shard $SHARD of $SHARDS: $(echo "$CLASSES" | tr ',' '\n' | wc -l) classes" ;;
             *.*|*,*)  # whole class names (GL-MASK: com.fadcam.ui.faditor.export.emu.MaskFallbackGlTest), or a few, comma-separated

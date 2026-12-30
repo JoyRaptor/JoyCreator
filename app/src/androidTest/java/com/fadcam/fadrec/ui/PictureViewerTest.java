@@ -445,6 +445,9 @@ public class PictureViewerTest {
 
     /** Fingers only: the sheet is slid up until the button is whole, then the button is tapped and what it copied is read. */
     private void copyAll(String how, String size, float letters, boolean sideways) throws Exception {
+        // The phone's own size, density, letters and turn settings are its owner's: changed on an emulator only, and
+        // refused before anything is touched. Said as left out with the reason, never as passed.
+        if (size != null || letters != 1f || sideways) org.junit.Assume.assumeTrue("SKIPPED: changes the screen's size, letters or turn, emulators only", cc.joycreator.ScreenSize.emulator());
         String was = HoverRig.shell("settings get system font_scale").trim();
         String wasTurning = HoverRig.shell("settings get system accelerometer_rotation").trim();
         String wasTurned = HoverRig.shell("settings get system user_rotation").trim();

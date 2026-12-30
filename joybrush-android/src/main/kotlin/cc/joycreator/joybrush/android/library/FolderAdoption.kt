@@ -26,6 +26,9 @@ internal object FolderAdoption {
     fun someoneElses(id: String?, idInside: String?): Boolean =
         id != null && idInside != null && id != LEGACY_SHARED_DOC_ID && idInside != LEGACY_SHARED_DOC_ID && id != idInside
 
+    /** Does document [id] say which drawing a file is? Every drawing once had one and the same. */
+    fun identifies(id: String): Boolean = id != LEGACY_SHARED_DOC_ID
+
     /** Is a folder file with document [id] already in the list? The once-shared id says nothing: those go by path. */
     fun knownById(id: String, known: Set<String>): Boolean = id != LEGACY_SHARED_DOC_ID && id in known
 

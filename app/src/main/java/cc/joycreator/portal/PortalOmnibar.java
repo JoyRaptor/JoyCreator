@@ -4,16 +4,27 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.DashPathEffect;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.Layout;
+import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
@@ -46,7 +57,7 @@ import java.util.Map;
 /**
  * The omnibar: a row of keys that is also the box one types into, Enter at its right, and under it the name of the
  * mode. What it does is {@link PortalKeys}'s; here is how it looks and what fingers and keyboards do to it. No ground of
- * its own: the wall shows between the keys.
+ * its own: the wall shows between the keys, and words that may lie on a bright picture have a dark edge.
  */
 final class PortalOmnibar extends LinearLayout {
 
@@ -69,6 +80,9 @@ final class PortalOmnibar extends LinearLayout {
     }
 
     private static final int TALL = 46, LABEL = 44, GAP = 4;
+    /** The rows beside this one: a little quieter than its name, still bright on any picture. */
+    private static final int NEAR = 0xFFDAD6EA;
+    private static final String SURE = "Sure?";
 
     final PortalKeys keys;
     final Box box;
@@ -151,12 +165,13 @@ final class PortalOmnibar extends LinearLayout {
 
         LinearLayout under = new Label(c);
         under.setGravity(Gravity.CENTER_VERTICAL);
-        before = words(13, PortalSkin.DIM);
+        before = words(13, NEAR);
         before.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        name = words(13, PortalSkin.INK);
+        name = words(14, PortalSkin.INK);
         name.setTypeface(Typeface.create(PortalSkin.plex(c), Typeface.BOLD));
-        after = words(13, PortalSkin.DIM);
-        typing = words(12, PortalSkin.DIM);
+        after = words(13, NEAR);
+        typing = words(12, PortalSkin.INK);
+        swaps(typing);
         before.setOnClickListener(v -> keys.go(keys.near(-1)));
         name.setOnClickListener(v -> keys.go(PortalKeys.Page.KEYS));
         after.setOnClickListener(v -> keys.go(keys.near(1)));
@@ -178,16 +193,101 @@ final class PortalOmnibar extends LinearLayout {
     }
 
     private TextView words(int sp, int colour) {
-        TextView v = new TextView(getContext());
+        TextView v = new Words(getContext());
         v.setTypeface(PortalSkin.plex(getContext()));
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         v.setTextColor(colour);
-        v.setSingleLine(true);
+        v.setMaxLines(1);
         v.setEllipsize(TextUtils.TruncateAt.END);
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setPadding(dp(5), 0, dp(5), 0);
-        v.setShadowLayer(dp(3), 0, 0, 0xFF000000);
         return v;
+    }
+
+    /** A choice between two: the word it stands on, two arrows, and a thin line round both. */
+    private void swaps(TextView v) {
+        int dp = dp(1);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(0xE60D0A19);
+        pill.setCornerRadius(15 * dp);
+        pill.setStroke(dp, 0x80B9A6FF);
+        v.setBackground(new InsetDrawable(pill, 0, 7 * dp, 0, 7 * dp));
+        v.setPadding(9 * dp, 0, 11 * dp, 0);
+        v.setCompoundDrawablesWithIntrinsicBounds(new Swap(dp), null, null, null);
+        v.setCompoundDrawablePadding(5 * dp);
+    }
+
+    /** Words with a dark edge, as a sticker has: they lie on the wall or on the computer's picture, whatever that shows. */
+    private static final class Words extends TextView {
+        Words(Context c) {
+            super(c);
+        }
+
+        @Override protected void onDraw(@NonNull Canvas c) {
+            Layout l = getLayout();
+            if (l != null && getBackground() == null) {
+                TextPaint p = getPaint();
+                int room = getHeight() - getCompoundPaddingTop() - getCompoundPaddingBottom() - l.getHeight();
+                c.save();
+                c.translate(getCompoundPaddingLeft(), getCompoundPaddingTop() + Math.max(0, room / 2));
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeJoin(Paint.Join.ROUND);
+                p.setStrokeWidth(4 * getResources().getDisplayMetrics().density);
+                p.setColor(0xE605030F);
+                l.draw(c);
+                p.setStyle(Paint.Style.FILL);
+                c.restore();
+            }
+            super.onDraw(c);
+        }
+    }
+
+    /** One arrow each way. */
+    private static final class Swap extends Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final float dp;
+
+        Swap(float dp) {
+            this.dp = dp;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.5f * dp);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setColor(0xFFB9A6FF);
+        }
+
+        @Override public int getIntrinsicWidth() {
+            return Math.round(13 * dp);
+        }
+
+        @Override public int getIntrinsicHeight() {
+            return Math.round(14 * dp);
+        }
+
+        @Override public void draw(@NonNull Canvas c) {
+            float l = getBounds().left + dp, r = l + 11 * dp, t = getBounds().top;
+            path.reset();
+            path.moveTo(l, t + 4 * dp);
+            path.lineTo(r, t + 4 * dp);
+            path.moveTo(r - 3 * dp, t + dp);
+            path.lineTo(r, t + 4 * dp);
+            path.lineTo(r - 3 * dp, t + 7 * dp);
+            path.moveTo(r, t + 10 * dp);
+            path.lineTo(l, t + 10 * dp);
+            path.moveTo(l + 3 * dp, t + 7 * dp);
+            path.lineTo(l, t + 10 * dp);
+            path.lineTo(l + 3 * dp, t + 13 * dp);
+            c.drawPath(path, paint);
+        }
+
+        @Override public void setAlpha(int alpha) { }
+
+        @Override public void setColorFilter(@Nullable ColorFilter filter) { }
+
+        @Override public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     // ---------------------------------------------------------------- showing
@@ -224,6 +324,7 @@ final class PortalOmnibar extends LinearLayout {
         boolean esc = keys.escape();
         right.set(new PortalKeys.Key(PortalKeys.Do.KEY, getContext().getString(esc ? R.string.portal_omni_esc
                 : R.string.portal_omni_enter), "", ""), null);
+        right.wears(esc ? Cap.PLAIN : draft ? Cap.SENDS : Cap.ENTER);
 
         PortalKeys.Row r = keys.row(now);
         String place = keys.page() + "|" + keys.busy() + "|" + r.pinned.size() + "|" + keys.profile();
@@ -244,7 +345,7 @@ final class PortalOmnibar extends LinearLayout {
     private void settle() {
         for (int i = 0; i < row.getChildCount(); i++) {
             Cap cap = (Cap) row.getChildAt(i);
-            if ("Sure?".equals(cap.key.label)) {
+            if (SURE.equals(cap.key.label)) {
                 show();
                 return;
             }
@@ -269,7 +370,10 @@ final class PortalOmnibar extends LinearLayout {
         }
     }
 
-    /** Six keys and the edge of the next; a shorter row fills the whole width. */
+    /**
+     * Six keys and the edge of the next; a shorter row fills the whole width. "Add" is never wider than a key, and programs
+     * no wider than their names need. With no favorite yet, the place for the first one says what it is for.
+     */
     private void size() {
         int wide = slot.getWidth();
         if (wide == 0) return;
@@ -282,9 +386,41 @@ final class PortalOmnibar extends LinearLayout {
         int each;
         if (fixed == 0) each = n > 6 ? (int) ((left - 6 * dp(GAP)) / 6.4) : (left - (n - 1) * dp(GAP)) / Math.max(1, n);
         else each = Math.max(dp(46), (left - (n - 1) * dp(GAP)) / Math.max(1, n));
-        for (int i = 0; i < n; i++) wide(row.getChildAt(i), each);
-        scroller.end = Math.max(0, n * (each + dp(GAP)) - dp(GAP) - left);
+        Cap last = n == 0 ? null : (Cap) row.getChildAt(n - 1);
+        int add = 0;
+        if (last != null) last.invites = "";
+        if (last != null && last.adds() && n <= 6) {
+            if (n == 1 && last.key.what == PortalKeys.Do.ADD_FAVORITE) {
+                last.invites = getContext().getString(R.string.portal_omni_pin);
+                add = Math.min(left, last.wants());
+            } else {
+                add = (left - 5 * dp(GAP)) / 6;
+                if (n > 1) each = (left - (n - 1) * dp(GAP) - add) / (n - 1);
+            }
+        }
+        int all = 0;
+        for (int i = 0; i < n; i++) {
+            Cap cap = (Cap) row.getChildAt(i);
+            int w = add > 0 && i == n - 1 ? add : !cap.key.icon.isEmpty() ? Math.min(each, dp(104)) : each;
+            wide(cap, w);
+            all += w + dp(GAP);
+        }
+        even(pinned);
+        even(row);
+        scroller.end = Math.max(0, all - dp(GAP) - left);
         scroller.clamp();
+    }
+
+    /** All in a row have words of one size: as large as the longest lets them, but none gets tiny for one long word. */
+    private static void even(LinearLayout l) {
+        float name = Float.MAX_VALUE, sub = Float.MAX_VALUE;
+        for (int i = 0; i < l.getChildCount(); i++) {
+            Cap cap = (Cap) l.getChildAt(i);
+            int w = cap.getLayoutParams().width;
+            name = Math.min(name, cap.fits(false, w));
+            sub = Math.min(sub, cap.fits(true, w));
+        }
+        for (int i = 0; i < l.getChildCount(); i++) ((Cap) l.getChildAt(i)).share(name, sub);
     }
 
     private static void wide(View v, int px) {
@@ -624,14 +760,23 @@ final class PortalOmnibar extends LinearLayout {
         }
     }
 
-    /** One key. */
+    /**
+     * One key: a dark cap with a lighter face on it, a little lip showing below, so it looks like what it is. Under a finger
+     * the face sinks and lights. Pink is lit, violet is Enter, amber asks once more, dotted is a place to fill.
+     */
     static final class Cap extends View {
+        static final int PLAIN = 0, ENTER = 1, SENDS = 2;
+        private static final int LINE = 0x73B9A6FF, AMBER = 0xFFFFC94D, ON_PINK = 0xFF14060D;
         private static final Map<String, String> SPOKEN = Map.of("←", "Left", "→", "Right", "↑", "Up", "↓", "Down",
                 "⌫", "Backspace", "+", "Add", "Del", "Delete");
         PortalKeys.Key key;
+        /** Beside the cross of an empty place: what belongs there. */
+        String invites = "";
         private Bitmap icon;
+        private int wears = PLAIN;
+        private float mostName = Float.MAX_VALUE, mostSub = Float.MAX_VALUE;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final RectF at = new RectF();
+        private final RectF at = new RectF(), face = new RectF();
         private final float dp, sp;
 
         Cap(Context c) {
@@ -660,6 +805,59 @@ final class PortalOmnibar extends LinearLayout {
             invalidate();
         }
 
+        /** What the button at the right is just now. */
+        void wears(int what) {
+            if (wears == what) return;
+            wears = what;
+            invalidate();
+        }
+
+        boolean adds() {
+            return key.what == PortalKeys.Do.ADD_KEY || key.what == PortalKeys.Do.ADD_FAVORITE;
+        }
+
+        /** How wide an empty place is with its words. */
+        int wants() {
+            paint.setTextSize(like(14, 19));
+            return Math.round(paint.measureText(invites) + 52 * dp);
+        }
+
+        /** The size of the letters at which its name, or the small word under it, just fits. No say in it: as large as can be. */
+        float fits(boolean small, int wide) {
+            String words = small ? key.sub : key.label;
+            if (words.isEmpty() || !key.icon.isEmpty() || adds() || !small && words.length() == 1) return Float.MAX_VALUE;
+            float size = small ? sub() : name();
+            paint.setTextSize(size);
+            return Math.min(size, size * (wide - 6 * dp) / paint.measureText(words));
+        }
+
+        /** The size all in its row have. */
+        void share(float name, float sub) {
+            if (name == mostName && sub == mostSub) return;
+            mostName = name;
+            mostSub = sub;
+            invalidate();
+        }
+
+        /** What the phone's own letter size asks for, up to what the key has room for in height. */
+        private float like(float size, float most) {
+            return Math.min(size * sp, most * dp);
+        }
+
+        private float name() {
+            boolean one = key.label.length() == 1;
+            return key.sub.isEmpty() ? one ? like(18, 23) : like(14, 19) : one ? like(17, 18) : like(14, 16);
+        }
+
+        private float sub() {
+            return like(10.5f, 12);
+        }
+
+        /** The name's size here: the row's, but never under 12; a word too long for that shrinks alone. */
+        private float even() {
+            return key.label.length() == 1 ? name() : Math.min(name(), Math.max(mostName, 12 * dp));
+        }
+
         @Override protected void drawableStateChanged() {
             super.drawableStateChanged();
             invalidate();
@@ -672,49 +870,143 @@ final class PortalOmnibar extends LinearLayout {
 
         @Override protected void onDraw(@NonNull Canvas c) {
             if (key == null) return;
-            boolean on = key.lit != PortalKeys.OFF;
-            float r = 10 * dp;
+            if (adds()) {
+                place(c);
+                return;
+            }
+            boolean down = isPressed(), sure = SURE.equals(key.label), program = !key.icon.isEmpty();
+            boolean front = program && key.lit != PortalKeys.OFF, on = !program && key.lit != PortalKeys.OFF;
+            boolean locked = on && key.lit == PortalKeys.LOCKED;
+
             at.set(dp / 2, dp / 2, getWidth() - dp / 2, getHeight() - dp / 2);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(on ? PortalSkin.PINK : isPressed() ? 0xFF4A3F78 : 0xE61A1530);
-            c.drawRoundRect(at, r, r, paint);
+            paint.setColor(on ? 0xFF7A1746 : 0xF5080512);
+            c.drawRoundRect(at, 10 * dp, 10 * dp, paint);
+            face.set(2 * dp, (down ? 3 : 1.5f) * dp, getWidth() - 2 * dp, getHeight() - (down ? 2 : 4) * dp);
+            if (on) face(c, 0xFFFF70AE, 0xFFFF4391);
+            else if (down) face(c, 0xFF7352E6, 0xFF5238C4);
+            else if (wears == SENDS) face(c, 0xFFB92BF2, 0xFF5C43FD);
+            else if (wears == ENTER) face(c, 0xFF43328A, 0xFF2C2163);
+            else if (front) face(c, 0xFF463B75, 0xFF2D2552);
+            else face(c, 0xFF2C254A, 0xFF1B1634);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(dp);
-            paint.setColor(on ? 0xFFFFB3D2 : 0x66B9A6FF);
-            c.drawRoundRect(at, r, r, paint);
+            paint.setStrokeWidth((front || locked || sure ? 1.8f : 1) * dp);
+            paint.setColor(sure ? AMBER : locked ? 0xFFFFFFFF : on ? 0xFFFFB3D2 : front ? PortalSkin.PINK : LINE);
+            float in = paint.getStrokeWidth() / 2;
+            at.set(in, in, getWidth() - in, getHeight() - in);
+            c.drawRoundRect(at, 10 * dp, 10 * dp, paint);
             paint.setStyle(Paint.Style.FILL);
-            float x = getWidth() / 2f, y = getHeight() / 2f;
-            int ink = on ? 0xFF14060D : PortalSkin.INK;
-            if (!key.icon.isEmpty()) {
-                float side = 22 * dp;
-                at.set(x - side / 2, 5 * dp, x + side / 2, 5 * dp + side);
-                if (icon != null) {
-                    c.drawBitmap(icon, null, at, paint);
-                } else {
-                    paint.setColor(0xFF5C43FD);
-                    c.drawRoundRect(at, 6 * dp, 6 * dp, paint);
-                    text(c, key.sub.isEmpty() ? "?" : key.sub.substring(0, 1), x, at.centerY(), 13, PortalSkin.INK);
-                }
-                text(c, key.sub, x, getHeight() - 10 * dp, 10.5f, ink);
+
+            float x = getWidth() / 2f, y = face.centerY();
+            int ink = on ? ON_PINK : sure ? AMBER : PortalSkin.INK;
+            if (program) {
+                program(c, x);
+            } else if (key.label.equals("⌨")) {
+                keyboard(c, x, y);
             } else if (key.sub.isEmpty()) {
-                text(c, key.label, x, y, key.label.length() == 1 ? 18 : 14, ink);
+                text(c, key.label, x, locked ? y - 2 * dp : y, even(), ink);
             } else {
-                text(c, key.label, x, y - 7 * dp, key.label.length() == 1 ? 17 : 14, ink);
-                text(c, key.sub, x, y + 11 * dp, 10.5f, on ? ink : PortalSkin.DIM);
+                text(c, key.label, x, y - 7 * dp, even(), ink);
+                text(c, key.sub, x, y + 10 * dp, Math.min(sub(), Math.max(mostSub, 9.5f * dp)),
+                        on || sure ? ink : PortalSkin.DIM);
             }
-            if (key.lit == PortalKeys.LOCKED) {
+            if (locked) {
                 paint.setColor(ink);
-                c.drawRoundRect(x - 10 * dp, getHeight() - 7 * dp, x + 10 * dp, getHeight() - 4 * dp, 2 * dp, 2 * dp, paint);
+                c.drawRoundRect(x - 10 * dp, face.bottom - 6 * dp, x + 10 * dp, face.bottom - 3.4f * dp, 2 * dp, 2 * dp, paint);
             }
+        }
+
+        private void face(Canvas c, int top, int bottom) {
+            paint.setShader(new LinearGradient(0, face.top, wears == SENDS ? face.right : 0, face.bottom, top, bottom,
+                    Shader.TileMode.CLAMP));
+            c.drawRoundRect(face, 8 * dp, 8 * dp, paint);
+            paint.setShader(null);
+        }
+
+        /** A program: its icon, and its whole name, on two lines where one is too short. */
+        private void program(Canvas c, float x) {
+            float side = 19 * dp, top = face.top + 2.5f * dp;
+            at.set(x - side / 2, top, x + side / 2, top + side);
+            if (icon != null) {
+                c.drawBitmap(icon, null, at, paint);
+            } else {
+                paint.setColor(0xFF574A8C);
+                c.drawRoundRect(at, 5 * dp, 5 * dp, paint);
+                text(c, key.sub.isEmpty() ? "?" : key.sub.substring(0, 1), x, at.centerY(), like(12, 14), PortalSkin.INK);
+            }
+            float room = getWidth() - 5 * dp, under = top + side;
+            String words = key.sub.trim();
+            int cut = -1;
+            paint.setTextSize(like(10.5f, 11.5f));
+            if (paint.measureText(words) > room) {
+                float best = Float.MAX_VALUE;
+                for (int i = words.indexOf(' '); i > 0; i = words.indexOf(' ', i + 1)) {
+                    float wider = Math.max(paint.measureText(words, 0, i), paint.measureText(words, i + 1, words.length()));
+                    if (wider < best) {
+                        best = wider;
+                        cut = i;
+                    }
+                }
+            }
+            if (cut < 0) {
+                text(c, words, x, (under + face.bottom) / 2, like(10.5f, 11.5f), PortalSkin.INK);
+            } else {
+                text(c, words.substring(0, cut), x, under + 5 * dp, like(9.5f, 9.8f), PortalSkin.INK);
+                text(c, words.substring(cut + 1), x, under + 14.3f * dp, like(9.5f, 9.8f), PortalSkin.INK);
+            }
+        }
+
+        /** Where something can be added: dotted, a thin cross, and what belongs there. */
+        private void place(Canvas c) {
+            at.set(dp, dp, getWidth() - dp, getHeight() - dp);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(isPressed() ? 0xFF5238C4 : 0xB3080512);
+            c.drawRoundRect(at, 10 * dp, 10 * dp, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.2f * dp);
+            paint.setColor(0xCCB9A6FF);
+            paint.setPathEffect(new DashPathEffect(new float[]{2 * dp, 3 * dp}, 0));
+            c.drawRoundRect(at, 10 * dp, 10 * dp, paint);
+            paint.setPathEffect(null);
+            boolean says = !invites.isEmpty();
+            float x = says ? 23 * dp : getWidth() / 2f, y = getHeight() / 2f - (says ? 0 : 7 * dp), arm = 7 * dp;
+            paint.setStrokeWidth(1.3f * dp);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setColor(PortalSkin.INK);
+            c.drawLine(x - arm, y, x + arm, y, paint);
+            c.drawLine(x, y - arm, x, y + arm, paint);
+            paint.setStyle(Paint.Style.FILL);
+            if (says) {
+                paint.setTextAlign(Paint.Align.LEFT);
+                paint.setTextSize(like(14, 19));
+                c.drawText(invites, 39 * dp, y - (paint.ascent() + paint.descent()) / 2, paint);
+                paint.setTextAlign(Paint.Align.CENTER);
+            } else {
+                text(c, key.sub, x, getHeight() / 2f + 11 * dp, sub(), PortalSkin.DIM);
+            }
+        }
+
+        /** A keyboard, drawn: the letter for it looks different on each phone. */
+        private void keyboard(Canvas c, float x, float y) {
+            paint.setColor(PortalSkin.INK);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.6f * dp);
+            c.drawRoundRect(x - 12 * dp, y - 8 * dp, x + 12 * dp, y + 8 * dp, 3 * dp, 3 * dp, paint);
+            paint.setStyle(Paint.Style.FILL);
+            for (int i = -2; i <= 2; i++) {
+                c.drawCircle(x + i * 4 * dp, y - 3.5f * dp, 1.1f * dp, paint);
+                c.drawCircle(x + i * 4 * dp, y, 1.1f * dp, paint);
+            }
+            c.drawRoundRect(x - 5 * dp, y + 3 * dp, x + 5 * dp, y + 4.8f * dp, dp, dp, paint);
         }
 
         /** Smaller where it must be to fit, and cut with dots only when that would be too small to read. */
         private void text(Canvas c, String words, float x, float middle, float size, int colour) {
             float room = getWidth() - 5 * dp;
             paint.setColor(colour);
-            paint.setTextSize(size * sp);
+            paint.setTextSize(size);
             float wide = paint.measureText(words);
-            if (wide > room) paint.setTextSize(Math.max(Math.min(size, 9.5f) * sp, size * sp * room / wide));
+            if (wide > room) paint.setTextSize(Math.max(Math.min(size, 9 * dp), size * room / wide));
             if (paint.measureText(words) > room) {
                 int n = words.length();
                 while (n > 1 && paint.measureText(words.substring(0, n).trim() + "…") > room) n--;

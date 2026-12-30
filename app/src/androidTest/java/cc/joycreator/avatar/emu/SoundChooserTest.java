@@ -81,7 +81,7 @@ public final class SoundChooserTest {
             w.pick(w.sound("song"));
             w.volumeBar(0.5);
             w.tap(R.id.volume_drawer_close);
-            View way = w.see("=Replace sound", 5000);
+            View way = w.see("=Replace", 5000);
             w.shot("toolbar");
             w.tap(way);
             View card = w.look(v -> SoundWalkRig.says(v, "TEST library bell"), 30_000);

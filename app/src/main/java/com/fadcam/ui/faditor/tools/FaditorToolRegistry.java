@@ -111,7 +111,7 @@ public final class FaditorToolRegistry {
                 FaditorTool.BindMode.CLICK, false);
         // STU-w-soundin: another file in the place of the sound that is picked.
         add(t, "replace_sound", R.id.tool_replace_sound, R.id.tool_replace_sound_icon, R.id.tool_replace_sound_label,
-                ctx.getString(R.string.sound_replace), "find_replace",
+                ctx.getString(R.string.studio_ui_replace), "find_replace",
                 FaditorTool.BindMode.CLICK, false);
         add(t, "silence", R.id.tool_silence, R.id.tool_silence_icon, R.id.tool_silence_label,
                 // cleaning_services, not auto_fix_high: that is Fix audio's wand. Same reason.

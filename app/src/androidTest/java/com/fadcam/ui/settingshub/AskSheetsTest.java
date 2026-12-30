@@ -49,7 +49,7 @@ public final class AskSheetsTest {
     private Fragment hub;
 
     @Before public void open() {
-        Assume.assumeTrue("only on an emulator: it skips the intro", Build.VERSION.SDK_INT >= 29
+        Assume.assumeTrue("SKIPPED: emulators from Android 10 only: it skips the intro", Build.VERSION.SDK_INT >= 29
                 && (Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish")));
         prefs = SharedPreferencesManager.getInstance(in.getTargetContext());
         SharedPreferences kept = prefs.sharedPreferences;

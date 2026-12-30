@@ -13,12 +13,12 @@ J = "tools/jvm-harness/"
 bad = 0
 
 
-def check(what, name, text, want, listed="", allowed=None, notes=0):
+def check(what, name, text, want, listed="", allowed=None, notes=0, phones=""):
     """want: a piece of each line the check must print, in order."""
     global bad
     root = tempfile.mkdtemp()
     try:
-        for path, body in ((name, text), (c.LIST, "# a comment\n" + listed)):
+        for path, body in ((name, text), (c.LIST, "# a comment\n" + listed), (c.PHONE_LIST, "# a comment\n" + phones)):
             full = os.path.join(root, path)
             os.makedirs(os.path.dirname(full), exist_ok=True)
             with open(full, "w", encoding="utf-8") as f:
@@ -96,6 +96,53 @@ check("Python: a module that is not there, passed over", J + "a.py", "try:\n    
 K = "joybrush/core/src/jvmTest/kotlin/ATest.kt"
 check("Kotlin: JUnit's own skip", K, "    assumeTrue(file.exists())\n", ["assume"])
 check("Kotlin: the same, on the list", K, "    assumeTrue(file.exists())\n", [], K + " | 1 test | the file is not there | never\n")
+
+# Tests on a phone or an emulator.
+P = c.PHONE + "java/a/PTest.java"
+SAYS = ["assumption without SKIPPED"]
+TEST = "@Test public void a() throws Exception {\n%s\n}\n"
+EMU = 'Build.HARDWARE.contains("ranchu")'
+ROWS = "a/PTest.java | the end | a phone's own | emulators\n"
+
+
+def on_phone(what, body, want, phones=""):
+    check("phone: " + what, P, TEST % body, want, phones=phones)
+
+
+on_phone("an assumption that says why", '  Assume.assumeTrue("SKIPPED: emulators only", %s);' % EMU, [])
+on_phone("... over two lines", '  assumeFalse(\n      "SKIPPED: needs a phone", x);', [])
+on_phone("one with no message", "  assumeTrue(%s);" % EMU, SAYS)
+on_phone("one with other words", '  assumeFalse("needs a phone", x);', SAYS)
+on_phone("one with the word and no reason", '  assumeTrue("SKIPPED: ", x);', SAYS)
+on_phone("assumeNotNull", "  assumeNotNull(folder);", SAYS)
+on_phone("assumeNoException", "  assumeNoException(e);", SAYS)
+on_phone("assumeThat", "  assumeThat(x, is(1));", SAYS)
+on_phone("the exception thrown by hand", '  throw new org.junit.AssumptionViolatedException("not here");', SAYS)
+on_phone("... with the word", '  throw new AssumptionViolatedException("SKIPPED: not here");', [])
+on_phone("an assumption in a comment", "  // assumeTrue(x)", [])
+for mark in ("@Ignore", "@SdkSuppress(minSdkVersion = 33)", "@RequiresDevice", '@org.junit.Ignore("SKIPPED: slow")'):
+    check("phone: " + mark, P, mark + "\n" + TEST % "  assertTrue(x);", ["annotation"])
+check("phone: @Ignore, on the phone list", P, "@Ignore\n" + TEST % "  assertTrue(x);", [], phones=ROWS)
+on_phone("a return after asking for the device", "  if (!%s) return;\n  assertTrue(x);" % EMU, ["leaves by the device"])
+on_phone("... after a word in the log", '  if (Build.SUPPORTED_ABIS[0].startsWith("x86")) {\n    look.info("SKIPPED it");\n    return;\n  }', ["leaves by the device"])
+on_phone("... on the phone list", "  if (ScreenSize.emulator()) return;\n  assertTrue(x);", [], ROWS)
+on_phone("one row does not cover two places", "  if (emulator()) return;\n  go();\n  if (emulator()) return;\n", ["leaves by the device"] * 2, ROWS)
+on_phone("a row whose place is gone", "  assertTrue(x);", ["take the old ones off"], ROWS)
+check("phone: a row whose file is gone", J + "ATest.java", "", ["is not there; take it off"], phones=ROWS)
+check("phone: a row without a reason", P, TEST % "", ["wants  file"], phones="a/PTest.java | the end | | emulators\n")
+check("phone: the device under a name of the file's own", P, "private static final boolean PHONE = !%s;\n" % EMU + TEST % "  if (PHONE) assertTrue(x);",
+      ["a part by the device"])
+on_phone("a step for one device only", '  if (!emulator()) {\n    step("notice", this::notice);\n  }', ["a part by the device"])
+on_phone("the device asked only to set something up", "  if (emulator()) still(a);\n  assertTrue(x);", [])
+on_phone("a return that no check has judged", "  if (!put) return;\n  assertTrue(x);", ["returns early"])
+on_phone("a return after its check", '  check(item != null, "it opened");\n  if (item == null) return;\n  go();', [])
+on_phone("a return after another check", '  if (ears.film == null) {\n    assertNotNull("why", ears.why);\n    return;\n  }\n  look(ears.film);', ["returns early"])
+on_phone("a return that has just failed the test", '  if (!b.isShown()) { check("it is on screen", false, ""); return; }\n  go();', [])
+on_phone("a return inside a lambda", "  main(() -> {\n    if (x) return;\n    go();\n  });\n  assertTrue(y);", [])
+on_phone("a failure caught at the end", '  try {\n    assertTrue(x);\n  } catch (Throwable t) {\n    Log.w(TAG, "no");\n  }', ["a failure caught"])
+on_phone("a failure caught and thrown on", "  try {\n    assertTrue(x);\n  } catch (Throwable t) {\n    throw new RuntimeException(t);\n  }", [])
+on_phone("a failure caught and counted", '  try {\n    step("a", b);\n  } catch (AssertionError t) {\n    fails++;\n  }\n  assertEquals(0, fails);', [])
+on_phone("the exception a test waits for", "  try {\n    go();\n    fail();\n  } catch (ClassNotFoundException expected) {\n  }", [])
 
 ALLOW = {(A, "exit 0"): "the end"}
 check("allowed, with why", A, "java T || exit 1\nexit 0\n", [], allowed=ALLOW)

@@ -54,7 +54,7 @@ public final class MotionBlindClipTest {
 
     @Test public void clipShots() throws Exception {
         // Ping-pong bakes its backward leg with the app's arm64 ffmpeg (x86 emulators cannot).
-        Assume.assumeFalse("needs an arm64 device", android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
+        Assume.assumeFalse("SKIPPED: needs an arm64 device", android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
         Context app = MotionEmu.ins().getTargetContext();
         File a = new File(app.getCacheDir(), "motion-emu-corpus-240-a.mp4");
         File b = new File(app.getCacheDir(), "motion-emu-corpus-240-b.mp4");

@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""class_result.py on outputs in the shape `am instrument -w -r` prints them (taken from real runs of 12-29). Exit 0 = all pass."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import class_result as c  # noqa: E402
+
+N = "com.fadcam.ATest"
+bad = 0
+
+
+def output(methods, planned=None, end="OK", tail="instrument exit: 0; device: device\n"):
+    """methods: (name, end code or None for one that never ended, stack)."""
+    t, planned = "", planned or len(methods)
+    for i, (name, code, stack) in enumerate(methods, 1):
+        head = "".join("INSTRUMENTATION_STATUS: %s\n" % s for s in ("class=" + N, "current=%d" % i, "id=AndroidJUnitRunner", "numtests=%d" % planned))
+        t += head + "INSTRUMENTATION_STATUS: stream=\n%s:\nINSTRUMENTATION_STATUS: test=%s\nINSTRUMENTATION_STATUS_CODE: 1\n" % (N, name)
+        if code is not None:
+            t += head + ("INSTRUMENTATION_STATUS: stack=%s\n\tat org.junit.Assume.assumeTrue(Assume.java:68)\n\tat %s.%s(ATest.java:9)\n\n" % (stack, N, name) if stack else "")
+            t += "INSTRUMENTATION_STATUS: stream=.\nINSTRUMENTATION_STATUS: test=%s\nINSTRUMENTATION_STATUS_CODE: %d\n" % (name, code)
+    if end == "OK":
+        t += "INSTRUMENTATION_RESULT: stream=\n\nTime: 7.1\n\nOK (%d tests)\n\n\nINSTRUMENTATION_CODE: -1\n" % len(methods)
+    elif end == "FAILURES":
+        t += "INSTRUMENTATION_RESULT: stream=\n\nTime: 7.1\nThere was 1 failure:\n1) b(%s)\n\nFAILURES!!!\nTests run: 3,  Failures: 1\n\n\nINSTRUMENTATION_CODE: -1\n" % N
+    elif end == "crash":
+        t += "INSTRUMENTATION_RESULT: shortMsg=Process crashed.\nINSTRUMENTATION_CODE: 0\n"
+    return t + tail
+
+
+def check(what, got, want):
+    global bad
+    ok = got == want
+    bad += not ok
+    print("%s   %s%s" % ("ok" if ok else "FAIL", what, "" if ok else ":\n       got  %r\n       want %r" % (got, want)))
+
+
+def is_class(what, text, *want, **kw):
+    check(what, c.one(text, N, **kw), list(want))
+
+
+A = "org.junit.AssumptionViolatedException: "
+F = "java.lang.AssertionError: "
+PHONE = ("b", -4, A + "SKIPPED: needs a phone")
+
+is_class("all pass", output([("a", 0, ""), ("b", 0, "")]), "PASS com.fadcam.ATest (2 methods)")
+is_class("one assumption: the others ran", output([("a", 0, ""), PHONE, ("c", 0, "")]),
+         "PARTLY RUN com.fadcam.ATest (2 methods run, 1 left out)", "     left out: b: needs a phone")
+is_class("two reasons, each beside its method", output([("a", 0, ""), PHONE, ("c", -4, A + "SKIPPED: Android 13 and older only")]),
+         "PARTLY RUN com.fadcam.ATest (1 method run, 2 left out)", "     left out: b: needs a phone", "     left out: c: Android 13 and older only")
+is_class("all assumptions, one reason", output([("a", -4, A + "SKIPPED: emulators only"), ("b", -4, A + "SKIPPED: emulators only")]),
+         "NOT RUN com.fadcam.ATest (0 methods run, 2 left out): emulators only")
+is_class("all assumptions, different reasons", output([("a", -4, A + "SKIPPED: emulators only"), PHONE]),
+         "NOT RUN com.fadcam.ATest (0 methods run, 2 left out)", "     left out: a: emulators only", "     left out: b: needs a phone")
+is_class("a failure and an assumption", output([("a", 0, ""), ("b", -2, F + "expected:<1> but was:<2>"), ("c", -4, A + "SKIPPED: needs a phone")], end="FAILURES"),
+         "FAIL com.fadcam.ATest (1 failed; 2 methods run, 1 left out)", "     failed: b: expected:<1> but was:<2>", "     left out: c: needs a phone")
+is_class("a crash in the middle", output([("a", 0, ""), ("b", None, "")], planned=3, end="crash"),
+         "FAIL com.fadcam.ATest (it broke off in b; 1 method run, 0 left out)")
+is_class("a crash after an assumption is no skip", output([PHONE, ("c", None, "")], planned=3, end="crash"),
+         "FAIL com.fadcam.ATest (it broke off in c; 0 methods run, 1 left out)", "     left out: b: needs a phone")
+is_class("out of time", output([("a", 0, ""), ("b", None, "")], end="", tail="instrument exit: 124; device: device\n"),
+         "FAIL com.fadcam.ATest (out of time in b; 1 method run, 0 left out)")
+is_class("the emulator died", output([("a", None, "")], end="", tail="instrument exit: 1; device: error: no devices\n"),
+         "FAIL com.fadcam.ATest (it broke off in a, the emulator died: run it again; 0 methods run, 0 left out)", device="error: no devices")
+is_class("a reason with brackets is whole", output([("a", 0, ""), ("b", -4, A + "SKIPPED: needs Android 10 (its toasts) or newer (API 29)")]),
+         "PARTLY RUN com.fadcam.ATest (1 method run, 1 left out)", "     left out: b: needs Android 10 (its toasts) or newer (API 29)")
+is_class("a reason over two lines", output([("a", 0, ""), ("b", -4, A + "SKIPPED: needs a phone,\nnot this one")]),
+         "PARTLY RUN com.fadcam.ATest (1 method run, 1 left out)", "     left out: b: needs a phone, not this one")
+is_class("a reason in other words still shows", output([("a", 0, ""), ("b", -4, A + "reverse bakes need an arm64 device")]),
+         "PARTLY RUN com.fadcam.ATest (1 method run, 1 left out)", "     left out: b: reverse bakes need an arm64 device")
+for said in (A + "got: <false>, expected: is <true>", "org.junit.AssumptionViolatedException"):
+    is_class("no reason given: " + said[-12:], output([("a", 0, ""), ("b", -4, said)]),
+             "PARTLY RUN com.fadcam.ATest (1 method run, 1 left out)", "     left out: b: it gives no reason")
+is_class("@Ignore", output([("a", 0, ""), ("b", -3, "")]), "PARTLY RUN com.fadcam.ATest (1 method run, 1 left out)", "     left out: b: marked @Ignore")
+is_class("OK with no method in it", "INSTRUMENTATION_RESULT: stream=\n\nTime: 0\n\nOK (0 tests)\n\n\nINSTRUMENTATION_CODE: -1\n",
+         "NOT RUN com.fadcam.ATest (0 methods run, 0 left out): it told of no method at all")
+is_class("fewer methods than it promised", output([("a", 0, "")], planned=2), "FAIL com.fadcam.ATest (only 1 of its 2 methods were heard of; 1 method run, 0 left out)")
+is_class("a failure outside the methods", output([("a", 0, "")], end="FAILURES"), "FAIL com.fadcam.ATest (a failure outside its methods; 1 method run, 0 left out)")
+is_class("no output at all", "", "FAIL com.fadcam.ATest (it did not come to its end; 0 methods run, 0 left out)")
+is_class("Windows line ends", output([("a", 0, ""), PHONE]).replace("\n", "\r\n"),
+         "PARTLY RUN com.fadcam.ATest (1 method run, 1 left out)", "     left out: b: needs a phone")
+
+NOTE = "INSTRUMENTATION_STATUS: pictures=12\nINSTRUMENTATION_STATUS_CODE: 0\n"
+is_class("a test's own note is no method", NOTE + output([PHONE]), "NOT RUN com.fadcam.ATest (0 methods run, 1 left out): needs a phone")
+# A listener failed after the first method (the shape of its lines is from a run of 12-29): a FAIL even if the run ends with OK.
+is_class("a failure under an OK", output([("a", 0, ""), ("null", -2, F + "filmed with the wrong recorder")]),
+         "FAIL com.fadcam.ATest (1 failed; 2 methods run, 0 left out)", "     failed: (outside its methods): filmed with the wrong recorder")
+
+# Several classes in one run (stu7-motion-emulator.yml)
+def run_of(what, text, asked, *want, **kw):
+    check(what, c.each(text, asked, **kw), list(want))
+
+
+def several(*classes, **kw):
+    """classes: (name, methods). One output, its methods counted through."""
+    plain = output([m for _, ms in classes for m in ms], **kw)
+    blocks, names = plain.split("INSTRUMENTATION_STATUS: class=" + N), [n for n, ms in classes for m in ms for _ in range(2 if m[1] is not None else 1)]
+    return blocks[0] + "".join("INSTRUMENTATION_STATUS: class=" + n + b.replace(N, n) for n, b in zip(names, blocks[1:]))
+
+
+ONE, TWO = ("a.One", [("a", 0, ""), PHONE]), ("a.Two", [("c", 0, "")])
+run_of("each: two classes, one partly run", several(ONE, TWO), "a.One,a.Two#c",
+       "PARTLY RUN a.One (1 method run, 1 left out)", "     left out: b: needs a phone", "PASS a.Two (1 method)")
+run_of("each: one class left out whole beside one that ran", several(("a.One", [PHONE]), TWO), "a.One,a.Two",
+       "NOT RUN a.One (0 methods run, 1 left out): needs a phone", "PASS a.Two (1 method)")
+run_of("each: a failure is its own class's", several(("a.One", [("a", -2, F + "no")]), TWO, end="FAILURES"), "a.One,a.Two",
+       "FAIL a.One (1 failed; 1 method run, 0 left out)", "     failed: a: no", "PASS a.Two (1 method)")
+run_of("each: a crash, and the class after it", several(("a.One", [("a", 0, ""), ("b", None, "")]), end="crash", planned=3), "a.One,a.Two",
+       "FAIL a.One (it broke off in b; 1 method run, 0 left out)", "NOT RUN a.Two (0 methods run, 0 left out): it told of no method at all")
+run_of("each: broken off between two classes", several(TWO, end="crash", planned=2), "a.Two,a.One",
+       "PASS a.Two (1 method)", "NOT RUN a.One (0 methods run, 0 left out): it told of no method at all",
+       "FAIL the run (it did not come to its end; 1 method run, 0 left out)")
+run_of("each: fewer methods than promised", several(TWO, planned=2), "a.Two", "PASS a.Two (1 method)",
+       "FAIL the run (only 1 of its 2 methods were heard of; 1 method run, 0 left out)")
+run_of("each: out of time, in stu7's words", several(("a.One", [("a", None, "")]), end="", tail="INSTRUMENT ENDED early (exit 124): the emulator may have died\n"),
+       "a.One", "FAIL a.One (out of time in a; 0 methods run, 0 left out)")
+run_of("each: no output", "", "a.One", "NOT RUN a.One (0 methods run, 0 left out): it told of no method at all",
+       "FAIL the run (it did not come to its end; 0 methods run, 0 left out)")
+
+# A class that stands twice in one run's list (first told to do it wrong, then rightly) never comes out as the better of the two.
+WRONG, RIGHT = ("a.One", [("a", -2, F + "the wrong recorder")]), ("a.One", [("a", 0, "")])
+twice = [line for _, ms in (WRONG, RIGHT) for line in c.one(output(ms, end="FAILURES" if ms[0][1] else "OK"), "a.One")]
+check("twice, each time by itself: two lines, first and second", twice,
+      ["FAIL a.One (1 failed; 1 method run, 0 left out)", "     failed: a: the wrong recorder", "PASS a.One (1 method)"])
+check("twice, by itself: the run is no pass", c.total("\n".join(twice)), "fail: 1 passed, 1 failed")
+for what, order in (("wrong first", (WRONG, RIGHT)), ("wrong last", (RIGHT, WRONG))):
+    run_of("twice in one go, %s: the worse of the two" % what, several(*order, end="FAILURES"), "a.One,a.One",
+           "FAIL a.One (1 failed; 2 methods run, 0 left out)", "     failed: a: the wrong recorder")
+run_of("twice in one go, left out the second time", several(RIGHT, ("a.One", [("a", -4, A + "SKIPPED: x")])), "a.One,a.One",
+       "PARTLY RUN a.One (1 method run, 1 left out)", "     left out: a: x")
+
+check("a run: all passed", c.total("PASS a (1 method)\nPASS b (2 methods)\n"), "pass: 2 passed")
+check("a run: the parts are counted apart", c.total("PASS a (1 method)\nPARTLY RUN b (1 method run, 1 left out)\n     left out: x: FAIL y\nNOT RUN c (0): d\n"),
+      "pass: 1 passed, 1 partly run, 1 not run")
+check("a run: one failed", c.total("PASS a (1 method)\nFAIL b (1 failed)\n"), "fail: 1 passed, 1 failed")
+check("a run: nothing ran", c.total("NOT RUN c (0): emulators only\n"), "fail: 0 passed, 1 not run. Nothing ran, so nothing was proved")
+check("a run: no class at all", c.total(""), "fail: 0 passed. Nothing ran, so nothing was proved")
+print("class result: %d failed" % bad)
+sys.exit(1 if bad else 0)

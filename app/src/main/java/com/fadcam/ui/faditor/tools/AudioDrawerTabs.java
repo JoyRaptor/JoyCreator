@@ -173,7 +173,8 @@ public final class AudioDrawerTabs {
         }
         rows.add(envelopeStateRow(ctx, root, clip, host));
         // A zero-length clip has nothing to fade — omit the rows rather than show dead ones.
-        if (clip.getTrimmedDurationMs() > 0) root.addView(fadeLine(ctx, clip, host, narrow, rows, rows::all));
+        if (clip.getTrimmedDurationMs() > 0) root.addView(fadeLine(ctx, clip, host, narrow,
+                R.string.lane_b_audio_fade_in_short, R.string.lane_b_audio_fade_out_short, rows, rows::all));
         // One pass NOW. The rows are built empty and only fill in on refresh, so without this
         // a drawer opened on a paused playhead showed blank value pills and every slider at
         // zero until something moved the playhead (PipDrawerTabs.videoTab does the same).
@@ -483,8 +484,8 @@ public final class AudioDrawerTabs {
     @NonNull
     public static View fades(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host, @NonNull Runnable after) {
         final RowRefreshers rows = new RowRefreshers();
-        boolean narrow = ctx.getResources().getConfiguration().screenWidthDp < 360;
-        View line = fadeLine(ctx, clip, host, narrow, rows, () -> { rows.all(); after.run(); });
+        // By their full names, a line each: the word "fade" was nowhere on the screen before.
+        View line = fadeLine(ctx, clip, host, true, R.string.lane_b_audio_fade_in_slider, R.string.lane_b_audio_fade_out_slider, rows, () -> { rows.all(); after.run(); });
         rows.all();
         line.setTag(R.id.faditor_tag_row_refresh, (Runnable) rows::all);
         return line;
@@ -492,15 +493,15 @@ public final class AudioDrawerTabs {
 
     /** Both fades share ONE line (JoyRaptor 2026-08-23) — see fadeRow's {@code half}. */
     @NonNull
-    private static LinearLayout fadeLine(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host, boolean narrow,
+    private static LinearLayout fadeLine(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host, boolean ownLines, int in, int out,
                                          @NonNull RowRefreshers rows, @NonNull Runnable everyRow) {
         LinearLayout fades = new LinearLayout(ctx);
-        fades.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        fades.setOrientation(ownLines ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         fades.setGravity(Gravity.CENTER_VERTICAL);
         // The short "In" / "Out" words fit the half-width label column; each slider
         // still says its full name ("Fade in") to TalkBack.
-        rows.add(fadeRow(ctx, fades, ctx.getString(R.string.lane_b_audio_fade_in_short), true, clip, host, !narrow, everyRow));
-        rows.add(fadeRow(ctx, fades, ctx.getString(R.string.lane_b_audio_fade_out_short), false, clip, host, !narrow, everyRow));
+        rows.add(fadeRow(ctx, fades, ctx.getString(in), true, clip, host, !ownLines, everyRow));
+        rows.add(fadeRow(ctx, fades, ctx.getString(out), false, clip, host, !ownLines, everyRow));
         return fades;
     }
 
@@ -523,7 +524,7 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
                                    boolean half, @NonNull Runnable everyRow) {
         LinearLayout row = sliderRow(ctx);
         row.addView(PipDrawerTabs.rowIcon(ctx, fadeIn ? "audio_fade_in" : "audio_fade_out"));
-        row.addView(inlineLabel(ctx, label, half ? HALF_LABEL_W : LABEL_W));
+        row.addView(inlineLabel(ctx, label, half ? HALF_LABEL_W : label.length() > 4 ? FULL_LABEL_W : LABEL_W));
 
         long maxFade = Math.max(1, clip.getTrimmedDurationMs() / 2);
 
@@ -1003,6 +1004,8 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
     /** Inline row label width (dp), and the narrower one for the paired fade rows. */
     private static final int LABEL_W = 44;
     private static final int HALF_LABEL_W = 28;
+    /** A fade by its full name, "Fade out", as the Volume panel shows it. */
+    private static final int FULL_LABEL_W = 60;
     /**
      * Value width (dp). FIXED, not wrap: a readout that grew from "95%" to "100%" would
      * shorten the slider beside it mid-drag. The same 46dp the Transform rows use.

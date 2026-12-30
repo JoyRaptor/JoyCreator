@@ -33,6 +33,9 @@ public final class GonePass {
     /** The same contents in the Trash count as this deletion's when they are no older than this. */
     private static final long TRASHED_LATELY_MS = 7 * 24 * 60 * 60_000L;
 
+    /** Memory cards keep the date of a file to two seconds only. */
+    private static final long DATES_MS = 2_000L;
+
     /** What one look came to. */
     public static final class Outcome {
         /** Items that went to the Trash. */
@@ -86,15 +89,18 @@ public final class GonePass {
     public synchronized Outcome look(JoyFolder jf, long elapsed, long now) {
         Outcome o = new Outcome();
         try {
+            SyncRecord record = notes.record(jf);   // before the folder is listed: what goes after this is not in it, and waits
             Map<String, FolderIndex.Item> there = read(jf);
             if (there == null) {
                 still.lost();
                 return o;
             }
             still.saw(new ArrayList<>(there.values()), elapsed);
-            List<Missing> missing = missing(jf, there, o);
+            if (record != null) notes.overtaken(record, SyncRecord.byName(there.values()));
+            List<Missing> missing = missing(jf, there, record, o);
             onlyMissingOnesAreAsked(missing);
             question(missing, there, o);
+            if (notes.holding()) o.again = STILL_MS;
             if (!missing.isEmpty()) {
                 long left = still.left(STILL_MS, elapsed);
                 if (left > 0) o.again = left;
@@ -121,9 +127,10 @@ public final class GonePass {
     public synchronized Outcome answer(JoyFolder jf, boolean toTrash, long now) {
         Outcome o = new Outcome();
         try {
+            SyncRecord record = notes.record(jf);
             Map<String, FolderIndex.Item> there = read(jf);
             if (there == null) return o;
-            List<Missing> missing = missing(jf, there, o);
+            List<Missing> missing = missing(jf, there, record, o);
             onlyMissingOnesAreAsked(missing);
             for (Missing m : missing) {
                 String kind = m.shelf.kind(), key = m.thing.key;
@@ -169,7 +176,7 @@ public final class GonePass {
     }
 
     /** Notes what is in its place, finds what was moved, and gives what is missing. */
-    private List<Missing> missing(JoyFolder jf, Map<String, FolderIndex.Item> there, Outcome o) throws IOException {
+    private List<Missing> missing(JoyFolder jf, Map<String, FolderIndex.Item> there, SyncRecord record, Outcome o) throws IOException {
         List<Missing> all = new ArrayList<>();
         for (Shelf shelf : shelves) {
             notes.first(jf, shelf);
@@ -188,6 +195,7 @@ public final class GonePass {
                     continue;
                 }
                 claimed.add(item.path);
+                notes.notMissing(kind, t.key);
                 Shelf.Step s = shelf.inStep(jf, t, item);
                 if (s == null) continue;
                 boolean same = n != null && n.place.equals(item.path) && n.size == item.size && n.modified == item.modified;
@@ -195,14 +203,14 @@ public final class GonePass {
                         same ? n.uses : shelf.uses(jf, item.path)));
             }
             notes.keepOnly(kind, keys);
-            if (!gone.isEmpty()) all.addAll(notMoved(jf, shelf, gone, claimed, there, o));
+            if (!gone.isEmpty()) all.addAll(notMoved(jf, shelf, gone, claimed, there, record, o));
         }
         return all;
     }
 
     /** Those of {@code gone} that are nowhere else in the folder; the new place of the others is told to their shelf. */
     private List<Missing> notMoved(JoyFolder jf, Shelf shelf, List<Missing> gone, Set<String> claimed,
-                                   Map<String, FolderIndex.Item> there, Outcome o) throws IOException {
+                                   Map<String, FolderIndex.Item> there, SyncRecord record, Outcome o) throws IOException {
         Map<String, String> idAt = new HashMap<>();   // the files nobody has; a null: one that can't be read
         List<String> free = new ArrayList<>();
         for (String path : there.keySet()) if (shelf.holds(path) && !claimed.contains(path)) free.add(path);
@@ -212,6 +220,7 @@ public final class GonePass {
             return ca != cb ? (ca ? 1 : -1) : a.compareTo(b);
         });
         for (String path : free) idAt.put(path, shelf.idIn(jf, path));
+        Map<String, String> byName = record == null ? null : SyncRecord.byName(there.values());
         List<Missing> left = new ArrayList<>();
         for (Missing m : gone) {
             String at = null;
@@ -222,6 +231,7 @@ public final class GonePass {
                     break;
                 }
             }
+            if (at == null && record != null) at = bySync(m, record, byName, there, free, idAt);
             if (at != null) {
                 free.remove(at);
                 String key = shelf.moved(jf, m.thing, at);
@@ -231,10 +241,36 @@ public final class GonePass {
                 o.moved++;
                 continue;
             }
-            m.doubt = onItsWay(jf, shelf, m.note.place, claimed, idAt);
+            m.doubt |= onItsWay(jf, shelf, m.note.place, claimed, idAt);
             left.add(m);
         }
         return left;
+    }
+
+    /**
+     * What the sync's record says of one that is nowhere to be found by itself: the file it is now, or null. It is kept, in doubt, as
+     * long as the record does not reach past the moment it was first noticed, and when it was renamed and is not to be found there.
+     */
+    private String bySync(Missing m, SyncRecord record, Map<String, String> byName, Map<String, FolderIndex.Item> there,
+                          List<String> free, Map<String, String> idAt) {
+        long noticed = notes.missingSince(m.shelf.kind(), m.thing.key);
+        SyncRecord.Fate fate = notes.fate(record, m.note.place, m.note.modified, byName);
+        boolean byId = m.thing.id != null;   // then a file that can be read is another's: its own was looked for by now
+        if (fate != null && fate.removed == null) {
+            if (!byId && fate.now != null && free.contains(fate.now)) return fate.now;
+            m.doubt = true;
+        } else if (fate != null) {
+            List<String> like = new ArrayList<>();   // a rename can come as one made and one removed
+            for (String path : free) {
+                FolderIndex.Item it = there.get(path);
+                if (it.size == fate.removed.size && Math.abs(it.modified - fate.removed.modified) < DATES_MS
+                        && !(byId && idAt.get(path) != null)) like.add(path);
+            }
+            if (!byId && like.size() == 1) return like.get(0);
+            if (!like.isEmpty()) m.doubt = true;   // which of them, or whose it is, can't be told now
+        }
+        if (record.completeTo <= noticed) m.doubt = true;
+        return null;
     }
 
     /** Is there anything beside its place that looks like a copy of it still being written? */

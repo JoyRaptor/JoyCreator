@@ -10,7 +10,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * STATE: "add a sound", by finger to the film: the Add button, "Music or sound", a file, with the playhead at 4 s. Undo and redo;
+ * STATE: "add a sound", by finger to the film: the Add button, "Music or sound", "Browse device", a file, with the playhead at 4 s. Undo and redo;
  * the new sound to half and cut at 6 s; left and opened again. The film has the new pitch from 4 to 6 s at half, and the two
  * sounds and the picture that were there as they were.
  */
@@ -29,6 +29,7 @@ public final class SoundWalkAddTest {
                 w.shot("add-sheet");
                 View tile = w.see("Music or sound", 5000);
                 w.tap(tile);
+                w.tap("=Browse device");
                 w.check(SoundWalkRig.until(10_000, () -> w.timeline().getAudioClips().size() == 3), "a third sound is there: " + w.told());
                 w.check(files.asked == 1, "the file picker was asked once: " + files.asked);
                 Emu.sleep(2500);

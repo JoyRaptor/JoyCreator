@@ -32,14 +32,16 @@ final class Rig {
     /** A folder that can fail as a phone's can. */
     static final class Disk extends FileJoyFs {
         boolean broken, empty;
-        String place;
+        String place, disk;
         long picked = 1;
         final List<String> listed = new ArrayList<>();
 
         Disk(File root) {
             super(root);
-            place = root.getAbsolutePath();
+            place = disk = root.getAbsolutePath();
         }
+
+        @Override public String diskPath() { return disk; }
 
         @Override public String place() { return place; }
 
@@ -69,6 +71,10 @@ final class Rig {
         boolean noIds, trashFails;
         /** What an app from before there were notes wrote down of its copies: place, hash, size, date. */
         final java.util.Map<String, Object[]> old = new java.util.HashMap<>();
+
+        final java.util.Map<String, Long> copied = new java.util.HashMap<>();
+
+        public long copiedAt(Thing t) { return copied.getOrDefault(t.key, -1L); }
 
         @Override public Before before(JoyFolder jf, Thing t) {
             Object[] o = old.get(t.key);
@@ -154,7 +160,7 @@ final class Rig {
         }
     }
 
-    final File base, folder, app, store;
+    final File base, folder, app, store, records;
     final Works works = new Works();
     Disk disk;
     JoyFolder jf;
@@ -173,16 +179,21 @@ final class Rig {
         folder = new File(base, name);
         app = new File(base, "app");
         store = new File(base, "no_backup/folder_gone.json");
+        records = new File(base, "files/joyportal");
         folder.mkdirs();
         app.mkdirs();
         start();
     }
 
+    /** The date on this device. */
+    long date() { return 1_800_000_000_000L + clock; }
+
     /** The app starts (again): only what is on the disk is known. */
     void start() throws IOException {
         disk = new Disk(folder);
         jf = JoyFolder.open(disk);
-        notes = new Mirrored(store);
+        notes = new Mirrored(store, records);
+        notes.wall = this::date;
         Shelf[] all = new Shelf[more.length + 1];
         all[0] = works;
         System.arraycopy(more, 0, all, 1, more.length);
@@ -200,6 +211,7 @@ final class Rig {
         works.places.put(key, place);
         works.putBack(jf, new Shelf.Thing(key, null, place));
         JoyFs.Entry e = jf.fs.stat(place);
+        works.copied.put(key, e.modified);
         jf.index.put(place, e.size, e.modified, null, "mirror");
         works.old.put(key, new Object[]{place, works.says(new Shelf.Thing(key, null, place)), e.size, e.modified});
     }
@@ -215,7 +227,7 @@ final class Rig {
 
     GonePass.Outcome look() throws IOException {
         if (!disk.broken) writeMissing();
-        return last = pass.look(jf, clock, 1_800_000_000_000L + clock);
+        return last = pass.look(jf, clock, date());
     }
 
     /** Ten minutes and a bit go by, then the app looks. */

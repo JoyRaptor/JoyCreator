@@ -927,6 +927,9 @@ object DrawingLibrary {
             return Shelf.Step(seen.hash, seen.hash)
         }
 
+        override fun copiedAt(t: Shelf.Thing): Long =
+            Seen.fromJson(entry(t.key)?.optString(SEEN, "") ?: "")?.takeIf { it.place == t.place }?.modified ?: -1L
+
         /** Only a drawing that was copied since its last save, and still says what the copy said. */
         override fun before(jf: JoyFolder, t: Shelf.Thing): Shelf.Before? {
             val e = entry(t.key) ?: return null

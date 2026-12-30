@@ -53,6 +53,16 @@ object DocOps {
     }
 
     /**
+     * GOTO-d: a drawing that keeps words is a version 17 file (an older build says it is from a newer Joy Brush). Where the
+     * words stand came with version 18. Never lower than [version].
+     */
+    fun versionForWords(version: Int, layers: List<Layer>): Int = when {
+        layers.any { it.text?.let { t -> t.place != null || t.wrapEm != null } == true } -> maxOf(version, TEXT_PLACE_DOC_VERSION)
+        layers.any { it.text != null } -> maxOf(version, TEXT_LAYER_DOC_VERSION)
+        else -> version
+    }
+
+    /**
      * The last document found sound. One step along a frame strip checked the same document five times and every played
      * frame once more: 7 ms a step for 300 frames on ten layers on a fast computer. Documents never change once made, and
      * two that share their parts compare at once.

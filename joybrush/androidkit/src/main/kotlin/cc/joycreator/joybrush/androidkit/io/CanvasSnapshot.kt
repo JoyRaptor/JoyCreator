@@ -2,14 +2,16 @@ package cc.joycreator.joybrush.androidkit.io
 
 import cc.joycreator.joybrush.core.doc.BoardKind
 import cc.joycreator.joybrush.core.doc.DocOps
+import cc.joycreator.joybrush.core.doc.JbDocument
 import cc.joycreator.joybrush.core.doc.LayerKind
 import cc.joycreator.joybrush.core.doc.hasPixels
 import cc.joycreator.joybrush.core.doc.Paper
+import cc.joycreator.joybrush.core.layers.LayerStack
 
 /**
  * Combines the single-canvas renderer's live pixels with the document it is displaying.
  *
- * The renderer owns stack order, names, visibility, opacity, blend, clipping and pixels. It does
+ * The renderer owns stack order, names, visibility, opacity, blend, clipping, locks, a text layer's words and pixels. It does
  * not own board geometry, document identity or cel identities. Keep those from the
  * opened document, and move payload keys together with their cel IDs. This deliberately does not
  * enable animation or other board types: those require a renderer that can retain every cel.
@@ -40,6 +42,18 @@ object CanvasSnapshot {
             slabs = emptyMap())
     }
 
+    /** [doc] with every layer as the live [stack] has it: all a layer's settings, its lock and its words; the cels stay [doc]'s. */
+    fun withStack(doc: JbDocument, stack: LayerStack, paper: Paper): JbDocument {
+        val old = doc.layers.associateBy { it.id }
+        val next = stack.layers.map { state ->
+            val base = old[state.id] ?: error("Layer metadata is missing for ${state.id}")
+            base.copy(name = state.name, opacity = state.opacity, visible = state.visible, blend = state.blend,
+                clip = state.clip, locked = state.locked, text = state.text,
+                mask = if (state.hasMask) base.mask ?: error("Mask metadata is missing") else null)
+        }
+        return doc.copy(version = DocOps.versionForWords(doc.version, next), layers = next, activeLayerId = stack.activeId, paper = paper)
+    }
+
     /** [livePaper] carries current paper settings; omitted for older colour-only snapshot callers. */
     fun merge(retained: JbContents?, fresh: JbContents, livePaper: Paper? = null): JbContents {
         retained?.let { requireSupportedPayload(it) }
@@ -68,6 +82,8 @@ object CanvasSnapshot {
                 opacity = live.opacity,
                 blend = live.blend,
                 clip = live.clip,
+                locked = live.locked,
+                text = live.text,
                 cels = listOf(cel),
                 mask = mask,
             )

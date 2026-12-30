@@ -42,6 +42,7 @@ public final class PlayerEditIdeas {
     /** The tools of one group, as buttons. */
     @NonNull
     public static List<Idea> groupRow(@NonNull String group) {
+        if (PlayerIdeas.LOOK.equals(group)) return PlayerIdeas.lookRow();
         List<Idea> out = new ArrayList<>();
         int p = 50;
         for (QuickEdit e : QuickEdits.group(group, hasPicture(), hasSound())) out.add(tool(e, p--));

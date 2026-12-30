@@ -1,6 +1,7 @@
 package cc.joycreator.joybrush.android.library
 
 import cc.joycreator.foldergone.GonePass
+import cc.joycreator.foldergone.Mirrored
 import cc.joycreator.foldergone.android.GoneHome
 import cc.joycreator.joybrush.androidkit.JbCanvasView.Companion.LEGACY_SHARED_DOC_ID
 import cc.joycreator.joybrush.androidkit.io.DrawingVersions
@@ -51,8 +52,41 @@ class DeletedInFolderTest {
 
     private fun chooseFolder(name: String) {
         folder = temp.newFolder(name)
-        jf = JoyFolder.open(FileJoyFs(folder))
+        jf = JoyFolder.open(phoneFolder())
         pass = GonePass(GoneHome.notes(app), DrawingLibrary.goneShelf(app, dir))
+    }
+
+    private fun phoneFolder() = object : FileJoyFs(folder) { override fun pickedAt() = 1L }
+
+    /** An app that has never kept notes, over the same folder and list. */
+    private fun withoutNotes() {
+        val open = Mirrored::class.java.getDeclaredField("OPEN").apply { isAccessible = true }
+        (open.get(null) as MutableMap<*, *>).clear()
+        File(app.noBackupFilesDir, "folder_gone.json").delete()
+        jf = JoyFolder.open(phoneFolder())
+        pass = GonePass(GoneHome.notes(app), DrawingLibrary.goneShelf(app, dir))
+    }
+
+    @Test fun deletedBeforeTheUpdateItIsNotWrittenBack() {
+        jf.saveIndex()
+        away("Dino.joybrush")
+        withoutNotes()
+        look()
+        assertFalse("not written back", File(folder, "Dino.joybrush").exists())
+        assertTrue("it waits", listed(dino) && trash().isEmpty())
+        goesToTheTrash()
+    }
+
+    @Test fun deletedBeforeTheUpdateButNotProvedItIsWrittenAsEver() {
+        away("Dino.joybrush")
+        jf.index.scan(jf.fs)
+        jf.saveIndex()
+        withoutNotes()
+        look()
+        later()
+        assertTrue(File(folder, "Dino.joybrush").isFile && listed(dino) && trash().isEmpty())
+        away("Dino.joybrush")
+        goesToTheTrash()
     }
 
     private fun drawing(id: String, paint: String): ByteArray {

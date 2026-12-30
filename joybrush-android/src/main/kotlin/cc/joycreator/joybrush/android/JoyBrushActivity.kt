@@ -2093,7 +2093,7 @@ open class JoyBrushActivity : Activity() {
 
     /**
      * Flatten, asking first about hidden layers the way Photoshop does, unless the person ticked "Remember my choice"
-     * (the ⋯ menu's "Flatten: hidden layers" row changes it later).
+     * (Joybot, Layers: "Hidden layers on Flatten" changes it later).
      */
     private fun flattenAsking(anchor: View) {
         val pref = prefs.getString(PREF_FLATTEN_HIDDEN, "ask") ?: "ask"
@@ -2108,10 +2108,11 @@ open class JoyBrushActivity : Activity() {
         box.addView(menuRow("Keep hidden layers", "Flatten what shows; hidden layers stay as they are") { choose(false) })
         box.addView(menuRow("Discard hidden layers", "Flatten what shows and delete the hidden layers. Undo brings them back",
             dot = kit.p.stateDestroy) { choose(true) })
-        lateinit var rememberRow: View
-        rememberRow = menuRow("☐  Remember my choice", "Don't ask again; change it later in the ⋯ menu") {
+        val rememberRow = menuRow("☐  Remember my choice", "Don't ask again. To change it later: Joybot, Layers, Hidden layers on Flatten") {}
+        // A tick, not a choice: the question stays open for the answer (a menu's row closes the menu, so ticking it took the question away).
+        rememberRow.setOnClickListener {
             remember = !remember
-            (rememberRow as? android.widget.TextView)?.text = if (remember) "☑  Remember my choice" else "☐  Remember my choice"
+            (it as? android.widget.TextView)?.text = if (remember) "☑  Remember my choice" else "☐  Remember my choice"
         }
         box.addView(rememberRow)
         popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 240f)
@@ -2439,6 +2440,9 @@ open class JoyBrushActivity : Activity() {
             box.addView(goRow("Share a picture…", "Send this drawing as a picture to another app: a message, an email, your photos") { startSharePicture() })
             box.addView(goRow("Save a copy…", "Save a copy of this drawing where you choose") { askWhereToSave() })
             box.addView(goRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
+            box.addView(goRow("Recent drawings…", "All your drawings, the newest first; this one is kept as it is") {
+                popovers.close(); startActivity(Intent(this, cc.joycreator.joybrush.android.library.DrawingsActivity::class.java))
+            })
             // FLD-f step 1: what was drawn over other apps with the floating recorder.
             if (cc.joycreator.joybrush.android.library.ScreenDrawings.installed()) {
                 box.addView(goRow("Open a screen drawing…", "A copy of something you drew over another app with the floating recorder, with its layers and pages. The screen drawing stays as it is") { screenDrawings(anchor) })
@@ -5923,19 +5927,14 @@ open class JoyBrushActivity : Activity() {
     }
     // ── GOTO-a gradient fill: the bucket's settings, its drag line, and where a gradient goes ──
 
-    private var bucketSettings = cc.joycreator.joybrush.android.fill.BucketSettings()
-        set(value) { field = value; prefs.edit().putString(PREF_BUCKET, value.encode()).apply() }
-    private var bucketLoaded = false
+    /** What the bucket lays, as it was last left: read from what was kept the first time anything asks. */
+    private var bucketSettings: cc.joycreator.joybrush.android.fill.BucketSettings
+        get() = bucketNow ?: cc.joycreator.joybrush.android.fill.BucketSettings.decode(prefs.getString(PREF_BUCKET, null)).also { bucketNow = it }
+        set(value) { bucketNow = value; prefs.edit().putString(PREF_BUCKET, value.encode()).apply() }
+    private var bucketNow: cc.joycreator.joybrush.android.fill.BucketSettings? = null
     private var gradientAxis: cc.joycreator.joybrush.android.fill.GradientAxisView? = null
 
-    private fun loadBucketSettings() {
-        if (bucketLoaded) return
-        bucketLoaded = true
-        bucketSettings = cc.joycreator.joybrush.android.fill.BucketSettings.decode(prefs.getString(PREF_BUCKET, null))
-    }
-
     private fun openBucketSettings(anchor: View) {
-        loadBucketSettings()
         val view = cc.joycreator.joybrush.android.fill.BucketSettingsView(kit, bucketSettings, canvas.strokeColor,
             changed = { bucketSettings = it; openBucketSettings(anchor) },
             pickColour = { i, now -> openSelectionColour(anchor, now) { c -> bucketSettings = bucketSettings.withExtraAt(i, c); openBucketSettings(anchor) } },
@@ -5950,7 +5949,6 @@ open class JoyBrushActivity : Activity() {
 
     /** A plain tap with a gradient bucket: the gradient is laid over what is filled (selection, page or the shape). */
     private fun gradientTap(x: Float, y: Float) {
-        loadBucketSettings()
         val s = bucketSettings
         val brush = canvas.strokeColor
         val sel = gradientSelection()
@@ -5969,7 +5967,6 @@ open class JoyBrushActivity : Activity() {
 
     /** A drag with a gradient bucket: colour 1 where it started, the last colour where it lifted. */
     private fun gradientDrag(x0: Float, y0: Float, x1: Float, y1: Float) {
-        loadBucketSettings()
         val s = bucketSettings
         val brush = canvas.strokeColor
         val shade = s.shadeAlong(brush, x0, y0, x1, y1)

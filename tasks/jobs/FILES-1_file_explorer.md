@@ -191,7 +191,7 @@ on-device proof only under the phone lock, on folders the test made.
       original of a move removed only after that. A diary on disk so a job cut by a crash, a pulled card or a
       restart is finished or cleanly taken back at the next start. Tests: cut at every step, full disk, locked
       file, taken names kept both, cancel, one Undo for a batch.
-- [ ] **5. Bin and bring back.** PC: Recycle Bin, and Undo puts it back. Phone: the one Trash. Tests on made-up
+- [x] **5. Bin and bring back.** (PC, 12-30; the phone not) PC: Recycle Bin, and Undo puts it back. Phone: the one Trash. Tests on made-up
       folders only.
 - [ ] **6. Pictures for everything else, with a capped cache.** PC: Windows' thumbnail, then our own readers for kinds Windows does
       not know (sprite grids as frames, our JSON kinds, fonts). Phone: the Library's producers behind one door.
@@ -351,6 +351,19 @@ spelling: both paths are the real ones by then (test). What a copy between drive
 of last change, and on Windows the mark that a file came from the internet (test). What it does not carry:
 read-only and hidden, who may open it, the time it was made, and any other second stream. A move within a drive
 is a renaming and keeps everything.
+
+**Piece 5: into the bin and back** (12-30, on the lead's Windows bin; PC). `files_bin_ask {items}` changes
+nothing and answers `{files, bytes, reaches: [this device], in_kept, others: "cannot tell"}`: whether it lies in
+a folder kept the same on his devices is known, which devices it would leave is the folder service's to say
+later. `files_bin {items}` answers at once `{count, failed: [{path, why}], by_hand, in_kept, undo?}`. `undo` is
+only there when the bin gave a token for at least one thing, so taking back is never offered where it cannot be
+done; `by_hand` counts what only he can bring back from the bin. `files_undo` takes each thing out by its token,
+to where it lay, never over something that is there now; what cannot come back stays in the bin and is named.
+One thing among several that is not his: nothing at all is done. A kept folder, or one that holds one, is
+refused as for moving; what lies in one may go. Nothing is removed for good anywhere. Proof: 5 tests in
+`tests/binning.rs` with a made-up bin (a folder), each of three deliberate breaks fails them; crate 67 tests.
+The real Recycle Bin is the lead's `win_host::files` (its own tests). Not built: delete for good (on purpose),
+the bin on the phone, a job with progress for a very large folder (the call answers when the bin is done).
 Not built of piece 4: pins and recent folders; jobs wait for nothing (each runs at once); a job cut by a restart
 is tidied, not finished; between devices; the warning for kept folders; the real Recycle Bin and `.lnk` (lead).
 Not proven: nothing from a page, nothing by hand, no drive that is really another one (the tests tell the engine

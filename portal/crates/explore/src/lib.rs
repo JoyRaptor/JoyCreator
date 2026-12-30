@@ -435,6 +435,7 @@ impl Inner {
             }
             "files_put" => self.put(args, &places, me),
             "files_new_folder" | "files_rename" => self.name(cmd, args, &places),
+            "files_bin_ask" | "files_bin" => self.bin(cmd, args, &places),
             "files_undo" => {
                 let work = self.work()?;
                 put::undo(&work, args["undo"].as_str().unwrap_or_default())
@@ -603,10 +604,111 @@ impl Inner {
         match read(&self.work) {
             None => Vec::new(),
             Some(work) if work.shell.is_some() => {
-                vec!["move", "copy", "rename", "new_folder", "undo", "link"]
+                vec![
+                    "move",
+                    "copy",
+                    "rename",
+                    "new_folder",
+                    "undo",
+                    "link",
+                    "bin",
+                ]
             }
             Some(_) => vec!["move", "copy", "rename", "new_folder", "undo"],
         }
+    }
+
+    /// `files_bin_ask` says what would go and changes nothing; `files_bin`
+    /// puts it into the system's bin. Nothing is ever removed for good here.
+    fn bin(&self, cmd: &str, args: &Value, places: &Places) -> Result<Value, Fault> {
+        let work = self.work()?;
+        if work.shell.is_none() {
+            return Err("Nothing can be put in the bin here yet".into());
+        }
+        let disk = &*self.disk;
+        let Some(items) = args["items"].as_array().filter(|i| !i.is_empty()) else {
+            return Err("Nothing was given to put in the bin".into());
+        };
+        if items.len() > list::PAGE {
+            return Err("That is too many at once".into());
+        }
+        let mut paths = Vec::new();
+        // Whether any of it lies in a folder that is kept the same on his other devices.
+        let mut in_kept = false;
+        for item in items {
+            let path = item
+                .as_str()
+                .or_else(|| item["path"].as_str())
+                .unwrap_or_default();
+            let (real, place) = places.resolve(disk, path)?;
+            if real == place.path {
+                return Err("A whole place cannot be put in the bin".into());
+            }
+            let mut up = real.parent();
+            while let Some(dir) = up.filter(|dir| dir.starts_with(&place.path)) {
+                let mut ours = false;
+                let _ = disk.each(dir, &mut |seen| {
+                    ours = seen.dir && places::ours(&seen.name);
+                    !ours
+                });
+                in_kept |= ours;
+                up = dir.parent();
+            }
+            if !paths.contains(&real) {
+                paths.push(real);
+            }
+        }
+        if cmd == "files_bin_ask" {
+            let (mut files, mut bytes) = (0u64, 0u64);
+            for path in &paths {
+                match disk.seen(path) {
+                    Ok(seen) if seen.dir && !seen.link => {
+                        let (things, size) = put::weigh(disk, path);
+                        files += things;
+                        bytes += size;
+                    }
+                    Ok(seen) => {
+                        files += 1;
+                        bytes += seen.size;
+                    }
+                    Err(_) => {}
+                }
+            }
+            // Which of his other devices it would leave as well is the folder service's to say; until it can,
+            // it is only known whether it lies in a kept folder at all.
+            return Ok(json!({
+                "files": files, "bytes": bytes, "reaches": [self.here], "in_kept": in_kept, "others": "cannot tell",
+            }));
+        }
+        let id = put::fresh_id();
+        let stop = AtomicBool::new(false);
+        let mut quiet = |_: &str, _: u64| {};
+        let mut run = Run::begin(&work, &id, "bin", &stop, &mut quiet)?;
+        for path in &paths {
+            run.bin(path);
+        }
+        let report = run.end();
+        let mut told: Vec<&Path> = Vec::new();
+        for up in paths.iter().filter_map(|p| p.parent()) {
+            if !told.contains(&up) {
+                told.push(up);
+                self.changed(up);
+            }
+        }
+        let failed: Vec<Value> = report
+            .failed
+            .iter()
+            .map(|(path, why)| json!({"path": path, "why": why}))
+            .collect();
+        let mut answer = json!({
+            "count": report.done, "failed": failed, "by_hand": report.by_hand, "reaches": [self.here],
+            "in_kept": in_kept,
+        });
+        // Only what can be brought back from here is offered to be taken back.
+        if report.binned > 0 {
+            answer["undo"] = id.into();
+        }
+        Ok(answer)
     }
 
     fn changed(&self, dir: &Path) {

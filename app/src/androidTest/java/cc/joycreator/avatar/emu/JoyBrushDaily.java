@@ -47,7 +47,7 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/JoyTest");
         photo = app.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
         try (OutputStream o = app.getContentResolver().openOutputStream(photo)) { b.compress(Bitmap.CompressFormat.JPEG, 97, o); }
-        for (String its : new String[]{"com.google.android.documentsui", "com.android.documentsui"}) Emu.shell("am force-stop " + its);   // (it keeps an old list of what is recent)
+        for (String its : new String[]{"com.google.android.documentsui", "com.android.documentsui"}) Emu.shell("pm clear " + its);   // (it keeps an old list of what is recent, and the last folder it was in; only ever on an emulator)
         Emu.sleep(4000);
 
         layers(true);
@@ -135,7 +135,35 @@ abstract class JoyBrushDaily extends JoyBrushHands {
             for (int y = 20; y < 90; y++) for (int x = 16; x < 80; x++)
                 if (apart(was.getPixel(was.getWidth() * x / 100, was.getHeight() * y / 100), now.getPixel(was.getWidth() * x / 100, was.getHeight() * y / 100)) > 10) n++;
             return n > 8;
-        })) Emu.sleep(2500);
+        })) still();
+    }
+
+    /** Waits until the screen has stopped changing: a slow phone draws a step in several goes. */
+    void still() {
+        Bitmap[] last = {Emu.screen().copy(Bitmap.Config.ARGB_8888, false)};
+        for (int i = 0, same = 0; i < 20 && same < 2; i++) {
+            Emu.sleep(1200);
+            Bitmap now = Emu.screen().copy(Bitmap.Config.ARGB_8888, false);
+            int n = 0;
+            for (int y = 10; y < 92; y++) for (int x = 14; x < 98; x++)
+                if (apart(last[0].getPixel(now.getWidth() * x / 100, now.getHeight() * y / 100), now.getPixel(now.getWidth() * x / 100, now.getHeight() * y / 100)) > 10) n++;
+            same = n < 4 ? same + 1 : 0;
+            last[0] = now;
+        }
+    }
+
+    /** The layer in hand, and every layer with the words it keeps, for the log. */
+    String layersSaid() throws Exception {
+        Object canvas = get(jb, "canvas"), all = call(canvas, "getLayers");
+        String hand = (String) call(canvas, "getActiveLayerId");
+        StringBuilder s = new StringBuilder();
+        for (Object l : (Iterable<?>) call(all, "getLayers")) {
+            String id = (String) call(l, "getId");
+            Object words = call(canvas, "layerText", id);
+            s.append(s.length() == 0 ? "" : ", ").append(id.equals(hand) ? "IN HAND " : "").append('"').append(call(l, "getName")).append('"')
+                .append(words == null ? "" : " (words: " + call(words, "getWords") + ")");
+        }
+        return s.toString();
     }
 
     // ── what the page shows ──

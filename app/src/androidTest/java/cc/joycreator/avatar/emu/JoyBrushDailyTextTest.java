@@ -15,6 +15,7 @@ public class JoyBrushDailyTextTest extends JoyBrushDaily {
         Emu.clickText("The words to place on the drawing", 15_000);
         for (int i = 0; i < 24; i++) Emu.shell("input keyevent 67");
         Emu.shell("input text " + words);
+        check(until(60_000, () -> Emu.focusedSays(words)), "\"" + words + "\" is typed");
         Emu.sleep(1000);
         shot("typed-" + words);
         Emu.clickText("=" + button, 10_000);
@@ -60,14 +61,31 @@ public class JoyBrushDailyTextTest extends JoyBrushDaily {
             same(at[2], page("6-redone"), 6, "two Redos bring the new words back");
         });
         step("left and opened again", () -> {
+            String left = layersSaid();
             leaveAndReopen();
             same(at[2], page("7-reopened"), 6, "the drawing is as it was left");
+            String again = layersSaid();
+            check(left.equals(again), "the same layers, the same one in hand: left " + left + "; opened " + again);
             press("Text: type words");
-            boolean words = Emu.find("Creator", 15_000) != null;
+            Emu.find("The words to place on the drawing", 15_000);
+            boolean change = Emu.find("Change the words", 5000) != null;
             shot("8-words-again");
-            check(words, "and the words can still be changed");
+            check(change, "T opens the words to change them, as it did before the drawing was left");
             back();
             Emu.sleep(1000);
+        });
+        step("the words' own layer after that", () -> {
+            if (seen("The words to place on the drawing") != null || Emu.find("=Cancel", 1000) != null) Emu.clickText("=Cancel", 3000);
+            layers(true);
+            press("T Creator — ");
+            Emu.sleep(1500);
+            log.append("layers now: ").append(layersSaid()).append('\n');
+            layers(false);
+            press("Text: type words");
+            boolean change = Emu.find("Change the words", 15_000) != null;
+            shot("9-from-its-layer");
+            check(change, "with their layer picked, the words can be changed");
+            Emu.clickText("=Cancel", 5000);
         });
         end();
     }

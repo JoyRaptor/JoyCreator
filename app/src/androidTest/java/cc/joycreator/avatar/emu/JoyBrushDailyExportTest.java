@@ -107,7 +107,9 @@ public class JoyBrushDailyExportTest extends JoyBrushDaily {
             layers(false);
             press("Text: type words");
             Emu.clickText("The words to place on the drawing", 15_000);
+            for (int i = 0; i < 24; i++) Emu.shell("input keyevent 67");
             Emu.shell("input text Joy");
+            until(60_000, () -> Emu.focusedSays("Joy"));
             Emu.sleep(1000);
             Emu.clickText("=Place", 10_000);
             Emu.sleep(5000);

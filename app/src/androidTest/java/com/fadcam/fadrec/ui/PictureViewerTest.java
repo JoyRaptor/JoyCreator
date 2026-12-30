@@ -206,33 +206,132 @@ public class PictureViewerTest {
         }
     }
 
-    /** A place the camera did not know, written as nought over nought, and a date of the year alone: neither is made up. */
-    @Test public void aPhotoThatSaysNoPlaceAndNoDayHasNeitherInItsDetails() throws Exception {
-        File lost = new File(photo.getParentFile(), "TEST nowhere.jpg");
+    /**
+     * Odd places as a camera or another program may leave them in a photo: name, the letter and the three parts of the
+     * latitude, the same of the longitude (null = the tag is not there), and what the Details must say of the place: "" for
+     * none, the numbers, or "?" where only what always holds is asked (and what stands there is logged).
+     */
+    private static final String[][] ODD_PLACES = {
+            {"nought over nought", "N", "0/0,0/0,0/0", "E", "0/0,0/0,0/0", ""},
+            {"nought", "N", "0/1,0/1,0/1", "E", "0/1,0/1,0/1", ""},
+            {"no letters", null, "48/1,8/1,0/1", null, "11/1,34/1,0/1", ""},
+            {"latitude alone", "N", "48/1,8/1,0/1", null, null, ""},
+            {"past the pole", "N", "91/1,0/1,0/1", "E", "11/1,34/1,0/1", ""},
+            {"degrees over nought", "N", "48/0,8/1,0/1", "E", "11/1,34/1,0/1", "?"},
+            {"latitude nought over nought", "N", "0/0,0/0,0/0", "E", "11/1,34/1,0/1", "?"},
+            {"a real place", "N", "48/1,8/1,0/1", "W", "11/1,34/1,0/1", "48.133333, -11.566667"}};
+
+    private static final java.util.regex.Pattern NUMBERS = java.util.regex.Pattern.compile("-?\\d+\\.\\d{6}, -?\\d+\\.\\d{6}");
+
+    /**
+     * What a person sees in the Details for each odd place, and for a date of the year alone: no place and no day is made up,
+     * "NaN" never stands there, and the map is offered only with a place. The tags are put into the file byte for byte (the
+     * library's own writer turns nought over nought into nought before it writes), and what the app's reader and the phone's
+     * own reader make of them is logged.
+     */
+    @Test public void oddPlacesAndAYearAloneAreNotMadeUpInTheDetails() throws Exception {
         Bitmap b = android.graphics.BitmapFactory.decodeFile(photo.getPath());
-        try (FileOutputStream o = new FileOutputStream(lost)) { b.compress(Bitmap.CompressFormat.JPEG, 95, o); }
-        ExifInterface e = new ExifInterface(lost.getPath());
-        e.setAttribute(ExifInterface.TAG_GPS_LATITUDE, "0/0,0/0,0/0");
-        e.setAttribute(ExifInterface.TAG_GPS_LATITUDE_REF, "N");
-        e.setAttribute(ExifInterface.TAG_GPS_LONGITUDE, "0/0,0/0,0/0");
-        e.setAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF, "E");
-        e.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, "2019:00:00 00:00:00");
-        e.saveAttributes();
-        try {
-            double[] at = new ExifInterface(lost.getPath()).getLatLong();
-            assertTrue("the file's place reads as no number", at != null && Double.isNaN(at[0]));
-            show(of(lost));
-            tap(details());
-            until("its size in dots", 8000, () -> holding("1200") != null);
-            until("no place", 8000, () -> holding(rig.app.getString(R.string.details_no_place)) != null);
-            assertNull("no number stands as a place", holding("NaN"));
-            assertTrue("no map to open", !HoverRig.shown(called(rig.app.getString(R.string.details_map))));
-            assertNotNull("the day it was saved, not one it was taken", holding(rig.app.getString(R.string.details_saved)));
-            assertNull("no day of the year before", holding("2018"));
-            rig.shot("viewer_details_nowhere");
-        } finally {
-            lost.delete();
+        java.io.ByteArrayOutputStream plain = new java.io.ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.JPEG, 90, plain);
+        show(of(photo));
+        String none = rig.app.getString(R.string.details_no_place), map = rig.app.getString(R.string.details_map);
+        for (int i = 0; i < ODD_PLACES.length; i++) {
+            String[] p = ODD_PLACES[i];
+            File f = new File(photo.getParentFile(), "TEST place " + i + ".jpg");
+            try {
+                try (FileOutputStream o = new FileOutputStream(f)) { o.write(withNotes(plain.toByteArray(), p[1], p[2], p[3], p[4], i == 0 ? "2019:00:00 00:00:00" : null)); }
+                ExifInterface x = new ExifInterface(f.getPath());
+                double[] at = x.getLatLong();
+                android.media.ExifInterface own = new android.media.ExifInterface(f.getPath());
+                float[] ownAt = new float[2];
+                boolean ownHas = own.getLatLong(ownAt);
+                android.util.Log.i("AvatarEmu", "odd place [" + p[0] + "] written " + p[1] + " " + p[2] + " " + p[3] + " " + p[4]
+                        + "; the app's reader: " + (at == null ? "nothing" : at[0] + ", " + at[1])
+                        + " (latitude " + x.getAttribute(ExifInterface.TAG_GPS_LATITUDE) + ", longitude " + x.getAttribute(ExifInterface.TAG_GPS_LONGITUDE)
+                        + "); the phone's own reader: " + (ownHas ? ownAt[0] + ", " + ownAt[1] : "nothing")
+                        + " (latitude " + own.getAttribute(android.media.ExifInterface.TAG_GPS_LATITUDE) + ", longitude "
+                        + own.getAttribute(android.media.ExifInterface.TAG_GPS_LONGITUDE) + ")");
+                main(() -> {
+                    LibraryVideoActions.showDetails(open, LibraryVideoActions.item(Uri.fromFile(f), f.getName(), null, "image/jpeg"));
+                    return null;
+                });
+                until(p[0] + ": its size in dots", 8000, () -> holding("1200") != null);
+                until(p[0] + ": the place is read", 8000, () -> holding(none) != null || numbers() != null);
+                sleep(1200);   // a town's name may follow
+                String stands = numbers();
+                android.util.Log.i("AvatarEmu", "odd place [" + p[0] + "] the Details say: " + (stands == null ? none : stands.replace("\n", " | "))
+                        + "; map " + (shown(called(map)) ? "offered" : "not offered"));
+                assertNull(p[0] + ": no number stands as a place", holding("NaN"));
+                assertNull(p[0] + ": nor an endless one", holding("Infinity"));
+                assertEquals(p[0] + ": a map only with a place", stands != null, shown(called(map)));
+                if (p[5].isEmpty()) {
+                    assertNull(p[0] + ": no place is made up", stands);
+                    assertNotNull(p[0] + ": it says there is none", holding(none));
+                } else if (!p[5].equals("?")) {
+                    assertTrue(p[0] + ": its place: " + stands, stands != null && stands.contains(p[5]));
+                }
+                if (i == 0) {
+                    assertNotNull("the day it was saved, not one it was taken", holding(rig.app.getString(R.string.details_saved)));
+                    assertNull("no day of the year before", holding("2018"));
+                }
+                rig.shot("viewer_details_place_" + i);
+                HoverRig.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+                until(p[0] + ": closed", 5000, () -> open.hasWindowFocus());
+            } finally {
+                f.delete();
+            }
         }
+    }
+
+    /** The place as the open sheet writes it, with a town's name if it has one; null when no numbers stand there. */
+    private static String numbers() {
+        View v = first(x -> x instanceof TextView && x.isShown() && NUMBERS.matcher(((TextView) x).getText()).find());
+        return v == null ? null : main(() -> ((TextView) v).getText().toString());
+    }
+
+    /**
+     * A JPEG with camera notes exactly as given: each part of a place as "numerator/denominator", a tag left out for null,
+     * {@code taken} as the day it was taken.
+     */
+    private static byte[] withNotes(byte[] jpeg, String latRef, String lat, String lonRef, String lon, String taken) throws Exception {
+        java.nio.ByteBuffer t = java.nio.ByteBuffer.allocate(512).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        int first = taken == null ? 1 : 2, exifAt = 8 + 2 + first * 12 + 4, gpsAt = exifAt + (taken == null ? 0 : 2 + 12 + 4 + 20);
+        int tags = (latRef == null ? 0 : 1) + (lat == null ? 0 : 1) + (lonRef == null ? 0 : 1) + (lon == null ? 0 : 1);
+        int data = gpsAt + 2 + tags * 12 + 4;
+        t.put((byte) 'I').put((byte) 'I').putShort((short) 42).putInt(8).putShort((short) first);
+        if (taken != null) note(t, 0x8769, 4, 1, exifAt);
+        note(t, 0x8825, 4, 1, gpsAt);
+        t.putInt(0);
+        if (taken != null) {
+            t.putShort((short) 1);
+            note(t, 0x9003, 2, 20, exifAt + 2 + 12 + 4);
+            t.putInt(0).put(taken.getBytes("US-ASCII")).put((byte) 0);
+        }
+        t.putShort((short) tags);
+        if (latRef != null) note(t, 1, 2, 2, latRef.charAt(0));
+        if (lat != null) { note(t, 2, 5, 3, data); data += 24; }
+        if (lonRef != null) note(t, 3, 2, 2, lonRef.charAt(0));
+        if (lon != null) note(t, 4, 5, 3, data);
+        t.putInt(0);
+        for (String parts : new String[]{lat, lon}) {
+            if (parts == null) continue;
+            for (String part : parts.split(",")) t.putInt(Integer.parseInt(part.split("/")[0])).putInt(Integer.parseInt(part.split("/")[1]));
+        }
+        int length = t.position();
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        out.write(jpeg, 0, 2);
+        out.write(0xFF);
+        out.write(0xE1);
+        out.write((length + 8) >> 8);
+        out.write((length + 8) & 0xFF);
+        out.write(new byte[]{'E', 'x', 'i', 'f', 0, 0});
+        out.write(t.array(), 0, length);
+        out.write(jpeg, 2, jpeg.length - 2);
+        return out.toByteArray();
+    }
+
+    private static void note(java.nio.ByteBuffer t, int tag, int kind, int count, int value) {
+        t.putShort((short) tag).putShort((short) kind).putInt(count).putInt(value);
     }
 
     @Test public void aBrokenPictureHasThePicturesMarkInItsDetails() {

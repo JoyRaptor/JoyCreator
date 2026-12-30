@@ -49,7 +49,9 @@ final class PlayerEdits {
         final LibraryItem source = a.item;
         QuickEditRunner.show(a, source, a.uri, new QuickEditRunner.Listener() {
             @Override public void progress(int percent) {
-                if (percent > 0 && percent < 100) a.working(a.getString(R.string.ptk_your_edits), percent);
+                if (percent <= 0 || percent >= 100) return;
+                a.working(a.getString(R.string.ptk_your_edits), percent);
+                if (alive()) a.go();                          // they are made again, which takes a while: the original meanwhile
             }
 
             @Override public void done(@NonNull QuickEditRunner.Outcome o) {
@@ -58,6 +60,7 @@ final class PlayerEdits {
                     FLog.i(TAG, "plays with its edits: " + LibraryEditCopies.keyOf(source));
                     a.playVersion(o.version, o.look);
                 }
+                if (alive()) a.go();
             }
         });
     }

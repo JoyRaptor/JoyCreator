@@ -246,6 +246,7 @@ fn calm_many(give: bool) {
         let sd = seed.wrapping_mul(1_000_000_007).wrapping_add(c).wrapping_mul(0x9E3779B97F4A7C15);
         let r = std::panic::catch_unwind(|| calm_world(sd, flaw, give, again)).unwrap_or_else(|e| Err(format!("seed {sd}: PANIC {:?}", e.downcast_ref::<String>().map(|s| s.as_str()).or(e.downcast_ref::<&str>().copied()))));
         match r { Ok(x) => { let mut s = sums.lock().unwrap(); for k in 0..5 { s[k] += x[k]; } }, Err(e) => {
+            println!("failing: {}", e.lines().next().unwrap_or(""));
             let first = e.lines().next().unwrap_or("").split_once(": ").map_or("", |x| x.1).to_string();
             let kind = first.split(" on D").next().unwrap_or("").split(": ").next().unwrap_or("").chars().take(60).collect::<String>();
             let mut b = bad.lock().unwrap(); let l = e.lines().count(); let x = b.entry(kind).or_insert((0, usize::MAX, String::new())); x.0 += 1; if l < x.1 { x.1 = l; x.2 = e; } } }
@@ -269,6 +270,7 @@ fn calm_once_failed() {
 }
 const CALM_ONCE_FAILED: &[(u64, u32, bool, &str)] = &[
     (6464619208830902745, 62, true, "one of two versions is deleted, and the safe copy keeps it"),
+    (12333095806877893047, 89, true, "the folder of a safe copy that makes room takes no name under which a kept file lies"),
     (8745521597932464765, 47, false, "what is asked about does not come back before the answer"),
     (258919612478730969, 53, false, "a name that is used again long after the question is a file of its own"),
     (8472602708535021463, 53, true, "the same where the other one keeps a safe copy"),

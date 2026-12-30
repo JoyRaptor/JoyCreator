@@ -920,6 +920,24 @@ fn rules_on_the_disk() {
         devs
     };
     let tell = |from: usize, to: usize, d: &mut Two| { for (id, r) in d[from].0.core.recs.clone() { d[to].0.core.merge(id, &r); } };
+    for flaw in [0, 89] { // the folder of a safe copy that makes room takes no name under which a kept file lies
+        let mut d = pair(89, flaw, &[("x/a.md", b"one"), ("x (2)", b"two")]);
+        (d[0].0.core.gives, d[1].0.core.keep) = (true, true);
+        std::fs::remove_dir_all(d[0].1.join("x")).unwrap();
+        std::fs::remove_file(d[0].1.join("x (2)")).unwrap();
+        d[0].0.scan(9).unwrap();
+        tell(0, 1, &mut d);
+        d[1].0.apply().unwrap();
+        std::fs::write(d[0].1.join("x"), b"a file").unwrap();
+        rest();
+        d[0].0.scan(9).unwrap();
+        tell(0, 1, &mut d);
+        d[1].0.disk.arrived_small(b"a file").unwrap();
+        d[1].0.apply().unwrap();
+        assert_eq!(std::fs::read(d[1].1.join("x")).unwrap(), b"a file");
+        assert_eq!(std::fs::read(d[1].1.join("x (2)")).is_ok_and(|b| b == b"two"), flaw == 0, "mistake {flaw}");
+        assert_eq!(std::fs::read(d[1].1.join("x (3)/a.md")).is_ok_and(|b| b == b"one"), flaw == 0, "mistake {flaw}");
+    }
     for flaw in [0, 34] { // the newest version is lost for good: the one before it stays
         let mut d = pair(34, flaw, &[("a.md", b"one")]);
         std::fs::write(d[0].1.join("a.md"), b"two, and longer").unwrap();

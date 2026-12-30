@@ -1039,9 +1039,10 @@ impl Core {
             let parts = up.map_or(e.path.split('/').count(), |u| u.split('/').count());
             let cut = e.path.match_indices('/').nth(parts - 1).map_or(e.path.len(), |i| i.0);
             let top = other_name(&e.path[..cut], from, n);
-            if up.is_some() && items.contains_key(&key(&top)) { continue; }
             let path = if free && n == 1 { e.path.clone() } else { format!("{top}{}", &e.path[cut..]) };
             let (at, id) = (key(&path), born("kept", &path, 0));
+            // no folder where a file lies already, not even one that only this copy still keeps: that one would have to go to history
+            if up.is_some() && at.match_indices('/').map(|i| &at[..i.0]).any(|u| items.contains_key(u) || self.index.contains_key(u) && !self.flaw.is(89)) { continue; }
             if items.contains_key(&at) || dirs.contains_key(&at) || at != k && self.index.contains_key(&at) || self.recs.get(&id).is_some_and(|r| r.path().is_some()) { continue; }
             let (d, d2, d3) = (self.dot(), self.dot(), self.dot());
             if let Some(r) = self.recs.get_mut(&e.id) {

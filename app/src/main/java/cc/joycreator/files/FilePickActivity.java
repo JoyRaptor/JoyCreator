@@ -64,6 +64,8 @@ import java.util.concurrent.Executors;
 public final class FilePickActivity extends AppCompatActivity {
 
     private static final String KEPT_CHOSEN = "chosen";
+    /** How long the screen stays after saying that a chosen film is gone, before it hands over the others. */
+    private static final long GONE_READ_MS = 2600;
     /** The longest side of a still, in px. */
     private static final int STILL = 480;
     private static final int HEAD_INK = 0xFFF2F0FB, QUIET = 0xFFD9D5E8, QUIET_GROUND = 0xE60F0B1C;
@@ -470,12 +472,16 @@ public final class FilePickActivity extends AppCompatActivity {
                 for (int i = 1; i < there.size(); i++) clip.addItem(new ClipData.Item(Uri.parse(there.get(i))));
                 answer.setClipData(clip);
                 setResult(RESULT_OK, answer);
-                finish();
-                // Said once the room is in front again: on this screen the line would close with it.
-                if (says != null) {
-                    new android.os.Handler(android.os.Looper.getMainLooper())
-                            .postDelayed(() -> JoyToast.warn(app, says, JoyToast.LENGTH_LONG).show(), 700);
+                if (says == null) {
+                    finish();
+                    return;
                 }
+                // Said here, and the screen stays long enough to read it: in the room the line came up under
+                // the room's own question about the new film and was never seen.
+                JoyToast.warn(this, says, JoyToast.LENGTH_LONG).show();
+                list.postDelayed(() -> {
+                    if (!isFinishing() && !isDestroyed()) finish();
+                }, GONE_READ_MS);
             });
         });
     }

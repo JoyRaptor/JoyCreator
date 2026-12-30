@@ -141,18 +141,18 @@ public final class StudioTextLab {
     @Nullable
     public Frame renderBlocking(@NonNull String key, @NonNull TitleLook look, @NonNull String words, long localMs,
                                 double em) {
-        return renderBlocking(key, look, words, localMs, em, 5_000);
+        return renderBlocking(key, look, words, localMs, em, 5_000, null);
     }
 
     /**
      * As above, waiting up to {@code waitMs}: a caller that shows the person it is drawing (JoyBrush's Text tool) gives
-     * a look's first frame, which compiles its shaders, the time it needs.
+     * a look's first frame, which compiles its shaders, the time it needs. {@code cancelled} turning true gives it up.
      */
     @Nullable
     public Frame renderBlocking(@NonNull String key, @NonNull TitleLook look, @NonNull String words, long localMs,
-                                double em, long waitMs) {
+                                double em, long waitMs, @Nullable java.util.function.BooleanSupplier cancelled) {
         LookTicket<Frame> t = post(key, look, words, localMs, em);
-        LookTicket.Outcome o = t.await(waitMs, null);
+        LookTicket.Outcome o = t.await(waitMs, cancelled);
         if (o != LookTicket.Outcome.READY) {
             Log.w(TAG, "title look " + o + " for " + key);
             return null;
@@ -195,9 +195,9 @@ public final class StudioTextLab {
      */
     @Nullable
     public Frame renderInkBlocking(@NonNull String key, @NonNull TitleLook look, @NonNull Bitmap ink, long localMs,
-                                   double em, long waitMs) {
+                                   double em, long waitMs, @Nullable java.util.function.BooleanSupplier cancelled) {
         LookTicket<Frame> t = post(key, new Request(look.copy(), "", localMs, em, ink));
-        LookTicket.Outcome o = t.await(waitMs, null);
+        LookTicket.Outcome o = t.await(waitMs, cancelled);
         if (o != LookTicket.Outcome.READY) {
             Log.w(TAG, "dressed drawing " + o + " for " + key);
             return null;

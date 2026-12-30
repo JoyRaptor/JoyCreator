@@ -13,13 +13,24 @@ public class JoyBrushLookWhyBTest extends JoyBrushLookWhy {
         newDrawing("jb-look-why-b");
         popUp();
         cc.joycreator.textlab.LookQuiet.hold("why", true);
-        Emu.sleep(20_000);
+        Emu.sleep(60_000);
         time("the pop-up open, the little pictures held");
+        bot(android.view.View.INVISIBLE);
+        time("the same, Joybot out of sight");
+        bot(android.view.View.VISIBLE);
+        time("the same, Joybot in sight again");
         cc.joycreator.textlab.LookQuiet.hold("why", false);
-        allDrawn();
-        time("the pop-up open, the little pictures done, the marked one moving");
         shot("end");
         java.nio.file.Files.write(new java.io.File(out, "log.txt").toPath(), log.toString().getBytes("UTF-8"));
         end();
+    }
+
+    private void bot(int seen) {
+        Emu.ins().runOnMainSync(() -> { for (android.view.View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) set(w, seen); });
+    }
+
+    private static void set(android.view.View v, int seen) {
+        if (v instanceof com.fadcam.ui.dialogkit.DialogJoybot) { v.setVisibility(seen); return; }
+        if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) set(((android.view.ViewGroup) v).getChildAt(i), seen);
     }
 }

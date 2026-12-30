@@ -22,7 +22,7 @@ abstract class JoyBrushLookWhy extends JoyBrushLooks {
         TitleLook t = TitleLook.of(key, "Gold Crown", look.toString());
         t.light = TitleLook.STILL;
         long from = SystemClock.uptimeMillis();
-        StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking("joybrush:text", t, "Joy", t.settledMs("Joy", 3000), em, 170_000);
+        StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking("joybrush:text", t, "Joy", t.settledMs("Joy", 3000), em, 170_000, null);
         log.append("WHY ").append(what).append(": ").append(SystemClock.uptimeMillis() - from).append(" ms, ")
                 .append(f == null ? "no picture" : f.bitmap.getWidth() + " x " + f.bitmap.getHeight() + " at " + f.em).append('\n');
         android.util.Log.i("TextLab", "WHY " + what + ": " + (SystemClock.uptimeMillis() - from) + " ms");

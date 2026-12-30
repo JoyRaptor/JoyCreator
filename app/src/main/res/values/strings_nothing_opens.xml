@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is said when a phone has nothing that opens what was asked for. No file picker: strings_studio_no_picker.xml. No browser: aboutjoy_no_browser. -->
+<resources>
+    <string name="no_mail_app">This phone has no mail app.</string>
+    <string name="no_app_settings_page">The settings page did not open. Open the phone\'s Settings, then Apps, then Joy Creator, and allow it there.</string>
+</resources>

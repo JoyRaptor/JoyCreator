@@ -2488,6 +2488,7 @@ dependencies = [
  "joyportal-link",
  "joyportal-pen",
  "joyportal-screen",
+ "joyportal-sync",
  "joyportal-trust",
  "portal-net",
  "qrcode",
@@ -2526,6 +2527,17 @@ version = "0.1.0"
 dependencies = [
  "windows 0.101.0",
  "windows-core 0.101.0",
+]
+
+[[package]]
+name = "joyportal-sync"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "libc",
+ "postcard",
+ "serde",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]

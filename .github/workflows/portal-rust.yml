@@ -39,3 +39,9 @@ jobs:
         run: cargo test --workspace --exclude joyportal-pen-test --locked --no-run
       - name: Run
         run: cargo test --workspace --exclude joyportal-pen-test --locked --no-fail-fast
+      - name: The clips test, many times
+        if: always() && github.ref == 'refs/heads/claude/portal-elsewhere'
+        run: |
+          bad=0
+          for i in $(seq 60); do cargo test -q --locked -p joyportal-engine --test engine clips_merge > out.txt 2>&1 || { bad=$((bad+1)); grep -A3 panicked out.txt; }; done
+          echo "failed $bad of 60"; test $bad = 0

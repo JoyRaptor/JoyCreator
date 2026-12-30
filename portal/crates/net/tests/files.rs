@@ -88,7 +88,12 @@ fn a_job_waits_for_an_absent_device_and_survives_a_restart() {
     let done = rb.job("done", |u| u.job == job && u.state == JobState::Done);
     assert_eq!(hash_of(&done.saved[0]), want);
     ra.job("sender done", |u| u.state == JobState::Done);
-    assert!(ra.courier().waiting_for().is_empty());
+    // The list is written right after the news that it is done.
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while !ra.courier().waiting_for().is_empty() {
+        assert!(std::time::Instant::now() < end, "still waiting for it");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
 }
 
 #[test]

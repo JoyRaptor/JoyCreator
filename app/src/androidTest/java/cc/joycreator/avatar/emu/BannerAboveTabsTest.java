@@ -66,6 +66,20 @@ public class BannerAboveTabsTest extends MessageChecks {
             Emu.sleep(2500);
             stands(m, "full picture", "full-picture");
         });
+        step("a take running", () -> {
+            MainActivity m = room(0, null);
+            View record = m.findViewById(R.id.capture_record);
+            boolean[] on = {true};
+            after(() -> { if (on[0]) ui(() -> record.performClick()); Emu.sleep(3000); });
+            ui(() -> record.performClick());
+            Emu.sleep(6000);
+            View clock = m.findViewById(R.id.capture_time_pill);
+            check(ui(() -> clock != null && clock.isShown()), "a take is running (its clock is on the picture)");
+            stands(m, "capture, a take running", "take-running");
+            ui(() -> record.performClick());
+            on[0] = false;
+            Emu.sleep(3000);
+        });
         step("keyboard", () -> {
             MainActivity m = room(5, null);
             screenKeyboard();
@@ -149,7 +163,13 @@ public class BannerAboveTabsTest extends MessageChecks {
         String where = name + ": the message ends at " + c.bottom + ", its middle at x " + c.centerX() + " of " + h.width()
                 + "; the screen ends at " + h.bottom + ", the bars and keyboard take " + bars + " px (" + dp + " px a dp); ";
         check(c.top >= 0 && (keys == 0 || c.bottom <= keys + 4), name + ": all of it is to be seen" + (keys > 0 ? "; the keyboard starts at " + keys : ""));
-        if (inSight) {
+        View row = m.findViewById(R.id.capture_row);
+        if (ui(() -> row != null && row.isShown() && row.getHeight() > 0)) {
+            // the Capture room: the photo button, the red button, the lamp and the other camera are never under a message
+            int top = rect(row).top, gap = top - c.bottom;
+            check(gap >= 0, where + "the record row begins at " + top + (inSight ? ", the tabs at " + t.top : ", no tabs in sight") + ": "
+                    + (gap >= 0 ? Math.round(gap / dp) + " dp clear of the row" : "it lies " + Math.round(-gap / dp) + " dp over the row"));
+        } else if (inSight) {
             int gap = t.top - c.bottom;
             check(gap >= 0, where + "the tabs begin at " + t.top + ": " + (gap >= 0 ? Math.round(gap / dp) + " dp clear of them"
                     : "it lies " + Math.round(-gap / dp) + " dp over them"));

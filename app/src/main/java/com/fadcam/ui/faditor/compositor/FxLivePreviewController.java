@@ -2474,8 +2474,7 @@ public final class FxLivePreviewController {
         // Only while paused (12-29). Playing with the player's picture hidden, the emulator dropped a frame now and then
         // (4 of 9 footage-trail readings a frame short of the film, none of 23 without; why is not known), and a
         // playing preview that skips is worse than a stale rim. Paused is where the picture is compared with the film.
-        ExoPlayer runs = host.activeVideoPlayer();
-        host.onGlOwnsVideo(on && inUse && (runs == null || !runs.getPlayWhenReady()));
+        host.onGlOwnsVideo(on && inUse && !playing);
         java.util.Set<String> none = java.util.Collections.emptySet();
         host.onGlOwnedSprites(on ? plannedGlSprites : none);
         host.onGlOwnedImages(on ? plannedGlImages : none);
@@ -2605,7 +2604,13 @@ public final class FxLivePreviewController {
      */
     public void setPlaying(boolean playing) {
         view.setPreviewPlaying(playing);
+        if (this.playing == playing) return;
+        this.playing = playing;
+        handOver();     // the player's own picture is hidden only while paused
     }
+
+    /** The last play/pause edge told to {@link #setPlaying}. */
+    private boolean playing;
 
     public void stop() {
         clearMotionClock();

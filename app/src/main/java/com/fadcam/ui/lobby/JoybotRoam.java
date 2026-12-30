@@ -56,7 +56,7 @@ final class JoybotRoam implements Runnable {
         JoybotRoam r = new JoybotRoam(bot, p, l, null);
         bot.setRingsLit(true);
         bot.react();
-        bot.postOnAnimation(r);
+        bot.nextFrame(r);
         return r;
     }
 
@@ -81,7 +81,7 @@ final class JoybotRoam implements Runnable {
         bounds(bot, p, b);
         a.minX = b[0]; a.maxX = b[1]; a.minY = b[2]; a.maxY = b[3];
         how.go(a);
-        bot.postOnAnimation(new JoybotRoam(bot, p, null, a));
+        bot.nextFrame(new JoybotRoam(bot, p, null, a));
     }
 
     /** The finger moved to this offset (px) from where he was when he was picked up. */
@@ -146,6 +146,6 @@ final class JoybotRoam implements Runnable {
                 return;
             }
         }
-        bot.postOnAnimation(this);
+        bot.nextFrame(this);
     }
 }

@@ -16,11 +16,11 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.FLog;
 import com.fadcam.R;
-import com.fadcam.opengl.GLWatermarkRenderer;
+import com.fadcam.opengl.FilmPainter;
 
 /**
  * The capture gadgets (P090: compass, sound meter, level, metal finder) as one picture laid over
- * the camera. It is a {@link GLWatermarkRenderer.OverlayFrameSource}, the same door the screen
+ * the camera. It is a {@link FilmPainter.OverlayFrameSource}, the same door the screen
  * recorder's live visualiser uses, and the renderer draws it in the same pass for the preview AND
  * the encoder, so what is seen is what is recorded.
  *
@@ -31,7 +31,7 @@ import com.fadcam.opengl.GLWatermarkRenderer;
  * <p>Sensors, the drawing thread and (with no recording) the noise monitor run only between
  * {@link #start} and {@link #stop}, and only while at least one gadget is on.</p>
  */
-public final class CaptureGadgets implements GLWatermarkRenderer.OverlayFrameSource,
+public final class CaptureGadgets implements FilmPainter.OverlayFrameSource,
         SharedPreferences.OnSharedPreferenceChangeListener {
 
     private static final String TAG = "CaptureGadgets";

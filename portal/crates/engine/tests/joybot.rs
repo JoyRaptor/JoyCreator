@@ -221,7 +221,7 @@ fn a_device_that_was_here_and_is_gone_gets_one_answer_and_one_button() {
     assert_eq!(said(&say(&na, "where did it land?")), "film.bin landed on Laptop, in the folder where it keeps what it gets.");
     until("there", || b.inbox().join("film.bin").exists().then_some(()));
     let there = said(&say(&nb, "where did the file go?"));
-    assert!(there.starts_with("film.bin is in ") && there.ends_with(" on this PC."), "{there}");
+    assert!(there.starts_with("film.bin is on this PC, in the folder "), "{there}");
 
     drop(nb);
     until("the new idea", || {

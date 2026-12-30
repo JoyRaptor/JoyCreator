@@ -236,7 +236,7 @@ fn line(inner: &Inner, who: &str, text: &str) {
     inner.emit("joybot", json!({ "line": line }));
 }
 
-/// A card: a sentence, what goes under it, and buttons. The first is the best one.
+/// A card: a sentence, what goes under it, and buttons. The first is the best one, unless it stops something.
 struct Card {
     title: String,
     details: String,
@@ -264,7 +264,11 @@ fn card(inner: &Inner, card: Card) {
             .buttons
             .into_iter()
             .enumerate()
-            .map(|(i, (label, hint, act))| json!({"id": bot.press(&id, act), "label": label, "hint": hint, "best": i == 0}))
+            .map(|(i, (label, hint, act))| {
+                // Stopping throws away what is there already, so it is never the bright one.
+                let best = i == 0 && !matches!(act, Act::Stop(_));
+                json!({"id": bot.press(&id, act), "label": label, "hint": hint, "best": best})
+            })
             .collect();
         let mut shown = json!({"title": card.title, "buttons": buttons});
         if !card.details.is_empty() {
@@ -629,12 +633,22 @@ fn device_name(devices: &[Dev], id: &str) -> String {
     devices.iter().find(|d| d.id == id).map_or_else(|| "the other device".into(), |d| d.name.clone())
 }
 
+/// A folder as a person says it: its name and where that is, not the whole address.
+fn said(folder: &std::path::Path) -> String {
+    let name = |p: &std::path::Path| p.file_name().map(|n| n.to_string_lossy().into_owned());
+    match (name(folder), folder.parent().and_then(name)) {
+        (Some(own), Some(above)) => format!("{own}, in {above}"),
+        (Some(own), None) => own,
+        _ => folder.display().to_string(),
+    }
+}
+
 /// Where a file that came in lies, if it is still where files land.
 fn place(inner: &Inner, j: &Job) -> String {
     let folder = lock(&inner.receive_dir).clone();
     let plain = !j.name.is_empty() && !j.name.contains(['/', '\\']) && j.name != "..";
     if plain && folder.join(&j.name).exists() {
-        format!("{} is in {} on this PC.", cut(&j.name, NAME), folder.display())
+        format!("{} is on this PC, in the folder {}.", cut(&j.name, NAME), said(&folder))
     } else {
         format!("{} arrived, but it is not in the folder where files land any more.", cut(&j.name, NAME))
     }
@@ -655,11 +669,10 @@ fn live_card(devices: &[Dev], j: &Job) -> Card {
         _ => "Waiting for its turn.".into(),
     };
     c.job = Some(j.id.clone());
-    c = c.button("Stop", "Stop this file", Act::Stop(j.id.clone()));
     if away {
         c = c.button("Try now", "Call the device again", Act::CallAgain);
     }
-    c
+    c.button("Stop", "Stop this file", Act::Stop(j.id.clone()))
 }
 
 fn progress(inner: &Inner, devices: &[Dev]) {
@@ -691,8 +704,8 @@ fn landed(inner: &Inner, devices: &[Dev]) {
         }
         Some(j) => answer(inner, place(inner, j)),
         None => {
-            let folder = lock(&inner.receive_dir).display().to_string();
-            answer(inner, format!("Files that come to this PC land in {folder}."));
+            let folder = said(&lock(&inner.receive_dir));
+            answer(inner, format!("Files that come to this PC land in the folder {folder}."));
         }
     }
 }
@@ -924,6 +937,9 @@ fn understood(inner: &Arc<Inner>, typed: &str) {
                 return card(inner, c.button("Add a device", "Show the pairing code", Act::AddDevice));
             }
             let among: Vec<&Dev> = if spoke { named } else { devices.iter().collect() };
+            if among.len() > 1 && among.iter().all(|d| d.online()) {
+                return answer(inner, format!("I can see {}. They are connected right now.", names(&among)));
+            }
             // The one that is missing is the one asked about.
             if let Some(d) = among.iter().find(|d| !d.online()).or(among.first()) {
                 card(inner, why(inner, d));
@@ -1097,6 +1113,13 @@ mod tests {
         assert_eq!(heard("?!  \u{2026}"), Ask::Help);
         assert_eq!(heard(&"x".repeat(100_000)), Ask::Unknown);
         assert_eq!(cut("\u{e9}\u{e9}\u{e9}", 2), "\u{e9}\u{e9}\u{2026}");
+    }
+
+    #[test]
+    fn a_folder_is_said_by_its_name() {
+        let folder: std::path::PathBuf = ["home", "me", "Downloads", "Joy Portal"].iter().collect();
+        assert_eq!(said(&folder), "Joy Portal, in Downloads");
+        assert_eq!(said(std::path::Path::new("Joy")), "Joy");
     }
 
     #[test]

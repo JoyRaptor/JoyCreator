@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/avatar-emulator.yml b/.github/workflows/avatar-emulator.yml
-index 6e79897972..9b6deac34e 100644
+index 8c728aea89..65a1316885 100644
 --- a/.github/workflows/avatar-emulator.yml
 +++ b/.github/workflows/avatar-emulator.yml
 @@ -82,7 +82,10 @@ on:

@@ -169,7 +169,11 @@ public class ScreenPageTest extends HoverCase {
         assertEquals("only Fit leaves black", fillOrFit == R.id.screen_page_fit, bars);
         float film = saved.getWidth() / (float) saved.getHeight(), phone = screen.getWidth() / (float) screen.getHeight();
         boolean sides = film > phone;
-        boolean black = sides ? black(saved, saved.getWidth() / 50, saved.getHeight() / 4) : black(saved, saved.getWidth() / 2, saved.getHeight() / 100);
+        boolean black = true;       // a bar is black all along; at one place the app's own page can be black too
+        for (int i = 10; i <= 90; i++) {
+            black &= sides ? black(saved, saved.getWidth() / 50, saved.getHeight() * i / 100)
+                    : black(saved, saved.getWidth() * i / 100, saved.getHeight() / 100);
+        }
         if (bars != black) {
             wrong.add(what + ": the page says " + said + ", black there in the film: " + black);
             java.nio.file.Files.copy(copy.toPath(), new File(rig.app.getFilesDir(), "avatar-emu/hover/screen_" + what + "_"

@@ -69,7 +69,7 @@ public final class Fingerprint {
         while (n > 0) {
             long s = in.skip(n);
             if (s <= 0) {
-                if (in.read() < 0) throw new IOException("File ended early");
+                if (in.read() < 0) throw new java.io.EOFException("File ended early");
                 s = 1;
             }
             n -= s;

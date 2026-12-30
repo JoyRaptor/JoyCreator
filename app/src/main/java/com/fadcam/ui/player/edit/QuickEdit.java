@@ -127,6 +127,19 @@ public final class QuickEdit {
         return texts.isEmpty() && values.size() == 1 && values.get(0).time && values.get(0).def == -1;
     }
 
+    /**
+     * Where the slider {@code v} starts. A bit to pick (From and To) near the end moves back so it keeps its three
+     * seconds: at the very end both would start on the last frame, a bit with nothing in it.
+     */
+    public double start(Value v, double atS, double lengthS) {
+        double at = atS;
+        if (values.size() == 2 && values.get(0).time && values.get(1).time) {
+            double bit = -values.get(1).def - 1;
+            at = Math.max(0, Math.min(atS, lengthS - bit));
+        }
+        return v.start(at, lengthS);
+    }
+
     /** The Joybot app action that runs it. */
     public String action() { return "player_edit_" + id; }
 

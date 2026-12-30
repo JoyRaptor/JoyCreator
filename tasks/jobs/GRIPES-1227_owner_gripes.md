@@ -66,3 +66,42 @@ changes its rotation": 107 degrees on the old build). In Motion nothing could be
 - **g1:** not reproduced. In the Menu all seven cards get their pictures on the emulator, a folder character too. Asked the
   owner which screen, and whether names showed with empty pictures or nothing at all.
 - **Limits:** a held foot is not yet written into a take; Studio's performing pop-up still takes hands and the body only.
+
+## AVA-g1 to g3, second round (12-29, after the owner's answers)
+
+- **g3, "all of these ... at least parity with" the design page:** the pad had dots and diamonds but no drag. A finger dragged
+  across it now turns the head with it (`AnglePad.turning/turned` to the room's `turnPad`: the stage is drawn with the pad's
+  turn, part-way between drawings); when it lifts the nearest drawing stays, as on the design page. `AvatarAngleBetweenTest`:
+  old build 52621672803 fails (the head does not move while the finger drags), new 52621756554 passes; pictures looked at.
+  In Motion the Perform panel's head pad was already there.
+- **g2, "also on the left controller underneath":** not reproduced. `AvatarHeadPadTest` puts a real finger on Perform's head pad,
+  to each side and corner: the head goes there, and the body, a leg and the tail keep their turn and place (run 52620993075).
+  The earlier and today's built-in Topps do not differ in anything that could do it. Open: which build was on the phone.
+- **g1, the Menu's row of cards:** a fault that fits. Each card's picture is drawn by reading the whole character, one at a
+  time, and only sixteen were remembered, none after the app closed. With twelve characters of one's own, the next visit
+  after a restart showed 8 of 18 pictures after 4 s (52628888617). `CardPictureFiles` keeps each picture as a small PNG in the
+  app's cache under the file's name and date; a later visit shows all at once, a changed character is drawn again
+  (`AvatarMenuCardsTest`, 52630217219; the screenshot's own pixels are checked). Also: the built-in characters stand after the
+  person's own, so Topps can be off the right edge. Whether this was the owner's case is theirs to say.
+- Older Avatar tests on the final build: 52630217219 and 52630219956.
+
+## What was found and done: the player (12-29)
+
+- **PLAY-g1, g2, one cause.** The shared player jumped to the nearest key frame. In a film with key frames far apart, "back a
+  little" from the middle landed in the middle again, and most frames could not be reached. `PlayerSeek` now sends every jump
+  exact; `FineScrub` slows the film as the finger is lifted off the bar, down to a frame for every 8 dp. A quick finger still gets
+  key frames where they are close together. `PlayerSeekTest` reads the frame number off the picture: old player 9 checks failed
+  (back to 7 s landed at 10.4 s, run 52584203921), new one passes (run 52596378820). Not checked on the owner's own film.
+- **PLAY-g3.** "Put it back" is Studio's offer for films an old build cut short; it restores a clip's end and touches no transcript.
+  A film in pieces whose own clock starts at 3 s (cut out of a longer one, or a stream) was played 3 s late, while its words are
+  counted from its beginning; and its length read 3 s too long, so the offer could put back time that never was. The index now
+  counts from the film's first moment (`FilmPieces.clockUs`, in the reader that is ours since 12-29). `run-latefilm.sh`; `OLD=8958896e4f` fails 4 checks.
+  The owner's own film was not looked at: if it is still 3 s off after this build, that film is needed.
+- **PLAY-g4.** Options page made 12-29 (four directions, every part to swap, a tick list, a copy line). The owner's picks, same day:
+  "mixed · P2 B3 W1 T1 A1 F1 S2 G2 · on screen: loop, speed, save frame, turn, fill, captions, small window". So: the slanted set at the
+  foot, the sound as the bar with the time over it, icons beside play and over the bar, back + name + Joybot on top, share/edit/delete
+  only with Joybot, only the film in the first second, the neighbouring frames while a finger goes frame by frame, graffiti round the film.
+  And with Joybot: ambient light (optional), black instead of graffiti, slanted or round buttons, the old sound wave (the Studio's
+  four-colour wave is the default). Being built on `claude/player-look`.
+- **Seen, not done:** with the screen off, an edited film goes on as the original (its echo back): `PlayerVideo.handOffToScreenOff`
+  hands over the file, not the version that plays.

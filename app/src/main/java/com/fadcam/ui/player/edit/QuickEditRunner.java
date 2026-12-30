@@ -51,6 +51,54 @@ public final class QuickEditRunner {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile boolean busy;
+
+    // ── stopping a long one ──
+    /** Said when the person stopped it. */
+    static final String STOPPED = "Stopped. Nothing was changed.";
+    private static final Object STOP = new Object();
+    private static volatile boolean stopAsked, stoppable;
+    @Nullable private static Thread working;
+    /** What else to call off besides this runner's own FFmpeg runs (Studio's voice cleaner). */
+    @Nullable private static Runnable callOff;
+    private static final java.util.Set<Long> RUNS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** True while an edit is being made that {@link #stop} can call off. */
+    public static boolean canStop() { return busy && stoppable && !stopAsked; }
+
+    /** True from {@link #stop} until the edit has let go. */
+    public static boolean stopping() { return busy && stopAsked; }
+
+    /** Calls off the edit being made: nothing changes, and its half-made files go. */
+    public static void stop() {
+        synchronized (STOP) {
+            if (!canStop()) return;
+            stopAsked = true;
+            FLog.i(TAG, "stopped by the person");
+            if (working != null) working.interrupt();
+            if (callOff != null) callOff.run();
+            for (long id : RUNS) FFmpegKit.cancel(id);
+        }
+    }
+
+    /** An FFmpeg run {@link #stop} should end too. */
+    static void mayStop(@NonNull com.arthenica.ffmpegkit.Session s) {
+        synchronized (STOP) {
+            RUNS.add(s.getSessionId());
+            if (stopAsked) FFmpegKit.cancel(s.getSessionId());
+        }
+    }
+
+    private static void checkStop() throws InterruptedException {
+        if (stopAsked) throw new InterruptedException("stopped");
+    }
+
+    /** From here the edit is kept: too late to stop (Undo takes it off). */
+    private static void keepIt() throws InterruptedException {
+        synchronized (STOP) {
+            checkStop();
+            stoppable = false;
+        }
+    }
     /**
      * Stands in for the source in a plan's arguments: every FFmpeg run gets a freshly opened link in its place. A
      * {@code saf:} link (any file in the Joy Creator folder) works for ONE run only; reusing it gave "Bad file
@@ -138,7 +186,7 @@ public final class QuickEditRunner {
     public static void run(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull QuickEdit e,
                            @NonNull Map<String, Double> values, @NonNull Map<String, String> texts, double playheadS, @NonNull Listener l) {
         final Context app = c.getApplicationContext();
-        job(e.id, l, () -> QuickEdits.writesFile(e) ? sendFile(app, source, uri, e, values, playheadS, l)
+        job(e.id, true, l, () -> QuickEdits.writesFile(e) ? sendFile(app, source, uri, e, values, playheadS, l)
                 : addStep(app, source, uri, new EditStack.Step(e.id, values, texts, playheadS), e, l));
     }
 
@@ -204,7 +252,7 @@ public final class QuickEditRunner {
     public static void saveAsNew(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull Listener l) {
         final Context app = c.getApplicationContext();
         final String key = LibraryEditCopies.keyOf(source);
-        job(EditTrail.SAVE_NEW, l, () -> {
+        job(EditTrail.SAVE_NEW, true, l, () -> {
             List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
             if (steps.isEmpty()) return Outcome.said("There are no edits on it to save yet: it's the original.");
             Whole w = whole(app, source, uri, steps, l, 0, 90);
@@ -221,7 +269,7 @@ public final class QuickEditRunner {
     public static void shareFile(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull Listener l) {
         final Context app = c.getApplicationContext();
         final String key = LibraryEditCopies.keyOf(source);
-        job("share", l, () -> {
+        job("share", true, l, () -> {
             List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
             if (steps.isEmpty()) return Outcome.said("There are no edits on it: share the original.");
             Whole w = whole(app, source, uri, steps, l, 0, 95);
@@ -242,22 +290,39 @@ public final class QuickEditRunner {
         });
     }
 
-    private static void job(String what, Listener l, Job j) {
+    private static void job(String what, Listener l, Job j) { job(what, false, l, j); }
+
+    /** @param mayStop the person can stop it ({@link #stop}); an Undo is not one of those: its step is off already */
+    private static void job(String what, boolean mayStop, Listener l, Job j) {
         if (busy) { l.done(Outcome.said("I'm still making the last one. A moment.")); return; }
         busy = true;
+        stopAsked = false;
+        stoppable = mayStop;
         WORKER.execute(() -> {
+            synchronized (STOP) { working = Thread.currentThread(); }
             Outcome o;
             try {
+                checkStop();
                 o = j.run();
             } catch (EditRecipe.Refused r) {
-                o = Outcome.said(r.getMessage());
+                o = Outcome.said(stopAsked ? STOPPED : r.getMessage());
             } catch (Throwable t) {
+                if (stopAsked) {
+                    o = Outcome.said(STOPPED);
+                } else {
                 FLog.e(TAG, what + " failed", t);
                 o = Outcome.said(t instanceof LinkageError || String.valueOf(t.getMessage()).contains("FFmpegKit failed")
                         ? "This device can't run the video tools (its video library didn't load). The original is untouched."
                         : "That didn't work: " + plain(t));
+                }
             } finally {
-                busy = false;
+                synchronized (STOP) {
+                    working = null;
+                    callOff = null;
+                    RUNS.clear();
+                    Thread.interrupted();            // a stop that came at the last moment is not the next job's
+                    busy = false;
+                }
             }
             final Outcome out = o;
             MAIN.post(() -> l.done(out));
@@ -282,7 +347,8 @@ public final class QuickEditRunner {
             EditStackStore.change(app, s -> s.add(key, step, System.currentTimeMillis()));
             FLog.i(TAG, e.id + " on " + key + " (" + steps.size() + " steps) in " + (System.currentTimeMillis() - t0) + " ms, live");
             progress(l, 100);
-            return Outcome.now(new Version(now.file, LiveLook.of(steps, base)), done(e, null));
+            return Outcome.now(new Version(now.file, LiveLook.of(steps, base)),
+                    done(e, LookFilters.finish(e.id) == null ? null : ", and the saved video gets " + LookFilters.finish(e.id) + " too"));
         }
         Version base = steps.isEmpty() ? new Version(null, null) : version(app, source, uri, l, 0, 40);
         File in = base.file;
@@ -301,6 +367,7 @@ public final class QuickEditRunner {
             }
             made = renderStep(app, in != null ? Uri.fromFile(in) : uri, in != null ? in.getName() : fileName(source),
                     in != null ? in.length() : source.size, e, step, extra, sub(l, from, 99));
+            keepIt();
             steps.add(step);
             String fp = EditStack.fingerprintOf(steps);
             File v;
@@ -447,6 +514,7 @@ public final class QuickEditRunner {
                                  @Nullable String extra) throws Exception {
         String no = SpaceCheck.refusal(EditStackStore.freeBytes(app), file.length());
         if (no != null) throw new EditRecipe.Refused(no);
+        keepIt();
         LibraryItem copy = LibraryEditCopies.save(app, source, file, name);
         if (copy == null) throw new EditRecipe.Refused("There's no Joy Creator folder to save it in. Pick one in Settings first.");
         final String from = LibraryEditCopies.keyOf(source), to = LibraryEditCopies.keyOf(copy);
@@ -511,6 +579,7 @@ public final class QuickEditRunner {
         File sound = new File(cache, "voice-" + t0 + ".m4a");
         boolean ok = false;
         try {
+            checkStop();
             progress(l, 1);
             switch (e.id) {
                 case QuickEdits.CLEAN_VOICE: {
@@ -527,8 +596,11 @@ public final class QuickEditRunner {
                     try {
                         runPlan(EditRecipe.evenSound(input, flac.getPath(), amount), src, f.durationMs, l, 2, 45);
                         // -14 LUFS: what the video sites play everything at. False = digital silence (or unreadable sound)
-                        if (!com.fadcam.ui.faditor.audio.LoudnessAnalyzer.normalize(flac, sound, -14, false))
+                        if (!com.fadcam.ui.faditor.audio.LoudnessAnalyzer.normalize(flac, sound, -14, false, QuickEditRunner::mayStop)) {
+                            checkStop();
                             throw new EditRecipe.Refused("I couldn't hear anything in it to even out.");
+                        }
+                        checkStop();
                         progress(l, 90);
                         if (f.hasVideo) runPlan(EditRecipe.withSound(f, input, sound.getPath(), made.getPath()), src, f.durationMs, l, 90, 99);
                         else if (!sound.renameTo(made)) throw new IllegalStateException("the evened sound could not be kept");
@@ -617,6 +689,7 @@ public final class QuickEditRunner {
                     break;
                 }
                 default:
+                    extra[0] = EditRecipe.shortened(e, values, playheadS, f);
                     runPlan(EditRecipe.plan(e, values, playheadS, f, input, made.getPath()), src, f.durationMs, l, 2, 99);
                     break;
             }
@@ -636,9 +709,13 @@ public final class QuickEditRunner {
             throws Exception {
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<String> error = new AtomicReference<>();
-        VoiceCleanFile.clean(app, uri, input, f.durationMs, out,
+        Runnable cancel = VoiceCleanFile.clean(app, uri, input, f.durationMs, out,
                 p -> { if (p >= 0) progress(l, Math.round(p * share * 100)); },
                 err -> { error.set(err); done.countDown(); });
+        synchronized (STOP) {
+            callOff = cancel;
+            if (stopAsked) cancel.run();
+        }
         // a 20 s clip takes seconds; never let one stuck clean-up hold every later edit for half an hour
         long limitS = Math.max(180, f.durationMs / 1000 * 20);
         if (!done.await(limitS, TimeUnit.SECONDS)) throw new IllegalStateException("the clean-up took too long");
@@ -734,10 +811,13 @@ public final class QuickEditRunner {
         final String input = SOURCE;
         double[] times = frameTimes(src.get());
         if (times.length < 5) throw new EditRecipe.Refused("That's too short to follow a face in.");
+        final String none = "I couldn't find a face in it to " + (follow ? "follow." : "lock on to.");
+        if (f.seconds() > 15 && FaceTracker.nobody(app, src.get(), f)) throw new EditRecipe.Refused(none);
+        checkStop();
         List<FacePath.Sample> samples = FaceTracker.track(app, src.get(), f, times, p -> progress(l, 2 + p * 58 / 100));
         int seen = 0;
         for (FacePath.Sample s : samples) if (s.eyes != null) seen++;
-        if (seen == 0) throw new EditRecipe.Refused("I couldn't find a face in it to " + (follow ? "follow." : "lock on to."));
+        if (seen == 0) throw new EditRecipe.Refused(none);
         File cmds = new File(cache, "face-" + t0 + ".txt");
         try {
             String text;
@@ -1005,6 +1085,7 @@ public final class QuickEditRunner {
                         }
                         decoded.countDown();
                     }));
+            mayStop(dec.get());
             final int total = times.length;
             List<double[]> motion;
             try (InputStream in = new BufferedInputStream(new FileInputStream(pipe), aw * ah * 4)) {
@@ -1061,17 +1142,22 @@ public final class QuickEditRunner {
         for (List<String> planned : p.tries) {
             List<String> args = new ArrayList<>(planned);
             for (int i = 0; i < args.size(); i++) if (SOURCE.equals(args.get(i))) args.set(i, src.get());
+            checkStop();
             FramePipe pipe = feed == null ? null : feed.get();
             if (pipe != null) args.replaceAll(x -> FramePipe.FRAMES.equals(x) ? pipe.path() : x);
             final long started = System.currentTimeMillis();
             FFmpegSession s = FFmpegSession.create(args.toArray(new String[0]), null, null, stats -> {
+                if (stats != null && stopAsked) FFmpegKit.cancel(stats.getSessionId());
                 if (stats != null && outMs > 0) {
                     double frac = Math.min(1.0, stats.getTime() / (double) outMs);
                     progress(l, from + (int) Math.round(frac * (to - from)));
                 }
             });
+            mayStop(s);
             FFmpegKitConfig.ffmpegExecute(s);
+            if (stopAsked) Thread.interrupted();         // the pipe closes properly first
             if (pipe != null) pipe.end();
+            checkStop();
             if (ReturnCode.isSuccess(s.getReturnCode())) {
                 int cv = args.indexOf("-c:v");
                 int pf = args.indexOf("-pix_fmt");

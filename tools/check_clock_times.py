@@ -14,7 +14,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 RIGHT = {
     "CrashReport.java": 1, "LogLine.java": 1, "ReplyReport.java": 1, "ExportManager.java": 1,          # logs and reports
-    "DetailsFacts.java": 1, "DetailsReader.java": 1,                                               # what a file says of itself
+    "DetailsFacts.java": 2,                                # what a file says of itself: a film's date and a photo's
     "ScreenStamp.java": 1, "MomentPicture.java": 1,    # burnt into the film
     "WatermarkSettingsFragment.java": 2,                                                           # how that will look
     "ShortcutsSettingsFragment.java": 2,                            # the widget's own setting

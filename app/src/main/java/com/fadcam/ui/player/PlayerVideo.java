@@ -78,18 +78,8 @@ final class PlayerVideo implements PlayerHands.Video {
         if (a.player() == null) return new PlayerHands.Result(a.getString(R.string.player_cannot_play), null);
         final long was = positionMs(), dur = a.duration();
         final long to = dur > 0 ? Math.max(0L, Math.min(ms, dur)) : Math.max(0L, ms);
-        seekExactly(to);
-        return new PlayerHands.Result(a.getString(R.string.player_hands_at, clock(to)), () -> seekExactly(was));
-    }
-
-    /** The player's own seeks land on the nearest key frame, seconds off; a time he names is the time he goes to. */
-    private void seekExactly(long ms) {
-        ExoPlayer p = a.player();
-        if (p == null) return;
-        androidx.media3.exoplayer.SeekParameters own = p.getSeekParameters();
-        p.setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT);
-        cc.joycreator.playing.SharedPlayer.jump(ms);
-        p.setSeekParameters(own);
+        a.seek().to(to);
+        return new PlayerHands.Result(a.getString(R.string.player_hands_at, clock(to)), () -> a.seek().to(was));
     }
 
     @NonNull @Override public PlayerHands.Result soundOn() {
@@ -262,6 +252,8 @@ final class PlayerVideo implements PlayerHands.Video {
     // ── PTK-1: quick edits; PTK-r: a recipe on the original ──────────────────
 
     @Override public boolean hasPicture() { return !a.item.isAudio(); }
+
+    @Override public boolean hasSound() { return a.hasSound(); }
 
     @Override public boolean edited() { return a.edited(); }
 

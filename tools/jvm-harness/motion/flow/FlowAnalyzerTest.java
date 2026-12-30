@@ -12,6 +12,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** STU-7 C6: visible-first analysis, cache reuse, pause and stale-generation cancellation. */
 public final class FlowAnalyzerTest {
+    /** The analyzer writes, flushes and reads real files; on a busy disk one flush took 9 s. */
+    private static final long WAIT_S = 30;
     private int assertions;
 
     public static void main(String[] args) throws Exception {
@@ -35,7 +37,7 @@ public final class FlowAnalyzerTest {
         FlowAnalyzer.Work visible = work("visible", 100, 110, analyses);
         FlowAnalyzer.Work late = work("late", 200, 210, analyses);
         analyzer.plan(1, 90, 120, Arrays.asList(early, late, visible));
-        check(ready.await(3, TimeUnit.SECONDS), "range plan completes");
+        check(ready.await(WAIT_S, TimeUnit.SECONDS), "range plan completes");
         check(order.get(0).equals("visible:false"), "visible PTS pair analyses first");
         check(analyses.get() == 3, "each uncached pair analyses once");
 
@@ -43,7 +45,7 @@ public final class FlowAnalyzerTest {
         order.clear();
         FlowAnalyzer cached = new FlowAnalyzer(new FlowCache(root, 1_000_000), listener(order, cachedReady));
         cached.plan(1, 90, 120, Collections.singletonList(visible));
-        check(cachedReady.await(3, TimeUnit.SECONDS), "cached pair completes");
+        check(cachedReady.await(WAIT_S, TimeUnit.SECONDS), "cached pair completes");
         check(order.get(0).equals("visible:true") && analyses.get() == 3,
                 "disk cache bypasses the estimator");
         analyzer.close();
@@ -62,7 +64,7 @@ public final class FlowAnalyzerTest {
         check(!ready.await(100, TimeUnit.MILLISECONDS) && analyses.get() == 0,
                 "load pause starts no new analysis");
         analyzer.setPaused(false);
-        check(ready.await(3, TimeUnit.SECONDS) && analyses.get() == 1,
+        check(ready.await(WAIT_S, TimeUnit.SECONDS) && analyses.get() == 1,
                 "resume continues queued analysis");
         analyzer.close();
         deleteTree(root);
@@ -84,10 +86,10 @@ public final class FlowAnalyzerTest {
             }
         };
         analyzer.plan(1, 0, 20, Collections.singletonList(stale));
-        check(entered.await(3, TimeUnit.SECONDS), "old generation begins");
+        check(entered.await(WAIT_S, TimeUnit.SECONDS), "old generation begins");
         AtomicInteger freshAnalyses = new AtomicInteger();
         analyzer.plan(2, 20, 40, Collections.singletonList(work("fresh", 20, 30, freshAnalyses)));
-        check(ready.await(3, TimeUnit.SECONDS), "new generation completes");
+        check(ready.await(WAIT_S, TimeUnit.SECONDS), "new generation completes");
         check(delivered.size() == 1 && delivered.get(0).equals("fresh:false"),
                 "cancelled generation has no stale callback");
         check(new FlowCache(root, 1_000_000).get(key("stale", 0, 10)) == null,
@@ -108,7 +110,7 @@ public final class FlowAnalyzerTest {
             if (writes.incrementAndGet() != 1) return;
             beforeRename.countDown();
             try {
-                if (!allowRename.await(3, TimeUnit.SECONDS)) throw new IOException("test rename timeout");
+                if (!allowRename.await(WAIT_S, TimeUnit.SECONDS)) throw new IOException("test rename timeout");
             } catch (InterruptedException stop) {
                 Thread.currentThread().interrupt();
                 throw new IOException(stop);
@@ -117,10 +119,10 @@ public final class FlowAnalyzerTest {
         try (FlowAnalyzer analyzer = new FlowAnalyzer(cache, listener(delivered, ready))) {
             var item = work("same-key", 0, 10, analyses);
             analyzer.plan(1, 0, 10, Collections.singletonList(item));
-            check(beforeRename.await(3, TimeUnit.SECONDS), "old pair reaches publication fence");
+            check(beforeRename.await(WAIT_S, TimeUnit.SECONDS), "old pair reaches publication fence");
             analyzer.plan(2, 0, 10, Collections.singletonList(item));
             allowRename.countDown();
-            check(ready.await(3, TimeUnit.SECONDS), "replacement using the same key completes");
+            check(ready.await(WAIT_S, TimeUnit.SECONDS), "replacement using the same key completes");
             check(writes.get() == 2 && analyses.get() == 2
                     && delivered.equals(Collections.singletonList("same-key:false")),
                     "cancelled rename leaves a cache miss for the replacement analysis");
@@ -141,7 +143,7 @@ public final class FlowAnalyzerTest {
         try (FlowAnalyzer analyzer = new FlowAnalyzer(cache, listener(delivered, ready))) {
             var item = work("memory-only", 0, 10, new AtomicInteger());
             analyzer.plan(1, 0, 10, Collections.singletonList(item));
-            check(ready.await(3, TimeUnit.SECONDS) && delivered.get(0).equals("memory-only:false"),
+            check(ready.await(WAIT_S, TimeUnit.SECONDS) && delivered.get(0).equals("memory-only:false"),
                     "current analysis is delivered when storage fails");
             check(cache.get(item.key()) == null, "failed cache write leaves no corrupt result");
         } finally {

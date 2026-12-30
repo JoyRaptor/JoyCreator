@@ -45792,12 +45792,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24,
                 ctx -> buildTextTransformTab(item)));
+        tabs.add(overlayMaskTab(name, item));
         tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));   // STU-8v
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
         drawer.setOnTabChanged(null);
         textDrawerItemId = null;
         proxyDrawerItemId = null;
         drawer.show(tabs, overlayToggles(item), false);
+        drawer.setAlsoOnClose(endOf(compSession));
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.DOCUMENT, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
         if (transformItemId == null || !transformItemId.equals(item.getId())) {
@@ -45845,12 +45847,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 name, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24, ctx -> buildTextTransformTab(item)));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> buildTextFxTab(ctx, item)));
+        tabs.add(overlayMaskTab(name, item));
         tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
         drawer.setOnTabChanged(null);
         textDrawerItemId = null;
         proxyDrawerItemId = null;
         drawer.show(tabs, overlayToggles(item), false);
+        drawer.setAlsoOnClose(endOf(compSession));
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.CARD, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
     }
@@ -46032,6 +46036,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
                 ctx -> buildTextFxTab(ctx, item)));
+        tabs.add(overlayMaskTab(name, item));
         tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));   // STU-8v
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
         // The keyboard belongs to the Text tab. Anywhere else it only hides the drawer.
@@ -46045,6 +46050,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         textDrawerItemId = item.getId();
         drawer.show(tabs, overlayToggles(item), false, null,
                 buildTextFontHeaderButton(item, session));
+        drawer.setAlsoOnClose(endOf(compSession));
         textDrawerItemId = item.getId();   // again: a title's drawer that was open closed just now, and took the name with it
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.TEXT, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
@@ -46053,6 +46059,32 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         drawer.postDelayed(() -> {
             if (drawer.isShowing() && drawer.activeTabIndex() != 0) hideSoftKeyboard(drawer);
         }, 250);
+    }
+
+    /**
+     * STU-maskwhere: the Mask tab of a title, a document or a card: the picture's own tab, on the mask every
+     * {@code TextOverlayItem} stores. Opens the drawer's one Undo step for the mask; the caller ends it when the drawer
+     * closes ({@code drawer.setAlsoOnClose(endOf(compSession))}).
+     */
+    @NonNull
+    private com.fadcam.ui.faditor.tools.ObjectDrawer.Tab overlayMaskTab(
+            @NonNull String name, @NonNull final com.fadcam.ui.faditor.model.TextOverlayItem o) {
+        commitPendingCompUndo();
+        final com.fadcam.ui.faditor.model.CompositingSpec spec = o.getCompositing() != null
+                ? o.getCompositing() : new com.fadcam.ui.faditor.model.CompositingSpec();
+        final Runnable apply = () -> {
+            o.setCompositing(spec.isEmpty() ? null : spec);
+            refreshAfterMarqueeBatchDelete();
+            if (overlayLayer != null) overlayLayer.invalidate();   // the cut is made as the layer draws its children
+            syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+            scheduleAutoSave();
+        };
+        compSession = compositingSession(spec, apply);
+        return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
+                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                        ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource) o::timelinePose,
+                        spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)));
     }
 
     /** The text drawer's Transform tab: the shared rows, with one undo step per drag. */

@@ -84,6 +84,16 @@ class ExportWriteTest {
     }
 
     @Test
+    fun whereNoFileIsYetThereIsNothingToKeepAndTheNewOneIsWritten() {
+        val place = Place(null, room = 5000)
+        val spare = java.io.File(java.io.File.createTempFile("spares", "").parentFile, "never made ${System.nanoTime()}")
+        ExportWrite.write(picture, place::open, { place.bytes?.size?.toLong() }, place::remove,
+            ExportWrite.Before({ throw java.io.FileNotFoundException("no such file") }, spare, nothing = { true }))
+        assertArrayEquals(picture, place.bytes)
+        assertTrue(!spare.exists())
+    }
+
+    @Test
     fun aWholeWriteIsLeftAlone() {
         val place = ByteArrayOutputStream()
         var removed = false

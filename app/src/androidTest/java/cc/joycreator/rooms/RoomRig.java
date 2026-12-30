@@ -14,6 +14,8 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
@@ -48,6 +50,7 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
     final List<Activity> made = new CopyOnWriteArrayList<>();
     final List<Activity> alive = new CopyOnWriteArrayList<>();
     @Nullable volatile Activity front;
+    private static boolean watched;
     private final SharedPreferences prefs = SharedPreferencesManager.getInstance(app).sharedPreferences;
 
     interface Is { boolean so() throws Exception; }
@@ -58,6 +61,8 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
         for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) ui().grantRuntimePermission(app.getPackageName(), "android.permission." + p);
         clear();
         ((Application) app.getApplicationContext()).registerActivityLifecycleCallbacks(this);
+        if (!watched) watchForStalls();
+        watched = true;
         introDone(true);
         folderStep(false);
     }
@@ -67,6 +72,28 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
         ((Application) app.getApplicationContext()).unregisterActivityLifecycleCallbacks(this);
         introDone(true);
         folderStep(true);
+    }
+
+    /** Says in the log what the app's main thread was doing each time it did not answer for two seconds. */
+    private void watchForStalls() {
+        Handler h = new Handler(Looper.getMainLooper());
+        Thread t = new Thread(() -> {
+            while (true) {
+                long asked = SystemClock.uptimeMillis();
+                AtomicReference<Long> answered = new AtomicReference<>();
+                h.post(() -> answered.set(SystemClock.uptimeMillis()));
+                for (long say = 2000; answered.get() == null; SystemClock.sleep(50)) {
+                    if (SystemClock.uptimeMillis() - asked < say) continue;
+                    StringBuilder s = new StringBuilder("no answer for " + say + " ms");
+                    for (StackTraceElement e : Looper.getMainLooper().getThread().getStackTrace()) s.append("\n  at ").append(e);
+                    android.util.Log.w("RoomStall", s.toString());
+                    say += 1500;
+                }
+                SystemClock.sleep(200);
+            }
+        }, "room-stalls");
+        t.setDaemon(true);
+        t.start();
     }
 
     void introDone(boolean done) {

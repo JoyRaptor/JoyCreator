@@ -63,8 +63,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import cc.joycreator.avatar.AvatarRoomActivity;
 import cc.joycreator.intro.IntroScreen;
-import cc.joycreator.textlab.TextLabActivity;
 
 /** A room's own icon on the home screen: into the room and out again, never through the lobby, never two of one editor. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -144,8 +144,6 @@ public class RoomIconsTest {
     }
 
     @Test public void a3_avatar() { rig.inAndOut(HomeRoom.AVATAR); }
-
-    @Test public void a5_textlab() { rig.inAndOut(HomeRoom.TEXTLAB); }
 
     @Test public void a7_capture() {
         tap(HomeRoom.CAPTURE);
@@ -277,13 +275,13 @@ public class RoomIconsTest {
     @Test public void c1_theFirstStepsOnceThenTheRoom() {
         rig.introDone(false);
         rig.folderStep(true);
-        tap(HomeRoom.TEXTLAB);
+        tap(HomeRoom.AVATAR);
         rig.waitFor(IntroScreen.class);
         rig.home();
-        tap(HomeRoom.TEXTLAB);              // away and back in the middle of it
+        tap(HomeRoom.AVATAR);              // away and back in the middle of it
         FirstStepsTest.through(rig);
         FirstStepsTest.folder(rig);
-        rig.waitFor(TextLabActivity.class);
+        rig.waitFor(AvatarRoomActivity.class);
         assertEquals("the intro", 1, rig.times(IntroScreen.class));
         assertEquals("the folder step", 1, rig.times(JoyFolderSetupActivity.class));
         assertEquals("the app's main screen", 0, rig.times(MainActivity.class));
@@ -292,15 +290,15 @@ public class RoomIconsTest {
         rig.appIcon();
         assertTrue(lobbyThere(rig.waitFor(MainActivity.class)));
         rig.home();
-        tap(HomeRoom.TEXTLAB);
-        rig.waitFor(TextLabActivity.class);
+        tap(HomeRoom.AVATAR);
+        rig.waitFor(AvatarRoomActivity.class);
         assertEquals("nothing is asked again, by either icon: " + rig.made, 0,
                 rig.times(IntroScreen.class) + rig.times(JoyFolderSetupActivity.class));
     }
 
     @Test public void c2_backFromTheFolderStepLeaves() {
         rig.folderStep(true);
-        tap(HomeRoom.TEXTLAB);
+        tap(HomeRoom.AVATAR);
         rig.waitFor(JoyFolderSetupActivity.class);
         rig.back();
         until("left", 8000, () -> rig.front == null);
@@ -395,8 +393,8 @@ public class RoomIconsTest {
         assertEquals("as many as there is room for", 4, widget("widget_all_in_one_row", 270, 60).size());
         List<View> cells = widget("widget_all_big", 340, 260);
         assertEquals(7, cells.size());
-        main(() -> cells.get(5).performClick());
-        rig.waitFor(TextLabActivity.class);
+        main(() -> cells.get(3).performClick());
+        rig.waitFor(AvatarRoomActivity.class);
         rig.clear();
         pick();
         assertEquals(0, widget("widget_none", 200, 80).size());
@@ -424,7 +422,7 @@ public class RoomIconsTest {
         MainActivity m = rig.waitFor(MainActivity.class);
         ShortcutsManager phone = new ShortcutsManager(rig.app);
         assertTrue("this home screen takes icons", phone.isPinSupported());
-        HomeShortcut s = HomeShortcut.ROOM_TEXTLAB;
+        HomeShortcut s = HomeShortcut.ROOM_AVATAR;
         String name = rig.app.getString(s.name);
         main(() -> { phone.requestPin(phone.buildShortcutForPin(s.id, s.intent(m), s.picture, name)); return null; });
         SystemClock.sleep(4000);
@@ -437,7 +435,7 @@ public class RoomIconsTest {
         android.util.Log.i("RoomIcons", "put on the home screen: " + put);
         if (!put || words(name) == null) return;        // said in the pictures
         assertTrue(press(words(name)));
-        rig.waitFor(TextLabActivity.class);
+        rig.waitFor(AvatarRoomActivity.class);
         assertEquals("with the lobby under nothing", 1, rig.times(MainActivity.class));
         rig.backUntilGone(4);
         rig.shot("home_again");

@@ -7,7 +7,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** Joy Brush by its icon. Apart from the others: after Text Lab, whose video is still being made, an emulator cannot draw it in time. */
+/** Joy Brush by its icon. Apart from the others: an emulator is slow to draw it. */
 @RunWith(AndroidJUnit4.class)
 public class RoomBrushTest {
     private final RoomRig rig = new RoomRig();

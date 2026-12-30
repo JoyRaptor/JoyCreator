@@ -72,7 +72,7 @@ index 0000000..3b63e9d
 +          - part: trouble
 +            tests: com.fadcam.services.PhoneInTroubleTest,com.fadcam.services.SilentMicTest,com.fadcam.services.StallTest,com.fadcam.services.TakenAwayTest
 +          - part: two
-+            tests: com.fadcam.services.TwoCamerasInTroubleTest,com.fadcam.services.FirstPictureTest,com.fadcam.fadrec.ui.OverPictureTest
++            tests: com.fadcam.services.TwoCamerasInTroubleTest,com.fadcam.services.FirstPictureTest,com.fadcam.services.OldRecorderDefaultTest,com.fadcam.fadrec.ui.OverPictureTest
 +    uses: ./.github/workflows/avatar-emulator.yml
 +    with:
 +      ref: ${{ github.sha }}

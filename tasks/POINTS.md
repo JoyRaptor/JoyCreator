@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 327 points**
+**Total open: 326 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 38 |
+| Studio | 37 |
 | JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,18 +35,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 28 |
 | Wave 1 | 12 |
-| **Total** | **327** |
+| **Total** | **326** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 149.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (38)
+## Studio (37)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| STU-blurlate | Motion blur on footage comes late in Studio's preview when the phone's storage is slow or busy: the first time a stretch is shown, a paused frame stays sharp for about two file writes, and playing may show no blur until that stretch is stored. Each result waits for its cache file to be written before it may be used; export waits too, so it is slower (read, not tested). Stretches already stored are not affected; nothing freezes. Shown in the harness with slow storage, not on a phone. Test: run-flow-ready.sh | 2 | Surface, 12-29 | the Surface |
+| STU-blurlate | MENDED 12-29 in the harness (blur ready after 0.1 to 0.2 s where it took 4.3 s with storage at 2 s a write; export's pictures the same; at most 8 results wait to be stored). Left: seen on a real phone with slow or busy storage, before and after | 1 | Surface, 12-29 | the Surface |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). **Tablet queue 1036 (7cb151881): the Library pill reads 'Export did not finish. Tap to try again' after the export process ended** (03_lobby_pill.png). Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -1318,3 +1318,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 new rows: FLEET-edges +2, PRIV-backup +1. Total 323
 - 2026-12-29 Landed from the parked branches: Studio's timeline hunt (26 faults) and a card on top changed by hand (P124). They had no rows of their own; new rows STU-picpip +1, STU-hunt9 +1, STU-playhead +1, and STU-loopstill +1: +4
 - 2026-12-29 FR2-d-edges: two of its three mended (a take keeps its name; originals out of reach wait) and the moved take that left the list of takes shows again (emulator MovedTakeShowsTest green on bb5c7d4777, red before in run 52649438697); one new edge joins (a moved take's date), so the row stays at 2. Total 327
+- 2026-12-29 STU-blurlate mended in the harness, 2 to 1 (a phone left). Total 326

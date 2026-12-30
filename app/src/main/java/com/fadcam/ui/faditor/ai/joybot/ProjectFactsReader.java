@@ -8,7 +8,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.data.VideoIndexRepository;
-import com.fadcam.ui.VideoItem;
+import cc.joycreator.takes.TakeFile;
 import com.fadcam.ui.faditor.ai.BRollBucket;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
@@ -145,10 +145,10 @@ public final class ProjectFactsReader {
         if (tl == null) return out;
         try {
             Set<String> recordings = new HashSet<>();
-            for (VideoItem v : VideoIndexRepository.getInstance(context)
+            for (TakeFile v : VideoIndexRepository.getInstance(context)
                     .getVideos(SharedPreferencesManager.getInstance(context))) {
-                if (v == null || v.uri == null || v.mediaType != VideoItem.MediaType.VIDEO) continue;
-                if (v.isTemporary || v.isProcessingUri || v.isSkeleton) continue;
+                if (v == null || v.uri == null || v.mediaType != TakeFile.MediaType.VIDEO) continue;
+                if (v.isSkeleton) continue;
                 recordings.add(v.uri.toString());
             }
             for (int i = 0; i < tl.getClipCount(); i++) {
@@ -178,12 +178,12 @@ public final class ProjectFactsReader {
                     if (ac != null && ac.getSourceUri() != null) used.add(ac.getSourceUri().toString());
                 }
             }
-            VideoItem best = null;
-            List<VideoItem> library = VideoIndexRepository.getInstance(context)
+            TakeFile best = null;
+            List<TakeFile> library = VideoIndexRepository.getInstance(context)
                     .getVideos(SharedPreferencesManager.getInstance(context));
-            for (VideoItem v : library) {
-                if (v == null || v.uri == null || v.mediaType != VideoItem.MediaType.VIDEO) continue;
-                if (v.isTemporary || v.isProcessingUri || v.isSkeleton) continue;
+            for (TakeFile v : library) {
+                if (v == null || v.uri == null || v.mediaType != TakeFile.MediaType.VIDEO) continue;
+                if (v.isSkeleton) continue;
                 if (used.contains(v.uri.toString())) continue;
                 if (best == null || v.lastModified > best.lastModified) best = v;
             }

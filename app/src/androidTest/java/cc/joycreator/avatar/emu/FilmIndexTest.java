@@ -15,7 +15,7 @@ import com.fadcam.SharedPreferencesManager;
 import com.fadcam.data.VideoIndexRepository;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.android.JoyFolderHome;
-import com.fadcam.ui.VideoItem;
+import cc.joycreator.takes.TakeFile;
 
 import org.junit.After;
 import org.junit.Before;
@@ -133,7 +133,7 @@ public class FilmIndexTest {
         put(cam, "Camera TEST 9.mp4", 90);                  // comes
         put(cam, "Camera TEST 1.mp4", 50);                  // changes
         assertTrue(new File(cam, "Camera TEST 2.mp4").delete());     // goes
-        List<VideoItem> now = mine();                       // nobody told the index: it sees for itself
+        List<TakeFile> now = mine();                       // nobody told the index: it sees for itself
         assertEquals(5, now.size());
         assertEquals("Camera TEST 9.mp4", now.get(0).displayName);
         assertEquals("a length once measured is kept", 4000, index.getCachedDuration(first));
@@ -142,6 +142,33 @@ public class FilmIndexTest {
         index.removeFromIndex(first);
         Emu.sleep(1000);
         assertEquals("taken out of the list", 4, mine().size());
+    }
+
+    /** A length measured while the film was still growing is not that of the film; one of unknown origin is measured again. */
+    @Test public void aLengthBelongsToTheFilmItWasMeasuredOf() throws Exception {
+        File cam = new File(app.getExternalFilesDir(null), "Joy Creator/Camera/Back"), film = new File(cam, "Camera TEST.mp4");
+        put(cam, film.getName(), 10);
+        String uri = Uri.fromFile(film).toString();
+        index.invalidateIndex();
+        TakeFile was = mine().get(0);
+        index.persistDurationToDb(uri, 4000);                    // as every length saved until now
+        assertEquals(1, mine().size());
+        assertEquals("shown", 4000, index.getCachedDuration(uri, was.size, was.lastModified));
+        assertTrue("but measured again", !index.isDurationOf(uri, was.size, was.lastModified));
+
+        index.persistDurationToDb(uri, 5000, was.size, was.lastModified);
+        index.invalidateIndex();
+        assertEquals(1, mine().size());
+        assertTrue("kept with what it was measured of", index.isDurationOf(uri, was.size, was.lastModified));
+
+        put(cam, film.getName(), 90);                            // filmed on, and the list has looked at it...
+        index.invalidateIndex();
+        TakeFile now = mine().get(0);
+        index.persistDurationToDb(uri, 5000, was.size, was.lastModified);      // ...before the measuring was done
+        index.invalidateIndex();
+        assertEquals(1, mine().size());
+        assertEquals("no part-length", -1, index.getCachedDuration(uri, now.size, now.lastModified));
+        assertTrue(!index.isDurationOf(uri, now.size, now.lastModified));
     }
 
     /** More takes gone at once than the phone's database takes names in one go (999 up to Android 11). */
@@ -211,22 +238,22 @@ public class FilmIndexTest {
         dir.delete();
     }
 
-    private List<VideoItem> mine() {
-        List<VideoItem> l = new ArrayList<>();
-        for (VideoItem v : index.getVideos(prefs)) if (v.displayName.contains("TEST")) l.add(v);
+    private List<TakeFile> mine() {
+        List<TakeFile> l = new ArrayList<>();
+        for (TakeFile v : index.getVideos(prefs)) if (v.displayName.contains("TEST")) l.add(v);
         return l;
     }
 
     // ---- the record
 
-    private void note(String where, List<VideoItem> all) {
+    private void note(String where, List<TakeFile> all) {
         List<String> lines = new ArrayList<>();
-        for (VideoItem v : all) {
+        for (TakeFile v : all) {
             String at = Uri.decode(v.uri.toString());
             boolean own = at.startsWith("file:");
             at = at.replaceFirst(own ? "^file://.*?/files/" : "^content://.*/document/[^/]*?:JoyTest/?", own ? "own: " : "picked: ");
-            String what = v.category == VideoItem.Category.CAMERA ? " " + v.cameraSubtype : v.category == VideoItem.Category.SHOT ? " " + v.shotSubtype
-                    : v.category == VideoItem.Category.FADITOR ? " " + v.faditorSubtype : "";
+            String what = v.category == TakeFile.Category.CAMERA ? " " + v.cameraSubtype : v.category == TakeFile.Category.SHOT ? " " + v.shotSubtype
+                    : v.category == TakeFile.Category.FADITOR ? " " + v.faditorSubtype : "";
             lines.add(at + " = " + v.category + what + " " + v.mediaType + ", " + v.size + (own ? ", " + v.lastModified : ""));
         }
         Collections.sort(lines);

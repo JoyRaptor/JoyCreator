@@ -61,7 +61,7 @@ public final class StudioMenusLooksTest {
         open();
         look.step("studio", () -> look.shot("studio"));
         menu("add-media", () -> look.tap(look.waitFor("Add", v -> byId(a, "tool_add_asset") == v, 5000)));
-        menu("canvas", () -> tool("Canvas"));
+        menu("canvas", () -> tool("Film shape"));
         look.step("snapping", () -> {
             View magnet = look.waitFor("magnet", v -> byId(a, "btn_soft_snap") == v, 5000);
             look.hold(magnet, 900, null);

@@ -4,11 +4,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.Constants;
-import com.fadcam.ui.VideoItem.CameraSubtype;
-import com.fadcam.ui.VideoItem.Category;
-import com.fadcam.ui.VideoItem.FaditorSubtype;
-import com.fadcam.ui.VideoItem.MediaType;
-import com.fadcam.ui.VideoItem.ShotSubtype;
+import cc.joycreator.takes.TakeFile.CameraSubtype;
+import cc.joycreator.takes.TakeFile.Category;
+import cc.joycreator.takes.TakeFile.FaditorSubtype;
+import cc.joycreator.takes.TakeFile.MediaType;
+import cc.joycreator.takes.TakeFile.ShotSubtype;
 import com.fadcam.utils.RecordingStoragePaths.JoyKind;
 
 import java.util.Locale;

@@ -771,8 +771,6 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="faditor_export_success">Video exported successfully</string>
     <string name="faditor_exporting">Export kigi…</string>
     <string name="faditor_exporting_percent">Exporting… %1$d%%</string>
-    <string name="faditor_fadcam_source">Joy Creator</string>
-    <string name="faditor_fadrec_source">Screen</string>
     <string name="faditor_feature_convert">Smart Convert</string>
     <string name="faditor_feature_convert_desc">Crash-safe recordings khpala seekable standard MP4 ke badal kai che smooth playback everywhere</string>
     <string name="faditor_feature_export">Quick Export ka</string>
@@ -805,11 +803,9 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="faditor_no_recordings">No recordings found yet. Recording shuru ka with Joy Creator to see sta / khpal videos here.</string>
     <string name="faditor_play_pause">Play or pause</string>
     <string name="faditor_recent_projects">Recent Projects</string>
-    <string name="faditor_recordings_helper">Joy Creator sara record shwi videos sta chalu storage location na</string>
     <string name="faditor_redo">Bela</string>
     <string name="faditor_remuxing">Optimizing for preview…</string>
     <string name="faditor_remuxing_percent">Optimizing… %1$ds processed</string>
-    <string name="faditor_scanning">Scanning recordings…</string>
     <string name="faditor_segment_deleted">Segment deleted</string>
     <string name="faditor_segment_duplicated">Segment duplicated</string>
     <string name="faditor_select_items">Intikhab Ka items</string>
@@ -1292,8 +1288,6 @@ Fun fact: 10/Jul/2024 04:47 PM wakht ke Joy Creator v1.0 first shipped.</string>
     <string name="notification_stop_button_row_title">Bandawalo Button</string>
     <string name="notification_stop_button_visible">Zaher</string>
     <string name="notification_style_row_title">Da Notification Style</string>
-    <string name="number_input_default_helper">Yo numra dakhil ka aw save kolo dapara OK dab ka.</string>
-    <string name="number_input_ok_helper">Sa day — OK dab ka to save.</string>
     <string name="pattern_morse_desc">Morse code pattern for advanced signaling</string>
     <string name="pattern_sos_desc">SOS Morse code pattern: 3 lag + 3 loong + 3 lag flashes</string>
     <string name="pattern_steady_desc">Continuous steady light for normal flashlight use</string>
@@ -1800,7 +1794,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="timer_30_minutes">30 minutes</string>
     <string name="timer_30_seconds">30 seconds</string>
     <string name="timer_5_minutes">5 minutes</string>
-    <string name="timer_custom_calc_format">Will stop playback after %1$s (%2$.2f hours)</string>
     <string name="timer_custom_description">Da minute shumaar dakhil ka. Misaluna: 5 = 5 minutes (300 seconds). Timer ba da tso minutes pas playback band kai.</string>
     <string name="timer_custom_helper_static">Minute dakhil ka (pura shumaar). Landi calculator istemal ka che hours/minutes wuwiny.</string>
     <string name="timer_custom_high_hint">Der loong timers ba der wakht chalu pati shi. Hadd 24 hours.</string>

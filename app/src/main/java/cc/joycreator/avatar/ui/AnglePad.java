@@ -25,6 +25,19 @@ public final class AnglePad extends View {
 
         /** A dot was dragged to x, y and the finger lifted. */
         void dotMoved(String id, double x, double y);
+
+        /** A tap on the diamond between the drawing on show and a neighbour: work on the in-between of the two. */
+        default void between(String shownId, String otherId) {
+        }
+
+        /** A finger is dragging across the pad, now at x, y (-1..1): the head turns with it, part-way between drawings. */
+        default void turning(double x, double y) {
+        }
+
+        /** The dragging finger lifted at x, y: the drawing nearest it stays on show. */
+        default void turned(double x, double y) {
+            tapped(x, y);
+        }
     }
 
     /** One drawing's dot. */
@@ -50,6 +63,17 @@ public final class AnglePad extends View {
     private boolean small;                                    // the pilot's .pad.sm (80 dp): the eye's card, beside its angle name
     private Spot dragging;
     private float downX, downY;
+    private boolean turning;                                  // a finger dragging across the pad (not on a dot being moved)
+    private float turnX, turnY;
+
+    /** How far a finger goes before a tap becomes a drag that turns the head, in dp. */
+    static final float TURN_SLOP_DP = 6;
+    /** The diamonds as last drawn: x, y in pixels, and the neighbour each one leads to. */
+    private final List<float[]> diamondAt = new ArrayList<>();
+    private final List<String> diamondTo = new ArrayList<>();
+
+    /** How near to a diamond a tap must land (the pilot's 11 px, a little more for a fingertip), in dp. */
+    static final float DIAMOND_REACH_DP = 14;
 
     public AnglePad(Context c) {
         super(c);
@@ -105,6 +129,8 @@ public final class AnglePad extends View {
             if (spots.get(i).id.equals(shown)) cur = i;
         }
         Spot here = cur < 0 ? null : spots.get(cur);
+        diamondAt.clear();
+        diamondTo.clear();
         for (int o : PadDiamonds.neighbours(at, cur)) {
             Spot n = spots.get(o);
             boolean has = shared.contains(n.id);
@@ -119,6 +145,8 @@ public final class AnglePad extends View {
             diamond.lineTo(mx, my + d);
             diamond.lineTo(mx - d, my);
             diamond.close();
+            diamondAt.add(new float[]{mx, my});
+            diamondTo.add(n.id);
             dot.setStyle(Paint.Style.FILL);
             dot.setColor(has ? Studio.LIVE : 0xFF111114);
             c.drawPath(diamond, dot);
@@ -143,7 +171,8 @@ public final class AnglePad extends View {
             dot.setStyle(Paint.Style.STROKE);
             dot.setStrokeWidth(2 * dp);
             dot.setColor(Studio.INK);
-            c.drawCircle(toPx(here.x, w), toPx(here.y, h), 12 * dp, dot);
+            if (turning) c.drawCircle(toPx(turnX, w), toPx(turnY, h), 12 * dp, dot);      // (under the finger while it turns the head)
+            else c.drawCircle(toPx(here.x, w), toPx(here.y, h), 12 * dp, dot);
         }
         dot.setStyle(Paint.Style.FILL);
     }
@@ -166,6 +195,7 @@ public final class AnglePad extends View {
                 downX = e.getX();
                 downY = e.getY();
                 dragging = null;
+                turning = false;
                 if (moveDots) for (Spot s : spots)
                     if (Math.hypot(toPx(s.x, w) - downX, toPx(s.y, h) - downY) < 16 * dp) dragging = s;
                 return true;
@@ -174,16 +204,36 @@ public final class AnglePad extends View {
                     dragging.x = Math.round(fromPx(e.getX(), w) * 20) / 20f;
                     dragging.y = Math.round(fromPx(e.getY(), h) * 20) / 20f;
                     invalidate();
+                } else if (turning || Math.hypot(e.getX() - downX, e.getY() - downY) > TURN_SLOP_DP * dp) {
+                    turning = true;                                                 // the pilot's drag to turn: the ring goes with the finger
+                    turnX = fromPx(e.getX(), w);
+                    turnY = fromPx(e.getY(), h);
+                    invalidate();
+                    if (listener != null) listener.turning(turnX, turnY);
                 }
                 return true;
             case MotionEvent.ACTION_UP:
                 if (listener == null) return true;
                 if (dragging != null) listener.dotMoved(dragging.id, dragging.x, dragging.y);
-                else listener.tapped(fromPx(e.getX(), w), fromPx(e.getY(), h));
+                else if (turning) {
+                    turning = false;
+                    listener.turned(fromPx(e.getX(), w), fromPx(e.getY(), h));      // (it snaps to the nearest drawing, as the pilot's)
+                } else {
+                    List<float[]> dots = new ArrayList<>();
+                    for (Spot s : spots) dots.add(new float[]{toPx(s.x, w), toPx(s.y, h)});
+                    int d = shown == null ? -1 : PadDiamonds.hit(diamondAt, dots, e.getX(), e.getY(), DIAMOND_REACH_DP * dp);
+                    if (d >= 0) listener.between(shown, diamondTo.get(d));      // the in-between of two drawings (owner 12-27)
+                    else listener.tapped(fromPx(e.getX(), w), fromPx(e.getY(), h));
+                }
                 dragging = null;
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 dragging = null;
+                if (turning) {
+                    turning = false;
+                    invalidate();
+                    if (listener != null) listener.turned(turnX, turnY);
+                }
                 return true;
             default:
                 return true;

@@ -265,6 +265,57 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         return lastTips;
     }
 
+    // The head as it was last drawn, for a finger that takes it (LiveGrab). GL thread writes, the main thread reads.
+    private java.util.Set<String> headIds = new java.util.HashSet<>();
+    private final float[][] headBoxes = new float[2][4];
+    private int headBoxAt;
+    private volatile float[] lastHeadBox, lastBodyBox;
+    private final float[][] bodyBoxes = new float[2][4];
+
+    /** The whole character on the last frame: left, top, right, bottom (stage coordinates); null before the first. */
+    public float[] bodyBox() {
+        return lastBodyBox;
+    }
+
+    /** The head on the last frame: left, top, right, bottom (stage coordinates); null when the character has none. */
+    public float[] headBox() {
+        return lastHeadBox;
+    }
+
+    /** The ids of every drawing inside the part whose role is "head". */
+    static void headParts(JSONObject n, boolean inside, java.util.Set<String> out) {
+        if (n == null) return;
+        boolean in = inside || "head".equals(n.optString("role"));
+        if (in && "art".equals(n.optString("type"))) out.add(n.optString("id"));
+        org.json.JSONArray kids = n.optJSONArray("kids");
+        for (int i = 0; kids != null && i < kids.length(); i++) headParts(kids.optJSONObject(i), in, out);
+    }
+
+    private void keepHeadBox(SolveOut out) {
+        headBoxAt ^= 1;                                           // two of each in turn: nothing made per frame
+        float[] h = headBoxes[headBoxAt], all = bodyBoxes[headBoxAt];
+        h[0] = h[1] = all[0] = all[1] = Float.MAX_VALUE;
+        h[2] = h[3] = all[2] = all[3] = -Float.MAX_VALUE;
+        for (cc.joycreator.avatar.solve.Item it : out.items) {
+            if (it.ghost || it.v == null) continue;
+            float[] b = headIds.contains(it.id) ? h : null;
+            for (int i = 0; i + 1 < it.v.length; i += 2) {
+                float x = it.v[i], y = it.v[i + 1];
+                if (x < all[0]) all[0] = x;
+                if (x > all[2]) all[2] = x;
+                if (y < all[1]) all[1] = y;
+                if (y > all[3]) all[3] = y;
+                if (b == null) continue;
+                if (x < b[0]) b[0] = x;
+                if (x > b[2]) b[2] = x;
+                if (y < b[1]) b[1] = y;
+                if (y > b[3]) b[3] = y;
+            }
+        }
+        lastHeadBox = h[2] < h[0] ? null : h;
+        lastBodyBox = all[2] < all[0] ? null : all;
+    }
+
     // W1-P055: live motion blur on the puppet (PuppetBlur decides; on unless the room Menu's tick is cleared)
     private volatile boolean blurOn;
     private SolveOut blurPrev;                  // GL thread: the last frame's pose, kept only while the setting is on and the character moves
@@ -393,6 +444,13 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         requestRender();
     }
 
+    /** The drawing of a set that was on show on the last frame (its id), or null. */
+    public String picked(String setId) {
+        return lastPicks.get(setId);
+    }
+
+    private volatile Map<String, String> lastPicks = new HashMap<>();
+
     /** A part's matrix as drawn on the last frame (part space to stage space: x' = a x + c y + e, y' = b x + d y + f), or null. */
     public double[] matrix(String id) {
         return lastM.get(id);
@@ -470,6 +528,9 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
                 java.util.Map<String, Boolean> kinds = new HashMap<>();
                 ringParts(next.optJSONObject("root"), kinds);
                 ringKinds = kinds;
+                java.util.Set<String> hp = new java.util.HashSet<>();
+                headParts(next.optJSONObject("root"), false, hp);
+                headIds = hp;
             }
             if (solver == null) return;
             Signals s = signals;
@@ -493,12 +554,14 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
                 out = solver.eval(s, opt);
             }
             lastM = new HashMap<>(out.m);
+            lastPicks = new HashMap<>(out.picks);
             java.util.List<String> ord = new java.util.ArrayList<>();
             for (cc.joycreator.avatar.solve.Item it : out.items) if (!it.ghost) ord.add(it.id);
             lastOrder = ord;
             lastAnchor = new HashMap<>(s.anchor);
             lastTips = new HashMap<>(s.tips);
             lastRootM = out.rootM;
+            keepHeadBox(out);
             lastRings = ringsOf(out, ringKinds);
             float[] bp = backdropPic;
             if (bp != null) backdrop.draw(width, height, bp);

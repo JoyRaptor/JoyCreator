@@ -861,14 +861,11 @@
     <string name="timer_hours_short">%1$d t</string>
     <string name="timer_custom_label">Kohandatud...</string>
     <string name="timer_custom_title">Kohandatud taustal taimer</string>
-    <string name="number_input_default_helper">Sisesta number ja vajuta OK salvestamiseks.</string>
-    <string name="number_input_ok_helper">Tundub hea — vajuta OK salvestamiseks.</string>
     <string name="timer_custom_low_hint">Väga lühikesed taimerid võivad esitamise oodatust kiiremini peatada.</string>
     <string name="timer_custom_high_hint">Väga pikad taimerid võivad pikka aega aktiivsena püsida. Maksimaalselt 24 tundi.</string>
     <string name="timer_custom_description">Sisesta minutite arv. Näited: 5 = 5 minutit (300 sekundit). Taimer peatab esitamise pärast seda palju minuteid.</string>
     <string name="timer_custom_placeholder">nt 5 (minutit)</string>
     <string name="timer_custom_helper_static">Sisesta minutid (täisarv). Kasuta allolevat kalkulaatorit tundide/minutite nägemiseks.</string>
-    <string name="timer_custom_calc_format">Peatab esitamise pärast %1$s (%2$.2f tundi)</string>
     <string name="timer_disabled_hint">Taustal esitamine on keelatud — luba \"Esita taustal\", et kasutada taimerit.</string>
     <string name="shortcuts_customize_title">Kohanda</string>
     <string name="shortcuts_customize_subtitle">Nimi ja ikoon</string>
@@ -1114,12 +1111,8 @@
     <string name="faditor_browse_device">Sirvi seadet</string>
     <string name="faditor_no_recordings">Salvestisi ei leitud. Alusta Joy Creator\'iga salvestamist, et oma videoid siin näha.</string>
     <string name="faditor_video_count">%1$d videot</string>
-    <string name="faditor_fadcam_source">Joy Creator</string>
-    <string name="faditor_fadrec_source">Ekraan</string>
     <string name="faditor_browse_device_desc">Vali mis tahes video oma seadmest</string>
-    <string name="faditor_scanning">Salvestiste skannimine…</string>
     <string name="faditor_source_chooser_desc">Vali video galeriist või vali Joy Creator\'i salvestistest</string>
-    <string name="faditor_recordings_helper">Joy Creator\'iga salvestatud videod sinu aktiivsest salvestusasukohast</string>
     <string name="setting_audio_title">Heli salvestamine</string>
     <string name="note_audio">Luba või keela video heli salvestamine.\n(vaikimisi: lubatud)</string>
     <string name="button_audio_settings">Heliseaded</string>

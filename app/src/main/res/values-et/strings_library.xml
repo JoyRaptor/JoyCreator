@@ -110,7 +110,6 @@
     <string name="library_action_save_gallery">Salvesta galeriisse</string>
     <string name="library_action_open_studio">Ava Studios</string>
     <string name="library_action_details">Üksikasjad</string>
-    <string name="library_save_gallery_queued">Salvestan koopiat sinu galeriisse. Edenemist näed Salvestistes ja teavituses.</string>
     <string name="library_save_gallery_failed">Seda ei saanud galeriisse salvestada</string>
     <string name="library_action_trash">Vii Prügikasti</string>
     <string name="library_action_trash_confirm">Puuduta uuesti, et viia Prügikasti</string>
@@ -157,10 +156,6 @@
     </plurals>
     <string name="library_batch_trash">Prügikast</string>
     <string name="library_batch_trash_again">Puuduta uuesti</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="one">Salvestan %d video sinu galeriisse. Edenemist näed Salvestistes ja teavituses.</item>
-        <item quantity="other">Salvestan %d videot sinu galeriisse. Edenemist näed Salvestistes ja teavituses.</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="one">%d üksus viidi Prügikasti. Saad selle Prügikastist tagasi tuua.</item>
         <item quantity="other">%d üksust viidi Prügikasti. Saad need Prügikastist tagasi tuua.</item>

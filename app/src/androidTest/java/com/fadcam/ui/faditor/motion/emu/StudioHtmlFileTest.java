@@ -193,6 +193,7 @@ public final class StudioHtmlFileTest {
             fullScreenCard(a);
             sheet(a);
             shot("49-largest-letters");
+            closeUp("49b-icon-close-up-largest-letters", icon());
             fits("in the largest letters");
         } finally {
             close(a);

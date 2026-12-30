@@ -50,6 +50,9 @@ public class SilenceDetector {
 
     private final Context context;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /** A part of a long recording is worth a decoder of its own from this length, ms. */
+    private static final long PART_MS = 60_000;
+    private static final int PARTS = 4;
 
     public SilenceDetector(@NonNull Context context) {
         this.context = context.getApplicationContext();
@@ -210,12 +213,56 @@ public class SilenceDetector {
         }
     }
 
+    /** The whole range; a long one is listened to in parts at the same time (a 20 minute talk took over a minute in one). */
+    @NonNull
+    private List<Env> decodeEnvelope(@NonNull Uri uri, long inMs, long outMs) throws Exception {
+        int n = (int) Math.min(PARTS, (outMs - inMs) / PART_MS);
+        if (n < 2 || !seeks(uri, inMs + (outMs - inMs) / 2)) return decodePart(uri, inMs, outMs + 1);
+        ExecutorService pool = Executors.newFixedThreadPool(n);
+        try {
+            List<java.util.concurrent.Future<List<Env>>> parts = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                long from = inMs + (outMs - inMs) * i / n, to = i == n - 1 ? outMs + 1 : inMs + (outMs - inMs) * (i + 1) / n;
+                parts.add(pool.submit(() -> decodePart(uri, from, to)));
+            }
+            List<Env> all = new ArrayList<>();
+            for (java.util.concurrent.Future<List<Env>> p : parts) all.addAll(p.get());
+            return all;
+        } catch (java.util.concurrent.ExecutionException e) {
+            FLog.w(TAG, "Listening in parts failed; once more in one go", e);
+            return decodePart(uri, inMs, outMs + 1);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    /** Whether the file can be read from its middle; a recording without an index starts at its beginning whatever is asked. */
+    private boolean seeks(@NonNull Uri uri, long ms) {
+        MediaExtractor x = new MediaExtractor();
+        try {
+            x.setDataSource(context, uri, null);
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                String m = x.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
+                if (m == null || !m.startsWith("audio/")) continue;
+                x.selectTrack(i);
+                x.seekTo(ms * 1000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+                long got = x.getSampleTime();
+                return got >= 0 && Math.abs(got / 1000 - ms) < 10_000;
+            }
+            return false;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            x.release();
+        }
+    }
+
     /**
-     * Decode the audio between {@code inMs} and {@code outMs} into a coarse
+     * Decode the audio from {@code inMs} up to {@code endMs} into a coarse
      * amplitude envelope (one sample per decoded frame, ~20 ms resolution).
      */
     @NonNull
-    private List<Env> decodeEnvelope(@NonNull Uri uri, long inMs, long outMs)
+    private List<Env> decodePart(@NonNull Uri uri, long inMs, long endMs)
             throws Exception {
         List<Env> envelope = new ArrayList<>();
         MediaExtractor extractor = new MediaExtractor();
@@ -239,7 +286,8 @@ public class SilenceDetector {
             }
 
             extractor.selectTrack(trackIndex);
-            extractor.seekTo(inMs * 1000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+            // A little early: a decoder that starts in the middle gives quiet first.
+            extractor.seekTo(Math.max(0, inMs - 200) * 1000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
 
             String mime = inputFormat.getString(MediaFormat.KEY_MIME);
             if (mime == null) return envelope;
@@ -269,7 +317,7 @@ public class SilenceDetector {
                             extractor.advance();
                             // Once we're past the range, stop feeding and flush EOS;
                             // the output-side break below ends the loop.
-                            if (pts > outMs * 1000L) {
+                            if (pts >= endMs * 1000L) {
                                 int eosIdx = codec.dequeueInputBuffer(timeoutUs);
                                 if (eosIdx >= 0) {
                                     codec.queueInputBuffer(eosIdx, 0, 0, 0,
@@ -288,7 +336,7 @@ public class SilenceDetector {
                     }
                     long timeMs = info.presentationTimeUs / 1000L;
                     ByteBuffer outBuf = codec.getOutputBuffer(outIdx);
-                    if (outBuf != null && info.size > 0 && timeMs >= inMs && timeMs <= outMs) {
+                    if (outBuf != null && info.size > 0 && timeMs < endMs) {
                         outBuf.position(info.offset);
                         outBuf.limit(info.offset + info.size);
                         ShortBuffer sb = outBuf.asShortBuffer();
@@ -306,11 +354,14 @@ public class SilenceDetector {
                                 peak = Math.max(peak, Math.abs(v));
                                 square += v * v;
                             }
-                            envelope.add(new Env(timeMs + at / perMs, peak / 32768f, square / (32768.0 * 32768.0) / n));
+                            long t = timeMs + at / perMs;
+                            if (t >= inMs && t < endMs) {
+                                envelope.add(new Env(t, peak / 32768f, square / (32768.0 * 32768.0) / n));
+                            }
                         }
                     }
                     codec.releaseOutputBuffer(outIdx, false);
-                    if (timeMs > outMs) {
+                    if (timeMs >= endMs) {
                         outputDone = true; // past the range — done
                     }
                 }

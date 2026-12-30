@@ -1,0 +1,30 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 19007,
+    "ns": 0,
+    "title": "Mercury",
+    "extract": "Mercury most commonly refers to:\n\nMercury (planet), the closest planet to the Sun\nMercury (element), a chemical element\nMercury (mythology), a Roman deity\nMercury or The Mercury may also refer to:\n\n\n== Companies ==\nMercury (toy manufacturer), a brand of diecast toy cars manufactured in Italy\nMercury Communications, a British telecommunications firm set up in the 1980s\nMercury Corporation, an American aircraft manufacturer\nMercury Cyclecar Company, a defunct American car company\nMercury Drug, a Philippine pharmacy chain\nMercury Energy, an electricity generation and retail company in New Zealand\nMercury Filmworks, a Canadian independent animation studio\nMercury General, a multiple-line American insurance organization\nMercury Interactive, a software testing tools vendor\nThe Mercury Mall, a shopping centre in Romford, England\nMercury Marine, a manufacturer of marine engines, particularly outboard motors\nMercury Technologies, a financial technology company\nMercury Truck & Tractor Company, a defunct English manufacturer of industrial vehicles\nShenzhen Mercury Communication Technology Co., Ltd., a Chinese market subsidiary of TP-Link\n",
+    "pageprops": {
+     "disambiguation": ""
+    },
+    "contentmodel": "wikitext",
+    "pagelanguage": "en",
+    "pagelanguagehtmlcode": "en",
+    "pagelanguagedir": "ltr",
+    "touched": "2026-11-23T12:20:50Z",
+    "lastrevid": 1387325808,
+    "length": 8299,
+    "fullurl": "https://en.wikipedia.org/wiki/Mercury",
+    "editurl": "https://en.wikipedia.org/w/index.php?title=Mercury&action=edit",
+    "canonicalurl": "https://en.wikipedia.org/wiki/Mercury"
+   }
+  ],
+  "rightsinfo": {
+   "url": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "text": "Creative Commons Attribution-Share Alike 4.0"
+  }
+ }
+}

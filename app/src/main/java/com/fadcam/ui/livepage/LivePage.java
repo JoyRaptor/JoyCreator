@@ -12,9 +12,11 @@ import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewTreeObserver;
 import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -65,6 +67,10 @@ public final class LivePage extends LinearLayout {
         @Nullable BooleanSupplier ticked;
         @Nullable Consumer<Boolean> onTick;
         int id = View.NO_ID;
+        /** Stands in the row in place of the icon. */
+        @Nullable View picture;
+        /** True while there is nothing here to tick: the row only says why. */
+        BooleanSupplier noBox = () -> false;
 
         public Choice(@NonNull String icon, @NonNull CharSequence title, @NonNull Supplier<CharSequence> value,
                 @NonNull Consumer<Body> fill) {
@@ -102,6 +108,17 @@ public final class LivePage extends LinearLayout {
             return this;
         }
 
+        /** What a tick puts on the film, small, in place of the icon. */
+        public Choice picture(@NonNull View small) {
+            picture = small;
+            return this;
+        }
+
+        public Choice noBox(@NonNull BooleanSupplier when) {
+            noBox = when;
+            return this;
+        }
+
         public Choice id(int id) {
             this.id = id;
             return this;
@@ -133,7 +150,7 @@ public final class LivePage extends LinearLayout {
     private final LinearLayout halves, list;
     private final List<Shown> all = new ArrayList<>();
     @Nullable private Choice open;
-    private boolean held, snug, straightOnPrint;
+    private boolean held, snug, straightOnPrint, bringing;
     /** Studio's film doodles, on the empty canvas around the picture. */
     private final RoomWallpaper print;
 
@@ -446,7 +463,13 @@ public final class LivePage extends LinearLayout {
         icon.setTypeface(SheetKit.icons(c));
         icon.setGravity(Gravity.CENTER);
         icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        r.addView(icon, new LayoutParams(dp(24), dp(24)));
+        if (choice.picture == null) {
+            r.addView(icon, new LayoutParams(dp(24), dp(24)));
+        } else {
+            choice.picture.setBackgroundColor(Studio.SUNK);
+            round(choice.picture);
+            r.addView(choice.picture, new LayoutParams(dp(100), dp(56)));
+        }
         TextView title = text(c, choice.title, 14f, Studio.INK), value = text(c, "", 13f, Studio.INK_DIM);
         Type.body(title, Type.MEDIUM);
         Type.body(value, Type.REGULAR);
@@ -521,6 +544,7 @@ public final class LivePage extends LinearLayout {
     }
 
     private void tapped(Shown s) {
+        if (s.choice.noBox.getAsBoolean()) return;
         if (s.choice.onTick != null && s.choice.cannot.get() == null) {
             s.choice.onTick.accept(!s.choice.ticked.getAsBoolean());
             refresh();
@@ -538,6 +562,31 @@ public final class LivePage extends LinearLayout {
                         new android.graphics.Rect(0, 0, s.body.box.getWidth(), s.body.box.getHeight() + dp(12)), false));
             }
         }
+    }
+
+    /**
+     * Brings one row into sight and lights it for a moment. The picture above takes its size a little later and would push the row out
+     * again, so it is held there until a finger comes down, or for three seconds.
+     */
+    public void bring(int row) {
+        View v = findViewById(row);
+        if (v == null) return;
+        bringing = true;
+        ViewTreeObserver.OnGlobalLayoutListener keep = () -> {
+            if (bringing && v.getHeight() > 0) v.requestRectangleOnScreen(new Rect(0, 0, v.getWidth(), v.getHeight() + dp(12)), true);
+        };
+        getViewTreeObserver().addOnGlobalLayoutListener(keep);
+        postDelayed(() -> v.setPressed(true), 400);
+        postDelayed(() -> v.setPressed(false), 1300);
+        postDelayed(() -> {
+            bringing = false;
+            getViewTreeObserver().removeOnGlobalLayoutListener(keep);
+        }, 3000);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        bringing = false;
+        return super.dispatchTouchEvent(e);
     }
 
     // ── showing how things stand ───────────────────────────────────────────
@@ -559,7 +608,12 @@ public final class LivePage extends LinearLayout {
             s.title.setTextColor(lit ? Studio.ON_GO : s.tile ? Studio.INK_DIM : Studio.INK);
             s.value.setTextColor(lit ? Studio.ON_GO : s.tile ? Studio.INK : on ? Studio.ARMED : Studio.INK_DIM);
             s.view.setSelected(on);
-            if (s.box != null) s.box.setChecked(s.choice.ticked.getAsBoolean());
+            if (s.box != null) {
+                boolean none = s.choice.noBox.getAsBoolean();
+                s.box.setChecked(s.choice.ticked.getAsBoolean());
+                s.box.setVisibility(none ? GONE : VISIBLE);
+                s.view.setClickable(!none);
+            }
             SheetKit.label(s.view, s.choice.title + ": " + value + (why == null ? "" : ". " + why));
             if (on) {
                 used.add(s.body);

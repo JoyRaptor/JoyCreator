@@ -53,7 +53,7 @@ public final class ChatSlider {
             card.root.addView(ask, at < 0 ? card.root.getChildCount() : at++);
         }
         for (QuickEdit.Value v : e.values) {
-            double start = v.start(atS, lengthS);
+            double start = e.start(v, atS, lengthS);
             values.put(v.arg, start);
             View row = row(c, v, start, lengthS, values, solo, host);
             card.root.addView(row, at < 0 ? card.root.getChildCount() : at++);
@@ -219,8 +219,60 @@ public final class ChatSlider {
                 if (video != null && v.preview != QuickEdit.Preview.SEEK) video.previewEnd();
             }
         });
-        row.addView(bar);
+        if (!v.time) { row.addView(bar); return row; }
+        // a long clip puts seconds under every hair of the slider: a tenth either way to land on the spot
+        LinearLayout line = new LinearLayout(c);
+        line.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        line.addView(nudge(c, "remove", c.getString(R.string.ptk_a_bit_earlier, v.label), -1, bar, v, solo, row, host));
+        line.addView(bar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        line.addView(nudge(c, "add", c.getString(R.string.ptk_a_bit_later, v.label), 1, bar, v, solo, row, host));
+        row.addView(line);
         return row;
+    }
+
+    /** One step of a time slider; held, it keeps going. The chat steps aside while it is pressed, as for a drag. */
+    private static View nudge(@NonNull Context c, @NonNull String icon, @NonNull String says, int by, @NonNull SeekBar bar,
+                              @NonNull QuickEdit.Value v, @NonNull SoloView solo, @NonNull View row, @NonNull Host host) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        TextView b = new TextView(c);
+        b.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(c, R.font.materialicons));
+        b.setText(icon);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        b.setGravity(android.view.Gravity.CENTER);
+        b.setTextColor(c.getResources().getColor(R.color.s_ink, c.getTheme()));
+        b.setLayoutParams(new LinearLayout.LayoutParams(Math.round(40 * dp), Math.round(40 * dp)));
+        b.setContentDescription(says);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(b, says);
+        Runnable step = () -> {
+            int to = Math.max(0, Math.min(bar.getMax(), bar.getProgress() + by));
+            if (to == bar.getProgress()) return;
+            bar.setProgress(to);
+            PlayerHands.Video video = PlayerHands.open();
+            if (video != null) video.preview(v.preview, v.min + to * v.step);
+        };
+        Runnable back = solo::restore;
+        Runnable[] again = {null};
+        again[0] = () -> { step.run(); b.postDelayed(again[0], 90); };
+        b.setOnClickListener(x -> step.run());                 // a screen reader's or a keyboard's press
+        b.setOnTouchListener((x, ev) -> {
+            switch (ev.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    x.getParent().requestDisallowInterceptTouchEvent(true);
+                    b.removeCallbacks(back);
+                    solo.solo(row, host.root());
+                    step.run();
+                    b.postDelayed(again[0], 450);
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    b.removeCallbacks(again[0]);
+                    b.postDelayed(back, 700);                  // still aside for the next tap
+                    return true;
+                default:
+                    return true;
+            }
+        });
+        return b;
     }
 
     /** "1:05.2", "25 MB", "1.5×", "-2.5°", "80%". */

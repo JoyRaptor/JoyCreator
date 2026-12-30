@@ -4,10 +4,9 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Checklist 7: the room's Joybot button opens Joybot's sheet of tips as the pilot's (al-app.js app.joybot, al-scene-ui.js), not
- * straight into the chat; the chat stays one tap on from the sheet. Checks: the tips and their order in the character room and in a
- * scene, the pilot's titles in the strings, the menu nudge's numbers read from the pilot's own files, and the wiring (the orb opens
- * the sheet, the sheet's "Talk to Joybot" opens the chat out of the orb, every tip does something).
+ * Checklist 7, BOT-g1: the room's Joybot button opens his chat, and the pilot's tips (al-app.js app.joybot, al-scene-ui.js) stand in
+ * it, never as a sheet of their own (owner 12-27). Checks: the tips and their order in the character room and in a scene, the pilot's
+ * titles in the strings, the menu nudge's numbers read from the pilot's own files, and the wiring (every tip does something).
  */
 public class JoybotTipsTest {
     static int fails = 0;
@@ -53,17 +52,16 @@ public class JoybotTipsTest {
                 "Go back to building", "Give them someone to talk to", "Put someone in the scene", "Put something on the stage", "Cut to a close-up",
                 "Make it upright for a phone", "Record everyone, one at a time"};
         for (String t : titles) ok("title \"" + t + "\" in the pilot and the strings", (app.contains("'" + t + "'") || scn.contains("'" + t + "'")) && xml.contains(">" + t + "<"), "");
-        ok("sheet title Joybot (pilot app.sheet('Joybot'))", app.contains("app.sheet('Joybot'") && xml.contains("name=\"avatar_joy_title\">Joybot<"), "");
 
         // the wiring
         String room = read("app/src/main/java/cc/joycreator/avatar/AvatarRoomActivity.java");
         String tips = read("app/src/main/java/cc/joycreator/avatar/ui/JoybotTips.java");
         int at = room.indexOf("joy.setOnClickListener(");
         String orb = at < 0 ? "" : room.substring(at, room.indexOf("});", at));
-        ok("the orb opens Joybot's sheet", orb.contains("JoybotTips.show("), orb.trim().isEmpty() ? "(no orb handler)" : "");
-        ok("the orb does not go straight to the chat", !orb.contains("roomChat.open("), "");
-        ok("the sheet's Talk to Joybot opens the chat out of the orb", tips.contains("chatButton(") && tips.contains("host.openChat(orb)")
-                && method(room, "public void openChat(View from)").contains("roomChat.open(from"), "");
+        ok("the orb opens his chat (BOT-g1)", orb.contains("roomChat.open("), orb.trim().isEmpty() ? "(no orb handler)" : "");
+        ok("no sheet of its own in front of him", !orb.contains("JoybotTips") && !tips.contains("new Dialog(") && !xml.contains("Talk to Joybot"), "");
+        ok("the tips stand in his chat", room.contains("JoybotTips.rows(chat, joybotTips") && room.contains("tipRows);")
+                && read("app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java").contains("roomCard.show(null)"), "");
         String act = method(tips, "static void act(");
         String[] ids = {"NEW", "PIECE", "FOURS", "COLOURS", "ALIVE", "BUILD", "CAST_FIRST", "TALK", "OBJECT", "CLOSE", "UPRIGHT"};
         boolean all = true;

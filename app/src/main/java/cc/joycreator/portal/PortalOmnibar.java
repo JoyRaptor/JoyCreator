@@ -72,11 +72,12 @@ final class PortalOmnibar extends LinearLayout {
 
         /** Something worth keeping was chosen. */
         void keep();
+
+        /** Whether the keyboard is out. */
+        boolean writing();
     }
 
     private static final int TALL = 46, LABEL = 44, GAP = 4;
-    /** The rows beside this one: quieter than its name; their dark edge keeps them readable on any picture. */
-    private static final int NEAR = 0xFFB4AED0;
     private static final String SURE = "Sure?";
 
     final PortalKeys keys;
@@ -90,8 +91,11 @@ final class PortalOmnibar extends LinearLayout {
     private final Cap right, back;
     private final LinearLayout names;
     private final Away away;
-    private final Words before, name, after;
-    private final Choice typing;
+    private final PortalInk ink = new PortalInk();
+    private final PortalOmniNames where;
+    private final PortalKeySign typing;
+    private final PortalTouchLight light;
+    private ViewGroup lit;
     private final Map<String, Bitmap> icons = new HashMap<>();
     private final PortalKeyFeed feed;
     boolean reversed;
@@ -108,7 +112,8 @@ final class PortalOmnibar extends LinearLayout {
         this.keys = keys;
         this.host = host;
         setOrientation(VERTICAL);
-        setPadding(dp(8), dp(4), dp(8), 0);
+        setPadding(dp(8), 0, dp(8), dp(8));
+        light = new PortalTouchLight(getResources().getDisplayMetrics().density, PortalOmniNames.still(c));
         feed = new PortalKeyFeed(new PortalKeyFeed.Out() {
             @Override public void typed(String character) {
                 keys.typed(character);
@@ -155,51 +160,65 @@ final class PortalOmnibar extends LinearLayout {
         right.share(dp(16), dp(12), dp(14));               // no larger than the keys beside it
         right.setOnClickListener(v -> {
             right.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            flash(right);
             keys.right();
         });
         LayoutParams r = new LayoutParams(dp(56), dp(TALL));
         r.setMarginStart(dp(12));                  // on its own, not the next key of the row
         line.addView(right, r);
-        addView(line, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(TALL)));
+        names = new Label(c);
+        names.setGravity(Gravity.CENTER_VERTICAL);
+        where = new PortalOmniNames(c, ink, new PortalOmniNames.Out() {
+            @Override public void go(int steps) {
+                List<PortalKeys.Page> ring = ring();
+                keys.go(steps == 0 ? PortalKeys.Page.KEYS
+                        : ring.get(Math.floorMod(ring.indexOf(keys.page()) + steps, ring.size())));
+            }
 
-        LinearLayout under = names = new Label(c);
-        under.setGravity(Gravity.CENTER_VERTICAL);
-        before = words(13, 13.5f, NEAR, 560);
-        before.arrow = -1;
-        name = words(15, 17, PortalSkin.INK, 760);          // the row he is on
-        name.setGravity(Gravity.CENTER);
-        after = words(13, 13.5f, NEAR, 560);
-        after.arrow = 1;
-        after.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        typing = new Choice(c, c.getString(R.string.portal_omni_box), c.getString(R.string.portal_omni_direct));
-        before.setOnClickListener(v -> keys.go(keys.near(-1)));
-        name.setOnClickListener(v -> keys.go(PortalKeys.Page.KEYS));
-        after.setOnClickListener(v -> keys.go(keys.near(1)));
-        typing.setOnClickListener(v -> {
-            keys.direct(!keys.direct());
-            host.keep();
-            tell(c.getString(keys.direct() ? R.string.portal_omni_direct_told : R.string.portal_omni_box_told));
+            @Override public void held() {
+                host.pick();
+            }
         });
-        under.addView(before, new LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        under.addView(name, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        under.addView(after, new LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        LayoutParams t = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        t.setMarginStart(dp(4));
-        under.addView(typing, t);
-        addView(under, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LABEL)));
-        away = new Away(c);
-        away.setContentDescription(c.getString(R.string.portal_omni_away));
+        typing = new PortalKeySign(c, ink);
+        // First it brings the keyboard; where typing goes only matters once that is out.
+        typing.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            flash(v);
+            if (host.writing()) {
+                keys.direct(!keys.direct());
+                host.keep();
+            } else {
+                host.keyboard(true);
+            }
+            postDelayed(this::label, 600);           // it says what a touch does next
+            toast(c.getString(keys.direct() ? R.string.portal_omni_direct_told : R.string.portal_omni_box_told));
+        });
+        names.addView(where, new LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        names.addView(typing, new LayoutParams(dp(56), ViewGroup.LayoutParams.MATCH_PARENT));
+        addView(names, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LABEL)));
+        addView(line, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(TALL)));
+        away = new Away(c, ink);
         away.setOnClickListener(v -> host.keyboard(false));
         show();
     }
 
-    /** Short, in a corner, it lies over the picture and can be put away: an arrow at its outer end says so, as a swipe down does. */
     @Override public void setLayoutParams(ViewGroup.LayoutParams p) {
         super.setLayoutParams(p);
+        arrow();
+    }
+
+    /**
+     * An arrow at the outer end puts away what is out, as a swipe down does: the keyboard, or the bar itself where it is short and
+     * lies over the picture. With neither there is none.
+     */
+    private void arrow() {
+        ViewGroup.LayoutParams p = getLayoutParams();
+        if (p == null) return;
         boolean corner = p.width != ViewGroup.LayoutParams.MATCH_PARENT;
         boolean end = p instanceof FrameLayout.LayoutParams
                 && (((FrameLayout.LayoutParams) p).gravity & Gravity.END) == Gravity.END;
-        int at = names.indexOfChild(away), goal = !corner ? -1 : end ? names.getChildCount() - (at < 0 ? 0 : 1) : 0;
+        int at = names.indexOfChild(away), goal = !corner && !host.writing() ? -1 : end ? names.getChildCount() - (at < 0 ? 0 : 1) : 0;
+        away.setContentDescription(getContext().getString(host.writing() ? R.string.portal_omni_unwrite : R.string.portal_omni_away));
         if (at == goal) return;
         if (at >= 0) names.removeView(away);
         if (goal >= 0) names.addView(away, goal, new LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT));
@@ -209,171 +228,82 @@ final class PortalOmnibar extends LinearLayout {
         return PortalSkin.dp(getContext(), n);
     }
 
-    /** `most`: in dp. Three names and a choice share one line, so the phone's large letters end where names would be cut. */
-    private Words words(int sp, float most, int colour, int weight) {
-        Words v = new Words(getContext());
-        v.setTypeface(PortalSkin.archivo(getContext()));
-        if (Build.VERSION.SDK_INT >= 26) v.setFontVariationSettings("'wdth' 100, 'wght' " + weight);
-        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
-        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.min(sp * m.scaledDensity, most * m.density));
-        v.setTextColor(colour);
-        v.setMaxLines(1);
-        v.setEllipsize(TextUtils.TruncateAt.END);
-        v.setGravity(Gravity.CENTER_VERTICAL);
-        v.setPadding(dp(4), 0, dp(4), 0);
-        // Not a shadow: the room one would need, or a TextView shaves the last letter off at its own width (the v of Nav).
-        v.setShadowLayer(dp(3), 0, 0, 0);
-        return v;
+    // ---------------------------------------------------------------- what lies behind, and light over it
+
+    /** The computer's picture, very small, and where it lies in the window. Null when none of it is under the bar. */
+    void behind(@Nullable Bitmap small, @Nullable RectF at) {
+        if (small == null || at == null) {
+            ink.behind(null, 0, 0, 0, 0, 0, 0);
+        } else {
+            int w = small.getWidth(), h = small.getHeight();
+            int[] all = new int[w * h];
+            small.getPixels(all, 0, w, 0, 0, w, h);
+            ink.behind(all, w, h, at.left, at.top, at.width(), at.height());
+        }
+        where.invalidate();
+        typing.invalidate();
+        away.invalidate();
     }
 
-    /**
-     * Words with a dark edge, as a sticker has: they lie on the wall or on the computer's picture, whatever that shows.
-     * The rows beside this one have an arrow at their outer end, which stays where it is however long the names are; this
-     * one has the pink to blue line under it.
-     */
-    private static final class Words extends TextView {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
-        /** -1 to the left, 1 to the right, 0 none. */
-        int arrow;
-        boolean lined;
+    /** The light he chose for his trackpad: circuit, connect, halo, rings, comet, dots or wall. */
+    void light(String style) {
+        light.style(style);
+    }
 
-        Words(Context c) {
-            super(c);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-        }
+    /** The other rows' names in pink. */
+    void pinkNames(boolean on) {
+        where.pink(on);
+    }
 
-        @Override protected void onMeasure(int w, int h) {
-            int room = PortalSkin.dp(getContext(), 19), side = PortalSkin.dp(getContext(), 3);
-            int l = arrow < 0 ? room : side, r = arrow > 0 ? room : side;
-            if (getPaddingLeft() != l || getPaddingRight() != r) setPadding(l, 0, r, 0);
-            super.onMeasure(w, h);
-        }
-
-        @Override protected void onDraw(@NonNull Canvas c) {
-            Layout l = getLayout();
-            if (l == null || length() == 0) return;
-            float dp = getResources().getDisplayMetrics().density;
-            TextPaint p = getPaint();
-            int room = getHeight() - getCompoundPaddingTop() - getCompoundPaddingBottom() - l.getHeight();
-            float top = getCompoundPaddingTop() + Math.max(0, room / 2);
-            c.save();
-            c.translate(getCompoundPaddingLeft(), top);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeJoin(Paint.Join.ROUND);
-            p.setStrokeWidth(5.5f * dp);
-            p.setColor(0xF505030F);
-            l.draw(c);
-            p.setStyle(Paint.Style.FILL);
-            c.restore();
-            if (arrow != 0) {
-                float x = arrow < 0 ? 5 * dp : getWidth() - 5 * dp, y = getHeight() / 2f + .5f * dp, in = -arrow * 6 * dp;
-                path.reset();
-                path.moveTo(x + in, y - 6 * dp);
-                path.lineTo(x, y);
-                path.lineTo(x + in, y + 6 * dp);
-                paint.setShader(null);
-                paint.setColor(0xF505030F);
-                paint.setStrokeWidth(6 * dp);
-                c.drawPath(path, paint);
-                paint.setColor(isPressed() ? 0xFFB9A6FF : 0xFFDAD5EE);
-                paint.setStrokeWidth(2.2f * dp);
-                c.drawPath(path, paint);
-            }
-            if (lined) {
-                float from = getCompoundPaddingLeft() + l.getLineLeft(0) + dp, to = getCompoundPaddingLeft() + l.getLineRight(0) - dp;
-                float y = top + l.getLineBaseline(0) + p.descent() + 3.5f * dp;
-                paint.setShader(null);
-                paint.setColor(0xF505030F);
-                paint.setStrokeWidth(5.5f * dp);
-                c.drawLine(from, y, to, y, paint);
-                paint.setColor(0xFF000000);
-                paint.setShader(new LinearGradient(from, 0, to, 0, new int[]{PortalSkin.PINK, PortalSkin.VIOLET, PortalSkin.BLUE},
-                        null, Shader.TileMode.CLAMP));
-                paint.setStrokeWidth(2.4f * dp);
-                c.drawLine(from, y, to, y, paint);
-                paint.setShader(null);
-            }
-            super.onDraw(c);
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (getParent() instanceof ViewGroup) {
+            lit = (ViewGroup) getParent();
+            lit.getOverlay().add(light);
         }
     }
 
-    /** Two ways to write, both in sight and the one that is on filled. A touch anywhere on it takes the other. */
-    private static final class Choice extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF at = new RectF();
-        private final String[] words;
-        private final float dp;
-        private int on;
+    @Override protected void onDetachedFromWindow() {
+        if (lit != null) lit.getOverlay().remove(light);
+        lit = null;
+        super.onDetachedFromWindow();
+    }
 
-        Choice(Context c, String... words) {
-            super(c);
-            this.words = words;
-            android.util.DisplayMetrics m = getResources().getDisplayMetrics();
-            dp = m.density;
-            paint.setTypeface(PortalSkin.plex(c));
-            paint.setTextSize(Math.min(12.5f * m.scaledDensity, 13 * m.density));
-            paint.setTextAlign(Paint.Align.CENTER);
-        }
+    private void shine() {
+        if (lit == null) return;
+        light.setBounds(0, 0, lit.getWidth(), lit.getHeight());
+        light.invalidateSelf();
+        if (light.busy()) postOnAnimation(this::shine);
+    }
 
-        void on(int which) {
-            if (on == which) return;
-            on = which;
-            invalidate();
-        }
+    private void flash(View key) {
+        if (lit == null) return;
+        int[] at = new int[2], from = new int[2];
+        key.getLocationInWindow(at);
+        lit.getLocationInWindow(from);
+        light.flash(at[0] - from[0] + key.getWidth() / 2f, at[1] - from[1] + key.getHeight() / 2f);
+        shine();
+    }
 
-        private float wide(int i) {
-            return paint.measureText(words[i]) + 16 * dp;
-        }
-
-        @Override protected void onMeasure(int w, int h) {
-            setMeasuredDimension(Math.round(wide(0) + wide(1) + 6 * dp), MeasureSpec.getSize(h));
-        }
-
-        @Override protected void drawableStateChanged() {
-            super.drawableStateChanged();
-            invalidate();
-        }
-
-        @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
-            super.onInitializeAccessibilityNodeInfo(info);
-            info.setClassName("android.widget.Button");
-        }
-
-        @Override protected void onDraw(@NonNull Canvas c) {
-            float y = getHeight() / 2f, half = 15 * dp, x = 3 * dp;
-            at.set(dp / 2, y - half, getWidth() - dp / 2, y + half);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xF50D0A19);
-            c.drawRoundRect(at, half, half, paint);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(dp);
-            paint.setColor(isPressed() ? 0xFFB9A6FF : 0x80B9A6FF);
-            c.drawRoundRect(at, half, half, paint);
-            paint.setStyle(Paint.Style.FILL);
-            for (int i = 0; i < words.length; i++) {
-                float wide = wide(i);
-                if (i == on) {
-                    at.set(x, y - half + 2.5f * dp, x + wide, y + half - 2.5f * dp);
-                    paint.setColor(0xFF51419F);
-                    c.drawRoundRect(at, half, half, paint);
-                }
-                paint.setColor(i == on ? 0xFFFFFFFF : 0xFFB4AED0);
-                c.drawText(words[i], x + wide / 2, y - (paint.ascent() + paint.descent()) / 2, paint);
-                x += wide;
-            }
-        }
+    /** The Studio's own message, with a small Joybot at his keyboard (another one for each way of typing), just over the bar and the keyboard. */
+    private void toast(String words) {
+        if (!(getContext() instanceof android.app.Activity)) return;
+        com.fadcam.ui.dialogkit.JoyBanner.show((android.app.Activity) getContext(), words,
+                keys.direct() ? com.fadcam.ui.dialogkit.JoyBanner.Kind.WORDS : com.fadcam.ui.dialogkit.JoyBanner.Kind.TYPING, com.fadcam.ui.dialogkit.JoyBanner.SHORT_MS, null, null,
+                getHeight() / getResources().getDisplayMetrics().density - 16);
     }
 
     /** An arrow down, with the words' dark edge. */
     private static final class Away extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
+        private final PortalInk ink;
+        private final PortalInk.Tone tone = new PortalInk.Tone();
+        private final int[] at = new int[2];
 
-        Away(Context c) {
+        Away(Context c, PortalInk ink) {
             super(c);
+            this.ink = ink;
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeJoin(Paint.Join.ROUND);
@@ -395,11 +325,18 @@ final class PortalOmnibar extends LinearLayout {
             path.moveTo(x - 7 * dp, y - 3 * dp);
             path.lineTo(x, y + 4 * dp);
             path.lineTo(x + 7 * dp, y - 3 * dp);
-            paint.setColor(0xE605030F);
-            paint.setStrokeWidth(6 * dp);
-            c.drawPath(path, paint);
-            paint.setColor(isPressed() ? 0xFFB9A6FF : PortalSkin.INK);
-            paint.setStrokeWidth(2.2f * dp);
+            getLocationInWindow(at);
+            ink.judge(tone, at[0] + x, at[1] + y, 16 * dp, 12 * dp);
+            if (tone.ease(PortalOmniNames.still(getContext()) ? 1 : .22f)) postInvalidateOnAnimation();
+            float edge = Math.max(tone.rim, .55f * (1 - tone.dark));
+            if (edge > .02f) {
+                paint.setColor(0xFF0B0816);
+                paint.setAlpha(Math.round(255 * edge));
+                paint.setStrokeWidth(6 * dp);
+                c.drawPath(path, paint);
+            }
+            paint.setColor(isPressed() ? PortalSkin.PINK : PortalInk.mix(0xFFFFFFFF, 0xFF121214, tone.dark));
+            paint.setStrokeWidth(2.8f * dp);
             c.drawPath(path, paint);
         }
     }
@@ -612,7 +549,7 @@ final class PortalOmnibar extends LinearLayout {
         super.onLayout(changed, l, t, r, b);
         // A swipe along the edge is ours, not the phone's Back.
         if (Build.VERSION.SDK_INT >= 29) {
-            setSystemGestureExclusionRects(List.of(new Rect(0, 0, r - l, dp(TALL + 8))));
+            setSystemGestureExclusionRects(List.of(new Rect(0, dp(LABEL), r - l, b - t)));
         }
     }
 
@@ -636,24 +573,32 @@ final class PortalOmnibar extends LinearLayout {
         }
     }
 
+    /** The rows a swipe goes through: with one window open there is no Taskbar. */
+    private List<PortalKeys.Page> ring() {
+        List<PortalKeys.Page> all = new java.util.ArrayList<>(List.of(PortalKeys.Page.values()));
+        if (keys.windows().size() <= 1 && keys.page() != PortalKeys.Page.TASKBAR) all.remove(PortalKeys.Page.TASKBAR);
+        return all;
+    }
+
     private void label() {
-        boolean busy = keys.busy(), plain = told.isEmpty() && !busy;
-        before.setText(plain ? title(keys.near(-1)) : "");
-        after.setText(plain ? title(keys.near(1)) : "");
-        name.lined = plain;
+        boolean busy = keys.busy();
+        List<PortalKeys.Page> ring = ring();
+        String[] all = new String[ring.size()];
+        for (int i = 0; i < all.length; i++) all[i] = title(ring.get(i));
         String hint = keys.hint();
-        name.setText(!told.isEmpty() ? told : !busy ? title(keys.page())
+        where.set(all, ring.indexOf(keys.page()), !told.isEmpty() ? told : !busy ? ""
                 : hint.isEmpty() ? getContext().getString(R.string.portal_omni_more) : hint);
-        name.setTextColor(told.isEmpty() ? PortalSkin.INK : PortalSkin.PINK);
-        typing.on(keys.direct() ? 1 : 0);
-        typing.setContentDescription(getContext().getString(keys.direct() ? R.string.portal_omni_direct_say
-                : R.string.portal_omni_box_say));
+        arrow();
+        typing.live(keys.direct());
+        typing.setContentDescription(getContext().getString(!host.writing() ? R.string.portal_omni_write
+                : keys.direct() ? R.string.portal_omni_direct_say : R.string.portal_omni_box_say));
     }
 
     // ---------------------------------------------------------------- pressing
 
     private void press(Cap cap) {
         cap.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        flash(cap);
         PortalKeys.Do rest = keys.press(cap.key, SystemClock.uptimeMillis());
         if (rest == PortalKeys.Do.ADD_KEY) host.addKey();
         else if (rest == PortalKeys.Do.ADD_FAVORITE) host.addFavorite();
@@ -806,7 +751,18 @@ final class PortalOmnibar extends LinearLayout {
         }
         lastRawX = e.getRawX();
         lastRawY = e.getRawY();
-        return super.dispatchTouchEvent(e);
+        boolean ends = e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL;
+        if (lit != null) {
+            int[] at = new int[2], from = new int[2];
+            getLocationInWindow(at);
+            lit.getLocationInWindow(from);
+            if (ends) light.lift();
+            else light.finger(at[0] - from[0] + e.getX(), at[1] - from[1] + e.getY());
+            shine();
+        }
+        boolean taken = super.dispatchTouchEvent(e);
+        where.wake();                       // after the touch: one on the dots only brings the names
+        return taken;
     }
 
     private float lastRawX, lastRawY;
@@ -819,15 +775,9 @@ final class PortalOmnibar extends LinearLayout {
         return true;
     }
 
-    /** The mode's name: a swipe on it always changes the mode, a tap goes where it says. */
+    /** The line of names: a swipe on it always changes the row, straight up or down is the keyboard's. A tap is for what it lands on. */
     private final class Label extends LinearLayout {
         private float x0, y0;
-        private boolean mine;
-        private final Runnable longer = () -> {
-            mine = true;
-            name.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            host.pick();
-        };
 
         Label(Context c) {
             super(c);
@@ -835,29 +785,18 @@ final class PortalOmnibar extends LinearLayout {
         }
 
         @Override public boolean onInterceptTouchEvent(MotionEvent e) {
-            int action = e.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 x0 = e.getX();
                 y0 = e.getY();
-                mine = false;
-                if (x0 >= name.getLeft() && x0 < name.getRight()) main.postDelayed(longer, 450);
-            } else if (action == MotionEvent.ACTION_MOVE) {
-                if (Math.hypot(e.getX() - x0, e.getY() - y0) > dp(10)) {
-                    main.removeCallbacks(longer);
-                    return true;
-                }
-            } else {
-                main.removeCallbacks(longer);
             }
-            return mine;
+            return e.getActionMasked() == MotionEvent.ACTION_MOVE && Math.hypot(e.getX() - x0, e.getY() - y0) > dp(10);
         }
 
         @SuppressLint("ClickableViewAccessibility")
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                main.removeCallbacks(longer);
                 float dx = e.getX() - x0;
-                if (!mine && !upDown() && Math.abs(dx) >= dp(40)) keys.swipe(dx > 0, reversed);
+                if (!upDown() && Math.abs(dx) >= dp(40)) keys.swipe(dx > 0, reversed);
             }
             return true;
         }
@@ -1134,7 +1073,7 @@ final class PortalOmnibar extends LinearLayout {
                 returns(c, x, y - 8 * dp);
                 text(c, key.label, x, y + 8.5f * dp, like(13, 15), 0xFFFFFFFF);
             } else if (key.label.equals("⌨")) {
-                keyboard(c, x, y);
+                PortalKeySign.draw(c, paint, true, x, y, .72f * dp, 1, 0, 0);
             } else if (pair()) {
                 float size = Math.min(both(), Math.max(mostPair, 10.5f * dp)), off = Math.max(7.2f * dp, size * .58f);
                 text(c, key.label, x, y - off, size, ink);
@@ -1283,20 +1222,6 @@ final class PortalOmnibar extends LinearLayout {
             } else {
                 text(c, key.sub, x, getHeight() / 2f + 11 * dp, sub(), PortalSkin.DIM);
             }
-        }
-
-        /** A keyboard, drawn: the letter for it looks different on each phone. */
-        private void keyboard(Canvas c, float x, float y) {
-            paint.setColor(PortalSkin.INK);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.6f * dp);
-            c.drawRoundRect(x - 12 * dp, y - 8 * dp, x + 12 * dp, y + 8 * dp, 3 * dp, 3 * dp, paint);
-            paint.setStyle(Paint.Style.FILL);
-            for (int i = -2; i <= 2; i++) {
-                c.drawCircle(x + i * 4 * dp, y - 3.5f * dp, 1.1f * dp, paint);
-                c.drawCircle(x + i * 4 * dp, y, 1.1f * dp, paint);
-            }
-            c.drawRoundRect(x - 5 * dp, y + 3 * dp, x + 5 * dp, y + 4.8f * dp, dp, dp, paint);
         }
 
         /** Smaller where it must be to fit, and cut with dots only when that would be too small to read. */

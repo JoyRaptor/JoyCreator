@@ -80,6 +80,11 @@ public final class OmnibarLookActivity extends Activity {
                 }
 
                 @Override public void keep() { }
+
+                @Override public boolean writing() {
+                    androidx.core.view.WindowInsetsCompat w = androidx.core.view.ViewCompat.getRootWindowInsets(root);
+                    return w != null && w.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
+                }
             });
             List<PortalKeys.Window> open = new ArrayList<>();
             String[] apps = {"blender", "Blender", "krita", "Krita", "chrome", "Google Chrome", "explorer", "File Explorer",
@@ -121,6 +126,8 @@ public final class OmnibarLookActivity extends Activity {
         View screen = on.equals("busy") ? new Busy(this) : new View(this);
         if (!on.equals("busy")) screen.setBackgroundColor(0xFF000000 | Integer.parseInt(on, 16));
         root.addView(screen, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        bar.pinkNames(!extra("pink", "").isEmpty());
+        bar.light(extra("light", "circuit"));
         root.addView(bar, new FrameLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l == or - ol && b - t == ob - ot) return;
@@ -134,10 +141,22 @@ public final class OmnibarLookActivity extends Activity {
                 s.height = lying ? -1 : root.getWidth() * 9 / 16;
                 s.width = lying ? root.getHeight() * 16 / 9 : -1;
                 screen.setLayoutParams(s);
+                root.postDelayed(() -> look(screen), 300);
             });
         });
         if (!extra("tab", "").isEmpty()) tab(root);
         root.post(() -> sheet(extra("sheet", "")));
+    }
+
+    /** What lies behind the bar, as the live screen tells it. */
+    private void look(View screen) {
+        android.graphics.Bitmap small = android.graphics.Bitmap.createBitmap(128, 72, android.graphics.Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(small);
+        c.scale(128f / screen.getWidth(), 72f / screen.getHeight());
+        screen.draw(c);
+        int[] at = new int[2];
+        screen.getLocationInWindow(at);
+        bar.behind(small, new android.graphics.RectF(at[0], at[1], at[0] + screen.getWidth(), at[1] + screen.getHeight()));
     }
 
     /** A window full of small text, and under it a task bar with signs. */

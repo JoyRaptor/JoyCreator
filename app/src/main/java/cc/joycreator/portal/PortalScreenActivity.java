@@ -431,6 +431,10 @@ public final class PortalScreenActivity extends AppCompatActivity
             getPreferences(MODE_PRIVATE).edit().putBoolean("omni_right", on).apply();
             omniPlace();
         }));
+        omniRows.add(toggle(R.string.portal_omni_pink, getPreferences(MODE_PRIVATE).getBoolean("omni_pink", false), on -> {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("omni_pink", on).apply();
+            omni.pinkNames(on);
+        }));
         menu.setVisibility(View.GONE);
         FrameLayout.LayoutParams m = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
@@ -826,9 +830,14 @@ public final class PortalScreenActivity extends AppCompatActivity
             @Override public void keep() {
                 omniKeep();
             }
+
+            @Override public boolean writing() {
+                return typingOn;
+            }
         });
         omni.reversed = getPreferences(MODE_PRIVATE).getBoolean("omni_reverse", false);
         omniRight = getPreferences(MODE_PRIVATE).getBoolean("omni_right", false);
+        omni.pinkNames(getPreferences(MODE_PRIVATE).getBoolean("omni_pink", false));
         omni.setVisibility(View.GONE);
         stage.addView(omni, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
@@ -885,6 +894,37 @@ public final class PortalScreenActivity extends AppCompatActivity
         omni.setVisibility(omniOn && omniOut ? View.VISIBLE : View.GONE);
         tab.setVisibility(omniOn && !omniOut ? View.VISIBLE : View.GONE);
         main.post(this::lift);
+        main.removeCallbacks(omniLook);
+        main.post(omniLook);
+    }
+
+    private final Runnable omniLook = this::omniLook;
+    @Nullable private Bitmap tiny;
+    private boolean looking;
+
+    /** What of the picture lies under the omnibar, very small and a few times a second: its names and sign are black or white by it. */
+    private void omniLook() {
+        main.removeCallbacks(omniLook);
+        if (!omniOn || !omniOut || !started || isFinishing()) return;
+        main.postDelayed(omniLook, 350);
+        int[] at_ = new int[2];
+        omni.getLocationInWindow(at_);
+        android.graphics.RectF from = pictureNow();
+        if (picW <= 0 || from.bottom <= at_[1] || !surface.getHolder().getSurface().isValid()) {
+            omni.behind(null, null);
+            return;
+        }
+        if (looking) return;
+        if (tiny == null) tiny = Bitmap.createBitmap(128, 72, Bitmap.Config.ARGB_8888);
+        looking = true;
+        try {
+            android.view.PixelCopy.request(surface, tiny, result -> {
+                looking = false;
+                if (result == android.view.PixelCopy.SUCCESS && !isDestroyed()) omni.behind(tiny, from);
+            }, main);
+        } catch (IllegalArgumentException e) {
+            looking = false;
+        }
     }
 
     /** Ask the computer to tell of its windows. One that cannot keeps the plain strip. */

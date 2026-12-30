@@ -870,7 +870,9 @@ public final class JoybotView extends FrameLayout {
             startIdeaBreath();
         } else {
             stopIdeaBreath();
-            if (ideaGlow != null) {
+            if (!seen) {
+                glow(0f);
+            } else if (ideaGlow != null) {
                 ValueAnimator out = ValueAnimator.ofFloat(glowLevel, 0f);
                 out.setDuration(400L);
                 out.addUpdateListener(a -> glow((float) a.getAnimatedValue()));
@@ -882,7 +884,7 @@ public final class JoybotView extends FrameLayout {
     public boolean hasIdea() { return hasIdea; }
 
     private void startIdeaBreath() {
-        if (!hasIdea || ideaGlow == null || ideaBreath != null) return;
+        if (!seen || !hasIdea || ideaGlow == null || ideaBreath != null) return;
         if (Motion.reduced(getContext())) {
             glow(IDEA_PEAK * 0.8f);
             return;
@@ -928,6 +930,8 @@ public final class JoybotView extends FrameLayout {
     private Mood mood = Mood.IDLE;
     private final java.util.Map<Mood, JoybotFilm> moodFilms = new java.util.EnumMap<>(Mood.class);
     @Nullable private ValueAnimator moodAnim;
+    /** The mood the two stills act out ({@link #startMoodMotion}); null while a film, or nothing, plays it. */
+    @Nullable private Mood stillMood;
 
     /** Register the film a mood plays (from his sprite sheet). Null removes it. */
     public void setMoodFilm(@NonNull Mood m, @Nullable JoybotFilm f) {
@@ -1060,6 +1064,7 @@ public final class JoybotView extends FrameLayout {
         if (!force && director != null && film != null && director.keeps(m)) { mood = m; return; }
         mood = m;
         if (moodAnim != null) { moodAnim.cancel(); moodAnim = null; }
+        stillMood = null;
         if (director != null) {
             final int turn = ++moodTurn;
             JoybotFilm out = film != null ? director.leave() : null;
@@ -1099,51 +1104,14 @@ public final class JoybotView extends FrameLayout {
                 if (!still) hop(1);
                 break;
             case TALK:
-                // Two stills can still TALK: neutral and smile alternate like a mouth.
-                stopSmiling();
-                if (still) break;
-                moodAnim = ValueAnimator.ofInt(0, 1);
-                moodAnim.setDuration(190L);
-                moodAnim.setRepeatCount(ValueAnimator.INFINITE);
-                moodAnim.setRepeatMode(ValueAnimator.REVERSE);
-                moodAnim.addUpdateListener(a -> {
-                    boolean open = (int) a.getAnimatedValue() == 1;
-                    neutral.setAlpha(open ? 0f : 1f);
-                    smile.setAlpha(open ? 1f : 0f);
-                });
-                moodAnim.start();
-                break;
             case THINK:
             case READ:
             case WORK:
-                stopSmiling();
-                if (still) break;
-                // A slow tilt while he thinks, a quicker one while he works.
-                moodAnim = ValueAnimator.ofFloat(-1f, 1f);
-                moodAnim.setDuration(m == Mood.WORK ? 700L : 1400L);
-                moodAnim.setRepeatCount(ValueAnimator.INFINITE);
-                moodAnim.setRepeatMode(ValueAnimator.REVERSE);
-                moodAnim.setInterpolator(Motion.EASE_IN_OUT);
-                moodAnim.addUpdateListener(a -> {
-                    float r = (float) a.getAnimatedValue() * (m == Mood.WORK ? 3f : 6f);
-                    neutral.setRotation(r);
-                    smile.setRotation(r);
-                });
-                moodAnim.start();
-                break;
             case OOPS:
             case NERVOUS:
                 stopSmiling();
-                if (still) break;
-                moodAnim = ValueAnimator.ofFloat(0f, 1f);
-                moodAnim.setDuration(420L);
-                moodAnim.addUpdateListener(a -> {
-                    float t = a.getAnimatedFraction();
-                    float x = (float) Math.sin(t * Math.PI * 6) * (1f - t) * getWidth() * 0.05f;
-                    neutral.setTranslationX(x);
-                    smile.setTranslationX(x);
-                });
-                moodAnim.start();
+                stillMood = m;
+                startMoodMotion();
                 break;
             case IDLE:
             default:
@@ -1155,8 +1123,63 @@ public final class JoybotView extends FrameLayout {
         if (m != Mood.TALK && !smiling) { neutral.setAlpha(1f); smile.setAlpha(0f); }
     }
 
+    /** The two stills act out {@link #stillMood}. A mood set while he cannot be seen starts when he can. */
+    private void startMoodMotion() {
+        final Mood m = stillMood;
+        if (!seen || m == null || moodAnim != null || Motion.reduced(getContext())) return;
+        switch (m) {
+            case TALK:
+                // Two stills can still TALK: neutral and smile alternate like a mouth.
+                moodAnim = ValueAnimator.ofInt(0, 1);
+                moodAnim.setDuration(190L);
+                moodAnim.setRepeatCount(ValueAnimator.INFINITE);
+                moodAnim.setRepeatMode(ValueAnimator.REVERSE);
+                moodAnim.addUpdateListener(a -> {
+                    boolean open = (int) a.getAnimatedValue() == 1;
+                    neutral.setAlpha(open ? 0f : 1f);
+                    smile.setAlpha(open ? 1f : 0f);
+                });
+                break;
+            case OOPS:
+            case NERVOUS:
+                moodAnim = ValueAnimator.ofFloat(0f, 1f);
+                moodAnim.setDuration(420L);
+                moodAnim.addUpdateListener(a -> {
+                    float t = a.getAnimatedFraction();
+                    float x = (float) Math.sin(t * Math.PI * 6) * (1f - t) * getWidth() * 0.05f;
+                    neutral.setTranslationX(x);
+                    smile.setTranslationX(x);
+                });
+                break;
+            default:
+                // A slow tilt while he thinks, a quicker one while he works.
+                moodAnim = ValueAnimator.ofFloat(-1f, 1f);
+                moodAnim.setDuration(m == Mood.WORK ? 700L : 1400L);
+                moodAnim.setRepeatCount(ValueAnimator.INFINITE);
+                moodAnim.setRepeatMode(ValueAnimator.REVERSE);
+                moodAnim.setInterpolator(Motion.EASE_IN_OUT);
+                moodAnim.addUpdateListener(a -> {
+                    float r = (float) a.getAnimatedValue() * (m == Mood.WORK ? 3f : 6f);
+                    neutral.setRotation(r);
+                    smile.setRotation(r);
+                });
+                break;
+        }
+        moodAnim.start();
+    }
+
+    /** Out of sight. A shake that has played to its end is kept, so it does not play again when he is next seen. */
+    private void stopMoodMotion() {
+        if (moodAnim == null || !moodAnim.isStarted()) return;
+        moodAnim.cancel();
+        moodAnim = null;
+        neutral.setTranslationX(0f);
+        smile.setTranslationX(0f);
+    }
+
     /** A little jump of delight, {@code n} times. Rides the dip offset so hover keeps working. */
     private void hop(int n) {
+        if (!seen) { animateDip(0f); return; }
         if (dipAnim != null) dipAnim.cancel();
         float h = -getHeight() * 0.12f;
         float[] keys = new float[n * 2 + 1];
@@ -1325,7 +1348,7 @@ public final class JoybotView extends FrameLayout {
         float sp = (float) Math.hypot(vx, vy), cap = 4200f * dp;
         if (sp > cap) { vx *= cap / sp; vy *= cap / sp; }
         toss = new Toss(++flight, (View) getParent(), vx, vy, spinArt, oopsArt, settled);
-        postOnAnimation(toss);
+        nextFrame(toss);
     }
 
     /** As {@link #fling(float, float, JoybotFilm, JoybotFilm, Runnable)} without his tumble drawings. */
@@ -1439,7 +1462,7 @@ public final class JoybotView extends FrameLayout {
                 float a = hitAt < 0L ? 0f : .2f * Math.max(0f, 1f - (now - hitAt) / 220f);
                 setScaleX(pose.depth * (hitSide ? 1f - a : 1f + a * .7f));
                 setScaleY(pose.depth * (hitSide ? 1f + a * .7f : 1f - a));
-                postOnAnimation(this);
+                nextFrame(this);
                 return;
             }
             // home: an arc back to his seat, righting himself on the way and finishing the turn to face you
@@ -1457,7 +1480,7 @@ public final class JoybotView extends FrameLayout {
             float d = 1f + (pose.depth - 1f) * (1f - e);
             setScaleX(d);
             setScaleY(d);
-            if (k < 1f) { postOnAnimation(this); return; }
+            if (k < 1f) { nextFrame(this); return; }
             if (film != null && film.puppet != null) puppet(null, 0f, 0f);
             setScaleX(1f);
             setScaleY(1f);
@@ -1557,7 +1580,7 @@ public final class JoybotView extends FrameLayout {
         final long start = android.os.SystemClock.uptimeMillis();
         setRingsLit(true);
         // On the clock, not a system animator: he always animates (owner, 11-14).
-        postOnAnimation(new Runnable() {
+        nextFrame(new Runnable() {
             boolean sparked;
             @Override public void run() {
                 if (film == null) return;
@@ -1596,7 +1619,7 @@ public final class JoybotView extends FrameLayout {
                     sparked = true;
                     film.spark(getWidth() / 2f, getHeight() * .85f, 8, dp);
                 }
-                postOnAnimation(this);
+                nextFrame(this);
             }
         });
         return JoybotStunts.TOTAL_MS;
@@ -1640,6 +1663,7 @@ public final class JoybotView extends FrameLayout {
             smile.setAlpha(1f);
             return;
         }
+        if (!seen) { faceNow(0f, 1f, getHeight() * DIP_FRACTION); return; }
         neutral.animate().alpha(0f).setDuration(FACE_SWAP_MS)
                 .setInterpolator(Motion.EASE_OUT).start();
         smile.animate().alpha(1f).setDuration(FACE_SWAP_MS)
@@ -1655,6 +1679,7 @@ public final class JoybotView extends FrameLayout {
             smile.setAlpha(0f);
             return;
         }
+        if (!seen) { faceNow(1f, 0f, 0f); return; }
         neutral.animate().alpha(1f).setDuration(FACE_SWAP_MS * 2)
                 .setInterpolator(Motion.EASE_OUT).start();
         smile.animate().alpha(0f).setDuration(FACE_SWAP_MS * 2)
@@ -1662,10 +1687,20 @@ public final class JoybotView extends FrameLayout {
         animateDip(0f);
     }
 
+    /** Nobody sees him change his face: it is changed at once, without the cross-fade. */
+    private void faceNow(float neutralAlpha, float smileAlpha, float dip) {
+        neutral.animate().cancel();
+        smile.animate().cancel();
+        neutral.setAlpha(neutralAlpha);
+        smile.setAlpha(smileAlpha);
+        animateDip(dip);
+    }
+
     @Nullable private ValueAnimator dipAnim;
 
     private void animateDip(float target) {
         if (dipAnim != null) dipAnim.cancel();
+        if (!seen) { dipOffset = target; applyOffsets(); return; }
         // The dip and the hover both want to own translationY, so neither sets it directly;
         // each writes its own offset and applyOffsets() sums them. Letting two animators
         // drive one property is how a float like this ends up fighting itself and snapping.
@@ -1700,10 +1735,30 @@ public final class JoybotView extends FrameLayout {
         // swallowed on purpose (see above)
     }
 
+    // ── seen or not ─────────────────────────────────────────────────────────
+
+    /** He can be seen. Nothing of his runs while he can't; what he is asked for then starts when he can. */
+    private boolean seen;
+    /** What moves him about (a toss, a walk, a show-off), waiting mid-way until he can be seen again. */
+    private final java.util.ArrayList<Runnable> held = new java.util.ArrayList<>();
+
+    /** {@code r} on the next frame, or, while he cannot be seen, on the first one after he can. */
+    void nextFrame(@NonNull Runnable r) {
+        if (seen) postOnAnimation(r); else held.add(r);
+    }
+
+    private void rest() {
+        seen = false;
+        stopHover();
+        stopIdeaBreath();
+        stopMoodMotion();
+        if (dipAnim != null && dipAnim.isStarted()) dipAnim.end();                 // a dip or a hop: where it was going
+    }
+
     // ── idle ────────────────────────────────────────────────────────────────
 
     private void startHover() {
-        if (hover != null || Motion.reduced(getContext())) return;
+        if (!seen || hover != null || Motion.reduced(getContext())) return;
         hover = ValueAnimator.ofFloat(0f, (float) (Math.PI * 2));
         hover.setDuration(HOVER_PERIOD_MS);
         hover.setRepeatCount(ValueAnimator.INFINITE);
@@ -1729,18 +1784,9 @@ public final class JoybotView extends FrameLayout {
     }
 
     @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        startHover();
-    }
-
-    @Override
     protected void onDetachedFromWindow() {
         removeCallbacks(settle);
-        if (dipAnim != null) dipAnim.cancel();
-        if (moodAnim != null) { moodAnim.cancel(); moodAnim = null; }
-        stopIdeaBreath();
-        stopHover();
+        rest();
         JoybotShowOff.left(this);
         super.onDetachedFromWindow();
     }
@@ -1748,11 +1794,17 @@ public final class JoybotView extends FrameLayout {
     @Override
     public void onVisibilityAggregated(boolean visible) {
         super.onVisibilityAggregated(visible);
-        // Covers the cases onDetachedFromWindow does not: the fragment behind another
-        // fragment, the screen off, the app in the background. All of those leave the view
-        // attached, and without this he would keep animating into a surface nobody sees.
-        if (visible) { startHover(); startIdeaBreath(); } else { stopHover(); stopIdeaBreath(); }
-        if (visible && director != null) director.shown();
+        // The one place that starts and stops him (BOT-bgcpu). Android calls it when he comes into a window that shows, and
+        // when anything takes him out of sight: a parent hidden, the screen off, the app in the background. All of those
+        // leave the view attached, and without this he would keep animating into a surface nobody sees.
+        if (!visible) { rest(); return; }
+        seen = true;
+        startHover();
+        startIdeaBreath();
+        startMoodMotion();
+        for (Runnable r : held) postOnAnimation(r);
+        held.clear();
+        if (director != null) director.shown();
     }
 
     private long lastReactMs = 0L;

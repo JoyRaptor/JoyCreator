@@ -510,6 +510,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         RoomsReady.soon(requireContext().getApplicationContext());
         requireActivity().getSupportFragmentManager().addOnBackStackChangedListener(overlayWatch);
         syncHeroMotion();
+        if (statTick != null) { ui.removeCallbacks(statTick); ui.post(statTick); }   // the stat line goes on; it rests in onPause
         heroRest.watch(requireContext(), () -> {
             if (isAdded() && getView() != null && (!heroDemo.isEmpty() || example != null && example.kind() != null)) paintHero();
         });
@@ -542,6 +543,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     @Override
     public void onPause() {
         ui.removeCallbacks(glanceAgain);
+        if (statTick != null) ui.removeCallbacks(statTick);
         cc.joycreator.joybrush.android.library.DrawingLibrary.setOnChange(null);
         if (getActivity() != null) getActivity().getSupportFragmentManager().removeOnBackStackChangedListener(overlayWatch);
         if (heroMotion != null) heroMotion.pause();
@@ -2926,8 +2928,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 }
                 ui.postDelayed(this, 3400L);
             }
-        };
-        ui.post(statTick);
+        };   // onResume starts it
     }
 
 

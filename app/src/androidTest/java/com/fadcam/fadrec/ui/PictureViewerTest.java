@@ -446,17 +446,18 @@ public class PictureViewerTest {
     /** Fingers only: the sheet is slid up until the button is whole, then the button is tapped and what it copied is read. */
     private void copyAll(String how, String size, float letters, boolean sideways) throws Exception {
         String was = HoverRig.shell("settings get system font_scale").trim();
+        String wasTurning = HoverRig.shell("settings get system accelerometer_rotation").trim();
+        String wasTurned = HoverRig.shell("settings get system user_rotation").trim();
         File film = new File(photo.getParentFile(), "TEST clip.mp4");
-        try (FileOutputStream o = new FileOutputStream(film)) { o.write("not a film".getBytes("UTF-8")); }
         CountDownLatch reading = null;
         try {
+            try (FileOutputStream o = new FileOutputStream(film)) { o.write("not a film".getBytes("UTF-8")); }
             if (size != null) {
                 HoverRig.shell("wm size " + size);
                 HoverRig.shell("wm density 320");       // 360 x 640 dp
             }
             if (letters != 1f) HoverRig.shell("settings put system font_scale " + letters);
             sleep(3000);
-            if (sideways) HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_90);
             show(of(photo));
             if (sideways) liesDown();
             rig = new HoverRig();
@@ -474,34 +475,101 @@ public class PictureViewerTest {
             HoverRig.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
             until("closed", 5000, () -> open.hasWindowFocus());
         } finally {
-            if (reading != null) letGo(reading);
-            if (open != null) main(() -> { open.finish(); return null; });
+            // Each thing is put back by itself: one that fails must not leave the next test a small, turned screen with large letters.
+            final CountDownLatch held = reading;
+            if (held != null) back("the sheet's reader", () -> letGo(held));
+            back("the viewer", () -> { if (open != null) main(() -> { open.finish(); return null; }); });
             if (sideways) {
-                HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_0);
-                sleep(1000);
-                HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
+                back("upright", () -> {
+                    HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_0);
+                    sleep(1000);
+                    HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
+                });
+                back("the turn as it was set", () -> {
+                    if (number(wasTurned)) HoverRig.shell("settings put system user_rotation " + wasTurned);
+                    if (number(wasTurning)) HoverRig.shell("settings put system accelerometer_rotation " + wasTurning);
+                });
             }
-            if (letters != 1f) HoverRig.shell(was.isEmpty() || was.equals("null") ? "settings delete system font_scale"
-                    : "settings put system font_scale " + was);
+            if (letters != 1f) back("the letters", () -> HoverRig.shell(was.isEmpty() || was.equals("null")
+                    ? "settings delete system font_scale" : "settings put system font_scale " + was));
             if (size != null) {
-                HoverRig.shell("wm size reset");
-                HoverRig.shell("wm density reset");
+                back("the size", () -> HoverRig.shell("wm size reset"));
+                back("the density", () -> HoverRig.shell("wm density reset"));
             }
             film.delete();
             sleep(2500);
         }
     }
 
-    /** The phone's own home screen never turns: the screen lies down only once the viewer is in front, and that makes the viewer anew. */
-    private void liesDown() {
+    private static boolean number(String s) { return s.matches("\\d+"); }
+
+    /** A step of the clean-up: what goes wrong in it is written down, and the steps after it still run. */
+    private static void back(String what, Runnable step) {
+        try {
+            step.run();
+        } catch (Throwable t) {
+            android.util.Log.e("AvatarEmu", "sideways: could not put back " + what, t);
+        }
+    }
+
+    private boolean lies() {
         android.graphics.Point p = new android.graphics.Point();
-        until("the screen lies down", 20_000, () -> {
-            rig.app.getSystemService(android.hardware.display.DisplayManager.class)
-                    .getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p);
-            return p.x > p.y;
-        });
-        sleep(2500);
+        rig.app.getSystemService(android.hardware.display.DisplayManager.class)
+                .getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p);
+        return p.x > p.y;
+    }
+
+    /**
+     * Asked with the viewer in front (the phone's own home screen never turns), and asked again until the screen lies and stays
+     * lying. One ask is not enough: an ask that falls into the time Android holds the screen still for a new size is lost (runs
+     * 52664794532, 52674511266), and a screen that lay down has stood up again 1.7 seconds later (run 52668711900). The turn makes
+     * the viewer anew.
+     */
+    private void liesDown() {
+        long start = SystemClock.uptimeMillis(), end = start + 60_000, next = 0, since = 0;
+        int asked = 0, stoodUp = 0;
+        while (true) {
+            long now = SystemClock.uptimeMillis();
+            if (lies()) {
+                if (since == 0) since = now;
+                if (now - since >= 3000) break;
+            } else {
+                if (since != 0) {
+                    stoodUp++;
+                    android.util.Log.w("AvatarEmu", "sideways: the screen stood up again " + (now - since) + " ms after it lay down; " + turnState());
+                    since = 0;
+                    next = 0;
+                }
+                if (now >= next) {
+                    if (now >= end) throw new AssertionError("LOST: the screen lies down (asked " + asked + " times in "
+                            + (now - start) + " ms, stood up again " + stoodUp + " times; " + turnState() + ")");
+                    HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_90);
+                    asked++;
+                    next = now + 4000;
+                    android.util.Log.i("AvatarEmu", "sideways: asked for the screen to lie down, time " + asked + ", " + (now - start) + " ms in");
+                }
+            }
+            sleep(200);
+        }
+        android.util.Log.i("AvatarEmu", "sideways: the screen lies after " + asked + " asks and " + (SystemClock.uptimeMillis() - start)
+                + " ms; it stood up again " + stoodUp + " times");
         until("the viewer, lying", 15_000, this::inFront);
+    }
+
+    /** What the phone says of its turn, for the log of a run that goes wrong. */
+    private static String turnState() {
+        StringBuilder b = new StringBuilder();
+        try {
+            b.append("user_rotation ").append(HoverRig.shell("settings get system user_rotation").trim())
+                    .append(", accelerometer_rotation ").append(HoverRig.shell("settings get system accelerometer_rotation").trim());
+            for (String line : HoverRig.shell("dumpsys window displays").split("\n")) {
+                String l = line.trim();
+                if ((l.contains("otation") || l.contains("mLastOrientation") || l.contains("mFocusedApp")) && b.length() < 1500) b.append(" | ").append(l);
+            }
+        } catch (Throwable t) {
+            b.append(" (").append(t).append(')');
+        }
+        return b.toString();
     }
 
     /** The open sheet: nothing cut off, and Copy all reached. {@code caption} stands over one of its three facts. */

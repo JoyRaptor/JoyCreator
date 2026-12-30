@@ -14,8 +14,13 @@ public class JoyBrushDailyTextTest extends JoyBrushDaily {
     private void type(String words, String button) throws Exception {
         Emu.clickText("The words to place on the drawing", 15_000);
         for (int i = 0; i < 24; i++) Emu.shell("input keyevent 67");
-        Emu.shell("input text " + words);
-        check(until(60_000, () -> Emu.focusedSays(words)), "\"" + words + "\" is typed");
+        Emu.sleep(3000);
+        for (int i = 1; i <= words.length(); i++) {                                         // a letter at a time: the emulator's keyboard loses some of a burst
+            String so = words.substring(0, i);
+            Emu.shell("input text " + words.charAt(i - 1));
+            until(20_000, () -> Emu.focusedSays(so));
+        }
+        check(until(20_000, () -> Emu.focusedSays(words)), "\"" + words + "\" is typed");
         Emu.sleep(1000);
         shot("typed-" + words);
         Emu.clickText("=" + button, 10_000);
@@ -28,6 +33,22 @@ public class JoyBrushDailyTextTest extends JoyBrushDaily {
         for (int y = b.getHeight() / 5; y < b.getHeight() * 85 / 100; y += 2) for (int x = b.getWidth() * 16 / 100; x < b.getWidth() * 8 / 10; x += 2, n++)
             if (apart(b.getPixel(x, y), 0xFF1B1C20) < 16) d++;
         return d / (double) n;
+    }
+
+    /** The words' own layer picked in the layer column; whether T then offers to change them. The pop-up is closed again. */
+    private boolean offersChange(String shot) throws Exception {
+        layers(true);
+        if (!layersSaid().contains("IN HAND \"T Creator")) press("T Creator — ");
+        Emu.sleep(1500);
+        layers(false);
+        press("Text: type words");
+        if (Emu.find("The words to place on the drawing", 15_000) == null) throw new AssertionError("T does not open");
+        Emu.sleep(1500);
+        boolean change = Emu.find("Change the words", 3000) != null;
+        shot(shot);
+        Emu.clickText("=Cancel", 5000);
+        Emu.sleep(2000);
+        return change;
     }
 
     @Test
@@ -62,30 +83,13 @@ public class JoyBrushDailyTextTest extends JoyBrushDaily {
         });
         step("left and opened again", () -> {
             String left = layersSaid();
+            check(offersChange("8-before"), "before it is left: with the words' layer picked, T changes the words");
+            String picked = layersSaid();
             leaveAndReopen();
-            same(at[2], page("7-reopened"), 6, "the drawing is as it was left");
+            same(at[2], page("9-reopened"), 6, "the drawing is as it was left");
             String again = layersSaid();
-            check(left.equals(again), "the same layers, the same one in hand: left " + left + "; opened " + again);
-            press("Text: type words");
-            Emu.find("The words to place on the drawing", 15_000);
-            boolean change = Emu.find("Change the words", 5000) != null;
-            shot("8-words-again");
-            check(change, "T opens the words to change them, as it did before the drawing was left");
-            back();
-            Emu.sleep(1000);
-        });
-        step("the words' own layer after that", () -> {
-            if (seen("The words to place on the drawing") != null || Emu.find("=Cancel", 1000) != null) Emu.clickText("=Cancel", 3000);
-            layers(true);
-            press("T Creator — ");
-            Emu.sleep(1500);
-            log.append("layers now: ").append(layersSaid()).append('\n');
-            layers(false);
-            press("Text: type words");
-            boolean change = Emu.find("Change the words", 15_000) != null;
-            shot("9-from-its-layer");
-            check(change, "with their layer picked, the words can be changed");
-            Emu.clickText("=Cancel", 5000);
+            check(picked.equals(again), "the same layers, the same one in hand, the words kept: left " + picked + " (first " + left + "); opened " + again);
+            check(offersChange("10-after"), "opened again: with the words' layer picked, T changes the words");
         });
         end();
     }

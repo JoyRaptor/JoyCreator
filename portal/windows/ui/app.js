@@ -253,7 +253,7 @@ const keeps = window.PortalFolders?.start({ here: 'PC', pick: 'pick_place', canO
 const files = window.PortalExplorer?.start({
   cmd: (n, a) => cmd(n, a), on: (n, f) => (heard[n] ||= []).push(f), redraw: () => draw(), stops: () => PortalColour.stops(colorObj('here')), name: nameOf, others: () => S.devices.length > 0,
   alone: () => !keptShown(), holds: v => document.body.classList.toggle('fx-holding', v), send: (id, paths, name) => track(cmd('send_files', { to: id, paths }), { to: id }, name),
-  received: p => PortalExplorer.rules.same(PortalExplorer.rules.up(p).replaceAll('\\', '/'), S.folder.replaceAll('\\', '/')), out: name => run('drag_out', { name }), addPlace: () => run('pick_share').then(l => { if (Array.isArray(l)) S.shared = l; return Array.isArray(l); })
+  received: p => PortalExplorer.rules.same(PortalExplorer.rules.up(p).replaceAll('\\', '/'), S.folder.replaceAll('\\', '/')), out: name => run('drag_out', { name }), drag: paths => run('drag_out', { paths }), addPlace: () => run('pick_share').then(l => { if (Array.isArray(l)) S.shared = l; return Array.isArray(l); })
 });
 // Deeper in, only the files show; what the devices are doing stands on the first page.
 const deep = () => files?.known && (files.path || files.q != null || files.look);

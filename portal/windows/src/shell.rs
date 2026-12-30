@@ -143,14 +143,21 @@ pub fn covered(monitor: isize) -> bool {
     }
 }
 
-/// Starts dragging real files out of our window, as Explorer would. Returns when the drag ends.
+/// Starts dragging real files and folders out of our window, as Explorer would. Returns when the drag ends.
+/// They can only be copied: a move is never offered, and whatever the other program says it did changes nothing here.
 /// Must run on the window's own thread while the mouse button is still down.
 pub fn drag_files(window: isize, paths: &[std::path::PathBuf]) -> windows::core::Result<()> {
     // SAFETY: the item lists are freed once the shell has copied them.
     unsafe {
         let mut lists: Vec<*const ITEMIDLIST> = Vec::new();
         for path in paths {
-            let wide: Vec<u16> = path.as_os_str().to_string_lossy().encode_utf16().chain([0]).collect();
+            // The shell does not know the long form that starts with `\\?\`.
+            let text = path.to_string_lossy();
+            let text = text
+                .strip_prefix(r"\\?\UNC\")
+                .map(|share| format!(r"\\{share}"))
+                .unwrap_or_else(|| text.strip_prefix(r"\\?\").unwrap_or(&text).to_owned());
+            let wide: Vec<u16> = text.encode_utf16().chain([0]).collect();
             let mut list = std::ptr::null_mut();
             SHParseDisplayName(PCWSTR(wide.as_ptr()), None, &mut list, 0, None)?;
             lists.push(list);

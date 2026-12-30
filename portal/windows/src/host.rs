@@ -199,6 +199,18 @@ impl joyportal_engine::FileShell for Bin {
     fn shortcut(&self, target: &Path, dir: &Path) -> std::io::Result<PathBuf> {
         win_host::files::shortcut(target, dir)
     }
+
+    fn opens(&self) -> bool {
+        true
+    }
+
+    fn open(&self, path: &Path) -> std::io::Result<()> {
+        win_host::files::open(path)
+    }
+
+    fn runs(&self, path: &Path) -> bool {
+        win_host::files::runs(path)
+    }
 }
 
 impl Host for WinHost {

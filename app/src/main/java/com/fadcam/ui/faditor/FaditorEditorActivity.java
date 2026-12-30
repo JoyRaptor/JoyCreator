@@ -60293,7 +60293,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             editorTimeline.setTransitions(timeline.getTransitions());
             syncTimelineOverlays();
             editorTimeline.invalidate();
-            showAddedClip(duplicated);   // the player's list of clips has it too
+            showAddedClip(copy);   // the player's list of clips has it too
             saveProjectNow();
             JoyToast.done(this, R.string.faditor_segment_duplicated, Toast.LENGTH_SHORT).show();
         } catch (RuntimeException e) {

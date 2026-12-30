@@ -1,7 +1,6 @@
 package cc.joycreator.avatar.emu;
 
 import android.graphics.Rect;
-import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ScrollView;
@@ -55,15 +54,17 @@ public final class SoundEditorMoreTest {
         });
         w.closeDrawer();
         w.step("More where the rows are cut", () -> more(w, "as it opens"));
-        // The timeline pulled down, so that all rows fit but not the last row's empty edge: as on the phone of the walk.
+        // The Move page is a short one: whether or not the word stands there, it must be true.
         w.step("More where nothing is cut", () -> {
             w.drawer(w.sound(NAME));
+            w.tap(w.see("=Move", v -> SoundWalkRig.says(v, "=Move") && whole(v) && inHeader(v), 3000));
+            Emu.sleep(1500);
+            w.shot("move");
             int[] h = heights(w);
-            w.say("INFO  the page is " + h[0] + " px, its last word ends at " + h[1] + ", " + h[2] + " show");
-            int by = h[1] - h[2] + Math.max(2, (h[0] - h[1]) / 2);
+            boolean more = w.look(v -> SoundWalkRig.says(v, "=" + w.app.getString(R.string.faditor_lc_drawer_more)) && whole(v), 1500) != null;
+            w.check(h[1] <= h[2], "the Move page shows whole: its last word ends at " + h[1] + ", " + h[2] + " px show");
+            w.check(!more, "no More on it");
             w.closeDrawer();
-            if (by > 0) pull(w, by);
-            more(w, "with the timeline pulled down by " + by + " px");
         });
         w.end();
     }
@@ -139,14 +140,5 @@ public final class SoundEditorMoreTest {
         int[] at = new int[2];
         v.getLocationOnScreen(at);
         return at[1] < 130 * v.getResources().getDisplayMetrics().density;
-    }
-
-    /** The bar over the timeline dragged down by a finger. */
-    private static void pull(SoundWalkRig w, int by) throws Exception {
-        Rect r = w.place(w.see("the timeline's bar", v -> v.getId() == R.id.timeline_grab_bar, 3000));
-        Emu.shell("input swipe " + r.centerX() + " " + r.centerY() + " " + r.centerX() + " " + (r.centerY() + by + 24) + " 900");
-        SystemClock.sleep(1500);
-        Rect now = w.place(w.see("the timeline's bar", v -> v.getId() == R.id.timeline_grab_bar, 3000));
-        w.say("INFO  the timeline's bar went from " + r.centerY() + " to " + now.centerY() + " (wanted " + by + " px)");
     }
 }

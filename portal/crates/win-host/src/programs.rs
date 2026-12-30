@@ -4,10 +4,19 @@
 
 use crate::focus;
 use std::collections::HashMap;
-use windows::core::{HSTRING, PCWSTR};
-use windows::Win32::Foundation::{HWND, LPARAM};
+use std::path::{Path, PathBuf};
+use windows::core::{HSTRING, PCWSTR, PWSTR};
+use windows::Win32::Foundation::{ERROR_SUCCESS, HWND, LPARAM, SIZE};
+use windows::Win32::Graphics::Gdi::DeleteObject;
 use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
-use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
+use windows::Win32::Storage::Packaging::Appx::{
+    GetPackagePathByFullName, GetPackagesByPackageFamily,
+};
+use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::UI::Shell::{
+    IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName, SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON,
+    SHGFI_LARGEICON, SIGDN_NORMALDISPLAY, SIIGBF_ICONONLY, SIIGBF_RESIZETOFIT,
+};
 use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, EnumWindows};
 
 /// At most this many programs.
@@ -89,6 +98,92 @@ pub(crate) fn about(path: &str) -> (String, String) {
     }
 }
 
+/// Where Windows lists the programs that have a name of their own, such as those from its Store.
+pub(crate) const APPS: &str = "shell:AppsFolder\\";
+/// The largest PNG that is handed on; what carries it to a phone takes no more.
+const PICTURE_MAX: usize = 32_000;
+
+/// The folder of the installed package with this family name.
+fn package_folder(family: &str) -> Option<PathBuf> {
+    let family = HSTRING::from(family);
+    let (mut count, mut len) = (0u32, 0u32);
+    // SAFETY: first asked for the sizes, then given places of those sizes; the names point into `text`.
+    unsafe {
+        let _ = GetPackagesByPackageFamily(&family, &mut count, None, &mut len, None);
+        if count == 0 || count > 64 || len > 1 << 16 {
+            return None;
+        }
+        let (mut names, mut text) = (vec![PWSTR::null(); count as usize], vec![0u16; len as usize]);
+        let (names_at, text_at) = (Some(names.as_mut_ptr()), Some(PWSTR(text.as_mut_ptr())));
+        if GetPackagesByPackageFamily(&family, &mut count, names_at, &mut len, text_at) != ERROR_SUCCESS {
+            return None;
+        }
+        let mut path = [0u16; 1024];
+        let mut len = path.len() as u32;
+        let full = PCWSTR(names.first()?.0);
+        (GetPackagePathByFullName(full, &mut len, Some(PWSTR(path.as_mut_ptr()))) == ERROR_SUCCESS)
+            .then(|| PathBuf::from(String::from_utf16_lossy(&path[..(len as usize).saturating_sub(1)])))
+    }
+}
+
+/// Where a package's manifest says the small sign of its program `app` lies.
+fn logo_in<'a>(manifest: &'a str, app: &str) -> Option<&'a str> {
+    let of = manifest.split("<Application ").skip(1).find(|a| {
+        a.split('>').next().is_some_and(|head| head.contains(&format!("Id=\"{app}\"")))
+    })?;
+    let logo = of.split("Square44x44Logo=\"").nth(1)?.split('"').next()?;
+    // Only something inside the package.
+    let inside = Path::new(logo).components().all(|c| matches!(c, std::path::Component::Normal(_)));
+    (inside && logo.to_lowercase().ends_with(".png")).then_some(logo)
+}
+
+/// A packaged program's own large picture. Windows hands out only a small one of these.
+fn packaged_picture(entry: &str) -> Option<Vec<u8>> {
+    let (family, app) = entry.strip_prefix(APPS)?.split_once('!')?;
+    let folder = package_folder(family)?;
+    let manifest = std::fs::read_to_string(folder.join("AppxManifest.xml")).ok()?;
+    let logo = folder.join(logo_in(&manifest, app)?);
+    let stem = logo.file_stem()?.to_str()?;
+    ["targetsize-256_altform-unplated", "targetsize-256", "scale-400", "targetsize-96_altform-unplated"]
+        .into_iter()
+        .map(|kind| logo.with_file_name(format!("{stem}.{kind}.png")))
+        .filter(|p| p.metadata().is_ok_and(|m| m.len() <= PICTURE_MAX as u64))
+        .find_map(|p| std::fs::read(p).ok().filter(|png| png.starts_with(b"\x89PNG")))
+}
+
+/// The program's picture, large and with what is see-through in it: of its file, or of its entry in [`APPS`].
+pub(crate) fn picture(item: &str) -> Option<Vec<u8>> {
+    if let Some(png) = packaged_picture(item) {
+        return Some(png);
+    }
+    crate::com_init();
+    // On a plate of one color Windows puts a listed program's picture when only the icon is asked for.
+    let flags = if item.starts_with(APPS) { SIIGBF_RESIZETOFIT } else { SIIGBF_ICONONLY };
+    // SAFETY: calls into the shell; the bitmap is given back.
+    unsafe {
+        let factory: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(item), None).ok()?;
+        [128, 96, 64].into_iter().find_map(|side| {
+            let bitmap = factory.GetImage(SIZE { cx: side, cy: side }, flags).ok()?;
+            let png = crate::image::hbitmap_encode(bitmap, false);
+            let _ = DeleteObject(bitmap.into());
+            png.ok().filter(|png| png.len() <= PICTURE_MAX)
+        })
+    }
+}
+
+/// What Windows calls the program of this entry in [`APPS`].
+pub(crate) fn listed_name(item: &str) -> Option<String> {
+    crate::com_init();
+    // SAFETY: the text is Windows' until it is freed here.
+    unsafe {
+        let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(item), None).ok()?;
+        let name = item.GetDisplayName(SIGDN_NORMALDISPLAY).ok()?;
+        let text = name.to_string().ok();
+        CoTaskMemFree(Some(name.0.cast()));
+        text.filter(|t| !t.trim().is_empty())
+    }
+}
+
 /// The file's icon as a PNG.
 pub(crate) fn icon(path: &str) -> Option<Vec<u8>> {
     let wide = HSTRING::from(path);
@@ -148,6 +243,22 @@ pub fn list() -> Vec<Program> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_sign_is_of_the_right_program_and_inside_the_package() {
+        let m = |logo: &str| {
+            format!(
+                "<Applications><Application Id=\"One\" Executable=\"a.exe\"><uap:VisualElements Square44x44Logo=\"x.png\"/>\
+                 </Application><Application Id=\"Two\"><uap:VisualElements Square44x44Logo=\"{logo}\"/></Application>"
+            )
+        };
+        assert_eq!(logo_in(&m("Assets\\b.png"), "Two"), Some("Assets\\b.png"));
+        assert_eq!(logo_in(&m("b.png"), "One"), Some("x.png"));
+        assert_eq!(logo_in(&m("b.png"), "Three"), None);
+        for bad in ["..\\b.png", "C:\\b.png", "\\\\server\\b.png", "b.exe"] {
+            assert_eq!(logo_in(&m(bad), "Two"), None, "{bad}");
+        }
+    }
 
     #[test]
     fn a_browser_names_a_known_site_and_nothing_else() {

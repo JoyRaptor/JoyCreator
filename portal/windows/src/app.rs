@@ -77,30 +77,6 @@ fn event(name: &str, data: Value) -> String {
     )
 }
 
-/// A round gradient ring, pink to violet to blue.
-fn ring(size: u32) -> Vec<u8> {
-    let stops = [
-        [255.0, 79.0, 154.0],
-        [177.0, 77.0, 255.0],
-        [56.0, 200.0, 255.0],
-    ];
-    let half = size as f32 / 2.0;
-    let mut out = Vec::with_capacity((size * size * 4) as usize);
-    for y in 0..size {
-        for x in 0..size {
-            let (dx, dy) = (x as f32 + 0.5 - half, y as f32 + 0.5 - half);
-            let d = (dx * dx + dy * dy).sqrt() / half;
-            let t = (x + y) as f32 / (2.0 * size as f32) * 2.0;
-            let (a, b) = (stops[t as usize % 2], stops[t as usize % 2 + 1]);
-            for i in 0..3 {
-                out.push((a[i] + (b[i] - a[i]) * t.fract()) as u8);
-            }
-            out.push(if (0.5..=0.96).contains(&d) { 255 } else { 0 });
-        }
-    }
-    out
-}
-
 pub(crate) fn reply_of(engine: &dyn Engine, cmd: &str, args: Value) -> Value {
     serde_json::from_str(&engine.command(&json!({"cmd": cmd, "args": args}).to_string()))
         .unwrap_or_default()
@@ -423,7 +399,7 @@ impl Far {
             .with_title("Joy Portal, far screen")
             .with_inner_size(LogicalSize::new(1180.0, 760.0))
             .with_min_inner_size(LogicalSize::new(480.0, 360.0))
-            .with_window_icon(Icon::from_rgba(ring(64), 64, 64).ok())
+            .with_window_icon(Icon::from_rgba(crate::ring::ring(64), 64, 64).ok())
             .with_theme(Some(tao::window::Theme::Dark))
             .build(target)
             .map_err(|_| "A window for that screen could not be opened.")?;
@@ -789,7 +765,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         .with_title("Joy Portal")
         .with_inner_size(LogicalSize::new(620.0, 760.0))
         .with_min_inner_size(LogicalSize::new(360.0, 480.0))
-        .with_window_icon(Icon::from_rgba(ring(64), 64, 64).ok())
+        .with_window_icon(Icon::from_rgba(crate::ring::ring(64), 64, 64).ok())
         .with_theme(Some(tao::window::Theme::Dark))
         .with_visible(false)
         .build(&event_loop)?;
@@ -834,7 +810,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut tray = Some(
         TrayIconBuilder::new()
             .with_tooltip("Joy Portal")
-            .with_icon(tray_icon::Icon::from_rgba(ring(32), 32, 32)?)
+            .with_icon(tray_icon::Icon::from_rgba(crate::ring::ring(32), 32, 32)?)
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
             .build()?,

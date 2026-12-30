@@ -15,6 +15,8 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows::Win32::System::Shutdown::LockWorkStation;
 use windows::Win32::System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
+use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
 use windows::Win32::UI::Shell::{
     ApplicationActivationManager, IApplicationActivationManager, ShellExecuteExW, AO_NONE, SEE_MASK_FLAG_NO_UI,
     SEE_MASK_NOASYNC, SHELLEXECUTEINFOW,
@@ -60,6 +62,10 @@ fn id_of(window: HWND) -> u64 {
 struct Cache<T>(Mutex<Option<HashMap<String, T>>>);
 
 impl<T: Clone> Cache<T> {
+    fn known(&self, path: &str) -> Option<T> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).as_ref()?.get(path).cloned()
+    }
+
     fn get(&self, path: &str, read: impl FnOnce(&str) -> T) -> T {
         let mut map = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let map = map.get_or_insert_default();
@@ -75,17 +81,57 @@ impl<T: Clone> Cache<T> {
     }
 }
 
-/// The program's icon as a PNG; empty when there is none.
-pub fn icon(path: &str) -> Vec<u8> {
-    static ICONS: Cache<Vec<u8>> = Cache(Mutex::new(None));
-    ICONS.get(path, |p| programs::icon(p).unwrap_or_default())
+/// The entry of Windows' own list each program's file belongs to, empty for most. Learned from its window, because the
+/// file alone does not say it.
+static LISTED: Cache<String> = Cache(Mutex::new(None));
+
+/// The name a window gives its program on the task bar.
+fn window_app_id(at: HWND) -> Option<String> {
+    crate::com_init();
+    // SAFETY: only asks; the value frees itself.
+    unsafe {
+        let store: IPropertyStore = SHGetPropertyStoreForWindow(at).ok()?;
+        let id = store.GetValue(&PKEY_AppUserModel_ID).ok()?.to_string();
+        Some(id).filter(|id| !id.is_empty())
+    }
 }
 
-fn name(path: &str) -> String {
+/// `shell:AppsFolder\…` for a program Windows starts by a name of its own, else empty.
+fn listed(at: HWND, path: &str) -> String {
+    LISTED.get(path, |_| {
+        // Without the mark it is a name the program made up, such as a site in a window of its own.
+        let own = |id: &String| id.contains('!');
+        window_app_id(at)
+            .filter(own)
+            .or_else(|| store_id(id_of(at)).ok().filter(own))
+            .map(|id| format!("{}{id}", programs::APPS))
+            .unwrap_or_default()
+    })
+}
+
+/// The program's picture as a PNG; empty when there is none. By its file, or by its entry in Windows' own list,
+/// `shell:AppsFolder\…`.
+pub fn icon(path: &str) -> Vec<u8> {
+    static ICONS: Cache<Vec<u8>> = Cache(Mutex::new(None));
+    ICONS.get(path, |p| {
+        let entry = LISTED.known(p).filter(|e| !e.is_empty());
+        entry
+            .and_then(|e| programs::picture(&e))
+            .or_else(|| programs::picture(p))
+            .or_else(|| programs::icon(p))
+            .unwrap_or_default()
+    })
+}
+
+fn name(at: HWND, path: &str) -> String {
     static NAMES: Cache<String> = Cache(Mutex::new(None));
-    NAMES.get(path, |p| match programs::about(p).0 {
-        name if name.is_empty() => programs::id_of(p),
-        name => name,
+    let entry = listed(at, path);
+    NAMES.get(path, |p| {
+        let own = Some(entry).filter(|e| !e.is_empty()).and_then(|e| programs::listed_name(&e));
+        own.unwrap_or_else(|| match programs::about(p).0 {
+            name if name.is_empty() => programs::id_of(p),
+            name => name,
+        })
     })
 }
 
@@ -188,7 +234,7 @@ fn window(at: HWND) -> Option<Window> {
     Some(Window {
         id: id_of(at),
         app,
-        name: name(&path),
+        name: name(at, &path),
         started: started(pid),
         claude: claude_in(&class, pid),
         path,
@@ -359,6 +405,17 @@ mod tests {
         }
         assert!(started(std::process::id()) > 0);
         assert!(processes().iter().any(|p| p.0 == std::process::id()));
+    }
+
+    #[test]
+    #[ignore = "looks at the real windows, and writes their pictures where JOYPORTAL_PICTURES says"]
+    fn real_pictures() {
+        let out = std::path::PathBuf::from(std::env::var_os("JOYPORTAL_PICTURES").unwrap());
+        for w in list().open {
+            let png = icon(&w.path);
+            println!("{} | {} | {} | {} bytes", w.app, w.name, !LISTED.known(&w.path).unwrap().is_empty(), png.len());
+            std::fs::write(out.join(format!("{}.png", w.app)), png).unwrap();
+        }
     }
 
     #[test]

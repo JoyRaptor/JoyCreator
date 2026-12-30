@@ -11,6 +11,8 @@ mod hooks;
 #[cfg(windows)]
 mod power;
 #[cfg(windows)]
+mod ring;
+#[cfg(windows)]
 mod hotkey;
 #[cfg(windows)]
 mod shell;

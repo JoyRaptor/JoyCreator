@@ -877,7 +877,10 @@ object DrawingLibrary {
         val names = HashMap<String, Set<String>?>()
         // FOLDER-delete: one that was in its place in this very folder and is gone was deleted there, or is just being replaced by
         // the sync tool. It is not written again here; [cc.joycreator.foldergone.GonePass] sees what became of it.
-        val seenHere = if (placed.isEmpty()) emptySet<String>() else cc.joycreator.foldergone.android.GoneHome.notes(context).here(jf, GONE_KIND)
+        val seenHere = if (placed.isEmpty()) emptySet<String>() else cc.joycreator.foldergone.android.GoneHome.notes(context).run {
+            first(jf, goneShelf(context, dir))
+            here(jf, GONE_KIND)
+        }
         for ((file, rel) in placed) {
             val parent = Placement.parentOf(rel)
             val there = names.getOrPut(parent) {
@@ -924,6 +927,14 @@ object DrawingLibrary {
             return Shelf.Step(seen.hash, seen.hash)
         }
 
+        /** Only a drawing that was copied since its last save, and still says what the copy said. */
+        override fun before(jf: JoyFolder, t: Shelf.Thing): Shelf.Before? {
+            val e = entry(t.key) ?: return null
+            val seen = Seen.fromJson(e.optString(SEEN, "")) ?: return null
+            if (seen.place != t.place || !e.has(COPY_OF) || copyBehind(e, File(dir, t.key)) || says(t) != seen.hash) return null
+            return Shelf.Before(t, seen.place, seen.hash, seen.hash, seen.size, seen.modified, emptyList())
+        }
+
         override fun says(t: Shelf.Thing): String? = try {
             FileInputStream(File(dir, t.key)).use { SharedCopy.hashOf(it, null) }
         } catch (e: Exception) { null }
@@ -935,19 +946,19 @@ object DrawingLibrary {
             return t.key
         }
 
-        override fun trash(jf: JoyFolder, t: Shelf.Thing, from: String, now: Long) {
+        override fun trash(jf: JoyFolder, t: Shelf.Thing, from: String, now: Long): String {
             val working = File(dir, t.key)
             if (!isWhole(working)) throw java.io.IOException("a drawing is not whole")
             try {
                 PutAwayVersions.toFolder(jf, from, working)   // they go into the Trash with it
-                FileInputStream(working).use { jf.trashCopyFrom(from, it, says(t), now) }
+                return FileInputStream(working).use { jf.trashCopyFrom(from, it, says(t), now) }
             } catch (e: Exception) {
                 PutAwayVersions.fromFolder(jf, from, working)   // it stays: Joy Brush has them again
                 throw e
             }
         }
 
-        override fun takeOut(jf: JoyFolder, t: Shelf.Thing, says: String) {
+        override fun takeOut(jf: JoyFolder, t: Shelf.Thing, says: String, trashName: String) {
             if (isHeld(t.key) || says(t) != says) throw java.io.IOException("a drawing has changed")
             // One whose drawing was in the Trash already has its versions here still: they are kept in the folder for it.
             t.place?.let { PutAwayVersions.toFolder(jf, it, File(dir, t.key)) }

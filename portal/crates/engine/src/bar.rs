@@ -28,6 +28,8 @@ use crate::{
 const PACE: Duration = Duration::from_millis(250);
 /// The most windows told of, and the most programs that can be started from afar.
 const MOST: usize = 40;
+/// How the shell is asked for the picture of a program from its store.
+const STORE: &str = "shell:AppsFolder\\";
 /// The longest list on the wire.
 const LIST_MAX: usize = 64_000;
 const FILE: &str = "bar-programs.json";
@@ -197,10 +199,15 @@ fn look(inner: &Inner) {
             text = json!({"front": front, "windows": windows}).to_string();
         }
         moved(bars, &told);
+        // Kept ones that are not open are shown too.
+        let kept = bars.pins.iter().filter(|p| !told.iter().any(|t| t.app == p.app)).map(|p| {
+            (p.app.clone(), if p.store.is_empty() { p.path.clone() } else { format!("{STORE}{}", p.store) })
+        });
         let missing: HashMap<String, String> = told
             .iter()
-            .filter(|t| bars.watchers.iter().any(|w| !w.icons.contains(&t.app)))
             .map(|t| (t.app.clone(), t.path.clone()))
+            .chain(kept)
+            .filter(|(app, _)| bars.watchers.iter().any(|w| !w.icons.contains(app)))
             .collect();
         (text, told, missing)
     };
@@ -216,7 +223,7 @@ fn look(inner: &Inner) {
             }
             (w.last, w.told) = (Some(text.clone()), told.clone());
         }
-        for (app, png) in icons.iter().filter(|(app, _)| told.iter().any(|t| t.app == *app)) {
+        for (app, png) in &icons {
             if w.icons.contains(app) {
                 continue;
             }

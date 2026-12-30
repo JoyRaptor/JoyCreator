@@ -342,7 +342,7 @@ public class GonePassTest {
             Rig r = two();
             r.make("Stays", "three");      // a folder with nothing left in it is not believed
             r.jf.trash("Dino.joybrush", NOW);
-            r.works.takeOut(r.jf, new Shelf.Thing("Dino", null, null), "");
+            r.works.takeOut(r.jf, new Shelf.Thing("Dino", null, null), "", "");
             r.look();
             r.later();
             check("nothing is added to it", r.trash().size() == 1 && !r.there("Dino.joybrush"), r.trash());

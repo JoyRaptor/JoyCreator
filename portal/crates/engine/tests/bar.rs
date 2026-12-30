@@ -121,7 +121,7 @@ fn it_hears_of_the_windows_while_it_watches_and_only_when_something_changed() {
     // A page that opens anew hears everything again.
     t.nb.events.lock().unwrap().clear();
     t.watch(true);
-    t.bar();
+    until("all pictures", || (t.count("bar_icon") == 3).then_some(()));
     t.watch(true);
     until("everything twice", || (t.count("bar") == 2 && t.count("bar_icon") == 6).then_some(()));
 }
@@ -257,4 +257,22 @@ fn a_connection_that_is_killed_leaves_no_key_down_and_the_bar_goes_on_after_it()
     // The computer's app is back: the phone need not ask again.
     let _na = t.desk.start();
     t.nb.event("bar", |v| v["front"]["app"] == "photoshop");
+}
+
+#[test]
+fn a_kept_program_that_is_closed_shows_its_picture_too() {
+    let t = two();
+    t.watch(true);
+    until("all pictures", || (t.count("bar_icon") == 3).then_some(()));
+    t.input(json!([{"t": "bar", "do": "pin", "app": "photoshop"}]));
+    assert_eq!(t.said("pin"), "");
+    {
+        let mut now = t.desk.shell.open.lock().unwrap();
+        let now = now.as_mut().unwrap();
+        now.open.retain(|w| w.app != "photoshop");
+        now.front = None;
+    }
+    t.nb.events.lock().unwrap().clear();
+    t.watch(true);
+    t.nb.event("bar_icon", |v| v["app"] == "photoshop");
 }

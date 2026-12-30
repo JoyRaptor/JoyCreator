@@ -33,6 +33,7 @@ final class Rig {
     static final class Disk extends FileJoyFs {
         boolean broken, empty;
         String place;
+        long picked = 1;
         final List<String> listed = new ArrayList<>();
 
         Disk(File root) {
@@ -41,6 +42,8 @@ final class Rig {
         }
 
         @Override public String place() { return place; }
+
+        @Override public long pickedAt() { return picked; }
 
         @Override public List<JoyFs.Entry> list(String dir) {
             listed.add(dir);
@@ -64,6 +67,14 @@ final class Rig {
         final Set<String> busy = new HashSet<>();
         final java.util.Map<String, String> places = new java.util.LinkedHashMap<>();
         boolean noIds, trashFails;
+        /** What an app from before there were notes wrote down of its copies: place, hash, size, date. */
+        final java.util.Map<String, Object[]> old = new java.util.HashMap<>();
+
+        @Override public Before before(JoyFolder jf, Thing t) {
+            Object[] o = old.get(t.key);
+            return o == null || !o[1].equals(says(t)) ? null
+                    : new Before(t, (String) o[0], (String) o[1], (String) o[1], (Long) o[2], (Long) o[3], new ArrayList<>());
+        }
 
         File file(String key) { return new File(app, key + ".work"); }
 
@@ -113,14 +124,14 @@ final class Rig {
             return t.key;
         }
 
-        @Override public void trash(JoyFolder jf, Thing t, String from, long now) throws IOException {
+        @Override public String trash(JoyFolder jf, Thing t, String from, long now) throws IOException {
             if (trashFails) throw new IOException("no room");
             try (InputStream in = new FileInputStream(file(t.key))) {
-                jf.trashCopyFrom(from, in, says(t), now);
+                return jf.trashCopyFrom(from, in, says(t), now);
             }
         }
 
-        @Override public void takeOut(JoyFolder jf, Thing t, String says) {
+        @Override public void takeOut(JoyFolder jf, Thing t, String says, String trashName) {
             file(t.key).delete();
             places.remove(t.key);
         }
@@ -190,10 +201,12 @@ final class Rig {
         works.putBack(jf, new Shelf.Thing(key, null, place));
         JoyFs.Entry e = jf.fs.stat(place);
         jf.index.put(place, e.size, e.modified, null, "mirror");
+        works.old.put(key, new Object[]{place, works.says(new Shelf.Thing(key, null, place)), e.size, e.modified});
     }
 
     /** What the lists do at each look before the pass: a copy that is missing is written again, unless it was in this very folder. */
     void writeMissing() throws IOException {
+        notes.first(jf, works);
         Set<String> here = notes.here(jf, "work");
         for (String k : new ArrayList<>(works.places.keySet())) {
             if (!here.contains(k) && jf.fs.stat(works.places.get(k)) == null) works.putBack(jf, new Shelf.Thing(k, null, null));

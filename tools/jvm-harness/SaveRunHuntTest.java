@@ -11,8 +11,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Saving files to the phone, an edge-case hunt (surface/hunt-move): cases SaveRunTest does not have. Not part of
- * run-saverun.sh: a part that fails here is a fault written up for the session that owns SaveRun.
+ * Saving files to the phone, an edge-case hunt (surface/hunt-move): cases SaveRunTest does not have. A fault it found is a
+ * {@code known} check: it passes while the fault is there and says so, and fails once the fault is mended.
  * Run: {@code bash tools/jvm-harness/run-move-hunt.sh}.
  */
 public class SaveRunHuntTest {
@@ -22,6 +22,17 @@ public class SaveRunHuntTest {
         boolean ok = want.equals(got);
         if (!ok) bad++;
         System.out.println((ok ? "ok   " : "FAIL ") + what + (ok ? "" : ": wanted " + want + ", got " + got));
+    }
+
+    /**
+     * A check for a fault that is known and written up: it PASSES while the fault is there, and says so loudly, and FAILS the
+     * day the fault is mended. Whoever mends it turns the check round: back to is().
+     */
+    private static void known(String what, Object right, Object got) {
+        boolean mended = right.equals(got);
+        if (mended) bad++;
+        System.out.println(mended ? "FAIL " + what + ": mended: turn this check round (known -> is)"
+                : "KNOWN FAULT, still there: " + what + ": wanted " + right + ", got " + got);
     }
 
     /** Originals in memory; one of them may grow while it is read. */
@@ -74,7 +85,7 @@ public class SaveRunHuntTest {
         File saved = new File(f, "film.mp4");
         boolean allSomewhere = p.files.containsKey("film") || (saved.isFile() && saved.length() == whole.length);
         is("moved while it grew: all of it is still somewhere", true, allSomewhere);
-        is("and it is not told as a whole move", false, got.all() && !p.files.containsKey("film") && saved.length() < whole.length);
+        is("moved while it grew: it is not told as a whole move", false, got.all() && !p.files.containsKey("film") && saved.length() < whole.length);
 
         // Two files whose names differ only in case, and one that is only dots: each is a file of its own.
         p = new Pretend();

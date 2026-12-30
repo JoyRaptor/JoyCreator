@@ -74,7 +74,8 @@ final class StoryBoardData {
             List<StoryBoard> boards = StoryBoards.read(jf);
             StoryBoard d = detect ? StoryBoards.detectBoard(jf, boards,
                     c.getString(com.fadcam.R.string.storyboard_detect_board), System.currentTimeMillis()) : null;
-            Map<String, Map<String, LibraryItem>> items = itemsFor(jf, saf, boards);
+            // a film card says how long it runs, as in the Library: the lengths already known (none is measured here)
+            Map<String, Map<String, LibraryItem>> items = withLengths(c, itemsFor(jf, saf, boards));
             Map<String, StoryBoardSend.Moment> moments = new HashMap<>();
             snapshotsFor(c, boards, items, moments);
             return new Loaded(null, boards, items, moments, d);
@@ -98,6 +99,31 @@ final class StoryBoardData {
             }
         }
         return out;
+    }
+
+    /** The same cards with every running time the Library already knows (copies; nothing given is changed). Cheap. */
+    @NonNull
+    static Map<String, Map<String, LibraryItem>> withLengths(@NonNull Context c, @NonNull Map<String, Map<String, LibraryItem>> items) {
+        Map<String, Map<String, LibraryItem>> out = new HashMap<>();
+        for (Map.Entry<String, Map<String, LibraryItem>> b : items.entrySet()) {
+            List<String> ids = new ArrayList<>(b.getValue().keySet());
+            List<LibraryItem> its = new ArrayList<>(ids.size());
+            for (String id : ids) its.add(b.getValue().get(id));
+            List<LibraryItem> got = VideoLengths.apply(c, its);
+            Map<String, LibraryItem> mine = new HashMap<>();
+            for (int i = 0; i < ids.size(); i++) mine.put(ids.get(i), got.get(i));
+            out.put(b.getKey(), mine);
+        }
+        return out;
+    }
+
+    /**
+     * Measures the films whose length nobody knows yet, as the Library's slow pass does (and saves each answer where the
+     * Library reads it). Slow: off the main thread and off the folder's own queue. True when one was learned.
+     */
+    static boolean measure(@NonNull Context c, @NonNull List<LibraryItem> films,
+                           @NonNull java.util.function.BooleanSupplier wanted) {
+        return VideoLengths.read(c, films, wanted);
     }
 
     /**

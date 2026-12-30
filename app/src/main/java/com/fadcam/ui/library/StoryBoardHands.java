@@ -35,7 +35,7 @@ public final class StoryBoardHands {
         @NonNull String askToDelete();
         @NonNull String setLook(boolean pinboard);
         @NonNull String send();
-        /** What it took back (or, with {@code redo}, put back); null when there is nothing to do, or {@code gate} left it. */
+        /** What it took back (or, with {@code redo}, put back); null when there is nothing to do, {@code gate} left it, or it was let and the board has no room for it. */
         @Nullable String undo(boolean redo, @NonNull com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate);
         /** The board's boards, cards and tags, for the AI to read before it answers. */
         @NonNull String describe();

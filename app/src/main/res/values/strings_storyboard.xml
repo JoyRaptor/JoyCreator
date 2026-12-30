@@ -78,6 +78,7 @@
     <string name="storyboard_note_saved">Note saved.</string>
     <string name="storyboard_note_added">Note card added at the end.</string>
     <string name="storyboard_full">This board is full: %d cards is the most. Take some off, or start another board.</string>
+    <string name="storyboard_undo_full">There\'s no room for what would come back: the board is full (%d cards). Nothing changed.</string>
     <string name="storyboard_board_made">New board \"%s\".</string>
     <string name="storyboard_renamed">Renamed to \"%s\".</string>
     <string name="storyboard_showing">Showing \"%s\".</string>
@@ -105,6 +106,14 @@
         <item quantity="one">%d card was left out (a missing file, or a Detect moment whose recording is gone).</item>
         <item quantity="other">%d cards were left out (missing files, or Detect moments whose recording is gone).</item>
     </plurals>
+
+    <!-- FLD-d3 (owner 12-29): two cards across on an upright phone, the person can set three -->
+    <string name="storyboard_strip_about">ABOUT %1$d:%2$02d</string>
+    <string name="storyboard_across_three">Show three cards across</string>
+    <string name="storyboard_across_two">Show two cards across</string>
+    <string name="storyboard_across_note">Smaller cards show more of the story at once. A wide screen shows more by itself.</string>
+    <string name="storyboard_across_now_three">Three cards across.</string>
+    <string name="storyboard_across_now_two">Two cards across.</string>
 
     <string name="library_open_storyboard">Story Boards</string>
 

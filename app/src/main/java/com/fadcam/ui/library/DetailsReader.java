@@ -184,12 +184,8 @@ final class DetailsReader {
             }
             double[] at = x.getLatLong();
             if (at != null) f.place(at[0], at[1]);
-            String taken = x.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);   // the camera's own clock, no time zone
-            if (taken != null) {
-                java.util.Date d = new java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US)
-                        .parse(taken, new java.text.ParsePosition(0));
-                if (d != null && d.getTime() > 0) f.filmedMs = d.getTime();
-            }
+            // the camera's own clock, no time zone
+            f.filmedMs = DetailsFacts.whenPhoto(x.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL), java.util.TimeZone.getDefault());
             String model = x.getAttribute(ExifInterface.TAG_MODEL);
             f.camera = model == null ? "" : model.trim();
         } catch (Exception e) {

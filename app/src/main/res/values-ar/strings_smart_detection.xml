@@ -6,4 +6,18 @@
     <string name="smart_detection_tip_back">رجوع</string>
     <string name="smart_detection_tip_menu">قائمة Smart Detection</string>
     <string name="smart_detection_tip_select_all">تحديد الكل</string>
+    <!-- Which of Detect's pages open, and saving its pictures (2026-12-29). -->
+    <string name="detect_choice_heading">القديم والجديد</string>
+    <string name="detect_choice_wall">جدار الصور الجديد</string>
+    <string name="detect_choice_wall_note">تجربة، بمظهر المكتبة</string>
+    <string name="detect_choice_pages">الصفحات الكلاسيكية</string>
+    <string name="detect_choice_pages_note">الملخص والتصدير والقائمة وتفاصيل الصورة كما كانت من قبل</string>
+    <string name="detect_do_save">حفظ</string>
+    <string name="detect_do_save_tip">حفظ هذه الصور</string>
+    <string name="detect_save_copy">نسخ إلى Downloads</string>
+    <string name="detect_save_copy_note">في %1$s. تبقى في Detect أيضًا.</string>
+    <string name="detect_save_move">نقل إلى Downloads</string>
+    <string name="detect_save_move_note">في %1$s. تغادر Detect.</string>
+    <string name="detect_save_folder">نسخ إلى مجلد</string>
+    <string name="detect_save_folder_note">أنت تختار أي مجلد</string>
 </resources>

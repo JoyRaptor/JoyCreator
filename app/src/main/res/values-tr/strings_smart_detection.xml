@@ -6,4 +6,18 @@
     <string name="smart_detection_tip_back">Geri</string>
     <string name="smart_detection_tip_menu">Akıllı Algılama menüsü</string>
     <string name="smart_detection_tip_select_all">Tümünü seç</string>
+    <!-- Which of Detect's pages open, and saving its pictures (2026-12-29). -->
+    <string name="detect_choice_heading">Eski ve yeni</string>
+    <string name="detect_choice_wall">Yeni fotoğraf duvarı</string>
+    <string name="detect_choice_wall_note">Bir deneme, Library görünümünde</string>
+    <string name="detect_choice_pages">Klasik sayfalar</string>
+    <string name="detect_choice_pages_note">Önceki özet, dışa aktarma, menü ve resim ayrıntıları</string>
+    <string name="detect_do_save">Kaydet</string>
+    <string name="detect_do_save_tip">Bu resimleri kaydet</string>
+    <string name="detect_save_copy">Downloads\'a kopyala</string>
+    <string name="detect_save_copy_note">%1$s içinde. Detect\'te de kalırlar.</string>
+    <string name="detect_save_move">Downloads\'a taşı</string>
+    <string name="detect_save_move_note">%1$s içinde. Detect\'ten çıkarlar.</string>
+    <string name="detect_save_folder">Bir klasöre kopyala</string>
+    <string name="detect_save_folder_note">Hangisi olacağını siz seçersiniz</string>
 </resources>

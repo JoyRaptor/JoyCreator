@@ -21,13 +21,21 @@ public class JoyBrushDailyLockTest extends JoyBrushDaily {
         return c;
     }
 
-    /** A finger's line with the brush; whether it left paint. */
+    /** What JoyBrush said of a lock while the finger drew, or null. */
+    private String said;
+
+    /** A finger's line with the brush, which is in the hand from the start (a press on it would open the brushes); whether it left paint. */
     private boolean paints(double row, String shot) throws Exception {
         int[] was = line(shot + "-before", row);
-        press("Brush — ");
+        said = null;
+        Thread t = new Thread(() -> {                                                       // (what it says goes by itself, sooner than the line is judged)
+            android.view.accessibility.AccessibilityNodeInfo n = Emu.find("\"Layer", 6000);
+            if (n != null) { said = String.valueOf(n.getText()); shot(shot + "-said"); }
+        });
+        t.start();
         drag(.25, row, .75, row);
-        android.view.View said = seen(v -> v instanceof android.widget.TextView && String.valueOf(((android.widget.TextView) v).getText()).contains("is locked"));
-        log.append(shot).append(": JoyBrush says ").append(said == null ? "nothing" : ((android.widget.TextView) said).getText()).append('\n');
+        t.join(20_000);
+        log.append(shot).append(": JoyBrush says ").append(said).append('\n');
         still();
         double[] d = differ(was, line(shot, row), 24);
         log.append(String.format(Locale.ROOT, "%s: %.0f%% of the finger's line changed\n", shot, d[0] * 100));
@@ -67,6 +75,7 @@ public class JoyBrushDailyLockTest extends JoyBrushDaily {
             menu("Lock");
             check(locked("3-menu-locked"), "its menu says Unlock");
             check(!paints(.44, "4-refused"), "the brush leaves nothing on it");
+            check(said != null && said.contains("locked"), "and JoyBrush says why: " + said);
         });
         step("undone and done again", () -> {
             undo();

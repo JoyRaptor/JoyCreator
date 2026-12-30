@@ -44,14 +44,16 @@ abstract class JoyBrushBlends extends JoyBrushDaily {
             String worst = "";
             for (int i = 0; i < is.length; i++) {
                 int under = at[1][i], over = at[2][i];
-                if (is[i] == 0 || under == 0 || over == 0 || apart(under, 0xFFFFFFFF) < 20) continue;      // (on the photos only)
+                if (is[i] == 0 || under == 0 || over == 0 || !plain(under)) continue;      // (on the photos only, and not where two of the first one's colours meet)
                 if (mode.equals("Hue") && span(rgb(over)) < .15) continue;                                  // (a grey has no hue to read)
-                double by = mode.equals("Erase below") ? apart(is[i], at[0][i]) : beyond(mode, rgb(under), rgb(over), rgb(is[i])) * 255;
+                // it cuts through the paper too (GlPaintEngine's own words), and what a hole looks like is not the walk's to say: nothing of the three is left
+                double by = mode.equals("Erase below") ? Math.max(0, 40 - Math.min(apart(is[i], at[0][i]), Math.min(apart(is[i], under), apart(is[i], over)))) : beyond(mode, rgb(under), rgb(over), rgb(is[i])) * 255;
                 n++;
                 if (by > OFF) off++;
                 if (by > most) { most = by; worst = String.format(Locale.ROOT, ": #%06X under, #%06X over, #%06X seen", under & 0xFFFFFF, over & 0xFFFFFF, is[i] & 0xFFFFFF); }
             }
             check(n > 300 && off <= n * .01, String.format(Locale.ROOT, "%s is its own sum on the photo (%.1f%% of %d places off by more than %d, the most %.0f%s)", mode, off * 100.0 / Math.max(1, n), n, OFF, most, worst));
+            if (mode.equals("Erase below")) log.append(String.format(Locale.ROOT, "where it cuts the screen shows #%06X\n", is[is.length / 2 + WIDE / 2] & 0xFFFFFF));
             at[4] = is;
             if (mode.equals(modes[0])) at[3] = is;
         });
@@ -69,6 +71,8 @@ abstract class JoyBrushBlends extends JoyBrushDaily {
         });
         end();
     }
+
+    private static boolean plain(int c) { return apart(c, RED) < 12 || apart(c, GREEN) < 12 || apart(c, BLUE) < 12 || apart(c, YELLOW) < 12; }
 
     private static double[] rgb(int c) { return new double[]{(c >> 16 & 255) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0}; }
 

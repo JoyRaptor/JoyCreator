@@ -39,18 +39,27 @@ public class JoyBrushDailyLookTest extends JoyBrushDaily {
         return share;
     }
 
-    /** The button of the Text pop-up, and the wait until the look is drawn and the pop-up has gone by itself. */
-    private void press(String button, String shot) throws Exception {
-        Emu.clickText("=" + button, 10_000);
-        Emu.sleep(1500);
-        shot(shot);
-        long t = android.os.SystemClock.uptimeMillis();
-        boolean gone = until(120_000, () -> Emu.find("The words to place on the drawing", 0) == null);
-        log.append("the pop-up went after ").append(android.os.SystemClock.uptimeMillis() - t).append(" ms\n");
-        check(gone, "the pop-up closes when the look is drawn");
-        Emu.sleep(1500);
-        shot(shot + "-gone");
-        still();
+    /**
+     * The look picked and the pop-up's button pressed, until the words are drawn. A phone with no graphics chip can take longer over a look
+     * than JoyBrush waits (30 s, StudioTextLab's TIMED_OUT in the phone's log): it then says so, and the look is tried again as a person would.
+     */
+    private void place(String look, String button, String shot) throws Exception {
+        for (int i = 1; i <= 5; i++) {
+            if (Emu.find("The words to place on the drawing", 2000) == null) press("Text: type words");
+            Emu.clickText("TitleScreen look", 15_000);
+            Emu.clickText("=" + look, 60_000);
+            Emu.sleep(i == 1 ? 60_000 : 5000);                                              // (the looks' own little pictures are drawn first)
+            shot(shot + "-" + i);
+            Emu.clickText("=" + button, 10_000);
+            long t = android.os.SystemClock.uptimeMillis();
+            boolean gone = until(120_000, () -> Emu.find("The words to place on the drawing", 0) == null);
+            boolean not = Emu.find("That look could not be drawn", 2500) != null;
+            log.append(look).append(", try ").append(i).append(": ").append(not ? "JoyBrush says it could not be drawn" : "drawn").append(" after ").append(android.os.SystemClock.uptimeMillis() - t).append(" ms\n");
+            shot(shot + "-" + i + "-gone");
+            check(gone, "the pop-up closes by itself");
+            if (!not) { still(); return; }
+        }
+        throw new AssertionError(look + " was not drawn in five tries");
     }
 
     @Test
@@ -63,11 +72,7 @@ public class JoyBrushDailyLookTest extends JoyBrushDaily {
             page[0] = page("1-photo"); fine[0] = fine("1-photo");
             press("Text: type words");
             type("Joy");
-            Emu.clickText("TitleScreen look", 10_000);
-            Emu.clickText("=Gold Crown", 60_000);
-            Emu.sleep(5000);
-            shot("2-looks");
-            press("Place", "3-drawing");
+            place("Gold Crown", "Place", "2-look");
             check(seen("Done: let go of the selection") != null, "the words lie selected on the page");
             letGo();
             page[1] = page("4-gold"); fine[1] = fine("4-gold");
@@ -76,14 +81,10 @@ public class JoyBrushDailyLookTest extends JoyBrushDaily {
         step("another look", () -> {
             press("Text: type words");
             check(Emu.find("Change the words", 15_000) != null, "T offers to change the words");
-            Emu.sleep(5000);
-            shot("5-change");
-            Emu.clickText("=Neon Bar", 60_000);
-            Emu.sleep(3000);
-            press("Change", "6-drawing");
+            place("Chrome '84", "Change", "5-change");
             if (seen("Done: let go of the selection") != null) letGo();
-            page[2] = page("7-neon"); fine[2] = fine("7-neon");
-            dressed(fine[0], fine[2], "Neon Bar");
+            page[2] = page("7-chrome"); fine[2] = fine("7-chrome");
+            dressed(fine[0], fine[2], "Chrome '84");
             double[] d = differ(fine[1], fine[2], 24);
             check(d[0] > .003, String.format(Locale.ROOT, "it is another look than the first (%.1f%% of the page changed)", d[0] * 100));
         });

@@ -50,7 +50,9 @@ public final class Mirrored {
         }
     }
 
-    private final File store;
+    private final File store, records;
+    /** The date, as the sync tool writes it too. */
+    java.util.function.LongSupplier wall = System::currentTimeMillis;
     private String place, mark;
     private final Map<String, Map<String, Note>> notes = new LinkedHashMap<>();
     /** What the person was asked about and has not answered: kind, a line feed, key. */
@@ -62,7 +64,13 @@ public final class Mirrored {
     private boolean dirty;
 
     public Mirrored(File store) {
+        this(store, null);
+    }
+
+    /** @param records where the sync tool leaves its records of what it did ({@link SyncRecord}); null: there are none */
+    public Mirrored(File store, File records) {
         this.store = store;
+        this.records = records;
         load();
     }
 

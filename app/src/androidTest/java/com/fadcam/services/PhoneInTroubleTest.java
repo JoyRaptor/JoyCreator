@@ -44,7 +44,7 @@ public class PhoneInTroubleTest {
         t.go(true, true);
         t.filming();
         SystemClock.sleep(8000);
-        Object care = TakeTrouble.field(TakeTrouble.service(RecordingService.class), "phoneCare");
+        Object care = TakeTrouble.field(TakeTrouble.camera(), "phoneCare");
         android.content.BroadcastReceiver ears = (android.content.BroadcastReceiver) TakeTrouble.field(care, "ears");
         t.rig.ins.runOnMainSync(() -> ears.onReceive(t.rig.app, new android.content.Intent(android.content.Intent.ACTION_SHUTDOWN)));
         assertTrue("it is still recording", t.until(8, () -> !t.rig.prefs.isRecordingInProgress()));

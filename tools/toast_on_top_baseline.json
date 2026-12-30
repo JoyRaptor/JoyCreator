@@ -5,7 +5,7 @@
   "files": {
    "app/src/main/java/com/fadcam/dualcam/service/OldTwoCameraTake.java": 7,
    "app/src/main/java/com/fadcam/service/FadRecScreenshotAccessibilityService.java": 1,
-   "app/src/main/java/com/fadcam/services/RecordingService.java": 6,
+   "app/src/main/java/com/fadcam/services/OldCameraWork.java": 6,
    "app/src/main/java/com/fadcam/ui/faditor/avatar/MicVisemeSource.java": 1,
    "app/src/main/java/com/fadcam/vislab/room/VisLabSession.java": 1
   }

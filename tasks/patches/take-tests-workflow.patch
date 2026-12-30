@@ -1,81 +1,15 @@
-diff --git a/.github/workflows/avatar-emulator.yml b/.github/workflows/avatar-emulator.yml
-index 7dc2e00..b91ee91 100644
---- a/.github/workflows/avatar-emulator.yml
-+++ b/.github/workflows/avatar-emulator.yml
-@@ -64,6 +64,7 @@ on:
-       msaa: { type: string, default: '4' }
-       api: { type: string, default: '30' }
-       request_id: { type: string, default: call }
-+      part: { type: string, default: '' }   # a caller that runs several lists in one run names each (one artifact per list)
-   push:
-     # 12-11: the heavy emulator run on joy-creator only; a branch asks for it with workflow_dispatch (frequent branch pushes were
-     # cancelling each other: 15 of the last 60 avatar runs).
-@@ -129,6 +130,7 @@ jobs:
-           if [ "$shape" = pixel_4 ]; then shape=""; else shape="-$shape"; fi
-           [ "$API" = 30 ] || shape="$shape-api$API"
-           [ "${{ inputs.tests || 'all' }}" = all ] && shape="$shape-shard$SHARD"   # one artifact per shard
-+          [ -n "${{ inputs.part }}" ] && shape="$shape-${{ inputs.part }}"
-           echo "shape=$shape" >> "$GITHUB_OUTPUT"
-           echo "Testing $(git rev-parse HEAD)"
- 
 diff --git a/.github/workflows/take-tests.yml b/.github/workflows/take-tests.yml
-new file mode 100644
-index 0000000..3b63e9d
---- /dev/null
+index d3dbbe2267..48a130d2c5 100644
+--- a/.github/workflows/take-tests.yml
 +++ b/.github/workflows/take-tests.yml
-@@ -0,0 +1,55 @@
-+# Never lose a take: the take tests (the real recorders on a cloud emulator, with things going wrong in the middle of a take:
-+# the card slow or full, the camera or the microphone taken away, a phone call, heat, a stall, a file that takes no more) and
-+# "the old recorder stays one tick away". Runs by itself on every push to joy-creator that touches a recorder or these tests;
-+# on a branch, ask for it from the Actions tab or with:  .\tools\cloud-build.ps1 avatar-emu <branch> <class names>
-+# The emulator job itself is avatar-emulator.yml's (one place to mend). Five lists, each on its own emulator: one list would
-+# outlast that job's time.
-+# What an emulator cannot show stays on a real phone: the real camera and microphone, the app killed in a take
-+# (tools/cloud/emulator/scripts/take_killed.sh shows it on an emulator when asked for), a real phone call, a card.
-+name: Take tests
-+
-+on:
-+  workflow_dispatch:
-+  push:
-+    branches: [joy-creator]
-+    paths:
-+      - .github/workflows/take-tests.yml
-+      - app/src/main/java/com/fadcam/services/**
-+      - app/src/main/java/com/fadcam/media/**
-+      - app/src/main/java/com/fadcam/opengl/**
-+      - app/src/main/java/com/fadcam/dualcam/**
-+      - app/src/main/java/com/fadcam/fadrec/services/**
-+      - app/src/main/java/com/fadcam/fadrec/encoding/**
-+      - app/src/main/java/cc/joycreator/record/**
-+      - app/src/androidTest/java/com/fadcam/services/**
-+      - app/src/androidTest/java/com/fadcam/media/**
-+      - app/src/androidTest/java/com/fadcam/opengl/**
-+
-+permissions:
-+  contents: read
-+
-+# of several pushes that still wait, only the newest runs (its tree holds the others); one that runs is left to finish
-+concurrency:
-+  group: take-tests-${{ github.ref }}
-+  cancel-in-progress: false
-+
-+jobs:
-+  takes:
-+    strategy:
-+      fail-fast: false
-+      matrix:
-+        include:
-+          - part: begin
-+            tests: com.fadcam.media.FilmFileTest,com.fadcam.opengl.PainterTwinTest,com.fadcam.services.AskOnceTest,com.fadcam.services.CameraWontOpenTest,com.fadcam.services.EmptyTakeTest,com.fadcam.services.FilmlessTakeTest,com.fadcam.services.LateEngineTest,com.fadcam.services.NoFilmTest,com.fadcam.services.QuickThumbTest,com.fadcam.services.ResumeUnseenTest
-+          - part: long
-+            tests: com.fadcam.services.LongTakeTest,com.fadcam.services.ScreenTakesTest,com.fadcam.services.SlowCardTest,com.fadcam.services.SlowPicturesTest,com.fadcam.services.StillScreenTest,com.fadcam.services.StopAtTheCutTest
-+          - part: trouble
-+            tests: com.fadcam.services.PhoneInTroubleTest,com.fadcam.services.SilentMicTest,com.fadcam.services.StallTest,com.fadcam.services.TakenAwayTest
-+          - part: two
-+            tests: com.fadcam.services.TwoCamerasInTroubleTest,com.fadcam.services.FirstPictureTest,com.fadcam.services.OldRecorderDefaultTest,com.fadcam.fadrec.ui.OverPictureTest
-+    uses: ./.github/workflows/avatar-emulator.yml
-+    with:
-+      ref: ${{ github.sha }}
-+      tests: ${{ matrix.tests }}
-+      part: ${{ matrix.part }}
-+      request_id: takes-${{ matrix.part }}
+@@ -46,7 +46,9 @@ jobs:
+           - part: trouble
+             tests: com.fadcam.services.PhoneInTroubleTest,com.fadcam.services.SilentMicTest,com.fadcam.services.StallTest,com.fadcam.services.TakenAwayTest
+           - part: two
+-            tests: com.fadcam.services.TwoCamerasInTroubleTest,com.fadcam.services.FirstPictureTest,com.fadcam.services.OldRecorderDefaultTest,com.fadcam.fadrec.ui.OverPictureTest
++            tests: com.fadcam.services.TwoCamerasInTroubleTest,com.fadcam.services.FirstPictureTest,com.fadcam.services.OldRecorderDefaultTest,com.fadcam.services.OldRecorderTakesTest,com.fadcam.fadrec.ui.OverPictureTest
++          - part: ours
++            tests: com.fadcam.services.OurCameraWorkTest
+     uses: ./.github/workflows/avatar-emulator.yml
+     with:
+       ref: ${{ github.sha }}

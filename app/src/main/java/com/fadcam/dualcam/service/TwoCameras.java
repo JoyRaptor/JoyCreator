@@ -34,9 +34,9 @@ import java.util.List;
  * <p>Everything happens on the handler's thread, what the cameras say too.</p>
  */
 @SuppressLint("MissingPermission")  // the take looks first; a refusal lands in the catch
-final class TwoCameras {
+public final class TwoCameras {
 
-    interface Host {
+    public interface Host {
         /** Those that will film are open: say where they draw, with {@link #show}. */
         void opened();
         /** The first pictures are on their way. */
@@ -65,7 +65,7 @@ final class TwoCameras {
     private boolean secondAsked, shown, running, over;
     @Nullable private String turns;
 
-    TwoCameras(@NonNull Context c, @NonNull Handler h, @NonNull Host host) {
+    public TwoCameras(@NonNull Context c, @NonNull Handler h, @NonNull Host host) {
         context = c;
         this.h = h;
         this.host = host;
@@ -73,7 +73,7 @@ final class TwoCameras {
     }
 
     /** @param small null when this phone has only one */
-    void open(@NonNull String big, @Nullable String small) {
+    public void open(@NonNull String big, @Nullable String small) {
         this.big = new Cam(big);
         this.small = small == null ? null : new Cam(small);
         h.postDelayed(tooLate, OPEN_AT_MOST_MS);
@@ -126,11 +126,11 @@ final class TwoCameras {
         host.failed(words);
     }
 
-    boolean both() { return big != null && small != null; }
+    public boolean both() { return big != null && small != null; }
 
-    int left() { return (big == null ? 0 : 1) + (small == null ? 0 : 1); }
+    public int left() { return (big == null ? 0 : 1) + (small == null ? 0 : 1); }
 
-    @Nullable String bigId() { return big == null ? null : big.id; }
+    @Nullable public String bigId() { return big == null ? null : big.id; }
 
     @Nullable String smallId() { return small == null ? null : small.id; }
 
@@ -138,7 +138,7 @@ final class TwoCameras {
     @Nullable String turnsId() { return turns; }
 
     /** @param file the second camera's own film, beside its picture in the corner */
-    void show(@NonNull Surface forBig, @Nullable Surface forSmall, @Nullable Surface file) {
+    public void show(@NonNull Surface forBig, @Nullable Surface forSmall, @Nullable Surface file) {
         if (over || big == null) return;
         shown = true;
         h.postDelayed(tooLate, OPEN_AT_MOST_MS);
@@ -180,9 +180,9 @@ final class TwoCameras {
     }
 
     /** As if Android had taken it. */
-    void lose(boolean bigOne) { goes(bigOne ? big : small); }
+    public void lose(boolean bigOne) { goes(bigOne ? big : small); }
 
-    void close() {
+    public void close() {
         over = true;
         h.removeCallbacks(tooLate);
         if (big != null) big.close();
@@ -198,30 +198,30 @@ final class TwoCameras {
         small = c;
     }
 
-    void zoom(float ratio) {
+    public void zoom(float ratio) {
         if (big == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
         Range<Float> can = big.about(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
         big.set(CaptureRequest.CONTROL_ZOOM_RATIO, can == null ? ratio : ZoomClamp.clamp(ratio, can.getLower(), can.getUpper()));
     }
 
-    void light(int steps) {
+    public void light(int steps) {
         if (big == null) return;
         Range<Integer> can = big.about(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE);
         big.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, can == null ? steps : can.clamp(steps));
     }
 
-    void holdLight(boolean on) {
+    public void holdLight(boolean on) {
         if (big != null) big.set(CaptureRequest.CONTROL_AE_LOCK, on);
     }
 
-    void focusMode(int mode) {
+    public void focusMode(int mode) {
         if (big == null || !big.canFocus(mode)) return;
         if (big.before != null) big.before = mode;      // once it has looked where it was asked to
         else big.set(CaptureRequest.CONTROL_AF_MODE, mode);
     }
 
     /** Sharp, and rightly lit, where the page was tapped; a little later as before. */
-    void focus(float x, float y, int page, boolean mirror) {
+    public void focus(float x, float y, int page, boolean mirror) {
         Cam cam = big;
         if (cam == null || cam.ask == null || cam.session == null || !cam.canFocus(CameraMetadata.CONTROL_AF_MODE_AUTO)) return;
         Rect all = cam.about(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
@@ -250,7 +250,7 @@ final class TwoCameras {
     }
 
     /** Whichever of the two has a lamp. @return whether it is lit now */
-    boolean torch() {
+    public boolean torch() {
         Cam was = lit;
         lit = null;
         if (was != null) {

@@ -72,11 +72,15 @@ final class PortalBrain {
     private final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor();
     /** Held here: the preferences keep only a weak reference to their listeners. */
     private final SharedPreferences.OnSharedPreferenceChangeListener changed = (prefs, key) -> tell();
+    /** The app's own preferences change all the time; only these two say which AI it is. */
+    private final SharedPreferences.OnSharedPreferenceChangeListener chosen = (prefs, key) -> {
+        if (key == null || key.equals(PREF_MODEL) || key.equals("ai_base_url")) tell();
+    };
 
     PortalBrain(Context app, RustPortalEngine engine) {
         this.app = app;
         this.engine = engine;
-        SharedPreferencesManager.getInstance(app).sharedPreferences.registerOnSharedPreferenceChangeListener(changed);
+        SharedPreferencesManager.getInstance(app).sharedPreferences.registerOnSharedPreferenceChangeListener(chosen);
         app.getSharedPreferences("JoyAiSecrets", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(changed);
     }
 

@@ -14,14 +14,14 @@ final class PortalBrainRules {
 
     static final int WHOLE = 0, NO_AI = 1, REFUSED = 2, USED_UP = 3, NO_INTERNET = 4, FAILED = 7;
 
-    /** Short answers. */
-    static final int REPLY_TOKENS = 800;
+    /** Room for a model that thinks first; that the answer itself is short is asked for in {@link #WHO}. */
+    static final int REPLY_TOKENS = 2500;
     static final int PAST = 6;
 
     static final String WHO = "You are Joybot, the small helper in Joy Portal, an app that joins a person's phone and "
             + "computers. They typed to you on their computer and you answer through their phone. Answer briefly, in "
             + "plain words, as plain text without markdown. Joy Portal can: pair devices; send files and folders between "
-            + "them; browse shared folders; share copied text, pictures and files between their own devices; show a "
+            + "them; browse shared folders; keep a folder the same on their own devices; share copied text, pictures and files between their own devices; show a "
             + "computer's screen on the phone and control it; type on a computer from the phone; play, pause and set the "
             + "volume of a computer; draw on a computer with a pen. You cannot do anything from this answer: you cannot "
             + "press, open, send, stop or change anything, and you cannot see their screen, files or devices. Never say "

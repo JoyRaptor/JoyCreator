@@ -220,6 +220,7 @@
       const row = (path, name, pad, inside, open) => `<div class="fx-tr ${same(path, this.path) ? 'on' : ''}" style="height:${H}px;padding-left:${pad}px"><button type="button" class="fx-tn" data-tree="${X(path)}">${this.ico({ dir: true }, 19)}<span>${X(name)}</span></button>${inside ? `<button type="button" class="fx-tf" data-fold="${X(path)}" aria-expanded="${open}" aria-label="What is in ${X(name)}">${line('M9 6l6 6-6 6', 2)}</button>` : ''}</div>`;
       const more = (t, l) => l.length ? `<h4>${t}</h4>${l.map(p => row(p, last(p), 9, false)).join('')}` : '', old = this.recent.filter(p => !same(p, this.path) && !this.pins.some(q => same(p, q))).slice(0, 3), keep = this.$side.scrollTop;
       this.$side.innerHTML = `<div class="fx-tb2" style="height:${h}px"><svg class="fx-tw" width="100%" height="${h}" aria-hidden="true"><defs><linearGradient id="fxt" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${Math.max(1, h)}">${g.map((c, i) => `<stop offset="${i / Math.max(1, g.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient></defs><path class="q" d="${dim.join('')}"/><path stroke="url(#fxt)" d="${hot.join('')}"/></svg>${list.map(r => row(r.path, r.name, x(r.d) + 19, r.inside, this.open.has(cut(r.path).toLowerCase()))).join('')}</div>${more('Pins', this.pins)}${more('Recent', old)}`; this.$side.scrollTop = keep;
+      [...this.$side.querySelectorAll('.fx-tb2 .fx-tr')].forEach((e, i) => { if (list[i].d) e.f = { path: list[i].path, name: list[i].name, dir: true, kind: 'folder' }; });   // a folder is picked up here too; a whole place is not
       if (this.air) this.float(this.air.x, this.air.y, this.air.k);
     }
 
@@ -262,7 +263,7 @@
 
     // ---------- putting down, and taking it back
     async put(from, to, way, more = {}) {
-      const first = more.first || last(from[0] || ''); try { const d = await this.host.cmd('files_put', { from, to, ...(way ? { how: way } : {}), ...more.args }); const j = this.jobs.get(d.job) || {}; this.jobs.set(d.job, { ...j, first, src: from.length ? last(up(from[0])) : 'Windows', names: from.map(last), dir: to }); for (const p of from) this.picked.delete(p); this.only.clear(); this.bar(); if (j.end) this.finish(j.end); }
+      const first = more.first || last(from[0] || ''); try { const d = await this.host.cmd('files_put', { from, to, ...(way ? { how: way } : {}), ...more.args }); const j = this.jobs.get(d.job) || {}; this.jobs.set(d.job, { ...j, first, src: from.length ? last(up(from[0])) : 'Windows', names: from.map(last), from, dir: to }); for (const p of from) this.picked.delete(p); this.only.clear(); this.bar(); if (j.end) this.finish(j.end); }
       catch (e) { this.say(e.message); }
     }
     job(d) {
@@ -272,8 +273,12 @@
     }
     finish(d) {
       const j = this.jobs.get(d.job); this.jobs.delete(d.job); if (d.state !== 'failed') for (const n of j.names || []) this.fresh.add(`${cut(j.dir)}\\${n}`.toLowerCase());
-      this.undid(d.undo); this.toast(ended({ ...d, first: j.first }), d.undo); this.under.clear(); this.load(true);
+      this.undid(d.undo); this.toast(ended({ ...d, first: j.first }), d.undo); this.under.clear();
+      // The folder he stands in was moved: he goes along with it.
+      const on = d.what === 'move' && d.state === 'done' && this.path && (j.from || []).find(p => within(this.path, p)); if (on) this.path = this.follow(this.path, on, d.to);
+      this.load(true);
     }
+    follow(at, from, to) { return `${cut(to)}\\${last(from)}${cut(at).slice(cut(from).length)}`; }
     undid(u) { if (u) this.undos.push(u); }
     // The last thing first, as often as he likes, also when its line has gone: Put back and Ctrl+Z are the same.
     async back(u = this.undos[this.undos.length - 1]) {
@@ -351,7 +356,7 @@
       on('wheel', e => { if (!e.ctrlKey || this.look) return; e.preventDefault(); this.H = clamp(this.H * (e.deltaY < 0 ? 1.15 : .87), 76, 300); this.keep(); this.grid(); }, { passive: false });
       on('pointerdown', e => {
         if (e.target.closest('.fx-grip')) { const x0 = e.clientX, w0 = this.tw, mv = q => { this.tw = clamp(w0 + q.clientX - x0, 170, 420); R.style.setProperty('--tw', this.tw + 'px'); }; e.preventDefault(); addEventListener('pointermove', mv); addEventListener('pointerup', () => { removeEventListener('pointermove', mv); this.keep(); }, { once: true }); return; }
-        const t = e.target.closest('.fx-t,.fx-pile'); held = 0; if (e.button === 0 && t?.f && !e.target.closest('.ck') && !e.target.isContentEditable) { e.preventDefault(); dg = { f: t.f, x: e.clientX, y: e.clientY }; }
+        const t = e.target.closest('.fx-t,.fx-pile,.fx-tr'); held = 0; if (e.button === 0 && t?.f && !e.target.closest('.ck,.fx-tf') && !e.target.isContentEditable) { e.preventDefault(); dg = { f: t.f, x: e.clientX, y: e.clientY }; }
       });
       this.grab = e => { const b = e.target.closest('[data-held]'); if (b && e.button === 0) { held = 0; dg = { f: b.f, x: e.clientX, y: e.clientY }; } };
       const end = (e, ok) => {

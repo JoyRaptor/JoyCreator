@@ -27,6 +27,19 @@ D2D=com.google.android.gms/.backup.migrate.service.D2dTransport
 ok=0; bad=0
 pass() { ok=$((ok + 1)); echo "PASS $*"; }
 fail() { bad=$((bad + 1)); echo "FAIL $*"; }
+# The app put to rest WITHOUT "am force-stop": Android gives a force-stopped app no backup at all ("Backup is not
+# allowed", the same words as a refusal), so a stopped app would prove nothing either way.
+rest() {
+    key KEYCODE_HOME; settle 2
+    adb shell "am kill $PKG; for p in \$(pidof $PKG); do kill -9 \$p; done" >/dev/null 2>&1; settle 3
+    echo "at rest: $(adb shell dumpsys package "$PKG" | tr -d '\r' | grep -o 'stopped=[a-z]*' | head -1), running: $(adb shell pidof "$PKG" | tr -d '\r')"
+}
+move_now() {   # move_now <name>: one "bmgr backupnow" with what Android wrote about it, into $OUT/<name>.txt and <name>_logcat.txt
+    adb logcat -c
+    ADB_TIMEOUT=300 adb shell bmgr backupnow "$PKG" | tr -d '\r' | tee "$OUT/$1.txt"
+    adb logcat -d -v brief | grep -iE "backup|PFTBT|D2d|compat" | grep -ivE "GmsBackup|chimera" | tail -60 > "$OUT/$1_logcat.txt"
+    grep -iE "$PKG|eligib|allowed|Ignoring|operation" "$OUT/$1_logcat.txt" | tail -8
+}
 door() { adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" "$@" >/dev/null; }
 files_now() {   # files_now <name>: every file of the app, inside and on shared storage, into $OUT/<name>.txt
     { adb shell "cd $DATA 2>/dev/null && find . -type f" | sed 's#^\./#in/#'
@@ -46,8 +59,7 @@ echo "######## 1: the app once, a small project, then a seed for every line of t
 start_clean
 through_intro; settle 3
 door -e room studio --es seed_test "TEST_move"; settle 14
-key KEYCODE_HOME; settle 2
-adb shell am force-stop "$PKG"; settle 3
+rest
 PROJECTS=$(adb shell "ls $DATA/files/faditor/projects 2>/dev/null" | tr -d '\r' | grep -c .)
 echo "projects made in the app: $PROJECTS"
 [ "$PROJECTS" -gt 0 ] && pass "1 a small project was made in the app" || fail "1 no project was made in the app (the seeds below still stand in for one)"
@@ -125,11 +137,23 @@ adb shell bmgr transport $LOCAL | tr -d '\r' | tee "$OUT/transport.txt"
 grep -q "Selected transport" "$OUT/transport.txt" && pass "2 the local transport is selected" || fail "2 the local transport could not be selected"
 adb shell settings put secure backup_local_transport_parameters 'is_device_transfer=true'
 echo "parameters: $(adb shell settings get secure backup_local_transport_parameters | tr -d '\r')"
-adb logcat -c
-ADB_TIMEOUT=300 adb shell bmgr backupnow "$PKG" | tr -d '\r' | tee "$OUT/move_backup.txt"
-if grep -qF "Package $PKG with result: Success" "$OUT/move_backup.txt"; then pass "2 the move took the app (allowBackup is false, and a move does not ask it)"
-else fail "2 the move did not take the app: either this Android's local transport does not know is_device_transfer, or a move is refused too. What follows then proves nothing about the rules"; fi
-adb logcat -d -v brief | grep -iE "BackupManagerService|PFTBT|LocalTransport|FullBackup|BackupRestoreController|D2d" | tail -40 > "$OUT/move_logcat.txt"; tail -12 "$OUT/move_logcat.txt"
+move_now move_backup
+SWITCH=no
+if grep -qF "Package $PKG with result: Success" "$OUT/move_backup.txt"; then
+    echo "TOLD as this Android comes, a move takes the app although allowBackup is false"
+else
+    # Android's page: whether a move asks allowBackup differs between makers. Android has a switch for it per app
+    # (a compatibility change); with it on, this Android treats the app as such a maker's phone would.
+    echo "TOLD as this Android comes, a move does NOT take the app: $(grep -m1 "$PKG" "$OUT/move_backup.txt")"
+    adb shell dumpsys platform_compat | tr -d '\r' | grep -i "ALLOW_BACKUP" | head -4
+    adb shell am compat enable IGNORE_ALLOW_BACKUP_IN_D2D "$PKG" | tr -d '\r' | tail -2
+    adb shell dumpsys platform_compat | tr -d '\r' | grep -i "ALLOW_BACKUP" | head -4
+    SWITCH=yes
+    door -e room studio; settle 6; rest          # the switch ends the app; it is opened once more so that it is not left stopped
+    move_now move_backup
+fi
+if grep -qF "Package $PKG with result: Success" "$OUT/move_backup.txt"; then pass "2 the move took the app (the switch for a move set by hand: $SWITCH)"
+else fail "2 the move did not take the app, with the switch either. What follows then proves nothing about the rules"; fi
 
 echo "######## 3: the app's data cleared, then the move restored"
 adb shell bmgr list sets | tr -d '\r' | tee "$OUT/sets.txt"
@@ -185,12 +209,13 @@ dump after_move; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -16
 adb shell pidof "$PKG" | grep -q . && pass "5 the app runs on what came back" || fail "5 the app is not running after the move"
 adb logcat -d -s AndroidRuntime:E | grep -A12 "FATAL" | head -30 > "$OUT/after_move_crash.txt"
 [ -s "$OUT/after_move_crash.txt" ] && { cat "$OUT/after_move_crash.txt"; fail "5 the app stopped on what came back"; } || pass "5 no stop on what came back"
-adb shell am force-stop "$PKG"; settle 2
+[ "$SWITCH" = yes ] && adb shell am compat reset IGNORE_ALLOW_BACKUP_IN_D2D "$PKG" | tr -d '\r' | tail -1
+door -e room studio; settle 6; rest
 
 echo "######## 6: the cloud backup's way (no move parameter) must refuse"
 adb shell settings put secure backup_local_transport_parameters 'is_encrypted=true'
 echo "parameters: $(adb shell settings get secure backup_local_transport_parameters | tr -d '\r')"
-ADB_TIMEOUT=300 adb shell bmgr backupnow "$PKG" | tr -d '\r' | tee "$OUT/cloud_backup.txt"
+move_now cloud_backup
 if grep -qF "Package $PKG with result: Success" "$OUT/cloud_backup.txt"; then fail "6 the cloud backup took the app, though allowBackup is false"
 elif grep -q "$PKG" "$OUT/cloud_backup.txt"; then pass "6 the cloud backup refused the app: $(grep -m1 "$PKG" "$OUT/cloud_backup.txt")"
 else fail "6 the cloud backup said nothing about the app, so nothing is proved"; fi
@@ -199,7 +224,7 @@ echo "######## 7: only told, not counted: Google's own move transport, the way A
 if adb shell bmgr list transports | tr -d '\r' | grep -qF "$D2D"; then
     adb shell settings put secure backup_enable_d2d_test_mode 1
     adb shell bmgr transport $D2D | tr -d '\r'; adb shell bmgr init $D2D | tr -d '\r'
-    ADB_TIMEOUT=300 adb shell bmgr backupnow "$PKG" | tr -d '\r' | tee "$OUT/d2d_backup.txt"
+    move_now d2d_backup
     echo "TOLD Google's move transport said: $(grep -m1 "$PKG" "$OUT/d2d_backup.txt" || echo nothing about the app)"
     echo "TOLD its restore was not tried: the page restores by installing the app again with Google's services signed in, which this emulator is not"
     adb shell bmgr init $D2D >/dev/null 2>&1; adb shell settings put secure backup_enable_d2d_test_mode 0

@@ -7,14 +7,16 @@ import androidx.annotation.NonNull;
 import com.fadcam.SharedPreferencesManager;
 
 /**
- * The parts of the recorder that were there before ours, kept one tick away (Settings, Playing videos, "The old recorder") until
+ * The parts of the recorder that were there before ours. They film unless the tick is taken away (Settings, Playing videos,
+ * "The old recorder"): somebody who never touched it gets the old recorder, and a choice that was saved is kept, until
  * ours have filmed on real phones. A take asks when it begins, so a change never lands in the middle of one.
  */
 public final class OldRecorder {
 
     public static final String KEY = "recorder_use_old";
 
-    private static volatile boolean old;
+    /** Before a recorder has asked, and when nothing was saved: the old recorder. */
+    private static volatile boolean old = true;
 
     private OldRecorder() { }
 
@@ -51,7 +53,7 @@ public final class OldRecorder {
     }
 
     public static boolean on(@NonNull Context c) {
-        return SharedPreferencesManager.getInstance(c).sharedPreferences.getBoolean(KEY, false);
+        return SharedPreferencesManager.getInstance(c).sharedPreferences.getBoolean(KEY, true);       // nothing saved: the old recorder
     }
 
     public static void set(@NonNull Context c, boolean on) {

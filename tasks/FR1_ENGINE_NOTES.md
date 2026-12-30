@@ -121,7 +121,7 @@ The same fault again in `92a3d8c62d` and `4dfbd5a155` (`OneCameraTake.java`): ta
 | Two cameras on a phone that opens one at a time: the small picture by turns | `1221278ac0` test, `cc20aed605`, `477993963b` | `TwoCamerasInTroubleTest#theSecondWillNotOpenBesideTheFirst` | red, run 52621780104 | green on the emulator, runs 52660083687 and 52680877421 |
 | Two cameras whose file takes no more go on in another file | `7ffb5f9653` test, `fd20eeeb04` | `TwoCamerasInTroubleTest#theFileTakesNoMore` | red, run 52621780104 | green on the emulator, runs 52660083687 and 52680877421 |
 | The film's sound maker stops in a take: the person is told | `78fc0e5f33` test, `0e71489fda` | `SilentMicTest#theSoundMakerStops` | red, run 52621780104 | green on the emulator, run 52662811189 (first part) |
-| The app killed in a take: film kept, the app stops saying it films, told, next take | `574e042630` walk, `05e5048279` | `tools/cloud/emulator/scripts/take_killed.sh` | run 52627614600: says it films after the death, 6 of 6 | run 52669728854 (old recorder, the default): 62 PASS, 0 FAIL. With ours after the early-picture mend: owed |
+| The app killed in a take: film kept, the app stops saying it films, told, next take | `574e042630` walk, `05e5048279` | `tools/cloud/emulator/scripts/take_killed.sh` | run 52627614600: says it films after the death, 6 of 6 | run 52669728854 (old recorder, the default): 62 PASS, 0 FAIL. Run 52701089269 (`e375f2ce2b`): 2 FAIL, "two kill", see below. With ours: `take_killed_ours` |
 | The screen shown on a page with nothing filmed (no button leads there) | `0209c2d754` | none | - | compiled only |
 | The old recorder stays one tick away | `bb6df584de` test, `153e74b4d2` | `OldRecorderTakesTest` | 2 of 4 red, run 52621865143 | green on the emulator, 4 of 4, run 52680877680 |
 | A picture that is there before the take says it films is drawn (camera and screen) | `8e16192800` test, `e770617375` | `FirstPictureTest` | run 52646077201: camera never in the file, screen 1.2 s late; by chance 3 of 8 takes | green: late or missing 0 of 16 ours, 0 of 16 old, runs 52660083687 and 52680877421 |
@@ -137,6 +137,18 @@ Merges of joy-creator into this branch and what conflicted: `f019ed3fd2` (`tools
 
 "Before" for the emulator tests is run on the scratch branch `surface/fr1-engine-red`: the app as it was at `0a896a79a2` with only the
 tests (and their test hooks) put in. That branch is not for landing.
+
+## The kill walk's two reds of 30 December (run 52701089269)
+
+Not the split, and not ours: `take_killed` films with whatever a person gets who never touched the tick, so since `8744361a9f`
+it films with the OLD recorder. In that round the emulator's made-up camera gave no picture for ten seconds
+("EmulatedCamera_FakeCamera3: Sensor sync timed out after 10000 ms"), Android took the camera away (error 4), and the old
+two-camera take ended itself, said so, and kept its film whole (38.6 s) three seconds before the kill. Nothing was cut short, so
+nothing was told. The camera service that was split takes no part in a two-camera take.
+
+What the walk does now: every round names the recorder it means, asks the app which one woke and fails when it was another;
+`take_killed_ours` walks with ours, and with our own camera work (`CameraSession`) as a round of its own; a round whose take was
+ended by that camera's ten seconds is begun again, once, and says so (its log is kept as `log_*_stalled.txt`).
 
 ## How "the old recorder" differs from the one joy-creator had before this work
 

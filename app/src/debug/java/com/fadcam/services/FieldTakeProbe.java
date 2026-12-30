@@ -19,12 +19,15 @@ import com.fadcam.fadrec.encoding.DualEncoderCapabilityChecker;
 import com.fadcam.fadrec.ui.FloatingWebcamService;
 import com.fadcam.fadrec.ui.TransparentPermissionActivity;
 import com.fadcam.media.MicReader;
+import com.fadcam.media.OldRecorder;
 import com.fadcam.ui.faditor.markers.AutoMarkMapper;
 import com.fadcam.ui.faditor.markers.LoudMoments;
 import com.fadcam.ui.faditor.model.WaveformData;
 import com.fadcam.ui.faditor.waveform.WaveformExtractor;
 
 import org.json.JSONObject;
+
+import cc.joycreator.record.CameraSession;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -40,8 +43,9 @@ import java.util.Set;
  * test sound given to them in place of the microphone's ({@link MicReader#feedForTest}). A script drives it step by step through
  * the room door ({@code -e room field-take --es do <step>}); every answer is a line "field: ..." (tag FieldTake), "field: ok <step>" last.
  *
- * <p>Steps: {@code begin --es what sound|motion|webcam [--ei split_mb N] [--ei post_ms N] [--ez folder true]} keeps the settings it
- * is about to change and changes them; {@code feed --es file <raw 44.1 kHz mono 16-bit file in the app's files folder>} and
+ * <p>Steps: {@code begin --es what sound|motion|webcam [--ei split_mb N] [--ei post_ms N] [--ez folder true]
+ * [--es recorder old|ours|session]} keeps the settings it is about to change and changes them (session: ours, and our own camera
+ * work too; nothing said: the phone's own choice); {@code woke} says which recorder the last take woke; {@code feed --es file <raw 44.1 kHz mono 16-bit file in the app's files folder>} and
  * {@code unfeed}; {@code cam-on}, {@code cam-off}, {@code zoom --ef by N}, {@code torch}; {@code two-on}, {@code two-off} (both cameras); {@code webcam-on}, {@code webcam-off},
  * {@code screen-on}, {@code screen-off}; {@code films} says what is in the films made since begin; {@code end} stops everything, deletes
  * those films (they show whatever was in front of the camera, and are never copied anywhere) and puts the settings back.</p>
@@ -53,7 +57,8 @@ public final class FieldTakeProbe {
             Constants.PREF_MOTION_AUTO_TORCH_ENABLED, Constants.PREF_CAMERA_SELECTION, Constants.PREF_ZOOM_RATIO_BACK,
             Constants.PREF_ZOOM_RATIO_FRONT, Constants.PREF_SCREEN_RECORDING_AUDIO_SOURCE, Constants.PREF_SCREEN_RECORDING_MUTED,
             DualEncoderCapabilityChecker.PREF_DUAL_STREAM_WEBCAM, SharedPreferencesManager.PREF_STORAGE_MODE,
-            SharedPreferencesManager.PREF_VIDEO_SPLITTING_ENABLED, SharedPreferencesManager.PREF_VIDEO_SPLIT_SIZE_MB};
+            SharedPreferencesManager.PREF_VIDEO_SPLITTING_ENABLED, SharedPreferencesManager.PREF_VIDEO_SPLIT_SIZE_MB,
+            OldRecorder.KEY, CameraSession.OURS};
 
     private static Set<File> before;
     private static File folder;
@@ -83,6 +88,7 @@ public final class FieldTakeProbe {
             case "feed": feed(Files.readAllBytes(new File(app.getExternalFilesDir(null), in.getStringExtra("file")).toPath())); return;
             case "unfeed": MicReader.feedForTest = null; return;
             case "films": films(app); return;
+            case "woke": say("woke " + OldRecorder.wokeForTest + ", camera work " + (!OldRecorder.camera() && CameraSession.chosen(app) ? "ours" : "old")); return;
             case "end": end(app, p); return;
             default: break;
         }
@@ -143,6 +149,12 @@ public final class FieldTakeProbe {
                 .putInt(SharedPreferencesManager.PREF_VIDEO_SPLIT_SIZE_MB, in.getIntExtra("split_mb", 2048));
         // In the app's own files, where its films are easily told from everyone else's, unless the folder itself is what is tried.
         if (!toFolder) e.putString(SharedPreferencesManager.PREF_STORAGE_MODE, SharedPreferencesManager.STORAGE_MODE_INTERNAL);
+        String recorder = in.getStringExtra("recorder");
+        if (recorder != null) {
+            if (!recorder.equals("old") && !recorder.equals("ours") && !recorder.equals("session")) throw new IllegalArgumentException("recorder " + recorder);
+            e.putBoolean(OldRecorder.KEY, recorder.equals("old")).putBoolean(CameraSession.OURS, recorder.equals("session"));
+        }
+        OldRecorder.wokeForTest = null;
         e.commit();
         before = videos(app);
         say("begun " + kind + ", sensitivity " + SharedPreferencesManager.getInstance(app).getMotionSensitivity() + ", "

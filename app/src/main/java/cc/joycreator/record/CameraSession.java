@@ -20,12 +20,13 @@ import com.fadcam.ui.dialogkit.JoyToast;
  * ({@link OneCameraTake}) and, when none is on, the picture before one ({@link OneCameraLook}). The body that was there
  * before stays the one in use until this one can do all it did.
  *
- * <p>Not here yet: the other camera in the middle of a take, the takes Detect begins, and a take that is sent to the
+ * <p>Not here yet: the takes Detect begins, and a take that is sent to the
  * Remote while it is filmed. Whoever asks for those is told so in the log, and nothing breaks.</p>
  */
 public final class CameraSession implements CameraWork {
     private static final String TAG = "CameraSession";
-    private static final String OURS = "camera_session_ours";
+    /** The saved choice; read and set by {@link #chosen} and {@link #choose}. */
+    public static final String OURS = "camera_session_ours";
 
     private final Service service;
     private final TakeNotice notice;

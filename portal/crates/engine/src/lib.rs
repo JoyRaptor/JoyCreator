@@ -30,6 +30,7 @@ mod folders;
 mod media;
 mod pen;
 mod texts;
+mod think;
 mod video;
 mod walls;
 mod watch;
@@ -114,13 +115,19 @@ pub struct Engine {
 impl Engine {
     /// Start. Events arrive on engine threads.
     pub fn start(config: Config, on_event: EventFn) -> Result<Engine, String> {
-        core::start(config, on_event, false).map(|inner| Engine { inner })
+        core::start(config, on_event, false, None).map(|inner| Engine { inner })
     }
 
     /// For tests: this computer only, nothing announced on the network.
     #[doc(hidden)]
     pub fn start_local(config: Config, on_event: EventFn) -> Result<Engine, String> {
-        core::start(config, on_event, true).map(|inner| Engine { inner })
+        core::start(config, on_event, true, None).map(|inner| Engine { inner })
+    }
+
+    /// For tests: the same, behaving as an older minor version of the contract.
+    #[doc(hidden)]
+    pub fn start_local_speaking(config: Config, on_event: EventFn, minor: u16) -> Result<Engine, String> {
+        core::start(config, on_event, true, Some(minor)).map(|inner| Engine { inner })
     }
 
     /// For tests only: say a message as it is to a paired device, as a device that lies would. The doors on both

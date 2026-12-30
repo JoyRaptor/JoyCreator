@@ -713,5 +713,41 @@ fn a_right_from_a_later_version_means_nothing_here() {
     let Ok(Message::HelloBack(h)) = Message::decode(Kind::HelloBack, &body.0) else {
         panic!("it must stay readable")
     };
-    assert!(h.you_may == joyportal_contract::door::Rights::MINE);
+    use joyportal_contract::door::{Right, Rights};
+    assert!(h.you_may == Rights::MINE.with(Right::Think, true));
+}
+
+#[test]
+fn asking_the_ai_is_new_apart_from_mine_and_held_to_its_limits() {
+    use joyportal_contract::{Right, Rights};
+    let think = Rights::MINE.with(Right::Think, true);
+    // What an older version saved for "mine" is still "mine", without this.
+    assert!(!Rights::MINE.has(Right::Think) && !Rights::CAREFUL.has(Right::Think));
+    assert!(Rights::MINE.is_mine() && think.is_mine() && !Rights::CAREFUL.is_mine());
+    assert!(!think.with(Right::Control, false).is_mine());
+    for k in [Kind::Ask, Kind::AnswerPiece, Kind::AnswerEnd, Kind::AskStop, Kind::ThinkWatch, Kind::ThinkNow] {
+        assert_eq!(k.since(), 19);
+    }
+    for k in [Kind::Ask, Kind::AskStop, Kind::ThinkWatch] {
+        assert!(k.allowed_by(think) && !k.allowed_by(Rights::MINE));
+    }
+    let said = |n: usize| {
+        let mut b = Body::default().put(samples::REQ).put(n as u16);
+        for _ in 0..n {
+            b = b.put(true).text("x");
+        }
+        b
+    };
+    let ok = |b: Body| Message::decode(Kind::Ask, &b.0).is_ok();
+    assert!(ok(said(0).text("hi")) && ok(said(6).text(&"\u{e4}".repeat(4000))));
+    assert!(!ok(said(7).text("hi")), "too many lines");
+    assert!(!ok(said(0).text("")) && !ok(said(0).text(&"a".repeat(4001))));
+    assert!(!ok(said(0).text("a\0b")));
+    // Six lines of the longest and the longest words still fit the frame's limit.
+    let line = Said { me: true, text: Private::new("a".repeat(8000)).unwrap() };
+    let past = List::new(vec![line; 6]).unwrap();
+    let words = Private::new("\u{1f600}".repeat(4000)).unwrap();
+    assert!(Message::from(Ask { req: samples::REQ, past, words }).encode().is_ok());
+    let m: Message = AnswerPiece { req: samples::REQ, text: Private::new("secret").unwrap() }.into();
+    assert_eq!(format!("{m:?}"), "AnswerPiece");
 }

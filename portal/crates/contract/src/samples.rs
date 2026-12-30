@@ -484,6 +484,17 @@ pub fn all() -> Vec<Message> {
         SoundStop { req }.into(),
         SoundState { req, why: 0 }.into(),
         SoundPiece { req, seq: 1, pcm: good(Bytes::new(vec![0; 4])) }.into(),
+        Ask {
+            req,
+            past: good(List::new(vec![Said { me: true, text: good(Private::new("Hello")) }])),
+            words: good(Private::new("What can you do?")),
+        }
+        .into(),
+        AnswerPiece { req, text: good(Private::new("Some")) }.into(),
+        AnswerEnd { req, why: 0 }.into(),
+        AskStop { req }.into(),
+        ThinkWatch { req }.into(),
+        ThinkNow { req, ready: true, model: good(Line::new("openrouter/free")) }.into(),
         SyncTalk { line: 7, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
         SyncData { line: 7, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
     ]

@@ -588,7 +588,14 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::TextReply(m) => crate::texts::reply_came(inner, talk, &m),
         Message::TextReplied(m) => crate::texts::replied_came(inner, &m),
         Message::ClipPaste(m) => crate::clips::paste_asked(inner, m.clip, m.hash),
+        Message::Ask(m) => crate::think::asked(inner, talk, &m),
+        Message::AskStop(m) => crate::think::ask_stopped(inner, peer, m.req),
+        Message::ThinkWatch(m) => crate::think::watched(inner, talk, m.req),
+        Message::ThinkNow(m) => crate::think::now_came(inner, peer, &m),
+        Message::AnswerPiece(m) => crate::think::piece_came(inner, peer, m.req, m.text.reveal()),
+        Message::AnswerEnd(m) => crate::think::end_came(inner, peer, m.req, m.why),
         Message::Cancel(m) => {
+            crate::think::cancelled(inner, peer, m.req);
             crate::watch::cancelled(inner, talk, m.req);
             crate::media::cancelled(inner, peer, m.req);
             crate::walls::cancelled(inner, peer, m.req);
@@ -617,6 +624,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::media::ended(inner, m.req)
                 && !crate::walls::ended(inner, m.req)
                 && !crate::power::ended(inner, m.req)
+                && !crate::think::ended(inner, m.req)
                 && !crate::texts::ended(inner, m.req)
                 && !crate::bar::ended(inner, m.req, Some(m.why))
                 && !crate::hop::ended(inner, m.req)
@@ -635,6 +643,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::media::ended(inner, req)
                 && !crate::walls::ended(inner, req)
                 && !crate::power::ended(inner, req)
+                && !crate::think::ended(inner, req)
                 && !crate::texts::ended(inner, req)
                 && !crate::bar::ended(inner, req, None)
                 && !crate::hop::ended(inner, req)
@@ -1147,7 +1156,7 @@ pub(crate) fn apps(inner: &Inner, to: DeviceId) -> Result<Value, String> {
 }
 
 fn apps_of(inner: &Inner, peer: DeviceId, req: Id) -> Result<Message, Fail> {
-    if !inner.peer(&peer).is_some_and(|p| p.rights == Rights::MINE) {
+    if !inner.peer(&peer).is_some_and(|p| p.rights.is_mine()) {
         return Err(Fail::NotAllowed);
     }
     let list = programs(inner).map_err(|_| Fail::Unable)?;

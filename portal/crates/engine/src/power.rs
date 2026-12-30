@@ -7,7 +7,7 @@ use std::{
 };
 
 use joyportal_contract::{
-    DeviceId, Id, Message, Rights,
+    DeviceId, Id, Message,
     messages::{PowerNow, PowerWatch},
 };
 use joyportal_link::{Talk, lock};
@@ -90,7 +90,7 @@ pub(crate) fn pass(inner: &Inner) {
 pub(crate) fn asked(inner: &Inner, talk: &Arc<Talk>, req: Id) {
     let own = lock(&inner.door)
         .peers()
-        .any(|(id, p)| *id == talk.peer() && p.rights == Rights::MINE);
+        .any(|(id, p)| *id == talk.peer() && p.rights.is_mine());
     if !own {
         return;
     }

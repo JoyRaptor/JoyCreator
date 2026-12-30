@@ -154,7 +154,7 @@ fn each_action_needs_exactly_its_own_right() {
         }
     }
     assert_eq!(
-        actions, 56,
+        actions, 59,
         "an action was added: is its right the right one?"
     );
 }
@@ -168,7 +168,7 @@ fn folders_are_kept_only_with_own_devices() {
         }
         kinds += 1;
         // One right less than all is a guest, whichever right it is.
-        let less = Right::ALL.iter().map(|r| Rights::MINE.with(*r, false));
+        let less = Right::ALL.iter().filter(|r| **r != Right::Think).map(|r| Rights::MINE.with(*r, false));
         for rights in less.chain([Rights::NONE, Rights::CAREFUL]) {
             let mut d = door(rights);
             let mut t = Them::greeted(&d);
@@ -192,7 +192,8 @@ fn a_new_device_may_only_send_files() {
         .filter(|r| Rights::CAREFUL.has(*r))
         .collect();
     assert_eq!(on, [Right::SendFiles]);
-    assert!(Right::ALL.iter().all(|r| Rights::MINE.has(*r)));
+    // Asking the AI is apart: neither a new device nor an own one has it.
+    assert!(Right::ALL.iter().all(|r| Rights::MINE.has(*r) == (*r != Right::Think)));
 }
 
 #[test]
@@ -261,7 +262,7 @@ fn an_answer_needs_a_question_that_is_still_open() {
             }
         }
     }
-    assert_eq!(answers, 50);
+    assert_eq!(answers, 55);
 }
 
 #[test]
@@ -563,12 +564,12 @@ fn a_refusal_says_which_request_has_ended() {
 
 #[test]
 fn an_open_request_cannot_be_opened_again_except_the_same_transfer() {
-    let d = door(Rights::MINE);
+    let d = door(Rights::MINE.with(Right::Think, true));
     let asks: Vec<Message> = samples::all()
         .into_iter()
         .filter(|m| !m.kind().answers().is_empty())
         .collect();
-    assert_eq!(asks.len(), 21);
+    assert_eq!(asks.len(), 23);
     for first in &asks {
         for second in &asks {
             let mut t = Them::greeted(&d);

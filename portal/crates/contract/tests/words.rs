@@ -117,6 +117,7 @@ fn every_record_is_in_the_contract_as_it_is_in_the_code() {
         ("Entry", Entry::FIELDS),
         ("Fresh", Fresh::FIELDS),
         ("Seen", Seen::FIELDS),
+        ("Said", Said::FIELDS),
         ("Point", Point::FIELDS),
     ] {
         has_row(&format!("| {name} | {}", fields(code)));

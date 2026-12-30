@@ -374,6 +374,7 @@ pub struct Talk {
     link: Arc<dyn Link>,
     door: Arc<Mutex<Door>>,
     card: Card,
+    minor: Option<u16>,
     conn: Mutex<Conn>,
     watch: Mutex<Watch>,
     said_ready: AtomicBool,
@@ -384,11 +385,22 @@ pub struct Talk {
 impl Talk {
     /// Begin. A paired device is greeted at once; a stranger is told nothing.
     pub fn new(link: Arc<dyn Link>, door: Arc<Mutex<Door>>, card: Card) -> Talk {
-        let conn = Mutex::new(Conn::new(link.peer()));
+        Talk::speaking(link, door, card, None)
+    }
+
+    /// For tests: a conversation of an older minor version.
+    #[doc(hidden)]
+    pub fn speaking(link: Arc<dyn Link>, door: Arc<Mutex<Door>>, card: Card, minor: Option<u16>) -> Talk {
+        let mut conn = Conn::new(link.peer());
+        if let Some(minor) = minor {
+            conn.speak_as(minor);
+        }
+        let conn = Mutex::new(conn);
         let talk = Talk {
             link,
             door,
             card,
+            minor,
             conn,
             watch: Mutex::default(),
             said_ready: AtomicBool::new(false),
@@ -404,7 +416,8 @@ impl Talk {
     }
 
     fn greet(&self) {
-        let hello = Conn::hello(self.card.device, self.card.name.clone());
+        let mut hello = Conn::hello(self.card.device, self.card.name.clone());
+        hello.minor = self.minor.unwrap_or(hello.minor);
         // To a stranger the door refuses this, which is right.
         let _ = self.send(&hello.into());
     }

@@ -3,7 +3,8 @@
 //! **Only what the person typed is an order.** File names, copies and device names are matched against and shown, never
 //! read as words to him. A button carries what it does as [`Act`], made here; the page only sends back its id.
 //!
-//! The chat lives in memory for this run. Nothing of it is written, logged or sent to another device.
+//! The chat lives in memory for this run. Nothing of it is written or logged. Only what the rules know nothing about
+//! may go to a phone's AI (`think`), with the last lines said with that AI.
 //! The lock here is a leaf: nothing else is locked while it is held.
 
 use std::{
@@ -253,9 +254,9 @@ pub(crate) fn command(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Option<Res
             press(inner, args["id"].as_str().unwrap_or_default());
             json!({})
         }
-        // The rules answer at once, so there is never anything of his still running. This is where an AI's
-        // answer would be ended.
+        // The rules answer at once, so only an AI's answer can still be running.
         "joybot_stop" => {
+            crate::think::stop(inner);
             inner.emit("joybot", json!({"busy": ""}));
             json!({})
         }
@@ -265,6 +266,7 @@ pub(crate) fn command(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Option<Res
 
 fn open(inner: &Arc<Inner>) -> Value {
     let ideas = ideas(inner);
+    let (busy, model) = (crate::think::busy(inner), crate::think::model(inner));
     let here: HashSet<String> = crate::clips::seen(inner).iter().map(|c| hex(&c.id.0)).collect();
     let mut bot = lock(&inner.joybot);
     bot.opened = true;
@@ -277,7 +279,7 @@ fn open(inner: &Arc<Inner>) -> Value {
             copies.remove(&id);
         }
     }
-    json!({"lines": bot.lines, "ideas": ideas, "busy": "", "model": ""})
+    json!({"lines": bot.lines, "ideas": ideas, "busy": busy, "model": model})
 }
 
 /// Put a line in the chat and tell the page.
@@ -345,8 +347,35 @@ fn card(inner: &Inner, card: Card) {
     inner.emit("joybot", json!({ "line": line }));
 }
 
-fn answer(inner: &Inner, text: impl AsRef<str>) {
+pub(crate) fn answer(inner: &Inner, text: impl AsRef<str>) {
     line(inner, "bot", text.as_ref());
+}
+
+/// An empty line of his, filled as an AI's answer comes. Words only: it has no card and no button.
+pub(crate) fn bubble(inner: &Inner) -> String {
+    let line = {
+        let mut bot = lock(&inner.joybot);
+        let line = json!({"id": bot.next('l'), "who": "bot", "text": ""});
+        bot.keep(line.clone());
+        line
+    };
+    let id = line["id"].as_str().unwrap_or_default().to_owned();
+    inner.emit("joybot", json!({ "line": line }));
+    id
+}
+
+/// The words of that line, as they are now.
+pub(crate) fn fill(inner: &Inner, id: &str, text: &str) {
+    let line = json!({"id": id, "who": "bot", "text": text});
+    if let Some(old) = lock(&inner.joybot).lines.iter_mut().find(|l| l["id"] == id) {
+        *old = line.clone();
+    }
+    inner.emit("joybot", json!({ "line": line }));
+}
+
+/// What runs, and which model would be asked.
+pub(crate) fn status(inner: &Inner, busy: &str, model: &str) {
+    inner.emit("joybot", json!({"busy": busy, "model": model}));
 }
 
 fn say(inner: &Arc<Inner>, typed: &str) {
@@ -354,23 +383,24 @@ fn say(inner: &Arc<Inner>, typed: &str) {
     if typed.is_empty() {
         return;
     }
+    // A new line ends an answer that is still coming.
+    let answering = crate::think::stop(inner);
     line(inner, "me", &cut(typed, 4000));
     if typed.chars().count() > WORDS_MAX {
-        answer(inner, "That is a lot at once, so I did nothing with it. Tell me in a short line.");
+        // Too long for the rules. An AI only reads it, so it can do no harm there.
+        if !crate::think::ask(inner, typed) {
+            answer(inner, "That is a lot at once, so I did nothing with it. Tell me in a short line.");
+        }
     } else {
         let offered = lock(&inner.joybot).offered.take();
         match offered {
             Some(id) if yes(&words(typed)) => open_page(inner, "dev", &id),
+            // "Stop" meant the answer.
+            _ if answering && matches!(words(typed).join(" ").as_str(), "stop" | "cancel" | "halt" | "abort") => {}
             _ => understood(inner, typed),
         }
     }
     refresh(inner);
-}
-
-/// The seam for a later AI: asked only when the rules know nothing, and given only the person's own words. What it
-/// gives back is words to show. It can start nothing.
-fn ask_ai(_typed: &str) -> Option<String> {
-    None
 }
 
 const UNKNOWN: &str = "I can't do that yet. Here is what I can do:";
@@ -1217,10 +1247,13 @@ fn understood(inner: &Arc<Inner>, typed: &str) {
         Ask::Copy { send } => copies(inner, &all, &devices, send),
         Ask::SendFile => files(inner, &all, &devices, false),
         Ask::TakeFile => files(inner, &all, &devices, true),
-        Ask::Unknown => match ask_ai(typed) {
-            Some(text) => answer(inner, text),
-            None => offer(inner, UNKNOWN),
-        },
+        // The one thing an AI is asked. What it gives back is words to show, and can start nothing.
+        Ask::Unknown => {
+            if !crate::think::ask(inner, typed) {
+                offer(inner, UNKNOWN);
+                crate::think::hint(inner);
+            }
+        }
     }
 }
 

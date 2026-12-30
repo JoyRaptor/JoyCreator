@@ -18,7 +18,14 @@ tools/jvm-harness/run-stereo.sh | PreviewAudioTest | its file is not there | run
 tools/jvm-harness/DeepFilterNetTest.java | our sound against the reference render | DFN_REF_IN and DFN_REF_OUT are not set | NEVER runs: the reference sound is not in the repository
 tools/jvm-harness/RoomEchoTest.java | our sound against the reference render | ECHO_IN16, ECHO_CLEAN48 and ECHO_REF are not set | NEVER runs: the reference sound is not in the repository
 tools/jvm-harness/run-frame-parity.sh | the live comparison | no film, time and phone were given | NEVER runs: it needs a phone; the planted faults do run
-tools/jvm-harness/VoiceAwkwardTest.java | spoken words, awkward sound | SPEECH is not set | NEVER runs: run-voicepreview.py, which starts it, is on no list
+tools/jvm-harness/VoiceAwkwardTest.java | spoken words, awkward sound | SPEECH is not set | NEVER runs: no recording of a person talking is in the repository; run-voicepreview.sh does run the half without words
+tools/jvm-harness/run-voicepreview.sh | the whole suite | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
+tools/jvm-harness/run-voicepreview.sh | a recording of two hours | only ten minutes of it here | NEVER runs: it takes far too long there; by hand: JC_XMX=256m python tools/jvm-harness/run-voicepreview.py VoiceLongTest
+tools/jvm-harness/run-voicepreview.py | Windy outside on a spoken voice | no spoken voice on this machine | NEVER runs: it borrows Windows' own voice; a Windows PC runs it
+tools/jvm-harness/VoiceEdgesTest.java | pieces cut from the middle of a clip | this ffmpeg never finishes a sound that begins silent | not checked: only FFmpeg 9.1 is known to hang, and GitHub's own is older
+tools/jvm-harness/run-bakerace.sh | the whole suite | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
+tools/jvm-harness/run-tooltests.sh | a proof file that is a link, 1 test | this machine makes no links | runs: Linux makes them
+tools/jvm-harness/run-tooltests.sh | the Avatar file format, both ways round | no node on this machine | runs: the GitHub machine has node
 tools/cloud/run-tests.sh | a whole runner | this branch does not have it | runs, unless the branch is older than the runner
 tools/cloud/run-tests.sh | the shader checks | this branch does not have them | runs when jb-gl is asked for, unless the branch is older
 joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/brush/imports/AbrRealFilesTest.kt | 4 tests of real brush files | testdata-local, or JOYBRUSH_TESTDATA, is not there | NEVER runs: the brush files are not in the repository

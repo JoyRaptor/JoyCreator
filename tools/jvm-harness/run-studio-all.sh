@@ -163,6 +163,7 @@ STUDIO_SUITES="$STUDIO_SUITES plaintrouble" # 12-25: plain words when the speech
 STUDIO_SUITES="$STUDIO_SUITES aboutlibraries" # every library About names from the ffmpeg kit is in it and has its licence text (own line)
 STUDIO_SUITES="$STUDIO_SUITES watch watcholdnew" # FR1-d3: our own watching for movement, and the old one beside it on the same pictures (own line)
 STUDIO_SUITES="$STUDIO_SUITES finescrub latefilm" # PLAY-g2, g3: every frame in reach of a finger; a film whose clock starts late (own line)
+STUDIO_SUITES="$STUDIO_SUITES transcripts avatarcore timelinecore trashformat voicepreview bakerace exportgates tooltests" # 12-29: tests that no runner or list named (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

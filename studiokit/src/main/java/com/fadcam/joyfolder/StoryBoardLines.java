@@ -71,7 +71,7 @@ public final class StoryBoardLines {
         return said;
     }
 
-    private static String q(String s) { return "“" + (s == null ? "" : s.length() > 60 ? s.substring(0, 57).trim() + "…" : s) + "”"; }
+    private static String q(String s) { return "“" + (s == null ? "" : s.length() > 60 ? StoryBoard.clip(s, 57).trim() + "…" : s) + "”"; }
 
     private static StoryBoard.Card card(StoryBoard b, List<StoryBoard.Card> asRead, String ref, Function<StoryBoard.Card, String> name) throws Refused {
         String r = ref.trim().replaceFirst("(?i)^(card|number)\\s+(?=\\d)", "").replaceAll("^[\"“]|[\"”]$", "");

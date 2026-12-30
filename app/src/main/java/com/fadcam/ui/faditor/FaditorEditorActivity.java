@@ -36722,6 +36722,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             return clipSpinePoseFor(
                                     segmentRelativeForAbsolute(Math.max(0L, absoluteMs)), out);
                         }
+                        @Override public com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spineBendAt(
+                                long absoluteMs, @NonNull long[] clipMsOut) {
+                            Clip clip = clipUnderPlayhead();
+                            if (clip == null || !com.fadcam.ui.faditor.export.ClipBend.bends(clip)) return null;
+                            long inSegment = segmentRelativeForAbsolute(Math.max(0L, absoluteMs));
+                            float speed = clip.getSpeedMultiplier();
+                            clipMsOut[0] = speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
+                            return com.fadcam.ui.faditor.export.ClipBend.frameSpec(clip);
+                        }
                         @Override public com.fadcam.ui.faditor.compositor
                                 .OverlayVideoPreviewView overlayVideoLayer() {
                             return overlayVideoLayer;

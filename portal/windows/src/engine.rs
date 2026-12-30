@@ -29,18 +29,114 @@ pub trait Engine: Send + Sync {
     fn shut_down(&self) {}
 }
 
-/// The engine could not start: the window stays, and says why.
-struct Failed(String);
+/// The engine could not start: the window stays, and says why. When the key is lost, `start_over` begins again, and
+/// from then on this passes everything to the engine that runs.
+#[cfg(windows)]
+struct Failed {
+    why: String,
+    events: EventFn,
+    runs: std::sync::OnceLock<Arc<dyn Engine>>,
+    starting: Mutex<()>,
+    /// What the window told before there was an engine.
+    told: Mutex<Told>,
+}
 
+#[cfg(windows)]
+#[derive(Default)]
+struct Told {
+    sink: Option<Arc<dyn joyportal_engine::VideoSink>>,
+    wallpaper: Vec<u8>,
+    power: Option<(bool, Option<u8>)>,
+}
+
+#[cfg(windows)]
+impl Failed {
+    fn lost(&self) -> bool {
+        self.why.starts_with(joyportal_engine::LOST)
+    }
+
+    fn told(&self) -> std::sync::MutexGuard<'_, Told> {
+        self.told.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn start_over(&self) -> Result<(), String> {
+        let _one = self.starting.lock().unwrap_or_else(|e| e.into_inner());
+        if self.runs.get().is_some() {
+            return Ok(());
+        }
+        if !self.lost() {
+            return Err(self.why.clone());
+        }
+        let engine: Arc<dyn Engine> = crate::real::Real::start_over(crate::real::Setup::from_env(), self.events.clone())?;
+        let told = self.told();
+        if let Some(sink) = &told.sink {
+            engine.set_video_sink(sink.clone());
+        }
+        engine.set_wallpaper(told.wallpaper.clone());
+        if let Some((plugged, charge)) = told.power {
+            engine.set_power(plugged, charge);
+        }
+        let _ = self.runs.set(engine);
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
 impl Engine for Failed {
     fn command(&self, json: &str) -> String {
+        if let Some(engine) = self.runs.get() {
+            return engine.command(json);
+        }
         let request: Value = serde_json::from_str(json).unwrap_or_default();
-        if request["cmd"] == "status" {
-            json!({"ok": true, "data": {"failed": self.0, "errors": []}})
-        } else {
-            json!({"ok": false, "error": self.0})
+        match request["cmd"].as_str() {
+            Some("status") => json!({"ok": true, "data": {"failed": self.why, "lost": self.lost(), "errors": []}}),
+            Some("start_over") => match self.start_over() {
+                Ok(()) => json!({"ok": true, "data": {}}),
+                Err(why) => json!({"ok": false, "error": why}),
+            },
+            _ => json!({"ok": false, "error": self.why}),
         }
         .to_string()
+    }
+
+    fn set_video_sink(&self, sink: Arc<dyn joyportal_engine::VideoSink>) {
+        let mut told = self.told();
+        match self.runs.get() {
+            Some(engine) => engine.set_video_sink(sink),
+            None => told.sink = Some(sink),
+        }
+    }
+
+    fn drop_ticket(&self, paths: Vec<std::path::PathBuf>) -> Option<String> {
+        self.runs.get()?.drop_ticket(paths)
+    }
+
+    fn set_wallpaper(&self, jpeg: Vec<u8>) {
+        let mut told = self.told();
+        match self.runs.get() {
+            Some(engine) => engine.set_wallpaper(jpeg),
+            None => told.wallpaper = jpeg,
+        }
+    }
+
+    fn set_power(&self, plugged: bool, charge: Option<u8>) {
+        let mut told = self.told();
+        match self.runs.get() {
+            Some(engine) => engine.set_power(plugged, charge),
+            None => told.power = Some((plugged, charge)),
+        }
+    }
+
+    fn sleeping(&self) {
+        if let Some(engine) = self.runs.get() {
+            engine.sleeping();
+        }
+    }
+
+    fn shut_down(&self) {
+        if let Some(engine) = self.runs.get() {
+            engine.shut_down();
+        }
     }
 }
 
@@ -49,9 +145,15 @@ pub fn make_engine(events: EventFn) -> Arc<dyn Engine> {
     if std::env::var_os("JOYPORTAL_STUB").is_some() {
         return stub(events);
     }
-    match crate::real::Real::start(crate::real::Setup::from_env(), events) {
+    match crate::real::Real::start(crate::real::Setup::from_env(), events.clone()) {
         Ok(engine) => engine,
-        Err(why) => Arc::new(Failed(why)),
+        Err(why) => Arc::new(Failed {
+            why,
+            events,
+            runs: Default::default(),
+            starting: Default::default(),
+            told: Default::default(),
+        }),
     }
 }
 

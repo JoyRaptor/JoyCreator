@@ -23,6 +23,12 @@ pub const LIMIT: Duration = Duration::from_secs(60);
 #[derive(Clone, Default)]
 pub struct Memory(Arc<Mutex<HashMap<String, Vec<u8>>>>);
 
+impl Memory {
+    pub fn lose_everything(&self) {
+        self.0.lock().unwrap().clear();
+    }
+}
+
 impl Vault for Memory {
     fn read(&self, name: &str) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, VaultError> {
         Ok(self.0.lock().unwrap().get(name).cloned().map(Into::into))

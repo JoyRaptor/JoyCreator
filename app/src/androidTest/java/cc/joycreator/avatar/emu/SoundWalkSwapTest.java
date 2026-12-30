@@ -46,7 +46,7 @@ public final class SoundWalkSwapTest {
                 View row = w.see("the song's row", v -> v instanceof TextView && SoundWalkRig.says(v, "song"), 5000);
                 w.tap(row);
                 Emu.sleep(2000);
-                w.check(!way.isEmpty() || files.asked > 0, "a sound whose file is there can be swapped for another: nothing on its tools or in its drawer offers it, and its row in the Media catalog does nothing");
+                w.check(!way.isEmpty() || files.asked > 0, "a sound whose file is there can be swapped for another, by its tools, its drawer or its row in the Media catalog");
                 Emu.shell("input keyevent 4");
                 Emu.sleep(1500);
             });

@@ -44,6 +44,7 @@ prefs | open_take | stays | a take that runs now
 prefs | handoff | stays | a hand-over between rooms that runs now
 prefs | joybot_carried_ask | stays | a question on its way between rooms
 prefs | fadrec_screenshot_shortcut | stays | a capture that waits
+prefs | room_picks | stays | the rooms on this phone's own home screen: the widget and the list of the app's icon
 prefs | joybrush_exports_in_hand | stays | exports on their way, by their place on this phone
 prefs | capture_access | stays | what this phone was asked to allow
 prefs | player_access | stays | what this phone was asked to allow

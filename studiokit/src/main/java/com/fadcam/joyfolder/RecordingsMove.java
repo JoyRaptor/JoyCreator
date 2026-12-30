@@ -162,6 +162,18 @@ public final class RecordingsMove {
         return out;
     }
 
+    /**
+     * The copies that are takes now, each with the original it stands for: where it lies in the folder, and where the original
+     * lay inside the app. A list of takes shows these whatever they are called; the name is the person's.
+     */
+    public Map<String, String> copies() {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Line l : lines.values()) {
+            if (!l.rel.isEmpty() && (l.state.equals("copied") || l.state.equals("trashed"))) out.put(l.rel, l.from);
+        }
+        return out;
+    }
+
     /** True while there is anything a later start has to finish. */
     public boolean unfinished() {
         for (Line l : lines.values()) {
@@ -254,7 +266,13 @@ public final class RecordingsMove {
     /** A copy that is in use: still there? Its day passed? Then the original can go. */
     private void settle(Line l, long now, Result r) throws IOException {
         File from = new File(l.from);
-        if (!from.isFile()) {           // it died after the original went to the Trash, or the person took it away
+        if (!from.isFile()) {
+            File dir = from.getParentFile();
+            if (dir != null && !dir.isDirectory()) {    // not the take alone: the storage it lies on is away (a card, a phone
+                r.waiting++;                            // just started). It is still the original behind its copy.
+                return;
+            }
+            // it died after the original went to the Trash, or the person took it away
             set(l, "trashed", "", now);
             r.trashed++;
             return;
@@ -343,7 +361,7 @@ public final class RecordingsMove {
                 }
                 if (from.length() != l.size || from.lastModified() != l.modified) changed = true;
                 else if (!l.sha.equals(sha(jf.fs.open(part)))) why = "the copy did not match";
-                else rel = jf.finishWrite(part, dir, from.getName(), export ? "export" : "recording");
+                else rel = place(part, dir, from.getName(), export ? "export" : "recording");
             } catch (IOException | RuntimeException e) {
                 why = "the copy could not be written";
             }
@@ -377,6 +395,16 @@ public final class RecordingsMove {
         jf.saveIndex();
         r.copied++;
         return true;
+    }
+
+    /** Under its own name, as the person called it; under a tidied one only where the folder will not have that name. */
+    private String place(String part, String dir, String name, String origin) throws IOException {
+        try {
+            return jf.finishWriteNamed(part, dir, name, origin);
+        } catch (IOException | RuntimeException itsOwn) {
+            if (jf.fs.stat(part) == null) throw itsOwn;      // it is not where it was: nothing to try again with
+            return jf.finishWrite(part, dir, name, origin);
+        }
     }
 
     /** A film the folder had already may have been put there long after it was made; the Library would show it on that day. */

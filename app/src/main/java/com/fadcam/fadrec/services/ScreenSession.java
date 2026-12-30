@@ -417,14 +417,17 @@ final class ScreenSession implements ScreenWork {
         ScreenFilm f = film;
         // Still its film while it ends: a next file that the storage has not opened yet is asked for until the last moment,
         // and what was filmed since the cut goes into it.
+        long sofar = f == null ? -1 : f.picturesWritten();
         if (f != null) quietly("the film", f::stopRecording);
+        final boolean pictures = f == null || Math.max(sofar, f.picturesWritten()) != 0;
         film = null;
         TakePlace p = place, b = first;
         if (p != null) p.close();
         if (b != null) b.close();
         EmptyTake e = empty;
         empty = null;
-        return f != null && b != null && !(e != null && e.removeIfEmpty(service));
+        // A file that got sound and not one picture is no take: it goes, and the person has been told.
+        return f != null && b != null && !(e != null && e.removeIfEmpty(service, pictures));
     }
 
     // ---- the end

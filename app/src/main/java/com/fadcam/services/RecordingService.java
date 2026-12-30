@@ -1843,18 +1843,23 @@ public class RecordingService extends Service {
                 }
                 
                 // Stop and release the GL pipeline
+                long pictures = -1;      // -1: nobody knows, and then the file is judged by what is in it
                 if (glRecordingPipeline != null) {
                     try {
                         FLog.d(TAG, "Stopping the take's recorder");
+                        pictures = glRecordingPipeline.picturesWritten();
                         glRecordingPipeline.stopRecording();
+                        pictures = Math.max(pictures, glRecordingPipeline.picturesWritten());
                     } catch (Exception e) {
+                        pictures = -1;
                         FLog.e(TAG, "Error stopping the take's recorder", e);
                     } finally {
                         glRecordingPipeline = null;
                     }
                 }
 
-                final boolean kept = !ending.removeIfEmpty(this) && began;
+                // A file that got sound and not one picture is no take: it goes, and the person has been told.
+                final boolean kept = !ending.removeIfEmpty(this, pictures != 0) && began;
                 final int fullMessage = storageStopMessage;
                 storageStopMessage = 0;
                 if (fullMessage != 0) {

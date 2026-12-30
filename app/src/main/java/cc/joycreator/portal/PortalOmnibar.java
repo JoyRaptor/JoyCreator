@@ -81,7 +81,7 @@ final class PortalOmnibar extends LinearLayout {
 
     private static final int TALL = 46, LABEL = 44, GAP = 4;
     /** The rows beside this one: a little quieter than its name, still bright on any picture. */
-    private static final int NEAR = 0xFFDAD6EA;
+    private static final int NEAR = 0xFFE6E3F2;
     private static final String SURE = "Sure?";
 
     final PortalKeys keys;
@@ -214,6 +214,8 @@ final class PortalOmnibar extends LinearLayout {
     private TextView words(int sp, float most, int colour) {
         TextView v = new Words(getContext());
         v.setTypeface(PortalSkin.plex(getContext()));
+        // Thin letters drown in the small text of a PC's picture.
+        if (Build.VERSION.SDK_INT >= 26) v.setFontVariationSettings("'wght' 580");
         android.util.DisplayMetrics m = getResources().getDisplayMetrics();
         v.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.min(sp * m.scaledDensity, most * m.density));
         v.setTextColor(colour);
@@ -228,7 +230,7 @@ final class PortalOmnibar extends LinearLayout {
     private void swaps(TextView v) {
         int dp = dp(1);
         GradientDrawable pill = new GradientDrawable();
-        pill.setColor(0xE60D0A19);
+        pill.setColor(0xF50D0A19);
         pill.setCornerRadius(15 * dp);
         pill.setStroke(dp, 0x80B9A6FF);
         v.setBackground(new InsetDrawable(pill, 0, 7 * dp, 0, 7 * dp));
@@ -252,8 +254,8 @@ final class PortalOmnibar extends LinearLayout {
                 c.translate(getCompoundPaddingLeft(), getCompoundPaddingTop() + Math.max(0, room / 2));
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeJoin(Paint.Join.ROUND);
-                p.setStrokeWidth(4 * getResources().getDisplayMetrics().density);
-                p.setColor(0xE605030F);
+                p.setStrokeWidth(5.5f * getResources().getDisplayMetrics().density);
+                p.setColor(0xF505030F);
                 l.draw(c);
                 p.setStyle(Paint.Style.FILL);
                 c.restore();

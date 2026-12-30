@@ -111,6 +111,9 @@ final class PortalOmniSheet {
             b.setTextColor(main ? 0xFFFFFFFF : PortalSkin.DIM);
             b.setMinHeight(48 * dp);
             b.setPadding(24 * dp, 0, 24 * dp, 0);
+            ViewGroup.MarginLayoutParams room = (ViewGroup.MarginLayoutParams) b.getLayoutParams();
+            room.setMargins(room.leftMargin, 8 * dp, main ? 10 * dp : 4 * dp, 12 * dp);
+            b.setLayoutParams(room);
             if (!main) continue;
             GradientDrawable go = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFFCC27FF, 0xFF5C43FD});
             go.setCornerRadius(16 * dp);

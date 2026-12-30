@@ -71,7 +71,7 @@ public class TakenAwayTest {
         t.go(true, true);
         t.filming();
         SystemClock.sleep(8000);
-        RecordingService s = TakeTrouble.service(RecordingService.class);
+        Object s = TakeTrouble.camera();
         CameraDevice camera = (CameraDevice) TakeTrouble.field(s, "cameraDevice");
         CameraDevice.StateCallback hears = (CameraDevice.StateCallback) TakeTrouble.field(s, "cameraStateCallback");
         new Handler(Looper.getMainLooper()).post(() -> hears.onError(camera, CameraDevice.StateCallback.ERROR_CAMERA_DEVICE));

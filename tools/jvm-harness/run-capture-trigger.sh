@@ -19,6 +19,6 @@ need() { grep -q "$2" "$1" || { echo "FAIL $1 does not $3"; bad=1; }; }
 need app/src/main/java/com/fadcam/ui/HomeFragment.java 'CaptureTriggerRow.attach(' 'offer the choice on the Capture screen'
 need app/src/main/java/com/fadcam/opengl/GLRecordingPipeline.java 'soundListener' 'keep listening while paused'
 need app/src/main/java/com/fadcam/opengl/CameraTake.java 'listenInPause(' 'keep listening while paused'
-need app/src/main/java/com/fadcam/services/RecordingService.java 'new com.fadcam.motion.domain.trigger.SoundTrigger(' 'listen for sound'
+need app/src/main/java/com/fadcam/services/OldCameraWork.java 'new com.fadcam.motion.domain.trigger.SoundTrigger(' 'listen for sound'
 [ "$bad" = 0 ] && echo "capture trigger wiring: ok"
 exit "$bad"

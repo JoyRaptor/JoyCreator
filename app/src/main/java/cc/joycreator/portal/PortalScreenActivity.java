@@ -66,8 +66,6 @@ public final class PortalScreenActivity extends AppCompatActivity
     private static final String TO = "to";
     private static final String NAME = "name";
     private static final String PHONE = "phone";
-    /** What the keys for a phone take of the glass: below the picture, or beside it when this phone lies on its side. */
-    private static final int KEYS_TALL = 56, KEYS_WIDE = 88;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService out = Executors.newSingleThreadExecutor();
@@ -75,8 +73,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private String to, computer;
     /** The other device is a phone or tablet: fingers touch it directly, and Back, Home and Recent stand in for the omnibar. */
     private boolean phone;
-    @Nullable private LinearLayout phoneKeys;
-    private Button typeKey;
+    @Nullable private PortalPhoneBar phoneKeys;
     private PortalHub hub;
 
     private FrameLayout stage;
@@ -580,24 +577,11 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     /** Back, Home, Recent and typing, on the wall and never on the picture. */
     private void addPhoneKeys() {
-        phoneKeys = new LinearLayout(this);
-        phoneKeys.setGravity(Gravity.CENTER);
-        phoneKeys.setPadding(dp(4), dp(4), dp(4), dp(4));
         // The keys a PC sends for the same three (portal/windows/ui/far.js).
-        phoneKey(R.string.portal_live_back, v -> press("escape"));
-        phoneKey(R.string.portal_far_home, v -> press("win"));
-        phoneKey(R.string.portal_far_recent, v -> press("menu"));
-        typeKey = phoneKey(R.string.portal_live_type, v -> write());
+        phoneKeys = new PortalPhoneBar(this, () -> press("escape"), () -> press("win"), () -> press("menu"), this::write);
+        phoneKeys.light(getSharedPreferences("portal_omnibar", MODE_PRIVATE).getString("touch", "circuit"));
         stage.addView(phoneKeys);
         placePhoneKeys();
-    }
-
-    private Button phoneKey(int words, View.OnClickListener act) {
-        Button b = add(phoneKeys, getString(words), act);
-        b.setMaxLines(1);
-        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(b, 10, 16, 1,
-                android.util.TypedValue.COMPLEX_UNIT_SP);
-        return b;
     }
 
     private void press(String key) {
@@ -611,26 +595,20 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private int besideKeys() {
-        return phone && wide() ? dp(KEYS_WIDE) : 0;
+        return phone && wide() ? dp(PortalPhoneBar.WIDE) : 0;
     }
 
     private int underKeys() {
-        return phone && !wide() ? dp(KEYS_TALL) : 0;
+        return phone && !wide() ? dp(PortalPhoneBar.TALL) : 0;
     }
 
     /** Upright a row at the bottom, the keyboard coming in under it. On its side a column at the right. */
     private void placePhoneKeys() {
         boolean lying = wide();
-        phoneKeys.setOrientation(lying ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        for (int i = 0; i < phoneKeys.getChildCount(); i++) {
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
-                    lying ? ViewGroup.LayoutParams.MATCH_PARENT : 0, dp(48), lying ? 0 : 1);
-            p.setMargins(dp(3), lying ? dp(3) : 0, dp(3), lying ? dp(3) : 0);
-            phoneKeys.getChildAt(i).setLayoutParams(p);
-        }
+        phoneKeys.lying(lying);
         phoneKeys.setLayoutParams(new FrameLayout.LayoutParams(
-                lying ? dp(KEYS_WIDE) : ViewGroup.LayoutParams.MATCH_PARENT,
-                lying ? ViewGroup.LayoutParams.MATCH_PARENT : dp(KEYS_TALL), Gravity.BOTTOM | Gravity.END));
+                lying ? dp(PortalPhoneBar.WIDE) : ViewGroup.LayoutParams.MATCH_PARENT,
+                lying ? ViewGroup.LayoutParams.MATCH_PARENT : dp(PortalPhoneBar.TALL), Gravity.BOTTOM | Gravity.END));
         for (View over_ : new View[]{strip, map}) {
             FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) over_.getLayoutParams();
             p.setMargins(0, 0, besideKeys(), underKeys());
@@ -763,10 +741,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void lift() {
         double goal = omniOn ? (typingOn ? keysTall : 0) + (wide() && !typingOn || !omniOut ? 0 : omni.getHeight())
                 : typingOn ? keysTall + strip.getHeight() : 0;
-        if (typeKey != null) {
-            typeKey.setSelected(typingOn);
-            typeKey.setContentDescription(getString(typingOn ? R.string.portal_omni_unwrite : R.string.portal_omni_write));
-        }
+        if (phoneKeys != null) phoneKeys.writing(typingOn);
         if (lifting != null) lifting.cancel();
         if (Math.abs(goal - lift) < 1) {
             lifted(goal);

@@ -141,5 +141,18 @@ bar -e page KEYS -e screen FFFFFF; settle 4; see "side_dots_white"
 bar -e page KEYS -e screen FFFFFF -e pink yes; see "side_pink_white"
 size 412 892; bar -e page APP; see "big_app"
 size 1280 800; bar -e page APP; see "tablet_app"
+# Below another phone's screen: Back, Home, Recent and the keyboard.
+size 412 892; bar -e phone yes; see "phone_keys"
+said() { python3 - "$1" <<'PY'
+import sys, xml.etree.ElementTree as ET, re
+b = [n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node") if n.get("content-desc") == sys.argv[1]]
+x = list(map(int, re.findall(r"\d+", b[0]))) if b else [0, 0, 0, 0]
+print((x[0] + x[2]) // 2, (x[1] + x[3]) // 2)
+PY
+}
+set -- $(said Home); echo "home at $1 $2"; adb shell input tap $1 $2; shot "phone_home_touched"
+set -- $(said "Show the keyboard"); echo "keyboard at $1 $2"; adb shell input tap $1 $2; settle 2; see "phone_keyboard_out"
+size 320 640; bar -e phone yes; see "phone_keys_small"
+size 740 360; bar -e phone yes; see "phone_keys_side"
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d -s OmnibarLook:V AndroidRuntime:E | tail -n 60

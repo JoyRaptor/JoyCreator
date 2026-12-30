@@ -1,0 +1,22 @@
+diff --git a/.github/workflows/avatar-emulator.yml b/.github/workflows/avatar-emulator.yml
+index 6e79897972..d79e9748a2 100644
+--- a/.github/workflows/avatar-emulator.yml
++++ b/.github/workflows/avatar-emulator.yml
+@@ -282,6 +282,8 @@ jobs:
+           READ="$RUNNER_TEMP/class_result.py"
+           git cat-file -e "$GITHUB_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$GITHUB_SHA"
+           git show "$GITHUB_SHA:tools/cloud/class_result.py" > "$READ" && [ -s "$READ" ] || { echo "FAIL tools/cloud/class_result.py is not in $GITHUB_SHA"; exit 1; }
++          # The known faults are the tested commit's own list: a branch that mends one takes its line out. An older branch has none.
++          KNOWN=(); [ -f tools/cloud/known-red.txt ] && KNOWN=(--known tools/cloud/known-red.txt)
+           timeout 30 adb -e logcat -c
+           adb -e logcat -v time > emu-out/logcat-live.txt 2>&1 &   # kept even if the emulator dies mid-test
+           : > emu-out/instrument.txt; : > emu-out/classes.txt
+@@ -342,7 +344,7 @@ jobs:
+             fi
+             cat emu-out/one.txt >> emu-out/instrument.txt
+             # PASS, PARTLY RUN (some methods left themselves out: each with its reason), FAIL, or NOT RUN
+-            python3 "$READ" one emu-out/one.txt "$C" "$(timeout 20 adb -e get-state 2>/dev/null)" > emu-out/one-result.txt || echo "FAIL $C (its output could not be read)" > emu-out/one-result.txt
++            python3 "$READ" one emu-out/one.txt "$C" "$(timeout 20 adb -e get-state 2>/dev/null)" "${KNOWN[@]}" > emu-out/one-result.txt || echo "FAIL $C (its output could not be read)" > emu-out/one-result.txt
+             tee -a emu-out/classes.txt < emu-out/one-result.txt
+             timeout 20 adb -e shell input keyevent 3 > /dev/null 2>&1 || true   # (Home between classes)
+             # this class's pictures, before the next clean start clears them

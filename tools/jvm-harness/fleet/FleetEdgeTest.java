@@ -9,23 +9,12 @@ import java.util.Map;
 
 /**
  * Adding a phone, at the edges: answers that come late, twice or from another phone, a phone that goes away, the last
- * moment of the minute. Its own run (run-fleet-edges.sh), beside FleetTest. A fault that is known and not mended yet
- * is held by {@link #known}: it passes while the fault is there and fails the day it is mended, so it gets turned round.
+ * moment of the minute, somebody in between. Its own run (run-fleet-edges.sh), beside FleetTest.
  */
 public final class FleetEdgeTest {
     static final String BASE = FleetTest.BASE, EVE = FleetTest.EVE;
 
     static void check(boolean ok, String what) { FleetTest.check(ok, what); }
-
-    /** A fault that is known: said out loud while it is there, and a failure once it is gone. */
-    static void known(boolean stillThere, String what) {
-        if (stillThere) {
-            FleetTest.passes++;
-            System.out.println("KNOWN FAULT, still there: " + what);
-        } else {
-            check(false, "mended: turn this check round: " + what);
-        }
-    }
 
     public static void main(String[] a) {
         try {

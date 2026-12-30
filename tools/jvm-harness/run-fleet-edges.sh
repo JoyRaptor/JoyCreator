@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # FleetEdgeTest: adding a phone, at the edges (late, twice, another phone, the last moment). Pure Java.
-# Its own run, beside run-fleet.sh. A line "KNOWN FAULT, still there" is a fault that waits for its mend: the run stays
-# green while it is there and fails the day it is mended, so the check gets turned round.
+# Its own run, beside run-fleet.sh.
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 S=app/src/main/java/cc/joycreator/fleet
@@ -43,4 +42,9 @@ fault "a count that is only named is kept at once" FleetLine.java 's/n = after(w
 fault "a count of any length is tried" FleetLine.java 's/FIGURES = "\\\\d{1,12}"/FIGURES = "\\\\d{1,15}"/'
 fault "a run word that is only named moves the count" FleetLine.java 's/word = w\[1\];/word = run = w[1]; count = 0;/'
 fault "a line that began again never finds the count" FleetLine.java 's/ \&\& Long.parseLong(w\[2\]) >= n) {/ \&\& false) {/'
+# A name from another phone.
+fault "a name of wide spaces is shown blank" FleetGuard.java 's/\[\\\\p{C}\\\\p{Z}\]+/[\\\\p{C}\\\\p{Zl}\\\\p{Zp} ]+/'
+fault "a name is cut through a picture letter" FleetGuard.java 's/n.substring(0, whole(n, 24))/n.substring(0, 24)/'
+fault "a name is cut between a letter and its mark" FleetGuard.java 's/if (!joined(next)) break;/if (true) break;/'
+fault "a name is cut through a flag" FleetGuard.java 's/if (flag(c) \&\& end < s.length() \&\& flag(s.codePointAt(end))) end += 2;//'
 exit $(( REAL != 0 || bad != 0 ))

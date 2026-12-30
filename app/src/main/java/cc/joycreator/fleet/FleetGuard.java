@@ -229,8 +229,40 @@ public final class FleetGuard {
 
     /** A name from another phone is shown to a person: one short line, nothing that could pose as our own words. */
     public static String cleanName(String name) {
-        String n = name == null ? "" : name.replaceAll("[\\p{C}\\p{Zl}\\p{Zp}]", " ").replaceAll("\\s+", " ").trim();
-        if (n.length() > 24) n = n.substring(0, 24).trim();
+        // Every kind of space, wide and no-break ones too, and everything that is not printed, is one plain space.
+        String n = name == null ? "" : name.replaceAll("[\\p{C}\\p{Z}]+", " ").trim();
+        if (n.length() > 24) n = n.substring(0, whole(n, 24)).trim();
         return n.isEmpty() ? "Phone" : n;
+    }
+
+    /**
+     * How much of {@code s} fits in {@code most} chars without cutting through a letter: a picture letter is two chars, and
+     * a letter with its accents, a hand with its colour and the two halves of a flag each stay together.
+     */
+    static int whole(String s, int most) {
+        int fits = 0;
+        for (int i = 0; i < s.length(); ) {
+            int c = s.codePointAt(i), end = i + Character.charCount(c);
+            if (flag(c) && end < s.length() && flag(s.codePointAt(end))) end += 2;
+            while (end < s.length()) {
+                int next = s.codePointAt(end);
+                if (!joined(next)) break;
+                end += Character.charCount(next);
+            }
+            if (end > most) break;
+            fits = i = end;
+        }
+        return fits;
+    }
+
+    private static boolean flag(int c) {
+        return c >= 0x1F1E6 && c <= 0x1F1FF;
+    }
+
+    /** Whether this belongs to the letter before it: an accent or other mark, or the colour of a hand or a face. */
+    private static boolean joined(int c) {
+        int kind = Character.getType(c);
+        return kind == Character.NON_SPACING_MARK || kind == Character.ENCLOSING_MARK || kind == Character.COMBINING_SPACING_MARK
+                || (c >= 0x1F3FB && c <= 0x1F3FF);
     }
 }

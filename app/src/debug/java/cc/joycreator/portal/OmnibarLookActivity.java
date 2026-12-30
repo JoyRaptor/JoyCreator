@@ -91,9 +91,9 @@ public final class OmnibarLookActivity extends Activity {
             long later = SystemClock.uptimeMillis() + 3_600_000;
             for (String touch : extra("press", "").split(",")) {
                 PortalKeys.Row row = keys.row(later);
-                List<PortalKeys.Key> all = new ArrayList<>(row.pinned);
-                all.addAll(row.keys);
-                for (PortalKeys.Key k : all) {
+                List<PortalKeys.Key> shown = new ArrayList<>(row.pinned);
+                shown.addAll(row.keys);
+                for (PortalKeys.Key k : shown) {
                     if (touch.isEmpty() || !k.label.equals(touch)) continue;
                     keys.press(k, later);
                     break;

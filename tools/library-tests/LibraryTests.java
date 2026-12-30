@@ -368,12 +368,50 @@ public final class LibraryTests {
         check(a.sameShown(a.withDuration(a.durationMs)), "the same running time is the same card");
 
         long now = 10_000_000L;
-        check(VideoLengthRule.shouldMeasure(true, "content://v", -1, now - 60_000L, now, false), "a quiet video with no length is measured");
-        check(!VideoLengthRule.shouldMeasure(true, "content://v", -1, now - 5_000L, now, false), "a file still being written is not");
-        check(!VideoLengthRule.shouldMeasure(true, "content://v", -1, now - 60_000L, now, true), "nor one already tried at this size");
-        check(!VideoLengthRule.shouldMeasure(true, "content://v", 4000L, now - 60_000L, now, false), "nor one whose length is known");
-        check(!VideoLengthRule.shouldMeasure(false, "content://v", -1, now - 60_000L, now, false), "nor a picture");
-        check(!VideoLengthRule.shouldMeasure(true, null, -1, now - 60_000L, now, false), "nor one with no link");
+        check(VideoLengthRule.shouldMeasure(true, "content://v", false, now - 60_000L, now, false), "a quiet video with no length is measured");
+        check(!VideoLengthRule.shouldMeasure(true, "content://v", false, now - 5_000L, now, false), "a file still being written is not");
+        check(!VideoLengthRule.shouldMeasure(true, "content://v", false, now - 60_000L, now, true), "nor one already tried at this size");
+        check(!VideoLengthRule.shouldMeasure(true, "content://v", true, now - 60_000L, now, false), "nor one whose length is known");
+        check(!VideoLengthRule.shouldMeasure(false, "content://v", false, now - 60_000L, now, false), "nor a picture");
+        check(!VideoLengthRule.shouldMeasure(true, null, false, now - 60_000L, now, false), "nor one with no link");
+
+        // emulator run 51788837623: a film still being filmed, 9 s after its last write; the list looked at it 30 s before
+        class Film implements VideoLengthRule.Film {
+            long size = 5000, modified = now - 9_000L, ms = 12_000L;
+            boolean grows;
+            int probed;
+            public long size() { return size; }
+            public long modified() { return modified; }
+            public long probe() {
+                probed++;
+                if (grows) { size += 900; modified = now; }
+                return ms;
+            }
+        }
+        Film f = new Film();
+        eq(VideoLengthRule.NOT_YET, VideoLengthRule.measure(f, 5000, now));
+        eq(0, f.probed);
+        f.modified = now - 40_000L;
+        eq(VideoLengthRule.LIST_BEHIND, VideoLengthRule.measure(f, 3000, now));   // quiet, but not the film the list knows
+        eq(0, f.probed);
+        f.grows = true;
+        eq(VideoLengthRule.NOT_YET, VideoLengthRule.measure(f, 5000, now));   // filmed on while it was measured
+        f = new Film();
+        f.modified = now - 40_000L;
+        eq(12_000L, VideoLengthRule.measure(f, 5000, now));
+        f.size = f.modified = -1;                                             // an online folder: only the list knows
+        eq(12_000L, VideoLengthRule.measure(f, 5000, now));
+
+        // a length is kept with what it was measured of
+        String of = VideoLengthRule.of(5000, 77);
+        check(VideoLengthRule.sure(12_000L, of, 5000, 77), "of the film as it is");
+        eq(12_000L, VideoLengthRule.shown(12_000L, of, 5000, 77));
+        eq(-1L, VideoLengthRule.shown(12_000L, of, 9000, 99));                // the film went on: no part-length on its card
+        check(!VideoLengthRule.sure(12_000L, of, 9000, 99), "and it is measured again");
+        for (String unknown : new String[]{null, "/storage/old/thumb.jpg"}) { // saved before this was kept
+            eq(12_000L, VideoLengthRule.shown(12_000L, unknown, 5000, 77));
+            check(!VideoLengthRule.sure(12_000L, unknown, 5000, 77), "shown, and measured again");
+        }
         eq(12480L, VideoLengthRule.millis("12.480000"));
         eq(600000L, VideoLengthRule.millis(" 600 "));
         for (String bad : new String[]{null, "", "abc", "0", "-3.2", "NaN", "Infinity"}) {

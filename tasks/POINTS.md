@@ -18,34 +18,35 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 319 points**
+**Total open: 320 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 32 |
+| Studio | 34 |
 | JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 15 |
 | Joybot | 25 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 77 |
-| Library/files/safety | 19 |
+| FadCam freedom | 73 |
+| Library/files/safety | 22 |
 | App-wide UI | 19 |
 | Play build | 3 |
 | Store and legal | 27 |
 | Wave 1 | 12 |
-| **Total** | **319** |
+| **Total** | **320** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 148.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 149.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (32)
+## Studio (34)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| STU-blurlate | Motion blur on footage comes late in Studio's preview when the phone's storage is slow or busy: the first time a stretch is shown, a paused frame stays sharp for about two file writes, and playing may show no blur until that stretch is stored. Each result waits for its cache file to be written before it may be used; export waits too, so it is slower (read, not tested). Stretches already stored are not affected; nothing freezes. Shown in the harness with slow storage, not on a phone. Test: run-flow-ready.sh | 2 | Surface, 12-29 | the Surface |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). **Tablet queue 1036 (7cb151881): the Library pill reads 'Export did not finish. Tap to try again' after the export process ended** (03_lobby_pill.png). Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -212,11 +213,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (77)
+## FadCam freedom (73)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| REC-killflag | LIVE FAULT in today's app, shown 12-29 (run 52614467934, six of six rounds on plain joy-creator): after the app dies in the middle of a take and is opened again, its own notes still say it films. By reading, that stops the Library looking at its folders, refuses a two-camera take and tells Remote it films. The film is kept. Two cameras also gives no word that the take was cut short, and its files came out 62 s and 44 s for a 20 s take (filming on unseen, or a clock jump: being read). Fix on the old body first, on surface/after-kill | 2 | Surface, 12-29 | the Surface |
+| REC-killflag | MENDED 12-29 on the old recorder (AfterKill): after a death mid-take the reopened app no longer says it films (walk: FAIL 6 of 6 before, PASS 6 of 6 after; film kept, stopped for good). Left, for a real phone: a two-camera take told as cut short after a kill (shown once, after a crash), whether Android wakes a recorder again after a death, and the two consequences the walk cannot reach (two cameras refused, Remote says it films) | 1 | Surface, 12-29 | the Surface |
 | REC-slowcard | A storage card that needs more than 8 s to open the first file ends a camera take with "did not start"; SlowCardTest covers 6 s only (found 12-29 with the engine's P1 tests) | 1 | Surface, 12-29 | the Surface |
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
 | FR1-engine | FadCam lines in the recording engine: camera, screen and two-camera recorders, the drawing pipeline, the file writer (20,800 lines, `RecordingService` 6,600 of them). Rebuilt part by part behind the take tests; the old one stays selectable until ours has run on real phones. Never lose a take | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
@@ -244,7 +245,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-a | Note 9: Detect moments as timeline marks from a real take (the motion-started take and its sound passed 12-25; loud marks: the first fix of 12-25 still missed a bang in talk that was already at full height; put right the same day and found in a real take on the emulator, not yet seen on the phone; front and back as two files cannot work on this phone) | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: build to the owner's picks (locked 12-10: L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2). **Built 12-10**: board screen (named boards, numbered cards, hold-to-drag, tags, search, note cards, story strip, Send to Studio with notes as marks, Library door; emulator storyboard_screen 19/19) and the Detect pass (Detect's Story Board button opens its own board; Pin to Story Board in Detect's batch sheet, Detect's labels as tags; snapshot cards with picture and name; Send sends each moment's recording with a mark at the moment; emulator storyboard_detect 13/13). **Phone run done 12-11** (tablet, queue 352b-p, portable): the debug door put 3 TEST moments in Detect, pinned them to its board through the batch sheet's own call, Detect's door opened the board with the 3 cards, cleanup PASS; pictures 80_detect_gallery.png / 83_detect_board.png in the result | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d2 | Story Board top bar: **built 12-10** no ⋮; Search, Send to Studio, Joybot rightmost holding the old menu as buttons plus What is this? (emulator storyboard_screen) | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-d3 | Story Board in real materials (owner, 12-25): at least as good as the approved page (`.claude/artifacts/FLD-storyboard-options.html`, H1), then better: a real board surface, see-through tape, sticky notes with a curled corner, a binder clip, the story strip as film with sprocket holes; an outside critic for at least two rounds, 300 cards still scroll smoothly. Branch `surface/storyboard-materials`; the owner has seen the first pictures. **His picks, 12-29:** the tape less stiff; the cork's specks toned down just a little ("and it would be perfect"); two cards across on an upright phone, the person can set three, and more by itself where there is room (tablet, sideways); Send to Studio stays top right as in every room. **The big bottom button** he left open: suggested to go, with the top one giving one short shake when the board seems done (scrolled to its end, at least two pieces, changed since the last send; once per change, off with reduced motion) | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | the Surface |
+| FLD-d3 | Story Board in real materials: LANDED 12-29 (cork, photo paper, tape, pins, notes, film strip; two across, three as a setting; house cards stay a choice). Left: speed on a real phone (emulator about 2 times the house cards; over 1.5 on a phone means cuts; script tools/cloud/emulator/scripts/storyboard_speed.sh), film lengths on cards and a dragged card seen, right-to-left digits, and the owner's picks on the choice pictures in screens/fld-d3-storyboard-materials-20261229 | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | the Surface |
 | FLD-e | A remote phone as a second camera, angles in Studio: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones, and lining up by sound with a real sound. Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | owner |
 | REM-fleet | Several phones on the Remote screen: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones on one Wi-Fi. Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | owner |
 | REM-overlay | The floating recorder's new look, the Fan (owner's picks, 12-23): built, landed, everything the classic menu does passes on it, on the emulator. Left: the owner's own use on their phone and the small bar in the new look (two real takes with the Fan, with sound, passed on the Note 9, queue 1451) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
@@ -253,10 +254,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (19)
+## Library/files/safety (22)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| WIKI-tall | Wikipedia card on a 1080x2520 film with a picture: the credit still breaks an address after "?" with a phone's real letters (emulator run 52647434394); the 12-29 mend holds for the other shapes. Check too whether such a card is told it lacks its credit. Fix on surface/wiki-credit-tall | 1 | Surface, 12-29 | the Surface |
+| DATE-odd | Dates at their edges: the item sheet may show a day in 1970 for an item with no date (read, not tested); the Details sheet reads only a film's creation_time, not Apple's creation date tag that carries the zone; the "NaN, NaN" place mend is proven in the harness only (the phone's reader does not hand on "not a number" in the test); a card with no date says "Not known", English only | 1 | Surface, 12-29 | the Surface |
 | FILES-1 | Our own file explorer on phone and PC (owner 12-27, 12-29): the default way to pick a film or any media to import, in place of Android's picker, with real previews; the Library and Joy Portal use it. Back end: session file-explorer; look: the Portal designer | 8 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | PLAY-g4-phone | The player's new look on the owner's phone: whether it feels right in the hand, and the earlier look (Settings, Video player, "Play in the middle of the video") | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | owner |
 | PLAY-wave | The coloured sound wave of a long film comes late in the player: 4 minutes of sound took 57 s to read on a cloud phone, a plain line until then. Show a rough wave first and fill it in, as the old wave does; time it on a phone | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
@@ -266,6 +269,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ~~BAK-b~~ | Send a project to another device: **closed 12-25**, packed on the Note 9 and received on the tablet (queues jbtools-bak-b-send-n9b and -recv-tab, 12-19: "is in your projects... Nothing you had was replaced"; the file went across by way of the PC) | 0 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | BAK-c | Two phones on one synced folder: built and walked on the emulator 12-23 (BAK-2). Left: once with two real phones and a real sync app | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | FILE-c | Note 9 test leftovers cleaned by someone who may delete them (not TEST-named, so the queue will not): /sdcard/Joy Creator (first test), project Restore video test, Camera 2026-10-13 23.51.mp4, z1.png. The Space move-unused-to-Trash flow is proven (emulator 51138595526) **12-24:** everything our tests left is listed with a reason for each (card). 494 project names our own scripts give are on their way to the app's Trash, back for 30 days: 15 done, the rest queued on the Note 9 (`1990-filec-clean-a` to `-h`), which waits for the owner to unlock it. The rest can't be proven ours and is left on purpose (orchestrator, 12-24): the phone is not short of room. The row closes when the 494 are in the Trash. **Closed 12-24:** all 494 names are in the app's Trash (back for 30 days), and all 429 watched projects are still there. The rest is left on purpose (orchestrator) | 0 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| FILE-len | Film lengths on the Library's cards, looked at on the Note 9 with real takes: right after filming, after a cut, and after a move | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | LIB-HUNT-a | Joybot over the player: a walk that slides his row of buttons never reaches Save this frame (stays at Rename). Find out whether the row jumps back to its start or the walk is at fault; `lib_keep_rename` step F then passes **Done 12-24:** the walk was at fault, it slid too few times. The row reaches Save this frame and the picture gets the right name: `lib_keep_rename` 11/11 (51690010282). No app change | 0 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG3-a | Lane rulings on what is left. 12-17 pass (inventory first, nothing unique lost; list in the HYG-3 card): 20 landed, clean worktrees idle 45 h+ removed (92 to 71, branches kept), 551 landed local branches deleted (1,192 to 641; names and SHAs kept in the orchestrator notes), 6 idle local-only STU-8 branches pushed to `backup/`. Left for their lanes: 61 landed branches git keeps because their remote copy moved on, 7 worktrees with a change (5 are only a missing `FadCam.wiki` gitlink), 5 pushed-unmerged and 6 backed-up STU-8 worktrees (likely landed another way), 4 on D: git will not read (safe.directory), 12 locked, 6 BOARD-named **Done 12-24:** 6 more finished helper copies and 47 landed branches removed (names and SHAs in the orchestrator notes, `hyg3a-deleted-branches-20261224.txt`). What is left is in use, held for a queued check, or git's own refusal; listed in the HYG-3 card, with the hourly disk-care taking finished copies from now on | 0 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
@@ -1299,4 +1303,9 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 UI-explap done (LineOverQuestionTest, failing first): -1. Total 324
 - 2026-12-29 new rows: UI-msgtight +1, UI-ts-kbd +1. Total 326
 - 2026-12-29 PLAY-g1, g2, g3 closed: every jump in the player lands where it was asked, a finger lifted off the bar goes frame by frame, a film whose own clock starts late plays in step with its words and is no longer offered an end it never lost (PC: LateFilmTest, FineScrubTest; emulator 52596378820, the same test on the old player failed 9 checks in 52584203921): -6. PLAY-g4: the owner picked the look, being built: 0. Total 320
-- 2026-12-29 PLAY-g4 built to the owner's picks (nothing on the film, back, play and on at the foot, seven buttons, Studio's coloured wave, ambient light or black, frames beside the finger; the earlier look is a switch): -3. New rows PLAY-g4-phone +1, PLAY-wave +1. Total 319
+- 2026-12-29 Landed from the parked branches: awkward shared files said in plain words, 5,000 Library cards change order without a freeze, a film's length measured again when the film changed (no row). New row FILE-len +1
+- 2026-12-29 FLD-d3 landed, 5 to 2 (phone speed and the owner's picks left). Total 318
+- 2026-12-29 new row: STU-blurlate +2. Total 320
+- 2026-12-29 REC-killflag mended, 2 to 1 (a real phone left). Total 319
+- 2026-12-29 new rows: WIKI-tall +1, DATE-odd +1. Total 321
+- 2026-12-29 PLAY-g4 built to the owner's picks (nothing on the film, back, play and on at the foot, seven buttons, Studio's coloured wave, ambient light or black, frames beside the finger; the earlier look is a switch): -3. New rows PLAY-g4-phone +1, PLAY-wave +1. Total 320

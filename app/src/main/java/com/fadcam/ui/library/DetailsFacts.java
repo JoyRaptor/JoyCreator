@@ -112,20 +112,32 @@ public final class DetailsFacts {
         return true;
     }
 
-    /** "2026-12-23T14:02:11.000000Z" as a time; 0 for nothing or for the 1904 and 1970 some cameras write. */
+    /** What follows the seconds: "Z", "+0100", ".250+01:00", " -08". */
+    private static final Pattern ZONE = Pattern.compile("(?:[.,]\\d+)?\\s*([+-])(\\d\\d):?([0-5]\\d)?");
+
+    /** How far the clock a date was written by is ahead of UTC; 0 for "Z", and for a date that names no zone (films keep UTC). */
+    private static long ahead(String afterSeconds) {
+        Matcher m = ZONE.matcher(afterSeconds.trim());
+        if (!m.matches()) return 0;
+        int hours = Integer.parseInt(m.group(2)), minutes = m.group(3) == null ? 0 : Integer.parseInt(m.group(3));
+        return hours > 14 ? 0 : (m.group(1).equals("-") ? -1 : 1) * (hours * 60 + minutes) * 60_000L;   // no place on earth is further
+    }
+
+    /** "2026-12-23T14:02:11.000000Z" or "2026-12-23T15:02:11+0100" as a time; 0 for nothing or for the 1904 and 1970 some cameras write. */
     static long when(String iso) {
         if (iso == null || iso.length() < 19) return 0;
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
         f.setTimeZone(TimeZone.getTimeZone("UTC"));
         f.setLenient(false);   // month 13 is no date; read loosely it becomes a day nobody filmed on
         Date d = f.parse(iso.substring(0, 19).replace(' ', 'T'), new ParsePosition(0));
-        return d == null || d.getTime() < 946684800000L ? 0 : d.getTime();
+        long at = d == null ? 0 : d.getTime() - ahead(iso.substring(19));
+        return at < 946684800000L ? 0 : at;
     }
 
-    /** The same from Android's own reader, which writes it "20261223T140211.000Z". */
+    /** The same from Android's own reader, which writes it "20261223T140211.000Z"; what follows the seconds goes along. */
     static long whenShort(String s) {
         if (s == null || !s.matches("\\d{8}T\\d{6}.*")) return 0;
-        return when(s.substring(0, 4) + "-" + s.substring(4, 6) + "-" + s.substring(6, 11) + ":" + s.substring(11, 13) + ":" + s.substring(13, 15));
+        return when(s.substring(0, 4) + "-" + s.substring(4, 6) + "-" + s.substring(6, 11) + ":" + s.substring(11, 13) + ":" + s.substring(13));
     }
 
     /** A photo's own date, "2026:12:23 14:02:11" on the camera's clock (it names no time zone); 0 for nothing. */
@@ -146,13 +158,8 @@ public final class DetailsFacts {
         return durationMs < 1000 ? "0:00." + Math.max(1, durationMs / 100) : LibraryClock.of(durationMs);
     }
 
-    private static final long DAY = 86_400_000L;
-
-    /**
-     * Whether "… ago" is said under a date: within the year, where it says more than the date does. Under an older date it
-     * would count months ("128mo ago"), and under a date still to come (a camera's clock set wrong) it would say "just now".
-     */
-    public static boolean saysAgo(long when, long now) { return now - when < 360 * DAY && when - now <= DAY; }
+    /** Whether "… ago" is said under a date; the Library's cards and the lobby follow the same rule. */
+    public static boolean saysAgo(long when, long now) { return cc.joycreator.clock.Ago.says(when, now); }
 
     /** One line of Copy all: "Picture: 1080 × 1920, H.264". The marks for nothing and for still reading are left out, and a line of nothing else with them. */
     public static String copied(String label, String... parts) {

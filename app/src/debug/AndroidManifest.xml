@@ -334,5 +334,10 @@
             android:name="com.fadcam.ui.faditor.waveform.WaveformDebugActivity"
             android:exported="true"
             tools:replace="android:exported" />
+        <!-- A badly behaved app for the share-in checks (walk share_awkward). -->
+        <provider
+            android:name="com.fadcam.debug.AwkwardFilesProvider"
+            android:authorities="${applicationId}.awkward"
+            android:exported="false" />
     </application>
 </manifest>

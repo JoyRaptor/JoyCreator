@@ -2108,10 +2108,11 @@ open class JoyBrushActivity : Activity() {
         box.addView(menuRow("Keep hidden layers", "Flatten what shows; hidden layers stay as they are") { choose(false) })
         box.addView(menuRow("Discard hidden layers", "Flatten what shows and delete the hidden layers. Undo brings them back",
             dot = kit.p.stateDestroy) { choose(true) })
-        lateinit var rememberRow: View
-        rememberRow = menuRow("☐  Remember my choice", "Don't ask again. To change it later: Joybot, Layers, Hidden layers on Flatten") {
+        val rememberRow = menuRow("☐  Remember my choice", "Don't ask again. To change it later: Joybot, Layers, Hidden layers on Flatten") {}
+        // A tick, not a choice: the question stays open for the answer (a menu's row closes the menu, so ticking it took the question away).
+        rememberRow.setOnClickListener {
             remember = !remember
-            (rememberRow as? android.widget.TextView)?.text = if (remember) "☑  Remember my choice" else "☐  Remember my choice"
+            (it as? android.widget.TextView)?.text = if (remember) "☑  Remember my choice" else "☐  Remember my choice"
         }
         box.addView(rememberRow)
         popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 240f)

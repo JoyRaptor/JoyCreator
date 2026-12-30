@@ -261,7 +261,7 @@
       const f = s.folders.find(q => q.id === o.id);
       if (!f) return '';
       let last = '';
-      return head('Earlier in ' + f.name, 1) + `<div class="fo-body">${!o.list ? '<p class="fo-c">Looking…</p>' : !o.list.length ? '<p class="fo-n">Nothing is kept here yet. What another device replaces or deletes, you can bring back from here.</p>' : `<p class="fo-n">All of these can come back. What you delete here in another app is kept on your other devices, in their list.</p><ul class="fo-h">${o.list.map(q => {
+      return head('Earlier in ' + f.name, 1) + `<div class="fo-body">${!o.list ? '<p class="fo-c">Looking…</p>' : !o.list.length ? '<p class="fo-n">Nothing is kept here yet. What another device replaces or deletes, you can bring back from here.</p>' : `<p class="fo-n">All of these can come back.${o.up ? '' : ' What you delete here in another app is kept on your other devices, in their list.'}</p><ul class="fo-h">${o.list.map(q => {
         const d = dayName(q.when_ms, s.now), h = d === last ? '' : `<li class="fo-day">${d}</li>`, who = nameOf(q.by, s.devices);
         last = d;
         const p = s.pics && s.pics[f.id + ':#' + q.n];
@@ -574,6 +574,7 @@
         if (top === q && !older) { oops(e); if (!q.list) back(); }
       });
     }
+    // Opened from the list of what happened (`up`), nothing has to be looked for elsewhere: that list has the deleted ones too.
     const kept = up => { open({ k: 'earlier', id: top.id, list: null, back: {}, up }); history(); };
     // Every file of one entry, page by page.
     async function filesOf(id, e) {

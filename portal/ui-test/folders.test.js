@@ -97,6 +97,12 @@ test('of two versions, none is said to be from here when it is not', () => {
   assert.deepStrictEqual(w('', ['Laptop']), ['The first', 'The other']);
 });
 
+test('where to look for a deleted file is said only as long as there is no list of what happened', () => {
+  const h = up => F.SHEETS.earlier({ id: 'f', up, list: [{ n: 1, path: 'a.md', when_ms: 1, size: 1, by: 'a', why: 'deleted' }] }, s());
+  assert.match(h(), /kept on your other devices/);
+  assert.doesNotMatch(h({ k: 'diary' }), /other devices/);
+});
+
 test('an offer that is not counted yet has no number', () => {
   const o = { id: 'o', name: 'Art', from: 'a', mode: 'same', files: 0, bytes: 0 }, st = s({ offers: [o] });
   for (const h of [F.rows(st), F.SHEETS.offer({ id: 'o' }, st)]) { assert.match(h, /From Laptop/); assert.doesNotMatch(h, /\b0 (files|B)/); }

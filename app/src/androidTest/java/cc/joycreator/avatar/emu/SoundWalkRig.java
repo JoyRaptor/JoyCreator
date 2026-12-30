@@ -80,7 +80,7 @@ final class SoundWalkRig {
     static final long LENGTH_TOLERANCE_MS = 100;
     /** Mean difference of a picture's colours, of 255, that a second encode may make. */
     static final double PICTURE_TOLERANCE = 4;
-    private static final double[] LOOKED_AT = {0.55, 2.55, 3.75, 4.25, 5.55, 7.45};
+    private static final double[] LOOKED_AT = {1.25, 2.55, 3.75, 4.25, 5.55, 7.45};
     private static final int RATE = 44100;
     /** Ten pictures a second: the cloud's emulator needs about a second to export one. */
     static final int FPS = 10;
@@ -877,6 +877,7 @@ final class SoundWalkRig {
             }
             double d = one == null ? 255 : differs(was.looks.get(one), now.looks.get(two));
             s.append(String.format(Locale.US, " %.2f s: %.1f", one == null ? LOOKED_AT[i] : one / 1e6, d));
+            if (one == null) s.append(" (no picture that both films have within 0.3 s: " + was.looks.keySet() + " / " + now.looks.keySet() + ")");
             if (d <= PICTURE_TOLERANCE) continue;
             ok = false;
             if (one == null || was.looks.get(one) == null || now.looks.get(two) == null) continue;

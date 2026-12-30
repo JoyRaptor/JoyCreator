@@ -6,4 +6,18 @@
     <string name="smart_detection_tip_back">Tagasi</string>
     <string name="smart_detection_tip_menu">Nutika tuvastuse menüü</string>
     <string name="smart_detection_tip_select_all">Vali kõik</string>
+    <!-- Which of Detect's pages open, and saving its pictures (2026-12-29). -->
+    <string name="detect_choice_heading">Vana ja uus</string>
+    <string name="detect_choice_wall">Uus fotosein</string>
+    <string name="detect_choice_wall_note">Katsetus, Library välimusega</string>
+    <string name="detect_choice_pages">Klassikalised lehed</string>
+    <string name="detect_choice_pages_note">Varasem kokkuvõte, eksport, menüü ja pildi üksikasjad</string>
+    <string name="detect_do_save">Salvesta</string>
+    <string name="detect_do_save_tip">Salvesta need pildid</string>
+    <string name="detect_save_copy">Kopeeri kausta Downloads</string>
+    <string name="detect_save_copy_note">Kaustas %1$s. Need jäävad ka Detecti.</string>
+    <string name="detect_save_move">Teisalda kausta Downloads</string>
+    <string name="detect_save_move_note">Kaustas %1$s. Need lahkuvad Detectist.</string>
+    <string name="detect_save_folder">Kopeeri kausta</string>
+    <string name="detect_save_folder_note">Sina valid, millisesse</string>
 </resources>

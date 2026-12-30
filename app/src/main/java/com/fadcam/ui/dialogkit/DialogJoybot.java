@@ -67,6 +67,9 @@ public final class DialogJoybot extends FrameLayout {
 
     @NonNull public JoybotView bot() { return bot; }
 
+    /** He pops in without the ring: in a small banner it was a stray circle over his face (owner 12-30). */
+    public void noRing() { burst.off = true; }
+
     /** Start his act for this kind (a loop). */
     public void play(@NonNull String act) { DialogActs.play(bot, act, null); }
 
@@ -134,6 +137,7 @@ public final class DialogJoybot extends FrameLayout {
         private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private long start = -1L;
+        boolean off;
         private static final long LIFE = 550L;
 
         Burst(Context c) {
@@ -148,6 +152,7 @@ public final class DialogJoybot extends FrameLayout {
         }
 
         void fire(long delay) {
+            if (off) return;
             postDelayed(() -> { start = android.os.SystemClock.uptimeMillis(); invalidate(); }, delay);
         }
 

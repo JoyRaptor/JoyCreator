@@ -37,6 +37,7 @@ public final class JoyDialogCard extends FrameLayout {
     private final CardWall wall;
     private final RectF wallRect = new RectF();
     private final FrameLayout glassClip;
+    private final View tint;
     private final ImageView glass;
     private final LinearLayout content;
     @Nullable private Bitmap behind;
@@ -69,10 +70,11 @@ public final class JoyDialogCard extends FrameLayout {
         glassClip.setVisibility(GONE);
         addView(glassClip, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        View tint = new View(c) {
+        tint = new View(c) {
             @Override protected void onDraw(Canvas cv) {
                 wallRect.set(0, 0, getWidth(), getHeight());
                 wall.drawWall(cv, wallRect);
+                wall.drawTab(cv, wallRect);     // under what the card holds: it lay across Joybot's face in a banner (owner 12-30)
             }
         };
         tint.setWillNotDraw(false);
@@ -126,6 +128,7 @@ public final class JoyDialogCard extends FrameLayout {
             glassClip.setVisibility(GONE);
             glass.setImageBitmap(null);
         }
+        tint.invalidate();      // it draws the ground: without this the glass kept the solid card's thin graffiti and had no ground at all
         invalidate();
     }
 
@@ -179,11 +182,5 @@ public final class JoyDialogCard extends FrameLayout {
     @Override
     protected void onDraw(Canvas c) {
         wall.drawEdge(c, wallRect());
-    }
-
-    @Override
-    protected void dispatchDraw(Canvas c) {
-        super.dispatchDraw(c);
-        wall.drawTab(c, wallRect());
     }
 }

@@ -341,14 +341,14 @@ public final class RecordingsMove {
                     save();
                     return false;
                 }
-                if (!l.sha.equals(sha(jf.fs.open(part)))) why = "the copy did not match";
-                else if (from.length() != l.size || from.lastModified() != l.modified) changed = true;
+                if (from.length() != l.size || from.lastModified() != l.modified) changed = true;
+                else if (!l.sha.equals(sha(jf.fs.open(part)))) why = "the copy did not match";
                 else rel = jf.finishWrite(part, dir, from.getName(), export ? "export" : "recording");
             } catch (IOException | RuntimeException e) {
                 why = "the copy could not be written";
             }
             if (rel == null) {
-                dropQuietly(part);
+                clearQuietly(l);
                 if (changed || phone.free() < SPARE) {     // still being written, or the phone filled up meanwhile: another time
                     lines.remove(l.from);
                     save();
@@ -394,7 +394,14 @@ public final class RecordingsMove {
                 r.stopped = true;
                 return r;
             }
-            if (l.state.equals("copied") || l.state.equals("trashed") || l.state.equals("undoing")) undo(l, now, r);
+            if (!l.state.equals("copied") && !l.state.equals("trashed") && !l.state.equals("undoing")) continue;
+            try {
+                undo(l, now, r);
+            } catch (IOException notNow) {
+                // This one is asked back and stays so in the log: the next start goes on with it. The others must not wait for it,
+                // or they stay "copied" and their originals go to the Trash a day later, after the person asked for them back.
+                r.waiting++;
+            }
         }
         return r;
     }
@@ -524,9 +531,9 @@ public final class RecordingsMove {
         }
     }
 
-    private void dropQuietly(String part) {
+    private void clearQuietly(Line l) {
         try {
-            jf.dropWrite(part);
+            clearHalfDone(l);
         } catch (IOException | RuntimeException e) {
             // the folder clears what is left there after a day
         }

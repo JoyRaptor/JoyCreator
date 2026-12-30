@@ -130,6 +130,10 @@ public final class PartsView extends ScrollView {
         /** The landmarks, on these two drawings of the set (a tap on the angle pad's diamond between them). */
         void openLandmarks(String setId, String a, String b);
 
+        /** A finger drags across a turning set's pad: show it turned to x, y ({@code xy} null: the finger lifted). */
+        default void turnPad(String setId, String dial, double[] xy) {
+        }
+
         /** Any edit of one part as ONE named undo step (masks, carried by, looks, mirror, a drawing's side). */
         default void partEdit(String stepName, String nodeId, LimbSections.Edit e) {
         }
@@ -251,6 +255,10 @@ public final class PartsView extends ScrollView {
 
         public void again() {
             more.again();
+        }
+
+        public void turnPad(String setId, String dial, double[] xy) {
+            host.turnPad(setId, dial, xy);
         }
 
         public void between(String setId, String a, String b) {

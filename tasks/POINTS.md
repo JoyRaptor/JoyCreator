@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 325 points**
+**Total open: 322 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 15 |
 | Joybot | 26 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 72 |
+| FadCam freedom | 69 |
 | Library/files/safety | 20 |
 | App-wide UI | 20 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **325** |
+| **Total** | **322** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -219,7 +219,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (72)
+## FadCam freedom (69)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -228,7 +228,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | REC-slowcard | A storage card that needs more than 8 s to open the first file ends a camera take with "did not start"; SlowCardTest covers 6 s only (found 12-29 with the engine's P1 tests) | 1 | Surface, 12-29 | the Surface |
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
 | FR1-engine | FadCam lines in the recording engine: camera, screen and two-camera recorders, the drawing pipeline, the file writer (20,800 lines, `RecordingService` 6,600 of them). Rebuilt part by part behind the take tests; the old one stays selectable until ours has run on real phones. Never lose a take | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-home | The old camera Home and what hangs on it (20,200 FadCam lines). Nothing in Capture leans on it any more since 12-24 (list on the card). **WAITS FOR THE OWNER** (no yes yet; the "old camera" tick stays as it is; what they would lose is side by side on the card). Left: take it out after their yes, and see on a real phone that the sound button, long takes and the sound on the film do their work | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-home | The old camera Home and what hangs on it (20,200 FadCam lines). Nothing in Capture leans on it any more since 12-24 (list on the card). Left: take it out **after the owner's yes**, and see on a real phone that the sound button, long takes and the sound on the film do their work | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-d3 | Detect: Motion: watching and deciding (frame difference, start/stop rules, the detector's wrapper), old and new on the same recorded frames; a real phone before it lands | 4 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d4 | Detect: The gallery: photo wall, filters, selecting, saving, deleting; needs the owner's picks | 6 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d5 | Detect: The moment's info sheet, side menu and gallery help | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
@@ -238,7 +238,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-pages | Settings pages. All three things left to build are built and landed 12-29 (8563e5023a): the Location row opens our Camera page, the two-camera "More" is ours, and our pages open our own choice and number sheets. Left: twelve old pages (8,600 lines; list with proof on the card) go **after the owner's yes** | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-tools | Small tools: what is left is the tool grid. The stamp on films and photos (sensors, place, noise, weather), the torch and the QR scanner are ours since 12-25; owed on a real phone: read one code with the camera, light the torch, scan while filming | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-watch | The watch app (2,300 lines) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-studio | What is left of the fork's first editor in Studio (6,900 lines, 21 files): each held against Studio as it is, no change a person can see | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-bits | The rest under everything: About, the log and its sheet, drawn numbers and chips, the photo saver, small camera helpers, `Constants` (8,500 lines). About 2,000 of them (list caches, rings, moving digits) only serve the classic lists and the old camera Home and go with those | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | REC-rest | Safe takes, what is left: the battery cost of Stay ready, measured on a phone (needs hours off the charger) | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
@@ -1340,3 +1339,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 FR2-d-edges 1 to 0: putting recordings back leaves a project that already played the folder's own film where it was (hunt 1549 ok, 0 failed; 13 failed without the mend). No known fault left in the move's hunt; real takes stay off. Total 328
 - 2026-12-30 JB-sendback mended, 3 to 1 (a real phone left). Total 326
 - 2026-12-30 EMU-red 3 to 2 (first parts landed); UI-crashfinds stays 1 (the audit's rest mended). Total 325
+- 2026-12-30 FR1-studio -3 (built 12-25, landed 12-30): what was left of the first editor in Studio is ours, and nothing a person sees moved. On the way: one drag of Speed is one Undo step, a visit to Crop that changes nothing leaves nothing behind, a copy or a sound that stops half-way leaves no cut-off file. Old and new compared on 2,400 projects. Not on a real phone. Total 322

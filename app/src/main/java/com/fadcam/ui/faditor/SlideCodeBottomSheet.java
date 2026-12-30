@@ -150,7 +150,7 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
         LinearLayout root = new LinearLayout(requireContext());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(SheetKit.dp(requireContext(), SheetKit.ROW_INSET_DP), 0,
-                SheetKit.dp(requireContext(), SheetKit.ROW_INSET_DP), (int) (16 * dp));
+                SheetKit.dp(requireContext(), SheetKit.ROW_INSET_DP), 0);
         outer.addView(root);
 
         codeBox = new EditText(requireContext());
@@ -198,9 +198,11 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
         codeBox.setLayoutParams(codeLp);
         root.addView(codeBox);
 
-        LinearLayout buttons = new LinearLayout(requireContext());
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.setGravity(Gravity.END);
+        // Not in the part that slides, and on a next line when one is full: with the phone's largest letters Apply was
+        // squeezed out past the edge, and sideways it lay under the fold.
+        WrapEndRow buttons = new WrapEndRow(requireContext(), (int) (8 * dp));
+        buttons.setPadding(SheetKit.dp(requireContext(), SheetKit.ROW_INSET_DP), 0,
+                SheetKit.dp(requireContext(), SheetKit.ROW_INSET_DP), (int) (16 * dp));
         buttons.addView(makeButton(getString(R.string.studio_slidecode_copy_all), false, dp, () -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
@@ -233,8 +235,7 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
             dismiss();
         }));
         if (saveWebCopies != null || refreshWebCopies != null) {
-            LinearLayout web = new LinearLayout(requireContext());
-            web.setGravity(Gravity.END);
+            WrapEndRow web = new WrapEndRow(requireContext(), (int) (8 * dp));
             web.setPadding(0, 0, 0, (int) (8 * dp));
             if (refreshWebCopies != null) {
                 web.addView(makeButton(getString(R.string.slide_web_refresh), false, dp, () -> {
@@ -261,13 +262,17 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
                     }).show(getParentFragmentManager(), "onlineLibrary")));
             root.addView(library);
         }
-        root.addView(buttons);
 
+        // The title, the words and the box slide when the sheet is too short for them; the buttons stay under them.
         androidx.core.widget.NestedScrollView scroll =
                 new androidx.core.widget.NestedScrollView(requireContext());
-        scroll.setFillViewport(true);
         scroll.addView(outer);
-        return SheetKit.fitNavBar(scroll);
+        LinearLayout column = new LinearLayout(requireContext());
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        column.addView(buttons, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return SheetKit.fitNavBar(column);
     }
 
     /** An icon on the title's line, a finger's size. */

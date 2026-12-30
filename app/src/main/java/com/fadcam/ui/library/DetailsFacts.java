@@ -84,9 +84,22 @@ public final class DetailsFacts {
         return f;
     }
 
-    /** The date and place written in the file, wherever it keeps them; the first one found counts. */
+    /** {@link #filmedMs} is from Apple's creation date, which nothing found later replaces. */
+    private boolean filmedByItsZone;
+
+    /**
+     * The date and place written in the file, wherever it keeps them; the first one found counts. But Apple's own creation
+     * date ("2024-06-15T14:23:45+0200") counts before creation_time wherever the two stand: it is written on the clock of
+     * the place with its zone, and a program that copies or exports the film leaves it alone, while creation_time (UTC) is
+     * often set anew to the day of the copy.
+     */
     private void tags(JsonObject tags) {
         if (tags == null) return;
+        long apple = filmedByItsZone ? 0 : when(text(tags, "com.apple.quicktime.creationdate"));
+        if (apple != 0) {
+            filmedMs = apple;
+            filmedByItsZone = true;
+        }
         if (filmedMs == 0) filmedMs = when(text(tags, "creation_time"));
         if (hasPlace) return;
         for (String k : new String[] {"location", "com.apple.quicktime.location.ISO6709", "location-eng"}) {

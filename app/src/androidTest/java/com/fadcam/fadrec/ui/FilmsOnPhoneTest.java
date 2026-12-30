@@ -54,7 +54,7 @@ public class FilmsOnPhoneTest extends CameraRoomCase {
     private int n;
 
     @Override @Before public void ready() {
-        assumeTrue("true".equals(InstrumentationRegistry.getArguments().getString("phoneTakes")));
+        assumeTrue("SKIPPED: a take on a real phone, only when asked for with phoneTakes", "true".equals(InstrumentationRegistry.getArguments().getString("phoneTakes")));
         HoverRig r = new HoverRig();
         for (String p : new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}) {
             assertEquals("SETUP: not allowed beforehand: " + p, PackageManager.PERMISSION_GRANTED, r.app.checkSelfPermission(p));

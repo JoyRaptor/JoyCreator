@@ -30,7 +30,7 @@ public final class TorchRealTest {
     @Test
     public void theLampLightsAndGoesOutByItself() throws Exception {
         Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        assumeTrue("a lamp", app.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH));
+        assumeTrue("SKIPPED: needs a lamp", app.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH));
         CameraManager cameras = (CameraManager) app.getSystemService(Context.CAMERA_SERVICE);
         Set<String> lit = new HashSet<>();
         CameraManager.TorchCallback ear = new CameraManager.TorchCallback() {
@@ -46,7 +46,7 @@ public final class TorchRealTest {
         boolean ours = false;
         try {
             Thread.sleep(1500);
-            synchronized (lit) { assumeFalse("somebody's lamp is already on: left alone", !lit.isEmpty()); }
+            synchronized (lit) { assumeFalse("SKIPPED: somebody's lamp is already on: left alone", !lit.isEmpty()); }
             lamp.beat(TorchBeat.STEADY);
             Thread.sleep(300);
             ours = true;

@@ -40,7 +40,7 @@ public final class VoiceAwkwardPhoneTest {
     private final File dir = new File(app.getCacheDir(), "TEST-voice-awkward");
 
     @Before public void ready() {
-        Assume.assumeTrue("a real phone", Build.SUPPORTED_ABIS[0].startsWith("arm"));
+        Assume.assumeTrue("SKIPPED: needs a real phone", Build.SUPPORTED_ABIS[0].startsWith("arm"));
         assertTrue(dir.isDirectory() || dir.mkdirs());
     }
 

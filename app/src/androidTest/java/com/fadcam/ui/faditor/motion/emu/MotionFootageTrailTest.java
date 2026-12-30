@@ -120,7 +120,7 @@ public final class MotionFootageTrailTest {
      * stayed sharp, so the export check fails on that code (trail and one frame both sharp).
      */
     @Test public void aPingPongBackwardLegTrailMatchesItsExport() throws Exception {
-        org.junit.Assume.assumeFalse("reverse bakes need an arm64 device",
+        org.junit.Assume.assumeFalse("SKIPPED: reverse bakes need an arm64 device",
                 android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
         Context app = MotionEmu.ins().getTargetContext();
         File film = new File(app.getCacheDir(), "motion-emu-trail-slide.mp4");

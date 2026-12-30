@@ -100,7 +100,7 @@ public final class RawFilmPhoneTest {
     }
 
     @Test public void theCopyIsTheSameFilm() throws Exception {
-        Assume.assumeFalse("our FFmpeg does not run here", android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
+        Assume.assumeFalse("SKIPPED: our FFmpeg does not run here", android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
         FlatCopies copies = new FlatCopies(app);
         assertTrue(FlatCopies.needed(film));
         copy = copies.make(film);

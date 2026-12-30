@@ -15,6 +15,8 @@ public final class IndexedFlowSessionTest {
     private static final int SIZE = 8;
     private static final int PAIR_BYTES = SIZE * SIZE * 2 * 3 * Float.BYTES;
     private static final LumaImage FLAT = new LumaImage(SIZE, SIZE, new float[SIZE * SIZE]);
+    /** A pair is told ready only after its cache file is flushed to the disk; on a busy disk one flush took 9 s. */
+    private static final long WAIT_S = 30;
     private int assertions;
 
     public static void main(String[] args) throws Exception {
@@ -29,11 +31,26 @@ public final class IndexedFlowSessionTest {
                 test.warmPairsAndOversizedSource(root.resolve("warm"));
             }
         } finally {
-            try (var paths = Files.walk(root)) {
-                for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
-            }
+            deleteTree(root);
         }
         System.out.println("IndexedFlowSessionTest: " + test.assertions + " assertions");
+    }
+
+    /**
+     * Closing a session does not wait for its worker, which may still be writing a cache file. Windows refuses to delete
+     * an open file, so try again for a while; a file that stays open longer still fails the test.
+     */
+    private static void deleteTree(Path root) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_S);
+        while (true) {
+            try (var paths = Files.walk(root)) {
+                for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+                return;
+            } catch (IOException | java.io.UncheckedIOException stillWriting) {
+                if (System.nanoTime() > deadline) throw stillWriting;
+                Thread.sleep(20);
+            }
+        }
     }
 
     private void editorBindingUsesLatchedSourcePts(Path root) throws Exception {
@@ -46,7 +63,7 @@ public final class IndexedFlowSessionTest {
                     cancel -> new PreviewIndexedFlow.Prepared(index(), source("old"),
                             (pts, w, h) -> FLAT, () -> {
                                 oldRetiring.countDown();
-                                finishOld.await(3, TimeUnit.SECONDS);
+                                finishOld.await(WAIT_S, TimeUnit.SECONDS);
                             })));
             long oldGeneration = clock.reset();
             clock.onFrame(oldGeneration, 10_000, 9_000, 200, "old");
@@ -69,7 +86,7 @@ public final class IndexedFlowSessionTest {
                 check(binding.neighbours(oldFrame) == null,
                         "editor source switch immediately rejects the old color donor request");
             }
-            check(oldRetiring.await(3, TimeUnit.SECONDS), "previous source retires off the render thread");
+            check(oldRetiring.await(WAIT_S, TimeUnit.SECONDS), "previous source retires off the render thread");
             binding.observe(oldFrame);
             check(nextOpening.getCount() == 1, "old latched PTS cannot plan the replacement source");
 
@@ -95,7 +112,7 @@ public final class IndexedFlowSessionTest {
 
     private static FlowCache.Pair awaitPreviewPair(PreviewIndexedFlow binding,
             PreviewMotionClock.Frame frame) throws InterruptedException {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_S);
         do {
             var pair = binding.ready(frame, 200, 300);
             if (pair != null) return pair;
@@ -113,14 +130,14 @@ public final class IndexedFlowSessionTest {
             long old = session.setSource(index, source("old"), (pts, width, height) -> {
                 if (pts == 300) {
                     oldDecode.countDown();
-                    if (!finishOld.await(3, TimeUnit.SECONDS)) throw new IOException("old decode timeout");
+                    if (!finishOld.await(WAIT_S, TimeUnit.SECONDS)) throw new IOException("old decode timeout");
                 }
                 return FLAT;
             });
             session.plan(old, 100, 100, 150, 100, 201);
             check(awaitPair(session, old, 100, 200) != null, "old source publishes its exact pair");
             session.plan(old, 200, 200, 250, 200, 301);
-            check(oldDecode.await(3, TimeUnit.SECONDS), "second old pair begins decoding");
+            check(oldDecode.await(WAIT_S, TimeUnit.SECONDS), "second old pair begins decoding");
             long replacement = session.setSource(index, source("replacement"), (pts, width, height) -> FLAT);
             check(old != replacement && session.ready(old, 100, 200) == null,
                     "source replacement immediately hides old renderer results");
@@ -215,7 +232,7 @@ public final class IndexedFlowSessionTest {
 
     private static FlowCache.Pair awaitPair(IndexedFlowSession session, long token, long from, long to)
             throws InterruptedException {
-        return awaitPair(session, token, from, to, 3000);
+        return awaitPair(session, token, from, to, TimeUnit.SECONDS.toMillis(WAIT_S));
     }
 
     private static FlowCache.Pair awaitPair(IndexedFlowSession session, long token, long from, long to,
@@ -230,7 +247,7 @@ public final class IndexedFlowSessionTest {
     }
 
     private static boolean awaitCachePair(FlowCache cache, FlowCache.Key key) throws InterruptedException {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_S);
         do {
             if (cache.get(key) != null) return true;
             Thread.sleep(5);

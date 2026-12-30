@@ -4,6 +4,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -40,6 +41,7 @@ import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.ui.dialogkit.DialogKind;
 import com.fadcam.ui.dialogkit.JoyDialogBuilder;
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.StudioDialog;
 import com.fadcam.ui.size.ContentColumn;
 import com.google.android.material.button.MaterialButton;
@@ -91,8 +93,8 @@ public class AboutFragment extends BaseFragment implements ContentColumn.Page {
         source.setOnClickListener(b -> open(SOURCE));
         TextView mail = v.findViewById(R.id.email_text);
         mail.setTextColor(ink);
-        mail.setOnClickListener(b -> startActivity(new Intent(Intent.ACTION_SENDTO, Uri.parse(AboutContent.mailto(AboutContent.CONTACT_EMAIL)))
-                .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.about_fadcam_feedback))));
+        mail.setOnClickListener(b -> go(new Intent(Intent.ACTION_SENDTO, Uri.parse(AboutContent.mailto(AboutContent.CONTACT_EMAIL)))
+                .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.about_fadcam_feedback)), R.string.no_mail_app));
         if (!AboutContent.hasContact()) {                                    // no address of ours yet
             mail.setVisibility(View.GONE);
             v.findViewById(R.id.contact_heading).setVisibility(View.GONE);
@@ -229,7 +231,16 @@ public class AboutFragment extends BaseFragment implements ContentColumn.Page {
         }
     }
 
-    private void open(String page) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page))); }
+    private void open(String page) { go(new Intent(Intent.ACTION_VIEW, Uri.parse(page)), R.string.aboutjoy_no_browser); }
+
+    /** A phone without an app for it says {@code none} instead of stopping. */
+    private void go(Intent to, int none) {
+        try {
+            startActivity(to);
+        } catch (ActivityNotFoundException e) {
+            JoyToast.warn(requireContext(), none, JoyToast.LENGTH_LONG).show();
+        }
+    }
 
     private static void text(View v, int id, CharSequence words, int colour) {
         TextView t = v.findViewById(id);

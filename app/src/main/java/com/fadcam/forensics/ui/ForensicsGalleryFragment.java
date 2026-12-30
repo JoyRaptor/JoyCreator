@@ -547,7 +547,7 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
             } else if ("save_custom_location".equals(id)) {
                 if (customExportTreePickerLauncher != null) {
                     pendingCustomExportUris = selectedEvidenceUris(selectedRows);
-                    customExportTreePickerLauncher.launch(null);
+                    if (!com.fadcam.ui.dialogkit.NoFilePicker.ask(activity, customExportTreePickerLauncher, null)) pendingCustomExportUris.clear();
                 }
             }
         });

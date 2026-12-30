@@ -294,6 +294,8 @@ pub(crate) struct Sent {
     total: (u32, u32),
     /// Since when the last movement has not been said on the stream.
     unsettled: Option<Instant>,
+    /// A click or key went on the stream after the last movement that did.
+    clicked: bool,
 }
 
 /// Theirs, as far as applied.
@@ -356,8 +358,15 @@ fn track(sent: &mut Sent, talk: &Arc<Talk>, queue: &mut VecDeque<Message>, out: 
             (sent.unsettled, loose) = (None, false);
         }
         queue.push_back(m);
+        sent.clicked = true;
     }
-    if loose {
+    if loose && std::mem::take(&mut sent.clicked) {
+        // A datagram could overtake the click. The first movement after it goes behind it on the stream, and the mark
+        // makes the datagrams that follow wait for that.
+        sent.mark += 1;
+        queue.push_back(sent.message(true));
+        sent.unsettled = None;
+    } else if loose {
         talk.send_loose(&sent.message(false));
     }
 }

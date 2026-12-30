@@ -3,7 +3,7 @@
 /*KEYS: the same lines on the phone's page (portal/ui/home.js) and the PC's (portal/windows/ui/app.js); a test compares them.
 Handing over the keys. "Mine" opens this device to another one, so it is asked in plain words and given with the hand: a key is slid
 across, and what it opens lights up on its way. `here` is this device: only what it really gives is named (door.rs, Rights::MINE;
-a phone can be neither seen nor controlled). Files stay lit: a device that is not his may send those too. */
+a phone's screen can be asked for, never taken). Files stay lit: a device that is not his may send those too. */
 const HandKeys = (() => {
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const I = {
@@ -13,11 +13,11 @@ const HandKeys = (() => {
     key: '<circle cx="7.500" cy="12" r="4"/><path d="M11.500 12h9.500M17.500 12v3.500M21 12v2.500"/>', computer: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 18.800h19"/>', phone: '<rect x="7" y="2.800" width="10" height="18.400" rx="2.500"/><path d="M10.700 18.300h2.600"/>'
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['screen', 'Screen'], ['copies', 'Copies'], ['words', 'Messages']] };
+  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['phone', 'Screen'], ['copies', 'Copies'], ['words', 'Messages']] };
   const html = (d, here) => `<div class="hk" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> yours?</h2>`
     + `<ul>${GIVES[here].map(([i, w], n) => `<li class="${n ? '' : 'lit'}">${ic(i)}<span>${w}</span></li>`).join('')}</ul>`
     + `<p class="scam">If somebody asked you to do this, it isn’t yours.</p>`
-    + `<div class="lock"><i></i><span>Slide to hand over the keys</span>${ic(d.kind === 'phone' ? 'phone' : 'computer')}<button type="button" class="key" aria-label="It’s mine, hand over the keys">${ic('key')}</button></div>`
+    + `<div class="lock"><i></i><span>Slide to hand over</span>${ic(d.kind === 'phone' ? 'phone' : 'computer')}<button type="button" class="key" aria-label="It’s mine, hand over the keys">${ic('key')}</button></div>`
     + `<button type="button" class="nope" data-act="notmine">Not mine</button></div>`;
   // Paired anew while one of his own of that name is out of reach: the same machine with a new key, or a second one. Only he knows.
   // Asked after he said that the new one is his, never of somebody else's device that happens to be called the same.

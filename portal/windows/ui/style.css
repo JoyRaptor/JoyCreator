@@ -131,7 +131,7 @@ input.unk{appearance:none;background:radial-gradient(circle,#cfcbe4 1.5px,#0000 
 .hk .nope{width:100%;text-align:center;min-height:54px;font-weight:650;margin-top:10px;padding:8px;border:0;border-radius:30px;box-shadow:inset 0 0 0 1.300px #c8c4e659;color:#fff;font-size:16px}
 .hk .twin{display:block;width:min(300px,86%);margin:26px auto 22px;stroke-width:2;color:#cfcbe0}.hk .twin rect{fill:#0b0916}.hk .was{stroke:#8f8aa6;stroke-dasharray:4 6}.hk .twin .to{stroke-dasharray:1 8;stroke-width:3}.hk.same h2,.hk.same p{text-align:center;text-wrap:balance}.hk .end{margin-top:26px}
 .hk .sure{width:100%;min-height:58px;padding:8px;border:0;border-radius:30px;background:linear-gradient(90deg,#ff2f8f,#a06bff 60%,#38b8ff);color:#fff;font-size:17px;font-weight:700;text-align:center;text-wrap:balance}
-@media(max-height:480px){.hk .twin{display:none}.hk .end{display:flex;gap:10px;align-items:stretch;margin-top:18px}.hk .end .nope{margin:0}}
+@media(max-height:480px){.hk{padding:0 4px 6px}.hk h2{margin:0 0 4px!important;font-size:24px!important}.hk ul{margin:8px 0!important}.hk li{gap:4px}.hk li svg{width:30px;height:30px}.hk .scam{margin-bottom:10px;font-size:16px}.hk .nope{min-height:46px;margin-top:8px}.hk .twin{display:none}.hk .end{display:flex;gap:10px;align-items:stretch;margin-top:18px}.hk .end .nope{margin:0}}
 @media(prefers-reduced-motion:reduce){.hk *{transition:none!important}}
 /*KEYS END*/
 body:has(.hk) .stand,body:has(.hk) .wires{display:none}

@@ -26,8 +26,6 @@ final class AiKeyRules {
         /** A key an earlier build left unlocked, or null. */
         String plain();
 
-        void keepPlain(String key);
-
         void dropPlain();
 
         /** Whether the person is still to be told that a key was not kept. */
@@ -38,7 +36,7 @@ final class AiKeyRules {
 
     private AiKeyRules() { }
 
-    /** Saves {@code key}; empty clears it. False when it could not be locked away. */
+    /** Saves {@code key}; empty clears it. False when it could not be locked away: it is then not kept at all. */
     static boolean set(Shelf shelf, Lock lock, String key) {
         shelf.dropPlain();
         if (key.isEmpty()) {
@@ -46,16 +44,25 @@ final class AiKeyRules {
             return true;
         }
         String blob = lock.seal(key);
-        if (blob == null) {
-            shelf.keepPlain(key);
-            return false;
-        }
-        shelf.keepSealed(blob);
-        return true;
+        shelf.keepSealed(blob);                 // null when it cannot be locked: then no key is kept, not even the one before
+        shelf.oweTelling(blob == null);
+        return blob != null;
     }
 
-    /** When the app starts: a key an earlier build left unlocked. */
+    /**
+     * When the app starts, and before every read: a key an earlier build left unlocked is locked away, and the unlocked
+     * one removed whether that worked or not. It was saved after whatever is locked, so it takes that one's place. Locked
+     * first, removed second: stopped in between, the next start does it again and nothing is lost.
+     */
     static void tidy(Shelf shelf, Lock lock) {
+        String plain = shelf.plain();
+        if (plain == null) return;
+        if (!plain.isEmpty()) {
+            String blob = lock.seal(plain);
+            shelf.keepSealed(blob);
+            if (blob == null) shelf.oweTelling(true);
+        }
+        shelf.dropPlain();
     }
 
     /** True once after a key was not kept: the person is told then. */
@@ -67,15 +74,7 @@ final class AiKeyRules {
 
     /** The saved key, or "" when none. */
     static String get(Shelf shelf, Lock lock) {
-        String plain = shelf.plain();
-        if (plain != null && !plain.isEmpty()) {
-            String blob = lock.seal(plain);
-            if (blob != null) {
-                shelf.keepSealed(blob);
-                shelf.dropPlain();
-            }
-            return plain;
-        }
+        tidy(shelf, lock);
         String blob = shelf.sealed();
         if (blob == null) return "";
         String key = lock.open(blob);

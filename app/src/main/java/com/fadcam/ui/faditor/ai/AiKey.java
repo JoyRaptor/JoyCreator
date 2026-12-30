@@ -27,7 +27,8 @@ import javax.crypto.spec.GCMParameterSpec;
  * leaves it (same scheme as the removed cloud key manager). Before this the key sat
  * in plain preferences, readable by anything that could read the app's files.</p>
  *
- * <p>A key saved by an older build is moved in on first read and the plain copy deleted. If the
+ * <p>A key saved by an older build is moved in when the app starts and the plain copy deleted. A key
+ * this phone cannot encrypt is not kept at all: the person is told and asked for it again. If the
  * Keystore key is gone (data kept across an uninstall, a restored phone), the ciphertext can't be
  * read: it is dropped and the user is asked for the key again, which beats a crash or a wrong key.</p>
  */
@@ -69,10 +70,27 @@ public final class AiKey {
         return AiKeyRules.get(shelf(context), LOCK);
     }
 
-    /** Save {@code key}; empty clears it. */
-    public static synchronized void set(@NonNull Context context, @NonNull String key) {
-        if (AiService.hasStandIn()) return;
-        AiKeyRules.set(shelf(context), LOCK, clean(key));
+    /**
+     * Save {@code key}; empty clears it. False when this phone could not lock it away: it is then not kept at all, and
+     * {@link #takeNotKept} says so once, for the screen to tell the person.
+     */
+    public static synchronized boolean set(@NonNull Context context, @NonNull String key) {
+        if (AiService.hasStandIn()) return true;
+        return AiKeyRules.set(shelf(context), LOCK, clean(key));
+    }
+
+    /** When the app starts, off the main thread: a key an earlier build left unlocked is locked away or removed. */
+    public static synchronized void onStart(@NonNull Context context) {
+        try {
+            AiKeyRules.tidy(shelf(context), LOCK);
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "The saved AI key could not be looked at on start", e);
+        }
+    }
+
+    /** True once after a key could not be kept: the screen then tells the person and asks for it again. */
+    public static synchronized boolean takeNotKept(@NonNull Context context) {
+        return AiKeyRules.takeOwed(shelf(context));
     }
 
     private static final AiKeyRules.Lock LOCK = new AiKeyRules.Lock() {
@@ -90,7 +108,6 @@ public final class AiKey {
                 else sealed.edit().putString(BLOB, blob).apply();
             }
             @Override public String plain() { return legacy.getString(LEGACY, null); }
-            @Override public void keepPlain(String key) { legacy.edit().putString(LEGACY, key).apply(); }
             @Override public void dropPlain() { legacy.edit().remove(LEGACY).apply(); }
             @Override public boolean owesTelling() { return sealed.getBoolean(OWED, false); }
             @Override public void oweTelling(boolean owed) { sealed.edit().putBoolean(OWED, owed).apply(); }

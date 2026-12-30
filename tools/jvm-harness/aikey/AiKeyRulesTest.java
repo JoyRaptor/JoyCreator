@@ -26,7 +26,6 @@ public class AiKeyRulesTest {
         @Override public String sealed() { return sealed; }
         @Override public void keepSealed(String blob) { sealed = blob; }
         @Override public String plain() { return plain; }
-        @Override public void keepPlain(String key) { plain = key; }
         @Override public void dropPlain() {
             if (stopBeforeDrop) { stopBeforeDrop = false; throw new IllegalStateException("the app was stopped here"); }
             plain = null;

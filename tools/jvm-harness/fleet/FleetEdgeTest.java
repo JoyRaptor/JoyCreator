@@ -61,11 +61,22 @@ public final class FleetEdgeTest {
                 // stays false
             }
             check(still, "it still gets its answers while that question waits");
-            // Its app began again meanwhile: the line has to learn where the camera stands first, and is told to wait instead.
-            known(!FleetJoinTest.opens(cam, key), "a joined phone whose app began again waits while a question in its name is up");
+            // Its app began again meanwhile: the line has to learn where the camera stands first.
+            int before = cam.all.size();
+            check(FleetJoinTest.opens(cam, key), "a joined phone whose app began again gets its answers while that question waits");
+            check(cam.all.size() - before <= 3, "in three requests at the most, got " + (cam.all.size() - before));
             check(cam.guard.pending() != null, "and the question stays up for the owner");
+            before = cam.all.size();
             FleetLineTest.refused(() -> new FleetLine("127.0.0.1", cam.port(), BASE, "ef".repeat(32)).get("/fleet/about"), 425,
                     "a request that is not signed with what was kept still waits");
+            check(cam.all.size() - before == 2, "and gives up after its second try, got " + (cam.all.size() - before));
+            // With no signature at all: told to wait, in the very words any phone gets.
+            FleetHost.Reply bare = cam.host.answer(false, "GET /fleet/about", "/fleet/about", new HashMap<>(), BASE + " 1 -", cam.now());
+            FleetHost.Reply other = cam.host.answer(false, "GET /fleet/about", "/fleet/about", new HashMap<>(), EVE + " 1 -", cam.now());
+            check(bare.code == 425 && other.code == 401 && java.util.Arrays.equals(bare.body, other.body),
+                    "a request with no signature waits too, and is told no more than any phone is");
+            check(cam.guard.known().size() == 1 && cam.guard.known().get(0).secret.equals(key) && cam.guard.pending() != null
+                    && !cam.guard.waitsForOther(), "none of that changed who is kept or what is asked");
             cam.answer(false);
             check(FleetJoinTest.opens(cam, key), "a No to the new question leaves it joined");
         }

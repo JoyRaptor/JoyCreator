@@ -51,14 +51,21 @@ public class JoyBrushSendOutTest extends ImpatientChecks {
         AvatarSendToStudioTest.chooseFolder(app, out, log);
         jb = open(JoyBrushActivity.class, new Intent());
         canvas = (View) get(jb, "canvas");
-        check(until(90_000, () -> { try { return ui(() -> call(canvas, "getBoardDocument")) != null; } catch (Exception e) { return false; } }), "JoyBrush has a drawing open");
+        until(10_000, this::hasDocument);                                         // (a page never drawn on has none until one is asked for)
         Emu.sleep(4000);
         int[] at = new int[2];
         ui(() -> { canvas.getLocationOnScreen(at); return null; });
         int y = at[1] + canvas.getHeight() / 2;
         Emu.shell("input -d 0 swipe " + (at[0] + canvas.getWidth() * 3 / 10) + " " + y + " " + (at[0] + canvas.getWidth() * 7 / 10) + " " + (y + 12) + " 400");
         Emu.sleep(3000);
+        kotlin.jvm.functions.Function1<Object, kotlin.Unit> ready = doc -> kotlin.Unit.INSTANCE;
+        ui(() -> call(canvas, "ensureBoardDocument", ready));                      // as every way out asks for it
+        check(until(60_000, this::hasDocument), "JoyBrush has a drawing open");
         shot("1-drawing");
+    }
+
+    private boolean hasDocument() {
+        try { return ui(() -> call(canvas, "getBoardDocument")) != null; } catch (Exception e) { return false; }
     }
 
     private void end() {

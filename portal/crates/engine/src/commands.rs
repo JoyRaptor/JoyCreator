@@ -114,6 +114,16 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "devices" => Ok(inner.devices()),
         "status" => Ok(json!({"color": crate::colors::value(inner.colors_now().get(&inner.me)),
                              "power": crate::power::value(crate::power::mine(inner))})),
+        // For whoever looks into what keeps a quiet line awake. Kinds and numbers, nothing of what was said.
+        "traffic" => {
+            let talks = inner.state().talks.clone();
+            let all = talks.iter().map(|t| {
+                let kinds: serde_json::Map<String, Value> =
+                    t.counts().into_iter().map(|(k, went, came)| (format!("{k:?}"), json!([went, came]))).collect();
+                json!({"device": hex(&t.peer().0), "kinds": kinds})
+            });
+            Ok(all.collect())
+        }
         "pair_open" => {
             let (ticket, qr) = crate::pair::open(inner)?;
             Ok(json!({"ticket": ticket, "qr": qr}))

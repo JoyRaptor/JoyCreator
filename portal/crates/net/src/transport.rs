@@ -1065,4 +1065,56 @@ mod tests {
             });
         }
     }
+
+    /// What a connection with nothing to say sends in 20 s, with and without relays. To look at, so not run by itself:
+    /// `cargo test -p portal-net --lib quiet_line -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "a measurement; uses the relays and takes a minute"]
+    fn what_a_quiet_line_costs() {
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        for relay in [RelayChoice::Off, RelayChoice::Default] {
+            let name = format!("{relay:?}");
+            let options = NetOptions {
+                relay,
+                bind: None,
+                local_discovery: false,
+                state_dir: PathBuf::new(),
+                paired: Arc::new(|_| false),
+            };
+            runtime.block_on(async {
+                let (a, b) = (
+                    bind(SecretKey::generate(), &options).await.unwrap(),
+                    bind(SecretKey::generate(), &options).await.unwrap(),
+                );
+                if name != "Off" {
+                    a.online().await;
+                    b.online().await;
+                }
+                let to = b.addr();
+                let answer = tokio::spawn({
+                    let b = b.clone();
+                    async move { b.accept().await.unwrap().await.unwrap() }
+                });
+                let conn = a.connect(to, ALPN).await.unwrap();
+                let far = answer.await.unwrap();
+                tokio::time::sleep(Duration::from_secs(12)).await;
+                let before = conn.stats();
+                tokio::time::sleep(Duration::from_secs(20)).await;
+                let after = conn.stats();
+                println!(
+                    "relay {name}: {} paths, sent {}, came {} in 20 s",
+                    conn.paths().iter().count(),
+                    after.udp_tx.datagrams - before.udp_tx.datagrams,
+                    after.udp_rx.datagrams - before.udp_rx.datagrams,
+                );
+                println!("  frames sent before {:?}\n  after {:?}", before.frame_tx, after.frame_tx);
+                for p in conn.paths().iter() {
+                    println!("  relayed {} selected {}", p.is_relay(), p.is_selected());
+                }
+                far.close(VarInt::from_u32(0), b"");
+                a.close().await;
+                b.close().await;
+            });
+        }
+    }
 }

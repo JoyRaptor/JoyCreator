@@ -20,6 +20,9 @@
     <string name="portal_stay_notice">Joy Portal is connected</string>
     <string name="portal_stay_off">Turn off</string>
     <string name="portal_key_lost">This phone’s Portal key is gone, so the devices you paired no longer know it. Start again, then pair them again.</string>
+    <string name="portal_everywhere">Remove it everywhere</string>
+    <string name="portal_everywhere_words">Your other devices will take it off too. Your files stay.</string>
+    <string name="portal_everywhere_not">Nothing was removed.</string>
     <string name="portal_start_over">Start again</string>
     <string name="portal_start_over_words">Portal forgets the old list of devices and makes a new key. Your files stay. Pair each device again.</string>
     <string name="portal_screen_waiting">Waiting for %1$s…</string>

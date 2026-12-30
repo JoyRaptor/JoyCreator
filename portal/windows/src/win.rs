@@ -135,3 +135,25 @@ mod tests {
         assert!(!super::firewall_rule_for(std::path::Path::new(r"C:\nowhere\x.exe")));
     }
 }
+
+/// Windows Hello: the owner's face, finger or PIN, asked in front of `window`. A computer where none is set up has only the
+/// page's own question, so that counts as yes; every other answer than a plain yes is no.
+pub fn surely_him(window: *mut c_void, why: &str) -> bool {
+    use windows::core::{factory, HSTRING};
+    use windows::Security::Credentials::UI::{
+        UserConsentVerificationResult as Said, UserConsentVerifier, UserConsentVerifierAvailability as Has,
+    };
+    use windows::Win32::System::WinRT::IUserConsentVerifierInterop;
+    let has = UserConsentVerifier::CheckAvailabilityAsync().and_then(|a| a.join());
+    if matches!(has, Ok(Has::DeviceNotPresent | Has::NotConfiguredForUser | Has::DisabledByPolicy)) {
+        return true;
+    }
+    let said = factory::<UserConsentVerifier, IUserConsentVerifierInterop>().and_then(|asks| {
+        // SAFETY: `window` is this program's main window, which lives as long as the program.
+        let asked: windows_future::IAsyncOperation<Said> = unsafe {
+            asks.RequestVerificationForWindowAsync(windows::Win32::Foundation::HWND(window), &HSTRING::from(why))
+        }?;
+        asked.join()
+    });
+    matches!(said, Ok(Said::Verified))
+}

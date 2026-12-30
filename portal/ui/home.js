@@ -98,6 +98,9 @@ const HandKeys = (() => {
   // What is seldom done to a device. Joybot has it, for the one in the middle.
   const seldom = d => [['mine', d.name + ' is my own device'], ['forget', 'Forget ' + d.name]];
 
+  // Whether "everywhere" means more than "only here": it is his own, and he has another own device besides this one.
+  const more = (L, d) => !!d.mine && (L || []).some(x => x.mine && x.id !== d.id);
+
   // What Joybot offers in his conversation, by page (LOOK.md, "What Joybot can set"). Data only: the app draws it with the chat's
   // own parts and says what was touched; what it does is done here. q: {d: the device meant, ways, stay, limits}.
   function options(page, q) {
@@ -110,7 +113,7 @@ const HandKeys = (() => {
     const pins = limits.length ? { id: 'pins', kind: 'group', words: 'Pinned clips', now: usedWords(q.limits), rows: limits } : null;
     // To make it his own he hands over the keys, which is a page: so that way it is a way out of the chat, not a switch.
     const about = d => !d ? [] : [d.mine ? { id: 'mine:' + d.id, kind: 'switch', words: seldom(d)[0][1], on: true, note: own(d) } : { id: 'mine:' + d.id, kind: 'go', words: seldom(d)[0][1], note: own(d) },
-      { id: 'forget:' + d.id, kind: 'ask', words: seldom(d)[1][1], sure: `Forget ${d.name}? It has to be added again to come back.`, yes: 'Yes, forget it', no: 'Keep it' }], its = about(d);
+      { id: 'forget:' + d.id, kind: 'ask', words: seldom(d)[1][1], sure: `Forget ${d.name}? It has to be added again to come back.`, yes: 'Yes, forget it', no: 'Keep it', ...(more(q.devices, d) ? { sure: `Remove ${d.name}? Your files stay. Everywhere takes it off your other devices too, and asks for your fingerprint or PIN.`, yes: 'Only here', other: 'Everywhere' } : {}) }], its = about(d);
     // Everything is everything: all his devices, the one in the middle first, each folded with its own two rows.
     const each = d ? [d, ...(q.devices || []).filter(x => x.id !== d.id)] : [];
     const w = q.ways, copies = !w ? [] : has([{ id: 'way', kind: 'choice', open: true, words: 'What I copy goes to my devices', now: w.now, all: w.all }, w.need && (w.press === 'Turn it on' ? { id: 'allow', kind: 'do', words: w.press, note: w.need } : { id: 'allow', kind: 'fix', words: w.need, yes: w.press })]);
@@ -277,7 +280,7 @@ const HandKeys = (() => {
     else if (k === 'allow') real.allow();
     else if (k === 'limit') ask('clip_limits', { [a]: +v }).then(l => { limits = l; tell(); }, sorry);
     else if (k === 'mine') ACT.mine(a);
-    else if (k === 'forget') { if (value === 'yes') ACT.forgetyes(a); }
+    else if (k === 'forget') { if (value === 'yes') ACT.forgetyes(a); else if (value === 'other') ACT.forgetall(a); }
     else if (k === 'screen' || k === 'type' || k === 'send') ACT[k](a);
     else if (k === 'design') design(true);
     else if (k === 'texts' || k === 'wall' || k === 'ownwall') ask({ texts: 'app_texts', wall: 'app_pick_wallpaper', ownwall: 'app_own_wallpaper' }[k]).catch(sorry);
@@ -307,7 +310,7 @@ const HandKeys = (() => {
     menu.querySelector('h2').textContent = about && d ? d.name : here ? 'Omniclip' : 'Joybot';
     menu.querySelector('.its').innerHTML = !d ? '' : (about ? `<p class="stayw">${esc(where(d))}</p>` + actions(d).filter(a => ['screen', 'type', 'send'].includes(a[0])).map(a => row(a[0], a[1])).join('') : '')
       + `<button type="button" data-m="mine" data-id="${esc(d.id)}" class="stay" role="switch" aria-checked="${!!d.mine}"><span>${esc(seldom(d)[0][1])}</span><b>${d.mine ? 'On' : 'Off'}</b></button>`
-      + row(sure ? 'forgetyes' : 'forget', sure ? 'Tap again to forget ' + d.name : seldom(d)[1][1]);
+      + (sure && more(state.devices, d) ? row('forgetyes', `Remove ${d.name}: only here`) + row('forgetall', `Remove ${d.name}: everywhere`) : row(sure ? 'forgetyes' : 'forget', sure ? 'Tap again to forget ' + d.name : seldom(d)[1][1]));
   }
   // Pinned clips and their limits: one line that says what is used, and opens. Not there before the engine knows the command.
   let limits = null, limitsOpen = false;
@@ -604,7 +607,8 @@ const HandKeys = (() => {
     notmine() { go('room'); },
     send(id) { ask('app_pick_send', { to: id }).catch(fail); },
     mine(id) { const d = state.devices.find(x => x.id === id); if (!d) return; if (!d.mine) { state.ownId = id; go('own'); return; } ask('set_mine', { id, mine: false }).then(devices, fail); },
-    forgetyes(id) { const d = state.devices.find(x => x.id === id); ask('forget', { id }).then(r => { left_(wentWith(r, d && d.name)); devices(); }, fail); },
+    forgetyes(id, everywhere) { const d = state.devices.find(x => x.id === id); ask('forget', { id, everywhere: !!everywhere }).then(r => { left_([everywhere && d ? `${d.name} is gone here. Your other devices take it off when they are next connected.` : '', wentWith(r, everywhere ? '' : d && d.name)].filter(Boolean).join(' ')); devices(); }, fail); },
+    forgetall(id) { ACT.forgetyes(id, true); },
     cancel(id) {
       (String(id).startsWith('copy-') ? ask('app_stop') : ask('cancel', { job: id })).catch(fail);
     }

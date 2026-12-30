@@ -34,7 +34,7 @@ The page calls `portal.cmd(name, args)` and gets a promise; the app calls `porta
 | `pair_open` | | `{ticket, qr}`: the waiting side shows it |
 | `pair_join` | `{ticket}` | `{}`: then both get event `pair_number` |
 | `pair_answer` | `{yes}` | `{}` |
-| `forget` | `{id}` | `{}` |
+| `forget` | `{id, everywhere?}` | `{}` |
 | `send_files` | `{to, paths[]}` | `{job}` |
 | `cancel` | `{job}` | `{}` |
 | `receive_folder` | `{path?}` | `{path}` |

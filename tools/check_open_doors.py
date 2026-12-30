@@ -22,6 +22,8 @@ SRC = ROOT / "app" / "src"
 
 # name (without the package) -> why another app must reach it, and what it can do there
 ALLOWED = {
+    "cc.joycreator.portal.PortalShareActivity": "Share to Joy Portal; refuses this app's own files, and nothing goes until a device is picked",
+    "cc.joycreator.portal.PortalAddActivity": "Joy Portal in the text selection menu; takes only the text it is handed and says so on screen",
     "com.fadcam.SplashActivity": "the launcher starts the app here; it reads nothing it is sent",
     "com.fadcam.joyfolder.studio.ShareInActivity": "Share to Joy Creator; refuses this app's own files from outside (OutsideDoor)",
     "com.fadcam.ui.player.OpenWithActivity": "Open with, for sound, video and pictures; same refusal; it only plays or shows",

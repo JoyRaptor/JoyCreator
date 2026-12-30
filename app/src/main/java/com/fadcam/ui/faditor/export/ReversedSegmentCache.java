@@ -23,7 +23,7 @@ import java.util.Locale;
 /**
  * L2 — bakes and caches a TRULY reversed copy of a clip's trimmed source sub-range so that
  * PING_PONG loop legs can play a real reversed segment (preview AND export point at the SAME baked
- * file → preview==export by construction). Mirrors {@link com.fadcam.playback.FragmentedMp4Remuxer}'s
+ * file → preview==export by construction). Mirrors {@link cc.joycreator.film.FlatCopies}'s
  * cache/lifecycle/off-main-warm patterns.
  *
  * <h3>Key</h3>

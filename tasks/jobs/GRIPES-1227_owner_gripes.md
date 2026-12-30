@@ -1,0 +1,68 @@
+# GRIPES-1227: the owner's gripes of 12-27
+
+**Milestone:** ship  ·  **State:** 🔨  ·  **Owner:** orchestrator (each row has its own session)  ·  **Checked:** 2026-12-29 against `62466f2dbc`
+
+## Why it matters (for the user)
+
+The owner used the app on their own phone and wrote down what went wrong. Each line is a person meeting a
+fault or a rough spot; none is closed before a test that failed first passes, or before their pick where it
+is a matter of look.
+
+## The list, in their words, and who has it
+
+| Row | Their words (12-27) | With |
+|---|---|---|
+| AVA-g1 | "In Avatar Studio tops is not showing in the character preview and no characters are showing in the open character preview" | rooms-closeout |
+| AVA-g2 | "default puppet tops when I move his head his body changes its rotation in the turret" | rooms-closeout |
+| AVA-g3 | "in the setup or in the motion I can't select the in between that angles to change them" | rooms-closeout |
+| AVA-g4 | "in the motion and arrange I can't move his head or his paws around to play with them or to trial emotion with them they're just stuck" | rooms-closeout |
+| AVA-g5 | In Perform: grabs his head to steer his look, "instead his whole body comes and his head doesn't rotate" | rooms-closeout |
+| BOT-g1 | "clicking joybot badge doesn't bring up Joybot it brings up a list of things with a talk to Joybot button at the bottom; that is not integration! That's slapping a menu with the front door. Any option that come up from clicking that Joy bought button into the menu should be integrated in in line since I bought conversation" | joybot-closeout, once the room is known. **Landed 12-29.** Wrong were Avatar Studio (a sheet of tips with Talk to Joybot at its foot) and JoyBrush (the menu panel with an ask box at its foot); every other room's badge already opened the chat. Now both open it: the tips are buttons in it, JoyBrush's eight groups unfold in it and settings change there. Only JoyBrush over the lock screen keeps a small panel (the chat shows earlier talks). Portal takes the same piece (`RoomCard`). Owed: a look on a phone |
+| PLAY-g1 | A clip paused half-way, echo removed by Joybot: "the rest sounded better but then it could only play from halfway and if I rewound it it would still jump forward to the part I first paused" | player-toolkit |
+| PLAY-g2 | "scrubbing a short clip couldn't get a specific frame" | player-toolkit |
+| PLAY-g3 | "one of my videos was off by three seconds in audio to transcribing ... it said a previous version did this and offered to put it back which I took but I do not think it did it well" | player-toolkit |
+| PLAY-g4 | Same film in four players: "ours was the ugliest ... It starts the video with play in the middle of the screen"; 12-29: "it's in the way immediately. Everyone else's are out of the way. Cleaner, they have options along the top and the bottom" | player-toolkit: options page, then their picks |
+| STU-g1 | "I cropped a video in studio to 16:9 and now I don't know what my projects dimensions are in pixels ... needs clarity whether I am cropping to a new size or just re ratioing" | studio-bugs: DONE 12-29, built as drawn after the owner's pick (`model/FilmSize`, Film shape sheet, crop bar, export sizes); emulator proof, phone try owed |
+| FILES-1 | "searching for a video to import relies on Androids default file browser ... the wrst possible ... perhaps we should ha e our own premium file browsing experience and make it default" | file-explorer (back end), Portal designer (look) |
+| JB-g1 | "when I tried to move the toolbar from the left hand side to the right hand side ... it wouldn't snap to the edge and then when I manually place it at the edge it popped about a centimeter away" | jb-tools |
+| JB-g2 | "the direction for rolling your phone so that paint bleeds should only appear when you have a watercolor pen that actually uses that and also I'm not seeing the water droplet" | jb-tools |
+
+The player's present look was built to the owner's picks of 12-10 (D1: one big round play in the middle; Joybot
+lower left). PLAY-g4 revises both; Joybot is upper right in every room since 12-26. Their six screenshots are
+kept outside the repository.
+
+**JB-g1, fixed 12-29 (jb-tools).** The strip kept a layer column's width (60 dp, about a centimetre) free on the right for its
+whole height whenever the layers were open, though the column is only as tall as its layers. It now stands at the edge under
+the column, and steps aside only when it does not fit there. Not an inset: with the layers shut the old app was right.
+
+**JB-g2, fixed 12-29 (jb-tools).** The pad showed for every brush once switched on; it now shows only while the brush in hand
+lays paint that runs. The water drop was never missing from the app: it is tied to watercolour brushes, on the old app too, so
+with any other brush the pad stood there without it.
+
+39 of 39 suites green (run 52603357961; android 1249 tests); four of the new tests fail on the old app (52598026712). On an emulator with the Note 20's screen shape the fixed app passes 19 of 19 (52603310860), the old one shows both faults (52587625827).
+
+## Done means
+
+Each row: a test that fails on the old build and passes on the new, landed; or, for PLAY-g4 and STU-g1, the
+owner's pick and then the same. The older entries of the same note (12-03 to 12-13) were taken up in earlier
+jobs; any still open is checked against the code before it is listed again.
+
+## AVA-g1 to g5: what was found (12-29)
+
+One root for g2, g4 and g5. On the design page every finger takes what it lands on: a hand, a foot, the head (it turns the
+way it is dragged), else the body; in Motion as well as Perform. The phone only knew hands and the walking body, in Perform,
+one finger. So a finger on Topps's head took his body: he walked after it, and pulled down he went onto all fours (the "body
+changes its rotation": 107 degrees on the old build). In Motion nothing could be taken.
+
+- **Fix:** `avatar/ui/LiveGrab` (plain Java, the design page's liveGrab) behind `StageView`'s new `StageFingers`; the head's and
+  the character's outline from `SolverStage`; feet through `Inputs.holdFoot`. Set up and Arrange are untouched. A character that
+  does not walk leans when pulled by its body, and its held foot stays where it was put.
+- **Proof:** `AvatarLiveFingersTest` on the cloud emulator, built-in Topps and a hand-edited copy (walking off, head renamed):
+  old build 52586811640 fails 15 checks, new 52610794217 passes; pictures looked at. `tools/jvm-harness/run-avatar-livegrab.sh` 26.
+  Older Avatar tests on the new build: 52600568245.
+- **g3:** the angle pad drew a small diamond between two dots and a tap on it did nothing; it now opens the landmarks on those
+  two drawings (`AvatarAngleBetweenTest`, same runs). The quarter dots did select on the old build. Still open: the hint says
+  "Drag in the pad to turn it" and the phone's pad has no drag; and which of these the owner meant.
+- **g1:** not reproduced. In the Menu all seven cards get their pictures on the emulator, a folder character too. Asked the
+  owner which screen, and whether names showed with empty pictures or nothing at all.
+- **Limits:** a held foot is not yet written into a take; Studio's performing pop-up still takes hands and the body only.

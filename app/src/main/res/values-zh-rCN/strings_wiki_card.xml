@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">维基百科卡片</string>
+    <string name="wiki_card_hint">搜索维基百科</string>
+    <string name="wiki_card_search">搜索</string>
+    <string name="wiki_card_language">维基百科的语言</string>
+    <string name="wiki_card_start">选一篇条目，它的要点和图片就会变成一张可以编辑的卡片。在你搜索之前不会加载任何内容。</string>
+    <string name="wiki_card_looking">正在询问维基百科…</string>
+    <string name="wiki_card_slow">维基百科响应较慢，仍在等待…</string>
+    <string name="wiki_card_stop">停止</string>
+    <string name="wiki_card_again">重试</string>
+    <string name="wiki_card_none">维基百科没有这个条目。请换个词或换一种语言。</string>
+    <string name="wiki_card_meanings">这个词有多个意思，请选一个。</string>
+    <string name="wiki_card_meanings_row">多个意思</string>
+    <string name="wiki_card_no_internet">没有网络。影片里已有的卡片仍可使用。</string>
+    <string name="wiki_card_too_slow">维基百科没有及时回应。</string>
+    <string name="wiki_card_busy">维基百科正忙，请稍等几分钟再试。</string>
+    <string name="wiki_card_site">维基百科没有正常回应，请稍后再试。</string>
+    <string name="wiki_card_no_text">这篇条目没有适合放进卡片的句子。</string>
+    <string name="wiki_card_licence">无法读取这篇条目的许可证，因此没有制作卡片。</string>
+    <string name="wiki_card_failed">无法把卡片保存到项目中。请检查手机的可用空间。</string>
+    <string name="wiki_card_added">已添加卡片</string>
+    <string name="wiki_card_added_no_picture">已添加卡片，但没有图片：该条目没有可自由使用的图片。</string>
+    <string name="wiki_card_added_picture_failed">已添加卡片，但没有图片：图片无法加载。</string>
+    <string name="wiki_card_part_panel">卡片背景</string>
+    <string name="wiki_card_part_picture">图片</string>
+    <string name="wiki_card_part_title">标题</string>
+    <string name="wiki_card_part_points">要点</string>
+    <string name="wiki_card_part_credit">来源</string>
+    <string name="wiki_card_undo_add">添加维基百科卡片</string>
+    <string name="wiki_card_undo_credit">恢复来源</string>
+    <string name="wiki_card_credit_text">改编并删节自维基百科贡献者的“%1$s”</string>
+    <string name="wiki_card_credit_picture">图片：%1$s，作者 %2$s</string>
+    <string name="wiki_card_credit_changed">已修改</string>
+    <string name="wiki_card_credit_missing">这部影片里有一张维基百科卡片不再完整显示来源，而它的许可证要求显示。</string>
+    <string name="wiki_card_credit_put_back">恢复</string>
+</resources>

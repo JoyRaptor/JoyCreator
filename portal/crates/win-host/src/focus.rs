@@ -62,7 +62,7 @@ fn window_pid(hwnd: HWND) -> u32 {
     pid
 }
 
-fn exe_path(pid: u32) -> Option<String> {
+pub(crate) fn exe_path(pid: u32) -> Option<String> {
     unsafe {
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
         let mut buf = [0u16; 1024];
@@ -137,6 +137,18 @@ pub(crate) fn program_of(hwnd: HWND) -> Option<(String, String)> {
     }
 }
 
+pub(crate) fn class_of(hwnd: HWND) -> String {
+    let mut class = [0u16; 256];
+    let n = unsafe { GetClassNameW(hwnd, &mut class) }.max(0) as usize;
+    String::from_utf16_lossy(&class[..n])
+}
+
+/// The process of the program itself, also in a Store app's frame.
+pub(crate) fn pid_of(hwnd: HWND, class: &str) -> u32 {
+    let framed = (class == "ApplicationFrameWindow").then(|| framed_pid(hwnd)).flatten();
+    framed.unwrap_or_else(|| window_pid(hwnd))
+}
+
 pub(crate) fn foreground() -> HWND {
     unsafe { GetForegroundWindow() }
 }
@@ -144,9 +156,7 @@ pub(crate) fn foreground() -> HWND {
 /// The program's file and whether the window covers its screen; `None` if the window does not count.
 fn read(hwnd: HWND) -> Option<(String, bool)> {
     unsafe {
-        let mut class = [0u16; 256];
-        let n = GetClassNameW(hwnd, &mut class).max(0) as usize;
-        let class = String::from_utf16_lossy(&class[..n]);
+        let class = class_of(hwnd);
         let facts = Facts {
             class: &class,
             style: GetWindowLongW(hwnd, GWL_STYLE) as u32,
@@ -157,10 +167,7 @@ fn read(hwnd: HWND) -> Option<(String, bool)> {
         if !counts(facts) {
             return None;
         }
-        let mut pid = window_pid(hwnd);
-        if class == "ApplicationFrameWindow" {
-            pid = framed_pid(hwnd).unwrap_or(pid);
-        }
+        let pid = pid_of(hwnd, &class);
         Some((exe_path(pid).unwrap_or_default(), facts.fills_monitor))
     }
 }

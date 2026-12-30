@@ -1,0 +1,68 @@
+# The live screen's omnibar on its own, no computer (debug OmnibarLookActivity): upright, on its side, large text, the
+# box and the keyboard. What it would send is in the log. Sourced by run.sh.
+. "$HERE_LIB/lib_app.sh"
+
+words() { python3 - <<'PY'
+import xml.etree.ElementTree as ET
+print(" | ".join((n.get("text") or n.get("content-desc"))[:40] + n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node")
+                 if n.get("text") or n.get("content-desc")))
+PY
+}
+see() { settle "${2:-2}"; shot "$1"; dump; echo "== $1"; words; }
+size() { W=$1; H=$2; adb shell wm size $((W * 2))x$((H * 2)); adb shell wm density 320; settle 3; }
+bar() {
+    adb shell am force-stop "$PKG"
+    adb shell am start -W -n "$PKG/cc.joycreator.portal.OmnibarLookActivity" "$@" >/dev/null; settle 4
+}
+row() { echo $((H * 2 - 2 * (30 + 23) - ${LOW:-0})); }
+drag() { adb shell input swipe "$1" "$2" "$3" "$4" "${5:-120}"; settle 1; }
+
+through_intro
+adb shell settings put secure show_ime_with_hard_keyboard 1
+adb logcat -c
+size 360 740
+for p in KEYS MEDIA PC NAV TASKBAR FAVORITES; do bar -e page $p; see "up_$p"; done
+for p in "blender Blender" "photoshop Photoshop" "zbrush ZBrush" "claudecode Claude"; do
+    set -- $p
+    bar -e page APP -e profile $1 -e name $2; see "up_app_$1"
+done
+Y=$(($(python3 - <<'PY'
+import xml.etree.ElementTree as ET, re
+b = [n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node") if (n.get("text") or n.get("content-desc") or "") in ("Enter", "Esc")]
+x = list(map(int, re.findall(r"\d+", b[0]))) if b else [0, 1300, 0, 1392]
+print((x[1] + x[3]) // 2)
+PY
+)))
+echo "row at $Y"
+bar -e page KEYS; tap 562 $Y; see "up_peeking_touched"
+bar -e page APP -e profile claudecode -e name Claude
+drag 500 $Y 150 $Y 400; see "up_row_scrolled"
+drag 150 $Y 500 $Y 80; see "up_after_flick"
+bar -e page KEYS
+drag 300 $Y 300 $((Y - 260)); see "up_keyboard_out" 4
+adb shell input text "Hello%sthere"; see "up_words_in_the_box"
+adb shell input keyevent 66; see "up_after_enter"
+# Where the row stands now, over the keyboard.
+over() { python3 - <<'PY'
+import xml.etree.ElementTree as ET, re
+b = [n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node") if (n.get("text") or n.get("content-desc") or "") in ("Enter", "Esc", "Stop")]
+x = list(map(int, re.findall(r"\d+", b[0]))) if b else [0, 730, 0, 822]
+print((x[1] + x[3]) // 2)
+PY
+}
+K=$(over); echo "row over the keyboard at $K"
+drag 300 $K 300 $((K + 300)); see "up_keyboard_away" 3
+bar -e page APP -e profile claudecode -e name Claude
+drag 300 $Y 300 $((Y - 260)); see "up_box_empty" 4
+adb shell input text "Hello%sthere"; see "up_box_words"
+adb shell input keyevent 66; see "up_box_after_enter"
+adb shell settings put system font_scale 1.5
+bar -e page KEYS; see "large_keys"
+bar -e page APP; see "large_app"
+adb shell settings put system font_scale 1.0
+size 740 360
+for p in KEYS APP TASKBAR; do bar -e page $p; see "side_$p"; done
+size 412 892; bar -e page APP; see "big_app"
+size 1280 800; bar -e page APP; see "tablet_app"
+adb shell wm size reset; adb shell wm density reset
+adb logcat -d -s OmnibarLook:V AndroidRuntime:E | tail -n 60

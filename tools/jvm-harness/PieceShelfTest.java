@@ -1,0 +1,207 @@
+package cc.joycreator.film;
+
+import com.fadcam.FLog;
+
+import java.io.File;
+import java.io.InterruptedIOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/** The kept index: a second open never reads the fragments, a changed file is never answered from an old index. */
+public class PieceShelfTest {
+    static int failed = 0;
+
+    static void check(String what, boolean ok) {
+        System.out.println((ok ? "ok   " : "FAIL ") + what);
+        if (!ok) failed++;
+    }
+
+    static int scans() {
+        int n = 0;
+        synchronized (FLog.lines) { for (String s : FLog.lines) if (s.startsWith("Index scanned")) n++; }
+        return n;
+    }
+
+    public static void main(String[] a) throws Exception {
+        if (a.length > 0) { real(new File(a[0])); return; }
+        File root = Files.createTempDirectory("fmp4index").toFile();
+        File kept = new File(root, "kept");
+        File rec = new File(root, "rec.mp4");
+        java.lang.reflect.Method make = Class.forName("RawFilmTest").getDeclaredMethod("recording", int.class, int.class);
+        make.setAccessible(true);
+        byte[] bytes = (byte[]) make.invoke(null, 1574, 4);
+        Files.write(rec.toPath(), bytes);
+
+        PieceShelf first = new PieceShelf(kept);
+        List<FilmPieces> got = new ArrayList<>();
+        List<Thread> players = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            Thread t = new Thread(() -> {
+                try {
+                    FilmPieces x = first.of(rec);
+                    synchronized (got) { got.add(x); }
+                } catch (InterruptedIOException e) { throw new RuntimeException(e); }
+            });
+            players.add(t);
+            t.start();
+        }
+        for (Thread t : players) t.join();
+        check("three players at once share one scan, got " + scans(),
+                scans() == 1 && got.size() == 3 && got.get(0) == got.get(1) && got.get(1) == got.get(2));
+        FilmPieces index = got.get(0);
+        check("Joy Creator's own recordings were always measured right", OldFilmLength.from(index) == null);
+        check("1,574 fragments, 3148 s", index.count == 1574 && index.durationUs == 3_148_000_000L);
+
+        // The app was closed and the fragments are unreadable now: only the kept index can answer
+        long modified = rec.lastModified();
+        Files.write(rec.toPath(), new byte[bytes.length]);
+        rec.setLastModified(modified);
+        FilmPieces again = new PieceShelf(kept).of(rec);
+        boolean same = again != null && again.durationUs == index.durationUs && again.ticks == index.ticks
+                && Arrays.equals(again.at, index.at) && Arrays.equals(again.bytes, index.bytes)
+                && Arrays.equals(again.startUs, index.startUs) && Arrays.equals(again.lengthUs, index.lengthUs);
+        check("the next run opens from the kept index, every entry the same", same && scans() == 1);
+
+        Files.write(rec.toPath(), bytes);
+        rec.setLastModified(modified + 60_000);
+        check("a file with another time is scanned again", new PieceShelf(kept).of(rec).count == 1574
+                && scans() == 2);
+
+        for (File f : kept.listFiles()) {
+            byte[] b = Files.readAllBytes(f.toPath());
+            Files.write(f.toPath(), java.util.Arrays.copyOf(b, b.length / 2));
+        }
+        check("a damaged kept index is scanned again", new PieceShelf(kept).of(rec).count == 1574
+                && scans() == 3);
+        check("no half-written index left", kept.listFiles((d, n) -> n.endsWith(".tmp")).length == 0);
+
+        Boolean[] stopped = new Boolean[1];
+        Thread gone = new Thread(() -> {
+            Thread.currentThread().interrupt();
+            try { new PieceShelf(new File(root, "other")).of(rec); stopped[0] = false; }
+            catch (InterruptedIOException e) { stopped[0] = true; }
+        });
+        gone.start();
+        gone.join();
+        check("a player that is closed stops waiting", Boolean.TRUE.equals(stopped[0]));
+        check("a missing file has no index", first.of(new File(root, "nope.mp4")) == null);
+
+        // Files from ffmpeg, OBS: the frames' length is named once, 1.9 s a fragment (Note 9, 12-23: 34 s were cut off)
+        Files.write(rec.toPath(), named(100, 8, 0, false));
+        check("a length named by the fragment", length(rec) == 190_000_000L);
+        Files.write(rec.toPath(), named(100, 0, 3000, false));
+        check("a length named by the track", length(rec) == 190_000_000L);
+        check("a film the old index thought longer was never cut (200 s, really 190)",
+                OldFilmLength.from(PieceScan.of(rec)) == null);
+        Files.write(rec.toPath(), named(100, 0, 6000, false));   // 3.8 s a fragment, guessed at 2 s: 380 s cut to 200
+        FilmPieces was = new PieceShelf(new File(root, "third")).of(rec);
+        FilmPieces is = new PieceShelf(new File(root, "third")).of(rec);
+        OldFilmLength cut = OldFilmLength.from(was), keptCut = OldFilmLength.from(is);
+        check("a cut film is known by its old length, from the kept index too", was != is && cut != null && keptCut != null
+                && cut.oldMs == 200_000 && keptCut.oldMs == 200_000 && keptCut.trueMs == 380_000);
+        check("only that exact length counts as cut", cut.cut(200_000) && !cut.cut(199_000) && !cut.cut(380_000));
+        Files.write(rec.toPath(), named(100, 8, 0, true));
+        FilmPieces timed = PieceScan.of(rec);
+        check("a fragment's own start time wins over the sum: " + timed.startUs[99],
+                timed.startUs[99] == 198_000_000L && timed.lengthUs[98] == 2_000_000L
+                        && timed.durationUs == 199_900_000L);
+
+        // Sound first and the picture's track numbered 7: its own times count, not the sound's
+        Files.write(rec.toPath(), numbered());
+        check("a track is known by its number, not by its place: " + length(rec), length(rec) == 2_000_000L);
+        Files.write(rec.toPath(), turns());
+        FilmPieces t = PieceScan.of(rec);
+        check("sound and picture in pieces of their own: 3 pictures of 1 s, each with the sound before it, got " + t.count + ", " + t.durationUs,
+                t.count == 3 && t.durationUs == 3_000_000L && t.startUs[2] == 2_000_000L && t.at[1] == t.at[0] + t.bytes[0]);
+        check("the last sound goes on after the last picture: " + tail(rec), tail(rec) == 3_500_000L);
+        Files.write(rec.toPath(), Arrays.copyOf(bytes, bytes.length - 500));
+        check("a recording cut short keeps its pieces", PieceScan.of(rec).count == 1574 && PieceScan.of(rec).complete);
+        Files.write(rec.toPath(), new byte[0]);
+        check("an empty file has none", PieceScan.of(rec).count == 0);
+
+        System.out.println(failed == 0 ? "ALL PASS" : failed + " FAILED");
+        System.exit(failed == 0 ? 0 : 1);
+    }
+
+    static long length(File f) { return PieceScan.of(f).durationUs; }
+
+    /** 57 frames of 3000 / 90000 s a fragment, in two runs, no length beside the frames; {@code timed}: starts 2 s apart. */
+    static byte[] named(int count, int tfhdFlags, int trexFrame, boolean timed) throws Exception {
+        byte[] head = (byte[]) call("recording", new Class<?>[]{int.class, int.class}, 0, 1);
+        if (trexFrame > 0) {   // moov is the last box: put mvex inside it
+            byte[] mvex = box("mvex", box("trex", ints(0, 1, 1, trexFrame, 0, 0)));
+            int moov = 16, size = head.length - moov + mvex.length;
+            byte[] more = java.util.Arrays.copyOf(head, head.length + mvex.length);
+            System.arraycopy(mvex, 0, more, head.length, mvex.length);
+            java.nio.ByteBuffer.wrap(more).putInt(moov, size);
+            head = more;
+        }
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        all.write(head);
+        for (int i = 0; i < count; i++) {
+            byte[] tfhd = tfhdFlags == 0 ? box("tfhd", ints(0, 1)) : box("tfhd", ints(tfhdFlags, 1, 3000));
+            byte[] tfdt = timed ? box("tfdt", ints(1 << 24, 0, i * 180000)) : new byte[0];
+            all.write(box("moof", box("mfhd", ints(0, 1)), box("traf", tfhd, tfdt, box("trun", ints(0, 40)), box("trun", ints(0, 17)))));
+            all.write(box("mdat", new byte[64]));
+        }
+        return all.toByteArray();
+    }
+
+    /** Sound and picture in turns, a second each, as ffmpeg writes for the web. */
+    static byte[] turns() throws Exception {
+        byte[] film = numbered();
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        all.write(film, 0, 16 + java.nio.ByteBuffer.wrap(film).getInt(16));   // ftyp, moov
+        for (int i = 0; i < 3; i++) for (int track : new int[]{3, 7}) {
+            int second = track == 3 ? 48000 : 90000;
+            all.write(box("moof", box("mfhd", ints(0, 1)), box("traf", box("tfhd", ints(8, track, second / 30)),
+                    box("tfdt", ints(0, i * second)), box("trun", ints(0, 30)))));
+            all.write(box("mdat", new byte[64]));
+        }
+        return all.toByteArray();
+    }
+
+    static long tail(File rec) throws Exception {
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        all.write(turns());
+        all.write(box("moof", box("mfhd", ints(0, 1)), box("traf", box("tfhd", ints(8, 3, 800)), box("tfdt", ints(0, 144000)), box("trun", ints(0, 30)))));
+        Files.write(rec.toPath(), all.toByteArray());
+        return length(rec);
+    }
+
+    /** One piece: 2 s of picture in track 7, a little more of sound in track 3, which comes first. */
+    static byte[] numbered() throws Exception {
+        byte[] sound = box("trak", box("tkhd", ints(0, 0, 0, 3)), box("mdia",
+                box("mdhd", ints(0, 0, 0, 48000, 0, 0)), box("hdlr", ints(0, 0, 0x736F756E, 0, 0, 0, 0))));
+        byte[] picture = box("trak", box("tkhd", ints(0, 0, 0, 7)), box("mdia",
+                box("mdhd", ints(0, 0, 0, 90000, 0, 0)), box("hdlr", ints(0, 0, 0x76696465, 0, 0, 0, 0))));
+        byte[] moof = box("moof", box("mfhd", ints(0, 1)), box("traf", box("tfhd", ints(8, 3, 1024)), box("trun", ints(0, 94))),
+                box("traf", box("tfhd", ints(8, 7, 3000)), box("trun", ints(0, 60))));
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        for (byte[] b : new byte[][]{box("ftyp", ints(0x69736F6D, 0)), box("moov", sound, picture), moof, box("mdat", new byte[64])}) all.write(b);
+        return all.toByteArray();
+    }
+
+    static byte[] box(String type, byte[]... parts) throws Exception {
+        return (byte[]) call("box", new Class<?>[]{String.class, byte[][].class}, type, parts);
+    }
+
+    static byte[] ints(int... v) throws Exception { return (byte[]) call("ints", new Class<?>[]{int[].class}, (Object) v); }
+
+    static Object call(String name, Class<?>[] types, Object... args) throws Exception {
+        java.lang.reflect.Method m = Class.forName("RawFilmTest").getDeclaredMethod(name, types);
+        m.setAccessible(true);
+        return m.invoke(null, args);
+    }
+
+    /** By hand, on a real recording: prints the index so two versions of the scanner can be compared. */
+    static void real(File f) throws Exception {
+        long t = System.nanoTime();
+        FilmPieces x = PieceScan.of(f);
+        System.err.println((System.nanoTime() - t) / 1000000 + " ms");
+        System.out.println(x.count + " " + x.durationUs + " " + x.ticks + " " + x.oldDurationUs);
+        for (int i = 0; i < x.count; i++) System.out.println(x.at[i] + " " + x.bytes[i] + " " + x.startUs[i] + " " + x.lengthUs[i]);
+    }
+}

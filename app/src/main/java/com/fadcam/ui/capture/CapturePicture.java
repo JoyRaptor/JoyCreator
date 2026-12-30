@@ -22,8 +22,8 @@ final class CapturePicture implements View.OnTouchListener {
         /** The slide's vertical travel so far since the finger went down ({@code begin}: a new slide). */
         void onSlide(float dySinceStart, int height, boolean begin);
         void onDoubleTap();
-        /** A finger resting on the picture. */
-        default void onHold() { }
+        /** A finger resting on the picture. True when it opened something: the rest of that touch then does nothing here. */
+        default boolean onHold(float x, float y, int width, int height) { return false; }
     }
 
     private final Host host;
@@ -31,7 +31,7 @@ final class CapturePicture implements View.OnTouchListener {
     private final ScaleGestureDetector pinch;
     private final int slop;
     private float downY, downX;
-    private boolean sliding, pinching;
+    private boolean sliding, pinching, spent;
     private float pinchScale = 1f;
 
     @SuppressLint("ClickableViewAccessibility")
@@ -49,7 +49,8 @@ final class CapturePicture implements View.OnTouchListener {
             }
 
             @Override public void onLongPress(@NonNull MotionEvent e) {
-                if (!sliding && !pinching) host.onHold();
+                View v = currentView;
+                if (!sliding && !pinching && v != null) spent = host.onHold(e.getX(), e.getY(), v.getWidth(), v.getHeight());
             }
 
             @Override public boolean onDoubleTap(@NonNull MotionEvent e) {
@@ -60,6 +61,7 @@ final class CapturePicture implements View.OnTouchListener {
         });
         pinch = new ScaleGestureDetector(c, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override public boolean onScaleBegin(@NonNull ScaleGestureDetector d) {
+                if (spent) return false;
                 pinching = true;
                 sliding = false;
                 pinchScale = 1f;
@@ -88,9 +90,10 @@ final class CapturePicture implements View.OnTouchListener {
                 downY = e.getY();
                 sliding = false;
                 pinching = false;
+                spent = false;
                 break;
             case MotionEvent.ACTION_MOVE:
-                if (!pinching && e.getPointerCount() == 1) {
+                if (!pinching && !spent && e.getPointerCount() == 1) {
                     float dy = e.getY() - downY, dx = e.getX() - downX;
                     if (!sliding && Math.abs(dy) > slop && Math.abs(dy) > Math.abs(dx) * 1.5f) {
                         sliding = true;

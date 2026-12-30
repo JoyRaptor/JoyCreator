@@ -140,6 +140,7 @@ pub fn all() -> Vec<Message> {
         HaveLetGo { stream: Some(1) }.into(),
         PointerTrack { seq: 2, mark: 1, stays: false, screen: 255, x: u32::MAX, y: 128 }.into(),
         IfLost { on: true }.into(),
+        Bar { act: BarAct::Chars, what: good(Private::new("\u{e9}")) }.into(),
         Pen {
             stream: 1,
             first: 0,
@@ -255,6 +256,10 @@ pub fn all() -> Vec<Message> {
         }
         .into(),
         ForgetKey { who: me, age_ms: 1500 }.into(),
+        BarWatch { req }.into(),
+        BarNow { req, now: good(Private::new("{}")) }.into(),
+        BarIcon { req, app: Line::tidy("krita"), png: good(Bytes::new(*b"\x89PNG")) }.into(),
+        BarSaid { req, act: BarAct::Switch, error: Line::tidy("That window is closed.") }.into(),
         ClipOffer {
             clip: req,
             origin: me,

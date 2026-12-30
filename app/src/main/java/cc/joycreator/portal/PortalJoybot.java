@@ -1,0 +1,379 @@
+package cc.joycreator.portal;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.widget.SwitchCompat;
+
+import com.fadcam.R;
+import com.fadcam.ui.faditor.SheetKit;
+import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.ai.ChatAssistantActivity;
+import com.fadcam.ui.faditor.ai.RoomCard;
+import com.fadcam.ui.faditor.ai.RoomChat;
+import com.fadcam.ui.faditor.ai.joybot.FlowRow;
+import com.fadcam.ui.faditor.ai.joybot.IdeaEngine;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.List;
+
+/**
+ * Joybot's badge in Joy Portal: his chat over the page, with what this page can set as a card in the conversation (the owner, 12-27).
+ * The page says which rows there are and does what a touch asks for (portal/LOOK.md, "What Joybot can set"); this only draws them.
+ * Main thread only. The rows are not kept and no AI gets them.
+ */
+final class PortalJoybot implements RoomCard.Rows {
+
+    /** So long a switch shows what was touched while the page has not answered. */
+    private static final long ANSWER_MS = 3_000;
+
+    interface Page { void event(@NonNull String name, @NonNull Object data); }
+
+    private final Activity room;
+    private final PortalHub hub;
+    private final Page page;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final PortalJoybotRows rows = new PortalJoybotRows();
+    final RoomChat chat;
+    private boolean open;
+
+    PortalJoybot(@NonNull Activity room, @NonNull View work, @NonNull PortalHub hub, @NonNull Page page) {
+        this.room = room;
+        this.hub = hub;
+        this.page = page;
+        chat = new RoomChat(room, new RoomChat.Room() {
+            @Override public View workArea() { return work; }
+
+            @Override public void chatClosed() { closed(); }
+        });
+        RoomCard.give(IdeaEngine.Room.PORTAL, this);
+    }
+
+    /** The page's {@code joybot}: opens his chat with these rows. {@code web} is where the page's own numbers count from. */
+    void open(@NonNull JSONObject args, @NonNull View web) {
+        rows.begin(args);
+        if (!open) {
+            open = true;
+            hub.acquire();                        // on a phone held upright the chat is a screen of its own, and Portal stops under it
+        }
+        Intent go = new Intent(room, ChatAssistantActivity.class).putExtra(ChatAssistantActivity.EXTRA_ROOM, "PORTAL");
+        JSONArray from = args.optJSONArray("from");
+        if (from != null && from.length() == 4) {
+            float d = room.getResources().getDisplayMetrics().density;
+            int[] at = new int[2];
+            web.getLocationOnScreen(at);
+            int x = at[0] + Math.round(from.optInt(0) * d), y = at[1] + Math.round(from.optInt(1) * d);
+            go.setSourceBounds(new Rect(x, y, x + Math.round(from.optInt(2) * d), y + Math.round(from.optInt(3) * d)));
+        }
+        chat.open(null, go, 0f);
+    }
+
+    /** The page's {@code joybot_rows}: how it is now. */
+    void update(@NonNull JSONObject args) {
+        rows.update(args);
+        again();
+    }
+
+    /** Portal is in front again: a chat that was a screen of its own has gone. */
+    void onResume() {
+        chat.onResume();
+        if (open && !chat.isOpen()) closed();
+    }
+
+    void onDestroy() {
+        main.removeCallbacksAndMessages(null);
+        chat.onDestroy();
+        if (open) {
+            open = false;
+            hub.release();
+        }
+        RoomCard.gone(IdeaEngine.Room.PORTAL, this);
+    }
+
+    private void closed() {
+        if (!open) return;
+        open = false;
+        hub.release();
+        page.event("joybot_closed", new JSONObject());
+    }
+
+    private void again() { RoomCard.changed(IdeaEngine.Room.PORTAL); }
+
+    private void set(@NonNull String id, @Nullable Object value) {
+        try {
+            page.event("joybot_set", new JSONObject().put("id", id).putOpt("value", value));
+        } catch (JSONException e) {
+            com.fadcam.FLog.e("Portal", "Joybot's row", e);
+        }
+    }
+
+    // ── the card ─────────────────────────────────────────────────────────────
+
+    @NonNull @Override public CharSequence title(@NonNull Context c) { return rows.shown().say; }
+
+    @Nullable @Override public View rows(@NonNull Context c, @NonNull RoomCard.Leave leave) {
+        PortalJoybotRows.Card card = rows.shown();
+        if (card.rows.isEmpty()) return null;
+        LinearLayout box = column(c);
+        box.setPadding(0, SheetKit.dp(c, 6), 0, 0);
+        if (!rows.wrong.isEmpty()) {
+            TextView w = text(c, rows.wrong, 13, Studio.CAREFUL);
+            w.setPadding(0, 0, 0, SheetKit.dp(c, 6));
+            w.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            box.addView(w);
+        }
+        RoomCard.Leave away = act -> leave.then(() -> RoomCard.whenInFront(room, act));
+        if (rows.everything) {
+            TextView back = line(c, "‹  " + c.getString(R.string.portal_joybot_back), Studio.INK);
+            back.setContentDescription(c.getString(R.string.portal_joybot_back));
+            back.setOnClickListener(v -> {
+                rows.showPage();
+                again();
+            });
+            box.addView(back);
+        }
+        fill(c, box, card.rows, away);
+        if (rows.hasMore()) {
+            LinearLayout more = pair(c, c.getString(R.string.portal_joybot_all), "›", "");
+            more.setOnClickListener(v -> {
+                rows.showAll();
+                again();
+            });
+            box.addView(more);
+        }
+        return box;
+    }
+
+    private void fill(Context c, LinearLayout box, List<PortalJoybotRows.Row> list, RoomCard.Leave away) {
+        for (PortalJoybotRows.Row r : list) {
+            boolean unfolded = rows.open.contains(r.id);
+            switch (r.kind) {
+                case PortalJoybotRows.SWITCH:
+                    box.addView(toggle(c, r));
+                    break;
+                case PortalJoybotRows.CHOICE:
+                    box.addView(folding(c, r, list, unfolded));
+                    if (unfolded) box.addView(choices(c, r));
+                    break;
+                case PortalJoybotRows.GROUP:
+                    box.addView(folding(c, r, list, unfolded));
+                    if (unfolded) {
+                        LinearLayout in = column(c);
+                        in.setPadding(SheetKit.dp(c, 14), 0, 0, SheetKit.dp(c, 6));
+                        fill(c, in, r.rows, away);
+                        box.addView(in);
+                    }
+                    break;
+                case PortalJoybotRows.GO: {
+                    LinearLayout go = pair(c, r.words, "›", r.note);
+                    go.setOnClickListener(v -> away.then(() -> set(r.id, null)));
+                    box.addView(go);
+                    break;
+                }
+                case PortalJoybotRows.DO: {
+                    TextView does = line(c, r.words, Studio.INK);
+                    does.setOnClickListener(v -> set(r.id, null));
+                    box.addView(does);
+                    break;
+                }
+                case PortalJoybotRows.ASK:
+                    if (unfolded) {
+                        box.addView(question(c, r));
+                    } else {
+                        TextView ask = line(c, r.words, Studio.INK);
+                        ask.setOnClickListener(v -> {
+                            rows.fold(r, list);
+                            again();
+                        });
+                        box.addView(ask);
+                    }
+                    break;
+                default: {                        // something is missing; its button leads to a page of Android's
+                    TextView need = text(c, r.words, 13, Studio.INK_DIM);
+                    need.setPadding(0, SheetKit.dp(c, 6), 0, SheetKit.dp(c, 6));
+                    box.addView(need);
+                    if (!r.yes.isEmpty()) box.addView(button(c, r.yes, false, v -> away.then(() -> set(r.id, null))));
+                }
+            }
+        }
+    }
+
+    private View toggle(Context c, PortalJoybotRows.Row r) {
+        boolean on = rows.isOn(r);
+        LinearLayout row = pair(c, r.words, null, r.note);
+        SwitchCompat s = new SwitchCompat(c);
+        s.setChecked(on);
+        s.setClickable(false);
+        s.setFocusable(false);
+        s.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        s.setThumbTintList(ColorStateList.valueOf(on ? Studio.INK : Studio.INK_DIM));
+        s.setTrackTintList(ColorStateList.valueOf(on ? Studio.ARMED : Studio.OFF));
+        row.addView(s);
+        row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(@NonNull View v, @NonNull AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(v, info);
+                info.setClassName("android.widget.Switch");
+                info.setCheckable(true);
+                info.setChecked(on);
+            }
+        });
+        row.setOnClickListener(v -> {
+            rows.touch(r.id, !on);
+            again();
+            set(r.id, !on);
+            main.postDelayed(() -> {
+                if (rows.forget(r.id)) again();
+            }, ANSWER_MS);
+        });
+        return row;
+    }
+
+    /** Words, what it is now, and an arrow: a tap unfolds or folds it. */
+    private View folding(Context c, PortalJoybotRows.Row r, List<PortalJoybotRows.Row> beside, boolean unfolded) {
+        String now = r.nowWords();
+        LinearLayout row = pair(c, r.words, (now.isEmpty() ? "" : now + "  ") + (unfolded ? "⌃" : "⌄"), r.note);
+        row.setContentDescription(now.isEmpty() ? r.words : r.words + ", " + now);
+        row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(@NonNull View v, @NonNull AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(v, info);
+                info.setClassName("android.widget.Button");
+                info.addAction(unfolded ? AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
+                        : AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND);
+            }
+
+            @Override public boolean performAccessibilityAction(@NonNull View v, int action, @Nullable android.os.Bundle a) {
+                if (action == AccessibilityNodeInfo.ACTION_EXPAND || action == AccessibilityNodeInfo.ACTION_COLLAPSE) {
+                    return v.performClick();
+                }
+                return super.performAccessibilityAction(v, action, a);
+            }
+        });
+        row.setOnClickListener(v -> {
+            rows.fold(r, beside);
+            again();
+        });
+        return row;
+    }
+
+    private View choices(Context c, PortalJoybotRows.Row r) {
+        FlowRow row = new FlowRow(c, SheetKit.dp(c, 6));
+        row.setPadding(0, 0, 0, SheetKit.dp(c, 8));
+        for (String[] v : r.choices) {
+            boolean is = v[0].equals(r.now);
+            TextView b = button(c, v[1], is, x -> {
+                rows.open.remove(r.id);
+                again();
+                if (!is) set(r.id, v[0]);
+            });
+            b.setSelected(is);
+            row.addView(b);
+        }
+        return row;
+    }
+
+    /** What cannot be taken back is asked in its place, by name. */
+    private View question(Context c, PortalJoybotRows.Row r) {
+        LinearLayout box = column(c);
+        box.setPadding(0, SheetKit.dp(c, 6), 0, SheetKit.dp(c, 8));
+        TextView q = text(c, r.sure, 14, Studio.INK);
+        q.setPadding(0, 0, 0, SheetKit.dp(c, 8));
+        q.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        box.addView(q);
+        FlowRow row = new FlowRow(c, SheetKit.dp(c, 6));
+        TextView yes = button(c, r.yes, false, v -> {
+            rows.open.remove(r.id);
+            again();
+            set(r.id, "yes");
+        });
+        yes.setTextColor(Studio.DANGER);
+        // The safe one lies where the finger just was.
+        row.addView(button(c, r.no, false, v -> {
+            rows.open.remove(r.id);
+            again();
+        }));
+        row.addView(yes);
+        box.addView(row);
+        return box;
+    }
+
+    // ── its parts ────────────────────────────────────────────────────────────
+
+    private static LinearLayout column(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
+    private static TextView text(Context c, CharSequence words, int sp, int colour) {
+        TextView t = new TextView(c);
+        t.setText(words);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(colour);
+        return t;
+    }
+
+    /** A row that is only words, 48 dp high. */
+    private static TextView line(Context c, CharSequence words, int colour) {
+        TextView t = text(c, words, 14, colour);
+        t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        t.setMinHeight(SheetKit.dp(c, 48));
+        t.setClickable(true);
+        t.setFocusable(true);
+        SheetKit.press(t);
+        return t;
+    }
+
+    /** Words with a small line under them, and something short at the end. */
+    private static LinearLayout pair(Context c, String words, @Nullable String end, String note) {
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(SheetKit.dp(c, 48));
+        row.setClickable(true);
+        row.setFocusable(true);
+        LinearLayout left = column(c);
+        left.setPadding(0, SheetKit.dp(c, 6), SheetKit.dp(c, 10), SheetKit.dp(c, 6));
+        left.addView(text(c, words, 14, Studio.INK));
+        if (!note.isEmpty()) left.addView(text(c, note, 12, Studio.INK_DIM));
+        row.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (end != null) {
+            TextView e = text(c, end, 13, Studio.INK_DIM);
+            e.setMaxWidth(SheetKit.dp(c, 150));
+            e.setGravity(Gravity.END);
+            row.addView(e);
+        }
+        SheetKit.press(row);
+        return row;
+    }
+
+    private static TextView button(Context c, String words, boolean lit, View.OnClickListener tap) {
+        TextView b = SheetKit.pillButton(c, words, false, tap);
+        if (lit) {
+            b.setBackground(SheetKit.pillBackground(c, Studio.ARMED));
+            b.setTextColor(Studio.ON_GO);
+        } else {
+            b.setBackground(SheetKit.pillBackground(c, Studio.PRESSED));
+        }
+        b.setMinHeight(SheetKit.dp(c, 44));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.setMarginEnd(SheetKit.dp(c, 12));
+        b.setLayoutParams(p);
+        return b;
+    }
+}

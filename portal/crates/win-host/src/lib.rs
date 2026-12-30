@@ -17,6 +17,7 @@ pub mod input;
 pub mod loopback;
 pub mod media;
 pub mod programs;
+pub mod taskbar;
 pub mod wallpaper;
 
 /// What can go wrong.

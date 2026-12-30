@@ -9,10 +9,10 @@ import android.widget.LinearLayout;
  * and the transcript") the whole line to wrap in: nothing runs off a narrow phone or big text. A plain LinearLayout when
  * set to VERTICAL.
  */
-final class FlowRow extends LinearLayout {
+public final class FlowRow extends LinearLayout {
     private final int gap;
 
-    FlowRow(Context c, int lineGapPx) {
+    public FlowRow(Context c, int lineGapPx) {
         super(c);
         gap = lineGapPx;
     }

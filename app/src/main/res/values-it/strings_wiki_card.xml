@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">Scheda Wikipedia</string>
+    <string name="wiki_card_hint">Cerca in Wikipedia</string>
+    <string name="wiki_card_search">Cerca</string>
+    <string name="wiki_card_language">Lingua di Wikipedia</string>
+    <string name="wiki_card_start">Scegli una voce: i suoi punti principali e la sua immagine diventano una scheda che puoi modificare. Non viene caricato nulla finché non cerchi.</string>
+    <string name="wiki_card_looking">Richiesta a Wikipedia…</string>
+    <string name="wiki_card_slow">Wikipedia è lenta a rispondere. Ancora in attesa…</string>
+    <string name="wiki_card_stop">Ferma</string>
+    <string name="wiki_card_again">Riprova</string>
+    <string name="wiki_card_none">Wikipedia non ha una voce su questo. Prova altre parole o un\'altra lingua.</string>
+    <string name="wiki_card_meanings">Questa parola ha più significati. Scegline uno.</string>
+    <string name="wiki_card_meanings_row">Più significati</string>
+    <string name="wiki_card_no_internet">Nessuna connessione a internet. Le schede già nel tuo film funzionano ancora.</string>
+    <string name="wiki_card_too_slow">Wikipedia non ha risposto in tempo.</string>
+    <string name="wiki_card_busy">Wikipedia è occupata e chiede una breve pausa. Riprova tra qualche minuto.</string>
+    <string name="wiki_card_site">Wikipedia non ha risposto correttamente. Riprova più tardi.</string>
+    <string name="wiki_card_no_text">Questa voce non ha frasi adatte a una scheda.</string>
+    <string name="wiki_card_licence">Non è stato possibile leggere la licenza di questa voce, quindi non è stata creata nessuna scheda.</string>
+    <string name="wiki_card_failed">Non è stato possibile salvare la scheda nel progetto. Controlla lo spazio libero del telefono.</string>
+    <string name="wiki_card_added">Scheda aggiunta</string>
+    <string name="wiki_card_added_no_picture">Scheda aggiunta senza immagine: la voce non ne ha una riutilizzabile.</string>
+    <string name="wiki_card_added_picture_failed">Scheda aggiunta senza immagine: non è stato possibile caricarla.</string>
+    <string name="wiki_card_part_panel">Sfondo della scheda</string>
+    <string name="wiki_card_part_picture">Immagine</string>
+    <string name="wiki_card_part_title">Titolo</string>
+    <string name="wiki_card_part_points">Punti principali</string>
+    <string name="wiki_card_part_credit">Crediti</string>
+    <string name="wiki_card_undo_add">Aggiungi scheda Wikipedia</string>
+    <string name="wiki_card_undo_credit">Ripristina i crediti</string>
+    <string name="wiki_card_credit_text">Adattato e abbreviato da «%1$s», dei contributori di Wikipedia</string>
+    <string name="wiki_card_credit_picture">Immagine: %1$s di %2$s</string>
+    <string name="wiki_card_credit_changed">modificata</string>
+    <string name="wiki_card_credit_missing">Una scheda Wikipedia in questo film non mostra più tutti i crediti. La sua licenza li richiede.</string>
+    <string name="wiki_card_credit_put_back">Ripristina</string>
+</resources>

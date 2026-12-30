@@ -219,6 +219,13 @@ not saved), the auto-lock timer, the alarm's sound files.
   paused after a cut, or after an undo. Not looked into; not known on a phone. And "out of reach after leaving" looks after
   4 s, sometimes too soon (strangers were still refused).
 
+## 12-25 Adding a phone: both phones confirm the number
+- Both owners are asked whether the number is the same; the camera is added once both said yes, in either order, within a minute
+  (`FleetJoin`, tests `run-fleet.sh`). Earlier versions can still join.
+- **Known limit:** if the filming phone's owner leaves in the very instant after both yeses, or the camera's name changes within that
+  minute, the camera may list a phone that did not add it. That entry lets nobody in. It goes with **Forget the phones I let in**, or
+  when that phone is added again. If the same two phones had joined before, that older joining stops and the camera must be added again.
+
 ## Owed: checks only the owner can do (steps, 12-23)
 These need Wi-Fi, and for the second and third a second phone. Where a step goes differently, that is the finding: say which step.
 
@@ -238,7 +245,8 @@ These need Wi-Fi, and for the second and third a second phone. Where a step goes
 1. Both phones on the same Wi-Fi, both with this version. On the second phone: **Remote**, **Join as a camera**. Leave that screen open.
 2. On the first phone: **Remote**, **Add a phone**. The second phone should appear by name. Tap **Let it join**.
    If it does not appear, type the number the second phone shows.
-3. Both phones show a number. If they match, tap **Let it in** on the second phone. Its live picture should appear on the first.
+3. Both phones show a number and ask about it. If they match, tap **Yes** on the first phone and **Let it in** on the second, in
+   either order, within a minute. Its live picture should appear on the first.
 4. Tick both phones and tap the one record button. Film about a minute. **Clap once, loudly, near the start**, where both can hear and see it.
 5. Tap stop. The second phone says it is putting the take away, and its recording comes over to the first.
 

@@ -108,7 +108,6 @@
     <string name="library_action_save_gallery">保存到图库</string>
     <string name="library_action_open_studio">在 Studio 中打开</string>
     <string name="library_action_details">详情</string>
-    <string name="library_save_gallery_queued">正在把副本保存到你的图库。进度会显示在录制文件和通知里。</string>
     <string name="library_save_gallery_failed">无法把这一项保存到图库</string>
     <string name="library_action_trash">移到垃圾箱</string>
     <string name="library_action_trash_confirm">再点一次即可移到垃圾箱</string>
@@ -152,9 +151,6 @@
     </plurals>
     <string name="library_batch_trash">垃圾箱</string>
     <string name="library_batch_trash_again">再点一次</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="other">正在把 %d 个视频保存到你的图库。进度会显示在录制文件和通知里。</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="other">已把 %d 项移到垃圾箱。你可以从垃圾箱里放回来。</item>
     </plurals>

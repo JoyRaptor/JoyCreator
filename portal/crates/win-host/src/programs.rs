@@ -48,13 +48,13 @@ fn site_of(id: &str, title: &str) -> &'static str {
     SITES.into_iter().find(|s| named(s)).unwrap_or_default()
 }
 
-fn id_of(path: &str) -> String {
+pub(crate) fn id_of(path: &str) -> String {
     let file = path.rsplit('\\').next().unwrap_or(path).to_lowercase();
     file.strip_suffix(".exe").map(str::to_owned).unwrap_or(file)
 }
 
 /// `FileDescription` and the file version, as far as the file says.
-fn about(path: &str) -> (String, String) {
+pub(crate) fn about(path: &str) -> (String, String) {
     let wide = HSTRING::from(path);
     // SAFETY: the buffer has the size Windows asked for; what is queried points into it and is read within it.
     unsafe {
@@ -90,7 +90,7 @@ fn about(path: &str) -> (String, String) {
 }
 
 /// The file's icon as a PNG.
-fn icon(path: &str) -> Option<Vec<u8>> {
+pub(crate) fn icon(path: &str) -> Option<Vec<u8>> {
     let wide = HSTRING::from(path);
     let mut info = SHFILEINFOW::default();
     crate::com_init();

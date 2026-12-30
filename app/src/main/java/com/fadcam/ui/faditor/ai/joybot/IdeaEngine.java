@@ -36,7 +36,7 @@ public final class IdeaEngine {
 
     /** Where Joybot was opened; the same project can call for different help in different rooms. */
     /** Where Joybot was opened from. VISLAB: the visualiser room (VisLab lane, 10-17); its ideas are about the look on screen. */
-    public enum Room { LOBBY, STUDIO, SPRITELAB, AVATAR, LIBRARY, JOYBRUSH, VISLAB, TEXTLAB, PLAYER, STORYBOARD }
+    public enum Room { LOBBY, STUDIO, SPRITELAB, AVATAR, LIBRARY, JOYBRUSH, VISLAB, TEXTLAB, PLAYER, STORYBOARD, PORTAL }
 
     /** Guided flows that are actually built; an idea for an unbuilt flow is never shown. */
     public static final String FLOW_SLIDE = "slide";
@@ -202,6 +202,7 @@ public final class IdeaEngine {
             StoryBoardIdeas.add(out);
             return;
         }
+        if (room == Room.PORTAL) return;   // what its page can set is a card in the chat (RoomCard)
         if (room == Room.VISLAB) {
             vislab(out);
             HowTos.add(room, out);

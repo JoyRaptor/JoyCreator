@@ -127,6 +127,9 @@ public final class PartsView extends ScrollView {
         /** Match the angles of this head (the landmarks screen). */
         void openLandmarks(String setId);
 
+        /** The landmarks, on these two drawings of the set (a tap on the angle pad's diamond between them). */
+        void openLandmarks(String setId, String a, String b);
+
         /** Any edit of one part as ONE named undo step (masks, carried by, looks, mirror, a drawing's side). */
         default void partEdit(String stepName, String nodeId, LimbSections.Edit e) {
         }
@@ -248,6 +251,10 @@ public final class PartsView extends ScrollView {
 
         public void again() {
             more.again();
+        }
+
+        public void between(String setId, String a, String b) {
+            host.openLandmarks(setId, a, b);
         }
     };
 

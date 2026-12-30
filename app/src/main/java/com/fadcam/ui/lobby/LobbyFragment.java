@@ -46,7 +46,7 @@ import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.data.VideoIndexRepository;
-import com.fadcam.ui.VideoItem;
+import cc.joycreator.takes.TakeFile;
 import com.fadcam.ui.motion.Motion;
 
 import java.io.File;
@@ -2340,16 +2340,16 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         THUMB_IO.execute(() -> {
             final List<Recent> merged = new ArrayList<>(immediate);
             try {
-                List<VideoItem> vids = VideoIndexRepository.getInstance(app)
+                List<TakeFile> vids = VideoIndexRepository.getInstance(app)
                         .getVideos(SharedPreferencesManager.getInstance(app));
                 if (vids != null) {
-                    for (VideoItem v : vids) {
+                    for (TakeFile v : vids) {
                         // Half-written and temporary files are skipped, as the Library skips them.
-                        if (v == null || v.uri == null || v.isSkeleton || v.isTemporary) continue;
+                        if (v == null || v.uri == null || v.isSkeleton) continue;
                         int a, b;
                         Kind kind;
-                        boolean image = v.mediaType == VideoItem.MediaType.IMAGE;
-                        switch (v.category == null ? VideoItem.Category.UNKNOWN : v.category) {
+                        boolean image = v.mediaType == TakeFile.MediaType.IMAGE;
+                        switch (v.category == null ? TakeFile.Category.UNKNOWN : v.category) {
                             case FADITOR:
                                 a = G_LIBRARY_A; b = G_LIBRARY_B; kind = Kind.EXPORT; break;
                             case SCREEN:

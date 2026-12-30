@@ -506,5 +506,5 @@ fn a_held_key_comes_up_when_the_link_goes_silent() {
     let cut = Instant::now();
     net.cut(ms(8000));
     until("the release", || came(false).then_some(()));
-    assert!(cut.elapsed() < ms(4000), "held for {:?} on a silent link", cut.elapsed());
+    assert!(cut.elapsed() < ms(3000), "held for {:?} on a silent link", cut.elapsed());
 }

@@ -101,7 +101,8 @@ final class RustPortalEngine implements PortalEngine {
 
     private void watchPower() {
         if (powerWatched) return;
-        app.registerReceiver(power, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        androidx.core.content.ContextCompat.registerReceiver(app, power,
+                new IntentFilter(Intent.ACTION_BATTERY_CHANGED), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         powerWatched = true;
     }
 

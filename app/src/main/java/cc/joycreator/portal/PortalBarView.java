@@ -115,6 +115,7 @@ final class PortalBarView {
             row.setBackgroundResource(ripple.resourceId);
             row.setFocusable(true);
             row.setOnClickListener(act);
+            TooltipCompat.setTooltipText(row, words);
             TextView text = line(c, PortalSkin.INK, 15);
             text.setTypeface(ResourcesCompat.getFont(c, R.font.archivo_variable));
             text.setText(words);

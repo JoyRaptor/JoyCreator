@@ -114,7 +114,6 @@
     <string name="library_action_save_gallery">Сохранить в галерею</string>
     <string name="library_action_open_studio">Открыть в Studio</string>
     <string name="library_action_details">Подробности</string>
-    <string name="library_save_gallery_queued">Сохраняю копию в твою галерею. Ход виден в «Записях» и в уведомлении.</string>
     <string name="library_save_gallery_failed">Не удалось сохранить это в галерею</string>
     <string name="library_action_trash">Переместить в корзину</string>
     <string name="library_action_trash_confirm">Нажми ещё раз, чтобы переместить в корзину</string>
@@ -167,12 +166,6 @@
     </plurals>
     <string name="library_batch_trash">Корзина</string>
     <string name="library_batch_trash_again">Ещё раз</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="one">Сохраняю %d видео в твою галерею. Ход виден в «Записях» и в уведомлении.</item>
-        <item quantity="few">Сохраняю %d видео в твою галерею. Ход виден в «Записях» и в уведомлении.</item>
-        <item quantity="many">Сохраняю %d видео в твою галерею. Ход виден в «Записях» и в уведомлении.</item>
-        <item quantity="other">Сохраняю %d видео в твою галерею. Ход виден в «Записях» и в уведомлении.</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="one">В корзину перемещён %d элемент. Вернуть можно из корзины.</item>
         <item quantity="few">В корзину перемещено %d элемента. Вернуть их можно из корзины.</item>

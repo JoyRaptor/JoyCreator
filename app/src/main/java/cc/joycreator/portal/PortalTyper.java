@@ -37,18 +37,25 @@ final class PortalTyper {
         if (edit.collapse) out.addAll(key("right"));
         arrows(out, edit.before);
         for (int i = 0; i < edit.backspaces; i++) out.addAll(key("backspace"));
-        String left = edit.text;
-        while (!left.isEmpty()) {
-            int end = Math.min(left.length(), PIECE);
-            if (end < left.length() && Character.isLowSurrogate(left.charAt(end))) end--;
-            out.add(event("text", "s", left.substring(0, end), null, false));
-            left = left.substring(end);
-        }
+        out.addAll(words(edit.text));
         arrows(out, edit.move);
         if (edit.select != 0) {
             out.add(event("key", "k", "shift", "down", true));
             arrows(out, edit.select);
             out.add(event("key", "k", "shift", "down", false));
+        }
+        return out;
+    }
+
+    /** Text as it stands, in pieces that fit one message. */
+    static List<JSONObject> words(String text) {
+        List<JSONObject> out = new ArrayList<>();
+        String left = text;
+        while (!left.isEmpty()) {
+            int end = Math.min(left.length(), PIECE);
+            if (end < left.length() && Character.isLowSurrogate(left.charAt(end))) end--;
+            out.add(event("text", "s", left.substring(0, end), null, false));
+            left = left.substring(end);
         }
         return out;
     }

@@ -111,6 +111,11 @@ public final class PresetFiles {
         return h == null ? null : h.name;
     }
 
+    /** Where a preset of this name is written when nothing else has the name. */
+    public static String usualPlace(Kind kind, String name) {
+        return Placement.join(DIR, ReadableNames.sanitize(name) + kind.ending);
+    }
+
     /** One preset's file, as text. */
     public static byte[] body(Kind kind, String name, JsonObject settings) {
         JsonObject o = new JsonObject();

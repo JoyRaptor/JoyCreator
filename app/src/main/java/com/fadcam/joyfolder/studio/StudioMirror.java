@@ -343,6 +343,7 @@ public final class StudioMirror {
                 res.problems.add("Couldn't read the folder: " + e.getMessage());
             }
         }
+        if (folder != null) cc.joycreator.foldergone.android.GoneHome.notes(context).first(folder, goneShelf(context, () -> false));
         final java.util.Set<String> here = folder == null ? new java.util.HashSet<>()
                 : cc.joycreator.foldergone.android.GoneHome.notes(context).here(folder, ProjectShelf.KIND);
         for (File d : dirs) {
@@ -1243,6 +1244,11 @@ public final class StudioMirror {
         return new File(c.getFilesDir(), "faditor/put_away");
     }
 
+    /** The person emptied these out of the Trash: what was put away with them goes with them. Folder thread. */
+    static void emptied(Context context, java.util.Collection<JoyFolder.TrashItem> gone) {
+        if (!gone.isEmpty()) ProjectShelf.emptied(projectsRoot(context), putAwayRoot(context), gone);
+    }
+
     /**
      * The projects as {@code GonePass} sees them.
      *
@@ -1260,6 +1266,10 @@ public final class StudioMirror {
             @Override public String inStep(String id, FolderIndex.Item item) {
                 SharedCopy.Seen seen = seenOf(app, id);
                 return seen != null && seen.isAt(item.path, item.size, item.modified) && !owes(app, id) ? seen.hash : null;
+            }
+
+            @Override public SharedCopy.Seen lastCopy(String id) {
+                return owes(app, id) ? null : seenOf(app, id);
             }
 
             @Override public String says(JsonObject folderForm) {

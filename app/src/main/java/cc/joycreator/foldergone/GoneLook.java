@@ -2,6 +2,8 @@ package cc.joycreator.foldergone;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
@@ -23,7 +25,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** {@link GonePass} on the phone: drawings, projects and presets, one look a lobby visit, and the one question it can have. */
+/**
+ * {@link GonePass} on the phone: drawings, projects and presets. It looks when the app comes to the front, whatever screen that is,
+ * and at a lobby visit. What it found is told in the lobby only: no message and no question come over a drawing or a film.
+ */
 public final class GoneLook {
 
     private static final String TAG = "GoneLook";
@@ -47,11 +52,91 @@ public final class GoneLook {
         return pass;
     }
 
+    // ── when ─────────────────────────────────────────────────────────────
+
+    private static final Looks LOOKS = new Looks();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static Context app;
+    private static final Runnable WHEN_DUE = () -> {
+        if (LOOKS.isDue(SystemClock.elapsedRealtime())) JoyFolderHome.io().execute(() -> run(app));
+    };
+
+    /** At the start of the app, before anything writes into the folder: what was deleted before there were notes ({@link Mirrored#first}). */
+    public static void onAppStart(@NonNull Context context) {
+        Context c = context.getApplicationContext();
+        if (!JoyFolderHome.isChosen(c)) return;
+        JoyFolderHome.io().execute(() -> {
+            try {
+                JoyFolder jf = JoyFolderHome.open(c);
+                if (jf != null) pass(c).first(jf);
+            } catch (Exception e) {
+                FLog.w(TAG, "what was gone before was not looked at", e);
+            }
+        });
+    }
+
+    /** The app has come to the front. Main thread. */
+    public static void onFront(@NonNull Context context) {
+        app = context.getApplicationContext();
+        if (!JoyFolderHome.isChosen(app)) return;
+        next(LOOKS.front(SystemClock.elapsedRealtime()));
+    }
+
+    /** The app has gone behind. Main thread. */
+    public static void onBehind() {
+        LOOKS.behind();
+        MAIN.removeCallbacks(WHEN_DUE);
+    }
+
+    private static void next(long in) {
+        MAIN.removeCallbacks(WHEN_DUE);
+        if (in >= 0) MAIN.postDelayed(WHEN_DUE, in + 50);
+    }
+
+    /** One look, and who is to hear of it. Folder thread. */
+    public static void run(@NonNull Context context) {
+        GonePass.Outcome o = null;
+        try {
+            o = look(context);
+        } catch (Exception e) {
+            FLog.w(TAG, "what is gone from the folder was not looked at", e);
+        }
+        GonePass.Outcome found = o;
+        MAIN.post(() -> {
+            next(LOOKS.looked(found == null ? -1 : found.again, SystemClock.elapsedRealtime()));
+            if (found != null) tellLobby(found);
+        });
+    }
+
+    // ── who hears of it ──────────────────────────────────────────────────
+
+    private static Consumer<GonePass.Outcome> lobby;
+    /** What the last looks found while no lobby was there to hear it. */
+    private static GonePass.Outcome untold;
+
+    /** The lobby is on the screen (null: it no longer is), and hears what was found meanwhile. Main thread. */
+    public static void watch(@Nullable Consumer<GonePass.Outcome> hears) {
+        lobby = hears;
+        GonePass.Outcome o = untold;
+        if (hears == null || o == null) return;
+        untold = null;
+        hears.accept(o);
+    }
+
+    private static void tellLobby(GonePass.Outcome o) {
+        if (lobby != null) {
+            lobby.accept(o);
+            return;
+        }
+        if (untold != null) o.trashed += untold.trashed;
+        untold = o.trashed > 0 || o.askItems > 0 ? o : null;
+    }
+
     /**
      * Folder thread, after the looks for news. Null when the folder can't be reached, and while the question is on the screen:
      * its answer is for what it shows, so nothing may join it meanwhile.
      */
-    @Nullable public static GonePass.Outcome look(@NonNull Context context) {
+    @Nullable private static GonePass.Outcome look(@NonNull Context context) {
         Activity asking = showingOn.get();
         if (asking != null && !asking.isDestroyed()) return null;
         Context app = context.getApplicationContext();
@@ -101,7 +186,10 @@ public final class GoneLook {
             JoyFolder jf = JoyFolderHome.open(app);
             GonePass.Outcome o = jf == null ? null : pass(app).answer(jf, toTrash, System.currentTimeMillis());
             if (o != null) tell("answer", o);
-            a.runOnUiThread(() -> done.accept(o));
+            MAIN.post(() -> {
+                next(LOOKS.looked(GonePass.STILL_MS, SystemClock.elapsedRealtime()));   // no look ran while it was asked
+                done.accept(o);
+            });
         });
     }
 }

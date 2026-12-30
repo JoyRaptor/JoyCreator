@@ -3625,7 +3625,6 @@ Joy Creator использует фрагментированный формат
     <string name="faditor_image_inert_key">Для картинок поверх видео пока не работает — твой ключ сохранится, но ни на превью, ни на экспорт не повлияет.</string>
     <string name="faditor_image_inert_fx">Для картинок поверх видео пока не работает — твои эффекты сохранятся, но ни на превью, ни на экспорт не повлияют.</string>
     <string name="faditor_image_fx_export_note">Размытие и другие эффекты, которым нужен отдельный проход, пропускаются — и при экспорте, и здесь.</string>
-    <string name="faditor_image_mask_export_note">Маски на картинке применяются при экспорте. В превью видна вся картинка, если только у неё нет эффекта, хромакея или режима наложения — тогда маска действует и здесь.</string>
     <string name="faditor_blend_normal">Обычный</string>
     <string name="faditor_blend_multiply">Умножение</string>
     <string name="faditor_blend_screen">Экран</string>

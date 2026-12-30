@@ -4645,7 +4645,6 @@
     <string name="faditor_image_inert_key">لا يُطبَّق على الصور فوق الفيديو بعد — مفتاحك محفوظ لكنه لن يؤثر على المعاينة أو التصدير.</string>
     <string name="faditor_image_inert_fx">لا يُطبَّق على الصور فوق الفيديو بعد — تأثيراتك محفوظة لكنها لن تؤثر على المعاينة أو التصدير.</string>
     <string name="faditor_image_fx_export_note">يُتخطى التمويه والتأثيرات الأخرى التي تحتاج مرورًا خاصًا بها — عند التصدير وهنا أيضًا.</string>
-    <string name="faditor_image_mask_export_note">تُطبَّق الأقنعة على الصورة عند التصدير. تعرض المعاينة الصورة كاملة، إلا إذا كانت الصورة تحمل أيضًا تأثيرًا أو مفتاح لون أو وضع مزج — فيُطبَّق القناع هنا كذلك.</string>
     <string name="faditor_blend_normal">عادي</string>
     <string name="faditor_blend_multiply">ضرب</string>
     <string name="faditor_blend_screen">شاشة</string>

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 328 points**
+**Total open: 326 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 37 |
-| JoyBrush | 67 |
+| JoyBrush | 65 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 15 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **328** |
+| **Total** | **326** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -83,11 +83,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipmask | The same with a masked and a blended picture-in-picture (`aMaskedAndABlendedPipDrawInTrueOrder`, 11.6 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (67)
+## JoyBrush (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| JB-sendback | JoyBrush cannot write a picture to a place where no file is yet (ExportWrite.keepAside takes "nothing there" for "cannot be kept" and refuses: "Couldn't export. Your drawing is safe"). Shown by the emulator for sending a drawing to an Avatar part and back (AvatarPartRoundTripTest, AvatarOddArtTest, red since about 12-25); by reading the same call serves Send to Studio and Share picture. Mend test first, then try all three on a phone | 3 | Surface, 12-30 | the Surface |
+| JB-sendback | MENDED and landed 12-30: JoyBrush had refused Export into the Joy Creator folder, Send to Studio, Share picture and Back to Avatar since about 12-25 (proven on the emulator); all four green there now. Left: each tried once on a real phone; Export proven for JPEG only (picture, SVG, PSD, WebP, single-file board by the code) | 1 | Surface, 12-30 | the Surface |
 | REC-phone | Recovery on a real phone: still owed, the Joy Creator folder removed (needs the system folder picker, which no script may tap). Painted pictures beside Earlier versions proven 12-25 on the Note 9 (queue 1522); full phone checked on the emulator 12-23 | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -1338,3 +1338,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 UI-crashfinds: the four finds mended, 2 to 1 (other unguarded launches left). Total 323
 - 2026-12-30 new rows: JB-sendback +3, EMU-red +3. Total 329
 - 2026-12-30 FR2-d-edges 1 to 0: putting recordings back leaves a project that already played the folder's own film where it was (hunt 1549 ok, 0 failed; 13 failed without the mend). No known fault left in the move's hunt; real takes stay off. Total 328
+- 2026-12-30 JB-sendback mended, 3 to 1 (a real phone left). Total 326

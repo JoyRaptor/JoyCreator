@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 390 points**
+**Total open: 388 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 74 |
+| Studio | 72 |
 | JoyBrush | 77 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **390** |
+| **Total** | **388** |
 
 **Owner (needs the owner): 173 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 168.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (74)
+## Studio (72)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -51,7 +51,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-masksmall | The Mask tab's note is untrue (it says a picture's mask shows only in the export; the preview shows it exactly): take the note out. The tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked: the owner chooses the default. With a picture chosen, Split sits off the right edge of the tool strip | 2 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
 | STU-maskfx | Giving a picture a mask takes it out of the effect layer above it: a red picture under an Invert layer jumps back to its own colour once masked; preview and film agree and both are wrong. StateWalkMaskUnderEffectTest stays red until mended. Likely the same cause as STU-fxexport | 3 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
 | STU-fxexport | EXPORT IS NOT THE PREVIEW when an effect layer is in a stack with a blended picture on top: Invert layer over a red picture with a Multiply picture above: the preview shows it inverted, the film shows it red (36 % of the picture differs; with a plain picture on top it is right). StateWalkMaskEffectBlendTest stays red until mended. Likely cause, not proven: one picture with a blend, mask, effect, key or bend sends the whole project back to the old layer order (LANE_FALLBACK; LanePlan.supportsOrderedPicture, wantsGlExport) | 5 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
-| STU-w-soundin | Add > Music or sound goes straight to Android's file box: no pick from the app's Library and no built-in sounds; and no way to swap a sound for another (delete and add again) | 3 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
+| STU-w-soundin | BUILT and landed 12-30: Add > Music or sound opens our own chooser (Browse device, the demo song, your sounds from the Library; hold to hear); new tool "Replace" swaps a sound in place, one Undo. Left: on a phone; hold-to-hear untested; relinking a missing sound still goes straight to Android's file box | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-fade | Fade is hidden: hold the sound > More > "Fade selected", or double-tap into the sound editor; nothing in the sound's own toolbar or Volume panel says fade. A silent clip shows no sound controls and no word that it is silent | 2 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-sndmore | "More" at the foot of the sound editor opens nothing (the word disappears); the editor's title is cut off and its small text sits over the picture | 2 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-ownsound | Not walked yet: a video's own sound (volume, extract, swap) and a sound brought in from the phone; the walk used a generated tone for want of a test film with sound. Put a test film with sound on the Note 9 and walk it | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | walk session |
@@ -1376,3 +1376,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 the stacked walks: four findings +15 (STU-fxexport, STU-maskfx, STU-masksmall, JB-textlost); JB-smallfinds, JB-openrecent, BOT-bgcpu mended, -4. Total 389
 - 2026-12-30 JB-textlost mended, 5 to 1 (a phone left). Total 385
 - 2026-12-30 the stacked sound walks: two new findings +5. Total 390
+- 2026-12-30 STU-w-soundin built, 3 to 1 (a phone left). Total 388

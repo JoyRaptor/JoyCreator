@@ -215,7 +215,7 @@ public class OurCameraWorkTest {
     /** The other camera is asked for in the middle of a take: the same film goes on with it. */
     @Test public void theOtherCameraInTheSameTake() throws Exception {
         CameraType was = t.rig.prefs.getCameraSelection();
-        Assume.assumeTrue("this phone has a front camera", CameraSizes.id(t.rig.app, t.rig.prefs, CameraType.FRONT) != null
+        Assume.assumeTrue("SKIPPED: this phone has not both a front and a back camera", CameraSizes.id(t.rig.app, t.rig.prefs, CameraType.FRONT) != null
                 && CameraSizes.id(t.rig.app, t.rig.prefs, CameraType.BACK) != null);
         t.rig.prefs.sharedPreferences.edit().putString(Constants.PREF_CAMERA_SELECTION, CameraType.BACK.toString()).commit();
         try {

@@ -409,6 +409,11 @@ public class RoomIconsTest {
         main(() -> m.findViewById(R.id.home_page_look).findViewWithTag(HomeShortcut.ROOM_JOYBRUSH).performClick());
         SystemClock.sleep(1200);
         rig.shot("page_room");
+        main(() -> {
+            TextView does = m.findViewById(R.id.home_page_does);
+            assertTrue("all of " + does.getText(), does.getLayout().getHeight() <= does.getHeight());
+            return null;
+        });
         assertTrue(main(() -> m.findViewById(R.id.home_page_rooms).isShown()));
         main(() -> m.findViewById(R.id.home_page_rooms).performClick());
         SystemClock.sleep(1200);

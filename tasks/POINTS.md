@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 326 points**
+**Total open: 325 points**
 
 | Wing | Points |
 |---|---|
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 72 |
 | Library/files/safety | 20 |
-| App-wide UI | 21 |
+| App-wide UI | 20 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **326** |
+| **Total** | **325** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -285,12 +285,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (21)
+## App-wide UI (20)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| EMU-red | The full emulator run on every push has been red for days and hides new reds (read 12-30: tasks/specs/CLOUD_EMULATOR_KNOWN_RED.md, 24 classes). After JB-sendback: heavy MusicScape classes last or in their own part; longer waits where the emulator was a moment late; TitleScreenLettersTest turned round (0 is right); SmallButtonsTest 47 of 48 dp; MusicScapeImpatientTest's films without their look and JoybotUndoRoomsTest's Story Board folder step looked at on a phone; then a known-red list for what is still red every time | 3 | Surface, 12-30 | the Surface |
-| UI-crashfinds | The four finds MENDED and landed 12-29/30 (Sprite Lab and three more rooms say it when a phone has nothing to choose files with; TitleScreen makes no lobby clip with only a software encoder; the slide code's buttons stay in reach with the largest letters; the sideways test waits). Left: the other unguarded launches the audit listed (Detect's wall, export centre and gallery; classic Records twice; the home page; the QR scanner; the Shortcuts settings page; About's mail and web page; several of Android's settings pages); the puppet room's pickers catch it and only log, so a tap does nothing; TitleScreen's small moving preview after a refused clip | 1 | Surface, 12-29 | the Surface |
+| EMU-red | The standing red emulator run (tasks/specs/CLOUD_EMULATOR_KNOWN_RED.md). Landed 12-30: JoyBrush's send-back mended; five tests mended (MusicScape's films, TitleScreen's letters, three waits); heavy MusicScape classes last in their own parts; a known-red list (FirstWordsAndSongTest, MusicShareTest). Left: the first push run with all of it must be read; ShareInterruptedTest and MusicScapeFilmTest still red differently each run; SmallButtonsTest (Copy just under 47 dp); JoybotUndoRoomsTest's Story Board folder step; the emulator dying after MusicScape classes is moved, not cured | 2 | Surface, 12-30 | the Surface |
+| UI-crashfinds | All the unguarded launches the audit listed are MENDED and landed 12-30 (Detect, Shortcuts, the scanner, About, the puppet room's 15 asks say it in plain words; emulator 20 of 20). Left: one try on a real phone with its Files app off; TitleScreen's small moving preview after a refused clip; the scanner's Share button; the new lines in thirteen languages have had no native reader | 1 | Surface, 12-29 | the Surface |
 | UI-ts-kbd | Small phone, TitleScreen with the keyboard up: the words box gets no height at all (an older fault), so a message covers the row of buttons under the picture and "keeps off the words" could not be tested there. Emulator only | 1 | Surface, 12-29 | worker |
 | UI-msgtight | A short message can still lie over what you are doing for its few seconds in two tight cases, never over the buttons: (1) largest letters, phone held sideways: the export line covers a question's title; (2) small phone held sideways, or largest letters upright with three buttons: a two-line message lies over the typing field, and in front of the keyboard if there is no other room. A matter of room; emulator only, no real phone | 1 | Surface, 12-29 | worker |
 | ROOM-icons | BUILT and landed 12-29 (seven room icons, a Rooms widget, the rooms in the app icon's held list, asked for on the Shortcuts page, from Joybot or by holding a room's name; emulator phone 25 of 25, tablet 20 of 20). Left: a real home screen and phone (other launchers, resizing the widget by hand, a real recording's pill), split screen with both editors, and the owner's two choices (do chosen rooms travel to a new phone; does Studio's icon open the newest project or the Library) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
@@ -1339,3 +1339,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 new rows: JB-sendback +3, EMU-red +3. Total 329
 - 2026-12-30 FR2-d-edges 1 to 0: putting recordings back leaves a project that already played the folder's own film where it was (hunt 1549 ok, 0 failed; 13 failed without the mend). No known fault left in the move's hunt; real takes stay off. Total 328
 - 2026-12-30 JB-sendback mended, 3 to 1 (a real phone left). Total 326
+- 2026-12-30 EMU-red 3 to 2 (first parts landed); UI-crashfinds stays 1 (the audit's rest mended). Total 325

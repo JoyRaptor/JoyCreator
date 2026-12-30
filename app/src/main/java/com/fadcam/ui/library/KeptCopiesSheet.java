@@ -33,7 +33,7 @@ final class KeptCopiesSheet {
 
     interface Done { void done(@NonNull String message, boolean changed); }
 
-    private static List<File> copies(@NonNull Context c, @NonNull String projectId) {
+    static List<File> copies(@NonNull Context c, @NonNull String projectId) {
         File dir = new ProjectStorage(c).projectDir(projectId);
         List<File> all = new ArrayList<>(DiskStamp.kept(dir, DiskStamp.REPLACED_PREFIX));
         all.addAll(DiskStamp.kept(dir, DiskStamp.BEFORE_RESTORE_PREFIX));

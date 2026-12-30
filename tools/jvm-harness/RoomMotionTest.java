@@ -61,7 +61,7 @@ public class RoomMotionTest {
         String room = src("AvatarRoomActivity.java");
         ok("a panel fades in on a stage change", method(room, "private void applyPanels()").contains("RoomAnim.fadeIn("), "applyPanels");
         ok("the hint line comes in when it changes", method(room, "private void showHint(").contains("RoomAnim.fadeIn("), "showHint");
-        ok("the stage rail eases its colour", method(room, "private void selectStage(").contains("RoomAnim.pill("), "selectStage");
+        ok("the stage rail eases its colour", method(room, "    void selectStage(int idx)").contains("RoomAnim.pill("), "selectStage");
         ok("Parts/Layers eases its colour", method(room, "private void setLayersShown(").contains("RoomAnim.pill("), "setLayersShown");
         ok("chips ease their colour", method(src("ui/RoomChip.java"), "public static void paint(").contains("RoomAnim.pill("), "RoomChip.paint");
         String menu = src("ui/RoomMenu.java");

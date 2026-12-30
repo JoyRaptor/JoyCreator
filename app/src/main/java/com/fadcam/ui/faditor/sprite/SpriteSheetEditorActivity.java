@@ -246,17 +246,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** Write the history with every save, so closing the project (or being killed) keeps it. No steps: no file. */
     private void writeUndoHistory() {
         try {
-            File f = undoFile();
-            if (undoStack.isEmpty() && redoStack.isEmpty()) { if (f.exists()) f.delete(); return; }
-            File dir = f.getParentFile();
-            if (dir != null && !dir.exists() && !dir.mkdirs()) return;
-            String text = UndoStore.encode(UndoStore.headOf(snapshot()),
+            UndoFile.write(undoFile(), UndoStore.headOf(snapshot()),
                     new java.util.ArrayList<>(undoStack), new java.util.ArrayList<>(redoStack));
-            File tmp = new File(f.getPath() + ".tmp");
-            try (FileOutputStream out = new FileOutputStream(tmp)) {
-                out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            }
-            if (!tmp.renameTo(f)) { f.delete(); if (!tmp.renameTo(f)) tmp.delete(); }
         } catch (java.io.IOException | RuntimeException e) {
             com.fadcam.FLog.i("SpriteLab", "undo history not saved: " + e);   // undo then lasts the session only
         }
@@ -265,14 +256,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** Take the saved history back, but only when it ends at the sheet that was just opened. */
     private void readUndoHistory() {
         try {
-            File f = undoFile();
-            if (!f.isFile() || f.length() > 3L * UndoStore.MAX_CHARS) return;
-            byte[] raw = new byte[(int) f.length()];
-            try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f))) {
-                in.readFully(raw);
-            }
-            UndoStore.Loaded l = UndoStore.decode(new String(raw, java.nio.charset.StandardCharsets.UTF_8),
-                    UndoStore.headOf(snapshot()));
+            UndoStore.Loaded l = UndoFile.read(undoFile(), UndoStore.headOf(snapshot()), UndoFile::sameSheet);
             if (l == null) return;
             undoStack.clear();
             redoStack.clear();
@@ -312,13 +296,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             if (text == null) {
                 f.delete();
             } else {
-                File dir = f.getParentFile();
-                if (dir != null && !dir.exists() && !dir.mkdirs()) return;
-                File tmp = new File(f.getPath() + ".tmp");
-                try (FileOutputStream out = new FileOutputStream(tmp)) {
-                    out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                }
-                if (!tmp.renameTo(f)) { f.delete(); if (!tmp.renameTo(f)) { tmp.delete(); return; } }
+                com.fadcam.joyfolder.WholeFile.write(f, text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
             draftOnDisk = text;
         } catch (java.io.IOException | RuntimeException e) {
@@ -471,12 +449,17 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     private boolean isVideo(@NonNull Uri src) {
         String t = getContentResolver().getType(src);
+        if (t == null || t.equals("application/octet-stream")) {      // (some file apps do not say what it is: its name does)
+            String n = fileName(src);
+            int dot = n == null ? -1 : n.lastIndexOf('.');
+            t = dot < 0 ? null : android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(n.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
+        }
         return t != null && t.startsWith("video/");
     }
 
     /** P059: ask how many frames, make the sheet off the UI thread, then fill the sheet like a GIF import does. */
     private void importVideo(@NonNull Uri src) {
-        VideoSheetDialog.show(this, (frames, key) -> {
+        videoAsk = VideoSheetDialog.show(this, src, (pick, key) -> {
             // Held behind a working card: the sheet has no picture yet, and Save read that as "picker cancelled" and
             // closed the room, throwing the video away.
             videoBusy = busyDialog(getString(R.string.sprite_video_working));
@@ -484,11 +467,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             File assetsDir = new File(storage.projectDir(project.getId()), "assets");
             Context app = getApplicationContext();
             new Thread(() -> {
-                VideoSheetBuilder.Result r = VideoSheetBuilder.build(app, src, frames, key, assetsDir);
+                VideoSheetBuilder.Result r = VideoSheetBuilder.build(app, src, pick, key, assetsDir);
                 runOnUiThread(() -> finishVideoImport(src, r, key));
             }, "video-sheet").start();
         }, () -> { if (sheet.getSheetUri().isEmpty()) finish(); });
     }
+
+    /** The question a video asks on its way in. */
+    @Nullable private android.app.Dialog videoAsk;
 
     /** The working card over the room while a video becomes a sheet. */
     @Nullable private android.app.Dialog videoBusy;
@@ -807,6 +793,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         burstAt = 0;
         boolean ok = storage.save(project);
         labDirty = !ok || pruned;
+        if (ok) writeUndoHistory();         // the kept steps end at the sheet as it is now: closed from here, Undo is still there
         if (labDirty) scheduleSave();
         syncSaveBtn();
         syncUndo();

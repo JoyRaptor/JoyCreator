@@ -258,20 +258,58 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     /** Out of sight: keep the unsaved work, or take away this room's draft when it is no longer needed. */
     private void keepDraft() {
         if (titleMode || look == null || draftOffered) return;   // a draft being offered is not touched
+        keepDraft(false);
+    }
+
+    /**
+     * {@code soon}: while the room is in front, a few seconds after a change (12-25). An app that crashes or is updated
+     * gives no other moment, and everything since the room was opened went with it. The writing is done off the screen's
+     * thread then; {@link #draftTurn} keeps an older one from landing after a newer.
+     */
+    private void keepDraft(boolean soon) {
+        if (titleMode || look == null || draftOffered) return;
+        main.removeCallbacks(draftSoon);
         java.io.File f = TlDraft.file(getFilesDir());
-        if (!dirty) {
-            TlDraft.drop(f, draftWritten);
-            draftWritten = null;
-            return;
+        final int turn;
+        synchronized (TlDraft.class) {
+            turn = ++draftTurn;
+            if (!dirty) {
+                TlDraft.drop(f, draftWritten);
+                draftWritten = null;
+                return;
+            }
         }
         try {
-            String j = new TlDraft(look.toString(), words, savedLook, savedWords,
-                    editing != null ? editing.key : pendingKey, nameOf(), undo.save()).toJson();
-            draftWritten = TlDraft.keep(f, j, draftWritten);
+            TlDraft d = new TlDraft(look.toString(), words, savedLook, savedWords,
+                    editing != null ? editing.key : pendingKey, nameOf(), undo.save());
+            if (soon) JoyFolderHome.io().execute(() -> writeDraft(f, d, turn));
+            else writeDraft(f, d, turn);
         } catch (Exception e) {
             Log.w(TAG, "unsaved work not kept", e);
         }
     }
+
+    private void writeDraft(@NonNull java.io.File f, @NonNull TlDraft d, int turn) {
+        try {
+            String j = d.toJson();
+            synchronized (TlDraft.class) {
+                if (turn != draftTurn) return;
+                draftWritten = TlDraft.keep(f, j, draftWritten);
+            }
+            toldNotKept = false;
+        } catch (Exception e) {
+            Log.w(TAG, "unsaved work not kept", e);
+            if (toldNotKept) return;
+            toldNotKept = true;
+            boolean full = com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e);
+            main.post(() -> JoyToast.error(this, full ? R.string.textlab_draft_full : R.string.textlab_draft_failed, Toast.LENGTH_LONG).show());
+        }
+    }
+
+    private static final long DRAFT_SOON_MS = 4000;
+    private final Runnable draftSoon = () -> keepDraft(true);
+    private int draftTurn;                       // (guarded by TlDraft.class)
+    private volatile boolean toldNotKept;
 
     // ---- the screen ---------------------------------------------------------------------------------
 
@@ -692,8 +730,12 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
      * Read the shelf again. {@code showTheirs}: when the look on screen turns out to have a copy of the person's own
      * (and nothing is changed yet), show their copy; after a save it is already what is on screen.
      */
-    private void loadFolder(@Nullable String openRel, boolean showTheirs) {
+    void loadFolder(@Nullable String openRel, boolean showTheirs) {
+        final String waited = pendingKey;
         JoyFolderHome.io().execute(() -> {
+            // a draft names its look by its file, which may have been renamed in the Library since
+            final String nowAt = waited == null || !waited.startsWith("folder:") ? waited
+                    : "folder:" + cc.joycreator.avatar.file.RenamedFiles.now(this, waited.substring(7));
             List<TextLookShelf.Item> more = TextLookShelf.inFolder(this);
             List<TextLookShelf.Item> builtIn = TextLookShelf.builtIn(this);
             List<TextLookShelf.Item> all = TlLookFiles.merged(builtIn, more);
@@ -705,7 +747,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 showChips();
                 if (pendingKey != null) {
                     // a taken-back draft's look, or a renamed look: edit it on (the screen and its undo steps stay)
-                    int i = indexOf(pendingKey);
+                    int i = indexOf(pendingKey.equals(waited) ? nowAt : pendingKey);
                     pendingKey = null;
                     if (i >= 0) {
                         editing = shelf.get(i);
@@ -907,6 +949,10 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         lookBefore = look.toString();
         if (!jbGrouped) undo.before(look.toString(), words, what);
         dirty = true;
+        if (!away) {   // not every change is followed by settled() (Joybot's words): it is kept all the same
+            main.removeCallbacks(draftSoon);
+            main.postDelayed(draftSoon, DRAFT_SOON_MS);
+        }
         showName();
         showUndo();
     }
@@ -920,6 +966,8 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     /** Whether there is anything to save: the look or words differ from how they were opened or saved. */
     private void changed() {
         dirty = look != null && !(look.toString().equals(savedLook) && words.equals(savedWords));
+        main.removeCallbacks(draftSoon);
+        if (!away && (dirty || draftWritten != null)) main.postDelayed(draftSoon, DRAFT_SOON_MS);
         showNudge();
         showName();
         showUndo();
@@ -1027,6 +1075,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 setLight(TitleLook.STILL);
                 return;
             }
+            if (away) return;   // (onResume starts it: Joybot's chat may be over the room)
             tilt.start((x, y) -> {
                 stage.setTilt(x, y);
                 pad.set(x, y);
@@ -1076,7 +1125,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     }
 
     /** Hold the look at a moment of its burn / break (shown only: the look's own values are unchanged). */
-    private void holdProgress(double v) {
+    void holdProgress(double v) {
         if (look == null) return;
         String[] p = TlParts.progress(look);
         if (p == null) return;
@@ -1088,7 +1137,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         paint(progPlay, false);
     }
 
-    private void playProgress() {
+    void playProgress() {
         if (look == null) return;
         String[] p = TlParts.progress(look);
         if (p == null) return;
@@ -1287,7 +1336,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
      * LAB-01: a rename changes the look's name and file, nothing else. The screen keeps its unsaved changes and undo
      * steps (it used to open the file afresh, losing both); the next save goes to the new file.
      */
-    private void renamed(@NonNull TextLookShelf.Item was, @NonNull String rel, @NonNull String typed) {
+    void renamed(@NonNull TextLookShelf.Item was, @NonNull String rel, @NonNull String typed) {
         String clean = com.fadcam.joyfolder.ReadableNames.sanitize(typed).trim();   // as the file now says
         try {
             JSONObject l = new JSONObject(was.look.toString());
@@ -1332,7 +1381,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 }), null, null);
     }
 
-    private void afterRemoved(TextLookShelf.Item it) {
+    void afterRemoved(TextLookShelf.Item it) {
         dirty = false;
         String id = it.look.optString(TlLookFiles.REPLACES);
         editing = null;
@@ -1415,7 +1464,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         TlSheet.menu(this, getString(R.string.textlab_background), rows);
     }
 
-    private void setStage(String v) {
+    void setStage(String v) {
         beginChange(getString(R.string.textlab_background));
         try {
             if (v.isEmpty()) {
@@ -1465,7 +1514,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     }
 
     @NonNull
-    private List<String> folderFonts() {
+    List<String> folderFonts() {
         List<String> out = new ArrayList<>();
         try {
             JoyFolder jf = JoyFolderHome.open(this);
@@ -1501,7 +1550,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     }
 
     /** P043: join the letters (each line one piece) or part them again; one undo step. */
-    private void setWeld(boolean on) {
+    void setWeld(boolean on) {
         beginChange(getString(R.string.textlab_more_weld));
         try {
             JSONObject f = look.optJSONObject("font");
@@ -1666,7 +1715,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     }
 
     /** TX-k: back to the typed words (the drawing is one undo away). */
-    private void inkOff() {
+    void inkOff() {
         beginChange(getString(R.string.textlab_ink));
         look.remove(TlInk.KEY);
         stage.run(r -> r.setInk(null));
@@ -1701,7 +1750,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     }
 
     /** P046: back to the look's own material (the photo is one undo away). */
-    private void materialOff() {
+    void materialOff() {
         beginChange(getString(R.string.textlab_material));
         look.remove(TlMatcap.KEY);
         stage.run(r -> r.setMaterial(null));
@@ -1884,6 +1933,30 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         return words;
     }
 
+    @Nullable
+    TextLookShelf.Item editing() {
+        return editing;
+    }
+
+    /** "live", "still 0.3 -0.2" or "sway …": the light as it is (Joybot reads it, and puts it back). */
+    @NonNull
+    String light() {
+        return light + " " + stillX + " " + stillY;
+    }
+
+    void light(@NonNull String mode, float x, float y) {
+        stillX = (float) clamp(x);
+        stillY = (float) clamp(y);
+        setLight(mode);
+    }
+
+    /** The picture waits while a film is made of it; true when it was waiting already. */
+    boolean hold(boolean on) {
+        boolean was = stage.held();
+        stage.setHeld(on);
+        return was;
+    }
+
     boolean hasLook(@NonNull String name) {
         return findByName(name) >= 0;
     }
@@ -2003,7 +2076,15 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     /** Joybot picks a font by name ("Bebas", "Cinzel"…). */
     @NonNull
-    String setFontFromJoybot(@NonNull String name) {
+    String setFontFromJoybot(@NonNull String name, @NonNull List<String> own) {
+        for (String rel : own) {   // the person's own font, and those of their packs
+            String n = FileKind.baseOf(Placement.nameOf(rel));
+            if (!n.equalsIgnoreCase(name.trim())) continue;
+            JSONObject f = look.optJSONObject("font");
+            if (f != null && "tube".equals(f.optString("family"))) return "This look's letters are glass tubes: it has no font.";
+            setFont(TlFonts.FILE + rel);
+            return "Font: " + n;
+        }
         for (String[] c : TlFonts.CHOICES) {
             if (c[0].equalsIgnoreCase(name.trim()) || c[1].toLowerCase(Locale.ROOT).startsWith(name.trim().toLowerCase(Locale.ROOT))) {
                 JSONObject f = look.optJSONObject("font");
@@ -2014,6 +2095,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         }
         StringBuilder all = new StringBuilder();
         for (String[] c : TlFonts.CHOICES) all.append(c[1]).append(", ");
+        for (String rel : own) all.append(FileKind.baseOf(Placement.nameOf(rel))).append(", ");
         return "No font called " + name + ". Fonts: " + all.substring(0, all.length() - 2) + ".";
     }
 

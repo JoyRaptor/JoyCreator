@@ -1,3 +1,4 @@
+import cc.joycreator.avatar.file.CharacterFile;
 import cc.joycreator.avatar.scene.EmptyShots;
 import cc.joycreator.avatar.scene.FramePlan;
 import cc.joycreator.avatar.scene.RoomPrefs;
@@ -326,6 +327,13 @@ public class SceneTest {
         bad.getJSONArray("cam").getJSONObject(1).put("shot", "no-such-shot");
         SceneFile.Parsed pb = SceneFile.read(bad.toString());
         ok(!pb.ok() && pb.scene == null && !pb.problems.isEmpty(), "8 a camera cut to a shot that is not in the scene: reported, and the scene is not opened");
+        String whole8 = lean.toString().replace("\\/", "/");
+        ok(SceneFile.read(whole8).ok() && SceneFile.read(whole8).why == null, "8 a whole scene has no reason not to open " + SceneFile.read(whole8).problems);
+        ok(SceneFile.read(whole8.replace("scene/1", "scene/9")).why == CharacterFile.Why.NEWER, "8 a scene from a newer app is known as that");
+        int cut8 = 0, tries8 = 0;
+        for (int i = whole8.indexOf("scene/") + 8; i < whole8.length(); i += 7) { tries8++; if (SceneFile.read(whole8.substring(0, i)).why == CharacterFile.Why.CUT) cut8++; }
+        ok(tries8 > 5 && cut8 == tries8, "8 a scene of which only part arrived is known as that " + cut8 + " of " + tries8);
+        ok(SceneFile.read("a letter").why == CharacterFile.Why.OTHER && SceneFile.read("{\"format\":\"joycreator.character/2\"}").why == CharacterFile.Why.OTHER, "8 something else is only not a scene");
         ok(!SceneFile.read("{ not json").ok() && !SceneFile.read("{\"format\":\"nothing/1\"}").ok(), "8 a file that is not a scene says so and never throws");
         ok(SceneFile.fileName("Meadow: act 1?").equals("Meadow act 1.scene.json") && SceneFile.fileName("???").equals("scene.scene.json"), "8 the file's name is readable: <Name>.scene.json");
         /* 9. the frame on the glass: as big as the screen allows, pushed (never shrunk) by the strip, the pilot's numbers */

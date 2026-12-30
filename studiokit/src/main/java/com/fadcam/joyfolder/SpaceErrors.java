@@ -24,6 +24,17 @@ public final class SpaceErrors {
         return false;
     }
 
+    /** Less than this left is as good as none: the system keeps a little to itself. */
+    private static final long GOOD_AS_FULL = 2L * 1024 * 1024;
+
+    /**
+     * {@link #isOutOfSpace(Throwable)}, or the phone has no room left whatever the failure said: Android's folder service
+     * can end a write that did not fit with words of its own. {@code on}: any file or folder on the phone's storage.
+     */
+    public static boolean isOutOfSpace(Throwable t, java.io.File on) {
+        return isOutOfSpace(t) || on.getTotalSpace() > 0 && on.getUsableSpace() < GOOD_AS_FULL;
+    }
+
     /**
      * A sentence for the person. Out of room says so and that nothing was half-saved; anything else keeps the system's own
      * words (never null).

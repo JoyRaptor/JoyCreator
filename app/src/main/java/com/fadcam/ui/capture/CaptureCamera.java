@@ -49,7 +49,12 @@ final class CaptureCamera {
 
     RecordingState state = RecordingState.NONE;
     boolean previewOnly;
-    boolean torchOn;
+    /** One light, whoever turns it on: this screen, or Joybot from the chat over it. */
+    static boolean torchOn;
+    /** The light was put on while nobody had the camera; opening the camera puts it out, so it is put on again then. */
+    private static boolean lightAgain;
+    /** The Capture screen's own one, while it shows. */
+    @Nullable private static CaptureCamera onScreen;
     long startedAt, pauseStartedAt, pausedTotal;
     /** When a start was asked for (elapsed clock), so a start that never answers can be checked on. */
     long startAskedAt;
@@ -67,6 +72,21 @@ final class CaptureCamera {
 
     CaptureCamera(@NonNull Listener listener) {
         this.listener = listener;
+    }
+
+    /** The one Capture listens with, else one that knows what the recorder is doing (Joybot, with Capture closed). */
+    @NonNull
+    static CaptureCamera now(@NonNull Context c) {
+        CaptureCamera s = onScreen;
+        if (s != null) return s;
+        CaptureCamera k = new CaptureCamera(() -> { });
+        k.both = bothRunning(c);
+        if (SharedPreferencesManager.getInstance(c).isRecordingInProgress() && (k.both || serviceRunning(c))) k.state = RecordingState.IN_PROGRESS;
+        return k;
+    }
+
+    static boolean hasFlash(@NonNull Context c) {
+        return flashCamera((CameraManager) c.getSystemService(Context.CAMERA_SERVICE), big(c)) != null;
     }
 
     boolean live() {
@@ -155,6 +175,10 @@ final class CaptureCamera {
                 }
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED:
                     previewOnly = true;
+                    if (lightAgain) {
+                        lightAgain = torchOn = false;
+                        torch(context);
+                    }
                     break;
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STOPPED:
                     previewOnly = false;
@@ -174,6 +198,7 @@ final class CaptureCamera {
     };
 
     private void ended() {
+        if (live()) torchOn = false;             // the recorder puts the light out with the camera
         state = RecordingState.NONE;
         both = false;
         waitingToStart = null;
@@ -240,6 +265,7 @@ final class CaptureCamera {
         // Our own signals only. The recorder sends some without naming a package; from this same app they still arrive.
         ContextCompat.registerReceiver(c, receiver, f, ContextCompat.RECEIVER_NOT_EXPORTED);
         registered = true;
+        onScreen = this;
     }
 
     void unregister(@NonNull Context c) {
@@ -249,6 +275,7 @@ final class CaptureCamera {
         } catch (IllegalArgumentException ignored) {
         }
         registered = false;
+        if (onScreen == this) onScreen = null;
     }
 
     /** Ask the recorder where it is; only when it runs (asking would start it otherwise). */
@@ -394,6 +421,7 @@ final class CaptureCamera {
     void torch(@NonNull Context c) {
         if (live() || previewOnly) {
             control(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH));
+            if (!registered) torchOn = !torchOn;     // nobody here hears the recorder's answer
             return;
         }
         CameraManager cm = (CameraManager) c.getSystemService(Context.CAMERA_SERVICE);
@@ -402,7 +430,7 @@ final class CaptureCamera {
         try {
             boolean on = !torchOn;
             cm.setTorchMode(id, on);
-            torchOn = on;
+            torchOn = lightAgain = on;
             android.preference.PreferenceManager.getDefaultSharedPreferences(c).edit()
                     .putBoolean(Constants.PREF_TORCH_STATE, on).apply();
         } catch (Exception e) {

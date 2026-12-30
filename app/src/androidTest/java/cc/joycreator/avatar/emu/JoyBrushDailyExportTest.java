@@ -22,8 +22,6 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import cc.joycreator.joybrush.core.doc.RectPx;
-
 /** A photo with a layer in Multiply over it and words on top, exported as every kind there is; each file is held against the canvas. */
 @RunWith(AndroidJUnit4.class)
 public class JoyBrushDailyExportTest extends JoyBrushDaily {
@@ -74,13 +72,19 @@ public class JoyBrushDailyExportTest extends JoyBrushDaily {
     private void against(String kind, Bitmap b, int by) throws Exception {
         if (b == null) throw new AssertionError(kind + ": the file does not open as a picture");
         Emu.save(b, new java.io.File(out, "file-" + kind + ".png"));
-        RectPx r = (RectPx) call(get(jb, "canvas"), "getPageRect");
-        double k = b.getWidth() / (double) r.getW();
-        check(Math.abs(b.getHeight() - r.getH() * k) <= 1, kind + ": the page's shape (" + b.getWidth() + " x " + b.getHeight() + " for a page of " + r.getW() + " x " + r.getH() + ")");
+        int[] r = pageRect();
+        double k = b.getWidth() / (double) r[2];
+        check(Math.abs(b.getHeight() - r[3] * k) <= 1, kind + ": the page's shape (" + b.getWidth() + " x " + b.getHeight() + " for a page of " + r[2] + " x " + r[3] + ")");
         int[] is = new int[places().length];
         for (int i = 0; i < is.length; i++)
-            is[i] = around(b, (float) ((places()[i][0] - r.getX()) * k), (float) ((places()[i][1] - r.getY()) * k));
+            is[i] = around(b, (float) ((places()[i][0] - r[0]) * k), (float) ((places()[i][1] - r[1]) * k));
         same(canvasShows, is, by, kind + ": the file is what the canvas shows");
+    }
+
+    /** The page: {left, top, wide, tall}, in the drawing's own pixels. */
+    private int[] pageRect() throws Exception {
+        Object r = call(get(jb, "canvas"), "getPageRect");
+        return new int[]{(Integer) call(r, "getX"), (Integer) call(r, "getY"), (Integer) call(r, "getW"), (Integer) call(r, "getH")};
     }
 
     private static Bitmap decode(byte[] b) { return BitmapFactory.decodeByteArray(b, 0, b.length); }
@@ -128,8 +132,8 @@ public class JoyBrushDailyExportTest extends JoyBrushDaily {
         step("SVG", () -> {
             menu();
             byte[] svg = file("SVG", ".svg", () -> press("Export as SVG"));
-            RectPx r = (RectPx) call(get(jb, "canvas"), "getPageRect");
-            against("svg", drawn(svg, r.getW(), r.getH()), LOSSY);
+            int[] r = pageRect();
+            against("svg", drawn(svg, r[2], r[3]), LOSSY);
         });
         step("the whole drawing, layers and all", () -> {
             menu();

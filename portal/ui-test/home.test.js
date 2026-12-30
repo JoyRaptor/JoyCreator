@@ -174,6 +174,21 @@ test('what Joybot offers belongs to the page he is called on, and everything is 
   assert.deepStrictEqual(every.map(r => [r.words, r.now, r.rows.map(x => x.id).join()]), [['Laptop', 'My own device', 'mine:pc,forget:pc'], ['Desk', '', 'mine:desk,forget:desk']]);
 });
 
+test('on the PC: opened again the card stands above the last exchange, ideas that do not fit are left out, and his buttons reach pages that exist', () => {
+  const fs = require('node:fs'), path = require('node:path'), pc = fs.readFileSync(path.join(__dirname, '../windows/ui/app.js'), 'utf8').replace(/\r/g, '');
+  const take = name => eval('(' + pc.match(new RegExp(`^const ${name} = (.*);$`, 'm'))[1] + ')');
+  const above = take('above'), own = { id: 'own', own: 1, who: 'bot' }, l = (id, who = 'bot') => ({ id, who }), ids = L => above(L).map(x => x.id);
+  assert.deepStrictEqual(ids([l('q', 'me'), l('a'), l('r', 'me'), l('b'), l('c'), own]), ['q', 'a', 'own', 'r', 'b', 'c']);
+  assert.deepStrictEqual(ids([l('a'), l('b'), own]), ['own', 'a', 'b']);
+  assert.deepStrictEqual(ids([own]), ['own']);
+  const fit = take('fit_ideas'), row = (...widths) => { const kids = widths.slice(); return { kids, clientWidth: 315, get scrollWidth() { return kids.reduce((a, b) => a + b, 0); }, get lastElementChild() { return kids.length ? { remove: () => kids.pop() } : null; } }; };
+  for (const [widths, left] of [[[150, 150], 2], [[150, 150, 150], 2], [[200, 150], 1], [[400], 0]]) { const r = row(...widths); fit(r); assert.strictEqual(r.kids.length, left, String(widths)); }
+  // What the engine asks the page to show, the page can show.
+  assert.match(pc, /const TABS = \[.*\['clips', 'Omniclip'/);
+  assert.match(pc, /open_landed\(\) \{ act\.landed\(\); \},/);
+  assert.match(pc, /landed: \(\) => run\('open_folder', \{ name: '' \}\),/);
+});
+
 test('on a tablet the words say tablet', () => {
   const was = globalThis.screen, d = { id: 'pc', name: 'Laptop', mine: true, state: 'online' }, words = () => JSON.stringify(H.options('room', { d, stay: false }));
   try {

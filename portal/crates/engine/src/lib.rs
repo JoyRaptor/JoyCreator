@@ -20,6 +20,7 @@ mod core;
 mod hop;
 mod host;
 mod jobs;
+mod joybot;
 mod keys;
 mod pair;
 mod remote;

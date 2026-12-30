@@ -110,6 +110,9 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
     if let Some(done) = crate::folders::command(inner, cmd, args) {
         return done;
     }
+    if let Some(done) = crate::joybot::command(inner, cmd, args) {
+        return done;
+    }
     match cmd {
         "devices" => Ok(inner.devices()),
         "status" => Ok(json!({"color": crate::colors::value(inner.colors_now().get(&inner.me)),
@@ -406,6 +409,7 @@ pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
     crate::clips::forget_device(inner, id);
     crate::plays::forget_device(inner, id);
     crate::folders::forget_device(inner, id);
+    crate::joybot::forget_device(inner, id);
     inner.list_changed();
 }
 

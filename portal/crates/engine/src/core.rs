@@ -109,6 +109,8 @@ pub(crate) struct Inner {
     /// Taken last: nothing else is locked while it is held but the door.
     pub folders: Mutex<crate::folders::Folders>,
     pub jobs: Mutex<Jobs>,
+    /// Never held while anything else is locked.
+    pub joybot: Mutex<crate::joybot::Joybot>,
     /// Held back input of each conversation, to let go of exactly that.
     pub held: Mutex<HashMap<usize, Held>>,
     /// Input of ours that waits for a link that is behind. Taken before `state`, never while holding it.
@@ -283,6 +285,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         texts: Mutex::default(),
         drops: Mutex::default(),
         folders: Mutex::default(),
+        joybot: Mutex::default(),
         held: Mutex::default(),
         pending: Mutex::default(),
         fetcher,
@@ -361,6 +364,9 @@ impl Inner {
 
     /// Tell the shell. Call it with no lock held.
     pub(crate) fn emit(&self, name: &str, data: Value) {
+        if name == "job" {
+            crate::joybot::job(self, &data);
+        }
         (self.events)(json!({"name": name, "data": data}).to_string());
     }
 
@@ -481,6 +487,7 @@ impl Inner {
             self.emit("devices", list);
             // Clips wear their device's colour.
             crate::clips::changed(self);
+            crate::joybot::refresh(self);
         }
     }
 
@@ -616,6 +623,7 @@ impl Inner {
                 crate::pads::pass(self);
                 crate::bar::again(self, peer);
                 crate::folders::ready(self, peer);
+                crate::joybot::met(self, peer);
                 self.list_changed();
             }
             Heard::Do(allowed) => {
@@ -654,6 +662,7 @@ impl Inner {
             }
             Heard::Closed(_) => {
                 self.courier.closed(talk);
+                crate::joybot::gone(self, peer);
                 crate::remote::release(self, talk);
                 self.state().talks.retain(|t| !Arc::ptr_eq(t, talk));
                 // Input is never kept for a later connection.
@@ -691,6 +700,7 @@ impl Inner {
         };
         if let Some(rights) = may {
             self.state().you_may.insert(peer, rights);
+            crate::joybot::knows_us(self, peer);
             crate::remote::watch_focus(self, talk, rights);
             if rights == Rights::MINE {
                 crate::folders::meet(self, peer);
@@ -718,6 +728,7 @@ impl Inner {
                         self.state().asleep.insert(peer);
                     }
                     Bye::Removed => {
+                        crate::joybot::forgot_us(self, peer);
                         let name = name.unwrap_or_default();
                         self.error(&format!(
                             "{name} has removed this device. Forget it here, or pair again."
@@ -729,6 +740,7 @@ impl Inner {
             // One we were only just told of may not have been told of us yet.
             Message::NotPaired(_) if crate::intro::by(self, &peer).is_some() => {}
             Message::NotPaired(_) => {
+                crate::joybot::forgot_us(self, peer);
                 self.error(
                     "A device says it is not paired with this one. Forget it and pair again.",
                 );
@@ -767,6 +779,7 @@ impl Inner {
             crate::remote::look_at_field(self);
             crate::power::pass(self);
             crate::folders::pass(self);
+            crate::joybot::pass(self);
             let look = {
                 let mut pins = lock(&self.pins);
                 let due = pins.looked.elapsed() >= crate::pins::LAPSE_LOOK;
@@ -802,6 +815,7 @@ impl Inner {
         }
         let peers: Vec<DeviceId> = lock(&self.door).peers().map(|(id, _)| *id).collect();
         let now = Instant::now();
+        let joybot = crate::joybot::due(self).unwrap_or(PAUSE_RESTING);
         let state = self.state();
         // Somebody watches where our keyboard is: a device that can say is looked at as ever.
         if !state.remote.watchers.is_empty() && self.host.field().is_ok() {
@@ -815,6 +829,7 @@ impl Inner {
             })
             .min()
             .unwrap_or(PAUSE_RESTING)
+            .min(joybot)
             .clamp(short, PAUSE_RESTING)
     }
 

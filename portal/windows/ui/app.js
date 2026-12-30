@@ -420,9 +420,14 @@ const OPENS = {
   dev: ['one', () => byId(S.sel).mine ? `${nameOf(S.sel)} is one of your own.` : `Is ${nameOf(S.sel)} yours?`],
 };
 OPENS.take = OPENS.files; OPENS.read = OPENS.clips;
+// Opened again, the page's card goes above the last exchange, so that his last answer stays in sight.
+const above = lines => { const own = lines.find(l => l.own), rest = lines.filter(l => l !== own); let at = rest.length - 1; while (at > 0 && rest[at].who !== 'me') at--; rest.splice(Math.max(0, at), 0, own); return rest; };
+// Only the ideas that fit whole beside him: nothing there is scrolled to.
+const fit_ideas = row => { while (row.lastElementChild && row.scrollWidth > row.clientWidth) row.lastElementChild.remove(); };
 const Joy = {
   on: false, deaf: true, lines: [], ideas: [], busy: '', model: '', el: null,
-  async open(at = S.panel) {
+  async open(asked) {
+    const at = asked || S.panel;
     if (this.on) { this.offer(at); return this.draw(true); }
     let r = null;
     try { r = await cmd('joybot', { page: S.panel }); } catch { /* not there yet */ }
@@ -430,8 +435,10 @@ const Joy = {
     S.joy = true; S.group = S.sure = '';
     askLimits(); cmd('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }, () => {});
     this.offer(at);
+    // Asked for by name ("Is it yours?"), the card is what he came to see.
+    if (!asked && this.lines.length > 1) this.lines = above(this.lines);
     if (!this.el) { this.el = document.createElement('div'); this.el.id = 'joy'; this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', 'Joybot'); document.body.append(this.el); this.listen(); }
-    this.el.innerHTML = `<div class="jh"><button type="button" class="jb x" data-joy="close" aria-label="Close Joybot" title="Close Joybot">${ic('close', 20)}</button><h2>${[...'JOYBOT'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</h2><small></small></div><div class="jm" role="log"></div><div class="jr"><span class="seat"></span><div class="ji"></div></div><form class="jf" ${this.deaf ? 'hidden' : ''}><textarea rows="1" placeholder="Ask anything" aria-label="Ask anything" maxlength="4000"></textarea><button type="submit" class="go2" aria-label="Send your message to Joybot"></button></form>`;
+    this.el.innerHTML = `<div class="jh"><button type="button" class="jb x" data-joy="close" aria-label="Close Joybot" title="Close Joybot">${ic('close', 20)}</button><h2>${[...'JOYBOT'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</h2><small></small></div><div class="jm" role="log"></div><div class="jr"><span class="seat"></span><div class="ji"></div></div><form class="jf" ${this.deaf ? 'hidden' : ''}><textarea rows="1" placeholder="${this.model ? 'Ask anything' : 'Ask about devices, copies or files'}" aria-label="Your message to Joybot" maxlength="4000"></textarea><button type="submit" class="go2" aria-label="Send your message to Joybot"></button></form>`;
     this.falls?.cancel(); Show.stop();
     this.el.className = 'on'; document.body.classList.add('away'); draw(); this.draw(true); $(this.deaf ? '.x' : 'textarea', this.el).focus({ preventScroll: true });
     // Measured while it lies in its place, then it falls like a curtain; he comes out of his button at the same moment.
@@ -487,6 +494,7 @@ const Joy = {
     t.innerHTML = this.lines.map(l => this.line(l).replace(/^<\w+/, `$& data-key="j${X(l.id)}"`)).join('');
     morph(m, t);
     $('.ji', this.el).innerHTML = this.busy ? `<span class="tl">${X(this.busy)}</span>` : this.ideas.map((i, n) => `<button type="button" class="pill ${n ? '' : 'best'}" data-joy="do:${X(i.id)}" title="${X(i.hint)}">${X(i.label)}</button>`).join('');
+    fit_ideas($('.ji', this.el));
     const b = $('.go2', this.el);
     b.classList.toggle('stop', !!this.busy); b.setAttribute('aria-label', this.busy ? 'Stop what Joybot is doing' : 'Send your message to Joybot'); b.title = b.getAttribute('aria-label');
     b.innerHTML = this.busy ? '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 20.500 21.500 12 3 3.500v6.600l12 1.900-12 1.900z" fill="currentColor"/></svg>';
@@ -500,7 +508,7 @@ const Joy = {
     if (m.line) { const i = this.lines.findIndex(l => l.id === m.line.id); if (i < 0) this.lines.push(m.line); else this.lines[i] = m.line; }
     if (m.ideas) this.ideas = m.ideas;
     if (m.busy != null) { this.busy = m.busy; if (m.busy) Him.do('think'); else if (Him.want === 'think') Him.do('idle'); }
-    if (m.line?.who === 'bot' && m.line.text) this.talk(m.line.text);
+    if (this.on && m.line?.who === 'bot' && m.line.text) this.talk(m.line.text);
     if (m.model != null) this.model = m.model;
     this.draw();
   },
@@ -936,6 +944,8 @@ const on = {
   devices: devicesCame, clips: loadClips,
   desk(d) { S.desk = d; draw(); },
   joybot(m) { Joy.came(m); },
+  // His "Open the folder": the same as the page's own link to where files land.
+  open_landed() { act.landed(); },
   listened(m) { S.heardBy = m.on ? m.id : ''; draw(); },
   keys_watch(m) { S.keysOn = m.on ? { end: Date.now() + (m.left ?? 120) * 1000 } : null; draw(); },
   key_listen(m) {
@@ -947,7 +957,8 @@ const on = {
     now.stop = window.takeChord(window, k => { now.keys = k; draw(); }, k => { now.keys = k; draw(); cmd('key_listened', { keys: k }).catch(() => {}); });
     draw();
   },
-  show({ panel, id }) { if (panel === 'add') act.add(); else if (panel === 'dev' && byId(id)) act.dev(id); else if (panel) act.panel(panel); draw(); },
+  // A page of the window would open behind his chat, so the chat goes first (LOOK.md).
+  show({ panel, id }) { if (Joy.on && panel !== 'set') Joy.close(); if (panel === 'add') act.add(); else if (panel === 'dev' && byId(id)) act.dev(id); else if (panel) act.panel(panel); draw(); },
   job(j) { const o = S.jobs.get(j.job) || { beat: 0 }, moved = j.done > (o.done || 0) || j.state === 'moving' && !o.beat; S.jobs.set(j.job, { ...o, ...j, name: o.from && o.name || j.name, beat: moved ? performance.now() : o.beat, end: live(j) ? 0 : o.end || performance.now() }); if (o.state === j.state) { for (const e of $$('[data-jp]')) if (e.dataset.jp === String(j.job)) e.textContent = pct(j); for (const e of $$('[data-jl]')) if (e.dataset.jl === String(j.job)) e.style.setProperty('--p', part(j)); const k = o.to || o.from, e = k && $(`.dev[data-id="${k}"]`); if (e) { e.style.setProperty('--p', part(j)); const i = $('[data-pct]', e); if (i) i.textContent = pct(j); else draw(); } } else draw(); },
   pair_number({ number, name }) { S.pair = { step: 'number', number, name }; draw(); },
   async paired({ id }) { await refresh(); S.pair = { step: 'done', id, name: byId(id)?.name || 'The new device' }; draw(); },

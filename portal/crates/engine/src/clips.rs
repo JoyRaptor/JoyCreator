@@ -481,6 +481,32 @@ fn preview(c: &Clip) -> (String, bool) {
     (shown, text.chars().filter(|ch| *ch != '\r').nth(PREVIEW).is_some())
 }
 
+/// What Joybot may look through. A copy marked private is never kept, so none is among them.
+pub(crate) struct Seen {
+    pub id: Id,
+    pub origin: DeviceId,
+    pub at_ms: u64,
+    pub kind: &'static str,
+    pub preview: String,
+    pub text: Option<Arc<str>>,
+    /// The content is on this device.
+    pub here: bool,
+}
+
+/// Newest first.
+pub(crate) fn seen(inner: &Inner) -> Vec<Seen> {
+    let state = inner.state();
+    let all = state.clips.list.iter().map(|c| {
+        let (kind, here) = match c.what {
+            ClipKind::Text => ("text", c.text.is_some()),
+            ClipKind::Picture => ("picture", c.picture.is_some()),
+            ClipKind::Files => ("files", !c.files.here.is_empty()),
+        };
+        Seen { id: c.id, origin: c.origin, at_ms: c.at_ms, kind, preview: preview(c).0, text: c.text.clone(), here }
+    });
+    all.collect()
+}
+
 pub(crate) fn list(inner: &Inner) -> Value {
     let colors = inner.colors_now();
     let state = inner.state();

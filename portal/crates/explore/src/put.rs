@@ -282,6 +282,10 @@ pub struct Report {
     pub stopped: bool,
     /// The last thing that was made, for the answer of a single renaming or new folder.
     pub last: Option<PathBuf>,
+    /// How many things went into the bin in a way that only he can bring back from there.
+    pub by_hand: u32,
+    /// How many things went into the bin and can be taken back from here.
+    pub binned: u32,
 }
 
 /// One job under way: its diary, and what it did so far.
@@ -392,6 +396,45 @@ impl<'a> Run<'a> {
                 false
             }
         }
+    }
+
+    /// Puts one thing into the system's bin. Never removes for good: where
+    /// there is no bin, or the bin would not take it, it stays and the report
+    /// says why. `true` when it went.
+    pub fn bin(&mut self, path: &Path) -> bool {
+        let went = self.try_bin(path);
+        if let Err(Halt::Why(why)) = &went {
+            self.report.failed.push((text(path), why.clone()));
+        }
+        went.is_ok()
+    }
+
+    fn try_bin(&mut self, path: &Path) -> Result<(), Halt> {
+        let Some(shell) = self.work.shell.clone() else {
+            return Err("Nothing can be put in the bin here yet".into());
+        };
+        let disk = self.work.disk.clone();
+        let seen = disk.seen(path)?;
+        if seen.dir && !seen.link {
+            // As with moving: the folder service takes a kept folder that is gone for one that is unplugged.
+            match holds_ours(&*disk, path) {
+                Some(false) => {}
+                Some(true) => {
+                    return Err("A folder that is kept the same on his devices, or holds one, cannot be put in the bin yet".into());
+                }
+                None => return Err("That folder is too big to put in the bin yet".into()),
+            }
+        }
+        // Written down before it goes: after a cut, the diary at least names what was on its way.
+        self.note(json!({"k": "binning", "p": text(path)}))?;
+        let token = shell.bin(path)?;
+        match &token {
+            Some(_) => self.report.binned += 1,
+            None => self.report.by_hand += 1,
+        }
+        self.note(json!({"k": "did", "how": "bin", "from": text(path), "to": token, "stamp": Value::Null}))?;
+        self.report.done += 1;
+        Ok(())
     }
 
     /// Makes a folder `name` in `dir`. A taken name gets a number.
@@ -744,7 +787,7 @@ impl<'a> Run<'a> {
 
 /// Whether a folder is one that is kept the same on his devices, or holds
 /// one: such a folder has the program's own folder in it. `None`: too big to tell.
-fn holds_ours(disk: &dyn Disk, dir: &Path) -> Option<bool> {
+pub fn holds_ours(disk: &dyn Disk, dir: &Path) -> Option<bool> {
     fn walk(disk: &dyn Disk, dir: &Path, depth: usize, looked: &mut u64) -> Option<bool> {
         let mut list = Vec::new();
         let _ = disk.each(dir, &mut |seen| {
@@ -798,6 +841,20 @@ pub fn undo(work: &Work, id: &str) -> Result<Value, Fault> {
     for line in all.iter().rev().filter(|l| l["k"] == "did") {
         let from = PathBuf::from(line["from"].as_str().unwrap_or_default());
         let to = PathBuf::from(line["to"].as_str().unwrap_or_default());
+        if line["how"] == "bin" {
+            // Out of the bin again: that very thing, to where it lay, never over what is there now.
+            let went = line["to"].as_str().is_some_and(|token| {
+                work.shell
+                    .as_ref()
+                    .is_some_and(|s| s.unbin(token, &from).is_ok())
+            });
+            if went {
+                back += 1;
+            } else if let Some(name) = from.file_name() {
+                stayed.push(name.to_string_lossy().into_owned());
+            }
+            continue;
+        }
         let same = !line["stamp"].is_null() && stamp(&*work.disk, &to) == line["stamp"];
         let went = same
             && match line["how"].as_str().unwrap_or_default() {

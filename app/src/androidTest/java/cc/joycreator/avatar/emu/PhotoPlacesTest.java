@@ -55,7 +55,7 @@ public class PhotoPlacesTest {
     private final Bitmap picture = picture();
 
     @Before public void clean() {
-        Assume.assumeTrue(android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish"));
+        Assume.assumeTrue("SKIPPED: emulators only", android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish"));
         tidy();
     }
 

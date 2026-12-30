@@ -345,7 +345,9 @@ public final class SceneRoom {
             SceneFile.Parsed r = SceneStore.read(c, p);
             main.post(() -> {
                 if (r == null || !r.ok()) {
-                    host.toast(c.getString(com.fadcam.R.string.avatar_sc_not_opened));
+                    host.toast(c.getString(r != null && r.why == cc.joycreator.avatar.file.CharacterFile.Why.NEWER ? com.fadcam.R.string.avatar_sc_newer
+                            : r != null && r.why == cc.joycreator.avatar.file.CharacterFile.Why.CUT ? com.fadcam.R.string.avatar_sc_cut_off
+                            : com.fadcam.R.string.avatar_sc_not_opened));
                     if (after != null) after.run();
                     return;
                 }
@@ -1279,11 +1281,15 @@ public final class SceneRoom {
         rebuild();
     }
 
+    /** Who was in hand before each one was taken. */
+    private final java.util.Map<String, String> heldBefore = new java.util.HashMap<>();
+
     /** The room's performer takes this character: Perform's controls (record, play, the joystick) work on it. */
     void setHand(String id) {
         if (id == null || id.equals(hand) || !docs.containsKey(id)) return;
         android.util.Log.i("SceneHand", "hand -> " + id + " (was " + hand + ")");
         host.handLeaving();
+        if (hand != null) heldBefore.put(id, hand);
         hand = id;
         handChanges++;
         host.handChanged(docs.get(id), takes.get(id));
@@ -1317,6 +1323,11 @@ public final class SceneRoom {
     /** The one in hand is being carried by the scene's clock (Play the whole scene): its voice plays with it, though its own Play is not pressed. */
     public boolean handFollowed() {
         return hand != null && players.followed(hand);
+    }
+
+    /** Do other characters of the scene speak now? */
+    public boolean sounding() {
+        return players.sounding();
     }
 
     /** The room paused or closed: the other characters' voices stop and their sound is let go. */
@@ -1433,6 +1444,10 @@ public final class SceneRoom {
         String what = scene.undo(redo);
         if (what == null) return;
         if (sel != null && scene.item(sel) == null) sel = null;
+        // Whoever was in hand went with the step: the one held before is in hand again.
+        String back = hand;
+        for (int i = 0; back != null && scene.item(back) == null && i < 100; i++) back = heldBefore.get(back);
+        if (back != null) setHand(back);
         castChanged();
         edited();
     }
@@ -1476,18 +1491,11 @@ public final class SceneRoom {
      * export sheet, so a scene's video is Studio's own exporter on that project.
      */
     public void sendToStudio(final boolean video, final Set<String> leaveOut, final boolean noSet) {
-        final Scene whole = scene;
-        if (whole == null) return;
-        final Map<String, JSONObject> read = new LinkedHashMap<>();
-        for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) read.put(e.getKey(), e.getValue().json);
-        final Map<String, JSONObject> chars = SceneFile.mergeCharacters(read, carriedRaw);
-        final Map<String, Take> tk = new HashMap<>(takes);
-        final Map<String, JSONObject> vo = new HashMap<>(voices);
-        final Map<String, String> pd = new LinkedHashMap<>(pictureData);
+        final java.util.concurrent.Callable<String> text = studioText(leaveOut, noSet);
+        if (text == null) return;
         JoyFolderHome.io().execute(() -> {
             try {
-                String text = SceneFile.write(SceneFile.leaving(whole, leaveOut, noSet), tk, vo, chars, pd).toString();
-                final java.io.File f = cc.joycreator.avatar.studio.StudioScene.stash(c, text);
+                final java.io.File f = cc.joycreator.avatar.studio.StudioScene.stash(c, text.call());
                 main.post(() -> {
                     android.content.Intent it = new android.content.Intent(c, com.fadcam.ui.faditor.FaditorEditorActivity.class);
                     it.putExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE, f.getAbsolutePath());
@@ -1495,9 +1503,15 @@ public final class SceneRoom {
                     c.startActivity(it);
                 });
             } catch (Exception | OutOfMemoryError e) {
-                main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+                notMade(e);
             }
         });
+    }
+
+    /** Nothing was sent, and why when the phone says. */
+    private void notMade(Throwable e) {
+        cc.joycreator.avatar.file.PhoneFull.note(c, e);
+        main.post(() -> host.toast(c.getString(cc.joycreator.avatar.file.PhoneFull.was() ? com.fadcam.R.string.avatar_sc_export_full : com.fadcam.R.string.avatar_sc_export_failed)));
     }
 
     /** The scene's own file (it carries its characters, takes and pictures), saved first so it is current, then handed to the share sheet. */
@@ -1517,12 +1531,10 @@ public final class SceneRoom {
                     java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
                     dir.mkdirs();
                     java.io.File f = new java.io.File(dir, name);
-                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
-                        o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    }
+                    com.fadcam.joyfolder.WholeFile.write(f, text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     main.post(() -> share(f, "application/json"));
                 } catch (Exception | OutOfMemoryError e) {
-                    main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+                    notMade(e);
                 }
             });
             return;
@@ -1534,12 +1546,10 @@ public final class SceneRoom {
                 java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
                 dir.mkdirs();
                 java.io.File f = new java.io.File(dir, name);
-                try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
-                    o.write(jf.readAll(np));
-                }
+                com.fadcam.joyfolder.WholeFile.write(f, jf.readAll(np));
                 main.post(() -> share(f, "application/json"));
             } catch (java.io.IOException | RuntimeException e) {
-                main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+                notMade(e);
             }
         });
     }
@@ -1559,12 +1569,10 @@ public final class SceneRoom {
                     java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
                     dir.mkdirs();
                     java.io.File f = new java.io.File(dir, name);
-                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
-                        bm.compress(Bitmap.CompressFormat.PNG, 100, o);
-                    }
+                    com.fadcam.joyfolder.android.WholePicture.png(bm, f);
                     main.post(() -> share(f, "image/png"));
-                } catch (java.io.IOException e) {
-                    main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+                } catch (java.io.IOException | OutOfMemoryError e) {
+                    notMade(e);
                 }
             });
         });
@@ -1665,6 +1673,28 @@ public final class SceneRoom {
     /** Where this scene is kept in the folder (null until its first save); the lobby's door reopens it. */
     public String pathNow() {
         return keep == null ? null : keep.path();
+    }
+
+    /** The scene as it is this minute, as the text Studio reads (written when called, off the main thread); null with no scene. */
+    public java.util.concurrent.Callable<String> studioText() {
+        return studioText(null, false);
+    }
+
+    private java.util.concurrent.Callable<String> studioText(Set<String> leaveOut, boolean noSet) {
+        final Scene whole = scene;
+        if (whole == null) return null;
+        final Map<String, JSONObject> read = new LinkedHashMap<>();
+        for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) read.put(e.getKey(), e.getValue().json);
+        final Map<String, JSONObject> chars = SceneFile.mergeCharacters(read, carriedRaw);
+        final Map<String, Take> tk = new HashMap<>(takes);
+        final Map<String, JSONObject> vo = new HashMap<>(voices);
+        final Map<String, String> pd = new LinkedHashMap<>(pictureData);
+        return () -> SceneFile.write(SceneFile.leaving(whole, leaveOut, noSet), tk, vo, chars, pd).toString();
+    }
+
+    /** The scene he made is taken back: to the Trash. */
+    public void joybotDelete() {
+        deleteScene();
     }
 
     void deleteScene() {

@@ -52,6 +52,11 @@ public final class FleetGuard {
     static final long ASK_MS = 60_000L;
     /** After a No, the same screen takes no new ask for this long, so a stranger cannot nag. */
     static final long REST_MS = 10_000L;
+    /**
+     * A Yes in this last part of the minute is not taken, on either phone: the other phone looks again only every so often,
+     * and a Yes it can no longer look into would count on one phone and not on the other.
+     */
+    static final long LAST_MS = 2_000L;
     private static final int WINDOW = 256;
 
     private static final class Seen {
@@ -89,9 +94,10 @@ public final class FleetGuard {
         return open;
     }
 
-    /** Time moves on: a Yes whose phone did not come back within its minute is forgotten. */
+    /** Time moves on: a Yes whose phone did not come back within its minute is forgotten, and so is a question nobody answered. */
     public synchronized void tidy(long nowMs) {
         if (letIn != null && nowMs - letIn.at >= ASK_MS) letIn = null;
+        if (ask != null && nowMs - ask.at >= ASK_MS) ask = null;
     }
 
     /** The owner said Yes here, and the other phone's Yes is still to come. */
@@ -158,12 +164,13 @@ public final class FleetGuard {
     /** The owner answered, about exactly the ask they were shown. Returns the phone that may come in now, or null. */
     public synchronized Known answer(Ask shown, boolean yes, long nowMs) {
         if (shown == null || ask != shown || !open) return null;
+        // Too late to count on both phones. The question stays until its minute ends: the asking phone reads silence, not an answer.
+        if (yes && nowMs - shown.at >= ASK_MS - LAST_MS) return null;
         ask = null;
         if (!yes) {
             restUntil = nowMs + REST_MS;
             return null;
         }
-        if (nowMs - shown.at >= ASK_MS) return null;
         letIn = shown;
         return new Known(shown.id, shown.name, shown.secret);
     }
@@ -177,7 +184,11 @@ public final class FleetGuard {
     /** Whether a signed request may act. */
     public synchronized Answer check(String id, long count, String sign, String what) {
         if (!open) return Answer.CLOSED;
-        if (ask != null && ask.id.equals(id)) return Answer.WAITING;
+        if (ask != null && ask.id.equals(id)) {
+            // A phone that was kept before goes on as it was, on what was kept, while its new question waits.
+            Known was = known.get(id);
+            if (was == null || !FleetKey.same(sign, FleetKey.sign(was.secret, run, what, count))) return Answer.WAITING;
+        }
         if (letIn != null && letIn.id.equals(id) && FleetKey.same(sign, FleetKey.sign(letIn.secret, run, what, count))) {
             known.put(id, new Known(id, letIn.name, letIn.secret));
             seen.remove(id);
@@ -218,8 +229,40 @@ public final class FleetGuard {
 
     /** A name from another phone is shown to a person: one short line, nothing that could pose as our own words. */
     public static String cleanName(String name) {
-        String n = name == null ? "" : name.replaceAll("[\\p{C}\\p{Zl}\\p{Zp}]", " ").replaceAll("\\s+", " ").trim();
-        if (n.length() > 24) n = n.substring(0, 24).trim();
+        // Every kind of space, wide and no-break ones too, and everything that is not printed, is one plain space.
+        String n = name == null ? "" : name.replaceAll("[\\p{C}\\p{Z}]+", " ").trim();
+        if (n.length() > 24) n = n.substring(0, whole(n, 24)).trim();
         return n.isEmpty() ? "Phone" : n;
+    }
+
+    /**
+     * How much of {@code s} fits in {@code most} chars without cutting through a letter: a picture letter is two chars, and
+     * a letter with its accents, a hand with its colour and the two halves of a flag each stay together.
+     */
+    static int whole(String s, int most) {
+        int fits = 0;
+        for (int i = 0; i < s.length(); ) {
+            int c = s.codePointAt(i), end = i + Character.charCount(c);
+            if (flag(c) && end < s.length() && flag(s.codePointAt(end))) end += 2;
+            while (end < s.length()) {
+                int next = s.codePointAt(end);
+                if (!joined(next)) break;
+                end += Character.charCount(next);
+            }
+            if (end > most) break;
+            fits = i = end;
+        }
+        return fits;
+    }
+
+    private static boolean flag(int c) {
+        return c >= 0x1F1E6 && c <= 0x1F1FF;
+    }
+
+    /** Whether this belongs to the letter before it: an accent or other mark, or the colour of a hand or a face. */
+    private static boolean joined(int c) {
+        int kind = Character.getType(c);
+        return kind == Character.NON_SPACING_MARK || kind == Character.ENCLOSING_MARK || kind == Character.COMBINING_SPACING_MARK
+                || (c >= 0x1F3FB && c <= 0x1F3FF);
     }
 }

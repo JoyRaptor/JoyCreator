@@ -1143,7 +1143,7 @@ public final class HelpBook {
                     + "|find cars|find a car|find my pet|events timeline|activity summary|snapshot gallery|who came",
                     "Smart Detection (Detect on the lobby floor) keeps snapshots of people, vehicles, pets and "
                             + "objects your camera saw while it recorded. Open one to jump to that moment in the video. The "
-                            + "menu button at the top has Activity summary and Export Center. Switch it on in Settings › Labs "
+                            + "menu button at the top has Activity summary and Export pictures. Switch it on in Settings › Labs "
                             + "› Smart Detection › Enable Smart Detection; it also needs Motion Lab turned on.",
                     "finder", null),
             // ── 11-13 (BOT-A7): STATE rows that had "help mapping pending" ──
@@ -1862,6 +1862,17 @@ public final class HelpBook {
                             + " and drag the purple pins to pose it. Choose what blends it in (the mouth, a blink, your smile, "
                             + "a button) and How far, then Done posing.",
                     "avatar", null),
+            new Topic("avatar_mouth_sheet", "mouth sheet|sheet of mouths|mouths from a sheet|mouth chart|drawn mouths|wrong mouth|change which mouth",
+                    "In Avatar Studio's Set up, pick the mouth, or the head, and tap Mouth sheet, then the picture with your "
+                            + "mouths on it. Each is cut out, matched to its sound and put on at every head angle. If one is "
+                            + "wrong, tap it there and pick its sound. Or give me the picture here and say which "
+                            + "character it is for.",
+                    "avatar", null),
+            new Topic("avatar_rig_talk", "pins follow|pin follow|pin+shoulders|pins+shoulders|pin+sway|pins+sway|name a pin|rig by talking|rig my character",
+                    "Tell me here, with your character open in Avatar Studio: \"pins 1 and 2 follow my shoulders, 4 and 5 sway\". "
+                            + "I wire them, say which pins are missing and offer a fix; \"undo that\" takes back "
+                            + "the last one. By hand: in Set up pick the part, find Shapes, and choose what blends each in.",
+                    "avatar", null),
             new Topic("avatar_classic", "classic avatar|old avatar studio|older avatar studio|my old avatar|my old character"
                     + "|where did my characters go|face test",
                     "Every Avatar door now opens the new Avatar Studio. Old characters show in Menu marked classic: "
@@ -2386,6 +2397,12 @@ public final class HelpBook {
                     "From a video: open it from the Library, tap me, then Speed, GIF, loop… and Make a GIF, slide From "
                             + "and To (up to 15 seconds) and tap Do it. From a drawing: a JoyBrush Animation board's export "
                             + "icon has GIF. From a sprite: in Sprite Lab's Clips tab, tap a clip, then Send as GIF.",
+                    "spritelab", null),
+            new Topic("sprite_from_video", "sprite sheet from a video|sheet from a video|video into a sprite|video+into+sprite|sprite+from+video|frames from a video|"
+                    + "frames+from+video|turn+video+sprite",
+                    "Start a new sprite sheet and pick a video instead of a picture. Drag the ends of the strip to the part "
+                            + "you want, choose how many frames, and tap a frame to leave it out. The box below it takes a "
+                            + "plain background away. Import makes the sheet, with a clip that plays it.",
                     "spritelab", null),
             new Topic("sprite_studio", "sprite in studio|sprite into studio|use in studio|sprite in a video|animation into my video",
                     "In Sprite Lab, open the Out tab (last icon at the top) and tap Use in Studio: what the strip plays "

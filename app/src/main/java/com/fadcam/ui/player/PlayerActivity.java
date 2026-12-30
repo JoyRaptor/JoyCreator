@@ -35,6 +35,7 @@ import com.fadcam.SharedPreferencesManager;
 import cc.joycreator.sound.SoundBar;
 import com.fadcam.ui.faditor.ai.RoomChat;
 import com.fadcam.ui.library.LibraryItem;
+import com.fadcam.ui.player.edit.EditStackStore;
 
 /**
  * Joy Creator's own video player (REB-REC), as the owner picked it on 12-29 (PLAY-g4). A film opens with nothing on it;
@@ -77,6 +78,22 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private boolean inSmall;
     /** The film has been asked to play: until then a stop is the last film's. */
     private boolean started;
+    /** It does not play yet: whether this film has edits is still being looked up, and its original must not be heard first. */
+    private boolean waits;
+    private final Runnable goOn = this::go;
+
+    /** What there is to play is known (or took too long to find out): it plays. */
+    void go() {
+        if (!waits) return;
+        waitsNoMore();
+        if (player != null) player.play();
+    }
+
+    private void waitsNoMore() {
+        main.removeCallbacks(goOn);
+        if (waits) started = true;
+        waits = false;
+    }
     private ImageView joybot;
     private AudioManager audio;
     private RoomChat chat;
@@ -231,6 +248,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
             @Override public boolean moving() { return player != null && (player.isPlaying() || seek.dragging()); }
         });
         player.setRepeatMode(Player.REPEAT_MODE_OFF);
+        boolean edited = EditStackStore.peekEdited(com.fadcam.ui.library.LibraryEditCopies.keyOf(item));
+        waits = edited || !EditStackStore.loaded();
+        if (waits) player.pause();                            // it may still play, edited, behind the last screen
         player.addListener(listen);
         SharedPlayer.open(uri);
         speed = prefs.sharedPreferences.getFloat("pref_default_playback_speed", 1f);
@@ -251,8 +271,12 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
             }
         }
         seek.to(at);                                         // to its start too: the player may still have it somewhere
-        player.play();
-        started = true;
+        if (waits) {
+            main.postDelayed(goOn, edited ? 4_000L : 1_500L);
+        } else {
+            player.play();
+            started = true;
+        }
 
         dressLook();
         words.moved();
@@ -391,6 +415,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
     void togglePlay() {
         if (player == null) return;
+        if (waits) { go(); return; }
         if (player.isPlaying()) player.pause();
         else {
             if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare();      // after an error: try again
@@ -517,7 +542,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         pill.setLayoutParams(v);
     }
 
-    private boolean showsEdits() { return edited() && !showOriginal; }
+    /** The edits are what is on the screen (not the original, one tap away). */
+    boolean showsEdits() { return edited() && !showOriginal; }
 
     /** The file that plays: the film itself, or the version its edits made. */
     @NonNull Uri playing() { return showsEdits() && version != null ? Uri.fromFile(version) : uri; }
@@ -711,7 +737,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private void show() {
         long at = player != null ? player.getCurrentPosition() : 0L;
         boolean was = player != null && player.isPlaying();
-        boolean edits = edited() && !showOriginal;
+        boolean edits = showsEdits();
         Uri link = edits && version != null ? Uri.fromFile(version) : uri;
         com.fadcam.ui.player.edit.LiveLook l = edits ? look : null;
         if (l != null && (l.startS > 0 || l.endS >= 0)) {
@@ -752,6 +778,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     void follow(@NonNull LibraryItem now) {
         if (now.uri == null) return;
         savePosition(player != null ? player.getCurrentPosition() : 0L);
+        waitsNoMore();
         became(now);
         plainPlayer();
         version = null;
@@ -968,6 +995,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private void leave() {
         if (left) return;
         left = true;
+        waitsNoMore();
         main.removeCallbacks(ticker);
         main.removeCallbacks(saver);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

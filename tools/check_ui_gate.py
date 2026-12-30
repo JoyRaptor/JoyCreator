@@ -14,7 +14,12 @@ Runs the label and word checks that already exist, one after another, and fails 
   - every lobby demo clip has the right shape, length and size             (check_lobby_demos)
   - a message is seen above an open sheet or dialog                         (check_toast_on_top)
   - every test script runs on GitHub by itself                             (check_test_lists, test_check_test_lists)
+  - the words a person sees: no old names, no jargon, no misspellings     (check_visible_words)
+  - the palette's cyan and pink, and JoyBrush's colours, from one place    (check_palette_hex, check_joybrush_tokens)
+  - Detect keeps the house look; the web SpriteLab is the real tool        (check_detect_restyle, check_spritelab_web)
+  - JoyBrush's live pages have no broken links; its blending sums hold     (check_joybrush_docs, check_ordered_contributions)
   - a test that leaves work out says so, and is on a list                  (check_no_silent_skips, test_check_no_silent_skips)
+  - what Android may carry off the phone follows the written list           (check_backup_rules, test_check_backup_rules)
 Each check keeps its own baseline file, so an old gap never fails the gate; only a NEW one does.
 
 Usage: python -B tools/check_ui_gate.py            (from anywhere in the repo; exit 0 = all clear)
@@ -31,10 +36,13 @@ CHECKS = [
     ("hover labels (layouts)", "check_hover_labels.py"),
     ("hover labels (views built in code)", "check_hover_code.py"),
     ("hard-coded English", "check_hardcoded_english.py"),
+    ("the hard-coded English check itself, buttons", "test_check_hardcoded_english_buttons.py"),
+    ("the hard-coded English check itself, layouts", "test_check_hardcoded_english_xml.py"),
     ("translation files", "check_strings.py"),
     ("the translation check itself", "test_check_strings.py"),
     ("times follow the phone's clock", "check_clock_times.py"),
     ("plain error words", "check_plain_errors.py"),
+    ("the words a person sees", "check_visible_words.py"),
     ("undo steps", "check_undo_steps.py"),
     ("part previews", "check_part_previews.py"),
     ("removed FadCam leftovers stay removed", "check_dead_fadcam.py"),
@@ -44,10 +52,18 @@ CHECKS = [
     ("the hover widget's promises have tests", "check_hover_contract.py"),
     ("the lobby's demo clips fit", "check_lobby_demos.py"),
     ("messages show above open sheets", "check_toast_on_top.py"),
+    ("cyan and pink come from the palette", "check_palette_hex.py"),
+    ("JoyBrush's colours match Studio's", "check_joybrush_tokens.py"),
+    ("Detect keeps the house look", "check_detect_restyle.py"),
+    ("the web SpriteLab is the real tool", "check_spritelab_web.py"),
+    ("JoyBrush's live pages: links", "check_joybrush_docs.py"),
+    ("JoyBrush's blending sums", "check_ordered_contributions.py"),
     ("every test script is on a list", "check_test_lists.py"),
     ("the list check itself", "test_check_test_lists.py"),
     ("a test says what it leaves out", "check_no_silent_skips.py"),
     ("the silent skip check itself", "test_check_no_silent_skips.py"),
+    ("backup rules follow the list", "check_backup_rules.py"),
+    ("the backup rules check itself", "test_check_backup_rules.py"),
 ]
 
 

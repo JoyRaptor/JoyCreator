@@ -392,6 +392,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         } else {
             showWelcome();
         }
+        tellIfKeyNotKept();
         // Debug door only (RoomDoor --es ask "..."): the starter is sent as if typed, so a phone check asks a question
         // without reading the screen, and reads Joybot's answer from the log (tag JoybotHelp).
         if (starter != null && com.fadcam.BuildConfig.DEBUG && getIntent().getBooleanExtra(EXTRA_SEND_STARTER, false)) {
@@ -431,7 +432,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             }
         }
         showFinishedWhileAway();
-        offerCarryOn();
+        if (!offerProduction()) offerCarryOn();
         offerLastUndo();
         offerBringIn();
         offerCarried();
@@ -1180,7 +1181,16 @@ public final class ChatPane extends android.content.ContextWrapper {
         // Only build the system prompt once — if the conversation already
         // has entries, the user is returning to an existing chat session.
         if (!conversationHistory.isEmpty()) return;
+        prime(conversationHistory);
+        if (keptTurns != null) {                       // P070: what Joybot remembered of this project, after the new prompt
+            conversationHistory.addAll(keptTurns);
+            keptTurns = null;
+        }
+    }
 
+    /** Joybot's instructions at the head of a conversation that has none yet: a chat's, or a part of a production with no chat open. */
+    public static void prime(@NonNull List<JSONObject> conversationHistory) {
+        if (!conversationHistory.isEmpty()) return;
         try {
             JSONObject systemMsg = new JSONObject();
             systemMsg.put("role", "system");
@@ -1225,10 +1235,6 @@ public final class ChatPane extends android.content.ContextWrapper {
             systemMsg.put("content", sb.toString());
             conversationHistory.add(systemMsg);
         } catch (Exception ignored) { }
-        if (keptTurns != null) {                       // P070: what Joybot remembered of this project, after the new prompt
-            conversationHistory.addAll(keptTurns);
-            keptTurns = null;
-        }
     }
 
     /** P070: keeps this project's chat in its folder (off the main thread; the lobby's and rooms' chats are not kept). */
@@ -2841,6 +2847,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             if (f.step != null && projectId != null && AIChatState.peekStep(projectId) == f.step) addUndoRow(f.step);
             renderFinishedExtras(f);
         }
+        addAppUndos();
         java.util.List<JoybotJobs.Done> away = JoybotJobs.takeWaiting(projectId);
         if (away.isEmpty()) return;
         addBotMessage(away.size() == 1 ? "While you were away I finished this:" : "While you were away I finished these:");
@@ -2862,6 +2869,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (f.plan != null) addPlanCard(f.plan);
         if (f.ok && !f.calls.isEmpty()) addSaveRecipeCard(f);
         addUndoAsk(roomUndo());
+        addAppUndos();
         long fingers = com.fadcam.ui.faditor.ai.joybot.FingerTalk.takeChanged();   // the AI changed what fingers do: its Undo, unless changed again since
         if (fingers != 0 && room == IdeaEngine.Room.JOYBRUSH && fingers == cc.joycreator.joybrush.android.JoybotHands.fingersUndoId()) addFingerUndoRow(fingers);
     }
@@ -2893,6 +2901,32 @@ public final class ChatPane extends android.content.ContextWrapper {
         addTickerTick(false);
         scrollToBottom();
         return true;
+    }
+
+    /** What he changed outside a project (the Library, Capture): one card each, with the Undo that names it. */
+    private void addAppUndos() {
+        for (com.fadcam.ui.faditor.ai.joybot.his.AppUndo.Change c : com.fadcam.ui.faditor.ai.joybot.his.AppUndo.takeWaiting()) {
+            final JoybotChatViews.Card card = JoybotChatViews.resultCard(this, "Changed: " + c.noun, null);
+            final Runnable undo = () -> {
+                if (!idleOrSay()) return;
+                setBusy(true);
+                aiExecutor.execute(() -> {
+                    com.fadcam.ui.faditor.ai.joybot.his.AppUndo.Said said = c.undo();
+                    runOnUiThread(() -> {
+                        setBusy(false);
+                        if (gone()) return;
+                        liveGone(card);
+                        card.retire(said.back ? com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.gone(c.noun) + " " + said.words : said.words);
+                        if (said.back) rememberUndone(c.noun);
+                    });
+                });
+            };
+            liveDid(card, undo);
+            card.buttons.addView(JoybotChatViews.undoButton(this, com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.brief(c.noun), v -> undo.run()));
+            messagesContainer.addView(card.root);
+            messageViews.add(card.root);
+            scrollToBottom();
+        }
     }
 
     /** The Undo of the room the chat is open in, for rooms that keep their own list with his changes in it; null = it has none. */
@@ -2962,11 +2996,20 @@ public final class ChatPane extends android.content.ContextWrapper {
         for (int i = 0; i < plan.steps.size(); i++) {
             if (i > 0) steps.append('\n');
             steps.append(i + 1).append(". ").append(plan.steps.get(i));
+            if (plan.places != null) steps.append(" (").append(plan.places.get(i).name).append(")");
         }
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, plan.title,
                 steps.length() > 0 ? steps.toString() : null);
         card.buttons.addView(primaryCardButton("Go ahead", "Joybot does the whole plan without asking again", v -> {
             if (!idleOrSay()) return;
+            if (plan.places != null) {
+                if (needsModelPick()) { askAgent("", null, 0, 0); return; }   // asks which model first
+                card.retire("Going ahead.");
+                JoybotAgent.clearPendingPlan(projectId);
+                com.fadcam.ui.faditor.ai.joybot.Production.begin(this, plan, model == null || model.isEmpty() ? DEFAULT_MODEL : model);
+                leaveToProduction();
+                return;
+            }
             card.retire("Going ahead.");
             sendFollowUp("Go ahead with the plan.", "Go ahead with the plan.", "Joybot: " + plan.title,
                     true, JoybotAgent.DIRECTOR_STEPS);
@@ -2980,6 +3023,51 @@ public final class ChatPane extends android.content.ContextWrapper {
         messageViews.add(card.root);
         addTickerTick(false);
         scrollToBottom();
+    }
+
+    /** Out of the way of the rooms. With nothing of the app under it, only once the first room is there. */
+    private void leaveToProduction() {
+        messagesContainer.postDelayed(() -> {
+            if (gone()) return;
+            if (act.isTaskRoot() && com.fadcam.ui.dialogkit.JoyToast.resumedActivity() == act) leaveToProduction();
+            else finish();
+        }, 500L);
+    }
+
+    /** The production that runs, waits or is ready (P109), in whichever chat opens next; false when there is none. */
+    private boolean offerProduction() {
+        final com.fadcam.ui.faditor.ai.joybot.Production p = com.fadcam.ui.faditor.ai.joybot.Production.standing(this);
+        if (p == null) return false;
+        String head = p.finished() ? "“" + p.title + "” is ready." : p.running() ? "I'm on part " + (p.done() + 1) + " of " + p.parts.size() + " of “" + p.title + "”."
+                : "“" + p.title + "” waits after " + p.done() + " of " + p.parts.size() + " parts. " + p.waits();
+        final JoybotChatViews.Card card = JoybotChatViews.resultCard(this, head, p.lines());
+        if (p.finished()) {
+            com.fadcam.ui.faditor.ai.joybot.Production.forget(this);
+            if (p.projectId() != null && !p.projectId().equals(projectId)) {
+                card.buttons.addView(primaryCardButton("Open it", "Open the project in Studio", v -> openProject(p.projectId())));
+            }
+        } else if (p.running()) {
+            card.buttons.addView(JoybotChatViews.cardButton(this, "Stop", "Stop here; what is made stays", v -> {
+                p.stop(this);
+                card.retire("Stopped.");
+            }));
+        } else {
+            card.buttons.addView(primaryCardButton("Carry on", "Go on with the next part", v -> {
+                if (!idleOrSay()) return;
+                card.retire("Carrying on.");
+                p.carryOn(this);
+                leaveToProduction();
+            }));
+            card.buttons.addView(JoybotChatViews.cardButton(this, "Leave it", "Forget the rest; what is made stays", v -> {
+                com.fadcam.ui.faditor.ai.joybot.Production.forget(this);
+                card.retire("Left it.");
+            }));
+        }
+        messagesContainer.addView(card.root);
+        messageViews.add(card.root);
+        addTickerTick(false);
+        scrollToBottom();
+        return !p.finished();
     }
 
     /** Joybot used its step budget with work left: one tap carries on with the rest. */
@@ -4911,6 +4999,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                 } else {
                     addBotMessageIn(result.split("\n")[0], "studio");
                 }
+                addAppUndos();
                 String where = com.fadcam.ui.faditor.ai.actions.AppActions.takePendingRoute();
                 if (where != null) messagesContainer.postDelayed(() -> { if (!gone()) route(where); }, 900L);
                 playPendingTrick();
@@ -5477,9 +5566,13 @@ public final class ChatPane extends android.content.ContextWrapper {
                 boolean autoName = account.name.isEmpty()
                         || account.name.startsWith(com.fadcam.ui.faditor.ai.joybot.AiProviders.nameForBase(account.base));
                 AiAccounts.syncActive(this, autoName ? AiAccounts.freshName(this, newBase, account.id) : null);
-                apiKey = key;
+                apiKey = AiKey.get(this);       // "" when this phone could not lock it away
                 model = finalMdl;
                 updateModelLabel();
+                if (tellIfKeyNotKept()) {
+                    dialog.dismiss();
+                    return;
+                }
                 if (pickModel) {
                     dialog.dismiss();
                     addBotMessage("Connected to " + AiAccounts.active(this).name
@@ -5916,20 +6009,10 @@ public final class ChatPane extends android.content.ContextWrapper {
      * shows the settings, and only "Export now" starts the Studio's own export.
      */
     private void buildExportCard(@NonNull JSONObject payload) throws Exception {
-        final String projectId = payload.optString("projectId", "");
-        final String resolution = payload.optString("resolution", "Original");
-        final String quality = payload.optString("quality", "HIGH");
-        final boolean ranged = payload.has("fromMs") && payload.has("toMs");
-        final long fromMs = payload.optLong("fromMs", 0L);
-        final long toMs = payload.optLong("toMs", 0L);
-        String qualityWords = "LOW".equals(quality) ? "Low quality"
-                : "MEDIUM".equals(quality) ? "Medium quality" : "High quality";
-        String part = ranged ? formatClock(fromMs) + "–" + formatClock(toMs) : "full video";
-
         LinearLayout card = newCardContainer();
-        addCardTitle(card, "Export the video?");
-        addCardSubtitle(card, resolution + " · " + qualityWords + " · " + part);
-        addExportCardButtons(card, v -> startExportFromCard(projectId, resolution, quality, ranged, fromMs, toMs));
+        addCardTitle(card, com.fadcam.ui.faditor.ai.joybot.ExportCard.title(payload));
+        addCardSubtitle(card, com.fadcam.ui.faditor.ai.joybot.ExportCard.line(payload));
+        addExportCardButtons(card, v -> startExportFromCard(payload));
         messagesContainer.addView(card);
         scrollToBottom();
     }
@@ -5966,61 +6049,21 @@ public final class ChatPane extends android.content.ContextWrapper {
      * (FaditorEditorActivity.doStartOutOfProcessExport): the project is written to an export snapshot file,
      * then ExportService gets ACTION_START_EXPORT with the same extras. Off the UI thread.
      */
-    private void startExportFromCard(@NonNull String projectId, @NonNull String resolution,
-                                     @NonNull String quality, boolean ranged, long fromMs, long toMs) {
+    private void startExportFromCard(@NonNull JSONObject payload) {
         aiExecutor.execute(() -> {
             String problem = null;
             try {
                 com.fadcam.ui.faditor.project.ProjectStorage storage =
                         new com.fadcam.ui.faditor.project.ProjectStorage(this);
                 storage.flushPendingWrites();
-                com.fadcam.ui.faditor.model.FaditorProject proj = storage.load(projectId);
+                com.fadcam.ui.faditor.model.FaditorProject proj = storage.load(payload.optString("projectId", ""));
                 if (proj == null) {
                     problem = "I couldn't find this project any more, so nothing was exported.";
-                } else if (proj.getTimeline().getClipCount() == 0) {
-                    problem = "There is no video to export yet.";
+                } else if (proj.getTimeline().getTotalDurationMs() <= 0) {
+                    problem = "There is nothing to export yet.";
                 } else {
-                    // The sheet's choices, set on the copy the export reads (the same fields the sheet sets).
-                    com.fadcam.ui.faditor.model.ExportSettings es = proj.getExportSettings();
-                    if (es != null) {
-                        com.fadcam.ui.faditor.model.ExportSettings.Resolution res =
-                                com.fadcam.ui.faditor.model.ExportSettings.Resolution.ORIGINAL;
-                        if ("1080p".equals(resolution)) res = com.fadcam.ui.faditor.model.ExportSettings.Resolution.FHD_1080P;
-                        else if ("720p".equals(resolution)) res = com.fadcam.ui.faditor.model.ExportSettings.Resolution.HD_720P;
-                        else if ("480p".equals(resolution)) res = com.fadcam.ui.faditor.model.ExportSettings.Resolution.SD_480P;
-                        es.setResolution(res);
-                        com.fadcam.ui.faditor.model.ExportSettings.Quality q =
-                                com.fadcam.ui.faditor.model.ExportSettings.Quality.HIGH;
-                        if ("MEDIUM".equals(quality)) q = com.fadcam.ui.faditor.model.ExportSettings.Quality.MEDIUM;
-                        else if ("LOW".equals(quality)) q = com.fadcam.ui.faditor.model.ExportSettings.Quality.LOW;
-                        es.setQuality(q);
-                    }
-                    // The snapshot file the Studio writes at export time (ExportService reads it and deletes it).
-                    java.io.File dir = new java.io.File(getFilesDir(), "faditor");
-                    //noinspection ResultOfMethodCallIgnored
-                    dir.mkdirs();
-                    java.io.File snapshot = new java.io.File(dir,
-                            "export_snapshot_" + System.currentTimeMillis() + ".json");
-                    try (java.io.FileOutputStream fos = new java.io.FileOutputStream(snapshot)) {
-                        fos.write(com.fadcam.vislab.studio.LooksCarried.into(this, proj.getTimeline(), storage.toJson(proj)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    }
-                    android.content.Intent svc = new android.content.Intent(this,
-                            com.fadcam.ui.faditor.export.ExportService.class);
-                    svc.setAction(com.fadcam.ui.faditor.export.ExportService.ACTION_START_EXPORT);
-                    svc.putExtra(com.fadcam.ui.faditor.export.ExportService.EXTRA_PROJECT_SNAPSHOT_PATH,
-                            snapshot.getAbsolutePath());
-                    svc.putExtra(com.fadcam.ui.faditor.export.ExportService.EXTRA_AUDIO_ONLY, false);
-                    if (ranged) {
-                        svc.putExtra(com.fadcam.ui.faditor.export.ExportService.EXTRA_RANGE_START_MS, fromMs);
-                        svc.putExtra(com.fadcam.ui.faditor.export.ExportService.EXTRA_RANGE_END_MS, toMs);
-                    }
-                    // The loudness target the sheet last stored (the Studio reads the same key).
-                    svc.putExtra("extra_loudness_target", getSharedPreferences("faditor_export", MODE_PRIVATE)
-                            .getString("pending_loudness_target", "OFF"));
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                        startForegroundService(svc);
-                    } else {
-                        startService(svc);
+                    for (android.content.Intent svc : com.fadcam.ui.faditor.ai.joybot.ExportCard.jobs(this, storage, proj, payload)) {
+                        androidx.core.content.ContextCompat.startForegroundService(this, svc);
                     }
                 }
             } catch (Exception e) {
@@ -6353,11 +6396,19 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     /** Re-read the account in use into this screen (after a switch, an add or a removal). */
+    /** A key this phone could not lock away was not kept: said once, in the chat, where the key is asked for. */
+    private boolean tellIfKeyNotKept() {
+        if (!AiKey.takeNotKept(this)) return false;
+        addBotMessage(getString(com.fadcam.R.string.chat_key_not_kept));
+        return true;
+    }
+
     private void reloadAccount() {
         apiKey = AiKey.get(this);
         model = SharedPreferencesManager.getInstance(this).sharedPreferences.getString(PREF_MODEL, DEFAULT_MODEL);
         if (AiService.isCustom(this)) ModelCatalog.setTalkingToPictures(this, false);
         updateModelLabel();
+        tellIfKeyNotKept();
     }
 
     /** Every typed action, as "What can I do here?" lists them. */
@@ -6648,6 +6699,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         model = mdl;
         updateModelLabel();
         refreshIdeas(false);
+        if (tellIfKeyNotKept()) return;
         if (AiService.isCustom(this)) {
             // Not OpenRouter: the person picks from the models their own account has.
             addBotMessage("Pick the model to talk to — these are the ones your account has.");

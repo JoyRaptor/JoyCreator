@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A room's own icon for the home screen: the lobby's colours and picture for it. The home screen gives it its shape. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <background>
+        <aapt:attr name="android:drawable">
+            <shape android:shape="rectangle">
+                <gradient android:angle="315" android:startColor="#FF008C" android:endColor="#CC27FF" />
+            </shape>
+        </aapt:attr>
+    </background>
+    <foreground>
+        <inset android:drawable="@drawable/ic_room_spritelab" android:inset="30%" />
+    </foreground>
+</adaptive-icon>

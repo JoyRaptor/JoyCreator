@@ -16,6 +16,7 @@
     <string name="chat_changed">Changed: %1$s</string>
     <string name="chat_undo_newer_first">Undo the newer change first</string>
     <string name="chat_key_eye">Hold to show the key</string>
+    <string name="chat_key_not_kept">This phone could not lock your key away safely, so it was not kept. Please enter it again.</string>
     <string name="chat_label_model">Model:</string>
     <string name="chat_label_picture_model">Picture model (for pictures Joybot makes):</string>
     <string name="chat_label_service_address">Service address (optional):</string>

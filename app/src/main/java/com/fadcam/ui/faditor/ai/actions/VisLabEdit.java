@@ -77,6 +77,10 @@ public final class VisLabEdit {
     /** Signal id → label ("kick" → "Kick"). */
     public final Map<String, String> signals = new LinkedHashMap<>();
     private final Map<String, String> familyLabels = new LinkedHashMap<>();
+    /** Type id → what draws it ("words", "image"…). */
+    private final Map<String, String> draws = new LinkedHashMap<>();
+    /** The fonts a words layer may have, {key, name}; set by the caller, who knows the person's own. */
+    @NonNull public List<String[]> fonts = Collections.emptyList();
 
     /** Fields every layer has besides its knobs (CompiledScene.Layer reads them). */
     private static final List<Knob> LAYER_KNOBS = Collections.unmodifiableList(java.util.Arrays.asList(
@@ -109,6 +113,7 @@ public final class VisLabEdit {
         JsonObject ty = t.has("types") ? t.getAsJsonObject("types") : new JsonObject();
         for (Map.Entry<String, JsonElement> en : ty.entrySet()) {
             types.put(en.getKey(), kind(en.getKey(), en.getValue().getAsJsonObject()));
+            draws.put(en.getKey(), str(en.getValue().getAsJsonObject(), "draw"));
         }
         finish = kind("finish", t.has("post") ? t.getAsJsonObject("post") : new JsonObject());
         echo = kind("echo", t.has("echo") ? t.getAsJsonObject("echo") : new JsonObject());
@@ -314,6 +319,7 @@ public final class VisLabEdit {
             return t.title + " colours → " + colours(pal);
         }
         Target t = target(look, where);
+        if (t.kind != null && n.matches("words|text|font") && "words".equals(draws.get(t.kind.id))) return words(t, n, unquote(right));
         Knob k = knob(t, what);
         String before = valueWords(k, t.holder);
         set(t, k, right);
@@ -534,6 +540,73 @@ public final class VisLabEdit {
         int at = position == null ? layers.size() : Math.max(0, Math.min(layers.size(), position - 1));
         insert(layers, at, L);
         return "Added " + layerTitle(L, k) + " as layer " + (at + 1);
+    }
+
+    /** A Words layer's own words (empty or "the song's": the song's again) or its font. */
+    @NonNull
+    private String words(@NonNull Target t, @NonNull String what, @NonNull String v) throws ActionError {
+        if ("font".equals(what)) {
+            List<String> names = new ArrayList<>();
+            for (String[] f : fonts) {
+                names.add(f[1]);
+                if (!norm(f[1]).equals(norm(v))) continue;
+                if (f[0].isEmpty()) t.holder.remove("font");
+                else t.holder.addProperty("font", f[0]);
+                return t.title + " font → " + f[1];
+            }
+            throw new ActionError("There's no font “" + v + "” here. Fonts: " + String.join(", ", names) + ".");
+        }
+        if (v.isEmpty() || norm(v).matches("(the )?song'?s?( words)?|lyrics|off|none")) {
+            t.holder.remove("text");
+            return t.title + " shows the song's words";
+        }
+        t.holder.addProperty("text", v);
+        return t.title + " shows “" + v + "”, one word a beat";
+    }
+
+    /** The picture layer {@code ref} shows {@code image} (words in a TitleScreen look). */
+    @NonNull
+    public String picture(@NonNull JsonObject look, @NonNull String ref, @NonNull String image, @NonNull String said) throws ActionError {
+        Target t = target(look, ref);
+        if (t.kind == null || !"image".equals(draws.get(t.kind.id))) throw new ActionError(t.title + " shows no picture. Add a layer of a picture type for a title: " + pictureTypes() + ".");
+        t.holder.addProperty("image", image);
+        return t.title + " " + said;
+    }
+
+    @NonNull
+    private String pictureTypes() {
+        List<String> l = new ArrayList<>();
+        for (Map.Entry<String, String> e : draws.entrySet()) if ("image".equals(e.getValue())) l.add(e.getKey());
+        return String.join(", ", l);
+    }
+
+    /** The same layer again, just over it, with a chance of its own (as the panel's copy button). */
+    @NonNull
+    public String copyLayer(@NonNull JsonObject look, @NonNull String ref) throws ActionError {
+        JsonArray layers = layers(look);
+        int i = layerIndex(look, ref);
+        JsonObject copy = layers.get(i).getAsJsonObject().deepCopy();
+        String title = layerTitle(copy, types.get(str(copy, "type")));
+        copy.addProperty("seed", (int) (Math.random() * 1000));
+        insert(layers, i + 1, copy);
+        return "Copied " + title + " as layer " + (i + 2);
+    }
+
+    /** A layer of a look, as a part for another: its look's colours go with it when it has none of its own. */
+    @NonNull
+    public JsonObject part(@NonNull JsonObject from, @NonNull String ref) throws ActionError {
+        JsonObject l = layers(from).get(layerIndex(from, ref)).getAsJsonObject().deepCopy();
+        if (!l.has("palette") && from.has("palette")) l.add("palette", from.get("palette").deepCopy());
+        return l;
+    }
+
+    /** A part on top of the look. */
+    @NonNull
+    public String addPart(@NonNull JsonObject look, @NonNull JsonObject layer, @Nullable String name) {
+        JsonObject l = layer.deepCopy();
+        if (name != null) l.addProperty("name", name);
+        layers(look).add(l);
+        return "Added " + layerTitle(l, types.get(str(l, "type"))) + " as layer " + layers(look).size();
     }
 
     @NonNull

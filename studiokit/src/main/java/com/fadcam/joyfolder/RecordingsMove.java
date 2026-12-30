@@ -48,8 +48,14 @@ public final class RecordingsMove {
          */
         void point(File original, String rel, String before) throws IOException;
 
-        /** The other way round: everything names the original again. */
-        void pointBack(File original, String rel) throws IOException;
+        /**
+         * The other way round: everything names the original again, but for the projects in {@code leave}: they played the
+         * folder's own film before the take came to be the same one, and go on playing it.
+         */
+        void pointBack(File original, String rel, Set<String> leave) throws IOException;
+
+        /** The projects that play the film at {@code rel} in the folder now. Throws when it cannot tell. */
+        List<String> usersOf(String rel) throws IOException;
 
         /** Whether anything saved still names the original. Throws when it cannot tell. */
         boolean named(File original) throws IOException;
@@ -77,13 +83,18 @@ public final class RecordingsMove {
         /** The copy was made by the move; false when the folder had the same film already. */
         public boolean ours = true;
         public String note = "";
+        /**
+         * Only where the folder had the film already: the projects that played it there before this take was pointed at it, one
+         * to a line. Putting back leaves them on the folder's film.
+         */
+        public String others = "";
 
         Line(String from) {
             this.from = from;
         }
 
         String format() {
-            return String.join("\t", state, esc(from), esc(rel), sha, "" + size, "" + modified, "" + at, ours ? "1" : "0", esc(note));
+            return String.join("\t", state, esc(from), esc(rel), sha, "" + size, "" + modified, "" + at, ours ? "1" : "0", esc(note), esc(others));
         }
 
         static Line parse(String s) {
@@ -99,6 +110,7 @@ public final class RecordingsMove {
                 l.at = Long.parseLong(p[6]);
                 l.ours = p[7].equals("1");
                 l.note = unesc(p[8]);
+                if (p.length > 9) l.others = unesc(p[9]);
                 return l;
             } catch (NumberFormatException e) {
                 return null;
@@ -159,6 +171,18 @@ public final class RecordingsMove {
     public Set<String> hidden() {
         Set<String> out = new HashSet<>();
         for (Line l : lines.values()) if (l.state.equals("copied")) out.add(l.from);
+        return out;
+    }
+
+    /**
+     * The copies that are takes now, each with the original it stands for: where it lies in the folder, and where the original
+     * lay inside the app. A list of takes shows these whatever they are called; the name is the person's.
+     */
+    public Map<String, String> copies() {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Line l : lines.values()) {
+            if (!l.rel.isEmpty() && (l.state.equals("copied") || l.state.equals("trashed"))) out.put(l.rel, l.from);
+        }
         return out;
     }
 
@@ -254,7 +278,13 @@ public final class RecordingsMove {
     /** A copy that is in use: still there? Its day passed? Then the original can go. */
     private void settle(Line l, long now, Result r) throws IOException {
         File from = new File(l.from);
-        if (!from.isFile()) {           // it died after the original went to the Trash, or the person took it away
+        if (!from.isFile()) {
+            File dir = from.getParentFile();
+            if (dir != null && !dir.isDirectory()) {    // not the take alone: the storage it lies on is away (a card, a phone
+                r.waiting++;                            // just started). It is still the original behind its copy.
+                return;
+            }
+            // it died after the original went to the Trash, or the person took it away
             set(l, "trashed", "", now);
             r.trashed++;
             return;
@@ -264,7 +294,8 @@ public final class RecordingsMove {
             String now2 = find(l, null);
             if (now2 == null) {
                 if (from.length() == l.size) {
-                    phone.pointBack(from, l.rel);
+                    // the folder's film is gone for everybody: whoever played it plays the one inside, the same film
+                    phone.pointBack(from, l.rel, new HashSet<>());
                     set(l, "kept", "its copy is no longer in the folder", now);
                     r.kept++;
                 } else r.waiting++;
@@ -325,7 +356,24 @@ public final class RecordingsMove {
         String part = partOf(l);
         String rel = find(l, dir);
         if (rel != null) {
-            l.ours = began;        // begun before: that is our own, named but not yet noted
+            l.ours = began && had.ours;        // begun before: that is our own, named but not yet noted
+            if (!l.ours) {
+                // The folder's own film: who plays it already is written down before anybody else is sent to it, so that
+                // putting back sends only the others home. Asked once: after the first pointing the two cannot be told apart.
+                if (began) l.others = had.others;
+                else {
+                    try {
+                        l.others = String.join("\n", phone.usersOf(rel));
+                    } catch (IOException | RuntimeException cannotTell) {
+                        r.waiting++;      // another start: nothing is written, nothing is pointed
+                        return true;
+                    }
+                    l.state = "copying";
+                    l.rel = rel;
+                    lines.put(l.from, l);
+                    save();
+                }
+            }
             keepOlderDate(l, jf.fs.stat(rel), rel);
         } else {
             l.state = "copying";
@@ -343,7 +391,7 @@ public final class RecordingsMove {
                 }
                 if (from.length() != l.size || from.lastModified() != l.modified) changed = true;
                 else if (!l.sha.equals(sha(jf.fs.open(part)))) why = "the copy did not match";
-                else rel = jf.finishWrite(part, dir, from.getName(), export ? "export" : "recording");
+                else rel = place(part, dir, from.getName(), export ? "export" : "recording");
             } catch (IOException | RuntimeException e) {
                 why = "the copy could not be written";
             }
@@ -357,14 +405,14 @@ public final class RecordingsMove {
                 } else keep(l, why, r);
                 return true;
             }
-            phone.keepDate(rel, l.modified);
+            keepDate(l, rel);
         }
         l.rel = rel;
         try {
             phone.point(from, rel, null);
         } catch (IOException | RuntimeException e) {
             try {
-                phone.pointBack(from, rel);
+                phone.pointBack(from, rel, leave(l));
                 if (l.ours) jf.trash(rel, now);
             } catch (IOException | RuntimeException both) {
                 // some still name the copy: it stays, so all of them play
@@ -379,9 +427,35 @@ public final class RecordingsMove {
         return true;
     }
 
+    /** Under its own name, as the person called it; under a tidied one only where the folder will not have that name. */
+    private String place(String part, String dir, String name, String origin) throws IOException {
+        try {
+            return jf.finishWriteNamed(part, dir, name, origin);
+        } catch (IOException | RuntimeException itsOwn) {
+            if (jf.fs.stat(part) == null) throw itsOwn;      // it is not where it was: nothing to try again with
+            return jf.finishWrite(part, dir, name, origin);
+        }
+    }
+
     /** A film the folder had already may have been put there long after it was made; the Library would show it on that day. */
     private void keepOlderDate(Line l, JoyFs.Entry e, String rel) {
-        if (l.modified > 0 && e != null && e.modified > l.modified) phone.keepDate(rel, l.modified);
+        if (l.modified > 0 && e != null && e.modified > l.modified) keepDate(l, rel);
+    }
+
+    /**
+     * The copy is dated as the take was. Where the phone will not have a file's date set (a folder on shared storage, most
+     * phones since Android 11), the folder's index keeps the day instead: that is what the Library and the list of takes show.
+     */
+    private void keepDate(Line l, String rel) {
+        if (l.modified <= 0) return;
+        phone.keepDate(rel, l.modified);
+        try {
+            JoyFs.Entry e = jf.fs.stat(rel);
+            if (e == null || jf.index.get(rel) == null) return;
+            jf.index.made(rel, e.modified == l.modified ? 0 : l.modified);
+        } catch (IOException | RuntimeException notNow) {
+            // the take is safe in the folder; its day is asked for again when the original goes
+        }
     }
 
     // ── the way back ──────────────────────────────────────────────────────────────────────────────
@@ -418,7 +492,7 @@ public final class RecordingsMove {
             r.waiting++;
             return;
         }
-        phone.pointBack(from, l.rel);
+        phone.pointBack(from, l.rel, leave(l));
         JoyFs.Entry e = jf.fs.stat(l.rel);
         String note = "";
         if (e != null && l.ours) {
@@ -427,6 +501,12 @@ public final class RecordingsMove {
         }
         set(l, "back", note, now);
         r.back++;
+    }
+
+    private static Set<String> leave(Line l) {
+        Set<String> out = new HashSet<>();
+        if (!l.ours) for (String p : l.others.split("\n")) if (!p.isEmpty()) out.add(p);
+        return out;
     }
 
     // ── the log ───────────────────────────────────────────────────────────────────────────────────

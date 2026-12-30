@@ -301,6 +301,10 @@ public final class SpineTransformHost implements TransformOverlayView.Host {
         return !Float.isNaN(v) && !Float.isInfinite(v);
     }
 
+    /** Every write of a drag goes straight into the object. */
+    @Override
+    public boolean keepsCutShort() { return true; }
+
     @Override
     public void commitGesture(@NonNull String what) {
         Clip.SpineSnapshot b = before;

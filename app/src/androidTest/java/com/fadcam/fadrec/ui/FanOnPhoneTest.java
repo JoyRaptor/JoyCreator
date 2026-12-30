@@ -43,7 +43,7 @@ public class FanOnPhoneTest {
 
     @Before public void ready() {
         boolean emulator = Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish");
-        assumeTrue(emulator || "true".equals(InstrumentationRegistry.getArguments().getString("phoneTakes")));
+        assumeTrue("SKIPPED: emulators, or a phone asked with phoneTakes", emulator || "true".equals(InstrumentationRegistry.getArguments().getString("phoneTakes")));
         HoverRig r = new HoverRig();
         if (emulator) {
             shell("appops set " + r.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");

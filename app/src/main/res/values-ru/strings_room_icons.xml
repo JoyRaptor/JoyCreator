@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rooms on the phone's home screen: their icons and the widget (cc.joycreator.rooms). -->
+<resources>
+    <string name="room_icon_does">Одно касание сразу открывает: %1$s. «Назад» вернёт на главный экран.</string>
+    <string name="room_icon_gone">Этой комнаты нет в этой версии Joy Creator.</string>
+    <string name="rooms_widget_title">Виджет комнат</string>
+    <string name="rooms_widget_say">Эти комнаты есть в виджете и в списке, который появляется при удержании значка Joy Creator.</string>
+    <string name="rooms_widget_put">Поместить виджет на главный экран</string>
+    <string name="rooms_widget_none">Выбрать комнаты</string>
+</resources>

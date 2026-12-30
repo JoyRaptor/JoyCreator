@@ -44,6 +44,7 @@ public final class AppActions {
         add(r, "vislab", VisLabActions::register);
         add(r, "textlab", TextLabActions::register);
         add(r, "avatar", AvatarActions::register);
+        add(r, "avatar", AvatarMoreActions::register);
         add(r, "joybrush", JoyBrushActions::register);
         add(r, "player", PlayerActions::register);
         add(r, "player edits", PlayerEditActions::register);   // PTK-1: quick edits as new copies
@@ -56,6 +57,7 @@ public final class AppActions {
         add(r, "help", HelpActions::register);
         add(r, "files", FileActions::register);
         add(r, "ai apps", AiAppActions::register);
+        add(r, "home screen", HomeScreenActions::register);
         return r;
     }
 

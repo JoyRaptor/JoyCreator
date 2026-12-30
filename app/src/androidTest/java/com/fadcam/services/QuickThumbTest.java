@@ -17,7 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.fadcam.Constants;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.opengl.GLRecordingPipeline;
+import com.fadcam.opengl.EngineWait;
 
 import org.junit.After;
 import org.junit.Assume;
@@ -39,13 +39,16 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class QuickThumbTest {
     private final Context app = InstrumentationRegistry.getInstrumentation().getTargetContext().getApplicationContext();
     private final SharedPreferencesManager prefs = SharedPreferencesManager.getInstance(app);
+    private final RecorderChoice recorder = new RecorderChoice(app);
+
+    @After public void recorderBack() { recorder.back(); }
     private final List<String> heard = new CopyOnWriteArrayList<>();
     private final BroadcastReceiver ear = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { heard.add(i.getAction()); }
     };
 
     @Before public void ready() {
-        Assume.assumeTrue("emulator only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
+        Assume.assumeTrue("SKIPPED: emulators only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
         for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) {
             InstrumentationRegistry.getInstrumentation().getUiAutomation()
                     .grantRuntimePermission(app.getPackageName(), "android.permission." + p);
@@ -56,14 +59,14 @@ public class QuickThumbTest {
     }
 
     @After public void back() {
-        GLRecordingPipeline.engineLateForTestMs = 0;
+        EngineWait.lateForTestMs = 0;
         try { app.unregisterReceiver(ear); } catch (IllegalArgumentException ignored) { }
         app.stopService(new Intent(app, RecordingService.class));
         prefs.setRecordingInProgress(false);
     }
 
     @Test public void startStopStart() {
-        GLRecordingPipeline.engineLateForTestMs = 3000;     // the first take is still being put away when Start comes again
+        EngineWait.lateForTestMs = 3000;     // the first take is still being put away when Start comes again
         for (int gap : new int[]{250, 400, 550}) {
             heard.clear();
             send(Constants.INTENT_ACTION_START_RECORDING);

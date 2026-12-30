@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rooms on the phone's home screen: their icons and the widget (cc.joycreator.rooms). -->
+<resources>
+    <string name="room_icon_does">یو ټک سمدستي %1$s پرانیزي. شاته تڼۍ مو کور سکرین ته بیايي.</string>
+    <string name="room_icon_gone">دا خونه د Joy Creator په دې نسخه کې نشته.</string>
+    <string name="rooms_widget_title">د خونو وېجېټ</string>
+    <string name="rooms_widget_say">دا خونې په وېجېټ کې دي، او په هغه لېست کې چې د Joy Creator د ایکن په نیولو سره راځي.</string>
+    <string name="rooms_widget_put">وېجېټ په کور سکرین کېږدئ</string>
+    <string name="rooms_widget_none">خونې وټاکئ</string>
+</resources>

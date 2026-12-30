@@ -107,8 +107,9 @@ public final class TlLookFiles {
             String rel;
             if (editing.from == TextLookShelf.From.MINE) {
                 // the file keeps its own name, whatever an older copy of the look on screen calls itself
-                TlLookIdentity.keep(out, editing.look);
-                rel = editing.path;
+                rel = cc.joycreator.avatar.file.RenamedFiles.now(c, editing.path);
+                // (renamed in the Library while it was open here: the file has the name it was given there)
+                TlLookIdentity.keep(out, rel.equals(editing.path) ? editing.look : new JSONObject(new String(jf.readAll(rel), StandardCharsets.UTF_8)));
             } else if (editing.from == TextLookShelf.From.BUILT_IN) {
                 out.put(REPLACES, look.optString("id", editing.look.optString("id")));
                 out.put("name", editing.name);
@@ -123,7 +124,7 @@ public final class TlLookFiles {
             return new Done(rel, null, out);
         } catch (Exception e) {
             Log.w(TAG, "look not saved", e);
-            return new Done(null, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(c.getString(com.fadcam.R.string.textlab_not_saved, e.getMessage())));
+            return new Done(null, why(c, com.fadcam.R.string.textlab_not_saved, com.fadcam.R.string.textlab_not_saved_full, e));
         }
     }
 
@@ -147,7 +148,7 @@ public final class TlLookFiles {
             mine = new TextLookShelf.Item("folder:" + path, FileKind.baseOf(Placement.nameOf(path)), "My looks",
                     TextLookShelf.From.MINE, new JSONObject(new String(jf0.readAll(path), StandardCharsets.UTF_8)), path);
         } catch (Exception e) {
-            return new Done(null, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(c.getString(com.fadcam.R.string.textlab_not_renamed, e.getMessage())));
+            return new Done(null, why(c, com.fadcam.R.string.textlab_not_renamed, com.fadcam.R.string.textlab_not_renamed_full, e));
         }
         try {
             JoyFolder jf = folder(c);
@@ -188,11 +189,12 @@ public final class TlLookFiles {
                 jf.index.remove(mine.path);
             }
             com.fadcam.joyfolder.Versions.follow(jf, mine.path, rel);
-            jf.saveIndex();
+            cc.joycreator.avatar.file.RenamedFiles.moved(c, mine.path, rel);
+            list(jf);
             return new Done(rel, null);
         } catch (Exception e) {
             Log.w(TAG, "look not renamed", e);
-            return new Done(null, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(c.getString(com.fadcam.R.string.textlab_not_renamed, e.getMessage())));
+            return new Done(null, why(c, com.fadcam.R.string.textlab_not_renamed, com.fadcam.R.string.textlab_not_renamed_full, e));
         }
     }
 
@@ -209,11 +211,11 @@ public final class TlLookFiles {
                 String rel = Placement.join(Placement.parentOf(mine.path), sheet);
                 if (jf.fs.stat(rel) != null) jf.trash(rel, now);
             }
-            jf.saveIndex();
+            list(jf);
             return new Done(null, null);
         } catch (Exception e) {
             Log.w(TAG, "look not deleted", e);
-            return new Done(null, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(c.getString(com.fadcam.R.string.textlab_not_deleted, e.getMessage())));
+            return new Done(null, why(c, com.fadcam.R.string.textlab_not_deleted, com.fadcam.R.string.textlab_not_deleted_full, e));
         }
     }
 
@@ -254,7 +256,24 @@ public final class TlLookFiles {
         // readable by hand: org.json writes every slash with a backslash before it, which no person would
         jf.writeAtomic(rel, look.toString(2).replace("\\/", "/").getBytes(StandardCharsets.UTF_8));
         index(jf, rel);
-        jf.saveIndex();
+        list(jf);
+    }
+
+    /** The folder's list, after the look itself is safe: on a phone too full for the list, the look was called not saved and the next Save made a second one. */
+    static void list(@NonNull JoyFolder jf) {
+        try {
+            jf.saveIndex();
+        } catch (java.io.IOException | RuntimeException e) {
+            Log.w(TAG, "the folder's list was not written", e);
+        }
+    }
+
+    /** One plain sentence for a look that was not saved, renamed or deleted: a full phone is said as that. */
+    @NonNull
+    static String why(@NonNull Context c, int what, int full, @NonNull Exception e) {
+        if (com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e)) return c.getString(full);
+        return cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(c.getString(what, com.fadcam.joyfolder.SpaceErrors.plainHere(e)),
+                c.getString(com.fadcam.R.string.textlab_did_not_work));
     }
 
     private static void index(@NonNull JoyFolder jf, @NonNull String rel) throws java.io.IOException {

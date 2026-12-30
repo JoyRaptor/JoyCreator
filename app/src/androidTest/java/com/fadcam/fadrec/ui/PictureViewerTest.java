@@ -157,7 +157,7 @@ public class PictureViewerTest {
         assertTrue("it can go to the film", shown(called(rig.app.getString(R.string.detect_play_from_here))));
         rig.shot("viewer_found");
         tap(details());
-        until("Detect's own sheet", 5000, () -> said(rig.app.getString(R.string.forensics_evidence_details)) != null);
+        until("Detect's own sheet", 5000, () -> said(rig.app.getString(R.string.detect_info_copy)) != null);
     }
 
     // ---- what it did not do
@@ -206,33 +206,135 @@ public class PictureViewerTest {
         }
     }
 
-    /** A place the camera did not know, written as nought over nought, and a date of the year alone: neither is made up. */
-    @Test public void aPhotoThatSaysNoPlaceAndNoDayHasNeitherInItsDetails() throws Exception {
-        File lost = new File(photo.getParentFile(), "TEST nowhere.jpg");
+    /**
+     * Odd places as a camera or another program may leave them in a photo: name, the letter and the three parts of the
+     * latitude, the same of the longitude (null = the tag is not there), and what the Details must say of the place: "" for
+     * none, the numbers, or "?" where only what always holds is asked (and what stands there is logged). A part written over
+     * nought is no number: the readers hand it on as nought (run 52659129506: "Gabon, 0.000000, 11.566667"), the sheet does not.
+     */
+    private static final String[][] ODD_PLACES = {
+            {"nought over nought", "N", "0/0,0/0,0/0", "E", "0/0,0/0,0/0", ""},
+            {"nought", "N", "0/1,0/1,0/1", "E", "0/1,0/1,0/1", ""},
+            {"no letters", null, "48/1,8/1,0/1", null, "11/1,34/1,0/1", ""},
+            {"latitude alone", "N", "48/1,8/1,0/1", null, null, ""},
+            {"past the pole", "N", "91/1,0/1,0/1", "E", "11/1,34/1,0/1", ""},
+            {"degrees over nought", "N", "48/0,8/1,0/1", "E", "11/1,34/1,0/1", ""},
+            {"latitude nought over nought", "N", "0/0,0/0,0/0", "E", "11/1,34/1,0/1", ""},
+            {"seconds over nought", "N", "48/1,8/1,0/0", "E", "11/1,34/1,0/1", ""},
+            {"seconds in hundredths", "S", "48/1,8/1,2793/100", "E", "11/1,34/1,0/1", "-48.141092, 11.566667"},
+            {"a real place", "N", "48/1,8/1,0/1", "W", "11/1,34/1,0/1", "48.133333, -11.566667"}};
+
+    private static final java.util.regex.Pattern NUMBERS = java.util.regex.Pattern.compile("-?\\d+\\.\\d{6}, -?\\d+\\.\\d{6}");
+
+    /**
+     * What a person sees in the Details for each odd place, and for a date of the year alone: no place and no day is made up,
+     * "NaN" never stands there, and the map is offered only with a place. The tags are put into the file byte for byte (the
+     * library's own writer turns nought over nought into nought before it writes), and what the app's reader and the phone's
+     * own reader make of them is logged.
+     */
+    @Test public void oddPlacesAndAYearAloneAreNotMadeUpInTheDetails() throws Exception {
         Bitmap b = android.graphics.BitmapFactory.decodeFile(photo.getPath());
-        try (FileOutputStream o = new FileOutputStream(lost)) { b.compress(Bitmap.CompressFormat.JPEG, 95, o); }
-        ExifInterface e = new ExifInterface(lost.getPath());
-        e.setAttribute(ExifInterface.TAG_GPS_LATITUDE, "0/0,0/0,0/0");
-        e.setAttribute(ExifInterface.TAG_GPS_LATITUDE_REF, "N");
-        e.setAttribute(ExifInterface.TAG_GPS_LONGITUDE, "0/0,0/0,0/0");
-        e.setAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF, "E");
-        e.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, "2019:00:00 00:00:00");
-        e.saveAttributes();
-        try {
-            double[] at = new ExifInterface(lost.getPath()).getLatLong();
-            assertTrue("the file's place reads as no number", at != null && Double.isNaN(at[0]));
-            show(of(lost));
-            tap(details());
-            until("its size in dots", 8000, () -> holding("1200") != null);
-            until("no place", 8000, () -> holding(rig.app.getString(R.string.details_no_place)) != null);
-            assertNull("no number stands as a place", holding("NaN"));
-            assertTrue("no map to open", !HoverRig.shown(called(rig.app.getString(R.string.details_map))));
-            assertNotNull("the day it was saved, not one it was taken", holding(rig.app.getString(R.string.details_saved)));
-            assertNull("no day of the year before", holding("2018"));
-            rig.shot("viewer_details_nowhere");
-        } finally {
-            lost.delete();
+        java.io.ByteArrayOutputStream plain = new java.io.ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.JPEG, 90, plain);
+        show(of(photo));
+        String none = rig.app.getString(R.string.details_no_place), map = rig.app.getString(R.string.details_map);
+        for (int i = 0; i < ODD_PLACES.length; i++) {
+            String[] p = ODD_PLACES[i];
+            File f = new File(photo.getParentFile(), "TEST place " + i + ".jpg");
+            try {
+                try (FileOutputStream o = new FileOutputStream(f)) { o.write(withNotes(plain.toByteArray(), p[1], p[2], p[3], p[4], i == 0 ? "2019:00:00 00:00:00" : null)); }
+                ExifInterface x = new ExifInterface(f.getPath());
+                double[] at = x.getLatLong();
+                android.media.ExifInterface own = new android.media.ExifInterface(f.getPath());
+                float[] ownAt = new float[2];
+                boolean ownHas = own.getLatLong(ownAt);
+                android.util.Log.i("AvatarEmu", "odd place [" + p[0] + "] written " + p[1] + " " + p[2] + " " + p[3] + " " + p[4]
+                        + "; the app's reader: " + (at == null ? "nothing" : at[0] + ", " + at[1])
+                        + " (latitude " + x.getAttribute(ExifInterface.TAG_GPS_LATITUDE) + ", longitude " + x.getAttribute(ExifInterface.TAG_GPS_LONGITUDE)
+                        + "); the phone's own reader: " + (ownHas ? ownAt[0] + ", " + ownAt[1] : "nothing")
+                        + " (latitude " + own.getAttribute(android.media.ExifInterface.TAG_GPS_LATITUDE) + ", longitude "
+                        + own.getAttribute(android.media.ExifInterface.TAG_GPS_LONGITUDE) + ")");
+                main(() -> {
+                    LibraryVideoActions.showDetails(open, LibraryVideoActions.item(Uri.fromFile(f), f.getName(), null, "image/jpeg"));
+                    return null;
+                });
+                until(p[0] + ": its size in dots", 8000, () -> holding("1200") != null);
+                until(p[0] + ": the place is read", 8000, () -> holding(none) != null || numbers() != null);
+                sleep(1200);   // a town's name may follow
+                String stands = numbers();
+                android.util.Log.i("AvatarEmu", "odd place [" + p[0] + "] the Details say: " + (stands == null ? none : stands.replace("\n", " | "))
+                        + "; map " + (shown(called(map)) ? "offered" : "not offered"));
+                assertNull(p[0] + ": no number stands as a place", holding("NaN"));
+                assertNull(p[0] + ": nor an endless one", holding("Infinity"));
+                assertEquals(p[0] + ": a map only with a place", stands != null, shown(called(map)));
+                if (p[5].isEmpty()) {
+                    assertNull(p[0] + ": no place is made up", stands);
+                    assertNotNull(p[0] + ": it says there is none", holding(none));
+                } else if (!p[5].equals("?")) {
+                    assertTrue(p[0] + ": its place: " + stands, stands != null && stands.contains(p[5]));
+                }
+                if (i == 0) {
+                    assertNotNull("the day it was saved, not one it was taken", holding(rig.app.getString(R.string.details_saved)));
+                    assertNull("no day of the year before", holding("2018"));
+                }
+                rig.shot("viewer_details_place_" + i);
+                HoverRig.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+                until(p[0] + ": closed", 5000, () -> open.hasWindowFocus());
+            } finally {
+                f.delete();
+            }
         }
+    }
+
+    /** The place as the open sheet writes it, with a town's name if it has one; null when no numbers stand there. */
+    private static String numbers() {
+        View v = first(x -> x instanceof TextView && x.isShown() && NUMBERS.matcher(((TextView) x).getText()).find());
+        return v == null ? null : main(() -> ((TextView) v).getText().toString());
+    }
+
+    /**
+     * A JPEG with camera notes exactly as given: each part of a place as "numerator/denominator", a tag left out for null,
+     * {@code taken} as the day it was taken.
+     */
+    private static byte[] withNotes(byte[] jpeg, String latRef, String lat, String lonRef, String lon, String taken) throws Exception {
+        java.nio.ByteBuffer t = java.nio.ByteBuffer.allocate(512).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        int first = taken == null ? 1 : 2, exifAt = 8 + 2 + first * 12 + 4, gpsAt = exifAt + (taken == null ? 0 : 2 + 12 + 4 + 20);
+        int tags = (latRef == null ? 0 : 1) + (lat == null ? 0 : 1) + (lonRef == null ? 0 : 1) + (lon == null ? 0 : 1);
+        int data = gpsAt + 2 + tags * 12 + 4;
+        t.put((byte) 'I').put((byte) 'I').putShort((short) 42).putInt(8).putShort((short) first);
+        if (taken != null) note(t, 0x8769, 4, 1, exifAt);
+        note(t, 0x8825, 4, 1, gpsAt);
+        t.putInt(0);
+        if (taken != null) {
+            t.putShort((short) 1);
+            note(t, 0x9003, 2, 20, exifAt + 2 + 12 + 4);
+            t.putInt(0).put(taken.getBytes("US-ASCII")).put((byte) 0);
+        }
+        t.putShort((short) tags);
+        if (latRef != null) note(t, 1, 2, 2, latRef.charAt(0));
+        if (lat != null) { note(t, 2, 5, 3, data); data += 24; }
+        if (lonRef != null) note(t, 3, 2, 2, lonRef.charAt(0));
+        if (lon != null) note(t, 4, 5, 3, data);
+        t.putInt(0);
+        for (String parts : new String[]{lat, lon}) {
+            if (parts == null) continue;
+            for (String part : parts.split(",")) t.putInt(Integer.parseInt(part.split("/")[0])).putInt(Integer.parseInt(part.split("/")[1]));
+        }
+        int length = t.position();
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        out.write(jpeg, 0, 2);
+        out.write(0xFF);
+        out.write(0xE1);
+        out.write((length + 8) >> 8);
+        out.write((length + 8) & 0xFF);
+        out.write(new byte[]{'E', 'x', 'i', 'f', 0, 0});
+        out.write(t.array(), 0, length);
+        out.write(jpeg, 2, jpeg.length - 2);
+        return out.toByteArray();
+    }
+
+    private static void note(java.nio.ByteBuffer t, int tag, int kind, int count, int value) {
+        t.putShort((short) tag).putShort((short) kind).putInt(count).putInt(value);
     }
 
     @Test public void aBrokenPictureHasThePicturesMarkInItsDetails() {
@@ -343,18 +445,22 @@ public class PictureViewerTest {
 
     /** Fingers only: the sheet is slid up until the button is whole, then the button is tapped and what it copied is read. */
     private void copyAll(String how, String size, float letters, boolean sideways) throws Exception {
+        // The phone's own size, density, letters and turn settings are its owner's: changed on an emulator only, and
+        // refused before anything is touched. Said as left out with the reason, never as passed.
+        if (size != null || letters != 1f || sideways) org.junit.Assume.assumeTrue("SKIPPED: changes the screen's size, letters or turn, emulators only", cc.joycreator.ScreenSize.emulator());
         String was = HoverRig.shell("settings get system font_scale").trim();
+        String wasTurning = HoverRig.shell("settings get system accelerometer_rotation").trim();
+        String wasTurned = HoverRig.shell("settings get system user_rotation").trim();
         File film = new File(photo.getParentFile(), "TEST clip.mp4");
-        try (FileOutputStream o = new FileOutputStream(film)) { o.write("not a film".getBytes("UTF-8")); }
         CountDownLatch reading = null;
         try {
+            try (FileOutputStream o = new FileOutputStream(film)) { o.write("not a film".getBytes("UTF-8")); }
             if (size != null) {
                 HoverRig.shell("wm size " + size);
                 HoverRig.shell("wm density 320");       // 360 x 640 dp
             }
             if (letters != 1f) HoverRig.shell("settings put system font_scale " + letters);
             sleep(3000);
-            if (sideways) HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_90);
             show(of(photo));
             if (sideways) liesDown();
             rig = new HoverRig();
@@ -372,34 +478,101 @@ public class PictureViewerTest {
             HoverRig.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
             until("closed", 5000, () -> open.hasWindowFocus());
         } finally {
-            if (reading != null) letGo(reading);
-            if (open != null) main(() -> { open.finish(); return null; });
+            // Each thing is put back by itself: one that fails must not leave the next test a small, turned screen with large letters.
+            final CountDownLatch held = reading;
+            if (held != null) back("the sheet's reader", () -> letGo(held));
+            back("the viewer", () -> { if (open != null) main(() -> { open.finish(); return null; }); });
             if (sideways) {
-                HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_0);
-                sleep(1000);
-                HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
+                back("upright", () -> {
+                    HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_0);
+                    sleep(1000);
+                    HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
+                });
+                back("the turn as it was set", () -> {
+                    if (number(wasTurned)) HoverRig.shell("settings put system user_rotation " + wasTurned);
+                    if (number(wasTurning)) HoverRig.shell("settings put system accelerometer_rotation " + wasTurning);
+                });
             }
-            if (letters != 1f) HoverRig.shell(was.isEmpty() || was.equals("null") ? "settings delete system font_scale"
-                    : "settings put system font_scale " + was);
+            if (letters != 1f) back("the letters", () -> HoverRig.shell(was.isEmpty() || was.equals("null")
+                    ? "settings delete system font_scale" : "settings put system font_scale " + was));
             if (size != null) {
-                HoverRig.shell("wm size reset");
-                HoverRig.shell("wm density reset");
+                back("the size", () -> HoverRig.shell("wm size reset"));
+                back("the density", () -> HoverRig.shell("wm density reset"));
             }
             film.delete();
             sleep(2500);
         }
     }
 
-    /** The phone's own home screen never turns: the screen lies down only once the viewer is in front, and that makes the viewer anew. */
-    private void liesDown() {
+    private static boolean number(String s) { return s.matches("\\d+"); }
+
+    /** A step of the clean-up: what goes wrong in it is written down, and the steps after it still run. */
+    private static void back(String what, Runnable step) {
+        try {
+            step.run();
+        } catch (Throwable t) {
+            android.util.Log.e("AvatarEmu", "sideways: could not put back " + what, t);
+        }
+    }
+
+    private boolean lies() {
         android.graphics.Point p = new android.graphics.Point();
-        until("the screen lies down", 20_000, () -> {
-            rig.app.getSystemService(android.hardware.display.DisplayManager.class)
-                    .getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p);
-            return p.x > p.y;
-        });
-        sleep(2500);
+        rig.app.getSystemService(android.hardware.display.DisplayManager.class)
+                .getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p);
+        return p.x > p.y;
+    }
+
+    /**
+     * Asked with the viewer in front (the phone's own home screen never turns), and asked again until the screen lies and stays
+     * lying. One ask is not enough: an ask that falls into the time Android holds the screen still for a new size is lost (runs
+     * 52664794532, 52674511266), and a screen that lay down has stood up again 1.7 seconds later (run 52668711900). The turn makes
+     * the viewer anew.
+     */
+    private void liesDown() {
+        long start = SystemClock.uptimeMillis(), end = start + 60_000, next = 0, since = 0;
+        int asked = 0, stoodUp = 0;
+        while (true) {
+            long now = SystemClock.uptimeMillis();
+            if (lies()) {
+                if (since == 0) since = now;
+                if (now - since >= 3000) break;
+            } else {
+                if (since != 0) {
+                    stoodUp++;
+                    android.util.Log.w("AvatarEmu", "sideways: the screen stood up again " + (now - since) + " ms after it lay down; " + turnState());
+                    since = 0;
+                    next = 0;
+                }
+                if (now >= next) {
+                    if (now >= end) throw new AssertionError("LOST: the screen lies down (asked " + asked + " times in "
+                            + (now - start) + " ms, stood up again " + stoodUp + " times; " + turnState() + ")");
+                    HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_90);
+                    asked++;
+                    next = now + 4000;
+                    android.util.Log.i("AvatarEmu", "sideways: asked for the screen to lie down, time " + asked + ", " + (now - start) + " ms in");
+                }
+            }
+            sleep(200);
+        }
+        android.util.Log.i("AvatarEmu", "sideways: the screen lies after " + asked + " asks and " + (SystemClock.uptimeMillis() - start)
+                + " ms; it stood up again " + stoodUp + " times");
         until("the viewer, lying", 15_000, this::inFront);
+    }
+
+    /** What the phone says of its turn, for the log of a run that goes wrong. */
+    private static String turnState() {
+        StringBuilder b = new StringBuilder();
+        try {
+            b.append("user_rotation ").append(HoverRig.shell("settings get system user_rotation").trim())
+                    .append(", accelerometer_rotation ").append(HoverRig.shell("settings get system accelerometer_rotation").trim());
+            for (String line : HoverRig.shell("dumpsys window displays").split("\n")) {
+                String l = line.trim();
+                if ((l.contains("otation") || l.contains("mLastOrientation") || l.contains("mFocusedApp")) && b.length() < 1500) b.append(" | ").append(l);
+            }
+        } catch (Throwable t) {
+            b.append(" (").append(t).append(')');
+        }
+        return b.toString();
     }
 
     /** The open sheet: nothing cut off, and Copy all reached. {@code caption} stands over one of its three facts. */

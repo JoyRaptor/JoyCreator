@@ -61,6 +61,15 @@ import com.fadcam.ui.dialogkit.DialogKind;
  * multi-domain UI (limb strips) arrives with the limb phase.</p>
  */
 public class AvatarStudioActivity extends AppCompatActivity {
+    /** Every picker of this room opens through here: a phone with nothing to pick files with is told so (NoFilePicker). */
+    @Override
+    public void startActivityForResult(@NonNull Intent intent, int requestCode, @Nullable android.os.Bundle options) {
+        try {
+            super.startActivityForResult(intent, requestCode, options);
+        } catch (android.content.ActivityNotFoundException e) {
+            com.fadcam.ui.dialogkit.NoFilePicker.told(this, intent, requestCode, e);
+        }
+    }
 
     public static final String EXTRA_PROJECT_ID = "avatar_studio_project_id";
     /** Absent/null = create a NEW rig. */

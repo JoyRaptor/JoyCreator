@@ -72,7 +72,7 @@ public class ScreenPaintOnPhoneTest {
     @Before public void ready() {
         emulator = Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish");
         String asked = InstrumentationRegistry.getArguments().getString("phonePaint");
-        assumeTrue(emulator || asked != null);
+        assumeTrue("SKIPPED: emulators, or a phone asked with phonePaint", emulator || asked != null);
         want = asked == null ? "compare" : asked;
         HoverRig r = new HoverRig();
         if (emulator) {
@@ -109,14 +109,14 @@ public class ScreenPaintOnPhoneTest {
     }
 
     @Test public void besideTodays() {
-        assumeTrue("compare".equals(want));
+        assumeTrue("SKIPPED: only when phonePaint is compare, or not given on an emulator", "compare".equals(want));
         round("today", false);
         round("joybrush", true);
         joyBrushBelow();
     }
 
     @Test public void twentyMinutes() {
-        assumeTrue("long".equals(want));
+        assumeTrue("SKIPPED: only when phonePaint is long", "long".equals(want));
         begin(true);
         rig.drawingOn();
         waitReady();

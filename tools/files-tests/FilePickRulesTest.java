@@ -89,6 +89,38 @@ public final class FilePickRulesTest {
         same("1:02:03", FilePickRules.length(3_723_000), "hours");
         same("1:00", FilePickRules.length(59_600), "rounded to the second");
 
+        // Shapes from the phone's library: turned films are tall.
+        same(String.valueOf(1920f / 1080f), FilePickRules.ratio(1920, 1080, 0), "as stored");
+        same(String.valueOf(1080f / 1920f), FilePickRules.ratio(1920, 1080, 90), "turned a quarter");
+        same(String.valueOf(1080f / 1920f), FilePickRules.ratio(1920, 1080, 270), "turned three quarters");
+        same(String.valueOf(1920f / 1080f), FilePickRules.ratio(1920, 1080, 180), "upside down");
+        same(String.valueOf(1080f / 1920f), FilePickRules.ratio(1920, 1080, -90), "turned the other way");
+        same("0.0", FilePickRules.ratio(0, 1080, 0), "not known");
+        same("0.0", new Found("u", "a.mp4", 1, 1, 1, Float.NaN).ratio, "nonsense is not known");
+        same("1.5", new Found("u", "a.mp4", 1, 1, 1, 1.5f).ratio, "a shape is kept");
+        same("Joybot says hello", FilePickRules.title("Joybot says hello.mp4"), "a name without its ending");
+        same("a.b", FilePickRules.title("a.b.mov"), "only the last ending goes");
+        same(".hidden", FilePickRules.title(".hidden"), "a name that is all ending stays");
+        // Names a camera gave by number, and how long ago a film was made.
+        same(true, FilePickRules.byNumber("VID_20261229_111800"), "a camera's name");
+        same(true, FilePickRules.byNumber("screen-20261229-111800"), "a recorder's name");
+        same(false, FilePickRules.byNumber("Joybot says hello"), "a name of words");
+        same(false, FilePickRules.byNumber("take 1234567"), "seven digits are not a number name");
+        same(false, FilePickRules.byNumber("2026 12 29 11"), "digits apart are not eight in a row");
+        same(false, FilePickRules.byNumber(null), "no name");
+        java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC"), plus9 = java.util.TimeZone.getTimeZone("GMT+09:00");
+        long day = 86_400_000L, noon = 20_816L * day + day / 2;   // 2026-12-29 12:00 UTC
+        same(FilePickRules.TODAY, FilePickRules.day(noon - 11 * 3_600_000L, noon, utc), "this morning");
+        same(FilePickRules.TODAY, FilePickRules.day(noon + day, noon, utc), "a clock that runs ahead counts as today");
+        same(FilePickRules.YESTERDAY, FilePickRules.day(noon - 13 * 3_600_000L, noon, utc), "late last night is yesterday");
+        same(FilePickRules.TODAY, FilePickRules.day(noon - 13 * 3_600_000L, noon, plus9), "but today where the day began earlier");
+        same(FilePickRules.THIS_WEEK, FilePickRules.day(noon - 6 * day, noon, utc), "six days ago has its weekday");
+        same(FilePickRules.THIS_YEAR, FilePickRules.day(noon - 7 * day, noon, utc), "a week ago has its date");
+        same(FilePickRules.OLDER, FilePickRules.day(noon - 400 * day, noon, utc), "last year has its year");
+        same(2, FilePickRules.number(Arrays.asList("c", "b", "d"), "b"), "the number of a chosen film");
+        same(0, FilePickRules.number(Arrays.asList("c"), "x"), "not chosen");
+        same(0, FilePickRules.number(null, "x"), "nothing chosen");
+
         System.out.println("FilePickRulesTest: " + checks + " checks pass");
     }
 }

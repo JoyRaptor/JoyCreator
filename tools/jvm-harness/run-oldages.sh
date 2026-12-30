@@ -15,7 +15,11 @@ lift() {
     on { line = $0; gsub(/@NonNull /, "", line); print line; if (line ~ /^    [}]/ || line ~ /[{].*[}]$/) on = 0 }' "$1"
 }
 
-CARD=$(lift $A/com/fadcam/ui/library/LibraryFormat.java "ago|day")
+# date() is the item sheet's own (LibraryItemSheet); it is the package's alone in the app, so it is opened for the test
+CARD=$(lift $A/com/fadcam/ui/library/LibraryFormat.java "ago|day|date" | sed 's/^    static String date/    public static String date/')
+case "$CARD" in *" date("*) ;; *) echo "FAIL: LibraryFormat has no date() to test"; exit 1;; esac
+grep -q 'LibraryFormat.date(c, it.modified)' $A/com/fadcam/ui/library/LibraryItemSheet.java \
+  || { echo "FAIL: the item sheet no longer writes its date with LibraryFormat.date: test what it uses now"; exit 1; }
 LOBBY=$(lift $A/com/fadcam/ui/lobby/LobbyFragment.java "ago")
 case "$CARD" in *" ago("*) ;; *) echo "FAIL: LibraryFormat has no ago() to test"; exit 1;; esac
 case "$LOBBY" in *" ago("*) ;; *) echo "FAIL: LobbyFragment has no ago() to test"; exit 1;; esac

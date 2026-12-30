@@ -21,7 +21,6 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -89,11 +88,7 @@ public final class StudioScene {
         byte[] raw = text.getBytes(StandardCharsets.UTF_8);
         File f = new File(dir, hash(raw) + ".scene.json");
         if (!f.exists() || f.length() != raw.length) {
-            File tmp = new File(dir, f.getName() + ".part");
-            try (FileOutputStream o = new FileOutputStream(tmp)) {
-                o.write(raw);
-            }
-            if (!tmp.renameTo(f)) throw new java.io.IOException("not kept");
+            com.fadcam.joyfolder.WholeFile.write(f, raw);
         }
         // FILE-b: the project's cast will point at this file; keep it in the Joy Creator folder too, so an uninstall does not
         // take the cast with it (CharacterLoader reads it back from there)
@@ -119,13 +114,15 @@ public final class StudioScene {
         final Context app = c.getApplicationContext();
         final Handler main = new Handler(Looper.getMainLooper());
         JoyFolderHome.io().execute(() -> {
-            Prepared p;
+            Prepared p = null;
+            Throwable why = null;
             try {
                 p = prepareNow(app, sceneFile, assetsDir);
             } catch (Exception | OutOfMemoryError e) {
                 android.util.Log.w("AvatarStudio", "scene not made ready", e);
-                p = null;
+                why = e;
             }
+            if (p == null) cc.joycreator.avatar.file.PhoneFull.note(app, why);
             final Prepared fp = p;
             main.post(() -> done.accept(fp));
         });
@@ -160,9 +157,7 @@ public final class StudioScene {
                 Bitmap b = id.startsWith("set:") ? SetPaint.paint(id.substring(4)) : decode(sp.pictures.get(id));
                 if (b == null) continue;
                 File f = new File(assetsDir, "scene-" + tag + "-" + id.replaceAll("[^A-Za-z0-9]+", "_") + ".png");
-                try (FileOutputStream out = new FileOutputStream(f)) {
-                    b.compress(Bitmap.CompressFormat.PNG, 100, out);
-                }
+                com.fadcam.joyfolder.android.WholePicture.png(b, f);
                 sizes.put(id, new int[]{b.getWidth(), b.getHeight()});
                 files.put(id, f);
                 b.recycle();

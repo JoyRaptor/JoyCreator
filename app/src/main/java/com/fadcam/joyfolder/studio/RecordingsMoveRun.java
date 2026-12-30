@@ -66,6 +66,7 @@ public final class RecordingsMoveRun {
     private static final Object ONE_AT_A_TIME = new Object();
     private static boolean ranThisProcess;
     private static volatile Set<String> hidden;
+    private static volatile java.util.Map<String, String> copies;
 
     /** What is going on, for the Space page; null when nothing is. */
     @Nullable private static volatile String now;
@@ -97,6 +98,25 @@ public final class RecordingsMoveRun {
         }
         // with the folder away the ones in the app are the ones to show
         return h.isEmpty() || JoyFolderHome.isReachable(c) ? h : Collections.emptySet();
+    }
+
+    /**
+     * The copies in the folder that are takes now: where each lies in the folder, and where its original lay inside the app.
+     * They are shown as takes whatever they are called. Not on the main thread.
+     */
+    @WorkerThread
+    @NonNull
+    public static java.util.Map<String, String> copies(@NonNull Context c) {
+        java.util.Map<String, String> m = copies;
+        if (m == null) {
+            try {
+                m = new RecordingsMove(null, store(c), null).copies();
+            } catch (IOException e) {
+                m = Collections.emptyMap();
+            }
+            copies = m;
+        }
+        return m;
     }
 
     /** How it stands. */
@@ -242,6 +262,7 @@ public final class RecordingsMoveRun {
             r = back ? m.putBack(at) : m.run(takes, at, again);
         } finally {
             hidden = m.hidden();
+            copies = m.copies();
             VideoIndexRepository.getInstance(app).invalidateIndex();
         }
         FLog.i(TAG, (back ? "put back " + r.back : "copied " + r.copied + ", to Trash " + r.trashed) + ", kept " + r.kept
@@ -420,12 +441,16 @@ public final class RecordingsMoveRun {
             });
         }
 
-        @Override public void pointBack(File original, String rel) throws IOException {
+        @Override public void pointBack(File original, String rel, Set<String> leave) throws IOException {
             onFolderThread(() -> {
                 String was = Uri.fromFile(original).toString();
-                tell(linkOrPath(rel), rel, was, "uri:" + was);
+                tell(linkOrPath(rel), rel, was, "uri:" + was, leave);
                 return null;
             });
+        }
+
+        @Override public List<String> usersOf(String rel) throws IOException {
+            return onFolderThread(() -> StudioMirror.projectsNaming(app, linkOrPath(rel)));
         }
 
         /** The copy's address, also when it is gone: made from the folder's own, as the system does. */
@@ -445,7 +470,11 @@ public final class RecordingsMoveRun {
          * position is not worth stopping for.
          */
         private void tell(String from, String fromKey, String to, String toKey) throws IOException {
-            StudioMirror.moveLinks(app, from, to);
+            tell(from, fromKey, to, toKey, Collections.emptySet());
+        }
+
+        private void tell(String from, String fromKey, String to, String toKey, Set<String> leave) throws IOException {
+            StudioMirror.moveLinks(app, from, to, leave);
             if (!EditStackStore.renamedOnFolder(app, jf, fromKey, toKey)) throw new IOException("the edits made in the player did not follow");
             TrailStore.change(app, t -> t.renamed(fromKey, toKey));
             FileRenamed.looks(app, jf, "\0", "\0", from, to);

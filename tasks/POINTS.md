@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 387 points**
+**Total open: 386 points**
 
 | Wing | Points |
 |---|---|
@@ -30,12 +30,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 27 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 69 |
-| Library/files/safety | 22 |
+| Library/files/safety | 21 |
 | App-wide UI | 20 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **387** |
+| **Total** | **386** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 213.
@@ -199,7 +199,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| BOT-bgcpu | MENDED and landed 12-30 (all four readings were true; emulator main thread while away 20-31 ms to 0-1 ms in 3 s). Left: the processor time measured on a phone (was 3.0 s per 60 s); the Fan contract run after; FanTab redraws every 100 ms during a take also with the screen off (ruling). WAS: Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 1 | Portal lead, 12-30 | Surface |
+| BOT-bgcpu | **Note 9, 12-30: 0.86 s of processor per 60 s in the background, twice, right after Portal was open (was 3.0).** MENDED and landed 12-30 (all four readings were true; emulator main thread while away 20-31 ms to 0-1 ms in 3 s). Left: the processor time measured on a phone (was 3.0 s per 60 s); the Fan contract run after; FanTab redraws every 100 ms during a take also with the screen off (ruling). WAS: Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 1 | Portal lead, 12-30 | Surface |
 | BOT-cover | While Joybot shows off in his chat (salute, loop) he grows over the card's buttons and takes the finger meant for them: “Carry on” did nothing until tapped again (emulator run 52631668073). A button under him should win while he is away from his place | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | open |
 | BOT-g1-phone | Joybot's badge in Avatar Studio and JoyBrush opens his chat with the old list in it: a look on a real phone, upright and sideways (checked with real taps on the cloud emulator only) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | BOT1-a | Live looks only (needs an **OpenRouter key**, the app's own connection): the free-model fallback and borrowed eyes against the real free router, and one look at add_marker undo. Proven 12-22 with the pretend service, no key: fallback, borrowed-eyes routing, relink, ducking, offline wording (bench `owed-*`, cloud run 51056958131) | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | owner |
@@ -283,11 +283,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (22)
+## Library/files/safety (21)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| FOLDER-delete | BUILT and landed 12-30 (tasks/specs/FOLDER_DELETE.md): an item seen in this folder whose copy is gone goes to the Trash once the folder has been still for 10 minutes, never written again; more than 10 files at once: kept, one question; presets get a Trash copy too; the folder backup now leaves .joy-portal alone. Left, on a real phone against the real sync tool (the Portal lead, six cases in the READY); known limits: put_away never cleaned, first start after the update writes back once what was already deleted, looks only in the lobby, characters and fonts not covered, words in English only | 2 | Portal lead, 12-30 | orchestrator |
+| FOLDER-delete | **Note 9, 12-30 (Portal lead, made-up items, changed from outside as a sync tool would): a deleted project in the Trash after 10 min with its message; put back; an update and a rename not trashed; 13 at once: one question, "Put them back" restores all. Not tried: the app killed mid-update, capitals-only rename, permission taken away, presets, a project with media, "Move them to Trash" (running). While the app sits open on the lobby a deletion is noticed only at the next look.** BUILT and landed 12-30 (tasks/specs/FOLDER_DELETE.md): an item seen in this folder whose copy is gone goes to the Trash once the folder has been still for 10 minutes, never written again; more than 10 files at once: kept, one question; presets get a Trash copy too; the folder backup now leaves .joy-portal alone. Left, on a real phone against the real sync tool (the Portal lead, six cases in the READY); known limits: put_away never cleaned, first start after the update writes back once what was already deleted, looks only in the lobby, characters and fonts not covered, words in English only | 1 | Portal lead, 12-30 | orchestrator |
 | FILES-1 | Our own file explorer on phone and PC (owner 12-27, 12-29): the default way to pick a film or any media to import, in place of Android's picker, with real previews; the Library and Joy Portal use it. Back end: session file-explorer; look: the Portal designer | 8 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | PLAY-g4-phone | The player's new look on the owner's phone: whether it feels right in the hand, and the earlier look (Settings, Video player, "Play in the middle of the video") | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | owner |
 | PLAY-wave | The coloured sound wave of a long film comes late in the player: 4 minutes of sound took 57 s to read on a cloud phone, a plain line until then. Show a rough wave first and fill it in, as the old wave does; time it on a phone | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
@@ -1381,3 +1381,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 STU-linkmenu closed: the project menu's Link selected asks what to follow, as the Link button does, and Unlink selected lets the object go in one Undo step (`StudioLinkMenuTest` through the buttons, emulator run 52791159539, 9 of 9; with the fix taken out it fails, run 52791257250): -1
 - 2026-12-30 STU-masksmall: the note is out, 2 to 1 (the owner's default left). Total 387
 - 2026-12-30 STU-maskwhere: written up, not built (`tasks/specs/STU_MASKWHERE.md`); `StudioMaskNoteTest` (key masknote) holds the untrue note out: failed on the old code (it read the note), passes on the main line. No change
+- 2026-12-30 FOLDER-delete shown on the Note 9 in five of six cases, 2 to 1. Total 386

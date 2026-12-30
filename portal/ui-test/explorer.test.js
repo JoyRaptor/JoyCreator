@@ -68,3 +68,11 @@ test('days and lengths in plain words', () => {
   assert.strictEqual(R.when(new Date(2025, 5, 3).getTime(), now), 'June 3, 2025');
   assert.strictEqual(R.length(3723e3), '1:02:03');
 });
+
+test('files that hardly ever have a picture are known, so that their rows stay low', () => {
+  const R_ = R.rules || R;
+  for (const kind of ['text', 'code', 'table', 'packed', 'letters', 'other']) assert.ok(R_.plain({ kind }), kind);
+  for (const kind of ['picture', 'video', 'pdf', 'layers', 'music']) assert.ok(!R_.plain({ kind }), kind);
+  assert.ok(!R_.plain({ kind: 'other', ratio: 1.5 }));
+  assert.ok(R_.shape({ kind: 'text' }) < R_.shape({ kind: 'picture' }));
+});

@@ -30,7 +30,9 @@
   }
   const length = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, t = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${t}` : `${m}:${t}`; };
   // How wide a file stands beside others: its own shape where it is known, within reason.
-  const shape = f => clamp(f.ratio || (f.kind === 'video' ? 1.78 : 1), .5, 2.6);
+  const shape = f => clamp(f.ratio || (f.kind === 'video' ? 1.78 : plain(f) ? .8 : 1), .5, 2.6);
+  // Files that Windows has hardly ever a picture of: only their sign stands there, and that needs less height.
+  const plain = f => !f.ratio && !/^(picture|vector|video|layers|pdf|sprites|title|visual|avatar|cut|slides|book|model|print|sculpt|monkey|music)$/.test(f.kind);
   // Rows that run from edge to edge, everything in its own shape: [{h, w: [widths], n: first index}].
   function rows(shapes, W, H, gap) {
     const out = []; let from = 0, sum = 0;
@@ -53,7 +55,7 @@
     return `${j.state === 'stopped' ? 'Stopped. ' : ''}${what} ${j.what === 'copy' ? 'also ' : ''}in ${to} now.${both ? both > 1 ? ` ${both} names were taken, so both are kept.` : ' That name was taken, so both are kept.' : ''}${bad ? ` ${bad > 1 ? `${bad} did` : 'One did'} not go: ${why}` : ''}`;
   }
   const some = (n, l) => `${n} ${l.every(f => !f.dir) ? 'files' : l.every(f => f.dir) ? 'folders' : 'things'}`;
-  const rules = { some, NAMES, cut, same, up, last, within, disk, how, sense, parts, size, when, length, shape, rows, ended };
+  const rules = { some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, size, when, length, shape, rows, ended };
   if (typeof module === 'object' && module.exports) module.exports = rules;
   if (typeof document === 'undefined') return;
 
@@ -160,7 +162,8 @@
         b.f = this.path ? f : null; b.querySelector('b').textContent = f.name; b.title = f.name; this.ring(b); if (!b.asked) { b.asked = true; f.newest ? this.stack(b, f.newest) : this.see.observe(b); } return b;
       });
       const add = this.path ? this.can.includes('new_folder') && ['newdir', 'New folder'] : ['addplace', 'Show a folder'];
-      if (add) { const a = el('fx-pile fx-ghost', `<button type="button" class="fx-pb" data-do="${add[0]}"><span class="fx-stack"><i></i></span></button><b>${add[1]}</b>`); list.push(a); }
+      const ghost = (what, name) => list.push(el('fx-pile fx-ghost', `<button type="button" class="fx-pb" ${what}><span class="fx-stack"><i></i></span></button><b>${name}</b>`));
+      if (add) ghost(`data-do="${add[0]}"`, add[1]); if (!this.path && this.host.keepsNone()) ghost('data-fo="add" title="Change it on one device, it changes on all of them"', 'Sync a folder');
       box.replaceChildren(...list);
     }
     stack(b, newest) {
@@ -180,7 +183,7 @@
     ring(t) { if (!t.f) return; const on = this.picked.has(t.f.path), r = t.querySelector('.ck'); t.classList.toggle('got', on); r.setAttribute('aria-pressed', on); r.setAttribute('aria-label', `Choose ${t.f.name}`); r.textContent = on ? '✓' : ''; }
     grid() {
       const W = this.$grid.clientWidth; if (!W) return; const l = this.items, gap = this.wide ? 18 : 12;
-      const out = rows(l.map(shape), W, this.wide ? this.H * 1.2 : this.H, gap).map(r => { const e = el('fx-row'); e.style.gap = gap + 'px'; e.style.setProperty('--h', r.h + 'px'); r.w.forEach((w, i) => { const t = this.tile(l[r.n + i]); t.style.width = w + 'px'; t.classList.toggle('slim', w < 84); e.append(t); this.see.observe(t); if (this.fresh.delete(t.f.path.toLowerCase())) { t.classList.add('fresh'); setTimeout(() => t.classList.remove('fresh'), 2600); } }); return e; });
+      const out = rows(l.map(shape), W, this.wide ? this.H * 1.2 : this.H, gap).map(r => { const e = el('fx-row'); e.style.gap = gap + 'px'; const flat = r.w.every((w, i) => { const f = l[r.n + i], v = this.tiles.get(f.path); return plain(f) && !v?.querySelector('.fx-v.has'); }); e.tall = r.h; e.classList.toggle('flat', flat); e.style.setProperty('--h', (flat ? Math.min(r.h, 92) : r.h) + 'px'); r.w.forEach((w, i) => { const t = this.tile(l[r.n + i]); t.style.width = w + 'px'; t.classList.toggle('slim', w < 84); e.append(t); this.see.observe(t); if (this.fresh.delete(t.f.path.toLowerCase())) { t.classList.add('fresh'); setTimeout(() => t.classList.remove('fresh'), 2600); } }); return e; });
       this.$grid.replaceChildren(...out); this.$grid.after(this.$none);
       this.$none.textContent = l.length ? '' : this.q != null ? this.q.trim() || this.kind ? 'Nothing like that on this PC.' : '' : this.path ? this.folders.length ? '' : 'Nothing in here yet.' : 'What your devices send you lands here.';
       const have = new Set(l.map(f => f.path)); if (this.tiles.size > have.size + 400) for (const p of this.tiles.keys()) if (!have.has(p)) this.tiles.delete(p);
@@ -205,7 +208,7 @@
       if (t.dataset.pile) { this.see.unobserve(t); this.host.cmd('files_list', { path: t.dataset.pile, count: 3 }).then(d => this.stack(t, d.items)).catch(() => 0); return; }
       if (!t.isConnected || t.shown || t.asking) return; t.asking = true;
       const need = Math.max(t.offsetWidth, t.offsetHeight) * (devicePixelRatio || 1), side = [240, 320, 480, 720].find(s => s >= need) || 720;
-      this.picture(t.f, side).then(u => { t.asking = false; t.shown = true; if (u) { const v = t.querySelector('.fx-v'); v.classList.add('has'); v.querySelector('svg')?.remove(); v.style.backgroundImage = `url(${u})`; } });
+      this.picture(t.f, side).then(u => { t.asking = false; t.shown = true; if (u) { const v = t.querySelector('.fx-v'), e = t.parentElement; v.classList.add('has'); if (e?.classList.contains('flat')) { e.classList.remove('flat'); e.style.setProperty('--h', e.tall + 'px'); } v.querySelector('svg')?.remove(); v.style.backgroundImage = `url(${u})`; } });
     }
     drop(t) { if (t.asking && !t.shown && t.f && !t.isConnected) { t.asking = false; this.host.cmd('files_preview_drop', { path: t.f.path }).catch(() => 0); for (const [k, p] of this.pics) if (p.path === t.f.path) this.pics.delete(k); } }
 
@@ -227,18 +230,20 @@
     // ---------- look closer: the thing itself, what it is, and what one can do with it
     async see1(f) {
       this.look = f; this.host.redraw(); this.top(); this.$over?.remove(); const [stem, end] = parts(f), kind = f.kind === 'other' ? 'File' : NAMES[f.kind] || 'File', can = n => this.can.includes(n), g = this.stops();
-      const o = this.$over = el('fx-look', `<header><button type="button" class="fx-ib" data-do="shut" aria-label="Back">${I.back}</button><h2 spellcheck="false">${X(stem)}</h2></header>
-        <div class="fx-stage"><button type="button" class="fx-ib" data-step="-1" aria-label="The one before">${I.back}</button><button type="button" class="fx-big" ${can('open') ? 'data-do="open" title="Open"' : 'tabindex="-1"'}>${this.ico(f, 130)}</button><button type="button" class="fx-ib" data-step="1" aria-label="The next one">${I.next}</button></div>
+      const o = this.$over = el('fx-look', `<header><button type="button" class="fx-ib" data-do="shut" aria-label="Back">${I.back}</button><h2 spellcheck="false">${X(stem)}</h2>${this.items.length > 1 ? `<button type="button" class="fx-ib" data-step="-1" aria-label="The one before" title="The one before">${I.back}</button><button type="button" class="fx-ib" data-step="1" aria-label="The next one" title="The next one">${I.next}</button>` : ''}</header>
+        <div class="fx-stage"><button type="button" class="fx-big" ${can('open') ? 'data-do="open" title="Open"' : 'tabindex="-1"'}>${this.ico(f, 130)}</button></div>
         <p class="fx-fact">${this.ico(f, 18)}<span>${X([kind + (end ? ` (${end.slice(1).toUpperCase()})` : ''), f.length_ms ? length(f.length_ms) : '', size(f.size), when(f.at, Date.now())].filter(Boolean).join(', '))}</span></p>${f.away ? '<p class="fx-hint">Its contents are only in the cloud. Opening it fetches it.</p>' : ''}
         ${this.host.others() ? '<p class="fx-hint">Click a device above to send it there.</p>' : ''}
         <div class="fx-acts">${can('open') ? '<button type="button" class="fx-go" data-do="open">Open</button>' : ''}${can('rename') ? `<button type="button" class="fx-qt" data-do="name">${I.pen}Rename</button>` : ''}${can('move') ? `<button type="button" class="fx-qt" data-do="carry">${I.move}Move</button>` : ''}${can('bin') ? `<button type="button" class="fx-qt" data-do="bin">${I.trash}Delete</button>` : ''}</div>`);
       o.style.setProperty('--g', `linear-gradient(120deg,${g.join()})`); this.el.append(o); this.el.classList.add('fx-looking'); this.t0 = performance.now(); this.toastAt();
-      const big = o.querySelector('.fx-big'), fit = r => { const W = o.clientWidth - 100, H = clamp((this.el.closest('.panel')?.clientHeight || 400) - (o.scrollHeight - o.querySelector('.fx-stage').offsetHeight) - 44, 150, 620), w = Math.min(W, H * r); big.style.width = w + 'px'; big.style.height = w / r + 'px'; big.classList.add('has'); };
+      let shown = 0; const big = o.querySelector('.fx-big'), fit = r => { shown = r; const W = o.clientWidth - 20, H = clamp((this.el.closest('.panel')?.clientHeight || 400) - (o.scrollHeight - o.querySelector('.fx-stage').offsetHeight) - 66, 150, 620), w = Math.min(W, H * r); big.style.width = w + 'px'; big.style.height = w / r + 'px'; big.classList.add('has'); };
+      // The page gives it more room a moment later, and again when he makes the window larger.
+      this.room?.disconnect(); const room = this.el.closest('.panel'); if (room) { this.room = new ResizeObserver(() => { if (this.look === f && shown) fit(shown); }); this.room.observe(room); }
       const put = u => { if (!u || this.look !== f) return; const i = new Image(); i.onload = () => { if (this.look !== f) return; fit(i.naturalWidth / i.naturalHeight); big.innerHTML = ''; big.style.backgroundImage = `url(${u})`; }; i.src = u; };
       const small = this.tiles.get(f.path)?.querySelector('.fx-v.has'); if (small && f.ratio) { fit(f.ratio); big.innerHTML = ''; big.style.backgroundImage = small.style.backgroundImage; }   // what is here already, at once
       put(await this.picture(f, innerHeight > 1000 ? 1600 : 720));
     }
-    shut(quiet) { this.look = null; this.$over?.remove(); this.$over = null; this.el.classList.remove('fx-looking'); if (!quiet) { this.host.redraw(); this.wire(); } this.toastAt(); }
+    shut(quiet) { this.look = null; this.room?.disconnect(); this.$over?.remove(); this.$over = null; this.el.classList.remove('fx-looking'); if (!quiet) { this.host.redraw(); this.wire(); } this.toastAt(); }
     step(n) { const i = this.items.findIndex(f => f.path === this.look.path), l = this.items.length; if (l > 1) this.see1(this.items[(i + n + l) % l]); }
     // The name is written where it stands. Enter or a click elsewhere keeps it, Escape leaves it.
     write(h, f, done, still) {

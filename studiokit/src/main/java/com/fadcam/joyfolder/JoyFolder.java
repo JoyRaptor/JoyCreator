@@ -590,7 +590,21 @@ public final class JoyFolder {
      */
     public synchronized String finishWrite(String writingRel, String dir, String desiredName, String origin)
             throws IOException {
-        String name = freeName(dir, desiredName);
+        return finish(writingRel, dir, freeName(dir, desiredName), origin);
+    }
+
+    /**
+     * The same for a file that already has its name (a take brought in from inside the app): that very name, however long or
+     * odd, unless it is taken. Throws like {@link #finishWrite} when the folder will not have such a name.
+     */
+    public synchronized String finishWriteNamed(String writingRel, String dir, String name, String origin) throws IOException {
+        if (name.isEmpty() || name.contains("/") || name.contains("\\") || name.equals(".") || name.equals("..")) {
+            throw new IOException("Not a name: " + name);
+        }
+        return finish(writingRel, dir, freeSame(taken(dir), name), origin);
+    }
+
+    private String finish(String writingRel, String dir, String name, String origin) throws IOException {
         String staged = writingRel;
         if (!Placement.nameOf(writingRel).equals(name)) {
             if (!fs.rename(writingRel, name)) throw new IOException("Could not name " + writingRel);

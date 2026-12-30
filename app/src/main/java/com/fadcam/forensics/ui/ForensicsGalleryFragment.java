@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.text.format.Formatter;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.animation.ValueAnimator;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.AccelerateInterpolator;
@@ -172,6 +173,7 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
         super.onViewCreated(view, savedInstanceState);
         embeddedMode = getArguments() != null && getArguments().getBoolean(ARG_EMBEDDED, false);
 
+        if (view instanceof ViewGroup) DetectFoot.keepClear((ViewGroup) view);       // "1 file saved" stands above the app's tabs
         recycler = view.findViewById(R.id.recycler_gallery);
         swipeRefresh = view.findViewById(R.id.swipe_gallery);
         emptyState = view.findViewById(R.id.layout_gallery_empty_state);
@@ -472,8 +474,8 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
                 "check"));
         items.add(new OptionItem(
                 "save_gallery",
-                getString(R.string.video_menu_save),
-                getString(R.string.records_batch_save_desc),
+                getString(R.string.detect_do_save),                  // pictures, not "videos to the gallery": the wall's own words
+                getString(R.string.detect_do_save_tip),
                 null,
                 null,
                 R.drawable.ic_arrow_right,
@@ -488,7 +490,7 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
                 items,
                 null,
                 BATCH_PICKER_RESULT,
-                getString(R.string.records_batch_delete_desc),
+                getString(R.string.forensics_delete_selected_helper),      // snapshots, not "videos"
                 true
         );
         Bundle args = sheet.getArguments();
@@ -522,18 +524,18 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
         String destinationLabel = getGalleryDestinationLabel();
         items.add(new OptionItem(
                 "save_copy",
-                getString(R.string.video_menu_save_copy),
-                getString(R.string.records_batch_save_copy_helper, destinationLabel),
+                getString(R.string.detect_save_copy),
+                getString(R.string.detect_save_copy_note, destinationLabel),
                 null, null, null, null, null, "content_copy"));
         items.add(new OptionItem(
                 "save_move",
-                getString(R.string.video_menu_save_move),
-                getString(R.string.records_batch_save_move_helper, destinationLabel),
+                getString(R.string.detect_save_move),
+                getString(R.string.detect_save_move_note, destinationLabel),
                 null, null, null, null, null, "drive_file_move"));
         items.add(new OptionItem(
                 "save_custom_location",
-                getString(R.string.records_batch_save_custom_location),
-                getString(R.string.records_batch_save_custom_location_desc),
+                getString(R.string.detect_save_folder),
+                getString(R.string.detect_save_folder_note),
                 null, null, null, null, null, "folder_open"));
         FragmentActivity activity = (FragmentActivity) getActivity();
         String resultKey = "forensics_batch_save_options";
@@ -552,7 +554,7 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
             }
         });
         PickerBottomSheetFragment sheet = PickerBottomSheetFragment.newInstanceGradient(
-                getString(R.string.video_menu_save_copy_or_move_title),
+                getString(R.string.detect_do_save_tip),
                 items,
                 "save_copy",
                 resultKey,

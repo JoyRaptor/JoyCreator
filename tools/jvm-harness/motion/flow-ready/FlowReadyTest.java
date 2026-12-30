@@ -13,8 +13,8 @@ import java.util.concurrent.TimeUnit;
  * Motion blur on footage, on slow storage: when may the preview use a result that is already worked out?
  *
  * <p>The preview draws a frame sharp until {@link IndexedFlowSession#ready} hands it the movement between that frame and
- * the one before it. The storage here is slow on purpose: every cache file takes two seconds to flush. A fault it found is
- * a {@code known} check: it passes while the fault is there and says so, and fails once the fault is mended.
+ * the one before it. The storage here is slow on purpose: every cache file takes two seconds to flush. A result must be
+ * usable as soon as it is worked out; its file is written behind, on another thread.
  * Run: {@code bash tools/jvm-harness/run-flow-ready.sh}.
  */
 public final class FlowReadyTest {
@@ -29,14 +29,6 @@ public final class FlowReadyTest {
         boolean ok = want.equals(got);
         if (!ok) bad++;
         System.out.println((ok ? "ok   " : "FAIL ") + what + (ok ? "" : ": wanted " + want + ", got " + got));
-    }
-
-    /** Passes while a fault that is written up is still there; whoever mends it turns the check back to is(). */
-    private static void known(String what, Object right, Object got) {
-        boolean mended = right.equals(got);
-        if (mended) bad++;
-        System.out.println(mended ? "FAIL " + what + ": mended: turn this check round (known -> is)"
-                : "KNOWN FAULT, still there: " + what + ": wanted " + right + ", got " + got);
     }
 
     /** Stands in for the storage: a file is safe only {@code flushMs} after its bytes were handed over. */
@@ -97,9 +89,9 @@ public final class FlowReadyTest {
                     first.after() != NOT_SEEN && first.before() != NOT_SEEN && slow.flushed.size() == 2);
             if (bad == 0) {
                 long firstFlushed = slow.flushed.get(0), secondFlushed = slow.flushed.get(1);
-                known("a result can be used as soon as it is worked out, before its file is flushed", true,
+                is("a result can be used as soon as it is worked out, before its file is flushed", true,
                         first.after() < firstFlushed && first.before() < secondFlushed);
-                known("the frame's second result does not wait for the first one's file", true,
+                is("the frame's second result does not wait for the first one's file", true,
                         first.before() < firstFlushed);
                 System.out.printf("     the frame could be drawn with its blur %.1f s after it was asked for, at %.0f s a flush%n",
                         (first.before() - first.asked()) / 1e9, FLUSH_MS / 1000d);

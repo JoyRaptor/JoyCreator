@@ -57,10 +57,10 @@ if long_press_card "button_lab_close_selection"; then said "classic gallery: a l
 shot classic_selecting
 tap_text "fab_gallery_batch"; settle 3
 shot classic_batch_sheet; texts classic_batch_sheet 30
-tap_text "Save to gallery"; settle 3
+tap_text "=Save"; settle 3                          # (was "Save to gallery" until the sheet spoke of pictures)
 shot classic_save_sheet; texts classic_save_sheet 30
 said "classic gallery: the save sheet names Downloads/Joy Creator" "$(has "Downloads/Joy Creator" && echo yes)" "old wording was Downloads/FadCam: $(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Downloads/FadCam") times now"
-tap_text "Copy to gallery"
+tap_text "Copy to Downloads"
 shot classic_save_just_tapped                        # the "Added to the queue" message, if the picture is in time
 settle 2; shot classic_save_a_moment_later            # the "1 file saved in" message
 GOT=$(new_file "$BEFORE")

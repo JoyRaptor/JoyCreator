@@ -6,4 +6,18 @@
     <string name="smart_detection_tip_back">شاته</string>
     <string name="smart_detection_tip_menu">د هوښیار کشف مېنو</string>
     <string name="smart_detection_tip_select_all">ټول غوره کړئ</string>
+    <!-- Which of Detect's pages open, and saving its pictures (2026-12-29). -->
+    <string name="detect_choice_heading">زوړ او نوی</string>
+    <string name="detect_choice_wall">د انځورونو نوی دېوال</string>
+    <string name="detect_choice_wall_note">یوه ازموینه، د Library په بڼه</string>
+    <string name="detect_choice_pages">کلاسیک مخونه</string>
+    <string name="detect_choice_pages_note">پخوانی لنډیز، صادرول، مېنو او د انځور جزییات</string>
+    <string name="detect_do_save">خوندي کړئ</string>
+    <string name="detect_do_save_tip">دا انځورونه خوندي کړئ</string>
+    <string name="detect_save_copy">Downloads ته کاپي کړئ</string>
+    <string name="detect_save_copy_note">په %1$s کې. په Detect کې هم پاتې کېږي.</string>
+    <string name="detect_save_move">Downloads ته ولېږدوئ</string>
+    <string name="detect_save_move_note">په %1$s کې. له Detect څخه وځي.</string>
+    <string name="detect_save_folder">یوې پوښۍ ته کاپي کړئ</string>
+    <string name="detect_save_folder_note">تاسو یې غوره کوئ چې کومه</string>
 </resources>

@@ -147,7 +147,7 @@ final class PieceActions {
                 inside(at, h.text.getStartMs(), end(h.text.getEndMs(), total), cap(what));
                 TextOverlayItem right = LayerSplit.cut(h.text, at, total, id);
                 if (right == null) throw tooClose();
-                tl.addTextOverlay(right);
+                tl.addSecondHalf(right);
                 break;
             }
             case SPRITE: {
@@ -216,16 +216,7 @@ final class PieceActions {
             AudioClip sound = sound(tl, ref);
             if (sound == null) throw new ActionError("There is no film clip or sound called “" + ref + "” here.");
             unlocked(tl, sound.getId());
-            AudioClip copy = new AudioClip(sound);
-            copy.setOffsetMs(sound.getEndOnTimelineMs());
-            for (AudioClip o : tl.getAudioClips()) {
-                if (String.valueOf(o.getLayerId()).equals(String.valueOf(sound.getLayerId())) && o.getOffsetMs() < copy.getEndOnTimelineMs()
-                        && copy.getOffsetMs() < o.getEndOnTimelineMs()) {
-                    copy.setLayerId(tl.createLayerTrack(TrackKind.AUDIO, "Audio"));
-                    break;
-                }
-            }
-            tl.addAudioClip(copy, false);
+            AudioClip copy = com.fadcam.ui.faditor.pick.Copies.soundAfter(tl, sound);
             return ActionResult.changed("Made a copy of the sound " + called(sound) + ", from " + StudioCtx.clock(copy.getOffsetMs()) + ".",
                     Collections.singletonList(copy.getId()));
         }
@@ -233,8 +224,8 @@ final class PieceActions {
         unlocked(tl, c.getId());
         Map<String, Long> before = tl.beginStructural();
         int at = tl.duplicateClip(tl.indexOfClip(c));
+        tl.shiftTransitionsAfterInsert(at);     // before the layers follow: where the clips after it start depends on it
         tl.endStructural(before);
-        tl.shiftTransitionsAfterInsert(at);
         return ActionResult.changed("Made a copy of “" + c.getDisplayName() + "”, right after it.", Collections.singletonList(tl.getClip(at).getId()));
     }
 

@@ -118,9 +118,16 @@ public final class TlLobbyHero {
             int[] size = com.fadcam.ui.lobby.hero.HeroPrefs.clipSize(app);
             LookExport.heroClip(app, lookObj, words, size[0], size[1], 3.0, still, made -> {
                 clipping = false;
-                if (made == null) makeSheet(app, image, still, lookObj, words);   // the older preview instead
-                else if (!image.equals(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(IMAGE, null)))
-                    com.fadcam.ui.lobby.hero.HeroFiles.deleteBeside(still);   // the hero moved on meanwhile
+                if (!image.equals(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(IMAGE, null))) {
+                    // The hero moved on meanwhile: the room saves a newer still as it is left, and that still was
+                    // turned away above because this one was in the making. What was made is for a picture that is
+                    // gone, so it goes too, and the newer still has its turn now. Without this the lobby's card
+                    // stood still until the room was opened and left again.
+                    if (made != null) com.fadcam.ui.lobby.hero.HeroFiles.deleteBeside(still);
+                    if (left) makeMoving(app);
+                } else if (made == null) {
+                    makeSheet(app, image, still, lookObj, words);   // the older preview instead
+                }
             });
             return;
         }

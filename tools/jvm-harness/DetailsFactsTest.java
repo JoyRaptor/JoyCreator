@@ -176,8 +176,46 @@ public class DetailsFactsTest {
         eq("Apple's on a track, the plain date on the file", filmed, f.filmedMs);
     }
 
+    /** Three parts of a place as a photo holds them: eight bytes each, the number above the line and the one below. */
+    static byte[] parts(boolean bigEnd, int... numbers) {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(numbers.length * 4)
+                .order(bigEnd ? java.nio.ByteOrder.BIG_ENDIAN : java.nio.ByteOrder.LITTLE_ENDIAN);
+        for (int n : numbers) b.putInt(n);
+        return b.array();
+    }
+
+    static boolean overNought(byte[] parts) {
+        try {
+            return (Boolean) DetailsFacts.class.getMethod("overNought", byte[].class).invoke(null, (Object) parts);
+        } catch (ReflectiveOperationException e) {
+            return false;   // the sheet does not look yet
+        }
+    }
+
+    /**
+     * A part of a place written over nought is no number (12-29). The phone's readers turn it into nought and hand on a
+     * place: seen on the emulator, run 52659129506, "N 0/0,0/0,0/0 E 11/1,34/1,0/1" stood in the Details as
+     * "Gabon, 0.000000, 11.566667", with a map to open. The file's own bytes still say it.
+     */
+    static void placesOverNought() {
+        for (boolean bigEnd : new boolean[]{false, true}) {
+            String how = bigEnd ? " (big end first)" : " (small end first)";
+            eq("48 deg 8 min 0 sec is a number" + how, false, overNought(parts(bigEnd, 48, 1, 8, 1, 0, 1)));
+            eq("nought itself is a number" + how, false, overNought(parts(bigEnd, 0, 1, 0, 1, 0, 1)));
+            eq("seconds in hundredths" + how, false, overNought(parts(bigEnd, 48, 1, 8, 1, 2793, 100)));
+            eq("nought over nought, all three" + how, true, overNought(parts(bigEnd, 0, 0, 0, 0, 0, 0)));
+            eq("degrees over nought" + how, true, overNought(parts(bigEnd, 48, 0, 8, 1, 0, 1)));
+            eq("minutes over nought" + how, true, overNought(parts(bigEnd, 48, 1, 8, 0, 0, 1)));
+            eq("seconds over nought" + how, true, overNought(parts(bigEnd, 48, 1, 8, 1, 0, 0)));
+            eq("a large number below the line is not nought" + how, false, overNought(parts(bigEnd, 48, 16777216, 8, 256, 0, 65536)));
+        }
+        eq("no such note in the file", false, overNought(null));
+        eq("a note cut short says nothing", false, overNought(new byte[]{1, 0, 0}));
+    }
+
     public static void main(String[] a) {
         appleDate();
+        placesOverNought();
         // a phone held upright: the file is 1920 wide and says "turn me"; the sheet FadCam had called this 1920 x 1080
         DetailsFacts f = DetailsFacts.ofProbe(film("\"width\":1920,\"height\":1080,\"avg_frame_rate\":\"30000/1001\","
                 + "\"side_data_list\":[{\"side_data_type\":\"Display Matrix\",\"rotation\":-90}]",

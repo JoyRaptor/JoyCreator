@@ -100,16 +100,42 @@ public final class FleetEdgeTest {
         }
     }
 
-    /** Known. Both said yes before the time was up, this phone in the last moment. */
+    /** A yes in the last moment of the minute, on either phone: it counts on both phones or on neither, and each is told so. */
     static void yesInTheLastMoment() throws Exception {
         try (FleetJoinTest.Cam cam = new FleetJoinTest.Cam("Kitchen phone")) {
             FleetJoinTest.Asker me = new FleetJoinTest.Asker(cam.port()).begin();
             cam.answer(true);
             me.now = 59_500L;
-            check(me.join.yes(), "a yes just before the time is up is taken");
-            me.looks(3);
-            known(me.kept.isEmpty() && me.said.contains("not late"),
-                    "a yes in the last moment, after the other phone's yes, is told that nobody answered there");
+            check(!me.join.yes(), "a yes in the last moment is not taken");
+            me.looks(4);
+            check(me.nothing() && me.said.contains("not slow") && !me.said.contains("not late"),
+                    "it is told that the time ran out, not that nobody answered, got " + me.said);
+            check(cam.guard.known().isEmpty() && !cam.guard.waitsForOther(), "and the other phone does not wait for it or keep it");
+        }
+        try (FleetJoinTest.Cam cam = new FleetJoinTest.Cam("Kitchen phone")) {
+            FleetJoinTest.Asker me = new FleetJoinTest.Asker(cam.port()).begin();
+            cam.answer(true);
+            me.now = 57_500L;
+            check(me.join.yes(), "a yes with a moment to spare is taken");
+            me.look();
+            check(me.kept.size() == 1 && me.said.contains("joined Kitchen phone") && cam.guard.known().size() == 1, "and both phones have each other, got " + me.said);
+        }
+        try (FleetJoinTest.Cam cam = new FleetJoinTest.Cam("Kitchen phone")) {     // the same on the camera's side
+            FleetJoinTest.Asker me = new FleetJoinTest.Asker(cam.port()).begin();
+            check(me.join.yes(), "this phone said yes early");
+            cam.later = 59_500L;
+            check(!cam.answer(true) && !cam.guard.waitsForOther(), "the other phone's yes in the last moment is not taken either");
+            me.looks(200);
+            check(me.nothing() && me.said.contains("not late") && cam.guard.known().isEmpty() && cam.signed == 0,
+                    "so neither has the other, and this one hears that nobody answered, got " + me.said);
+        }
+        try (FleetJoinTest.Cam cam = new FleetJoinTest.Cam("Kitchen phone")) {
+            FleetJoinTest.Asker me = new FleetJoinTest.Asker(cam.port()).begin();
+            me.join.yes();
+            cam.later = 57_500L;
+            check(cam.answer(true), "the other phone's yes with a moment to spare is taken");
+            me.look();
+            check(me.kept.size() == 1 && cam.guard.known().size() == 1, "and both phones have each other");
         }
     }
 

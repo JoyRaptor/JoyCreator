@@ -32,6 +32,12 @@ public final class SoundWalkVolumeTest {
             Emu.drag(r.exactCenterX(), r.exactCenterY(), r.exactCenterX(), r.exactCenterY() - inch / 2, 400, 300);
             Emu.sleep(1200);
             w.shot("one-and-a-half");
+            boolean sheet = w.look(v -> SoundWalkRig.says(v, "=All tools"), 1500) != null;
+            w.check(!sheet, "the drag changes the volume and opens nothing: " + (sheet ? "All tools came up over the editor" : "nothing came up") + ", hum at " + w.sound("hum").getVolumeLevel());
+            if (sheet) {
+                Emu.shell("input keyevent 4");
+                Emu.sleep(1500);
+            }
             w.say("INFO  " + w.told());
         });
         w.step("undo and redo", () -> {

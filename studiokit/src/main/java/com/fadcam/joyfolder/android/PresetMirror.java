@@ -30,6 +30,8 @@ public final class PresetMirror {
     private PresetMirror() {}
 
     private static final String TAG = "PresetMirror";
+    /** What an app from before there were notes wrote down: the names that were in the folder too. Read once, never written. */
+    private static final String BEFORE_PREFS = "joy_preset_mirror";
     /** The app's main settings ({@code Constants.PREFS_NAME}). */
     private static final String APP_PREFS = "app_prefs";
 
@@ -95,6 +97,10 @@ public final class PresetMirror {
             @Override public void write(PresetFiles.Kind k, String blob) {
                 storePrefs(app, k).edit().putString(storeKey(k), blob).apply();
             }
+
+            @Override public Set<String> mirroredOnce(PresetFiles.Kind k) {
+                return app.getSharedPreferences(BEFORE_PREFS, Context.MODE_PRIVATE).getStringSet(k.id, new HashSet<>());
+            }
         };
     }
 
@@ -105,6 +111,7 @@ public final class PresetMirror {
      */
     public static void meet(@NonNull Context ctx, @NonNull JoyFolder jf) {
         PresetShelf.Store store = store(ctx);
+        GoneHome.notes(ctx).first(jf, new PresetShelf(store));
         Set<String> here = GoneHome.notes(ctx).here(jf, PresetShelf.KIND);
         for (PresetFiles.Kind k : PresetFiles.Kind.values()) {
             try {

@@ -85,7 +85,7 @@ public class JoybotBadgeTest {
         group("Fingers and pen: ", "Stabilizer…", "Smoothing", "PEN BUTTONS", "Draw", "Kids");
         shot("joybrush-pen");
         group("Tilt: ", "Tilt pad");
-        group("Files: ", "Share a picture…", "Save a copy…", "Open…", "Bring in pictures…", "Paste a picture", "Crop or resize the page…", "New drawing", "New at size…", "Export…");
+        group("Files: ", "Share a picture…", "Save a copy…", "Open…", "Recent drawings…", "Bring in pictures…", "Paste a picture", "Crop or resize the page…", "New drawing", "New at size…", "Export…");
         group("Layers: ", "Hidden layers on Flatten", "Clear drawing");
         group("Screen: ", "Put everything back");
         group("Look: ", "Headings", "Advanced");

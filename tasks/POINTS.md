@@ -18,16 +18,16 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 378 points**
+**Total open: 389 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 59 |
-| JoyBrush | 79 |
+| Studio | 69 |
+| JoyBrush | 81 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
-| Joybot | 28 |
+| Joybot | 27 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 69 |
 | Library/files/safety | 22 |
@@ -35,17 +35,20 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **378** |
+| **Total** | **389** |
 
 **Owner (needs the owner): 173 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 168.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (59)
+## Studio (69)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| STU-masksmall | The Mask tab's note is untrue (it says a picture's mask shows only in the export; the preview shows it exactly): take the note out. The tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked: the owner chooses the default. With a picture chosen, Split sits off the right edge of the tool strip | 2 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
+| STU-maskfx | Giving a picture a mask takes it out of the effect layer above it: a red picture under an Invert layer jumps back to its own colour once masked; preview and film agree and both are wrong. StateWalkMaskUnderEffectTest stays red until mended. Likely the same cause as STU-fxexport | 3 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
+| STU-fxexport | EXPORT IS NOT THE PREVIEW when an effect layer is in a stack with a blended picture on top: Invert layer over a red picture with a Multiply picture above: the preview shows it inverted, the film shows it red (36 % of the picture differs; with a plain picture on top it is right). StateWalkMaskEffectBlendTest stays red until mended. Likely cause, not proven: one picture with a blend, mask, effect, key or bend sends the whole project back to the old layer order (LANE_FALLBACK; LanePlan.supportsOrderedPicture, wantsGlExport) | 5 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
 | STU-w-soundin | Add > Music or sound goes straight to Android's file box: no pick from the app's Library and no built-in sounds; and no way to swap a sound for another (delete and add again) | 3 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-fade | Fade is hidden: hold the sound > More > "Fade selected", or double-tap into the sound editor; nothing in the sound's own toolbar or Volume panel says fade. A silent clip shows no sound controls and no word that it is silent | 2 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-sndmore | "More" at the foot of the sound editor opens nothing (the word disappears); the editor's title is cut off and its small text sits over the picture | 2 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
@@ -91,14 +94,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (79)
+## JoyBrush (81)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| JB-textlost | A text layer's words are lost when the drawing is closed: typed with "Keep the words editable", reopened, they are plain paint and T offers "Place" again (a second copy on top). Saving never writes the layer's text (JbCanvasView.kt about 5103, 5124; CanvasSnapshot.merge); the same code leaves out a layer's lock. JoyBrushDailyTextTest stays red until mended. STATE says text layers are emulator-proven: not after a reopen | 5 | Surface JoyBrush daily walk, 12-30 | open |
 | JB-fingerhint | On a phone that has used a pen a finger draws nothing (meant: fingers control, pen draws) but all a person sees is "The selection has no area": say plainly that fingers move and the pen draws, and offer the way to draw with a finger, once (37) | 2 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
 | JB-walk | The owner's standard of 12-30 for JoyBrush: every feature STATE claims works by hand from the UI, alone and stacked, export equal to the canvas (tasks/specs/STATE_WALK_JOYBRUSH.md: 162 features, 40 with a whole-task test, none stacked; no test picks a photo in the phone's own picker). Walk each on a phone, pin each with an emulator test; every finding gets its own row | 8 | owner, 12-30 | Surface + walk session |
-| JB-openrecent | No Open / Recent in JoyBrush's own menu (listed at JbMenuGroups.kt:44, no row built): the drawings list opens only from the lobby or by asking Joybot | 2 | Surface, 12-30 (read) | open |
-| JB-smallfinds | Read, not run: the paint bucket forgets its gradient after JoyBrush is reopened (JoyBrushActivity.kt: checked at 1656, 6007, 6009 before it is loaded at 5938+); "Dim the rest while selecting" cannot be turned off (the switch is never shown, SelectSettingsView.kt:38); Flatten's question still points to the "..." menu that is gone (line 2112); nine STATE lines send people to doors that moved into Joybot's tiles (STATE to be corrected) | 3 | Surface, 12-30 (read) | open |
+| JB-openrecent | BUILT and landed 12-30: Files > Recent drawings. Left: a phone; opening from Recent puts a second JoyBrush over the first; deleting the open drawing from the list. WAS: No Open / Recent in JoyBrush's own menu (listed at JbMenuGroups.kt:44, no row built): the drawings list opens only from the lobby or by asking Joybot | 1 | Surface, 12-30 (read) | open |
+| JB-smallfinds | MENDED and landed 12-30 (gradient kept after a reopen, Flatten's words, STATE's doors, and found on the way: "Remember my choice" closed Flatten's question doing nothing). Left: a phone. WAS: Read, not run: the paint bucket forgets its gradient after JoyBrush is reopened (JoyBrushActivity.kt: checked at 1656, 6007, 6009 before it is loaded at 5938+); "Dim the rest while selecting" cannot be turned off (the switch is never shown, SelectSettingsView.kt:38); Flatten's question still points to the "..." menu that is gone (line 2112); nine STATE lines send people to doors that moved into Joybot's tiles (STATE to be corrected) | 1 | Surface, 12-30 (read) | open |
 | REC-phone | Recovery on a real phone: still owed, the Joy Creator folder removed (needs the system folder picker, which no script may tap). Painted pictures beside Earlier versions proven 12-25 on the Note 9 (queue 1522); full phone checked on the emulator 12-23 | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -189,11 +193,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (28)
+## Joybot (27)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| BOT-bgcpu | Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 2 | Portal lead, 12-30 | Surface |
+| BOT-bgcpu | MENDED and landed 12-30 (all four readings were true; emulator main thread while away 20-31 ms to 0-1 ms in 3 s). Left: the processor time measured on a phone (was 3.0 s per 60 s); the Fan contract run after; FanTab redraws every 100 ms during a take also with the screen off (ruling). WAS: Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 1 | Portal lead, 12-30 | Surface |
 | BOT-cover | While Joybot shows off in his chat (salute, loop) he grows over the card's buttons and takes the finger meant for them: “Carry on” did nothing until tapped again (emulator run 52631668073). A button under him should win while he is away from his place | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | open |
 | BOT-g1-phone | Joybot's badge in Avatar Studio and JoyBrush opens his chat with the old list in it: a look on a real phone, upright and sideways (checked with real taps on the cloud emulator only) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | BOT1-a | Live looks only (needs an **OpenRouter key**, the app's own connection): the free-model fallback and borrowed eyes against the real free router, and one look at add_marker undo. Proven 12-22 with the pretend service, no key: fallback, borrowed-eyes routing, relink, ducking, offline wording (bench `owed-*`, cloud run 51056958131) | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | owner |
@@ -1367,3 +1371,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 the first hands-on walk (Avatar Studio, Note 9): five rows, +16. Total 370
 - 2026-12-30 the Studio sound walk on the Note 9: four rows, +8. Total 378
 - 2026-12-30 FOLDER-delete built and landed; stays 2 until a phone and the real sync tool show it. Total 378
+- 2026-12-30 the stacked walks: four findings +15 (STU-fxexport, STU-maskfx, STU-masksmall, JB-textlost); JB-smallfinds, JB-openrecent, BOT-bgcpu mended, -4. Total 389

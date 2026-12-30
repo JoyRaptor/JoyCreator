@@ -25,7 +25,7 @@ for this page.
 2. **Masks on titles, sprites, visualizers, cards, documents and main-track clips** (STATE 289 says "Masks" with no limit). No way in: the Mask
    tab is built only for a picture layer, a video overlay and an FX adjustment layer.
 3. **Project menu, "Link selected" and "Unlink selected"** (title, then More). Both rows only show a line of words ("Pick target to link",
-   "Unlinked"); nothing is linked or unlinked. The working door is the Link button.
+   "Unlinked"); nothing is linked or unlinked. The working door is the Link button. **Mended 12-30** (STU-linkmenu): both rows now do the work; test `StudioLinkMenuTest` (key `linkmenu`).
 
 Doors that moved, so STATE sends people to the wrong place (the feature is still reachable):
 

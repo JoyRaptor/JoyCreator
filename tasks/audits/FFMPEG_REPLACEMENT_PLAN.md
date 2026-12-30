@@ -384,6 +384,12 @@ What each method did. "Hangs" means stopped by us after 9 seconds; the ones that
 - Turning off `-aac_pns` or `-aac_tns` with `twoloop` did not help on sound 2.
 - FFmpeg's change list for 9.1 (20 November 2026) says "extensively improved AAC encoder", and its default method is a new one. But the older `twoloop` hangs as well, so the new method is not the whole story. **The cause inside FFmpeg is not known.**
 
+**A smaller case, 29 and 30 December.** `VoiceEdgesTest` stopped on the same thing: every piece cut from the middle of a clip begins with silence. A plain tone is enough to show it. The file is one channel, 48 kHz, 1 second of silence and then a 300 Hz tone of 4 seconds:
+
+`ffmpeg -nostdin -v error -y -f lavfi -i sine=frequency=300:sample_rate=48000:duration=4 -af adelay=delays=1000:all=1 -c:a aac -b:a 192k -f mp4 out.m4a`
+
+On this PC's 9.1 (the "essentials" build from gyan.dev) it did not end within 20 seconds and was stopped. One change at a time, each of these ended within about a second: no silence, silence at the end instead, two channels, 128k, 160k or 256k, `-aac_coder twoloop`, `-aac_coder fast`, or 44.1 kHz. So this tone needs one channel, 192k, 48 kHz and silence first, all together; sound 1 hangs at 44.1 kHz too, so that is not a rule for every sound. The app carries FFmpeg 6.0, from long before 9.1; this command was not tried on it. `run-voicepreview.py` tries the command first and says NOT RUN for those pieces where it hangs.
+
 Our app encodes AAC at 192k in most of its sound work, so FFmpeg 9.1 could freeze a clean-up or an edit. **Stay on 9.0.x, and test 9.0.2 on both sounds before trusting it** (check 14); we have not. `fast` finished every time we tried it, but on two sounds only, and we did not judge how it sounds: it is a help for test runs on a PC, not a choice for the app. We found no public report of the hang. It was not reported by us: that is a public post, for the owner to allow.
 ### Our command lines on a newer FFmpeg
 

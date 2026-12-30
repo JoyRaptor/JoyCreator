@@ -49,10 +49,19 @@ public final class JoyFolder {
     public final FolderRoles roles;
     public final FolderIndex index;
 
+    /** What the folder's own list said when it was opened, before anything was looked at: each file by its path. */
+    private final java.util.Map<String, FolderIndex.Item> atOpening = new java.util.HashMap<>();
+
     private JoyFolder(JoyFs fs, FolderRoles roles, FolderIndex index) {
         this.fs = fs;
         this.roles = roles;
         this.index = index;
+        for (FolderIndex.Item it : index.items()) atOpening.put(it.path, it);
+    }
+
+    /** The file at {@code path} as the list in the folder had it when the folder was opened; null when it was not on it. */
+    public FolderIndex.Item listedAtOpening(String path) {
+        return atOpening.get(path);
     }
 
     /** Open a folder, finishing any write a crash interrupted and adopting role folders by name. */

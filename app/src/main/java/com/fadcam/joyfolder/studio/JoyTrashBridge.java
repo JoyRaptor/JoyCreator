@@ -162,18 +162,30 @@ public final class JoyTrashBridge {
         if (jf == null) return 0;
         List<TrashItem> lost = new ArrayList<>();
         for (TrashItem item : items) if (isFolderItem(item) && isGone(context, jf, item)) lost.add(item);
-        return delete(context, lost);
+        return delete(context, jf, lost, null);   // gone by other hands: what was put away with one is not the person's to lose by this
     }
 
-    /** Remove folder items for good. Returns how many went. */
+    /** Remove folder items for good, as the person asked, with what the app had put away of them. Returns how many went. */
     public static int delete(Context context, List<TrashItem> items) {
         JoyFolder jf = JoyFolderHome.open(context);
         if (jf == null) return 0;
+        List<JoyFolder.TrashItem> gone = new ArrayList<>();
+        int n = delete(context, jf, items, gone);
+        StudioMirror.emptied(context, gone);
+        return n;
+    }
+
+    /** {@code gone} (may be null) hears each one that went, as the folder's Trash had it. */
+    private static int delete(Context context, JoyFolder jf, List<TrashItem> items, @Nullable List<JoyFolder.TrashItem> gone) {
+        java.util.Map<String, JoyFolder.TrashItem> listed = new java.util.HashMap<>();
+        if (gone != null) for (JoyFolder.TrashItem t : jf.trashItems()) listed.put(t.name, t);
         int n = 0;
         for (TrashItem item : items) {
             if (!isFolderItem(item)) continue;
             try {
-                if (jf.deleteFromTrash(nameOf(item))) n++;
+                if (!jf.deleteFromTrash(nameOf(item))) continue;
+                n++;
+                if (listed.containsKey(nameOf(item))) gone.add(listed.get(nameOf(item)));
             } catch (Exception e) {
                 Log.w(TAG, "Could not delete " + item.getOriginalDisplayName(), e);
             }
@@ -181,12 +193,17 @@ public final class JoyTrashBridge {
         return n;
     }
 
-    /** Empty the folder's Trash. Returns how many items went. */
+    /** Empty the folder's Trash, as the person asked, with what the app had put away of its items. Returns how many items went. */
     public static int emptyAll(Context context) {
         JoyFolder jf = JoyFolderHome.open(context);
         if (jf == null) return 0;
         try {
-            return jf.emptyTrash();
+            List<JoyFolder.TrashItem> gone = jf.trashItems();
+            int n = jf.emptyTrash();
+            java.util.Set<String> left = new java.util.HashSet<>(jf.trashed());
+            gone.removeIf(t -> left.contains(t.name));
+            StudioMirror.emptied(context, gone);
+            return n;
         } catch (Exception e) {
             Log.w(TAG, "Could not empty the folder's Trash", e);
             return 0;

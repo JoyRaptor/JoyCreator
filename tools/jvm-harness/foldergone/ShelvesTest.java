@@ -5,7 +5,9 @@ import static cc.joycreator.foldergone.Rig.check;
 import com.fadcam.joyfolder.FolderBackup;
 import com.fadcam.joyfolder.FolderIndex;
 import com.fadcam.joyfolder.JoyFolder;
+import com.fadcam.joyfolder.JoyFs;
 import com.fadcam.joyfolder.PresetFiles;
+import com.fadcam.joyfolder.SharedCopy;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -41,6 +43,10 @@ public class ShelvesTest {
             return c.toString();
         }
 
+        final Map<String, SharedCopy.Seen> last = new HashMap<>();
+
+        @Override public SharedCopy.Seen lastCopy(String id) { return last.get(id); }
+
         @Override public String sidecars(File dir) { return null; }
 
         JsonObject form(String id) {
@@ -65,6 +71,9 @@ public class ShelvesTest {
 
     static final class Presets implements PresetShelf.Store {
         final Map<PresetFiles.Kind, String> blobs = new HashMap<>();
+        final Set<String> once = new HashSet<>();
+
+        @Override public Set<String> mirroredOnce(PresetFiles.Kind k) { return k == PresetFiles.Kind.GRADE ? once : new HashSet<>(); }
 
         @Override public String read(PresetFiles.Kind k) { return blobs.get(k); }
 
@@ -102,11 +111,41 @@ public class ShelvesTest {
         studio.files.put(id, files);
         studio.places.put(id, name + "/" + name + ".joyproject");
         studio.write(r.jf, id);
+        JoyFs.Entry e = r.jf.fs.stat(studio.places.get(id));
+        studio.last.put(id, new SharedCopy.Seen(studio.places.get(id), e.size, e.modified, studio.says(studio.form(id)),
+                new HashMap<>(), new java.util.ArrayList<>()));
+    }
+
+    /** Deleted in the folder, waited for, gone to the Trash. */
+    static Rig trashed(String... ids) throws IOException {
+        Rig r = rig();
+        for (String id : ids) project(r, id, "Promo " + id, 0);
+        r.look();
+        for (String id : ids) r.away("Promo " + id + "/Promo " + id + ".joyproject");
+        r.look();
+        r.later();
+        return r;
+    }
+
+    static java.util.List<JoyFolder.TrashItem> of(Rig r, String id) {
+        java.util.List<JoyFolder.TrashItem> out = new java.util.ArrayList<>();
+        for (JoyFolder.TrashItem t : r.jf.trashItems()) if (t.from.contains("Promo " + id + ".")) out.add(t);
+        return out;
+    }
+
+    static boolean kept(String id) { return new File(putAway, id + "/project.json").isFile(); }
+
+    static String held() { return Arrays.toString(putAway.list()); }
+
+    static boolean nothingHeld() {
+        String[] n = putAway.list();
+        return n == null || n.length == 0;
     }
 
     static boolean inApp(String id) { return new File(projects, id + "/project.json").isFile(); }
 
     static PresetFiles.Sync sync(Rig r) throws IOException {
+        r.notes.first(r.jf, r.more[1]);
         Set<String> here = new HashSet<>();
         for (String k : r.notes.here(r.jf, PresetShelf.KIND)) if (k.startsWith("grade/")) here.add(k.substring(6));
         PresetFiles.Sync s = PresetFiles.sync(r.jf, PresetFiles.Kind.GRADE, presets.read(PresetFiles.Kind.GRADE), here);
@@ -285,6 +324,109 @@ public class ShelvesTest {
             other.later();
             check("they are written there, none vanishes", preset("Warm") && other.there("Supplies/Looks/Warm.grade.json") && other.trash().isEmpty(),
                     presets.blobs);
+        });
+
+        GonePassTest.run("the Trash emptied by the person", () -> {
+            Rig r = trashed("p1", "p2");
+            check("both are put away", kept("p1") && kept("p2") && r.trash().size() == 2, held());
+            java.util.List<JoyFolder.TrashItem> one = of(r, "p1");
+            r.jf.deleteFromTrash(one.get(0).name);
+            int n = ProjectShelf.emptied(projects, putAway, one);
+            check("one emptied: what was put away with it goes", n == 1 && !new File(putAway, "p1").exists(), n + held());
+            check("the other one's stays", kept("p2") && new File(putAway, "p2/media/only here.png").isFile(), held());
+            r.jf.restore(of(r, "p2").get(0).name);
+            check("and still comes back whole", ProjectShelf.bringBack(projects, putAway, "p2") && inApp("p2"), held());
+            check("nothing of either is left behind", nothingHeld(), held());
+
+            r = trashed("p1", "p2");
+            java.util.List<JoyFolder.TrashItem> all = r.jf.trashItems();
+            r.jf.emptyTrash();
+            check("all emptied: all of it goes", ProjectShelf.emptied(projects, putAway, all) == 2 && nothingHeld(), held());
+        });
+
+        GonePassTest.run("the Trash, and what must not be cleaned", () -> {
+            Rig r = trashed("p1");
+            r.look();
+            r.later();
+            r.start();
+            r.look();
+            check("nothing is cleaned by itself", kept("p1"), held());
+            r.jf.trashCopy("Promo p1/Promo p1.joyproject", "{\"id\":\"p1\"}".getBytes(StandardCharsets.UTF_8), 5L);
+            java.util.List<JoyFolder.TrashItem> older = of(r, "p1");
+            older.removeIf(t -> t.at != 5L);
+            check("an older deletion of the same project emptied: this one's stays",
+                    older.size() == 1 && ProjectShelf.emptied(projects, putAway, older) == 0 && kept("p1"), older.size());
+            new File(putAway, "strange").mkdirs();
+            Files.write(new File(putAway, "strange/project.json").toPath(), "{}".getBytes(StandardCharsets.UTF_8));
+            java.util.List<JoyFolder.TrashItem> all = r.jf.trashItems();
+            r.jf.emptyTrash();
+            int n = ProjectShelf.emptied(projects, putAway, all);
+            check("one nobody knows the Trash entry of stays", n == 1 && kept("strange") && !kept("p1"), n + held());
+
+            r = trashed("p1");
+            File other = new File(projects, "p9");
+            other.mkdirs();
+            Files.write(new File(other, "project.json").toPath(),
+                    "{\"id\":\"p9\",\"a\":\"file:///data/files/faditor/projects/p1/media/only here.png\"}".getBytes(StandardCharsets.UTF_8));
+            all = r.jf.trashItems();
+            r.jf.emptyTrash();
+            check("another project has a file in it: it stays", ProjectShelf.emptied(projects, putAway, all) == 0
+                    && new File(putAway, "p1/media/only here.png").isFile(), held());
+
+            r = trashed("p1");
+            all = r.jf.trashItems();
+            String back = r.jf.restore(all.get(0).name);
+            ProjectShelf.bringBack(projects, putAway, "p1");
+            studio.places.put("p1", back);
+            r.look();
+            r.away(back);
+            r.look();
+            r.clock += 60_000;
+            r.later();
+            check("put back and deleted again: its first deletion says nothing of it", ProjectShelf.emptied(projects, putAway, all) == 0
+                    && kept("p1"), held());
+            all = r.jf.trashItems();
+            r.jf.emptyTrash();
+            check("its second does", ProjectShelf.emptied(projects, putAway, all) == 1 && !kept("p1"), held());
+        });
+
+        GonePassTest.run("a project already in the Trash by another device, then emptied", () -> {
+            Rig r = rig();
+            project(r, "p1", "Promo p1", 0);
+            r.look();
+            r.jf.trash("Promo p1/Promo p1.joyproject", 1_800_000_000_000L);
+            r.look();
+            r.later();
+            java.util.List<JoyFolder.TrashItem> all = r.jf.trashItems();
+            check("one entry, and it is put away", all.size() == 1 && kept("p1"), all.size());
+            r.jf.emptyTrash();
+            check("it goes with that entry", ProjectShelf.emptied(projects, putAway, all) == 1 && !kept("p1"), held());
+        });
+
+        GonePassTest.run("the first start after the update, projects and presets", () -> {
+            Rig r = rig();
+            project(r, "p1", "Promo", 3);
+            project(r, "p2", "Song", 0);
+            presets.write(PresetFiles.Kind.GRADE, "{\"Warm\":{\"exposure\":0.2},\"Cold\":{\"tint\":-0.3}}");
+            PresetFiles.save(r.jf, PresetFiles.Kind.GRADE, "Warm", PresetFiles.parse("{\"exposure\":0.2}"));
+            PresetFiles.save(r.jf, PresetFiles.Kind.GRADE, "Cold", PresetFiles.parse("{\"tint\":-0.3}"));
+            presets.once.addAll(Arrays.asList("Warm", "Cold"));
+            r.jf.index.scan(r.jf.fs);
+            r.jf.saveIndex();
+            Files.write(new File(projects, "p2/project.json").toPath(),
+                    "{\"id\":\"p2\",\"name\":\"Song, worked on\"}".getBytes(StandardCharsets.UTF_8));
+            r.away("Promo/Promo.joyproject");
+            r.away("Song/Song.joyproject");
+            r.away("Supplies/Looks/Cold.grade.json");
+            r.start();
+            r.notes.first(r.jf, r.more[0]);
+            sync(r);
+            check("the preset is not written again", preset("Cold") && !r.there("Supplies/Looks/Cold.grade.json"), r.visible());
+            check("the project is known to have been there, a changed one is not",
+                    r.notes.here(r.jf, "project").toString().equals("[p1]"), r.notes.here(r.jf, "project"));
+            r.look();
+            r.later();
+            check("both go to the Trash", r.trash().toString().equals("[Cold.grade.json, Promo.joyproject]") && inApp("p2"), r.trash());
         });
 
         GonePassTest.run("the backup and the sync tool's folder", () -> {

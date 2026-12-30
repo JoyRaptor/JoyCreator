@@ -6,7 +6,7 @@ mod common;
 use std::sync::{Arc, Mutex, atomic::Ordering};
 
 use common::*;
-use joyportal_engine::{VideoFormat, VideoPicture, VideoSink};
+use joyportal_engine::{Kind, VideoFormat, VideoPicture, VideoSink};
 use serde_json::{Value, json};
 
 #[derive(Default)]
@@ -174,6 +174,100 @@ fn a_computer_that_cannot_show_its_screen_says_so() {
     let watch = nb.ok("watch", json!({"to": nb.other()}))["watch"].clone();
     let end = state(&nb, &watch, "ended");
     assert_eq!(end["why"], "that computer cannot show its screen");
+}
+
+/// Phones that all have a screen to show.
+fn phones<const N: usize>(names: [&'static str; N]) -> [(Device, Node); N] {
+    names.map(|name| {
+        let device = Device::new(name);
+        *device.shell.screens.lock().unwrap() = Some(Arc::new(FakeScreens::default()));
+        device.shell.screens.lock().unwrap().as_ref().unwrap().picture_len.store(1000, Ordering::SeqCst);
+        let node = device.start_as(Kind::Phone, None);
+        (device, node)
+    })
+}
+
+fn id_of(n: &Node, name: &str) -> Value {
+    until("that device", || {
+        let list = n.devices();
+        list.iter().find(|d| d["name"] == name && d["state"] == "online").map(|d| d["id"].clone())
+    })
+}
+
+#[test]
+fn a_phone_opens_another_phone_and_touches_it() {
+    let [(_a, a), (seen, b)] = phones(["Pocket", "Tablet"]);
+    pair(&a, &b);
+    let to = a.other();
+    a.refused("watch", json!({"to": to}));          // paired is not enough: it has to be his own
+    mine(&a, &b);
+    assert_eq!(a.devices()[0]["kind"], "phone");
+    let watch = a.ok("watch", json!({"to": to, "width": 640}))["watch"].clone();
+    state(&a, &watch, "started");
+    a.ok("input", json!({"to": to, "ev": [{"t": "to", "screen": 0, "x": 0.5, "y": 0.25}]}));
+    until("the finger", || (seen.shell.pointed.lock().unwrap().last() == Some(&(1440, 450))).then_some(()));
+}
+
+#[test]
+fn a_phone_never_shows_itself_and_two_never_show_each_other() {
+    let [(_a, a), (_b, b)] = phones(["Pocket", "Tablet"]);
+    pair(&a, &b);
+    mine(&a, &b);
+    let (at_a, at_b) = (b.other(), a.other());
+    assert!(a.devices().iter().all(|d| d["id"] != json!(at_a)), "it is not in its own list");
+    a.refused("watch", json!({"to": at_a}));
+
+    let watch = a.ok("watch", json!({"to": at_b, "width": 640}))["watch"].clone();
+    state(&a, &watch, "started");
+    let no = b.ask("watch", json!({"to": at_a, "width": 640}));
+    assert_eq!(no["ok"], false);
+    assert!(no["error"].as_str().unwrap().starts_with("Pocket is looking at this screen"), "{no}");
+    // The first one goes on, and once it is closed the other way round works.
+    a.ok("watch_key", json!({"watch": watch}));
+    a.ok("watch_stop", json!({"watch": watch}));
+    let back = until("the way back", || {
+        let r = b.ask("watch", json!({"to": at_a, "width": 640}));
+        (r["ok"] == true).then(|| r["data"]["watch"].clone())
+    });
+    state(&b, &back, "started");
+}
+
+#[test]
+fn phones_that_look_make_no_ring() {
+    let [(_a, a), (_b, b), (_c, c)] = phones(["One", "Two", "Three"]);
+    pair(&a, &b);
+    mine(&a, &b);
+    // `pair` waits for the first of everything, and Two has had that with One.
+    let open = b.ok("pair_open", json!({}));
+    c.ok("pair_join", json!({"ticket": open["ticket"]}));
+    b.event("pair_number", |d| d["name"] == "Three");
+    c.event("pair_number", |_| true);
+    b.ok("pair_answer", json!({"yes": true}));
+    c.ok("pair_answer", json!({"yes": true}));
+    let (at_c, at_b) = (id_of(&b, "Three"), id_of(&c, "Two"));
+    b.ok("set_mine", json!({"id": at_c, "mine": true}));
+    c.ok("set_mine", json!({"id": at_b, "mine": true}));
+    let first = until("the right", || {
+        let r = b.ask("watch", json!({"to": at_c, "width": 640}));
+        (r["ok"] == true).then(|| r["data"]["watch"].clone())
+    });
+    state(&b, &first, "started");
+    // Two looks at Three, so One is not shown Two.
+    let watch = a.ok("watch", json!({"to": id_of(&a, "Two"), "width": 640}))["watch"].clone();
+    assert_eq!(state(&a, &watch, "ended")["why"], "it is busy with another screen");
+}
+
+#[test]
+fn a_computer_and_a_phone_may_still_look_at_each_other() {
+    let [(_a, phone)] = phones(["Pocket"]);
+    let s = set();
+    let desk = s.computer.start();
+    pair(&desk, &phone);
+    mine(&desk, &phone);
+    for (from, to) in [(&phone, phone.other()), (&desk, desk.other())] {
+        let watch = from.ok("watch", json!({"to": to, "width": 640}))["watch"].clone();
+        state(from, &watch, "started");
+    }
 }
 
 #[test]

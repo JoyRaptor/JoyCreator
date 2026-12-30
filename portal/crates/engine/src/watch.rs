@@ -11,7 +11,7 @@ use joyportal_contract::{
     DeviceId, Id, Lane, Message, Right,
     engine::Route,
     messages::{
-        Cancel, Fail, Failed, KeyAsk, Picture, PictureGot, PointerAt, PointerShape, PointerTo,
+        Cancel, DeviceKind, Fail, Failed, KeyAsk, Picture, PictureGot, PointerAt, PointerShape, PointerTo,
         SLICE_MAX, ScreenShape, Screens, ScreensAsk, VideoCodec, WatchAsk, WatchWishes, Watching,
     },
     wire::{Bytes, List},
@@ -42,6 +42,8 @@ struct Told {
 
 struct Serving {
     peer: DeviceId,
+    /// Both ends are phones, see [`both_phones`].
+    phones: bool,
     talk: Arc<Talk>,
     told: Arc<Mutex<Told>>,
 }
@@ -49,6 +51,7 @@ struct Serving {
 /// A watch of ours.
 struct View {
     to: DeviceId,
+    phones: bool,
     talk: Arc<Talk>,
     screen: u8,
     /// Width and height, once `Watching` came.
@@ -93,6 +96,13 @@ pub(crate) fn position(v: f64) -> u32 {
 
 fn part_of_one(v: u32) -> f64 {
     f64::from(v) / 4_294_967_296.0
+}
+
+/// A phone never shows its screen to a phone while it looks at a phone itself. Otherwise two of them, or a ring of
+/// them, would show each other without end, and one tap would go round and round.
+fn both_phones(inner: &Inner, peer: &DeviceId) -> bool {
+    inner.card.device == DeviceKind::Android
+        && inner.peer(peer).is_some_and(|p| p.device == DeviceKind::Android)
 }
 
 // ---------------------------------------------------------------- serving ours
@@ -149,9 +159,14 @@ pub(crate) fn asked(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &WatchAsk) {
         return fail(talk, m.req, Fail::Unable);
     };
     let peer = talk.peer();
+    let phones = both_phones(inner, &peer);
     let told = Arc::new(Mutex::new(Told::default()));
     {
         let mut watch = lock(&inner.watch);
+        if phones && watch.views.values().any(|v| v.phones) {
+            drop(watch);
+            return fail(talk, m.req, Fail::Busy);
+        }
         for s in watch.serving.values().filter(|s| s.peer == peer) {
             lock(&s.told).stop = Some(true);
         }
@@ -162,6 +177,7 @@ pub(crate) fn asked(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &WatchAsk) {
         }
         let serving = Serving {
             peer,
+            phones,
             talk: talk.clone(),
             told: told.clone(),
         };
@@ -497,15 +513,28 @@ pub(crate) fn watch(inner: &Inner, to: DeviceId, w: &Wanted) -> Result<Value, St
     });
     let gone = || "That device cannot be reached right now.".to_owned();
     let talk = inner.talk_for(to, &ask).ok_or_else(gone)?;
+    let phones = both_phones(inner, &to);
     let view = View {
         to,
+        phones,
         talk: talk.clone(),
         screen: w.screen,
         size: None,
         part: None,
     };
-    // Remembered first: the answer may be quicker than we are.
-    lock(&inner.watch).views.insert(req.0, view);
+    {
+        let mut watch = lock(&inner.watch);
+        if phones && let Some(s) = watch.serving.values().find(|s| s.phones) {
+            let who = s.peer;
+            drop(watch);
+            let name = inner.peer(&who).map_or_else(|| "Another phone".to_owned(), |p| p.name.as_str().to_owned());
+            return Err(format!(
+                "{name} is looking at this screen right now. Close that there first: two phones cannot show each other."
+            ));
+        }
+        // Remembered first: the answer may be quicker than we are.
+        watch.views.insert(req.0, view);
+    }
     if talk.send(&ask).is_err() {
         lock(&inner.watch).views.remove(&req.0);
         return Err(gone());
@@ -716,16 +745,18 @@ pub(crate) fn ended(inner: &Inner, req: Id, why: Option<Fail>) -> bool {
     let (view, ask) = {
         let mut watch = lock(&inner.watch);
         (
-            watch.views.contains_key(&req.0),
+            watch.views.get(&req.0).map(|v| v.phones),
             watch.asks.remove(&req.0).is_some(),
         )
     };
-    if view {
+    if let Some(phones) = view {
         over(
             inner,
             req.0,
             match why {
                 Some(Fail::Stopped) => "stopped there",
+                Some(Fail::Unable) if phones => "it cannot show its screen",
+                Some(Fail::Busy) if phones => "it is busy with another screen",
                 Some(Fail::Unable) => "that computer cannot show its screen",
                 Some(Fail::Busy) => "that computer is being watched already",
                 Some(Fail::NotAllowed) => "not allowed",
@@ -733,7 +764,7 @@ pub(crate) fn ended(inner: &Inner, req: Id, why: Option<Fail>) -> bool {
             },
         );
     }
-    view || ask
+    view.is_some() || ask
 }
 
 /// A conversation ended: our watches over it are over, and those we served over it stop by themselves.

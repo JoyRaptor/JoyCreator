@@ -1,0 +1,248 @@
+package cc.joycreator.foldergone;
+
+import com.fadcam.joyfolder.JoyFolder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * What this device has seen in its place in this very Joy Creator folder. Only an item noted here can be "deleted from the
+ * folder". Kept on the device, never in the folder. A list that can't be read is an empty one: then nothing is ever trashed.
+ */
+public final class Mirrored {
+
+    static final String MARK = JoyFolder.HIDDEN + "/folder-mark.json";
+
+    static final class Note {
+        final String place, says, file;
+        final long size, modified;
+        final Set<String> uses;
+
+        Note(String place, String says, String file, long size, long modified, Collection<String> uses) {
+            this.place = place;
+            this.says = says;
+            this.file = file;
+            this.size = size;
+            this.modified = modified;
+            this.uses = new LinkedHashSet<>(uses);
+        }
+
+        boolean same(Note o) {
+            return o != null && place.equals(o.place) && says.equals(o.says) && file.equals(o.file) && size == o.size
+                    && modified == o.modified && uses.equals(o.uses);
+        }
+    }
+
+    private final File store;
+    private String place, mark;
+    private final Map<String, Map<String, Note>> notes = new LinkedHashMap<>();
+    /** What the person was asked about and has not answered: kind, a line feed, key. */
+    private final Set<String> question = new LinkedHashSet<>();
+    private boolean dirty;
+
+    public Mirrored(File store) {
+        this.store = store;
+        load();
+    }
+
+    private static final Map<String, Mirrored> OPEN = new java.util.HashMap<>();
+
+    /** The one list of this run of the app for {@code store}. */
+    public static Mirrored at(File store) {
+        synchronized (OPEN) {
+            return OPEN.computeIfAbsent(store.getAbsolutePath(), k -> new Mirrored(store));
+        }
+    }
+
+    // ── which folder ─────────────────────────────────────────────────────
+
+    /** The folder's mark; null when it has none. */
+    static String markIn(JoyFolder jf) throws IOException {
+        if (jf.fs.stat(MARK) == null) return null;
+        byte[] data = jf.readAll(MARK);
+        try {
+            String m = JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject().get("mark").getAsString();
+            return m.isEmpty() ? null : m;
+        } catch (RuntimeException damaged) {
+            return null;
+        }
+    }
+
+    static String mark(JoyFolder jf) throws IOException {
+        JsonObject o = new JsonObject();
+        String m = UUID.randomUUID().toString();
+        o.addProperty("mark", m);
+        jf.writeAtomic(MARK, o.toString().getBytes(StandardCharsets.UTF_8));
+        return m;
+    }
+
+    /** The notes are about the folder at {@code place} with {@code mark}; those about any other are dropped. */
+    synchronized void isAbout(String place, String mark) {
+        if (place.equals(this.place) && mark.equals(this.mark)) return;
+        this.place = place;
+        this.mark = mark;
+        notes.clear();
+        question.clear();
+        dirty = true;
+    }
+
+    synchronized boolean isAt(String place) {
+        return place != null && place.equals(this.place);
+    }
+
+    synchronized boolean any() {
+        for (Map<String, Note> m : notes.values()) if (!m.isEmpty()) return true;
+        return false;
+    }
+
+    /**
+     * The items of {@code kind} that were in their place in this very folder. One of these that is not there now is
+     * {@link GonePass}'s to judge, and nobody else's to write again.
+     */
+    public Set<String> here(JoyFolder jf, String kind) {
+        Set<String> out;
+        synchronized (this) {
+            if (!isAt(jf.fs.place())) return new HashSet<>();
+            out = new HashSet<>(notes.getOrDefault(kind, new LinkedHashMap<>()).keySet());
+        }
+        if (out.isEmpty()) return out;
+        try {
+            String m = markIn(jf);
+            synchronized (this) {
+                return m != null && m.equals(mark) ? out : new HashSet<>();
+            }
+        } catch (IOException | RuntimeException unread) {
+            return out;   // can't be told now: nothing is written again on a guess
+        }
+    }
+
+    // ── notes ────────────────────────────────────────────────────────────
+
+    synchronized Note get(String kind, String key) {
+        Map<String, Note> m = notes.get(kind);
+        return m == null ? null : m.get(key);
+    }
+
+    synchronized void put(String kind, String key, Note n) {
+        Map<String, Note> m = notes.computeIfAbsent(kind, k -> new LinkedHashMap<>());
+        if (n.same(m.get(key))) return;
+        m.put(key, n);
+        dirty = true;
+    }
+
+    /** Its copy is being written, or it left the app: nothing is known of it until the next look. */
+    public synchronized void forget(String kind, String key) {
+        Map<String, Note> m = notes.get(kind);
+        if (m != null && m.remove(key) != null) dirty = true;
+        if (question.remove(kind + "\n" + key)) dirty = true;
+    }
+
+    synchronized void keepOnly(String kind, Set<String> keys) {
+        Map<String, Note> m = notes.get(kind);
+        if (m == null) return;
+        for (String k : new java.util.ArrayList<>(m.keySet())) if (!keys.contains(k)) forget(kind, k);
+    }
+
+    // ── the question ─────────────────────────────────────────────────────
+
+    synchronized boolean asking() {
+        return !question.isEmpty();
+    }
+
+    synchronized boolean asked(String kind, String key) {
+        return question.contains(kind + "\n" + key);
+    }
+
+    synchronized void ask(String kind, String key) {
+        if (question.add(kind + "\n" + key)) dirty = true;
+    }
+
+    synchronized void answered(String kind, String key) {
+        if (question.remove(kind + "\n" + key)) dirty = true;
+    }
+
+    // ── the file ─────────────────────────────────────────────────────────
+
+    private void load() {
+        try {
+            if (!store.isFile()) return;
+            JsonObject o = JsonParser.parseString(new String(Files.readAllBytes(store.toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
+            Map<String, Map<String, Note>> read = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonElement> k : o.getAsJsonObject("notes").entrySet()) {
+                Map<String, Note> m = new LinkedHashMap<>();
+                for (Map.Entry<String, JsonElement> e : k.getValue().getAsJsonObject().entrySet()) {
+                    JsonObject n = e.getValue().getAsJsonObject();
+                    Set<String> uses = new LinkedHashSet<>();
+                    if (n.has("uses")) for (JsonElement u : n.getAsJsonArray("uses")) uses.add(u.getAsString());
+                    m.put(e.getKey(), new Note(n.get("place").getAsString(), n.get("says").getAsString(), n.get("file").getAsString(),
+                            n.get("size").getAsLong(), n.get("modified").getAsLong(), uses));
+                }
+                read.put(k.getKey(), m);
+            }
+            Set<String> open = new LinkedHashSet<>();
+            for (JsonElement e : o.getAsJsonArray("question")) open.add(e.getAsString());
+            place = o.get("place").getAsString();
+            mark = o.get("mark").getAsString();
+            notes.putAll(read);
+            question.addAll(open);
+        } catch (IOException | RuntimeException damaged) {
+            place = mark = null;
+            notes.clear();
+            question.clear();
+        }
+    }
+
+    synchronized void save() throws IOException {
+        if (!dirty || place == null || mark == null) return;
+        JsonObject o = new JsonObject();
+        o.addProperty("place", place);
+        o.addProperty("mark", mark);
+        JsonObject all = new JsonObject();
+        for (Map.Entry<String, Map<String, Note>> k : notes.entrySet()) {
+            JsonObject m = new JsonObject();
+            for (Map.Entry<String, Note> e : k.getValue().entrySet()) {
+                Note n = e.getValue();
+                JsonObject j = new JsonObject();
+                j.addProperty("place", n.place);
+                j.addProperty("says", n.says);
+                j.addProperty("file", n.file);
+                j.addProperty("size", n.size);
+                j.addProperty("modified", n.modified);
+                if (!n.uses.isEmpty()) {
+                    JsonArray a = new JsonArray();
+                    for (String u : n.uses) a.add(u);
+                    j.add("uses", a);
+                }
+                m.add(e.getKey(), j);
+            }
+            all.add(k.getKey(), m);
+        }
+        o.add("notes", all);
+        JsonArray q = new JsonArray();
+        for (String s : question) q.add(s);
+        o.add("question", q);
+        File tmp = new File(store.getPath() + ".tmp");
+        File dir = store.getParentFile();
+        if (dir != null) dir.mkdirs();
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            out.write(o.toString().getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
+        }
+        if (!tmp.renameTo(store) && !(store.delete() && tmp.renameTo(store))) throw new IOException("The folder notes could not be saved");
+        dirty = false;
+    }
+}

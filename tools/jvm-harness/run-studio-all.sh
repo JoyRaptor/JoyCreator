@@ -173,6 +173,7 @@ STUDIO_SUITES="$STUDIO_SUITES cutandheal" # reorder, heal, a cut near a transiti
 STUDIO_SUITES="$STUDIO_SUITES aikey" # the AI key is never kept unlocked: saved, left over by an earlier build, stopped half way (own line)
 STUDIO_SUITES="$STUDIO_SUITES flow-ready" # motion blur on slow storage: a result waits for its file; the known fault says so and passes (own line)
 STUDIO_SUITES="$STUDIO_SUITES avatar-mouthsheet avatar-pintalk" # a sheet of mouths cut and sorted by sound; words that pin a part (own line)
+STUDIO_SUITES="$STUDIO_SUITES foldergone" # FOLDER-delete: deleted from the synced folder is in the Trash; what only looks like a deletion is not (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

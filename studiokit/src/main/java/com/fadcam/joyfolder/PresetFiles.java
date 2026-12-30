@@ -68,26 +68,58 @@ public final class PresetFiles {
         Map<String, Held> out = new LinkedHashMap<>();
         for (JoyFs.Entry e : jf.fs.list(DIR)) {
             if (e.dir || !e.name.toLowerCase(java.util.Locale.ROOT).endsWith(kind.ending)) continue;
-            String rel = Placement.join(DIR, e.name);
-            try (InputStream in = jf.fs.open(rel)) {
-                JsonElement el = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-                if (!el.isJsonObject()) continue;
-                JsonObject o = el.getAsJsonObject();
-                if (o.has("joyPreset") && !kind.id.equals(o.get("joyPreset").getAsString())) continue;
-                JsonObject settings = o.has("settings") && o.get("settings").isJsonObject()
-                        ? o.getAsJsonObject("settings") : null;
-                if (settings == null) continue;
-                String name = o.has("name") && o.get("name").isJsonPrimitive() ? o.get("name").getAsString().trim() : "";
-                if (name.isEmpty()) name = e.name.substring(0, e.name.length() - kind.ending.length());
-                if (!out.containsKey(name)) out.put(name, new Held(rel, name, settings));
-            } catch (IOException | RuntimeException skip) {
-                // a damaged or half-synced file costs that one preset, never the rest
-            }
+            Held h = read(jf, kind, Placement.join(DIR, e.name));
+            if (h != null && !out.containsKey(h.name)) out.put(h.name, h);
         }
         return out;
     }
 
-    private static byte[] body(Kind kind, String name, JsonObject settings) {
+    /** One preset's file; null when it is damaged, half-synced or another kind's: that costs the one preset, never the rest. */
+    private static Held read(JoyFolder jf, Kind kind, String rel) {
+        try (InputStream in = jf.fs.open(rel)) {
+            JsonElement el = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            if (!el.isJsonObject()) return null;
+            JsonObject o = el.getAsJsonObject();
+            if (o.has("joyPreset") && !kind.id.equals(o.get("joyPreset").getAsString())) return null;
+            JsonObject settings = o.has("settings") && o.get("settings").isJsonObject()
+                    ? o.getAsJsonObject("settings") : null;
+            if (settings == null) return null;
+            String file = Placement.nameOf(rel);
+            String name = o.has("name") && o.get("name").isJsonPrimitive() ? o.get("name").getAsString().trim() : "";
+            if (name.isEmpty()) name = file.substring(0, file.length() - kind.ending.length());
+            return new Held(rel, name, settings);
+        } catch (IOException | RuntimeException skip) {
+            return null;
+        }
+    }
+    /** Where each preset of {@code kind} is in the folder, by name. */
+    public static Map<String, String> places(JoyFolder jf, Kind kind) throws IOException {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Held h : held(jf, kind).values()) out.put(h.name, h.rel);
+        return out;
+    }
+
+    /** The kind of preset a file of this name holds; null for any other file. */
+    public static Kind kindOf(String path) {
+        String name = Placement.nameOf(path).toLowerCase(java.util.Locale.ROOT);
+        for (Kind k : Kind.values()) if (name.endsWith(k.ending)) return k;
+        return null;
+    }
+
+    /** The settings in one file; null when it can't be read or holds none. */
+    public static JsonObject settingsIn(JoyFolder jf, Kind kind, String rel) {
+        Held h = read(jf, kind, rel);
+        return h == null ? null : h.settings;
+    }
+
+    /** The preset's name as its file gives it; null when that can't be read. */
+    public static String nameIn(JoyFolder jf, Kind kind, String rel) {
+        Held h = read(jf, kind, rel);
+        return h == null ? null : h.name;
+    }
+
+    /** One preset's file, as text. */
+    public static byte[] body(Kind kind, String name, JsonObject settings) {
         JsonObject o = new JsonObject();
         o.addProperty("joyPreset", kind.id);
         o.addProperty("version", 1);
@@ -170,7 +202,7 @@ public final class PresetFiles {
         return new Sync(out.toString(), new LinkedHashSet<>(out.keySet()), !out.equals(app), written);
     }
 
-    static JsonObject parse(String blob) {
+    public static JsonObject parse(String blob) {
         if (blob == null || blob.trim().isEmpty()) return new JsonObject();
         try {
             JsonElement e = JsonParser.parseString(blob);

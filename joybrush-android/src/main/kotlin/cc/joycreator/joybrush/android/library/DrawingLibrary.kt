@@ -10,6 +10,7 @@ import cc.joycreator.joybrush.core.doc.DocOps
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.doc.hasPixels
 import cc.joycreator.joybrush.core.render.RegionRenderer
+import cc.joycreator.foldergone.Shelf
 import com.fadcam.joyfolder.FileKind
 import com.fadcam.joyfolder.JoyFolder
 import com.fadcam.joyfolder.Placement
@@ -230,6 +231,12 @@ object DrawingLibrary {
         } catch (e: Exception) {
             return "it couldn't be moved to Trash (${e.message})"
         }
+        return offTheList(dir, file, id)
+    }
+
+    /** [file] is in the Trash with its versions: off the list, and its working file goes. Null when done, else the reason in words. */
+    private fun offTheList(dir: File, file: String, id: String?): String? {
+        val working = File(dir, file)
         synchronized(lock) {
             val index = readIndex(dir)
             index.optJSONObject("drawings")?.remove(file)
@@ -878,6 +885,79 @@ object DrawingLibrary {
             catch (e: Throwable) { Log.w(TAG, "folder copy of $file not remade; the next sync tries again", e) }
         }
     }
+
+    /** FOLDER-delete: the list as [cc.joycreator.foldergone.GonePass] sees it. Null when this phone has no drawing folder. */
+    @JvmStatic
+    fun goneShelf(context: Context): Shelf? = dir(context)?.let { goneShelf(context.applicationContext, it) }
+
+    internal fun goneShelf(context: Context, dir: File): Shelf = object : Shelf {
+        private fun entry(key: String): JSONObject? = synchronized(lock) { readIndex(dir).optJSONObject("drawings")?.optJSONObject(key) }
+
+        override fun kind() = GONE_KIND
+
+        override fun things(jf: JoyFolder): List<Shelf.Thing> = synchronized(lock) {
+            val entries = readIndex(dir).optJSONObject("drawings") ?: JSONObject()
+            entries.keys().asSequence().filter { File(dir, it).isFile }.map { k ->
+                val e = entries.getJSONObject(k)
+                // The once-shared id says nothing about which drawing a file is: those are known by their contents.
+                Shelf.Thing(k, e.optString("docId").takeIf { it.isNotEmpty() && FolderAdoption.identifies(it) },
+                    e.optString("folderPath").ifEmpty { null })
+            }.toList()
+        }
+
+        override fun holds(path: String) = FileKind.of(Placement.nameOf(path)) == FileKind.DRAWING
+
+        override fun idIn(jf: JoyFolder, path: String): String? = docIdIn(jf, path)
+
+        override fun saysIn(jf: JoyFolder, path: String): String? = try {
+            jf.fs.open(path).use { SharedCopy.hashOf(it, null) }
+        } catch (e: Exception) { null }
+
+        override fun inStep(jf: JoyFolder, t: Shelf.Thing, item: com.fadcam.joyfolder.FolderIndex.Item): Shelf.Step? {
+            val e = entry(t.key) ?: return null
+            val seen = Seen.fromJson(e.optString(SEEN, "")) ?: return null
+            // The note is of the very save the working file is ([COPY_OF]), so nothing needs to be read.
+            if (!seen.isAt(item.path, item.size, item.modified) || !e.has(COPY_OF) || copyBehind(e, File(dir, t.key))) return null
+            return Shelf.Step(seen.hash, seen.hash)
+        }
+
+        override fun says(t: Shelf.Thing): String? = try {
+            FileInputStream(File(dir, t.key)).use { SharedCopy.hashOf(it, null) }
+        } catch (e: Exception) { null }
+
+        override fun busy(t: Shelf.Thing) = isHeld(t.key)
+
+        override fun moved(jf: JoyFolder, t: Shelf.Thing, path: String): String {
+            setFolderPath(dir, t.key, path)
+            return t.key
+        }
+
+        override fun trash(jf: JoyFolder, t: Shelf.Thing, from: String, now: Long) {
+            val working = File(dir, t.key)
+            if (!isWhole(working)) throw java.io.IOException("a drawing is not whole")
+            try {
+                PutAwayVersions.toFolder(jf, from, working)   // they go into the Trash with it
+                FileInputStream(working).use { jf.trashCopyFrom(from, it, says(t), now) }
+            } catch (e: Exception) {
+                PutAwayVersions.fromFolder(jf, from, working)   // it stays: Joy Brush has them again
+                throw e
+            }
+        }
+
+        override fun takeOut(jf: JoyFolder, t: Shelf.Thing, says: String) {
+            if (isHeld(t.key) || says(t) != says) throw java.io.IOException("a drawing has changed")
+            // One whose drawing was in the Trash already has its versions here still: they are kept in the folder for it.
+            t.place?.let { PutAwayVersions.toFolder(jf, it, File(dir, t.key)) }
+            offTheList(dir, t.key, zipDocId(FileInputStream(File(dir, t.key))))?.let { throw java.io.IOException(it) }
+        }
+
+        override fun putBack(jf: JoyFolder, t: Shelf.Thing) {
+            mirrorFile(context, jf, dir, t.key, null)
+        }
+    }
+
+    /** What the drawings are called in the notes of what was seen in the folder. */
+    private const val GONE_KIND = "drawing"
 
     /** A drawing put back on the list without its name ([adoptUnlisted]) takes the name of its copy in the folder. */
     private fun nameRecoveredAfter(dir: File, file: String, rel: String) = synchronized(lock) {

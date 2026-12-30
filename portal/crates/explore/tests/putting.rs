@@ -113,9 +113,9 @@ fn text(path: &Path) -> String {
 struct PretendShell(PathBuf);
 
 impl Shell for PretendShell {
-    fn bin(&self, path: &Path) -> io::Result<()> {
+    fn bin(&self, path: &Path) -> io::Result<Option<String>> {
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
-        fs::rename(path, self.0.join(format!("{}-{name}", put::fresh_id())))
+        fs::rename(path, self.0.join(format!("{}-{name}", put::fresh_id()))).map(|()| None)
     }
 
     fn shortcut(&self, target: &Path, dir: &Path) -> io::Result<PathBuf> {

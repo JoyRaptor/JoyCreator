@@ -15,6 +15,10 @@ pub trait Engine: Send + Sync {
     /// Who gets the pictures of screens we watch.
     #[cfg(windows)]
     fn set_video_sink(&self, _sink: Arc<dyn joyportal_engine::VideoSink>) {}
+    /// A ticket for files dropped onto the window, see `joyportal_engine::Engine::drop_ticket`.
+    fn drop_ticket(&self, _paths: Vec<std::path::PathBuf>) -> Option<String> {
+        None
+    }
     /// This computer's wallpaper, small.
     fn set_wallpaper(&self, _jpeg: Vec<u8>) {}
     /// Whether this computer is on mains power, and its battery from 0 to 100 (`None`: it has none, or unknown).

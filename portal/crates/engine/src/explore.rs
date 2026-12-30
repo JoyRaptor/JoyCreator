@@ -12,6 +12,7 @@ use std::{
 use joyportal_explore::{
     Explore,
     disk::RealDisk,
+    hands::RealHands,
     places::Place,
     preview::{Made, Maker, Want},
 };
@@ -42,6 +43,9 @@ impl Maker for System {
         Ok(Made { form: "picture".into(), ext: "jpg".into(), bytes, more: Value::Null })
     }
 }
+
+/// The diaries of copying and moving, by which a cut job is tidied at the next start.
+const JOBS: &str = "files-jobs";
 
 /// Which folders the kept pictures and the index are of.
 const OF: &str = "files-of";
@@ -124,9 +128,17 @@ fn explorer(inner: &Arc<Inner>) -> Arc<Explore> {
         }))
         .behind(FRESH_MS)
         .previews(inner.data_dir.join(PREVIEWS), PREVIEWS_MAX, Arc::new(System(inner.host.clone())));
-    let explore = Arc::new(explore);
+    // Only where the system can take things back: without its bin nothing of his is changed here.
+    let explore = Arc::new(match inner.host.file_shell() {
+        Some(shell) => explore.writes(inner.data_dir.join(JOBS), Arc::new(RealHands), Some(shell)),
+        None => explore,
+    });
     slot.0 = Some((now, explore.clone()));
     explore
+}
+
+pub(crate) fn ticket(inner: &Inner, paths: Vec<PathBuf>) -> Option<String> {
+    lock(&inner.explorer).0.as_ref().map(|(_, explore)| explore.ticket(paths))
 }
 
 /// He chose or took away a folder.

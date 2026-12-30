@@ -40,6 +40,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use explore::preview;
+pub use joyportal_explore::hands::Shell as FileShell;
 pub use power::Power;
 pub use host::{Button, FieldKind, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying, OpenWindow, OpenWindows, Program};
 pub use joyportal_trust::{Vault, VaultError};
@@ -141,6 +142,12 @@ impl Engine {
     /// The shell calls this when he chose or took away a shared folder: nothing kept of it stays.
     pub fn folders_changed(&self) {
         explore::changed(&self.inner);
+    }
+
+    /// Files dropped onto the window from outside: a ticket for the page, good for one `files_put` soon after.
+    /// `None` while no file page was opened. A page can name nothing outside his folders without one.
+    pub fn drop_ticket(&self, paths: Vec<std::path::PathBuf>) -> Option<String> {
+        explore::ticket(&self.inner, paths)
     }
 
     /// One bridge command, `{"cmd":…,"args":{…}}`. Never waits for the network. Any thread.

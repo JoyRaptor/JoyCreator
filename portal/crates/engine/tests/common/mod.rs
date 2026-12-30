@@ -67,6 +67,20 @@ pub struct Shell {
     pub looks: AtomicUsize,
     /// Keys, and what the key bar asked, in the order it came.
     pub did: Mutex<Vec<String>>,
+    /// The made-up bin; `None`: this device has none, and its file pages only show.
+    pub bin: Mutex<Option<PathBuf>>,
+}
+
+struct Bin(PathBuf);
+
+impl joyportal_engine::FileShell for Bin {
+    fn bin(&self, path: &std::path::Path) -> std::io::Result<Option<String>> {
+        std::fs::rename(path, self.0.join(path.file_name().unwrap())).map(|()| None)
+    }
+    fn shortcut(&self, target: &std::path::Path, dir: &std::path::Path) -> std::io::Result<PathBuf> {
+        let at = dir.join(format!("{} - Shortcut.lnk", target.file_name().unwrap().to_string_lossy()));
+        std::fs::File::create_new(&at).map(|_| at)
+    }
 }
 
 /// Two made-up screens: a scaled laptop as the main one and a second left of it. Its pictures are numbered bytes.
@@ -232,6 +246,9 @@ impl Host for Shell {
     }
     fn thumbnail(&self, path: &std::path::Path, side: u16) -> Result<Vec<u8>, String> {
         Ok(format!("{side} {}", path.file_name().unwrap().to_string_lossy()).into_bytes())
+    }
+    fn file_shell(&self) -> Option<Arc<dyn joyportal_engine::FileShell>> {
+        self.bin.lock().unwrap().clone().map(|dir| Arc::new(Bin(dir)) as _)
     }
     fn folders(&self) -> Vec<(String, PathBuf)> {
         vec![("Share".into(), self.share.clone())]

@@ -52,8 +52,16 @@ pub trait Hands: Send + Sync {
 /// What only the system's shell can do.
 pub trait Shell: Send + Sync {
     /// Puts a file or folder into the system's bin, from where the person
-    /// can bring it back.
-    fn bin(&self, path: &Path) -> io::Result<()>;
+    /// can bring it back, and says what [`Shell::unbin`] knows it by; `None`
+    /// where only the person can bring it back.
+    fn bin(&self, path: &Path) -> io::Result<Option<String>>;
+    /// Takes that very thing out of the bin, back to `was`, where it lay. An
+    /// error when it is no longer there or something is at `was` now: nothing
+    /// is ever replaced.
+    fn unbin(&self, token: &str, was: &Path) -> io::Result<()> {
+        let _ = (token, was);
+        Err(io::ErrorKind::Unsupported.into())
+    }
     /// Makes a shortcut to `target` in the folder `dir` and says where it is.
     /// Never over something that is there.
     fn shortcut(&self, target: &Path, dir: &Path) -> io::Result<PathBuf>;

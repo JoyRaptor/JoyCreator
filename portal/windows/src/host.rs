@@ -183,6 +183,24 @@ fn item(path: String, e: Entry) -> Item {
     }
 }
 
+/// Windows' own bin and shortcuts, for the file pages.
+struct Bin;
+
+impl joyportal_engine::FileShell for Bin {
+    fn bin(&self, path: &Path) -> std::io::Result<Option<String>> {
+        // Where it lies could not be told: he brings it back himself.
+        win_host::files::bin(path).map(|at| at.to_str().filter(|at| !at.is_empty()).map(str::to_owned))
+    }
+
+    fn unbin(&self, token: &str, was: &Path) -> std::io::Result<()> {
+        win_host::files::unbin(Path::new(token), was)
+    }
+
+    fn shortcut(&self, target: &Path, dir: &Path) -> std::io::Result<PathBuf> {
+        win_host::files::shortcut(target, dir)
+    }
+}
+
 impl Host for WinHost {
     fn input(&self, event: &Input) -> Result<(), String> {
         // Never the text or the key: only that something came.
@@ -536,6 +554,11 @@ impl Host for WinHost {
 
     fn folders(&self) -> Vec<(String, PathBuf)> {
         self.roots()
+    }
+
+    // A dry run changes none of his files.
+    fn file_shell(&self) -> Option<Arc<dyn joyportal_engine::FileShell>> {
+        self.dry.is_none().then(|| Arc::new(Bin) as _)
     }
 
     fn browse(&self, path: &str) -> Result<Vec<Item>, String> {

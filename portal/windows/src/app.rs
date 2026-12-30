@@ -43,6 +43,8 @@ pub(crate) enum Msg {
     /// For both pages.
     Event(String),
     Script(Page, String),
+    /// Files were dropped onto a page, there.
+    Dropped(Page, Vec<PathBuf>, (i32, i32)),
     Request(Page, String),
     Menu(String),
     Open,
@@ -256,6 +258,16 @@ fn open_arrived(open: &Value) -> Result<(), String> {
         .map_err(|_| "Explorer did not start.".into())
 }
 
+/// What was dropped, with the ticket the file pages need for it.
+fn drop_script(engine: &dyn Engine, paths: Vec<PathBuf>, (x, y): (i32, i32)) -> String {
+    let named: Vec<String> = paths.iter().map(|p| p.to_string_lossy().into_owned()).collect();
+    let mut value = json!({"type": "drop", "x": x, "y": y, "paths": named});
+    if let Some(ticket) = engine.drop_ticket(paths) {
+        value["ticket"] = json!(ticket);
+    }
+    call("__portalDrag", &value)
+}
+
 fn drag_script(event: DragDropEvent) -> Option<String> {
     let text = |paths: Vec<PathBuf>| -> Vec<String> {
         paths
@@ -269,9 +281,6 @@ fn drag_script(event: DragDropEvent) -> Option<String> {
         }
         DragDropEvent::Over { position } => {
             json!({"type": "over", "x": position.0, "y": position.1})
-        }
-        DragDropEvent::Drop { paths, position } => {
-            json!({"type": "drop", "x": position.0, "y": position.1, "paths": text(paths)})
         }
         DragDropEvent::Leave => json!({"type": "leave"}),
         _ => return None,
@@ -351,7 +360,9 @@ fn webview(
             }
         })
         .with_drag_drop_handler(move |event| {
-            if let Some(script) = drag_script(event) {
+            if let DragDropEvent::Drop { paths, position } = event {
+                let _ = drag.send_event(Msg::Dropped(page, paths, position));
+            } else if let Some(script) = drag_script(event) {
                 let _ = drag.send_event(Msg::Script(page, script));
             }
             true
@@ -918,6 +929,9 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                 }
                 let _ = main_view.evaluate_script(&script);
                 strip.say(&script);
+            }
+            Event::UserEvent(Msg::Dropped(page, paths, at)) => {
+                let _ = proxy.send_event(Msg::Script(page, drop_script(&*engine, paths, at)));
             }
             Event::UserEvent(Msg::Script(page, script)) => match page {
                 Page::Notice => {}

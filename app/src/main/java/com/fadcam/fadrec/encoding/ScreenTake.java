@@ -253,6 +253,7 @@ final class ScreenTake implements ScreenFilm {
 
     @Override public synchronized void startRecording() {
         if (recording || over) return;
+        cc.joycreator.record.TakeTimes.begin("screen");
         filmless = FilmWatch.filmless();
         pictures.start(film, at -> filmless ? -1 : clock.videoPtsUs(at));
         capture();
@@ -262,7 +263,9 @@ final class ScreenTake implements ScreenFilm {
             s.mute(muted);
             s.start(film);
         }
+        cc.joycreator.record.TakeTimes.slowStart();
         recording = true;
+        cc.joycreator.record.TakeTimes.mark("the take says it films");
         if (!painted) return;
         shape.follow(drawing.handler());
         drawing.handler().postDelayed(still, STILL_MS);

@@ -242,7 +242,9 @@ public final class CameraTake implements CameraFilm {
             pictures.start(f, at -> filmless ? -1 : at);
             if (s != null) s.start(f);
             gadgets.start(true);
+            cc.joycreator.record.TakeTimes.slowStart();
             filming = true;
+            cc.joycreator.record.TakeTimes.mark("the take says it films");
             keepWords();
         } catch (RuntimeException e) {
             FLog.e(TAG, "The take did not begin", e);

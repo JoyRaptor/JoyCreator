@@ -4,17 +4,36 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "app/src/main/java/com/fadcam/ui/faditor/audio/BakedAudioCache.java"
 TOOLS = Path(__file__).resolve().parent
+# BakedAudioCache knows the voice clean-ups since 12-15, and their classes name the ONNX Runtime (the jar is kept, as in
+# run-deepfilternet.sh). Nothing here runs them: this test is about who waits for whom.
+JARS = Path(os.environ.get("JC_HARNESS_JARS") or Path.home() / ".cache/jc-harness-jars")
+ORT = JARS / "onnxruntime-1.32.0.jar"
+if not ORT.is_file() or ORT.stat().st_size == 0:
+    JARS.mkdir(parents=True, exist_ok=True)
+    urllib.request.urlretrieve("https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.32.0/onnxruntime-1.32.0.jar", ORT)
 stubs = {
     "androidx.annotation.NonNull": "public @interface NonNull {}",
     "androidx.annotation.Nullable": "public @interface Nullable {}",
-    "android.content.Context": "public class Context { public Context getApplicationContext(){return this;} }",
+    "android.content.Context": """public class Context {
+        public static final int MODE_PRIVATE=0;
+        public Context getApplicationContext(){return this;}
+        public java.io.File getCacheDir(){return new java.io.File(System.getProperty("java.io.tmpdir"));}
+        public android.content.res.AssetManager getAssets(){throw new IllegalStateException("no clean-up is run here");}
+        public SharedPreferences getSharedPreferences(String n,int m){throw new IllegalStateException("no clean-up is run here");}
+    }""",
+    "android.content.SharedPreferences": """public interface SharedPreferences {
+        String getString(String k,String d); Editor edit();
+        interface Editor { Editor putString(String k,String v); void apply(); }
+    }""",
+    "android.content.res.AssetManager": "public class AssetManager { public java.io.InputStream open(String n) throws java.io.IOException { throw new java.io.IOException(n); } }",
     "android.net.Uri": """public class Uri {
         private final String path; public Uri(String path){this.path=path;}
-        public String getScheme(){return "file";} public String getPath(){return path;}
+        public String getScheme(){return "file";} public String getPath(){return path;} public String getAuthority(){return null;}
         public String toString(){return new java.io.File(path).toURI().toString();}
     }""",
     "android.media.MediaMetadataRetriever": """public class MediaMetadataRetriever {
@@ -30,13 +49,14 @@ stubs = {
         }catch(Exception e){throw new IllegalStateException(e);}}
         public void release(){}
     }""",
-    "com.fadcam.FLog": "public class FLog {" + "".join("public static void %s(String a,String b){}" % a for a in "wied") + "}",
-    "com.arthenica.ffmpegkit.FFmpegKitConfig": "public class FFmpegKitConfig { public static String getSafParameterForRead(android.content.Context c,android.net.Uri u){return u.getPath();} }",
+    "com.fadcam.FLog": "public class FLog {" + "".join("public static void %s(String a,String b){}" % a for a in "wied") + " public static void w(String a,String b,Throwable t){} }",
+    "com.arthenica.ffmpegkit.FFmpegKitConfig": "public class FFmpegKitConfig { public static void ffmpegExecute(FFmpegSession s){throw new IllegalStateException(\"no clean-up is run here\");} public static String getSafParameterForRead(android.content.Context c,android.net.Uri u){return u.getPath();} }",
     "com.arthenica.ffmpegkit.ReturnCode": "public class ReturnCode { public static boolean isSuccess(int i){return i==0;} }",
     "com.arthenica.ffmpegkit.Statistics": "public class Statistics { public long getTime(){return 0;} }",
     "com.arthenica.ffmpegkit.Log": "public class Log { public String getMessage(){return \"\";} }",
     "com.arthenica.ffmpegkit.FFmpegSession": """public class FFmpegSession {
-        int code; String log; public int getReturnCode(){return code;} public String getAllLogsAsString(){return log;}
+        public static FFmpegSession create(String[] a,Object done,Object log,java.util.function.Consumer<Statistics> s){return new FFmpegSession();}
+        public long getSessionId(){return 1;} int code; String log; public int getReturnCode(){return code;} public String getAllLogsAsString(){return log;}
     }""",
     "com.arthenica.ffmpegkit.FFmpegKit": r"""import java.util.*;
     import java.util.concurrent.*; import java.util.concurrent.atomic.AtomicInteger;
@@ -54,6 +74,7 @@ stubs = {
             }catch(Exception e){s.code=1;s.log=e.toString();}
             return s;
         }
+        public static void cancel(long id){}
         public static void executeAsync(String c,Consumer<FFmpegSession> done, Consumer<Log> log,Consumer<Statistics> stats){
             new Thread(()->done.accept(execute(c))).start();
         }
@@ -68,7 +89,8 @@ with tempfile.TemporaryDirectory() as tmp:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("package " + name.rsplit(".", 1)[0] + ";\n" + body, encoding="utf8")
         files.append(str(f))
-    subprocess.run(["javac", "-encoding", "UTF-8", "-d", tmp, *files, str(CACHE),
+    subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-d", tmp, "-cp", str(ORT),
+                    "-sourcepath", os.pathsep.join(str(ROOT / p) for p in ("app/src/main/java", "studiokit/src/main/java")), *files, str(CACHE),
                     str(TOOLS / "AudioBakeRaceRegression.java"), str(TOOLS / "AudioBakeWaitersTest.java")],check=True)
     subprocess.run(["java","-cp",tmp,"AudioBakeRaceRegression"],check=True)
     original = temp / "original.wav"

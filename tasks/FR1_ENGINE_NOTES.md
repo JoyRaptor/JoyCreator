@@ -70,8 +70,13 @@ For whoever lands this. Kept up to date by the helper that does the work. "Prove
 
 ## The nine earlier commits under P1 ("P1 lands alone" means the nine + P1, end `e11da1a596`, name `surface/fr1-engine-2-p1`)
 
-Written by an earlier session on 25 December, never landed, not proven in this work until the runs named here are in. "Run owed"
-means the test exists and has not yet run on this branch. Numbers are the new branch's.
+Written by an earlier session on 25 December; landed on joy-creator with the first part on 29 December (`9f7397758d`), behind
+the tick, which is on for everybody who never touched it. All their emulator tests ran green on `8744361a9f`: run 52668884035
+(`FilmFileTest`, `PainterTwinTest`, `LateEngineTest`, `QuickThumbTest`, `EmptyTakeTest`, `NoFilmTest`, `CameraWontOpenTest`,
+`AskOnceTest`, `OverPictureTest`), run 52662812922 (`ScreenTakesTest`, `StillScreenTest`, `LongTakeTest`, `StallTest`,
+`SlowCardTest`, `ResumeUnseenTest`), run 52660083687 (`FirstPictureTest`, `StopAtTheCutTest`, `TwoCamerasInTroubleTest`,
+`OldRecorderDefaultTest`), run 52662811189 (`SilentMicTest`, `PhoneInTroubleTest`, `TakenAwayTest`, `FilmlessTakeTest`,
+`SlowPicturesTest`). Where a row below still says "run owed", read those runs. Numbers are the new branch's.
 
 | commit | what it is | what reaches it | what no test touches |
 |---|---|---|---|
@@ -89,7 +94,12 @@ All of it compiled (compile-before-landing on `e11da1a596`, exit 0). None of it 
 ## How the old and the new recorder are chosen
 
 One tick: Settings, Playing videos, "The old recorder" (`com.fadcam.media.OldRecorder`, saved as `recorder_use_old`). It is read when a
-recorder wakes, so a change never lands in the middle of a take. Off (the default) is ours.
+recorder wakes, so a change never lands in the middle of a take. Somebody who never touched the tick gets the OLD recorder
+(since `8744361a9f`, landed with the first part): nothing saved reads as old, the row shows ticked, a saved choice is kept.
+The take tests choose ours by name in their rig (`RecorderChoice`), write which recorder filmed under the log tag `TakeTests`
+and fail when the other one woke; `tools/jvm-harness/run-recorder-choice.sh` fails if a take test starts a take without
+choosing. The UI tests of other helpers film as a person does, with the old recorder; `surface/ui-takes-with-ours` lets them
+run once more with ours. Nothing on a real phone has filmed with ours.
 
 The camera's service (`RecordingService`) is a thin shell since `b6c61e7589`. The work is done behind one seam,
 `cc/joycreator/record/CameraWork`: by `com/fadcam/services/OldCameraWork` (the whole old body, moved unchanged; its film, file and
@@ -107,17 +117,20 @@ The same fault again in `92a3d8c62d` and `4dfbd5a155` (`OneCameraTake.java`): ta
 | Part | Commits | Test | Before | After |
 |---|---|---|---|---|
 | A take whose file fails is told at once, also when the film listens late | `29b9c77a08` test, `4b0b029cc1` | `tools/jvm-harness/run-record-film.sh` | 8 passed, 10 failed | 18 passed |
-| Stop while a slow card opens the next file keeps the film since the cut (screen) | `b0a631774a` test, `93328ec82a` | `StopAtTheCutTest` | owed | owed |
-| Two cameras on a phone that opens one at a time: the small picture by turns | `1221278ac0` test, `cc20aed605`, `477993963b` | `TwoCamerasInTroubleTest#theSecondWillNotOpenBesideTheFirst` | owed | owed |
-| Two cameras whose file takes no more go on in another file | `7ffb5f9653` test, `fd20eeeb04` | `TwoCamerasInTroubleTest#theFileTakesNoMore` | owed | owed |
-| The film's sound maker stops in a take: the person is told | `78fc0e5f33` test, `0e71489fda` | `SilentMicTest#theSoundMakerStops` | owed | owed |
-| The app killed in a take: film kept, the app stops saying it films, told, next take | `574e042630` walk, `05e5048279` | `tools/cloud/emulator/scripts/take_killed.sh` | owed | owed |
+| Stop while a slow card opens the next file keeps the film since the cut (screen) | `b0a631774a` test, `93328ec82a` | `StopAtTheCutTest` | red, run 52621780104 | green on the emulator, runs 52660083687 (first part) and 52680877421 (this branch) |
+| Two cameras on a phone that opens one at a time: the small picture by turns | `1221278ac0` test, `cc20aed605`, `477993963b` | `TwoCamerasInTroubleTest#theSecondWillNotOpenBesideTheFirst` | red, run 52621780104 | green on the emulator, runs 52660083687 and 52680877421 |
+| Two cameras whose file takes no more go on in another file | `7ffb5f9653` test, `fd20eeeb04` | `TwoCamerasInTroubleTest#theFileTakesNoMore` | red, run 52621780104 | green on the emulator, runs 52660083687 and 52680877421 |
+| The film's sound maker stops in a take: the person is told | `78fc0e5f33` test, `0e71489fda` | `SilentMicTest#theSoundMakerStops` | red, run 52621780104 | green on the emulator, run 52662811189 (first part) |
+| The app killed in a take: film kept, the app stops saying it films, told, next take | `574e042630` walk, `05e5048279` | `tools/cloud/emulator/scripts/take_killed.sh` | run 52627614600: says it films after the death, 6 of 6 | run 52669728854 (old recorder, the default): 62 PASS, 0 FAIL. With ours after the early-picture mend: owed |
 | The screen shown on a page with nothing filmed (no button leads there) | `0209c2d754` | none | - | compiled only |
-| The old recorder stays one tick away | `bb6df584de` test, `153e74b4d2` | `OldRecorderTakesTest` | owed | owed |
+| The old recorder stays one tick away | `bb6df584de` test, `153e74b4d2` | `OldRecorderTakesTest` | 2 of 4 red, run 52621865143 | green on the emulator, 4 of 4, run 52680877680 |
+| A picture that is there before the take says it films is drawn (camera and screen) | `8e16192800` test, `e770617375` | `FirstPictureTest` | run 52646077201: camera never in the file, screen 1.2 s late; by chance 3 of 8 takes | green: late or missing 0 of 16 ours, 0 of 16 old, runs 52660083687 and 52680877421 |
+| A take that got not one picture leaves no file of sound alone | `87bf6898fd`, `1cb4424efe` | `FilmlessTakeTest`, `TwoCamerasInTroubleTest#noPicture` | 4 of 6 red, run 52649636001 | green, run 52662811189 |
+| Nothing saved means the old recorder; a saved choice is kept | `b66eb81834` test, `8744361a9f` | `OldRecorderDefaultTest` | red, run 52657566121 | green, runs 52660083687 and 52680877680 |
 | P3: the camera service split into shell and old body | `b6c61e7589`, `60d11d2ac4` merge, `d329f83dc8` | every camera take test, hover, `OverPictureTest#i_duringATake` | - | compiled only; small suites pass (capture-trigger 27/0, hover static 118/109/9, toast-on-top, recorders-watch-room) |
-| P3: our own camera work, first part (take, files, rest, controls, camera away) | `92a3d8c62d` test, `4dfbd5a155`, `4473538029`, `8429b6ecc8` | `OurCameraWorkTest` (6 cases) | red by construction (nothing wakes ours) | compiled only |
-| P3: the picture before a take | `d4d7b00f38` test, `a3ffeb2dfa` | `OurCameraWorkTest#thePictureBeforeATake` | owed | compiled only |
-| P3: the other camera in the middle of a take | `e59f71afb8` (test and code together) | `OurCameraWorkTest#theOtherCameraInTheSameTake` | owed | compiled only |
+| P3: our own camera work, first part (take, files, rest, controls, camera away) | `92a3d8c62d` test, `4dfbd5a155`, `4473538029`, `8429b6ecc8` | `OurCameraWorkTest` (8 cases with the two below) | red by construction (nothing wakes ours) | green on the emulator, 8 of 8, run 52680877680 |
+| P3: the picture before a take | `d4d7b00f38` test, `a3ffeb2dfa` | `OurCameraWorkTest#thePictureBeforeATake` | not run | green on the emulator, run 52680877680 |
+| P3: the other camera in the middle of a take | `e59f71afb8` (test and code together) | `OurCameraWorkTest#theOtherCameraInTheSameTake` | not run | green on the emulator, run 52680877680 |
 
 Merges of joy-creator into this branch and what conflicted: `f019ed3fd2` (`tools/jvm-harness/run-studio-all.sh`, both lines kept);
 `60d11d2ac4` (`RecordingService.java`: the shell kept, and joy-creator's `2ac73b6d6e` carried into `OldCameraWork.java`).

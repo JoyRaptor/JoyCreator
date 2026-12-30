@@ -679,6 +679,13 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         }
     }
 
+    /**
+     * A mask on anything this class is: a title, a document, a card, a timer or a picture (STU-maskwhere). A picture's
+     * is cut by the GPU ({@link #hasExportMask}); the others' by a Canvas cut around their drawing, in the film
+     * ({@code CompositeExportOverlay.drawTextItem}) and in the editor ({@code TextOverlayLayer.drawChild}).
+     */
+    public boolean hasMask() { return compositing != null && compositing.hasMasks(); }
+
     /** {@link #timelinePose} when any mask rides this object, else null (costs nothing). */
     @Nullable
     public com.fadcam.ui.faditor.keyframe.KeyframeSet maskLinkPose() {

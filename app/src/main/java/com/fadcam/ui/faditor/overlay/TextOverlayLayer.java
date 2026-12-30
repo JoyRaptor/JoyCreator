@@ -571,6 +571,23 @@ public class TextOverlayLayer extends FrameLayout {
                 && child instanceof com.fadcam.ui.faditor.slides.GeneratedSlideView) {
             return false;
         }
+        // STU-maskwhere: THE ONE CUT for a title, a document, a card and a timer in the editor: the bracket the film
+        // opens around the same object (CompositeExportOverlay.drawTextItem), in the film's frame as it lies here.
+        Object tag = child.getTag();
+        if (tag instanceof TextOverlayItem && callback != null) {
+            TextOverlayItem o = (TextOverlayItem) tag;
+            RectF r = o.isImage() || !o.hasMask() ? null : callback.getVideoContentRect();
+            if (r != null && r.width() > 0 && r.height() > 0) {
+                com.fadcam.ui.faditor.model.MaskPathBuilder.MaskScope cut =
+                        com.fadcam.ui.faditor.model.MaskPathBuilder.beginMask(canvas, o.getCompositing(),
+                                o.maskLinkPose(), currentTimeMs, r.width(), r.height(), r.left, r.top);
+                try {
+                    return super.drawChild(canvas, child, drawingTime);
+                } finally {
+                    com.fadcam.ui.faditor.model.MaskPathBuilder.endMask(canvas, cut);
+                }
+            }
+        }
         return super.drawChild(canvas, child, drawingTime);
     }
 
@@ -1072,6 +1089,8 @@ public class TextOverlayLayer extends FrameLayout {
     public void setPlayheadMs(long timelineMs) {
         currentTimeMs = timelineMs;
         refreshPositions();
+        // A mask with keys, or one that moves with its object, is cut anew in drawChild.
+        for (TextOverlayItem o : overlays) if (!o.isImage() && o.hasMask()) { invalidate(); break; }
     }
 
     /**

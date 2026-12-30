@@ -117,16 +117,9 @@ final class PortalTouchLight extends Drawable {
     @Override public void draw(@NonNull Canvas c) {
         glow += ((down ? 1 : 0) - glow) * (still ? 1 : .22f);
         if (!down && glow < .02f) glow = 0;
-        if (glow > 0 && key.isEmpty()) lamp(c, glow);
-        else if (glow > 0) {
-            int all = c.save();
-            c.clipPath(round);
-            lamp(c, glow);
-            c.restoreToCount(all);
-            c.save();
-            c.clipPath(cap);
-            lamp(c, .22f * glow);
-            c.restoreToCount(all);
+        if (glow > 0) {
+            spot(c, x, y, 74 * dp, PortalSkin.VIOLET, .42f * glow);
+            spot(c, x, y, 42 * dp, PortalSkin.PINK, .5f * glow);
         }
         long now = SystemClock.uptimeMillis();
         for (Iterator<Flash> i = flashes.iterator(); i.hasNext(); ) {
@@ -135,11 +128,6 @@ final class PortalTouchLight extends Drawable {
             if (u >= 1) i.remove();
             else flash(c, f, u);
         }
-    }
-
-    private void lamp(Canvas c, float a) {
-        spot(c, x, y, 74 * dp, PortalSkin.VIOLET, .42f * a);
-        spot(c, x, y, 42 * dp, PortalSkin.PINK, .5f * a);
     }
 
     private void flash(Canvas c, Flash f, float u) {
@@ -196,7 +184,23 @@ final class PortalTouchLight extends Drawable {
         c.drawCircle(f.x, f.y, r * dp, paint);
     }
 
+    /** Light from behind the key: full around it, and on it only so much that its letters stay clear. */
     private void spot(Canvas c, float x, float y, float r, int color, float a) {
+        if (key.isEmpty()) {
+            disc(c, x, y, r, color, a);
+            return;
+        }
+        int all = c.save();
+        c.clipPath(round);
+        disc(c, x, y, r, color, a);
+        c.restoreToCount(all);
+        c.save();
+        c.clipPath(cap);
+        disc(c, x, y, r, color, .2f * a);
+        c.restoreToCount(all);
+    }
+
+    private void disc(Canvas c, float x, float y, float r, int color, float a) {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xFF000000);
         paint.setShader(new RadialGradient(x, y, r, color, color & 0xFFFFFF, Shader.TileMode.CLAMP));

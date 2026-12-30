@@ -20,7 +20,7 @@ import com.fadcam.ui.player.edit.LiveLook;
 
 /**
  * The live end of a quick-edit recipe drawn on the player's picture (PTK-r): a turn, straighten or crop as the
- * TextureView's content matrix with its clip bounds, black and white as its layer paint. Nothing is rendered and the
+ * TextureView's content matrix with its clip bounds, a colour look as its layer paint. Nothing is rendered and the
  * picture is the same one the render of those steps makes ({@link LiveLook#affine} is FFmpeg's geometry, tested).
  * media3's own {@code setVideoEffects} does not draw in this app (Studio measured it, see
  * {@code FaditorEditorActivity.gradedPreviewClip}; the Note 9 bench showed it again 12-18), hence the view. The
@@ -31,7 +31,7 @@ import com.fadcam.ui.player.edit.LiveLook;
 final class LiveEffects {
 
     private final PlayerView picture;
-    private final int resizeMode;
+    private int resizeMode;
     @Nullable private LiveLook look;
     private boolean on;
 
@@ -46,9 +46,15 @@ final class LiveEffects {
         this.resizeMode = picture.getResizeMode();
     }
 
+    /** The whole film, or filled to the screen's edges (the player's Fill button). */
+    void fit(int mode) {
+        resizeMode = mode;
+        show(look);
+    }
+
     /** Draws this look from now on (null or empty: the plain picture). */
     void show(@Nullable LiveLook l) {
-        look = l != null && (l.moves() || l.gray() > 0.001) ? l : null;
+        look = l != null && (l.moves() || l.colour() != null) ? l : null;
         TextureView tv = texture();
         Player p = picture.getPlayer();
         if (look != null && !on && tv != null) {
@@ -79,7 +85,8 @@ final class LiveEffects {
             if (w <= 0 || h <= 0 || l.baseW <= 0 || l.baseH <= 0 || l.out.width <= 0 || l.out.height <= 0) return;
             // the texture is stretched over the view: back to the picture's pixels, the recipe's steps, then fitted
             double[] a = l.affine();
-            float fit = Math.min((float) w / l.out.width, (float) h / l.out.height);
+            float across = (float) w / l.out.width, down = (float) h / l.out.height;
+            float fit = resizeMode == AspectRatioFrameLayout.RESIZE_MODE_ZOOM ? Math.max(across, down) : Math.min(across, down);
             float ox = (w - l.out.width * fit) / 2f, oy = (h - l.out.height * fit) / 2f;
             Matrix m = new Matrix();
             m.setScale((float) l.baseW / w, (float) l.baseH / h);
@@ -94,16 +101,26 @@ final class LiveEffects {
             tv.setTransform(null);
             tv.setClipBounds(null);
         }
-        double g = l.gray();
-        if (g > 0.001) {
-            ColorMatrix cm = new ColorMatrix();
-            cm.setSaturation((float) (1 - g));
-            Paint p = new Paint();
-            p.setColorFilter(new ColorMatrixColorFilter(cm));
-            tv.setLayerPaint(p);
+        double[] c = l.colour();
+        if (c != null) {
+            tv.setLayerPaint(paint(c));
         } else {
             tv.setLayerPaint(null);
         }
+    }
+
+    /** A look's colours as a paint. */
+    @NonNull
+    static Paint paint(@NonNull double[] c) {
+        float[] v = new float[20];
+        for (int r = 0; r < 3; r++) {
+            for (int i = 0; i < 3; i++) v[r * 5 + i] = (float) c[r * 4 + i];
+            v[r * 5 + 4] = (float) (c[r * 4 + 3] * 255);
+        }
+        v[18] = 1;
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        p.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix(v)));
+        return p;
     }
 
     @Nullable

@@ -19,7 +19,7 @@ public final class DialogActs {
     /** Play {@code act} on {@code bot} as a loop (way in, then the loop). An unknown act or a failed picture keeps his stills. */
     public static void play(@NonNull JoybotView bot, @NonNull String act, @Nullable Runnable ready) {
         JoybotActs acts = JoybotActs.get(bot.getContext());
-        JoybotActs.Act a = acts.named(act);
+        JoybotActs.Act a = acts == null ? null : acts.named(act);
         if (a == null) { if (ready != null) ready.run(); return; }
         Bitmap open = acts.opened(a);
         if (open != null) {

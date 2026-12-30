@@ -59,6 +59,20 @@ public final class ShareInRoute {
         return Home.UNSUPPORTED;
     }
 
+    /** The same, with the ending its first bytes call for ({@link ShareInCopy#endingOf}), or null when they say nothing. */
+    public static Home of(String displayName, String mime, String byBytes) {
+        Home h = of(displayName, mime);
+        // No ending that says anything: what is in it does. A film called "1000004521", type "a file", was turned away.
+        if (byBytes == null || (h != Home.UNSUPPORTED && h != Home.DOCUMENT) || !isUnnamedKind(displayName)) return h;
+        return Home.MEDIA;
+    }
+
+    /** True when the name says nothing about the kind of file, so its first bytes are worth reading. */
+    public static boolean isUnnamedKind(String displayName) {
+        String name = displayName == null ? "" : displayName.trim();
+        return FileKind.of(name) == FileKind.OTHER && !isBrushFile(name) && !DocText.isDoc(name);
+    }
+
     /** Which placement rule files this home. Null for homes that are not filed (PACK, UNSUPPORTED). */
     public static Placement.What placementOf(Home h) {
         switch (h) {
@@ -111,6 +125,23 @@ public final class ShareInRoute {
         String which = names.size() <= NAMED + 1 ? String.join(", ", names)
                 : String.join(", ", names.subList(0, NAMED)) + " and " + (names.size() - NAMED) + " more";
         return names.size() + " weren't saved: " + which + ". Why: " + why;
+    }
+
+    /** The same for files that failed for reasons of their own: reason to names, in the order they came. */
+    public static String notSavedWords(java.util.Map<String, java.util.List<String>> byReason) {
+        if (byReason.size() == 1) {
+            java.util.Map.Entry<String, java.util.List<String>> only = byReason.entrySet().iterator().next();
+            return notSavedWords(only.getValue(), only.getKey());
+        }
+        int all = 0;
+        StringBuilder sb = new StringBuilder();
+        for (java.util.Map.Entry<String, java.util.List<String>> e : byReason.entrySet()) {
+            java.util.List<String> n = e.getValue();
+            all += n.size();
+            sb.append(". ").append(n.size() <= NAMED + 1 ? String.join(", ", n)
+                    : String.join(", ", n.subList(0, NAMED)) + " and " + (n.size() - NAMED) + " more").append(": ").append(e.getKey());
+        }
+        return all + " weren't saved" + sb;
     }
 
     /** The endings of brush files JoyBrush imports: Photoshop, Procreate, Krita, MyPaint. */

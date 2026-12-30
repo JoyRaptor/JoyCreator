@@ -38,6 +38,6 @@ java @"$RUNARGS" FaceEngineTest; RC=$?
 if command -v node >/dev/null 2>&1; then
   java @"$RUNARGS" FaceParityDump "$OUT/face_parity.json" >/dev/null && node tools/jvm-harness/face_parity.mjs "$OUT/face_parity.json" || RC=1
 else
-  echo "SKIP  phone/pilot parity: no node on this machine"
+  echo "NOT RUN: the phone against the pilot: no node on this machine"
 fi
 exit $RC

@@ -1432,7 +1432,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 } else if ("asking".equals(s) && !shown) {
                     // Only the words: it is covered since watchNow(), and the first picture can be quicker than this
                     // news. Covering again would hide a live picture until the next key frame, which may never come.
-                    note.setText("Waiting for " + computer + "…");
+                    note.setText(getString(R.string.portal_screen_waiting, computer));
                 }
             } else if ("screens".equals(name) && to.equals(d.optString("to"))) {
                 screens(d.optJSONArray("screens"));

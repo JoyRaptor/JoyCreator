@@ -49,6 +49,11 @@ public class AvatarAngleBetweenTest {
         if (!ok) fails++;
     }
 
+    private void note(String what) {
+        log.append("      ").append(what).append('\n');
+        Log.i(Emu.TAG, what);
+    }
+
     private void ui(Runnable r) {
         Emu.ins().runOnMainSync(r);
     }
@@ -140,6 +145,109 @@ public class AvatarAngleBetweenTest {
         }
     }
 
+    private static JSONObject partNamed(JSONObject n, String name) {
+        if (name.equals(n.optString("name"))) return n;
+        JSONArray kids = n.optJSONArray("kids");
+        for (int i = 0; kids != null && i < kids.length(); i++) {
+            JSONObject h = partNamed(kids.optJSONObject(i), name);
+            if (h != null) return h;
+        }
+        return null;
+    }
+
+    private float[] padPx(AnglePad p, double x, double y) {
+        int[] at = new int[2];
+        p.getLocationOnScreen(at);
+        return new float[]{(float) (at[0] + (x * 0.4 + 0.5) * p.getWidth()), (float) (at[1] + (y * 0.4 + 0.5) * p.getHeight())};
+    }
+
+    /** The drawing of the set on the stage now: asked of the stage where it can say (the build with the drag), else null. */
+    private String picked(String setId) {
+        try {
+            Object gl = fieldOf(AvatarRoomActivity.class, "glStage").get(room);
+            return (String) gl.getClass().getMethod("picked", String.class).invoke(gl, setId);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private double[] drawnAt(String id) throws Exception {
+        cc.joycreator.avatar.ui.SolverStage gl = (cc.joycreator.avatar.ui.SolverStage) fieldOf(AvatarRoomActivity.class, "glStage").get(room);
+        double[] m = gl.matrix(id);
+        return m == null ? null : m.clone();
+    }
+
+    private static String f1(double v) {
+        return String.format(java.util.Locale.US, "%.1f", v);
+    }
+
+    private void holdAt(long t0, float[] from, float[] to) {
+        for (int i = 1; i <= 15; i++) {
+            SystemClock.sleep(20);
+            Emu.touch(t0, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, from[0] + (to[0] - from[0]) * i / 15f, from[1] + (to[1] - from[1]) * i / 15f);
+        }
+        for (int i = 0; i < 20; i++) {
+            SystemClock.sleep(50);
+            Emu.touch(t0, SystemClock.uptimeMillis(), MotionEvent.ACTION_MOVE, to[0], to[1]);
+        }
+    }
+
+    /**
+     * The owner's third meaning (12-29, "at least parity" with the design page): a finger dragged across the pad turns the head
+     * with it, part-way between two drawings while it is between their dots, and the nearest drawing stays when it lifts.
+     */
+    private void dragAcross(String who, Runnable open) throws Exception {
+        ui(open);
+        Emu.sleep(4000);
+        Emu.tap(((TextView[]) fieldOf(AvatarRoomActivity.class, "stageTabs").get(room))[0]);      // Set up
+        Emu.sleep(2000);
+        JSONObject set = head(room.doc().json.optJSONObject("root"));
+        JSONObject front = kidNamed(set, "Frontal"), quarter = kidNamed(set, "Left Quarter"), profile = kidNamed(set, "Left Profile");
+        check(front != null && quarter != null && profile != null, who + " has Frontal, Left Quarter and Left Profile");
+        if (front == null || quarter == null || profile == null) return;
+        final String setId = set.optString("id");
+        ui(() -> room.openPart(setId));
+        Emu.sleep(2500);
+        AnglePad[] p = {null};
+        ui(() -> p[0] = pad(room.getWindow().getDecorView()));
+        check(p[0] != null, who + ": the head's card shows the angle pad (for the drag)");
+        if (p[0] == null) return;
+        JSONArray a = front.optJSONArray("at"), b = quarter.optJSONArray("at"), c = profile.optJSONArray("at");
+        String noseF = partNamed(front, "Nose").optString("id"), noseQ = partNamed(quarter, "Nose").optString("id");
+        tapPad(p[0], a.optDouble(0), a.optDouble(1));                                        // Frontal on show to start from
+        ui(() -> p[0] = pad(room.getWindow().getDecorView()));
+        double[] rest = drawnAt(noseF);
+
+        float[] from = padPx(p[0], a.optDouble(0), a.optDouble(1));
+        float[] mid = padPx(p[0], a.optDouble(0) * 0.65 + b.optDouble(0) * 0.35, a.optDouble(1) * 0.65 + b.optDouble(1) * 0.35);
+        float[] end = padPx(p[0], c.optDouble(0), c.optDouble(1));
+        long t0 = SystemClock.uptimeMillis();
+        Emu.touch(t0, t0, MotionEvent.ACTION_DOWN, from[0], from[1]);
+        holdAt(t0, from, mid);
+        double[] part = drawnAt(noseF);
+        if (part == null) part = drawnAt(noseQ);
+        double moved = rest == null || part == null ? 0 : Math.hypot(part[4] - rest[4], part[5] - rest[5]);
+        note(who + " held a third of the way from Frontal to Left Quarter: the nose is drawn " + f1(moved) + " px from where Frontal has it; on show " + picked(setId));
+        Emu.save(Emu.screen(), new File(out, who + "-4-drag-part-way.png"));
+        check(moved > 1.5, who + ": dragged part-way to the next dot, the head is drawn part-way (the nose moved " + f1(moved) + " px)");
+
+        holdAt(t0, mid, end);
+        String held = picked(setId);
+        Emu.save(Emu.screen(), new File(out, who + "-5-drag-held-on-profile.png"));
+        check(profile.optString("id").equals(held), who + ": held on the Left Profile dot, the stage shows Left Profile before the finger lifts (" + held + ")");
+        Emu.touch(t0, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, end[0], end[1]);
+        Emu.sleep(1500);
+        Object parts = fieldOf(AvatarRoomActivity.class, "parts").get(room);
+        String trying = (String) fieldOf(parts.getClass(), "trying").get(parts);
+        Emu.save(Emu.screen(), new File(out, who + "-6-drag-let-go.png"));
+        check(profile.optString("id").equals(trying), who + ": let go there, Left Profile stays the drawing in hand (" + trying + ")");
+        String after = picked(setId);
+        check(after == null || profile.optString("id").equals(after), who + ": and on the stage (" + after + ")");
+        LandmarksScreen marks = (LandmarksScreen) fieldOf(AvatarRoomActivity.class, "landmarks").get(room);
+        check(!marks.isOpen(), who + ": a drag across a diamond opens nothing");
+        if (marks.isOpen()) ui(() -> room.closeLandmarks());
+    }
+
     @Test
     public void aDiamondOpensTheInBetween() throws Exception {
         out = Emu.dir("angle-between");
@@ -160,12 +268,14 @@ public class AvatarAngleBetweenTest {
             Emu.closeFirstRunDoor(room);
 
             character("Topps", () -> room.openBuiltIn(CharacterAssets.TOPPS));
+            dragAcross("Topps", () -> room.openBuiltIn(CharacterAssets.TOPPS));
             CharacterStore.Entry entry = null;
             for (CharacterStore.Entry e : CharacterStore.list(app)) if (e.path.equals(edited)) entry = e;
             check(entry != null, "the hand-edited copy is on the room's shelf");
             if (entry != null) {
                 final CharacterStore.Entry e = entry;
                 character("Edited", () -> room.openFromFolder(e));
+                dragAcross("Edited", () -> room.openFromFolder(e));
             }
         } finally {
             if (room != null) {

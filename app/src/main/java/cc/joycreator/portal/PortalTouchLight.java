@@ -7,6 +7,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
@@ -47,6 +48,9 @@ final class PortalTouchLight extends Drawable {
     private final boolean still;
     private float x, y, glow;
     private boolean down;
+    /** The key under the finger: the light comes out from behind it, so that its letters stay clear. */
+    private final RectF key = new RectF();
+    private final Path cap = new Path(), round = new Path();
     /** circuit, connect, halo, rings, comet, dots or wall: what he chose for his trackpad. */
     private String style = "circuit";
 
@@ -66,6 +70,18 @@ final class PortalTouchLight extends Drawable {
         this.y = y;
         down = true;
         invalidateSelf();
+    }
+
+    /** The key the finger came down on, or nothing. */
+    void key(float left, float top, float right, float bottom) {
+        key.set(left, top, right, bottom);
+        cap.rewind();
+        round.rewind();
+        if (key.isEmpty()) return;
+        cap.addRoundRect(key, 10 * dp, 10 * dp, Path.Direction.CW);
+        round.setFillType(Path.FillType.EVEN_ODD);          // all but the key
+        round.addPath(cap);
+        round.addRect(key.left - 400 * dp, key.top - 400 * dp, key.right + 400 * dp, key.bottom + 400 * dp, Path.Direction.CW);
     }
 
     void lift() {
@@ -101,9 +117,16 @@ final class PortalTouchLight extends Drawable {
     @Override public void draw(@NonNull Canvas c) {
         glow += ((down ? 1 : 0) - glow) * (still ? 1 : .22f);
         if (!down && glow < .02f) glow = 0;
-        if (glow > 0) {
-            spot(c, x, y, 74 * dp, PortalSkin.VIOLET, .42f * glow);
-            spot(c, x, y, 42 * dp, PortalSkin.PINK, .5f * glow);
+        if (glow > 0 && key.isEmpty()) lamp(c, glow);
+        else if (glow > 0) {
+            int all = c.save();
+            c.clipPath(round);
+            lamp(c, glow);
+            c.restoreToCount(all);
+            c.save();
+            c.clipPath(cap);
+            lamp(c, .22f * glow);
+            c.restoreToCount(all);
         }
         long now = SystemClock.uptimeMillis();
         for (Iterator<Flash> i = flashes.iterator(); i.hasNext(); ) {
@@ -112,6 +135,11 @@ final class PortalTouchLight extends Drawable {
             if (u >= 1) i.remove();
             else flash(c, f, u);
         }
+    }
+
+    private void lamp(Canvas c, float a) {
+        spot(c, x, y, 74 * dp, PortalSkin.VIOLET, .42f * a);
+        spot(c, x, y, 42 * dp, PortalSkin.PINK, .5f * a);
     }
 
     private void flash(Canvas c, Flash f, float u) {

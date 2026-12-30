@@ -288,6 +288,28 @@ final class PortalOmnibar extends LinearLayout {
         if (light.busy()) postOnAnimation(this::shine);
     }
 
+    /** The light comes out from behind this key. */
+    private void behind(@Nullable View key) {
+        if (lit == null) return;
+        if (key == null) {
+            light.key(0, 0, 0, 0);
+            return;
+        }
+        int[] at = new int[2], from = new int[2];
+        key.getLocationInWindow(at);
+        lit.getLocationInWindow(from);
+        light.key(at[0] - from[0], at[1] - from[1], at[0] - from[0] + key.getWidth(), at[1] - from[1] + key.getHeight());
+    }
+
+    /** Whether the finger is on that key. Both are measured from the window. */
+    private boolean over(View key, MotionEvent e) {
+        int[] at = new int[2], from = new int[2];
+        key.getLocationInWindow(at);
+        getLocationInWindow(from);
+        float x = from[0] + e.getX() - at[0], y = from[1] + e.getY() - at[1];
+        return x >= 0 && y >= 0 && x < key.getWidth() && y < key.getHeight();
+    }
+
     private void flash(View key) {
         if (lit == null) return;
         int[] at = new int[2], from = new int[2];
@@ -699,6 +721,7 @@ final class PortalOmnibar extends LinearLayout {
                     speed = VelocityTracker.obtain();
                     if (under != null) {
                         under.setPressed(true);
+                        behind(under);
                         main.postDelayed(longer, PortalKeys.REPEAT_AFTER_MS);
                     }
                     break;
@@ -793,6 +816,7 @@ final class PortalOmnibar extends LinearLayout {
             int[] at = new int[2], from = new int[2];
             getLocationInWindow(at);
             lit.getLocationInWindow(from);
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) behind(over(right, e) ? right : null);
             if (ends) light.lift();
             else light.finger(at[0] - from[0] + e.getX(), at[1] - from[1] + e.getY());
             shine();

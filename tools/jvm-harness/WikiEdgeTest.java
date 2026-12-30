@@ -175,13 +175,21 @@ public class WikiEdgeTest extends WikiCardTest {
      * (Found 2026-12-29 on the emulator: 1080x2520 with a picture broke "commons.wikimedia.org/?curid=..." though the card
      * was wide enough, and the ruler never showed it.)
      */
+    /**
+     * A phone's letters, measured: the emulator's own (pixel_4, Android's usual letters, cloud run 52659129506 of 2026-12-29)
+     * make the 38 letters of "commons.wikimedia.org/?curid=123456789" 19.980703 letter heights long, where the ruler's half
+     * letters make them 19. This ruler is as much wider. (The same run: "creativecommons.org/licenses/by-sa/4.0", also 38
+     * letters, is 18.629648 long: real letters are not all alike, and the widest address measured is the one that counts.)
+     */
+    static final float PHONE = 19.980703f / 19f;
+
     static void widerLetters() throws Exception {
         float[][] frames = {{1080, 1920}, {1080, 2400}, {1080, 2520}, {486, 1080}, {1080, 2640}, {1080, 3000}, {1080, 1080}, {1920, 1080}};
         String point = "Kaffee ist ein koffeinhaltiges Getr\u00e4nk aus ger\u00f6steten Kaffeebohnen.";
         int whole = 0, broken = 0, wrong = 0, off = 0, owed = 0, beyond = 0;
-        StringBuilder first = new StringBuilder();
-        for (float[] f : frames) for (int step = 0; step <= 24; step++) for (boolean picture : new boolean[]{true, false}) for (boolean rtl : new boolean[]{false, true}) {
-            final float k = 1f + step / 100f;
+        StringBuilder first = new StringBuilder(), phone = new StringBuilder();
+        for (float[] f : frames) for (int step = -1; step <= 24; step++) for (boolean picture : new boolean[]{true, false}) for (boolean rtl : new boolean[]{false, true}) {
+            final float k = step < 0 ? PHONE : 1f + step / 100f;
             ExplainerCard.Measure ruler = (o, h, out) -> size(o, h, k, out);
             WikiSource src = new WikiSource("c", WikiSource.CREDIT,
                     new WikiSource.Article("de", "Kaffee", 123456789L, "CC BY-SA 4.0", "creativecommons.org/licenses/by-sa/4.0"),
@@ -209,6 +217,8 @@ public class WikiEdgeTest extends WikiCardTest {
                     }
                 }
             }
+            // With the phone's letters, as the emulator drew them: whole on every shape a phone films in, broken only on the taller.
+            if (step < 0 && picture && f[1] <= 2520 != said.contains(src.picture.link)) phone.append(' ').append(what);
             float[] wh = new float[2];
             size(credit, f[1], k, wh);
             float x = credit.getCenterX() * f[0], clear = 0.35f * em;
@@ -221,6 +231,7 @@ public class WikiEdgeTest extends WikiCardTest {
             if (CardCredit.missing(tl, WORDS) != null) owed++;
         }
         check(wrong == 0, "wider letters: an address that fits on the card is never broken: " + wrong + " broken though they fit (" + whole + " whole, " + broken + " broken in all)" + first);
+        check(phone.length() == 0, "wider letters: with a phone's letters as measured, the picture's address is whole up to 1080 x 2520 and broken only on taller films:" + phone);
         check(off == 0, "wider letters: the credit's letters stay on the card: " + off + " cards");
         check(owed == 0, "wider letters: a card just made has its credit, broken address or not: " + owed + " cards told otherwise");
         check(broken > wrong && whole > 0, "wider letters: the rulers reach both sides of the rule: " + whole + " whole, " + (broken - wrong) + " rightly broken");

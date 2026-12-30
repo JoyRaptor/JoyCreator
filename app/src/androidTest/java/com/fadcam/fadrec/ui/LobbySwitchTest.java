@@ -35,7 +35,7 @@ public class LobbySwitchTest {
     private HoverRig rig;
 
     @Before public void ready() {
-        assumeTrue(Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
+        assumeTrue("SKIPPED: emulators only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
         rig = new HoverRig();
         shell("appops set " + rig.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         SharedPreferencesManager.getInstance(rig.app).sharedPreferences.edit()

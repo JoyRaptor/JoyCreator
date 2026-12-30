@@ -30,7 +30,7 @@ public class RecordStateTest {
     private RecordButton button;
 
     @Before public void up() {
-        assumeTrue(Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
+        assumeTrue("SKIPPED: emulators only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
         rig = new HoverRig();
         HoverRig.shell("appops set " + rig.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         HoverRig.until("overlay windows are allowed", 8000, () -> OverlayLauncher.canDraw(rig.app));

@@ -48,7 +48,7 @@ public final class StoryBoardPhoneTest {
     @Test public void theBoard() throws Exception {
         Context app = Look.app();
         jf = JoyFolderHome.open(app);
-        org.junit.Assume.assumeNotNull(jf);
+        org.junit.Assume.assumeTrue("SKIPPED: needs a chosen Joy Creator folder", jf != null);
         SharedPreferences prefs = app.getSharedPreferences("story_board", Context.MODE_PRIVATE);
         String last = prefs.getString("last_board", null);
         ProjectStorage storage = new ProjectStorage(app);

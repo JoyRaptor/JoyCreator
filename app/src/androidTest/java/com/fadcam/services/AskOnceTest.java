@@ -48,7 +48,7 @@ public class AskOnceTest {
 
     /** Android 13 and older let one yes serve for as long as the app runs, also after the recorder's service has ended. */
     @Test public void olderAndroidAsksOnce() throws Exception {
-        Assume.assumeTrue("Android 13 and older", Build.VERSION.SDK_INT < 34);
+        Assume.assumeTrue("SKIPPED: Android 13 and older only", Build.VERSION.SDK_INT < 34);
         take();
         assertEquals("the first take", 1, rig.fresh().size());
         assertNotNull("the yes was thrown away with the first take", MediaProjectionHelper.reusableGrant());

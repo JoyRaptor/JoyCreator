@@ -6,10 +6,15 @@ cc/joycreator/avatar/emu/AppIconTest.java | nothing: the picture of the home scr
 cc/joycreator/avatar/emu/EdgeChecks.java | the half-size screen | a phone's own size is its owner's setting | emulators
 cc/joycreator/avatar/emu/EdgeChecks.java | nothing: it puts back the half-size screen | a phone's was never changed | emulators
 cc/joycreator/avatar/emu/EdgeChecks.java | nothing: it stops the moving shelf pictures | only the emulator is too slow for them | emulators
+cc/joycreator/avatar/emu/JoybotPlayerFileTest.java | the step "a frame and the sound with the edits" | the phone's FFmpeg stops the app where its ARM code is translated | real phones only, by hand: no run on GitHub does it
+cc/joycreator/avatar/emu/KeptAndSentTest.java | the step "sending a character from a full phone" | it fills the storage | emulators
 cc/joycreator/avatar/emu/OddArtFullPhoneTest.java | the step "Avatar on a full phone" | it fills the storage | emulators
+cc/joycreator/avatar/emu/OddArtFullPhoneTest.java | the step "a talking take and pins on a full phone, left and come back to" | it fills the storage | emulators
 cc/joycreator/avatar/emu/RoomPicks.java | nothing: it lets the room rest | only the emulator draws it in software | emulators
 cc/joycreator/avatar/emu/ShareInterruptedTest.java | the step "notice" | a film made in software drawing stalls the whole emulator | a real phone only, by hand: no run on GitHub does it
 cc/joycreator/avatar/emu/SlideFilmAskTest.java | the look at the film and its notes | the export made no film and said why, which passes too | where the export makes a film
+cc/joycreator/avatar/emu/TitleScreenLobbyClipTest.java | that the clip is made when asked for directly | it needs a hardware encoder; without one the refusal is checked | real phones only, by hand: no run on GitHub does it
+cc/joycreator/avatar/emu/TitleScreenLobbyClipTest.java | that leaving the room makes the clip | it needs a hardware encoder; without one it is checked that none is made | real phones only, by hand: no run on GitHub does it
 cc/joycreator/rooms/RoomIconsTest.java | the tap on the new icon and the room it opens | the icon was not put on the home screen or is not seen there | where the home screen takes it
 com/fadcam/fadrec/ui/HoverRig.java | nothing: it writes a note about a touch without an answer | the note is for real phones | real phones
 com/fadcam/fadrec/ui/OverPictureTest.java | nothing: it keeps FFmpeg from being asked | it breaks only where the ARM code is translated | emulators
@@ -20,6 +25,8 @@ com/fadcam/looks/StateRowsLooksTest.java | the whole test joybotPictureGoesInLin
 com/fadcam/looks/StudioSoundLooksTest.java | the long clean-up: preview, Before and After, estimate, progress | the cleaner is an ARM library that stops the app there | real phones only, by hand: no run on GitHub does it
 com/fadcam/motion/emu/DetectorEmuTest.java | nothing: the stop sign was found and judged | the test fails when the loop ends without it | everywhere
 com/fadcam/services/AskOnceTest.java | that the next take asks again | older Androids need not ask | Android 14 and newer
+com/fadcam/ui/faditor/motion/emu/JoybotReachTest.java | nothing: the Undo of the snapping has no button | looking for the button has failed the test already | everywhere
+com/fadcam/ui/faditor/motion/emu/JoybotReachTest.java | nothing: the Undo of the pictures has no button | looking for the button has failed the test already | everywhere
 com/fadcam/ui/faditor/motion/emu/MotionFootageTrailTest.java | nothing: it slows the playing | a real phone draws every frame at full speed | emulators
 com/fadcam/ui/faditor/motion/emu/StudioClipInFrontTest.java | nothing: it hands in the card's film | a real phone makes the film itself | emulators
 com/fadcam/ui/faditor/motion/emu/StudioClipInFrontTest.java | the card's page changed, and Undo before the new film is made | it needs the film handed in by the test | emulators

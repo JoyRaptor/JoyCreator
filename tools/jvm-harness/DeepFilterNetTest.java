@@ -197,7 +197,7 @@ public final class DeepFilterNetTest {
 
     static void reference(DfnModel model) throws Exception {
         String in = System.getenv("DFN_REF_IN"), ref = System.getenv("DFN_REF_OUT");
-        if (in == null || ref == null) { System.out.println("SKIP reference render (DFN_REF_IN/DFN_REF_OUT not set)"); return; }
+        if (in == null || ref == null) { System.out.println("NOT RUN: our sound against the reference render: DFN_REF_IN and DFN_REF_OUT are not set"); return; }
         float[] x = readF32(new File(in)), r = readF32(new File(ref));
         long t0 = System.nanoTime();
         float[] y = runPf(model, x, false);

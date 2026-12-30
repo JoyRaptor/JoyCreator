@@ -31,7 +31,7 @@ abstract class HoverCase {
 
     @Before public void fresh() {
         // It deletes the screen drawings to start clean: a cloud emulator only, never somebody's phone.
-        assumeTrue(Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
+        assumeTrue("SKIPPED: emulators only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
         rig = new HoverRig();
         String pkg = rig.app.getPackageName();
         shell("appops set " + pkg + " SYSTEM_ALERT_WINDOW allow");

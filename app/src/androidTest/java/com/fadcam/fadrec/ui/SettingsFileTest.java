@@ -53,7 +53,7 @@ public class SettingsFileTest extends CameraRoomCase {
     }
 
     @Before public void start() {
-        Assume.assumeTrue("only on an emulator", emulator());
+        Assume.assumeTrue("SKIPPED: emulators only", emulator());
         p = prefs.sharedPreferences;
         new File(rig.app.getFilesDir(), "settings-before.json").delete();
         p.edit().putLong(EVERY, 30_000L).putString("watermark_custom_text", "TEST words").putBoolean("applock_enabled", true)

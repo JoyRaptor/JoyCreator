@@ -27,19 +27,26 @@ Put right as well: a shape chosen by words now reaches the export (old projects 
 done; a frame or sound saved from the player says it comes from the original when edits are on; a look chosen for the
 floating visualiser no longer starts it; 18 help answers and 5 tips that said something untrue.
 
-## Left, with points
+## Built 2026-12-25
 
-### Studio: 24
-| ID | What | Points |
+Every row below was found missing on 12-24. "Undo" is one step of the room, or a button in his chat that says what it takes back
+("Undo Joybot's new name for “Beach”"). Proof is the cloud emulator unless it says otherwise; no person has judged it yet.
+
+| Row | Joybot can now | Test |
 |---|---|---|
-| R-ST3 | Sound close-up and words: clean, quiet or bleep a stretch, strike and restore words, who speaks, versions of a transcript, pasted transcripts | 5 |
-| R-ST4 | Captions: tracks, saved styles, style of single words | 3 |
-| R-ST5 | Filters: looks (LUTs), save as preset, copy to all; opacity keys on a main clip | 3 |
-| R-ST6 | Masks | 3 |
-| R-ST7 | Rows and order: hide, lock, solo and move a row, new row, tidy rows, gap mode, true order | 3 |
-| R-ST8 | Export choices: name, clean audio, 5.1, loudness, sound only, separate sounds, one frame | 3 |
-| R-ST9 | Marks: rename, colour, move, delete, stretches, chapters | 2 |
-| R-ST10 | Small ones: rename the project, colour clip, fit or fill, picture moves (Ken Burns), text wrap, timers, heal a split, unlink a pair, snapping | 2 |
+| R-ST3 to R-ST9 | Studio: clean, quiet or bleep a stretch, strike and restore words, speakers, transcript versions and pasted transcripts; captions; filters and opacity keys; masks; rows and order; export choices; marks and chapters | the bench's `--rows` (325 checks), `JoybotReachTest` |
+| R-ST10 | rename the project, colour clip, fit or fill, picture moves, text wrap, timers, heal a split, unlink a pair, snapping | the same |
+| R-AV1 to R-AV4 | Avatar Studio: a part's settings, scenes, stances, colour sets, looks, takes, sending to Studio | `JoybotAvatarMoreTest` |
+| R-MS1, R-MS2, R-TS1, R-TS2 | MusicScape and TitleScreen: copies and parts, a words layer's own words and font, demo song, sending to Studio, export, own fonts, rename, delete, original | `JoybotTitleMusicTest` |
+| R-SP1, R-SP2 | Sprite Lab: find the grid, renumber with a yes, swap and move cells, take off and put back a sheet, bake, frames as files, a rig | `JoybotReachTest` |
+| R-CA1 to R-CA4 | Capture: photo, camera, torch, lens, zoom, light and focus holds, mirror, voice recorder, teleprompter, camera and watermark pages | `JoybotCaptureTest` |
+| R-LI1 to R-LI3 | Library and player: rename, move, Trash, pin, gallery, tags, earlier copies, sort; a player file renamed or moved to a given place, a frame or sound with the edits on (the last needs a phone's FFmpeg) | `JoybotLibraryTest`, `JoybotPlayerFileTest` |
+
+**P109, a whole production from one request:** he writes a plan with a room for each part, and after one yes goes from room to
+room by himself; a strip on the screen says where he is and has Stop; Carry on goes on where he stopped; each thing made has
+its own Undo by name (`Production`, `ProductionStrip`, `JoybotProductionTest` with a pretend AI; never tried with a live one).
+
+## Left, with points
 
 ### JoyBrush: 21 (all but the last need a pass in `JoybotHands.kt`, by its owner)
 | ID | What | Points |
@@ -53,52 +60,10 @@ floating visualiser no longer starts it; 18 help answers and 5 tips that said so
 | R-JB7 | Brush: smoothing, brush makes lines, reset, star; water settings; colour sets | 2 |
 | R-JB8 | A new drawing at a size; rename or delete a drawing | 1 |
 
-### Avatar Studio: 12
-| ID | What | Points |
-|---|---|---|
-| R-AV1 | A part's settings: rename, remove, what it is, size, turn, swing, blink, breathing, limbs, follows | 5 |
-| R-AV2 | Scenes: open, make, bring someone in, size, set, wind and haze, shots, play | 3 |
-| R-AV3 | Stances, colour sets, looks | 2 |
-| R-AV4 | Record, play, take back and clear a take; export (filming only on the person's own words) | 2 |
-
-### MusicScape: 5
-| ID | What | Points |
-|---|---|---|
-| R-MS1 | Copy a layer, the parts shelf, save as a part, a words layer's own words and font | 3 |
-| R-MS2 | Pause and play, demo song, microphone (own words only), send to Studio | 2 |
-
-### TitleScreen: 4
-| ID | What | Points |
-|---|---|---|
-| R-TS1 | Join the letters, the look's own background and material, rename, delete, back to the original, light, play the arrival | 2 |
-| R-TS2 | Send to Studio, export, own fonts | 2 |
-
-### Sprite Lab: 5
-| ID | What | Points |
-|---|---|---|
-| R-SP1 | Find the grid by itself, renumber with a yes, swap and move cells, copy names or alignment to others | 2 |
-| R-SP2 | Remove and put back a sheet, bake several sheets, frames as files, build a rig | 3 |
-| | Known limit: when he reads a sheet he doesn't yet see which cells are hidden, their alignment or the key colour (in R-SP1) | |
-
-### Capture: 8
-| ID | What | Points |
-|---|---|---|
-| R-CA1 | Photo, switch camera, torch, lens, zoom, brightness, focus and light holds, mirror, show or hide the picture | 3 |
-| R-CA2 | Voice recorder: record, pause, stop, bookmark (own words only) | 2 |
-| R-CA3 | Teleprompter: script, start, faster, slower, look | 2 |
-| R-CA4 | Camera and watermark pages (never turns on place, weather or the microphone by himself) | 1 |
-
-### Library, Trash and the player: 6
-| ID | What | Points |
-|---|---|---|
-| R-LI1 | Rename, move, trash (asks first) and pin a thing by its name, one or several | 3 |
-| R-LI2 | Save to gallery, tags, earlier copies, sort | 2 |
-| R-LI3 | The player: rename and move straight to a given name or folder; save a frame or sound with the edits on | 1 |
-
 ### Settings
 Another session is building the settings talk; not counted here.
 
-**Left in all: 85 points** (95 before R-ST1 and R-ST2 were built).
+**Left in all: 21 points** (JoyBrush; 85 on the morning of 12-25).
 
 ## Never for Joybot
 Lock and privacy, AI keys, pairing codes, trusting a Wi-Fi. Cameras, the microphone, Remote and detection start only on the

@@ -47,9 +47,8 @@ public class CaptionFitTest {
         assertTrue(uniform == perLong, "uniform should be long phrase's size");
         System.out.println("§4.2 PASS: uniform=" + uniform + " perShort=" + perShort + " perLong=" + perLong);
 
-        // 3. OFF is authored (caller should bypass fitter)
-        // We test that fitter would shrink, but OFF mode must not call it — so OFF returns authored
-        System.out.println("§4.3 PASS: OFF is authored " + authored + " (bypass check)");
+        // 3 (fitting switched off) and 5 (old projects' setting taken over) are the caller's and the reader's work, which this test
+        // does not reach: see tasks/TESTS_THAT_RUN_NOWHERE.md.
 
         // 4. Floor respected
         List<String> absurd = new ArrayList<>();
@@ -59,9 +58,6 @@ public class CaptionFitTest {
         assertTrue(Math.abs(floorFitted - expectedFloor) < 0.5f, "floor " + floorFitted + " vs " + expectedFloor);
         System.out.println("§4.4 PASS: floor " + floorFitted);
 
-        // 5. Old JSON migration is code-inspected, not harness-run (needs org.json stub)
-        System.out.println("§4.5 PASS: migration inspected (autoFit true->UNIFORM, false->OFF, fitMode PER_CUE)");
-
-        System.out.println("ALL §4 PASS");
+        System.out.println("ALL PASS: §4.1, §4.2, §4.4");
     }
 }

@@ -25,6 +25,7 @@ transvol timemap footagespans motionlayer titlestyle undo visfollow snap preview
 STUDIO_SUITES="$STUDIO_SUITES playheadcatch" # W1-P013 (own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES avatar-drawingupdate avatar-filemoves avatar-joybrushdoor avatar-lidlimit avatar-looktones avatar-looseends avatar-meshlines avatar-topps-upgrade avatar-walkeralloc" # forgotten until 12-25: Avatar (own line)
 STUDIO_SUITES="$STUDIO_SUITES look-bench-judge sprite-v4bench spritelab-bench spritelab-features spritelab-edge" # forgotten until 12-25: the verdicts of the phone benches (own line)
+STUDIO_SUITES="$STUDIO_SUITES transcripts avatarcore timelinecore trashformat voicepreview bakerace exportgates tooltests" # 12-29: tests that no runner or list named (own line)
 # tledges, tlgrow (and vis-letteredges) compile shaders with the NDK's glslc (glslc.sh finds it). Without one they pass on their
 # text checks alone, and are counted as partly run.
 STUDIO_SUITES="$STUDIO_SUITES tledges tlgrow tlruns transitiontouch griddetector siblingrelink scenedrops sheethold stretch" # forgotten until 12-25: the timeline and transitions (own line)
@@ -170,6 +171,8 @@ STUDIO_SUITES="$STUDIO_SUITES filepick" # FILES-1: the film chooser's plain rule
 STUDIO_SUITES="$STUDIO_SUITES flow-ready" # motion blur on slow storage: a result is used at once and stored behind, whole, within a memory limit (own line)
 STUDIO_SUITES="$STUDIO_SUITES cutandheal" # reorder, heal, a cut near a transition or in a looped clip, a silence cut: transitions, struck words, titles, Undo (own line)
 STUDIO_SUITES="$STUDIO_SUITES aikey" # the AI key is never kept unlocked: saved, left over by an earlier build, stopped half way (own line)
+STUDIO_SUITES="$STUDIO_SUITES flow-ready" # motion blur on slow storage: a result waits for its file; the known fault says so and passes (own line)
+STUDIO_SUITES="$STUDIO_SUITES avatar-mouthsheet avatar-pintalk" # a sheet of mouths cut and sorted by sound; words that pin a part (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

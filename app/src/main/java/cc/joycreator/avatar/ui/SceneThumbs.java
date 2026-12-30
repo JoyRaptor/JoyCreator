@@ -5,7 +5,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
 import java.io.File;
-import java.io.FileOutputStream;
 
 /**
  * Each scene's own picture, as last kept (the pilot's {@code scene.thumb} at every save, kept beside its shelf entry, not in the
@@ -59,8 +58,8 @@ final class SceneThumbs {
         int h = Math.max(1, Math.round(W * full.getHeight() / (float) full.getWidth()));
         Bitmap small = Bitmap.createScaledBitmap(full, W, h, true);
         MEM.put(path, small);
-        try (FileOutputStream out = new FileOutputStream(fileOf(c, path))) {
-            small.compress(Bitmap.CompressFormat.WEBP, 85, out);
+        try {
+            com.fadcam.joyfolder.android.WholePicture.write(small, Bitmap.CompressFormat.WEBP, 85, fileOf(c, path));
         } catch (Exception ex) {
             android.util.Log.w("AvatarRoom", "the scene's picture was not kept", ex);
         }

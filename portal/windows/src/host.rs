@@ -184,7 +184,10 @@ fn item(path: String, e: Entry) -> Item {
 }
 
 /// Windows' own bin and shortcuts, for the file pages.
-struct Bin;
+struct Bin {
+    /// A dry run writes down what it would open.
+    dry: Option<PathBuf>,
+}
 
 impl joyportal_engine::FileShell for Bin {
     fn bin(&self, path: &Path) -> std::io::Result<Option<String>> {
@@ -205,6 +208,10 @@ impl joyportal_engine::FileShell for Bin {
     }
 
     fn open(&self, path: &Path) -> std::io::Result<()> {
+        if let Some(log) = &self.dry {
+            note(log, "open");
+            return Ok(());
+        }
         win_host::files::open(path)
     }
 
@@ -568,9 +575,11 @@ impl Host for WinHost {
         self.roots()
     }
 
-    // A dry run changes none of his files.
+    // A dry run changes no files, unless a test asks for it (`JOYPORTAL_DRY_FILES=1`) and has a data folder of its own.
     fn file_shell(&self) -> Option<Arc<dyn joyportal_engine::FileShell>> {
-        self.dry.is_none().then(|| Arc::new(Bin) as _)
+        let asked = |n: &str| std::env::var_os(n).is_some_and(|v| !v.is_empty());
+        (self.dry.is_none() || (asked("JOYPORTAL_DRY_FILES") && asked("JOYPORTAL_DATA")))
+            .then(|| Arc::new(Bin { dry: self.dry.clone() }) as _)
     }
 
     fn browse(&self, path: &str) -> Result<Vec<Item>, String> {

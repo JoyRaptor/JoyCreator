@@ -12,17 +12,7 @@ import org.junit.runner.RunWith;
 public class JoyBrushDailyTextTest extends JoyBrushDaily {
 
     private void type(String words, String button) throws Exception {
-        Emu.clickText("The words to place on the drawing", 15_000);
-        for (int i = 0; i < 24; i++) Emu.shell("input keyevent 67");
-        Emu.sleep(3000);
-        for (int i = 1; i <= words.length(); i++) {                                         // a letter at a time: the emulator's keyboard loses some of a burst
-            String so = words.substring(0, i);
-            Emu.shell("input text " + words.charAt(i - 1));
-            until(20_000, () -> Emu.focusedSays(so));
-        }
-        check(until(20_000, () -> Emu.focusedSays(words)), "\"" + words + "\" is typed");
-        Emu.sleep(1000);
-        shot("typed-" + words);
+        type(words);
         Emu.clickText("=" + button, 10_000);
         Emu.sleep(5000);
     }

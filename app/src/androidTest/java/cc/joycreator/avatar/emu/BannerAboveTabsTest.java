@@ -66,20 +66,6 @@ public class BannerAboveTabsTest extends MessageChecks {
             Emu.sleep(2500);
             stands(m, "full picture", "full-picture");
         });
-        step("a take running", () -> {
-            MainActivity m = room(0, null);
-            View record = m.findViewById(R.id.capture_record);
-            boolean[] on = {true};
-            after(() -> { if (on[0]) ui(() -> record.performClick()); Emu.sleep(3000); });
-            ui(() -> record.performClick());
-            Emu.sleep(6000);
-            View clock = m.findViewById(R.id.capture_time_pill);
-            check(ui(() -> clock != null && clock.isShown()), "a take is running (its clock is on the picture)");
-            stands(m, "capture, a take running", "take-running");
-            ui(() -> record.performClick());
-            on[0] = false;
-            Emu.sleep(3000);
-        });
         step("keyboard", () -> {
             MainActivity m = room(5, null);
             screenKeyboard();
@@ -117,6 +103,21 @@ public class BannerAboveTabsTest extends MessageChecks {
             MainActivity m = room(5, "ar");
             check(ui(() -> m.findViewById(android.R.id.content).getLayoutDirection()) == View.LAYOUT_DIRECTION_RTL, "the room reads from right to left");
             stands(m, "detect, right to left", "right-to-left");
+        });
+        // Last: on this emulator the app dies when it next reads the folder with a new take in it (FFprobe is ARM code).
+        step("a take running", () -> {
+            MainActivity m = room(0, null);
+            View record = m.findViewById(R.id.capture_record);
+            boolean[] on = {true};
+            after(() -> { if (on[0]) ui(() -> record.performClick()); Emu.sleep(3000); });
+            ui(() -> record.performClick());
+            Emu.sleep(6000);
+            View clock = m.findViewById(R.id.capture_time_pill);
+            check(ui(() -> clock != null && clock.isShown()), "a take is running (its clock is on the picture)");
+            stands(m, "capture, a take running", "take-running");
+            ui(() -> record.performClick());
+            on[0] = false;
+            Emu.sleep(3000);
         });
         Assert.assertEquals(log.toString(), 0, fails);
     }

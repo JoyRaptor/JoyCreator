@@ -24,6 +24,19 @@ import sys
 b = sys.stdin.buffer.read(); a = b.find(b"<?xml"); z = b.find(b"</hierarchy>")
 open("/tmp/ui.xml", "wb").write(b[a:z + 12] if a >= 0 and z > 0 else b"")'
 }
+bar_clear() {   # in the last dump: the bar with "=Undo" is our own banner, and it ends above the strip of the story order
+    python3 - "$HERE_LIB" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import uia
+ns = uia.nodes("/tmp/ui.xml")
+undo = uia.match(ns, "=Undo"); strip = uia.match(ns, "STORY ORDER")
+ours = any(n["rid"].endswith("dialogkit_banner") for n in ns); stock = any("snackbar" in n["rid"] for n in ns)
+print("INFO Undo", [n["b"] for n in undo], "strip", [n["b"] for n in strip], "ours", ours, "stock", stock)
+ok = undo and strip and ours and not stock and undo[0]["b"][3] < strip[0]["b"][1]
+print("CHECK the bar with Undo is our banner, clear of the strip: " + ("PASS" if ok else "FAIL"))
+PY
+}
 at() { python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" "${2:-0}"; }                 # "x y" in the last dump
 card_json() { adb shell cat "$B/$1.board.json" | tr -d '\r'; }
 wait_shown() { local i; for i in $(seq 1 60); do adb logcat -d -s StoryBoard:I | grep -q "shown " && return 0; sleep 1; done; echo "never shown"; return 1; }
@@ -219,7 +232,7 @@ adb shell "cp /sdcard/Download/keep.png $F/Yellow.png; rm /sdcard/Download/keep.
 only five; open_board five
 # where Undo is, from a change that is taken back; then again, and away and back before Undo's 8 seconds are over
 dump; tap_text "1. " >/dev/null 2>&1; settle 3; tap_text "Take off the board" >/dev/null 2>&1; settle 1
-dump; set -- $(at "=Undo"); UX=${1:-0}; UY=${2:-0}; echo "INFO Undo is at $UX,$UY"; adb shell input tap $UX $UY; settle 9
+dump; set -- $(at "=Undo"); UX=${1:-0}; UY=${2:-0}; echo "INFO Undo is at $UX,$UY"; shot taken_off_banner; adb shell input tap $UX $UY; bar_clear; settle 2; shot undone_banner; settle 7
 dump; tap_text "1. " >/dev/null 2>&1; settle 3; dump; set -- $(at "Take off the board")
 adb shell "input tap $1 $2; sleep 0.7; am start -a android.settings.SETTINGS >/dev/null; sleep 1.5; input keyevent 4; sleep 2.5; input tap $UX $UY"; settle 3; dump; shot undo_after_away
 verdict "taken off, away and back, Undo: the card has its picture" "$(has "1. Red" && hasnt "1. Red, MISSING" && echo yes)"

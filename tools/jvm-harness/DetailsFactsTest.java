@@ -101,6 +101,50 @@ public class DetailsFactsTest {
         eq("none", 0, DetailsFacts.whenPhoto(null, utc));
     }
 
+    static long filmed(String date) {
+        return DetailsFacts.ofProbe(film("\"width\":720,\"height\":1280", "\"creation_time\":\"" + date + "\"")).filmedMs;
+    }
+
+    /** Android's own reader's way of writing it; the method is the sheet's alone. */
+    static long filmedShort(String date) {
+        try {
+            java.lang.reflect.Method m = DetailsFacts.class.getDeclaredMethod("whenShort", String.class);
+            m.setAccessible(true);
+            return (Long) m.invoke(null, date);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** A film's date as cameras write it (12-29): the hour is the clock's where it was filmed, and what follows says which. */
+    static void zones() {
+        long noon = 1796551920000L, hour = 3_600_000L;   // 6 December 2026, 10:12:00 UTC
+        eq("Z", noon, filmed("2026-12-06T10:12:00Z"));
+        eq("Z after a fraction", noon, filmed("2026-12-06T10:12:00.000000Z"));
+        eq("+0100", noon - hour, filmed("2026-12-06T10:12:00+0100"));
+        eq("+01:00", noon - hour, filmed("2026-12-06T10:12:00+01:00"));
+        eq("+01", noon - hour, filmed("2026-12-06T10:12:00+01"));
+        eq("-0800", noon + 8 * hour, filmed("2026-12-06T10:12:00-0800"));
+        eq("half an hour more: India", noon - 5 * hour - hour / 2, filmed("2026-12-06T10:12:00+05:30"));
+        eq("after a fraction", noon - hour, filmed("2026-12-06T10:12:00.250+0100"));
+        eq("with spaces", noon + 8 * hour, filmed("2026-12-06 10:12:00 -0800"));
+        eq("over midnight", noon + 24 * hour, filmed("2026-12-06T22:12:00-1200"));
+
+        // none said: UTC, as the film's own clock is kept by the format's rule and as FFprobe wrote it for years without the Z
+        eq("no zone", noon, filmed("2026-12-06T10:12:00"));
+        eq("no zone after a fraction", noon, filmed("2026-12-06 10:12:00.000"));
+        eq("a zone that is none", noon, filmed("2026-12-06T10:12:00+9900"));
+        eq("nor is this", noon, filmed("2026-12-06T10:12:00 somewhere"));
+
+        // the same from Android's own reader
+        eq("short, Z", noon, filmedShort("20261206T101200.000Z"));
+        eq("short, +0100", noon - hour, filmedShort("20261206T101200+0100"));
+        eq("short, -08:00 after a fraction", noon + 8 * hour, filmedShort("20261206T101200.000-08:00"));
+        eq("short, no zone", noon, filmedShort("20261206T101200"));
+
+        eq("1904 with a zone is still no date", 0, filmed("1904-01-01T01:00:00+0100"));
+    }
+
     public static void main(String[] a) {
         // a phone held upright: the file is 1920 wide and says "turn me"; the sheet FadCam had called this 1920 x 1080
         DetailsFacts f = DetailsFacts.ofProbe(film("\"width\":1920,\"height\":1080,\"avg_frame_rate\":\"30000/1001\","
@@ -158,6 +202,7 @@ public class DetailsFactsTest {
 
         edges();
         sheet();
+        zones();
 
         System.out.println("DetailsFacts " + ok + " ok, " + bad + " failed");
         if (bad > 0) System.exit(1);

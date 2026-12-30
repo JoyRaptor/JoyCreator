@@ -32,6 +32,11 @@ public final class FolderIndex {
         public String origin;
         public final boolean plugin;
 
+        /** The day to show for it. */
+        public long when() {
+            return modified;
+        }
+
         Item(String path, long size, long modified, boolean plugin) {
             this.path = path;
             this.size = size;

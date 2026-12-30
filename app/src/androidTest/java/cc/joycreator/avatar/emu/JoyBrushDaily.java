@@ -1,0 +1,203 @@
+package cc.joycreator.avatar.emu;
+
+import android.content.ContentValues;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.net.Uri;
+import android.provider.MediaStore;
+import android.view.View;
+
+import org.junit.After;
+
+import java.io.OutputStream;
+import java.util.Locale;
+
+import cc.joycreator.joybrush.android.JoyBrushActivity;
+
+/**
+ * What somebody does in JoyBrush every day, by a finger on its own buttons: a photo from the phone's own picker, and then something on
+ * it. The page is judged by what the screen shows: the same {@link #WIDE} x {@link #TALL} places of the drawing each time.
+ */
+abstract class JoyBrushDaily extends JoyBrushHands {
+    static final int RED = 0xFFD23C32, GREEN = 0xFF32965A, BLUE = 0xFF3C5AC8, YELLOW = 0xFFEBC83C;
+    static final int WIDE = 24, TALL = 40;
+    /** The photo: portrait, a colour in each quarter, red and green above, blue and yellow below. */
+    static final int PHOTO_W = 900, PHOTO_H = 1200;
+
+    private Uri photo;
+    private float[][] places;
+
+    // ── the photo ──
+
+    /** A photo among the phone's own, picked in the phone's own picker from the + of the layer column; it lies selected on the page. */
+    void aPhoto() throws Exception {
+        String name = "Daily " + Long.toString(System.nanoTime() / 1000 % 100000000L, 36) + ".jpg";
+        Bitmap b = Bitmap.createBitmap(PHOTO_W, PHOTO_H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint();
+        int[] four = {RED, GREEN, BLUE, YELLOW};
+        for (int i = 0; i < 4; i++) {
+            p.setColor(four[i]);
+            c.drawRect(i % 2 * PHOTO_W / 2f, i / 2 * PHOTO_H / 2f, (i % 2 + 1) * PHOTO_W / 2f, (i / 2 + 1) * PHOTO_H / 2f, p);
+        }
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+        v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+        v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/JoyTest");
+        photo = app.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+        try (OutputStream o = app.getContentResolver().openOutputStream(photo)) { b.compress(Bitmap.CompressFormat.JPEG, 97, o); }
+        Emu.sleep(2000);
+
+        layers(true);
+        hold("Add a layer above");
+        press("From your photos…");
+        if (!until(30_000, () -> Emu.resumed() == null)) throw new AssertionError("the phone's picker did not come up");
+        boolean named = Emu.find(name, 30_000) != null;
+        shot("0-picker");
+        log.append("the picker shows it ").append(named ? "by name" : "without its name").append('\n');
+        Emu.clickText(named ? name : "Photo taken", 10_000);
+        for (String yes : new String[]{"=Add", "=Select", "=Open", "=Done", "Add ("})      // (a picker for several asks once more)
+            if (!until(3000, () -> Emu.resumed() == jb) && Emu.find(yes, 500) != null) Emu.clickText(yes, 1000);
+        check(until(30_000, () -> Emu.resumed() == jb), "the picker gives the photo back to JoyBrush");
+        Emu.sleep(6000);
+        layers(false);
+    }
+
+    @After
+    public void thePhotoGoes() {
+        if (photo != null) app.getContentResolver().delete(photo, null, null);
+    }
+
+    // ── buttons ──
+
+    /** The layer column open or shut, by its button. */
+    void layers(boolean open) {
+        if ((seen("Add a layer above") != null) != open) press("=Layers");
+    }
+
+    void undo() { press("Undo", v -> v.getClass().getSimpleName().equals("TopButton") && String.valueOf(v.getContentDescription()).startsWith("Undo")); Emu.sleep(2500); }
+
+    void redo() { press("Redo", v -> v.getClass().getSimpleName().equals("TopButton") && String.valueOf(v.getContentDescription()).startsWith("Redo")); Emu.sleep(2500); }
+
+    /** The selection's own Done. */
+    void letGo() {
+        press("Done: let go of the selection");
+        Emu.sleep(2500);
+    }
+
+    /** The options of the layer in hand. */
+    void options() {
+        layers(true);
+        for (int i = 0; i < 2 && seen("Done: close the layer options") == null; i++) press("the layer in hand", this::isInHand);
+        if (seen("Done: close the layer options") == null) throw new AssertionError("the layer's options do not open");
+    }
+
+    private boolean isInHand(View v) {
+        String d = String.valueOf(v.getContentDescription());
+        try {
+            Object canvas = get(jb, "canvas"), layer = call(call(canvas, "getLayers"), "get", call(canvas, "getActiveLayerId"));
+            return d.equals(call(layer, "getName") + " — tap to paint on it, tap again for its options, hold to move it");
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** The bucket's straight gradient over the whole page, dragged across the photo; the bucket stays in the hand. */
+    void gradient() {
+        hold("Paint bucket");
+        press("Fill with a straight gradient");
+        press("Fill the whole page of this layer");
+        back();
+        Emu.sleep(1500);
+        drag(.2, .5, .78, .5);
+    }
+
+    // ── what the page shows ──
+
+    /** The colours at the same places of the drawing each time, wherever the view stands; 0 where a place is off the screen's middle. */
+    int[] page(String shot) throws Exception {
+        Emu.sleep(5000);                                                                    // (a note over the page goes by itself)
+        Bitmap b = look(shot);
+        Object view = get0("canvas", "getView");
+        if (places == null) {
+            places = new float[WIDE * TALL][];
+            for (int i = 0; i < places.length; i++) {
+                float x = (float) ((.16 + .64 * (i % WIDE) / (WIDE - 1)) * b.getWidth()), y = (float) ((.2 + .65 * (i / WIDE) / (TALL - 1)) * b.getHeight());
+                places[i] = pair(call(view, "screenToDoc", x, y));
+            }
+        }
+        int[] c = new int[places.length];
+        for (int i = 0; i < c.length; i++) {
+            float[] at = pair(call(view, "docToScreen", places[i][0], places[i][1]));
+            boolean in = at[0] > .14 * b.getWidth() && at[0] < .82 * b.getWidth() && at[1] > .1 * b.getHeight() && at[1] < .9 * b.getHeight();
+            c[i] = in ? around(b, at[0], at[1]) : 0;
+        }
+        return c;
+    }
+
+    private Object get0(String field, String getter) throws Exception { return call(get(jb, field), getter); }
+
+    private static float[] pair(Object p) {
+        kotlin.Pair<?, ?> q = (kotlin.Pair<?, ?>) p;
+        return new float[]{(Float) q.getFirst(), (Float) q.getSecond()};
+    }
+
+    /** The middle colour of a small square; 0 on an edge between two colours, where a pixel's shift says nothing. */
+    static int around(Bitmap b, float x, float y) {
+        int r = 0, g = 0, bl = 0, n = 0, lo = 255 * 3, hi = 0;
+        for (int dy = -3; dy <= 3; dy++) for (int dx = -3; dx <= 3; dx++, n++) {
+            int c = b.getPixel(Math.max(0, Math.min(b.getWidth() - 1, Math.round(x) + dx)), Math.max(0, Math.min(b.getHeight() - 1, Math.round(y) + dy)));
+            int cr = c >> 16 & 255, cg = c >> 8 & 255, cb = c & 255;
+            r += cr; g += cg; bl += cb;
+            lo = Math.min(lo, cr + cg + cb); hi = Math.max(hi, cr + cg + cb);
+        }
+        return hi - lo > 60 ? 0 : 0xFF000000 | r / n << 16 | g / n << 8 | bl / n;
+    }
+
+    static int apart(int a, int b) {
+        return Math.max(Math.abs((a >> 16 & 255) - (b >> 16 & 255)), Math.max(Math.abs((a >> 8 & 255) - (b >> 8 & 255)), Math.abs((a & 255) - (b & 255))));
+    }
+
+    /** {share of the places that differ by more than {@code by} of 255, the largest difference, how many places could be compared}. */
+    static double[] differ(int[] a, int[] b, int by) {
+        int n = 0, off = 0, most = 0;
+        for (int i = 0; i < a.length; i++) {
+            if (a[i] == 0 || b[i] == 0) continue;
+            n++;
+            int d = apart(a[i], b[i]);
+            if (d > by) off++;
+            most = Math.max(most, d);
+        }
+        return new double[]{n == 0 ? 1 : off / (double) n, most, n};
+    }
+
+    /** The two pages are one picture: no more than 1 place in 100 is off by more than {@code by} of 255. */
+    void same(int[] a, int[] b, int by, String what) {
+        double[] d = differ(a, b, by);
+        check(d[2] > a.length / 2.0 && d[0] <= .01, what + String.format(Locale.ROOT, " (%.1f%% of %.0f places off by more than %d, the most %.0f)", d[0] * 100, d[2], by, d[1]));
+    }
+
+    void changed(int[] a, int[] b, double share, String what) {
+        double[] d = differ(a, b, 12);
+        check(d[0] > share, what + String.format(Locale.ROOT, " (%.1f%% of the page changed)", d[0] * 100));
+    }
+
+    /** Where a colour of the photo is on the screen: {left, top, right, bottom} in shares of it, or null when it is not there. */
+    static double[] box(Bitmap b, int colour) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] cols = new int[w], rows = new int[h];
+        for (int y = h / 10; y < h * 95 / 100; y += 2) for (int x = 0; x < w; x += 2)
+            if (apart(b.getPixel(x, y), colour) <= 24) { cols[x]++; rows[y]++; }
+        int[] c = span(cols, h / 40), r = span(rows, w / 40);
+        return c == null || r == null ? null : new double[]{c[0] / (double) w, r[0] / (double) h, c[1] / (double) w, r[1] / (double) h};
+    }
+
+    private static int[] span(int[] n, int least) {
+        int a = -1, z = -1;
+        for (int i = 0; i < n.length; i++) if (n[i] >= least) { if (a < 0) a = i; z = i; }
+        return a < 0 ? null : new int[]{a, z};
+    }
+
+    static String said4(double[] p) { return p == null ? "nowhere" : String.format(Locale.ROOT, "%.3f,%.3f to %.3f,%.3f", p[0], p[1], p[2], p[3]); }
+}

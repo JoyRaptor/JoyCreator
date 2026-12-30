@@ -801,7 +801,7 @@ const NOT_SOUGHT: &[&str] = &[
     "copies", "clip", "clips", "clipboard", "omniclip", "link", "links", "url", "website", "picture", "pictures",
     "photo", "image", "screenshot", "text", "note", "file", "files", "folder", "say", "says", "saying", "said",
     "containing", "contains", "word", "words", "one", "thing", "something", "last", "latest", "newest", "recent",
-    "earlier", "today", "please", "give", "use", "back", "again", "pc", "computer", "laptop", "desktop", "phone", "tablet", "here",
+    "earlier", "today", "yesterday", "morning", "tonight", "ago", "please", "give", "use", "back", "again", "pc", "computer", "laptop", "desktop", "phone", "tablet", "here",
 ];
 
 fn since(at_ms: u64) -> String {

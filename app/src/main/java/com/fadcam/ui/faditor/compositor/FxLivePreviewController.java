@@ -1761,7 +1761,9 @@ public final class FxLivePreviewController {
         item.motionPlacementAt(playheadMs, position);
         var p = FxPreviewTextureView.Pip.ofImage(position[0], 1f - position[1],
                 raster.getWidth() / (2f * width), raster.getHeight() / (2f * height),
-                -position[3], 1f, null, playheadMs, null, 0f, width, height,
+                -position[3], 1f, null, playheadMs,
+                // STU-maskwhere: the title's mask as it stands now, cut in the frame as a picture's is.
+                item.hasMask() ? item.compositingAt(playheadMs, width, height) : null, 0f, width, height,
                 "title-motion#" + item.getId(), raster, 1f).premultipliedPicture();
         // A letter animation draws sharp, as the export's drawTitleMotion leaves it (its shutter needs one tile).
         if (clock == null || !item.blurInPreview() || !RigidTitleRaster.supportsPlain(item)) {

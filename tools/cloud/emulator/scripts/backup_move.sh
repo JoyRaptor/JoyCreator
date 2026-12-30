@@ -225,7 +225,7 @@ if adb shell bmgr list transports | tr -d '\r' | grep -qF "$D2D"; then
     adb shell settings put secure backup_enable_d2d_test_mode 1
     adb shell bmgr transport $D2D | tr -d '\r'; adb shell bmgr init $D2D | tr -d '\r'
     move_now d2d_backup
-    echo "TOLD Google's move transport said: $(grep -m1 "$PKG" "$OUT/d2d_backup.txt" || echo nothing about the app)"
+    echo "TOLD Google's move transport said: $(grep -m1 "$PKG with result" "$OUT/d2d_backup.txt" || echo nothing about the app)"
     echo "TOLD its restore was not tried: the page restores by installing the app again with Google's services signed in, which this emulator is not"
     adb shell bmgr init $D2D >/dev/null 2>&1; adb shell settings put secure backup_enable_d2d_test_mode 0
 else

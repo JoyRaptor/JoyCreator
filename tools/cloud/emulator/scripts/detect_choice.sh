@@ -86,6 +86,7 @@ adb push $W/seed.sql /data/local/tmp/seed.sql >/dev/null
 adb shell "sqlite3 $DB < /data/local/tmp/seed.sql" 2>&1 | tee "$OUT/seed.log"
 adb shell "sqlite3 $DB 'select count(*) from ai_event_snapshot'" | tee -a "$OUT/seed.log"
 adb shell chown "$APPUID:$APPUID" "$DB" "$DB-wal" "$DB-shm" 2>/dev/null
+[ -n "${DETECT_SEED_ONLY:-}" ] && return 0          # detect_save.sh borrows the sixteen moments and the helpers above
 
 # ---- 1. Nothing chosen: the classic gallery opens, the menu is ours
 launch_app; settle 8

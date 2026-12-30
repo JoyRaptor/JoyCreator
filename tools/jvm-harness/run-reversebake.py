@@ -314,7 +314,7 @@ def main() -> int:
         if "--old" in sys.argv:
             return fake_rc
         if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
-            print("SKIP real films: no ffmpeg on this machine")
+            print("NOT RUN: real films, frame for frame: no ffmpeg on this machine")
             return fake_rc
         return max(fake_rc, real_films(work, out, cache))
     finally:

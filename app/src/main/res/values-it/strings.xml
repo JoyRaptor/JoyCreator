@@ -367,8 +367,6 @@
     <string name="video_menu_copy_filename">Copia nome file</string>
 
     <!-- Video Info Strings -->
-    <string name="video_info_file_name">Nome file</string>
-    <string name="video_info_last_modified">Ultima modifica</string>
     <string name="video_info_copy_clipboard">Copia negli appunti</string>
     <string name="video_info_copy_subtitle">Copia informazioni video</string>
     <string name="video_menu_mark_viewed">Segna come visto</string>
@@ -444,9 +442,6 @@
     <string name="records_batch_save_move_helper">Sposta i video selezionati in %1$s e rimuove gli originali dopo il salvataggio riuscito.</string>
     <string name="records_batch_save_custom_location">Esporta in nuova posizione</string>
     <string name="records_batch_save_custom_location_desc">Scegli una cartella per tutti i video selezionati in questa esecuzione.</string>
-    <string name="records_batch_custom_export_started">Esportazione di %1$d video nella cartella selezionata…</string>
-    <string name="records_batch_custom_export_invalid_folder">La cartella selezionata non è scrivibile.</string>
-    <string name="records_batch_custom_export_done">Esportazione completata. Successo: %1$d • Falliti: %2$d</string>
     <string name="records_batch_faditor_sheet_title">Azioni di gruppo di Studio</string>
     <string name="records_batch_faditor_export_standard">Esporta in MP4 standard</string>
     <string name="records_batch_faditor_export_standard_desc">Converte MP4 frammentato in MP4 standard seekable per lettori esterni.</string>
@@ -675,7 +670,6 @@
     <string name="prefs_reset_not_matched">Input non corrisponde a DELETE</string>
     <string name="universal_confirm">Conferma</string>
     <string name="universal_close">Chiudi</string>
-    <string name="dialog_del_confirm">Elimina</string>
     <string name="dialog_multi_video_del_title">Eliminare i video selezionati?</string>
     <string name="dialog_multi_video_del_note">Sei assolutamente, positivamente sicuro di voler cancellare questi video dall\'esistenza?</string>
     <string name="dialog_multi_video_del_yes">Elimina</string>
@@ -1368,32 +1362,8 @@
     <string name="forensics_filter_high_conf">Solo alta confidenza</string>
     <string name="forensics_filter_all_subtypes">Tutti i sottotipi</string>
     <string name="forensics_insights_title">Briefing intelligence</string>
-    <string name="forensics_insights_subtitle">Analisi 24 ore e report situazione.</string>
     <string name="forensics_heatmap_cd">Mappa termica attività</string>
     <string name="forensics_heatmap_legend">Più luminoso = movimento ripetuto.</string>
-    <string name="intel_total_detections">RILEVAZIONI TOTALI</string>
-    <string name="intel_threat_assessment">VALUTAZIONE MINACCIA</string>
-    <string name="intel_detection_breakdown">DETTAGLIO RILEVAZIONI</string>
-    <string name="intel_activity_timeline">TIMELINE ATTIVITÀ</string>
-    <string name="intel_zone_analysis">ANALISI ZONE</string>
-    <string name="intel_zone_desc">Distribuzione attività settori frame</string>
-    <string name="intel_key_observations">OSSERVAZIONI CHIAVE</string>
-    <string name="intel_personnel">PERSONALE</string>
-    <string name="intel_vehicles">VEICOLI</string>
-    <string name="intel_animals">ANIMALI</string>
-    <string name="intel_objects">OGGETTI</string>
-    <string name="intel_no_data">Nessun dato di attività disponibile.\nIl monitoraggio dell\'attività è attivo.</string>
-    <string name="intel_time_window">Finestra monitoraggio 24 ore</string>
-    <string name="intel_range_24h">24H</string>
-    <string name="intel_range_7d">7 GIORNI</string>
-    <string name="intel_range_30d">30 GIORNI</string>
-    <string name="intel_range_all">TUTTI</string>
-    <string name="intel_range_summary_24h">Ultime 24 ore</string>
-    <string name="intel_range_summary_7d">Ultimi 7 giorni</string>
-    <string name="intel_range_summary_30d">Ultimi 30 giorni</string>
-    <string name="intel_range_summary_all">Tutti i dati registrati</string>
-    <string name="intel_tap_bar_hint">Tocca barra per dettaglio orario</string>
-    <string name="intel_zone_desc_v2">Visuale divisa in 9 zone.</string>
     <string name="forensics_event_proof_frame">Frame prova evento</string>
     <string name="forensics_frames_hint">Scorri per vedere i momenti</string>
     <string name="forensics_frames_hint_fallback">Anteprima alternativa</string>
@@ -1408,66 +1378,18 @@
     <string name="forensics_source_label">Sorgente: %1$s</string>
     <string name="forensics_gallery_title">Galleria prove</string>
     <string name="forensics_gallery_selected_count">%1$d selezionati</string>
-    <string name="forensics_gallery_deleted_toast">%1$d spostato nel cestino • %2$d rimosso</string>
-    <plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="one">%1$d selezionato</item>
-        <item quantity="other">%1$d selezionati</item>
-    </plurals>
-    <string name="forensics_delete_selected_title">Eliminare %1$d elemento/i prova?</string>
-    <string name="forensics_delete_selected_helper">Le prove verranno spostate nel Cestino.</string>
     <string name="forensics_filter_with_count">%1$s (%2$d)</string>
-    <string name="forensics_grid_option">Layout griglia</string>
-    <string name="forensics_grid_helper">Scegli numero colonne.</string>
-    <string name="forensics_grid_2">2 colonne</string>
-    <string name="forensics_grid_3">3 colonne</string>
-    <string name="forensics_grid_4">4 colonne</string>
-    <string name="forensics_grid_1">1 colonna</string>
-    <string name="forensics_grid_5">5 colonne</string>
     <string name="forensics_serial_strip">prova</string>
-    <string name="forensics_info_title">Info prova</string>
-    <string name="forensics_info_body">La Galleria degli scatti conserva gli scatti fatti durante le sessioni di registrazione.\n\nGli scatti sono file a sé e restano visibili anche se il video originale viene spostato o eliminato.\n\nPer gli elementi collegati a un video, usa i dettagli dello scatto nel visualizzatore per saltare al filmato originale, quando c\'è.</string>
-    <string name="forensics_info_helper">Le prove appaiono qui non appena vengono catturate.</string>
-    <string name="forensics_info_line_1">Le azioni del video sorgente sono disponibili solo mentre esiste il collegamento.</string>
-    <string name="forensics_info_line_2">Se il video viene rimosso, gli scatti rimangono come prova.</string>
-    <string name="forensics_info_line_3">Usa il centro esportazione per raggruppare scatti e metadati.</string>
     <string name="forensics_gallery_sort_event_type">Tipo evento</string>
-    <string name="forensics_export_title">Centro esportazione</string>
     <string name="forensics_gallery_empty">Nessuna prova per i filtri correnti.</string>
     <string name="forensics_gallery_empty_title">La bacheca prove è pulita</string>
-    <string name="forensics_gallery_empty_subtitle_no_data">I frame rilevati appariranno qui</string>
-    <string name="forensics_gallery_empty_subtitle_filtered">Nessuna prova corrisponde</string>
-    <string name="forensics_export_action">Esporta pacchetto prove</string>
-    <string name="forensics_export_subtitle">Crea metadati JSON + pacchetto scatti.</string>
-    <string name="forensics_export_source_warning">I collegamenti video sono inclusi per tracciabilità.</string>
-    <string name="forensics_export_done">Esportazione salvata in: %1$s</string>
-    <string name="forensics_export_running">Creazione esportazione in corso...</string>
     <string name="forensics_gallery_source_missing">Video mancante: solo scatto.</string>
     <string name="forensics_gallery_stats">Elementi: %1$d • Spazio: %2$s</string>
-    <string name="forensics_export_stats">Pronto: %1$d scatti • %2$s</string>
-    <string name="forensics_export_pick_path">Scegli destinazione</string>
-    <string name="forensics_export_pick_path_first">Scegli prima la destinazione.</string>
-    <string name="forensics_export_no_path">Nessuna destinazione selezionata.</string>
-    <string name="forensics_export_selected_path">Destinazione: %1$s</string>
-    <string name="forensics_open_source_video">Apri video sorgente</string>
-    <string name="forensics_evidence_details">Dettagli prova</string>
-    <string name="forensics_detected_label">Rilevato: %1$s</string>
-    <string name="forensics_section_actions">Azioni</string>
-    <string name="forensics_section_appearance">Aspetto</string>
-    <string name="forensics_clip_style_title">Stile clip</string>
-    <string name="forensics_clip_style_helper">Scegli il colore del fermaglio.</string>
     <string name="forensics_clip_black">Fermaglio nero</string>
     <string name="forensics_clip_red">Fermaglio rosso</string>
-    <string name="forensics_tape_style_title">Stile nastro</string>
-    <string name="forensics_tape_style_helper">Scegli il design del nastro.</string>
     <string name="forensics_tape_torn">Nastro strappato</string>
     <string name="forensics_tape_classic">Nastro classico</string>
     <string name="forensics_unknown_time">Ora sconosciuta</string>
-    <string name="forensics_not_available">Non disponibile</string>
-    <string name="forensics_video_linked">Video collegato</string>
-    <string name="forensics_snapshot_only">Solo scatto</string>
-    <string name="forensics_unknown_source">Sorgente sconosciuta</string>
-    <string name="forensics_timeline_label">Posizione timeline</string>
-    <string name="forensics_copy_done">Dettagli prova copiati</string>
     <string name="digital_forensics_preview_title">Anteprima rilevazione live</string>
     <string name="digital_forensics_preview_subtitle">Anteprima overlay simulata</string>
     <string name="digital_forensics_preview_default">PERSONA 92%</string>
@@ -1817,9 +1739,7 @@
     <string name="motion_lab_ms_value">%1$d ms</string>
     <string name="motion_lab_seconds_value">%1$d s</string>
     <string name="motion_lab_footer">Motion Lab è in fase sperimentale.</string>
-    <string name="lab_hide_thumbnails_title">Nascondi miniature</string>
     <string name="lab_hide_thumbnails_redacted">Rimosse</string>
-    <string name="lab_section_about">Informazioni</string>
     <string name="privacy_black_mode_title">Modalità nera</string>
     <string name="privacy_black_mode_helper">Se il tuo dispositivo chiude l\'app in background, puoi usare questa funzione per tenerla attiva in primo piano.\n\nCompare una sovrapposizione nera, così sembra che lo schermo sia spento mentre la registrazione continua.\n\nTocca l\'icona di Joy Creator nell\'intestazione in alto della scheda Home per attivarla.</string>
     <string name="privacy_black_mode_enable_title">Abilita modalità nera</string>
@@ -2070,7 +1990,6 @@
     <string name="app_icon_black_alias_label" translatable="false">\u0020</string>
     <string name="app_icon_minimal" translatable="false">Minimal</string>
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>
-    <string name="export_center">Centro Esportazione</string>
 
     <string name="remote_server_status">Stato server</string>
 
@@ -2555,13 +2474,12 @@
     <string name="trash_cannot_access_dir">Impossibile accedere alla directory cestino.</string>
     <string name="trash_error_opening">Errore apertura file.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Nessuna destinazione esportazione specificata</string>
     <string name="generic_delete_failed">Eliminazione fallita</string>
     <string name="generic_save_failed">Salvataggio fallito</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Esportazione fallita</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">L\'anteprima live è disponibile solo per la fotocamera anteriore/posteriore</string>

@@ -3,12 +3,21 @@
 <resources>
     <string name="smart_detection_empty_title">Story Board masih kosong</string>
     <string name="smart_detection_empty_hint">Bingkai yang ditandai kamera akan muncul di sini</string>
-    <string name="smart_detection_empty_glyph_desc">Belum ada yang terdeteksi</string>
-    <string name="smart_detection_tip_close">Tutup</string>
     <string name="smart_detection_tip_back">Kembali</string>
     <string name="smart_detection_tip_menu">Menu Smart Detection</string>
     <string name="smart_detection_tip_select_all">Pilih semua</string>
-    <string name="smart_detection_tip_sort">Urutkan</string>
-    <string name="smart_detection_tip_grid">Ubah tata letak kisi</string>
-    <string name="smart_detection_tip_scroll">Gulir ke atas</string>
+    <!-- Which of Detect's pages open, and saving its pictures (2026-12-29). -->
+    <string name="detect_choice_heading">Lama dan baru</string>
+    <string name="detect_choice_wall">Dinding foto baru</string>
+    <string name="detect_choice_wall_note">Percobaan, dengan tampilan Library</string>
+    <string name="detect_choice_pages">Halaman klasik</string>
+    <string name="detect_choice_pages_note">Ringkasan, ekspor, menu, dan detail gambar yang sebelumnya</string>
+    <string name="detect_do_save">Simpan</string>
+    <string name="detect_do_save_tip">Simpan gambar ini</string>
+    <string name="detect_save_copy">Salin ke Downloads</string>
+    <string name="detect_save_copy_note">Di %1$s. Gambar tetap ada di Detect juga.</string>
+    <string name="detect_save_move">Pindahkan ke Downloads</string>
+    <string name="detect_save_move_note">Di %1$s. Gambar keluar dari Detect.</string>
+    <string name="detect_save_folder">Salin ke folder</string>
+    <string name="detect_save_folder_note">Anda memilih yang mana</string>
 </resources>

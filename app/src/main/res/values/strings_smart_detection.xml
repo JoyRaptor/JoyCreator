@@ -5,29 +5,16 @@
     <!-- Empty Story Board: one glyph, one line, one hint. -->
     <string name="smart_detection_empty_title">Nothing spotted yet</string>
     <string name="smart_detection_empty_hint">Frames the camera flags will show up here</string>
-    <string name="smart_detection_empty_glyph_desc">Nothing detected yet</string>
 
     <!-- Hover labels (tooltips) for the icon-only buttons. -->
-    <string name="smart_detection_tip_close">Close</string>
     <string name="smart_detection_tip_back">Back</string>
     <string name="smart_detection_tip_menu">Smart Detection menu</string>
     <string name="smart_detection_tip_select_all">Select all</string>
-    <string name="smart_detection_tip_sort">Sort</string>
-    <string name="smart_detection_tip_grid">Change grid layout</string>
-    <string name="smart_detection_tip_scroll">Scroll to top</string>
     <string name="smart_detection_open_moment">Open this moment</string>
 
     <!-- Hover labels for the side menu's rows. -->
-    <string name="smart_detection_tip_info">What a snapshot keeps</string>
-    <string name="smart_detection_tip_export">Save your snapshots to a folder</string>
-    <string name="smart_detection_tip_activity">When things happened</string>
-    <string name="smart_detection_tip_hide_pictures">Cover the pictures in the list</string>
-    <string name="smart_detection_tip_pinboard">Torn cards, clips and tape</string>
-    <string name="smart_detection_tip_clip">Pick the clip colour</string>
-    <string name="smart_detection_tip_tape">Pick the tape</string>
 
     <string name="smart_detection_pinboard_title">Pinboard look</string>
-    <string name="smart_detection_pinboard_note">Torn cards, clips, tape and string</string>
 
     <!-- One line under each tick box on the Smart Detection settings screen. -->
     <string name="smart_detection_note_enable">Keeps a list of moments you can jump to later</string>
@@ -62,5 +49,147 @@
     <plurals name="detect_pictures">
         <item quantity="one">%1$d picture</item>
         <item quantity="other">%1$d pictures</item>
+    </plurals>
+    <!-- The export page (MomentExportFragment) -->
+    <item name="detect_export" type="id" />
+    <item name="detect_export_words" type="id" />
+    <item name="detect_export_save" type="id" />
+    <string name="detect_export_title">Export pictures</string>
+    <string name="detect_export_counting">Counting\u2026</string>
+    <string name="detect_export_nothing">No pictures yet</string>
+    <string name="detect_export_save">Save as one file</string>
+    <string name="detect_export_saving">Saving %1$d of %2$d</string>
+    <string name="detect_export_about">All of Detect\'s pictures in one ZIP file, with a list of what was seen, when, and in which video. The videos themselves are not in it.</string>
+    <string name="detect_export_no_picker">This phone cannot show its folders to choose one</string>
+    <string name="detect_export_not">The file could not be saved. Is there room for it?</string>
+    <plurals name="detect_export_saved">
+        <item quantity="one">Saved with %1$d picture</item>
+        <item quantity="other">Saved with %1$d pictures</item>
+    </plurals>
+    <!-- Detect's menu (DetectMenu) and what is known of a picture (MomentInfo) -->
+    <item name="detect_menu_close" type="id" />
+    <!-- Which of Detect's pages open: Joy Creator's own or the classic ones (DetectChoice) -->
+    <item name="detect_wall_holder" type="id" />
+    <item name="detect_choice_wall" type="id" />
+    <item name="detect_choice_pages" type="id" />
+    <string name="detect_choice_heading">Old and new</string>
+    <string name="detect_choice_wall">New photo wall</string>
+    <string name="detect_choice_wall_note">A trial, in the look of the Library</string>
+    <string name="detect_choice_pages">Classic pages</string>
+    <string name="detect_choice_pages_note">The earlier summary, export, menu and picture details</string>
+    <string name="detect_menu_activity_note">What was seen when, hour by hour</string>
+    <string name="detect_menu_export_note">All of them in one file, with a list</string>
+    <string name="detect_menu_look">Look</string>
+    <string name="detect_menu_cover">Cover the pictures</string>
+    <string name="detect_menu_cover_note">Until you open one</string>
+    <string name="detect_menu_about">Detect saves a picture of what it sees while the camera films. A picture stays here when its video is moved or deleted.</string>
+    <string name="detect_info_picture">Picture</string>
+    <string name="detect_info_kind">Kind</string>
+    <string name="detect_info_sure">How sure</string>
+    <string name="detect_info_when">Taken</string>
+    <string name="detect_info_film">Video</string>
+    <string name="detect_info_film_at">%1$s, at %2$s</string>
+    <string name="detect_info_file">File</string>
+    <string name="detect_info_copy">Copy all this</string>
+    <string name="detect_info_copied">Copied</string>
+    <string name="detect_info_no_film">The video is no longer there</string>
+    <!-- The activity summary (ActivityPageFragment) -->
+    <item name="detect_hours" type="id" />
+    <item name="detect_hours_bars" type="id" />
+    <item name="detect_hours_words" type="id" />
+    <string name="detect_hours_day">24 hours</string>
+    <string name="detect_hours_week">7 days</string>
+    <string name="detect_hours_month">30 days</string>
+    <string name="detect_hours_all">Everything</string>
+    <plurals name="detect_hours_moments">
+        <item quantity="one">moment, by the hour it was seen</item>
+        <item quantity="other">moments, by the hour they were seen</item>
+    </plurals>
+    <string name="detect_hours_nothing">Nothing was seen in this time</string>
+    <string name="detect_hours_from_to">%1$s to %2$s</string>
+    <string name="detect_hours_none">%1$s: nothing</string>
+    <plurals name="detect_hours_in">
+        <item quantity="one">%1$s: %2$d moment</item>
+        <item quantity="other">%1$s: %2$d moments</item>
+    </plurals>
+    <string name="detect_hours_where">Where in the picture</string>
+    <string name="detect_hours_where_most">Where in the picture: most of it %1$s</string>
+    <string name="detect_place_1">at the top left</string>
+    <string name="detect_place_2">at the top</string>
+    <string name="detect_place_3">at the top right</string>
+    <string name="detect_place_4">on the left</string>
+    <string name="detect_place_5">in the middle</string>
+    <string name="detect_place_6">on the right</string>
+    <string name="detect_place_7">at the bottom left</string>
+    <string name="detect_place_8">at the bottom</string>
+    <string name="detect_place_9">at the bottom right</string>
+    <string name="detect_hours_busiest">Busiest from %1$s to %2$s</string>
+    <string name="detect_hours_quiet">Quiet from %1$s to %2$s</string>
+    <string name="detect_hours_first_last">First on %1$s, last on %2$s</string>
+    <string name="detect_hours_sure">Quite sure (75%% or more) of %1$d of %2$d</string>
+    <!-- Detect's wall (ForensicIntelligenceFragment and its parts) -->
+    <item name="detect_wall" type="id" />
+    <item name="detect_wall_count" type="id" />
+    <item name="detect_wall_bar" type="id" />
+    <item name="detect_wall_save" type="id" />
+    <item name="detect_wall_pin" type="id" />
+    <item name="detect_wall_studio" type="id" />
+    <item name="detect_wall_trash" type="id" />
+    <item name="recycler_gallery" type="id" />
+    <item name="image_gallery_snapshot" type="id" />
+    <item name="text_gallery_index" type="id" />
+    <item name="text_gallery_title" type="id" />
+    <item name="dot_gallery_new" type="id" />
+    <item name="chip_gallery_all" type="id" />
+    <item name="chip_gallery_person" type="id" />
+    <item name="chip_gallery_vehicle" type="id" />
+    <item name="chip_gallery_pet" type="id" />
+    <item name="chip_gallery_object" type="id" />
+    <item name="button_gallery_sort" type="id" />
+    <item name="button_gallery_storyboard" type="id" />
+    <item name="button_lab_menu" type="id" />
+    <item name="button_lab_close_selection" type="id" />
+    <item name="button_lab_select_all_container" type="id" />
+    <string name="detect_card_desc">%1$s, %2$d%% sure, %3$s</string>
+    <string name="detect_chosen">%1$d chosen</string>
+    <string name="detect_empty_held_back">Nothing here with what is chosen above and in Sort and show</string>
+    <string name="detect_look_cards">Cards</string>
+    <string name="detect_look_pictures">Only pictures</string>
+    <string name="detect_look_across">Side by side</string>
+    <string name="detect_look_headings">Headings</string>
+    <string name="detect_look_days">Days</string>
+    <string name="detect_look_months">Months</string>
+    <string name="detect_do_save">Save</string>
+    <string name="detect_do_save_tip">Save these pictures</string>
+    <string name="detect_do_pin">Board</string>
+    <string name="detect_do_studio">Studio</string>
+    <string name="detect_save_copy">Copy to Downloads</string>
+    <string name="detect_save_copy_note">In %1$s. They stay in Detect too.</string>
+    <string name="detect_save_move">Move to Downloads</string>
+    <string name="detect_save_move_note">In %1$s. They leave Detect.</string>
+    <string name="detect_save_folder">Copy to a folder</string>
+    <string name="detect_save_folder_note">You choose which one</string>
+    <string name="detect_folder_closed">That folder cannot be written to. Choose another one.</string>
+    <string name="detect_folder_some">Copied %1$d of %2$d. Is there room for the rest?</string>
+    <string name="detect_trashed_some">Moved %1$d of %2$d to Trash; the others are still here</string>
+    <plurals name="detect_copying">
+        <item quantity="one">Copying %1$d picture</item>
+        <item quantity="other">Copying %1$d pictures</item>
+    </plurals>
+    <plurals name="detect_moving">
+        <item quantity="one">Moving %1$d picture</item>
+        <item quantity="other">Moving %1$d pictures</item>
+    </plurals>
+    <plurals name="detect_folder_all">
+        <item quantity="one">Copied %1$d picture</item>
+        <item quantity="other">Copied %1$d pictures</item>
+    </plurals>
+    <plurals name="detect_trashed">
+        <item quantity="one">Moved %1$d picture to Trash</item>
+        <item quantity="other">Moved %1$d pictures to Trash</item>
+    </plurals>
+    <plurals name="detect_back">
+        <item quantity="one">%1$d picture is back</item>
+        <item quantity="other">%1$d pictures are back</item>
     </plurals>
 </resources>

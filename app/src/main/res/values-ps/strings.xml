@@ -148,7 +148,6 @@
     <string name="toast_rename_bad_video">Ya darust position nade ya video list null dai</string>
     <string name="dialog_del_title">Hamesha la delete kam?</string>
     <string name="dialog_del_notice">Pa rishtiya da video delete kol gwari?</string>
-    <string name="dialog_del_confirm">Delete e ka</string>
     <string name="dialog_multi_video_del_title">Khatam ka Video(s)? 💣💣</string>
     <string name="dialog_multi_video_del_note">Ta pa rishtya gware che da video(s) da safae hasti na mitao kam? 🚀💥</string>
     <string name="dialog_multi_video_del_yes">Ao, Pa daz e ola! 🌋</string>
@@ -888,28 +887,10 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="forensic_intelligence_title">Forensic Intelligence</string>
     <string name="forensics_clip_black">Black clip</string>
     <string name="forensics_clip_red">Red clip</string>
-    <string name="forensics_clip_style_helper">Intikhab Ka clip color for gallery cards.</string>
-    <string name="forensics_clip_style_title">Binder Clip Style</string>
-    <string name="forensics_copy_done">Evidence details copied</string>
-    <string name="forensics_delete_selected_helper">Intikhab shwi evidence ba Nezdai Waht ta move shi aw Recently Deleted na berta restore kol shaye.</string>
-    <string name="forensics_delete_selected_title">Delete Ka Ka %1$d selected evidence item(s)?</string>
-    <string name="forensics_detected_label">Detected: %1$s</string>
     <string name="forensics_event_proof_frame">Event proof frame</string>
     <string name="forensics_events_empty">No events found for the selected filters.</string>
     <string name="forensics_events_subtitle">Filter detections and jump to exact moments.</string>
     <string name="forensics_events_title">Peshama Patti</string>
-    <string name="forensics_evidence_details">Evidence details</string>
-    <string name="forensics_export_action">Export ka evidence package</string>
-    <string name="forensics_export_done">Evidence export saved to: %1$s</string>
-    <string name="forensics_export_no_path">No export destination selected yet.</string>
-    <string name="forensics_export_pick_path">Intikhab Ka export destination</string>
-    <string name="forensics_export_pick_path_first">Intikhab Ka export destination first.</string>
-    <string name="forensics_export_running">Building evidence export…</string>
-    <string name="forensics_export_selected_path">Destination: %1$s</string>
-    <string name="forensics_export_source_warning">Source video links traceability dapara shamil di. Che media original location na move ya delete shi, playback links fail shi shi aw snapshots ba primary evidence ke pati shi.</string>
-    <string name="forensics_export_stats">Ready to export: %1$d snapshots • %2$s</string>
-    <string name="forensics_export_subtitle">Da save shwi forensic evidence na JSON metadata + snapshots package jor kai.</string>
-    <string name="forensics_export_title">Export Center</string>
     <string name="forensics_filter_all">Tol</string>
     <string name="forensics_filter_all_subtypes">All subtypes</string>
     <string name="forensics_filter_high_conf">High confidence only</string>
@@ -920,60 +901,29 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="forensics_filter_with_count">%1$s (%2$d)</string>
     <string name="forensics_frames_hint">Swipe frames to preview moments</string>
     <string name="forensics_frames_hint_fallback">Fallback preview (exact keyframes may vary)</string>
-    <string name="forensics_gallery_deleted_toast">%1$d moved to trash • %2$d removed</string>
     <string name="forensics_gallery_empty">Da osany filter da para kho evidence snapshots nadi.</string>
-    <string name="forensics_gallery_empty_subtitle_filtered">No evidence matches da filter</string>
-    <string name="forensics_gallery_empty_subtitle_no_data">Sta recordings na AI-detected frames ba dalta zaher shi</string>
     <string name="forensics_gallery_empty_title">Evidence Board Is Saaf Ka</string>
     <string name="forensics_gallery_selected_count">%1$d selected</string>
-    <plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="one">%1$d selected</item>
-        <item quantity="other">%1$d selected</item>
-    </plurals>
     <string name="forensics_gallery_sort_event_type">Event type</string>
     <string name="forensics_gallery_source_missing">Video missing: snapshot-only evidence is available.</string>
     <string name="forensics_gallery_stats">Items: %1$d • Snapshot storage: %2$s</string>
     <string name="forensics_gallery_title">Saboot Gallery</string>
-    <string name="forensics_grid_1">1 column</string>
-    <string name="forensics_grid_2">2 columns</string>
-    <string name="forensics_grid_3">3 columns</string>
-    <string name="forensics_grid_4">4 columns</string>
-    <string name="forensics_grid_5">5 columns</string>
-    <string name="forensics_grid_helper">Intikhab ka che pa gallery ke kom columns woyai.</string>
-    <string name="forensics_grid_option">Grid Layout</string>
     <string name="forensics_heatmap_cd">Activity heatmap</string>
     <string name="forensics_heatmap_legend">Roghan dage da tayar harkat meaning lari. Dim dage da kam activity meaning lari.</string>
-    <string name="forensics_info_body">د سنیپ‌شاټ ګالري هغه سنیپ‌شاټونه ساتي چې د فعال ثبت پر مهال نیول شوي.\n\nسنیپ‌شاټونه جلا فایلونه دي او حتی که سرچینه ویډیو حرکت شي یا ړنګ شي هم لیدل کېږي.\n\nد ویډیو سره تړلو توکو لپاره، د انځور لیدونکي دننه د سنیپ‌شاټ توضیحات وکاروئ ترڅو کله چې شته وي سرچینې انځورونو ته ورشئ.</string>
-    <string name="forensics_info_helper">Evidence dalta zaher kai os kala che recording wakht ke snapshots akhestali shi.</string>
-    <string name="forensics_info_line_1">Source video actions sirf os wakht mojood di kala che original video link mojood wi.</string>
-    <string name="forensics_info_line_2">Che video badla ya lere shi, snapshots ba khpali evidence ke mojood pati shi.</string>
-    <string name="forensics_info_line_3">Snapshots aw metadata archive ke bundle kolo dapara Export Center istemal ka.</string>
-    <string name="forensics_info_title">Evidence Maloomat</string>
-    <string name="forensics_insights_subtitle">24-hour threat analysis and situation report.</string>
     <string name="forensics_insights_title">Intelligence Briefing</string>
     <string name="forensics_media_all">All sources</string>
     <string name="forensics_media_available">Video available</string>
     <string name="forensics_media_missing">Original media is unavailable. Using saved evidence only.</string>
     <string name="forensics_media_missing_only">Video missing</string>
-    <string name="forensics_not_available">Mojood nadi</string>
-    <string name="forensics_open_source_video">Khola source video</string>
-    <string name="forensics_section_actions">Actions</string>
-    <string name="forensics_section_appearance">Appearance</string>
     <string name="forensics_serial_strip">evidence</string>
-    <string name="forensics_snapshot_only">Snapshot only</string>
     <string name="forensics_sort_confidence">Highest confidence</string>
     <string name="forensics_sort_evidence_rich">Evidence-rich</string>
     <string name="forensics_sort_label">Sort: %1$s</string>
     <string name="forensics_sort_newest">Newest first</string>
     <string name="forensics_source_label">Source: %1$s</string>
     <string name="forensics_tape_classic">Classic tape</string>
-    <string name="forensics_tape_style_helper">Intikhab Ka tape design for evidence index tags.</string>
-    <string name="forensics_tape_style_title">Tape Style</string>
     <string name="forensics_tape_torn">Torn tape</string>
-    <string name="forensics_timeline_label">Timeline position</string>
-    <string name="forensics_unknown_source">Na Maloom source</string>
     <string name="forensics_unknown_time">Na Maloom time</string>
-    <string name="forensics_video_linked">Video linked</string>
     <string name="front">Makhki</string>
     <string name="front_video_mirror_disable">Ghair Faal Ka front video flip</string>
     <string name="front_video_mirror_enable">Faal Ka front video flip</string>
@@ -1117,34 +1067,9 @@ Fun fact: 10/Jul/2024 04:47 PM wakht ke Joy Creator v1.0 first shipped.</string>
     <string name="home_time_left_color_title">Wakh Left Color</string>
     <string name="icon_zoom_in_ligature">zoom_in</string>
     <string name="image_viewer_title">Tasweer Ogorunki</string>
-    <string name="intel_activity_timeline">ACTIVITY TIMELINE</string>
-    <string name="intel_animals">ANIMALS</string>
-    <string name="intel_detection_breakdown">DETECTION BREAKDOWN</string>
-    <string name="intel_key_observations">KEY OBSERVATIONS</string>
-    <string name="intel_no_data">No intelligence data available.\nAsset monitoring is active.</string>
-    <string name="intel_objects">OBJECTS</string>
-    <string name="intel_personnel">PERSONNEL</string>
-    <string name="intel_range_24h">24H</string>
-    <string name="intel_range_30d">30 DAYS</string>
-    <string name="intel_range_7d">7 DAYS</string>
-    <string name="intel_range_all">ALL TIME</string>
-    <string name="intel_range_summary_24h">Last 24 hours</string>
-    <string name="intel_range_summary_30d">Last 30 days</string>
-    <string name="intel_range_summary_7d">Last 7 days</string>
-    <string name="intel_range_summary_all">All recorded data</string>
-    <string name="intel_tap_bar_hint">Tap any bar for hourly breakdown</string>
-    <string name="intel_threat_assessment">THREAT ASSESSMENT</string>
-    <string name="intel_time_window">24-hour monitoring window</string>
-    <string name="intel_total_detections">TOTAL DETECTIONS</string>
-    <string name="intel_vehicles">VEHICLES</string>
-    <string name="intel_zone_analysis">ZONE ANALYSIS</string>
-    <string name="intel_zone_desc">Camera frame sector activity distribution</string>
-    <string name="intel_zone_desc_v2">Sta camera view 9 zones ke taksim shwi. Zeati roghan = pa agha hissa ke zeati activity detect shwi.</string>
     <string name="keep_screen_on_helper_picker">Kala che faal wi, screen ba video chalao wakht ke na wridegi.</string>
     <string name="keep_screen_on_title">Screen chalu sawa ka</string>
     <string name="lab_hide_thumbnails_redacted">REDACTED</string>
-    <string name="lab_hide_thumbnails_title">Classified Mode</string>
-    <string name="lab_section_about">Maloomat</string>
     <string name="label_recommended">(Recommended)</string>
     <string name="location_format_address">Full Address</string>
     <string name="location_format_coordinates">Coordinates Only</string>
@@ -1375,9 +1300,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="records_batch_actions_title">Batch Actions</string>
     <string name="records_batch_coming_soon">Da batch action ba bela ratlole shi.</string>
     <string name="records_batch_completed">Batch operation mukammal sho.</string>
-    <string name="records_batch_custom_export_done">Export mukammal sho. Kamyab: %1$d • Fail: %2$d</string>
-    <string name="records_batch_custom_export_invalid_folder">Selected folder is not writable.</string>
-    <string name="records_batch_custom_export_started">Exporting %1$d videos to selected folder…</string>
     <string name="records_batch_delete">Delete Ka</string>
     <string name="records_batch_delete_desc">Move selected videos to Trash.</string>
     <string name="records_batch_deselect_all">Tol intikhab pat ka</string>
@@ -1904,8 +1826,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="version_format">v%s</string>
     <string name="video_info_copy_clipboard">Clipboard ta Copy ka</string>
     <string name="video_info_copy_subtitle">Copy Ka video information</string>
-    <string name="video_info_file_name">Da File Num</string>
-    <string name="video_info_last_modified">Akhar Tabdeel</string>
     <string name="video_menu_copy_filename">Copy Ka Filename</string>
     <string name="video_menu_info">Maloomat</string>
     <string name="video_menu_mark_unviewed">Mark as Unviewed</string>
@@ -2087,7 +2007,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="zoom_not_available_toast">Zoom mojood nadi</string>
     <string name="zoom_slider_helper">Recording dapara zoom level adjust ka. Ultra-wide lens recordings dapara, 0.5x option istemal ka che ultra-wide field of view sara record kae.</string>
     <string name="zoom_slider_title">Zoom Ratio</string>
-    <string name="export_center">Export Center</string>
 
     <string name="remote_server_status">Server Status</string>
 
@@ -2572,13 +2491,12 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="trash_cannot_access_dir">Trash directory ta rasai nadi.</string>
     <string name="trash_error_opening">File khololo ke ghalati.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Kho export mawqey na shwi khabar shwi</string>
     <string name="generic_delete_failed">Delete nakam sho</string>
     <string name="generic_save_failed">Save nakam sho</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Export nakam sho</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Zinda preview sirf Shata/Makhki camera dapara mojood de</string>

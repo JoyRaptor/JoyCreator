@@ -131,8 +131,8 @@ public final class RecordingsMoveHuntTests {
         w.take(w.now, "Camera/Back/" + longOne, "a long name", T0 + 1000);
         w.finish(T0 + DAY);
         w.whole("end");
-        known("two spaces stay two", w.names().contains("Dino  walk.mp4"), true);
-        known("a long name is not cut", w.names().contains(longOne), true);
+        is("two spaces stay two", w.names().contains("Dino  walk.mp4"), true);
+        is("a long name is not cut", w.names().contains(longOne), true);
 
         part("names with odd letters");
         w = new RecordingsMoveTests.World();
@@ -328,9 +328,9 @@ public final class RecordingsMoveHuntTests {
         is("(the pretend card goes)", inside.renameTo(away), true);
         w.run(T0 + DAY + HOUR);
         is("(and comes back)", away.renameTo(inside), true);
-        known("they are still the hidden ones behind their copies", w.open().hidden().size(), 3);
+        is("they are still the hidden ones behind their copies", w.open().hidden().size(), 3);
         RecordingsMove.Result r = w.run(T0 + 3 * DAY);
-        known("and go to the Trash after their day", r.trashed + " " + w.list().size(), "3 0");
+        is("and go to the Trash after their day", r.trashed + " " + w.list().size(), "3 0");
         w.whole("end");
     }
 

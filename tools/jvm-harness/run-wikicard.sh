@@ -65,7 +65,9 @@ done
   printf -- '-cp "%s"\n' "$CP";
   printf -- '-sourcepath "%s"\n' "$OLD/src;$SRC"; } > "$ARGS"
 printf -- '-cp "%s;%s"\n' "$OLD" "$CP" > "$RUNARGS"
-javac @"$ARGS" tools/jvm-harness/WorkLossStorageTest.java tools/jvm-harness/WikiOlderAppTest.java || exit 1
+# The storage helper of that day too: today's asks the storage for things it could not do yet.
+git show "$BEFORE:tools/jvm-harness/WorkLossStorageTest.java" > "$OLD/src/WorkLossStorageTest.java" || exit 1
+javac @"$ARGS" "$OLD/src/WorkLossStorageTest.java" tools/jvm-harness/WikiOlderAppTest.java || exit 1
 rm -f "$OLD"/android/os/Build.class "$OLD"/android/os/Build\$*.class
 java @"$RUNARGS" WikiOlderAppTest "$OUT/older" "$(cat "$OUT/older/id")"
 [ $? -eq 0 ] && [ "$CARD" -eq 0 ]

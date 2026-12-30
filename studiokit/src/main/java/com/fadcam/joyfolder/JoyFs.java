@@ -109,6 +109,11 @@ public interface JoyFs {
         return null;
     }
 
+    /** When the person picked this folder on this device (the last time); 0 when that can't be told. */
+    default long pickedAt() {
+        return 0;
+    }
+
     /** Delete a file, or a folder and everything in it. */
     boolean delete(String rel) throws IOException;
 }

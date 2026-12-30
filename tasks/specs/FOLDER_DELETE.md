@@ -13,12 +13,37 @@ phone. It holds the folder's name on this device (`JoyFs.place()`), the folder's
 said then (a hash), the copy's size, and for a project the other folder files it used.
 
 The mark is a random word in `.joycreator/folder-mark.json`, made when missing. Another place or another mark: every note is dropped.
-A note is made only by a look that found the copy in its place and in step with the app's own. Without a note nothing is ever trashed.
-So for an installation from before this, an item whose copy is already gone at the first look is written again, as today.
+A note is made only by a look that found the copy in its place and in step with the app's own, or by the first start (below). Without a
+note nothing is ever trashed.
+
+## The first start after the update
+
+An app from before the notes may find work whose copy was deleted while it was closed. There is no note of it. `Mirrored.first` runs once
+for each kind, before anything is written into the folder, and gives a note only where all of this is so:
+
+1. the app's own record of its last copy (`folderSaw` of a drawing, `Seen` of a project, the old name list of presets) names the place,
+   and the item has not changed since;
+2. the folder was picked before that. Android keeps the time of the lasting permission; without it nothing is proved;
+3. the folder itself says that this copy was in it, in one of two ways:
+   - its own list (`.joycreator/index.json`, read as the folder is opened, before the app looks at anything) still names the file with
+     the same size and date, and that date is later than the picking;
+   - or its Trash holds the very same contents, deleted from that place, an hour or more after the picking (two devices' clocks differ).
+
+A noted one is then a missing item like any other: the 10 minutes, the question above ten files, the Trash. Nothing is trashed at once.
+
+**What can't be known stays as it was: it is written again.** That is work whose file date is older than the picking of the folder; work
+that another device's app has already taken off the list and that is not in the Trash (deleted there with a file manager); a project whose
+folder form has changed with the version; presets whose file was written by hand or under another name. For these the app has no record
+that tells "deleted" from "not here yet" (a folder picked again while the sync is still filling it looks just the same). What would be
+needed: the sync tool saying what it deleted, by path and time, in a file Joy Creator may read. Nothing of `.joy-portal` is read for it.
+
+A device that already ran the version with notes but without this first look is not looked behind: it has written those back by now.
 
 ## One look (`GonePass`)
 
-On the folder's thread, after the look for news, at a lobby visit (every 2 minutes at most):
+On the folder's thread: 5 seconds after the app comes to the front, whatever screen that is (not within a minute of the last look), at a
+lobby visit after the look for news (every 2 minutes at most), and again when the wait is over, as long as the app stays in front (`Looks`).
+What it did is told in the lobby only, also what it did before the lobby was opened; the question comes there only. One look:
 
 1. the mark is read, the folder is listed; either fails: nothing happens;
 2. items whose copy is there are noted;
@@ -69,10 +94,15 @@ The Trash gets a copy first; it is read back and compared; only then does the it
 
 - **Drawings:** the app's file is copied with its earlier versions; then the same steps as a delete in the app.
 - **Projects:** the folder form of the project is written into the Trash. The app's own project folder is moved whole to
-  `files/faditor/put_away/<id>` with everything in it, and comes back when the project does. It is never deleted by this, also not
-  when the Trash is emptied: its room is not given back yet.
+  `files/faditor/put_away/<id>` with everything in it, and comes back when the project does. Beside it, `<id>.trash`
+  names its entry in the Trash.
 - **Presets:** the Trash takes them too (a preset deleted in the app goes there already): the preset's file is written there and the
   preset leaves its list. Until now a preset deleted in the folder vanished from the app with no copy.
+
+**When the person empties the Trash** on this device, or deletes items in it for good, what was put away with those very entries (name and
+time) goes too. Nothing else does: not another project's, not one whose entry is not known (put away by the first version of this), not
+one that a project which stays has a file in. It is never cleaned by itself: not when the Trash rule lets an old entry expire, and not
+when the Trash was emptied on another device. In those two cases its room is not given back.
 
 Put back from the Trash, the file is in the folder again and comes in at the next look.
 

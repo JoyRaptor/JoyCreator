@@ -14,7 +14,7 @@ javac -nowarn -encoding UTF-8 -cp "$GSON" -d "$OUT" \
   studiokit/src/main/java/com/fadcam/joyfolder/*.java studiokit/src/main/java/cc/joycreator/foldergone/*.java \
   tools/jvm-harness/foldergone/*.java || exit 1
 bad=0
-for t in GonePassTest ShelvesTest; do
+for t in GonePassTest ShelvesTest FirstLookTest LooksTest; do
   java -Dfile.encoding=UTF-8 -Djava.io.tmpdir="$OUT/tmp" -cp "$OUT${SEP}$GSON" cc.joycreator.foldergone.$t || bad=1
 done
 exit $bad

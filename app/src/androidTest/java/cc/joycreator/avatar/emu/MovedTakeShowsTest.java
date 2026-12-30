@@ -97,7 +97,8 @@ public class MovedTakeShowsTest {
         List<String> after = takes();
         note("after the move, the list of takes, new films going to the folder", after);
 
-        // The Library, searched for these two.
+        // The Library, searched for these two. A fresh install opens on its welcome pages instead (run 52649438697): not here.
+        prefs.setShowOnboarding(false);
         Emu.shell("logcat -c");
         Emu.shell("am start -n " + app.getPackageName() + "/com.fadcam.ui.RoomDoorActivity -e room library --ez all true -e q fr2d");
         String shown = "";
@@ -110,10 +111,11 @@ public class MovedTakeShowsTest {
         said.append("the Library: ").append(shown).append('\n');
 
         StringBuilder missing = new StringBuilder();
+        if (shown.isEmpty()) missing.append("\nthe Library did not open or did not say what it shows: nothing is known of it from this run");
         for (String n : NAMES) {
             String stem = n.substring(0, n.length() - 4);
             if (!after.contains(n)) missing.append("\nnot in the list of takes after the move: ").append(n);
-            if (!shown.contains(stem)) missing.append("\nnot in the Library after the move: ").append(n);
+            if (!shown.isEmpty() && !shown.contains(stem)) missing.append("\nnot in the Library after the move: ").append(n);
             if (!inside.contains(n)) said.append("with films kept inside the app it is not in the list of takes: ").append(n).append('\n');
         }
         said.append(missing.length() == 0 ? "VERDICT PASS both show\n" : "VERDICT FAIL" + missing + "\n");

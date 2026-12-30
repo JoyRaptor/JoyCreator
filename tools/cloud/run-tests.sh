@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the test suites on GitHub's runner (.github/workflows/build.yml, variant "tests"), one after another, and
 # writes a SHORT summary: each suite's time and pass count, and for failures only the failing tests' own output.
+# The Studio list's whole log is kept beside it, in cloud-out/studio-log.txt (studio_log.sh).
 # Started by `tools/cloud-build.ps1 test <ref> [suites]`; not meant for the PC (there, run suites under the lock).
 #
 # Suites (default: all):
@@ -126,6 +127,9 @@ for s in $SUITES; do
                 timeout 300 sudo apt-get install -y -q ffmpeg || { timeout 120 sudo apt-get update -q; timeout 300 sudo apt-get install -y -q ffmpeg; }
             } > "$LOGS/ffmpeg-install.log" 2>&1 || echo "ffmpeg could not be fetched: $(tail -1 "$LOGS/ffmpeg-install.log" | cut -c1-150)"
             harness studio "^Studio harness:" bash tools/jvm-harness/run-studio-all.sh
+            # Every suite's own lines, for whoever reads the run later.
+            bash "$(dirname "${BASH_SOURCE[0]}")/studio_log.sh" "$LOGS/studio.log" tools/jvm-harness/out-studio-all "$OUT/studio-log.txt" \
+                || echo "the whole Studio log could not be written"
             grep -E '^(NOT RUN|PARTLY) ' "$LOGS/studio.log" | sed -E 's/^(NOT RUN|PARTLY) +([^ ]+) +[0-9]+s +(not run: )?/- `studio \/ \2` /' >> "$NOTRUN"
             # Each failing harness suite's own last lines (the overall log only names it).
             for l in tools/jvm-harness/out-studio-all/*.log; do

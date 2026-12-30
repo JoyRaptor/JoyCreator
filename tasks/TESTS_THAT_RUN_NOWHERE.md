@@ -25,7 +25,6 @@ What a listed test leaves out while it runs is in `tools/jvm-harness/not-run.txt
 |---|---|---|
 | `jb-core`, `jb-androidkit`, `jb-android`: JoyBrush's own tests | `studio-tests.yml` asks only for studio, joybot and joyfolder | A cloud run that starts by itself when `joybrush/` changes |
 | `jb-gl`: JoyBrush's shader checks | The same | The same |
-| The app's own unit tests, `app/src/test` (12 files) | No workflow and no suite of `run-tests.sh` starts them | The patch is written, not tried on GitHub: `tasks/jobs/app-unit-tests-on-github.patch` |
 | About 105 of the test classes for a phone in `app/src/androidTest`: the services, looks, exports, the FFmpeg plan, the settings, some of the hover widget | The emulator runs take the Avatar, motion blur and nine hover widget classes by name; no workflow names the others (counted by class name) | A look at which of them an emulator can run, then a list for a night run |
 | `run-joybot-bench.sh`: how fast Joybot searches | It measures time, and on a busy machine that says nothing; left off on purpose | Nothing; run it by hand on a quiet PC |
 

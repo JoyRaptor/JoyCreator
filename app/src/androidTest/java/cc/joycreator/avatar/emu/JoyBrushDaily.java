@@ -25,27 +25,34 @@ abstract class JoyBrushDaily extends JoyBrushHands {
     /** The photo: portrait, a colour in each quarter, red and green above, blue and yellow below. */
     static final int PHOTO_W = 900, PHOTO_H = 1200;
 
-    private Uri photo;
+    private final java.util.List<Uri> photos = new java.util.ArrayList<>();
     private float[][] places;
 
     // ── the photo ──
 
     /** A photo among the phone's own, picked in the phone's own picker from the + of the layer column; it lies selected on the page. */
     void aPhoto() throws Exception {
+        aPhoto(c -> {
+            Paint p = new Paint();
+            int[] four = {RED, GREEN, BLUE, YELLOW};
+            for (int i = 0; i < 4; i++) {
+                p.setColor(four[i]);
+                c.drawRect(i % 2 * PHOTO_W / 2f, i / 2 * PHOTO_H / 2f, (i % 2 + 1) * PHOTO_W / 2f, (i / 2 + 1) * PHOTO_H / 2f, p);
+            }
+        });
+    }
+
+    /** The same with a photo of this look. */
+    void aPhoto(java.util.function.Consumer<Canvas> paints) throws Exception {
         String name = "Daily " + Long.toString(System.nanoTime() / 1000 % 100000000L, 36) + ".jpg";
         Bitmap b = Bitmap.createBitmap(PHOTO_W, PHOTO_H, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(b);
-        Paint p = new Paint();
-        int[] four = {RED, GREEN, BLUE, YELLOW};
-        for (int i = 0; i < 4; i++) {
-            p.setColor(four[i]);
-            c.drawRect(i % 2 * PHOTO_W / 2f, i / 2 * PHOTO_H / 2f, (i % 2 + 1) * PHOTO_W / 2f, (i / 2 + 1) * PHOTO_H / 2f, p);
-        }
+        paints.accept(new Canvas(b));
         ContentValues v = new ContentValues();
         v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
         v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
         v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/JoyTest");
-        photo = app.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+        Uri photo = app.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+        photos.add(photo);
         try (OutputStream o = app.getContentResolver().openOutputStream(photo)) { b.compress(Bitmap.CompressFormat.JPEG, 97, o); }
         for (String its : new String[]{"com.google.android.documentsui", "com.android.documentsui"}) Emu.shell("pm clear " + its);   // (it keeps an old list of what is recent, and the last folder it was in; only ever on an emulator)
         Emu.sleep(4000);
@@ -79,7 +86,7 @@ abstract class JoyBrushDaily extends JoyBrushHands {
 
     @After
     public void thePhotoGoes() {
-        if (photo != null) app.getContentResolver().delete(photo, null, null);
+        for (Uri photo : photos) app.getContentResolver().delete(photo, null, null);
     }
 
     // ── buttons ──
@@ -124,6 +131,21 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         back();
         Emu.sleep(1500);
         act(() -> drag(.2, .5, .78, .5));
+    }
+
+    /** Words typed in the Text pop-up; its button is not pressed yet. */
+    void type(String words) throws Exception {
+        Emu.clickText("The words to place on the drawing", 15_000);
+        for (int i = 0; i < 24; i++) Emu.shell("input keyevent 67");
+        Emu.sleep(3000);
+        for (int i = 1; i <= words.length(); i++) {                                         // a letter at a time: the emulator's keyboard loses some of a burst
+            String so = words.substring(0, i);
+            Emu.shell("input text " + words.charAt(i - 1));
+            until(20_000, () -> Emu.focusedSays(so));
+        }
+        check(until(20_000, () -> Emu.focusedSays(words)), "\"" + words + "\" is typed");
+        Emu.sleep(1000);
+        shot("typed-" + words);
     }
 
     /** Does it, and waits until the page shows it (a slow phone takes its time); a page that never changes is the checks' to tell. */

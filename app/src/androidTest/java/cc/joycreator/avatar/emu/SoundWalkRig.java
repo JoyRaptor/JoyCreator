@@ -173,7 +173,7 @@ final class SoundWalkRig {
             c.setInPointMs(4000 * i);
             p.getTimeline().addClip(c);
         }
-        Clip red = new Clip(Uri.fromFile(SolidColourFile.ensure(app, Color.RED, 0f)), 4000);
+        Clip red = new Clip(SolidColourFile.ensure(app, Color.RED, 0f), 4000);
         red.setImageClip(true);
         red.setAudioMuted(true);
         red.setLayerId("video-a");
@@ -520,6 +520,31 @@ final class SoundWalkRig {
         }
     }
 
+    /** Holds the close-up at one moment of the film and sweeps to another; both have to be in sight beside the playhead. */
+    void sweep(double from, double to) throws Exception {
+        View wave = see("the close-up", v -> v.getClass().getSimpleName().equals("CloseUpView"), 5000);
+        Rect r = place(wave);
+        float second = 112 * app.getResources().getDisplayMetrics().density;
+        double head = ui(() -> strip().getPlayheadPositionMs()) / 1000.0;
+        float x0 = r.exactCenterX() + (float) (from - head) * second, x1 = r.exactCenterX() + (float) (to - head) * second, y = r.top + r.height() * 0.3f;
+        long t = SystemClock.uptimeMillis();
+        send(t, MotionEvent.ACTION_DOWN, x0, y, true);
+        SystemClock.sleep(900);
+        for (int i = 1; i <= 20; i++) {
+            send(t, MotionEvent.ACTION_MOVE, x0 + (x1 - x0) * i / 20, y, true);
+            SystemClock.sleep(25);
+        }
+        SystemClock.sleep(200);
+        send(t, MotionEvent.ACTION_UP, x1, y, true);
+        Emu.sleep(900);
+    }
+
+    /** The stretch the close-up holds picked, in seconds of the film. */
+    double[] swept() throws Exception {
+        com.fadcam.ui.faditor.sound.SoundDesk d = (com.fadcam.ui.faditor.sound.SoundDesk) get(a, "soundDesk");
+        return ui(() -> d.focus().picked() ? new double[]{d.focus().from() / 1000.0, d.focus().to() / 1000.0} : null);
+    }
+
     // ── the export ──────────────────────────────────────────────────────────────────────────────────────────────
 
     /** Export, by its button; {@code sheet} does what is wanted in the sheet before "Export now". */
@@ -548,6 +573,34 @@ final class SoundWalkRig {
         Emu.sleep(2500);
         return Emu.exportedFile(app, path, "TEST_walk_" + walk + "_" + name + (path.endsWith(".m4a") ? ".m4a" : ".mp4"));
     }
+
+    /** A tick box of the export sheet, touched. */
+    void tick(String what) throws Exception {
+        View box = see(what, v -> v instanceof android.widget.CheckBox && says(v, what), 5000);
+        tap(box);
+        Assert.assertTrue(what + " is ticked", ui(() -> ((android.widget.CheckBox) box).isChecked()));
+    }
+
+    /** Every file the exports have told of since {@code from} of them, once no more came for 20 s. */
+    List<File> filesSince(int from, int wanted) throws Exception {
+        long last = SystemClock.uptimeMillis();
+        int seen = -1;
+        while (SystemClock.uptimeMillis() - last < (seen < from + wanted ? 90_000 : 20_000)) {
+            int n = filesTold();
+            if (n != seen) { seen = n; last = SystemClock.uptimeMillis(); }
+            SystemClock.sleep(500);
+        }
+        List<File> l = new ArrayList<>();
+        List<String> now;
+        synchronized (reported) { now = new ArrayList<>(reported.subList(from, reported.size())); }
+        for (String r : now) {
+            say("INFO  " + walk + ": the export told of " + r.substring(r.lastIndexOf('/') + 1));
+            l.add(Emu.exportedFile(app, r, "TEST_walk_stem_" + l.size() + ".m4a"));
+        }
+        return l;
+    }
+
+    int filesTold() { synchronized (reported) { return reported.size(); } }
 
     Film film(String name) throws Exception {
         Film f = new Film(export(name, null), true);

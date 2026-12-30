@@ -86,6 +86,22 @@ test('two versions of a note: only what is different, with a line around it', ()
   assert.match(F.SHEETS.two({ id: 'f', i: 0 }, st), /class="own">&lt;b>one|class="own">&lt;b&gt;one/);
 });
 
+test('of two versions, none is said to be from here when it is not', () => {
+  const w = (from, others, more) => F.whose({ from, ...more }, { with: others.map(name => ({ name })) }, { here: 'PC', devices: [{ name: 'Laptop' }, { name: 'Tablet' }] }).map(x => x[0]);
+  assert.deepStrictEqual(w('Laptop', ['Laptop']), ['From this PC', 'From Laptop']);
+  assert.deepStrictEqual(w('Studio', ['Laptop']), ['From Laptop', 'From this PC']);                      // the engine named this device itself
+  assert.deepStrictEqual(w('Laptop', ['Laptop', 'Tablet']), ['The other one', 'From Laptop']);           // the Tablet may have written it
+  assert.deepStrictEqual(w('Studio', ['Laptop', 'Tablet']), ['The other one', 'From Studio']);           // not sure enough to say "this PC"
+  assert.deepStrictEqual(w('Studio', ['Laptop', 'Tablet'], { mine: true }), ['The other one', 'From this PC']);
+  assert.deepStrictEqual(w('Laptop', ['Laptop'], { mine: true }), ['From Laptop', 'From this PC']);      // two devices of one name
+  assert.deepStrictEqual(w('', ['Laptop']), ['The first', 'The other']);
+});
+
+test('an offer that is not counted yet has no number', () => {
+  const o = { id: 'o', name: 'Art', from: 'a', mode: 'same', files: 0, bytes: 0 }, st = s({ offers: [o] });
+  for (const h of [F.rows(st), F.SHEETS.offer({ id: 'o' }, st)]) { assert.match(h, /From Laptop/); assert.doesNotMatch(h, /\b0 (files|B)/); }
+});
+
 test('a longer list than could be shown is never counted too small', () => {
   const st = s({ folders: [f({ vanished: [{ ...v, files: 60000 }] })] });
   assert.match(F.SHEETS.look({ id: 'f', from: 'a', keep: { a: 1 }, list: [{ path: 'a', size: 1 }, { path: 'b', size: 1 }] }, st), /Keep 1, delete 59,999/);

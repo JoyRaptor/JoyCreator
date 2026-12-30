@@ -77,11 +77,11 @@ public final class StudioBendMainTest {
                 });
                 Thread.sleep(1500);
                 shot(name + "-selected");
-                boolean button = !named("Bend").isEmpty();
+                boolean button = pill(BEND) != null;
                 check(name + ": its box has a Bend button", button, "none");
                 if (!button) continue;
                 int steps = undos();
-                press("Bend", 0);
+                tap(pill(BEND));
                 Thread.sleep(900);
                 shot(name + "-net");
                 check(name + ": Bend shows the net", net(), "no net");
@@ -108,7 +108,7 @@ public final class StudioBendMainTest {
             }
 
             // The preview, with the box put away.
-            if (!named("Done").isEmpty()) press("Done", 0);
+            if (pill(DONE) != null) tap(pill(DONE));
             Thread.sleep(800);
             for (int i = 0; i < TIMES.length; i++) {
                 final long ms = TIMES[i];
@@ -155,6 +155,40 @@ public final class StudioBendMainTest {
     private int undos() { return ((UndoManager) field(a, "undoManager")).getUndoCount(); }
 
     private View box() { return (View) field(a, "transformOverlay"); }
+
+    private static final int DONE = 1, BEND = 2;   // TransformPillsAccess
+
+    /** Where a pill of the box is on the screen (its middle), or null while the box does not show it. */
+    private float[] pill(int id) throws Exception {
+        View v = box();
+        if (!(v instanceof com.fadcam.ui.faditor.transform.TransformOverlayView) || v.getVisibility() != View.VISIBLE) return null;
+        float[][] out = {null};
+        onMain(() -> {
+            try {
+                Class<?> c = com.fadcam.ui.faditor.transform.TransformOverlayView.class;
+                java.lang.reflect.Method shown = c.getDeclaredMethod("a11yShown", int.class);
+                java.lang.reflect.Method rect = c.getDeclaredMethod("a11yRect", int.class, android.graphics.RectF.class);
+                shown.setAccessible(true);
+                rect.setAccessible(true);
+                if (!(Boolean) shown.invoke(v, id)) return;
+                android.graphics.RectF r = new android.graphics.RectF();
+                rect.invoke(v, id, r);
+                int[] at = new int[2];
+                v.getLocationOnScreen(at);
+                out[0] = new float[]{at[0] + r.centerX(), at[1] + r.centerY()};
+            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        });
+        return out[0];
+    }
+
+    /** A finger's tap. */
+    private static void tap(float[] at) throws Exception {
+        long down = SystemClock.uptimeMillis();
+        put(down, MotionEvent.ACTION_DOWN, at[0], at[1]);
+        Thread.sleep(60);
+        put(down, MotionEvent.ACTION_UP, at[0], at[1]);
+        Thread.sleep(400);
+    }
 
     private boolean net() {
         View v = box();

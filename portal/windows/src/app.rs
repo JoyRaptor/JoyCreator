@@ -118,7 +118,7 @@ fn answer(engine: &dyn Engine, id: &Value, cmd: &str, args: Value) -> String {
 
 /// Handles the requests the engine can answer. The pickers run on their own
 /// thread so the window keeps drawing while they are open.
-fn request(msg: &Value, page: Page, engine: &Arc<dyn Engine>, proxy: &EventLoopProxy<Msg>) {
+fn request(msg: &Value, page: Page, engine: &Arc<dyn Engine>, proxy: &EventLoopProxy<Msg>, window: isize) {
     let id = msg["id"].clone();
     let cmd = msg["cmd"].as_str().unwrap_or_default().to_string();
     let args = msg["args"].clone();
@@ -205,6 +205,18 @@ fn request(msg: &Value, page: Page, engine: &Arc<dyn Engine>, proxy: &EventLoopP
                         }
                         None => with_id(&id, json!({"ok": true, "data": {}})),
                     }
+                };
+                let _ = proxy.send_event(Msg::Script(page, script));
+            });
+        }
+        // It reaches his other devices, so Windows asks first that it is him.
+        "forget" if args["everywhere"].as_bool() == Some(true) && !Setup::from_env().dry => {
+            let (engine, proxy) = (engine.clone(), proxy.clone());
+            std::thread::spawn(move || {
+                let script = if win::surely_him(window as _, "Joy Portal takes this device off all your devices.") {
+                    answer(&*engine, &id, &cmd, args)
+                } else {
+                    with_id(&id, json!({"ok": false, "error": "Nothing was removed."}))
                 };
                 let _ = proxy.send_event(Msg::Script(page, script));
             });
@@ -1037,7 +1049,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                         })
                     }
                     _ => {
-                        request(&msg, page, &engine, &proxy);
+                        request(&msg, page, &engine, &proxy, main.hwnd() as isize);
                         None
                     }
                 };

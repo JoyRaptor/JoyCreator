@@ -126,7 +126,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         }
         "forget" => {
             let id = device(inner, args, "id")?;
-            let everywhere = args["everywhere"].as_bool().unwrap_or(true) && crate::intro::on(inner);
+            let everywhere = args["everywhere"].as_bool().unwrap_or(false);
             let also = crate::intro::removed(inner, id, everywhere);
             also.iter().for_each(|g| cleanup(inner, g.0));
             cleanup(inner, id);

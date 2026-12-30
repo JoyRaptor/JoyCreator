@@ -1,0 +1,63 @@
+The app's own unit tests (app/src/test, 12 classes, 44 tests) run in no list: no workflow and no suite of tools/cloud/run-tests.sh
+starts :app:testDefaultDebugUnitTest. On 12-29 two of the 44 were red on a PC (NestedTitleExportTest, StudioVisAudioBindingTest) and
+nobody had seen it. This makes them a suite, "app-unit", and lets every push run it. It touches .github/workflows, so it waits for
+the owner of those files. Put it in after the branch surface/health-mends, which mends the two; before that it is red.
+Not tried on GitHub.     git apply tasks/jobs/app-unit-tests-on-github.patch
+
+diff --git a/.github/workflows/studio-tests.yml b/.github/workflows/studio-tests.yml
+index d62b96914d..75d822b817 100644
+--- a/.github/workflows/studio-tests.yml
++++ b/.github/workflows/studio-tests.yml
+@@ -17,6 +17,7 @@ on:
+     paths:
+       # 12-25: any app code (settings, Capture and the words started nothing, and a broken settings test lay unseen for 15 days)
+       - 'app/src/main/**'
++      - 'app/src/test/**'
+       - 'studiokit/**'
+       - 'tools/jvm-harness/**'
+       - 'tools/cloud/**'
+@@ -42,5 +43,5 @@ jobs:
+     with:
+       ref: ${{ github.sha }}
+       variant: tests
+-      suites: studio,joybot,joyfolder
++      suites: studio,joybot,joyfolder,app-unit
+       request_id: studio-auto
+diff --git a/tools/cloud/run-tests.sh b/tools/cloud/run-tests.sh
+index f6c8a06959..0dab96da55 100644
+--- a/tools/cloud/run-tests.sh
++++ b/tools/cloud/run-tests.sh
+@@ -8,6 +8,7 @@
+ #   jb-androidkit  JoyBrush androidkit      gradlew -p joybrush :androidkit:test
+ #   jb-android     JoyBrush Android unit    gradlew :joybrush-android:testDebugUnitTest
+ #   jb-gl          JoyBrush shader checks   joybrush/tools/gl_checks.js in the runner's Chrome (runs jb-core's fixtures first if they are missing)
++#   app-unit       the app's unit tests     gradlew :app:testDefaultDebugUnitTest (app/src/test; needs the prebuild of a harness suite)
+ #   studio         Studio JVM harness       tools/jvm-harness/run-studio-all.sh (one line per harness suite)
+ #   joyfolder      Joy Creator folder       tools/joyfolder-tests/run.sh (needs the gson jar in the Gradle cache: run a Gradle suite first)
+ #   joybot         Joybot harness + bench   run-joybot-flight/body/play/idles/cues/showoff.sh, run-ideas.sh, run-twolistens.sh, run-spriteframes.sh, run-picturerefs.sh, run-joybot-bench.sh (fake model only), --bridge, --talk, --markerundo, --doit, --trouble, --longday, --hunt, --history, --effects, run-talk.sh, run-bridge.sh
+@@ -22,7 +23,7 @@ cd "$(dirname "$0")/../.." || exit 1
+ 
+ SUITES="${*:-all}"
+ SUITES="${SUITES//,/ }"
+-[ "$SUITES" = "all" ] && SUITES="jb-core jb-gl jb-androidkit jb-android studio joyfolder joybot"
++[ "$SUITES" = "all" ] && SUITES="jb-core jb-gl jb-androidkit jb-android app-unit studio joyfolder joybot"
+ 
+ OUT=cloud-out
+ LOGS=$OUT/logs
+@@ -117,6 +118,7 @@ for s in $SUITES; do
+         # Without Gradle's saved plan: after a suite with "-p joybrush" it could not be read back, 14 times out of 14 on
+         # 12-24/25, and never otherwise (__buildFusService__). A runner starts with no plan, so nothing is lost.
+         jb-android)    gradle_suite jb-android joybrush-android/build/test-results :joybrush-android:testDebugUnitTest --no-configuration-cache ;;
++        app-unit)      gradle_suite app-unit app/build/test-results/testDefaultDebugUnitTest :app:testDefaultDebugUnitTest ;;
+         studio)
+             # The loudness suite runs a real ffmpeg, which this machine does not have. If it cannot be fetched, the suite
+             # says NOT RUN.
+@@ -172,7 +174,7 @@ for s in $SUITES; do
+             harness joybot-history "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --history
+             harness joybot-effects "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --effects
+             harness joybot-landings "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --landings ;;
+-        *) record "$s" 0 0 "unknown suite (known: jb-core jb-gl jb-androidkit jb-android studio joyfolder joybot)" ;;
++        *) record "$s" 0 0 "unknown suite (known: jb-core jb-gl jb-androidkit jb-android app-unit studio joyfolder joybot)" ;;
+     esac
+ done
+ 

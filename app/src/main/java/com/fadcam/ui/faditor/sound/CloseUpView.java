@@ -158,8 +158,10 @@ public final class CloseUpView extends View {
         long head = src.playheadMs();
         for (SoundWords.Word k : src.words().words) {
             if (k.gone) continue;
-            float a = x(k.from), len = text.measureText(k.text);
+            float a = x(k.from);
             if (a > w) break;
+            if (a < -w) continue;   // a talk has thousands: only the ones near the screen are measured
+            float len = text.measureText(k.text);
             int line = a >= taken[0] ? 0 : a >= taken[1] ? 1 : taken[0] <= taken[1] ? 0 : 1;
             a = Math.max(a, taken[line]);
             taken[line] = a + len + 7 * d;

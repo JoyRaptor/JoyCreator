@@ -250,7 +250,7 @@ public class WatchRecordsFragment extends Fragment {
         try {
             final Uri uri = FileProvider.getUriForFile(
                     requireContext(),
-                    requireContext().getPackageName() + ".fileprovider",
+                    requireContext().getPackageName() + ".provider",
                     entry.file);
             final Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType("video/*");
@@ -259,6 +259,7 @@ public class WatchRecordsFragment extends Fragment {
             startActivity(Intent.createChooser(intent, entry.displayName));
         } catch (Exception e) {
             FLog.e(TAG, "Share failed", e);
+            com.fadcam.ui.dialogkit.JoyToast.error(requireContext(), com.fadcam.R.string.library_file_gone, android.widget.Toast.LENGTH_LONG).show();
         }
     }
     private void saveVideo(@NonNull RecordingEntry entry) {

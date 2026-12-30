@@ -25,7 +25,7 @@ final class PortalJoybotRows {
             java.util.Arrays.asList("switch", "choice", "group", "go", "do", "ask", "fix");
 
     static final class Row {
-        String id = "", words = "", note = "", now = "", sure = "", yes = "", no = "";
+        String id = "", words = "", note = "", now = "", sure = "", yes = "", no = "", other = "";
         int kind;
         boolean on, open;
         /** {value, words} of a choice. */
@@ -149,6 +149,7 @@ final class PortalJoybotRows {
             r.sure = text(o, "sure");
             r.yes = text(o, "yes");
             r.no = text(o, "no");
+            r.other = text(o, "other");                 // a second way to say yes, of an "ask"; may be missing
             r.on = o.optBoolean("on");
             r.open = o.optBoolean("open");
             JSONArray all = o.optJSONArray("all");

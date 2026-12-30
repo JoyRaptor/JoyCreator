@@ -17,5 +17,5 @@ if [ -n "$GLSLC" ]; then
   done
   echo "ok   particle.vert and particle.frag compile"
 else
-  no_glslc
+  echo "NOT RUN: the shaders put through the compiler: no glslc on this machine"
 fi

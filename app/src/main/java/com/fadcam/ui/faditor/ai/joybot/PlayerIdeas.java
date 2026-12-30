@@ -2,6 +2,10 @@ package com.fadcam.ui.faditor.ai.joybot;
 
 import androidx.annotation.NonNull;
 
+import com.fadcam.ui.player.LookPart;
+import com.fadcam.ui.player.PlayerHands;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -14,7 +18,31 @@ public final class PlayerIdeas {
     /** Every button shows (they scroll), plus "Something else?". */
     public static final int MAX = 30;   // PTK-1: the quick edits come first (up to 11), then the old menu (16 with LIB-m's Save the sound)
 
+    /** The row that sets how the player looks (PLAY-g4). */
+    public static final String LOOK = "player_look";
+
     private PlayerIdeas() {}
+
+    /** Each part of the look as the button that changes it from what it is now. */
+    @NonNull
+    static List<Idea> lookRow() {
+        List<Idea> out = new ArrayList<>();
+        PlayerHands.Video v = PlayerHands.open();
+        if (v == null) return out;
+        if (v.hasPicture()) look(out, v, LookPart.AMBIENT, "Light around the film", "No light around it", "The film's own colours glow on the wall", 50);
+        look(out, v, LookPart.GRAFFITI, "Graffiti around it", "Black around it", "What is behind the film", 49);
+        if (!v.look(LookPart.MIDDLE)) look(out, v, LookPart.SLANTED, "Slanted play buttons", "Round play button", "The buttons at the foot", 48);
+        look(out, v, LookPart.OLD_WAVE, "Old sound wave", "Coloured sound wave", "The sound as the bar", 47);
+        look(out, v, LookPart.SCISSORS, "Scissors on the player", "Hide the scissors", "The edit tools, one tap away", 46);
+        look(out, v, LookPart.MIDDLE, "The earlier look", "The new look", "Play in the middle, black around it, the old wave", 45);
+        return out;
+    }
+
+    private static void look(List<Idea> out, PlayerHands.Video v, LookPart p, String on, String off, String hint, int priority) {
+        boolean to = !v.look(p);
+        out.add(Idea.of("player_look_" + p.word, Idea.Kind.DIRECT, to ? on : off).say(to ? on : off).hint(hint)
+                .step(Idea.Step.of(LOOK, "part", p.word, "on", to ? "on" : "off")).priority(priority).build());
+    }
 
     static void add(@NonNull List<Idea> out) {
         PlayerEditIdeas.add(out);   // PTK-1 (owner 12-17): quick edits as new copies, served a la carte
@@ -38,6 +66,7 @@ public final class PlayerIdeas {
         out.add(speed(1f, 47));
         out.add(speed(1.5f, 46));
         out.add(speed(2f, 45));
+        out.add(direct("player_look", "Player look…", "Change how the player looks", "Light or graffiti around the film, the buttons, the sound wave", 44));
         out.add(Idea.of("player_trash", Idea.Kind.DIRECT, "Delete")
                 .say("Move this video to Trash").hint("Asks first; you can bring it back")
                 .step(Idea.Step.of("player_trash")).priority(40).build());

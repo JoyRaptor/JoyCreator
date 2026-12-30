@@ -33,20 +33,33 @@ ARGS=$(mktemp); RUNARGS=$(mktemp)
   printf -- '-sourcepath "%s"\n' "$SRC"; } > "$ARGS"
 printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 
-javac @"$ARGS" tools/jvm-harness/WorkLossStorageTest.java tools/jvm-harness/WikiCardTest.java || exit 1
+javac @"$ARGS" tools/jvm-harness/WorkLossStorageTest.java tools/jvm-harness/WikiCardTest.java tools/jvm-harness/WikiEdgeTest.java || exit 1
 [ -f "$OUT/WikiCardTest.class" ] || { echo "no WikiCardTest class: the compile did not run"; exit 1; }
 rm -f "$OUT"/android/os/Build.class "$OUT"/android/os/Build\$*.class
 rm -rf "$OUT/older"; mkdir -p "$OUT/older"
 java @"$RUNARGS" WikiCardTest "$OUT/older"; CARD=$?
+# The card at its edges: odd answers, odd pictures, every shape of film, two cards.
+java @"$RUNARGS" WikiEdgeTest || CARD=1
 
 # The app from before the card, as it really was: its model and storage from the last commit without P122.
 BEFORE=cf31cc38a83195a20ff57f5ba669bd3e52af8745
-if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then echo "SKIPPED the older app's test: commit $BEFORE is not in this clone"; exit "$CARD"; fi
+# GitHub's clone holds the newest commit only: that one old commit is fetched, and without it this fails. It used to be
+# skipped with the card's own result, so GitHub never ran this half and nobody saw it had stopped compiling.
+if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+  git fetch --quiet --depth 1 origin "$BEFORE" 2>/dev/null || true
+fi
+if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+  echo "FAIL the older app's test did not run: commit $BEFORE is not in this clone and could not be fetched from origin"
+  echo "WikiOlderAppTest: 0 passed, 1 failed"
+  exit 1
+fi
 OLD=tools/jvm-harness/out-wikicard-older
 rm -rf "$OLD"; mkdir -p "$OLD"
-for f in model/TextOverlayItem.java model/FaditorProject.java project/ProjectStorage.java; do
-  mkdir -p "$OLD/src/com/fadcam/ui/faditor/$(dirname "$f")"
-  git show "$BEFORE:app/src/main/java/com/fadcam/ui/faditor/$f" > "$OLD/src/com/fadcam/ui/faditor/$f" || exit 1
+# FragmentedMp4Remuxer: that storage calls it, and the app has replaced it since.
+for f in ui/faditor/model/TextOverlayItem.java ui/faditor/model/FaditorProject.java ui/faditor/project/ProjectStorage.java \
+    playback/FragmentedMp4Remuxer.java; do
+  mkdir -p "$OLD/src/com/fadcam/$(dirname "$f")"
+  git show "$BEFORE:app/src/main/java/com/fadcam/$f" > "$OLD/src/com/fadcam/$f" || exit 1
 done
 { echo "-nowarn"; echo "-encoding UTF-8"; echo "-d $OLD";
   printf -- '-cp "%s"\n' "$CP";

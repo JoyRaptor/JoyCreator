@@ -359,10 +359,9 @@ public class AudioClip implements AudioParams {
             this.volumeKeyframes.add(new VolumeKeyframe(kf.timeMs, kf.volume));
         }
         this.envelopeMultiplier = other.envelopeMultiplier;
-        // Copy transcripts
-        for (NamedTranscript nt : other.transcripts) {
-            this.transcripts.add(nt.copy());
-        }
+        // SHARED, as in Clip: every caller makes another piece of the same recording. A copy for each piece held a
+        // 20 minute talk's 3000 words 318 times, and wrote them 318 times in every save and Undo snapshot (W1-P014).
+        this.transcripts.addAll(other.transcripts);
         this.activeTranscriptIndex = other.activeTranscriptIndex;
         this.captionsEnabled = other.captionsEnabled;
         this.captionStyleId = other.captionStyleId;

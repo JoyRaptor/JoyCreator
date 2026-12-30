@@ -1262,12 +1262,23 @@ public final class PortalScreenActivity extends AppCompatActivity
                 return;
             }
             if (!id.isEmpty() && !id.equals(dead)) watch = id;
+            main.removeCallbacks(nudge);
+            main.postDelayed(nudge, 1000);
             omniStart();
         }, why -> {
             asking = false;
             cover(why, true);
         });
     }
+
+    /** Covered and still nothing to see: ask for a whole picture again, whatever became of the first one. */
+    private final Runnable nudge = new Runnable() {
+        @Override public void run() {
+            if (!started || watch == null || shown) return;
+            needKey();
+            main.postDelayed(this, 1000);
+        }
+    };
 
     private static String stop(String id) {
         return "{\"cmd\":\"watch_stop\",\"args\":{\"watch\":" + JSONObject.quote(id) + "}}";
@@ -1360,6 +1371,12 @@ public final class PortalScreenActivity extends AppCompatActivity
             picH = height;
             sight.picture(width, height);
             place();
+            // The surface came in between: its decoder could not know the size yet, and nobody else would tell it.
+            PortalDecoder late = decoder;
+            if (late != null && late != d) {
+                late.size(width, height);
+                needKey();
+            }
         });
     }
 
@@ -1431,7 +1448,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 } else if ("asking".equals(s) && !shown) {
                     // Only the words: it is covered since watchNow(), and the first picture can be quicker than this
                     // news. Covering again would hide a live picture until the next key frame, which may never come.
-                    note.setText("Waiting for " + computer + "…");
+                    note.setText(getString(R.string.portal_screen_waiting, computer));
                 }
             } else if ("screens".equals(name) && to.equals(d.optString("to"))) {
                 screens(d.optJSONArray("screens"));

@@ -5,11 +5,13 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.ai.actions.ActionSpec.Effect;
 import com.fadcam.ui.faditor.ai.joybot.his.HisLog;
+import com.fadcam.ui.faditor.audio.PipsAlong;
 import com.fadcam.ui.faditor.audio.QuietTogether;
 import com.fadcam.ui.faditor.audio.bus.AudioGroup;
 import com.fadcam.ui.faditor.audio.bus.AudioGroups;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.AudioParams;
+import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.ItemOps;
 import com.fadcam.ui.faditor.model.ItemOpsBind;
 import com.fadcam.ui.faditor.model.SoundCutRipple;
@@ -121,7 +123,7 @@ final class SoundToolActions {
 
     // ── The quiet parts of a sound (remove_silence, asked for a sound) ───────────────────────────────────────
 
-    /** As the Silence tool on a sound: other recordings that talk across a gap are heard too, and cut with it. */
+    /** As the Silence tool on a sound: other recordings that talk across a gap, picture-in-pictures too, are heard and cut with it. */
     @NonNull
     static ActionResult cutQuiet(@NonNull StudioCtx ctx, @NonNull Args a) throws ActionError {
         FxThing t = FxThing.find(ctx, a.has("clipId") ? a.str("clipId") : String.valueOf(a.str("audioClipId")), FxThing.SOUND, true);
@@ -130,8 +132,9 @@ final class SoundToolActions {
         float sens = a.has("sensitivity") && a.num("sensitivity") != null ? (float) Math.max(0, Math.min(1, a.num("sensitivity"))) : 0.5f;
         List<long[]> keep = ctx.ears.notQuiet(clip.getSourceUri(), clip.getInPointMs(), clip.getOutPointMs(), sens);
         Map<AudioClip, List<long[]>> others = new LinkedHashMap<>();
+        PipsAlong pips = PipsAlong.heard(tl, false);
         if (!"gap".equals(tl.getRippleMode())) {
-            for (AudioClip o : QuietTogether.across(clip, keep, tl.getAudioClips())) {
+            for (AudioClip o : QuietTogether.across(clip, keep, pips.among(tl.getAudioClips()))) {
                 List<long[]> k;
                 try {
                     k = ctx.ears.notQuiet(o.getSourceUri(), o.getInPointMs(), o.getOutPointMs(), sens);
@@ -146,12 +149,14 @@ final class SoundToolActions {
         String left = plan.kept > 0 ? " " + plan.kept + " stayed, because something else is heard there." : "";
         if (pieces == null) return ActionResult.unchanged("There are no quiet stretches to cut in " + t.words() + "." + left);
         for (AudioClip x : plan.cuts.keySet()) {
-            String locked = ItemLocks.lockedName(tl, x.getId());
+            String locked = ItemLocks.lockedName(tl, pips.idOf(x));
             if (locked != null) throw new ActionError(ItemLocks.sentence(locked));
         }
+        PipsAlong.Swap pictures = pips.cut(tl, plan.cuts.keySet(), plan.spans);
         List<AudioClip> inPlace = new ArrayList<>();
         List<String> touched = new ArrayList<>();
         for (Map.Entry<AudioClip, List<AudioClip>> e : plan.cuts.entrySet()) {
+            if (pips.has(e.getKey())) continue;
             int at = tl.getAudioClips().indexOf(e.getKey());
             tl.removeAudioClip(e.getKey());
             tl.insertAudioClips(at, e.getValue());
@@ -161,7 +166,9 @@ final class SoundToolActions {
                 touched.add(piece.getId());
             }
         }
-        com.fadcam.ui.faditor.model.RippleAnswer.Outcome after = SoundCutRipple.close(tl, clip, pieces, inPlace);
+        pictures.in(tl);
+        for (Clip made : pictures.made) touched.add(made.getId());
+        com.fadcam.ui.faditor.model.RippleAnswer.Outcome after = SoundCutRipple.close(tl, clip, pieces, inPlace, pictures.made);
         boolean moved = after.moved && after.layersThatDiffer() > 0;
         return ActionResult.changed(String.format(Locale.US, "Cut %d quiet stretch%s (%.1f s) from %s.", plan.gaps, plan.gaps == 1 ? "" : "es", plan.savedMs / 1000.0, t.words())
                 + (plan.cuts.size() > 1 ? " " + (plan.cuts.size() - 1) + " other recording(s) of the same talk were cut with it, so they stay in step." : "")

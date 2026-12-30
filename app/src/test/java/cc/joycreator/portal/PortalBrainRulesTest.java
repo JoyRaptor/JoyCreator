@@ -29,7 +29,7 @@ public class PortalBrainRulesTest {
         assertEquals("assistant", said.getJSONObject(1).getString("role"));
         assertEquals("what \"now\"?", said.getJSONObject(7).getString("content"));
         assertTrue(body.getBoolean("stream"));
-        assertEquals(800, body.getInt("max_tokens"));
+        assertEquals(PortalBrainRules.REPLY_TOKENS, body.getInt("max_tokens"));
         assertFalse(body.has("tools"));
         assertTrue(new JSONObject(PortalBrainRules.body("m", past, "x", true)).has("max_completion_tokens"));
     }

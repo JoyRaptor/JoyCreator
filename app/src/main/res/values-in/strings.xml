@@ -1012,10 +1012,6 @@
     <string name="faditor_tool_sound">Sound</string>
     <string name="faditor_speed_title">Playback Speed</string>
     <string name="faditor_speed_reset">Reset to 1x</string>
-    <string name="faditor_volume_title">Volume</string>
-    <string name="faditor_volume_warning">Above 100%% may degrade audio quality</string>
-    <string name="faditor_volume_mute">Mute Audio</string>
-    <string name="faditor_volume_unmute">Unmute Audio</string>
     <string name="faditor_tool_volume">Volume</string>
     <string name="faditor_tool_rotate">Rotate</string>
     <string name="faditor_tool_flip">Flip</string>
@@ -1046,7 +1042,6 @@
     <string name="faditor_delete_last_segment">Cannot delete the only segment</string>
     <string name="faditor_segment_deleted">Segment deleted</string>
     <string name="faditor_segment_duplicated">Segment duplicated</string>
-    <string name="faditor_crop_title">Crop Aspect Ratio</string>
     <string name="faditor_crop_free">Free</string>
     <string name="faditor_crop_applied">Crop applied</string>
     <string name="faditor_crop_cancelled">Crop cancelled</string>

@@ -1796,6 +1796,11 @@ public final class StudioMirror {
      * Folder thread, with no project open.
      */
     static void moveLinks(Context context, String from, String to) throws IOException {
+        moveLinks(context, from, to, java.util.Collections.emptySet());
+    }
+
+    /** The same, but the projects in {@code leave} (their folders' names) go on naming {@code from}. */
+    static void moveLinks(Context context, String from, String to, java.util.Set<String> leave) throws IOException {
         Context app = context.getApplicationContext();
         String fromKey = usageKey(from), toKey = usageKey(to);
         android.content.SharedPreferences p = movedPrefs(app);
@@ -1810,6 +1815,7 @@ public final class StudioMirror {
         File[] dirs = projectsRoot(app).listFiles();
         if (dirs == null) return;
         for (File d : dirs) {
+            if (leave.contains(d.getName())) continue;
             boolean told = false;
             for (String name : PROJECT_FILES) {
                 File json = new File(d, name);
@@ -1848,6 +1854,24 @@ public final class StudioMirror {
             }
         }
         return false;
+    }
+
+    /** The projects (their folders' names) that name it. */
+    static java.util.List<String> projectsNaming(Context context, String ref) throws IOException {
+        String key = usageKey(ref);
+        java.util.List<String> out = new ArrayList<>();
+        File[] dirs = projectsRoot(context).listFiles();
+        if (dirs == null) return out;
+        for (File d : dirs) {
+            for (String name : PROJECT_FILES) {
+                File json = new File(d, name);
+                if (json.isFile() && names(readText(json), key)) {
+                    out.add(d.getName());
+                    break;
+                }
+            }
+        }
+        return out;
     }
 
     /** Whole JSON or not: a cut-off project still says what it uses. */

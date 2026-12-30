@@ -47,6 +47,35 @@ public final class SoundCopy {
         return null;
     }
 
+    /** Whether the film has any sound in it at all: a silent film is no failure. */
+    @WorkerThread
+    public static boolean hasSound(@NonNull Context c, @NonNull Uri film) {
+        MediaExtractor x = new MediaExtractor();
+        try {
+            x.setDataSource(c, film, null);
+            return SoundDecoder.pick(x) != null;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        } finally {
+            x.release();
+        }
+    }
+
+    /** How long a copy is; 0 when the file does not say. */
+    @WorkerThread
+    public static long lengthMs(@NonNull File sound) {
+        MediaExtractor x = new MediaExtractor();
+        try {
+            x.setDataSource(sound.getPath());
+            MediaFormat track = SoundDecoder.pick(x);
+            return track != null && track.containsKey(MediaFormat.KEY_DURATION) ? track.getLong(MediaFormat.KEY_DURATION) / 1000 : 0;
+        } catch (IOException | RuntimeException e) {
+            return 0;
+        } finally {
+            x.release();
+        }
+    }
+
     private static boolean copy(Context c, Uri film, File out) throws IOException {
         MediaExtractor x = new MediaExtractor();
         MediaMuxer to = null;

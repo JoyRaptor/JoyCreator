@@ -335,7 +335,8 @@ public class AvatarOddArtTest extends ImpatientChecks {
             for (int i = 0; i < 4; i++) same &= Math.abs(now[i] - was[i]) < 3;
             check(back && same, "back from JoyBrush it has its place and its size (" + Arrays.toString(was) + " / " + Arrays.toString(now) + ")");
         } finally {
-            if (Emu.resumed() instanceof JoyBrushActivity) ui(() -> { Emu.resumed().finish(); return null; });
+            android.app.Activity top = Emu.resumed();       // (asked here: on the main thread it throws, and that hid why JoyBrush was still open)
+            if (top instanceof JoyBrushActivity) ui(() -> { top.finish(); return null; });
             for (String f : drawings()) if (!had.contains(f)) io(() -> cc.joycreator.joybrush.android.library.DrawingLibrary.delete(app, f));
         }
     }

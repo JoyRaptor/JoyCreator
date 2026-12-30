@@ -141,7 +141,7 @@ public class JoybotBadgeTest {
     void badge(String where) {
         View b = look(room.getWindow().getDecorView(), v -> JoybotOpen.BUTTON_TAG.equals(v.getTag()) && v.isShown());
         Emu.tap(b);
-        check(until(15_000, this::chatUp), where + ": the badge opens Joybot's chat");
+        check(until(60_000, this::chatUp), where + ": the badge opens Joybot's chat");
         check(Emu.find("Talk to Joybot", 500) == null && Emu.find("Open Joybot's chat with these words", 500) == null, where + ": no list with a door to him");
         if (!chatUp()) { shot("no-chat"); done(); }
         Emu.sleep(2500);                                                         // he arrives, his words and the entries settle

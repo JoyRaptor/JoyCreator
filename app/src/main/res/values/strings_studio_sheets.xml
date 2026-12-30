@@ -38,9 +38,6 @@
     <string name="studio_export_size_row">%1$s  ·  %2$s</string>
     <string name="studio_export_size_note">Never made bigger than the film.</string>
 
-    <!-- CropPickerBottomSheet -->
-    <string name="studio_sheet_crop_original">Original</string>
-    <string name="studio_sheet_crop_free">Free crop</string>
 
     <!-- FaditorSettingsBottomSheet -->
     <string name="studio_sheet_settings_waveform_title">Waveform visualizer</string>

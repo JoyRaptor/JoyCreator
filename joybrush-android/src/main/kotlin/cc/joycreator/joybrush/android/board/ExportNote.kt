@@ -50,7 +50,9 @@ class ExportNote(context: Context) {
 
     /** Keeps whatever is at [uri] safe while it is written over ([ExportWrite.Before]). */
     fun before(uri: Uri) = ExportWrite.Before({ resolver.openInputStream(uri) },
-        File(File(appFiles, "export_spares"), "${UUID.randomUUID()}.bin")) { spare(uri, it) }
+        File(File(appFiles, "export_spares"), "${UUID.randomUUID()}.bin"),
+        // A picture on its way to another room or to the Joy Creator folder is a new file of the app's own (12-30: all were refused).
+        nothing = { uri.scheme == ContentResolver.SCHEME_FILE && uri.path?.let { !File(it).exists() } == true }) { spare(uri, it) }
 
     private fun owes(uri: Uri): Boolean = read().let { all ->
         (0 until all.length()).map(all::getJSONObject).any {

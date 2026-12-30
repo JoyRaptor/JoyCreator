@@ -94,6 +94,18 @@ public final class SoundShape {
         });
     }
 
+    /** The same line in no more than {@code most} numbers, none of its loud moments lost. */
+    @NonNull
+    public static int[] atMost(@NonNull int[] line, int most) {
+        if (line.length <= most) return line;
+        int[] less = new int[most];
+        for (int i = 0; i < line.length; i++) {
+            int at = (int) ((long) i * most / line.length);
+            less[at] = Math.max(less[at], line[i]);
+        }
+        return less;
+    }
+
     /** The same at once; a long film takes minutes the first time. */
     @WorkerThread
     @NonNull

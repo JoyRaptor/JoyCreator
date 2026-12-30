@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only this: every instrumented run has the listener that lets the UI tests film once more with our recorder
+     (com.fadcam.services.UiTakesRecorder). It does nothing unless a throwaway emulator was told so. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <instrumentation
+        android:name="androidx.test.runner.AndroidJUnitRunner">
+        <meta-data
+            android:name="listener"
+            android:value="com.fadcam.services.UiTakesRecorder" />
+    </instrumentation>
+</manifest>

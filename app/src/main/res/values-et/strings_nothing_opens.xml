@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estonian translation of values/strings_nothing_opens.xml (2026-12-30). Keys and escapes match English. -->
+<resources>
+    <string name="no_mail_app">Selles telefonis pole e-posti rakendust.</string>
+    <string name="no_app_settings_page">Seadete leht ei avanenud. Ava telefoni Seaded, siis Rakendused, siis Joy Creator, ja luba see seal.</string>
+</resources>

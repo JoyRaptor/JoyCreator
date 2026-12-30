@@ -13,7 +13,7 @@ const HandKeys = (() => {
     key: '<circle cx="7.500" cy="12" r="4"/><path d="M11.500 12h9.500M17.500 12v3.500M21 12v2.500"/>', computer: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 18.800h19"/>', phone: '<rect x="7" y="2.800" width="10" height="18.400" rx="2.500"/><path d="M10.700 18.300h2.600"/>'
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['copies', 'Copies'], ['words', 'Messages']] };
+  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['screen', 'Screen'], ['copies', 'Copies'], ['words', 'Messages']] };
   const html = (d, here) => `<div class="hk" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> yours?</h2>`
     + `<ul>${GIVES[here].map(([i, w], n) => `<li class="${n ? '' : 'lit'}">${ic(i)}<span>${w}</span></li>`).join('')}</ul>`
     + `<p class="scam">If somebody asked you to do this, it isn’t yours.</p>`

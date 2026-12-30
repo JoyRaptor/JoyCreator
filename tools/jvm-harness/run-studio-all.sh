@@ -165,6 +165,7 @@ STUDIO_SUITES="$STUDIO_SUITES watch watcholdnew" # FR1-d3: our own watching for 
 STUDIO_SUITES="$STUDIO_SUITES fleet-edges" # adding a phone at the edges: late, twice, another phone, the last moment; known faults said out loud (own line)
 STUDIO_SUITES="$STUDIO_SUITES finescrub latefilm" # PLAY-g2, g3: every frame in reach of a finger; a film whose clock starts late (own line)
 STUDIO_SUITES="$STUDIO_SUITES flow-ready" # motion blur on slow storage: a result waits for its file; the known fault says so and passes (own line)
+STUDIO_SUITES="$STUDIO_SUITES cutandheal" # reorder, heal, a cut near a transition or in a looped clip, a silence cut: transitions, struck words, titles, Undo (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

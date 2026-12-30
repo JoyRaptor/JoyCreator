@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 323 points**
+**Total open: 327 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 34 |
+| Studio | 38 |
 | JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 28 |
 | Wave 1 | 12 |
-| **Total** | **323** |
+| **Total** | **327** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 152.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (34)
+## Studio (38)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -75,6 +75,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (Part 3, sounds from deep inside a long MP3, is cured: `Mp3Places`, Note 9 queue 1534.) What is left there is small: 1.3 s of an hour, up to about 0.1 s a lane at 13 of 200 picture cuts, where the film itself makes a step | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-stillwhite | Paused in the held part of a looping still, the preview shows no film (black, so white under Invert) while the export shows the held frame. `MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat` fails every time on the cloud emulator (80.85 % off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
+| STU-playhead | After a transition is added and undone in a messy film, the timeline stands at 1,990 ms and the preview at 90 ms (`StudioMessyFilmTest.messFourOverlapping`, step 18; the same on joy-creator before the timeline hunt landed, run 52629674553) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
+| STU-loopstill | A still picture that loops draws in the wrong order among the layers in its repeat (`MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat`; the same on joy-creator before the timeline hunt landed, run 52629707603) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
+| STU-picpip | Move a still picture from the film up to a layer (the clip's Move drawer): the preview never draws it, it asks the video reader for its picture and gets none (seen in `StudioCutShortTest`'s film on the emulator 12-29, older than that landing; the exported film not looked at) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
+| STU-hunt9 | The timeline hunt on the Note 9: StudioClipInFrontTest, StudioCardOnTopTest, StudioInAHurryTest#oneOverAnother, StudioFullFilmTest | 1 | [STU-TIMELINE-HUNT](jobs/STU-TIMELINE-HUNT.md) | worker |
 | STU-pip2 | Two pictures-in-picture, paused: the preview can stay in the old layer order, so an effect layer misses what lies under it (`twoPipsDrawInTrueOrder`, 9 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-pipmask | The same with a masked and a blended picture-in-picture (`aMaskedAndABlendedPipDrawInTrueOrder`, 11.6 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
@@ -242,7 +246,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
 | FR2-d | **Step 1 landed 12-11 (5af041acc): read both, new takes in files/Joy Creator; emulator 3/3 (48880896117), fail-first 48879265978; phone check `fr2d-two-folders-any` queued. Left: the phone pass, then step 3 below (the move), then Forensics snapshots.** The app's own recordings folder is still `Android/data/<package>/files/FadCam/` (found 12-11 by capture_fallback_names, emulator 48875413561: `files/FadCam/Camera/Back/Camera 2026-12-11 21.13.mp4`); the card's table wants `files/Joy Creator/`. The owner's Note 20 has real takes there: **no constant flip.** **12-23: the move below is replaced by a reviewed plan, [FR2D_recordings_move_plan](specs/FR2D_recordings_move_plan.md): copy into the person's own folder, not a rename. Being built (remote-freedom); it stops after TEST takes on the Note 9, and no real take moves until the orchestrator has seen the results. The Space page now says what an uninstall would delete.** Older sketch: (1) read both: one helper `RecordingStoragePaths.appRecordingDirs(ctx)` returns [Joy Creator, FadCam] and every reader of `Constants.RECORDING_DIRECTORY` (24 uses in 13 files: Library/Records/Watch, FastFileScanner, Trash + Classic, Forensics, QR, B-roll, VideoSourceBottomSheet, HomeFragment, Utils) lists both, so nothing disappears whether or not a move happens; (2) new takes write to `Joy Creator`; (3) the move, a later step: both folders sit on one volume, so each take is renamed in place (atomic: the file is at the old path or the new, never neither), then `StudioMirror.rememberMoved` + `repointOthers` so projects keep their links; LegacyFolderMove's log and its plan-first start; a clash gets " 2"; a take a project still names that can't be repointed stays put and stays listed by (1); trash sidecars and thumbnail keys follow the file; (4) proof: JVM tests for the helper and the move rules; emulator with an old-path take and a project linking it (Library lists it, the project opens, a new take lands in Joy Creator, the move killed partway loses nothing), then the Note 9; the Note 20 last, after his backup is checked | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
-| FR2-d-edges | The recordings move at its edges, from the Surface's hunt (12-29). No film is lost in any of the three: putting back also re-points a project that used the folder's own copy of a film before the move; a take's name is tidied on the way (two spaces, very long names) though the 12-24 rule keeps names; originals out of reach for one start are taken for thrown away and then show beside their copies. Failing tests: `bash tools/jvm-harness/run-move-hunt.sh open` | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR2-d-edges | The recordings move at its edges, from the Surface's hunt (12-29). No film is lost. Left: putting back also re-points a project that used the folder's own copy of a film before the move (the hunt says KNOWN FAULT), and a moved take whose date Android will not set shows as made today in the Library (seen on the emulator, run 52660683228). Mended 12-29: a take keeps its own name; originals out of reach for one start wait instead of being taken for thrown away; a moved take still shows in the list of takes whatever it is called (MovedTakeShowsTest). REAL_TAKES stays off until both are settled | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FLD-a | Note 9: Detect moments as timeline marks from a real take (the motion-started take and its sound passed 12-25; loud marks: the first fix of 12-25 still missed a bang in talk that was already at full height; put right the same day and found in a real take on the emulator, not yet seen on the phone; front and back as two files cannot work on this phone) | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: build to the owner's picks (locked 12-10: L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2). **Built 12-10**: board screen (named boards, numbered cards, hold-to-drag, tags, search, note cards, story strip, Send to Studio with notes as marks, Library door; emulator storyboard_screen 19/19) and the Detect pass (Detect's Story Board button opens its own board; Pin to Story Board in Detect's batch sheet, Detect's labels as tags; snapshot cards with picture and name; Send sends each moment's recording with a mark at the moment; emulator storyboard_detect 13/13). **Phone run done 12-11** (tablet, queue 352b-p, portable): the debug door put 3 TEST moments in Detect, pinned them to its board through the batch sheet's own call, Detect's door opened the board with the 3 cards, cleanup PASS; pictures 80_detect_gallery.png / 83_detect_board.png in the result | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d2 | Story Board top bar: **built 12-10** no ⋮; Search, Send to Studio, Joybot rightmost holding the old menu as buttons plus What is this? (emulator storyboard_screen) | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
@@ -1312,4 +1316,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 new rows: WIKI-tall +1, DATE-odd +1. Total 321
 - 2026-12-29 PLAY-g4 built to the owner's picks (nothing on the film, back, play and on at the foot, seven buttons, Studio's coloured wave, ambient light or black, frames beside the finger; the earlier look is a switch): -3. New rows PLAY-g4-phone +1, PLAY-wave +1. Total 320
 - 2026-12-29 new rows: FLEET-edges +2, PRIV-backup +1. Total 323
+- 2026-12-29 Landed from the parked branches: Studio's timeline hunt (26 faults) and a card on top changed by hand (P124). They had no rows of their own; new rows STU-picpip +1, STU-hunt9 +1, STU-playhead +1, and STU-loopstill +1: +4
+- 2026-12-29 FR2-d-edges: two of its three mended (a take keeps its name; originals out of reach wait) and the moved take that left the list of takes shows again (emulator MovedTakeShowsTest green on bb5c7d4777, red before in run 52649438697); one new edge joins (a moved take's date), so the row stays at 2. Total 327
 - 2026-12-29 The player, found beside PLAY-g1, no row of its own: an edited film played its original for a moment before its edits were looked up, so an echo taken off was heard as it opened. It now waits until it knows (EditedFilmPlaysTest: 3 of 4 fail before, run 52662347322; 4 of 4 after, run 52662388675): 0

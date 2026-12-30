@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 325 points**
+**Total open: 324 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 15 |
 | Joybot | 25 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 75 |
+| FadCam freedom | 74 |
 | Library/files/safety | 20 |
 | App-wide UI | 19 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **325** |
+| **Total** | **324** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -217,11 +217,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (75)
+## FadCam freedom (74)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| FLEET-edges | Adding a phone, the edges left after 12-29 (each a "KNOWN FAULT, still there" check in FleetEdgeTest that fails once mended): a joined phone whose app began again can be told "waiting" for up to a minute while a question in its name is up, so its Stop is held off; a Yes pressed in the last moment is taken and then told "Nobody answered"; one unsigned answer with an impossible count stops a line until the app restarts; a name of only no-break spaces shows blank and a cut name can halve an emoji. Also: the camera's owner is told nothing when their Yes comes to nothing; leaving the camera screen mid-question reads as No | 2 | Surface hunt, 12-29 | the Surface |
+| FLEET-edges | MENDED 12-29 in the harness (62/62, each red first): a restarted joined phone keeps its camera while a question is up, a Yes in the last two seconds is not taken, an unsigned answer moves nothing, blank names read "Phone". Left: two real phones (a last-moment Yes on slow Wi-Fi, an old build against a new one); the camera's owner is told nothing when their Yes comes to nothing; leaving the camera screen mid-question reads as No | 1 | Surface hunt, 12-29 | the Surface |
 | REC-killflag | MENDED 12-29 on the old recorder (AfterKill): after a death mid-take the reopened app no longer says it films (walk: FAIL 6 of 6 before, PASS 6 of 6 after; film kept, stopped for good). Left, for a real phone: a two-camera take told as cut short after a kill (shown once, after a crash), whether Android wakes a recorder again after a death, and the two consequences the walk cannot reach (two cameras refused, Remote says it films) | 1 | Surface, 12-29 | the Surface |
 | REC-slowcard | A storage card that needs more than 8 s to open the first file ends a camera take with "did not start"; SlowCardTest covers 6 s only (found 12-29 with the engine's P1 tests) | 1 | Surface, 12-29 | the Surface |
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
@@ -1322,3 +1322,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 WIKI-tall done on the emulator with real letters, -1. Total 327
 - 2026-12-29 The player, found beside PLAY-g1, no row of its own: an edited film played its original for a moment before its edits were looked up, so an echo taken off was heard as it opened. It now waits until it knows (EditedFilmPlaysTest: 3 of 4 fail before, run 52662347322; 4 of 4 after, run 52662388675): 0
 - 2026-12-29 DATE-odd done (-1); ROOM-icons built, 3 to 1; PRIV-backup 3 to 2; new row UI-crashfinds +2. Total 325
+- 2026-12-29 FLEET-edges mended in the harness, 2 to 1. Total 324

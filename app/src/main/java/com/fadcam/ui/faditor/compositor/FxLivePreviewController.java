@@ -186,7 +186,7 @@ public final class FxLivePreviewController {
         /**
          * Whether this chain has the main video on screen, so the player's own picture must not show under it. That
          * picture stays on its last frame, and showed wherever the chain is see-through: around a cropped or placed clip,
-         * and through a faded one (12-25). The film has black there.
+         * and through a faded one (12-25). The film has black there. Told true only while paused: see {@code handOver}.
          */
         default void onGlOwnsVideo(boolean owns) { }
 
@@ -2471,7 +2471,11 @@ public final class FxLivePreviewController {
      */
     private void handOver() {
         boolean on = inputSurface != null && view.isPresented();
-        host.onGlOwnsVideo(on && inUse);
+        // Only while paused (12-29). Playing with the player's picture hidden, the emulator dropped a frame now and then
+        // (4 of 9 footage-trail readings a frame short of the film, none of 23 without; why is not known), and a
+        // playing preview that skips is worse than a stale rim. Paused is where the picture is compared with the film.
+        ExoPlayer runs = host.activeVideoPlayer();
+        host.onGlOwnsVideo(on && inUse && (runs == null || !runs.getPlayWhenReady()));
         java.util.Set<String> none = java.util.Collections.emptySet();
         host.onGlOwnedSprites(on ? plannedGlSprites : none);
         host.onGlOwnedImages(on ? plannedGlImages : none);

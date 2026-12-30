@@ -32,6 +32,7 @@ public record RigidTitleRaster(String text, float fontPx, int width, int height,
         if (item.isImage() || item.isLinked() || item.isProxy() || item.hasMesh()
                 || item.hasCornerPin() || item.hasTextLook() || item.isTimer() || item.isGeneratedSlide() || item.isDocument()
                 || item.hasStyleSpans() || item.hasActiveFx() || item.wantsGlExport()
+                || item.hasMask()   // a mask lies in the frame, this raster in the title's own box
                 || item.getImageFadeInMs() != 0 || item.getImageFadeOutMs() != 0
                 || !letterPreset(item).implemented) {
             return false;

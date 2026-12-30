@@ -99,9 +99,9 @@ public class DialogKitRoutingTest {
         String tl = read("app/src/main/java/cc/joycreator/textlab/TlSheet.java");
         check(!tl.isEmpty() && !tl.contains("new Dialog(") && tl.contains("StudioDialog."), "TlSheet draws through the kit");
 
-        // 6. Typing sheets carry Joybot on their edge.
-        for (String f : new String[] {"app/src/main/java/com/fadcam/ui/picker/TextInputBottomSheetFragment.java",
-                "app/src/main/java/com/fadcam/ui/picker/NumberInputBottomSheetFragment.java",
+        // 6. Typing sheets carry Joybot on their edge. (The old text sheet is gone since 12-25: only the dialog bench still opened
+        // it. Names are typed in InputActionBottomSheetFragment, numbers in the number sheet, and both are asked here.)
+        for (String f : new String[] {"app/src/main/java/com/fadcam/ui/picker/NumberInputBottomSheetFragment.java",
                 "app/src/main/java/com/fadcam/ui/InputActionBottomSheetFragment.java"}) {
             check(read(f).contains("KitSheet.perch("), f.substring(f.lastIndexOf('/') + 1) + " perches Joybot");
         }

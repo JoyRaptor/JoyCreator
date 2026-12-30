@@ -31,7 +31,7 @@ import com.fadcam.ui.player.edit.LiveLook;
 final class LiveEffects {
 
     private final PlayerView picture;
-    private final int resizeMode;
+    private int resizeMode;
     @Nullable private LiveLook look;
     private boolean on;
 
@@ -44,6 +44,12 @@ final class LiveEffects {
     LiveEffects(@NonNull PlayerView picture) {
         this.picture = picture;
         this.resizeMode = picture.getResizeMode();
+    }
+
+    /** The whole film, or filled to the screen's edges (the player's Fill button). */
+    void fit(int mode) {
+        resizeMode = mode;
+        show(look);
     }
 
     /** Draws this look from now on (null or empty: the plain picture). */
@@ -79,7 +85,8 @@ final class LiveEffects {
             if (w <= 0 || h <= 0 || l.baseW <= 0 || l.baseH <= 0 || l.out.width <= 0 || l.out.height <= 0) return;
             // the texture is stretched over the view: back to the picture's pixels, the recipe's steps, then fitted
             double[] a = l.affine();
-            float fit = Math.min((float) w / l.out.width, (float) h / l.out.height);
+            float across = (float) w / l.out.width, down = (float) h / l.out.height;
+            float fit = resizeMode == AspectRatioFrameLayout.RESIZE_MODE_ZOOM ? Math.max(across, down) : Math.min(across, down);
             float ox = (w - l.out.width * fit) / 2f, oy = (h - l.out.height * fit) / 2f;
             Matrix m = new Matrix();
             m.setScale((float) l.baseW / w, (float) l.baseH / h);
@@ -96,19 +103,24 @@ final class LiveEffects {
         }
         double[] c = l.colour();
         if (c != null) {
-            float[] v = new float[20];
-            for (int r = 0; r < 3; r++) {
-                for (int i = 0; i < 3; i++) v[r * 5 + i] = (float) c[r * 4 + i];
-                v[r * 5 + 4] = (float) (c[r * 4 + 3] * 255);
-            }
-            v[18] = 1;
-            ColorMatrix cm = new ColorMatrix(v);
-            Paint p = new Paint();
-            p.setColorFilter(new ColorMatrixColorFilter(cm));
-            tv.setLayerPaint(p);
+            tv.setLayerPaint(paint(c));
         } else {
             tv.setLayerPaint(null);
         }
+    }
+
+    /** A look's colours as a paint. */
+    @NonNull
+    static Paint paint(@NonNull double[] c) {
+        float[] v = new float[20];
+        for (int r = 0; r < 3; r++) {
+            for (int i = 0; i < 3; i++) v[r * 5 + i] = (float) c[r * 4 + i];
+            v[r * 5 + 4] = (float) (c[r * 4 + 3] * 255);
+        }
+        v[18] = 1;
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        p.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix(v)));
+        return p;
     }
 
     @Nullable

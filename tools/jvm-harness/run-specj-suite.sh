@@ -9,3 +9,4 @@ for h in run-mesh run-rotation run-pinbudget run-preview-parity run-frame-parity
   echo "$out" | tail -3
 done
 echo "=== SUITE RESULT: $([ $fail -eq 0 ] && echo ALL GREEN || echo RED) ==="
+exit $fail

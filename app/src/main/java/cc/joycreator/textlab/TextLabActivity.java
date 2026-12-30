@@ -57,6 +57,15 @@ import java.util.Locale;
  * ({@link #EXTRA_TITLE_LOOK}: the room then hands the edited look back with "Use on the title").</p>
  */
 public final class TextLabActivity extends Activity implements TlKnobPanel.Host {
+    /** Every picker of this room opens through here: a phone with nothing to pick files with is told so (NoFilePicker). */
+    @Override
+    public void startActivityForResult(@NonNull Intent intent, int requestCode, @Nullable android.os.Bundle options) {
+        try {
+            super.startActivityForResult(intent, requestCode, options);
+        } catch (android.content.ActivityNotFoundException e) {
+            com.fadcam.ui.dialogkit.NoFilePicker.told(this, intent, requestCode, e);
+        }
+    }
 
     private static final String TAG = "TextLab";
     /** A look file in the Joy Creator folder to open ("Supplies/Looks/Dust.text.json"). */

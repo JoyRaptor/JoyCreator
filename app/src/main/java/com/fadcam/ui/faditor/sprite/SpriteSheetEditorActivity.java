@@ -150,7 +150,29 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     private void pickPicture(@NonNull String... types) {
         picking = true;
-        imagePicker.launch(types);
+        if (launched(imagePicker, isNewSheet && sheet.getSheetUri().isEmpty(), types)) return;
+        picking = false;
+        // As a pick that was given up: a new sheet has nothing to work on, a relink stays in the room.
+        if (isNewSheet && sheet.getSheetUri().isEmpty()) finish();
+    }
+
+    /**
+     * Asks the phone for a file. A phone whose Files app is switched off has nothing that answers, and Android throws
+     * instead: the room used to stop there (a new sheet asks as it opens, so from the lobby and from the room's icon
+     * it stopped at once). Now it says so in words.
+     *
+     * @param closing the room closes after this: the words then go to the phone's own toast, which outlives the room
+     * @return false when nothing on this phone picks files
+     */
+    private boolean launched(@NonNull ActivityResultLauncher<String[]> picker, boolean closing, @NonNull String... types) {
+        try {
+            picker.launch(types);
+            return true;
+        } catch (android.content.ActivityNotFoundException e) {
+            com.fadcam.FLog.w("SpriteLab", "nothing on this phone picks " + java.util.Arrays.toString(types));
+            JoyToast.makeText(closing ? getApplicationContext() : this, R.string.studio_no_file_picker, Toast.LENGTH_LONG).show();
+            return false;
+        }
     }
 
     @Override
@@ -3621,7 +3643,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         ex.setOnClickListener(v -> confirmSidecar());
         b.addView(ex);
         TextView im = chip("Import .sprite.json");
-        im.setOnClickListener(v -> sidecarImportLauncher.launch(new String[]{"application/json"}));
+        im.setOnClickListener(v -> launched(sidecarImportLauncher, false, "application/json"));
         b.addView(im);
         TextView relink = chip("Relink art");
         relink.setOnClickListener(v -> pickPicture("image/*"));

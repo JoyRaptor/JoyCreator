@@ -8,7 +8,7 @@
 # - The two outside sources the app needs are pinned here (bump the SHA when the PC's copy moves):
 #   whisper.cpp, and Media3 at the fork's base plus tools/cloud/media3-fadcam.patch (our fixes: mixing, the first item, H.264 profile, sound cut to the sample).
 # - Variant "tests" builds nothing to install: it runs test suites (tools/cloud/run-tests.sh) and uploads only a
-#   short summary (times, pass counts, the failing tests' own output), never the full logs.
+#   short summary (times, pass counts, the failing tests' own output) and the Studio list's log, never the other full logs.
 name: Build app
 
 on:
@@ -257,6 +257,7 @@ jobs:
           # The summary, plus the JUnit XML of only the test classes that failed (their captured output trimmed).
           path: |
             cloud-out/tests-summary.md
+            cloud-out/studio-log.txt
             cloud-out/junit/
           retention-days: 3
           if-no-files-found: warn

@@ -86,6 +86,24 @@ public final class VoiceEdgesTest {
                 && BakedAudioCache.plainVoiceError("FFmpeg step failed (1): No space left on device").contains("free space"),
                 "a phone that fills up half-way says it is out of space");
 
+        if ("hangs".equals(System.getProperty("silent.start"))) System.out.println("NOT RUN: pieces cut from the middle of a clip: this ffmpeg never finishes a sound that begins silent");
+        else pieces(cache, project, talk);
+
+        // stereo, 5.1
+        for (String layout : new String[]{"stereo", "5.1"}) {
+            File many = sound(dir, "l" + layout + ".wav", 6, layout);
+            BakedAudioCache.Result r = cache.bakeSync(project, VoiceLoudnessTest.req(many, 6, VoiceCleanChains.WIND), null, err);
+            float[] got = r == null ? new float[0] : VoicePreviewTest.decode(r.bakedFile);
+            check(Math.abs(got.length / 48000.0 - 6) < 0.1, String.format(Locale.US, "%s sound is cleaned whole (%.2f s) %s", layout, got.length / 48000.0, err[0]));
+        }
+        String[] left = cacheDir.list((x, n) -> n.startsWith("vox-"));
+        check(left == null || left.length == 0, "nothing is left in the cache afterwards");
+        VoicePreviewTest.finish();
+    }
+
+    /** What is cut from the middle of a clip; its copy begins with silence, so that it stays in its place. */
+    static void pieces(BakedAudioCache cache, File project, File talk) throws Exception {
+        String[] err = new String[1];
         // a trimmed piece: every packet of the saved copy follows the last one, at 48 kHz
         for (String chain : new String[]{VoiceCleanChains.ALL, BakedAudioCache.CHAIN_LOUDNORM, BakedAudioCache.CHAIN_FIX, BakedAudioCache.CHAIN_DENOISE}) {
             BakedAudioCache.Result r = cache.bakeSync(project, new BakedAudioCache.Request(Uri.fromFile(talk), 7000, 11000, chain), null, err);
@@ -103,21 +121,12 @@ public final class VoiceEdgesTest {
         check(CleanSpan.from(1000) == 0 && CleanSpan.to(19000, 20000) == 20000 && CleanSpan.to(19000, 0) == 19000, "never past the recording's own ends");
         check(CleanSpan.of("/x/voice-v3-0123.m4a") == null && CleanSpan.of(null) == null, "a copy whose name does not say is left alone");
 
-        // very short, stereo, 5.1
+        // very short
         for (int ms : new int[]{200, 1000}) {
             BakedAudioCache.Result r = cache.bakeSync(project, new BakedAudioCache.Request(Uri.fromFile(talk), 5000, 5000 + ms, VoiceCleanChains.ALL), null, err);
             float[] got = r == null ? new float[0] : VoicePreviewTest.decode(r.bakedFile);
             check(Math.abs(got.length / 48.0 - (5000 + ms)) < 60, String.format(Locale.US, "a %d ms piece is cleaned, in its own place (%.0f ms) %s", ms, got.length / 48.0, err[0]));
         }
-        for (String layout : new String[]{"stereo", "5.1"}) {
-            File many = sound(dir, "l" + layout + ".wav", 6, layout);
-            BakedAudioCache.Result r = cache.bakeSync(project, VoiceLoudnessTest.req(many, 6, VoiceCleanChains.WIND), null, err);
-            float[] got = r == null ? new float[0] : VoicePreviewTest.decode(r.bakedFile);
-            check(Math.abs(got.length / 48000.0 - 6) < 0.1, String.format(Locale.US, "%s sound is cleaned whole (%.2f s) %s", layout, got.length / 48000.0, err[0]));
-        }
-        String[] left = cacheDir.list((x, n) -> n.startsWith("vox-"));
-        check(left == null || left.length == 0, "nothing is left in the cache afterwards");
-        VoicePreviewTest.finish();
     }
 
     static double loud(float[] x, double from, double to) {

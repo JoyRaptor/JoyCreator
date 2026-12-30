@@ -43158,17 +43158,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // while a mask's linkBase is captured in absolute timeline ms — a wrong-time
                 // capture is worse than no row, so "Move with the object" waits for a rebased
                 // source. See build-list item.
-                // Masks are real in the export now (ImageOverlayDraw runs the same MaskPathBuilder
-                // a PiP does, so BOTH export paths honour them) — export-only caveat, not inert.
+                // NO CAVEAT (12-30). A masked picture goes through the GL composite here as in the film
+                // (TextOverlayItem.wantsGlExport counts a mask), and StudioEveryEffectTest#masksAndKeys holds
+                // eight mask shapes on a picture against the film. The old "applied when you export" note was
+                // no longer true.
                 // "Move with the object" is offered now: the image supplies its pose on the
                 // timeline clock (TextOverlayItem.timelinePose), which is what was missing.
-                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.withInertNote(ctx,
-                        com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
-                                ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource)
-                                        o::timelinePose,
-                                spec, applyComp,
-                                () -> Math.max(0, lastPlayheadAbsoluteMs)),
-                        R.string.faditor_image_mask_export_note)));
+                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                        ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource)
+                                o::timelinePose,
+                        spec, applyComp,
+                        () -> Math.max(0, lastPlayheadAbsoluteMs))));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.faditor_key_section), R.drawable.ic_pip_chroma_24,
                 // Chroma key reaches the export shader (ImageBlendGlEffect, the same shared

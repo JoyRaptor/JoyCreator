@@ -2927,7 +2927,6 @@
     <string name="faditor_image_inert_key">Non ancora applicato alle immagini sovrapposte — il tuo chroma key è salvato, ma per ora non cambia né l\'anteprima né l\'esportazione.</string>
     <string name="faditor_image_inert_fx">Non ancora applicati alle immagini sovrapposte — i tuoi effetti sono salvati, ma per ora non cambiano né l\'anteprima né l\'esportazione.</string>
     <string name="faditor_image_fx_export_note">La sfocatura e gli altri effetti che richiedono un passaggio a parte vengono saltati — sia nell\'esportazione sia qui.</string>
-    <string name="faditor_image_mask_export_note">Le maschere su un\'immagine si applicano quando esporti. L\'anteprima mostra l\'immagine intera, a meno che l\'immagine non abbia anche un effetto, un chroma key o un metodo di fusione — in quel caso la maschera si vede anche qui.</string>
     <string name="faditor_blend_normal">Normale</string>
     <string name="faditor_blend_multiply">Moltiplica</string>
     <string name="faditor_blend_screen">Scherma</string>

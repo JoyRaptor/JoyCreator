@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 389 points**
+**Total open: 387 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 70 |
+| Studio | 68 |
 | JoyBrush | 80 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,20 +35,20 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **389** |
+| **Total** | **387** |
 
-**Owner (needs the owner): 173 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 168.
+**Owner (needs the owner): 175 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 213.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (70)
+## Studio (68)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-w-voldrag | Dragging up on the Volume tool opens "All tools" and cuts the drag short (116 % where about 150 % was meant): the tool strip takes any upward move over 28 dp and the Volume tile never claims its drag; the Opacity tile is written the same. SoundWalkVolumeTest stays red until mended. Also: a second sound's row opens folded to a thin line with only a small arrow to open it | 3 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-w-level | In the sound editor, Level typed on a faded sound does not turn the sound down: it makes a dip at the playhead only (50 % typed: film at 0.76, 0.74, 0.51, 0.75). The editor says the slider drives the point under the playhead, so it may be meant, but a person hears a dip, not a quieter sound; the Volume tool at 50 % is right. SoundWalkFadeTest stays red until settled | 2 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
-| STU-masksmall | The Mask tab's note is untrue (it says a picture's mask shows only in the export; the preview shows it exactly): take the note out. The tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked: the owner chooses the default. With a picture chosen, Split sits off the right edge of the tool strip | 2 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
+| STU-masksmall | The untrue note is out of the Mask tab and of Joybot's help (landed 12-30). Left, the owner chooses: the tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked. With a picture chosen, Split sits off the right edge of the tool strip | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
 | STU-maskfx | Giving a picture a mask takes it out of the effect layer above it: a red picture under an Invert layer jumps back to its own colour once masked; preview and film agree and both are wrong. StateWalkMaskUnderEffectTest stays red until mended. Likely the same cause as STU-fxexport | 3 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
 | STU-fxexport | EXPORT IS NOT THE PREVIEW when an effect layer is in a stack with a blended picture on top: Invert layer over a red picture with a Multiply picture above: the preview shows it inverted, the film shows it red (36 % of the picture differs; with a plain picture on top it is right). StateWalkMaskEffectBlendTest stays red until mended. Likely cause, not proven: one picture with a blend, mask, effect, key or bend sends the whole project back to the old layer order (LANE_FALLBACK; LanePlan.supportsOrderedPicture, wantsGlExport) | 5 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
 | STU-w-soundin | BUILT and landed 12-30: Add > Music or sound opens our own chooser (Browse device, the demo song, your sounds from the Library; hold to hear); new tool "Replace" swaps a sound in place, one Undo. Left: on a phone; hold-to-hear untested; relinking a missing sound still goes straight to Android's file box | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
@@ -58,7 +58,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-walk | The owner's standard of 12-30: every Studio feature STATE claims works by hand from the UI, alone and stacked, preview equal to export (tasks/specs/STATE_WALK_STUDIO.md: 216 features, 34 with a test through the UI, none with the full stack). Walk each on a phone and pin each with an emulator test; every finding gets its own row. Masks first, then sound | 8 | owner, 12-30 | Surface + walk session |
 | STU-maskwhere | STATE claims masks without limit; the Mask tab exists only for pictures, video overlays and FX layers: no mask on titles, sprites, visualizers, cards, documents or main clips. Also the picture Mask tab itself says a mask alone shows only in the film, not while editing (preview unlike export) | 3 | Surface, 12-30 (read, not run) | open |
 | STU-bendmain | STATE says Bend works on main-track clips ("PiP + spine"); the button is switched off for main clips | 2 | Surface, 12-30 (read, not run) | open |
-| STU-linkmenu | Project menu "Link selected" and "Unlink selected" show a message and do nothing; the Link button works | 1 | Surface, 12-30 (read, not run) | open |
 | STU-blurlate | MENDED 12-29 in the harness (blur ready after 0.1 to 0.2 s where it took 4.3 s with storage at 2 s a write; export's pictures the same; at most 8 results wait to be stored). Left: seen on a real phone with slow or busy storage, before and after | 1 | Surface, 12-29 | the Surface |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
@@ -1379,3 +1378,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 the stacked sound walks: two new findings +5. Total 390
 - 2026-12-30 STU-w-soundin built, 3 to 1 (a phone left). Total 388
 - 2026-12-30 STU-w-sndmore and STU-w-fade built (-2); JB-lookfinds +3. Total 389
+- 2026-12-30 STU-linkmenu closed: the project menu's Link selected asks what to follow, as the Link button does, and Unlink selected lets the object go in one Undo step (`StudioLinkMenuTest` through the buttons, emulator run 52791159539, 9 of 9; with the fix taken out it fails, run 52791257250): -1
+- 2026-12-30 STU-masksmall: the note is out, 2 to 1 (the owner's default left). Total 387

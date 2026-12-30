@@ -47,7 +47,7 @@ public final class MotionPlayingTimingTest {
     private static final int W = 1920, H = 1080, FRAMES = 120;
 
     @Test public void aPlayingBlurred1080pClipTimesItsFrames() throws Exception {
-        Assume.assumeFalse("timing needs a phone's GPU",
+        Assume.assumeFalse("SKIPPED: timing needs a phone's GPU",
                 android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
         Context app = MotionEmu.ins().getTargetContext();
         File film = new File(app.getCacheDir(), "motion-emu-timing-1080p.mp4");

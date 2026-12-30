@@ -29,7 +29,7 @@ public final class QuickDoorsPhoneTest {
     @Test public void nothingStaysBehind() throws Exception {
         Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
         SharedPreferencesManager prefs = SharedPreferencesManager.getInstance(app);
-        assumeFalse("a take is running: left alone", prefs.isRecordingInProgress() || prefs.isScreenRecordingInProgress());
+        assumeFalse("SKIPPED: a take is running: left alone", prefs.isRecordingInProgress() || prefs.isScreenRecordingInProgress());
         for (HomeShortcut s : HomeShortcut.all()) {
             if (s == HomeShortcut.LIGHT) continue;
             ComponentName at = s.intent(app).getComponent();

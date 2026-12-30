@@ -62,7 +62,7 @@ public class SettingsPagesTest extends CameraRoomCase {
     }
 
     @Before public void start() {
-        Assume.assumeTrue("only on an emulator", emulator());
+        Assume.assumeTrue("SKIPPED: emulators only", emulator());
         clean();
     }
 

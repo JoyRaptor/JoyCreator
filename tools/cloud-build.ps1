@@ -475,14 +475,12 @@ function Get-Build([string] $id, $art = $null, [string] $root = "") {
         Write-Host ""
         $lines | ForEach-Object { Write-Host $_ }
         # The failing tests once more, last, so a lane reading only the end of a long output still sees each one.
-        $failing = @($lines | Where-Object { $_.StartsWith('- `') })   # (not -like: a backtick escapes there)
-        if ($failing.Count -gt 0) {
-            Write-Host ""
-            Write-Host "FAILING TESTS ($($failing.Count)); full messages and stacks are above:"
-            $failing | ForEach-Object { Write-Host "  $($_.Substring(2))" }
-            $junit = Join-Path $dest "junit"
-            if (Test-Path $junit) { Write-Host "their JUnit XML: build\cloud\$($a.name)\junit\" }
-        }
+        # What was left out has its own heading and count: it is not a failure.
+        . (Join-Path $PSScriptRoot "cloud\tests-summary.ps1")
+        Write-Host ""
+        Get-TestsEnd $lines | ForEach-Object { Write-Host $_ }
+        $junit = Join-Path $dest "junit"
+        if (Test-Path $junit) { Write-Host "the failing tests' JUnit XML: build\cloud\$($a.name)\junit\" }
     }
 }
 

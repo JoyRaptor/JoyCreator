@@ -16,6 +16,10 @@ test off, a test framework's own skip. ALLOWED holds what looks like one and is 
 A second thing it names, "answer lost": a runner whose test can print FAIL while the runner itself answers well, because the test's
 answer is not looked at (more commands follow, or `| tail` stands behind it), or because the last word is an echo. And "says FAIL
 only": a test program that prints FAIL and has no way to end with a failure.
+Tests that run on a phone or an emulator (app/src/androidTest) have their own word: an assumption whose message begins with
+"SKIPPED: <reason>", which the emulator run prints beside the test's class. What cannot carry a message stands in
+tools/jvm-harness/not-run-phone.txt, one row a place: @Ignore and its kind, a test or a part left out by asking what the device is,
+a `return` in the middle of a test whose reason no check has judged, a failure that is caught and let go.
 It reads the lines, not the programs: a skip built in a way it does not know still gets past it.
 Usage: python -B tools/check_no_silent_skips.py            (exit 0 = none)
 """
@@ -26,9 +30,11 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIST = "tools/jvm-harness/not-run.txt"
+PHONE_LIST = "tools/jvm-harness/not-run-phone.txt"
+PHONE = "app/src/androidTest/"
 WHERE = ["tools/jvm-harness/**/*", "tools/*-tests/**/*", "tools/cloud/*.sh", "tools/cloud/junit_summary.py", "tools/motionref/**/*", "tools/check_*.py",
          "tools/test_*.py", "tools/play/test_*.py", "joybrush/tools/gl_checks*.js", "joybrush/*/src/*Test/**/*",
-         "joybrush-android/src/test/**/*", "app/src/test/**/*", "studiokit/src/test/**/*"]
+         "joybrush-android/src/test/**/*", "app/src/test/**/*", PHONE + "**/*", "studiokit/src/test/**/*"]
 KINDS = (".sh", ".py", ".java", ".kt", ".js", ".mjs")
 # These speak about skips because skips are what they test.
 ABOUT_SKIPS = {"tools/check_no_silent_skips.py", "tools/test_check_no_silent_skips.py", "tools/jvm-harness/run-notrun.sh"}
@@ -54,6 +60,7 @@ LOOKED_UP = re.compile(r"^\s*(\w+)=.*(?:command -v|\$\(which |\$\(find_)")
 ENDS_WELL = re.compile(r"(?:^|[\s;&|{])(?:exit 0|exit \"?\$|return 0|continue)\b|(?:^|[\s;&|{])exit\s*(?:;|$)")
 STARTS = re.compile(r"(?:\w+=\S+ +)*(?:exec )?(?:java|python3?|node|bash|\"\$(?:PY|NODE|JAVA)\"|\$PY)\s")
 PIPED = re.compile(r"[^|]\|\s*(?:tail|head|sed|tee|cat|tr|cut|grep(?! -q))\b")
+BUILD = r"Build\.(?:FINGERPRINT|HARDWARE|MODEL|PRODUCT|DEVICE|BRAND|MANUFACTURER|SUPPORTED_\w*ABIS|VERSION)\b"
 TOLD = re.compile(r"NOT RUN: |FAIL|\bexit [1-9]|\breturn [1-9]|\b(?:bad|fail|failed|RC|rc)=")
 
 
@@ -182,6 +189,97 @@ def program(lines, kind):
     return found
 
 
+def bare_java(text):
+    """The text with every comment and the inside of every string blanked: the same length, so places stay places."""
+    def blank(m):
+        s = m.group(0)
+        if s[0] in "\"'":
+            return s[0] + " " * (len(s) - 2) + s[-1]
+        return re.sub(r"[^\n]", " ", s)
+    return re.sub(r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", blank, text, flags=re.S)
+
+
+def closing(bare, at):
+    """Where the bracket opened at `at` closes."""
+    depth = 0
+    for j in range(at, len(bare)):
+        depth += (bare[j] in "({") - (bare[j] in ")}")
+        if depth == 0:
+            return j
+    return len(bare) - 1
+
+
+def phone(lines):
+    """(line number, shape) of each place where a test on a phone or an emulator may leave work out."""
+    text = "\n".join(lines)
+    bare = bare_java(text)
+    found = set()
+
+    def add(at, shape):
+        found.add((bare.count("\n", 0, at), shape))
+
+    # An assumption is told by its message, which must begin with the agreed word.
+    for m in re.finditer(r"(?<![\w])assume(?:True|False|NotNull|NoException|That)\s*\(|new [\w.]*AssumptionViolatedException\s*\(", bare):
+        if not re.match(r"\s*\"SKIPPED: [^\s\"]", text[m.end():]):
+            add(m.start(), "assumption without SKIPPED")
+    for m in re.finditer(r"@(?:[\w.]+\.)?(?:Ignore|Disabled|RequiresDevice|SdkSuppress|Suppress|FlakyTest)\b", bare):
+        add(m.start(), "annotation")
+
+    # What this file calls the device: Android's own words, and its own names for them.
+    names = {"emulator", "onEmulator", "isEmulator"}
+    names |= set(re.findall(r"\bboolean (\w+)\s*=\s*[^;]*?(?:%s)" % BUILD, bare))
+    names |= set(re.findall(r"\bboolean (\w+)\(\)\s*\{\s*return [^;]*?(?:%s)" % BUILD, bare))
+    device = re.compile(r"%s|\b(?:%s)\b" % (BUILD, "|".join(sorted(names))))
+    for m in re.finditer(r"\bif\s*\(", bare):
+        end = closing(bare, m.end() - 1)
+        if not device.search(bare[m.end():end]):
+            continue
+        rest = re.match(r"\s*(\{)?", bare[end + 1:])
+        start = end + 1 + rest.end()
+        body = bare[start:closing(bare, start - 1)] if rest.group(1) else bare[start:start + bare[start:].find(";") + 1]
+        if re.search(r"\breturn\s*;\s*$", body):
+            add(m.start(), "leaves by the device")
+        elif re.search(r"\b(?:step|check|assert\w*)\s*\(", body):
+            add(m.start(), "a part by the device")
+
+    for m in re.finditer(r"@(?:[\w.]+\.)?Test\b[^{;]*\{", bare):
+        start, end = m.end() - 1, closing(bare, m.end() - 1)
+        for ret in re.finditer(r"\breturn\s*;", bare[start:end]):
+            at, inner = start + ret.start(), []
+            for j in range(start, at):                              # a return inside a lambda or another class leaves that, not the test
+                if bare[j] == "{":
+                    inner.append(bool(re.search(r"->\s*$|new [\w.<>]+\([^()]*\)\s*$", bare[max(0, j - 80):j])))
+                elif bare[j] == "}":
+                    inner.pop()
+            if any(inner):
+                continue
+            ifs = list(re.finditer(r"\bif\s*\(", bare[start:at]))
+            opened = start + ifs[-1].end() - 1 if ifs else at
+            condition = bare[opened:closing(bare, opened) + 1] if ifs else ""
+            asked = set(re.findall(r"[A-Za-z_]\w*(?:\.\w+)*", condition)) - {"null", "words"}
+            before = "\n".join(bare[:at].split("\n")[-5:])
+            judged = re.findall(r"\b(?:check|assert\w*|fail)\s*\([^;]*", before)
+            if any(re.match(r"fail|check\([^;]*\bfalse\b", j) for j in judged[-1:]):
+                continue                                             # it has just been called a failure
+            if not any(re.search(r"(?<![\w.])%s(?![\w.])" % re.escape(a), j) for a in asked for j in judged):
+                if not any(line == bare.count("\n", 0, at) - d and shape == "leaves by the device" for line, shape in found for d in range(4)):
+                    add(at, "returns early")
+        for c in re.finditer(r"\btry\b[^{;]*\{", bare[start:end]):
+            opened = start + c.end() - 1
+            shut = closing(bare, opened)
+            after = re.match(r"\s*catch\s*\(([^)]*)\)\s*\{", bare[shut + 1:])
+            if not after or not re.search(r"\b(?:check|assert\w*|step|press|tapText|fail)\s*\(", bare[opened:shut]):
+                continue
+            body = shut + after.end()
+            stop = closing(bare, body)
+            last = not re.search(r"[;(]", re.sub(r"\bfinally\s*\{.*", "", bare[stop + 1:end], flags=re.S))
+            swallows = re.search(r"\b(?:Throwable|Error|AssertionError|RuntimeException|Exception)\b", after.group(1))
+            if swallows and (last or "Error" in after.group(1) or "Throwable" in after.group(1)) \
+                    and not re.search(r"\b(?:throw|return)\b|\b(?:fail\w*|check|assert\w*|add|addError)\s*\(|\b\w+(?:\[0\])?\s*=[^=]|\+\+", bare[body:stop]):
+                add(shut, "a failure caught")
+    return sorted(found)
+
+
 def read_list(root):
     """{(file, what, why): on GitHub}, and what is wrong with the list."""
     listed, bad = {}, []
@@ -200,6 +298,22 @@ def read_list(root):
     return listed, bad
 
 
+def read_phone_list(root):
+    """{file: how many places are told there}, and what is wrong with the list."""
+    listed, bad = {}, []
+    path = os.path.join(root, PHONE_LIST)
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            for n, line in enumerate(f, 1):
+                if line.strip() and not line.startswith("#"):
+                    parts = [p.strip() for p in line.split("|")]
+                    if len(parts) != 4 or not all(parts):
+                        bad.append("%s:%d: wants  file | what | why | where it runs" % (PHONE_LIST, n))
+                    else:
+                        listed[PHONE + "java/" + parts[0]] = listed.get(PHONE + "java/" + parts[0], 0) + 1
+    return listed, bad
+
+
 def files(root):
     out = set()
     for pattern in WHERE:
@@ -212,13 +326,16 @@ def files(root):
 
 def problems(root, allowed):
     listed, out = read_list(root)
+    on_phones, wrong = read_phone_list(root)
+    out += wrong
     notes, used, spared = [], set(), set()
     names = files(root)
     for rel in names:
         with open(os.path.join(root, rel), encoding="utf-8", errors="replace") as f:
             lines = f.read().splitlines()
         kind = os.path.splitext(rel)[1]
-        found = shell(lines) + unheard(lines) if kind == ".sh" else program(lines, kind)
+        on_phone = rel.startswith(PHONE)
+        found = phone(lines) if on_phone else shell(lines) + unheard(lines) if kind == ".sh" else program(lines, kind)
         for i, line in enumerate(lines):
             if line.strip().startswith(("#", "//", "*")):
                 continue
@@ -232,6 +349,13 @@ def problems(root, allowed):
                     out.append("%s:%d: after NOT RUN the runner exits 77 (nothing was run) or 0 (the rest was)" % (rel, i + 1))
             if not said and WORDING.search(line):
                 found.append((i, "wording"))
+        if on_phone:
+            # An assumption is told by its own message. The other shapes cannot be: each has a row on the phone list, one a place.
+            mute = [(i, s) for i, s in found if s not in ("assumption without SKIPPED", "wording")]
+            rows = on_phones.pop(rel, 0)
+            found = [f for f in found if f not in mute] + (mute if len(mute) > rows else [])
+            if len(mute) < rows:
+                out.append("%s: %s has %d rows and the file %d such places; take the old ones off" % (PHONE_LIST, rel, rows, len(mute)))
         for i, shape in sorted(set(found)):
             if shape == "assume" and any(k[0] == rel and k[1] != "" for k in listed):
                 used |= {k for k in listed if k[0] == rel}      # a framework's skip cannot print our line: the list alone names it
@@ -240,6 +364,8 @@ def problems(root, allowed):
                 spared.add((rel, shape))
                 continue
             out.append("%s:%d: %s: %s" % (rel, i + 1, shape, lines[i].strip()[:110]))
+    for rel in sorted(on_phones):
+        out.append("%s: %s is not there; take it off" % (PHONE_LIST, rel))
     for key, why in sorted(allowed.items()):
         if not why.strip():
             out.append("ALLOWED: %s, %s has no reason" % key)
@@ -255,10 +381,11 @@ def main():
     for line in notes + bad:
         print(line)
     if bad:
-        print("silent skips: %d to mend. A skip prints  NOT RUN: <what>: <why>  and is named in %s; an answer lost is passed on." % (len(bad), LIST))
+        print("silent skips: %d to mend. A skip prints  NOT RUN: <what>: <why>  and is named in %s; an answer lost is passed on.\n"
+              "On a phone: assumeTrue(\"SKIPPED: <reason>\", ...); what cannot say it has a row in %s." % (len(bad), LIST, PHONE_LIST))
         return 1
     print("silent skips: ok, %d files read, %d places that may leave work out, all told and listed%s"
-          % (seen, listed, "; %d to take off" % len(notes) if notes else ""))
+          % (seen, listed + sum(read_phone_list(ROOT)[0].values()), "; %d to take off" % len(notes) if notes else ""))
     return 0
 
 

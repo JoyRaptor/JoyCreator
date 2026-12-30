@@ -33,7 +33,7 @@ public class TwoCamerasInTroubleTest {
      * cameras and then gets no picture from either, so these cases can only be shown on a real phone.
      */
     private void bothCamerasGivePictures() {
-        assumeTrue("NOT SHOWN HERE, needs a real phone: " + BothCamerasHere.seen,
+        assumeTrue("SKIPPED: needs a real phone: " + BothCamerasHere.seen,
                 BothCamerasHere.givePictures(t.rig.app));
     }
 

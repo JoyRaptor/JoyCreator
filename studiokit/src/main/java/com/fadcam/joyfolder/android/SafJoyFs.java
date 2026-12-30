@@ -51,6 +51,15 @@ public final class SafJoyFs implements JoyFs {
         return tree.toString();
     }
 
+    /** Android notes when it gave the lasting permission, which is when the folder was picked (the last time). */
+    @Override
+    public long pickedAt() {
+        for (android.content.UriPermission p : resolver.getPersistedUriPermissions()) {
+            if (p.getUri().equals(tree)) return p.getPersistedTime();
+        }
+        return 0;
+    }
+
     public Uri treeUri() {
         return tree;
     }

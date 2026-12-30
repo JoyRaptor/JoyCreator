@@ -432,16 +432,30 @@ final class SoundWalkRig {
     void type(String words) throws Exception {
         View f = see("a text field", v -> v instanceof EditText, 8000);
         ui(() -> { ((EditText) f).setText(words); return null; });
-        // The keyboard comes up slowly here and pushes the box up: a touch on where OK was lands beside the box and puts it away.
-        View ok = see("OK", v -> says(v, "=OK"), 5000);
-        Rect at = place(ok), before = null;
-        for (int i = 0; i < 12 && !at.equals(before); i++) {
-            Emu.sleep(600);
-            before = at;
-            at = place(ok);
+        // The keyboard comes up slowly here and pushes the box up: a touch on where OK was lands on the keyboard. So the keyboard is
+        // waited for, then the box coming to rest; and OK is touched again while the box is still there, as a person would.
+        for (int i = 0; i < 20 && !keyboard(f); i++) Emu.sleep(300);
+        for (int go = 0; go < 3; go++) {
+            View ok = look(v -> says(v, "=OK"), go == 0 ? 5000 : 500);
+            if (ok == null) break;
+            if (go > 0) say("INFO  " + walk + ": the box is still there; OK is touched again");
+            Rect at = place(ok), before = null;
+            for (int i = 0; i < 12 && !at.equals(before); i++) {
+                Emu.sleep(600);
+                before = at;
+                at = place(ok);
+            }
+            tap(ok);
+            Emu.sleep(1500);
         }
-        tap(ok);
-        Emu.sleep(800);
+        Assert.assertNull("OK puts the box away", look(v -> v == f && v.isShown(), 500));
+    }
+
+    private static boolean keyboard(View field) throws Exception {
+        return ui(() -> {
+            android.view.WindowInsets w = field.getRootWindowInsets();
+            return android.os.Build.VERSION.SDK_INT >= 30 && w != null && w.isVisible(android.view.WindowInsets.Type.ime());
+        });
     }
 
     /** The playhead at a time, by the time display: tap it, type the time, OK. */

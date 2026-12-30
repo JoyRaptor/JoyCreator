@@ -176,7 +176,7 @@ public final class JoybotPulse {
     /** The amber end of the warning gradient (CAREFUL runs into a deeper amber, as GO into GO_END). */
     private static final int CAREFUL_END = 0xFFF59E0B;
 
-    private static final class Breath implements View.OnAttachStateChangeListener {
+    private static final class Breath {
         /** Application context only: the map is weak on the view, so nothing here may hold it. */
         private final Context app;
         private final GradientDrawable glow;
@@ -187,13 +187,21 @@ public final class JoybotPulse {
 
         Breath(View v) {
             app = v.getContext().getApplicationContext();
+            // A view tells its background when it comes into sight and goes out of it (hidden, closed, the app in the
+            // background): the glow breathes only in between (BOT-bgcpu).
             glow = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{Studio.GO, Studio.GO_END});
+                    new int[]{Studio.GO, Studio.GO_END}) {
+                @Override public boolean setVisible(boolean visible, boolean restart) {
+                    boolean changed = super.setVisible(visible, restart);
+                    if (changed) set(on);
+                    return changed;
+                }
+            };
             glow.setShape(GradientDrawable.OVAL);
             glow.setAlpha(0);
             Drawable base = v.getBackground();
             v.setBackground(base == null ? glow : new LayerDrawable(new Drawable[]{base, glow}));
-            v.addOnAttachStateChangeListener(this);
+            v.getBackground().setVisible(v.isAttachedToWindow() && v.getWindowVisibility() == View.VISIBLE && v.isShown(), false);
         }
 
         int stillAlpha() { return warning ? 225 : 110; }
@@ -208,6 +216,10 @@ public final class JoybotPulse {
             if (!want) {
                 if (anim != null) { anim.cancel(); anim = null; }
                 glow.setAlpha(0);
+                return;
+            }
+            if (!glow.isVisible()) {                         // nobody sees it: on again when they do
+                if (anim != null) { anim.cancel(); anim = null; }
                 return;
             }
             if (anim != null) { if (Motion.reduced(app)) glow.setAlpha(stillAlpha()); return; }
@@ -225,12 +237,6 @@ public final class JoybotPulse {
                 glow.setAlpha(Math.round(warning ? 130 + 110 * b : 140 * b));
             });
             anim.start();
-        }
-
-        @Override public void onViewAttachedToWindow(@NonNull View v) { if (on) { anim = null; set(true); } }
-
-        @Override public void onViewDetachedFromWindow(@NonNull View v) {
-            if (anim != null) { anim.cancel(); anim = null; }
         }
     }
 }

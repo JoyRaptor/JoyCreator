@@ -211,6 +211,8 @@ So a tap on him opens his chat, and what this page can set is his first answer i
   first moment: nothing waits for him. He always moves, also when the system asks for less motion (the owner's ruling for Joy Creator).
 - On his seat he shows what is going on: thinks while he works, takes notes while you type, talks when he answers. The pictures are `windows/ui/joybot.webp`
   (six acts of his real sheet, 170 px a cell, asked for as `/joybot.webp`); without that file he keeps his home pose and still hovers.
+- **The phone's AI** (1.19): for a computer that is your own, the phone's card has one more switch, "Joybot on Studio PC may use this phone's AI",
+  with "Your key stays on this phone. What you ask there goes through it to OpenRouter." It is off until turned on there.
 - The cards are not kept, not sent to the other device, and no AI gets them. Words that a file, copy or screen holds can never touch them.
 
 | Page | He says | In the card, in this order |

@@ -66,6 +66,7 @@ public final class RecordingsMoveRun {
     private static final Object ONE_AT_A_TIME = new Object();
     private static boolean ranThisProcess;
     private static volatile Set<String> hidden;
+    private static volatile java.util.Map<String, String> copies;
 
     /** What is going on, for the Space page; null when nothing is. */
     @Nullable private static volatile String now;
@@ -97,6 +98,25 @@ public final class RecordingsMoveRun {
         }
         // with the folder away the ones in the app are the ones to show
         return h.isEmpty() || JoyFolderHome.isReachable(c) ? h : Collections.emptySet();
+    }
+
+    /**
+     * The copies in the folder that are takes now: where each lies in the folder, and where its original lay inside the app.
+     * They are shown as takes whatever they are called. Not on the main thread.
+     */
+    @WorkerThread
+    @NonNull
+    public static java.util.Map<String, String> copies(@NonNull Context c) {
+        java.util.Map<String, String> m = copies;
+        if (m == null) {
+            try {
+                m = new RecordingsMove(null, store(c), null).copies();
+            } catch (IOException e) {
+                m = Collections.emptyMap();
+            }
+            copies = m;
+        }
+        return m;
     }
 
     /** How it stands. */
@@ -242,6 +262,7 @@ public final class RecordingsMoveRun {
             r = back ? m.putBack(at) : m.run(takes, at, again);
         } finally {
             hidden = m.hidden();
+            copies = m.copies();
             VideoIndexRepository.getInstance(app).invalidateIndex();
         }
         FLog.i(TAG, (back ? "put back " + r.back : "copied " + r.copied + ", to Trash " + r.trashed) + ", kept " + r.kept

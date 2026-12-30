@@ -138,6 +138,7 @@ public final class FilePickActivity extends AppCompatActivity {
         list.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != rowsFor) v.post(this::setRows);
             if (r - l != or - ol) v.post(() -> placeAdd(r - l));
+            if (r - l != or - ol || b - t != ob - ot) v.postDelayed(this::revealChosen, 120);
         });
         root.addView(list, new FrameLayout.LayoutParams(-1, -1));
 
@@ -290,6 +291,24 @@ public final class FilePickActivity extends AppCompatActivity {
         add.setLayoutParams(at);
     }
 
+    /** After the screen changed its size: the film chosen last is shown whole again, if it is on the screen at all. */
+    private void revealChosen() {
+        if (chosen.isEmpty() || isFinishing() || isDestroyed()) return;
+        String last = chosen.get(chosen.size() - 1);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View row = list.getChildAt(i);
+            if (!(row instanceof FilmRowView)) continue;
+            FilmRowView films = (FilmRowView) row;
+            for (int t = 0; t < films.getChildCount(); t++) {
+                Found shown = films.tile(t).film();
+                if (shown != null && shown.uri.equals(last)) {
+                    reveal(films.tile(t));
+                    return;
+                }
+            }
+        }
+    }
+
     /** Moves the list just far enough to show a tapped film whole, with its rings and its name, clear of the button. */
     private void reveal(@NonNull FilmTile tile) {
         if (!(tile.getParent() instanceof View)) return;
@@ -429,11 +448,10 @@ public final class FilePickActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 int gone = all.size() - there.size();
-                if (gone > 0) {
-                    JoyToast.warn(app, getResources().getQuantityString(R.plurals.file_pick_gone, gone, gone), JoyToast.LENGTH_LONG).show();
-                }
+                String says = gone > 0 ? getResources().getQuantityString(R.plurals.file_pick_gone, gone, gone) : null;
                 if (there.isEmpty()) {
                     // Nothing left to add: stay, with the list as it is now.
+                    if (says != null) JoyToast.warn(this, says, JoyToast.LENGTH_LONG).show();
                     add.setEnabled(true);
                     chosen.clear();
                     load();
@@ -445,6 +463,11 @@ public final class FilePickActivity extends AppCompatActivity {
                 answer.setClipData(clip);
                 setResult(RESULT_OK, answer);
                 finish();
+                // Said once the room is in front again: on this screen the line would close with it.
+                if (says != null) {
+                    new android.os.Handler(android.os.Looper.getMainLooper())
+                            .postDelayed(() -> JoyToast.warn(app, says, JoyToast.LENGTH_LONG).show(), 700);
+                }
             });
         });
     }

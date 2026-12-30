@@ -51,6 +51,8 @@ final class FilmTile extends View implements FilmStills.Wanted {
     @Nullable private Bitmap picture;
     private String wanted = "";
     private String label = "";
+    private int side;
+    private int place;
     private int number;
     private float grown = 1f;
     @Nullable private ValueAnimator growing;
@@ -83,12 +85,14 @@ final class FilmTile extends View implements FilmStills.Wanted {
         boolean other = this.film == null || !this.film.uri.equals(film.uri);
         this.film = film;
         this.label = label;
+        this.side = side;
+        this.place = place;
         this.shapeKnown = onShape;
         String key = FilmStills.key(film, side);
         if (other || !key.equals(wanted)) {
             wanted = key;
             picture = FilmStills.now(key);
-            if (picture == null) FilmStills.want(getContext(), film, side, place, this);
+            if (picture == null && isAttachedToWindow()) FilmStills.want(getContext(), film, side, place, this);
             if (other) {
                 if (growing != null) growing.cancel();
                 grown = 1f;
@@ -141,6 +145,13 @@ final class FilmTile extends View implements FilmStills.Wanted {
     float shapeOfStill() {
         Bitmap p = picture;
         return p == null || p.getHeight() == 0 ? 0f : (float) p.getWidth() / p.getHeight();
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        // Now it is on the screen: a still that is not there yet is asked for (again, after it scrolled away and back).
+        Found f = film;
+        if (f != null && picture == null) FilmStills.want(getContext(), f, side, place, this);
     }
 
     @Override protected void onDetachedFromWindow() {

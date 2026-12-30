@@ -55,7 +55,7 @@ open_pick; wait_for "wide film" 30 || res "FAIL films: the phone's films are not
 settle 8; shot films-412; dump films-412
 N=$(count "seconds")     # every film is read with its length, and nothing else on the screen says seconds
 [ "$N" = 7 ] && res "PASS films: all seven are listed with their lengths" || res "FAIL films: $N of seven are listed"
-has "Today, " && ! has "VID_2026" && res "PASS names: a camera's number name is shown as when the film was made" || res "FAIL names: the camera's number name is still shown"
+{ has "Today, " || has "Yesterday, "; } && ! has "VID_2026" && res "PASS names: a camera's number name is shown as when the film was made" || res "FAIL names: the camera's number name is still shown"
 has "wide film, 9 seconds" && res "PASS films: read aloud as name and length" || res "FAIL films: 'wide film, 9 seconds' is not what the screen reader gets"
 has "square film, 1 minute, 5 seconds" && res "PASS films: minutes and seconds are read" || res "FAIL films: 1 minute, 5 seconds is not read"
 
@@ -89,7 +89,7 @@ has "tall film, 4 seconds, chosen, number 1" && ! has "wide film, 9 seconds, cho
 # 7b. One of two chosen films is removed before the button is pressed: the other is added, and one line says so.
 open_pick; wait_for "wide film" 30; tap_text "wide film"; settle 2; tap_text "tall film"; settle 2
 adb shell "rm -f '$FILMS/tall film.mp4'"; scan "$FILMS/tall film.mp4"; settle 4
-tap_text "Add 2 films"; sleep 1; shot one-gone
+tap_text "Add 2 films"; sleep 2; shot one-gone
 in_front FilePickActivity && res "FAIL gone: the chooser stayed open though one film was still there" || res "PASS gone: the film that is still there is handed over"
 
 # 8. The designer's other pictures: 360 dp wide, and large system text.

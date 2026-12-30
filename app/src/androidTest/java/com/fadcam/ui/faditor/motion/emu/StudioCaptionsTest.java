@@ -52,8 +52,8 @@ import java.util.function.Consumer;
 @RunWith(AndroidJUnit4.class)
 public final class StudioCaptionsTest {
     private static final int W = 640, H = 360;
-    private static final String[] EN = {"every", "word", "of", "this", "talk", "matters", "to", "somebody", "out", "there"};
-    private static final String[] AR = {"مرحبا", "بكم", "في", "هذا", "اليوم", "الجميل", "من", "الشتاء"};
+    static final String[] EN = {"every", "word", "of", "this", "talk", "matters", "to", "somebody", "out", "there"};
+    static final String[] AR = {"مرحبا", "بكم", "في", "هذا", "اليوم", "الجميل", "من", "الشتاء"};
     private static final String[] MIXED = {"שלום", "from", "(Tel", "Aviv)", "ירושלים", "2026", "again", "?!"};
 
     private final Context app = MotionEmu.ins().getTargetContext();
@@ -553,7 +553,7 @@ public final class StudioCaptionsTest {
     }
 
     /** {@code n} words, one every 230 ms. */
-    private static Transcript words(String[] from, int n, long startMs) {
+    static Transcript words(String[] from, int n, long startMs) {
         Transcript t = new Transcript();
         for (int i = 0; i < n; i++) t.words.add(new TranscriptWord(from[i % from.length], startMs + i * 230L, startMs + i * 230L + 215));
         return t;

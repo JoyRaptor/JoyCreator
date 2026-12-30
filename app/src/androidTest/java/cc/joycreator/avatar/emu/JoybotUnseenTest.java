@@ -82,13 +82,15 @@ public class JoybotUnseenTest extends EdgeChecks {
         JoybotView bot = bot();
         ui(() -> { bot.setMood(JoybotView.Mood.TALK); bot.setHasIdea(true); return null; });
         Emu.sleep(800);
-        check(!running(bot).isEmpty() && moves(1000, () -> mouth(bot)) > 1, "seen, he talks (running:" + running(bot) + ")");
+        // (Not by his mouth: from two pictures it opens only on the frame that ends a beat, now and then.)
+        check(running(bot).contains("moodAnim") && moves(1000, () -> all(bot)) > 1, "seen, he talks (running:" + running(bot) + ")");
         away();
         rests(bot, "talking");
         JoybotView his = lobby.findViewById(R.id.lobby_bot);
         rests(his, "the lobby's own");
         back(bot);
-        movesWithinASecond("he talks again", () -> mouth(bot));
+        movesWithinASecond("he moves again", () -> all(bot));
+        check(until(500, () -> runs(bot, "moodAnim")), "and he talks (running:" + running(bot) + ")");
         check(bot.getMood() == JoybotView.Mood.TALK, "still in the mood he was in: " + bot.getMood());
         check(running(bot).contains("ideaBreath"), "his idea glows again (running:" + running(bot) + ")");
         check(running(his).contains("hover"), "the lobby's own floats again (running:" + running(his) + ")");
@@ -283,6 +285,10 @@ public class JoybotUnseenTest extends EdgeChecks {
             }
             return b.toString();
         });
+    }
+
+    private static boolean runs(JoybotView bot, String animator) {
+        try { return running(bot).contains(animator); } catch (Exception e) { throw new AssertionError(e); }
     }
 
     private static boolean glows(View badge) {

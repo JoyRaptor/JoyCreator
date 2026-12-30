@@ -150,7 +150,7 @@ x = list(map(int, re.findall(r"\d+", b[0]))) if b else [0, 0, 0, 0]
 print((x[0] + x[2]) // 2, (x[1] + x[3]) // 2)
 PY
 }
-set -- $(said Home); echo "home at $1 $2"; adb shell input tap $1 $2; shot "phone_home_touched"
+set -- $(said Home); echo "home at $1 $2"; adb shell input swipe $1 $2 $1 $2 4000 & sleep 1.5; shot "phone_home_held"; wait $!; adb shell input tap $1 $2; sleep .15; shot "phone_home_touched"
 set -- $(said "Show the keyboard"); echo "keyboard at $1 $2"; adb shell input tap $1 $2; settle 2; see "phone_keyboard_out"
 size 320 640; bar -e phone yes; see "phone_keys_small"
 size 740 360; bar -e phone yes; see "phone_keys_side"

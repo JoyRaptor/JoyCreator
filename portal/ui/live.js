@@ -300,8 +300,10 @@
     if (big && here) halo(c, P, a => col(col_, a), .8);
     c.save();
     c.lineWidth = big ? 1.8 : 1.2;
-    if (!here && d.state !== 'asleep') c.setLineDash([3, 4]);
-    c.strokeStyle = col(col_, here ? .95 : .4);
+    const sought = !here && seen.look && seen.look.id === d.id && !seen.look.missed;
+    if (!here && (sought || d.state !== 'asleep')) c.setLineDash([3, 4]);
+    if (sought && !still) { c.lineDashOffset = -performance.now() / 45 % 7; setTimeout(touch, 40); }      // its edge runs round while it is looked for
+    c.strokeStyle = col(col_, here || sought ? .95 : .4);
     c.stroke(P);
     c.restore();
     if (here && !self) {
@@ -423,7 +425,7 @@
       else cross(c, left + aw / 2, base - top * .31, 11);
       tap('add', left - gap / 2, y, aw + gap, base + 34 - y, () => page('add'));
     }
-    const says = job ? strip ? '' : PortalHome.jobWords(job) : PortalHome.short(mid);
+    const says = job ? strip ? '' : PortalHome.jobWords(job) : PortalHome.short(mid, seen.look);
     if (says && base + 48 < y + h) T(c, says, x + w / 2, base + 42, 12, FAINT, 'center', 0, w - 40);
     if (moving) requestAnimationFrame(touch);
     if (strip) {
@@ -441,8 +443,8 @@
     sel = d.id;
     if (list.some(p => p.id === d.id) && on.id !== d.id) choose(d, 'room', 1); else touch();
   }
-  // The middle one, tapped: a computer that is here shows its screen; for anything else, files are what can be sent.
-  const open_ = d => window.PortalLive.left(PortalHome.actions(d).some(a => a[0] === 'screen') ? 'screen' : 'send', d.id);
+  // The middle one, tapped: his own computer shows its screen, or is looked for first; for anything else, files are what can be sent.
+  const open_ = d => window.PortalLive.left(PortalHome.actions(d).some(a => a[0] === 'screen') ? 'screen' : PortalHome.lost(d) ? 'look' : 'send', d.id);
 
   const ask = name => { letGo(); portal.cmd(name, { to: on.id, name: on.name }).catch(x => problem(x.message)); };
   function controls(c, x, y, w, h) {

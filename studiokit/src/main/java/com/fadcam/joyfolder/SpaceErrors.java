@@ -24,6 +24,17 @@ public final class SpaceErrors {
         return false;
     }
 
+    /** Less than this left is as good as none: the system keeps a little to itself. */
+    private static final long GOOD_AS_FULL = 2L * 1024 * 1024;
+
+    /**
+     * {@link #isOutOfSpace(Throwable)}, or the phone has no room left whatever the failure said: Android's folder service
+     * can end a write that did not fit with words of its own. {@code on}: any file or folder on the phone's storage.
+     */
+    public static boolean isOutOfSpace(Throwable t, java.io.File on) {
+        return isOutOfSpace(t) || on.getTotalSpace() > 0 && on.getUsableSpace() < GOOD_AS_FULL;
+    }
+
     /**
      * A sentence for the person. Out of room says so and that nothing was half-saved; anything else keeps the system's own
      * words (never null).
@@ -38,8 +49,18 @@ public final class SpaceErrors {
             return "the app it came from didn't let Joy Creator read it. Save it in that app first, then share it again";
         }
         if (isMissing(t)) return "it isn't there any more";
+        return ownWords(t);
+    }
+
+    /** The failure's own words, unless they are the system's ("read failed: EIO (I/O error)"). */
+    private static String ownWords(Throwable t) {
         String m = t == null ? null : t.getMessage();
-        return m == null || m.trim().isEmpty() ? "an unknown problem" : m;
+        if (m == null || m.trim().isEmpty()) return "an unknown problem";
+        // the sending app closed its end: "Remote error: ...", "Remote side is dead"
+        if (m.contains("Remote side") || m.contains("Remote error")) return "the app it came from stopped part way. Share it again";
+        if (m.contains("EFBIG")) return "it is larger than the card your Joy Creator folder is on can hold in one file";
+        if (m.matches("(?s).*\\bE[A-Z0-9]{2,} \\(.*")) return "the phone couldn't read or write it just now. Try again";
+        return m;
     }
 
     /** {@link #plain} for work inside the folder (Trash, a tidy-up), where nothing was shared: the same causes, the right advice. */
@@ -48,7 +69,7 @@ public final class SpaceErrors {
         String m = t == null ? null : t.getMessage();
         if (isRefusedRead(t) || (m != null && m.contains("not reachable"))) return "your Joy Creator folder can't be reached right now";
         if (isMissing(t)) return "it isn't there any more";
-        return m == null || m.trim().isEmpty() ? "an unknown problem" : m;
+        return ownWords(t);
     }
 
     /** True when the file itself was not found. */

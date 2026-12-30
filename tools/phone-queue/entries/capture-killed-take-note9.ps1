@@ -74,7 +74,7 @@ if ($rec2) {
     if ($still) { & $ph tap $rec2.X $rec2.Y | Out-Null; Start-Sleep 3 }
     Measure-Take "other_camera" $b 5
 }
-& $ph adb logcat -d -v time | Where-Object { $_ -match "RecordingService|GLRecordingPipeline|CaptureFragment|AndroidRuntime" } | Set-Content (Join-Path $Out "recorder_log.txt") -Encoding utf8
+& $ph adb logcat -d -v time | Where-Object { $_ -match "RecordingService|GLRecordingPipeline|CameraTake|TakeFilm|CaptureFragment|AndroidRuntime" } | Set-Content (Join-Path $Out "recorder_log.txt") -Encoding utf8
 if ((& $ph adb logcat -d -b crash | Out-String) -match [regex]::Escape($pkgName)) { Add-Result "FAIL a crash" } else { Add-Result "PASS no crash" }
 Invoke-Sh "am force-stop $pkgName" | Out-Null
 foreach ($f in $mine) { & $ph adb shell "rm -f '$f'" *>> (Join-Path $Out "cleanup.txt") }

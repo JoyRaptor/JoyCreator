@@ -112,6 +112,201 @@ final class AvatarActions {
                 .where("Avatar Studio > Motion or Perform > Mic")
                 .flag("on", true, "true to switch it on, false to switch it off")
                 .build(), AvatarActions::mic);
+
+        r.add(ActionSpec.of("avatar_pins", "The pins of a part and what they follow")
+                .help("Lists a part's pins: number and name as on the picture, where each is, what it follows, and what is missing with a"
+                        + " fix to offer. Read it before wiring pins.")
+                .wing("APP", FAMILY).effect(Effect.READ)
+                .where("Avatar Studio > Set up > Shapes")
+                .text("part", false, "The part's name; leave out for the one in hand")
+                .build(), AvatarActions::pins);
+
+        r.add(ActionSpec.of("avatar_pin_follow", "Have pins follow something")
+                .help("\"Pins 1 and 2 follow my shoulders\": the pins move with it. What they can follow: "
+                        + cc.joycreator.avatar.file.PinTalk.CAN + ". \"My left\" is as in a mirror. For two wishes (\"1 and 2 my shoulders, 4 and"
+                        + " 5 sway\") call it twice. A pin can follow several things; \"nothing\" lets it hold still. One undo step. If the reply names"
+                        + " missing pins or a fix, ask the person before adding any.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Avatar Studio > Set up > Shapes")
+                .text("pins", true, "Their numbers or names: 1, 2 or left cuff")
+                .text("follow", true, "What they follow, in the person's words: my shoulders")
+                .text("part", false, "The part's name; leave out for the one in hand")
+                .number("percent", false, "How far they move; 100 is the usual", 5.0, 400.0)
+                .text("toward", false, "up, down, left, right, out or in, instead of the usual way")
+                .flag("bouncy", false, "true to overshoot and settle, like something soft")
+                .build(), AvatarActions::pinFollow);
+
+        r.add(ActionSpec.of("avatar_pin_name", "Name a pin of a character")
+                .help("Gives one pin a name, shown on the picture and good for every later wish. An empty name takes it away. One undo step.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Avatar Studio > Set up > Pin names")
+                .text("pin", true, "Its number, or its name now")
+                .text("name", true, "The new name")
+                .text("part", false, "The part's name; leave out for the one in hand")
+                .build(), AvatarActions::pinName);
+
+        r.add(ActionSpec.of("avatar_pin_add", "Put a pin on a part")
+                .help("Adds one pin; the drawing does not move. It holds still until it follows something. One undo step. For a pin that"
+                        + " turned out to be missing, ask the person first.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Avatar Studio > Arrange > Reshape")
+                .text("at", true, "left shoulder, right shoulder, top left, top, right, middle, bottom ..., or opposite 1")
+                .text("name", false, "Its name")
+                .text("part", false, "The part's name; leave out for the one in hand")
+                .build(), AvatarActions::pinAdd);
+
+        r.add(ActionSpec.of("avatar_rig_part", "Say what a layer of the character is")
+                .help("\"This layer is the left arm\": the layer gets that part's rig, pins guessed from the drawing. One undo step. It can be: left"
+                        + " arm, right arm, head, torso, tail, left leg, right leg, mouth, pupil, nose, jaw or chin, hair, brow, something else.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Avatar Studio > Set up > What is this?")
+                .text("layer", true, "The layer's name")
+                .text("is", true, "What it is")
+                .build(), AvatarActions::rigPart);
+
+        r.add(ActionSpec.of("avatar_mouth_sheet", "Make a sheet of mouths the character's talking mouth")
+                .help("Takes a picture with many mouths on it from the Library, cuts it up, sorts which mouth fits which sound, and puts"
+                        + " them on the character on screen at every head angle, so it talks with the Mic or a take. One undo step."
+                        + " across and down: how many columns and rows (a 4x4 sheet is 4 and 4); leave both out and each drawing is found"
+                        + " by itself. The reply says which number got which sound. names: what you or the person can see, as"
+                        + " \"4=Oh, 7=M\", numbers counted row by row from 1; the rest are sorted. Sounds: Neutral, Aa, Ee, Oh, W-Oo, M, F,"
+                        + " L, S, D, R, Uh, Smile, Surprised. angle: only for a sheet drawn for one head angle.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Avatar Studio > the mouth > Mouth sheet")
+                .text("picture", true, "The sheet's name in the Library, or its key from list_library")
+                .number("across", false, "Columns on the sheet", 1.0, 12.0)
+                .number("down", false, "Rows on the sheet", 1.0, 12.0)
+                .text("names", false, "Mouths whose sound is known, like 4=Oh, 7=M")
+                .text("angle", false, "One head angle's name, when the sheet is only for that one")
+                .build(), AvatarActions::mouthSheet);
+
+        r.add(ActionSpec.of("avatar_mouth_sound", "Say which sound a mouth is")
+                .help("After avatar_mouth_sheet: the sheet's drawing with this number is this sound, at every head angle; the two swap."
+                        + " One undo step.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Avatar Studio > the mouth > This is the sound")
+                .number("number", true, "The drawing's number on the sheet, row by row from 1", 1.0, 144.0)
+                .text("sound", true, "Neutral, Aa, Ee, Oh, W-Oo, M, F, L, S, D, R, Uh, Smile or Surprised")
+                .build(), AvatarActions::mouthSound);
+    }
+
+    private interface Ask {
+        String of() throws AvatarRoom.Refused;
+    }
+
+    @NonNull
+    private static ActionResult did(@NonNull Ask q) throws ActionError {
+        try {
+            return ActionResult.changed(q.of(), Collections.emptyList());
+        } catch (AvatarRoom.Refused e) {
+            throw new ActionError(e.getMessage());
+        }
+    }
+
+    @NonNull
+    private static String need(@NonNull Args a, @NonNull String key, @NonNull String ask) throws ActionError {
+        String s = a.str(key);
+        if (s == null || s.trim().isEmpty()) throw new ActionError(ask);
+        return s.trim();
+    }
+
+    @NonNull
+    private static ActionResult pins(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        try {
+            return ActionResult.unchanged(AvatarRoom.pins(a.str("part")));
+        } catch (AvatarRoom.Refused e) {
+            throw new ActionError(e.getMessage());
+        }
+    }
+
+    @NonNull
+    private static ActionResult pinFollow(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        String pins = need(a, "pins", "Which pins? Give their numbers or names."), what = need(a, "follow", "What should they follow?");
+        Double p = a.num("percent");
+        return did(() -> AvatarRoom.pinsFollow(a.str("part"), pins, what, p == null ? 100 : p, a.str("toward"), Boolean.TRUE.equals(a.bool("bouncy"))));
+    }
+
+    @NonNull
+    private static ActionResult pinName(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        String pin = need(a, "pin", "Which pin? Give its number."), name = a.str("name");
+        return did(() -> AvatarRoom.pinName(a.str("part"), pin, name == null ? "" : name));
+    }
+
+    @NonNull
+    private static ActionResult pinAdd(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        String at = need(a, "at", "Where? Say left shoulder, top left, middle, bottom, or opposite 1.");
+        return did(() -> AvatarRoom.pinAdd(a.str("part"), at, a.str("name")));
+    }
+
+    @NonNull
+    private static ActionResult rigPart(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        String layer = need(a, "layer", "Which layer?"), is = need(a, "is", "What is it?");
+        return did(() -> AvatarRoom.rigPart(layer, is));
+    }
+
+    /** "4=Oh, 7: M" as numbers and the room's sounds. */
+    @NonNull
+    static java.util.Map<Integer, String> names(@androidx.annotation.Nullable String said) throws ActionError {
+        java.util.Map<Integer, String> out = new java.util.LinkedHashMap<>();
+        if (said == null || said.trim().isEmpty()) return out;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\s*(?:=|:|is|->)\\s*([^,;\\n]+)").matcher(said);
+        while (m.find()) out.put(Integer.parseInt(m.group(1)), sound(m.group(2)));
+        if (out.isEmpty()) throw new ActionError("Write names as number=sound, like 4=Oh, 7=M.");
+        return out;
+    }
+
+    @NonNull
+    private static String sound(@NonNull String said) throws ActionError {
+        String s = cc.joycreator.avatar.intake.MouthSort.sound(said);
+        if (s == null) throw new ActionError("\"" + said.trim() + "\" is no sound here. The sounds: " + String.join(", ", cc.joycreator.avatar.intake.MouthSort.SOUNDS) + ".");
+        return s;
+    }
+
+    @NonNull
+    private static ActionResult mouthSheet(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        if (!AvatarRoom.isOpen()) throw new ActionError("The Avatar Studio room isn't open (open_room avatar opens it).");
+        Double x = a.num("across"), y = a.num("down");
+        if ((x == null) != (y == null)) throw new ActionError("Give both across and down, or neither.");
+        java.util.Map<Integer, String> named = names(a.str("names"));
+        PictureActions.Found f = PictureActions.libraryPicture(ctx, a.str("picture"), "Mouth sheets");
+        cc.joycreator.avatar.intake.MouthSheet s;
+        try {
+            s = cc.joycreator.avatar.intake.MouthSheet.read(f.bitmap, x == null ? 0 : (int) Math.round(x), y == null ? 0 : (int) Math.round(y), named);
+        } finally {
+            f.bitmap.recycle();
+        }
+        if (s == null) throw new ActionError("I found no separate mouths on \"" + f.item.name + "\". They need space between them, or say how many columns and rows it has.");
+        String angle = a.str("angle"), where;
+        try {
+            where = AvatarRoom.mouths(s, angle == null || angle.trim().isEmpty() ? null : angle.trim());
+        } catch (AvatarRoom.Refused e) {
+            throw new ActionError(e.getMessage());
+        }
+        StringBuilder b = new StringBuilder("Cut ").append(s.found).append(" mouths. ").append(s.which()).append(". ").append(where);
+        if (!s.missing.isEmpty()) b.append(" No drawing fits ").append(String.join(", ", s.missing)).append("; the nearest one is shown for it.");
+        if (!s.unsure.isEmpty()) b.append(" Not sure about ").append(String.join(", ", s.unsure)).append(": ask the person.");
+        if (!s.spare.isEmpty()) b.append(" Left over, not on the character: ").append(join(s.spare)).append(".");
+        b.append(" A wrong one: avatar_mouth_sound. avatar_mic lets it talk.");
+        return ActionResult.changed(b.toString(), Collections.emptyList());
+    }
+
+    @NonNull
+    private static String join(@NonNull java.util.List<Integer> l) {
+        StringBuilder b = new StringBuilder();
+        for (int i : l) b.append(b.length() == 0 ? "" : ", ").append(i);
+        return b.toString();
+    }
+
+    @NonNull
+    private static ActionResult mouthSound(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        Double n = a.num("number");
+        String s = a.str("sound");
+        if (n == null || s == null) throw new ActionError("Give the drawing's number and the sound.");
+        try {
+            return ActionResult.changed(AvatarRoom.mouthSound((int) Math.round(n), sound(s)), Collections.emptyList());
+        } catch (AvatarRoom.Refused e) {
+            throw new ActionError(e.getMessage());
+        }
     }
 
     @NonNull

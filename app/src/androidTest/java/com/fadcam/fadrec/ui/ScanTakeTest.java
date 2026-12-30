@@ -259,7 +259,7 @@ public class ScanTakeTest extends CameraRoomCase {
     }
 
     @Test public void a3_frontAndBackIsLeftAlone() {
-        org.junit.Assume.assumeTrue("this emulator films with both", new com.fadcam.dualcam.DualCameraCapability(rig.app).isSupported());
+        org.junit.Assume.assumeTrue("SKIPPED: needs a device that films with both cameras", new com.fadcam.dualcam.DualCameraCapability(rig.app).isSupported());
         ContextCompat.startForegroundService(rig.app, new Intent(rig.app, DualCameraRecordingService.class).setAction(Constants.INTENT_ACTION_START_DUAL_RECORDING));
         sleep(1500);
         scanner();

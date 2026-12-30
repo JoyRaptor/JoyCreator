@@ -21,6 +21,23 @@ public final class CharacterFile {
     public static final String CHARACTER = "joycreator.character/2";
     public static final String CHARACTER_OLD = "joycreator.character/1";
     public static final String SCENE = "joycreator.scene/1";
+
+    /** Why a file does not open: made by a newer app, only part of it arrived, or not one of ours (or against its own rules). */
+    public enum Why { NEWER, CUT, OTHER }
+
+    /** The reason, from the file's own text; {@code current} is the format this app writes ({@link #CHARACTER}, {@link #SCENE}). */
+    public static Why whyNot(String text, String current) {
+        int n = current.indexOf('/') + 1;
+        String family = current.substring(0, n);
+        try {
+            String f = new JSONObject(text).optString("format", "");
+            return f.startsWith(family) && Integer.parseInt(f.substring(n)) > Integer.parseInt(current.substring(n)) ? Why.NEWER : Why.OTHER;
+        } catch (JSONException e) {
+            return text.trim().startsWith("{") && text.replace("\\/", "/").contains(family) ? Why.CUT : Why.OTHER;
+        } catch (NumberFormatException e) {
+            return Why.OTHER;
+        }
+    }
     /** Two landmark dots in the same drawing closer than this are the same landmark. */
     public static final double JOIN_PX = 4;
     /** One landmark given two places further apart than this in one drawing is split in two. */

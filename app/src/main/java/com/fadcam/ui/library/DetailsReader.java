@@ -183,13 +183,12 @@ final class DetailsReader {
                 f.height = t;
             }
             double[] at = x.getLatLong();
-            if (at != null) f.place(at[0], at[1]);
-            String taken = x.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);   // the camera's own clock, no time zone
-            if (taken != null) {
-                java.util.Date d = new java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US)
-                        .parse(taken, new java.text.ParsePosition(0));
-                if (d != null && d.getTime() > 0) f.filmedMs = d.getTime();
-            }
+            // A part written over nought is no number; this reader hands it on as nought, so the file's own bytes are asked.
+            boolean numbers = !DetailsFacts.overNought(x.getAttributeBytes(ExifInterface.TAG_GPS_LATITUDE))
+                    && !DetailsFacts.overNought(x.getAttributeBytes(ExifInterface.TAG_GPS_LONGITUDE));
+            if (at != null && numbers) f.place(at[0], at[1]);
+            // the camera's own clock, no time zone
+            f.filmedMs = DetailsFacts.whenPhoto(x.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL), java.util.TimeZone.getDefault());
             String model = x.getAttribute(ExifInterface.TAG_MODEL);
             f.camera = model == null ? "" : model.trim();
         } catch (Exception e) {

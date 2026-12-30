@@ -68,6 +68,14 @@ public final class PartsView extends ScrollView {
         default void mouthAction(String nodeId, String action) {
         }
 
+        /** Pick a sheet of mouths: cut, sorted by sound and put on at every head angle, one named undo step. */
+        default void mouthSheet() {
+        }
+
+        /** This drawing says that sound; one that came from a sheet does at every angle. One named undo step. */
+        default void mouthSays(String nodeId, String sound) {
+        }
+
         /** Try a sound, on Set up: the mouth says this shape (null = off), shown on the stage without a step. */
         default void tryVis(String shape) {
         }
@@ -129,6 +137,10 @@ public final class PartsView extends ScrollView {
 
         /** The landmarks, on these two drawings of the set (a tap on the angle pad's diamond between them). */
         void openLandmarks(String setId, String a, String b);
+
+        /** A finger drags across a turning set's pad: show it turned to x, y ({@code xy} null: the finger lifted). */
+        default void turnPad(String setId, String dial, double[] xy) {
+        }
 
         /** Any edit of one part as ONE named undo step (masks, carried by, looks, mirror, a drawing's side). */
         default void partEdit(String stepName, String nodeId, LimbSections.Edit e) {
@@ -251,6 +263,10 @@ public final class PartsView extends ScrollView {
 
         public void again() {
             more.again();
+        }
+
+        public void turnPad(String setId, String dial, double[] xy) {
+            host.turnPad(setId, dial, xy);
         }
 
         public void between(String setId, String a, String b) {
@@ -557,7 +573,10 @@ public final class PartsView extends ScrollView {
     /** The tools any part has after its own: eyes, features and mouths, pins, carried by, round and named shapes. */
     private void partTools(CharacterDoc doc, CharacterDoc.Node node) {
         if (FeatureSections.applies(node) && host.motion() != null) FeatureSections.add(getContext(), column, doc, node, host.motion(), dp);
-        if (MouthSections.isMouth(node) && host.motion() != null) MouthSections.add(getContext(), column, node, host.motion(), host, dp);
+        if (MouthSections.isMouth(node) && host.motion() != null) {
+            MouthSections.add(getContext(), column, node, host.motion(), host, dp);
+            MouthSections.sheet(getContext(), column, host, dp);
+        } else if ("head".equals(node.role) && MouthSections.none(node)) MouthSections.sheet(getContext(), column, host, dp);
         column.addView(body(getContext().getString(R.string.avatar_pins_hint)));
         // pins guessed from the pixels, one tap to guess again
         LinearLayout guess = new LinearLayout(getContext());
@@ -628,7 +647,7 @@ public final class PartsView extends ScrollView {
                 for (CharacterDoc.Node k : node.kids) if (k.id.equals(trying)) cur = k.json.optString("shape", "");
                 final String tid = trying;
                 for (String sName : sounds)
-                    snd.addView(chip(sName, sName.equals(cur), v -> host.motion().setValue(tid, "shape", sName, "This is the sound"), "The sound this drawing is, for the voice to pick"));
+                    snd.addView(chip(sName, sName.equals(cur), v -> host.mouthSays(tid, sName), "The sound this drawing is, for the voice to pick"));
                 HorizontalScrollView ss = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
                 ss.setHorizontalScrollBarEnabled(false);
                 ss.addView(snd);

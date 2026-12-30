@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rooms on the phone's home screen: their icons and the widget (cc.joycreator.rooms). -->
+<resources>
+    <string name="room_icon_does">نقرة واحدة تفتح %1$s مباشرة. زر الرجوع يعيدك إلى شاشتك الرئيسية.</string>
+    <string name="room_icon_gone">هذه الغرفة غير موجودة في هذا الإصدار من Joy Creator.</string>
+    <string name="rooms_widget_title">أداة الغرف</string>
+    <string name="rooms_widget_say">تظهر هذه الغرف في الأداة، وفي القائمة التي تراها عند الضغط المطوّل على أيقونة Joy Creator.</string>
+    <string name="rooms_widget_put">ضع الأداة على الشاشة الرئيسية</string>
+    <string name="rooms_widget_none">اختر الغرف</string>
+</resources>

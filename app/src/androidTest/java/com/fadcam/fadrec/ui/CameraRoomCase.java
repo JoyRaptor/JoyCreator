@@ -60,7 +60,7 @@ abstract class CameraRoomCase {
     Set<File> before;
 
     @Before public void ready() {
-        assumeTrue(Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
+        assumeTrue("SKIPPED: emulators only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
         rig = new HoverRig();
         prefs = SharedPreferencesManager.getInstance(rig.app);
         for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) {

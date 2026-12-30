@@ -20,6 +20,11 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerEditIdeas.java \
   app/src/main/java/com/fadcam/ui/player/PlayerHands.java \
+  app/src/main/java/com/fadcam/ui/player/LookPart.java \
+  app/src/main/java/com/fadcam/ui/library/LibraryItem.java \
+  app/src/main/java/com/fadcam/ui/library/LibraryKind.java \
+  app/src/main/java/com/fadcam/ui/library/Find.java \
+  studiokit/src/main/java/com/fadcam/joyfolder/FileKind.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/his/UndoNoun.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/his/WhoseStep.java \
   app/src/main/java/com/fadcam/ui/library/VideoKeep.java \

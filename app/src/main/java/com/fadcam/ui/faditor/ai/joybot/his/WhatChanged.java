@@ -37,6 +37,11 @@ final class WhatChanged {
         for (Op op : ops) if (op.kind == Op.DEL && !op.derived()) deleted(op, pieces);
         for (Op op : ops) if (op.kind == Op.IN && op.last().equals(ProjectDelta.MARKS)) count("marker", 1, "", null);
         for (Op op : ops) if (op.kind == Op.OUT && op.last().equals(ProjectDelta.MARKS)) count("marker delete", 1, "", null);
+        for (Op op : ops) {
+            String what = op.path.get(0).equals(ProjectDelta.PINS) ? "marker" : op.path.get(0).equals(ProjectDelta.REGIONS) ? "region" : null;
+            if (what != null && op.path.size() == 2 && op.kind == Op.ADD) count(what, 1, "", op.thing());
+            if (what != null && op.path.size() == 2 && op.kind == Op.DEL) count(what + " delete", 1, "", op.thing());
+        }
         for (Op op : ops) if (captionsOn(op) && !found.containsKey("captions")) count("captions", 1, "", null);
         for (Op op : ops) {
             if (op.derived()) continue;
@@ -94,10 +99,25 @@ final class WhatChanged {
                 }
             }
         }
+        if (cuts > 0) alongWith(pieces);
         if (cuts + trims > 0 && (cuts > 0 || trims > 1)) count("cut", cuts + trims, "", null);
         else if (trims == 1) count("trim", 1, "", null);
         if (splits > 0) count("split", splits, "", null);
         return pieces;
+    }
+
+    /** A picture-in-picture that talks is cut with the sound: its pieces are the same cut, not a picture added and one deleted. */
+    private void alongWith(Set<String> pieces) {
+        Map<String, JSONObject> was = ProjectDelta.byId(before.optJSONArray("overlayClips")), now = ProjectDelta.byId(after.optJSONArray("overlayClips"));
+        Map<String, List<long[]>> a = kept(was, null), b = kept(now, a.keySet());
+        for (Map.Entry<String, List<long[]>> e : b.entrySet()) {
+            if (minus(a.get(e.getKey()), e.getValue()).isEmpty() || !minus(e.getValue(), a.get(e.getKey())).isEmpty()) continue;   // nothing gone, or more of it
+            for (Map<String, JSONObject> side : java.util.Arrays.asList(was, now)) {
+                for (Map.Entry<String, JSONObject> c : side.entrySet()) {
+                    if (was.containsKey(c.getKey()) != now.containsKey(c.getKey()) && e.getKey().equals(c.getValue().optString("sourceUri"))) pieces.add(c.getKey());
+                }
+            }
+        }
     }
 
     /** How many clips of this film. */
@@ -222,6 +242,9 @@ final class WhatChanged {
         if (k.equals("activeTranscript")) return null;
         if (at.contains("audioFx") || k.equals("voiceFx") || k.contains("leanSound")) return "sound change";
         if (at.contains("/fx/") || k.equals("fx") || at.contains("effectStack")) return found.containsKey("effect") ? null : "effect change";
+        if (op.path.get(0).equals(ProjectDelta.PINS)) return op.kind == Op.SET ? "marker change" : null;
+        if (op.path.get(0).equals(ProjectDelta.REGIONS)) return op.kind == Op.SET ? "region change" : null;
+        if (op.path.get(0).equals(ProjectDelta.LOOP)) return found.containsKey("region delete") ? null : "loop change";
         if (op.path.get(0).equals("exportSettings")) return "export change";
         if (op.path.get(0).equals("canvasPreset")) return "shape change";
         if (op.path.get(0).equals("name")) return "project name";
@@ -229,6 +252,10 @@ final class WhatChanged {
         if (op.list().equals("transitions") || op.list().equals("clipsOverlapAtTransitions")) return "transition change";
         if (op.kind == Op.ORDER) return "new order";
         if (k.equals("text")) return "wording change";
+        if (k.equals("timer") || op.path.contains("timer")) return "timer change";
+        if (k.equals("wrapEm") || k.equals("fitWidth")) return "line change";
+        if (k.equals("rippleMode")) return "gap change";
+        if (k.equals("layerOrder")) return "layer order change";
         if (k.equals("name") || k.equals("label")) return "new name";
         if (k.startsWith("volume") || k.equals("audioMuted") || k.equals("muted") || k.equals("overlayAudioEnabled")) return "volume change";
         if (k.startsWith("masterFade") || k.contains("FadeIn") || k.contains("FadeOut") || k.startsWith("fade")) return "fade change";

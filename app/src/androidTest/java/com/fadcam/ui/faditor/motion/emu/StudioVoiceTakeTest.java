@@ -521,7 +521,7 @@ public final class StudioVoiceTakeTest {
     private static boolean onEmulator() { return android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish"); }
 
     /** Nobody's phone is filled up, and nobody's sounds are taken away and put back. */
-    private static void emulatorOnly() { org.junit.Assume.assumeTrue("only on an emulator", onEmulator()); }
+    private static void emulatorOnly() { org.junit.Assume.assumeTrue("SKIPPED: emulators only", onEmulator()); }
 
     /** Fills the phone until only {@code left} bytes are free. */
     private void fill(long left) throws Exception {

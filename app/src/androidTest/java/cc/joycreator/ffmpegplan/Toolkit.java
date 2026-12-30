@@ -21,7 +21,7 @@ final class Toolkit {
      */
     static void needsItsOwnProcessor() {
         String libs = InstrumentationRegistry.getInstrumentation().getTargetContext().getApplicationInfo().nativeLibraryDir;
-        assumeFalse("the ARM library, translated", libs.contains("arm") && Build.SUPPORTED_ABIS[0].startsWith("x86"));
+        assumeFalse("SKIPPED: our FFmpeg is an ARM library and does not run translated", libs.contains("arm") && Build.SUPPORTED_ABIS[0].startsWith("x86"));
     }
 
     static String run(String what, String... args) {

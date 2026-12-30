@@ -35,13 +35,14 @@ import com.fadcam.SharedPreferencesManager;
 import cc.joycreator.sound.SoundBar;
 import com.fadcam.ui.faditor.ai.RoomChat;
 import com.fadcam.ui.library.LibraryItem;
+import com.fadcam.ui.player.edit.EditStackStore;
 
 /**
- * Joy Creator's own video player (REB-REC; the owner's picks 12-10, "mixed · K2 B3 C2 D1 E2 F1 G1 H1 I1 J2", with
- * the ⋮ sheet folded into Joybot's chat). A soft shade, no top bar (swipe down from the top, or Back, closes), the
- * sound-wave seek bar, one big play with skips, hold for quick speed, every old gesture, resume with "Start over",
- * and Joybot lower left whenever the controls show: his chat holds share, Studio, frame, details, Recently deleted,
- * screen-off play, the sleep timer and the speeds ({@link PlayerHands}, {@link PlayerVideo}).
+ * Joy Creator's own video player (REB-REC), as the owner picked it on 12-29 (PLAY-g4). A film opens with nothing on it;
+ * a tap brings the controls, all at the edges: the way back, the name and Joybot on top; at the foot the sound as the
+ * bar, the slanted play set and seven quiet buttons ({@link PlayerKeys}). Around the film is the house wall, never on
+ * it. Sharing, editing, Trash, the look itself ({@link PlayerLook}) and the rest are with Joybot ({@link PlayerHands},
+ * {@link PlayerVideo}).
  *
  * <p>It plays through the same shared player as the classic one ({@link SharedPlayer}: fMP4 recordings keep their
  * seeking) and saves where you were in the same place, so the two players and the Library agree. The classic player
@@ -63,8 +64,36 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private ExoPlayer player;
     private PlayerView picture;
     private View controls;
-    private TextView play, time, length, startOver, readout;
+    private TextView play, time, length, startOver, readout, wordsLine;
+    /** The sound as the bar: Studio's coloured four, or the old one when asked for. */
+    private PlayerWave tape;
     private SoundBar wave;
+    private PlayerGround ground;
+    private PlayRow row;
+    private FrameStrip frames;
+    private PlayerKeys keys;
+    private PlayerWords words;
+    private PlayerSmall small;
+    /** In Android's small window: leaving this screen does not stop the film then. */
+    private boolean inSmall;
+    /** The film has been asked to play: until then a stop is the last film's. */
+    private boolean started;
+    /** It does not play yet: whether this film has edits is still being looked up, and its original must not be heard first. */
+    private boolean waits;
+    private final Runnable goOn = this::go;
+
+    /** What there is to play is known (or took too long to find out): it plays. */
+    void go() {
+        if (!waits) return;
+        waitsNoMore();
+        if (player != null) player.play();
+    }
+
+    private void waitsNoMore() {
+        main.removeCallbacks(goOn);
+        if (waits) started = true;
+        waits = false;
+    }
     private ImageView joybot;
     private AudioManager audio;
     private RoomChat chat;
@@ -76,10 +105,13 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     LibraryItem item;
     /** The speed chosen in the chat (holding the picture plays faster only while held). */
     float speed = 1f;
-    private boolean controlsShown = true;
-    /** Videos start without sound (Settings, Video player); one tap on the button beside Joybot gives it back. */
+    private boolean controlsShown;
+    /** Videos start without sound (Settings, Video player); one tap on the button beside the time gives it back. */
     private boolean silent;
-    private boolean scrubbing;
+    /** Every jump lands where it was asked, not on the nearest key frame (PLAY-g1, g2). */
+    private PlayerSeek seek;
+    /** The finger on the bar. */
+    @Nullable private FineScrub scrub;
     private float zoom = 1f, panX, panY;
     private long slideFromMs;
     private int slideFromVolume;
@@ -87,21 +119,30 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
     private final Player.Listener listen = new Player.Listener() {
         @Override public void onIsPlayingChanged(boolean playing) {
-            play.setText(playing ? "pause" : "play_arrow");
-            play.setContentDescription(getString(playing ? R.string.player_pause : R.string.player_play));
-            androidx.appcompat.widget.TooltipCompat.setTooltipText(play, play.getContentDescription());
+            if (seek.dragging()) return;             // it only waits for the finger
+            boolean goes = wantsToPlay();
+            play.setText(goes ? "pause" : "play_arrow");
+            label(play, getString(goes ? R.string.player_pause : R.string.player_play));
+            small.refresh(aspect());
             if (playing && prefs.isPlayerKeepScreenOn()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            if (!playing) showControls(false);        // paused: controls and Joybot stay
-            else scheduleHide();
+            if (playing) scheduleHide();
+            else if (started && !goes) showControls(false);       // paused: controls and Joybot stay
+        }
+
+        @Override public void onTracksChanged(@NonNull androidx.media3.common.Tracks tracks) {
+            if (strip != null) strip.refresh();       // a clip without sound isn't offered the sound tools
+            words.tracks();
         }
 
         @Override public void onPlaybackStateChanged(int state) {
             if (state == Player.STATE_ENDED) {
                 FLog.i(TAG, "reached the end: remembers the top");
                 savePosition(0L);
+                onIsPlayingChanged(false);                    // also after a drag to the end, when nothing played
                 showControls(false);
             }
+            if (state == Player.STATE_READY) waves();
             tick();
         }
 
@@ -120,7 +161,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
             tick();
-            main.postDelayed(this, TICK_MS);
+            // the bar's line glides while it is in view, instead of stepping four times a second
+            main.postDelayed(this, controlsShown && player != null && player.isPlaying() && duration() < 120_000L ? 40L : TICK_MS);
         }
     };
 
@@ -132,7 +174,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     };
 
     private final Runnable hide = () -> {
-        if (player != null && player.isPlaying() && !scrubbing && (chat == null || !chat.isOpen())) hideControls();
+        if (player != null && player.isPlaying() && !seek.dragging() && (chat == null || !chat.isOpen())) hideControls();
     };
 
     private final Runnable hideStartOver = () -> fade(startOver, false);
@@ -171,8 +213,16 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         readout = findViewById(R.id.player_readout);
         wave = findViewById(R.id.player_wave_view);
         wave.setPlain(!prefs.isAudioWaveformEnabled());
+        tape = findViewById(R.id.player_tape);
+        ground = findViewById(R.id.player_ground);
+        row = findViewById(R.id.player_row);
+        frames = findViewById(R.id.player_frames);
+        wordsLine = findViewById(R.id.player_words);
         joybot = findViewById(R.id.player_joybot);
         if (getIntent().getBooleanExtra(EXTRA_ONLY_LOOK, false)) joybot.setVisibility(View.GONE);
+        controls.setAlpha(0f);                                // the first second is only the film
+        controls.setVisibility(View.INVISIBLE);
+        edges();
         ((TextView) findViewById(R.id.player_title)).setText(item.name);
         if (item.isAudio()) PlayerSound.dress(this);   // LIB-v3: a sound plays here too, never Android's chooser
 
@@ -186,6 +236,21 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         holder = this;
         player = SharedPlayer.of(this);
         picture.setPlayer(player);
+        seek = new PlayerSeek(player);
+        small = new PlayerSmall(this);
+        words = new PlayerWords(this, wordsLine);
+        keys = new PlayerKeys(this);
+        ground.watch(new PlayerGround.Film() {
+            @Override public android.view.TextureView picture() {
+                View v = picture.getVideoSurfaceView();
+                return v instanceof android.view.TextureView ? (android.view.TextureView) v : null;
+            }
+            @Override public boolean moving() { return player != null && (player.isPlaying() || seek.dragging()); }
+        });
+        player.setRepeatMode(Player.REPEAT_MODE_OFF);
+        boolean edited = EditStackStore.peekEdited(com.fadcam.ui.library.LibraryEditCopies.keyOf(item));
+        waits = edited || !EditStackStore.loaded();
+        if (waits) player.pause();                            // it may still play, edited, behind the last screen
         player.addListener(listen);
         SharedPlayer.open(uri);
         speed = prefs.sharedPreferences.getFloat("pref_default_playback_speed", 1f);
@@ -205,11 +270,18 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
                 FLog.i(TAG, "carries on at " + at + " ms, with Start over");
             }
         }
-        SharedPlayer.jump(at);                               // to its start too: the player may still have it somewhere
-        player.play();
+        seek.to(at);                                         // to its start too: the player may still have it somewhere
+        if (waits) {
+            main.postDelayed(goOn, edited ? 4_000L : 1_500L);
+        } else {
+            player.play();
+            started = true;
+        }
 
-        wave.show(uri);
-        showControls(true);
+        dressLook();
+        words.moved();
+        if (item.isAudio()) showControls(true);               // a sound has nothing else to show
+        else if (needsControls()) showControls(false);
         edits.opened();                                       // PTK-r: an edited file plays with its edits
     }
 
@@ -229,11 +301,14 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         label(off, getString(R.string.player_sound_on));
         off.setOnClickListener(v -> { silent = false; sound(); scheduleHide(); });
         startOver.setOnClickListener(v -> {
-            SharedPlayer.jump(0L);
+            seek.to(0L);
             savePosition(0L);
             main.removeCallbacks(hideStartOver);
             fade(startOver, false);
         });
+        View out = findViewById(R.id.player_back);
+        label(out, getString(R.string.player_close));
+        out.setOnClickListener(v -> finish());
         TextView versionPill = findViewById(R.id.player_version);
         versionPill.setOnClickListener(v -> { showOriginal(!showOriginal); scheduleHide(); });
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joybot);
@@ -245,17 +320,26 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
             if (dur <= 0) return true;
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    scrubbing = true;
                     main.removeCallbacks(hide);
+                    seek.begin();
+                    scrub = new FineScrub(ev.getX(), v.getWidth(), getResources().getDisplayMetrics().density, dur, frameMs());
                     // fall through
                 case MotionEvent.ACTION_MOVE:
-                    long to = (long) (PlayerRule.fraction(ev.getX(), v.getWidth()) * dur);
-                    SharedPlayer.jump(to);
+                    if (scrub == null) return true;
+                    seek.drag(scrub.move(ev.getX(), -ev.getY()), scrub.frameDp());
+                    keys.makeWay(true);                       // the words by the time need the room
+                    beside(v, ev);
                     tick();
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    scrubbing = false;
+                    if (scrub == null) return true;
+                    scrub = null;
+                    beside(v, ev);
+                    keys.makeWay(false);
+                    seek.end();
+                    listen.onIsPlayingChanged(player.isPlaying());        // a drag to the end: the button says play
+                    tick();
                     savePosition(player.getCurrentPosition());
                     scheduleHide();
                     return true;
@@ -263,6 +347,27 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
                     return true;
             }
         });
+    }
+
+    /** The frames beside the one under the finger, over it, while it goes frame by frame. */
+    private void beside(@NonNull View bar, @NonNull MotionEvent ev) {
+        boolean on = scrub != null && scrub.step() == FineScrub.Step.FRAMES && !item.isAudio();
+        View top = findViewById(R.id.player_top);
+        if (!on) {
+            if (frames.getVisibility() == View.VISIBLE) { frames.close(); frames.setVisibility(View.GONE); top.setAlpha(1f); }
+            return;
+        }
+        if (frames.getVisibility() != View.VISIBLE) {
+            frames.film(playing(), playingFromMs(), duration(), frameMs(), aspect(), showsEdits() ? look : null);
+            frames.setVisibility(View.VISIBLE);
+            top.setAlpha(0f);
+        }
+        float d = getResources().getDisplayMetrics().density;
+        int[] at = new int[2], root = new int[2];
+        bar.getLocationInWindow(at);
+        findViewById(R.id.player_root).getLocationInWindow(root);
+        frames.setTranslationY(Math.max(8 * d, at[1] - root[1] + ev.getY() - 148 * d));
+        frames.show(scrub.ms(), PlayerRule.fineClock(scrub.ms()));
     }
 
     /** The shared player gives every file its sound again when it opens one, so this comes after each opening. */
@@ -310,15 +415,26 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
     void togglePlay() {
         if (player == null) return;
+        if (waits) { go(); return; }
         if (player.isPlaying()) player.pause();
         else {
             if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare();      // after an error: try again
-            if (player.getPlaybackState() == Player.STATE_ENDED) SharedPlayer.jump(0L);
+            if (player.getPlaybackState() == Player.STATE_ENDED) seek.to(0L);
             player.play();
         }
     }
 
+    /** With a screen reader there is no tap that finds hidden controls: they stay. */
+    private boolean needsControls() {
+        android.view.accessibility.AccessibilityManager m = (android.view.accessibility.AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        return m != null && m.isTouchExplorationEnabled();
+    }
+
+    /** A button was used: the controls stay a little longer. */
+    void stay() { scheduleHide(); }
+
     private void showControls(boolean thenHide) {
+        if (inSmall) return;
         controlsShown = true;
         controls.animate().cancel();
         controls.setVisibility(View.VISIBLE);
@@ -329,6 +445,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
     private void hideControls() {
         controlsShown = false;
+        keys.speeds(false);
         controls.animate().cancel();
         controls.animate().alpha(0f).setDuration(220).withEndAction(() -> {
             if (!controlsShown) controls.setVisibility(View.INVISIBLE);
@@ -338,17 +455,148 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private void scheduleHide() {
         main.removeCallbacks(hide);
         int secs = prefs.getPlayerControlsTimeoutSeconds();
-        if (secs > 0) main.postDelayed(hide, secs * 1000L);
+        if (secs > 0 && !needsControls()) main.postDelayed(hide, secs * 1000L);
     }
 
     private void tick() {
         if (player == null) return;
-        long pos = player.getCurrentPosition(), dur = duration();
+        long pos = seek.dragging() ? seek.wanted() : player.getCurrentPosition(), dur = duration();
         // Only when the words change: a label rewritten four times a second keeps the screen from ever going idle
         // (screen readers re-announce it; adb's screen dump never finishes, emulator run 48514598157).
-        setIfChanged(time, PlayerRule.clock(pos));
-        setIfChanged(length, dur > 0 ? PlayerRule.clock(dur) : "");
-        if (dur > 0) wave.setProgress(Math.max(0f, Math.min(1f, pos / (float) dur)));
+        setIfChanged(time, scrub == null ? PlayerRule.clock(pos) : getString(scrub.step() == FineScrub.Step.BAR ? R.string.player_scrub_bar
+                : scrub.step() == FineScrub.Step.SLOW ? R.string.player_scrub_slow : R.string.player_scrub_frames, PlayerRule.fineClock(pos)));
+        setIfChanged(length, dur > 0 && scrub == null ? "/ " + PlayerRule.clock(dur) : "");
+        if (dur > 0) {
+            float part = Math.max(0f, Math.min(1f, pos / (float) dur));
+            tape.setProgress(part);
+            wave.setProgress(part);
+        }
+        words.at(playingFromMs() + pos);
+        if (wordsLine.getVisibility() == View.VISIBLE) placeWords();
+    }
+
+    /** The words at the foot of the film, and never behind the controls. */
+    private void placeWords() {
+        View root = findViewById(R.id.player_root), film = picture.getVideoSurfaceView(), foot = findViewById(R.id.player_bottom);
+        if (film == null || root.getHeight() == 0) return;
+        float d = getResources().getDisplayMetrics().density;
+        android.graphics.Rect part = film.getClipBounds();
+        int[] at = new int[2], base = new int[2];
+        film.getLocationInWindow(at);
+        root.getLocationInWindow(base);
+        float under = at[1] - base[1] + (part != null ? part.bottom : film.getHeight()) * film.getScaleY() - 12 * d;
+        under = Math.min(under, root.getHeight() - (inSmall ? 4 : 28) * d);
+        if (controlsShown) under = Math.min(under, controls.getHeight() - controls.getPaddingBottom() - foot.getHeight() - 6 * d);
+        wordsLine.setTranslationY(under - (root.getHeight() - 44 * d));
+    }
+
+    // ── the look (PLAY-g4) ───────────────────────────────────────────────────
+
+    /** Everything the person can set about the player's look, as it is set now. */
+    void dressLook() {
+        row.setSlanted(PlayerLook.on(this, LookPart.SLANTED));
+        row.setMiddle(PlayerLook.on(this, LookPart.MIDDLE) ? findViewById(R.id.player_centre) : null, 1f);
+        ground.dress(PlayerLook.on(this, LookPart.GRAFFITI), PlayerLook.on(this, LookPart.AMBIENT) && !item.isAudio());
+        strip.offer(PlayerLook.on(this, LookPart.SCISSORS));
+        waves();
+        keys.dress();
+    }
+
+    /** The sound of what plays, as the bar. */
+    private void waves() {
+        boolean old = PlayerLook.on(this, LookPart.OLD_WAVE);
+        wave.setVisibility(old ? View.VISIBLE : View.GONE);
+        tape.setVisibility(old ? View.GONE : View.VISIBLE);
+        tape.setPlain(!prefs.isAudioWaveformEnabled());
+        Uri link = playing();
+        if (old) {
+            tape.stop();
+            wave.show(link);
+        } else if (prefs.isAudioWaveformEnabled() && player != null && player.getPlaybackState() == Player.STATE_READY) {
+            tape.read(link, playingFromMs(), duration());
+        }
+    }
+
+    /** The whole film or a full screen. */
+    @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
+    void fit(int mode) {
+        if (liveFx != null) liveFx.fit(mode);
+        else if (picture.getResizeMode() != mode) picture.setResizeMode(mode);
+    }
+
+    /** Clear of the phone's edges, upright and on its side. */
+    private void edges() {
+        float d = getResources().getDisplayMetrics().density;
+        boolean side = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        int pad = Math.round((side ? 28 : 16) * d), past = side ? 0 : -Math.round(6 * d);
+        findViewById(R.id.player_bottom).setPadding(pad, 0, pad, Math.round((side ? 12 : 24) * d));
+        android.widget.LinearLayout.LayoutParams r = (android.widget.LinearLayout.LayoutParams) row.getLayoutParams();
+        r.setMargins(past, Math.round((side ? 6 : 14) * d), past, 0);
+        row.setLayoutParams(r);
+        View top = findViewById(R.id.player_top), pill = findViewById(R.id.player_version);
+        android.widget.FrameLayout.LayoutParams t = (android.widget.FrameLayout.LayoutParams) top.getLayoutParams(), v = (android.widget.FrameLayout.LayoutParams) pill.getLayoutParams();
+        t.setMargins(pad - Math.round(10 * d), Math.round((side ? 10 : 26) * d), pad, 0);
+        v.topMargin = Math.round((side ? 62 : 80) * d);
+        v.setMarginStart(pad);
+        top.setLayoutParams(t);
+        pill.setLayoutParams(v);
+    }
+
+    /** The edits are what is on the screen (not the original, one tap away). */
+    boolean showsEdits() { return edited() && !showOriginal; }
+
+    /** The file that plays: the film itself, or the version its edits made. */
+    @NonNull Uri playing() { return showsEdits() && version != null ? Uri.fromFile(version) : uri; }
+
+    /** Where in that file what plays begins (a cut at the start that is not rendered). */
+    long playingFromMs() { return showsEdits() && look != null ? Math.round(look.startS * 1000) : 0L; }
+
+    /** Its last moment, in that file. */
+    long playingFileMs() { return playingFromMs() + duration(); }
+
+    long playingAtMs() { return playingFromMs() + (player != null ? player.getCurrentPosition() : 0L); }
+
+    boolean wantsToPlay() {
+        if (player == null || !player.getPlayWhenReady() || player.getPlaybackState() == Player.STATE_ENDED || player.getPlaybackState() == Player.STATE_IDLE) return false;
+        long dur = player.getDuration();                      // dragged to the end: over, though a slow phone says so later
+        return dur <= 0 || player.getRepeatMode() != Player.REPEAT_MODE_OFF || player.getCurrentPosition() < dur - 20;
+    }
+
+    /** The picture's shape as it is shown, width over height; 0 when there is none yet. */
+    float aspect() {
+        if (showsEdits() && look != null && look.moves() && look.out.height > 0) return look.out.width / (float) look.out.height;
+        if (player == null || player.getVideoSize().height == 0) return 0f;
+        return player.getVideoSize().width * player.getVideoSize().pixelWidthHeightRatio / player.getVideoSize().height;
+    }
+
+    @NonNull PlayerKeys keys() { return keys; }
+    @NonNull PlayerWords words() { return words; }
+    @NonNull PlayerEditStrip strip() { return strip; }
+
+    // ── the small window ─────────────────────────────────────────────────────
+
+    void small() {
+        if (!small.enter(aspect())) say(getString(R.string.player_small_no), 2500L);
+    }
+
+    @Override public void onPictureInPictureModeChanged(boolean on, @NonNull android.content.res.Configuration c) {
+        super.onPictureInPictureModeChanged(on, c);
+        FLog.i(TAG, on ? "in the small window" : "out of the small window");
+        inSmall = on;
+        small.changed(on);
+        wordsLine.setTextSize(on ? 9 : 18);
+        if (!on) return;
+        small.refresh(aspect());
+        controlsShown = false;
+        for (View v : new View[]{controls, readout, startOver}) { v.animate().cancel(); v.setAlpha(0f); }
+        controls.setVisibility(View.INVISIBLE);
+        readout.setVisibility(View.GONE);
+        startOver.setVisibility(View.GONE);
+    }
+
+    private float frameMs() {
+        androidx.media3.common.Format f = player != null ? player.getVideoFormat() : null;
+        return f != null && f.frameRate > 1f ? 1000f / f.frameRate : 1000f / 30f;
     }
 
     private static void setIfChanged(@NonNull TextView v, @NonNull String words) {
@@ -366,7 +614,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         long to = PlayerRule.skip(player.getCurrentPosition(), forward, prefs.getPlayerSeekSeconds(), duration());
         FLog.i(TAG, "skip " + (forward ? "forward" : "back") + " from " + player.getCurrentPosition() + " to " + to
                 + " ms (length " + duration() + " ms)");
-        SharedPlayer.jump(to);
+        seek.to(to);
         say((forward ? "+" : "−") + Math.max(1, prefs.getPlayerSeekSeconds()) + " s");
         savePosition(to);
         tick();
@@ -405,7 +653,19 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     void working(@NonNull String what, int percent) {
         working = true;
         main.removeCallbacks(hideReadout);
-        setIfChanged(readout, getString(R.string.ptk_making, what, percent));
+        boolean stop = com.fadcam.ui.player.edit.QuickEditRunner.canStop();
+        setIfChanged(readout, com.fadcam.ui.player.edit.QuickEditRunner.stopping() ? getString(R.string.ptk_stopping)
+                : getString(stop ? R.string.ptk_making_stop : R.string.ptk_making, what, percent));
+        if (stop != readout.isClickable()) {             // a long one can be called off: tap it
+            if (stop) {
+                readout.setOnClickListener(v -> {
+                    com.fadcam.ui.player.edit.QuickEditRunner.stop();
+                    readout.setText(R.string.ptk_stopping);
+                    noStop();
+                });
+                androidx.appcompat.widget.TooltipCompat.setTooltipText(readout, getString(R.string.ptk_stop_hint));
+            } else noStop();
+        }
         if (readout.getVisibility() != View.VISIBLE || readout.getAlpha() < 1f) fade(readout, true);
         showFilm(true);
     }
@@ -419,11 +679,27 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         film.setVisibility(making ? View.VISIBLE : View.GONE);
     }
 
+    /** The readout is only words again (a tap goes through to the picture). */
+    private void noStop() {
+        readout.setOnClickListener(null);
+        readout.setClickable(false);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(readout, null);
+        readout.setLongClickable(false);
+    }
+
     void workingDone() {
         if (!working) return;
         working = false;
         showFilm(false);
+        noStop();
         fade(readout, false);
+    }
+
+    /** False only when what plays is known to have no sound at all. */
+    boolean hasSound() {
+        if (player == null) return true;
+        androidx.media3.common.Tracks t = player.getCurrentTracks();
+        return t.isEmpty() || t.containsType(androidx.media3.common.C.TRACK_TYPE_AUDIO);
     }
 
     /** PTK-r: what plays now: the render of the baked part of this file's recipe, or null for the original. */
@@ -461,7 +737,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private void show() {
         long at = player != null ? player.getCurrentPosition() : 0L;
         boolean was = player != null && player.isPlaying();
-        boolean edits = edited() && !showOriginal;
+        boolean edits = showsEdits();
         Uri link = edits && version != null ? Uri.fromFile(version) : uri;
         com.fadcam.ui.player.edit.LiveLook l = edits ? look : null;
         if (l != null && (l.startS > 0 || l.endS >= 0)) {
@@ -472,9 +748,11 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         sound();
         if (liveFx == null) liveFx = new LiveEffects(picture);
         liveFx.show(l);
-        SharedPlayer.jump(at);
+        seek.to(Math.max(0L, at));
         if (player != null && was) player.play();
-        wave.show(link);
+        keys.dress();
+        waves();
+        words.moved();
         if (strip != null) strip.refresh();
         showControls(true);
     }
@@ -500,6 +778,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     void follow(@NonNull LibraryItem now) {
         if (now.uri == null) return;
         savePosition(player != null ? player.getCurrentPosition() : 0L);
+        waitsNoMore();
         became(now);
         plainPlayer();
         version = null;
@@ -509,9 +788,10 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         FLog.i(TAG, "follows " + now.key);
         SharedPlayer.open(uri);
         sound();
-        SharedPlayer.jump(0L);
+        seek.to(0L);
         if (player != null) player.play();
-        wave.show(uri);
+        waves();
+        words.moved();
         if (strip != null) strip.refresh();
         showControls(true);
     }
@@ -548,6 +828,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
     @Override public void slideStart(@NonNull PlayerRule.Gesture g) {
         if (player != null) slideFromMs = player.getCurrentPosition();
+        if (g == PlayerRule.Gesture.SEEK && player != null) seek.begin();
         if (audio != null) slideFromVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
         if (slideFromBrightness < 0f) slideFromBrightness = startBrightness();
     }
@@ -556,7 +837,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         switch (g) {
             case SEEK: {
                 long delta = PlayerRule.seekDeltaMs(dx, width);
-                SharedPlayer.jump(PlayerRule.clamp(slideFromMs + delta, duration()));
+                if (player == null) break;
+                seek.drag(PlayerRule.clamp(slideFromMs + delta, duration()), frameMs() * width / 8000f / getResources().getDisplayMetrics().density);
                 readout.setText((delta >= 0 ? "+" : "−") + Math.abs(delta / 1000L) + " s");
                 main.removeCallbacks(hideReadout);
                 fade(readout, true);
@@ -591,7 +873,10 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
     @Override public void slideEnd(@NonNull PlayerRule.Gesture g, boolean cancelled) {
         if (g == PlayerRule.Gesture.CLOSE && !cancelled) { finish(); return; }
-        if (g == PlayerRule.Gesture.SEEK && cancelled) SharedPlayer.jump(slideFromMs);
+        if (g == PlayerRule.Gesture.SEEK && player != null) {
+            seek.end();
+            if (cancelled) seek.to(slideFromMs);
+        }
         if (g == PlayerRule.Gesture.BRIGHTNESS) slideFromBrightness = getWindow().getAttributes().screenBrightness;
         if (g == PlayerRule.Gesture.SEEK && player != null) savePosition(player.getCurrentPosition());
         main.postDelayed(hideReadout, 600L);
@@ -681,6 +966,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         }
         if (player != null && picture.getPlayer() == null) picture.setPlayer(player);
         video.backFromScreenOff();
+        main.removeCallbacks(ticker);
+        main.removeCallbacks(saver);
         main.post(ticker);
         main.postDelayed(saver, SAVE_EVERY_MS);
         chat.onResume();
@@ -691,6 +978,24 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         super.onPause();
         inFront = false;
         chat.onPause();
+        left = false;
+        if (isInPictureInPictureMode()) savePosition(player != null ? player.getCurrentPosition() : 0L);     // it plays on, small
+        else leave();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        leave();                                              // the small window was closed, or the screen went off with it
+    }
+
+    /** This time in front has been left already. */
+    private boolean left;
+
+    private void leave() {
+        if (left) return;
+        left = true;
+        waitsNoMore();
         main.removeCallbacks(ticker);
         main.removeCallbacks(saver);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -709,6 +1014,12 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         boolean mine = holder == this;
         if (mine) holder = null;
         if (player != null) player.removeListener(listen);
+        if (words != null) words.close();
+        if (small != null) small.close();
+        if (tape != null) tape.stop();
+        if (frames != null) frames.close();
+        if (mine && player != null) player.setRepeatMode(Player.REPEAT_MODE_OFF);
+        if (seek != null) seek.close(mine);
         plainPlayer();                                        // PTK-r: no listener of the live look left on the shared player
         // A video reopened quickly gets a new player screen before this one is gone; both share one player, so only
         // the screen holding it may pause it or stop the screen-off service (it paused the new one, run 48632140822).
@@ -727,6 +1038,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     public void onConfigurationChanged(@NonNull android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
         chat.onConfigurationChanged(c);
+        edges();
     }
 
     @Override
@@ -785,5 +1097,6 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     }
 
     @Nullable ExoPlayer player() { return player; }
+    @NonNull PlayerSeek seek() { return seek; }
     @NonNull PlayerView picture() { return picture; }
 }

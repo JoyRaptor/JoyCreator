@@ -25,6 +25,7 @@ mod pair;
 mod remote;
 mod dropping;
 mod explore;
+mod folders;
 mod media;
 mod pen;
 mod texts;

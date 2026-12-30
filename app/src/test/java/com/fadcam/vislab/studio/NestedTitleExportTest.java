@@ -73,7 +73,8 @@ public class NestedTitleExportTest {
             Object item = newItem.newInstance(renderer);
             field(type,"lookJson").set(item, "{}");
             field(type,"pictures").set(item, pictures);
-            ((Map)field(StudioVis.class, "items").get(bridge)).put("export:item", item);
+            Object lane = field(StudioVis.class, "mainLane").get(bridge);   // the items stand in the lane that draws them
+            ((Map)field(lane.getClass(), "items").get(lane)).put("export:item", item);
             // Simulate the texture consumer: with no new pixels it keeps a stale texture or uploads transparent.
             doAnswer(invocation -> { pictures.frame(ref, 1.2); return null; }).when(renderer)
                     .render(any(), anyDouble(), anyDouble(), anyInt(), anyInt(), anyInt());

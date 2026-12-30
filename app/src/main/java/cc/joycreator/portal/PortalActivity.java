@@ -64,6 +64,9 @@ public final class PortalActivity extends AppCompatActivity {
     private ActivityResultLauncher<String[]> wallPicker;
     private ActivityResultLauncher<Uri> placePicker;
     private ActivityResultLauncher<Intent> filesPage;
+    private ActivityResultLauncher<Intent> itIsHim;
+    /** Waits for his fingerprint or PIN. */
+    @Nullable private PortalWire.Request held;
     private ActivityResultLauncher<String> filesAsk;
     /** The page's question that a chosen folder answers; -1 when there is none. */
     private long placeFor = -1;
@@ -115,6 +118,13 @@ public final class PortalActivity extends AppCompatActivity {
         wallPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::chose);
         placePicker = registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), this::placed);
         filesPage = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> mayPlace());
+        itIsHim = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            PortalWire.Request r = held;
+            held = null;
+            if (r == null) return;                       // this page is a new one: nothing was asked here
+            if (result.getResultCode() == Activity.RESULT_OK) engine(r);
+            else notHim(r);
+        });
         filesAsk = registerForActivityResult(new ActivityResultContracts.RequestPermission(), yes -> mayPlace());
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -151,19 +161,11 @@ public final class PortalActivity extends AppCompatActivity {
                         app(r);
                         return;
                     }
-                    ExecutorService lane = "input".equals(r.cmd) ? input : work;
-                    if (lane.isShutdown()) return;
-                    lane.execute(() -> {
-                        String answer;
-                        try {
-                            answer = engine.command(r.engineJson);
-                        } catch (RuntimeException e) {
-                            com.fadcam.FLog.e("Portal", "command failed: " + r.cmd, e);
-                            answer = null;
-                        }
-                        String out = PortalWire.reply(r.id, answer);
-                        runOnUiThread(() -> post(out));
-                    });
+                    if (r.everywhere()) {
+                        surelyHim(r);
+                        return;
+                    }
+                    engine(r);
                 });
         engine.addListener(events);
         hub.watch(jobsChanged);
@@ -185,6 +187,48 @@ public final class PortalActivity extends AppCompatActivity {
     }
 
     /** What only the phone can do, asked by the page. UI thread. */
+    private void engine(@NonNull PortalWire.Request r) {
+        ExecutorService lane = "input".equals(r.cmd) ? input : work;
+        if (lane.isShutdown()) return;
+        lane.execute(() -> {
+            String answer;
+            try {
+                answer = engine.command(r.engineJson);
+            } catch (RuntimeException e) {
+                com.fadcam.FLog.e("Portal", "command failed: " + r.cmd, e);
+                answer = null;
+            }
+            String out = PortalWire.reply(r.id, answer);
+            runOnUiThread(() -> post(out));
+        });
+    }
+
+    /** What reaches his other devices wants the phone's own lock first. A phone without a lock has only the page's question. */
+    private void surelyHim(@NonNull PortalWire.Request r) {
+        android.app.KeyguardManager keys = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        Intent ask = keys == null || !keys.isDeviceSecure() ? null : keys.createConfirmDeviceCredentialIntent(
+                getString(R.string.portal_everywhere), getString(R.string.portal_everywhere_words));
+        if (ask == null) {
+            engine(r);
+            return;
+        }
+        if (held != null) {
+            notHim(r);
+            return;
+        }
+        held = r;
+        try {
+            itIsHim.launch(ask);
+        } catch (android.content.ActivityNotFoundException e) {
+            held = null;
+            notHim(r);
+        }
+    }
+
+    private void notHim(@NonNull PortalWire.Request r) {
+        post(PortalWire.no(r.id, getString(R.string.portal_everywhere_not)));
+    }
+
     private void app(@NonNull PortalWire.Request r) {
         try {
             JSONObject args = new JSONObject(r.engineJson).getJSONObject("args");

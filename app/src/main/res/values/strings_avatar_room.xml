@@ -28,6 +28,7 @@
     <string name="avatar_save">Save</string>
     <string name="avatar_close">Close</string>
     <string name="avatar_saved">Saved in your Joy Creator folder.</string>
+    <string name="avatar_cannot_save_full">Your phone is full, so it could not be saved. Nothing was lost; it is still on the stage. Make some room and it is saved by itself.</string>
     <string name="avatar_cannot_save">Couldn\'t save just now. Nothing was lost; it is still on the stage.</string>
     <string name="avatar_hover_menu">Menu: your characters, open, save</string>
     <string name="avatar_hover_open">Open a character from a file</string>
@@ -80,6 +81,21 @@
     <string name="avatar_psd_found">Found %1$d layers in %2$d groups. Every layer is a part now; look in Layers.</string>
     <string name="avatar_step_joybot_show">Joybot: show %1$s</string>
     <string name="avatar_step_joybot_hide">Joybot: hide %1$s</string>
+    <string name="avatar_step_joybot_pin_follow">Joybot: pins %1$s follow %2$s</string>
+    <string name="avatar_step_joybot_pin_name">Joybot: pin %1$s is called %2$s</string>
+    <string name="avatar_step_joybot_pin_unname">Joybot: pin %1$s has no name</string>
+    <string name="avatar_step_joybot_pin_add">Joybot: a pin at %1$s</string>
+    <string name="avatar_step_joybot_role">Joybot: %1$s is: %2$s</string>
+    <string name="avatar_step_joybot_mouth_sheet">Joybot: mouths from a sheet</string>
+    <string name="avatar_step_joybot_mouth_sound">Joybot: mouth %1$d is %2$s</string>
+    <string name="avatar_step_mouth_sheet">Mouths from a sheet</string>
+    <string name="avatar_step_mouth_says">This is the sound %1$s</string>
+    <string name="avatar_mouth_sheet_title">One drawing per sound</string>
+    <string name="avatar_mouth_sheet">Mouth sheet</string>
+    <string name="avatar_hover_mouth_sheet">Pick a picture with many mouths on it: each is cut out, matched to its sound and put on at every head angle</string>
+    <string name="avatar_mouth_sheet_done">%1$d mouths found, %2$d of them have a sound now. Try one below; a wrong one is changed there.</string>
+    <string name="avatar_mouth_sheet_none">No sheet of mouths was found in that picture. Nothing was changed.</string>
+    <string name="avatar_mouth_sheet_no_head">Say which part is the head first (What is this?), then the mouths have a place to go.</string>
     <!-- Studio's own Undo / Redo hover names the step (shared with the Avatar room's) -->
     <string name="faditor_undo_named">Undo: %1$s</string>
     <string name="faditor_redo_named">Redo: %1$s</string>
@@ -494,7 +510,7 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hover_long_card">On: Set up and Arrange show everything about a part on one card, Motion included. Off: one stage at a time.</string>
     <!-- Set up, head angles (PARITY row 6) -->
     <string name="avatar_angles_label">Its angles</string>
-    <string name="avatar_hover_angles_pad">Each dot is a drawing, where it shows as the head turns. Tap near a dot to work on that drawing. Tap a small diamond between two dots to work on the in-between of the two.</string>
+    <string name="avatar_hover_angles_pad">Each dot is a drawing, where it shows as the head turns. Drag across the pad to turn the head between them; let go and the nearest drawing stays. Tap near a dot to work on that drawing. Tap a small diamond between two dots to work on the in-between of the two.</string>
     <string name="avatar_angles_move_dots">Move the dots</string>
     <string name="avatar_hover_angles_move_dots">On: dragging a dot in the pad changes when its drawing shows</string>
     <string name="avatar_angles_mirror">Mirror the other side</string>
@@ -614,6 +630,7 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
         <item>the mood: cheery</item>
         <item>the whole character turning round</item>
         <item>all the time</item>
+        <item>time, to and fro</item>
     </string-array>
     <!-- the top bar's name and Joybot (audit item 5) -->
     <string name="avatar_hover_joybot">Joybot: ask what you can do here</string>
@@ -627,6 +644,7 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hint_layers_lit"><![CDATA[<b>%1$s.</b> Lit on the stage.]]></string>
     <string name="avatar_layers_line">Every layer of the file. Tap one to work on just that layer; the eye hides it.</string>
     <string name="avatar_hint_setup_none"><![CDATA[<b>Set up.</b> Tap a part on the picture or the map to work on it.]]></string>
+    <string name="avatar_hint_talk_pins"><![CDATA[<b>Pins.</b> Tell Joybot by number or name what each should follow. Drag one to bend the drawing there.]]></string>
     <string name="avatar_hint_head_set"><![CDATA[<b>Head.</b> Drag in the pad to turn it. Tap a dot to work on that drawing.]]></string>
     <string name="avatar_hint_head_one"><![CDATA[<b>Head.</b> One drawing. Drag the <b>Neck</b> pin to where it tilts from.]]></string>
     <string name="avatar_hint_eyes"><![CDATA[<b>Eyes.</b> Set how far the pupils travel, and how often they blink.]]></string>
@@ -785,6 +803,9 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_card_share">Share</string>
     <string name="avatar_share_packing">Packing the character into one file…</string>
     <string name="avatar_share_failed">The character could not be packed into a file. Nothing was sent.</string>
+    <string name="avatar_share_full">Your phone is full, so the character could not be packed into a file. Nothing was sent. Make some room, then share it again.</string>
+    <string name="avatar_open_newer">That character was made with a newer Joy Creator. Update the app, then open it again. Nothing was changed.</string>
+    <string name="avatar_open_cut">Only part of that character file arrived. Ask for it to be sent again. Nothing was changed.</string>
     <string name="avatar_share_title">Send the character</string>
     <!-- P048: lip calibration -->
     <string name="avatar_lipcal">Lip match</string>
@@ -821,9 +842,13 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <!-- a save that did not work by itself: %1$s is the character or the scene -->
     <string name="avatar_not_saved_yet">“%1$s” could not be saved just now. It is tried again by itself while this room is open.</string>
     <string name="avatar_not_saved_left">The last changes to “%1$s” could not be saved. Open the Avatar room again and they are tried once more.</string>
+    <string name="avatar_not_saved_full">Your phone is full, so “%1$s” could not be saved. Make some room and it is saved by itself while this room is open.</string>
+    <string name="avatar_not_saved_full_left">Your phone is full, so the last changes to “%1$s” are not saved yet. Make some room, then open the Avatar room again before you close the app.</string>
     <string name="avatar_not_saved_folder">“%1$s” is not saved yet. Choose your Joy Creator folder first.</string>
     <!-- a permission said no to -->
     <string name="avatar_no_camera">Joy Creator may not use the camera, so your face cannot move the character.</string>
+    <string name="avatar_call_kept">A call has the microphone. Your recording is kept up to here.</string>
+    <string name="avatar_call_mic">A call has the microphone, so Mic is off.</string>
     <string name="avatar_no_mic">Joy Creator may not use the microphone, so your voice cannot move the mouth.</string>
     <string name="avatar_perm_settings">Open settings</string>
 </resources>

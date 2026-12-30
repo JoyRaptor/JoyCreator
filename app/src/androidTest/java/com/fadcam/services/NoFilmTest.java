@@ -36,6 +36,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class NoFilmTest {
     private final Context app = InstrumentationRegistry.getInstrumentation().getTargetContext().getApplicationContext();
     private final SharedPreferencesManager prefs = SharedPreferencesManager.getInstance(app);
+    private final RecorderChoice recorder = new RecorderChoice(app);
+
+    @After public void recorderBack() { recorder.back(); }
     private final List<Intent> heard = new CopyOnWriteArrayList<>();
     private final BroadcastReceiver ear = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { heard.add(i); }
@@ -43,7 +46,7 @@ public class NoFilmTest {
     private Set<File> before = new HashSet<>();
 
     @Before public void ready() {
-        Assume.assumeTrue("emulator only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
+        Assume.assumeTrue("SKIPPED: emulators only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
         for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) {
             InstrumentationRegistry.getInstrumentation().getUiAutomation()
                     .grantRuntimePermission(app.getPackageName(), "android.permission." + p);

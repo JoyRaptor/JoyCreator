@@ -10,6 +10,7 @@
     <string name="portal_omni_favorites">Favorites</string>
     <string name="portal_omni_enter">Enter</string>
     <string name="portal_omni_esc">Esc</string>
+    <string name="portal_omni_let_go">Let go</string>
     <string name="portal_omni_more">Drag for more</string>
     <string name="portal_omni_box">Text box</string>
     <string name="portal_omni_direct">Keys to PC</string>
@@ -18,6 +19,7 @@
     <string name="portal_omni_type">Type or speak here</string>
     <string name="portal_omni_back_to_keys">Show the keys</string>
     <string name="portal_omni_open">Open the omnibar</string>
+    <string name="portal_omni_away">Put the omnibar away</string>
     <string name="portal_omni_touch">Fingers touch the screen. Use as a trackpad</string>
     <string name="portal_omni_trackpad">Fingers are a trackpad. Touch the screen</string>
     <string name="portal_omni_locked">%1$s, locked</string>

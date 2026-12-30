@@ -22,7 +22,7 @@ on:
         required: true
         default: joy-creator
       tests:
-        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p), outside (OutsideWorldTest: what cards load from the web, a refused Wi-Fi line is told), webcards (StudioWebCardsTest: the same in the editor), framezoom (StudioFrameZoomTest, STU-8c), editbracket (StudioEditBracketTest, STU-8h), soundonly (StudioSoundOnlyTest, W1-P014), sounddesk (StudioSoundDeskTest, W1-P014), holds (StudioHoldsTogetherTest, UX-GRP with W1-P014), flick (StudioFlickTest, STF-b), twotaps (StudioTwoTapsTest), pausedpicture (StudioPausedPictureTest), markschip (StudioMarksChipTest), captions (StudioCaptionsTest), newpicture (StudioNewFromPictureTest), shortanim (StudioShortAnimTest), looksize (VisLookSizeTest), manylooks (StudioManyLooksTest), transitions (StudioTransitionTapTest), messyexport (StudioMessyExportTest), speed (StudioSpeedTest, PreviewSurfaceTest), speedexport (its exports), muxer (MuxerKeepsGoingTest), fullfilm (StudioFullFilmTest), hurry1, hurry2 (StudioInAHurryTest), names (StudioNamesTest, NAME-2), relink (StudioRelinkTest, lost media), stillshade (StillHoldShadeTest, STU-8ab), pictureshade (PictureShadeTest + StillHoldShadeTest, STU-8ab), speedframe, firstsound (SpeedFrameTimingTest, STU-8af) or vislook (the order class's visualizer cases, STU-8o)"
+        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p), outside (OutsideWorldTest: what cards load from the web, a refused Wi-Fi line is told), webcards (StudioWebCardsTest: the same in the editor), soundlong (StudioSoundLongTest: 20 minutes, 256 MB, W1-P014), playerseek (PlayerSeekTest, JoybotPlayerTest: PLAY-g1, g2), playerjoin (those, StudioSoundDeskTest, StudioFullFilmTest), framezoom (StudioFrameZoomTest, STU-8c), editbracket (StudioEditBracketTest, STU-8h), soundonly (StudioSoundOnlyTest, W1-P014), sounddesk (StudioSoundDeskTest, W1-P014), holds (StudioHoldsTogetherTest, UX-GRP with W1-P014), flick (StudioFlickTest, STF-b), twotaps (StudioTwoTapsTest), pausedpicture (StudioPausedPictureTest), markschip (StudioMarksChipTest), captions (StudioCaptionsTest), newpicture (StudioNewFromPictureTest), shortanim (StudioShortAnimTest), looksize (VisLookSizeTest), manylooks (StudioManyLooksTest), transitions (StudioTransitionTapTest), messyexport (StudioMessyExportTest), speed (StudioSpeedTest, PreviewSurfaceTest), speedexport (its exports), muxer (MuxerKeepsGoingTest), fullfilm (StudioFullFilmTest), hurry1, hurry2 (StudioInAHurryTest), names (StudioNamesTest, NAME-2), relink (StudioRelinkTest, lost media), stillshade (StillHoldShadeTest, STU-8ab), pictureshade (PictureShadeTest + StillHoldShadeTest, STU-8ab), speedframe, firstsound (SpeedFrameTimingTest, STU-8af) or vislook (the order class's visualizer cases, STU-8o)"
         required: false
         default: all
       fault:
@@ -200,6 +200,13 @@ jobs:
             sleep 2
           done
           timeout 400 bash -c 'until [ "$(adb -e shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          # W1-P014: a 20 minute talk, on an app memory half a phone's (the emulator gives 576 MB whatever vm.heapSize says)
+          case "$TESTS_IN" in soundlong*)
+            adb -e root; sleep 3; adb -e wait-for-device
+            adb -e shell 'stop; setprop dalvik.vm.heapsize 256m; setprop dalvik.vm.heapgrowthlimit 256m; setprop sys.boot_completed 0; start'
+            timeout 300 bash -c 'until [ "$(adb -e shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+            echo "heap: $(adb -e shell getprop dalvik.vm.heapsize)" ;;
+          esac
           # steadier taps and screenshots: no animations, screen stays on, portrait
           adb -e shell settings put global window_animation_scale 0
           adb -e shell settings put global transition_animation_scale 0
@@ -253,6 +260,8 @@ jobs:
             webcards) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioWebCardsTest ;;
             soundspeed) CLASSES=com.fadcam.ui.faditor.motion.emu.SoundSpeedExportTest ;;
             screenturn) CLASSES=com.fadcam.ui.faditor.motion.emu.ScreenTurnRecordingTest ;;
+            playerseek) CLASSES=cc.joycreator.avatar.emu.PlayerSeekTest,cc.joycreator.avatar.emu.JoybotPlayerTest ;;
+            playerjoin) CLASSES=cc.joycreator.avatar.emu.PlayerSeekTest,cc.joycreator.avatar.emu.JoybotPlayerTest,com.fadcam.ui.faditor.motion.emu.StudioSoundDeskTest,com.fadcam.ui.faditor.motion.emu.StudioFullFilmTest ;;
             framezoom) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFrameZoomTest ;;
             editbracket) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioEditBracketTest ;;
             relink) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioRelinkTest ;;
@@ -260,6 +269,7 @@ jobs:
             cliplast) CLASSES=com.fadcam.ui.faditor.motion.emu.ClipLastFramesTest ;;
             soundonly) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest ;;
             sounddesk) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundDeskTest ;;
+            soundlong) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundLongTest#editing,com.fadcam.ui.faditor.motion.emu.StudioSoundLongTest#fifty ;;
             holds) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioHoldsTogetherTest ;;
             flick) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFlickTest ;;
             twotaps) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioTwoTapsTest ;;
@@ -275,18 +285,26 @@ jobs:
             names) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioNamesTest ;;
             keyframes) CLASSES=com.fadcam.ui.faditor.motion.emu.KeyframesFilmTest ;;
             reader) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioReaderTest ;;
+            cardtop) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioCardOnTopTest ;;
             messy) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioMessyFilmTest ;;
             messy16) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioMessyFilmTest#messOne,com.fadcam.ui.faditor.motion.emu.StudioMessyFilmTest#messSixOverlapping ;;
             speed) CLASSES=com.fadcam.ui.faditor.motion.emu.PreviewSurfaceTest,com.fadcam.ui.faditor.motion.emu.StudioSpeedTest ;;
             speedexport) CLASSES=$(for t in frozenEndFast frozenEndSlow ownSoundVerySlow ownSoundFast ownSoundFastAgain ownSoundFastOnceMore ownSoundThreeTimes soundAfterTenTimes pictureAtEverySpeed pictureAtEverySpeedOverlapping pictureInTwoBlendsOfAFastClip; do printf 'com.fadcam.ui.faditor.motion.emu.StudioMessyExportTest#%s,' $t; done | sed 's/,$//'),androidx.media3.transformer.MuxerKeepsGoingTest ;;
             fullfilm) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFullFilmTest ;;
             hurry1) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#title,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#titleWords,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#film,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#effect,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#smallDrawers,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#picture,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#transition,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#document,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#standIn,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#blends ;;
+            clipblack) C=com.fadcam.ui.faditor.motion.emu.StudioClipInFrontTest; CLASSES="$C#undoneAndRedoneCard,$C#undoneAndRedoneDelete,$C#aCardBeforeAVideo" ;;
+            busytap) C=com.fadcam.ui.faditor.motion.emu; CLASSES="$C.StudioBusyTapTest,$C.StudioClipInFrontTest#aCardBeforeAVideo" ;;
+            clipfront) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioClipInFrontTest ;;
+            clipfront2) C=com.fadcam.ui.faditor.motion.emu.StudioClipInFrontTest; CLASSES="$C#aVideoPutInFrontElsewhere,$C#itsOwnSaveIsNotSomeoneElses" ;;
             hurry2) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFullFilmTest,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#layer,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#sound,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#sprite,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#captions ;;
             hurry3) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#visualizer ;;
             hurry4) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#captionColour,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#captions,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#sound,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#layer ;;
             hurry6) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#blends ;;
+            over) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#oneOverAnother ;;
             hurry5) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#film,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#document,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#blends ;;
             muxer) CLASSES=androidx.media3.transformer.MuxerKeepsGoingTest ;;
+            twofingers) C=com.fadcam.ui.faditor.motion.emu.StudioCutShortTest; CLASSES="$C#twoFingersZoom,$C#theOtherFingerStays,$C#aButtonMeanwhile,$C#addedIntoASlowClip" ;;
+            savecopy) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSaveAndCopyTest,com.fadcam.ui.faditor.motion.emu.StudioCutShortTest#draggedOnThePicture ;;
             cutshort) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioCutShortTest ;;
             stillshade) CLASSES=com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;
             pictureshade) CLASSES=com.fadcam.ui.faditor.motion.emu.PictureShadeTest,com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;
@@ -305,6 +323,11 @@ jobs:
           ARGS=(-e class "$CLASSES")
           [ "$FAULT" != none ] && ARGS+=(-e fault "$FAULT")
           mkdir -p emu-out
+          # What each class did is read by tools/cloud/class_result.py, as in avatar-emulator.yml: taken from the commit this
+          # workflow comes from, for the tested branch may be older. Without it nothing could be told, so nothing is run.
+          READ="$RUNNER_TEMP/class_result.py"
+          git cat-file -e "$GITHUB_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$GITHUB_SHA" || true
+          git show "$GITHUB_SHA:tools/cloud/class_result.py" > "$READ" && [ -s "$READ" ] || { echo "FAIL tools/cloud/class_result.py is not in $GITHUB_SHA"; exit 1; }
           adb -e logcat -c
           # A live copy that survives the emulator dying mid-test (STU-8m: the play case lost its log twice).
           adb -e logcat -v time > emu-out/logcat-live.txt 2>/dev/null &
@@ -331,11 +354,17 @@ jobs:
           # the pictures the tests saved in the app's own files
           timeout 120 adb -e exec-out run-as "$PKG" tar -cf - files/motion-emu > "$RUNNER_TEMP/emu.tar" && tar -xf "$RUNNER_TEMP/emu.tar" -C emu-out || true
           [ -d emu-out/files/motion-emu ] && mv emu-out/files/motion-emu emu-out/pictures && rmdir emu-out/files || true
-          if grep -q '^OK (' emu-out/instrument.txt; then result=pass; else result=fail; fi
+          # PASS, PARTLY RUN (some methods left themselves out: each with its reason), FAIL or NOT RUN for each class;
+          # the run fails when a class failed, and when no class ran at all
+          python3 "$READ" each emu-out/instrument.txt "$CLASSES" "$(timeout 20 adb -e get-state 2>/dev/null)" > emu-out/classes.txt || echo "FAIL the run (its output could not be read)" > emu-out/classes.txt
+          cat emu-out/classes.txt
+          TOTAL=$(python3 "$READ" total emu-out/classes.txt) || TOTAL="fail: the classes could not be counted"
+          case "$TOTAL" in pass:*) result=pass ;; *) result=fail ;; esac
           echo "result=$result" >> "$GITHUB_OUTPUT"
           {
-            echo "### STU-7 motion emulator: $result (tests=$TESTS, fault=$FAULT, ${{ inputs.device || 'pixel_4' }}) @ ${{ steps.meta.outputs.sha }}"
+            echo "### STU-7 motion emulator: $TOTAL (tests=$TESTS, fault=$FAULT, ${{ inputs.device || 'pixel_4' }}) @ ${{ steps.meta.outputs.sha }}"
             echo '```'
+            cat emu-out/classes.txt
             grep -E '^(OK|FAILURES|Tests run|INSTRUMENTATION_|Error)' emu-out/instrument.txt | head -20
             sed 's/^[^:]*: //' emu-out/motion-log.txt | grep -v '^saved' | head -40
             echo '```'

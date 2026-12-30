@@ -26,7 +26,13 @@ import com.fadcam.SharedPreferencesManager;
 import cc.joycreator.sound.SoundBar;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.model.BandedWaveformData;
+import com.fadcam.ui.faditor.waveform.BandWaveformExtractor;
 import com.fadcam.ui.lobby.JoybotActs;
+import com.fadcam.ui.player.LookPart;
+import com.fadcam.ui.player.PlayRow;
+import com.fadcam.ui.player.PlayerLook;
+import com.fadcam.ui.player.PlayerWave;
 import com.fadcam.ui.type.Type;
 
 /**
@@ -47,6 +53,11 @@ public final class PlayLook extends FrameLayout {
     private final FrameLayout over;
     private final TextView back, play, forward, time, said, off;
     private final SoundBar wave;
+    /** The bar and the buttons as the player has them now (PLAY-g4). */
+    private final PlayerWave tape;
+    private final PlayRow row;
+    /** Where the buttons stand in the earlier look. */
+    private final LinearLayout middle;
 
     private double at = 6_000;
     private long last;
@@ -63,20 +74,14 @@ public final class PlayLook extends FrameLayout {
 
         over = new FrameLayout(c);
         over.setId(R.id.play_page_buttons);
-        LinearLayout middle = new LinearLayout(c);
-        middle.setGravity(Gravity.CENTER_VERTICAL);
-        back = round(c, 48, 24);
-        play = round(c, 68, 36);
-        forward = round(c, 48, 24);
+        back = key(c);
+        play = key(c);
+        forward = key(c);
         back.setId(R.id.play_page_skip_back);
         play.setId(R.id.play_page_play);
         forward.setId(R.id.play_page_skip_forward);
-        middle.addView(back);
-        LinearLayout.LayoutParams pp = (LinearLayout.LayoutParams) play.getLayoutParams();
-        pp.setMargins(dp(26), 0, dp(26), 0);
-        middle.addView(play);
-        middle.addView(forward);
-        over.addView(middle, new LayoutParams(-2, -2, Gravity.CENTER));
+        row = new PlayRow(c, null);
+        for (View v : new View[]{new View(c), new View(c), back, play, forward, new View(c), new View(c)}) row.addView(v);
 
         LinearLayout foot = new LinearLayout(c);
         foot.setOrientation(LinearLayout.VERTICAL);
@@ -85,15 +90,27 @@ public final class PlayLook extends FrameLayout {
         wave.setId(R.id.play_page_wave_view);
         wave.setLevels(sound());
         wave.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        foot.addView(wave, new LinearLayout.LayoutParams(-1, dp(30)));
         time = new TextView(c);
         time.setTextColor(Studio.INK);
         time.setTextSize(11);
         time.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         Type.mono(time, Type.MEDIUM);
-        time.setPadding(dp(6), dp(2), 0, 0);
+        time.setPadding(0, 0, 0, dp(2));
         foot.addView(time);
+        tape = new PlayerWave(c, null);
+        tape.show(sounds(), LONG_MS);
+        FrameLayout bar = new FrameLayout(c);
+        bar.addView(tape);
+        bar.addView(wave);
+        foot.addView(bar, new LinearLayout.LayoutParams(-1, dp(32)));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+        rp.topMargin = dp(8);
+        foot.addView(row, rp);
         over.addView(foot, new LayoutParams(-1, -2, Gravity.BOTTOM));
+        middle = new LinearLayout(c);
+        middle.setGravity(Gravity.CENTER_VERTICAL);
+        middle.setVisibility(GONE);
+        over.addView(middle, new LayoutParams(-2, -2, Gravity.CENTER));
         addView(over);
 
         said = LivePage.glass(c, "", true);
@@ -133,16 +150,27 @@ public final class PlayLook extends FrameLayout {
 
     private int dp(float v) { return SheetKit.dp(getContext(), v); }
 
-    private TextView round(Context c, int size, int icon) {
+    private TextView key(Context c) {
         TextView t = new TextView(c);
         t.setTypeface(SheetKit.icons(c));
-        t.setTextColor(Studio.INK);
-        t.setTextSize(icon);
         t.setGravity(Gravity.CENTER);
-        t.setBackgroundResource(R.drawable.player_round);
-        t.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
         SheetKit.press(t);
         return t;
+    }
+
+    /** The same talk in the Studio's four bands. */
+    private static BandedWaveformData sounds() {
+        float[] talk = sound();
+        float[][] bands = new float[BandedWaveformData.BAND_COUNT][talk.length * 16];
+        for (int i = 0; i < bands[0].length; i++) {
+            double t = i / 16.0, v = talk[i / 16] * (0.6 + 0.4 * Math.sin(i * 0.9));
+            bands[0][i] = (float) (v * v * 0.24);
+            bands[1][i] = (float) (v * v * 0.2);
+            bands[2][i] = (float) (v * v * 0.06 * (1 + Math.sin(t * 1.7)));
+            bands[3][i] = (float) (v * v * 0.03 * (1 + Math.cos(t * 2.9)));
+        }
+        return new BandedWaveformData(bands, bands[0].length * 1000f / LONG_MS, LONG_MS, 0,
+                new int[]{BandWaveformExtractor.DEFAULT_LOW, BandWaveformExtractor.DEFAULT_PRES, BandWaveformExtractor.DEFAULT_HIGH}, true);
     }
 
     /** The shape of a sound: somebody talking, with breaths. */
@@ -216,6 +244,12 @@ public final class PlayLook extends FrameLayout {
         SheetKit.label(forward, getContext().getString(R.string.player_skip_forward, s));
         SheetKit.label(play, getContext().getString(playing ? R.string.player_pause : R.string.player_play));
         wave.setPlain(!prefs.isAudioWaveformEnabled());
+        tape.setPlain(!prefs.isAudioWaveformEnabled());
+        boolean old = PlayerLook.on(getContext(), LookPart.OLD_WAVE);
+        wave.setVisibility(old ? VISIBLE : GONE);
+        tape.setVisibility(old ? GONE : VISIBLE);
+        row.setSlanted(PlayerLook.on(getContext(), LookPart.SLANTED));
+        row.setMiddle(PlayerLook.on(getContext(), LookPart.MIDDLE) ? middle : null, 0.7f);
         off.setVisibility(prefs.isPlaybackMuted() ? VISIBLE : GONE);
         draw();
     }
@@ -274,7 +308,10 @@ public final class PlayLook extends FrameLayout {
         int s = (int) (at / 1000);
         String words = s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
         if (!words.contentEquals(time.getText())) time.setText(words);
-        if (over.getVisibility() == VISIBLE) wave.setProgress((float) (at / LONG_MS));
+        if (over.getVisibility() == VISIBLE) {
+            wave.setProgress((float) (at / LONG_MS));
+            tape.setProgress((float) (at / LONG_MS));
+        }
         scene.show(FIRST + (int) (at / 1000 * CELLS_A_SECOND) % CELLS);
     }
 
@@ -297,7 +334,7 @@ public final class PlayLook extends FrameLayout {
             super(c);
             Context app = c.getApplicationContext();
             new Thread(() -> {
-                JoybotActs all = JoybotActs.get(app);
+                JoybotActs all = JoybotActs.shipped(app);
                 JoybotActs.Act act = all == null ? null : all.named("spin");
                 Bitmap b = act == null ? null : all.openNow(act);
                 new Handler(Looper.getMainLooper()).post(() -> {

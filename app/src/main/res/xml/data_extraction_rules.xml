@@ -1,19 +1,175 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   What Android may carry off the phone. Each line follows tools/backup_inventory.txt, which says why;
+   tools/check_backup_rules.py holds the two to each other. One thing per line, so one line changes one thing.
+   Where a set takes anything, it takes only what its lines take; a line that leaves something out wins.
+   Databases, the Trash, logs and what is made again have no line, so they stay.
+   Android 12 and newer read this file. android:allowBackup is false, so cloud-backup is not used today;
+   device-transfer is: a move to a new phone does not ask allowBackup.
 -->
 <data-extraction-rules>
-    <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <!-- Settings: all of them, less the lines below. -->
+        <include domain="sharedpref" path="."/>
+        <!-- never: belongs to this phone alone -->
+        <exclude domain="sharedpref" path="joy_fleet.xml"/>
+        <exclude domain="sharedpref" path="JoyAiSecrets.xml"/>
+        <exclude domain="sharedpref" path="JoyTalkLink.xml"/>
+        <exclude domain="sharedpref" path="joy_bridge.xml"/>
+        <exclude domain="sharedpref" path="app_prefs.xml"/>
+        <exclude domain="sharedpref" path="pin__preferences.xml"/>
+        <!-- stays: this phone's own state, measurements and bookkeeping -->
+        <exclude domain="sharedpref" path="FadCamPrefs.xml"/>
+        <exclude domain="sharedpref" path="FadRecProjects.xml"/>
+        <exclude domain="sharedpref" path="audio_sync.xml"/>
+        <exclude domain="sharedpref" path="encoder_delay.xml"/>
+        <exclude domain="sharedpref" path="voice_clean_costs.xml"/>
+        <exclude domain="sharedpref" path="face_capture.xml"/>
+        <exclude domain="sharedpref" path="avatar_classic_copies.xml"/>
+        <exclude domain="sharedpref" path="avatar_renamed_files.xml"/>
+        <exclude domain="sharedpref" path="batch_operation_session_store.xml"/>
+        <exclude domain="sharedpref" path="records_deletion_session_store.xml"/>
+        <exclude domain="sharedpref" path="fadcam_ai_jobs.xml"/>
+        <exclude domain="sharedpref" path="faditor_export.xml"/>
+        <exclude domain="sharedpref" path="open_take.xml"/>
+        <exclude domain="sharedpref" path="handoff.xml"/>
+        <exclude domain="sharedpref" path="joybot_carried_ask.xml"/>
+        <exclude domain="sharedpref" path="fadrec_screenshot_shortcut.xml"/>
+        <exclude domain="sharedpref" path="room_picks.xml"/>
+        <exclude domain="sharedpref" path="joybrush_exports_in_hand.xml"/>
+        <exclude domain="sharedpref" path="capture_access.xml"/>
+        <exclude domain="sharedpref" path="player_access.xml"/>
+        <exclude domain="sharedpref" path="crash_offer.xml"/>
+        <exclude domain="sharedpref" path="debug_log.xml"/>
+        <exclude domain="sharedpref" path="debug_checks.xml"/>
+        <exclude domain="sharedpref" path="old_reports.xml"/>
+        <exclude domain="sharedpref" path="detect_seen.xml"/>
+        <exclude domain="sharedpref" path="doc_edit.xml"/>
+        <exclude domain="sharedpref" path="slide_web.xml"/>
+        <exclude domain="sharedpref" path="joybot_models.xml"/>
+        <exclude domain="sharedpref" path="joy_folder.xml"/>
+        <exclude domain="sharedpref" path="joy_folder_seen.xml"/>
+        <exclude domain="sharedpref" path="joy_mirror_owed.xml"/>
+        <exclude domain="sharedpref" path="joy_moved.xml"/>
+        <exclude domain="sharedpref" path="joy_outside.xml"/>
+        <exclude domain="sharedpref" path="joy_preset_mirror.xml"/>
+        <exclude domain="sharedpref" path="joybot_outside_left.xml"/>
+        <exclude domain="sharedpref" path="joy_half_done.xml"/>
+        <exclude domain="sharedpref" path="fadcam_folder_move.xml"/>
+        <exclude domain="sharedpref" path="recordings_move.xml"/>
+        <exclude domain="sharedpref" path="joy_backup.xml"/>
+        <exclude domain="sharedpref" path="trash_engine.xml"/>
+        <exclude domain="sharedpref" path="trash_sweep.xml"/>
+        <exclude domain="sharedpref" path="video_index.xml"/>
+        <exclude domain="sharedpref" path="joybrush_chrome.xml"/>
+        <exclude domain="sharedpref" path="studio_asset_pins.xml"/>
+        <exclude domain="sharedpref" path="player_edit_trail.xml"/>
+        <exclude domain="sharedpref" path="portal_phone.xml"/>
+        <exclude domain="sharedpref" path="portal_omnibar.xml"/>
+        <exclude domain="sharedpref" path="portal_stay.xml"/>
+        <exclude domain="sharedpref" path="portal_texts.xml"/>
+        <!-- only in a move to a new phone: they point at work that is not in this set -->
+        <exclude domain="sharedpref" path="demo_project.xml"/>
+        <exclude domain="sharedpref" path="studio_last_playhead.xml"/>
+        <exclude domain="sharedpref" path="story_board.xml"/>
+        <exclude domain="sharedpref" path="avatar_room_hero.xml"/>
+        <exclude domain="sharedpref" path="textlab.xml"/>
+        <exclude domain="sharedpref" path="vislab.xml"/>
+        <exclude domain="sharedpref" path="voice_recorder.xml"/>
+        <exclude domain="sharedpref" path="shortcuts_prefs.xml"/>
+        <exclude domain="sharedpref" path="lobby_recents.xml"/>
+        <!-- Small lists of the person's own. Projects, films and drawings are too big for this set. -->
+        <include domain="file" path="library_tags.json"/>
+        <include domain="file" path="broll_tags.json"/>
+        <include domain="file" path="paper-picks.json"/>
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <!-- Settings: all of them, less the lines below. -->
+        <include domain="sharedpref" path="."/>
+        <!-- never: belongs to this phone alone -->
+        <exclude domain="sharedpref" path="joy_fleet.xml"/>
+        <exclude domain="sharedpref" path="JoyAiSecrets.xml"/>
+        <exclude domain="sharedpref" path="JoyTalkLink.xml"/>
+        <exclude domain="sharedpref" path="joy_bridge.xml"/>
+        <exclude domain="sharedpref" path="app_prefs.xml"/>
+        <exclude domain="sharedpref" path="pin__preferences.xml"/>
+        <!-- stays: this phone's own state, measurements and bookkeeping -->
+        <exclude domain="sharedpref" path="FadCamPrefs.xml"/>
+        <exclude domain="sharedpref" path="FadRecProjects.xml"/>
+        <exclude domain="sharedpref" path="audio_sync.xml"/>
+        <exclude domain="sharedpref" path="encoder_delay.xml"/>
+        <exclude domain="sharedpref" path="voice_clean_costs.xml"/>
+        <exclude domain="sharedpref" path="face_capture.xml"/>
+        <exclude domain="sharedpref" path="avatar_classic_copies.xml"/>
+        <exclude domain="sharedpref" path="avatar_renamed_files.xml"/>
+        <exclude domain="sharedpref" path="batch_operation_session_store.xml"/>
+        <exclude domain="sharedpref" path="records_deletion_session_store.xml"/>
+        <exclude domain="sharedpref" path="fadcam_ai_jobs.xml"/>
+        <exclude domain="sharedpref" path="faditor_export.xml"/>
+        <exclude domain="sharedpref" path="open_take.xml"/>
+        <exclude domain="sharedpref" path="handoff.xml"/>
+        <exclude domain="sharedpref" path="joybot_carried_ask.xml"/>
+        <exclude domain="sharedpref" path="fadrec_screenshot_shortcut.xml"/>
+        <exclude domain="sharedpref" path="room_picks.xml"/>
+        <exclude domain="sharedpref" path="joybrush_exports_in_hand.xml"/>
+        <exclude domain="sharedpref" path="capture_access.xml"/>
+        <exclude domain="sharedpref" path="player_access.xml"/>
+        <exclude domain="sharedpref" path="crash_offer.xml"/>
+        <exclude domain="sharedpref" path="debug_log.xml"/>
+        <exclude domain="sharedpref" path="debug_checks.xml"/>
+        <exclude domain="sharedpref" path="old_reports.xml"/>
+        <exclude domain="sharedpref" path="detect_seen.xml"/>
+        <exclude domain="sharedpref" path="doc_edit.xml"/>
+        <exclude domain="sharedpref" path="slide_web.xml"/>
+        <exclude domain="sharedpref" path="joybot_models.xml"/>
+        <exclude domain="sharedpref" path="joy_folder.xml"/>
+        <exclude domain="sharedpref" path="joy_folder_seen.xml"/>
+        <exclude domain="sharedpref" path="joy_mirror_owed.xml"/>
+        <exclude domain="sharedpref" path="joy_moved.xml"/>
+        <exclude domain="sharedpref" path="joy_outside.xml"/>
+        <exclude domain="sharedpref" path="joy_preset_mirror.xml"/>
+        <exclude domain="sharedpref" path="joybot_outside_left.xml"/>
+        <exclude domain="sharedpref" path="joy_half_done.xml"/>
+        <exclude domain="sharedpref" path="fadcam_folder_move.xml"/>
+        <exclude domain="sharedpref" path="recordings_move.xml"/>
+        <exclude domain="sharedpref" path="joy_backup.xml"/>
+        <exclude domain="sharedpref" path="trash_engine.xml"/>
+        <exclude domain="sharedpref" path="trash_sweep.xml"/>
+        <exclude domain="sharedpref" path="video_index.xml"/>
+        <exclude domain="sharedpref" path="joybrush_chrome.xml"/>
+        <exclude domain="sharedpref" path="studio_asset_pins.xml"/>
+        <exclude domain="sharedpref" path="player_edit_trail.xml"/>
+        <exclude domain="sharedpref" path="portal_phone.xml"/>
+        <exclude domain="sharedpref" path="portal_omnibar.xml"/>
+        <exclude domain="sharedpref" path="portal_stay.xml"/>
+        <exclude domain="sharedpref" path="portal_texts.xml"/>
+        <!-- The person's own work, folder by folder. Nothing else under files/ is taken. -->
+        <include domain="file" path="faditor/projects"/>
+        <include domain="file" path="faditor_audio"/>
+        <include domain="file" path="images"/>
+        <include domain="file" path="videos"/>
+        <include domain="file" path="voice"/>
+        <include domain="file" path="textlab"/>
+        <include domain="file" path="vislab"/>
+        <include domain="file" path="avatar_library"/>
+        <include domain="file" path="avatar_room"/>
+        <include domain="file" path="avatar_scene_drops"/>
+        <include domain="file" path="fonts"/>
+        <include domain="file" path="packs"/>
+        <include domain="file" path="doc_drafts"/>
+        <include domain="file" path="ptk"/>
+        <include domain="file" path="joybot"/>
+        <include domain="file" path="shortcut_icons"/>
+        <include domain="file" path="unibrush-user-modes"/>
+        <include domain="file" path="pinned_reference.png"/>
+        <include domain="file" path="library_tags.json"/>
+        <include domain="file" path="broll_tags.json"/>
+        <include domain="file" path="paper-picks.json"/>
+        <exclude domain="file" path="joybot/job.json"/>
+        <!-- The app's own folder on shared storage: drawings, films, exports. Not the Trash. -->
+        <include domain="external" path="joybrush"/>
+        <include domain="external" path="FadCam"/>
+        <include domain="external" path="TextLab exports"/>
+        <exclude domain="external" path="joybrush/lab"/>
     </device-transfer>
-    -->
 </data-extraction-rules>

@@ -23,7 +23,7 @@ import java.util.HashMap;
 
 /**
  * The player's strip of quick-edit buttons (PTK-1, owner 12-17: "each one is a button in the player"), behind the
- * scissors button beside Joybot. A one-tap tool makes its copy at once; a tool with a value opens Joybot's chat with
+ * scissors button, which shows once the person asks Joybot for it (owner's pick 12-29: editing is with Joybot). A one-tap tool makes its copy at once; a tool with a value opens Joybot's chat with
  * its slider. Every button has a hover label; the scissors are solid cyan with the icon cut out while the strip shows.
  */
 final class PlayerEditStrip {
@@ -33,7 +33,7 @@ final class PlayerEditStrip {
     private final HorizontalScrollView scroll;
     private final LinearLayout row;
     private boolean open;
-    private boolean builtForPicture;
+    private boolean builtForPicture, builtForSound;
     private boolean built;
 
     PlayerEditStrip(@NonNull PlayerActivity a) {
@@ -48,6 +48,12 @@ final class PlayerEditStrip {
 
     boolean isOpen() { return open; }
 
+    /** The scissors on the player, or only with Joybot. */
+    void offer(boolean on) {
+        toggle.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (!on && open) show(false);
+    }
+
     void show(boolean on) {
         open = on;
         if (on) build(!a.item.isAudio());
@@ -55,9 +61,9 @@ final class PlayerEditStrip {
         paint();
     }
 
-    /** The file changed (a new copy is playing): its tools, sound or picture, follow. */
+    /** The file changed (a new copy is playing) or its sound was found: its tools, sound or picture, follow. */
     void refresh() {
-        if (built && builtForPicture != !a.item.isAudio()) { built = false; if (open) build(!a.item.isAudio()); }
+        if (built && (builtForPicture != !a.item.isAudio() || builtForSound != a.hasSound())) { built = false; if (open) build(!a.item.isAudio()); }
     }
 
     private void paint() {
@@ -69,7 +75,7 @@ final class PlayerEditStrip {
             toggle.setBackground(on);
             toggle.setTextColor(ground);                 // the icon punched out of the cyan
         } else {
-            toggle.setBackgroundResource(R.drawable.player_round);
+            toggle.setBackground(null);
             toggle.setTextColor(ContextCompat.getColor(a, R.color.s_ink));
         }
         toggle.setContentDescription(a.getString(open ? R.string.ptk_tools_hide : R.string.ptk_tools_button));
@@ -77,19 +83,21 @@ final class PlayerEditStrip {
     }
 
     private void build(boolean picture) {
-        if (built && builtForPicture == picture) return;
+        boolean sound = a.hasSound();
+        if (built && builtForPicture == picture && builtForSound == sound) return;
         row.removeAllViews();
-        for (QuickEdit e : QuickEdits.forFile(picture)) row.addView(button(e));
+        for (QuickEdit e : QuickEdits.forFile(picture, sound)) row.addView(button(e));
         if (picture) {
             // LIB-m's keepers (a picture or the sound out of the video, beside it), hosted here so the player keeps one
             // row of tools; JPG and MP3 are a word to Joybot ("save the sound as MP3")
             row.addView(pill("photo_camera", a.getString(R.string.keep_save_frame),
                     a.getString(R.string.keep_save_frame_png), false, v -> keep(true)));
-            row.addView(pill("music_note", a.getString(R.string.keep_save_sound),
+            if (sound) row.addView(pill("music_note", a.getString(R.string.keep_save_sound),
                     a.getString(R.string.keep_save_sound_m4a), false, v -> keep(false)));
         }
         built = true;
         builtForPicture = picture;
+        builtForSound = sound;
     }
 
     private View button(@NonNull QuickEdit e) {
@@ -141,7 +149,7 @@ final class PlayerEditStrip {
     }
 
     /** Save this frame (PNG) or the sound (M4A) beside the video; the undo puts it in Recently deleted. */
-    private void keep(boolean frame) {
+    void keep(boolean frame) {
         PlayerHands.Video v = PlayerHands.open();
         if (v == null) return;
         PlayerHands.Then then = r -> {

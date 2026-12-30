@@ -151,6 +151,8 @@ public final class JoyBanner {
         BannerParts.Words t = new BannerParts.Words(a);
         t.setText(words);
         t.most = inRow;
+        layer.words = t;
+        layer.rowRound = most - inRow;
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         t.setTextColor(ContextCompat.getColor(a, R.color.s_ink));
         t.setTypeface(KitButtons.body(a, 500));
@@ -168,7 +170,9 @@ public final class JoyBanner {
             if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }), pillSize());
             whole.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             whole.share(t, pills, Math.round(16 * d));
-            whole.limit = most - card.content().getPaddingTop() - card.content().getPaddingBottom();
+            layer.column = whole;
+            layer.rowRound = card.content().getPaddingTop() + card.content().getPaddingBottom();
+            whole.limit = most - layer.rowRound;
         } else if (!below) {
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (action != null) row.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
@@ -182,6 +186,7 @@ public final class JoyBanner {
             col.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             col.share(t, pills, 0);
             col.limit = inRow;
+            layer.column = col;
             if (com.fadcam.BuildConfig.DEBUG) {
                 // Debug: where each pill is on screen, for checks that cannot read a screen with Joybot moving.
                 pills.postDelayed(() -> {
@@ -222,6 +227,7 @@ public final class JoyBanner {
             clp.topMargin = head;
             clp.bottomMargin = Math.max(rest, aboveButtons(host, d));
             layer.setPadding(0, 0, 0, 0);
+            layer.room(BannerRoom.ANY);
             // Above every bar in the room: a header with its own elevation was drawing over Joybot's head and cutting
             // off his eyes when he bowed (owner 12-13).
             layer.setElevation(64f * d);
@@ -238,6 +244,7 @@ public final class JoyBanner {
             host.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             layer.setClickable(false);
             ViewCompat.requestApplyInsets(layer);
+            layer.writing = new BannerWriting(host, layer, clp, layer::room, kind.act != null ? Math.round(24 * d) : 0);
         };
         // (over a sheet the card stays solid: the still is of the screen under the sheet)
         final boolean over = BannerWindow.covered(a) && layer.standOver(a);
@@ -280,17 +287,27 @@ public final class JoyBanner {
 
     /**
      * How far from the bottom of the screen a banner sits to clear the row of buttons marked {@code dialogkit_keep_clear} (Studio's, for what is
-     * picked): "Together now" lay on the very buttons wanted next (12-23). 0 with no such row at the bottom.
+     * picked): "Together now" lay on the very buttons wanted next (12-23). The main screen's row of tabs is such a row in every
+     * room that shows it: "Saved" lay on the tabs (12-29). 0 with no such row at the bottom.
      */
     private static int aboveButtons(@NonNull ViewGroup host, float d) {
-        View row = host.findViewById(R.id.dialogkit_keep_clear);
+        // (a screen opened over the rooms, the Library or Settings, covers the tabs: they are not in sight then)
+        View over = host.findViewById(R.id.overlay_fragment_container);
+        View tabs = over != null && over.getVisibility() == View.VISIBLE ? null : host.findViewById(R.id.nav_container);
+        int above = Math.max(reach(host, host.findViewById(R.id.dialogkit_keep_clear)), reach(host, tabs));
+        // (a row that has an id of its own is marked by its tag: the Capture room's, with the red button)
+        above = Math.max(above, reach(host, host.findViewWithTag("dialogkit_keep_clear")));
+        return above == 0 ? 0 : above + Math.round(8 * d);
+    }
+
+    /** How far up from the bottom of the screen {@code row} reaches, px; 0 when it is not there or not at the bottom. */
+    private static int reach(@NonNull ViewGroup host, @Nullable View row) {
         if (row == null || !row.isShown() || row.getHeight() == 0) return 0;
         int[] h = new int[2], r = new int[2];
         host.getLocationInWindow(h);
         row.getLocationInWindow(r);
         int above = h[1] + host.getHeight() - r[1];
-        if (above <= 0 || above > host.getHeight() / 3) return 0;     // it floats higher up, beside what is picked
-        return above + Math.round(8 * d);
+        return above <= 0 || above > host.getHeight() / 3 ? 0 : above;     // (higher up: it floats beside what is picked)
     }
 
     /**
@@ -380,19 +397,41 @@ public final class JoyBanner {
         /** How far above the bottom the card rests, in pixels. */
         int raised;
         boolean buttons, over, leaving;
+        /** What gives way to a field being typed in, and the empty space above and below it in the card, px. */
+        BannerParts.Words words;
+        @Nullable BannerParts.Column column;
+        int rowRound;
         /** Puts it in the activity's own views, where it is at home. */
         Runnable onScreen;
+        /** Keeps it off the line being written there. */
+        @Nullable BannerWriting writing;
 
         Layer(@NonNull Context c) { super(c); }
 
         /** Put it in a window above everything of this screen; false if Android will not. */
         boolean standOver(@NonNull Activity a) {
             ViewCompat.setOnApplyWindowInsetsListener(this, null);         // the window itself keeps clear of the bars and the keyboard
-            over = BannerWindow.add(a, this, (LayoutParams) getChildAt(0).getLayoutParams(), raised, buttons);
+            over = BannerWindow.add(a, this, (LayoutParams) getChildAt(0).getLayoutParams(), raised, buttons, this::fit);
             return over;
         }
 
+        /** Its window may be that tall: the words give way, the buttons do not. */
+        private void fit(int window) {
+            room(window == BannerRoom.ANY ? window : window - getPaddingTop() - getPaddingBottom());
+        }
+
+        /** The same for the card, on the screen itself. */
+        private void room(int tall) {
+            View card = getChildAt(0);
+            int left = tall == BannerRoom.ANY ? tall : tall - card.getPaddingTop() - card.getPaddingBottom() - rowRound;
+            if (column != null) column.near = left;
+            else words.near = left;
+            words.requestLayout();
+        }
+
         void takeAway() {
+            if (writing != null) writing.stop();
+            writing = null;
             if (over) BannerWindow.remove(this);
             else if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
             over = false;

@@ -21,12 +21,18 @@ public final class AgentTools {
                     + " 'add B-roll and chapter titles', 'clean up the whole talk'), call this with a short"
                     + " title and the steps in plain words, then STOP. The person sees it with a Go ahead"
                     + " button; once they say go you get many more steps and should do all of it without"
-                    + " asking again. Small requests: just do them.")
+                    + " asking again. Small requests: just do them. When the job needs several rooms (draw it in"
+                    + " JoyBrush, make it a puppet in Avatar Studio, then the video in Studio), give every step its"
+                    + " room in rooms: Joybot then goes from room to room and does one step in each. One step a"
+                    + " room and visit, with everything to do there in it. A character for Avatar Studio is drawn"
+                    + " with each body part on a layer of its own, named for the part.")
             .wing("JOYBOT", "director")
             .effect(ActionSpec.Effect.READ)
             .text("title", true, "What the job is, in a few words (\"B-roll and chapters\")")
             .param("steps", ActionSpec.Type.STRING_LIST, true,
                     "The steps, each one short plain sentence a non-technical person understands")
+            .param("rooms", ActionSpec.Type.STRING_LIST, false,
+                    "Only for a job across rooms: the room of each step, in the same order: joybrush, avatar, musicscape, titlescreen or studio")
             .build();
 
     /**

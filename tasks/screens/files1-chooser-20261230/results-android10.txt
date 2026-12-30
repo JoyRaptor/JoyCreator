@@ -1,0 +1,22 @@
+PASS not allowed: it says so, with the way in and Android's picker
+PASS no films: it says so
+PASS films: all seven are listed with their lengths
+PASS names: a camera's number name is shown as when the film was made
+PASS films: read aloud as name and length
+PASS films: minutes and seconds are read
+PASS choosing: the button says Add 3 films
+PASS choosing: numbered in the order of the taps
+PASS choosing: a second tap takes it back, the numbers close up
+PASS choosing: one left says Add this film
+PASS turning: what was chosen stays chosen
+PASS adding: the chooser closes
+PASS one only: the choice moves
+PASS gone: says that 1 film is no longer there
+PASS gone: the button steps aside while the line stands
+PASS gone: the film that is still there is handed over
+PASS Studio: Add, Video clip opens our chooser
+PASS Studio: says that 1 film is no longer there before it hands over the other
+PASS Studio: back in Studio after adding
+PASS Studio: the film was brought into the project
+PASS one alone: the films that were removed are gone from the list
+PASS reading only: nothing was written beside the films

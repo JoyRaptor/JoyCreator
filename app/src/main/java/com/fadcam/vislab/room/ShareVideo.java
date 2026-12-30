@@ -368,6 +368,10 @@ final class ShareVideo {
         File f = new File(dir, "export_snapshot_" + java.util.UUID.randomUUID() + ".json");
         try (FileOutputStream o = new FileOutputStream(f)) {
             o.write(json.getBytes(StandardCharsets.UTF_8));
+        } catch (java.io.IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+            throw e;
         }
         return f;
     }

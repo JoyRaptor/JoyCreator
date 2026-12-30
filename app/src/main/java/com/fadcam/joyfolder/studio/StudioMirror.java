@@ -1592,30 +1592,7 @@ public final class StudioMirror {
 
     /** True when {@code source} holds exactly the bytes of the folder file {@code b}. Does not close {@code source}. */
     static boolean sameBytes(JoyFolder jf, InputStream source, String b) {
-        try (InputStream x = new java.io.BufferedInputStream(source, 256 * 1024);
-             InputStream y = new java.io.BufferedInputStream(jf.fs.open(b), 256 * 1024)) {
-            byte[] p = new byte[64 * 1024];
-            byte[] q = new byte[64 * 1024];
-            while (true) {
-                int n = readFully(x, p);
-                int m = readFully(y, q);
-                if (n != m) return false;
-                if (n <= 0) return true;
-                for (int i = 0; i < n; i++) if (p[i] != q[i]) return false;
-            }
-        } catch (IOException e) {
-            return false;   // can't tell: treat as different, which only ever keeps a file
-        }
-    }
-
-    private static int readFully(InputStream in, byte[] buf) throws IOException {
-        int off = 0;
-        while (off < buf.length) {
-            int n = in.read(buf, off, buf.length - off);
-            if (n < 0) break;
-            off += n;
-        }
-        return off;
+        return com.fadcam.joyfolder.ShareInCopy.same(jf, source, b);   // can't tell: different, which only ever keeps a file
     }
 
     /**
@@ -1819,6 +1796,11 @@ public final class StudioMirror {
      * Folder thread, with no project open.
      */
     static void moveLinks(Context context, String from, String to) throws IOException {
+        moveLinks(context, from, to, java.util.Collections.emptySet());
+    }
+
+    /** The same, but the projects in {@code leave} (their folders' names) go on naming {@code from}. */
+    static void moveLinks(Context context, String from, String to, java.util.Set<String> leave) throws IOException {
         Context app = context.getApplicationContext();
         String fromKey = usageKey(from), toKey = usageKey(to);
         android.content.SharedPreferences p = movedPrefs(app);
@@ -1833,6 +1815,7 @@ public final class StudioMirror {
         File[] dirs = projectsRoot(app).listFiles();
         if (dirs == null) return;
         for (File d : dirs) {
+            if (leave.contains(d.getName())) continue;
             boolean told = false;
             for (String name : PROJECT_FILES) {
                 File json = new File(d, name);
@@ -1871,6 +1854,24 @@ public final class StudioMirror {
             }
         }
         return false;
+    }
+
+    /** The projects (their folders' names) that name it. */
+    static java.util.List<String> projectsNaming(Context context, String ref) throws IOException {
+        String key = usageKey(ref);
+        java.util.List<String> out = new ArrayList<>();
+        File[] dirs = projectsRoot(context).listFiles();
+        if (dirs == null) return out;
+        for (File d : dirs) {
+            for (String name : PROJECT_FILES) {
+                File json = new File(d, name);
+                if (json.isFile() && names(readText(json), key)) {
+                    out.add(d.getName());
+                    break;
+                }
+            }
+        }
+        return out;
     }
 
     /** Whole JSON or not: a cut-off project still says what it uses. */

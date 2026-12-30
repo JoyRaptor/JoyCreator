@@ -62,7 +62,7 @@ public class SettingsPagesTest extends CameraRoomCase {
     }
 
     @Before public void start() {
-        Assume.assumeTrue("only on an emulator", emulator());
+        Assume.assumeTrue("SKIPPED: emulators only", emulator());
         clean();
     }
 
@@ -174,6 +174,13 @@ public class SettingsPagesTest extends CameraRoomCase {
         rig.shot("play_5_all");
         chip("3 s");
         until("3 is kept", 5000, () -> prefs.getPlayerControlsTimeoutSeconds() == 3);
+        android.view.View play = byId(R.id.play_page_play);
+        android.view.ViewParent foot = play.getParent();
+        tap(byId(R.id.play_page_middle));
+        until("play stands in the middle of the film", 3000, () -> play.getParent() != foot && play.isShown());
+        rig.shot("play_6_middle");
+        tap(byId(R.id.play_page_middle));
+        until("and at the foot again", 3000, () -> play.getParent() == foot && play.isShown());
         leavePage(R.id.play_page);
     }
 
@@ -340,7 +347,9 @@ public class SettingsPagesTest extends CameraRoomCase {
             assertEquals("starts silent", 0f, volume(q), 0f);
             assertTrue(main(() -> ((SoundBar) q.findViewById(R.id.player_wave_view)).isPlain()));
             assertFalse("the screen may sleep", main(() -> awake(q)));
-            assertTrue("a button says so", shown(byId(R.id.player_silent)));
+            assertFalse("a film opens with nothing on it", shown(byId(R.id.player_silent)));
+            tap(byId(R.id.player_touch));
+            until("a tap brings the button that says so", 3000, () -> shown(byId(R.id.player_silent)));
             rig.shot("player_silent");
             tap(byId(R.id.player_silent));
             until("one tap brings the sound back", 3000, () -> volume(q) == 1f && !shown(byId(R.id.player_silent)));

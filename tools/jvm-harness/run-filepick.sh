@@ -1,3 +1,5 @@
 #!/usr/bin/env bash
-# Starts tools/files-tests/run.sh from the Studio list: the file chooser's plain rules.
-exec bash "$(dirname "$0")/../files-tests/run.sh"
+# FILES-1: the film chooser's plain rules (what is shown, the order of choosing, the rows, names by number).
+set -u
+cd "$(dirname "$0")/../.." || exit 1
+bash tools/files-tests/run.sh

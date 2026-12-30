@@ -278,6 +278,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 place();
                 ready = r > l;
                 if (ready && watch == null && !asking) watchNow();
+                if (omniOn && wide() != or - ol > ob - ot) main.post(this::omniTurned);
             }
         });
         setContentView(root);
@@ -840,7 +841,6 @@ public final class PortalScreenActivity extends AppCompatActivity
             omniOut = true;
             omniPlace();
         });
-        mark.setAlpha(0.6f);                        // over the picture: there, and not in the way
         tab = mark;
         tab.setVisibility(View.GONE);
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(48), dp(44), Gravity.BOTTOM | Gravity.START);
@@ -853,6 +853,13 @@ public final class PortalScreenActivity extends AppCompatActivity
                 .putString("choices", omni.keys.choices()).apply();
         omni.show();
         return true;
+    }
+
+    /** The phone was turned. On its side the bar would lie over the picture, so it goes away, unless he is typing. */
+    private void omniTurned() {
+        if (!omniOn || isFinishing()) return;
+        omniOut = typingOn || !wide();
+        omniPlace();
     }
 
     /** Upright it stays at the bottom, the keyboard coming in under it. On its side it is short, and away until asked for. */
@@ -1263,12 +1270,23 @@ public final class PortalScreenActivity extends AppCompatActivity
                 return;
             }
             if (!id.isEmpty() && !id.equals(dead)) watch = id;
+            main.removeCallbacks(nudge);
+            main.postDelayed(nudge, 1000);
             omniStart();
         }, why -> {
             asking = false;
             cover(why, true);
         });
     }
+
+    /** Covered and still nothing to see: ask for a whole picture again, whatever became of the first one. */
+    private final Runnable nudge = new Runnable() {
+        @Override public void run() {
+            if (!started || watch == null || shown) return;
+            needKey();
+            main.postDelayed(this, 1000);
+        }
+    };
 
     private static String stop(String id) {
         return "{\"cmd\":\"watch_stop\",\"args\":{\"watch\":" + JSONObject.quote(id) + "}}";
@@ -1361,6 +1379,12 @@ public final class PortalScreenActivity extends AppCompatActivity
             picH = height;
             sight.picture(width, height);
             place();
+            // The surface came in between: its decoder could not know the size yet, and nobody else would tell it.
+            PortalDecoder late = decoder;
+            if (late != null && late != d) {
+                late.size(width, height);
+                needKey();
+            }
         });
     }
 
@@ -1429,8 +1453,10 @@ public final class PortalScreenActivity extends AppCompatActivity
                 String s = d.optString("state");
                 if ("ended".equals(s)) {
                     finished(d.optString("watch"), d.optString("why"));
-                } else if ("asking".equals(s)) {
-                    cover("Waiting for " + computer + "…", false);
+                } else if ("asking".equals(s) && !shown) {
+                    // Only the words: it is covered since watchNow(), and the first picture can be quicker than this
+                    // news. Covering again would hide a live picture until the next key frame, which may never come.
+                    note.setText(getString(R.string.portal_screen_waiting, computer));
                 }
             } else if ("screens".equals(name) && to.equals(d.optString("to"))) {
                 screens(d.optJSONArray("screens"));

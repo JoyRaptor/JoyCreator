@@ -309,6 +309,15 @@ final class PortalJoybot implements RoomCard.Rows {
             again();
         }));
         row.addView(yes);
+        if (!r.other.isEmpty()) {
+            TextView other = button(c, r.other, false, v -> {
+                rows.open.remove(r.id);
+                again();
+                set(r.id, "other");
+            });
+            other.setTextColor(Studio.DANGER);
+            row.addView(other);
+        }
         box.addView(row);
         return box;
     }

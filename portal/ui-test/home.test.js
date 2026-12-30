@@ -159,6 +159,10 @@ test('what Joybot offers belongs to the page he is called on, and everything is 
   const f = all.find(r => r.id === 'forget:pc');
   assert.deepStrictEqual([f.kind, f.no], ['ask', 'Keep it']);
   assert.match(f.sure, /Laptop/);
+  // With another own device beside it he says how far it goes; a friend's device, or his only one, has the plain question.
+  const far = (x, L) => H.options('room', { ...q, d: { ...d, ...x }, devices: L }).rows.find(r => r.id === 'forget:pc'), desk = m => ({ ...d, id: 'desk', name: 'Desk', mine: m });
+  assert.deepStrictEqual([far({}, [d, desk(true)]).yes, far({}, [d, desk(true)]).other], ['Only here', 'Everywhere']);
+  for (const r of [far({}, [d]), far({}, [d, desk(false)]), far({ mine: false }, [d, desk(true)])]) assert.deepStrictEqual([r.yes, r.other], ['Yes, forget it', undefined]);
   // Making a device his own hands over the keys, which is a page: the chat has to step aside. Taking it back is a switch.
   assert.strictEqual(H.options('room', { ...q, d: { ...d, mine: false } }).rows[0].kind, 'go');
   assert.strictEqual(H.options('room', q).rows[0].kind, 'switch');

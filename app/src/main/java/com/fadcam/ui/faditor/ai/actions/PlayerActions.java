@@ -6,9 +6,11 @@ import android.os.Looper;
 import androidx.annotation.NonNull;
 
 import com.fadcam.ui.faditor.ai.actions.ActionSpec.Effect;
+import com.fadcam.ui.player.LookPart;
 import com.fadcam.ui.player.PlayerHands;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -51,10 +53,13 @@ final class PlayerActions {
                 .build(), (c, a) -> done(onMain(() -> video().editInStudio()), "new project"));
 
         r.add(ActionSpec.of("player_rename", "Rename what is playing")
-                .help("Asks for a new name on the player, for a recording, export or sound in the Joy Creator folder;"
-                        + " the file keeps its type and its place.")
+                .help("Gives a recording, export or sound of the Joy Creator folder this name; the file keeps its type and its"
+                        + " place. With no name given, the player asks the person for one.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the player › Joybot › Rename")
+                .text("name", false, "The new name, without the ending; leave it out to let the person type it")
                 .build(), (c, a) -> {
+                    String name = a.str("name").trim();
+                    if (!name.isEmpty()) return done(waitFor(t -> video().renameTo(name, t), 60), "new name");
                     PlayerHands.Result r0 = onMain(() -> video().askToRename());
                     // the name field shows on the player; a refusal is read here, in the chat (it used to close on it, unread)
                     if (r0.said.equals(c.app.getString(com.fadcam.R.string.player_rename_asked))) c.route = "room";
@@ -62,9 +67,12 @@ final class PlayerActions {
                 });
 
         r.add(ActionSpec.of("player_move", "Move what is playing to another folder")
-                .help("Asks on the player which folder of the Joy Creator folder it goes to (the one it is in is ticked).")
+                .help("Moves a file of the Joy Creator folder to another folder in it. With no folder given, the player asks"
+                        + " the person which one.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the player › Joybot › Move")
+                .text("folder", false, "The folder's name or path (\"top\" for the Joy Creator folder itself); leave it out to let the person pick")
                 .build(), (c, a) -> {
+                    if (a.has("folder")) return move(c, a.str("folder").trim());
                     PlayerHands.Result r0 = onMain(() -> video().askToMove());
                     if (r0.said.equals(c.app.getString(com.fadcam.R.string.player_move_asked))) c.route = "room";
                     return ActionResult.unchanged(r0.said);
@@ -78,25 +86,25 @@ final class PlayerActions {
         r.add(ActionSpec.of("player_save_frame", "Save the frame on screen")
                 .help("Saves the exact frame at the playhead, full size, as a PNG (or JPG) beside the video in the Library,"
                         + " named with the video and the moment (\"Trip @ 01m23.456s.png\"). Undo puts it in Trash."
-                        + " It comes from the original file, without the edits made on the player.")
-                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Save this frame (camera button), or Joybot")
+                        + " It is what they see: with the edits when those show, else the original's.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player's camera button, or Joybot › Save this frame")
                 .choice("as", false, "png (default, lossless) or jpg (smaller)", java.util.Arrays.asList("png", "jpg"))
                 .build(), (c, a) -> {
                     com.fadcam.ui.library.VideoKeep.Picture kind = "jpg".equalsIgnoreCase(a.str("as"))
                             ? com.fadcam.ui.library.VideoKeep.Picture.JPG : com.fadcam.ui.library.VideoKeep.Picture.PNG;
-                    return done(fromOriginal(c, waitFor(t -> video().saveFrame(kind, t), 20)), "saved frame");
+                    return done(waitFor(t -> video().saveFrame(kind, t), 600), "saved frame");
                 });
 
         r.add(ActionSpec.of("player_save_sound", "Save the video's sound as its own file")
                 .help("Saves the sound of the video that is playing as M4A (default: the video's own sound copied as it is"
                         + " when it can be, no quality lost) or MP3, beside the video in the Library (\"Trip - sound.m4a\")."
-                        + " Undo puts it in Trash. It is the original file's sound, without the edits made on the player.")
-                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Save the sound (note button), the Library's long-press sheet, or Joybot")
+                        + " Undo puts it in Trash. It is what they hear: with the edits when those are on, else the original's.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Save the sound, the Library's long-press sheet, or Joybot")
                 .choice("as", false, "m4a (default) or mp3", java.util.Arrays.asList("m4a", "mp3"))
                 .build(), (c, a) -> {
                     com.fadcam.ui.library.VideoKeep.Sound kind = "mp3".equalsIgnoreCase(a.str("as"))
                             ? com.fadcam.ui.library.VideoKeep.Sound.MP3 : com.fadcam.ui.library.VideoKeep.Sound.M4A;
-                    return done(fromOriginal(c, waitFor(t -> video().saveSound(kind, t), 300)), "saved sound");
+                    return done(waitFor(t -> video().saveSound(kind, t), 900), "saved sound");
                 });
 
         r.add(ActionSpec.of("player_info", "Show the video's details")
@@ -144,11 +152,41 @@ final class PlayerActions {
 
         r.add(ActionSpec.of("player_speed", "Set the playing speed")
                 .help("How fast the video plays: 0.25 to 4 (1 is normal).")
-                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › speed")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player's speed button (1×), or Joybot")
                 .number("speed", true, "0.25 to 4", 0.25, 4.0)
                 .build(), (c, a) -> {
                     float s = (float) (double) a.num("speed");
                     return done(onMain(() -> video().setSpeed(s)), "speed change");
+                });
+
+        r.add(ActionSpec.of("player_look", "Change how the player looks")
+                .help("Sets one part of the video player's look, for every video from now on. part: ambient (the film's own light"
+                        + " glows around it), graffiti (off = black around the film), slanted (the slanted play buttons; off = a round"
+                        + " one in the row), old_wave (the old sound wave; off = the Studio's coloured one), scissors (the edit tools'"
+                        + " button on the player), middle (the earlier look: play in the middle of the film, black around it, the"
+                        + " old wave; off = the new look), fill (the film fills the screen), captions (what is said, as text). on: on, off or"
+                        + " toggle. Without a part it shows the person all of these as buttons.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Player look…")
+                .choice("part", false, "Which part of the look", java.util.Arrays.asList("ambient", "graffiti", "slanted", "old_wave",
+                        "scissors", "middle", "fill", "captions"))
+                .text("on", false, "on, off or toggle")
+                .build(), (c, a) -> {
+                    LookPart part = LookPart.of(lower(a.str("part")));
+                    String on = lower(a.str("on"));
+                    PlayerHands.FollowUp row = PlayerHands.FollowUp.group(com.fadcam.ui.faditor.ai.joybot.PlayerIdeas.LOOK);
+                    if (part == null) {
+                        return ActionResult.unchanged(onMain(() -> {
+                            video();
+                            PlayerHands.followUp(row);
+                            return "What should change? It stays like that for every video.";
+                        }));
+                    }
+                    return done(onMain(() -> {
+                        PlayerHands.Video v = video();
+                        PlayerHands.Result r0 = v.setLook(part, "toggle".equals(on) ? !v.look(part) : !"off".equals(on));
+                        PlayerHands.followUp(row);                          // the next one is a tap away
+                        return r0;
+                    }), "player look");
                 });
 
         r.add(ActionSpec.of("player_undo", "Undo the last player change")
@@ -191,12 +229,20 @@ final class PlayerActions {
         }), "jump");
     }
 
-    /** A saved frame or sound is the original's: with edits on, that is not what they see and hear, so he says it. */
+    /** Straight into the folder he was given (R-LI3). */
     @NonNull
-    private static PlayerHands.Result fromOriginal(@NonNull AppCtx c, @NonNull PlayerHands.Result r) throws ActionError {
-        boolean edited = onMain(() -> { PlayerHands.Video v = PlayerHands.open(); return v != null && v.edited(); });
-        return r.undo == null || !edited ? r
-                : new PlayerHands.Result(r.said + " " + c.app.getString(com.fadcam.R.string.player_hands_from_original), r.undo);
+    private static ActionResult move(@NonNull AppCtx c, @NonNull String ref) throws ActionError {
+        com.fadcam.ui.library.LibraryItem it = onMain(() -> video().inFolder());
+        if (it == null) return ActionResult.unchanged(c.app.getString(com.fadcam.R.string.player_not_in_folder));
+        List<String> dirs;
+        try {
+            dirs = com.fadcam.ui.library.LibraryHands.folders(c.app, it);
+        } catch (Exception e) {
+            throw new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("The folders couldn't be read", e));
+        }
+        String dir = LibraryThingActions.folder(c, dirs, ref);
+        if (com.fadcam.joyfolder.Placement.parentOf(it.folderPath).equals(dir)) throw new ActionError("It is in there already.");
+        return done(waitFor(t -> video().moveTo(dir, t), 60), "move");
     }
 
     @NonNull

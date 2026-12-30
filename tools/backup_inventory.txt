@@ -1,0 +1,222 @@
+# What the app keeps in its own storage, and whether Android may carry it off the phone.
+# Read by tools/check_backup_rules.py, which holds the two rules files to it:
+#   app/src/main/res/xml/data_extraction_rules.xml   (Android 12 and newer)
+#   app/src/main/res/xml/backup_rules.xml            (Android 11 and older)
+#
+# One line each:   kind | name | verdict | why
+#   kind      prefs (a store of settings; the rules name it <name>.xml), database, file (under files/),
+#             external (under the app's own folder on shared storage)
+#   verdict   travels    in Android's cloud backup and in a move to a new phone
+#             transfer   only in a move to a new phone (too big for the cloud backup, or it points at work that only moves that way)
+#             stays      in neither: this phone's own state, something made again when needed, or a log
+#             never      in neither, and each set of rules has a line of its own that leaves it out
+#   made-in-code | <file> | - | why     the file opens stores whose names are made while the app runs
+#   manifest | allowBackup | <value> | why     what the manifest must say; change both together
+#
+# A NEW STORE in the code fails the check until it has a line here. Choose "stays" when unsure.
+# The folders Android never carries (cache/, no_backup/, code_cache/) need no line.
+# A change of verdict is a change of what leaves the phone: it needs a yes, like the rules themselves.
+
+manifest | allowBackup | false | Android's cloud backup is off for the app; a move to a new phone on Android 12 and newer still reads the rules
+
+# ---- never: belongs to this phone alone -------------------------------------------------------------------------------
+prefs | joy_fleet | never | the phones joined to this one
+prefs | JoyAiSecrets | never | the accounts for Joybot; they can only be read on the phone that saved them
+prefs | JoyTalkLink | never | the link to the person's computer
+prefs | joy_bridge | never | the link to the person's computer
+prefs | app_prefs | never | the app's main settings, and with them the lock, the remote and where films are kept (to be split, see the report of PRIV-backup)
+prefs | pin__preferences | never | the app lock
+
+# ---- stays: this phone's own state, measurements and bookkeeping ---------------------------------------------------------
+prefs | FadCamPrefs | stays | the state of the lamp and the stream on this phone
+prefs | FadRecProjects | stays | names a screen drawing in a public folder of this phone
+prefs | audio_sync | stays | measured on this phone
+prefs | encoder_delay | stays | measured on this phone
+prefs | voice_clean_costs | stays | measured on this phone
+prefs | face_capture | stays | measured on this phone and its graphics chip
+prefs | avatar_classic_copies | stays | bookkeeping of copies made on this phone
+prefs | avatar_renamed_files | stays | bookkeeping of files on this phone
+prefs | batch_operation_session_store | stays | a job that runs now
+prefs | records_deletion_session_store | stays | a job that runs now
+prefs | fadcam_ai_jobs | stays | a job that runs now
+prefs | faditor_export | stays | an export that runs now, and where the last one went
+prefs | open_take | stays | a take that runs now
+prefs | handoff | stays | a hand-over between rooms that runs now
+prefs | joybot_carried_ask | stays | a question on its way between rooms
+prefs | fadrec_screenshot_shortcut | stays | a capture that waits
+prefs | room_picks | stays | the rooms on this phone's own home screen: the widget and the list of the app's icon
+prefs | joybrush_exports_in_hand | stays | exports on their way, by their place on this phone
+prefs | capture_access | stays | what this phone was asked to allow
+prefs | player_access | stays | what this phone was asked to allow
+prefs | crash_offer | stays | this phone's own record of stops
+prefs | debug_log | stays | the debug log's switch and place
+prefs | debug_checks | stays | names for checks
+prefs | old_reports | stays | a clean-up that runs once per phone
+prefs | detect_seen | stays | which moments were seen, by their number in this phone's store
+prefs | doc_edit | stays | what was read on this phone
+prefs | slide_web | stays | bookkeeping of copies kept on this phone
+prefs | joybot_models | stays | a list that is fetched again
+prefs | joy_folder | stays | the Joy Creator folder chosen on this phone; the leave to use it does not travel
+prefs | joy_folder_seen | stays | bookkeeping of the Joy Creator folder on this phone
+prefs | joy_mirror_owed | stays | bookkeeping of the Joy Creator folder on this phone
+prefs | joy_moved | stays | bookkeeping of the Joy Creator folder on this phone
+prefs | joy_outside | stays | bookkeeping of the Joy Creator folder on this phone
+prefs | joy_preset_mirror | stays | bookkeeping of the Joy Creator folder on this phone
+prefs | joybot_outside_left | stays | bookkeeping of the Joy Creator folder on this phone
+prefs | joy_half_done | stays | a move or rename that runs now
+prefs | fadcam_folder_move | stays | a move that runs now
+prefs | recordings_move | stays | a move that runs now
+prefs | joy_backup | stays | when this phone was last backed up, and a restore that runs now
+prefs | trash_engine | stays | goes with the Trash
+prefs | trash_sweep | stays | goes with the Trash
+prefs | video_index | stays | goes with the index of films, which is made again
+prefs | joybrush_chrome | stays | JoyBrush's choices, and with them a picture's place on this phone (to be split)
+prefs | studio_asset_pins | stays | folders and files of this phone
+prefs | player_edit_trail | stays | copies made on this phone
+prefs | portal_phone | stays | Joy Portal: what this phone sends by itself
+prefs | portal_omnibar | stays | Joy Portal: the omnibar's own keys and where it was; could travel one day, that needs a yes
+prefs | portal_stay | stays | Joy Portal: whether it stays awake on this phone
+prefs | portal_texts | stays | Joy Portal: which apps' messages go to the own computer; chosen anew on each phone
+external | portal-inbox | stays | Joy Portal: files on their way in, before they are put in their place
+
+# ---- transfer: choices that point at work which only moves to a new phone -----------------------------------------------
+prefs | demo_project | transfer | names the demo project
+prefs | studio_last_playhead | transfer | where each project was left
+prefs | story_board | transfer | the Story Board's look and the board last open
+prefs | avatar_room_hero | transfer | the lobby picture of the Avatar room
+prefs | textlab | transfer | TextLab's choices and its lobby picture
+prefs | vislab | transfer | VisLab's choices and its lobby picture
+prefs | voice_recorder | transfer | the voice recorder's look and the take last open
+prefs | shortcuts_prefs | transfer | shortcut names and their pictures
+prefs | lobby_recents | transfer | how the lobby shows recent work
+
+# ---- travels: choices ---------------------------------------------------------------------------------------------------
+prefs | (default) | travels | sound picture styles and the lamp choice; its file is named after the build, so no rule can name it
+prefs | AppPreferences | travels | the home clock's choices
+prefs | avatar_export | travels | a choice
+prefs | avatar_lip | travels | the lip profile
+prefs | avatar_room | travels | the Avatar room's choices and which tips were shown
+prefs | caption_styles | travels | the person's own caption styles
+prefs | capture_gadgets | travels | choices
+prefs | capture_prompter | travels | the prompter's choices and script
+prefs | faditor_color_picker | travels | recent colours
+prefs | faditor_fx_presets | travels | the person's own presets
+prefs | faditor_grade_presets | travels | the person's own presets
+prefs | studio_user_presets | travels | the person's own presets
+prefs | faditor_prefs | travels | which hints were shown
+prefs | faditor_ui | travels | the Studio's choices
+prefs | studio_export | travels | a choice
+prefs | fadrec_prefs | travels | the hover's choices
+prefs | fadrec_ui | travels | the hover's choices
+prefs | floating_webcam_prefs | travels | the small camera window's choices
+prefs | jb_brush_marks | travels | JoyBrush's choices
+prefs | jb_look | travels | JoyBrush's choices
+prefs | joybrush-clips | travels | JoyBrush's choices
+prefs | joybrush.canvas | travels | JoyBrush's pen choices
+prefs | joybrush_select | travels | JoyBrush's choices
+prefs | joy_bridge_pair | travels | which kind of helper on the computer was last chosen; no code
+prefs | joybot_ai_apps | travels | Joybot's choices
+prefs | joybot_arrival | travels | Joybot's choices
+prefs | joybot_create_usage | travels | what Joybot was asked for most
+prefs | joybot_ideas | travels | which ideas were shown
+prefs | joybot_language | travels | a choice
+prefs | joybot_look | travels | a choice
+prefs | joybot_pictures | travels | a choice
+prefs | joybot_recipe_offers | travels | which offers were shown
+prefs | joybot_showoff | travels | which firsts were shown
+prefs | joybot_tips | travels | which tips were shown
+prefs | joybot_voice | travels | a choice
+prefs | settings_joybot | travels | choices
+prefs | library_prefs | travels | choices
+prefs | lobby_hero | travels | choices
+prefs | nav_palette | travels | the person's picks
+prefs | studio_drawer | travels | choices
+prefs | studio_link | travels | choices
+prefs | studio_marks | travels | a choice
+prefs | studio_pick | travels | choices
+prefs | studio_slide_import | travels | a choice
+prefs | studio_snap | travels | choices
+prefs | studio_sound | travels | choices
+prefs | textlab_export | travels | choices
+prefs | torch_prefs | travels | choices
+prefs | vislab_overlay | travels | choices
+prefs | vislab_pack_elements | travels | choices
+prefs | vislab_share | travels | choices
+prefs | widget_clock_prefs | travels | the clock widget's choices
+prefs | wiki_card | travels | a choice
+
+made-in-code | app/src/main/java/cc/joycreator/settings/SettingsFile.java | - | opens the stores on its own list, each of which has a line above
+
+# ---- databases ----------------------------------------------------------------------------------------------------------
+database | video_index.db | stays | an index of films, made again
+database | digital_forensics.db | stays | Detect's moments, by the films' places on this phone
+
+# ---- files/ : the person's own work ---------------------------------------------------------------------------------------
+file | faditor/projects | transfer | the Studio's projects
+file | faditor_audio | transfer | voice takes and sound copies the projects use
+file | images | transfer | pictures the projects use
+file | videos | transfer | films the projects use
+file | voice | transfer | the voice recorder's takes
+file | textlab | transfer | TextLab's draft, looks and lobby picture
+file | vislab | transfer | VisLab's looks, sheets and lobby picture
+file | avatar_library | transfer | the person's characters
+file | avatar_room | transfer | the Avatar room's lobby picture
+file | avatar_scene_drops | transfer | scene pictures
+file | fonts | transfer | fonts the person brought
+file | packs | transfer | packs the person brought
+file | doc_drafts | transfer | drafts of documents
+file | ptk | transfer | the player's edits
+file | joybot | transfer | Joybot's recipes and his history of each project
+file | joybot/job.json | stays | a job that runs now
+file | shortcut_icons | transfer | pictures of shortcuts
+file | unibrush-user-modes | transfer | the person's own brush modes
+file | pinned_reference.png | transfer | JoyBrush's pinned picture
+file | library_tags.json | travels | the person's tags
+file | broll_tags.json | travels | the person's tags
+file | paper-picks.json | travels | the person's paper picks
+
+# ---- files/ : made again, state of now, logs ----------------------------------------------------------------------------
+file | faditor | stays | loose files of exports that run; only faditor/projects travels
+file | faditor/remuxed | stays | playback copies, made again
+file | faditor/chunks | stays | parts of an export, made again
+file | faditor/pretrim | stays | made again
+file | faditor/incoming | stays | a project on its way in
+file | faditor/export_carry_on.json | stays | an export that runs now
+file | faditor/export_room_held | stays | room held for an export
+file | whisper | stays | a speech model, fetched again (about 40 to 130 MB)
+file | vosk | stays | a speech model, fetched again
+file | waveform | stays | made again
+file | waveform_bands | stays | made again
+file | waveform_legacy | stays | made again
+file | pcmscrub | stays | made again
+file | vidthumb | stays | made again
+file | audio_range | stays | made again
+file | export_silence | stays | made again
+file | hero | stays | lobby moments, made again
+file | export_spares | stays | spare copies of exports on this phone
+file | annotation_state.dat | stays | the state of a screen drawing that runs
+file | settings-before.json | stays | the settings before the last change on this phone
+file | trash_metadata.json | stays | goes with the Trash
+file | crash | stays | a report that waits
+file | exitlogs | stays | a log
+file | joybot-reports | stays | reports that wait
+file | joybrush-incidents.log | stays | a log
+file | recordings_move | stays | a log of a move on this phone
+file | startclock | stays | a switch for timing, debug builds
+file | ubuntu_regular.ttf | stays | a copy of a font the app brings
+file | fleet_in | stays | takes from joined phones, when there is no shared storage
+
+# ---- the app's own folder on shared storage -------------------------------------------------------------------------------
+external | joybrush | transfer | the person's drawings
+external | FadCam | transfer | the person's films
+external | TextLab exports | transfer | the person's exports
+external | Trash | stays | what the person threw away
+external | fleet_in | stays | takes from joined phones
+external | Download | stays | a debug log the person saved
+external | faditor_export_errors | stays | a log
+external | slide_frames | stays | made again
+external | lobby_demos | stays | demo clips, for checks
+external | joybrush/lab | stays | the brush lab, for checks
+external | bench | stays | measurements
+external | underpaint | stays | measurements
+external | textlab | stays | pictures for checks

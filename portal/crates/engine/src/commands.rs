@@ -107,6 +107,9 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
     if let Some(answer) = crate::explore::command(inner, cmd, args) {
         return answer;
     }
+    if let Some(done) = crate::folders::command(inner, cmd, args) {
+        return done;
+    }
     match cmd {
         "devices" => Ok(inner.devices()),
         "status" => Ok(json!({"color": crate::colors::value(inner.colors_now().get(&inner.me)),
@@ -126,7 +129,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         }
         "forget" => {
             let id = device(inner, args, "id")?;
-            let everywhere = args["everywhere"].as_bool().unwrap_or(true) && crate::intro::on(inner);
+            let everywhere = args["everywhere"].as_bool().unwrap_or(false);
             let also = crate::intro::removed(inner, id, everywhere);
             also.iter().for_each(|g| cleanup(inner, g.0));
             cleanup(inner, id);
@@ -392,6 +395,7 @@ pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
     let _ = inner.net.forget(&id);
     crate::clips::forget_device(inner, id);
     crate::plays::forget_device(inner, id);
+    crate::folders::forget_device(inner, id);
     inner.list_changed();
 }
 
@@ -409,6 +413,9 @@ fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, Strin
         crate::power::listen(inner, id);
         crate::whereabouts::pass(inner);
         crate::pads::pass(inner);
+        crate::folders::meet(inner, id);
+    } else {
+        crate::folders::forget_device(inner, id);
     }
     inner.list_changed();
     Ok(json!({}))

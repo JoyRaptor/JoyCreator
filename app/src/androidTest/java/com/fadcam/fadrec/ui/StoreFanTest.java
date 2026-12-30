@@ -31,7 +31,7 @@ public class StoreFanTest {
     private HoverRig rig;
 
     @Before public void ready() throws Exception {
-        org.junit.Assume.assumeTrue(android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish"));
+        org.junit.Assume.assumeTrue("SKIPPED: emulators only", android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish"));
         rig = new HoverRig();
         String p = rig.app.getPackageName();
         shell("appops set " + p + " SYSTEM_ALERT_WINDOW allow");

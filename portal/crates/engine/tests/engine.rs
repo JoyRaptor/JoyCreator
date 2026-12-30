@@ -154,10 +154,12 @@ fn clips_merge_and_private_ones_stay() {
     nb.ok("copied", json!({"text": "other", "private": false}));
     until("the second", || (list(&na).len() == 2).then_some(()));
     nb.ok("copied", json!({"text": "hello", "private": false}));
-    until("one again", || {
-        let l = list(&na);
-        (l.len() == 2 && l[0]["preview"] == "hello").then_some(())
-    });
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while !(list(&na).len() == 2 && list(&na)[0]["preview"] == "hello") {
+        let late = std::time::Instant::now() > end;
+        assert!(!late, "not one again. Desk: {:?}\nPhone: {:?}", list(&na), list(&nb));
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
     assert_eq!(list(&nb).len(), 2);
 
     // A long one does not travel with the offer: it is fetched, and pastes as the newest.
@@ -174,6 +176,17 @@ fn clips_merge_and_private_ones_stay() {
             .iter()
             .any(|t| t.contains("password"))
     );
+}
+
+#[test]
+fn the_last_copy_is_first_however_fast_they_come() {
+    let a = Device::new("Desk");
+    let na = a.start();
+    for i in 0..300 {
+        na.ok("copied", json!({"text": format!("copy {i}"), "private": false}));
+        let first = na.ok("clips", json!({}))[0]["preview"].clone();
+        assert_eq!(first, format!("copy {i}"));
+    }
 }
 
 #[test]

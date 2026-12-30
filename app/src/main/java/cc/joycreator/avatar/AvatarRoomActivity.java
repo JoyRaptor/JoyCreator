@@ -63,6 +63,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private static final int REQ_WHOLE = 47;
     private static final int REQ_SHEET = 48;
     private static final int REQ_RIDER = 50;
+    private static final int REQ_MOUTHS = 57;
     private static final int REQ_LOOK = 51;
     private static final int REQ_BODY = 56;
     private static final int REQ_TONE = 52;
@@ -72,7 +73,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private String scenePicKind = "obj";
 
     /** The four stages, in the order the owner reads them (spec A2). The second one's word is one string. */
-    private static final int[] STAGE_NAMES = {
+    static final int[] STAGE_NAMES = {
             R.string.avatar_stage_1, R.string.avatar_stage_2, R.string.avatar_stage_3, R.string.avatar_stage_4};
     private static final int[] STAGE_HOVER = {
             R.string.avatar_hover_stage_1, R.string.avatar_hover_stage_2, R.string.avatar_hover_stage_3, R.string.avatar_hover_stage_4};
@@ -118,8 +119,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void openGround() {
         selectStage(2);                                         // Ground and walking lives on Motion's card
     }
-    private PartsView parts;
-    private PerformPanel performPanel;
+    PartsView parts;
+    PerformPanel performPanel;
     private volatile java.util.Map<String, Object> lastSignals;
     private cc.joycreator.avatar.perform.Walker walker;
     private org.json.JSONObject walkerDoc;
@@ -129,6 +130,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private float[] voiceOpen;
     private String[] voiceVis;
     private long voiceStart;
+    private int voiceAsk;                                                 // counts what was asked of the voice file: an answer to an older question is dropped
+    private com.fadcam.ui.faditor.waveform.PcmSidecar.Handle voicePcm;    // its sound, for the take's voice when a pass is recorded over it
+    private int voiceFed = -1;                                            // how far a pass has it (-1: no pass yet)
     private double testMouth;                                          // Try: talk, on Set up
     private boolean lidsShown;                                         // Show the lids on the eye card (Set up): the invisible lids drawn as shapes
     private final double[] testLid = new double[3];                    // Try: relaxed, angry / sad, cheery on the eye card (Set up)
@@ -136,7 +140,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private cc.joycreator.avatar.ui.LandmarksScreen landmarks;
     private cc.joycreator.avatar.ui.SolverStage glStage;
     private cc.joycreator.avatar.ui.SceneUi sceneUi;
-    private cc.joycreator.avatar.ui.SceneRoom sceneRoom;       // a scene in hand (slice 3, row 3)
+    cc.joycreator.avatar.ui.SceneRoom sceneRoom;       // a scene in hand (slice 3, row 3)
     private boolean glWorks = true;
     private Object glPictures;
     private final java.util.Map<String, String> forced = new java.util.HashMap<>();
@@ -233,9 +237,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     });
     private cc.joycreator.avatar.face.WalkerLegs legs;
     private cc.joycreator.avatar.perform.Walker legsOf;
-    private final Inputs inputs = new Inputs();
+    final Inputs inputs = new Inputs();
     /** AVA-j: pose keys on the take and saved looks (its own class; made with the stage). */
-    private cc.joycreator.avatar.ui.KeysLooks keysLooks;
+    cc.joycreator.avatar.ui.KeysLooks keysLooks;
     private boolean wasRecording;
     private boolean looping;
     private long lastFrameNs;
@@ -244,19 +248,21 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private LayersView layers;
     private TextView layersButton, undoButton, redoButton;
     private boolean showLayers;
-    private String inHand;
-    private RoomEdit edit;
+    String inHand;
+    RoomEdit edit;
     private boolean fromEdit;
     private final Runnable autosave = this::autosaveNow;
     private View saveDot;
     private final TextView[] stageTabs = new TextView[4];
-    private CharacterDoc character;
+    CharacterDoc character;
     /** The character's file in the Joy Creator folder; null for Topps (his copy is made on the first save). */
     private String characterPath;
     /** Where each character on this screen was saved, by the character's uid: a save finishing late never points another character at its file. */
     private final cc.joycreator.avatar.file.SaveLedger ledger = new cc.joycreator.avatar.file.SaveLedger();
     /** Saves that did not work. Kept while the app runs, so a character left unsaved is tried again when the room opens next. */
     private static final cc.joycreator.avatar.file.SaveTroubles<CharacterDoc> TROUBLES = new cc.joycreator.avatar.file.SaveTroubles<>();
+    /** Files deleted a moment ago, while a save of them may still be in the queue behind it. Only the folder's thread touches it. */
+    private static final java.util.Set<String> justDeleted = new java.util.HashSet<>();
     private static final long SAVE_AGAIN_MS = 10_000;
     private int sitting;                                              // counts who comes on the stage, so a save knows whether it is still the same visit
     private boolean paused;                                           // another screen is over the room, or it is closing
@@ -265,6 +271,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private final java.util.ArrayList<Runnable> held = new java.util.ArrayList<>();   // answers that came before it was
     private View doorView;                                            // the pin wizard or the sheet cutter, while one is over the room
     private android.graphics.Bitmap doorBitmap;
+    private int opening;                                              // counts the characters asked for, so a slow one never takes the place of a later one
     private int editStamp;                                            // counts the edits, so a save knows whether more came while it ran
     private int diveStamp;                                            // AVA-e: editStamp when a dive began (changed while worked on alone?)
     /** What is on the stage differs from what is in the folder. Nothing edits yet, so this stays false. */
@@ -278,7 +285,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     /** {@link #fresh} as the character was opened: with every step undone it is that character again (the faint dot, checklist 8). */
     private boolean freshAtOpen = true;
     /** Perform is where Topps opens (spec A1): ready to play. */
-    private int stageIndex = 3;
+    int stageIndex = 3;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -358,8 +365,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
                     return;
                 }
-                adopt(d, path, false);
-                fresh = asShipped;                                 // never changed: the faint dot, as the pilot's demo
+                adoptOpened(d, path, asShipped);
                 showCharacter();
                 if (door.kind != RoomDoor.Kind.FOLDER) setLayersShown(true);    // a classic character's parts are its layers: show them
                 if (backToken != null) {                                        // AVA-k: the painting goes in as one undo step
@@ -1097,7 +1103,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 return;
             }
             if (rel == null) {
-                JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+                sayCannotSave();
                 return;
             }
             cc.joycreator.avatar.studio.RoomExportSheet.show(this, rel, characterName(), sig, share);
@@ -1264,7 +1270,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             return;
         }
         stage.setLandmarks(whole ? (facePinsOpen ? facePinsLayer : pins)
-                : on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : posingShape() != null ? reshapeLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
+                : on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : posingShape() != null || talkingPins() ? reshapeLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
     }
 
     // ── The limb card (PARITY rows 7, 8, 10, 11, 12, 26) ─────────────────────────────────────────
@@ -1729,12 +1735,43 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         glStage.setShapes(m);
     }
 
+    /** The part whose pins Joybot was just told about: on Set up they show with their numbers and names until another part or stage is picked. */
+    private String talkPins;
+
+    private boolean talkingPins() {
+        if (talkPins == null || stageIndex != 0 || !talkPins.equals(inHand) || character == null || posingShape() != null || poseJson() != null) return false;
+        CharacterDoc.Node n = character.find(talkPins);
+        return n != null && cc.joycreator.avatar.file.ShapeOps.hasPins(n.json) && cc.joycreator.avatar.file.Reshape.fixShape(n.json, null) != null;
+    }
+
+    private void showPins(String id) {
+        if (stageIndex != 0 || (landmarks != null && landmarks.isOpen())) return;
+        if (posingShape != null) poseShape(null);
+        if (!id.equals(inHand)) inHand(id);
+        facePinsOpen = false;                                    // (the pins of the face would cover the ones talked about)
+        talkPins = id;
+        refreshPins();
+        paintHint();
+    }
+
+    @Override
+    public boolean dropsPins() {
+        return !talkingPins();
+    }
+
     /** Set up's Shapes (PARITY row 16): the named shape of the part in hand whose pins are on the picture, or null. */
     private String posingShape;
 
     @Override
     public String posingShape() {
         return posingShape != null && inHand != null && stageIndex == 0 ? posingShape : null;
+    }
+
+    private boolean hasShape(String nodeId, String shapeId) {
+        CharacterDoc.Node n = nodeId == null || character == null ? null : character.find(nodeId);
+        org.json.JSONArray all = n == null ? null : n.json.optJSONArray("shapes");
+        for (int i = 0; all != null && i < all.length(); i++) if (all.optJSONObject(i) != null && shapeId.equals(all.optJSONObject(i).optString("id"))) return true;
+        return false;
     }
 
     @Override
@@ -2245,6 +2282,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** {@code noneOk}: an empty answer is an answer (it takes the name away). */
     private void promptText(String title, String initial, boolean noneOk, java.util.function.Consumer<String> then) {
+        if (joybotPress != null) {                              // Joybot presses: he was told the name, no window to type it in
+            if (joybotPress.answer == null) throw new AvatarRoom.No("That needs a name: give it as the value.");
+            then.accept(joybotPress.answer);
+            return;
+        }
         final android.widget.EditText box = new android.widget.EditText(this);
         box.setText(initial);
         box.setSelectAllOnFocus(true);
@@ -2309,7 +2351,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         saveCurrent(rel -> {
             if (isFinishing()) return;
             if (rel == null) {
-                JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+                sayCannotSave();
                 return;
             }
             final android.content.Context app = getApplicationContext();
@@ -2357,27 +2399,34 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final CharacterDoc.Node n = character == null ? null : character.find(nodeId);
         if (n == null) return;
         final String label = n.name.isEmpty() ? n.id : n.name;
+        if (joybotPress != null) throw new AvatarRoom.No("avatar_part_remove takes a part out: it asks them first.");
         com.fadcam.ui.faditor.StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(getString(R.string.avatar_remove_title, label))
                 .setMessage(R.string.avatar_remove_body)
-                .setPositiveButton(R.string.avatar_remove, (dl, w) -> {
-                    edit.apply(getString(R.string.avatar_step_remove_part, label), d -> {
-                        final org.json.JSONArray[] holder = {null};
-                        d.walk((k, depth, parent) -> {
-                            if (k.id.equals(nodeId) && parent != null) holder[0] = parent.json.optJSONArray("kids");
-                        });
-                        org.json.JSONArray ks = holder[0];
-                        for (int i = 0; ks != null && i < ks.length(); i++) if (nodeId.equals(ks.getJSONObject(i).optString("id"))) {
-                            ks.remove(i);
-                            break;
-                        }
-                    });
-                    if (nodeId.equals(inHand)) inHand = null;
-                    refreshPins();
-                    parts.show(character, inHand, stageIndex);
-                })
+                .setPositiveButton(R.string.avatar_remove, (dl, w) -> removeNodeNow(nodeId))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    /** The part goes, one undo step. */
+    void removeNodeNow(String nodeId) {
+        CharacterDoc.Node n = character.find(nodeId);
+        if (n == null) return;
+        String label = n.name.isEmpty() ? n.id : n.name;
+        edit.apply(getString(R.string.avatar_step_remove_part, label), d -> {
+            final org.json.JSONArray[] holder = {null};
+            d.walk((k, depth, parent) -> {
+                if (k.id.equals(nodeId) && parent != null) holder[0] = parent.json.optJSONArray("kids");
+            });
+            org.json.JSONArray ks = holder[0];
+            for (int i = 0; ks != null && i < ks.length(); i++) if (nodeId.equals(ks.getJSONObject(i).optString("id"))) {
+                ks.remove(i);
+                break;
+            }
+        });
+        if (nodeId.equals(inHand)) inHand = null;
+        refreshPins();
+        parts.show(character, inHand, stageIndex);
     }
 
     @Override
@@ -2586,6 +2635,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         });
     }
 
+    @Override
+    public void mouthSays(String nodeId, String sound) {
+        CharacterDoc.Node n = character == null ? null : character.find(nodeId);
+        if (n == null) return;
+        final int from = n.json.optInt("sheet", -1);
+        edit.apply(getString(R.string.avatar_step_mouth_says, sound), d -> {
+            if (from >= 0) cc.joycreator.avatar.file.MouthFit.say(d.json.getJSONObject("root"), from, sound);
+            else d.find(nodeId).json.put("shape", sound);
+        });
+    }
+
     private static org.json.JSONObject mouthArt(org.json.JSONObject j) {
         if (!"set".equals(j.optString("type"))) return j;
         String rest = j.optJSONObject("pick") == null ? "" : j.optJSONObject("pick").optString("rest", "");
@@ -2614,8 +2674,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final String label = n.name.isEmpty() ? n.id : n.name;
         String said = role;
         for (String[] c : cc.joycreator.avatar.file.PartOps.ROLE_CHOICES) if (c[0].equals(role)) said = c[1];
+        rolled(nodeId, role, getString(R.string.avatar_step_role, label, said));
+    }
+
+    private boolean rolled(String nodeId, String role, String step) {
+        final cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        if (r == null) return false;
         final String[] after = {null};
-        edit.apply(getString(R.string.avatar_step_role, label, said), d -> {
+        boolean ok = edit.apply(step, d -> {
             org.json.JSONObject root = d.json.getJSONObject("root");
             after[0] = cc.joycreator.avatar.file.PartOps.setRole(root, nodeId, role);
             if (after[0] != null) {
@@ -2627,6 +2693,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         });
         refreshPins();
         parts.show(character, inHand, stageIndex);
+        return ok;
     }
 
     /** The pin guess of {@link #guessPins}, as a change inside an undo step: works on the file's JSON, so a layer just wrapped in a set is found. */
@@ -2759,6 +2826,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             if (art > 1 && getResources().getIdentifier("avatar_hint_" + key + "_many", "string", getPackageName()) != 0) key = key + "_many";
         }
         if (showLayers && sk == null) key = whole ? "layers" : "layers_lit";   // AVA-q: Layers says its own line, as the pilot's (al-cards layers)
+        if (sk == null && !showLayers && talkingPins()) key = "talk_pins";
         String sig = key + "|" + name + "|" + (stageIndex >= 2);
         if (sig.equals(hintSig)) return;
         hintSig = sig;
@@ -2894,12 +2962,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
     }
 
-    private void selectStage(int idx) {
+    void selectStage(int idx) {
         if (landmarks != null && landmarks.isOpen()) closeLandmarks();
         if (inputs.recorder.recording() && idx < 2) endRecord();     // a pass belongs to Motion and Perform
         if (idx < 2 && inputs.micOn()) micOff();                     // the microphone listens only in Motion and Perform
         if (idx < 2 && inputs.faceOn()) faceOff();                   // and so does the camera
         stageIndex = idx;
+        talkPins = null;
         paintStageAids();
         stage.setSelectionShown(idx < 2);                            // Motion and Perform show only the character (lane F, checklist 29: no Set up box in Motion)
         paintHint();
@@ -3021,6 +3090,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stage.setSelected(inHand);
         layers.show(d, inHand);
         showRail(d);
+        if (posingShape != null && !hasShape(inHand, posingShape)) {   // the shape being posed went with an Undo: its pins go too
+            posingShape = null;
+            pushShapes();
+            refreshPins();
+        }
+        if (talkPins != null) refreshPins();
         parts.show(d, inHand, stageIndex);
         paintUndo();
         if (landmarks != null) landmarks.refresh(d);
@@ -3035,7 +3110,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             // every step undone on a character never changed: it is that character again (the faint dot at once; if a save
             // already kept a change, the file is put back quietly, marked fresh, so it opens faint too)
             fresh = freshAtOpen && edit.atOpen();
-            if (edit.atSaved()) unsaved = false;                 // undone (or redone) back to what the file holds: nothing to keep
+            if (edit.atSaved()) {                                // undone (or redone) back to what the file holds: nothing to keep
+                unsaved = false;
+                if (sceneRoom == null || sceneRoom.dive() == null) TROUBLES.forget(uidOf(d));    // (nor what waited for room on the phone: it would bring the undone change back)
+            }
             else {
                 unsaved = true;
                 main.postDelayed(autosave, 1500);   // it saves by itself in a moment
@@ -3084,6 +3162,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void toggleMic() {
         if (inputs.micOn()) {
+            stopVoice();                                        // (a voice file drives the same mouth)
             micOff();
             return;
         }
@@ -3096,6 +3175,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private void micOn() {
+        voiceAsk++;                                             // a voice file still being read does not start over the microphone
         if (mic == null) mic = new com.fadcam.ui.faditor.avatar.MicVisemeSource();
         mic.setPcmTap((s, n, r) -> voiceCap.block(s, n, r, System.nanoTime()));          // what it hears in a pass becomes the take's voice
         cc.joycreator.avatar.perform.LipProfile lips = cc.joycreator.avatar.perform.LipProfileStore.load(this);   // P048: the person's own sounds, if they made them
@@ -3159,6 +3239,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void startVoice(final Uri uri) {
         stopVoice();
         micOff();
+        final int ask = voiceAsk;
         JoyFolderHome.io().execute(() -> {
             long ms = 0;
             try {
@@ -3172,12 +3253,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
             final int n = (int) Math.min(Take.FPS * 600L, Math.ceil(ms / 1000.0 * Take.FPS) + 1);
             main.post(() -> {
+                if (ask != voiceAsk) return;                     // (left the room, or another sound was asked for meanwhile)
                 if (isFinishing() || n < 2) {
                     JoyToast.error(this, R.string.avatar_voice_none, Toast.LENGTH_LONG).show();
                     return;
                 }
                 cc.joycreator.avatar.studio.SoundLips.read(this, uri, t -> t, n, res -> {
-                    if (isFinishing()) return;
+                    if (isFinishing() || ask != voiceAsk) return;
                     if (res == null) {
                         JoyToast.error(this, R.string.avatar_voice_none, Toast.LENGTH_LONG).show();
                         return;
@@ -3189,6 +3271,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                         voiceOpen = (float[]) res[0];
                         voiceVis = (String[]) res[1];
                         voicePlayer = mp;
+                        voicePcm = com.fadcam.ui.faditor.waveform.PcmSidecar.open(this, uri);
+                        voiceFed = -1;
                         inputs.mic(true);
                         voiceStart = android.os.SystemClock.uptimeMillis();
                         mp.start();
@@ -3202,6 +3286,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private void stopVoice() {
+        voiceAsk++;
+        voiceHushed = false;
+        voicePcm = null;
         if (voicePlayer == null) return;
         try {
             voicePlayer.release();
@@ -3212,6 +3299,87 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         voiceOpen = null;
         voiceVis = null;
         inputs.mic(false);
+    }
+
+    /** A pass recorded while a voice file talks keeps the file's sound as the take's voice, as it keeps the microphone's. */
+    private void feedVoice() {
+        if (voicePcm == null || !inputs.recorder.recording()) {
+            voiceFed = -1;
+            return;
+        }
+        final int rate = com.fadcam.ui.faditor.waveform.PcmSidecar.RATE;
+        int to = Math.min(voicePcm.frames, (int) ((android.os.SystemClock.uptimeMillis() - voiceStart) * rate / 1000L));
+        if (voiceFed < 0) voiceFed = to;
+        if (to <= voiceFed) return;
+        short[] s = new short[to - voiceFed];
+        for (int i = 0; i < s.length; i++) s[i] = (short) Math.max(-32768, Math.min(32767, Math.round(voicePcm.frameAt(voiceFed + i) * 32767f)));
+        voiceFed = to;
+        voiceCap.block(s, s.length, rate, System.nanoTime());
+    }
+
+    // ── the phone's sound: a call, an alarm, another player ─────────────────────────────────────────
+
+    private com.fadcam.vislab.audio.SoundTurn soundTurn;
+    /** A call stopped the voice file, or the take (each goes on after it). */
+    private boolean voiceHushed, takeHushed;
+    private long callAsked;
+
+    /** Every frame: the room holds the phone's sound while it has something to say, and lets go of the microphone when a call has it. */
+    private void soundTurnFrame() {
+        boolean takeTalks = inputs.recorder.playing() && !inputs.recorder.recording() && takeVoicePlayer.sounding();
+        boolean talks = voicePlayer != null || takeTalks || (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.sounding());
+        if (soundTurn == null && talks) soundTurn = new com.fadcam.vislab.audio.SoundTurn(this, new com.fadcam.vislab.audio.SoundTurn.Listener() {
+            @Override
+            public void hush(boolean on) {
+                hushVoices(on);
+            }
+
+            @Override
+            public void lost() {
+                hushVoices(true);
+                stopVoice();
+                takeHushed = false;
+                performPanel.tick();
+            }
+        });
+        if (talks) soundTurn.take();
+        else if (soundTurn != null && !soundTurn.hushed() && !inputs.recorder.playing()) soundTurn.give();   // (playing: between two rounds of the loop it is still ours)
+        long now = android.os.SystemClock.uptimeMillis();
+        if (inputs.micOn() && voicePlayer == null && now - callAsked >= 300) {     // (by the clock: a slow phone's twenty frames were seconds of silence)
+            callAsked = now;
+            int mode = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).getMode();
+            if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) callHasMic();
+        }
+    }
+
+    private void hushVoices(boolean on) {
+        if (on) {
+            takeHushed = inputs.recorder.playing() && !inputs.recorder.recording();
+            if (takeHushed) inputs.recorder.stop();
+            if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.sounding()) sceneRoom.stopAll();
+            if (voicePlayer != null && !voiceHushed) {
+                voicePlayer.pause();
+                voiceHushed = true;
+                if (inputs.recorder.recording()) endRecord();       // (a pass over a sound that stopped: kept up to here)
+            }
+        } else {
+            if (takeHushed && !inputs.recorder.playing() && !inputs.recorder.recording()) inputs.recorder.play();
+            takeHushed = false;
+            if (voiceHushed && voicePlayer != null) {
+                voiceStart = android.os.SystemClock.uptimeMillis() - voicePlayer.getCurrentPosition();
+                voicePlayer.start();
+            }
+            voiceHushed = false;
+        }
+        performPanel.tick();
+    }
+
+    /** Android gives a call the microphone and everyone else silence: the pass is kept up to here instead of going on without a voice. */
+    private void callHasMic() {
+        boolean pass = inputs.recorder.recording();
+        if (pass) endRecord();
+        micOff();
+        JoyToast.makeText(this, pass ? R.string.avatar_call_kept : R.string.avatar_call_mic, Toast.LENGTH_LONG).show();
     }
 
     @Override
@@ -3965,13 +4133,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (inputs.recorder.take() == null) return;
         com.fadcam.ui.faditor.StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(R.string.avatar_clear_ask)
-                .setPositiveButton(R.string.avatar_clear_yes, (dl, w) -> {
-                    inputs.recorder.clear();
-                    commitTake(getString(R.string.avatar_step_clear_take));
-                    performPanel.tick();
-                })
+                .setPositiveButton(R.string.avatar_clear_yes, (dl, w) -> clearTakeNow())
                 .setNegativeButton(R.string.avatar_clear_no, null)
                 .show();
+    }
+
+    void clearTakeNow() {
+        inputs.recorder.clear();
+        commitTake(getString(R.string.avatar_step_clear_take));
+        performPanel.tick();
     }
 
     private final android.view.Choreographer.FrameCallback frameLoop = new android.view.Choreographer.FrameCallback() {
@@ -3986,6 +4156,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             double dt = lastFrameNs == 0 ? 1 / 60.0 : Math.min(0.1, (ns - lastFrameNs) / 1e9);
             lastFrameNs = ns;
             frame(dt);
+            soundTurnFrame();
             android.view.Choreographer.getInstance().postFrameCallback(this);
         }
     };
@@ -4087,6 +4258,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (stageIndex < 2 && !faceMask.testing()) {            // building: the still pose, nothing moving (but Try: talk; the face mask's Test runs live)
             stage.setSignals(null);
+            cc.joycreator.avatar.solve.Signals padSig = padTurnSignals();
+            if (padSig != null) {                               // a finger dragging across the angle pad: the head part-way, as the pilot's
+                glStage.frame(padSig, true, dt, stage.viewScale(), stage.viewX(), stage.viewY());
+                return;
+            }
             java.util.Map<String, Object> posed = faceMask.stillLanes();   // FACE-2: a pose open on the mask shows at See it at
             if (posed != null) {
                 glStage.frame(cc.joycreator.avatar.ui.SignalMap.toSignals(posed, inputs.time(), 0), true, dt, stage.viewScale(), stage.viewX(), stage.viewY());
@@ -4113,8 +4289,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (voicePlayer != null) {                                       // a sound is playing: the mouth is its mouth
             int fi = (int) ((android.os.SystemClock.uptimeMillis() - voiceStart) * Take.FPS / 1000L);
-            if (voiceOpen == null || fi >= voiceOpen.length || !voicePlayer.isPlaying()) stopVoice();
-            else inputs.micHeard(voiceOpen[fi], voiceVis[fi]);
+            if (voiceHushed) inputs.micHeard(0, "Neutral");           // waiting for a call to end
+            else if (voiceOpen == null || fi >= voiceOpen.length || !voicePlayer.isPlaying()) stopVoice();
+            else {
+                inputs.micHeard(voiceOpen[fi], voiceVis[fi]);
+                feedVoice();
+            }
         } else if (inputs.micOn() && mic != null) {
             float db = mic.currentAudioDb();
             int cls = mic.currentVisemeClassIndex();
@@ -4201,6 +4381,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void inHand(String id) {
+        talkPins = null;
         stopReshape();
         inHand = id.equals(inHand) ? null : id;
         stage.setSelected(inHand);
@@ -4209,6 +4390,43 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         parts.show(character, inHand, stageIndex);
         refreshPins();
         if (stageIndex == 2) performPanel.bind(character, false);
+    }
+
+    /** The angle pad under a dragging finger: the set it turns, its dial's name ("" for the head's own turn), where. */
+    private String padTurnSet, padTurnDial;
+    private double[] padTurn;
+
+    /** The pad's signals while a finger drags across it; null when none does. Seen by tests. */
+    cc.joycreator.avatar.solve.Signals padTurnSignals() {
+        if (padTurn == null) return null;
+        cc.joycreator.avatar.solve.Signals s = cc.joycreator.avatar.ui.SignalMap.toSignals(new java.util.HashMap<>(), inputs.time(), 0);
+        if (padTurnDial != null && !padTurnDial.isEmpty()) s.dial.put(padTurnDial, new double[]{padTurn[0], padTurn[1]});
+        else {
+            s.turnX = padTurn[0];
+            s.turnY = padTurn[1];
+        }
+        return s;
+    }
+
+    @Override
+    public void turnPad(String setId, String dial, double[] xy) {
+        if (xy == null) {                                       // the finger lifted: the card shows the nearest drawing next
+            if (padTurn != null && stageLive()) inputs.releaseHead();
+            padTurn = null;
+            padTurnSet = null;
+            glStage.setForce(new java.util.HashMap<>(forced));
+            return;
+        }
+        if (padTurn == null) {                                  // the drawing held on show lets go, so the turn decides
+            java.util.Map<String, String> f = new java.util.HashMap<>(forced);
+            f.remove(setId);
+            glStage.setForce(f);
+            if (stageLive()) forced.remove(setId);
+        }
+        padTurnSet = setId;
+        padTurnDial = dial;
+        padTurn = xy;
+        if (stageLive() && (dial == null || dial.isEmpty())) inputs.head(xy[0], xy[1]);
     }
 
     @Override
@@ -4338,10 +4556,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** The top bar's Undo or Redo, pressed once; what it took back ("" when it has no name), or null when there was nothing. */
     String joybotUndo(boolean again, com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate) {
-        if (sceneHistory()) {                                   // (Joybot changes nothing in a scene: its steps are the person's)
+        boolean open = sceneRoom != null && sceneRoom.isOpen() && sceneRoom.scene() != null;
+        // on Perform with someone in hand Undo walks the character's steps; what Joybot just did to the scene is still his to take back
+        boolean his = open && joybotSceneStep != null && sceneRoom.topStep(again) == joybotSceneStep;
+        if (his || sceneHistory()) {
             String what = again ? sceneRoom.redoLabel() : sceneRoom.undoLabel();
-            if (what == null || !gate.may(sceneRoom.topStep(again), false, what)) return null;
+            if (what == null || !gate.may(sceneRoom.topStep(again), sceneRoom.scene().byJoybot(again), what)) return null;
             sceneRoom.undo(again);
+            joybotSceneStep = sceneRoom.topStep(!again);
             return what;
         }
         Object top = edit == null ? null : edit.top(again);
@@ -4352,8 +4574,29 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return what == null ? "" : what;
     }
 
+    /** Joybot's other hands here (cards, stances, colours, looks, takes, scenes). */
+    AvatarHands joybotHands() {
+        if (joybotHands == null) joybotHands = new AvatarHands(this);
+        return joybotHands;
+    }
+
+    private AvatarHands joybotHands;
+    /** Joybot is pressing something just now: a name the room asks for is his answer, no window opens for it. */
+    AvatarHands.Press joybotPress;
+    /** The scene's step Joybot made or undid last. */
+    Object joybotSceneStep;
+
+    /** Exports by Joybot: the character is saved first; the file is told on the main thread (null: it could not be saved). */
+    void joybotSaved(java.util.function.Consumer<String> then) {
+        saveCurrent(then);
+    }
+
+    java.util.Map<String, Object> joybotSignals() {
+        return lastSignals;
+    }
+
     /** Finds a layer by what a person would call it: its name, or its part (role), ignoring case. */
-    private CharacterDoc.Node byName(String what) {
+    CharacterDoc.Node byName(String what) {
         if (character == null || what == null) return null;
         final String w = what.trim().toLowerCase(java.util.Locale.ROOT);
         final CharacterDoc.Node[] hit = {null, null};
@@ -4422,6 +4665,292 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return moved[0] ? "Moved " + nm + " " + h + "." : nm + " is already as far " + (by < 0 ? "back" : "forward") + " as it goes.";
     }
 
+    // ── rigging by talking (P112) ──
+
+    /** The part whose pins are meant: the one named, the one in hand, or the only one that has any. */
+    private CharacterDoc.Node pinPart(String what, boolean mayBeBare) {
+        if (character == null) throw new AvatarRoom.No("No character is open.");
+        if (what != null && !what.trim().isEmpty()) {
+            java.util.List<CharacterDoc.Node> same = new java.util.ArrayList<>();
+            for (CharacterDoc.Node k : pinned(character.root)) if (k.name.trim().equalsIgnoreCase(what.trim())) same.add(k);
+            if (same.size() > 1) return oneOf(same);                // (every head angle has a Face: the one on the stage)
+            CharacterDoc.Node n = byName(what);
+            if (n == null) throw new AvatarRoom.No("No part is called " + what.trim() + ". avatar_describe lists them.");
+            java.util.List<CharacterDoc.Node> in = pinned(n);
+            if (!in.isEmpty()) return in.get(0) == n || in.size() == 1 ? in.get(0) : oneOf(in);
+            if (!mayBeBare) throw new AvatarRoom.No(called(n) + " has no pins yet. Offer to put some on it with avatar_pin_add, one for each spot that should move and one that holds the rest still."
+                    + (withPins().isEmpty() ? "" : " Parts with pins: " + withPins() + "."));
+            return bend(n);
+        }
+        CharacterDoc.Node hand = inHand == null ? null : character.find(inHand);
+        if (hand != null) {
+            java.util.List<CharacterDoc.Node> in = pinned(hand);
+            if (!in.isEmpty()) return in.get(0);
+            if (mayBeBare) return bend(hand);
+        }
+        java.util.List<CharacterDoc.Node> all = pinned(character.root);
+        if (all.size() == 1) return all.get(0);
+        if (all.isEmpty()) throw new AvatarRoom.No(characterName() + " has no pins yet. Ask which part should move, then avatar_pin_add puts them there.");
+        return oneOf(all);
+    }
+
+    private CharacterDoc.Node oneOf(java.util.List<CharacterDoc.Node> several) {
+        CharacterDoc.Node shown = null;
+        cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        java.util.Set<String> up = new java.util.HashSet<>();
+        if (r != null) character.walk((n, d, p) -> { if (p == null || up.contains(n.id)) for (CharacterDoc.Node k : "set".equals(n.type) ? r.shown(n) : n.kids) up.add(k.id); });
+        for (CharacterDoc.Node n : several) if (up.contains(n.id)) {
+            if (shown != null) throw new AvatarRoom.No("Which part? These have pins: " + withPins() + ".");
+            shown = n;
+        }
+        if (shown == null) throw new AvatarRoom.No("Which part? These have pins: " + withPins() + ".");
+        return shown;                                           // (the head angle on the stage now)
+    }
+
+    private java.util.List<CharacterDoc.Node> pinned(CharacterDoc.Node from) {
+        java.util.List<CharacterDoc.Node> out = new java.util.ArrayList<>();
+        if (cc.joycreator.avatar.file.ShapeOps.hasPins(from.json)) out.add(from);
+        for (CharacterDoc.Node k : from.kids) out.addAll(pinned(k));
+        return out;
+    }
+
+    private String withPins() {
+        java.util.Set<String> names = new java.util.LinkedHashSet<>();
+        for (CharacterDoc.Node n : pinned(character.root)) names.add(called(n));
+        return String.join(", ", names);
+    }
+
+    private static String called(CharacterDoc.Node n) {
+        return n.name.isEmpty() ? n.role.isEmpty() ? n.id : n.role : n.name;
+    }
+
+    /** What pins can sit on: a set's drawing on the stage now; an arm or leg has its own three. */
+    private CharacterDoc.Node bend(CharacterDoc.Node n) {
+        cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        while ("set".equals(n.type) && r != null && !r.shown(n).isEmpty()) n = r.shown(n).get(0);
+        if (n.json.has("limb")) throw new AvatarRoom.No(called(n) + " is an arm or leg: it has its own pins where it joins, bends and ends, and follows the hands and the shoulders by itself.");
+        return n;
+    }
+
+    private double[] pinBox(CharacterDoc.Node n) {
+        double[] b = bounds(n.id);
+        if (b == null) throw new AvatarRoom.No(called(n) + " has no drawing to pin.");
+        return b;
+    }
+
+    private String lacks(CharacterDoc.Node n) {
+        CharacterDoc.Node now = character.find(n.id);
+        java.util.List<String> l = cc.joycreator.avatar.file.PinTalk.lacks(character.json, now.json, pinBox(now));
+        return l.isEmpty() ? "" : " To tell the person, and offer to fix: " + String.join(" ", l);
+    }
+
+    private String pinList(CharacterDoc.Node n) {
+        return called(n) + " has pins " + cc.joycreator.avatar.file.PinTalk.list(character.json, n.json, pinBox(n)) + " (places as you see the picture).";
+    }
+
+    String joybotPins(String part) {
+        CharacterDoc.Node n = pinPart(part, false);
+        String others = withPins();
+        showPins(n.id);
+        return pinList(n) + lacks(n) + (others.equals(called(n)) ? "" : " Parts with pins: " + others + ".") + " A pin can follow " + cc.joycreator.avatar.file.PinTalk.CAN + ".";
+    }
+
+    String joybotPinsFollow(String part, String pins, String what, double percent, String toward, boolean bouncy) {
+        final CharacterDoc.Node n = pinPart(part, false);
+        final cc.joycreator.avatar.file.PinTalk.Which w = cc.joycreator.avatar.file.PinTalk.which(n.json, pins);
+        String gone = w.missing.isEmpty() ? "" : "There is no pin " + String.join(" or ", w.missing) + " on " + called(n) + ".";
+        if (w.at.isEmpty()) throw new AvatarRoom.No((gone.isEmpty() ? "Which pins? Say their numbers or names." : gone) + " " + pinList(n)
+                + " Ask what they meant, or offer to add one with avatar_pin_add.");
+        final double[] box = pinBox(n);
+        final double k = facePinScale();
+        final cc.joycreator.avatar.file.PinTalk.Told[] told = {null};
+        final java.util.List<String> names = new java.util.ArrayList<>();
+        for (int i : w.at) names.add(cc.joycreator.avatar.file.PinName.of(n.json.optJSONObject("mesh").optJSONArray("pins").optJSONObject(i), i));
+        final double[][] arms = cc.joycreator.avatar.file.PinTalk.shoulders(character.json.optJSONObject("root"));
+        try {
+            told[0] = cc.joycreator.avatar.file.PinTalk.follow(new org.json.JSONObject(cc.joycreator.avatar.file.PinTalk.bare(character.json)), new org.json.JSONObject(n.json.toString()),
+                    w.at, what, percent, toward, bouncy, box, arms, k);                                   // (tried on a copy first: words not understood leave no step)
+        } catch (org.json.JSONException e) {
+            throw new AvatarRoom.No("Those pins could not be read; nothing was changed.");
+        }
+        if (told[0].why != null) throw new AvatarRoom.No(told[0].why);
+        final boolean[] ok = {false};
+        edit.asJoybot(() -> ok[0] = edit.apply(getString(R.string.avatar_step_joybot_pin_follow, String.join(", ", names), what.trim()),
+                d -> told[0] = cc.joycreator.avatar.file.PinTalk.follow(d.json, d.find(n.id).json, w.at, what, percent, toward, bouncy, box, arms, k)));
+        if (!ok[0]) throw new AvatarRoom.No("That could not be kept; nothing was changed.");
+        afterLimbEdit();
+        showPins(n.id);
+        String said = what.toLowerCase(java.util.Locale.ROOT);
+        String see = said.contains("shoulder") || said.contains("shrug") || said.matches(".*\\b(my|face)\\b.*") ? " It shows in Perform with the camera on." : " It shows in Motion and Perform.";
+        return String.join(" ", told[0].did) + see + (gone.isEmpty() ? "" : " " + gone + " Ask what they meant, or offer to add it with avatar_pin_add.") + lacks(n);
+    }
+
+    String joybotPinName(String part, String pin, String name) {
+        final CharacterDoc.Node n = pinPart(part, false);
+        cc.joycreator.avatar.file.PinTalk.Which w = cc.joycreator.avatar.file.PinTalk.which(n.json, pin);
+        if (w.at.size() != 1) throw new AvatarRoom.No("Name one pin at a time. " + pinList(n));
+        final int i = w.at.get(0);
+        final String id = n.json.optJSONObject("mesh").optJSONArray("pins").optJSONObject(i).optString("id"), s = name.trim(), no = String.valueOf(i + 1);
+        edit.asJoybot(() -> edit.apply(s.isEmpty() ? getString(R.string.avatar_step_joybot_pin_unname, no) : getString(R.string.avatar_step_joybot_pin_name, no, s),
+                d -> cc.joycreator.avatar.file.PinName.set(d.find(n.id).json, id, s)));
+        afterLimbEdit();
+        showPins(n.id);
+        return s.isEmpty() ? "Pin " + no + " goes by its number again." : "Pin " + no + " of " + called(n) + " is called " + s + " now, on the picture too.";
+    }
+
+    String joybotPinAdd(String part, String at, String name) {
+        final CharacterDoc.Node n = pinPart(part, true);
+        final double[] box = pinBox(n), p = cc.joycreator.avatar.file.PinTalk.place(n.json, at, box,
+                cc.joycreator.avatar.file.PinTalk.shoulders(character.json.optJSONObject("root")), solid(n));
+        if (p == null) throw new AvatarRoom.No("“" + at + "” is no place I know. Say left shoulder, right shoulder, top left, top, right, middle, bottom, or opposite 1.");
+        final String s = name == null ? "" : name.trim();
+        final int[] no = {0};
+        final boolean[] ok = {false};
+        edit.asJoybot(() -> ok[0] = edit.apply(getString(R.string.avatar_step_joybot_pin_add, at.trim()), d -> {
+            org.json.JSONObject j = d.find(n.id).json;
+            org.json.JSONObject q = cc.joycreator.avatar.file.PinTalk.add(j, p[0], p[1], (nid, px, py, w) -> glStage == null ? new double[]{px, py} : glStage.warpAt(nid, px, py, w));
+            no[0] = j.getJSONObject("mesh").getJSONArray("pins").length();
+            if (!s.isEmpty()) cc.joycreator.avatar.file.PinName.set(j, q.getString("id"), s);
+        }));
+        if (!ok[0]) throw new AvatarRoom.No("The pin could not be put there; nothing was changed.");
+        afterLimbEdit();
+        showPins(n.id);
+        CharacterDoc.Node now = character.find(n.id);
+        return "Pin " + no[0] + (s.isEmpty() ? "" : " (" + s + ")") + " is on " + called(n) + ", " + cc.joycreator.avatar.file.PinTalk.where(p[0], p[1], box)
+                + " as you see the picture. It holds still until it follows something (avatar_pin_follow). " + pinList(now);
+    }
+
+    /** Whether a drawing has something at a spot; null for a folder, where nobody can say. */
+    private cc.joycreator.avatar.file.PinTalk.Solid solid(CharacterDoc.Node n) {
+        cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        final String img = n.json.optString("img");
+        if (r == null || !"art".equals(n.type) || !r.pics().has(img)) return null;
+        final int w = r.pics().w(img), h = r.pics().h(img);
+        final byte[] a = r.pics().alpha(img);
+        final double x0 = n.json.optDouble("x", 0), y0 = n.json.optDouble("y", 0);
+        return a == null || a.length < w * h ? null : (x, y) -> {
+            int ix = (int) Math.round(x - x0), iy = (int) Math.round(y - y0);
+            return ix >= 0 && iy >= 0 && ix < w && iy < h && (a[iy * w + ix] & 255) > 60;
+        };
+    }
+
+    String joybotRigPart(String layer, String is) {
+        if (character == null) throw new AvatarRoom.No("No character is open.");
+        CharacterDoc.Node n = byName(layer);
+        if (n == null) throw new AvatarRoom.No("No layer is called " + layer.trim() + ". avatar_describe lists them.");
+        String w = is.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("^(the|a|an|its|his|her|their) ", ""), role = null, label = null;
+        StringBuilder can = new StringBuilder();
+        for (String[] c : cc.joycreator.avatar.file.PartOps.ROLE_CHOICES) {
+            String full = c[1].toLowerCase(java.util.Locale.ROOT), brief = full.replaceAll(" \\(.*\\)$", "");
+            can.append(can.length() == 0 ? "" : ", ").append(brief);
+            if (role == null && (c[0].equalsIgnoreCase(w) || brief.equals(w) || w.length() > 2 && full.matches(".*\\b" + java.util.regex.Pattern.quote(w) + "\\b.*"))) {
+                role = c[0];
+                label = brief;
+            }
+        }
+        if (role == null) throw new AvatarRoom.No("I can't make it “" + is.trim() + "”. It can be: " + can + ".");
+        if (role.equals(n.role)) return called(n) + " is the " + label + " already.";
+        final String id = n.id, nm = called(n), r = role, as = getString(R.string.avatar_step_joybot_role, nm, label);
+        final boolean[] ok = {false};
+        edit.asJoybot(() -> ok[0] = rolled(id, r, as));
+        if (!ok[0]) throw new AvatarRoom.No("That could not be kept; nothing was changed.");
+        if ("prop".equals(r)) return nm + " is something else now: just a layer, with no rig of its own.";
+        return nm + " is the " + label + " now, rigged as one: its pins are guessed from the drawing.";
+    }
+
+    // ── a sheet of mouths (P113) ──
+
+    /** The character the open picker's sheet is for: another one opened meanwhile does not get it. */
+    private CharacterDoc mouthFor;
+
+    /** The mouth card's Mouth sheet: pick the picture; it is cut, sorted and put on in one step. */
+    @Override
+    public void mouthSheet() {
+        mouthFor = character;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        try {
+            startActivityForResult(i, REQ_MOUTHS);
+        } catch (Exception e) {
+            Log.w(TAG, "no file picker", e);
+        }
+    }
+
+    private void mouthDoor(final Uri uri) {
+        final String forUid = mouthFor == null ? null : mouthFor.json.optString("uid");
+        mouthFor = null;
+        JoyFolderHome.io().execute(() -> {
+            cc.joycreator.avatar.intake.MouthSheet read = null;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                android.graphics.Bitmap b = in == null ? null : com.fadcam.ui.faditor.util.ArtReader.read(readAll(in), 2000);
+                if (b != null) {
+                    read = cc.joycreator.avatar.intake.MouthSheet.read(b, 0, 0, null);
+                    b.recycle();
+                }
+            } catch (Exception | OutOfMemoryError e) {
+                Log.w(TAG, "mouths not read", e);
+            }
+            final cc.joycreator.avatar.intake.MouthSheet sheet = read;
+            main.post(() -> {
+                if (isFinishing()) return;
+                if (sheet == null || character == null || (forUid != null && !forUid.equals(character.json.optString("uid")))) {
+                    JoyToast.error(this, R.string.avatar_mouth_sheet_none, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                cc.joycreator.avatar.file.MouthFit.Done d = wearMouths(sheet, null, getString(R.string.avatar_step_mouth_sheet));
+                if (d == null || d.why != null) {
+                    JoyToast.error(this, d != null && "head".equals(d.why) ? R.string.avatar_mouth_sheet_no_head : R.string.avatar_mouth_sheet_none, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                JoyToast.done(this, getString(R.string.avatar_mouth_sheet_done, sheet.found, sheet.mouths.size()), Toast.LENGTH_LONG).show();
+            });
+        });
+    }
+
+    /** The one edit both doors make: named {@code step}. Null when it could not be kept; {@code why} is set when nothing was to be done. */
+    private cc.joycreator.avatar.file.MouthFit.Done wearMouths(cc.joycreator.avatar.intake.MouthSheet sheet, String angle, String step) {
+        final cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        if (r == null || character == null || edit == null) return null;
+        final cc.joycreator.avatar.solve.Pics pics = r.pics();
+        final java.util.Random rnd = new java.util.Random();
+        final cc.joycreator.avatar.file.MouthFit.Done[] done = {null};
+        boolean ok = edit.apply(step, d -> done[0] = cc.joycreator.avatar.file.MouthFit.wear(d.json, pics, sheet.mouths, angle, () -> "n" + Long.toString(rnd.nextLong() & Long.MAX_VALUE, 36)));
+        if (!ok) return null;
+        testVis = null;
+        refreshPins();
+        parts.show(character, inHand, stageIndex);
+        return done[0];
+    }
+
+    String joybotMouths(cc.joycreator.avatar.intake.MouthSheet sheet, String angle) {
+        if (character == null) throw new AvatarRoom.No("No character is open.");
+        final cc.joycreator.avatar.file.MouthFit.Done[] got = {null};
+        edit.asJoybot(() -> got[0] = wearMouths(sheet, angle, getString(R.string.avatar_step_joybot_mouth_sheet)));
+        cc.joycreator.avatar.file.MouthFit.Done d = got[0];
+        if (d == null) throw new AvatarRoom.No("The mouths could not be put on; nothing was changed.");
+        if ("head".equals(d.why)) throw new AvatarRoom.No("Nothing on " + characterName() + " is called the head yet, so there is nowhere to put a mouth. Ask which layer is the head, set it with avatar_rig_part, then try again.");
+        if ("angle".equals(d.why)) throw new AvatarRoom.No("The head has no angle called " + angle + ". Its angles: " + String.join(", ", angleNames()) + ".");
+        StringBuilder b = new StringBuilder(characterName()).append(d.on.size() == 1 ? " has them on the head" : " has them at " + d.on.size() + " head angles (" + String.join(", ", d.on) + ")");
+        b.append(d.guessed ? ", placed where a mouth would be: there was none before." : ", in the old mouth's place and size.");
+        if (!d.without.isEmpty()) b.append(" Left without a mouth, as before: ").append(String.join(", ", d.without)).append(".");
+        return b.toString();
+    }
+
+    private java.util.List<String> angleNames() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        CharacterDoc.Node h = byName("head");
+        if (h != null) for (CharacterDoc.Node k : h.kids) if (!"mirror".equals(k.type)) out.add(k.name);
+        return out;
+    }
+
+    String joybotMouthSound(int n, String sound) {
+        if (character == null) throw new AvatarRoom.No("No character is open.");
+        final boolean[] any = {false};
+        edit.asJoybot(() -> edit.apply(getString(R.string.avatar_step_joybot_mouth_sound, n, sound), d -> any[0] = cc.joycreator.avatar.file.MouthFit.say(d.json.getJSONObject("root"), n, sound)));
+        if (!any[0]) throw new AvatarRoom.No("No mouth here has drawing " + n + " of a sheet on it. Put the sheet on again with avatar_mouth_sheet and name it: " + n + "=" + sound + ".");
+        parts.show(character, inHand, stageIndex);
+        return "Drawing " + n + " is " + sound + " now, at every angle; the drawing that was " + sound + " took its old sound.";
+    }
+
     /** Saves into the Joy Creator folder now (the same as Menu, Save). */
     void joybotSave(java.util.function.Consumer<String> done) {
         if (character == null) {
@@ -4431,7 +4960,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         fresh = false;                                          // (as Menu, Save)
         saveCurrent(rel -> {
             if (!isFinishing()) {
-                if (rel == null) JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_SHORT).show();
+                if (rel == null) sayCannotSave();
                 else JoyToast.done(this, R.string.avatar_saved, Toast.LENGTH_SHORT).show();
             }
             done.accept(rel);
@@ -4693,6 +5222,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stopVoice();                                            // and a sound stops
         takeVoicePlayer.release();                              // the take's voice too
         if (sceneRoom != null) sceneRoom.releaseVoices();       // and the other characters' in a scene
+        takeHushed = false;
+        if (soundTurn != null) soundTurn.give();                // others may have the phone's sound
         faceOff();                                              // and so does the camera's
         if (inputs.recorder.recording()) endRecord();          // leaving the room ends a pass; nothing keeps listening
         main.removeCallbacks(autosave);
@@ -4722,35 +5253,52 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void saveDoc(final CharacterDoc d, final String startPath, final boolean speak, final java.util.function.Consumer<String> done) {
         cc.joycreator.avatar.file.FreshMark.set(d.json, character != null && d.json == character.json && fresh);   // never changed: opens faint again (checklist 8)
         final String uid = uidOf(d), name = d.name;
+        final int stamp = editStamp;
+        final long turn = TROUBLES.turn();
         JoyFolderHome.io().execute(() -> {
             String rel = null;
-            for (int i = 0; i < 2 && rel == null; i++)                  // (an edit made while the file is written can spoil one try)
+            final boolean deleted = startPath != null && justDeleted.contains(startPath);      // asked for before the person deleted it: it would bring it back
+            for (int i = 0; i < 2 && rel == null && !deleted; i++)      // (an edit made while the file is written can spoil one try)
                 rel = ledger.run(uid, name, d, startPath, (doc, path, renamed) -> CharacterStore.save(this, doc, path, renamed));
             final String at = rel;
             main.post(() -> {
-                if (at != null) TROUBLES.kept(uid);
-                else notSaved(d, uid, startPath, speak);
+                if (at != null) {
+                    TROUBLES.kept(uid, turn);
+                    if (editStamp != stamp && character != null && uid.equals(uidOf(character))) unsaved = true;      // changed or undone while it was written: the file is not what the stage is
+                    if (unsaved && editStamp != stamp && !paused) {
+                        main.removeCallbacks(autosave);
+                        main.postDelayed(autosave, 1500);
+                    }
+                }
+                else if (deleted) TROUBLES.forget(uid);
+                else notSaved(d, uid, startPath, speak, turn);
                 done.accept(at);
             });
         });
     }
 
-    private void notSaved(CharacterDoc d, String uid, String startPath, boolean speak) {
+    private void notSaved(CharacterDoc d, String uid, String startPath, boolean speak, long turn) {
         boolean left = paused || isFinishing(), off = character == null || !uid.equals(uidOf(character));
-        boolean say = TROUBLES.failed(uid, d, startPath, left || off);
+        boolean say = TROUBLES.failed(uid, d, startPath, left || off, turn);
         if (say && speak) sayNotSaved(d.name, left);
         main.removeCallbacks(autosave);
         if (!left) main.postDelayed(autosave, SAVE_AGAIN_MS);
     }
 
+    /** A Save the person asked for did not work: why, when it is the phone that is full. */
+    private void sayCannotSave() {
+        JoyToast.error(this, cc.joycreator.avatar.file.PhoneFull.was() ? R.string.avatar_cannot_save_full : R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+    }
+
     /** One sentence, over whatever screen is in front: {@code left}: the room is no longer open. */
     private void sayNotSaved(String name, boolean left) {
-        int words = !JoyFolderHome.isChosen(this) ? R.string.avatar_not_saved_folder : left ? R.string.avatar_not_saved_left : R.string.avatar_not_saved_yet;
+        boolean full = cc.joycreator.avatar.file.PhoneFull.was();
+        int words = !JoyFolderHome.isChosen(this) ? R.string.avatar_not_saved_folder : full && left ? R.string.avatar_not_saved_full_left : full ? R.string.avatar_not_saved_full : left ? R.string.avatar_not_saved_left : R.string.avatar_not_saved_yet;
         JoyToast.error(left ? getApplicationContext() : this, getString(words, name.isEmpty() ? getString(R.string.avatar_untitled) : name), Toast.LENGTH_LONG).show();
     }
 
     /** The character's own uid, given now if it has none: its place in the folder is known by it, whatever object it is after an edit. */
-    private static String uidOf(CharacterDoc d) {
+    static String uidOf(CharacterDoc d) {
         String uid = d.json.optString("uid", "");
         if (!uid.isEmpty()) return uid;
         uid = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -4792,13 +5340,31 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     /** The one on the stage is about to leave it: what changed on it since its last save is saved. */
     private void keepOutgoing() {
         main.removeCallbacks(autosave);
-        if (unsaved && character != null) saveDoc(character, characterPath, true, rel -> {
-        });
+        if (unsaved && character != null) {
+            TROUBLES.leaves(uidOf(character), character, characterPath);      // (opened again before that save has run: as it is now, not as its file is)
+            saveDoc(character, characterPath, true, rel -> {
+            });
+        }
         if (!TROUBLES.owed().isEmpty()) main.postDelayed(autosave, SAVE_AGAIN_MS);
     }
 
     private void saveQuietly() {
         saveCurrent(null);
+    }
+
+    /**
+     * One opened from its file. Its last changes may not be in there (the phone was full): then it comes as it was last, not as the
+     * file has it, and is still to be saved. {@code shipped}: never changed, by its file.
+     */
+    private void adoptOpened(CharacterDoc d, String path, boolean shipped) {
+        final String uid = uidOf(d);
+        cc.joycreator.avatar.file.SaveTroubles.Owed<CharacterDoc> w = TROUBLES.owed(uid);
+        if (unsaved && character != null && uid.equals(uidOf(character))) adopt(character, characterPath, true);
+        else if (w != null) adopt(w.doc, w.path != null ? w.path : path, true);
+        else {
+            adopt(d, path, false);
+            if (path != null) fresh = shipped;                  // never changed: the faint dot, as the pilot's demo
+        }
     }
 
     /** Puts another character on the stage. The one that was there is saved first if it has changes (edits younger than the autosave included). */
@@ -4835,6 +5401,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void openBuiltIn(String asset) {
+        opening++;
         try {
             adopt(CharacterAssets.load(this, asset), null, false);
             showCharacter();
@@ -4847,17 +5414,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void openFromFolder(CharacterStore.Entry entry) {
         keepWaiting();                                          // (the same character again: read as it is now)
+        final int mine = ++opening;
         JoyFolderHome.io().execute(() -> {
             CharacterDoc d = CharacterStore.read(this, entry.path);
             final boolean asShipped = cc.joycreator.avatar.file.FreshMark.of(this, d);   // lane F, checklist 8
             main.post(() -> {
-                if (isFinishing()) return;
+                if (isFinishing() || mine != opening) return;     // another one was asked for while this was read: that one stays
                 if (d == null) {
                     JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
                     return;
                 }
-                adopt(d, entry.path, false);
-                fresh = asShipped;                                 // never changed: the faint dot, as the pilot's demo
+                adoptOpened(d, entry.path, asShipped);
                 showCharacter();
             });
         });
@@ -5062,6 +5629,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             return;
         }
         keepWaiting();                                          // (a copy of the one on the stage is of it as it is now)
+        final boolean gone = !what.equals("copy") && !what.equals("rename");
         JoyFolderHome.io().execute(() -> {
             boolean ok;
             if (what.equals("copy")) ok = CharacterStore.copy(this, entry.path) != null;
@@ -5073,8 +5641,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     if (sceneRoom != null) sceneRoom.characterRenamed(uid, arg.trim());
                 });
             }
-            else ok = CharacterStore.remove(this, entry.path);
+            else {
+                ok = CharacterStore.remove(this, entry.path);
+                if (ok) justDeleted.add(entry.path);
+            }
             main.post(() -> {
+                if (ok && gone) {
+                    TROUBLES.forgetFile(entry.path);     // (deleted: a save that waited for room must not bring it back)
+                    JoyFolderHome.io().execute(() -> justDeleted.remove(entry.path));       // every save asked for before now has had its turn
+                }
                 if (isFinishing()) return;
                 JoyToast.done(this, ok ? R.string.avatar_card_done : R.string.avatar_card_failed, Toast.LENGTH_SHORT).show();
                 openMenu();
@@ -5359,20 +5934,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 if (in == null) throw new java.io.IOException(getString(R.string.avatar_psd_unreadable));
                 cc.joycreator.avatar.intake.PsdReader psd = cc.joycreator.avatar.intake.PsdReader.parse(readAll(in));
                 cc.joycreator.avatar.intake.PsdDoor.Summary sum = new cc.joycreator.avatar.intake.PsdDoor.Summary();
-                org.json.JSONObject doc = cc.joycreator.avatar.intake.PsdDoor.build(psd, getString(R.string.avatar_untitled), (w, h, rgba) -> {
-                    int[] px = new int[w * h];
-                    for (int k = 0; k < px.length; k++) {
-                        int o = k * 4;
-                        px[k] = ((rgba[o + 3] & 255) << 24) | ((rgba[o] & 255) << 16) | ((rgba[o + 1] & 255) << 8) | (rgba[o + 2] & 255);
-                    }
-                    android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
-                    b.setPixels(px, 0, w, 0, 0, w, h);
-                    ByteArrayOutputStream png = new ByteArrayOutputStream();
-                    b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
-                    b.recycle();
-                    return "data:image/png;base64," + android.util.Base64.encodeToString(png.toByteArray(), android.util.Base64.NO_WRAP);
-                }, sum);
-                made = CharacterOpen.read(doc.toString());
+                made = CharacterOpen.read(cc.joycreator.avatar.intake.PsdDoor.build(psd, getString(R.string.avatar_untitled), AvatarRoomActivity::pngOf, sum).toString());
                 if (made != null) {
                     say = getString(R.string.avatar_psd_found, sum.layers, sum.groups);
                     if (sum.clipped > 0) say += getString(R.string.avatar_psd_clipped_note, sum.clipped);
@@ -5399,6 +5961,25 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 main.postDelayed(autosave, 1500);
             });
         });
+    }
+
+    /** A character of a layered file, as {@link #layeredDoor} reads it; the layers' names say what each part is. Folder thread. */
+    @androidx.annotation.NonNull
+    static CharacterDoc ofLayers(java.io.File file, String name) throws Exception {
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            CharacterDoc d = CharacterOpen.read(cc.joycreator.avatar.intake.PsdDoor.build(cc.joycreator.avatar.intake.PsdReader.parse(readAll(in)), name,
+                    AvatarRoomActivity::pngOf, new cc.joycreator.avatar.intake.PsdDoor.Summary()).toString());
+            if (d == null) throw new java.io.IOException("The drawing's layers couldn't be read.");
+            return d;
+        }
+    }
+
+    /** Joybot's new character comes on the stage; it is saved by the caller. */
+    void joybotAdopt(CharacterDoc made) {
+        adopt(made, null, true);
+        inHand = null;
+        showCharacter();
+        setLayersShown(true);
     }
 
     /** Reads each picked picture (at most 512 px on a side), builds the new character, and puts it on the stage. */
@@ -5497,6 +6078,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             bodyDoor(data.getData());
             return;
         }
+        if (req == REQ_MOUTHS && res == RESULT_OK && data != null && data.getData() != null) {
+            mouthDoor(data.getData());
+            return;
+        }
         if (req == REQ_SHEET && res == RESULT_OK && data != null && data.getData() != null) {
             sheetDoor(data.getData());
             return;
@@ -5529,23 +6114,31 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final Uri uri = data.getData();
         JoyFolderHome.io().execute(() -> {
             CharacterDoc d = null;
+            int no = R.string.avatar_cannot_open;
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 if (in != null) {
                     ByteArrayOutputStream out = new ByteArrayOutputStream();
                     byte[] buf = new byte[64 * 1024];
                     int n;
                     while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    d = CharacterOpen.read(new String(out.toByteArray(), StandardCharsets.UTF_8));
+                    String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
+                    d = CharacterOpen.read(text);
+                    if (d == null) {
+                        cc.joycreator.avatar.file.CharacterFile.Why why = cc.joycreator.avatar.file.CharacterShare.whyNot(text);
+                        if (why == cc.joycreator.avatar.file.CharacterFile.Why.NEWER) no = R.string.avatar_open_newer;
+                        else if (why == cc.joycreator.avatar.file.CharacterFile.Why.CUT) no = R.string.avatar_open_cut;
+                    }
                     if (d != null) cc.joycreator.avatar.file.CharacterShare.asImport(d);   // a file from somebody else (or the folder, by the picker) is a copy of its own
                 }
             } catch (Exception | OutOfMemoryError e) {
                 Log.w(TAG, "file not read", e);
             }
             final CharacterDoc opened = d;
+            final int say = no;
             main.post(() -> {
                 if (isFinishing()) return;
                 if (opened == null) {
-                    JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, say, Toast.LENGTH_LONG).show();
                     return;
                 }
                 adopt(opened, null, true);                // not in the folder yet: Save puts it there
@@ -5582,7 +6175,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         saveCurrent(rel -> {
             if (isFinishing()) return;
             if (rel == null) {
-                JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+                sayCannotSave();
                 return;
             }
             cc.joycreator.avatar.perform.TakeSheet.bake(this, rel, characterName(), take, (pic, plan) -> {
@@ -5604,7 +6197,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         fresh = false;                                          // a Save asked for is kept as saved, edit or not
         saveCurrent(rel -> {
             if (isFinishing()) return;
-            if (rel == null) JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+            if (rel == null) sayCannotSave();
             else JoyToast.done(this, R.string.avatar_saved, Toast.LENGTH_SHORT).show();
         });
     }

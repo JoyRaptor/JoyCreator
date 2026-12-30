@@ -119,12 +119,22 @@ public final class ExplainerCard {
     /** The credit alone, in its place at the foot of the frame: also how a deleted one is put back. */
     @NonNull
     public TextOverlayItem credit(@NonNull WikiSource source, boolean rightToLeft, @NonNull String words) {
-        float room = w - 2 * margin;
+        float room = w - 2 * margin, lean = room + margin * 0.7f;
         Locale locale = Locale.forLanguageTag(source.article.lang);
+        // Smaller first, as far as Studio's smallest text: that is a part of the film's HEIGHT, so only a film no taller than
+        // about 1.1 times its width has any smaller to go to. A taller one begins at the smallest, and its letters are large
+        // against its width (50 pixels on 1080 x 2520).
         TextOverlayItem o = fit(words, QUIET, false, rightToLeft, locale, room, h * 0.3f, 0.022f, 0f, false);
-        // Never cut: the rest of the card makes room for it. An address may stand a little into the margin rather than be split.
-        if (o == null) o = made(words, QUIET, false, rightToLeft, locale, room, SMALLEST, room + margin * 0.7f);
-        place(o, margin, w - margin, h - margin * 0.6f - height(o), rightToLeft);
+        // Never cut: the rest of the card makes room for it. An address is split only when it is wider than the card itself:
+        // than what holds its letters, drawn as much wider as a preview may draw them, and its box.
+        float card = Math.min(w - 2 * PAD_EM * SMALLEST * h, w / (1f + WIDER)) - 2f;
+        if (o == null) o = made(words, QUIET, false, rightToLeft, locale, room, SMALLEST, Math.max(lean, card));
+        float[] wh = size(o);
+        float top = h - margin * 0.6f - wh[1], ink = wh[0] - 2 * PAD_EM * o.getSizeFraction() * h;
+        // An address a little too wide stands into the far margin; one wider still has the credit in the middle of the card,
+        // so that it is as far from both edges.
+        if (ink > lean + 1f) place(o, (w - wh[0]) / 2f, (w + wh[0]) / 2f, top, rightToLeft);
+        else place(o, margin, w - margin, top, rightToLeft);
         o.setWikiSource(source.as(WikiSource.CREDIT));
         return o;
     }
@@ -213,7 +223,9 @@ public final class ExplainerCard {
                 first = false;
                 // What is before the word on its line: only a bullet is so short that it matters.
                 float used = line.startsWith("\u2022 ") && line.indexOf(' ') + 1 == line.indexOf(word) ? bullet : 0f;
-                if (word.length() < 2 || used + inkWidth(o, word) <= room) {
+                // An address stays whole, to be read and typed from the film; only one wider than the card itself is broken
+                // (splitOver; see credit()).
+                if (word.length() < 2 || used + inkWidth(o, word) <= room || isAddress(word) && !(splitOver > 0f && inkWidth(o, word) > splitOver)) {
                     out.append(word);
                     continue;
                 }
@@ -244,6 +256,12 @@ public final class ExplainerCard {
             }
         }
         return out.toString();
+    }
+
+    /** "creativecommons.org/licenses/by-sa/4.0": a site's name, then a path. */
+    private static boolean isAddress(String word) {
+        int dot = word.indexOf('.'), slash = word.indexOf('/');
+        return dot > 0 && slash > dot + 1;
     }
 
     /** How many letters fit, at least one. */

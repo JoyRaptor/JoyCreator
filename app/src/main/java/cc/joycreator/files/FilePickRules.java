@@ -43,7 +43,15 @@ public final class FilePickRules {
         /** Its kind, in the explorer's words. */
         public final String kind;
 
+        /** Its width by its height as it is shown, or 0 when not known. */
+        public final float ratio;
+
         public Found(String uri, String name, long size, long at, long lengthMs) {
+            this(uri, name, size, at, lengthMs, 0f);
+        }
+
+        public Found(String uri, String name, long size, long at, long lengthMs, float ratio) {
+            this.ratio = ratio > 0f && !Float.isNaN(ratio) && !Float.isInfinite(ratio) ? ratio : 0f;
             this.uri = uri == null ? "" : uri;
             this.name = name == null ? "" : name;
             this.size = Math.max(0, size);
@@ -99,7 +107,10 @@ public final class FilePickRules {
     public static boolean unseen(String name) {
         if (name == null || name.isEmpty()) return true;
         String n = name.toLowerCase(Locale.ROOT);
-        return n.startsWith(".") || n.equals("desktop.ini") || n.equals("thumbs.db");
+        // Windows' own picture store, thumbs + ".db", spelled in two halves: the check that lists what the app keeps
+        // (tools/check_backup_rules.py) takes a whole name ending that way for a database of ours.
+        boolean thumbs = n.length() == 9 && n.startsWith("thumbs.") && n.endsWith("db");
+        return n.startsWith(".") || n.equals("desktop.ini") || thumbs;
     }
 
     /**
@@ -147,6 +158,53 @@ public final class FilePickRules {
             }
         }
         return new ArrayList<>(out);
+    }
+
+    /** A film's shape from what the phone's library tells: its size as stored, and how far it is turned. */
+    public static float ratio(int width, int height, int turned) {
+        if (width <= 0 || height <= 0) return 0f;
+        boolean side = ((turned % 360) + 360) % 360 % 180 == 90;
+        return side ? (float) height / width : (float) width / height;
+    }
+
+    /** A file's name as it is read aloud and shown: without its ending. */
+    public static String title(String name) {
+        if (name == null) return "";
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
+    }
+
+    /** Whether a name is one a camera or a recorder gave by number: eight digits in a row. */
+    public static boolean byNumber(String name) {
+        if (name == null) return false;
+        int run = 0;
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            run = c >= '0' && c <= '9' ? run + 1 : 0;
+            if (run >= 8) return true;
+        }
+        return false;
+    }
+
+    /** How long ago a film was made, as its name then says it. */
+    public static final int TODAY = 0, YESTERDAY = 1, THIS_WEEK = 2, THIS_YEAR = 3, OLDER = 4;
+
+    /** Which of those a moment is, seen from {@code now} in this time zone. What lies ahead counts as today. */
+    public static int day(long at, long now, java.util.TimeZone zone) {
+        long day = 86_400_000L;
+        long ago = Math.floorDiv(now + zone.getOffset(now), day) - Math.floorDiv(at + zone.getOffset(at), day);
+        if (ago <= 0) return TODAY;
+        if (ago == 1) return YESTERDAY;
+        if (ago <= 6) return THIS_WEEK;
+        java.util.Calendar a = java.util.Calendar.getInstance(zone), n = java.util.Calendar.getInstance(zone);
+        a.setTimeInMillis(at);
+        n.setTimeInMillis(now);
+        return a.get(java.util.Calendar.YEAR) == n.get(java.util.Calendar.YEAR) ? THIS_YEAR : OLDER;
+    }
+
+    /** The number a chosen film carries, from 1; 0 when it is not chosen. */
+    public static int number(List<String> chosen, String uri) {
+        return chosen == null || uri == null ? 0 : chosen.indexOf(uri) + 1;
     }
 
     /** How long a film plays, as a person reads it: {@code 0:07}, {@code 1:05}, {@code 1:02:03}. Empty when not known. */

@@ -84,9 +84,22 @@ public final class DetailsFacts {
         return f;
     }
 
-    /** The date and place written in the file, wherever it keeps them; the first one found counts. */
+    /** {@link #filmedMs} is from Apple's creation date, which nothing found later replaces. */
+    private boolean filmedByItsZone;
+
+    /**
+     * The date and place written in the file, wherever it keeps them; the first one found counts. But Apple's own creation
+     * date ("2024-06-15T14:23:45+0200") counts before creation_time wherever the two stand: it is written on the clock of
+     * the place with its zone, and a program that copies or exports the film leaves it alone, while creation_time (UTC) is
+     * often set anew to the day of the copy.
+     */
     private void tags(JsonObject tags) {
         if (tags == null) return;
+        long apple = filmedByItsZone ? 0 : when(text(tags, "com.apple.quicktime.creationdate"));
+        if (apple != 0) {
+            filmedMs = apple;
+            filmedByItsZone = true;
+        }
         if (filmedMs == 0) filmedMs = when(text(tags, "creation_time"));
         if (hasPlace) return;
         for (String k : new String[] {"location", "com.apple.quicktime.location.ISO6709", "location-eng"}) {
@@ -103,38 +116,95 @@ public final class DetailsFacts {
         return place(Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2)));
     }
 
-    /** 0,0 is what cameras write when they did not know: it is no place. */
+    /** 0,0 is what cameras write when they did not know: it is no place. Nor is nought over nought, which reads as no number. */
     public boolean place(double la, double lo) {
-        if (Math.abs(la) > 90 || Math.abs(lo) > 180 || (la == 0 && lo == 0)) return false;
+        if (!(Math.abs(la) <= 90) || !(Math.abs(lo) <= 180) || (la == 0 && lo == 0)) return false;
         lat = la;
         lon = lo;
         hasPlace = true;
         return true;
     }
 
-    /** "2026-12-23T14:02:11.000000Z" as a time; 0 for nothing or for the 1904 and 1970 some cameras write. */
+    /**
+     * A photo keeps each half of a place as three parts (degrees, minutes, seconds) of eight bytes: a number above the line
+     * and one below. True when a part is written over nought, which is no number: the phone's readers hand such a part on
+     * as nought, and the place would stand somewhere on the equator. Whichever end the file writes first, nought is four
+     * nought bytes. False for null (no such note).
+     */
+    public static boolean overNought(byte[] parts) {
+        if (parts == null) return false;
+        for (int i = 4; i + 4 <= parts.length; i += 8) {
+            if (parts[i] == 0 && parts[i + 1] == 0 && parts[i + 2] == 0 && parts[i + 3] == 0) return true;
+        }
+        return false;
+    }
+
+    /** What follows the seconds: "Z", "+0100", ".250+01:00", " -08". */
+    private static final Pattern ZONE = Pattern.compile("(?:[.,]\\d+)?\\s*([+-])(\\d\\d):?([0-5]\\d)?");
+
+    /** How far the clock a date was written by is ahead of UTC; 0 for "Z", and for a date that names no zone (films keep UTC). */
+    private static long ahead(String afterSeconds) {
+        Matcher m = ZONE.matcher(afterSeconds.trim());
+        if (!m.matches()) return 0;
+        int hours = Integer.parseInt(m.group(2)), minutes = m.group(3) == null ? 0 : Integer.parseInt(m.group(3));
+        return hours > 14 ? 0 : (m.group(1).equals("-") ? -1 : 1) * (hours * 60 + minutes) * 60_000L;   // no place on earth is further
+    }
+
+    /** "2026-12-23T14:02:11.000000Z" or "2026-12-23T15:02:11+0100" as a time; 0 for nothing or for the 1904 and 1970 some cameras write. */
     static long when(String iso) {
         if (iso == null || iso.length() < 19) return 0;
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
         f.setTimeZone(TimeZone.getTimeZone("UTC"));
+        f.setLenient(false);   // month 13 is no date; read loosely it becomes a day nobody filmed on
         Date d = f.parse(iso.substring(0, 19).replace(' ', 'T'), new ParsePosition(0));
-        return d == null || d.getTime() < 946684800000L ? 0 : d.getTime();
+        long at = d == null ? 0 : d.getTime() - ahead(iso.substring(19));
+        return at < 946684800000L ? 0 : at;
     }
 
-    /** The same from Android's own reader, which writes it "20261223T140211.000Z". */
+    /** The same from Android's own reader, which writes it "20261223T140211.000Z"; what follows the seconds goes along. */
     static long whenShort(String s) {
         if (s == null || !s.matches("\\d{8}T\\d{6}.*")) return 0;
-        return when(s.substring(0, 4) + "-" + s.substring(4, 6) + "-" + s.substring(6, 11) + ":" + s.substring(11, 13) + ":" + s.substring(13, 15));
+        return when(s.substring(0, 4) + "-" + s.substring(4, 6) + "-" + s.substring(6, 11) + ":" + s.substring(11, 13) + ":" + s.substring(13));
+    }
+
+    /** A photo's own date, "2026:12:23 14:02:11" on the camera's clock (it names no time zone); 0 for nothing. */
+    public static long whenPhoto(String exif, TimeZone zone) {
+        if (exif == null) return 0;
+        SimpleDateFormat f = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US);
+        f.setTimeZone(zone);
+        f.setLenient(false);   // "2019:00:00", a year alone, is no day; read loosely it is the 30th of November before
+        Date d = f.parse(exif, new ParsePosition(0));
+        return d != null && d.getTime() > 0 ? d.getTime() : 0;
     }
 
     // ── how it is written ───────────────────────────────────────────────────────────────
 
-    /** "1080p", "4K"; for a photo "12 MP". "" when the size is not known. */
+    /** The running time, "0:47"; under a second in tenths, "0:00.4", never "0:00"; "" when not known. */
+    public String length() {
+        if (durationMs <= 0) return "";
+        return durationMs < 1000 ? "0:00." + Math.max(1, durationMs / 100) : LibraryClock.of(durationMs);
+    }
+
+    /** Whether "… ago" is said under a date; the Library's cards and the lobby follow the same rule. */
+    public static boolean saysAgo(long when, long now) { return cc.joycreator.clock.Ago.says(when, now); }
+
+    /** One line of Copy all: "Picture: 1080 × 1920, H.264". The marks for nothing and for still reading are left out, and a line of nothing else with them. */
+    public static String copied(String label, String... parts) {
+        StringBuilder b = new StringBuilder();
+        for (String p : parts) {
+            if (p == null || p.isEmpty() || "–".equals(p) || "…".equals(p)) continue;
+            b.append(b.length() == 0 ? "" : ", ").append(p);
+        }
+        return b.length() == 0 ? "" : label + ": " + b + "\n";
+    }
+
+    /** "1080p", "4K"; for a photo "12 MP". "" when the size is not known, or too small to be said this way (an icon). */
     public String sizeName(boolean photo) {
         if (width <= 0 || height <= 0) return "";
         if (photo) {
             double mp = width * (double) height / 1e6;
-            return mp < 1 ? trim(mp, 2) + " MP" : Math.round(mp) + " MP";
+            String small = trim(mp, 2);
+            return mp >= 1 ? Math.round(mp) + " MP" : "0".equals(small) ? "" : small + " MP";
         }
         int s = Math.min(width, height);
         return s >= 4320 ? "8K" : s >= 2160 ? "4K" : s + "p";
@@ -146,17 +216,19 @@ public final class DetailsFacts {
     /** "30", "29.97", "" when not known. A phone's 29.99 is its 30. */
     public String speed() {
         if (fps <= 0 || fps > 1000) return "";
-        return Math.abs(fps - Math.rint(fps)) < 0.025 ? String.valueOf(Math.round(fps)) : trim(fps, 2);
+        String s = Math.abs(fps - Math.rint(fps)) < 0.025 ? String.valueOf(Math.round(fps)) : trim(fps, 2);
+        return "0".equals(s) ? "" : s;   // one still under a long sound: a speed too small to write is not 0
     }
 
     /** "12.4 Mbps", "128 kbps", "" when not known. */
     public String rate() {
         if (bitrate <= 0) return "";
-        return bitrate >= 1_000_000 ? trim(bitrate / 1e6, 1) + " Mbps" : Math.max(1, Math.round(bitrate / 1000.0)) + " kbps";
+        long kbps = Math.max(1, Math.round(bitrate / 1000.0));
+        return kbps >= 1000 ? trim(bitrate / 1e6, 1) + " Mbps" : kbps + " kbps";
     }
 
-    /** "48 kHz", "44.1 kHz", "". */
-    public String pitch() { return sampleRate <= 0 ? "" : trim(sampleRate / 1000.0, 1) + " kHz"; }
+    /** "48 kHz", "44.1 kHz", "22.05 kHz", "". */
+    public String pitch() { return sampleRate <= 0 ? "" : trim(sampleRate / 1000.0, 3) + " kHz"; }
 
     /** "40.712800, -74.006000", as maps take it. */
     public String coordinates() { return hasPlace ? String.format(Locale.US, "%.6f, %.6f", lat, lon) : ""; }
@@ -197,6 +269,8 @@ public final class DetailsFacts {
             case "mpeg4": case "mp4v-es": return "MPEG-4";
             case "opus": return "Opus";
             case "vorbis": return "Vorbis";
+            case "amr_nb": case "amr": return "AMR";
+            case "amr_wb": case "amr-wb": return "AMR-WB";
             default: return s.startsWith("pcm_") ? "PCM" : s.toUpperCase(Locale.ROOT);
         }
     }

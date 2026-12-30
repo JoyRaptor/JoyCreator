@@ -126,7 +126,9 @@ public final class SoundWords {
     }
 
     @NonNull
-    static String norm(@NonNull String w) { return w.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", ""); }
+    static String norm(@NonNull String w) { return NOT_LETTERS.matcher(w.toLowerCase(java.util.Locale.ROOT)).replaceAll(""); }
+
+    private static final java.util.regex.Pattern NOT_LETTERS = java.util.regex.Pattern.compile("[^\\p{L}\\p{N}]");
 
     /** The word that plays at {@code ms}, or the nearest within {@code reachMs}; null when there is none. */
     @Nullable

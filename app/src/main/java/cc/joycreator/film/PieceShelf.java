@@ -37,7 +37,7 @@ import java.util.concurrent.Future;
 final class PieceShelf {
 
     private static final String TAG = "Fmp4IndexCache";
-    private static final int MAGIC = 0x464D3434;   // "FM44": raise the last digit when the layout, or how it is measured, changes
+    private static final int MAGIC = 0x464D3435;   // "FM45": raise the last digit when the layout, or how it is measured, changes
     private static final int KEPT_IN_MEMORY = 8;
     private static final int KEPT_ON_DISK = 64;
 
@@ -162,6 +162,7 @@ final class PieceShelf {
             long timescale = in.readLong();
             in.readLong();   // the whole length: the last piece tells it
             long oldDurationUs = in.readLong();
+            long clockUs = in.readLong();
             int count = in.readInt();
             if (count <= 0 || count > f.length() / 32) return null;
             long[] at = new long[count], bytes = new long[count], startUs = new long[count], lengthUs = new long[count];
@@ -174,7 +175,7 @@ final class PieceShelf {
             if (in.readInt() != MAGIC) return null;
             //noinspection ResultOfMethodCallIgnored: only keeps it from being the oldest
             f.setLastModified(System.currentTimeMillis());
-            return new FilmPieces(count, at, bytes, startUs, lengthUs, oldDurationUs, timescale, true);
+            return new FilmPieces(count, at, bytes, startUs, lengthUs, oldDurationUs, timescale, true, clockUs);
         } catch (IOException e) {
             FLog.w(TAG, "Kept index unreadable, scanning again: " + e.getMessage());
             return null;
@@ -192,6 +193,7 @@ final class PieceShelf {
             out.writeLong(index.ticks);
             out.writeLong(index.durationUs);
             out.writeLong(index.oldDurationUs);
+            out.writeLong(index.clockUs);
             out.writeInt(index.count);
             for (int i = 0; i < index.count; i++) {
                 out.writeLong(index.at[i]);

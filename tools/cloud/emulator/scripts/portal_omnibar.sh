@@ -62,6 +62,52 @@ bar -e page APP; see "large_app"
 adb shell settings put system font_scale 1.0
 size 740 360
 for p in KEYS APP TASKBAR; do bar -e page $p; see "side_$p"; done
+for p in KEYS TASKBAR; do bar -e page $p -e screen FFFFFF -e icons yes; see "side_white_$p"; done
+for p in KEYS TASKBAR APP; do bar -e page $p -e screen busy -e same yes -e icons yes; see "side_busy_$p"; done
+bar -e page APP -e side right -e screen FFFFFF; see "side_right"
+# The arrow puts it away and changes no row: "put away" once for each side in the log, and Keys stays Keys.
+for side in left right; do
+    bar -e page KEYS -e side $side; dump
+    A=$(python3 - <<'PY'
+import xml.etree.ElementTree as ET, re
+b = [n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node") if n.get("content-desc") == "Put the omnibar away"]
+x = list(map(int, re.findall(r"\d+", b[0]))) if b else [0, 0, 0, 0]
+print((x[0] + x[2]) // 2, (x[1] + x[3]) // 2, x[2] - x[0], x[3] - x[1])
+PY
+)
+    echo "arrow $side at $A"; set -- $A
+    tap $1 $2; see "side_arrow_$side"
+done
+bar -e page KEYS -e press Ctrl -e screen busy; see "side_armed"
+bar -e page KEYS -e press Ctrl,Ctrl,Shift -e screen busy; see "side_locked"
+adb shell settings put system font_scale 1.5
+for p in KEYS APP TASKBAR; do bar -e page $p -e screen busy -e same yes -e icons yes; see "side_large_$p"; done
+bar -e page KEYS -e press Ctrl; see "side_large_armed"
+adb shell settings put system font_scale 1.0
+bar -e page KEYS -e screen busy
+drag 300 538 300 278; see "side_keyboard_out" 4
+adb shell input text "Hello%sthere"; see "side_keyboard_words"
+bar -e tab yes -e screen FFFFFF; see "side_tab_white"
+bar -e tab yes; see "side_tab_gray"
+size 360 740
+bar -e page KEYS -e press Ctrl; see "armed_ctrl"
+bar -e page KEYS -e press Ctrl,Ctrl,Shift; see "locked_ctrl_armed_shift"
+bar -e page KEYS -e press Win; see "armed_win"
+bar -e page KEYS -e press Fn; see "fn"
+bar -e page APP -e profile blender -e name Blender -e press Orbit; see "app_orbit_lit"
+bar -e page APP -e profile obs -e name "OBS\\ Studio" -e press Live; see "sure"
+bar -e page TASKBAR -e icons yes; see "taskbar_icons"
+bar -e page TASKBAR -e icons yes -e open 2; see "taskbar_two"
+bar -e page TASKBAR -e icons yes -e same yes; see "taskbar_same"
+bar -e page FAVORITES -e icons yes -e favs 3; see "favorites_three"
+for p in list programs key change; do bar -e page APP -e sheet $p; see "sheet_$p"; done
+adb shell settings put system font_scale 1.5
+bar -e page KEYS -e press Ctrl; see "large_armed"
+bar -e page TASKBAR -e icons yes; see "large_taskbar"
+bar -e page APP -e profile claudecode -e name Claude; see "large_claude"
+bar -e page KEYS -e press Ctrl,Ctrl,Shift; see "large_locked"
+bar -e page FAVORITES; see "large_favorites"
+adb shell settings put system font_scale 1.0
 size 412 892; bar -e page APP; see "big_app"
 size 1280 800; bar -e page APP; see "tablet_app"
 adb shell wm size reset; adb shell wm density reset

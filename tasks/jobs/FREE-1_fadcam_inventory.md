@@ -768,4 +768,6 @@ So "all are ours but films and space" was not quite true: Location is not, nor t
 | `claude/detect-motion` | FR1-d3: must not land before free1-screens says yes | none |
 
 FR2-d's day-after check on the Note 9 passed 12-25 (`1459-fr2d4-dayafter-r2-note9`): 32 of 32 films whole in the folder with their dates, no wrong link in any
+
+FR2-d's edges (12-30): the last known fault of the hunt is mended. Where the folder already had a take's film, the move writes down which projects played the folder's film before it sends the take's own projects there; putting back, or a move that takes itself back, sends only those home. Hunt 1549 ok, 0 failed (13 failed without the mend). Not on a real phone; `REAL_TAKES` stays off until the orchestrator says so.
 project. The PC copy stays until told otherwise. FR1-pages landed 12-29 (8563e5023a): the Location row, the two-camera "More" (`CameraPageFragment.both`, `BothSketch`) and our own sheets (`cc.joycreator.ask`), with `CameraPageTest`, `LocationRowTest` and `AskSheetsTest` green on a cloud phone. Left: the twelve old pages, after the owner's yes; not yet looked at on a real phone.

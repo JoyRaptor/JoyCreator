@@ -162,8 +162,21 @@ public final class RecordingsMoveTests {
             relink(any, "joy:" + rel);
         }
 
-        @Override public void pointBack(File from, String rel) throws IOException {
-            relink(new HashSet<>(Arrays.asList("joy:" + rel)), from.getPath());
+        @Override public void pointBack(File from, String rel, Set<String> leave) throws IOException {
+            Map<String, String> stay = new HashMap<>();
+            for (String p : leave) if (links.containsKey(p)) stay.put(p, links.remove(p));
+            try {
+                relink(new HashSet<>(Arrays.asList("joy:" + rel)), from.getPath());
+            } finally {
+                links.putAll(stay);
+            }
+        }
+
+        @Override public List<String> usersOf(String rel) throws IOException {
+            if (cannotTell) throw new IOException("a project cannot be read");
+            List<String> out = new ArrayList<>();
+            for (String p : new java.util.TreeSet<>(links.keySet())) if (links.get(p).equals("joy:" + rel)) out.add(p);
+            return out;
         }
 
         @Override public boolean named(File f) throws IOException {

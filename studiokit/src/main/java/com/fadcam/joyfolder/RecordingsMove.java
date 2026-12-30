@@ -48,8 +48,14 @@ public final class RecordingsMove {
          */
         void point(File original, String rel, String before) throws IOException;
 
-        /** The other way round: everything names the original again. */
-        void pointBack(File original, String rel) throws IOException;
+        /**
+         * The other way round: everything names the original again, but for the projects in {@code leave}: they played the
+         * folder's own film before the take came to be the same one, and go on playing it.
+         */
+        void pointBack(File original, String rel, Set<String> leave) throws IOException;
+
+        /** The projects that play the film at {@code rel} in the folder now. Throws when it cannot tell. */
+        List<String> usersOf(String rel) throws IOException;
 
         /** Whether anything saved still names the original. Throws when it cannot tell. */
         boolean named(File original) throws IOException;
@@ -77,13 +83,18 @@ public final class RecordingsMove {
         /** The copy was made by the move; false when the folder had the same film already. */
         public boolean ours = true;
         public String note = "";
+        /**
+         * Only where the folder had the film already: the projects that played it there before this take was pointed at it, one
+         * to a line. Putting back leaves them on the folder's film.
+         */
+        public String others = "";
 
         Line(String from) {
             this.from = from;
         }
 
         String format() {
-            return String.join("\t", state, esc(from), esc(rel), sha, "" + size, "" + modified, "" + at, ours ? "1" : "0", esc(note));
+            return String.join("\t", state, esc(from), esc(rel), sha, "" + size, "" + modified, "" + at, ours ? "1" : "0", esc(note), esc(others));
         }
 
         static Line parse(String s) {
@@ -99,6 +110,7 @@ public final class RecordingsMove {
                 l.at = Long.parseLong(p[6]);
                 l.ours = p[7].equals("1");
                 l.note = unesc(p[8]);
+                if (p.length > 9) l.others = unesc(p[9]);
                 return l;
             } catch (NumberFormatException e) {
                 return null;
@@ -282,7 +294,8 @@ public final class RecordingsMove {
             String now2 = find(l, null);
             if (now2 == null) {
                 if (from.length() == l.size) {
-                    phone.pointBack(from, l.rel);
+                    // the folder's film is gone for everybody: whoever played it plays the one inside, the same film
+                    phone.pointBack(from, l.rel, new HashSet<>());
                     set(l, "kept", "its copy is no longer in the folder", now);
                     r.kept++;
                 } else r.waiting++;
@@ -343,7 +356,24 @@ public final class RecordingsMove {
         String part = partOf(l);
         String rel = find(l, dir);
         if (rel != null) {
-            l.ours = began;        // begun before: that is our own, named but not yet noted
+            l.ours = began && had.ours;        // begun before: that is our own, named but not yet noted
+            if (!l.ours) {
+                // The folder's own film: who plays it already is written down before anybody else is sent to it, so that
+                // putting back sends only the others home. Asked once: after the first pointing the two cannot be told apart.
+                if (began) l.others = had.others;
+                else {
+                    try {
+                        l.others = String.join("\n", phone.usersOf(rel));
+                    } catch (IOException | RuntimeException cannotTell) {
+                        r.waiting++;      // another start: nothing is written, nothing is pointed
+                        return true;
+                    }
+                    l.state = "copying";
+                    l.rel = rel;
+                    lines.put(l.from, l);
+                    save();
+                }
+            }
             keepOlderDate(l, jf.fs.stat(rel), rel);
         } else {
             l.state = "copying";
@@ -382,7 +412,7 @@ public final class RecordingsMove {
             phone.point(from, rel, null);
         } catch (IOException | RuntimeException e) {
             try {
-                phone.pointBack(from, rel);
+                phone.pointBack(from, rel, leave(l));
                 if (l.ours) jf.trash(rel, now);
             } catch (IOException | RuntimeException both) {
                 // some still name the copy: it stays, so all of them play
@@ -462,7 +492,7 @@ public final class RecordingsMove {
             r.waiting++;
             return;
         }
-        phone.pointBack(from, l.rel);
+        phone.pointBack(from, l.rel, leave(l));
         JoyFs.Entry e = jf.fs.stat(l.rel);
         String note = "";
         if (e != null && l.ours) {
@@ -471,6 +501,12 @@ public final class RecordingsMove {
         }
         set(l, "back", note, now);
         r.back++;
+    }
+
+    private static Set<String> leave(Line l) {
+        Set<String> out = new HashSet<>();
+        if (!l.ours) for (String p : l.others.split("\n")) if (!p.isEmpty()) out.add(p);
+        return out;
     }
 
     // ── the log ───────────────────────────────────────────────────────────────────────────────────

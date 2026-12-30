@@ -80,6 +80,15 @@
     if (K.length === 1) return K[0][0] === 'made' ? num(n) + (n === 1 ? ' new file' : ' new files') : files(n) + ' ' + K[0][1];
     return K.map(k => num(e[k[0]]) + ' ' + k[1]).join(', ');
   }
+  // Who wrote which of two versions: [words, device or 'me' or null] for the one under the old name and for the other. The engine gives
+  // the name of the device the second one comes from, which can be this very one (`mine`, once it says so). With one other device in
+  // the folder the first is from whoever is left; with more than one it is not known, and then nothing is claimed.
+  function whose(d, f, s) {
+    const others = (f.with || []).map(w => w.name), one = others.length === 1 ? others[0] : '', known = others.concat((s.devices || []).map(x => x.name));
+    const mine = d.mine === undefined ? !!d.from && !!one && !known.includes(d.from) : d.mine, me = [`From this ${s.here || 'device'}`, 'me'], of = n => ['From ' + n, n];
+    if (!d.from && !mine) return [['The first', null], ['The other', null]];
+    return mine ? [one ? of(one) : ['The other one', null], me] : [one === d.from ? me : ['The other one', null], of(d.from)];
+  }
   // Where and when. What another device did is known from the moment it arrived here, so it is "from" there. Not known is not said.
   function whence(e, devices, day) {
     const who = nameOf(e.device, devices), at = (day ? day.replace(/^(T|Y)(?=oday|esterday)/, c => c.toLowerCase()) + ' ' : '') + 'at ' + clock(e.to_ms);
@@ -152,7 +161,7 @@
   // The list. `lanes(f, k)` draws the wires of a row where the page has them.
   function rows(s, lanes) {
     const row = (f, k) => { const [words, n] = say(f, s.devices, s.versions); return `<li>${lanes ? lanes(f, k) : ''}<button type="button" class="fo-f ${n ? 'need' : ''}" data-fo="open" data-a="${esc(f.id)}" data-folder="${esc(f.id)}">${pile(f, s)}<span class="fo-t"><b>${esc(f.name)}</b><small>${esc(words)}</small></span>${n ? `<em>${num(n)}</em>` : ''}</button></li>`; };
-    const offer = o => { const d = (s.devices || []).find(x => x.id === o.from) || {}; return `<li><button type="button" class="fo-f ghost" style="--c:${esc(mid(d.color))}" data-fo="offer" data-a="${esc(o.id)}"><span class="fo-p">${paint.fileIcon('folder', d.color, 46)}</span><span class="fo-t"><b>${esc(o.name)}</b><small>From ${esc(d.name || 'your device')}, ${files(o.files)}</small></span></button></li>`; };
+    const offer = o => { const d = (s.devices || []).find(x => x.id === o.from) || {}; return `<li><button type="button" class="fo-f ghost" style="--c:${esc(mid(d.color))}" data-fo="offer" data-a="${esc(o.id)}"><span class="fo-p">${paint.fileIcon('folder', d.color, 46)}</span><span class="fo-t"><b>${esc(o.name)}</b><small>From ${esc(d.name || 'your device')}${o.files ? ', ' + files(o.files) : ''}</small></span></button></li>`; };
     const none = !s.folders.length && !s.offers.length;
     return `<ul class="fo-l${lanes ? ' clips' : ''}"${lanes ? ` style="--n:${lanes.n}"` : ''}>${s.folders.map(row).join('')}${s.offers.map(offer).join('')}<li><button type="button" class="fo-f add" data-fo="add" aria-label="Add a folder"><span class="fo-p">${ic('plus')}</span>${none ? '<span class="fo-t"><b>Keep a folder the same</b><small>Change it on one device, it changes on all of them.</small></span>' : '<span class="fo-t"><b>Add a folder</b></span>'}</button></li></ul>`;
   }
@@ -221,9 +230,9 @@
       const q = s.offers.find(x => x.id === o.id);
       if (!q) return '';
       const from = nameOf(q.from, s.devices) || 'your device', a = o.about;
-      return head(`Take ${q.name} too?`) + `<div class="fo-body"><p class="fo-n">${files(q.files)}, ${size(q.bytes)}, from ${esc(from)}. ${q.mode === 'same' ? 'After that it is the same on both.' : 'This is a safe copy: it stays here if it is deleted there.'}</p>`
+      return head(`Take ${q.name} too?`) + `<div class="fo-body"><p class="fo-n">${q.files ? `${files(q.files)}, ${size(q.bytes)}, from` : 'From'} ${esc(from)}. ${q.mode === 'same' ? 'After that it is the same on both.' : 'This is a safe copy: it stays here if it is deleted there.'}</p>`
         + (o.error ? `<div class="fo-q"><p>${esc(o.error)}</p></div>` : '')
-        + (o.to ? `<div class="fo-to">${paint.fileIcon('folder', s.me, 28)}<span><b>${esc(base(o.to))}</b><small>${esc(place_(o.to))}</small></span>${btn('offerto', 'Change', 'small')}</div><p class="fo-n">${!a ? 'Looking what is there already…' : a.here ? `You already have ${a.here >= a.files ? 'all of them' : `${num(a.here)} of ${num(a.files)}`}. ${a.bytes ? size(a.bytes) + ' to come.' : ''}` : `${size(a.bytes)} to come.`}${a && a.room && a.bytes > a.room ? ` But there is room for only ${size(a.room)}.` : ''}</p>`
+        + (o.to ? `<div class="fo-to">${paint.fileIcon('folder', s.me, 28)}<span><b>${esc(base(o.to))}</b><small>${esc(place_(o.to))}</small></span>${btn('offerto', 'Change', 'small')}</div><p class="fo-n">${!a ? 'Looking what is there already…' : a.here ? `You already have ${a.here >= a.files ? 'all of them' : `${num(a.here)} of ${num(a.files)}`}. ${a.bytes ? size(a.bytes) + ' to come.' : ''}` : a.bytes ? `${size(a.bytes)} to come.` : ''}${a && a.room && a.bytes > a.room ? ` But there is room for only ${size(a.room)}.` : ''}</p>`
           + `<button type="button" class="fo-b fo-go" data-fo="take"${o.busy || !a ? ' disabled' : ''}>${o.busy ? 'Taking it…' : 'Take it'}</button>`
           : btn('offerto', 'Choose where it goes', 'fo-go')) + btn('close', 'Not now') + '</div>';
     },
@@ -240,19 +249,19 @@
     two(o, s) {
       const f = s.folders.find(q => q.id === o.id), d = f && (f.doubles || []).find(q => q.other === o.other) || f && (f.doubles || [])[0];
       if (!d) return '';
-      const here = s.here === 'phone' ? 'This phone' : 'This PC', L = [[d.main, d.times_ms[0], d.sizes[0]], [d.other, d.times_ms[1], d.sizes[1]]];
+      const L = [[d.main, d.times_ms[0], d.sizes[0]], [d.other, d.times_ms[1], d.sizes[1]]];
       const pics = L.map(q => s.pics && s.pics[f.id + ':' + q[0] + '@']), both = pics[0] && pics[1], newer = L[0][1] === L[1][1] ? -1 : L[0][1] > L[1][1] ? 0 : 1;
       const T = L.map(q => s.texts && s.texts[f.id + ':' + q[0]]), words = T[0] != null && T[1] != null && !both ? differs(T[o.i], T[1 - o.i]) : null;
-      const names = [d.from && d.from !== here ? 'The one here' : 'The first', d.from ? 'From ' + d.from : 'The other'];
+      const W = whose(d, f, s), names = W.map(w => w[0]), ink = W.map(w => w[1] === 'me' ? s.me : (s.devices.find(x => x.name === w[1]) || {}).color);
       return head(base(d.main), 1) + `<div class="fo-body fo-two">${both ? `<button type="button" class="fo-pic" data-fo="side" data-a="${1 - o.i}" aria-label="Flip between the two">${pics.map((p, i) => `<img src="${esc(p)}" alt="${esc(names[i])}" class="${o.i === i ? 'on' : ''}">`).join('')}</button>` : ''}`
-        + `<div class="fo-v" role="radiogroup" aria-label="Which one">${L.map((q, i) => `<button type="button" role="radio" aria-checked="${o.i === i}" data-fo="side" data-a="${i}">${both ? '' : paint.fileIcon(paint.kindOf(q[0]), i ? (s.devices.find(x => x.name === d.from) || {}).color : s.me, 34)}<b>${esc(names[i])}</b><small>${esc(when(q[1], s.now))}${newer === i ? ', newer' : ''}</small><small>${size(q[2])}</small></button>`).join('')}</div>`
+        + `<div class="fo-v" role="radiogroup" aria-label="Which one">${L.map((q, i) => `<button type="button" role="radio" aria-checked="${o.i === i}" data-fo="side" data-a="${i}">${both ? '' : paint.fileIcon(paint.kindOf(q[0]), ink[i], 34)}<b>${esc(names[i])}</b><small>${esc(when(q[1], s.now))}${newer === i ? ', newer' : ''}</small><small>${size(q[2])}</small></button>`).join('')}</div>`
         + `${words ? `<div class="fo-df">${words.length ? words.slice(0, 400).map(l => l ? `<p${l.own ? ' class="own"' : ''}>${esc(l.t.slice(0, 2000)) || '&nbsp;'}</p>` : '<hr>').join('') : '<p>Nothing that the other one does not have.</p>'}</div>` : ''}${both ? `<div class="fo-ss">${sign('blink', 'flip', o.blink ? 'Stand still' : 'Flicker')}</div>` : ''}${(f.doubles || []).length > 1 ? `<p class="fo-c">${num(f.doubles.length)} files have two versions. This is one of them.</p>` : ''}</div><div class="fo-foot">${btn('keep', 'Keep this one', 'fo-go', o.i ? 'other' : 'main').replace('>', o.blink ? ' disabled>' : '>')}${btn('keep', 'Keep both', '', 'both')}</div>`;
     },
     earlier(o, s) {
       const f = s.folders.find(q => q.id === o.id);
       if (!f) return '';
       let last = '';
-      return head('Earlier in ' + f.name, 1) + `<div class="fo-body">${!o.list ? '<p class="fo-c">Looking…</p>' : !o.list.length ? '<p class="fo-n">Nothing was replaced or deleted yet. When it is, you can bring it back from here.</p>' : `<p class="fo-n">What was replaced or deleted. Any of it can come back.</p><ul class="fo-h">${o.list.map(q => {
+      return head('Earlier in ' + f.name, 1) + `<div class="fo-body">${!o.list ? '<p class="fo-c">Looking…</p>' : !o.list.length ? '<p class="fo-n">Nothing is kept here yet. What another device replaces or deletes, you can bring back from here.</p>' : `<p class="fo-n">All of these can come back. What you delete here in another app is kept on your other devices, in their list.</p><ul class="fo-h">${o.list.map(q => {
         const d = dayName(q.when_ms, s.now), h = d === last ? '' : `<li class="fo-day">${d}</li>`, who = nameOf(q.by, s.devices);
         last = d;
         const p = s.pics && s.pics[f.id + ':#' + q.n];
@@ -318,7 +327,7 @@
     return out.length === 1 && out[0] === null ? [] : out;
   }
 
-  const api = { pressed, standing, did, whence, wentBack, sides, differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
+  const api = { whose, pressed, standing, did, whence, wentBack, sides, differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
   root.PortalFolders = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;

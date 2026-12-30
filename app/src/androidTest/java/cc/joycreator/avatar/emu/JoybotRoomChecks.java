@@ -38,6 +38,7 @@ abstract class JoybotRoomChecks extends EdgeChecks {
     String he(String tool, JSONObject args) {
         AIChatState.liveWriteRequest = "room-" + (++asked);
         String r = AppActions.execute(app, null, tool, args);
+        for (int i = 0; i < 4 && r.contains("is busy; try again"); i++) r = AppActions.execute(app, null, tool, args);      // nothing was done: as he says
         android.util.Log.i(Emu.TAG, tool + " " + args + " -> " + r);
         return r;
     }

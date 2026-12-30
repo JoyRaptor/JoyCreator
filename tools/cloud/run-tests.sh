@@ -8,7 +8,7 @@
 #   jb-core        JoyBrush core            gradlew -p joybrush :core:jvmTest
 #   jb-androidkit  JoyBrush androidkit      gradlew -p joybrush :androidkit:test
 #   jb-android     JoyBrush Android unit    gradlew :joybrush-android:testDebugUnitTest
-#   jb-gl          JoyBrush shader checks   joybrush/tools/gl_checks.js in the runner's Chrome (runs jb-core's fixtures first if they are missing)
+#   jb-gl          JoyBrush shader checks   joybrush/tools/gl_checks.js in the runner's Chrome (runs core's fixture tests first)
 #   app-unit       the app's unit tests     gradlew :app:testDefaultDebugUnitTest (app/src/test; needs the prebuild of a harness suite)
 #   studio         Studio JVM harness       tools/jvm-harness/run-studio-all.sh (one line per harness suite)
 #   joyfolder      Joy Creator folder       tools/joyfolder-tests/run.sh (needs the gson jar in the Gradle cache: run a Gradle suite first)
@@ -111,9 +111,17 @@ for s in $SUITES; do
                 echo "- \`jb-gl\` this branch does not have joybrush/tools/gl_checks.js" >> "$NOTRUN"
                 record jb-gl 0 1 "this branch does not have them" "NOT RUN"
             else
-                ls joybrush/core/build/*fixture* >/dev/null 2>&1 || [ -d joybrush/core/build/test-results ] || bash "$(dirname "${BASH_SOURCE[0]}")/gradlew-retry.sh" -p joybrush :core:jvmTest > "$LOGS/jb-gl-fixtures.log" 2>&1
-                npm install --no-save --prefix "${RUNNER_TEMP:-/tmp}/gl" playwright-core@1.62.1 > "$LOGS/jb-gl-npm.log" 2>&1
-                NODE_PATH="${RUNNER_TEMP:-/tmp}/gl/node_modules" harness jb-gl "^shader checks:" node joybrush/tools/gl_checks.js
+                # The checks read files that core's fixture tests write. Gradle does not know of those files: when jb-core comes
+                # out of its cache, the results are there and the files are not (12-29: 6 of 11 red). So the tests that write
+                # them run here every time, past the cache.
+                if bash "$(dirname "${BASH_SOURCE[0]}")/gradlew-retry.sh" -p joybrush :core:jvmTest --rerun --no-build-cache --tests '*FixtureTest' > "$LOGS/jb-gl-fixtures.log" 2>&1; then
+                    npm install --no-save --prefix "${RUNNER_TEMP:-/tmp}/gl" playwright-core@1.62.1 > "$LOGS/jb-gl-npm.log" 2>&1
+                    NODE_PATH="${RUNNER_TEMP:-/tmp}/gl/node_modules" harness jb-gl "^shader checks:" node joybrush/tools/gl_checks.js
+                else
+                    echo "- \`jb-gl\` core's fixture tests failed, so no shader check ran" >> "$LIST"
+                    { echo "#### jb-gl: core's fixture tests"; echo '```'; grep -E "error:|e: |FAILED|What went wrong" -A3 "$LOGS/jb-gl-fixtures.log" | head -40; echo '```'; echo; } >> "$FAILS"
+                    record jb-gl 0 0 "core's fixture tests failed, so no shader check ran"
+                fi
             fi ;;
         jb-androidkit) gradle_suite jb-androidkit joybrush/androidkit/build/test-results -p joybrush :androidkit:test ;;
         # Without Gradle's saved plan: after a suite with "-p joybrush" it could not be read back, 14 times out of 14 on

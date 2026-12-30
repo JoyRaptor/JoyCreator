@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese translation of values/strings_studio_no_picker.xml (2026-12-29). Keys and escapes match English. -->
+<resources>
+    <string name="studio_no_file_picker">这部手机上没有可以用来选择文件的应用。请启用它的“文件”应用，然后重试。</string>
+</resources>

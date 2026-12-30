@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rooms on the phone's home screen: their icons and the widget (cc.joycreator.rooms). -->
+<resources>
+    <string name="room_icon_does">Üks puudutus avab kohe: %1$s. Tagasi viib sind avakuvale.</string>
+    <string name="room_icon_gone">Seda ruumi selles Joy Creatori versioonis ei ole.</string>
+    <string name="rooms_widget_title">Ruumide vidin</string>
+    <string name="rooms_widget_say">Need ruumid on vidinas ja loendis, mis avaneb Joy Creatori ikooni all hoidmisel.</string>
+    <string name="rooms_widget_put">Pane vidin avakuvale</string>
+    <string name="rooms_widget_none">Vali ruumid</string>
+</resources>

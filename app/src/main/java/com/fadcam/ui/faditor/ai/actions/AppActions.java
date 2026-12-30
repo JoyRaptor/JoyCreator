@@ -56,6 +56,7 @@ public final class AppActions {
         add(r, "help", HelpActions::register);
         add(r, "files", FileActions::register);
         add(r, "ai apps", AiAppActions::register);
+        add(r, "home screen", HomeScreenActions::register);
         return r;
     }
 

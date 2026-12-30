@@ -21,6 +21,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         Log.init(this);                                          // the debug log, if the person switched it on
         com.fadcam.ui.faditor.audio.VoiceCleanService.install(this); // VOX-1g: a voice clean-up keeps the app in the foreground
         com.fadcam.ui.faditor.util.HoverLabels.installEverywhere(this);
+        cc.joycreator.rooms.RoomWatch.install(this);             // never two editors on one project, whichever way they opened
         com.fadcam.ui.window.DarkBars.install(this);             // no pale strip at the bottom of the Note 9
         com.fadcam.ui.library.LibraryArrivals.install(this);   // LIB-x2: a finished export shows in the Library at once
         com.fadcam.ui.dialogkit.JoyToast.watchScreens(this);  // LIB-x1: a recording's notice knows which screen is up
@@ -52,6 +53,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
 
     /** Chores of the app itself. An export's own process ran them too, over the same files at the same moment. */
     private void onceAtStart() {
+        new Thread(() -> com.fadcam.ui.faditor.ai.AiKey.onStart(this), "ai-key-start").start();   // a key an older version left unlocked: locked away or removed
         cc.joycreator.quiet.OldReports.onAppStart(this);         // usage reports an older version still kept: deleted once, before any detector
         cc.joycreator.record.AfterKill.onAppStart(this);         // a take the app died in: it no longer says it films
         com.fadcam.services.EmptyTake.onAppStart(this);          // a take the app died in before any film was written

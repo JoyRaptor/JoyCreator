@@ -2947,7 +2947,6 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="faditor_image_inert_key">Pildi pealiskihtidele pole seda veel rakendatud — sinu võti on salvestatud, kuid see ei mõjuta eelvaadet ega eksporti.</string>
     <string name="faditor_image_inert_fx">Pildi pealiskihtidele pole seda veel rakendatud — sinu efektid on salvestatud, kuid need ei mõjuta eelvaadet ega eksporti.</string>
     <string name="faditor_image_fx_export_note">Hägustus ja muud omaette läbimist vajavad efektid jäetakse vahele — nii eksportimisel kui ka siin.</string>
-    <string name="faditor_image_mask_export_note">Pildi maskid rakendatakse eksportimisel. Eelvaade näitab kogu pilti, välja arvatud juhul, kui pildil on ka efekt, kroomvõti või segamisrežiim — siis on see siingi maskeeritud.</string>
     <string name="faditor_blend_normal">Tavaline</string>
     <string name="faditor_blend_multiply">Korrutamine</string>
     <string name="faditor_blend_screen">Ekraan</string>

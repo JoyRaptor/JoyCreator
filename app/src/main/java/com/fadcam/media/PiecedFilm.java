@@ -178,7 +178,8 @@ final class PiecedFilm implements FilmFile {
         try {
             pieces.addMetadataEntry(entry);
         } catch (RuntimeException e) {
-            FLog.w(TAG, "Not said in the film: " + entry, e);
+            // the kind of thing, never the thing: what a film says about itself can be the place it was filmed at
+            FLog.w(TAG, "Not said in the film: " + entry.getClass().getSimpleName(), e);
         }
     }
 

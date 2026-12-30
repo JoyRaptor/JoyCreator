@@ -215,11 +215,11 @@ So a tap on him opens his chat, and what this page can set is his first answer i
 
 | Page | He says | In the card, in this order |
 |---|---|---|
-| Phone: the room | "Laptop. Ready, straight to it." (the one in the middle) | Laptop is my own device; Forget Laptop; Stay connected |
+| Phone: the room | "Laptop is connected." (the one in the middle; or asleep, or not reachable right now) | Laptop is my own device; Forget Laptop; Stay connected |
 | Phone: a device held | the same | See screen, Type, Send files (what it can now); its own device; Forget |
-| Phone: Omniclip | "Copies marked secret are never read. The rest goes where you say." | My copies go to my devices (three ways, open); what is still missing, with its one button; Pinned clips (folded: four limits) |
+| Phone: Omniclip | "Copies marked secret are never read. The rest goes where you say." | What I copy goes to my devices (three ways, open); what is still missing, with its one button; Pinned clips (folded: four limits) |
 | Phone: Files | "Files can come in while Joy Portal is closed, if I stay connected." | Stay connected |
-| Phone: everything | "Here is everything." | Stay connected; My copies; Pinned clips; the device in the middle; Look and design; Messages on your computer; Choose this phone's picture; Use the phone's own wallpaper |
+| Phone: everything | "Here is everything." | Stay connected; What I copy; Pinned clips; every device, the middle one first, folded; Look and design; Messages on your computer; Choose this phone's picture; Use the phone's own wallpaper |
 | PC: Files | "These are the folders your own devices may look into." | the folders, Stop sharing, Share another folder |
 | PC: Omniclip | "Pins stay when older copies go. This is how much I keep." | the four limits |
 | PC: a device | "Studio PC is one of your own." or "Is Studio PC yours?" | My own device; Forget Studio PC |
@@ -233,6 +233,7 @@ and says nothing about settings.
 - Page to app: `joybot {page, from, say, rows, all: {say, rows} or null}`, answered `{open: true}`. Later `joybot_rows {say, rows, all, wrong?}`: the same
   again, for the cards that stand there. `wrong` is a sentence in amber over the rows, until the next one.
 - App to page: event `joybot_set {id, value}` for a touch, `joybot_closed {}` when the chat has gone. For `go` and `fix`: closed first, then set.
+- The same setting has the same name everywhere: "My own device", on the phone and the PC. On a tablet the words say tablet.
 - A row is `{id, kind, words, note?}` and, by its `kind`:
 
 | `kind` | More | Looks like | `value` sent |

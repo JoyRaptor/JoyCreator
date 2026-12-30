@@ -13,11 +13,14 @@
     return s < 60 ? 'Just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago';
   }
 
+  // The app runs on both; what he holds is called what it is (home.js does the same).
+  const hand = () => root.screen && Math.min(root.screen.width, root.screen.height) >= 600 ? 'tablet' : 'phone';
+
   // Who holds a clip. The engine's device list names the others, so an id that is not in it is this phone.
   function holders(on, devices) {
     const names = [];
     for (const id of on || []) {
-      const d = (devices || []).find(x => x.id === id), n = d ? d.name : 'this phone';
+      const d = (devices || []).find(x => x.id === id), n = d ? d.name : 'this ' + hand();
       if (!names.includes(n)) names.push(n);
     }
     return names;
@@ -97,7 +100,7 @@
   function dots(on, devices, me) {
     const seen = {};
     return (on || []).map(id => {
-      const d = (devices || []).find(x => x.id === id), name = d ? d.name : 'this phone';
+      const d = (devices || []).find(x => x.id === id), name = d ? d.name : 'this ' + hand();
       if (seen[name]) return null;
       seen[name] = true;
       return { id: d ? d.id : '', name, color: d ? d.color : me };
@@ -167,13 +170,13 @@
     if (s.auto === undefined) return null;
     const a = s.alone && s.alone.supported ? s.alone : null, now = a && (a.on || s.wants) ? 'alone' : s.auto ? 'open' : 'hand';
     const need = now === 'alone' && !(a.on && a.connected) ? a.say || '' : '', press = !need ? '' : !a.overlay ? 'Allow it' : a.logs && !a.connected ? 'Turn it on' : '';
-    return { now, need, press, all: [['hand', 'When I add them'], ['open', 'When I open Joy Portal'], a && ['alone', 'By themselves']].filter(Boolean) };
+    return { now, need, press, all: [['hand', 'When I add it'], ['open', 'When I open Joy Portal'], a && ['alone', 'By itself']].filter(Boolean) };
   }
   function waysHtml(s) {
     const w = ways(s);
     if (!w) return '';
     const { now, need, press, all } = w;
-    return '<div class="copyway" role="radiogroup" aria-label="My copies go to my devices"><h3>My copies go to my devices</h3>'
+    return '<div class="copyway" role="radiogroup" aria-label="What I copy goes to my devices"><h3>What I copy goes to my devices</h3>'
       + all.map(([id, t]) =>
         `<button type="button" class="cw" data-act="way" data-id="${id}" role="radio" aria-checked="${id === now}"><i></i>${t}</button>`).join('')
       + (need ? `<div class="cneed"><p>${esc(need)}</p>${press ? `<button type="button" class="hb" data-act="allow">${press}</button>` : ''}</div>` : '') + '</div>';
@@ -200,11 +203,11 @@
     if (chosen.length) {
       const c = chosen[0], one = chosen.length === 1, pinned = chosen.every(q => q.pinned);
       return out + `<div class="foot chosen">${sign('clipnone', 'close', 'Choose nothing', '')}<p role="status"><b>${chosen.length} chosen</b><small>${esc(one ? [ago(c.at, now), held(c, s.devices), c.chars > 260 ? count(c.chars) + ' characters' : ''].filter(Boolean).join(' · ') : '')}</small></p>`
-        + (one && c.kind === 'text' ? sign('clipread', 'eye', readAll(c), c.id) : '') + sign('clippin', 'pin', pinned ? 'Unpin' : 'Pin', '', pinned ? 'lit' : '') + sign('clipbin', 'bin', 'Remove from this phone’s list', '') + '</div>';
+        + (one && c.kind === 'text' ? sign('clipread', 'eye', readAll(c), c.id) : '') + sign('clippin', 'pin', pinned ? 'Unpin' : 'Pin', '', pinned ? 'lit' : '') + sign('clipbin', 'bin', 'Remove from this ' + hand() + '’s list', '') + '</div>';
     }
     // What just happened, and the one main action, always in reach at the bottom.
-    const gone = [].concat(s.undo || []).length, said = gone ? `<p role="status"><span class="grow">${gone > 1 ? gone + ' clips' : 'Clip'} removed from this phone’s list.</span>${button('clipundo', 'Undo', '', 'plain')}</p>` : s.said ? `<p role="status">${esc(s.said)}</p>` : '';
-    return out + `<div class="foot">${said}${button('clipsend', 'Add my copy', '', 'main wide', ' aria-label="Add this phone’s clipboard"')}</div>`;
+    const gone = [].concat(s.undo || []).length, said = gone ? `<p role="status"><span class="grow">${gone > 1 ? gone + ' clips' : 'Clip'} removed from this ${hand()}’s list.</span>${button('clipundo', 'Undo', '', 'plain')}</p>` : s.said ? `<p role="status">${esc(s.said)}</p>` : '';
+    return out + `<div class="foot">${said}${button('clipsend', 'Add my copy', '', 'main wide', ' aria-label="Add this ' + hand() + '’s clipboard"')}</div>`;
   }
 
   // The shape says what it is, the colour whose it is. A tap on a file gets it, a tap on a folder opens it; the sign at the end gets either.
@@ -305,7 +308,7 @@
   };
   api.clips = () => portal.cmd('clips').then(c => { data.clips = c || []; pictures(); changed(); }, e => api.say(words(e)));
   api.auto = on => portal.cmd('app_auto_copy', on === undefined ? {} : { on }).then(r => { data.auto = !!(r && r.on); changed(); }, () => {});
-  // "By themselves": before the app knows the command there is no such choice. What he chose is kept while a permission is
+  // "By itself": before the app knows the command there is no such choice. What he chose is kept while a permission is
   // still missing, so that it goes on by itself once he comes back with it.
   api.alone = on => portal.cmd('app_auto_send', on === undefined ? {} : { on }).then(r => {
     data.alone = r && 'supported' in r ? r : null;
@@ -325,7 +328,7 @@
   api.sendClip = () => portal.cmd('app_send_clip').then(r => {
     api.say(r.sent ? (computers(data.devices).length ? 'Sent to your devices.' : 'Added to the list. No device of your own is reachable right now.')
       : r.why === 'secret' ? 'This clipboard is marked secret, so it was not read.'
-        : r.why === 'bad' ? 'That copy could not be read.' : 'There is nothing on this phone’s clipboard to add.');
+        : r.why === 'bad' ? 'That copy could not be read.' : 'There is nothing on this ' + hand() + '’s clipboard to add.');
     return api.clips();
   }, e => api.say(words(e)));
   // A clip onto this phone's clipboard, or onto a computer's. Answers what was done, in plain words.
@@ -340,7 +343,7 @@
       if (coming(c, data) != null) return Promise.resolve(done('They are on their way.'));
       return portal.cmd('clip_use', { id }).then(() => done(isHere(c, data.devices) ? 'In your Joy Portal folder.' : 'Getting ' + paint.clipFiles(c, 1).words.replace(/^M/, 'm') + '…'), e => done(words(e)));
     }
-    if (!d) return portal.cmd('clip_use', { id }).then(() => done('It goes on this phone’s clipboard.'), e => done(words(e)));
+    if (!d) return portal.cmd('clip_use', { id }).then(() => done('It goes on this ' + hand() + '’s clipboard.'), e => done(words(e)));
     const sent = () => done('Sent to ' + d.name + '’s clipboard.');
     return portal.cmd('clip_use', { id, to }).then(sent, e => {
       if (!/Open it on this device first/.test(words(e))) return done(words(e));

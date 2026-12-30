@@ -99,9 +99,9 @@ test('the limits of pinned clips: what is used said once, his own value always a
 test('copies that go by themselves: a choice only where the phone can, and what is missing is said once it is wanted', () => {
   const show = (alone, more) => R.waysHtml({ auto: false, alone, ...more });
   const can = { on: false, logs: true, overlay: false, connected: false, supported: true, say: 'Missing: "Display over other apps".' };
-  assert.doesNotMatch(show(undefined), /By themselves/);
-  assert.doesNotMatch(show({ ...can, supported: false }), /By themselves|Missing/);
-  assert.match(show(can), /By themselves/);
+  assert.doesNotMatch(show(undefined), /By itself/);
+  assert.doesNotMatch(show({ ...can, supported: false }), /By itself|Missing/);
+  assert.match(show(can), /By itself/);
   assert.doesNotMatch(show(can), /Missing/);
   assert.match(show(can, { wants: true }), /data-id="alone" role="radio" aria-checked="true"[\s\S]*Missing: &quot;Display[\s\S]*Allow it/);
   assert.match(show({ ...can, on: true, overlay: true, say: 'Turn on "Stay connected" for this to work.' }), /Turn it on/);
@@ -141,7 +141,7 @@ test('a removed device says by name who went with it', () => {
 
 test('what Joybot offers belongs to the page he is called on, and everything is one step further', () => {
   const d = { id: 'pc', name: 'Laptop', kind: 'computer', mine: true, state: 'online', path: 'direct' }, limits = { pins: 50, megabytes: 200, days: 0, list: 100, used: { pins: 12, megabytes: 33.6 } };
-  const ways = { now: 'open', need: '', press: '', all: [['hand', 'When I add them'], ['open', 'When I open Joy Portal']] }, q = { d, ways, stay: false, limits }, ids = o => o.rows.map(r => r.id);
+  const ways = { now: 'open', need: '', press: '', all: [['hand', 'When I add it'], ['open', 'When I open Joy Portal']] }, q = { d, ways, stay: false, limits }, ids = o => o.rows.map(r => r.id);
   assert.deepStrictEqual(ids(H.options('omni', q)), ['way', 'pins']);
   assert.deepStrictEqual(ids(H.options('room', q)), ['mine:pc', 'forget:pc', 'stay']);
   assert.deepStrictEqual(ids(H.options('files', q)), ['stay']);
@@ -162,4 +162,18 @@ test('what Joybot offers belongs to the page he is called on, and everything is 
   // Making a device his own hands over the keys, which is a page: the chat has to step aside. Taking it back is a switch.
   assert.strictEqual(H.options('room', { ...q, d: { ...d, mine: false } }).rows[0].kind, 'go');
   assert.strictEqual(H.options('room', q).rows[0].kind, 'switch');
+  // He says plainly how it is, and that it takes both; "everything" has every device, the middle one first.
+  const say = x => H.options('room', { ...q, d: { ...d, ...x } }).say;
+  assert.deepStrictEqual([say({}), say({ path: 'relay' }), say({ state: 'asleep' }), say({ state: 'offline' })], ['Laptop is connected.', 'Laptop is connected, through a relay.', 'Laptop is asleep.', 'Laptop is not reachable right now.']);
+  assert.match(H.options('room', q).rows[0].note, /^Has to be on in both places: here and on Laptop\./);
+  const every = H.options('room', { ...q, devices: [{ ...d, id: 'desk', name: 'Desk', mine: false, state: 'asleep' }, d] }).all.rows.filter(r => r.id.startsWith('its:'));
+  assert.deepStrictEqual(every.map(r => [r.words, r.now, r.rows.map(x => x.id).join()]), [['Laptop', 'My own device', 'mine:pc,forget:pc'], ['Desk', '', 'mine:desk,forget:desk']]);
+});
+
+test('on a tablet the words say tablet', () => {
+  const was = globalThis.screen, d = { id: 'pc', name: 'Laptop', mine: true, state: 'online' }, words = () => JSON.stringify(H.options('room', { d, stay: false }));
+  try {
+    globalThis.screen = { width: 1280, height: 800 }; assert.match(words(), /reach this tablet/); assert.doesNotMatch(words(), /phone/);
+    globalThis.screen = { width: 740, height: 360 }; assert.match(words(), /reach this phone/);
+  } finally { globalThis.screen = was; }
 });

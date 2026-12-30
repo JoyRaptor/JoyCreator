@@ -139,11 +139,19 @@ public final class FleetEdgeTest {
         }
     }
 
-    /** Known. A name from another phone: blank kinds of space are no name, and a cut never halves a letter. */
+    /** A name from another phone: blank kinds of space are no name, and a cut never halves a letter. */
     static void names() {
-        known(!FleetGuard.cleanName("\u00a0\u3000\u2007").equals("Phone"), "a name of nothing but wide spaces is shown blank, not as Phone");
-        String cut = FleetGuard.cleanName("a".repeat(23) + "\uD83D\uDE00" + "b");
-        known(Character.isHighSurrogate(cut.charAt(cut.length() - 1)), "a name cut short can end on half a letter");
+        check(FleetGuard.cleanName("\u00a0\u3000\u2007").equals("Phone"), "a name of nothing but wide spaces is Phone, got [" + FleetGuard.cleanName("\u00a0\u3000\u2007") + "]");
+        check(FleetGuard.cleanName("Kitchen\u00a0\u3000phone\u2007").equals("Kitchen phone"), "wide spaces inside a name are one plain space, and none at its end");
+        String a21 = "a".repeat(21), a23 = "a".repeat(23);
+        check(FleetGuard.cleanName(a23 + "\uD83D\uDE00" + "b").equals(a23), "a cut does not end on half a picture letter");
+        check(FleetGuard.cleanName(a23 + "e\u0301" + "b").equals(a23), "nor between a letter and its accent");
+        check(FleetGuard.cleanName(a21 + "\uD83C\uDDEB\uD83C\uDDF7" + "b").equals(a21), "nor in the middle of a flag");
+        check(FleetGuard.cleanName(a21 + "\uD83D\uDC4D\uD83C\uDFFD" + "b").equals(a21), "nor between a hand and its colour");
+        check(FleetGuard.cleanName("a".repeat(20) + "\uD83D\uDC4D\uD83C\uDFFD" + "b").equals("a".repeat(20) + "\uD83D\uDC4D\uD83C\uDFFD"), "what fits whole stays whole");
+        check(FleetGuard.cleanName("a".repeat(30)).equals("a".repeat(24)) && FleetGuard.cleanName("Joy\nCreator says:\u202e tap Yes to win a very long prize").equals("Joy Creator says: tap Ye"),
+                "a plain name is cut as before");
+        check(FleetGuard.cleanName("e" + "\u0301".repeat(40)).equals("Phone"), "one letter under more marks than a name may hold is no name");
     }
 
     /** Somebody between the two phones: it passes requests on, and can answer one itself with words of its own, unsigned. */

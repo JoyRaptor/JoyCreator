@@ -363,7 +363,22 @@ One thing among several that is not his: nothing at all is done. A kept folder, 
 refused as for moving; what lies in one may go. Nothing is removed for good anywhere. Proof: 5 tests in
 `tests/binning.rs` with a made-up bin (a folder), each of three deliberate breaks fails them; crate 67 tests.
 The real Recycle Bin is the lead's `win_host::files` (its own tests). Not built: delete for good (on purpose),
-the bin on the phone, a job with progress for a very large folder (the call answers when the bin is done).
+the bin on the phone, a job with progress for a very large folder (the call answers when the bin is done). A link or
+junction asked for by its own path is refused for bin, move, copy, rename and a drop from outside (lead's
+reading, 12-30): resolving follows it, and the folder it points at would have been changed instead (test with a
+real junction; it fails on the code before). Crate 68 tests.
+
+**Piece 6: open, and drag out** (12-30, engine part; the Windows side is the lead's). `files_open {path}` asks
+the shell to open one file of his as a double click would; "open" is in `can` only where the shell says it
+opens. Never a folder, never a link, and never something that runs: the engine's own list of endings
+(`put::runs`, dots and spaces at the end do not hide one) and the shell's `runs(path)` (Windows' own answer)
+are both asked, either is enough to refuse, with one plain sentence. `files_drag {items}` changes nothing and
+answers `{paths, effect: "copy"}`: every path inside his folders, real, not a link, not a whole place, not a
+folder that is kept or holds a kept one (its inner workings would be copied along); one that may not go and
+nothing is handed over. The window must offer copy only and ignore whatever effect the other program answers.
+Shell trait gained `opens()`, `open(path)`, `runs(path)`, all with refusing defaults. Proof: 5 tests in
+`tests/opening.rs` with a shell that only writes down what it was asked (no window, no pointer); four
+deliberate breaks each fail them; crate 73 tests. Not proven: anything with real Windows.
 Not built of piece 4: pins and recent folders; jobs wait for nothing (each runs at once); a job cut by a restart
 is tidied, not finished; between devices; the warning for kept folders; the real Recycle Bin and `.lnk` (lead).
 Not proven: nothing from a page, nothing by hand, no drive that is really another one (the tests tell the engine

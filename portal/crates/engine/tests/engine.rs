@@ -5,7 +5,7 @@ mod common;
 use std::fs;
 
 use common::*;
-use joyportal_engine::Input;
+use joyportal_engine::{Config, Engine, Input, Kind, Relay};
 use serde_json::json;
 
 fn done(n: &Node, job: &serde_json::Value) {
@@ -365,4 +365,77 @@ fn clips_go_where_sent_stay_pinned_and_can_be_brought_back_and_what_plays_is_hea
     let heard = nb.event("media", |d| d["title"] == "Song");
     assert_eq!((&heard["artist"], &heard["volume"], &heard["position"]), (&json!("Band"), &json!(40), &json!(5000)));
     assert_eq!(nb.ok("media", json!({"to": to}))["title"], "Song");
+}
+
+/// Join with the other's code and say yes on both. The devices may know each other already.
+fn pair_again(a: &Node, b: &Node) {
+    a.events.lock().unwrap().clear();
+    b.events.lock().unwrap().clear();
+    let ticket = a.ok("pair_open", json!({}))["ticket"].clone();
+    b.ok("pair_join", json!({"ticket": ticket}));
+    a.event("pair_number", |_| true);
+    b.event("pair_number", |_| true);
+    a.ok("pair_answer", json!({"yes": true}));
+    b.ok("pair_answer", json!({"yes": true}));
+    a.event("paired", |_| true);
+    b.event("paired", |_| true);
+}
+
+#[test]
+fn one_that_forgot_this_device_says_so_and_can_be_added_again() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let (desk, phone) = (nb.other(), na.other());
+    assert_eq!(nb.devices()[0]["stranger"], false);
+    drop(nb);
+    na.ok("forget", json!({"id": phone}));
+    let nb = b.start();
+    until("the word that it is a stranger there", || {
+        (nb.devices()[0]["stranger"] == true).then_some(())
+    });
+    pair_again(&na, &nb);
+    until("one device that knows it again", || {
+        let list = nb.devices();
+        (list.len() == 1 && list[0]["stranger"] == false && list[0]["state"] == "online").then_some(())
+    });
+    assert_eq!(nb.devices()[0]["id"], desk.as_str());
+    assert!(!nb.events.lock().unwrap().iter().any(|e| e["name"] == "same_again"));
+}
+
+#[test]
+fn one_that_lost_its_key_starts_over_and_the_old_entry_is_asked_about() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let old = nb.other();
+    drop(na);
+    let data = a.dir.path().join("data");
+    let again = || joyportal_engine::start_over(&data, Box::new(a.vault.clone()));
+    assert!(again().unwrap_err().starts_with("Nothing is lost"));
+    a.vault.lose_everything();
+    let config = Config {
+        data_dir: data.clone(),
+        receive_dir: a.inbox(),
+        name: "Desk".into(),
+        kind: Kind::Computer,
+        vault: Box::new(a.vault.clone()),
+        relay: Relay::Off,
+        host: None,
+    };
+    let why = Engine::start_local(config, std::sync::Arc::new(|_| ())).err().unwrap();
+    assert!(why.starts_with(joyportal_engine::LOST), "{why}");
+    again().unwrap();
+    let na = a.start();
+    assert!(na.devices().is_empty());
+    until("the old one to be away", || (nb.devices()[0]["state"] != "online").then_some(()));
+    pair_again(&na, &nb);
+    let asked = nb.event("same_again", |_| true);
+    assert_eq!((&asked["old"], &asked["name"]), (&json!(old), &json!("Desk")));
+    assert_ne!(asked["id"], asked["old"]);
+    assert_eq!(nb.devices().len(), 2, "nothing goes without his word");
+    nb.ok("forget", json!({"id": old}));
+    assert_eq!(nb.devices().len(), 1);
 }

@@ -87,7 +87,7 @@ const sayState = (d, short) => { const j = jobsOf(d.id)[0]; if (j && flying(j)) 
 function morph(a, b) { const key = n => n.dataset && n.dataset.key, by = new Map([...a.childNodes].filter(key).map(n => [key(n), n])); let i = 0; for (const n of [...b.childNodes]) { const k = key(n); let o = k ? by.get(k) : a.childNodes[i]; if (o && !k && key(o)) o = null; if (!o || o.nodeName !== n.nodeName || key(o) !== k) { a.insertBefore(n, a.childNodes[i] || null); i++; continue; } if (a.childNodes[i] !== o) a.insertBefore(o, a.childNodes[i]); if (o.nodeType === 3) { if (o.data !== n.data) o.data = n.data; } else if (o.nodeName !== 'CANVAS') { /* a canvas is left alone: touching its size wipes it */ for (const t of [...o.attributes]) if (!n.hasAttribute(t.name)) o.removeAttribute(t.name); for (const t of n.attributes) if (o.getAttribute(t.name) !== t.value) o.setAttribute(t.name, t.value); if (!('keep' in o.dataset)) morph(o, n); } i++; } while (a.childNodes.length > i) a.lastChild.remove(); }
 let queued = false; const draw = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; drawNow(); }, 0); }; // not a frame timer: those stop while the window is hidden, and Portal starts hidden
 // The page's own width: a chat beside it takes its part.
-function drawNow() { const r = document.documentElement.style; COLORS[C.color].forEach((c, i) => r.setProperty('--p' + i, c)); r.setProperty('--wall', wallShade(C.wall)); const t = document.createElement('div'); t.innerHTML = view(); morph($('#app'), t); fit(); if (S.joy) { if (Joy.at !== S.panel + S.sel) Joy.offer(S.panel); Joy.draw(); } }
+function drawNow() { const r = document.documentElement.style; COLORS[C.color].forEach((c, i) => r.setProperty('--p' + i, c)); r.setProperty('--wall', wallShade(C.wall)); const t = document.createElement('div'); t.innerHTML = view(); morph($('#app'), t); fit(); const own = $('#files'); own ? files.mount(own) : files?.gone(); if (S.joy) { if (Joy.at !== S.panel + S.sel) Joy.offer(S.panel); Joy.draw(); } }
 
 const sw = (t, act, v) => `<button type="button" class="sw" role="switch" aria-checked="${!!v}" data-act="${X(act)}"><span>${X(t)}</span><i></i></button>`;
 /*SHARED END*/
@@ -104,7 +104,7 @@ const HandKeys = (() => {
     key: '<circle cx="7.500" cy="12" r="4"/><path d="M11.500 12h9.500M17.500 12v3.500M21 12v2.500"/>', computer: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 18.800h19"/>', phone: '<rect x="7" y="2.800" width="10" height="18.400" rx="2.500"/><path d="M10.700 18.300h2.600"/>'
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['copies', 'Copies'], ['words', 'Messages']] };
+  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['screen', 'Screen'], ['copies', 'Copies'], ['words', 'Messages']] };
   const html = (d, here) => `<div class="hk" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> yours?</h2>`
     + `<ul>${GIVES[here].map(([i, w], n) => `<li class="${n ? '' : 'lit'}">${ic(i)}<span>${w}</span></li>`).join('')}</ul>`
     + `<p class="scam">If somebody asked you to do this, it isn’t yours.</p>`
@@ -151,9 +151,9 @@ const CROSS = '<svg class="cross" viewBox="0 0 32 32" aria-hidden="true"><path d
 const roomy = () => S.devices.length < 4 && innerWidth / (S.devices.length + 1) >= 110;
 function stand() {
   const n = S.devices.length, w = innerWidth, far = d => d.state === 'online' || S.drag ? 1 : .68;
-  const h = Math.floor(clamp(Math.min(innerHeight * .22, (w - 60) / (S.devices.reduce((s, d) => s + (d.kind === 'phone' ? .62 : 1.12) * (d.state === 'online' ? 1 : .68), 1.12) + (roomy() ? .8 : 0)) - 18), 40, 170));
+  const h = Math.floor(clamp(Math.min(innerHeight * .22, (w - 60) / (S.devices.reduce((s, d) => s + (d.kind === 'phone' ? .62 : 1.12) * (d.state === 'online' ? 1 : .68), 1.12) + (roomy() ? .8 : 0)) - 18), 40, 170) * (low() ? .62 : 1));
   const few = n > 5 || w / (n + 1) < 92;
-  return `<div class="stand ${S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand">${lineup().map(d => {
+  return `<div class="stand ${low() ? 'low' : S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand">${lineup().map(d => {
     if (!d) return `<button type="button" class="dev here" style="${tint('here')}" data-key="d-here" data-id="here" data-act="panel:files" title="${powerWord(herePower())}">${screen('here', 'computer', wallOf('here', HERE), Math.round(h * .66))}<span class="nm">${power(herePower())}<b class="gt">This PC</b></span>${spoken(herePower())}<small></small></button>`;
     const j = jobsOf(d.id)[0], k = far(d), say = sayState(d, 1);
     return `<button type="button" class="dev ${d.state} ${d.path} ${S.panel === 'dev' && S.sel === d.id || S.panel === 'sound' && (S.music || S.devices.find(x => x.mine && x.state === 'online')?.id) === d.id ? 'sel' : ''} ${j ? 'busy' : ''}" style="${tint(d.id)};--p:${j ? part(j) : 0}" data-key="d-${d.id}" data-id="${d.id}" data-act="dev:${d.id}" title="${powerWord(d)}">${screen(d.id, d.kind === 'phone' ? 'phone' : 'computer', wallOf(d.id, PICS[shadeOf(d.id) % PICS.length]), Math.round((d.kind === 'phone' ? h : h * .66) * k))}<span class="nm">${power(d)}<b class="gt">${X(d.name)}</b></span>${spoken(d)}<small>${say || `<span class="sr">${d.path === 'relay' ? 'Ready, through a relay' : 'Ready'}</span>`}</small></button>`;
@@ -249,9 +249,22 @@ function crossing() {
 // Folders that are the same on his devices: the page of the phone too (portal/ui/folders.js). Without it, or before the engine knows them, nothing shows.
 const heard = {};
 const keeps = window.PortalFolders?.start({ here: 'PC', pick: 'pick_place', canOpen: true, cmd: (n, a) => cmd(n, a), on: (n, f) => (heard[n] ||= []).push(f), look: () => ({ devices: S.devices, me: S.me, walls: Object.fromEntries(S.devices.filter(d => walls[d.id]).map(d => [d.id, 'data:image/jpeg;base64,' + walls[d.id]])) }), redraw: () => draw() });
+// This PC's own files (explorer.js). Until the engine answers for them the Files page is as it was.
+const files = window.PortalExplorer?.start({
+  cmd: (n, a) => cmd(n, a), on: (n, f) => (heard[n] ||= []).push(f), redraw: () => draw(), stops: () => PortalColour.stops(colorObj('here')), name: nameOf, others: () => S.devices.length > 0,
+  alone: () => !keptShown(), keepsNone: () => S.devices.length > 0 && !!keeps?.known() && !keepsAny(), holds: v => document.body.classList.toggle('fx-holding', v), send: (id, paths, name) => track(cmd('send_files', { to: id, paths }), { to: id }, name),
+  received: p => PortalExplorer.rules.same(PortalExplorer.rules.up(p).replaceAll('\\', '/'), S.folder.replaceAll('\\', '/')), out: name => run('drag_out', { name }), drag: paths => run('drag_out', { paths }), addPlace: () => run('pick_share').then(l => { if (Array.isArray(l)) S.shared = l; return Array.isArray(l); })
+});
+// Deeper in, only the files show; what the devices are doing stands on the first page.
+const deep = () => files?.known && (files.path || files.q != null || files.look);
+// There the devices stand smaller, so that the files have the room, and nothing jumps while he carries; what is on its way needs the sky above them.
+const low = () => S.panel === 'files' && !S.pair && (deep() || files?.known && files.tree) && ![...S.jobs.values()].some(live);
+// Before a folder is kept the same anywhere, the offer to do so stands among his places, not in a part of its own.
+const keepsAny = () => keeps?.data.folders.length + keeps?.data.offers.length > 0;
+const keptShown = () => S.panel === 'files' && !S.pair && !deep() && keeps?.data.folders.length > 0;
 const P = {
   pads() { return '<iframe id="pads" class="pads" data-key="pads" data-keep title="Controls" src="/pad/hub.html"></iframe>'; },
-  files() { const J = [...S.jobs.values()].reverse().slice(0, 12); return `${keeps?.known() ? `<div class="keeps" data-key="keeps">${keeps.html()}</div>` : ''}${J.length ? J.map(jobRow).join('') : `<p>Drag files onto a device, or click it to take some.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `` : ''}<p class="land">Files land in <button type="button" class="path" data-act="landed" title="Open ${X(S.folder.replaceAll('/', '\\'))}">${X(S.folder.split(/[\\/]/).filter(Boolean).pop() || '')}</button></p>`; },
+  files() { const J = [...S.jobs.values()].reverse().slice(0, 12); if (files?.known) return `${deep() ? '' : `${keeps?.known() && keepsAny() ? `<div class="keeps" data-key="keeps">${keeps.html()}</div>` : ''}${J.filter(j => live(j) || j.state === 'failed').map(jobRow).join('')}`}<div id="files" data-key="files" data-keep></div>`; return `${keeps?.known() ? `<div class="keeps" data-key="keeps">${keeps.html()}</div>` : ''}${J.length ? J.map(jobRow).join('') : `<p>Drag files onto a device, or click it to take some.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `` : ''}<p class="land">Files land in <button type="button" class="path" data-act="landed" title="Open ${X(S.folder.replaceAll('/', '\\'))}">${X(S.folder.split(/[\\/]/).filter(Boolean).pop() || '')}</button></p>`; },
   dev() {
     const d = byId(S.sel); if (!d) return P.files();
     const up = d.mine && d.state === 'online', w = powerWord(d);
@@ -292,20 +305,22 @@ Object.assign(P, {
     const p = S.pair || {};
     if (p.step === 'number') return `<h2>Same number on ${X(p.name)}?</h2><p class="num">${X(p.number)}</p><div class="row">${p.said ? `<p>Waiting for ${X(p.name)} to say yes…</p>` : btn('Yes, the same', 'yes', { c: 'hot' }) + btn('No', 'no')}</div>`;
     if (p.step === 'done') return `<div data-key="hk-${X(p.id)}" data-keep>${HandKeys.html({ ...byId(p.id), id: p.id, name: p.name }, 'computer')}</div>`;
-    return `<h2>Add a device</h2><div class="pair"><span class="qr">${p.qr ? `<img src="${X(p.qr)}" alt="Code to scan with the other device">` : 'Making the code…'}</span><div><p>Open Joy Portal on the other device, choose Add a device, and point it here.</p><p class="tip">No camera? Paste one device’s ticket into the other.</p>${p.ticket ? btn(p.copied ? 'Ticket copied' : 'Copy my ticket', 'ticket') : ''}<form id="join"><label for="other">The other device’s ticket</label><div class="row"><input id="other" autocomplete="off" spellcheck="false" placeholder="Paste it here"><button class="b"><span>Join</span></button></div></form></div></div><div class="row">${btn('Close', 'unpair')}</div>`;
+    return `<h2>Add a device</h2><div class="pair"><span class="qr">${p.qr ? `<img src="${X(p.qr)}" alt="Code to scan with the other device">` : 'Making the code…'}</span><div><p>${p.again ? 'On your phone, open Joy Portal, tap this PC, and point it here.' : 'Open Joy Portal on the other device, choose Add a device, and point it here.'}</p><p class="tip">No camera? Paste one device’s ticket into the other.</p>${p.ticket ? btn(p.copied ? 'Ticket copied' : 'Copy my ticket', 'ticket') : ''}<form id="join"><label for="other">The other device’s ticket</label><div class="row"><input id="other" autocomplete="off" spellcheck="false" placeholder="Paste it here"><button class="b"><span>Join</span></button></div></form></div></div><div class="row">${btn('Close', 'unpair')}</div>`;
   },
 });
 // What pairing makes: this PC, the other device, and the line that will join them.
 const PAIR = '<svg class="pairart" viewBox="0 0 300 120" aria-hidden="true"><rect x="26" y="20" width="104" height="66" rx="8" stroke="var(--p2)"/><path d="M12 100h132" stroke="var(--p2)"/><rect x="230" y="20" width="44" height="82" rx="9" stroke="var(--p0)"/><path d="M246 93h12" stroke="var(--p0)"/><path class="link" d="M139 60h83" stroke="var(--p1)"/></svg>';
 function view() {
+  // Its key or its list of devices is gone: nothing that waiting or opening again would mend, but one button does.
+  if (S.lost) return `<div class="wall"></div><header><h1>Joy Portal</h1></header><div class="first" data-key="lost">${PAIR}<h2>This PC lost its list of devices</h2><p>Your files are safe. Your phone and your other devices only have to be added again.</p>${S.error ? `<p class="err" role="alert">${X(S.error)}</p>` : ''}${btn(S.fresh ? 'One moment…' : 'Start again', 'startover', { c: 'hot', off: S.fresh })}</div>`;
   if (S.failed) return `<div class="wall"></div><header><h1>Joy Portal</h1></header><div class="first"><h2>Joy Portal could not start</h2><p>${X(S.failed)}</p><p>Close it from the clock and open it again. Nothing can be sent until it starts.</p></div>`;
-  const first = S.ready && !S.devices.length && !S.pair;
+  const first = S.ready && !S.devices.length && !S.pair && !(C.solo && files?.known);
   return `<div class="wall"></div><svg class="wires" data-key="wires" data-keep aria-hidden="true"></svg><header><h1>Joy Portal</h1>${S.devices.length && !roomy() ? `<button type="button" class="addb" data-act="add" aria-label="Add a device" title="Add a device">${CROSS}</button>` : ''}<button type="button" class="orb" data-act="joybot" aria-label="Joybot"><span></span></button></header>${watchSign()}${hearSign()}${S.error ? `<p class="err" role="alert" data-key="err">${X(S.error)}</p>` : ''}${S.gone ? `<p class="err seen" role="status" data-key="gone">${X(S.gone)} ${btn('OK', 'gone')}</p>` : ''}
   ${S.netNote ? `<p class="err seen" role="status" data-key="net">Windows may ask whether Joy Portal may use your network. Choose Allow, so that your own devices can find this computer directly. ${btn('OK', 'netok')}</p>` : ''}
   ${messages()}
   ${S.visited ? `<p class="err seen" role="status" data-key="visit">${ic('frame', 18)} ${X(S.visited.name)} has your mouse. ${btn('Stop', 'endvisit', { c: 'hot' })}</p>` : ''}
   ${S.watched ? `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(S.watched.name)} is using this screen${S.watched.hidden ? ', and it is hidden from the room' : ''}. ${btn('Stop', 'stopwatch:' + S.watched.from, { c: 'hot' })}</p>` : ''}
-  ${first ? `<div class="first" data-key="first">${PAIR}<h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''} ${!S.pair && S.panel === 'files' && keeps?.data.folders.length ? 'kept' : ''}" style="--n:${!S.pair && S.panel === 'files' ? holdersOf().length : lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>${listenCover()}`;
+  ${first ? `<div class="first" data-key="first">${PAIR}<h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}${files?.known ? btn('Look at my files first', 'solo', { c: 'solo' }) : ''}</div>` : `${S.devices.length || C.solo && files?.known ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''} ${keptShown() ? 'kept' : ''}" style="--n:${!S.pair && S.panel === 'files' ? holdersOf().length : lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>${listenCover()}`;
 }
 
 // ---------- doing things
@@ -326,9 +341,9 @@ const askLimits = () => cmd('clip_limits').then(l => { S.limits = l?.used ? l : 
 document.addEventListener('change', e => { const k = e.target.dataset?.limit; if (k) run('clip_limits', { [k]: +e.target.value }).then(l => { if (l) { S.limits = l; draw(); } else askLimits(); }); });
 const act = {
   joybot() { Joy.open(); }, unwatch() { cmd('keys_watch_stop').catch(e => showError(e.message)); },
-  panel(k) { if (k === 'set') { Joy.open('set'); return; } if (S.panel === 'pads' && k !== 'pads') leavePads(); S.panel = k; S.pick = {}; S.pair && act.unpair(); S.sure = ''; },
+  panel(k) { if (k === 'set') { Joy.open('set'); return; } if (S.panel === 'pads' && k !== 'pads') leavePads(); if (k === 'files' && S.panel === k && !S.pair && deep()) files.goto(''); S.panel = k; S.pick = {}; S.pair && act.unpair(); S.sure = ''; },
   // On the Sound page a device up there is chosen for its sound; everywhere else it opens.
-  dev(id) { const d = byId(id); if (S.panel === 'sound' && !S.pair && d?.mine && d.state === 'online') act.music(id); else act.about(id); },
+  dev(id) { const d = byId(id); if (S.panel === 'files' && files?.device(id)) return; if (S.panel === 'sound' && !S.pair && d?.mine && d.state === 'online') act.music(id); else act.about(id); },
   about(id) { S.sel = id; S.panel = 'dev'; S.sure = ''; if (S.pair) act.unpair(); },
   send(id) { track(cmd('pick_send', { to: id, folder: false }), { to: id }); }, sendf(id) { track(cmd('pick_send', { to: id, folder: true }), { to: id }); },
   take: id => look(id), browse: p => look(S.sel, p), up: () => look(S.sel, S.path.includes('/') ? S.path.replace(/\/[^/]*$/, '') : ''),
@@ -351,6 +366,9 @@ const act = {
   goon(id) { const p = (S.plays || []).find(p => p.id === id), go = p && backOn(p); if (go === 'here') run('play_on', { id }); else if (go) { S.music = p.device; run('media', { to: p.device, do: 'play' }); } },
   startup: () => run('startup', { on: !S.startup }).then(d => { if (d) { S.startup = d.on; draw(); } }),
   share: () => run('pick_share').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }), unshare(i) { run('share_remove', { path: S.shared[i].path }).then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); },
+  // The code to scan is there at once afterwards: it is the only thing left to do.
+  solo() { C.solo = true; keep(); },
+  startover() { S.fresh = true; S.error = ''; draw(); run('start_over').then(d => { S.fresh = false; if (!d) return draw(); S.lost = false; S.failed = ''; begin(); act.add(); if (S.pair) S.pair.again = true; }); },
   add() { S.pair = { step: 'code' }; run('pair_open').then(d => { if (!S.pair || S.pair.step !== 'code') return; if (!d) { S.pair = null; return draw(); } S.pair.ticket = d.ticket; S.pair.qr = d.qr.startsWith('data:image/') ? d.qr : d.qr.includes('<svg') ? 'data:image/svg+xml,' + encodeURIComponent(d.qr) : ''; draw(); }); },
   ticket() { const t = document.createElement('textarea'); t.value = S.pair.ticket; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); S.pair.copied = 1; },
   yes() { S.pair.said = 1; run('pair_answer', { yes: true }).then(r => { if (r === null) { S.pair = null; draw(); } }); }, no() { S.pair = null; run('pair_answer', { yes: false }); },
@@ -387,15 +405,15 @@ document.addEventListener('mousemove', e => { if (!pull || !(e.buttons & 1) || M
 let dragPaths = [];
 const under = (x, y) => { const z = devicePixelRatio || 1; const e = document.elementFromPoint(x / z, y / z)?.closest('.dev'); return e && byId(e.dataset.id) ? e : null; };
 const light = e => { for (const t of $$('.dev')) t.classList.toggle('over', t === e); };
-window.__portalDrag = ({ type, x, y, paths }) => {
+window.__portalDrag = ({ type, x, y, paths, ticket }) => {
   if (paths) dragPaths = paths;
-  if (type === 'leave') { dragPaths = []; S.drag = false; light(null); return draw(); }
+  if (type === 'leave') { files?.outside(type); dragPaths = []; S.drag = false; light(null); return draw(); }
   if (!S.drag && type !== 'drop') { S.drag = true; draw(); }
-  const e = under(x, y);
+  const e = under(x, y), z = devicePixelRatio || 1, taken = files?.outside(e ? 'leave' : type, x / z, y / z, dragPaths.length, ticket, dragPaths.map(p => p.split(/[\\/]/).pop()));
   if (type !== 'drop') return light(e);
   light(null); S.drag = false;
   if (e && dragPaths.length) { const n = dragPaths.length > 1 ? `${dragPaths.length} files` : dragPaths[0].split(/[\\/]/).pop(); track(cmd('send_files', { to: e.dataset.id, paths: dragPaths }), { to: e.dataset.id }, n); }
-  else if (dragPaths.length) showError('Let go on top of a device to send it there.');
+  else if (dragPaths.length && !taken) showError(files?.known ? 'Let go on a device to send it there, or in a folder to put it there.' : 'Let go on top of a device to send it there.');
   dragPaths = []; draw();
 };
 window.__portalHidden = () => { if (S.pair) { S.pair = null; draw(); } };
@@ -1068,8 +1086,8 @@ drawNow();
 (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => Show.warm(), { timeout: 4000 });
 // The picture is served only together with the page.
 cmd('controllers').then(() => { const i = new Image(); i.onload = () => { S.hub = true; draw(); }; i.src = '/pad/art/bot.png'; }, () => {});
-run('status').then(s => {
-  if (s?.failed) { S.failed = s.failed; return draw(); }
+const begin = () => run('status').then(s => {
+  if (s?.failed) { S.failed = s.failed; S.lost = !!s.lost; return draw(); }
   s?.errors?.forEach(showError); S.far = !!s?.far; // true once the program can open the far screen's window
   refresh().then(() => { loadClips(); loadPlays(); });
   run('receive_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); } });
@@ -1078,3 +1096,4 @@ run('status').then(s => {
   run('firewall_note').then(d => { if (d?.show) { S.netNote = true; draw(); } });
   run('startup').then(d => { if (d) { S.startup = d.on; draw(); } });
 });
+begin();

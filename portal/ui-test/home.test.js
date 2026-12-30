@@ -35,6 +35,20 @@ test('one online: home with everything for it', () => {
   assert.deepStrictEqual(acts(pc), ['control', 'screen', 'type', 'sound', 'send', 'mine', 'forget']);
 });
 
+test('his other phones and tablets: their screen opens, and nothing that only a computer has', () => {
+  const tab = { ...pc, id: 'tab', name: 'Tablet', kind: 'phone' };
+  assert.deepStrictEqual(acts(tab), ['screen', 'send', 'mine', 'forget']);
+  for (const x of [{ mine: false }, { state: 'offline' }, { state: 'asleep' }]) assert.deepStrictEqual(acts({ ...tab, ...x }), ['send', 'mine', 'forget']);
+  assert.deepStrictEqual(R.computers([pc, tab]).map(d => d.id), ['pc']);
+  const rows = H.options('device', { d: tab, devices: [pc, tab], stay: false }).rows.map(r => r.id);
+  assert.ok(rows.includes('screen:tab') && !rows.includes('type:tab'));
+});
+
+test('the page says to the app what kind of device it opens', () => {
+  const src = require('node:fs').readFileSync(require.resolve('../ui/home.js'), 'utf8');
+  assert.match(src, /'app_screen', \{ to: id, name: d\.name, kind: d\.kind/);
+});
+
 test('the lineup: yours in the middle, what is here beside it, asleep then away at the edges, nobody missing', () => {
   const d = (id, state) => ({ id, name: id, kind: 'computer', mine: true, state });
   const five = [d('away', 'offline'), d('nap', 'asleep'), d('a', 'online'), d('b', 'online'), d('c', 'online')];
@@ -57,6 +71,10 @@ test('what is seldom done to a device is with Joybot, by its name', () => {
   assert.match(H.short(away, { id: away.id, missed: true }), /^No answer/);
   assert.match(H.short(away, { id: 'another' }), /Tap/);
   for (const x of [{ kind: 'phone' }, { mine: false }]) assert.match(H.short({ ...away, ...x }, { id: away.id }), /Files wait/);
+  // it answered, but this phone is not in its list anymore: waiting would never help
+  assert.match(H.short({ ...away, stranger: true }), /^Tap to add it again$/);
+  assert.match(H.short({ ...away, stranger: true }, { id: away.id }), /Tap to add/);
+  assert.strictEqual(H.short({ ...pc, stranger: true }), '');
 });
 
 test('one level up: a clip and a folder first, then home; a problem is one line with one button', () => {

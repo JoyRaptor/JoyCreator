@@ -69,6 +69,7 @@ pub(crate) fn step(inner: &Arc<Inner>, s: Step) {
             crate::intro::paired(inner, id);
             inner.emit("paired", json!({"id": hex(&id.0)}));
             inner.list_changed();
+            same_again(inner, id);
         }
         Step::Ended(why) => {
             end(inner);
@@ -83,6 +84,22 @@ pub(crate) fn step(inner: &Arc<Inner>, s: Step) {
             inner.error("The other device said no after all. Remove it from the list.");
         }
         Step::Send(..) => steps(inner, vec![s]),
+    }
+}
+
+/// A device that lost its key comes back as a new one, and the old entry stays. A name proves nothing, so the page asks:
+/// only when exactly one own device of that name and kind is there and out of reach.
+fn same_again(inner: &Inner, id: DeviceId) {
+    let Some(new) = inner.peer(&id) else { return };
+    let alike: Vec<DeviceId> = lock(&inner.door)
+        .peers()
+        .filter(|(other, p)| **other != id && p.rights.is_mine() && p.name == new.name && p.device == new.device)
+        .map(|(other, _)| *other)
+        .collect();
+    if let [old] = alike[..]
+        && inner.talks(old).is_empty()
+    {
+        inner.emit("same_again", json!({"id": hex(&id.0), "old": hex(&old.0), "name": new.name.as_str()}));
     }
 }
 

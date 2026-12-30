@@ -47,6 +47,29 @@ const SLEPT: Duration = Duration::from_secs(5);
 struct NoHost;
 impl Host for NoHost {}
 
+/// How the reason begins when the engine cannot start because this device's key is gone.
+pub const LOST: &str = "This device's key is lost";
+
+fn place(data_dir: &std::path::Path) -> Place {
+    let folder = data_dir.to_string_lossy().to_lowercase();
+    Place {
+        folder: data_dir.join("trust"),
+        name: format!("Joy Portal {}", hex(&Sha256::digest(folder.as_bytes())[..4])),
+    }
+}
+
+/// The owner said to start again after his key was lost: a new key, and the old list put aside. Refused while the key
+/// is there. The engine can be started after it.
+pub fn start_over(data_dir: &std::path::Path, vault: Box<dyn joyportal_trust::Vault>) -> Result<(), String> {
+    use joyportal_trust::NotOpen;
+    match Trust::start_as_new_device(&place(data_dir), vault) {
+        Ok(_) => Ok(()),
+        Err(NotOpen::KeyIsThere) => Err("Nothing is lost here: the devices are still in the list.".into()),
+        Err(NotOpen::AlreadyRunning) => Err("Joy Portal is already running.".into()),
+        Err(e) => Err(format!("Joy Portal could not start again: {e:?}")),
+    }
+}
+
 /// Everything that changes while running. Never held while calling out to the shell.
 #[derive(Default)]
 pub(crate) struct State {
@@ -171,20 +194,13 @@ pub(crate) fn start(
 ) -> Result<Arc<Inner>, String> {
     fs::create_dir_all(&config.data_dir).map_err(|e| format!("cannot use the data folder: {e}"))?;
     // Two data folders must never share entries in one vault.
-    let folder = config.data_dir.to_string_lossy().to_lowercase();
-    let place = Place {
-        folder: config.data_dir.join("trust"),
-        name: format!(
-            "Joy Portal {}",
-            hex(&Sha256::digest(folder.as_bytes())[..4])
-        ),
-    };
+    let place = place(&config.data_dir);
     let mut trust = Trust::open(&place, config.vault).map_err(|e| {
         use joyportal_trust::NotOpen;
         match e {
             NotOpen::AlreadyRunning => "Joy Portal is already running.".to_owned(),
             NotOpen::KeyGone | NotOpen::KeyDamaged => {
-                "This device's key is lost. Delete Portal's data folder and pair again.".to_owned()
+                format!("{LOST}. Delete Portal's data folder and pair again.")
             }
             other => format!("Cannot open the list of devices: {other:?}"),
         }
@@ -441,6 +457,7 @@ impl Inner {
             .map(|(id, p)| (*id, p.clone()))
             .collect();
         let colors = self.colors_now();
+        let strangers = crate::joybot::who_forgot_us(self);
         let state = self.state();
         let now = self.now_ms();
         let list = peers.into_iter().map(|(id, p)| {
@@ -478,6 +495,7 @@ impl Inner {
                    "quiet_ms": quiet_ms,
                    "state": presence, "path": path, "slow": slow, "mine": p.rights.is_mine(),
                    "think": p.rights.has(Right::Think),
+                   "stranger": strangers.contains(&id),
                    "mark": crate::intro::mark(&id),
                    "added_by": crate::intro::by(self, &id).and_then(|b| self.peer(&b)).map(|p| p.name.as_str().to_owned()),
                    "color": crate::colors::value(colors.get(&id))})
@@ -731,8 +749,8 @@ impl Inner {
                     crate::bar::let_go(self, peer);
                 }
                 crate::bar::again(self, peer);
-                crate::walls::listen(self, peer);
-                crate::power::listen(self, peer);
+                crate::walls::told(self, peer);
+                crate::power::told(self, peer);
                 crate::whereabouts::pass(self);
                 crate::pads::pass(self);
                 crate::clips::offer_all(self, talk);
@@ -748,6 +766,7 @@ impl Inner {
                     }
                     Bye::Removed => {
                         crate::joybot::forgot_us(self, peer);
+                        self.list_changed();
                         let name = name.unwrap_or_default();
                         self.error(&format!(
                             "{name} has removed this device. Forget it here, or pair again."
@@ -760,6 +779,7 @@ impl Inner {
             Message::NotPaired(_) if crate::intro::by(self, &peer).is_some() => {}
             Message::NotPaired(_) => {
                 crate::joybot::forgot_us(self, peer);
+                self.list_changed();
                 self.error(
                     "A device says it is not paired with this one. Forget it and pair again.",
                 );

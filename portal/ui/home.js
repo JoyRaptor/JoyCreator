@@ -13,7 +13,7 @@ const HandKeys = (() => {
     key: '<circle cx="7.500" cy="12" r="4"/><path d="M11.500 12h9.500M17.500 12v3.500M21 12v2.500"/>', computer: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 18.800h19"/>', phone: '<rect x="7" y="2.800" width="10" height="18.400" rx="2.500"/><path d="M10.700 18.300h2.600"/>'
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['copies', 'Copies'], ['words', 'Messages']] };
+  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['screen', 'Screen'], ['copies', 'Copies'], ['words', 'Messages']] };
   const html = (d, here) => `<div class="hk" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> yours?</h2>`
     + `<ul>${GIVES[here].map(([i, w], n) => `<li class="${n ? '' : 'lit'}">${ic(i)}<span>${w}</span></li>`).join('')}</ul>`
     + `<p class="scam">If somebody asked you to do this, it isn’t yours.</p>`
@@ -65,10 +65,14 @@ const HandKeys = (() => {
   const button = (act, label, more, kind) =>
     `<button type="button" class="hb${kind ? ' ' + kind : ''}" data-act="${act}"${more ? ` data-id="${esc(more)}"` : ''}>${label}</button>`;
 
+  // Whose screen can be opened from here: any own device that is here, his other phones and tablets too. What only a computer has
+  // (trackpad, sound, media keys, windows) goes by PortalReal.computers and stays there.
+  const visible = d => !!d.mine && d.state === 'online' && (d.kind === 'computer' || d.kind === 'phone');
+
   // What can be done with one device, as [act, words].
   function actions(d) {
     const out = d.kind === 'computer' && d.mine && d.state === 'online'
-      ? [['control', 'Trackpad'], ['screen', 'See screen'], ['type', 'Type'], ['sound', 'Sound']] : [];
+      ? [['control', 'Trackpad'], ['screen', 'See screen'], ['type', 'Type'], ['sound', 'Sound']] : visible(d) ? [['screen', 'See screen']] : [];
     return out.concat([['send', 'Send files'], ['mine', d.mine ? 'Mine: yes' : 'Mine: no'], ['forget', 'Forget']]);
   }
 
@@ -87,7 +91,9 @@ const HandKeys = (() => {
   // Under the one in the middle, only what the picture does not say.
   // `look`: {id, missed} while a tap on it has this phone look for it, and once that found nothing.
   const lost = d => d.kind === 'computer' && !!d.mine && d.state !== 'online';
-  const short = (d, look) => lost(d) ? look && look.id === d.id ? look.missed ? 'No answer. Is it on, with Joy Portal open?' : 'Looking for it…'
+  // `stranger`: it answered, but no longer has this phone in its list. Waiting does not help then, only adding it again.
+  const forgot = d => lost(d) && !!d.stranger;
+  const short = (d, look) => forgot(d) ? 'Tap to add it again' : lost(d) ? look && look.id === d.id ? look.missed ? 'No answer. Is it on, with Joy Portal open?' : 'Looking for it…'
     : (d.state === 'asleep' ? 'Asleep' : 'Not reachable') + '. Tap to try again.'
     : d.state === 'asleep' ? 'Asleep. Files wait for it.' : d.state !== 'online' ? 'Not reachable. Files wait for it.'
     : d.slow ? 'Slow link' : d.path === 'relay' ? 'Through a relay' : d.mine ? '' : 'Can send you files';
@@ -181,6 +187,11 @@ const HandKeys = (() => {
   const VIEWS = {
     // The connection screen: one main action at a time.
     add(s) {
+      const back = s.back && s.devices.find(x => x.id === s.back);
+      if (back) {
+        return PAIR + (s.joining ? `<p class="lead mid">Calling ${esc(back.name)}…</p><p class="dim pad mid">Both will show a number.</p>`
+          : `<p class="lead mid">${esc(back.name)} doesn’t know this ${hand()} anymore.</p><p class="pad mid">Click <b>Add a device</b> there, then point this ${hand()} at the code. Your files are safe.</p>` + button('scan', 'Scan its code', '', 'main wide'));
+      }
       if (s.typing) {
         return `<textarea id="theirs" rows="4" placeholder="Paste their code here" aria-label="The other device’s code">${esc(s.theirs)}</textarea>`
           + button('join', s.joining ? 'Calling…' : 'Connect', '', 'main wide');
@@ -226,6 +237,7 @@ const HandKeys = (() => {
     if (s.view === 'omni' && s.real.reading) return 'closeread';
     if (s.view === 'omni' && Object.keys(s.real.chosen || {}).length) return 'choosenone';
     if (s.view === 'files' && s.real.path && !(s.keeps && s.kept)) return 'folderup';
+    if (s.view === 'add' && s.back) return 'room';
     if (s.view === 'add' && (s.typing || s.ticket)) return 'connect';
     if (s.view === 'number' || (s.view === 'own' && !s.devices.length)) return 'connect';
     if (s.view === 'add' && !s.devices.length) return 'leave';
@@ -233,7 +245,7 @@ const HandKeys = (() => {
   }
 
   function render(s, style) {
-    const title = s.view === 'add' && !s.devices.length ? 'Joy Portal' : TITLES[s.view];
+    const title = s.view === 'add' && !s.devices.length ? 'Joy Portal' : s.view === 'add' && s.back ? 'Add it again' : TITLES[s.view];
     return `<header><h1 class="ti ${style || ''}" data-act="up" role="button" aria-label="Up a level">${title}</h1><button type="button" class="orb" data-act="joybot" aria-label="Joybot: settings"><img src="art/bot.png" alt=""></button></header>`
       + `<div class="body">${notes(s)}${VIEWS[s.view](s)}</div>`;
   }
@@ -476,6 +488,7 @@ const HandKeys = (() => {
   const LOOKS = 12000;
   let looking = 0;
   function look(id) {
+    if (forgot(state.devices.find(x => x.id === id) || {})) { leaveAdd(); Object.assign(state, { back: id, auto: false }); return go('add'); }
     if (state.look && state.look.id === id && !state.look.missed) return;
     state.look = { id, missed: false };
     clearTimeout(looking);
@@ -535,7 +548,7 @@ const HandKeys = (() => {
 
   function leaveAdd() {
     if (state.view === 'add' || state.view === 'number') ask('pair_close').catch(() => {});
-    Object.assign(state, { ticket: '', qr: '', theirs: '', joining: false, answered: false, typing: false });
+    Object.assign(state, { ticket: '', qr: '', theirs: '', joining: false, answered: false, typing: false, back: '' });
   }
 
   function go(view) {
@@ -615,7 +628,7 @@ const HandKeys = (() => {
     joybot,
     add() { leaveAdd(); state.auto = !state.devices.length; go('add'); },
     look,
-    screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name, from: window.PortalLive.from(id) || undefined }).catch(fail); },
+    screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name, kind: d.kind, from: window.PortalLive.from(id) || undefined }).catch(fail); },
     type(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_type', { to: id, name: d.name }).catch(fail); },
     design() { design(true); },
     dismiss() { state.message = ''; draw(); },
@@ -712,7 +725,7 @@ const HandKeys = (() => {
   // Known before he is called for the first time, so that his first answer is the right one at once.
   stay(); askLimits(); real.auto(); real.alone();
   portal.on('pair_number', d => { Object.assign(state, { number: d.number, peer: d.name, answered: false, joining: false }); go('number'); });
-  portal.on('paired', d => { Object.assign(state, { ownId: d.id, ticket: '', qr: '', theirs: '' }); go('own'); devices(); });
+  portal.on('paired', d => { Object.assign(state, { ownId: d.id, ticket: '', qr: '', theirs: '', back: '', typing: false }); go('own'); devices(); });
   portal.on('job', j => {
     const i = state.jobs.findIndex(x => x.job === j.job);
     if (i < 0) state.jobs.push(j); else state.jobs[i] = j;

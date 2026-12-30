@@ -9,14 +9,15 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use windows::core::{implement, Interface, Ref, HRESULT, HSTRING, PCWSTR};
-use windows::Win32::Foundation::{ERROR_CANCELLED, E_ABORT};
+use windows::Win32::Foundation::{ERROR_CANCELLED, ERROR_NO_ASSOCIATION, E_ABORT};
+use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVE_FILE_FLAGS};
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, IPersistFile, CLSCTX_ALL, CLSCTX_INPROC_SERVER,
     COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
 };
 use windows::Win32::UI::Shell::{
-    FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl,
+    AssocIsDangerous, ShellExecuteExW, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, FileOperation, IFileOperation, IFileOperationProgressSink, IFileOperationProgressSink_Impl,
     IShellItem, IShellLinkW, SHCreateItemFromParsingName, ShellLink, FOFX_EARLYFAILURE, FOFX_RECYCLEONDELETE,
     FOF_ALLOWUNDO, FOF_NO_UI, SIGDN_FILESYSPATH, TSF_DELETE_RECYCLE_IF_POSSIBLE,
 };
@@ -50,6 +51,37 @@ fn on_shell_thread<T: Send + 'static>(work: impl FnOnce() -> io::Result<T> + Sen
         })?
         .join()
         .unwrap_or_else(|_| Err(io::Error::other("the file service stopped")))
+}
+
+/// Windows' own word on whether opening a file of this kind would run it.
+pub fn runs(path: &Path) -> bool {
+    let Some(ending) = path.extension() else { return false };
+    let ending = HSTRING::from(format!(".{}", ending.to_string_lossy()));
+    // SAFETY: only reads the text.
+    unsafe { AssocIsDangerous(&ending) }.as_bool()
+}
+
+/// Open a file as a double click in Windows would. Asked to run something it refuses, whoever asks.
+pub fn open(path: &Path) -> io::Result<()> {
+    if runs(path) || !path.is_file() {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
+    let (file, folder) = (plain(path), plain(path.parent().unwrap_or(Path::new(""))));
+    on_shell_thread(move || {
+        let mut what = SHELLEXECUTEINFOW {
+            cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+            // The thread ends right after, so nothing may be left for later.
+            fMask: SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC,
+            lpFile: PCWSTR(file.as_ptr()),
+            lpDirectory: PCWSTR(folder.as_ptr()),
+            nShow: SW_SHOWNORMAL.0,
+            ..Default::default()
+        };
+        // SAFETY: both texts live until the call is over.
+        unsafe { ShellExecuteExW(&mut what) }.map_err(|e| {
+            if e.code() == ERROR_NO_ASSOCIATION.to_hresult() { io::ErrorKind::NotFound.into() } else { failed(e) }
+        })
+    })
 }
 
 /// Windows says of each thing how it would go, and what became of it.
@@ -231,6 +263,19 @@ pub fn shortcut(target: &Path, dir: &Path) -> io::Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_runs_is_known_and_never_opened() {
+        for name in ["a.exe", "a.BAT", "a.ps1", "a.lnk", "a.vbs", "a.msi", "a.reg"] {
+            assert!(runs(Path::new(name)), "{name}");
+        }
+        for name in ["a.png", "a.txt", "a.mp4", "a.pdf", "a"] {
+            assert!(!runs(Path::new(name)), "{name}");
+        }
+        assert!(open(Path::new("C:\\no such folder\\a.exe")).is_err());
+        assert!(open(Path::new("C:\\no such folder\\a.txt")).is_err());
+        assert!(open(&std::env::temp_dir()).is_err(), "a folder");
+    }
     use std::fs;
 
     /// A made-up name nothing else has, so that only what a test made is ever found in the bin.

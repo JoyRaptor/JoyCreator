@@ -1020,22 +1020,31 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                         Some(ok(json!({})))
                     }
                     "drag_out" => {
-                        let found = reply_of(&*engine, "open_folder", args.clone());
-                        let file = found["data"]["open"]["file"].as_str().map(PathBuf::from);
-                        Some(match file {
-                            Some(file) if !Setup::from_env().dry => {
+                        // From the Files page any of his files and folders; from elsewhere one that arrived, by name.
+                        let (files, why): (Vec<PathBuf>, String) = if args["paths"].is_array() {
+                            let found = reply_of(&*engine, "files_drag", json!({"items": args["paths"]}));
+                            let list = found["data"]["paths"].as_array().cloned().unwrap_or_default();
+                            let why = found["error"].as_str().unwrap_or("That cannot be dragged out.");
+                            (list.iter().filter_map(|p| p.as_str().map(PathBuf::from)).collect(), why.to_owned())
+                        } else {
+                            let found = reply_of(&*engine, "open_folder", args.clone());
+                            let file = found["data"]["open"]["file"].as_str().map(PathBuf::from);
+                            (file.into_iter().collect(), "That file is no longer where it arrived.".to_owned())
+                        };
+                        Some(match files {
+                            files if files.is_empty() => with_id(id, json!({"ok": false, "error": why})),
+                            files if !Setup::from_env().dry => {
                                 let window = if page == Page::Strip {
                                     strip.ui.as_ref().map_or(main.hwnd(), |u| u.1.hwnd())
                                 } else {
                                     main.hwnd()
                                 };
-                                match shell::drag_files(window, &[file]) {
+                                match shell::drag_files(window, &files) {
                                     Ok(()) => ok(json!({})),
-                                    Err(_) => with_id(id, json!({"ok": false, "error": "Windows could not drag that file."})),
+                                    Err(_) => with_id(id, json!({"ok": false, "error": "Windows could not drag that out."})),
                                 }
                             }
-                            Some(file) => ok(json!({"would_drag": file.to_string_lossy()})),
-                            None => with_id(id, json!({"ok": false, "error": "That file is no longer where it arrived."})),
+                            files => ok(json!({"would_drag": files.iter().map(|f| f.to_string_lossy()).collect::<Vec<_>>()})),
                         })
                     }
                     _ => {

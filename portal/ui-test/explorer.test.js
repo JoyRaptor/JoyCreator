@@ -1,0 +1,78 @@
+// node --test portal/ui-test
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const R = require('../windows/ui/explorer.js');
+const kinds = JSON.parse(fs.readFileSync(path.join(__dirname, '../ui/kinds.json'), 'utf8')).kinds;
+
+test('every kind has the name the shared table gives it', () => {
+  assert.deepStrictEqual(R.NAMES, Object.fromEntries(kinds.map(k => [k.kind, k.name])));
+});
+
+test('as in Windows: one disk moves, another copies, and the keys decide', () => {
+  assert.strictEqual(R.how(['C:\\a\\b.png'], 'C:\\c'), 'move');
+  assert.strictEqual(R.how(['C:\\a\\b.png'], 'd:\\c'), 'copy');
+  assert.strictEqual(R.how(['C:\\a\\b.png', 'D:\\x.png'], 'C:\\c'), 'copy');
+  assert.strictEqual(R.how(['\\\\nas\\art\\b.png'], '\\\\nas\\films'), 'copy');
+  assert.strictEqual(R.how(['C:\\a'], 'C:\\c', { ctrlKey: true }), 'copy');
+  assert.strictEqual(R.how(['C:\\a'], 'D:\\c', { shiftKey: true }), 'move');
+  assert.strictEqual(R.how(['C:\\a'], 'D:\\c', { altKey: true }), 'link');
+});
+
+test('nothing goes into itself, nor to where all of it is already', () => {
+  assert.ok(!R.sense(['C:\\Art'], 'C:\\Art', 'copy'));
+  assert.ok(!R.sense(['C:\\Art'], 'C:\\Art\\Sea', 'move'));
+  assert.ok(R.sense(['C:\\Art'], 'C:\\Art 2', 'move'), 'a neighbour whose name begins the same');
+  assert.ok(!R.sense(['C:\\Art\\a.png'], 'c:\\art\\', 'move'));
+  assert.ok(R.sense(['C:\\Art\\a.png'], 'C:\\Art', 'copy'));
+  assert.ok(R.sense(['C:\\Art\\a.png', 'C:\\b.png'], 'C:\\Art', 'move'));
+  assert.ok(!R.sense([], 'C:\\Art', 'move'));
+});
+
+test('a name is shown without its ending and never loses it', () => {
+  assert.deepStrictEqual(R.parts({ name: 'Joy at sea.joybrush.png', kind: 'layers' }), ['Joy at sea', '.joybrush.png']);
+  assert.deepStrictEqual(R.parts({ name: 'Version 1.2.pdf', kind: 'pdf' }), ['Version 1.2', '.pdf']);
+  assert.deepStrictEqual(R.parts({ name: 'mystery.xyz', kind: 'other' }), ['mystery.xyz', '']);
+  assert.deepStrictEqual(R.parts({ name: 'Trip 1.5', dir: true, kind: 'folder' }), ['Trip 1.5', '']);
+  assert.deepStrictEqual(R.parts({ name: '.env', kind: 'text' }), ['.env', '']);
+});
+
+test('rows run from edge to edge, hold everything once and in order', () => {
+  for (const [W, H] of [[330, 110], [580, 132], [1100, 170]]) for (const n of [0, 1, 2, 7, 40]) {
+    const l = Array.from({ length: n }, (_, i) => R.shape({ ratio: [1.6, .7, 3.9, 1, .2][i % 5] })), out = R.rows(l, W, H, 12);
+    assert.strictEqual(out.reduce((s, r) => s + r.w.length, 0), n);
+    let at = 0; out.forEach((r, i) => {
+      assert.strictEqual(r.n, at); at += r.w.length; const w = r.w.reduce((a, b) => a + b, 0) + 12 * (r.w.length - 1);
+      assert.ok(w <= W + .01 && r.h <= H * 1.7 + .01); if (i < out.length - 1 && r.h < H * 1.69) assert.ok(Math.abs(w - W) < .01);
+    });
+  }
+});
+
+test('a finished job says what went, what kept both, and what did not go', () => {
+  const j = { what: 'move', to: 'D:\\Art\\Sea', state: 'done', first: 'Tide.png' };
+  assert.strictEqual(R.ended({ ...j, count: 1 }), 'Tide.png is in Sea now.');
+  assert.strictEqual(R.ended({ ...j, count: 3, what: 'copy' }), '3 are also in Sea now.');
+  assert.match(R.ended({ ...j, count: 1, kept_both: ['Tide (2).png'] }), /both are kept/);
+  assert.match(R.ended({ ...j, count: 2, failed: [{ path: 'x', why: 'It is open in another program' }] }), /One did not go: It is open in another program\.$/);
+  assert.strictEqual(R.ended({ ...j, count: 0, state: 'failed', failed: [{ why: 'The disk is full' }] }), 'The disk is full.');
+  assert.strictEqual(R.ended({ ...j, count: 0, state: 'stopped' }), 'Stopped. Nothing was changed.');
+});
+
+test('days and lengths in plain words', () => {
+  const now = new Date(2026, 11, 30, 15, 0).getTime();
+  assert.strictEqual(R.when(now - 30e3, now), 'just now');
+  assert.strictEqual(R.when(new Date(2026, 11, 30, 9).getTime(), now), 'today');
+  assert.strictEqual(R.when(new Date(2026, 11, 29, 23, 59).getTime(), now), 'yesterday');
+  assert.strictEqual(R.when(new Date(2025, 5, 3).getTime(), now), 'June 3, 2025');
+  assert.strictEqual(R.length(3723e3), '1:02:03');
+});
+
+test('files that hardly ever have a picture are known, so that their rows stay low', () => {
+  const R_ = R.rules || R;
+  for (const kind of ['text', 'code', 'table', 'packed', 'letters', 'other']) assert.ok(R_.plain({ kind }), kind);
+  for (const kind of ['picture', 'video', 'pdf', 'layers', 'music']) assert.ok(!R_.plain({ kind }), kind);
+  assert.ok(!R_.plain({ kind: 'other', ratio: 1.5 }));
+  assert.ok(R_.shape({ kind: 'text' }) < R_.shape({ kind: 'picture' }));
+});

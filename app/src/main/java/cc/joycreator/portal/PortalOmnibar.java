@@ -321,10 +321,9 @@ final class PortalOmnibar extends LinearLayout {
 
     /** The Studio's own message, with a small Joybot at his keyboard (another one for each way of typing), just over the bar and the keyboard. */
     private void toast(String words) {
-        if (!(getContext() instanceof android.app.Activity)) return;
-        com.fadcam.ui.dialogkit.JoyBanner.show((android.app.Activity) getContext(), words,
-                keys.direct() ? com.fadcam.ui.dialogkit.JoyBanner.Kind.WORDS : com.fadcam.ui.dialogkit.JoyBanner.Kind.TYPING, com.fadcam.ui.dialogkit.JoyBanner.SHORT_MS, null, null,
-                getHeight() / getResources().getDisplayMetrics().density - 16);
+        com.fadcam.ui.dialogkit.JoyToast.makeText(getContext(), words, com.fadcam.ui.dialogkit.JoyToast.LENGTH_SHORT)
+                .kind(keys.direct() ? com.fadcam.ui.dialogkit.JoyBanner.Kind.WORDS : com.fadcam.ui.dialogkit.JoyBanner.Kind.TYPING)
+                .lift(getHeight() / getResources().getDisplayMetrics().density - 16).show();
     }
 
     /** An arrow down, with the words' dark edge. */

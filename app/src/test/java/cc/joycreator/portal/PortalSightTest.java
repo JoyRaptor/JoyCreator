@@ -107,6 +107,150 @@ public class PortalSightTest {
         assertTrue(sent.isEmpty());
     }
 
+    /** Another phone's screen, 1080 x 2160, in a view of 1000 x 1000: it stands 500 wide in the middle. */
+    private void phone() {
+        sight.finger = true;
+        sight.view(1000, 1000);
+        sight.picture(1080, 2160);
+    }
+
+    @Test
+    public void onAPhoneATapIsATapHowLongEverItTookToSayAndNeverOnTheWall() {
+        phone();
+        sight.down(1, 375, 250, 0);
+        assertTrue(sent.isEmpty());                 // it may still become a pinch
+        sight.up(1, 378, 250, 100);
+        assertEquals("[to 0.26 0.25, left down, left up]", sent.toString());
+        sent.clear();
+        sight.down(1, 100, 250, 1000);
+        assertFalse(sight.held(1200));
+        sight.move(1, 400, 250);                    // from the wall onto the picture: still nothing
+        sight.up(1, 400, 250, 1300);
+        assertTrue(sent.isEmpty());
+    }
+
+    @Test
+    public void onAPhoneADragGoesDownWhereItBeganAndFollowsTheFinger() {
+        phone();
+        sight.down(1, 500, 750, 0);
+        sight.move(1, 500, 745);
+        assertTrue(sent.isEmpty());
+        sight.move(1, 500, 500);
+        sight.move(1, 500, 2000);                   // past the edge it stays on the edge
+        sight.up(1, 500, 250, 400);
+        assertEquals("[to 0.50 0.75, left down, to 0.50 0.50, to 0.50 1.00, to 0.50 0.25, left up]", sent.toString());
+    }
+
+    @Test
+    public void onAPhoneAHeldFingerStaysDownStillAndMayThenDrag() {
+        phone();
+        sight.down(1, 500, 500, 0);
+        assertFalse(sight.held(100));
+        assertTrue(sight.held(PortalSight.PRESS_MS));
+        assertEquals("[to 0.50 0.50, left down]", sent.toString());
+        sight.move(1, 504, 503);                    // trembling is no drag
+        assertFalse(sight.held(900));
+        assertEquals(2, sent.size());
+        sight.up(1, 504, 503, 1000);
+        assertEquals("[to 0.50 0.50, left down, left up]", sent.toString());
+        sent.clear();
+        sight.down(1, 500, 500, 2000);
+        sight.held(2200);
+        sight.move(1, 600, 500);
+        sight.up(1, 600, 500, 3000);
+        assertEquals("[to 0.50 0.50, left down, to 0.70 0.50, to 0.70 0.50, left up]", sent.toString());
+    }
+
+    @Test
+    public void onAPhoneTwoFingersOnlyChangeWhatIsSeenHere() {
+        phone();
+        sight.down(1, 450, 500, 0);
+        sight.down(2, 550, 500, 60);
+        assertFalse(sight.held(300));
+        for (int i = 1; i <= 5; i++) {
+            sight.move(1, 450 - 20 * i, 500);
+            sight.move(2, 550 + 20 * i, 500);
+            sight.moveDone();
+        }
+        assertTrue(sight.zoom() > 1.5);
+        double top = sight.top();
+        sight.up(1, 350, 500, 400);
+        sight.up(2, 650, 500, 410);
+        sight.down(1, 450, 500, 1000);              // side by side they pan, and turn no wheel
+        sight.down(2, 550, 500, 1010);
+        for (int i = 1; i <= 5; i++) {
+            sight.move(1, 450, 500 + 20 * i);
+            sight.move(2, 550, 500 + 20 * i);
+            sight.moveDone();
+        }
+        assertTrue(sight.top() > top);
+        sight.up(2, 550, 600, 1200);
+        sight.up(1, 450, 600, 1210);
+        sight.down(1, 450, 500, 2000);              // two fingers tapping are no right click
+        sight.down(2, 550, 500, 2010);
+        sight.up(1, 450, 500, 2050);
+        sight.up(2, 550, 500, 2060);
+        assertTrue(sent.toString(), sent.isEmpty());
+        double u = sight.u(500), v = sight.v(400);  // near, a tap still lands where it is seen
+        sight.down(1, 500, 400, 3000);
+        sight.up(1, 500, 400, 3050);
+        assertEquals(String.format(Locale.ROOT, "to %.2f %.2f", u, v), sent.get(0));
+    }
+
+    @Test
+    public void onAPhoneASecondFingerDoesNotPullTheFirstAwayAndNothingStaysDown() {
+        phone();
+        sight.down(1, 500, 500, 0);
+        sight.move(1, 500, 400);
+        sight.down(2, 600, 800, 100);
+        sent.clear();
+        sight.move(2, 700, 900);
+        sight.moveDone();
+        assertTrue(sent.isEmpty());
+        sight.up(1, 500, 400, 200);
+        assertEquals("left up", sent.get(sent.size() - 1));
+        sent.clear();
+        sight.move(2, 600, 700);
+        sight.up(2, 600, 700, 300);
+        assertTrue(sent.isEmpty());
+        sight.down(1, 500, 500, 1000);
+        sight.move(1, 500, 400);
+        sight.cancel();                             // it was turned, or a call came
+        sight.move(1, 500, 300);
+        sight.up(1, 500, 300, 1100);
+        assertEquals("[to 0.50 0.50, left down, to 0.50 0.40, left up]", sent.toString());
+    }
+
+    @Test
+    public void aPhonesPictureIsHitRightWhicheverWayEitherIsHeld() {
+        sight.finger = true;
+        int[][] shapes = {{1080, 2340}, {2340, 1080}, {1600, 2560}, {2560, 1600}};
+        long t = 0;
+        for (int[] view : shapes) {
+            for (int[] far : shapes) {
+                sight.view(view[0], view[1]);
+                sight.picture(far[0], far[1]);
+                sight.whole();
+                assertEquals((double) far[0] / far[1], sight.width() / sight.height(), 1e-9);
+                assertTrue(sight.left() >= -1e-9 && sight.top() >= -1e-9);
+                sent.clear();
+                double x = sight.left() + .25 * sight.width(), y = sight.top() + .75 * sight.height();
+                sight.down(1, x, y, t += 1000);
+                sight.up(1, x, y, t + 50);
+                assertEquals("[to 0.25 0.75, left down, left up]", sent.toString());
+            }
+        }
+    }
+
+    @Test
+    public void aPhonesPictureIsAskedForAsLargeAsItCanBeSeen() {
+        assertEquals(1080, PortalSight.askWidth(1080, 2340, 1440, 3120));
+        assertEquals(1080, PortalSight.askWidth(2340, 1080, 1440, 3120));   // turned here: sharp when turned back
+        assertEquals(1920, PortalSight.askWidth(1080, 2340, 3120, 1440));
+        assertEquals(720, PortalSight.askWidth(1600, 2560, 720, 1280));     // never larger than it is
+        assertEquals(1080, PortalSight.askWidth(1080, 2340, 0, 0));
+    }
+
     @Test
     public void aPenLeaningRightAndTowardsThePersonReadsThatWay() {
         // Tip pointing up and to the left: the body leans right and towards the person.

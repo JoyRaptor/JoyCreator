@@ -26,7 +26,8 @@ import java.util.List;
  * The omnibar on its own over the wall and a made-up screen, no computer: what it would send is in logcat OmnibarLook.
  * adb shell am start -n com.fadcam.beta/cc.joycreator.portal.OmnibarLookActivity -e profile blender -e name Blender
  * More: page, press "Ctrl,Ctrl" (keys touched one after another), screen "FFFFFF", side right, open 2 (windows), favs 3,
- * icons yes (the phone's own programs' stand in), tab yes (put away), sheet list|key|change.
+ * icons yes (the phone's own programs' stand in), tab yes (put away), sheet list|key|change, same yes (five folders open),
+ * screen busy (a page of small text with a task bar, white and dark: the worst to read names on).
  */
 public final class OmnibarLookActivity extends Activity {
     private PortalOmnibar bar;
@@ -84,6 +85,12 @@ public final class OmnibarLookActivity extends Activity {
                     "code", "Visual Studio Code", "discord", "Discord", "spotify", "Spotify", "obs64", "OBS Studio"};
             int many = Integer.parseInt(extra("open", "8"));
             for (int i = 0; i < apps.length && open.size() < many; i += 2) open.add(new PortalKeys.Window("w" + i, apps[i], apps[i + 1], ""));
+            if (!extra("same", "").isEmpty()) {
+                open.subList(1, open.size()).clear();
+                for (String t : new String[]{"Downloads", "Documents - File Explorer", "Screenshots", "Sanctification Video", "Pictures"}) {
+                    open.add(new PortalKeys.Window("f" + t, "explorer", "File Explorer", t));
+                }
+            }
             keys.front("w0", profile, name, profile, open, SystemClock.uptimeMillis());
             String page = extra("page", "");
             if (!page.isEmpty()) keys.go(PortalKeys.Page.valueOf(page));
@@ -105,9 +112,10 @@ public final class OmnibarLookActivity extends Activity {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
-        View screen = new View(this);
-        // a program's grey, the hard case for keys lying over it; white is harder still
-        screen.setBackgroundColor(0xFF000000 | Integer.parseInt(extra("screen", "6B7078"), 16));
+        // a program's grey, the hard case for keys lying over it; white is harder still, and small text the worst
+        String on = extra("screen", "6B7078");
+        View screen = on.equals("busy") ? new Busy(this) : new View(this);
+        if (!on.equals("busy")) screen.setBackgroundColor(0xFF000000 | Integer.parseInt(on, 16));
         root.addView(screen, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         root.addView(bar, new FrameLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -126,6 +134,37 @@ public final class OmnibarLookActivity extends Activity {
         });
         if (!extra("tab", "").isEmpty()) tab(root);
         root.post(() -> sheet(extra("sheet", "")));
+    }
+
+    /** A window full of small text, and under it a task bar with signs. */
+    private static final class Busy extends View {
+        Busy(android.content.Context c) {
+            super(c);
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float dp = getResources().getDisplayMetrics().density, half = getWidth() / 2f, bar = getHeight() - 26 * dp;
+            android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            for (int side = 0; side < 2; side++) {
+                p.setColor(side == 1 ? 0xFF1E1E1E : 0xFFFFFFFF);
+                c.drawRect(side * half, 0, (side + 1) * half, bar, p);
+                p.setColor(side == 1 ? 0xFFD4D4D4 : 0xFF222222);
+                p.setTextSize(9 * dp);
+                c.save();
+                c.clipRect(side * half, 0, (side + 1) * half, bar);
+                for (float y = 10 * dp; y < bar; y += 11 * dp) {
+                    c.drawText("The quick brown fox jumps over the lazy dog, and then it goes back to sleep again 0123", side * half + 4 * dp, y, p);
+                }
+                c.restore();
+            }
+            p.setColor(0xFFE8EEF7);
+            c.drawRect(0, bar, getWidth(), getHeight(), p);
+            int[] signs = {0xFF0078D4, 0xFFF2B200, 0xFF2EA043, 0xFFE8710A, 0xFF7B4DFF, 0xFFD93025};
+            for (int i = 0; i < 24; i++) {
+                p.setColor(signs[i % signs.length]);
+                c.drawRoundRect(10 * dp + i * 26 * dp, bar + 5 * dp, 26 * dp + i * 26 * dp, bar + 21 * dp, 3 * dp, 3 * dp, p);
+            }
+        }
     }
 
     /** Real icons, of whatever this phone has. */

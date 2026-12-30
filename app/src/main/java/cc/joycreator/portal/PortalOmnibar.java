@@ -458,7 +458,7 @@ final class PortalOmnibar extends LinearLayout {
         int all = 0;
         for (int i = 0; i < n; i++) {
             Cap cap = (Cap) row.getChildAt(i);
-            int w = add > 0 && i == n - 1 ? add : !cap.key.icon.isEmpty() ? Math.min(each, dp(104))
+            int w = add > 0 && i == n - 1 ? add : !cap.key.icon.isEmpty() ? Math.min(Math.max(each, cap.named()), dp(104))
                     : fixed > 0 ? Math.max(each, Math.min(dp(84), cap.meant())) : each;
             wide(cap, w);
             all += w + dp(GAP);
@@ -993,6 +993,36 @@ final class PortalOmnibar extends LinearLayout {
             paint.setShader(null);
         }
 
+        /** Where a name is best cut in two, or -1: so that the longer half is as short as can be. */
+        private int middle(String words) {
+            float best = Float.MAX_VALUE;
+            int cut = -1;
+            for (int i = words.indexOf(' '); i > 0; i = words.indexOf(' ', i + 1)) {
+                float wider = Math.max(paint.measureText(words, 0, i), paint.measureText(second(words, i)));
+                if (wider < best) {
+                    best = wider;
+                    cut = i;
+                }
+            }
+            return cut;
+        }
+
+        /** The second line: without the dash that a window's title has before its program. */
+        private static String second(String words, int cut) {
+            String rest = words.substring(cut + 1).trim();
+            return rest.startsWith("- ") || rest.startsWith("– ") || rest.startsWith("— ") ? rest.substring(2).trim() : rest;
+        }
+
+        /** How wide it must be for a program's name to be whole: of several windows of one program only that tells them apart. */
+        int named() {
+            String words = key.sub.trim();
+            paint.setTextSize(like(9.5f, 9.8f));
+            int cut = middle(words);
+            float wide = cut < 0 ? paint.measureText(words)
+                    : Math.max(paint.measureText(words, 0, cut), paint.measureText(second(words, cut)));
+            return Math.round(Math.min(84 * dp, wide + 6 * dp));
+        }
+
         /** A program: its icon, and its whole name, on two lines where one is too short. */
         private void program(Canvas c, float x) {
             float side = 19 * dp, top = face.top + 2.5f * dp;
@@ -1007,23 +1037,13 @@ final class PortalOmnibar extends LinearLayout {
             }
             float room = getWidth() - 5 * dp, under = top + side;
             String words = key.sub.trim();
-            int cut = -1;
             paint.setTextSize(like(10.5f, 11.5f));
-            if (paint.measureText(words) > room) {
-                float best = Float.MAX_VALUE;
-                for (int i = words.indexOf(' '); i > 0; i = words.indexOf(' ', i + 1)) {
-                    float wider = Math.max(paint.measureText(words, 0, i), paint.measureText(words, i + 1, words.length()));
-                    if (wider < best) {
-                        best = wider;
-                        cut = i;
-                    }
-                }
-            }
+            int cut = paint.measureText(words) > room ? middle(words) : -1;
             if (cut < 0) {
                 text(c, words, x, (under + face.bottom) / 2, like(10.5f, 11.5f), PortalSkin.INK);
             } else {
                 text(c, words.substring(0, cut), x, under + 5 * dp, like(9.5f, 9.8f), PortalSkin.INK);
-                text(c, words.substring(cut + 1), x, under + 14.3f * dp, like(9.5f, 9.8f), PortalSkin.INK);
+                text(c, second(words, cut), x, under + 14.3f * dp, like(9.5f, 9.8f), PortalSkin.INK);
             }
         }
 

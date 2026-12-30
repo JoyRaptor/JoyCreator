@@ -63,6 +63,7 @@ adb shell settings put system font_scale 1.0
 size 740 360
 for p in KEYS APP TASKBAR; do bar -e page $p; see "side_$p"; done
 for p in KEYS TASKBAR; do bar -e page $p -e screen FFFFFF -e icons yes; see "side_white_$p"; done
+for p in KEYS TASKBAR APP; do bar -e page $p -e screen busy -e same yes -e icons yes; see "side_busy_$p"; done
 bar -e page APP -e side right -e screen FFFFFF; see "side_right"
 # The arrow puts it away and changes no row: "put away" once for each side in the log, and Keys stays Keys.
 for side in left right; do
@@ -88,6 +89,7 @@ bar -e page APP -e profile blender -e name Blender -e press Orbit; see "app_orbi
 bar -e page APP -e profile obs -e name "OBS\\ Studio" -e press Live; see "sure"
 bar -e page TASKBAR -e icons yes; see "taskbar_icons"
 bar -e page TASKBAR -e icons yes -e open 2; see "taskbar_two"
+bar -e page TASKBAR -e icons yes -e same yes; see "taskbar_same"
 bar -e page FAVORITES -e icons yes -e favs 3; see "favorites_three"
 for p in list programs key change; do bar -e page APP -e sheet $p; see "sheet_$p"; done
 adb shell settings put system font_scale 1.5

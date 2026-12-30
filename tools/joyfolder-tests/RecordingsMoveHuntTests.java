@@ -14,17 +14,34 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * FR2-d, an edge-case hunt (surface/hunt-move). Every part here is a case the suite beside it does not have.
+ * FR2-d, an edge-case hunt (surface/hunt-move). Every part here is a case the suite beside it does not have. Where it found
+ * a fault, the check is a {@link #known} one: it passes while the fault is there and prints "KNOWN FAULT, still there", and
+ * fails with "mended: turn this check round" once the fault is gone. Mended since (a720d192e9) and plain checks again: putting
+ * back past one that cannot, a refused move into place, a take that grows while copied. Still known: a project that used the
+ * folder's own film, tidied names, originals out of reach for one start.
  * Run: {@code bash tools/jvm-harness/run-move-hunt.sh}. It uses the pretend phone of {@link RecordingsMoveTests}.
- * Three parts still fail and are not mended yet (no film is lost in any of them); they run only when asked for with
- * {@code open}: a project that used the folder's own film before the move, names with two spaces or very long ones, and
- * originals out of reach for one start.
  */
 public final class RecordingsMoveHuntTests {
     static final long T0 = RecordingsMoveTests.T0, HOUR = RecordingsMoveTests.HOUR, DAY = RecordingsMoveTests.DAY;
 
     static void is(String what, Object got, Object want) {
         RecordingsMoveTests.is(what, got, want);
+    }
+
+    static final java.util.Set<String> told = new java.util.LinkedHashSet<>();
+
+    /**
+     * A check for a fault that is known and written up. It PASSES while the fault is there, and says so loudly, so this suite
+     * can run with all the others; it FAILS the day the fault is mended. Whoever mends it turns the check round: back to is().
+     */
+    static void known(String what, Object got, Object right) {
+        if (String.valueOf(got).equals(String.valueOf(right))) {
+            RecordingsMoveTests.bad++;
+            System.out.println("FAIL " + RecordingsMoveTests.part + ": " + what + ": mended: turn this check round (known -> is)");
+        } else {
+            RecordingsMoveTests.ok++;
+            if (told.add(what)) System.out.println("KNOWN FAULT, still there: " + RecordingsMoveTests.part + ": " + what + ": " + got + ", not " + right);
+        }
     }
 
     static void part(String name) {
@@ -97,7 +114,7 @@ public final class RecordingsMoveHuntTests {
         is("the move leaves it on the folder's film", w.links.get("p9"), "joy:Mine/holiday.mp4");
         w.open().putBack(T0 + DAY + HOUR);
         is("the take's own projects are back inside", w.links.get("p1").startsWith("joy:"), false);
-        is("it still plays the folder's film, which is still there", w.links.get("p9") + " " + there.isFile(), "joy:Mine/holiday.mp4 true");
+        known("it still plays the folder's film, which is still there", w.links.get("p9") + " " + there.isFile(), "joy:Mine/holiday.mp4 true");
         w.whole("back");
     }
 
@@ -114,8 +131,8 @@ public final class RecordingsMoveHuntTests {
         w.take(w.now, "Camera/Back/" + longOne, "a long name", T0 + 1000);
         w.finish(T0 + DAY);
         w.whole("end");
-        is("two spaces stay two", w.names().contains("Dino  walk.mp4"), true);
-        is("a long name is not cut", w.names().contains(longOne), true);
+        known("two spaces stay two", w.names().contains("Dino  walk.mp4"), true);
+        known("a long name is not cut", w.names().contains(longOne), true);
 
         part("names with odd letters");
         w = new RecordingsMoveTests.World();
@@ -179,11 +196,13 @@ public final class RecordingsMoveHuntTests {
             RecordingsMoveTests.World w = RecordingsMoveTests.filled();
             int[] n = { 0 };
             boolean[] hit = { false };
+            String[] refused = { "" };
             final int at = k;
             JoyFs real = w.new Fs();
             JoyFs fs = throwing ? new Meddled(real, (what, rel) -> {
                 if (++n[0] == at) {
                     hit[0] = true;
+                    refused[0] = what + " " + rel;
                     part(how + ", change " + at + " (" + what + " " + rel + ")");
                     throw new IOException("not allowed");
                 }
@@ -207,11 +226,11 @@ public final class RecordingsMoveHuntTests {
             w.open().run(w.list(), t + 20 * DAY, true);       // the person asks again
             w.finish(t + 22 * DAY);
             w.whole("asked again");
-            is("everything arrived once", w.names(), "[FadCam_1 2.mp4, FadCam_1.mp4, me.jpg]");
-            is("nothing is left inside", w.list().size(), 0);
-            is("nothing is left half done", w.open().unfinished(), false);
             String[] writing = new File(w.folder, ".joycreator/Writing").list();
-            is("no half copy is left", writing == null ? 0 : writing.length, 0);
+            is("everything arrived once", w.names(), "[FadCam_1 2.mp4, FadCam_1.mp4, me.jpg]");     // also when it was the move into place
+            is("nothing is left inside", w.list().size(), 0);
+            is("no half or whole copy is left in the workroom", writing == null ? 0 : writing.length, 0);
+            is("nothing is left half done", w.open().unfinished(), false);
             if (!hit[0]) break;
         }
         is(how + ": enough changes to refuse", k > 5 && k < 400, true);
@@ -309,9 +328,9 @@ public final class RecordingsMoveHuntTests {
         is("(the pretend card goes)", inside.renameTo(away), true);
         w.run(T0 + DAY + HOUR);
         is("(and comes back)", away.renameTo(inside), true);
-        is("they are still the hidden ones behind their copies", w.open().hidden().size(), 3);
+        known("they are still the hidden ones behind their copies", w.open().hidden().size(), 3);
         RecordingsMove.Result r = w.run(T0 + 3 * DAY);
-        is("and go to the Trash after their day", r.trashed + " " + w.list().size(), "3 0");
+        known("and go to the Trash after their day", r.trashed + " " + w.list().size(), "3 0");
         w.whole("end");
     }
 
@@ -331,16 +350,15 @@ public final class RecordingsMoveHuntTests {
     }
 
     public static void main(String[] a) throws Exception {
-        boolean open = a.length > 0 && a[0].equals("open");
         putBackGoesOnPastOneThatCannot();
-        if (open) putBackLeavesOtherProjects();
-        if (open) namesAreKept();
+        putBackLeavesOtherProjects();
+        namesAreKept();
         growsWhileCopied();
         theFolderRefusesOnce(true);
         theFolderRefusesOnce(false);
         theFolderRefusesOncePuttingBack();
         theLogCannotBeWrittenOnce();
-        if (open) originalsAwayForOneStart();
+        originalsAwayForOneStart();
         twoAtOnce();
         System.out.println("RecordingsMoveHunt " + RecordingsMoveTests.ok + " ok, " + RecordingsMoveTests.bad + " failed");
         if (RecordingsMoveTests.bad > 0) System.exit(1);

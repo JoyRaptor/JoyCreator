@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 386 points**
+**Total open: 380 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 68 |
+| Studio | 62 |
 | JoyBrush | 80 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,22 +35,22 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **386** |
+| **Total** | **380** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 213.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (68)
+## Studio (62)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-w-voldrag | Dragging up on the Volume tool opens "All tools" and cuts the drag short (116 % where about 150 % was meant): the tool strip takes any upward move over 28 dp and the Volume tile never claims its drag; the Opacity tile is written the same. SoundWalkVolumeTest stays red until mended. Also: a second sound's row opens folded to a thin line with only a small arrow to open it | 3 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-w-level | In the sound editor, Level typed on a faded sound does not turn the sound down: it makes a dip at the playhead only (50 % typed: film at 0.76, 0.74, 0.51, 0.75). The editor says the slider drives the point under the playhead, so it may be meant, but a person hears a dip, not a quieter sound; the Volume tool at 50 % is right. SoundWalkFadeTest stays red until settled | 2 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-masksmall | The untrue note is out of the Mask tab and of Joybot's help (landed 12-30). Left, the owner chooses: the tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked. With a picture chosen, Split sits off the right edge of the tool strip | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
-| STU-maskfx | Giving a picture a mask takes it out of the effect layer above it: a red picture under an Invert layer jumps back to its own colour once masked; preview and film agree and both are wrong. StateWalkMaskUnderEffectTest stays red until mended. Likely the same cause as STU-fxexport | 3 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
-| STU-fxexport | EXPORT IS NOT THE PREVIEW when an effect layer is in a stack with a blended picture on top: Invert layer over a red picture with a Multiply picture above: the preview shows it inverted, the film shows it red (36 % of the picture differs; with a plain picture on top it is right). StateWalkMaskEffectBlendTest stays red until mended. Likely cause, not proven: one picture with a blend, mask, effect, key or bend sends the whole project back to the old layer order (LANE_FALLBACK; LanePlan.supportsOrderedPicture, wantsGlExport) | 5 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
+| STU-maskfx | MENDED with STU-fxexport, landed 12-30: a masked picture stays under its effect layer (StateWalkMaskUnderEffectTest green) | 0 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
+| STU-fxexport | MENDED and landed 12-30: the cause was proven (any picture with a blend, mask, key, own effects or bend sent the whole project back to the old layer order); such pictures are drawn in their lane; film against preview 36 % to 0.3 % on the walk. Left: a phone; the every-effect and motion-order classes run to their end with the mend (they hit the emulator's 900 s with and without it: run them under the long limit); the other 19 blend modes around an effect layer; bent and masked together; motion blur with such pictures; pieces inside a transition still use the old order; linked pictures and pictures with an entrance or exit animation too | 2 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
 | STU-w-soundin | BUILT and landed 12-30: Add > Music or sound opens our own chooser (Browse device, the demo song, your sounds from the Library; hold to hear); new tool "Replace" swaps a sound in place, one Undo. Left: on a phone; hold-to-hear untested; relinking a missing sound still goes straight to Android's file box | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-fade | BUILT and landed 12-30: Fade in and Fade out in a sound's Volume panel; a clip with no sound says "No sound". Left: a phone; fades by dragging; a film clip's own sound gets no fades there | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-sndmore | BUILT and landed 12-30: the drawer's tabs take a second line when they do not fit (Effects and Move had no width on a phone), More opens the drawer as tall as its page, notes readable over a picture; it changes every object's drawer header. Left: the Note 9 (its "More opens nothing" was not reproduced on the emulator); the drawers of pictures, text and film clips looked at one by one | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
@@ -1382,3 +1382,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 STU-masksmall: the note is out, 2 to 1 (the owner's default left). Total 387
 - 2026-12-30 STU-maskwhere: written up, not built (`tasks/specs/STU_MASKWHERE.md`); `StudioMaskNoteTest` (key masknote) holds the untrue note out: failed on the old code (it read the note), passes on the main line. No change
 - 2026-12-30 FOLDER-delete shown on the Note 9 in five of six cases, 2 to 1. Total 386
+- 2026-12-30 STU-fxexport 5 to 2 and STU-maskfx 3 to 0: one mend, landed. Total 380

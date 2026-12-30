@@ -103,6 +103,13 @@ public class EditedFilmPlaysTest {
         onlyCleaned("as it opens");
     }
 
+    /** Looking a film's edits up waits for the folder's one thread, which may be copying a big recording just then. */
+    @Test public void norWhileTheFolderIsBusy() throws Exception {
+        busyFolder(2500);
+        open();
+        onlyCleaned("as it opens, the folder busy");
+    }
+
     @Test public void itStaysCleanedWithTheScreenLeft() throws Exception {
         open();
         heard.clear();
@@ -121,10 +128,16 @@ public class EditedFilmPlaysTest {
         home();
         until("a notice", () -> notice() ? true : null);
         SystemClock.sleep(1500);
+        Activity old = ui(() -> {
+            for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.STOPPED)) if (a instanceof PlayerActivity) return a;
+            return null;
+        });
+        assertNotNull("the screen that was left", old);
         heard.clear();
-        start();                                              // a new screen of the same film, as after Android closed the old one
-        until("its screen", () -> front() instanceof PlayerActivity ? true : null);
-        SystemClock.sleep(4000);
+        busyFolder(2500);
+        start(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);            // a new screen of the same film, as after Android closed the old one
+        until("its new screen", () -> front() instanceof PlayerActivity && front() != old ? true : null);
+        SystemClock.sleep(6000);
         assertTrue("it plays, cleaned", playsCleaned());
         onlyCleaned("on the new screen");
     }
@@ -148,13 +161,24 @@ public class EditedFilmPlaysTest {
         return f;
     }
 
-    private void start() {
+    private void busyFolder(long ms) throws Exception {
+        java.util.concurrent.CountDownLatch busy = new java.util.concurrent.CountDownLatch(1);
+        new Thread(() -> {
+            synchronized (EditStackStore.class) {
+                busy.countDown();
+                SystemClock.sleep(ms);
+            }
+        }, "test-busy").start();
+        busy.await();
+    }
+
+    private void start(int more) {
         c.startActivity(new Intent(c, PlayerActivity.class).setDataAndType(link, "audio/wav").putExtra("item_display_name", original.getName())
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | more));
     }
 
     private void open() throws Exception {
-        start();
+        start(0);
         until("it plays, cleaned", () -> playsCleaned() && at() > 1000 ? true : null);
     }
 

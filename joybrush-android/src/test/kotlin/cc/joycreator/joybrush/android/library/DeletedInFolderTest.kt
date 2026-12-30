@@ -1,0 +1,188 @@
+package cc.joycreator.joybrush.android.library
+
+import cc.joycreator.foldergone.GonePass
+import cc.joycreator.foldergone.android.GoneHome
+import cc.joycreator.joybrush.androidkit.JbCanvasView.Companion.LEGACY_SHARED_DOC_ID
+import cc.joycreator.joybrush.androidkit.io.DrawingVersions
+import com.fadcam.joyfolder.FileJoyFs
+import com.fadcam.joyfolder.JoyFolder
+import com.fadcam.joyfolder.Versions
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/** FOLDER-delete: a drawing deleted from the synced folder came back at the next look. The real list, the real pass. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class DeletedInFolderTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    private val app get() = RuntimeEnvironment.getApplication()
+    private val dino = "dino.joybrush"
+    private val whale = "whale.joybrush"
+    private lateinit var dir: File
+    private lateinit var folder: File
+    private lateinit var jf: JoyFolder
+    private lateinit var pass: GonePass
+    private var clock = 5_000L
+
+    @Before fun setUp() {
+        dir = temp.newFolder("joybrush")
+        chooseFolder("Joy Creator")
+        val entries = JSONObject()
+        for ((file, name) in listOf(dino to "Dino", whale to "Whale")) {
+            File(dir, file).writeBytes(drawing("jb-$name", "paint of $name"))
+            entries.put(file, JSONObject().put("name", name).put("created", 1L).put("docId", "jb-$name"))
+        }
+        File(dir, "library.json").writeText(JSONObject().put("drawings", entries).toString())
+        look()
+    }
+
+    private fun chooseFolder(name: String) {
+        folder = temp.newFolder(name)
+        jf = JoyFolder.open(FileJoyFs(folder))
+        pass = GonePass(GoneHome.notes(app), DrawingLibrary.goneShelf(app, dir))
+    }
+
+    private fun drawing(id: String, paint: String): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            zip.putNextEntry(ZipEntry("document.json"))
+            zip.write("""{"id":"$id","name":"Joy Brush"}""".toByteArray())
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("paint"))
+            zip.write(paint.toByteArray())
+            zip.closeEntry()
+        }
+        return out.toByteArray()
+    }
+
+    /** One look of the lobby, in its order. */
+    private fun look(): GonePass.Outcome {
+        DrawingLibrary.backfillFolderCopies(app, jf, dir)
+        jf.index.scan(jf.fs)
+        DrawingLibrary.takeNews(app, jf, dir)
+        return pass.look(jf, clock, 1_800_000_000_000L + clock)
+    }
+
+    private fun later(): GonePass.Outcome { clock += GonePass.STILL_MS + 1_000; return look() }
+    private fun listed(file: String) = JSONObject(File(dir, "library.json").readText()).getJSONObject("drawings").has(file)
+    private fun placeOf(file: String) =
+        JSONObject(File(dir, "library.json").readText()).getJSONObject("drawings").getJSONObject(file).optString("folderPath")
+    private fun trash() = jf.trashItems().map { it.originalName() }
+    /** As the sync tool does it. */
+    private fun away(name: String) {
+        val to = File(folder, ".joy-portal/out/${System.nanoTime()}").apply { parentFile!!.mkdirs() }
+        assertTrue(File(folder, name).renameTo(to))
+    }
+
+    private fun goesToTheTrash() {
+        look()
+        later()
+        assertFalse("off the list", listed(dino))
+        assertFalse(File(dir, dino).exists())
+        assertEquals(1, trash().size)
+        assertTrue("the other one is untouched", listed(whale) && File(folder, "Whale.joybrush").isFile)
+    }
+
+    @Test fun deletedFromTheFolderItGoesToTheTrashAndNeverComesBack() {
+        val bytes = File(dir, dino).readBytes()
+        val version = File(DrawingVersions.directory(File(dir, dino)).apply { mkdirs() }, "1765000000000-x.joybrush").apply { writeText("earlier") }
+        away("Dino.joybrush")
+        look()
+        assertTrue("it waits", listed(dino) && trash().isEmpty())
+        assertFalse("and is not written again", File(folder, "Dino.joybrush").exists())
+        goesToTheTrash()
+        look()
+        later()
+        assertFalse(File(folder, "Dino.joybrush").exists())
+        assertFalse(version.exists())
+        val back = jf.restore(jf.trashItems()[0].name)
+        assertEquals("Dino.joybrush", back)
+        assertArrayEquals(bytes, File(folder, back).readBytes())
+        assertEquals("its earlier versions come back with it", listOf("earlier"),
+            Versions.list(jf.fs, back).map { v -> jf.fs.open(v.rel).reader().use { it.readText() } })
+    }
+
+    @Test fun renamedInTheFolderItIsKeptUnderItsNewPlace() {
+        File(folder, "Dino.joybrush").renameTo(File(folder, "Rex.joybrush"))
+        look()
+        later()
+        assertTrue(listed(dino) && trash().isEmpty())
+        assertEquals("Rex.joybrush", placeOf(dino))
+        assertEquals(setOf("Rex.joybrush", "Whale.joybrush"), folder.list()!!.filter { it.endsWith(".joybrush") }.toSet())
+        away("Rex.joybrush")
+        goesToTheTrash()
+    }
+
+    @Test fun withTheOnceSharedIdItIsKnownByItsContents() {
+        File(dir, dino).writeBytes(drawing(LEGACY_SHARED_DOC_ID, "an old one"))
+        val list = JSONObject(File(dir, "library.json").readText())
+        list.getJSONObject("drawings").getJSONObject(dino).put("docId", LEGACY_SHARED_DOC_ID)
+        File(dir, "library.json").writeText(list.toString())
+        File(dir, dino).setLastModified(File(dir, dino).lastModified() + 5_000)
+        look()
+        look()
+        val place = placeOf(dino)
+        assertTrue(File(folder, place).renameTo(File(folder, "Rex.joybrush")))
+        look()
+        later()
+        assertTrue(listed(dino) && trash().isEmpty())
+        assertEquals("Rex.joybrush", placeOf(dino))
+        away("Rex.joybrush")
+        goesToTheTrash()
+    }
+
+    @Test fun openOnTheScreenItIsLeftAlone() {
+        val screen = Any()
+        DrawingLibrary.held(screen, dino)
+        away("Dino.joybrush")
+        look()
+        later()
+        assertTrue(listed(dino) && File(dir, dino).isFile && trash().isEmpty())
+        DrawingLibrary.held(screen, null)
+        goesToTheTrash()
+    }
+
+    @Test fun drawnOnSinceItIsWrittenAgain() {
+        away("Dino.joybrush")
+        val more = drawing("jb-Dino", "paint of Dino, and more")
+        File(dir, dino).writeBytes(more)
+        File(dir, dino).setLastModified(File(dir, dino).lastModified() + 5_000)
+        look()
+        later()
+        assertTrue(listed(dino) && trash().isEmpty())
+        assertArrayEquals(more, File(folder, "Dino.joybrush").readBytes())
+        away("Dino.joybrush")
+        goesToTheTrash()
+    }
+
+    @Test fun inAnotherFolderEverythingIsWritten() {
+        chooseFolder("Another folder")
+        look()
+        later()
+        assertTrue(listed(dino) && listed(whale) && trash().isEmpty())
+        assertTrue(File(folder, "Dino.joybrush").isFile && File(folder, "Whale.joybrush").isFile)
+        away("Dino.joybrush")
+        goesToTheTrash()
+    }
+
+    @Test fun oneThatIsInTheTrashAlreadyKeepsItsEarlierVersions() {
+        File(DrawingVersions.directory(File(dir, dino)).apply { mkdirs() }, "1765000000000-x.joybrush").writeText("earlier")
+        jf.trash("Dino.joybrush", 1_800_000_000_000L)   // by the app on another device: the Trash travels
+        goesToTheTrash()
+        val back = jf.restore(jf.trashItems()[0].name)
+        assertEquals(1, Versions.list(jf.fs, back).size)
+    }
+}

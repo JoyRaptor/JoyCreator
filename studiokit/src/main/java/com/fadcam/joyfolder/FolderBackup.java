@@ -148,9 +148,12 @@ public final class FolderBackup {
         return true;
     }
 
-    /** Trash, what waits there with it, and files still being written. */
+    /** Where the folder's sync tool keeps its half files and set-aside versions: its own business, never read here. */
+    private static final String SYNC_TOOL = ".joy-portal";
+
+    /** Trash, what waits there with it, files still being written, and the sync tool's own folder. */
     private static boolean leftOut(String rel) {
-        return under(rel, JoyFolder.TRASH) || under(rel, JoyFolder.TRASH_VERSIONS) || under(rel, JoyFolder.WRITING);
+        return under(rel, SYNC_TOOL) || under(rel, JoyFolder.TRASH) || under(rel, JoyFolder.TRASH_VERSIONS) || under(rel, JoyFolder.WRITING);
     }
 
     private static boolean under(String rel, String dir) {
@@ -341,7 +344,7 @@ public final class FolderBackup {
                                java.util.Set<String> prints, java.util.Set<String> ids) throws IOException {
         for (JoyFs.Entry e : fs.list(dir)) {
             String rel = Placement.join(dir, e.name);
-            if (hidden(rel)) continue;
+            if (hidden(rel) || leftOut(rel)) continue;
             if (e.dir) {
                 lookIn(fs, rel, known, sizes, prints, ids);
                 continue;

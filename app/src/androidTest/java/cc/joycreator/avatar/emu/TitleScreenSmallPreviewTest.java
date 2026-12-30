@@ -71,6 +71,56 @@ public class TitleScreenSmallPreviewTest extends EdgeChecks {
         }
     }
 
+    /** What the room's hero keeper and the previews' maker hold now (read from outside, nothing changed). */
+    private void state() {
+        try {
+            Class<?> hero = Class.forName("cc.joycreator.textlab.TlLobbyHero");
+            android.content.SharedPreferences p = app.getSharedPreferences("textlab", Context.MODE_PRIVATE);
+            String look = p.getString("hero_look", null), words = p.getString("hero_words", null);
+            Log.i(Emu.TAG, "small preview: state: clipping " + field(hero, "clipping").get(null) + ", left " + field(hero, "left").get(null)
+                    + ", look " + (look == null ? "none" : look.length() + " letters, id " + new org.json.JSONObject(look).optString("id"))
+                    + ", words " + (words == null ? "none" : "\"" + words + "\"") + ", lobby pictures "
+                    + com.fadcam.ui.lobby.hero.HeroPrefs.mode(app));
+            Class<?> pc = Class.forName("cc.joycreator.textlab.TextLabPreviews");
+            Object pv = field(pc, "instance").get(null);
+            if (pv == null) {
+                Log.i(Emu.TAG, "small preview: state: the previews' maker was never asked for");
+                return;
+            }
+            Object gl = field(pc, "gl").get(pv);
+            java.util.Map<?, ?> waiting = (java.util.Map<?, ?>) field(pc, "chipWaiting").get(pv);
+            StringBuilder b = new StringBuilder("small preview: state: waiting for " + waiting.keySet() + ", GL ");
+            if (gl == null) b.append("never started");
+            else {
+                Thread t = (Thread) field(gl.getClass(), "thread").get(gl);
+                b.append("ready ").append(field(gl.getClass(), "ready").get(gl)).append(", thread alive ").append(t.isAlive()).append(' ').append(t.getState());
+                int n = 0;
+                for (StackTraceElement el : t.getStackTrace()) if (n++ < 10) b.append(" < ").append(el.getClassName()).append('.').append(el.getMethodName()).append(':').append(el.getLineNumber());
+            }
+            Log.i(Emu.TAG, b.toString());
+        } catch (Throwable e) {
+            Log.w(Emu.TAG, "small preview: state not read", e);
+        }
+    }
+
+    /** The same ask the room makes after a refusal, made here: does the maker answer at all, and with what? */
+    private void askMyself() {
+        try {
+            android.content.SharedPreferences p = app.getSharedPreferences("textlab", Context.MODE_PRIVATE);
+            org.json.JSONObject look = new org.json.JSONObject(p.getString("hero_look", "{}"));
+            String words = p.getString("hero_words", "");
+            long t0 = System.currentTimeMillis();
+            Log.i(Emu.TAG, "small preview: asking the maker myself");
+            ui(() -> {
+                cc.joycreator.textlab.TextLabPreviews.get(app).chip(look, words, f -> Log.i(Emu.TAG, "small preview: the maker answered me after "
+                        + (System.currentTimeMillis() - t0) + " ms with " + (f == null ? "nothing" : f.getName() + ", " + f.length() + " bytes")));
+                return null;
+            });
+        } catch (Throwable e) {
+            Log.w(Emu.TAG, "small preview: my own ask failed", e);
+        }
+    }
+
     @Test
     public void afterTheRoomIsLeftItsSmallPreviewStandsBesideTheStill() throws Exception {
         Assume.assumeFalse("SKIPPED: this phone has a hardware encoder, its lobby card plays the clip", hardware());
@@ -97,6 +147,8 @@ public class TitleScreenSmallPreviewTest extends EdgeChecks {
             if (sheet == null && now - said >= 30_000) {
                 said = now;
                 threads(now / 1000 + " s");
+                if (now < 60_000) state();
+                if (now >= 60_000 && now < 90_000) askMyself();
                 Log.i(Emu.TAG, "small preview: " + now / 1000 + " s after leaving, beside the still " + names(dir) + ", previews made " + names(cache));
             }
         }

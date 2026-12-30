@@ -93,6 +93,8 @@ final class PortalOmnibar extends LinearLayout {
     private final LinearLayout pinned, row;
     private final Scroller scroller;
     private final Cap right, back;
+    private final LinearLayout names;
+    private final Away away;
     private final TextView before, name, after, typing;
     private final Map<String, Bitmap> icons = new HashMap<>();
     private final PortalKeyFeed feed;
@@ -163,7 +165,7 @@ final class PortalOmnibar extends LinearLayout {
         line.addView(right, r);
         addView(line, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(TALL)));
 
-        LinearLayout under = new Label(c);
+        LinearLayout under = names = new Label(c);
         under.setGravity(Gravity.CENTER_VERTICAL);
         before = words(13, NEAR);
         before.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
@@ -185,7 +187,22 @@ final class PortalOmnibar extends LinearLayout {
         under.addView(after, new LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
         under.addView(typing, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         addView(under, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LABEL)));
+        away = new Away(c);
+        away.setContentDescription(c.getString(R.string.portal_omni_away));
+        away.setOnClickListener(v -> host.keyboard(false));
         show();
+    }
+
+    /** Short, in a corner, it lies over the picture and can be put away: an arrow at its outer end says so, as a swipe down does. */
+    @Override public void setLayoutParams(ViewGroup.LayoutParams p) {
+        super.setLayoutParams(p);
+        boolean corner = p.width != ViewGroup.LayoutParams.MATCH_PARENT;
+        boolean end = p instanceof FrameLayout.LayoutParams
+                && (((FrameLayout.LayoutParams) p).gravity & Gravity.END) == Gravity.END;
+        int at = names.indexOfChild(away), goal = !corner ? -1 : end ? names.getChildCount() - (at < 0 ? 0 : 1) : 0;
+        if (at == goal) return;
+        if (at >= 0) names.removeView(away);
+        if (goal >= 0) names.addView(away, goal, new LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     private int dp(int n) {
@@ -239,6 +256,43 @@ final class PortalOmnibar extends LinearLayout {
                 c.restore();
             }
             super.onDraw(c);
+        }
+    }
+
+    /** An arrow down, with the words' dark edge. */
+    private static final class Away extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+
+        Away(Context c) {
+            super(c);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        @Override protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            invalidate();
+        }
+
+        @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            info.setClassName("android.widget.Button");
+        }
+
+        @Override protected void onDraw(@NonNull Canvas c) {
+            float dp = getResources().getDisplayMetrics().density, x = getWidth() / 2f, y = getHeight() / 2f;
+            path.reset();
+            path.moveTo(x - 7 * dp, y - 3 * dp);
+            path.lineTo(x, y + 4 * dp);
+            path.lineTo(x + 7 * dp, y - 3 * dp);
+            paint.setColor(0xE605030F);
+            paint.setStrokeWidth(6 * dp);
+            c.drawPath(path, paint);
+            paint.setColor(isPressed() ? 0xFFB9A6FF : PortalSkin.INK);
+            paint.setStrokeWidth(2.2f * dp);
+            c.drawPath(path, paint);
         }
     }
 

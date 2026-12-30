@@ -53,6 +53,7 @@ public final class OmnibarLookActivity extends Activity {
             });
             bar = new PortalOmnibar(this, keys, new PortalOmnibar.Host() {
                 @Override public void keyboard(boolean out) {
+                    Log.i("OmnibarLook", out ? "keyboard out" : "put away");
                     InputMethodManager m = getSystemService(InputMethodManager.class);
                     bar.box.requestFocus();
                     if (out) m.showSoftInput(bar.box, 0);

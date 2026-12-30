@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 321 points**
+**Total open: 318 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 15 |
 | Joybot | 25 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 77 |
+| FadCam freedom | 74 |
 | Library/files/safety | 21 |
 | App-wide UI | 19 |
 | Play build | 3 |
 | Store and legal | 27 |
 | Wave 1 | 12 |
-| **Total** | **321** |
+| **Total** | **318** |
 
 **Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 150.
@@ -212,7 +212,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (77)
+## FadCam freedom (74)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -244,7 +244,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-a | Note 9: Detect moments as timeline marks from a real take (the motion-started take and its sound passed 12-25; loud marks: the first fix of 12-25 still missed a bang in talk that was already at full height; put right the same day and found in a real take on the emulator, not yet seen on the phone; front and back as two files cannot work on this phone) | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: build to the owner's picks (locked 12-10: L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2). **Built 12-10**: board screen (named boards, numbered cards, hold-to-drag, tags, search, note cards, story strip, Send to Studio with notes as marks, Library door; emulator storyboard_screen 19/19) and the Detect pass (Detect's Story Board button opens its own board; Pin to Story Board in Detect's batch sheet, Detect's labels as tags; snapshot cards with picture and name; Send sends each moment's recording with a mark at the moment; emulator storyboard_detect 13/13). **Phone run done 12-11** (tablet, queue 352b-p, portable): the debug door put 3 TEST moments in Detect, pinned them to its board through the batch sheet's own call, Detect's door opened the board with the 3 cards, cleanup PASS; pictures 80_detect_gallery.png / 83_detect_board.png in the result | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d2 | Story Board top bar: **built 12-10** no ⋮; Search, Send to Studio, Joybot rightmost holding the old menu as buttons plus What is this? (emulator storyboard_screen) | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-d3 | Story Board in real materials (owner, 12-25): at least as good as the approved page (`.claude/artifacts/FLD-storyboard-options.html`, H1), then better: a real board surface, see-through tape, sticky notes with a curled corner, a binder clip, the story strip as film with sprocket holes; an outside critic for at least two rounds, 300 cards still scroll smoothly. Branch `surface/storyboard-materials`; the owner has seen the first pictures. **His picks, 12-29:** the tape less stiff; the cork's specks toned down just a little ("and it would be perfect"); two cards across on an upright phone, the person can set three, and more by itself where there is room (tablet, sideways); Send to Studio stays top right as in every room. **The big bottom button** he left open: suggested to go, with the top one giving one short shake when the board seems done (scrolled to its end, at least two pieces, changed since the last send; once per change, off with reduced motion) | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | the Surface |
+| FLD-d3 | Story Board in real materials: LANDED 12-29 (cork, photo paper, tape, pins, notes, film strip; two across, three as a setting; house cards stay a choice). Left: speed on a real phone (emulator about 2 times the house cards; over 1.5 on a phone means cuts; script tools/cloud/emulator/scripts/storyboard_speed.sh), film lengths on cards and a dragged card seen, right-to-left digits, and the owner's picks on the choice pictures in screens/fld-d3-storyboard-materials-20261229 | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | the Surface |
 | FLD-e | A remote phone as a second camera, angles in Studio: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones, and lining up by sound with a real sound. Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | owner |
 | REM-fleet | Several phones on the Remote screen: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones on one Wi-Fi. Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | owner |
 | REM-overlay | The floating recorder's new look, the Fan (owner's picks, 12-23): built, landed, everything the classic menu does passes on it, on the emulator. Left: the owner's own use on their phone and the small bar in the new look (two real takes with the Fan, with sound, passed on the Note 9, queue 1451) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
@@ -1300,3 +1300,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 new rows: UI-msgtight +1, UI-ts-kbd +1. Total 326
 - 2026-12-29 PLAY-g1, g2, g3 closed: every jump in the player lands where it was asked, a finger lifted off the bar goes frame by frame, a film whose own clock starts late plays in step with its words and is no longer offered an end it never lost (PC: LateFilmTest, FineScrubTest; emulator 52596378820, the same test on the old player failed 9 checks in 52584203921): -6. PLAY-g4: the owner picked the look, being built: 0. Total 320
 - 2026-12-29 Landed from the parked branches: awkward shared files said in plain words, 5,000 Library cards change order without a freeze, a film's length measured again when the film changed (no row). New row FILE-len +1
+- 2026-12-29 FLD-d3 landed, 5 to 2 (phone speed and the owner's picks left). Total 318

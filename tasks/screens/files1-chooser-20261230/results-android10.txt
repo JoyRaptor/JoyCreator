@@ -12,6 +12,7 @@ PASS turning: what was chosen stays chosen
 PASS adding: the chooser closes
 PASS one only: the choice moves
 PASS gone: says that 1 film is no longer there
+PASS gone: the button steps aside while the line stands
 PASS gone: the film that is still there is handed over
 PASS Studio: Add, Video clip opens our chooser
 PASS Studio: says that 1 film is no longer there before it hands over the other
